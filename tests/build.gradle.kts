@@ -15,6 +15,8 @@ private class MockitoAgentArgumentProvider(
 
 dependencies {
     testImplementation(libs.junit)
+    // ViewPurityTest uses kotlin.reflect.full; kept test-only so it stays off the iOS runtime classpath
+    testImplementation(libs.kotlin.reflect)
     @Suppress("AvoidDuplicateDependencies") // false positive
     testImplementation(libs.mockito)
     @Suppress("AvoidDuplicateDependencies")
