@@ -8,6 +8,7 @@ import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.translations.tr
 import com.unciv.utils.PlatformDisplay
+import com.unciv.utils.SafeInsets
 import com.unciv.utils.ScreenMode
 import java.awt.GraphicsConfiguration
 import java.awt.GraphicsDevice
@@ -135,4 +136,14 @@ class DesktopDisplay : PlatformDisplay {
 
     override fun hasUserSelectableSize(id: Int) =
         DesktopScreenMode[id].hasUserSelectableSize()
+
+    /** Development aid: `-Dunciv.safeInsets=left,top,right,bottom` emulates a notched device's safe area,
+     *  e.g. `59,0,59,21` for an iPhone in landscape. Unset (the default) means no insets, as before. */
+    private val emulatedSafeInsets: SafeInsets = System.getProperty("unciv.safeInsets")
+        ?.split(',')?.mapNotNull { it.trim().toIntOrNull() }
+        ?.takeIf { it.size == 4 }
+        ?.let { (left, top, right, bottom) -> SafeInsets(left, top, right, bottom) }
+        ?: SafeInsets()
+
+    override fun getSafeInsets() = emulatedSafeInsets
 }

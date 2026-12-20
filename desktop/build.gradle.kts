@@ -67,6 +67,8 @@ private fun JavaExec.configureCommon() {
     workingDir = assetsDir
     jvmArgs(*Platform.current().vmArgs.map { "-$it" }.toTypedArray())
     isIgnoreExitValue = true
+    // Optional: ./gradlew :desktop:run -PsafeInsets=59,0,59,21 emulates an iPhone's safe area (see DesktopDisplay)
+    project.findProperty("safeInsets")?.let { systemProperty("unciv.safeInsets", it.toString()) }
 }
 
 tasks.register<JavaExec>("run") {
