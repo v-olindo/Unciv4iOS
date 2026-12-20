@@ -201,6 +201,9 @@ val verifyIosConfiguration by tasks.registering {
         check(robovmConfig.contains("<pattern>org.apache.harmony.security.provider.crypto.**</pattern>")) {
             "robovm.xml must retain the Harmony SHA-1 fallback provider"
         }
+        check(robovmConfig.contains("<pattern>com.unciv.**</pattern>")) {
+            "robovm.xml must retain all Unciv classes: Json reflection needs classes used only as generic type arguments"
+        }
 
         val capabilityConfiguration = plist + robovmConfig
         val forbiddenCapabilityKeys = listOf(

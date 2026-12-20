@@ -34,6 +34,10 @@
         </resource>
     </resources>
     <forceLinkClasses>
+        <!-- libGDX Json resolves field generic types by reflection (e.g. ArrayList<AchievementMountainParty>).
+             Classes referenced only as type arguments are not reachable for the RoboVM linker,
+             so keep every Unciv class to avoid TypeNotPresentException when saving/cloning games. -->
+        <pattern>com.unciv.**</pattern>
         <pattern>com.badlogic.gdx.backends.iosrobovm.IOSApplication$SceneDelegate</pattern>
         <pattern>com.badlogic.gdx.scenes.scene2d.ui.**</pattern>
         <pattern>com.android.org.conscrypt.**</pattern>
