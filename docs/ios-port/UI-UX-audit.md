@@ -146,6 +146,30 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
 22. **Terrain and unit art.** The default is the HexaRealm tileset with AbsoluteUnits sprites. [code]
     - The most-starred Unciv mod is the 5Hex tileset (156★). Graphics mods are only about 5–12% of all mods but get a large share of stars. [mods]
     - See the licensing notes below before bundling any of them.
+    - **Chosen direction (2026-12-21): seamless, blended terrain in the style of 5Hex.**
+      - The owner disliked the hard hex outlines of the default art, and liked how 5Hex flows across tiles.
+      - The same save was rendered in four tilesets in the sim to compare: HexaRealm (default), 5Hex, UnTile and HexaMirabilis.
+      - HexaMirabilis rendered broken on this version.
+      - 5Hex's licence is CC BY-NC-SA. That allows a free build with credit and changes shared under the same licence, but not a paid build. A paid build needs original art in this style, or the author's permission.
+      - The hex grid can still appear on demand, while moving units or with a lens on, without being part of the base look.
+
+23. **Ambient tile animation: sheep grazing, trees swaying, water shimmering.** (Owner request.)
+    - The terrain is completely static today. [code]
+      - `TileGroup.act()` is empty, and the tile layers only run `act()` when flagged `actable`.
+      - Rendering is on-demand by default (`continuousRendering = false`), so the screen only redraws on input. That saves battery.
+    - *Approach, cheapest first:*
+      1. **Animate visible tiles only, from a single ambient layer.** Animating every tile on the map would cost too much.
+      2. **Procedural motion using existing sprites.** No new art needed:
+         - A water shimmer and drifting cloud shadows (a shader or an overlay).
+         - Gentle sway for forest and jungle sprites.
+         - Small wander and bob tweens for animal resources.
+         - 5Hex's `Sheep.png` (120×105) is three separate sheep on a transparent background, so it can be split into individual sprites that each wander.
+      3. **Frame-by-frame animations** for hero items (wonders, city smoke, wildlife). This needs new art.
+    - *Battery on iPhone:* ambient motion needs redraws.
+      - Cap them at about 20–30 fps on the world screen only.
+      - Pause during modals, when idle for a while, and in Low Power Mode.
+      - Keep an off switch.
+    - *Licence:* reworked 5Hex sprites stay CC BY-NC-SA.
 
 ---
 
