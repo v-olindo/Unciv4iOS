@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.utils.JsonReader
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CulturalModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefab
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
@@ -48,8 +49,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val second = Paint(city.getCivInnerColor())
         val wonders = Wonders.of(city)
         val owned = city.getCity().cityConstructions.getBuiltBuildings().flatMap { listOfNotNull(it.name, it.replaces) }.toSet()
-        val set = SetOf(culture, era)
-        val old = SetOf(culture, min(era, 5))
+        val set = CulturalModels(culture, era)
+        val old = CulturalModels(culture, min(era, 5))
 
         val centre = set["centre"]!!
         val centreScale = if (city.isCapital()) 1.25f else 1.05f
@@ -89,14 +90,6 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         fields(plan, style, set, plain, turn)
         if ("Aqueduct" in owned && culture == "Mediterranean" && era in 1..3) aqueduct(plan, set, plain)
         harbour(set, plain, hasHarbor = "Harbor" in owned || "Seaport" in owned || "Lighthouse" in owned || population > 5)
-    }
-
-    /** The models of a culture at some time. "name@4" is used from era 4 on, "name@0" only in era 0. What it does not have, everybody or the Mediterranean has. */
-    private class SetOf(private val culture: String, private val era: Int) {
-        operator fun get(name: String): Prefab? {
-            for (from in era downTo min(era, 1)) (Prefabs["$culture/$name@$from"] ?: Prefabs["common/$name@$from"])?.let { return it }
-            return Prefabs["$culture/$name"] ?: Prefabs["common/$name"] ?: Prefabs["Mediterranean/$name"]
-        }
     }
 
     private fun isLand(localX: Float, localZ: Float): Boolean {
@@ -169,7 +162,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
     }
 
-    private fun walls(plan: CityPlan, set: SetOf, tints: Tints, turn: Float) {
+    private fun walls(plan: CityPlan, set: CulturalModels, tints: Tints, turn: Float) {
         val wall = set["wall"] ?: return
         val tower = set["tower"] ?: return
         val gate = set["gate"] ?: return
@@ -240,7 +233,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Plots and a farm or two where the city has left room on its tile */
-    private fun fields(plan: CityPlan, style: Style, set: SetOf, tints: Tints, turn: Float) {
+    private fun fields(plan: CityPlan, style: Style, set: CulturalModels, tints: Tints, turn: Float) {
         val farm = set["cottage"]!!
         for (i in 0 until 14) {
             val angle = i * 2 * PI.toFloat() / 14 + 0.2f
@@ -281,7 +274,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Comes in from the country at the back */
-    private fun aqueduct(plan: CityPlan, set: SetOf, tints: Tints) {
+    private fun aqueduct(plan: CityPlan, set: CulturalModels, tints: Tints) {
         val piece = set["aqueduct"] ?: return
         for (degrees in intArrayOf(205, 335, 180, 0)) {
             val angle = degrees * PI.toFloat() / 180
@@ -298,7 +291,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Quay, jetties and ships where the sea is next door */
-    private fun harbour(set: SetOf, tints: Tints, hasHarbor: Boolean) {
+    private fun harbour(set: CulturalModels, tints: Tints, hasHarbor: Boolean) {
         for (k in HARBOUR_SIDES) {
             val neighbor = site.grid.neighbors[site.tile * 6 + k]
             if (neighbor < 0 || !site.field.isWater(neighbor)) continue
@@ -344,6 +337,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             if (file.exists()) for (culture in JsonReader().parse(file)) for (nation in culture) map[nation.asString()] = culture.name
             map
         }
+
+        /** Of those who live around here, for what they build outside of their cities */
+        fun cultureOf(nation: String?) = cultures[nation].takeIf { it in STYLES } ?: "Mediterranean"
+
+        fun usualTints(culture: String, first: Paint, second: Paint) = STYLES.getValue(culture).run { Tints(walls[0], roofs[0], first, second) }
 
         /** The founder's, so that a conquered city keeps its character */
         private fun cultureOf(city: ForeignCityView): String? {

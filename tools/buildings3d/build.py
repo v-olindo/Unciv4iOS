@@ -12,6 +12,7 @@ import modern
 import roman
 import textures
 import wonders
+import works
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "android", "assets", "Models3D")
 MODELS = {}
@@ -26,6 +27,7 @@ for name, make in cultures.MODELS.items():
     if not name.endswith("/unused"): add(name, make)
 for name, make in modern.MODELS.items(): add(name, make)
 for name, make in wonders.MODELS.items(): add(name, make)
+for name, make in works.MODELS.items(): add(name, make)
 
 
 def TINTS_FOR_PREVIEW(name):

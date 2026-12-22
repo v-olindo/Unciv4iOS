@@ -1,0 +1,58 @@
+package com.unciv.ui.screens.worldscreen.map3d
+
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import kotlin.math.hypot
+import kotlin.random.Random
+
+class CityPlanTest {
+    private val sizes = listOf(0.15f to 0.11f, 0.17f to 0.13f, 0.25f to 0.20f, 0.20f to 0.15f, 0.24f to 0.13f, 0.19f to 0.15f)
+
+    private fun plan(seed: Int, population: Int, isLand: (Float, Float) -> Boolean) = CityPlan(
+        Random(seed), population, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, seed * 0.01f - 0.2f, isLand
+    ).also { it.settle() }
+
+    private fun houses(seed: Int, population: Int, isLand: (Float, Float) -> Boolean) = plan(seed, population, isLand).lots.map { it.x to it.z }
+
+    private fun housesOutsideWalls(seed: Int, population: Int): Int {
+        val plan = plan(seed, population) { _, _ -> true }
+        val corners = plan.wallCorners()
+        return plan.lots.count { lot ->
+            // Inside a convex outline, every side has it on the same hand
+            val hands = corners.indices.map { i ->
+                val a = corners[i]
+                val b = corners[(i + 1) % corners.size]
+                (b[0] - a[0]) * (lot.z - a[1]) - (b[1] - a[1]) * (lot.x - a[0]) > 0
+            }
+            hands.any { it != hands[0] }
+        }
+    }
+
+    @Test
+    fun `cities grow with their people and stay on their tile`() {
+        for (seed in 1..40) {
+            var before = 0
+            for (population in intArrayOf(1, 5, 12, 25, 40)) {
+                val houses = houses(seed, population) { _, _ -> true }
+                assertTrue("seed $seed, $population people: ${houses.size} houses after $before", houses.size >= before && houses.size >= 5)
+                assertTrue(houses.all { hypot(it.first, it.second) < 0.95f })
+                before = houses.size
+            }
+        }
+    }
+
+    @Test
+    fun `nothing is built in the sea`() {
+        for (seed in 1..40) assertTrue(houses(seed, 15) { x, _ -> x < 0.3f }.all { it.first < 0.3f })
+    }
+
+    @Test
+    fun `the same city always looks the same`() = assertEquals(houses(7, 12) { _, _ -> true }, houses(7, 12) { _, _ -> true })
+
+    @Test
+    fun `walls enclose every house`() {
+        for (seed in 1..40) for (population in intArrayOf(3, 12, 30)) assertEquals("seed $seed, $population people", 0, housesOutsideWalls(seed, population))
+    }
+}

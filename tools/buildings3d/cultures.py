@@ -461,7 +461,7 @@ def hall(m, w, d, h, rise, tiles=IMPERIAL, x=0.0, z=0.0, y=0.0, bays=7, double=F
     with m.at(x, z, y):
         m.walls(m.ring(w * 0.90, d * 0.74), 0, h, Paint("asian_upper", (0.98, 0.72, 0.62)), 0.75)
         if m.fine:
-            for s in (1, -1): m.colonnade(-w / 2 + 0.006, s * (d / 2 - 0.004), w / 2 - 0.006, s * (d / 2 - 0.004), bays + 1, 0, h, 0.0036, wall.on("plaster"), 6, capital=False)
+            for s in (1, -1): m.colonnade(-w / 2 + 0.006, s * (d / 2 - 0.004), w / 2 - 0.006, s * (d / 2 - 0.004), bays + 1, 0, h, 0.0036, wall.on("plaster"), 6 if w > 0.09 else 4, capital=False, )
         m.box(w, 0.006, d, Paint("plaster", (0.30, 0.46, 0.56)), y=h - 0.004, bottom=True)
         if double:
             top = h + 0.018

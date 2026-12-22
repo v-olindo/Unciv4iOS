@@ -20,7 +20,7 @@ import kotlin.random.Random
  *  @param bend How far streets stray from straight lines
  *  @param isLand Whether something can stand there
  */
-internal class CityPlan(
+class CityPlan(
     private val random: Random, private val population: Int, private val centre: Size, private val centreZ: Float, houses: List<Size>, private val bend: Float, private val turn: Float,
     private val isLand: (Float, Float) -> Boolean
 ) {
@@ -282,15 +282,21 @@ internal class CityPlan(
             return chain
         }
         val hull = ArrayList(half(points) + half(points.asReversed()))
-        // A tower every few steps would be too many
+        // A tower every few steps would be too many: leave out short stretches, and let the walls next to them run on until they meet
         while (hull.size > 5) {
-            val shortest = hull.indices.minByOrNull { i -> hypot(hull[(i + 1) % hull.size][0] - hull[i][0], hull[(i + 1) % hull.size][1] - hull[i][1]) }!!
-            val next = (shortest + 1) % hull.size
-            if (hypot(hull[next][0] - hull[shortest][0], hull[next][1] - hull[shortest][1]) > SHORTEST_WALL) break
-            // One corner instead of two, a little further out than the middle between them
-            hull[shortest][0] = (hull[shortest][0] + hull[next][0]) / 2 * 1.03f
-            hull[shortest][1] = (hull[shortest][1] + hull[next][1]) / 2 * 1.03f
-            hull.removeAt(next)
+            fun length(i: Int) = hypot(hull[(i + 1) % hull.size][0] - hull[i][0], hull[(i + 1) % hull.size][1] - hull[i][1])
+            var isDone = true
+            for (i in hull.indices.sortedBy(::length)) {
+                if (length(i) > SHORTEST_WALL) break
+                val next = (i + 1) % hull.size
+                val meeting = meeting(hull[(i + hull.size - 1) % hull.size], hull[i], hull[(i + 2) % hull.size], hull[next]) ?: continue
+                if (hypot(meeting[0] - (hull[i][0] + hull[next][0]) / 2, meeting[1] - (hull[i][1] + hull[next][1]) / 2) > MAX_WALL_SHIFT) continue
+                hull[i] = meeting
+                hull.removeAt(next)
+                isDone = false
+                break
+            }
+            if (isDone) break
         }
         // Begin after the side the avenue crosses
         val gate = hull.indices.firstOrNull { i ->
@@ -303,6 +309,19 @@ internal class CityPlan(
         return hull.indices.map { hull[(gate + 1 + it) % hull.size] }
     }
 
+    /** Where the lines from a through b and from c through d cross, beyond b and d */
+    private fun meeting(a: FloatArray, b: FloatArray, c: FloatArray, d: FloatArray): FloatArray? {
+        val abX = b[0] - a[0]
+        val abZ = b[1] - a[1]
+        val cdX = d[0] - c[0]
+        val cdZ = d[1] - c[1]
+        val cross = abX * cdZ - abZ * cdX
+        if (abs(cross) < 1e-5f) return null
+        val t = ((c[0] - a[0]) * cdZ - (c[1] - a[1]) * cdX) / cross
+        val u = ((c[0] - a[0]) * abZ - (c[1] - a[1]) * abX) / cross
+        return if (t < 1f || u < 1f) null else floatArrayOf(a[0] + abX * t, a[1] + abZ * t)
+    }
+
     companion object {
         const val OUTLINE_POINTS = 36
         const val STREET = 0.042f
@@ -311,6 +330,7 @@ internal class CityPlan(
         private const val MARGIN = 0.05f
         private const val MAX_RADIUS = 0.80f
         private const val WALL_DISTANCE = 0.055f
+        private const val MAX_WALL_SHIFT = 0.16f
         private const val SHORTEST_WALL = 0.29f
         private const val GATE_HALF_WIDTH = 0.17f
     }
