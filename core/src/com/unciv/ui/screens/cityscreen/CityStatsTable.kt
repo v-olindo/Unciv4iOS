@@ -102,6 +102,7 @@ class CityStatsTable(private val cityScreen: CityScreen) : Table() {
             addReligionInfo()
 
         addBuildingsInfo()
+        cityScreen.getRazeCityButton()?.let { lowerTable.add(it).padTop(10f).row() }
 
         lowerTable.pack()
         lowerPane.layout()

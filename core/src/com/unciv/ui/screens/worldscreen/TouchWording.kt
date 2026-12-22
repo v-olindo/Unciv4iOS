@@ -8,8 +8,15 @@ import com.unciv.ui.screens.civilopediascreen.FormattedLine
 object TouchWording {
     private val click = Regex("\\bclick\\b", RegexOption.IGNORE_CASE)
 
+    /** Where swapping one word isn't enough: on touch devices "Next unit" no longer skips units */
+    private val rewritten = mapOf(
+        "Cycle through units with 'Next unit' → Click 'Next turn'."
+            to "Give each unit an order or tap 'Skip' → Tap 'Next turn'."
+    )
+
     /** The "tap" version of [text], or [text] itself if it doesn't mention clicking */
-    fun toTapText(text: String) = click.replace(text) { if (it.value[0] == 'C') "Tap" else "tap" }
+    fun toTapText(text: String) =
+        rewritten[text] ?: click.replace(text) { if (it.value[0] == 'C') "Tap" else "tap" }
 
     /**
      * Returns [lines] reworded for touch. A line keeps its original text - and with it its existing translation -

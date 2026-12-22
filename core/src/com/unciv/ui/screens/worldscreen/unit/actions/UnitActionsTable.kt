@@ -236,7 +236,7 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         // We keep the unit action/selection overlay from the previous unit open even when already selecting another unit
         // so you need less clicks/touches to do things, but once we do an action with the new unit, we want to close this
         // overlay, since the user definitely wants to interact with the new unit.
-        worldScreen.mapHolder.removeUnitActionOverlay()
+        worldScreen.mapHolder.clearMovementOffer()
         if (!UncivGame.Current.settings.autoUnitCycle) return
         if (unit.isDestroyed || 
             unitAction.type.isSkippingToNextUnit && (!unit.isMoving() || !unit.hasMovement()))
