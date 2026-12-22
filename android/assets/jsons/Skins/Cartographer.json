@@ -368,6 +368,15 @@
         "a": 1
       }
     },
+    "MapEditor/MapEditorToolsDrawer/Handle": {
+      "image": "PanelQuiet",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
     "WorldScreen/TopBar/StatsTable": {
       "image": "BarTop",
       "tint": {
