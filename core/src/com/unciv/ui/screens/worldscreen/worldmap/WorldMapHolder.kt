@@ -113,10 +113,13 @@ class WorldMapHolder(
         // ActivationListener-like listener to allow us to create only one listener for the entire worldmapholder instead of one per tile
         val listener = object : UncivActorGestureListener() {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
-                val child = tileGroupMap.hit(x, y, true) ?: return
+                val hit = tileGroupMap.hit(x, y, true) ?: return
+                // Parts of a city button can be hit on their own - without this such taps would be lost
+                val child = generateSequence(hit) { it.parent }
+                    .firstOrNull { it is CityButton || it is WorldTileGroup } ?: return
 
                 if (child is CityButton) { // the city button can be below the tilegroup, since it moves down when first clicked
-                    onTileClicked(child.foreignCityView.getCenterTile())
+                    onTileClicked(child.foreignCityView.getCenterTile(), fromCityButton = true)
                     return
                 }
                 if (child is WorldTileGroup) {
@@ -155,7 +158,7 @@ class WorldMapHolder(
         tileGroupMap.addListener(listener)
     }
 
-    fun onTileClicked(tileView: TileView) {
+    fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false) {
         removeUnitActionOverlay()
         selectedTile = tileView
         unitMovementPaths.clear()
@@ -168,7 +171,7 @@ class WorldMapHolder(
         val previousSelectedUnitIsConnectingRoad = unitTable.selectedUnitIsConnectingRoad
         val movingSpyOnMap = unitTable.selectedSpy != null
         if (!movingSpyOnMap)
-            unitTable.tileSelected(tileView)
+            unitTable.tileSelected(tileView, fromCityButton = fromCityButton)
         val newSelectedUnit = unitTable.selectedUnit
 
         if (previousSelectedCity != null && tileView != previousSelectedCity.getCenterTile() && !movingSpyOnMap)
