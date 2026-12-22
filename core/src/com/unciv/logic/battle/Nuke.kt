@@ -64,7 +64,9 @@ object Nuke {
         AchievementTracker.beginAction(game)
         var successful = false
         try {
+            val strike = game.attackLog.beginStrike(attacker.unit, targetTile)
             resolveNuke(attacker, targetTile)
+            strike?.let(game.attackLog::addStrike)
             successful = true
         } finally {
             AchievementTracker.endAction(game, successful)

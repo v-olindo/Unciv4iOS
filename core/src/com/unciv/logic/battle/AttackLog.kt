@@ -4,6 +4,7 @@ import com.unciv.logic.battle.Battle.DamageDealt
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.tile.Tile
 
 /**
  *  Attacks made by computer players that a human player could see, in the order they happened.
@@ -45,7 +46,30 @@ class AttackLog {
         }
     }
 
+    /** A nuclear strike. [weapon] has been destroyed by now. */
+    class Strike internal constructor(val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>) {
+        fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
+    }
+
     private val entries = ArrayList<Entry>()
+    private val strikes = ArrayList<Strike>()
+
+    /** To be called before the strike. @return `null` if nobody needs to be told */
+    internal fun beginStrike(weapon: MapUnit, target: Tile): Strike? {
+        if (weapon.civ.isHuman() || strikes.size >= MAX_STRIKES) return null
+        val witnesses = weapon.civ.gameInfo.civilizations.filter { it.isHuman() && target in it.viewableTiles }
+        return if (witnesses.isEmpty()) null
+            else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID })
+    }
+
+    internal fun addStrike(strike: Strike) { strikes.add(strike) }
+
+    /** Like [take], for nuclear strikes */
+    fun takeStrikes(civ: Civilization): List<Strike> {
+        val seen = strikes.filter { it.isWitnessedBy(civ) }
+        strikes.removeAll(seen.toSet())
+        return seen
+    }
 
     /** To be called before the attack. @return `null` if nobody needs to be told */
     internal fun begin(attacker: ICombatant, defender: ICombatant): Entry? {
@@ -73,5 +97,6 @@ class AttackLog {
     private companion object {
         /** Long automated games have no use for more */
         const val MAX_ENTRIES = 40
+        const val MAX_STRIKES = 4
     }
 }
