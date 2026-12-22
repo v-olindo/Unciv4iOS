@@ -33,6 +33,7 @@ import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.utils.Concurrency
 import kotlin.math.max
+import kotlin.math.min
 
 /** Social policies: a card per branch and a docked detail panel. See docs/ios-port/Tech-tree.md. */
 class PolicyTreeScreen private constructor(
@@ -48,7 +49,7 @@ class PolicyTreeScreen private constructor(
             if (UncivGame.Current.settings.classicPickerScreens) PolicyPickerScreen(civ, canChangeState, select)
             else PolicyTreeScreen(civ, canChangeState, select)
 
-        private const val panelWidth = 372f
+        private const val maxPanelWidth = 372f
         private const val barHeight = 72f
         private const val cardWidth = 336f
         private const val cardGap = 8f
@@ -57,6 +58,7 @@ class PolicyTreeScreen private constructor(
     private val model = PolicyTreeModel(civ, canChangeState)
     private val style = PolicyStyle()
     private val isBesideTree = !isPortrait()
+    private val panelWidth = min(maxPanelWidth, stage.width * 0.42f)
     private val root = Table()
     private val panel = Table()
     private val cards = ArrayList<PolicyBranchCard>()

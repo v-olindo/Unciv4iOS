@@ -46,7 +46,7 @@ class TechTreeScreen private constructor(
             if (UncivGame.Current.settings.classicPickerScreens) TechPickerScreen(civ, centerOnTech)
             else TechTreeScreen(civ, centerOnTech)
 
-        private const val panelWidth = 372f
+        private const val maxPanelWidth = 372f
         private const val barHeight = 72f
         private const val resultHeight = 64f
     }
@@ -74,6 +74,9 @@ class TechTreeScreen private constructor(
     private val overviewButton = "Overview".toTextButton()
 
     private val isBesideTree = !isPortrait()
+    private val panelWidth = min(maxPanelWidth, stage.width * 0.42f)
+    /** On a 4:3 screen the buttons need more width than the tree gets beside the panel */
+    private val isToolbarAcross = isBesideTree && stage.width - panelWidth < 640f
     private var isQueueing = restore?.isQueueing ?: false
     private var queueChanged = false
     private var selected: String? = null
@@ -146,7 +149,8 @@ class TechTreeScreen private constructor(
         if (isFirst || hadPanel != (newSelection != null)) {
             root.clearChildren()
             val tree = Table()
-            tree.add(toolbar()).growX().height(barHeight).row()
+            if (isToolbarAcross) root.add(toolbar()).growX().height(barHeight).colspan(if (newSelection == null) 1 else 2).row()
+            else tree.add(toolbar()).growX().height(barHeight).row()
             tree.add(banner).growX().row()
             tree.add(header).growX().row()
             tree.add(treeView).grow()

@@ -94,6 +94,8 @@ row. A missing prerequisite is ignored. Missing icons use the usual fallback cir
 A made-up mod with 309 techs in 33 columns and up to 16 rows opened in 97 to 196 ms, with 7 draw calls.
 Frame rates on a phone are not measured: there is no device here.
 
+**Narrow landscape** (iPad 4:3 at UI scale "Small"): the toolbar runs across the whole width and the panel takes 42%.
+
 **Old screens.** `TechPickerScreen` and `PolicyPickerScreen` are unchanged, for clean upstream merges.
 Options > Display > "Classic tech and policy screens" brings them back.
 
@@ -114,6 +116,18 @@ Options > Display > "Classic tech and policy screens" brings them back.
 +----------------------------------------------------+-------------------------+
 ```
 
-Branches are cards in one row (landscape) or a grid (portrait). Policies are 72-unit nodes with their name. The branch
+Branches are cards in a row that scrolls sideways, in as many rows as fit the height. Policies are 72-unit nodes with their name. The branch
 header is the opening policy, the last line is the completion bonus; both can be selected like any policy.
 Adopting always asks once, because it cannot be undone.
+A policy that only lacks culture keeps its bright icon on a dark plate; the panel says how much is missing and for how
+many turns. The panel is always there: at first it shows a policy that can be adopted, else the first branch.
+
+`ui/screens/pickerscreens/policytree/`: `PolicyBranchLayout` (positions and lines, unit-tested), `PolicyTreeModel`,
+`PolicyBranchCard`, `PolicyTreeScreen`. Both trees draw lines with `ui/theme/RoutedLine`.
+
+Screenshots: `policy-before.png`, `policy-after.png`, `policy-branches.png`, `policy-portrait.png`.
+
+## Not checked
+
+Nothing has run on a device: frame rate, real pinching, and the on-screen keyboard over the search results are open.
+New strings are in `template.properties` without translations.
