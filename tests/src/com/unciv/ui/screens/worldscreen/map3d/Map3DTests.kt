@@ -12,6 +12,7 @@ import com.unciv.logic.map.TileMap
 import com.unciv.models.metadata.GameSettings.Map3DQuality
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.minimap.MinimapViewFrame
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
@@ -268,5 +269,20 @@ class Map3DTests {
             // With world wrap only the top and bottom have an edge
             if (worldWrap) assertEquals(2 * grid.columns, places.size) else assertTrue(places.size > 2 * grid.columns)
         }
+    }
+
+    @Test
+    fun `the view outline on the minimap is cut off at its edge without crossing lines`() {
+        fun points(vararg xy: Int) = xy.toList().chunked(2).map { (x, y) -> Vector2(x.toFloat(), y.toFloat()) }
+        val trapezoid = points(-20, 10, 40, 10, 70, 60, -50, 60)
+        val clipped = MinimapViewFrame.clip(trapezoid, 0f, 100f, 0f, 50f)
+        assertTrue(clipped.all { it.x in -0.01f..100.01f && it.y in -0.01f..50.01f })
+        // Convex and always turning the same way, so no two sides cross
+        for (i in clipped.indices) {
+            val (a, b, c) = List(3) { clipped[(i + it) % clipped.size] }
+            assertTrue((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) >= -0.01f)
+        }
+        assertTrue(MinimapViewFrame.clip(trapezoid, 80f, 100f, 0f, 50f).isEmpty())
+        assertEquals(trapezoid, MinimapViewFrame.clip(trapezoid, -100f, 100f, 0f, 100f))
     }
 }
