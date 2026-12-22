@@ -2,6 +2,7 @@ package com.unciv.ui.screens.victoryscreen
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.Constants
@@ -76,6 +77,14 @@ internal class VictoryScreenCivGroup(
         label.setAlignment(Align.center)
 
         add(label).padLeft(10f)
+    }
+
+    /** Wrap the text so this fits into [width] */
+    fun wrapToWidth(width: Float) {
+        val labelCell = cells.peek()
+        (labelCell.actor as Label).wrap = true
+        labelCell.width((width - 30f - 10f - padLeft - padRight).coerceAtLeast(30f))
+        invalidateHierarchy()
     }
 
     companion object {

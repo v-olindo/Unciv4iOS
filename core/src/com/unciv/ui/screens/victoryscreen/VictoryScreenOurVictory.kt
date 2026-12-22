@@ -25,22 +25,24 @@ class VictoryScreenOurVictory(
         val victoriesToShow = civView.getVictoriesShownInVictoryScreen()
 
         defaults().pad(10f)
+        // Columns get an equal share of the screen - longer button texts wrap
+        val columnWidth = stageWidth / victoriesToShow.size.coerceAtLeast(1) - 20f
         for (victory in victoriesToShow) {
             header.add("[${victory.name}] Victory".toLabel()).pad(10f)
-            add(getColumn(victory, civView.getCiv())).top()
+            add(getColumn(victory, civView.getCiv(), columnWidth)).top()
         }
 
         row()
         for (victory in victoriesToShow) {
             val victoryScreenHeaderLabel = victory.victoryScreenHeader.toLabel()
             victoryScreenHeaderLabel.wrap = true
-            add(victoryScreenHeaderLabel).width(stageWidth / 5)
+            add(victoryScreenHeaderLabel).width(columnWidth)
         }
 
         header.addSeparator(Color.GRAY)
     }
 
-    private fun getColumn(victory: Victory, playerCiv: Civilization): Table {
+    private fun getColumn(victory: Victory, playerCiv: Civilization, maxWidth: Float): Table {
         val table = Table()
         table.defaults().space(10f)
         var firstIncomplete = true
@@ -54,7 +56,12 @@ class VictoryScreenOurVictory(
                 else -> Victory.CompletionStatus.Incomplete
             }
             for (button in milestone.getVictoryScreenButtons(completionStatus, playerCiv)) {
-                table.add(button).row()
+                val cell = table.add(button)
+                if (button.prefWidth > maxWidth) {
+                    button.label.wrap = true
+                    cell.width(maxWidth)
+                }
+                cell.row()
             }
         }
         return table
