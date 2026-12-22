@@ -1,322 +1,311 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.utils.JsonReader
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefab
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
-import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
- *  Cities. How one looks follows from who built it (culture), how old it is (era) and how large it is (population).
- *
- *  From the middle outwards: a landmark of its culture, rings of houses that fill up as people come, walls once built, and world wonders in
- *  the corners. An avenue leads to the gate at the front, where the garrison stands.
+ *  Cities. How one looks follows from who built it (culture), how old it is (era), how large it is (population), what has been built in it and
+ *  the land it stands on. [CityPlan] says where things go; the buildings themselves are [Prefabs].
  */
-internal class CityBuilder(private val site: Site, private val props: PropBuilder, private val details: PropBuilder, private val decals: DecalBuilder) {
+internal class CityBuilder(private val site: Site, private val props: PropBuilder, private val buildings: BuildingBatch, private val ground: GroundBatch) {
     private val random get() = site.random
 
-    private enum class Roof { Gable, Flat, Hipped, Round, Yurt, Vault }
+    /**
+     *  @param walls,roofs Each house takes one at random; the first roof is the usual one
+     *  @param bend How crooked the streets are
+     */
+    private class Style(val walls: List<Paint>, val roofs: List<Paint>, val bend: Float, val floor: String, val floorPaint: Paint, val trees: List<String>)
 
-    /** @param walls,roofs Each house takes one at random */
-    private class Style(
-        val roof: Roof, val walls: List<Paint>, val roofs: List<Paint>, val stone: Paint,
-        /** What stands in the middle: (x, y, z, scale, era) */
-        val landmark: CityBuilder.(Float, Float, Float, Float, Int) -> Unit
-    )
-
-    private class Age(val era: Int) {
-        val isAncient get() = era < 2
-        val isIndustrial get() = era in 4..5
-        val isModern get() = era > 5
-    }
+    /** Where roads into the city end: at its edge, by direction */
+    var roadsFrom: (Float) -> Float = { 0f }
+        private set
 
     fun build(city: ForeignCityView) {
-        val style = STYLES[cultureOf(city)] ?: STYLES.getValue("Mediterranean")
-        val age = Age(city.owningCiv().getEraNumber())
+        val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
+        val style = STYLES.getValue(culture)
+        val era = city.owningCiv().getEraNumber()
         val population = city.getPopulationCount()
-        val banner = Paint(city.getNationOuterColor())
-        val trim = Paint(city.getCivInnerColor())
+        val first = Paint(city.getNationOuterColor())
+        val second = Paint(city.getCivInnerColor())
         val wonders = Wonders.of(city)
+        val owned = city.getCity().cityConstructions.getBuiltBuildings().map { it.name }.toSet()
+        val set = SetOf(culture)
 
-        pave(if (hasWalls(city) && !age.isModern) 20 else population, age)
-        val scale = (if (city.isCapital()) 0.98f else 0.78f) + min(population, 20) * 0.010f
-        site.at(0f, -0.10f) { x, y, z ->
-            style.landmark(this, x, y - 0.02f, z, scale, age.era)
-            // On a pole beside it
-            flag(x + 0.25f * scale, y, z + 0.16f, 0.50f * scale, banner, trim)
+        val centre = set["centre"]!!
+        val centreScale = if (city.isCapital()) 1.05f else 0.88f
+        val turn = site.between(-0.30f, 0.30f)
+        val plan = CityPlan(
+            random, population, CityPlan.Size("centre", centre.width * centreScale, centre.depth * centreScale), CENTRE_Z,
+            HOUSES.map { set[it]!!.let { house -> CityPlan.Size(house.name, house.width * HOUSE_SCALE, house.depth * HOUSE_SCALE) } }, style.bend, turn, ::isLand
+        )
+        for (slot in wonders.indices) plan.reserve(WONDER_X[slot], WONDER_Z[slot], 0f, 0.40f, 0.38f)
+        val civic = ArrayList<Pair<Prefab, FloatArray>>()
+        for ((name, prefab) in CIVIC) {
+            if (name !in owned) continue
+            val model = set[prefab] ?: continue
+            plan.place(model.width * CIVIC_SCALE, model.depth * CIVIC_SCALE)?.let { civic.add(model to it) }
         }
-        for ((slot, wonder) in wonders.withIndex()) site.at(WONDER_X[slot], WONDER_Z[slot]) { x, y, z -> Wonders.build(wonder, props, x, y - 0.02f, z, site.random) }
-        houses(style, age, population, wonders.size, 0.25f * scale)
-        if (hasWalls(city) && !age.isModern) walls(style, age, banner)
-        harbour()
+        plan.settle()
+        roadsFrom = { angle -> plan.reach(angle) - 0.03f }
+
+        pave(plan, style, turn)
+        val plain = Tints(style.walls[0], style.roofs[0], first, second)
+        put(centre, 0f, CENTRE_Z, turn, plain, centreScale)
+        for ((model, at) in civic) put(model, at[0], at[1], at[2], plain, CIVIC_SCALE)
+        for ((slot, wonder) in wonders.withIndex()) site.at(WONDER_X[slot], WONDER_Z[slot]) { x, y, z -> Wonders.build(wonder, props, x, y - 0.02f, z, random) }
+        for (lot in plan.lots) {
+            val tone = site.between(0.88f, 1.08f)
+            val roof = style.roofs[if (site.chance(0.55f)) 0 else random.nextInt(style.roofs.size)]
+            val tints = Tints(style.walls.random(random).shade(tone), roof.shade(site.between(0.84f, 1.10f)), first, second)
+            put(Prefabs[lot.house.name]!!, lot.x, lot.z, lot.turn, tints, HOUSE_SCALE * lot.scaleX, HOUSE_SCALE * (site.between(0.88f, 1.06f) + 0.10f * (1 - lot.rank)), HOUSE_SCALE * lot.scaleZ)
+        }
+        if (hasWalls(city) && era < 6) walls(plan, set, plain, turn)
+        trees(plan, style)
+        fields(plan, style, set, plain, turn)
+        if ("Aqueduct" in owned) aqueduct(plan, set, plain)
+        harbour(plain, hasHarbor = "Harbor" in owned || "Seaport" in owned || "Lighthouse" in owned || population > 5)
     }
 
-    /** Trodden earth, later cobbles, with an avenue to the gate */
-    private fun pave(population: Int, age: Age) {
-        val r = if (age.isAncient) 0.56f else 0.55f
-        val g = if (age.isAncient) 0.47f else 0.52f
-        val b = if (age.isAncient) 0.34f else 0.46f
-        val radius = min(0.55f + population * 0.022f, 0.88f)
-        decals.disc(site.tile, 0f, 0f, radius, MeshWriter.packBytes(r, g, b, 0.85f), MeshWriter.packBytes(r, g, b, 0f))
-        decals.strip(site.tile, 0f, 0.14f, 0f, 0.86f, 0.13f, MeshWriter.packBytes(r * 1.18f, g * 1.18f, b * 1.15f, 0.85f), 5)
+    /** The models of a culture, with those everybody has */
+    private class SetOf(private val culture: String) {
+        operator fun get(name: String): Prefab? = Prefabs["$culture/$name"] ?: Prefabs["Mediterranean/$name"]
     }
 
-    private fun houses(style: Style, age: Age, population: Int, wonders: Int, free: Float) {
-        var left = min(18 + (population * 3.4f).toInt(), 112)
-        for ((ring, ringRadius) in RINGS.withIndex()) {
-            val room = (ringRadius * 2 * PI.toFloat() / 0.152f).toInt()
-            // The outer rings fill up a side at a time
-            val start = site.angle()
-            for (i in 0 until min(room, left)) {
-                val direction = (if (left < room) start else 0f) + (i + 0.5f) * 2 * PI.toFloat() / room + site.between(-0.05f, 0.05f)
-                val radius = ringRadius + site.between(-0.018f, 0.018f)
-                val localX = cos(direction) * radius
-                val localZ = sin(direction) * radius
-                if (localZ > 0f && abs(localX) < 0.085f) continue // the avenue
-                if (abs(localX) < free && localZ + 0.10f in -free..free) continue
-                if ((0 until wonders).any { abs(localX - WONDER_X[it]) < 0.23f && abs(localZ - WONDER_Z[it]) < 0.20f }) continue
-                site.at(localX, localZ) { x, y, z ->
-                    // Gardens and courtyards, more of them further out
-                    if (site.chance(0.05f + ring * 0.035f)) {
-                        tree(style, x, y, z)
-                        return@at
-                    }
-                    // Fronts face the middle
-                    val turn = atan2(localX, localZ) + site.between(-0.12f, 0.12f)
-                    val storeys = 1f + (if (ring == 0) 0.35f else if (ring == 1) 0.15f else 0f) + min(population, 24) * 0.012f
-                    house(style, age, ring, x, y, z, site.between(0.108f, 0.140f), storeys, turn)
-                }
+    private fun isLand(localX: Float, localZ: Float): Boolean {
+        site.field.sample(site.tile, site.x + localX, site.z + localZ, site.sample, heightOnly = true)
+        return site.sample.height > 0.03f && site.sample.river > 0.60f
+    }
+
+    private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX) {
+        // Stands level, on a height between that of its corners
+        val reachX = prefab.width * scaleX * 0.4f
+        val reachZ = prefab.depth * scaleZ * 0.4f
+        var low = Float.MAX_VALUE
+        var high = -Float.MAX_VALUE
+        for (a in intArrayOf(-1, 1)) for (b in intArrayOf(-1, 1)) {
+            val height = site.ground(localX + a * reachX * cos(turn) + b * reachZ * sin(turn), localZ - a * reachX * sin(turn) + b * reachZ * cos(turn))
+            low = min(low, height)
+            high = max(high, height)
+        }
+        buildings.add(prefab, site.x + localX, max((low + high) / 2, high - 0.05f), site.z + localZ, turn, tints, scaleX, scaleY, scaleZ)
+    }
+
+    /** Streets and yards: trodden earth or stones, up to the outline of the city */
+    private fun pave(plan: CityPlan, style: Style, turn: Float) {
+        val strip = Prefabs.strip(style.floor)
+        val columns = 22
+        val step = 2f / columns
+        val row = step * 3
+        val c = cos(turn)
+        val s = sin(turn)
+        if (!ground.hasRoomFor((columns + 1) * (columns + 1) * 2)) return
+        val repeats = GroundBatch.repeatsPerUnit(row)
+        val shiftU = random.nextFloat()
+        val ids = IntArray((columns + 1) * (columns + 1))
+        val alphas = FloatArray(ids.size)
+        for (k in 0..columns) for (i in 0..columns) {
+            val u = -1f + i * step
+            val v = -1f + k * step
+            val x = u * c + v * s
+            val z = -u * s + v * c
+            val distance = hypot(x, z)
+            val edge = plan.reach(atan2(z, x))
+            val alpha = smoothStep(edge + 0.045f, edge - 0.035f, distance)
+            // Every other row is mirrored, so that the strip carries on without a seam
+            val across = (k / 3f) % 2f
+            alphas[k * (columns + 1) + i] = alpha
+            ids[k * (columns + 1) + i] = ground.vertex(site.tile, x, z, strip, (u + 1f) * repeats + shiftU, if (across > 1f) 2f - across else across, style.floorPaint, alpha)
+        }
+        for (k in 0 until columns) for (i in 0 until columns) {
+            val a = k * (columns + 1) + i
+            val b = a + columns + 1
+            if (alphas[a] + alphas[a + 1] + alphas[b] + alphas[b + 1] <= 0f) continue
+            ground.triangle(ids[a], ids[b], ids[a + 1])
+            ground.triangle(ids[a + 1], ids[b], ids[b + 1])
+        }
+        // The avenue, and the road beyond the gate
+        val paving = Prefabs.strip("paving")
+        val from = CENTRE_Z + 0.18f
+        val to = min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, 0.98f)
+        var last = -1
+        for (i in 0..8) {
+            val v = mix(from, to, i / 8f)
+            val fade = smoothStep(to, to - 0.12f, v)
+            val left = ground.vertex(site.tile, -0.05f * c + v * s, 0.05f * s + v * c, paving, v * GroundBatch.repeatsPerUnit(0.10f), 0f, WHITE, fade, 0.003f)
+            ground.vertex(site.tile, 0.05f * c + v * s, -0.05f * s + v * c, paving, v * GroundBatch.repeatsPerUnit(0.10f), 1f, WHITE, fade, 0.003f)
+            if (last >= 0) {
+                ground.triangle(last, left, last + 1)
+                ground.triangle(last + 1, left, left + 1)
             }
-            left -= room
-            if (left <= 0) return gardens(style, ringRadius + 0.10f, wonders)
+            last = left
         }
     }
 
-    /** Trees around the last houses */
-    private fun gardens(style: Style, innerRadius: Float, wonders: Int) {
-        if (innerRadius > 0.76f) return
-        site.scatter(12, innerRadius, 0.80f) { localX, localZ ->
-            if (abs(localX) < 0.10f || (0 until wonders).any { abs(localX - WONDER_X[it]) < 0.23f && abs(localZ - WONDER_Z[it]) < 0.20f }) return@scatter
-            site.at(localX, localZ) { x, y, z -> tree(style, x, y, z) }
+    private fun walls(plan: CityPlan, set: SetOf, tints: Tints, turn: Float) {
+        val wall = set["wall"] ?: return
+        val tower = set["tower"] ?: return
+        val gate = set["gate"] ?: return
+        val corners = plan.wallCorners()
+        val halfGate = (gate.width / 2 - 0.02f) * WALL_SCALE
+        fun stretch(x0: Float, z0: Float, x1: Float, z1: Float) {
+            val length = hypot(x1 - x0, z1 - z0)
+            if (length < 0.02f) return
+            val pieces = max(1, (length / 0.22f + 0.5f).toInt())
+            // Outside is on the far side from the middle
+            var normalX = (z1 - z0) / length
+            var normalZ = -(x1 - x0) / length
+            if (normalX * (x0 + x1) + normalZ * (z0 + z1) < 0) {
+                normalX = -normalX
+                normalZ = -normalZ
+            }
+            for (i in 0 until pieces) {
+                val fromX = mix(x0, x1, i / pieces.toFloat())
+                val fromZ = mix(z0, z1, i / pieces.toFloat())
+                val toX = mix(x0, x1, (i + 1f) / pieces)
+                val toZ = mix(z0, z1, (i + 1f) / pieces)
+                val y = (site.ground(fromX, fromZ) + site.ground(toX, toZ)) / 2
+                buildings.add(wall, site.x + (fromX + toX) / 2, max(y, 0.01f), site.z + (fromZ + toZ) / 2, atan2(normalX, normalZ), tints, length / pieces / wall.width, WALL_SCALE, WALL_SCALE)
+            }
+        }
+        for (i in 0 until corners.size - 1) stretch(corners[i][0], corners[i][1], corners[i + 1][0], corners[i + 1][1])
+        for (corner in corners)
+            buildings.add(tower, site.x + corner[0], max(site.ground(corner[0], corner[1]), 0.01f), site.z + corner[1], atan2(corner[0], corner[1]), tints, WALL_SCALE)
+        val ends = listOf(corners.first(), corners.last()).sortedBy { it[0] * cos(turn) - it[1] * sin(turn) }
+        val left = ends[0]
+        val right = ends[1]
+        val width = hypot(right[0] - left[0], right[1] - left[1])
+        // Where the avenue crosses
+        val leftSide = left[0] * cos(turn) - left[1] * sin(turn)
+        val rightSide = right[0] * cos(turn) - right[1] * sin(turn)
+        val share = (leftSide / (leftSide - rightSide)).coerceIn(halfGate / width, 1 - halfGate / width)
+        val middleX = mix(left[0], right[0], share)
+        val middleZ = mix(left[1], right[1], share)
+        val alongX = (right[0] - left[0]) / width
+        val alongZ = (right[1] - left[1]) / width
+        stretch(left[0], left[1], middleX - alongX * halfGate, middleZ - alongZ * halfGate)
+        stretch(middleX + alongX * halfGate, middleZ + alongZ * halfGate, right[0], right[1])
+        buildings.add(gate, site.x + middleX, max(site.ground(middleX, middleZ), 0.01f), site.z + middleZ, atan2(alongZ, alongX).let { -it }, tints, WALL_SCALE)
+    }
+
+    private fun tree(style: Style, x: Float, y: Float, z: Float, size: Float) = when (style.trees.random(random)) {
+        "cypress" -> props.conifer(x, y, z, size * 1.15f, CYPRESS, site.angle())
+        "pine" -> props.umbrellaPine(x, y, z, size * 1.2f, Flora.PINE.shade(1.25f), site.angle(), random)
+        "palm" -> props.palm(x, y, z, size * 1.3f, site.angle())
+        else -> props.broadleaf(x, y, z, size, Flora.OAK.shade(site.between(0.8f, 1.1f)), site.angle(), random)
+    }
+
+    /** In yards and squares, and outside the walls */
+    private fun trees(plan: CityPlan, style: Style) {
+        site.scatter(70, 0.10f, 0.97f) { localX, localZ ->
+            val edge = plan.reach(atan2(localZ, localX))
+            val distance = hypot(localX, localZ)
+            if (distance > edge - 0.05f && distance < edge + 0.11f) return@scatter
+            if (!plan.isOpen(localX, localZ, 0.035f)) return@scatter
+            // The gate stays in view
+            if (localZ > edge && kotlin.math.abs(localX) < 0.30f) return@scatter
+            if (distance > edge && site.chance(0.55f)) return@scatter
+            site.at(localX, localZ) { x, y, z -> tree(style, x, y, z, site.between(0.11f, 0.17f)) }
         }
     }
 
-    private fun tree(style: Style, x: Float, y: Float, z: Float) = when {
-        style.roof == Roof.Flat && site.chance(0.6f) -> props.palm(x, y, z, site.between(0.17f, 0.23f), site.angle())
-        style === STYLES["Mediterranean"] && site.chance(0.5f) -> props.conifer(x, y, z, site.between(0.15f, 0.20f), Flora.PINE, site.angle())
-        else -> props.broadleaf(x, y, z, site.between(0.12f, 0.18f), Flora.OAK.shade(site.between(0.8f, 1.1f)), site.angle(), random)
+    /** Plots and a farm or two where the city has left room on its tile */
+    private fun fields(plan: CityPlan, style: Style, set: SetOf, tints: Tints, turn: Float) {
+        val farm = set["cottage"]!!
+        for (i in 0 until 14) {
+            val angle = i * 2 * PI.toFloat() / 14 + 0.2f
+            val width = site.between(0.20f, 0.30f)
+            val at = plan.reach(angle) + 0.20f
+            if (at > 0.93f) continue
+            val x = cos(angle) * at
+            val z = sin(angle) * at
+            if (!isLand(x * 1.12f, z * 1.12f) || !isLand(x, z) || !plan.isOpen(x, z, 0.09f)) continue
+            plan.reserve(x, z, turn, width, 0.15f)
+            if (i % 4 == 3) {
+                put(farm, x, z, turn + site.between(-0.4f, 0.4f), tints, HOUSE_SCALE * 0.9f)
+                continue
+            }
+            val strip = Prefabs.strip(listOf("crops", "wheat", "soil").random(random))
+            patch(x, z, turn + site.between(-0.25f, 0.25f), width, 0.15f, strip, WHITE)
+        }
     }
 
-    private fun house(style: Style, age: Age, ring: Int, x: Float, y: Float, z: Float, size: Float, storeys: Float, turn: Float) {
-        val tone = site.between(0.90f, 1.08f)
-        val height = size * 0.62f * storeys
-        if (age.isModern && ring < 2) {
-            // Towers downtown
-            val tall = size * site.between(1.6f, 3.6f)
-            val glass = GLASS.random(random).shade(tone)
-            props.cast(x, z, size * 0.45f, tall)
-            props.box(x, y - 0.03f, z, size * 0.86f, tall + 0.03f, size * 0.86f, turn, glass, CONCRETE)
-            for (floor in 1..3) details.box(x, y + tall * floor / 4, z, size * 0.90f, 0.008f, size * 0.90f, turn, CONCRETE)
-            if (site.chance(0.3f)) details.cone(x, y + tall, z, 0.006f, 0.003f, 0.12f, 3, CONCRETE)
+    /** A field: one strip of the atlas, following the ground */
+    private fun patch(x: Float, z: Float, turn: Float, width: Float, depth: Float, strip: Prefabs.Strip, paint: Paint) {
+        if (!ground.hasRoomFor(15)) return
+        val c = cos(turn)
+        val s = sin(turn)
+        val shift = random.nextFloat()
+        var first = -1
+        for (row in 0..2) for (column in 0..4) {
+            val u = (column / 4f - 0.5f) * width
+            val v = (0.5f - row / 2f) * depth
+            val id = ground.vertex(site.tile, x + u * c + v * s, z - u * s + v * c, strip, shift + column / 4f * width * GroundBatch.repeatsPerUnit(depth), row / 2f, paint, 1f)
+            if (first < 0) first = id
+        }
+        for (row in 0..1) for (column in 0..3) {
+            val a = first + row * 5 + column
+            ground.triangle(a, a + 1, a + 5)
+            ground.triangle(a + 1, a + 6, a + 5)
+        }
+    }
+
+    /** Comes in from the country at the back */
+    private fun aqueduct(plan: CityPlan, set: SetOf, tints: Tints) {
+        val piece = set["aqueduct"] ?: return
+        for (degrees in intArrayOf(205, 335, 180, 0)) {
+            val angle = degrees * PI.toFloat() / 180
+            val from = plan.reach(angle) - 0.10f
+            val length = 1.02f - from
+            if (length < 0.10f || !isLand(cos(angle) * 0.95f, sin(angle) * 0.95f)) continue
+            val count = max(1, (length / 0.30f + 0.5f).toInt())
+            for (i in 0 until count) {
+                val at = from + (i + 0.5f) * length / count
+                buildings.add(piece, site.x + cos(angle) * at, max(site.ground(0f, 0f), site.ground(cos(angle) * at, sin(angle) * at)), site.z + sin(angle) * at, -angle, tints, length / count / piece.width, WALL_SCALE, WALL_SCALE)
+            }
             return
         }
-        val isBrick = site.chance(if (age.isModern) 0.55f else if (age.isIndustrial) 0.45f else 0f)
-        val walls = (if (isBrick) BRICK.random(random) else style.walls.random(random)).shade(tone)
-        val roof = (if (isBrick) SLATE else style.roofs[if (site.chance(0.68f)) 0 else random.nextInt(style.roofs.size)]).shade(site.between(0.90f, 1.08f))
-        props.cast(x, z, size * 0.46f, height + size * 0.25f)
-        when (if (isBrick) Roof.Gable else style.roof) {
-            Roof.Gable -> {
-                props.box(x, y - 0.03f, z, size * 1.05f, height + 0.03f, size * 0.74f, turn, walls)
-                props.gable(x, y + height, z, size * 1.20f, size * 0.44f, size * 0.96f, turn, roof, walls)
-            }
-            Roof.Flat -> {
-                props.box(x, y - 0.03f, z, size, height * 1.15f + 0.03f, size * 0.88f, turn, walls, walls.shade(1.12f))
-                // A room or an awning on the roof
-                if (site.chance(0.45f)) props.box(x, y + height * 1.15f, z, size * 0.46f, height * 0.5f, size * 0.42f, turn, walls.shade(1.04f), walls.shade(1.15f))
-                else details.box(x, y + height * 1.15f, z, size * 0.5f, 0.012f, size * 0.4f, turn, style.roofs.random(random))
-            }
-            Roof.Hipped -> {
-                props.box(x, y - 0.03f, z, size, height + 0.03f, size * 0.74f, turn, walls)
-                // Wide eaves, and a steeper part above
-                props.frustum(x, y + height * 0.94f, z, size * 1.42f, size * 1.10f, size * 0.74f, size * 0.40f, size * 0.20f, turn, roof)
-                props.gable(x, y + height * 0.94f + size * 0.20f, z, size * 0.78f, size * 0.20f, size * 0.42f, turn, roof.shade(1.08f), walls)
-            }
-            Roof.Round -> {
-                props.cone(x, y - 0.03f, z, size * 0.46f, size * 0.46f, height * 0.85f + 0.03f, 7, walls, 0f)
-                props.cone(x, y + height * 0.78f, z, size * 0.64f, 0f, size * 0.62f, 7, roof, 0.8f)
-            }
-            Roof.Yurt -> {
-                props.cone(x, y - 0.03f, z, size * 0.52f, size * 0.52f, size * 0.36f + 0.03f, 8, walls, 0f)
-                props.cone(x, y + size * 0.33f, z, size * 0.57f, size * 0.10f, size * 0.26f, 8, roof, 1f)
-            }
-            Roof.Vault -> {
-                props.box(x, y - 0.03f, z, size * 1.55f, height * 0.7f + 0.03f, size * 0.70f, turn, walls)
-                props.vault(x, y + height * 0.66f, z, size * 1.62f, size * 0.42f, size * 0.76f, turn, roof, walls)
-            }
-        }
-        if (isBrick && site.chance(0.35f)) props.cone(x + size * 0.3f, y + height * 0.6f, z, 0.014f, 0.011f, size * 1.25f, 5, BRICK[0].shade(0.8f), 0f)
     }
 
-    private fun walls(style: Style, age: Age, banner: Paint) {
-        val stone = style.stone
-        val height = if (age.isAncient) 0.14f else 0.18f
-        val turnPerPost = 2 * PI.toFloat() / WALL_POSTS
-        for (i in 0 until WALL_POSTS) {
-            val direction = PI.toFloat() / 2 + (i + 0.5f) * turnPerPost
-            val next = direction + turnPerPost
-            val isGate = i == WALL_POSTS - 1
-            site.at(cos(direction) * WALL_RADIUS, sin(direction) * WALL_RADIUS) { x, y, z ->
-                val isGateTower = i == 0 || isGate
-                val tower = height * (if (isGateTower) 1.75f else 1.4f)
-                props.cast(x, z, 0.06f, tower)
-                props.box(x, y - 0.05f, z, 0.105f, tower + 0.05f, 0.105f, -direction, stone, stone.shade(0.8f))
-                props.box(x, y + tower, z, 0.125f, 0.03f, 0.125f, -direction, stone.shade(1.08f), stone.shade(0.75f))
-                if (isGateTower) flag(x, y + tower, z, 0.17f, banner, banner.shade(1.2f))
-            }
-            if (isGate) continue
-            val middle = direction + turnPerPost / 2
-            val radius = WALL_RADIUS * cos(turnPerPost / 2)
-            site.at(cos(middle) * radius, sin(middle) * radius) { x, y, z ->
-                // Follows sloping ground by reaching deep into it
-                val low = min(site.ground(cos(direction) * WALL_RADIUS, sin(direction) * WALL_RADIUS), site.ground(cos(next) * WALL_RADIUS, sin(next) * WALL_RADIUS))
-                val length = 2 * WALL_RADIUS * sin(turnPerPost / 2)
-                val along = PI.toFloat() / 2 - middle
-                props.cast(x - sin(middle) * length * 0.25f, z + cos(middle) * length * 0.25f, 0.07f, height)
-                props.cast(x + sin(middle) * length * 0.25f, z - cos(middle) * length * 0.25f, 0.07f, height)
-                props.box(x, min(low, y) - 0.05f, z, length, y - min(low, y) + height + 0.05f, 0.045f, along, stone.shade(0.96f), stone.shade(0.82f))
-                for (notch in -2..2)
-                    details.box(x - sin(middle) * notch * length * 0.2f, y + height, z + cos(middle) * notch * length * 0.2f, length * 0.10f, 0.022f, 0.045f, along, stone.shade(1.05f))
-            }
-        }
-    }
-
-    /** A jetty and boats where the sea is next door */
-    private fun harbour() {
+    /** Quay, jetties and ships where the sea is next door */
+    private fun harbour(tints: Tints, hasHarbor: Boolean) {
         for (k in HARBOUR_SIDES) {
             val neighbor = site.grid.neighbors[site.tile * 6 + k]
             if (neighbor < 0 || !site.field.isWater(neighbor)) continue
-            val dx = HexGrid3D.NEIGHBOR_X[k] / 1.7320508f
-            val dz = HexGrid3D.NEIGHBOR_Z[k] / 1.7320508f
-            val turn = atan2(-dz, dx)
-            props.box(site.x + dx * 1.02f, 0.015f, site.z + dz * 1.02f, 0.42f, 0.025f, 0.075f, turn, TIMBER, TIMBER.shade(1.35f))
-            for (post in 0..2) details.box(site.x + dx * (0.88f + post * 0.16f), -0.05f, site.z + dz * (0.88f + post * 0.16f), 0.018f, 0.12f, 0.10f, turn, TIMBER.shade(0.8f))
-            props.boat(site.x + dx * 1.10f - dz * 0.17f, 0f, site.z + dz * 1.10f + dx * 0.17f, 0.21f, turn)
+            val dx = HexGrid3D.NEIGHBOR_X[k] / HexGrid3D.HALF_ROW / 2
+            val dz = HexGrid3D.NEIGHBOR_Z[k] / HexGrid3D.HALF_ROW / 2
+            val turn = atan2(dx, dz)
+            var shore = 0.5f
+            while (shore < 1.15f && height(dx * shore, dz * shore) > 0f) shore += 0.02f
+            fun add(name: String, along: Float, out: Float, y: Float = 0f, turned: Float = 0f) =
+                buildings.add(Prefabs[name]!!, site.x + dx * (shore + out) + dz * along, y, site.z + dz * (shore + out) - dx * along, turn + turned, tints, HARBOUR_SCALE, isCasting = false)
+            if (hasHarbor) add("common/quay", 0f, 0.01f)
+            add("common/jetty", 0.10f, 0.02f)
+            if (hasHarbor) add("common/jetty", -0.12f, 0.02f)
+            add("common/merchantman", 0.18f, 0.16f)
+            if (hasHarbor) add("common/merchantman", -0.05f, 0.20f, turned = PI.toFloat())
             return
         }
     }
 
-    private fun flag(x: Float, y: Float, z: Float, height: Float, cloth: Paint, trim: Paint) {
-        props.cone(x, y - 0.02f, z, 0.008f, 0.006f, height + 0.02f, 3, TIMBER)
-        props.pennant(x, y + height, z, height * 0.42f + 0.05f, height * 0.18f + 0.03f, cloth, trim)
+    private fun height(localX: Float, localZ: Float): Float {
+        site.field.sample(site.tile, site.x + localX, site.z + localZ, site.sample, heightOnly = true)
+        return site.sample.height
     }
-
-    //region Landmarks
-
-    private fun stepped(x: Float, y: Float, z: Float, width: Float, depth: Float, steps: Int, stepHeight: Float, shrink: Float, paint: Paint): Float {
-        for (i in 0 until steps)
-            props.box(x, y + i * stepHeight - (if (i == 0) 0.04f else 0f), z, width - i * shrink, stepHeight + (if (i == 0) 0.04f else 0f), depth - i * shrink, 0f, paint.shade(1f - 0.05f * (i % 2)), paint.shade(1.12f))
-        props.cast(x, z, width * 0.42f, steps * stepHeight)
-        return y + steps * stepHeight
-    }
-
-    private fun columns(x: Float, y: Float, z: Float, width: Float, count: Int, height: Float, paint: Paint) {
-        for (i in 0 until count) props.cone(x + (i / (count - 1f) - 0.5f) * width, y, z, 0.017f, 0.014f, height, 5, paint, 0f)
-    }
-
-    /** Columns all round under a pediment */
-    private fun temple(x: Float, y: Float, z: Float, s: Float) {
-        val top = stepped(x, y, z, 0.50f * s, 0.40f * s, 3, 0.025f, 0.03f * s, MARBLE)
-        props.box(x, top, z, 0.28f * s, 0.18f * s, 0.20f * s, 0f, MARBLE.shade(0.88f))
-        columns(x, top, z + 0.14f * s, 0.36f * s, 6, 0.19f * s, MARBLE)
-        columns(x, top, z - 0.14f * s, 0.36f * s, 6, 0.19f * s, MARBLE)
-        props.box(x, top + 0.19f * s, z, 0.42f * s, 0.025f * s, 0.33f * s, 0f, MARBLE.shade(1.05f))
-        // The gable faces the player
-        props.gable(x, top + 0.215f * s, z, 0.35f * s, 0.10f * s, 0.44f * s, PI.toFloat() / 2, TERRACOTTA, MARBLE)
-    }
-
-    private fun domed(x: Float, y: Float, z: Float, s: Float, walls: Paint, dome: Paint, towers: Int) {
-        props.cast(x, z, 0.20f * s, 0.40f * s)
-        props.box(x, y - 0.04f, z, 0.40f * s, 0.20f * s + 0.04f, 0.34f * s, 0f, walls, walls.shade(1.1f))
-        props.cone(x, y + 0.20f * s, z, 0.13f * s, 0.13f * s, 0.05f * s, 9, walls.shade(0.94f), 0f)
-        props.dome(x, y + 0.24f * s, z, 0.145f * s, 0.16f * s, 9, dome)
-        props.cone(x, y + 0.39f * s, z, 0.008f, 0f, 0.08f * s, 4, GOLD)
-        for (i in 0 until towers) {
-            val towerX = x + (if (i % 2 == 0) -0.25f else 0.25f) * s
-            val towerZ = z + (if (i < 2) 0.12f else -0.14f) * s
-            props.cast(towerX, towerZ, 0.03f, 0.5f * s)
-            props.cone(towerX, y - 0.03f, towerZ, 0.030f * s, 0.022f * s, 0.46f * s, 6, walls.shade(1.05f), 0f)
-            props.cone(towerX, y + 0.43f * s, towerZ, 0.032f * s, 0f, 0.10f * s, 6, dome)
-        }
-    }
-
-    /** Tiers of ever smaller roofs with wide eaves */
-    private fun pagoda(x: Float, y: Float, z: Float, s: Float, tiers: Int, walls: Paint, roof: Paint) {
-        var at = stepped(x, y, z, 0.48f * s, 0.40f * s, 1, 0.045f, 0f, GRANITE)
-        for (i in 0 until tiers) {
-            val w = (0.36f - i * 0.085f) * s
-            val d = (0.27f - i * 0.055f) * s
-            props.box(x, at, z, w, 0.095f * s, d, 0f, walls)
-            columns(x, at, z + d / 2 + 0.012f, w * 0.9f, 4, 0.095f * s, VERMILION)
-            at += 0.085f * s
-            props.frustum(x, at, z, w * 1.55f, d * 1.65f, w * 0.80f, d * 0.72f, 0.075f * s, 0f, roof)
-            at += 0.070f * s
-        }
-        props.gable(x, at, z, (0.36f - (tiers - 1) * 0.085f) * s * 0.86f, 0.06f * s, (0.27f - (tiers - 1) * 0.055f) * s * 0.76f, 0f, roof.shade(1.1f), walls)
-    }
-
-    /** Hall with a steep roof and a tower with a spire */
-    private fun church(x: Float, y: Float, z: Float, s: Float, walls: Paint, roof: Paint) {
-        props.cast(x, z, 0.17f * s, 0.32f * s)
-        props.cast(x - 0.17f * s, z, 0.06f * s, 0.60f * s)
-        props.box(x + 0.05f * s, y - 0.04f, z, 0.36f * s, 0.20f * s + 0.04f, 0.19f * s, 0f, walls)
-        props.gable(x + 0.05f * s, y + 0.20f * s, z, 0.38f * s, 0.15f * s, 0.23f * s, 0f, roof, walls)
-        props.box(x + 0.10f * s, y - 0.04f, z, 0.13f * s, 0.18f * s + 0.04f, 0.32f * s, 0f, walls)
-        props.gable(x + 0.10f * s, y + 0.18f * s, z, 0.35f * s, 0.13f * s, 0.16f * s, PI.toFloat() / 2, roof, walls)
-        props.box(x - 0.17f * s, y - 0.04f, z, 0.11f * s, 0.40f * s + 0.04f, 0.11f * s, 0f, walls.shade(1.04f))
-        props.frustum(x - 0.17f * s, y + 0.40f * s, z, 0.125f * s, 0.125f * s, 0.004f, 0.004f, 0.26f * s, 0f, roof.shade(0.9f))
-    }
-
-    private fun longhall(x: Float, y: Float, z: Float, s: Float, walls: Paint, roof: Paint) {
-        props.cast(x, z, 0.18f * s, 0.30f * s)
-        props.box(x, y - 0.04f, z, 0.50f * s, 0.10f * s + 0.04f, 0.22f * s, 0f, walls)
-        props.gable(x, y + 0.08f * s, z, 0.58f * s, 0.24f * s, 0.34f * s, 0f, roof, walls)
-        // Crossed boards at the gables
-        for (side in intArrayOf(-1, 1)) props.box(x + 0.29f * s * side, y + 0.30f * s, z, 0.014f, 0.09f * s, 0.03f, 0f, TIMBER)
-    }
-
-    private fun onionTowers(x: Float, y: Float, z: Float, s: Float) {
-        props.cast(x, z, 0.18f * s, 0.42f * s)
-        props.box(x, y - 0.04f, z, 0.34f * s, 0.21f * s + 0.04f, 0.28f * s, 0f, LIMEWASH, LIMEWASH.shade(0.9f))
-        val domes = listOf(GOLD, Paint(0.24f, 0.46f, 0.36f), Paint(0.26f, 0.38f, 0.60f), Paint(0.62f, 0.24f, 0.18f), GOLD.shade(0.9f))
-        val at = floatArrayOf(0f, 0f, -0.12f, 0.10f, 0.12f, 0.10f, -0.12f, -0.10f, 0.12f, -0.10f)
-        for (i in 0..4) {
-            val h = (if (i == 0) 0.16f else 0.07f) * s
-            val r = (if (i == 0) 0.055f else 0.038f) * s
-            props.cone(x + at[i * 2] * s, y + 0.20f * s, z + at[i * 2 + 1] * s, r, r, h, 7, LIMEWASH, 0f)
-            props.onion(x + at[i * 2] * s, y + 0.20f * s + h, z + at[i * 2 + 1] * s, r * 1.55f, r * 3.6f, 7, domes[i])
-        }
-    }
-
-    private fun towers(x: Float, y: Float, z: Float, s: Float) {
-        for (i in 0 until 5) {
-            val height = (0.85f - abs(i - 2) * 0.17f) * s + site.between(0f, 0.1f)
-            val atX = x + (i - 2) * 0.115f * s
-            val atZ = z + (i % 2) * 0.12f - 0.05f
-            val glass = GLASS[i % GLASS.size]
-            props.cast(atX, atZ, 0.05f, height)
-            props.box(atX, y - 0.05f, atZ, 0.10f * s, height, 0.10f * s, 0f, glass, CONCRETE)
-            props.box(atX, y + height - 0.05f, atZ, 0.06f * s, 0.05f, 0.06f * s, 0f, glass.shade(1.1f), CONCRETE)
-            for (floor in 1..4) details.box(atX, y - 0.05f + height * floor / 5, atZ, 0.104f * s, 0.008f, 0.104f * s, 0f, CONCRETE)
-        }
-    }
-
-    //endregion
 
     companion object {
         /** More than a Palace has */
@@ -329,7 +318,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             hash = hash * 31 + city.getNationName().hashCode()
             hash = hash * 31 + (if (city.isCapital()) 1 else 0)
             hash = hash * 31 + (if (hasWalls(city)) 1 else 0)
-            for (wonder in Wonders.of(city)) hash = hash * 31 + wonder.hashCode()
+            for (building in city.getCity().cityConstructions.getBuiltBuildings()) hash = hash * 31 + building.name.hashCode()
             return hash
         }
 
@@ -347,132 +336,41 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             return cultures[founder] ?: if (style.isNotEmpty()) style else cultures[city.getNationName()]
         }
 
-        private val RINGS = floatArrayOf(0.33f, 0.44f, 0.55f, 0.66f, 0.76f)
-        private const val WALL_POSTS = 12
-        private const val WALL_RADIUS = 0.89f
+        /** Centre of the landmark, a little behind the middle: a garrison stands in front of it */
+        private const val CENTRE_Z = -0.12f
+        /** Larger than life, to be told apart on a phone */
+        private const val HOUSE_SCALE = 1.28f
+        private const val CIVIC_SCALE = 1.18f
+        private const val WALL_SCALE = 1.35f
+        private const val HARBOUR_SCALE = 1.25f
         private val HARBOUR_SIDES = intArrayOf(5, 3, 4, 0, 2, 1)
         /** The corners at the front come first: a banner covers those at the back */
         val WONDER_X = floatArrayOf(0.62f, -0.62f, -0.58f, 0.58f)
         val WONDER_Z = floatArrayOf(0.22f, 0.22f, -0.34f, -0.34f)
 
+        /** From the edge of the city to its middle */
+        private val HOUSES = listOf("cottage", "house", "courtyard", "villa", "row", "tenement")
+        /** What is shown of a city's buildings, and as what. The first in the list get the best places. */
+        private val CIVIC = listOf(
+            "Colosseum" to "arena", "Market" to "market", "Temple" to "temple", "Library" to "library", "Granary" to "granary", "Monument" to "monument", "Aqueduct" to "baths"
+        )
+
         private fun shades(vararg paints: Paint) = paints.toList()
+        private val CYPRESS = Paint(0.17f, 0.27f, 0.13f)
+        private val WHITE = Paint(1f, 1f, 1f)
         val MARBLE = Paint(0.90f, 0.88f, 0.83f)
         val TERRACOTTA = Paint(0.66f, 0.33f, 0.21f)
         val GOLD = Paint(0.86f, 0.66f, 0.24f)
-        val GRANITE = Paint(0.55f, 0.55f, 0.54f)
-        val SANDSTONE = Paint(0.80f, 0.69f, 0.50f)
         val MUDBRICK = Paint(0.70f, 0.54f, 0.37f)
-        val LIMEWASH = Paint(0.91f, 0.89f, 0.84f)
         val VERMILION = Paint(0.66f, 0.19f, 0.13f)
         val TIMBER = Paint(0.42f, 0.29f, 0.17f)
         val THATCH = Paint(0.62f, 0.50f, 0.29f)
-        private val SLATE = Paint(0.40f, 0.43f, 0.48f)
-        private val CONCRETE = Paint(0.76f, 0.76f, 0.74f)
-        private val BRICK = shades(Paint(0.58f, 0.31f, 0.24f), Paint(0.66f, 0.48f, 0.36f), Paint(0.72f, 0.66f, 0.57f))
-        private val GLASS = shades(Paint(0.44f, 0.58f, 0.68f), Paint(0.34f, 0.46f, 0.55f), Paint(0.62f, 0.68f, 0.70f))
-        private val JADE = Paint(0.22f, 0.38f, 0.33f)
-
-        private fun modernOr(old: CityBuilder.(Float, Float, Float, Float, Int) -> Unit): CityBuilder.(Float, Float, Float, Float, Int) -> Unit =
-            { x, y, z, s, era -> if (era > 6) towers(x, y, z, s) else old(x, y, z, s, era) }
 
         private val STYLES = hashMapOf(
-            "Mediterranean" to Style(Roof.Gable, shades(LIMEWASH, Paint(0.86f, 0.76f, 0.60f), Paint(0.84f, 0.68f, 0.52f)),
-                shades(TERRACOTTA, Paint(0.72f, 0.40f, 0.26f), Paint(0.60f, 0.29f, 0.19f)), SANDSTONE, modernOr { x, y, z, s, era ->
-                    if (era < 3) temple(x, y, z, s) else domed(x, y, z, s, LIMEWASH, TERRACOTTA, 1)
-                }),
-            "NearEast" to Style(Roof.Flat, shades(SANDSTONE, Paint(0.84f, 0.74f, 0.57f), Paint(0.74f, 0.60f, 0.43f)),
-                shades(Paint(0.60f, 0.24f, 0.18f), Paint(0.22f, 0.42f, 0.52f), Paint(0.70f, 0.58f, 0.36f)), SANDSTONE, modernOr { x, y, z, s, era ->
-                    if (era < 2) {
-                        val top = stepped(x, y, z, 0.54f * s, 0.46f * s, 4, 0.085f * s, 0.105f * s, MUDBRICK.shade(1.12f))
-                        props.box(x, top, z, 0.12f * s, 0.10f * s, 0.10f * s, 0f, Paint(0.20f, 0.36f, 0.56f), GOLD)
-                        props.ramp(x, y, z + 0.23f * s, 0.09f * s, 0.26f * s, 0.18f * s, MUDBRICK.shade(1.3f))
-                    } else domed(x, y, z, s, SANDSTONE.shade(1.08f), Paint(0.18f, 0.48f, 0.55f), 4)
-                }),
-            "Egypt" to Style(Roof.Flat, shades(MUDBRICK.shade(1.15f), SANDSTONE, Paint(0.88f, 0.80f, 0.64f)),
-                shades(Paint(0.76f, 0.62f, 0.40f), Paint(0.58f, 0.30f, 0.20f)), SANDSTONE.shade(0.95f), modernOr { x, y, z, s, era ->
-                    if (era > 3) domed(x, y, z, s, SANDSTONE.shade(1.1f), LIMEWASH, 2) else {
-                        // Pylons with a court behind them, and obelisks before
-                        props.cast(x, z, 0.20f * s, 0.26f * s)
-                        for (side in intArrayOf(-1, 1)) {
-                            props.frustum(x + 0.13f * s * side, y - 0.04f, z + 0.13f * s, 0.20f * s, 0.10f * s, 0.16f * s, 0.07f * s, 0.32f * s, 0f, SANDSTONE.shade(1.08f))
-                            props.cone(x + 0.10f * s * side, y - 0.02f, z + 0.25f * s, 0.018f * s, 0.012f * s, 0.30f * s, 4, SANDSTONE.shade(1.18f), 0f)
-                            props.cone(x + 0.10f * s * side, y + 0.28f * s, z + 0.25f * s, 0.013f * s, 0f, 0.035f * s, 4, GOLD)
-                        }
-                        props.box(x, y - 0.04f, z + 0.13f * s, 0.10f * s, 0.21f * s, 0.07f * s, 0f, SANDSTONE.shade(0.70f), SANDSTONE)
-                        props.box(x, y - 0.04f, z - 0.08f * s, 0.38f * s, 0.20f * s, 0.32f * s, 0f, SANDSTONE, SANDSTONE.shade(1.12f))
-                        props.box(x, y + 0.15f * s, z - 0.12f * s, 0.24f * s, 0.05f * s, 0.18f * s, 0f, SANDSTONE.shade(1.05f), SANDSTONE.shade(1.15f))
-                    }
-                }),
-            "NorthEurope" to Style(Roof.Gable, shades(Paint(0.84f, 0.78f, 0.66f), Paint(0.62f, 0.50f, 0.38f), Paint(0.74f, 0.70f, 0.64f)),
-                shades(THATCH.shade(0.9f), Paint(0.46f, 0.30f, 0.21f), Paint(0.38f, 0.38f, 0.40f)), GRANITE, modernOr { x, y, z, s, era ->
-                    if (era < 2) longhall(x, y, z, s, TIMBER, THATCH.shade(0.85f)) else church(x, y, z, s, Paint(0.72f, 0.69f, 0.63f), SLATE)
-                }),
-            "EastEurope" to Style(Roof.Gable, shades(Paint(0.50f, 0.36f, 0.23f), Paint(0.60f, 0.45f, 0.30f), LIMEWASH),
-                shades(Paint(0.36f, 0.26f, 0.18f), Paint(0.30f, 0.42f, 0.36f), Paint(0.52f, 0.26f, 0.19f)), Paint(0.74f, 0.70f, 0.66f), modernOr { x, y, z, s, era ->
-                    if (era < 2) longhall(x, y, z, s, TIMBER, TIMBER.shade(0.75f)) else onionTowers(x, y, z, s)
-                }),
-            "EastAsia" to Style(Roof.Hipped, shades(LIMEWASH, Paint(0.78f, 0.70f, 0.58f), Paint(0.56f, 0.40f, 0.27f)),
-                shades(Paint(0.30f, 0.34f, 0.38f), Paint(0.38f, 0.40f, 0.42f), JADE), GRANITE.shade(1.05f), modernOr { x, y, z, s, era ->
-                    pagoda(x, y, z, s, if (era < 2) 2 else 3, Paint(0.80f, 0.70f, 0.56f), if (era < 2) SLATE else JADE)
-                }),
-            "SouthAsia" to Style(Roof.Hipped, shades(Paint(0.86f, 0.70f, 0.48f), Paint(0.76f, 0.52f, 0.36f), LIMEWASH),
-                shades(Paint(0.62f, 0.32f, 0.19f), Paint(0.70f, 0.46f, 0.26f)), Paint(0.70f, 0.48f, 0.36f), modernOr { x, y, z, s, _ ->
-                    val top = stepped(x, y, z, 0.50f * s, 0.42f * s, 2, 0.05f * s, 0.07f * s, Paint(0.72f, 0.50f, 0.36f))
-                    props.beehive(x, top, z, 0.13f * s, 0.42f * s, 8, Paint(0.80f, 0.58f, 0.40f))
-                    props.cone(x, top + 0.40f * s, z, 0.022f * s, 0f, 0.09f * s, 5, GOLD)
-                    for (side in intArrayOf(-1, 1)) props.beehive(x + 0.17f * s * side, top, z + 0.09f * s, 0.055f * s, 0.19f * s, 6, Paint(0.80f, 0.58f, 0.40f).shade(0.94f))
-                }),
-            "Oceania" to Style(Roof.Vault, shades(Paint(0.56f, 0.40f, 0.24f), Paint(0.64f, 0.48f, 0.30f)), shades(THATCH, THATCH.shade(0.82f)), TIMBER.shade(1.15f), modernOr { x, y, z, s, _ ->
-                    props.cast(x, z, 0.18f * s, 0.38f * s)
-                    props.box(x, y - 0.04f, z, 0.44f * s, 0.09f * s + 0.04f, 0.26f * s, 0f, GRANITE.shade(0.8f))
-                    for (side in intArrayOf(-1, 1)) columns(x, y + 0.08f * s, z + 0.10f * s * side, 0.36f * s, 4, 0.09f * s, TIMBER)
-                    props.vault(x, y + 0.15f * s, z, 0.56f * s, 0.30f * s, 0.36f * s, 0f, THATCH, VERMILION)
-                }),
-            "Steppe" to Style(Roof.Yurt, shades(Paint(0.88f, 0.85f, 0.77f), Paint(0.76f, 0.70f, 0.60f)), shades(Paint(0.80f, 0.76f, 0.67f), Paint(0.60f, 0.44f, 0.30f)), TIMBER.shade(1.1f), modernOr { x, y, z, s, _ ->
-                    props.cast(x, z, 0.20f * s, 0.26f * s)
-                    props.cone(x, y - 0.03f, z, 0.24f * s, 0.24f * s, 0.05f * s + 0.03f, 10, TIMBER, 0f)
-                    props.cone(x, y + 0.05f * s, z, 0.20f * s, 0.20f * s, 0.12f * s, 10, LIMEWASH, 0f)
-                    props.cone(x, y + 0.16f * s, z, 0.215f * s, 0.05f * s, 0.12f * s, 10, Paint(0.24f, 0.42f, 0.62f), 1f)
-                    props.cone(x, y + 0.27f * s, z, 0.055f * s, 0f, 0.07f * s, 8, GOLD, 1f)
-                }),
-            "SubSaharan" to Style(Roof.Round, shades(Paint(0.68f, 0.46f, 0.30f), Paint(0.76f, 0.56f, 0.38f)), shades(THATCH, THATCH.shade(0.85f), Paint(0.54f, 0.40f, 0.22f)), MUDBRICK, modernOr { x, y, z, s, _ ->
-                    // Clay walls with beams sticking out of tapering towers
-                    val clay = Paint(0.74f, 0.53f, 0.35f)
-                    props.cast(x, z, 0.20f * s, 0.26f * s)
-                    props.box(x, y - 0.04f, z, 0.46f * s, 0.20f * s + 0.04f, 0.26f * s, 0f, clay, clay.shade(1.12f))
-                    for (i in -1..1) {
-                        val h = (if (i == 0) 0.40f else 0.32f) * s
-                        props.frustum(x + i * 0.17f * s, y - 0.04f, z + 0.13f * s, 0.11f * s, 0.09f * s, 0.045f * s, 0.04f * s, h + 0.04f, 0f, clay.shade(1.06f))
-                        for (beam in 1..3) details.box(x + i * 0.17f * s, y + h * beam * 0.23f, z + 0.13f * s, (0.15f - beam * 0.02f) * s, 0.010f, 0.012f, 0f, TIMBER)
-                    }
-                }),
-            "America" to Style(Roof.Gable, shades(LIMEWASH, Paint(0.62f, 0.34f, 0.26f), Paint(0.78f, 0.72f, 0.60f)), shades(Paint(0.40f, 0.30f, 0.24f), SLATE), GRANITE, modernOr { x, y, z, s, era ->
-                    if (era < 2) longhall(x, y, z, s, TIMBER.shade(1.2f), TIMBER.shade(0.8f)) else {
-                        domed(x, y, z, s, LIMEWASH, LIMEWASH.shade(1.05f), 0)
-                        for (side in intArrayOf(-1, 1)) props.box(x + 0.27f * s * side, y - 0.04f, z, 0.17f * s, 0.16f * s + 0.04f, 0.22f * s, 0f, LIMEWASH.shade(0.95f), LIMEWASH)
-                        columns(x, y, z + 0.19f * s, 0.28f * s, 6, 0.19f * s, LIMEWASH)
-                    }
-                }),
-            "NorthAmerica" to Style(Roof.Vault, shades(Paint(0.52f, 0.38f, 0.24f), Paint(0.60f, 0.46f, 0.30f)), shades(Paint(0.50f, 0.38f, 0.25f), Paint(0.58f, 0.46f, 0.31f)), TIMBER, modernOr { x, y, z, s, _ ->
-                    props.cast(x, z, 0.18f * s, 0.28f * s)
-                    props.box(x, y - 0.04f, z, 0.62f * s, 0.11f * s + 0.04f, 0.23f * s, 0f, Paint(0.50f, 0.37f, 0.24f))
-                    props.vault(x, y + 0.10f * s, z, 0.64f * s, 0.16f * s, 0.25f * s, 0f, Paint(0.56f, 0.43f, 0.28f), TIMBER)
-                    for (i in -1..1) details.box(x + i * 0.18f * s, y + 0.255f * s, z, 0.04f * s, 0.02f, 0.05f * s, 0f, TIMBER.shade(0.6f))
-                }),
-            "Mesoamerica" to Style(Roof.Gable, shades(LIMEWASH, Paint(0.84f, 0.72f, 0.56f), Paint(0.76f, 0.44f, 0.30f)), shades(THATCH, THATCH.shade(0.85f)), Paint(0.76f, 0.72f, 0.62f), modernOr { x, y, z, s, _ ->
-                    val stone = Paint(0.67f, 0.65f, 0.58f)
-                    val top = stepped(x, y, z, 0.54f * s, 0.48f * s, 8, 0.047f * s, 0.052f * s, stone)
-                    props.box(x, top, z, 0.15f * s, 0.10f * s, 0.11f * s, 0f, VERMILION, stone)
-                    props.box(x, top + 0.10f * s, z, 0.12f * s, 0.06f * s, 0.05f * s, 0f, stone.shade(1.08f))
-                    props.ramp(x, y, z + 0.24f * s, 0.12f * s, 0.375f * s, 0.18f * s, stone.shade(1.2f))
-                }),
-            "Andes" to Style(Roof.Gable, shades(Paint(0.62f, 0.58f, 0.52f), Paint(0.70f, 0.64f, 0.54f)), shades(THATCH.shade(0.95f), THATCH.shade(0.78f)), Paint(0.60f, 0.57f, 0.53f), modernOr { x, y, z, s, _ ->
-                    val stone = Paint(0.64f, 0.60f, 0.54f)
-                    val top = stepped(x, y, z, 0.56f * s, 0.46f * s, 3, 0.055f * s, 0.10f * s, stone)
-                    props.frustum(x, top, z, 0.30f * s, 0.20f * s, 0.27f * s, 0.17f * s, 0.15f * s, 0f, stone.shade(1.1f))
-                    props.box(x, top + 0.13f * s, z, 0.285f * s, 0.022f * s, 0.185f * s, 0f, GOLD)
-                    props.gable(x, top + 0.15f * s, z, 0.33f * s, 0.15f * s, 0.24f * s, 0f, THATCH, stone)
-                }),
+            "Mediterranean" to Style(
+                shades(Paint(0.96f, 0.88f, 0.74f), Paint(0.95f, 0.80f, 0.58f), Paint(0.92f, 0.70f, 0.52f), Paint(0.98f, 0.94f, 0.87f), Paint(0.88f, 0.78f, 0.62f)),
+                shades(Paint(0.90f, 0.52f, 0.36f), Paint(0.98f, 0.68f, 0.48f), Paint(0.78f, 0.42f, 0.30f), Paint(0.92f, 0.74f, 0.55f)), 0f, "cobbles", Paint(1.02f, 0.95f, 0.82f), listOf("cypress", "cypress", "pine", "olive")
+            ),
         )
 
         /** City-states have no entry in Cultures.json, which is about units */

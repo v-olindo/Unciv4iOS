@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingShader
 import com.unciv.utils.DebugUtils
 
 /**
@@ -16,9 +17,11 @@ class Map3DShaders(val isEconomical: Boolean) : Disposable {
     val decal = compile("decal", DECAL_VERTEX, DECAL_FRAGMENT)
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
+    val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
+    val ground = compile("ground", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
 
     override fun dispose() {
-        for (shader in listOf(terrain, backdrop, prop, decal, billboard, model)) shader.dispose()
+        for (shader in listOf(terrain, backdrop, prop, decal, billboard, model, building, ground)) shader.dispose()
     }
 
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {

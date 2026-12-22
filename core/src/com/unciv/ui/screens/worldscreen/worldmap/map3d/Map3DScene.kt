@@ -13,6 +13,7 @@ import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuiltScenery
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
@@ -67,6 +68,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Movement and attack arrows; refilled by the view */
     val arrows = ArrowBuilder(field, grid)
     private val detail = GeneratedTextures.createDetail()
+    private val atlas = BuiltScenery.loadAtlas()
     /** For shadows and dust */
     val softDot = GeneratedTextures.createSoftDot()
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
@@ -238,6 +240,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthFunc(GL20.GL_LEQUAL)
         gl.glDisable(GL20.GL_CULL_FACE)
         gl.glDisable(GL20.GL_BLEND)
+        atlas.bind(ATLAS_UNIT)
         shadowMask.texture.bind(4)
         paint.texture.bind(3)
         detail.bind(2)
@@ -265,6 +268,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glEnable(GL20.GL_BLEND)
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         gl.glDepthMask(false)
+        val pavements = begin(shaders.ground, camera, time)
+        pavements.set("u_atlas", ATLAS_UNIT)
+        forEachVisible(pavements) { chunk -> chunk.scenery?.built?.ground?.let { render(it, pavements, 0, it.numIndices) } }
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
@@ -285,6 +291,16 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             props.set("u_offsetX", 0f)
             render(it, props, 0, it.numIndices)
         }
+
+        // Awnings, flags and sails have two sides
+        gl.glEnable(GL20.GL_CULL_FACE)
+        val built = begin(shaders.building, camera, time)
+        built.set("u_atlas", ATLAS_UNIT)
+        built.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
+        forEachVisible(built) { chunk ->
+            chunk.scenery?.built?.let { for (mesh in if (isCoarse) it.far else it.near) render(mesh, built, 0, mesh.numIndices) }
+        }
+        gl.glDisable(GL20.GL_CULL_FACE)
 
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
@@ -425,11 +441,13 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
         }
-        for (disposable in listOf(models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop)) disposable.dispose()
+        for (disposable in listOf(models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, atlas, softDot, backdrop)) disposable.dispose()
     }
 
     companion object {
         private const val CHUNK_TILES = 8
+        /** Texture unit of the buildings' materials */
+        private const val ATLAS_UNIT = 5
         private const val BUILD_BUDGET_NANOS = 12_000_000L
         /** Barely below the paper drawn by the ground itself */
         private const val BACKDROP_HEIGHT = -0.02f

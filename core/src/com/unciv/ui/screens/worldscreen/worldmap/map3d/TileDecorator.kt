@@ -10,19 +10,24 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNE
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuiltScenery
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.PI
+import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.sin
 
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
-internal class ChunkScenery(val props: List<Mesh>, val details: List<Mesh>, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>) {
+internal class ChunkScenery(val props: List<Mesh>, val details: List<Mesh>, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>, val built: BuiltScenery) {
     fun dispose() {
         for (mesh in props + details) mesh.dispose()
         decals?.dispose()
         sprites.dispose()
+        built.dispose()
     }
 }
 
@@ -40,6 +45,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private lateinit var decals: DecalBuilder
     private lateinit var sprites: BillboardBatch
     private lateinit var herds: ArrayList<Herd>
+    private lateinit var buildings: BuildingBatch
+    private lateinit var ground: GroundBatch
     private val random get() = site.random
     private val tile get() = site.tile
 
@@ -94,6 +101,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         details = PropBuilder(props.shadows)
         flora = Flora(site, props, details)
         improvements = Improvements(site, props, details, decals)
+        buildings = BuildingBatch(props.shadows)
+        ground = GroundBatch(field, grid)
         sprites = BillboardBatch()
         herds = ArrayList()
         sprites.begin()
@@ -108,19 +117,20 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows, herds)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows, herds, BuiltScenery(buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh()))
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
         site.moveTo(grid.indexOf(view))
 
         addBorders(view)
-        addRoads(view)
-
         if (view.isCityCenter()) {
-            CityBuilder(site, props, details, decals).build(view.owningCity()!!)
+            val city = CityBuilder(site, props, buildings, ground)
+            city.build(view.owningCity()!!)
+            addRoads(view, city.roadsFrom)
             return
         }
+        addRoads(view)
         if (view.naturalWonder != null && !NaturalWonders(site, props, details).build(view.naturalWonder!!))
             addSprite(strings.orFallback { getTile(view.naturalWonder!!) }, scale = 1f)
 
@@ -384,7 +394,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
     //region On the ground
 
-    private fun addRoads(view: TileView) {
+    /** @param startAt How far from the middle to begin, by direction */
+    private fun addRoads(view: TileView, startAt: (Float) -> Float = { 0f }) {
         if (view.roadStatus == RoadStatus.None) return
         for (k in 0 until 6) {
             val other = neighborView(view, k)?.roadStatus ?: continue
@@ -393,15 +404,17 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             // Each tile draws its own half. The bend is the same seen from both sides, so the halves meet.
             val edgeX = NEIGHBOR_X[k] / 2
             val edgeZ = NEIGHBOR_Z[k] / 2
+            val start = startAt(atan2(edgeZ, edgeX)) / HexGrid3D.HALF_ROW
+            if (start >= 1f) continue
             val color = if (isRailroad) RAIL else ROAD
             val width = if (isRailroad) 0.15f else 0.13f
-            decals.strip(tile, 0f, 0f, edgeX, edgeZ, width, color, 6)
+            decals.strip(tile, edgeX * start, edgeZ * start, edgeX, edgeZ, width, color, 6)
             if (isRailroad) {
                 val length = HexGrid3D.HALF_ROW
                 for (side in intArrayOf(-1, 1)) {
                     val sideX = -edgeZ / length * 0.04f * side
                     val sideZ = edgeX / length * 0.04f * side
-                    decals.strip(tile, sideX, sideZ, edgeX + sideX, edgeZ + sideZ, 0.018f, STEEL, 6)
+                    decals.strip(tile, edgeX * start + sideX, edgeZ * start + sideZ, edgeX + sideX, edgeZ + sideZ, 0.018f, STEEL, 6)
                 }
             }
         }
