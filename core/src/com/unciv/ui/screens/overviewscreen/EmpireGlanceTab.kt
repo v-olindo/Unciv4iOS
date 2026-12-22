@@ -135,7 +135,7 @@ class EmpireGlanceTab(
         val deficit = civ.stats.getUnitSupplyDeficit()
         if (deficit > 0) alert("[$deficit] units over the supply limit") { openTab(EmpireOverviewCategories.Units) }
         val idle = viewingPlayer.dueUnitsCount()
-        if (idle > 0) alert("[$idle] units idle") { openTab(EmpireOverviewCategories.Units) }
+        if (idle > 0) alert(if (idle == 1) "[$idle] unit idle" else "[$idle] units idle") { openTab(EmpireOverviewCategories.Units) }
         if (count == 0) card.line("Nothing needs your attention")
         return card
     }

@@ -17,6 +17,7 @@ import com.unciv.ui.images.ClippingImage
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import yairm210.purity.annotations.Readonly
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -146,6 +147,12 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         return max
     }
     
+    /** The size setting whose minimap is closest to [width] x [height] */
+    fun getNearestMinimapSize(width: Float, height: Float): Int = (0..30).minBy {
+        val size = calcMinimapSize(it)
+        abs(size.x - width) + abs(size.y - height)
+    }
+
     private fun calcMinimapSize(minimapSize: Int): Vector2 {
         val minimapTileSize = calcMinTileSize(minimapSize)
         var height: Float
@@ -213,7 +220,7 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
             private var isResizeDrag = false
             override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
                 // Same corner as MinimapHolder's, give or take the minimap's border
-                isResizeDrag = x < 62f && y > height - 62f
+                isResizeDrag = x < 16f && y > height - 16f
             }
 
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
@@ -268,7 +275,16 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         // From far enough away one can see all around the world. Without this the copies would overlap.
         val frameCorners = if (footprint == null || !mapHolder.tileMap.mapParameters.worldWrap) corners else {
             val middle = (corners[0].x + corners[1].x) / 2
-            MinimapViewFrame.clip(corners, middle - wrapWidth / 2, middle + wrapWidth / 2, -Float.MAX_VALUE, Float.MAX_VALUE)
+            val near = corners[1].x - corners[0].x
+            val far = corners[2].x - corners[3].x
+            if (far > wrapWidth * 0.9f) {
+                // The far edge of the view reaches all around. True to shape, the frame would be a zigzag through the whole map.
+                val half = min((near + far) / 2, wrapWidth * 0.94f) / 2
+                listOf(
+                    Vector2(middle - half, corners[0].y), Vector2(middle + half, corners[0].y),
+                    Vector2(middle + half, corners[2].y), Vector2(middle - half, corners[2].y)
+                )
+            } else MinimapViewFrame.clip(corners, middle - wrapWidth / 2, middle + wrapWidth / 2, -Float.MAX_VALUE, Float.MAX_VALUE)
         }
         for (index in scrollPositionIndicators.indices) {
             val shifted = frameCorners.map { Vector2(it.x + offsets[index], it.y) }

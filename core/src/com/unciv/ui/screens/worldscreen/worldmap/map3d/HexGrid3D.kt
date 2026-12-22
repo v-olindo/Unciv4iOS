@@ -109,10 +109,10 @@ class HexGrid3D(
     fun nearestTile(worldX: Float, worldZ: Float): Int {
         var best = -1
         var bestDistance = Float.MAX_VALUE
-        for (k in -1 until 12) {
-            // Two rings of probes around the point
-            val reach = if (k < 6) 1f else 1.75f
-            val angle = k * PI.toFloat() / 3 + (if (k < 6) 0f else 0.5f)
+        for (k in -1 until 24) {
+            // Three rings of probes around the point. The edge is jagged, so its far corners are some way out.
+            val reach = if (k < 6) 1f else if (k < 12) 1.75f else 2.3f
+            val angle = if (k < 12) k * PI.toFloat() / 3 + (if (k < 6) 0f else 0.5f) else k * PI.toFloat() / 6
             val tile = if (k < 0) tileAt(worldX, worldZ) else tileAt(worldX + cos(angle) * reach, worldZ + sin(angle) * reach)
             if (tile < 0) continue
             val dx = wrapNear(worldX, x[tile]) - x[tile]
