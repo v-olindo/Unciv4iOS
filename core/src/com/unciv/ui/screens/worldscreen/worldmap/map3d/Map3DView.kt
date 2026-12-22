@@ -49,6 +49,8 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var z = 0f
     /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
     var formation: List<Vector3> = emptyList()
+    /** Guards of a city are drawn smaller, not to dwarf it */
+    val size = if (offsetZ != 0f) 0.78f else 1f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
     var clip = "idle"
     var clipTime = 0f
@@ -622,6 +624,7 @@ internal class Map3DView(
                 for (slot in figure.formation) {
                     val x = figure.x + slot.x * unitScale
                     val z = figure.z + slot.z * unitScale
+                    val unitScale = unitScale * figure.size
                     // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
                         shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.42f * figure.alpha)
@@ -639,8 +642,8 @@ internal class Map3DView(
             val civ = figure.unit.civ()
             sprites.tone.set(1f, 1f - figure.flash, 1f - figure.flash, figure.alpha)
             sprites.addTileImage(
-                strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE * unitScale,
-                up = 0.36f * unitScale, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
+                strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE * unitScale * figure.size,
+                up = 0.36f * unitScale * figure.size, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
             )
             sprites.tone.set(Color.WHITE)
         }
@@ -722,7 +725,8 @@ internal class Map3DView(
                 world.setToTranslation(x, groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z), z)
                     .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
                 lean(figure, i)
-                world.scale(unitScale, unitScale, unitScale)
+                val scale = unitScale * figure.size
+                world.scale(scale, scale, scale)
                 model.draw(shader, world)
                 scene.countDraw(model.triangles, model.vertices)
             }
@@ -814,7 +818,7 @@ internal class Map3DView(
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
         val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else flagHeight(figure) * unitScale), figure.z, tmp2)
+        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else flagHeight(figure) * unitScale * figure.size), figure.z, tmp2)
         val scale = labelScale * flagLayer.ratio
         flag.setPosition(tmp2.x / scale - flag.width / 2, tmp2.y / scale)
     }
@@ -894,7 +898,7 @@ internal class Map3DView(
             if (!camera.isVisible(figure.x, figure.z, 1f)) continue
             val isBroadside = figure.model?.isBroadside == true
             val halfWidth = (if (isBroadside) figure.model!!.footprint(headingOf(figure), tmp2).x * 0.42f else FIGURE_HALF_WIDTH) * unitScale
-            val height = (if (figure.model == null) SPRITE_FLAG_HEIGHT else flagHeight(figure)) * unitScale
+            val height = (if (figure.model == null) SPRITE_FLAG_HEIGHT else flagHeight(figure)) * unitScale * figure.size
             for (slot in figure.formation.ifEmpty { GARRISON }) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
@@ -977,7 +981,7 @@ internal class Map3DView(
         private const val OFF_SCREEN = -5000f
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
-        private const val ROOF_HEIGHT = 0.42f
+        private const val ROOF_HEIGHT = 0.56f
         private const val CITY_BANNER_SIZE = 0.82f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f

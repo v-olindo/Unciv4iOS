@@ -11,15 +11,10 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNE
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import com.unciv.view.CivView
-import com.unciv.view.ForeignCityView
 import com.unciv.view.TileView
 import kotlin.math.PI
-import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.min
 import kotlin.math.sin
-import kotlin.math.sqrt
 
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
@@ -68,9 +63,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (view.roadStatus != RoadStatus.None) for (k in 0 until 6) add(neighborView(view, k)?.roadStatus)
         if (view.isCityCenter()) {
             val city = view.owningCity()!!
-            add(city.getPopulationCount())
-            add(city.owningCiv().getEraNumber())
-            add(hasWalls(city))
+            add(CityBuilder.signature(city))
         }
         return hash
     }
@@ -112,7 +105,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         addRoads(view)
 
         if (view.isCityCenter()) {
-            addCity(view.owningCity()!!)
+            CityBuilder(site, props, details, decals).build(view.owningCity()!!)
             return
         }
         if (view.naturalWonder != null && !field.shapesWonder(view.naturalWonder!!))
@@ -345,48 +338,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             props.box(x, y - 0.02f, z, 0.46f, 0.08f, 0.32f, 0.1f, pale)
             props.box(x - 0.1f, y + 0.05f, z, 0.20f, 0.10f, 0.22f, 0.1f, pale.shade(0.9f))
         }
-    }
-
-    private fun hasWalls(city: ForeignCityView) = city.getCity().cityConstructions.getBuiltBuildings().any { it.cityStrength > 3 } // more than a Palace has
-
-    private fun addCity(city: ForeignCityView) {
-        val era = city.owningCiv().getEraNumber()
-        val houses = min(12 + city.getPopulationCount() * 2, 44)
-        val isAncient = era < 2
-        val isModern = era >= 5
-        val walls = if (isAncient) Paint(0.80f, 0.69f, 0.50f) else if (isModern) Paint(0.72f, 0.73f, 0.74f) else PLASTER
-        val roof = if (isAncient) THATCH else if (isModern) Paint(0.42f, 0.43f, 0.46f) else TILE_ROOF
-
-        // The heart of the city: a stepped temple, later a hall with a spire, later towers
-        at(0f, -0.12f) { x, y, z ->
-            props.cast(x, z, 0.22f, 0.40f)
-            if (isModern) for (i in 0 until 5) {
-                val towerX = x + (i - 2) * 0.17f
-                val height = 0.75f - abs(i - 2) * 0.16f + random.nextFloat() * 0.12f
-                props.box(towerX, y - 0.05f, z + (i % 2) * 0.16f, 0.14f, height, 0.14f, 0f, Paint(0.52f, 0.62f, 0.70f), walls)
-            } else if (isAncient) {
-                props.box(x, y - 0.05f, z, 0.46f, 0.17f, 0.40f, 0.12f, walls)
-                props.box(x, y + 0.12f, z, 0.32f, 0.12f, 0.28f, 0.12f, walls.shade(1.06f))
-                props.house(x, y + 0.24f, z, 0.20f, 0.12f, walls.shade(1.12f), roof)
-            } else {
-                props.house(x, y, z, 0.42f, 0.12f, walls, roof)
-                props.box(x - 0.18f, y, z + 0.02f, 0.13f, 0.44f, 0.13f, 0.12f, walls)
-                props.cone(x - 0.18f, y + 0.44f, z + 0.02f, 0.11f, 0f, 0.24f, 4, roof, 0.4f, 0.9f)
-            }
-        }
-        scatter(houses, 0.36f) { localX, localZ ->
-            at(localX * 0.90f, localZ * 0.90f) { x, y, z ->
-                val size = 0.17f + random.nextFloat() * 0.08f
-                // Streets roughly face the centre
-                val turn = atan2(localX, localZ) + (random.nextFloat() - 0.5f) * 0.4f
-                val tone = 0.9f + random.nextFloat() * 0.18f
-                if (isModern) props.cast(x, z, size * 0.5f, size * 1.2f)
-                if (isModern) props.box(x, y - 0.03f, z, size, size * (0.8f + random.nextFloat() * 1.2f), size, turn, walls.shade(tone), roof)
-                else props.house(x, y, z, size, turn, walls.shade(tone), roof.shade(tone))
-            }
-        }
-        if (hasWalls(city))
-            palisade(0.88f, Flora.STONE, 0.16f)
     }
 
     //endregion
