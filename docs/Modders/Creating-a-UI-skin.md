@@ -116,6 +116,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | NewGameScreen/QuickSetup/ | CardSelected | null | |
 | NotificationScroll/ | OneTimeNotificationColor | "#fceea8" | |
 | OverviewScreen/DiplomacyOverviewTab/ | CivTable | null | |
+| OverviewScreen/Empire/ | Card | null | |
 | OverviewScreen/NotificationLog/ | HighlightColor1 | "#f0ead6" | |
 | OverviewScreen/NotificationLog/ | HighlightColor2 | "#f5c993" | |
 | OverviewScreen/NotificationOverviewTable/ | Notification | roundedEdgeRectangle | |
@@ -171,6 +172,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/ | TileInfoTable | null | |
 | WorldScreen/ | TileInspectionCard | roundedEdgeRectangleMid | |
 | WorldScreen/ | TutorialTaskTable | null | |
+| WorldScreen/ | UnitTable | null | |
 | WorldScreen/ | UnitTable | roundedEdgeRectangleMid | |
 | WorldScreen/CityButton/ | AirUnitTable | roundedEdgeRectangleSmall | |
 | WorldScreen/CityButton/ | AirUnitTableBorder | roundedEdgeRectangleSmall | |

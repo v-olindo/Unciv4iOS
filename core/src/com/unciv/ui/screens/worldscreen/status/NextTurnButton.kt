@@ -1,5 +1,10 @@
 package com.unciv.ui.screens.worldscreen.status
 
+import com.unciv.ui.components.extensions.surroundWithCircle
+import com.badlogic.gdx.graphics.Color
+import com.unciv.ui.components.extensions.setFontSize
+import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.unciv.logic.civilization.managers.TurnManager
@@ -27,9 +32,16 @@ class NextTurnButton(
     private var nextTurnAction = Default
     private val unitsDueLabel = Label("", BaseScreen.skin)
     private val unitsDueCell: Cell<Label>
+    private val isTouch = GUI.isTouchPlatform
+
+    /** Pending things besides the one the button shows, filled in by [update] on touch devices */
+    var badges: List<NextTurnAction> = emptyList()
+        private set
 
     init {
-        ThemeStyles.setBackground(this, "WorldScreen/NextTurn/Button")
+        // The one button of the touch layout is the primary, brass, button
+        ThemeStyles.setBackground(this, if (isTouch) "MainMenuScreen/MenuButtonPrimary" else "WorldScreen/NextTurn/Button")
+        if (isTouch) ThemeStyles.removeHover(this)
         pad(15f)
         onActivation { nextTurnAction.action(worldScreen) }
         addContextMenu { NextTurnMenu(stage, this, worldScreen) }
@@ -60,16 +72,30 @@ class NextTurnButton(
             removeTooltips()
         }
 
-        worldScreen.smallUnitButton.update()
+        if (!isTouch) worldScreen.smallUnitButton.update() // Touch: skip and wait are in the action bar and long-press
     }
 
     internal fun updateButton(nextTurnAction: NextTurnAction) {
         label.setText(nextTurnAction.getText(worldScreen).tr())
-        label.color = nextTurnAction.color
-        if (nextTurnAction.icon != null && ImageGetter.imageExists(nextTurnAction.icon!!))
+        // Text on brass is dark, the meaning of the action color is carried by the badge and icon elsewhere
+        val textColor = if (isTouch) BaseScreen.skinStrings.getNamedColor("text-on-brass", nextTurnAction.color)
+            else nextTurnAction.color
+        label.color = textColor
+        if (isTouch) {
+            label.setFontSize(24)
+            label.wrap = true
+            label.setAlignment(Align.center)
+            labelCell.width(TurnCluster.width - 70f)
+            unitsDueLabel.color = textColor
+        }
+        if (isTouch && nextTurnAction.icon != null)
+            // Icons are made for dark backgrounds, so they get a dark disc on the brass button
+            iconCell.setActor(worldScreen.turnCluster.getIcon(nextTurnAction, 28f).surroundWithCircle(44f, false,
+                BaseScreen.skinStrings.getNamedColor("teal-600", Color.DARK_GRAY))).size(44f)
+        else if (nextTurnAction.icon != null && ImageGetter.imageExists(nextTurnAction.icon!!))
             iconCell.setActor(ImageGetter.getImage(nextTurnAction.icon).apply {
                 setSize(30f)
-                color = nextTurnAction.color
+                color = textColor
             })
         else
             iconCell.clearActor()
@@ -82,9 +108,14 @@ class NextTurnButton(
         pack()
     }
 
-    private fun getNextTurnAction(worldScreen: WorldScreen) =
-        // Guaranteed to return a non-null NextTurnAction because the last isChoice always returns true
-        NextTurnAction.entries.first { it.isChoice(worldScreen) }
+    private fun getNextTurnAction(worldScreen: WorldScreen): NextTurnAction {
+        if (!isTouch)
+            // Guaranteed to return a non-null NextTurnAction because the last isChoice always returns true
+            return NextTurnAction.entries.first { it.isChoice(worldScreen) }
+        val items = TurnAttention.of { it.isChoice(worldScreen) }
+        badges = items.badges
+        return items.main
+    }
 
     @Readonly fun isNextUnitAction(): Boolean = nextTurnAction == NextTurnAction.NextUnit
 

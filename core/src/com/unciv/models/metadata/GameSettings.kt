@@ -127,7 +127,8 @@ class GameSettings {
     var autoBuildingRoads = true
     var automatedWorkersReplaceImprovements = true
     var stopAutomatedWorkersRemoveVegetation = false
-    var automatedUnitsMoveOnTurnStart = false
+    /** On by default on touch devices, so that ending the turn takes one tap */
+    var automatedUnitsMoveOnTurnStart = GUI.isTouchPlatform
     var automatedUnitsCanUpgrade = false
     var automatedUnitsChoosePromotions = false
     var citiesAutoBombardAtEndOfTurn = false

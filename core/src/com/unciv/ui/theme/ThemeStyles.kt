@@ -210,6 +210,11 @@ object ThemeStyles {
         button.style = style
     }
 
+    /** Removes the hover look, which stays stuck after a tap where a background has none of its own */
+    fun removeHover(button: Button) {
+        button.style = Button.ButtonStyle(button.style).apply { over = null }
+    }
+
     /** Marks one of several buttons, like the header of the open tab.
      *  @param tint For skins without images for this */
     fun setSelected(button: Button, isSelected: Boolean, tint: Color) {
