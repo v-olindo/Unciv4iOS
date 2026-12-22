@@ -327,9 +327,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
             // a along the furrows, b across them from front to back
             val s = if (isAcross) mix(s0 + gapS, s1 - gapS, b) else mix(s0 + gapS, s1 - gapS, a)
             val t = if (isAcross) mix(t0 + gapT, t1 - gapT, a) else mix(t1 - gapT, t0 + gapT, b)
-            val x = site.x + localX(plot.xAt(s, t))
-            val z = plot.zAt(s, t)
-            return ground.vertexAt(x, works.ground(x - site.x, z - site.z), z, strip, shift + a * along * repeats, v, paint, alpha)
+            return ground.vertexAnywhere(tile, localX(plot.xAt(s, t)), localZ(plot.zAt(s, t)), strip, shift + a * along * repeats, v, paint, alpha)
         }
         for (row in 0 until rows) {
             var before = -1

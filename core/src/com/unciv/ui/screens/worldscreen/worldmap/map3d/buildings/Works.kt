@@ -265,8 +265,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val ore = ORE[resource] ?: Paint(0.62f, 0.54f, 0.48f)
         val own = Tints(WHITE, ore, tints.paints[3], tints.paints[4])
         val dirty = if (resource == "Coal" || era in 4..5) Paint(0.66f, 0.62f, 0.60f) else Paint(0.94f, 0.84f, 0.72f)
-        yard(0f, 0.02f, 0.62f, "dirt", dirty)
-        yard(site.between(-0.16f, 0.16f), 0.06f, 0.42f, "spoil", ore.towards(dirty, 0.72f))
+        // One patch only: blended ground is dearer than anything standing on it
+        yard(0f, 0.02f, 0.56f, "spoil", ore.towards(dirty, 0.78f).shade(1.12f))
         val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
         put(if (isBrine) "brine" else "mine", 0f, -0.18f, 1.6f, site.between(-0.12f, 0.12f), own)
         if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.50f, 0.62f), site.between(-0.12f, 0.30f), 1.3f, site.angle(), isSmall = true)

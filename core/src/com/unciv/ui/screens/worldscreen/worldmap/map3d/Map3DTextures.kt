@@ -185,6 +185,12 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
     val sizeX get() = width.toFloat()
     val sizeY get() = height.toFloat()
     private var changed = true
+    /** Leaves out all marks for a while, to show nothing but the land */
+    var isBlank = false
+        set(value) {
+            if (field != value) changed = true
+            field = value
+        }
 
     /** @param level How far woods on the tile have made way for a unit, 0 to 1 */
     fun setParting(tile: Int, level: Float) {
@@ -241,6 +247,10 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
             put(1, tile, (outline shl 24) or (((if (inGrid[tile]) 128 else 0) + partings[tile]) shl 16) or (range shl 8) or (if (isPainted) 0xFF else 0))
             put(2, tile, tints[tile])
             put(3, tile, (lensOutline and 0xFF.inv()) or lensEdges or (if (hatched[tile]) HATCHED else 0))
+            if (isBlank) {
+                for (part in 0 until PARTS) put(part, tile, 0)
+                put(1, tile, partings[tile] shl 16)
+            }
         }
         upload()
     }
