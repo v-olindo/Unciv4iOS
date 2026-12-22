@@ -176,7 +176,10 @@ class Fight3D(
         const val STRIKE_AT = 0.42f
         const val LOOSE_AT = 0.5f
         const val STRIKE_SECONDS = 0.9f
-        const val DEATH_SECONDS = 1.5f
+        /** Of the `die` clip, whose last moment is held, and with the time to lie there and sink away */
+        const val DIE_CLIP_SECONDS = 1.2f
+        const val DEATH_SECONDS = 1.9f
+        private const val HIT_CLIP_SECONDS = 0.5f
         private const val DEATH_DELAY = 0.1f
         private const val SECONDS_PER_TILE = 0.35f
         private const val CHARGE_SECONDS = 0.34f
@@ -185,24 +188,26 @@ class Fight3D(
         private const val CONTACT_DISTANCE = 0.95f
         private const val MAX_WAIT = 1f
 
-        /** Staggers back from a blow, or falls, lies there for a moment and sinks away. Stands in for `hit` and `die` clips. */
+        /** Staggers back from a blow, or falls, lies there for a moment and sinks away */
         private fun Figure.react(since: Float, dies: Boolean, pushX: Float, pushZ: Float) {
-            flash = smoothStep(0.30f, 0f, since) * 0.5f
+            flash = smoothStep(0.30f, 0f, since) * 0.4f
             if (dies) {
                 deathTime = max(0f, since - DEATH_DELAY)
+                clip = "die"
                 alpha = smoothStep(DEATH_SECONDS, DEATH_SECONDS - 0.45f, deathTime)
                 return
             }
+            // Unless it is striking back already
+            if (since < HIT_CLIP_SECONDS && clip != "attack") {
+                clip = "hit"
+                clipTime = since
+            }
             val jolt = if (since < 0.45f) sin(since / 0.45f * PI.toFloat()) else 0f
-            tilt = jolt * 16f
             x += pushX * jolt * 0.12f
             z += pushZ * jolt * 0.12f
         }
 
-        /** How far figure number [index] of a dying unit has fallen, 0 to 1. They do not all drop at once. */
-        fun fallen(deathTime: Float, index: Int): Float {
-            val t = ((deathTime - index * 0.09f) / 0.42f).coerceIn(0f, 1f)
-            return t * t
-        }
+        /** The moment of the `die` clip for figure number [index] of a dying unit. They do not all drop at once. */
+        fun dieClipTime(deathTime: Float, index: Int) = (deathTime - index * 0.11f).coerceIn(0f, DIE_CLIP_SECONDS - 0.01f)
     }
 }

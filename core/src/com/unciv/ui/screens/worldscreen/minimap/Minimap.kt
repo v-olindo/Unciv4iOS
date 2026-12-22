@@ -3,7 +3,6 @@ package com.unciv.ui.screens.worldscreen.minimap
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
-import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -16,7 +15,6 @@ import com.unciv.ui.components.input.UncivActorGestureListener
 import com.unciv.ui.images.ClippingImage
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
-import yairm210.purity.annotations.Pure
 import yairm210.purity.annotations.Readonly
 import kotlin.math.max
 import kotlin.math.min
@@ -33,6 +31,8 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
             
     private val minimapTiles: List<MinimapTile>
     private val scrollPositionIndicators: List<ClippingImage>
+    /** One per entry of [scrollPositionIndicators], used instead of it for the 3D map */
+    private val viewFrames: List<MinimapViewFrame>
 
     private var tileSize = 0f
     private var tileMapWidth = 0f
@@ -73,6 +73,8 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         scrollIndicatorLayer.setSize(width, height)
         scrollPositionIndicators = createScrollPositionIndicators()
         scrollPositionIndicators.forEach(scrollIndicatorLayer::addActor)
+        viewFrames = List(scrollPositionIndicators.size) { MinimapViewFrame() }
+        viewFrames.forEach { it.isVisible = false; scrollIndicatorLayer.addActor(it) }
         addActor(scrollIndicatorLayer)
 
         mapHolder.onViewportChangedListener = ::updateScrollPosition
@@ -211,28 +213,19 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         addListener(listener)
     }
 
-    /**### Transform and set coordinates for the scrollPositionIndicator.
+    /**
+     *  Shows the part of the map on screen: a rectangle for the 2D map, the trapezoid of ground for the 3D one.
      *
-     *  Requires [scrollPositionIndicators] to be [ClippingImage]s to keep the displayed portion of the indicator within the bounds of the minimap.
+     *  Parts reaching past the minimap are pulled back to its edge. Clipping them instead would leave
+     *  stray lines or a single corner.
      */
     private fun updateScrollPosition(
         worldWidth: Float,
         worldHeight: Float,
         worldViewport: Rectangle
     ) {
-        @Pure
-        operator fun Rectangle.times(other: Vector2) =
-                Rectangle(x * other.x, y * other.y, width * other.x, height * other.y)
-
-        fun Actor.setViewport(rect: Rectangle) {
-            x = rect.x
-            y = rect.y
-            width = rect.width
-            height = rect.height
-        }
-
         val worldToMiniFactor: Vector2
-        var miniViewport = worldViewport
+        val origin = Vector2()
 
         if (civInfo != null) {
             if (civInfo.exploredRegion.shouldRecalculateCoords()) civInfo.exploredRegion.calculateStageCoords(
@@ -245,35 +238,39 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
                 tileMapWidth / exploredRectangle.width,
                 tileMapHeight / exploredRectangle.height
             )
-            miniViewport.x -= exploredRectangle.x
-            miniViewport.y -= exploredRectangle.y
+            origin.set(exploredRectangle.x, exploredRectangle.y)
         } else
             worldToMiniFactor =
                     Vector2(tileLayer.width / worldWidth, tileLayer.height / worldHeight)
 
-        miniViewport *= worldToMiniFactor
-        miniViewport.x += (tileLayer.width - tileMapWidth) * 0.5f
-        miniViewport.y += (tileLayer.height - tileMapHeight) * 0.5f
-        // This _could_ place parts of the 'camera' icon outside the minimap if it were a standard Image, thus the ClippingImage helper class
-        // Without wrapping, keep the frame inside the minimap: clipping it would leave stray edges or corners
-        if (scrollPositionIndicators.size == 1) {
-            val left = miniViewport.x.coerceIn(0f, width)
-            val bottom = miniViewport.y.coerceIn(0f, height)
-            val right = (miniViewport.x + miniViewport.width).coerceIn(0f, width)
-            val top = (miniViewport.y + miniViewport.height).coerceIn(0f, height)
-            scrollPositionIndicators[0].setViewport(Rectangle(left, bottom, right - left, top - bottom))
-            scrollPositionIndicators[0].isVisible = right - left > minFrameSize && top - bottom > minFrameSize
-            return
-        }
-        scrollPositionIndicators[0].setViewport(miniViewport)
+        fun toMini(x: Float, y: Float) = Vector2(
+            (x - origin.x) * worldToMiniFactor.x + (tileLayer.width - tileMapWidth) * 0.5f,
+            (y - origin.y) * worldToMiniFactor.y + (tileLayer.height - tileMapHeight) * 0.5f
+        )
 
-        // If world wrap enabled, draw another 2 viewports at proper offset to simulate wrapping
-        if (scrollPositionIndicators.size != 1) {
-            val offset = worldWidth * worldToMiniFactor.x
-            miniViewport.x -= offset
-            scrollPositionIndicators[1].setViewport(miniViewport)
-            miniViewport.x += offset * 2f
-            scrollPositionIndicators[2].setViewport(miniViewport)
+        val footprint = mapHolder.map3d?.groundFootprint()
+        val corners = if (footprint != null) footprint.map { toMini(it.x, it.y) }
+            else worldViewport.run { listOf(toMini(x, y), toMini(x + width, y), toMini(x + width, y + height), toMini(x, y + height)) }
+
+        // A wrapping world gets two more copies, one wrap width to either side
+        val wrapWidth = worldWidth * worldToMiniFactor.x
+        val offsets = floatArrayOf(0f, -wrapWidth, wrapWidth)
+        for (index in scrollPositionIndicators.indices) {
+            val shifted = corners.map { Vector2(it.x + offsets[index], it.y) }
+            val frame = viewFrames[index]
+            val indicator = scrollPositionIndicators[index]
+            if (footprint != null) {
+                frame.setCorners(shifted, width, height)
+                indicator.isVisible = false
+                continue
+            }
+            frame.isVisible = false
+            val left = shifted[0].x.coerceIn(0f, width)
+            val bottom = shifted[0].y.coerceIn(0f, height)
+            val right = shifted[2].x.coerceIn(0f, width)
+            val top = shifted[2].y.coerceIn(0f, height)
+            indicator.setBounds(left, bottom, right - left, top - bottom)
+            indicator.isVisible = right - left > minFrameSize && top - bottom > minFrameSize
         }
     }
 

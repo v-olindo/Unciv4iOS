@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.SplitPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.UncivGame
+import com.unciv.utils.Display
 import com.unciv.models.ruleset.Ruleset
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.models.ruleset.unique.IHasUniques
@@ -289,7 +290,7 @@ class CivilopediaScreen(
         val descriptionTable = Table()
         descriptionTable.add(flavourTable).padTop(7f).padBottom(5f).row()  // 2f of that 7f is used up by Portrait painting e.g. a Nation's outer border *outside its bounds*
         val entrySplitPane = SplitPane(entrySelectScroll, ScrollPane(descriptionTable), false, skin)
-        entrySplitPane.splitAmount = 0.3f
+        entrySplitPane.splitAmount = if (Display.isPhoneSized()) 0.35f else 0.3f  // long entry names
         entryTable.addActor(entrySplitPane)
         entrySplitPane.setFillParent(true)
         entrySplitPane.pack()  // ensure selectEntry has correct entrySelectScroll.height and maxY

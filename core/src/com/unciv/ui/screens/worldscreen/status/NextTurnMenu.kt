@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.status
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.unciv.GUI
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.popups.AnimatedMenuPopup
 import com.unciv.ui.screens.worldscreen.WorldScreen
@@ -20,9 +21,18 @@ class NextTurnMenu(
 
     override fun createContentTable(): Table {
         val table = super.createContentTable()!!
-        table.add(getButton("Next Turn", KeyboardBinding.NextTurnMenuNextTurn) {
+        val endTurnText = if (GUI.isTouchPlatform) "End turn anyway" else "Next Turn"
+        table.add(getButton(endTurnText, KeyboardBinding.NextTurnMenuNextTurn) {
             worldScreen.nextTurn()
         }).row()
+        if (GUI.isTouchPlatform && worldScreen.canChangeState && worldScreen.bottomUnitTable.selectedUnit != null) {
+            table.add(getButton("Skip this unit", KeyboardBinding.None) {
+                worldScreen.switchToNextUnit(resetDue = true)
+            }).row()
+            table.add(getButton("Next unit (decide later)", KeyboardBinding.None) {
+                worldScreen.switchToNextUnit(resetDue = false)
+            }).row()
+        }
         if (NextTurnAction.MoveAutomatedUnits.isChoice(worldScreen))
             table.add(getButton("Move automated units", KeyboardBinding.NextTurnMenuMoveAutomatedUnits) {
                 NextTurnAction.MoveAutomatedUnits.action(worldScreen)

@@ -335,6 +335,10 @@ def config():
     use("ButtonNegativeDown", "General/Button/NegativeDown")
     use("Field", "General/TextField", "General/KeyCapturingButton")
     use("PanelQuiet", "General/List")
+    use("Panel", "NewGameScreen/QuickSetup/Card")
+    use("RowSelected", "NewGameScreen/QuickSetup/CardSelected")
+    # The whole map editor tool drawer draws this, not just its handle
+    use("PanelQuiet", "MapEditor/MapEditorToolsDrawer/Handle")
 
     # World screen
     use("BarTop", "WorldScreen/TopBar/StatsTable", "WorldScreen/TopBar/ResourceTable")

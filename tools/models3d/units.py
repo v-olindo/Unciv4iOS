@@ -1,19 +1,14 @@
 """Every unit model. The key is the file name: Unit, Unit-Culture or Unit-Nation."""
 import armour
+import classical
 import kit
+import medieval
 import mounts
 import props
 import ships
 from cultures import CULTURES, IRON
-from figure import NATION1, NATION2, PLAIN, Figure
+from figure import NATION1, NATION2, PAIR, PLAIN, RIDERS, SINGLE, SQUAD, WHOLE, Figure
 from rigs import ARCHER, BATTERING_RAM, CHARIOT, ELEPHANT, HUMANOID, MOUNTED_ARCHER, RIDER, SPEARMAN, ship
-
-# Where figures stand on the tile, in world units: three for soldiers, two for scouts, one for civilians
-SQUAD = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
-PAIR = [(-0.24, 0, 0.14), (0.27, 0, -0.12)]
-SINGLE = [(0.0, 0, 0.10)]
-RIDERS = [(-0.28, 0, 0.17), (0.28, 0, -0.17)]
-WHOLE = [(0.0, 0, 0.0)]  # vehicles, elephants and ships fill the tile on their own
 
 
 def warrior_generic():
@@ -916,3 +911,4 @@ for _make in (hoplite, persian_immortal, pictish_warrior, marauder, maori_warrio
 for _role in (settler, worker, scout, archer, spearman, warrior, missionary, great_artist, great_scientist, great_merchant, great_engineer):
     for _culture in CULTURES:
         UNITS.setdefault(_role.__name__.replace('_', ' ').title() + _culture, lambda role=_role, culture=_culture: role(culture))
+for _era in (classical, medieval): UNITS.update(_era.UNITS)

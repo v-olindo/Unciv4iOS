@@ -17,7 +17,6 @@ import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.popups.AnimatedMenuPopup.Companion.addContextMenu
-import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.popups.UnitUpgradeMenu
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
@@ -221,28 +220,8 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         return actionButton
     }
 
-    private fun activateAction(unitAction: UnitAction, unit: MapUnit) {
-        // Disband asks for confirmation itself, gifting a unit away needs one too
-        if (unitAction.type == UnitActionType.GiftUnit) {
-            ConfirmPopup(worldScreen, "Do you really want to gift this unit away?", "Gift unit") {
-                performAction(unitAction, unit)
-            }.open()
-        } else performAction(unitAction, unit)
-    }
-
-    private fun performAction(unitAction: UnitAction, unit: MapUnit) {
-        unitAction.action!!.invoke()
-        worldScreen.shouldUpdate = true
-        // We keep the unit action/selection overlay from the previous unit open even when already selecting another unit
-        // so you need less clicks/touches to do things, but once we do an action with the new unit, we want to close this
-        // overlay, since the user definitely wants to interact with the new unit.
-        worldScreen.mapHolder.clearMovementOffer()
-        if (!UncivGame.Current.settings.autoUnitCycle) return
-        if (unit.isDestroyed || 
-            unitAction.type.isSkippingToNextUnit && (!unit.isMoving() || !unit.hasMovement()))
-            worldScreen.switchToNextUnit()
-        else worldScreen.bottomUnitTable.shouldUpdate = true
-    }
+    private fun activateAction(unitAction: UnitAction, unit: MapUnit) =
+        performUnitAction(worldScreen, unit, unitAction)
 
     private fun animateButton(button: Button, delay: Float) {
         button.color.a = 0f

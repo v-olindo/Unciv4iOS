@@ -167,16 +167,18 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
  *  What to paint on each tile. The texture has four parts of one texel per tile, from top to bottom. The row after the last is always empty.
  *  0. Highlight colour, outlined
  *  1. Red: which of the tile's edges are the outer edges of an area with the same highlight (bit k for edge k), so that an area gets one
- *     outline instead of one per tile. Green: the hex grid is shown here. Blue: outer edges of the movement range, like red.
+ *     outline instead of one per tile. Green: 128 if the hex grid is shown here, plus 0 to 127 for how far woods have made way for a unit. Blue: outer edges of the movement range, like red.
  *     Alpha: whether there is anything at all to paint on this tile, so that the shader can skip the rest.
  *  2. Tint from the active lens
- *  3. Red: how far woods on the tile have made way for a unit
+ *  3. Color of the lens outline; a: which edges have it (6 bits), and whether the tile is hatched
  */
 internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
     MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows + 1) * PARTS, TextureFilter.Nearest, TextureWrap.ClampToEdge
 ) {
     private val highlights = IntArray(grid.size)
     private val tints = IntArray(grid.size)
+    private val outlines = IntArray(grid.size)
+    private val hatched = BooleanArray(grid.size)
     private val inGrid = BooleanArray(grid.size)
     private val inRange = BooleanArray(grid.size)
     private val partings = IntArray(grid.size)
@@ -184,9 +186,9 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
     val sizeY get() = height.toFloat()
     private var changed = true
 
-    /** @param level 0 to 1 */
+    /** @param level How far woods on the tile have made way for a unit, 0 to 1 */
     fun setParting(tile: Int, level: Float) {
-        val value = (level * 255).toInt() shl 24
+        val value = (level * 127).toInt()
         if (partings[tile] == value) return
         partings[tile] = value
         changed = true
@@ -194,6 +196,11 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
 
     fun setHighlight(tile: Int, color: Color?) = set(highlights, tile, color)
     fun setTint(tile: Int, color: Color?) = set(tints, tile, color)
+    /** A line just inside the border of each area sharing [color], and diagonal lines of that color if [isHatched] */
+    fun setOutline(tile: Int, color: Color?, isHatched: Boolean) {
+        set(outlines, tile, color)
+        set(hatched, tile, isHatched && color != null)
+    }
     fun setInGrid(tile: Int, value: Boolean) = set(inGrid, tile, value)
     fun setInRange(tile: Int, value: Boolean) = set(inRange, tile, value)
 
@@ -228,10 +235,12 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
             val outline = if (highlight == 0) 0
                 else outerEdges(tile) { highlights[it] ushr 8 == highlight ushr 8 && highlights[it] and 0xFF != 0 }
             val range = if (inRange[tile]) outerEdges(tile) { inRange[it] } else 0
-            val isPainted = highlight != 0 || tints[tile] != 0 || inGrid[tile] || inRange[tile]
-            put(1, tile, (outline shl 24) or (if (inGrid[tile]) 0xFF0000 else 0) or (range shl 8) or (if (isPainted) 0xFF else 0))
+            val lensOutline = outlines[tile]
+            val lensEdges = if (lensOutline == 0) 0 else outerEdges(tile) { outlines[it] == lensOutline }
+            val isPainted = highlight != 0 || tints[tile] != 0 || lensOutline != 0 || inGrid[tile] || inRange[tile]
+            put(1, tile, (outline shl 24) or (((if (inGrid[tile]) 128 else 0) + partings[tile]) shl 16) or (range shl 8) or (if (isPainted) 0xFF else 0))
             put(2, tile, tints[tile])
-            put(3, tile, partings[tile])
+            put(3, tile, (lensOutline and 0xFF.inv()) or lensEdges or (if (hatched[tile]) HATCHED else 0))
         }
         upload()
     }
@@ -246,6 +255,8 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
 
     companion object {
         private const val PARTS = 4
+        /** In the same byte as the six edges of the lens outline */
+        private const val HATCHED = 1 shl 6
     }
 }
 

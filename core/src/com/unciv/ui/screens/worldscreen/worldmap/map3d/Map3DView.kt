@@ -57,8 +57,6 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var clipTime = 0f
     /** Direction in degrees if it must be exactly this, for example towards an opponent */
     var heading: Float? = null
-    /** Degrees leaning backwards */
-    var tilt = 0f
     /** How much it is reddened by a blow, 0 to 1 */
     var flash = 0f
     /** Seconds since it began to die, or negative */
@@ -70,7 +68,6 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     fun stand() {
         clip = "idle"
         heading = null
-        tilt = 0f
         flash = 0f
         deathTime = -1f
         alpha = 1f
@@ -218,7 +215,9 @@ internal class Map3DView(
 
         val lensOverlay = worldScreen.lensController.overlay
         for ((tile, view) in views.withIndex()) {
-            scene.paint.setTint(tile, lensOverlay[view.position()]?.fill)
+            val lensTile = lensOverlay[view.position()]
+            scene.paint.setTint(tile, lensTile?.fill)
+            scene.paint.setOutline(tile, lensTile?.outline, lensTile?.isHatched == true)
             scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
             scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
             tileGroups[tile].layerMisc.hideTerrainOverlayImage()
@@ -726,10 +725,14 @@ internal class Map3DView(
                 val z = figure.z + slot.z * unitScale
                 // Not in lockstep
                 val phase = (figure.unit.id * 0.37f + i * 0.61f)
-                model.pose(figure.clip, if (figure.clip == "idle" || figure.clip == "walk") time + phase else figure.clipTime)
+                model.pose(figure.clip, when {
+                    figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
+                    figure.clip == "idle" || figure.clip == "walk" -> time + phase
+                    else -> figure.clipTime
+                })
                 world.setToTranslation(x, groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z), z)
                     .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
-                lean(figure, i)
+                if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
                 val scale = unitScale * figure.size
                 world.scale(scale, scale, scale)
                 model.draw(shader, world)
@@ -737,17 +740,6 @@ internal class Map3DView(
             }
             if (figure.alpha < 1f) Gdx.gl.glDisable(GL20.GL_BLEND)
         }
-    }
-
-    /** Tips a figure over in [world]: people onto their back, vehicles and ships onto their side */
-    private fun lean(figure: Figure, index: Int) {
-        if (figure.tilt == 0f && figure.deathTime < 0f) return
-        val fallen = if (figure.deathTime < 0f) 0f else Fight3D.fallen(figure.deathTime, index)
-        val sunk = if (figure.deathTime < 0f) 0f else (1 - figure.alpha) * 0.25f
-        // Lying on the ground means as high above it as a body is thick
-        world.trn(0f, fallen * 0.08f - sunk, 0f)
-        if (figure.model!!.isBroadside) world.rotate(Vector3.Z, figure.tilt * 0.6f + fallen * 62f)
-        else world.rotate(Vector3.X, -figure.tilt - fallen * 84f)
     }
 
     //endregion
@@ -957,6 +949,29 @@ internal class Map3DView(
     }
 
     //endregion
+
+    private val footprintCamera = Map3DCamera()
+    private val footprintPoint = Vector3()
+
+    /**
+     *  The ground on screen, as four corners going around it, in the 2D map's coordinates.
+     *  Computed from the current scroll position, which may be ahead of the last drawn frame.
+     */
+    fun groundFootprint(): List<Vector2> {
+        val zoom = mapHolder.scaleX
+        val viewWidth = mapHolder.width * zoom
+        val viewHeight = mapHolder.height * zoom
+        footprintCamera.update(
+            targetX = (mapHolder.scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
+            targetZ = -(mapHolder.maxY - mapHolder.scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
+            viewWidth = viewWidth, viewHeight = viewHeight,
+            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom
+        )
+        return listOf(Vector2(0f, 0f), Vector2(viewWidth, 0f), Vector2(viewWidth, viewHeight), Vector2(0f, viewHeight)).map {
+            footprintCamera.pointAtHeight(it.x, it.y, 0f, footprintPoint)
+            Vector2(mapOriginX + footprintPoint.x * MAP_UNITS_PER_WORLD_UNIT, mapOriginY - footprintPoint.z * MAP_UNITS_PER_WORLD_UNIT)
+        }
+    }
 
     /** Position of a tile's centre in the 2D map's coordinates, which scrolling still uses */
     fun mapPosition(tileView: TileView): Vector2 {

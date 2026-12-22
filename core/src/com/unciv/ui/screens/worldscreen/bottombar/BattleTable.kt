@@ -135,7 +135,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         // Centered, but shifted right off the unit panel where there's room
         val safeArea = worldScreen.safeAreaBoundsInWorld()
-        val unitTableRight = worldScreen.bottomUnitTable.run { x + width } + 5f
+        val unitTableRight = worldScreen.bottomUnitTable.x + worldScreen.getBottomLeftWidth() + 5f
         val centeredX = stage.width / 2 - width / 2
         val x = if (unitTableRight + width <= safeArea.x + safeArea.width) centeredX.coerceAtLeast(unitTableRight)
             else centeredX

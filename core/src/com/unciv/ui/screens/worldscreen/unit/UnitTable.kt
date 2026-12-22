@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.unit
 
 import com.badlogic.gdx.Gdx
+import com.unciv.GUI
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -278,6 +279,10 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         fun updateWhenNeeded() {}
         fun shouldBeShown(): Boolean { return true}
     }
+
+    /** On touch devices the action bar sits on this panel, so it has one height for all units to keep the buttons still */
+    override fun getPrefHeight(): Float =
+        if (GUI.isTouchPlatform && selectedUnit != null) maxOf(super.getPrefHeight(), 112f) else super.getPrefHeight()
 
     override fun act(delta: Float) = super.act(delta)
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)

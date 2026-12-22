@@ -1,5 +1,9 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
+import com.unciv.ui.screens.worldscreen.status.TurnCluster
+import com.badlogic.gdx.math.Vector2
+import com.unciv.GUI
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
@@ -8,11 +12,13 @@ import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.screens.newgamescreen.QuickSetupScreen
 import com.unciv.Constants
 import com.badlogic.gdx.graphics.Color
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
+import com.unciv.view.MapUnitView
 import com.unciv.view.GameView
 import com.unciv.view.TileView
 import com.unciv.logic.UncivShowableException
@@ -53,7 +59,6 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.devconsole.DevConsolePopup
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
-import com.unciv.ui.screens.newgamescreen.NewGameScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewScreen
 import com.unciv.ui.screens.pickerscreens.DiplomaticVoteResultScreen
@@ -173,7 +178,11 @@ class WorldScreen(
     internal val topBar = WorldScreenTopBar(this)
     internal val techPolicyAndDiplomacy = TechPolicyDiplomacyButtons(this)
     internal val chatButton = ChatButton(this)
+    private val isTouch = GUI.isTouchPlatform
     private val unitActionsTable = UnitActionsTable(this)
+    /** Replaces [unitActionsTable] on touch devices */
+    private val unitActionBar = UnitActionBar(this)
+    private val unitActions: Table = if (isTouch) unitActionBar else unitActionsTable
     /** Bottom left widget holding information about a selected unit or city */
     internal val bottomUnitTable = UnitTable(this)
     internal val battleTable = BattleTable(this)
@@ -183,7 +192,8 @@ class WorldScreen(
     internal val tileInspectionCard = TileInspectionCard(this)
     internal val notificationsScroll = NotificationsScroll(this)
     internal val nextTurnButton = NextTurnButton(this)
-    private val statusButtons = StatusButtons(nextTurnButton)
+    private val statusButtons = StatusButtons(nextTurnButton, holdsNextTurnButton = !isTouch)
+    internal val turnCluster = TurnCluster(this)
     internal val smallUnitButton = SmallUnitButton(this, statusButtons)
     private val tutorialTaskTable = Table().apply {
         background = skinStrings.getUiBackground("WorldScreen/TutorialTaskTable", tintColor = skinStrings.skinConfig.baseColor.darken(0.5f))
@@ -231,7 +241,11 @@ class WorldScreen(
         zoomController.isVisible = UncivGame.Current.settings.showZoomButtons
 
         stage.addActor(bottomUnitTable)
-        stage.addActor(unitActionsTable)
+        stage.addActor(unitActions)
+        if (isTouch) {
+            turnCluster.add(nextTurnButton) // so it has a stage before the first update
+            stage.addActor(turnCluster)
+        }
         stage.addActor(bottomTileInfoTable)
         stage.addActor(minimapWrapper)
         battleTable.width = stage.width / 3
@@ -283,6 +297,7 @@ class WorldScreen(
         }
 
         if (restoreState != null) restore(restoreState)
+        if (isTouch) selectFirstDueUnit()
 
         // don't run update() directly, because the UncivGame.worldScreen should be set so that the city buttons and tile groups
         //  know what the viewing civ is.
@@ -320,7 +335,7 @@ class WorldScreen(
     fun openNewGameScreen() {
         val newGameSetupInfo = GameSetupInfo(gameInfo)
         newGameSetupInfo.mapParameters.reseed()
-        val newGameScreen = NewGameScreen(newGameSetupInfo)
+        val newGameScreen = QuickSetupScreen.newGameScreen(newGameSetupInfo)
         game.pushScreen{ newGameScreen }
     }
 
@@ -391,7 +406,8 @@ class WorldScreen(
         techPolicyAndDiplomacy.isVisible = uiEnabled
         tutorialTaskTable.isVisible = uiEnabled
         bottomTileInfoTable.isVisible = uiEnabled
-        unitActionsTable.isVisible = uiEnabled
+        unitActions.isVisible = uiEnabled
+        turnCluster.isVisible = uiEnabled
         notificationsScroll.isVisible = uiEnabled
         minimapWrapper.isVisible = uiEnabled
         bottomUnitTable.isVisible = uiEnabled
@@ -490,7 +506,7 @@ class WorldScreen(
             val safeArea = safeAreaBoundsInWorld()
             bottomUnitTable.x = safeArea.x
             bottomUnitTable.y = safeArea.y
-            unitActionsTable.x = safeArea.x
+            unitActions.x = safeArea.x
 
             displayTutorialsOnUpdate()
 
@@ -536,8 +552,9 @@ class WorldScreen(
 
         if (uiEnabled) {
             // UnitActionsTable measures geometry (its own y, techPolicyAndDiplomacy and fogOfWarButton), so call update this late
-            unitActionsTable.y = bottomUnitTable.y + bottomUnitTable.height
-            unitActionsTable.update(bottomUnitTable.selectedUnit?.getUnit())
+            unitActions.y = bottomUnitTable.y + bottomUnitTable.height
+            val unit = bottomUnitTable.selectedUnit?.getUnit()
+            if (isTouch) unitActionBar.update(unit) else unitActionsTable.update(unit)
         }
 
         // If the game has ended, lets stop AutoPlay
@@ -571,6 +588,11 @@ class WorldScreen(
         }
 
         updateGameplayButtons()
+        // Placed again, now that the turn cluster and action bar have their current size
+        if (uiEnabled && isTouch) {
+            positionMinimap()
+            positionTileInfo()
+        }
 
         // The next turn button may grow to two lines before it is next positioned, so keep that space free
         var coveredNotificationsTop = stage.height -
@@ -581,6 +603,7 @@ class WorldScreen(
         var coveredNotificationsBottom = bottomTileInfoTable.y + bottomTileInfoTable.height
         if (game.settings.showMinimap && isTileInfoBesideMinimap())
             coveredNotificationsBottom = minimapWrapper.y + minimapWrapper.height
+        if (isTouch) coveredNotificationsBottom = maxOf(coveredNotificationsBottom, turnCluster.y + turnCluster.height)
         notificationsScroll.update(viewingCiv.notifications, coveredNotificationsTop, coveredNotificationsBottom)
 
         val zoomRightEdge = when {
@@ -593,7 +616,14 @@ class WorldScreen(
 
     private fun positionMinimap() {
         val safeArea = safeAreaBoundsInWorld()
-        minimapWrapper.setPosition(safeArea.x + safeArea.width - minimapWrapper.width, safeArea.y)
+        val right = safeArea.x + safeArea.width - minimapWrapper.width
+        when {
+            !isTouch -> minimapWrapper.setPosition(right, safeArea.y)
+            // The turn button owns the corner: beside it in landscape, above it and the action bar in portrait
+            stage.width > stage.height -> minimapWrapper.setPosition(right - TurnCluster.width - 8f, safeArea.y)
+            else -> minimapWrapper.setPosition(right, maxOf(
+                turnCluster.y + turnCluster.height, unitActionBar.y + unitActionBar.height) + 5f)
+        }
     }
 
     /** On landscape phones there is no height to stack the tile info box above the minimap */
@@ -608,7 +638,7 @@ class WorldScreen(
             isTileInfoBesideMinimap() -> bottomTileInfoTable.setPosition(
                 minimapWrapper.x - bottomTileInfoTable.width - 5f, safeArea.y + 5f)
             else -> bottomTileInfoTable.setPosition(
-                rightEdge - bottomTileInfoTable.width, safeArea.y + minimapWrapper.height + 5f)
+                rightEdge - bottomTileInfoTable.width, minimapWrapper.y + minimapWrapper.height + 5f)
         }
         // The battle table needs the bottom of a phone screen, and shows the more relevant information
         // (an empty box must be hidden, its background would still draw as a tiny square)
@@ -627,7 +657,8 @@ class WorldScreen(
         fun dock(x: Float, bottom: Float, top: Float) = Rectangle(x, bottom, cardWidth, (top - bottom).coerceAtLeast(cardWidth / 2))
 
         val rightX = safeArea.x + safeArea.width - cardWidth - margin
-        val aboveMinimap = minimapWrapper.topIfVisible() + margin
+        val aboveMinimap = maxOf(minimapWrapper.topIfVisible(),
+            if (isTouch) turnCluster.topIfVisible() else safeArea.y) + margin
         val belowStatusButtons = statusButtons.y - margin
         if (stage.height > stage.width) {
             val middle = (aboveMinimap + belowStatusButtons) / 2
@@ -636,8 +667,14 @@ class WorldScreen(
                 dock(rightX, middle + margin / 2, belowStatusButtons)
             )
         }
-        val leftX = maxOf(bottomUnitTable.x + bottomUnitTable.width, unitActionsTable.x + unitActionsTable.prefWidth) + 3 * margin
-        val leftBottom = if (minimapWrapper.x < leftX + cardWidth) aboveMinimap else safeArea.y + margin
+        // The touch action bar is a row above the unit panel, the desktop actions a column beside which cards fit
+        val leftX = if (isTouch) safeArea.x + margin
+            else maxOf(bottomUnitTable.x + bottomUnitTable.width, unitActionsTable.x + unitActionsTable.prefWidth) + 3 * margin
+        val leftBottom = when {
+            isTouch -> maxOf(bottomUnitTable.topIfVisible(), unitActionBar.y + unitActionBar.height) + margin
+            minimapWrapper.x < leftX + cardWidth -> aboveMinimap
+            else -> safeArea.y + margin
+        }
         return listOf(
             dock(rightX, aboveMinimap, belowStatusButtons),
             dock(rightX, safeArea.y + margin, belowStatusButtons), // Over the minimap, if the card is too high for the above
@@ -651,6 +688,30 @@ class WorldScreen(
     internal fun openGreatPersonPicker() {
         deferFreeGreatPersonPicker = false
         game.pushScreen { GreatPersonPickerScreen(this, viewingCiv) }
+    }
+
+    /** Right edge of whatever shows bottom left: unit panel and, on touch devices, the action bar */
+    internal fun getBottomLeftWidth() =
+        maxOf(bottomUnitTable.width, if (isTouch) unitActionBar.width else 0f)
+
+    /** Top of the unit panel and its actions, bottom left */
+    internal fun getBottomLeftTop() = maxOf(bottomUnitTable.y + bottomUnitTable.height,
+        if (isTouch) unitActionBar.y + unitActionBar.height else 0f)
+
+    /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes: clear of the unit panel and its actions */
+    internal fun getTutorialCardPosition(): Vector2 {
+        val safeArea = safeAreaBoundsInWorld()
+        return if (isTouch) Vector2(safeArea.x + 4f, maxOf(bottomUnitTable.y + bottomUnitTable.height,
+            unitActionBar.y + unitActionBar.height) + 4f)
+        else Vector2(bottomUnitTable.x + bottomUnitTable.width + 10f, 5f)
+    }
+
+    /** Each turn starts on the first unit that needs orders. Once per turn, so a rebuilt screen keeps the selection */
+    private fun selectFirstDueUnit() {
+        val turn = "${gameInfo.gameId}/${gameInfo.turns}/${viewingCiv.civID}"
+        if (!canChangeState || UncivGame.Current.lastUnitSelectionTurn == turn) return
+        UncivGame.Current.lastUnitSelectionTurn = turn
+        if (viewingCiv.units.getDueUnits().any()) switchToNextUnit(resetDue = false)
     }
 
     /** Highest free y coordinate for an [AlertToast]: below the top bar and the tutorial banner */
@@ -1092,6 +1153,14 @@ class WorldScreen(
         }
     }
 
+    /** Selects [unitView] and brings it into view */
+    internal fun selectUnit(unitView: MapUnitView) {
+        mapHolder.clearMovementOffer()
+        mapHolder.setCenterPosition(unitView.getUnit().currentTile.position, immediately = false, selectUnit = false)
+        bottomUnitTable.selectUnit(unitView)
+        shouldUpdate = true
+    }
+
     fun switchToNextUnit(resetDue: Boolean = true) {
         // Try to select something new if we already have the next pending unit selected.
         if (bottomUnitTable.selectedUnit != null && resetDue)
@@ -1127,6 +1196,7 @@ class WorldScreen(
         updateAutoPlayStatusButton()
         updateMultiplayerStatusButton()
 
+        if (isTouch) turnCluster.update()
         statusButtons.update(false)
         val safeArea = safeAreaBoundsInWorld()
         val maxWidth = safeArea.width - techPolicyAndDiplomacy.width - 25f
