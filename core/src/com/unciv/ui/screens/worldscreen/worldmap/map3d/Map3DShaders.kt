@@ -407,7 +407,7 @@ void main() {
     vec3 color = base * lightOn(normal);
     // Metal mirrors a bright sky above a dark horizon
     float sky = normal.y * facing * 2.0 - EYE.y;
-    vec3 mirror = base * (0.34 + 1.05 * smoothstep(-0.25, 0.65, sky + grain * 0.5)) + vec3(1.0, 0.96, 0.86) * pow(gloss, 36.0) * (0.85 + grain);
+    vec3 mirror = base * (0.30 + 0.78 * smoothstep(-0.30, 0.85, sky + grain * 0.6)) + vec3(1.0, 0.96, 0.86) * pow(gloss, 48.0) * (0.60 + grain);
     color = mix(color, mirror * (0.55 + 0.45 * lightOn(normal)), is.z * 0.85);
     color += vec3(1.0, 0.95, 0.85) * (pow(gloss, 14.0) * (is.y * 0.14 + isSkin * 0.05));
     // Light from behind picks figures out from the ground

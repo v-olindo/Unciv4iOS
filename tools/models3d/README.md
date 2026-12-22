@@ -27,12 +27,19 @@ Rules for the output (one mesh, vertex colours, team colour in alpha, bone and t
 
 ## Detail
 
-Each model can hold two meshes: the plain one for afar and for Economy quality, and a detailed one for close up. Both come from the same description:
-`geometry.LEVEL` makes solids rounder, bevels edges, lays cloth in folds, and gives people faces, hands and muscles. Colours can carry a material
-(`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. `texture.py` writes the pattern of the materials.
+Each model can hold two meshes: the plain one for afar and for Economy quality, and a detailed one for close up. Both come from the same description.
+`build.py [level] [parts of names]`:
 
-`build.py [level] [parts of names]`: level 0 is the plain mesh only and needs nothing but Python. Levels 1 (medium) and 2 (fine) add the detailed mesh and bake
-soft shadows into it with Blender's ray caster. Blender is a build-time tool only; nothing of it ships:
+- 0: the plain mesh only. Needs nothing but Python.
+- 1, 2: adds a mesh of the same shapes, rounder and finer, with faces, hands, folds and bevels (`geometry.LEVEL`).
+- 3: realistic. True proportions (`rigs.REALISTIC`), and a mesh of bodies, clothes, horses and elephants sculpted as volumes that melt into each other
+  (`sculpt.py`, `real.py`). Triangles that are never seen are dropped (`bake.trim`). `real.install()` puts its parts in the place of those of the same name in `kit.py`,
+  `armour.py`, `props.py` and `mounts.py`; kit without a sculpted version yet is drawn as in level 2.
+
+Colours can carry a material (`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. `texture.py` writes the pattern of the materials.
+Levels 1 to 3 bake soft shadows into the detailed mesh. They use Blender's module and numpy, which are build-time tools only; nothing of them ships:
 
     python3 -m venv blender && blender/bin/pip install bpy     # about 1 GB, Python 3.13
-    blender/bin/python tools/models3d/build.py 1
+    blender/bin/python tools/models3d/build.py 3 Legion
+
+`MODELS_OUT=folder` writes elsewhere, `NO_BAKE=1` skips shadows and trimming. What was studied for each model is in `REFERENCES.md`.

@@ -2,7 +2,7 @@
 import struct
 import geometry
 from geometry import IDENTITY, inverse, moved, multiply, rotation, translation, unit
-from rigs import HUMANOID, STAND, keyframes
+from rigs import HUMANOID, REALISTIC, STAND, keyframes
 
 METRE = 0.64  # world units; a hexagon's corner radius is 1
 
@@ -24,6 +24,7 @@ class Figure:
     def __init__(self, rig, size=1.0):
         """[size] scales the finished model, for things too large to stand on a tile at the size of people"""
         self.rig = rig
+        if REALISTIC: size *= 1.08 if 'trunk' in rig.bones else 1.22 if 'foreLegR' in rig.bones else 1.10  # true to each other, as far as a tile allows
         self.metre = METRE * size
         self.broadside = False  # long things rest showing their side instead of their front
         self.bones = list(rig.bones)
@@ -71,6 +72,39 @@ class Figure:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
                 self.indices.append(self.index[vertex])
+
+    def sculpt(self, mesh, color, team=PLAIN, bones=None, material=None, on=None):
+        """
+        Adds an organic mesh of sculpt.py, given at rest. [color]: a colour, or a function from points and normals to colours.
+        [bones]: a bone, or a function from points to two lists of bones and the weights of the first.
+        """
+        on = on or self  # somebody on a mount
+        points, count = mesh.points, len(mesh.points)
+        first, second, weights = ([bones] * count, [bones] * count, [1.0] * count) if isinstance(bones, str) else bones(points)
+        material = getattr(color, 'material', 0) if material is None else material
+        colors = color(points, mesh.normals) if callable(color) else [color] * count
+        ready = []
+        for p, n, a, b, w, c in zip(points.tolist(), mesh.normals.tolist(), first, second, weights, colors):
+            (bone0, p0, n0), (bone1, p1, n1) = on._seat(a, p, n), on._seat(b, p, n)
+            at, normal = geometry.lerp(p1, p0, w), unit(geometry.lerp(n1, n0, w))
+            ready.append((at, normal, tuple(round(min(1, max(0, float(k))), 3) for k in c), self.bones.index(bone0), self.bones.index(bone1), round(float(w), 2) if bone0 != bone1 else 1.0))
+        for triangle in mesh.triangles.tolist():
+            corners = [ready[i][0] for i in triangle]
+            face = geometry.cross(geometry.sub(corners[1], corners[0]), geometry.sub(corners[2], corners[0]))
+            axis = max(range(3), key=lambda k: abs(face[k]))
+            for i in triangle:
+                at, normal, c, bone0, bone1, w = ready[i]
+                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material) \
+                    + tuple(round(at[k] * 2.6, 3) for k in range(3) if k != axis)
+                if vertex not in self.index:
+                    self.index[vertex] = len(self.vertices)
+                    self.vertices.append(vertex)
+                self.indices.append(self.index[vertex])
+
+    def _seat(self, bone, p, n):
+        """Where a point of the realistic figure at rest goes, and on which bone"""
+        k = self.rig.shape.get(bone, (0, (1, 1, 1)))[1]
+        return bone, self.rig.stylise(bone, p), unit(tuple(n[i] / k[i] for i in range(3)))
 
     def _joint(self, bone, p):
         """Bends skin and cloth softly at the joints of people: the other bone, and the weight of its own one"""
@@ -166,6 +200,14 @@ class Person(Figure):
             self.places[bone] = (prefix + anchor if anchor else on, multiply(base, shape.posed(bone, fixed)))
         if 'flash' in live: self.places['flash'] = (prefix + 'flash', self.places['foreR'][1])
         self.size = size
+
+    def sculpt(self, mesh, color, team=PLAIN, bones=None, material=None):
+        self.whole.sculpt(mesh, color, team, bones, material, self)
+
+    def _seat(self, bone, p, n):
+        _, p, n = super()._seat(bone, p, n)
+        target, matrix = self.places[bone]
+        return target, geometry.point(matrix, p), geometry.unit(geometry.direction(matrix, n))
 
     def _add(self, bone, solid, color, team):
         target, matrix = self.places[bone]

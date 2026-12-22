@@ -114,19 +114,19 @@ Rules for every model:
 
 ### Detail (prototype)
 
-Warrior, Legion, Horseman and War Elephant have a second, detailed mesh, drawn from zoom 0.9 in Full quality. Pictures: `screenshots/3d/detail/`.
-32 of these units in view, sim, waiting for the GPU (the CPU does the drawing there). Load times: warm desktop JVM.
+Three levels to choose from, built for a warrior, Legion, Horseman and War Elephant; the detailed mesh is drawn from zoom 0.9 in Full quality. Pictures: `screenshots/3d/detail/`.
+32 of these units in view, sim, waiting for the GPU (the CPU does the drawing there). Load times: warm desktop JVM. Nothing has been measured on a phone.
 
-| | Before | Medium (level 1) | Fine (level 2) |
+| | Now (level 0) | Medium (level 1) | Realistic (level 3) |
 |---|---|---|---|
-| Triangles: Warrior / Legion / Horseman / War Elephant | 818 / 1,052 / 1,410 / 2,546 | 4,502 / 4,364 / 4,982 / 9,252 | 6,996 / 6,922 / 8,362 / 14,652 |
-| File, KB | 20 / 26 / 33 / 60 | 150 / 164 / 176 / 337 | 200 / 218 / 245 / 447 |
-| Load, ms | 0.6 / 0.6 / 0.6 / 1.2 | 2.4 / 2.8 / 2.9 / 5.9 | 3.1 / 3.5 / 3.9 / 6.9 |
-| Vertex memory, KB | 58 / 76 / 80 / 165 | 371 / 418 / 428 / 844 | 481 / 539 / 580 / 1,082 |
-| Frame, zoom 1.0 | 79 ms, 310,000 triangles | 104 ms, 592,000 | 123 ms, 824,000 |
-| Frame, zoom 2.0 | 66 ms, 170,000 triangles | 100 ms, 391,000 | 102 ms, 573,000 |
+| Triangles a figure: warrior / Legion / Horseman / War Elephant | 1,018 / 1,052 / 1,454 / 2,546 | 4,650 / 4,364 / 5,196 / 9,252 | 7,168 / 11,959 / 11,638 / 21,916 |
+| File, KB | 24 / 26 / 34 / 60 | 157 / 164 / 182 / 337 | 223 / 406 / 354 / 646 |
+| Load, ms | 0.4 / 0.6 / 0.5 / 1.0 | 2.4 / 2.6 / 3.0 / 5.2 | 3.5 / 6.1 / 5.4 / 9.5 |
+| Vertex memory, KB | 70 / 76 / 85 / 165 | 391 / 418 / 445 / 844 | 548 / 1,023 / 852 / 1,558 |
+| Frame, zoom 1.0 | 82 ms, 310,000 triangles | 97 ms, 592,000 | 152 ms, 1,027,000 |
+| Frame, zoom 2.0 | 68 ms, 170,000 triangles | 89 ms, 391,000 | 120 ms, 740,000 |
 | Draw calls, zoom 1.0 / 2.0 | 111 / 73 | 111 / 73 | 111 / 73 |
-| All 564 models | 16 MB | 77 MB (37 MB with gzip) | not built |
+| All 564 models | 16 MB | 77 MB (37 MB with gzip) | about 110 MB (58 MB with gzip), from a sample of 47; more once all kit is sculpted |
 
 The unit shader now lights each pixel: metal mirrors a bright sky, leather and skin have a faint sheen, a rim of light lifts figures off the ground, one texture read
 gives each material its pattern. Vertices follow up to two bones, so elbows, knees and skirts bend. Economy uses the plain mesh, lit per vertex as before.

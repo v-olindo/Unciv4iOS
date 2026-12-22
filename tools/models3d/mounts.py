@@ -3,6 +3,7 @@ from math import pi
 from figure import NATION1, NATION2, PLAIN, Person
 from geometry import Fur, Leather, Metal, add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
 import geometry
+import rigs
 from kit import BRONZE, DARK_WOOD, LEATHER, WHITE, WOOD
 from rigs import (ARM_PIVOT, CAMEL_RIDER_AT, TREBUCHET_PIVOT, THROWER_AXLES, ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,
                   RIDER_AT, RIDER_SIZE, STAND, TEAM_AT, UPPER, _PUSH)
@@ -199,7 +200,7 @@ def howdah_archer(f): return Person(f, 'body', add(HOWDAH_AT, (0, 0.30, 0)), HOW
 
 def mahout(f):
     pose = dict(SEATED, legR=(-40, 0, -44), shinR=(60, 0, 30), legL=(-40, 0, 44), shinL=(60, 0, -30))
-    return Person(f, 'body', (0, 1.16, 0.62), 0.80, pose=pose)
+    return Person(f, 'body', *(((0, 1.235, 0.60), 0.68) if rigs.REALISTIC else ((0, 1.16, 0.62), 0.80)), pose=pose)
 
 
 # --- Siege

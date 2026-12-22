@@ -14,6 +14,49 @@ for i in range(RAYS):
     _DIRECTIONS.append((r * cos(a), r * sin(a), sqrt(1 - r * r)))
 
 
+def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attack', 0.25), ('attack', 0.45), ('die', 1.2)), rays=14):
+    """Drops triangles that no light reaches in any of these moments: skin under clothes, cloth under armour"""
+    import bpy  # noqa
+    import numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    rig = figure.rig.stylised()
+    v = figure.vertices
+    points, normals = np.array([a[:3] for a in v]) / figure.metre, np.array([a[3:6] for a in v])
+    first, second, weight = np.array([a[10] for a in v]), np.array([a[11] for a in v]), np.array([a[12] for a in v])[:, None]
+    triangles = np.array(figure.indices).reshape(-1, 3)
+    apart = np.isin(first[triangles[:, 0]], [i for i, b in enumerate(figure.bones) if b in ('flash', 'smoke', 'shot')])
+    spots = np.concatenate((triangles, triangles[:, :1]), 1)
+    seen = apart.copy()
+    directions = np.array(_DIRECTIONS)[np.linspace(0, RAYS - 1, rays).astype(int)]
+    for clip, seconds in moments:
+        if clip not in figure.rig.clips: continue
+        pose, _ = pose_at(figure.rig.clips[clip], seconds)
+        bones = np.array([rig.posed(b, pose) for b in figure.bones])
+        def turned(x, w): return (np.einsum('nij,nj->ni', bones[first][:, :, :3], x) + w * bones[first][:, :, 3]) * weight + (np.einsum('nij,nj->ni', bones[second][:, :, :3], x) + w * bones[second][:, :, 3]) * (1 - weight)
+        p, n = turned(points, 1), turned(normals, 0)
+        tree = BVHTree.FromPolygons(p.tolist(), triangles[~apart].tolist(), epsilon=0.0)
+        middle, out = p[triangles].mean(axis=1), n[triangles].mean(axis=1)
+        for t in np.flatnonzero(~seen):
+            up = geometry.unit(tuple(out[t]))
+            side, across = geometry.frame(up)
+            corners = p[triangles[t]]
+            for start in (middle[t], *(middle[t] * 0.2 + c * 0.8 for c in corners)):
+                start = Vector(start) + Vector(up) * 0.004
+                if any(tree.ray_cast(start, Vector([side[k] * d[0] + across[k] * d[1] + up[k] * d[2] for k in range(3)]), 0.6)[0] is None for d in directions):
+                    seen[t] = True
+                    break
+    kept = triangles[seen]
+    used = np.unique(kept)
+    number = np.zeros(len(v), int)
+    number[used] = np.arange(len(used))
+    before = len(triangles)
+    figure.vertices = [v[i] for i in used]
+    figure.indices = number[kept].reshape(-1).tolist()
+    figure.index = {}
+    return before - len(kept)
+
+
 def bake(figure, strength=0.62):
     import bpy  # noqa: makes mathutils available
     from mathutils import Vector
@@ -67,6 +110,7 @@ def bake(figure, strength=0.62):
             continue
         k = shade[key]
         # Shadows keep some warmth
-        out.append(v[:6] + (v[6] * k, v[7] * k ** 1.12, v[8] * k ** 1.18) + v[9:])
+        warm = (1.0, 1.0) if v[13] == 3 else (1.12, 1.18)  # but not on metal
+        out.append(v[:6] + (v[6] * k, v[7] * k ** warm[0], v[8] * k ** warm[1]) + v[9:])
     figure.vertices = out
     return figure

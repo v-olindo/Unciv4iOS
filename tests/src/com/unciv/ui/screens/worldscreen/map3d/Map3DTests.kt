@@ -195,7 +195,7 @@ class Map3DTests {
             assertTrue(file.name(), data.meshes.size in 1..2)
             val figures = data.nodes.count { it.id.startsWith("slot") }
             assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
-            assertTrue(file.name(), data.meshes.last().parts.single().indices.size / 3 <= 12000)
+            assertTrue(file.name(), figures * data.meshes.last().parts.single().indices.size / 3 <= 40000)
             assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.all { it.bones.size <= Map3DShaders.MAX_BONES })
             assertEquals(file.name(), setOf("idle", "walk", "attack", "hit", "die"), data.animations.map { it.id }.toSet())
         }

@@ -6,6 +6,7 @@ Two tricks keep bone counts low:
 - Limbs that turn around the x axis only can be shared by everything standing side by side: both horses of a team, both men at a ram.
 - People on a mount or vehicle have bones only for what moves; the rest is welded on in a fixed pose. See figure.Person.
 """
+import os
 from geometry import IDENTITY, add, multiply, quaternion, rotation, scale, sub, translation
 
 MAX_BONES = 24
@@ -107,6 +108,11 @@ _SHAPE = {
     'legL': ((0.130, 0.68, 0), (1.50, 0.72, 1.50)), 'shinL': ((0.145, 0.378, 0), (1.55, 0.756, 1.50)),
 }
 
+# The realistic style: true proportions, but for a slightly larger head and hands. Chosen before anything is built, see build.py.
+REALISTIC = os.environ.get('MODELS_STYLE') == 'realistic'
+if REALISTIC: _SHAPE = {'head': ((0, 1.50, 0), (1.07, 1.07, 1.07))}
+_GRIP = 1.08 if REALISTIC else 1.35
+
 STAND = {
     'torso': (3, 8, 0), 'head': (0, -8, 0),
     'armR': (-12, 0, -14), 'foreR': (-78, 0, 0),
@@ -160,7 +166,7 @@ HUMANOID = Rig(_HUMANOID, {
         (1.0, _FALLEN, -0.56),
         (1.2, _FALLEN, -0.56),
     ],
-}, _SHAPE, 1.35)
+}, _SHAPE, _GRIP)
 
 
 # Bow in the left hand: lift it, draw to the cheek, loose
@@ -171,7 +177,7 @@ ARCHER = Rig(_HUMANOID, dict(HUMANOID.clips, attack=[
     (0.48, _merge(_AIM, armR=(-62, 0, -44), foreR=(-52, 0, 0)), -0.02),
     (0.58, _merge(_AIM, armR=(-50, 0, -58), foreR=(-40, 0, 0)), -0.02),
     (0.9, STAND, 0),
-]), _SHAPE, 1.35)
+]), _SHAPE, _GRIP)
 
 
 # Spear upright at rest: lower it, draw back, thrust from the hip with the weight behind it
@@ -184,7 +190,7 @@ SPEARMAN = Rig(_HUMANOID, dict(HUMANOID.clips, attack=[
     (0.40, _reach(-26, -4, torso=(18, 26, 0), head=(-12, -20, 0), legL=(-26, 0, 0), shinL=(24, 0, 0), legR=(14, 0, 0)), -0.08),
     (0.52, _reach(-22, -8, torso=(16, 22, 0), head=(-12, -18, 0), legL=(-26, 0, 0), shinL=(24, 0, 0), legR=(14, 0, 0)), -0.08),
     (0.9, STAND, 0),
-]), _SHAPE, 1.35)
+]), _SHAPE, _GRIP)
 
 
 # Crossbow or gun: held level at the hip with both hands, raised to the shoulder to shoot. It is authored with its grip in the right hand.
@@ -201,7 +207,7 @@ def _from_stand(clips, base):
 _SHOULDERED = _merge(dict(READY, armR=(-60, 0, -6), foreR=(-22, 12, 0), armL=(-80, -34, 0), foreL=(-8, -10, 0)), torso=(0, -14, 0), head=(6, 10, 0), legL=(-8, 0, 0))
 SHOOTER = Rig(_HUMANOID, dict(_from_stand(HUMANOID.clips, READY), attack=[
     (0.0, READY, 0), (0.22, _SHOULDERED, -0.02), (0.44, _SHOULDERED, -0.02),
-    (0.50, _merge(_SHOULDERED, torso=(-8, -4, 0), armR=(-6, 0, 0)), -0.01), (0.64, _SHOULDERED, -0.02), (0.9, READY, 0)]), _SHAPE, 1.35)
+    (0.50, _merge(_SHOULDERED, torso=(-8, -4, 0), armR=(-6, 0, 0)), -0.01), (0.64, _SHOULDERED, -0.02), (0.9, READY, 0)]), _SHAPE, _GRIP)
 
 
 # Fire and smoke at a muzzle has a bone of its own. It waits deep under the ground and comes up only for the moment of the shot.
@@ -224,7 +230,7 @@ def flashing(rig, parent, at, moments, bone='flash', buried=BURIED):
 GUNNER = flashing(SHOOTER, 'foreR', _HUMANOID['foreR'][1], [(0.46, 0.60)], buried=(0, 0, 0, 0, 0, -6))
 # Automatic weapons
 AUTOMATIC = flashing(Rig(_HUMANOID, dict(SHOOTER.clips, attack=[(0.0, READY, 0), (0.18, _SHOULDERED, -0.02)] + [
-    (round(0.24 + 0.05 * i, 2), _merge(_SHOULDERED, torso=(-3 if i % 2 else 0, 0, 0)), -0.02) for i in range(10)] + [(0.9, READY, 0)]), _SHAPE, 1.35),
+    (round(0.24 + 0.05 * i, 2), _merge(_SHOULDERED, torso=(-3 if i % 2 else 0, 0, 0)), -0.02) for i in range(10)] + [(0.9, READY, 0)]), _SHAPE, _GRIP),
     'foreR', _HUMANOID['foreR'][1], [(0.24 + 0.1 * i, 0.29 + 0.1 * i) for i in range(5)], buried=(0, 0, 0, 0, 0, -6))
 
 
@@ -318,7 +324,7 @@ def person_bones(parent, at, size, live=UPPER, prefix='', on=None):
 
 
 # Horse: stands 1.2 at the withers, about the size of a real one next to the stylised people
-RIDER_AT, RIDER_SIZE = (0, 0.52, -0.04), 0.92
+RIDER_AT, RIDER_SIZE = ((0, 0.485, -0.02), 0.80) if REALISTIC else ((0, 0.52, -0.04), 0.92)
 _HORSE = {
     'body': (None, (0, 0.95, 0)), 'neck': ('body', (0, 1.06, 0.40)), 'tail': ('body', (0, 1.12, -0.56)),
     **_four_legs('body', (0.80, 0.38), (0.84, -0.42), (0.42, 0.40), (0.44, -0.50), 0.14, 0.15),
@@ -376,7 +382,7 @@ CHARIOT = Rig(
 
 
 # Elephant: 1.9 at the shoulder, a mahout on the neck and an archer in the howdah
-HOWDAH_AT, HOWDAH_SIZE = (0, 1.62, -0.18), 0.82
+HOWDAH_AT, HOWDAH_SIZE = (0, 1.62, -0.18), 0.68 if REALISTIC else 0.82
 _BEAST = {
     'body': (None, (0, 1.30, 0)), 'neck': ('body', (0, 1.50, 0.62)), 'tail': ('body', (0, 1.50, -0.84)),
     **_four_legs('body', (1.05, 0.46), (1.05, -0.52), (0.52, 0.47), (0.52, -0.54), 0.27, 0.27),
@@ -394,7 +400,7 @@ _BEAST_CLIPS = _combine(dict(_ANIMAL, walk=_trot(17, 26, 0.03, 0.96), die=_colla
                (0.5, {'trunk': (-60, 0, 0), 'trunkTip': (-60, 0, 0), 'earR': (0, 34, 0), 'earL': (0, -34, 0)}, 0), (0.9, {}, 0)],
 })
 _HOWDAH_CLIPS = dict(ARCHER.clips, walk=[(0.0, STAND, 0), (0.48, _merge(STAND, torso=(3, 4, 0)), 0), (0.96, STAND, 0)])
-ELEPHANT = Rig({**_BEAST, **person_bones('body', HOWDAH_AT, HOWDAH_SIZE)}, _combine(_BEAST_CLIPS, _crew(_HOWDAH_CLIPS, UPPER)))
+ELEPHANT = Rig({**_BEAST, **person_bones('body', add(HOWDAH_AT, (0, 0.30, 0)), HOWDAH_SIZE)}, _combine(_BEAST_CLIPS, _crew(_HOWDAH_CLIPS, UPPER)))
 
 
 # Battering ram: a shed on two axles, the log hung inside it, and a pair of men pushing from behind

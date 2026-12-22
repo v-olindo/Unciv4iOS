@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """
 Writes all generated unit models. Run from anywhere: python3 tools/models3d/build.py [detail level, default 1] [parts of names, comma separated]
-Level 0 needs nothing but Python; the others bake shadows with Blender's module, see README.md. Uses every processor.
+0: plain. 1, 2: rounder and finer. 3: realistic, with true proportions and sculpted bodies.
+Level 0 needs nothing but Python; the others use Blender's module, see README.md. Uses every processor.
 """
 import os
 import sys
 from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+LEVEL = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+if LEVEL == 3:
+    os.environ['MODELS_STYLE'] = 'realistic'
+    import real
+    real.install()
 import geometry
 from units import UNITS
 
@@ -22,10 +28,11 @@ def write(job):
     figure, slots = UNITS[name]()
     near = None
     if level:
-        geometry.set_level(level)
+        geometry.set_level(min(level, 2))
         near = UNITS[name]()[0]
         if not os.environ.get('NO_BAKE'):
             import bake
+            if level == 3: bake.trim(near)
             bake.bake(near)
     path = os.path.join(OUTPUT, name + '.u3d')
     triangles, vertices = figure.write(path, slots, near)
@@ -33,7 +40,7 @@ def write(job):
 
 
 if __name__ == '__main__':
-    level = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+    level = LEVEL
     wanted = sys.argv[2].split(',') if len(sys.argv) > 2 else ['']
     os.makedirs(OUTPUT, exist_ok=True)
     total = count = 0
