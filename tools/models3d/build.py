@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from units import UNITS
 
-MAX_TRIANGLES = 1000
+MAX_TRIANGLES = 3600  # for all figures of a unit together
 OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 
 if __name__ == '__main__':
@@ -16,4 +16,4 @@ if __name__ == '__main__':
         path = os.path.join(OUTPUT, name + '.g3dj')
         triangles, vertices = figure.write(path, slots)
         print(f'{name}: {triangles} triangles, {vertices} vertices, {os.path.getsize(path) // 1024} KB')
-        if triangles > MAX_TRIANGLES: sys.exit(f'{name} is over the budget of {MAX_TRIANGLES} triangles')
+        if triangles * len(slots) > MAX_TRIANGLES: sys.exit(f'{name} is over the budget of {MAX_TRIANGLES} triangles')

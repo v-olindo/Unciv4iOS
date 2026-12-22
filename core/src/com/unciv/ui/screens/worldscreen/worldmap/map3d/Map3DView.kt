@@ -35,6 +35,7 @@ import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.TileView
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -444,10 +445,12 @@ internal class Map3DView(
         sprites.begin()
         for (figure in figures) {
             if (figure.model != null) {
+                // The size of the arms held out counts too, so people get a fixed one
+                if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.52f, 0.38f)
                 for (slot in figure.formation)
                     scene.shadows.addFlat(
                         shadowRegion, figure.x + slot.x * unitScale + 0.05f, figure.y + 0.02f, figure.z + slot.z * unitScale - 0.02f,
-                        0.52f * unitScale, 0.38f * unitScale, SHADOW
+                        tmp2.x * unitScale, tmp2.y * unitScale, SHADOW
                     )
                 continue
             }
@@ -476,15 +479,21 @@ internal class Map3DView(
         sprites.finish()
     }
 
+    private fun headingOf(figure: Figure): Float {
+        val heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
+        if (figure.isMoving || figure.attackTime >= 0f) return heading
+        // At rest, show faces and shields rather than backs, and long things from the side
+        if (figure.model?.isBroadside == true) return abs(heading).coerceIn(MIN_BROADSIDE_HEADING, MAX_BROADSIDE_HEADING) * (if (heading < 0f) -1f else 1f)
+        return heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
+    }
+
     private fun drawModels(shader: ShaderProgram) {
         for (figure in figures) {
             val model = figure.model ?: continue
             if (!camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
-            var heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
-            // At rest, show faces and shields rather than backs
-            if (!figure.isMoving && figure.attackTime < 0f) heading = heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
+            val heading = headingOf(figure)
             for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
@@ -558,7 +567,7 @@ internal class Map3DView(
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
         val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else FLAG_HEIGHT * unitScale), figure.z, tmp2)
+        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else max(FLAG_HEIGHT, (figure.model?.height ?: 0f) + 0.16f) * unitScale), figure.z, tmp2)
         flag.setPosition(tmp2.x / labelScale - flag.width / 2, tmp2.y / labelScale)
     }
 
@@ -665,6 +674,8 @@ internal class Map3DView(
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f
+        private const val MIN_BROADSIDE_HEADING = 50f
+        private const val MAX_BROADSIDE_HEADING = 75f
         private const val DEFAULT_HEADING = -25f
         private val GARRISON = listOf(Vector3())
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)

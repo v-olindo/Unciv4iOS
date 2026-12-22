@@ -1,12 +1,17 @@
 """Every unit model. The key is the file name: Unit, Unit-Culture or Unit-Nation."""
+import armour
 import kit
-from g3dj import NATION1, NATION2, Figure
-from rigs import ARCHER, HUMANOID
+import mounts
+import ships
+from g3dj import NATION1, NATION2, PLAIN, Figure
+from rigs import ARCHER, BATTERING_RAM, CHARIOT, ELEPHANT, HUMANOID, MOUNTED_ARCHER, SPEARMAN, ship
 
 # Where figures stand on the tile, in world units: three for soldiers, two for scouts, one for civilians
 SQUAD = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
 PAIR = [(-0.24, 0, 0.14), (0.27, 0, -0.12)]
 SINGLE = [(0.0, 0, 0.10)]
+RIDERS = [(-0.28, 0, 0.17), (0.28, 0, -0.17)]
+WHOLE = [(0.0, 0, 0.0)]  # vehicles, elephants and ships fill the tile on their own
 
 
 def warrior():
@@ -58,7 +63,7 @@ def warrior_east_asia():
 
 def dress_generic(f):
     """Stitched hide and coarse wool of early farmers"""
-    kit.body(f, (0.78, 0.58, 0.44), shoes=kit.LEATHER)
+    kit.body(f, (0.78, 0.58, 0.44), (0.74, 0.62, 0.44), shoes=kit.LEATHER)
     kit.tunic(f, (0.74, 0.62, 0.44), 0.40, trim=kit.WHITE, trim_team=NATION1)
     kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.035)
     kit.belt(f, kit.LEATHER)
@@ -76,7 +81,7 @@ def dress_egypt(f):
 
 def dress_east_asia(f):
     """Crossed hemp jacket with a sash over trousers, hair in a topknot"""
-    kit.body(f, (0.86, 0.68, 0.52), shoes=kit.BLACK)
+    kit.body(f, (0.86, 0.68, 0.52), kit.WHITE, NATION1, shoes=kit.BLACK)
     kit.trousers(f, (0.80, 0.75, 0.64))
     kit.tunic(f, kit.WHITE, 0.30, NATION1)
     kit.belt(f, kit.WHITE, NATION2)
@@ -85,7 +90,7 @@ def dress_east_asia(f):
 
 def dress_mediterranean(f):
     """Short wool chiton with a cloak"""
-    kit.body(f, (0.80, 0.60, 0.45), shoes=kit.LEATHER)
+    kit.body(f, (0.80, 0.60, 0.45), (0.93, 0.89, 0.80), shoes=kit.LEATHER)
     kit.tunic(f, (0.93, 0.89, 0.80), 0.40, trim=kit.WHITE, trim_team=NATION1)
     kit.cloak(f, kit.WHITE, NATION1, 0.62)
     kit.belt(f, kit.LEATHER)
@@ -162,7 +167,7 @@ def worker(culture):
 
 def scout(culture):
     """Travels light: spear and waterskin"""
-    f = Figure(HUMANOID)
+    f = Figure(SPEARMAN)
     CULTURES[culture](f)
     kit.waterskin(f)
     kit.spear(f, {'': kit.STONE, '-Mesoamerica': kit.BLACK, '-Egypt': kit.COPPER}.get(culture, kit.BRONZE))
@@ -198,7 +203,7 @@ def atlatlist():
 def slinger():
     """Andean slinger: knee-length tunic (unku), headband, sling and a bag of stones"""
     f = Figure(HUMANOID)
-    kit.body(f, (0.66, 0.44, 0.31), shoes=kit.LEATHER)
+    kit.body(f, (0.66, 0.44, 0.31), kit.WHITE, NATION1, shoes=kit.LEATHER)
     kit.tunic(f, kit.WHITE, 0.46, NATION1, trim=kit.WHITE, trim_team=NATION2)
     kit.belt(f, kit.WHITE, NATION2)
     kit.bobbed_hair(f, kit.BLACK)
@@ -207,13 +212,532 @@ def slinger():
     return f, SQUAD
 
 
+# --- Ancient spearmen
+
+def spearman(culture):
+    """Bronze Age line infantry: spear, large shield and as much armour as the region wore"""
+    f = Figure(SPEARMAN)
+    if culture == '-Egypt':
+        # New Kingdom: striped headcloth, quilted linen, cowhide shield
+        kit.body(f, (0.60, 0.40, 0.26), kit.LINEN)
+        armour.linen_corslet(f, kit.LINEN)
+        kit.kilt(f, kit.LINEN, 0.42, 0.20)
+        kit.sash_panel(f, kit.WHITE, NATION1, 0.34)
+        kit.belt(f, kit.WHITE, NATION1)
+        armour.nemes(f)
+        kit.cowhide_shield(f)
+        armour.long_spear(f, kit.BRONZE, 0.92)
+    elif culture == '-EastAsia':
+        # Zhou: lamellar over a robe, crested bronze helmet, tasselled spear (mao)
+        kit.body(f, (0.86, 0.68, 0.52), kit.WHITE, NATION1, shoes=kit.BLACK)
+        kit.trousers(f, (0.62, 0.55, 0.44))
+        kit.kilt(f, kit.WHITE, 0.44, 0.225, NATION1)
+        kit.scale_vest(f, (0.42, 0.30, 0.22), kit.BRONZE)
+        for y in (1.08, 1.17, 1.26): f.put('torso', kit.tube((0, y, 0.005), (0, y + 0.022, 0.006), 0.196, 0.200, 8, 0.76, caps=False), kit.BRONZE)
+        kit.belt(f, kit.BLACK)
+        kit.short_hair(f, kit.BLACK)
+        kit.crested_helmet(f, kit.BRONZE, kit.WHITE, NATION2)
+        kit.tall_shield(f)
+        armour.long_spear(f, kit.BRONZE, 1.0, tassel=NATION2)
+    elif culture == '-Mediterranean':
+        # Villanovan and early Punic: combed helmet, bronze disc on the chest, round shield
+        kit.body(f, (0.80, 0.60, 0.45), (0.93, 0.89, 0.80), shoes=kit.LEATHER)
+        kit.tunic(f, (0.93, 0.89, 0.80), 0.40, trim=kit.WHITE, trim_team=NATION1)
+        kit.belt(f, kit.BRONZE)
+        armour.bronze_disc(f)
+        kit.short_hair(f, (0.20, 0.13, 0.09))
+        armour.comb_helmet(f)
+        kit.round_shield(f, 0.33)
+        armour.long_spear(f, kit.BRONZE)
+    elif culture == '-Mesoamerica':
+        # Quilted cotton, obsidian-edged lance, feathered shield
+        kit.body(f, (0.66, 0.43, 0.29), shoes=kit.LEATHER)
+        kit.loincloth(f, kit.WHITE, NATION2)
+        armour.quilted_armour(f)
+        kit.bobbed_hair(f, kit.BLACK)
+        kit.feather_band(f, kit.WHITE, NATION2, 3)
+        armour.feather_shield(f)
+        armour.obsidian_lance(f)
+    elif culture == '-SubSaharan':
+        # Broad-bladed spear and a tall oval hide shield
+        kit.body(f, (0.36, 0.23, 0.16))
+        kit.kilt(f, (0.93, 0.88, 0.76), 0.40, 0.20)
+        kit.shoulder_wrap(f, kit.WHITE, NATION1)
+        kit.belt(f, kit.LEATHER)
+        kit.cropped_hair(f)
+        kit.headband(f, kit.WHITE, NATION2)
+        armour.oval_shield(f)
+        armour.long_spear(f, (0.42, 0.42, 0.45), 0.94, leaf=1.35)
+    else:
+        # Early Mesopotamian phalanx: copper cap, cloak with metal discs, tower shield
+        kit.body(f, (0.76, 0.56, 0.42), shoes=kit.LEATHER)
+        kit.kilt(f, (0.90, 0.84, 0.70), 0.44, 0.22)
+        kit.sash_panel(f, kit.WHITE, NATION1, 0.40)
+        kit.belt(f, kit.LEATHER)
+        kit.cloak(f, kit.HIDE, length=0.66)
+        kit.beard(f, (0.20, 0.13, 0.09))
+        armour.cap_helmet(f, kit.COPPER)
+        armour.tower_shield(f)
+        armour.long_spear(f, kit.COPPER)
+    return f, SQUAD
+
+
+def hoplite():
+    """Archaic Greek: Corinthian helmet, bell cuirass, greaves, hoplon and dory"""
+    f = Figure(SPEARMAN)
+    kit.body(f, (0.80, 0.60, 0.45), kit.WHITE, NATION1, shoes=kit.LEATHER)
+    kit.kilt(f, (0.93, 0.89, 0.80), 0.36, 0.20)
+    armour.bronze_cuirass(f)
+    armour.greaves(f)
+    armour.corinthian_helmet(f)
+    armour.hoplon(f)
+    armour.long_spear(f, (0.50, 0.50, 0.54), 1.06, butt=kit.BRONZE)
+    return f, SQUAD
+
+
+def persian_immortal():
+    """Royal guard as on the glazed bricks of Susa: patterned robe, felt tiara, spear with a silver pomegranate, bow on the back"""
+    f = Figure(SPEARMAN)
+    kit.body(f, (0.72, 0.50, 0.35), (0.93, 0.74, 0.32), shoes=(0.62, 0.40, 0.20))
+    armour.long_robe(f, (0.93, 0.74, 0.32), trim=kit.WHITE, trim_team=NATION1, dots=(0.96, 0.92, 0.80))
+    kit.belt(f, kit.WHITE, NATION2)
+    armour.square_beard(f)
+    kit.short_hair(f, kit.BLACK)
+    armour.soft_tiara(f)
+    armour.back_quiver_and_bow(f)
+    armour.wicker_shield(f)
+    armour.long_spear(f, (0.60, 0.60, 0.64), 0.98, butt=armour.SILVER)
+    return f, SQUAD
+
+
+def pictish_warrior():
+    """Bare-chested and painted blue, with a small square shield"""
+    f = Figure(SPEARMAN)
+    kit.body(f, (0.88, 0.68, 0.55), shoes=kit.LEATHER)
+    armour.warpaint(f)
+    kit.kilt(f, kit.WHITE, 0.32, 0.20, NATION1)
+    kit.belt(f, kit.LEATHER)
+    red = (0.66, 0.26, 0.10)
+    armour.wild_hair(f, red)
+    kit.beard(f, red)
+    armour.square_shield(f)
+    armour.long_spear(f, (0.45, 0.45, 0.48), 0.90)
+    return f, SQUAD
+
+
+def marauder():
+    """Barbarian raider: pelts, a skull on the belt, a hacked shield"""
+    f = Figure(SPEARMAN)
+    kit.body(f, (0.72, 0.52, 0.40), shoes=kit.FUR)
+    kit.kilt(f, (0.40, 0.30, 0.22), 0.42, 0.22)
+    kit.shoulder_fur(f, (0.24, 0.19, 0.16))
+    kit.belt(f, kit.WHITE, NATION1)
+    armour.skull_trophy(f)
+    kit.beard(f, (0.16, 0.10, 0.07))
+    kit.fur_hood(f, (0.24, 0.19, 0.16))
+    armour.ragged_shield(f)
+    armour.long_spear(f, (0.36, 0.34, 0.35), 0.92, leaf=1.2)
+    return f, SQUAD
+
+
+# --- Warriors and archers of their own
+
+def maori_warrior():
+    """Taiaha held across the body, flax skirt, facial tattoo; no shield"""
+    f = Figure(HUMANOID)
+    kit.body(f, (0.60, 0.40, 0.27))
+    armour.flax_skirt(f)
+    armour.hair_with_feathers(f)
+    armour.moko(f)
+    f.put('torso', kit.box((0, 1.33, 0.150), 0.030, 0.085, 0.018), armour.JADE)
+    kit.shoulder_wrap(f, kit.WHITE, NATION1)
+    armour.taiaha(f)
+    return f, SQUAD
+
+
+def jaguar():
+    """Aztec jaguar warrior in a full suit, with macuahuitl and feathered shield"""
+    f = Figure(HUMANOID)
+    kit.body(f, (0.66, 0.43, 0.29), (0.90, 0.64, 0.24), shoes=kit.LEATHER, covered=True)
+    armour.jaguar_suit(f)
+    kit.sash_panel(f, kit.WHITE, NATION2, 0.34)
+    kit.belt(f, kit.WHITE, NATION1)
+    armour.feather_shield(f, 0.25)
+    armour.macuahuitl(f)
+    return f, SQUAD
+
+
+def brute():
+    """Barbarian with a studded club"""
+    f = Figure(HUMANOID)
+    kit.body(f, (0.70, 0.50, 0.38), shoes=kit.FUR)
+    kit.kilt(f, (0.36, 0.27, 0.20), 0.40, 0.23)
+    kit.belt(f, kit.WHITE, NATION1)
+    kit.shoulder_fur(f, (0.28, 0.22, 0.18))
+    armour.wild_hair(f, (0.16, 0.11, 0.08))
+    kit.beard(f, (0.16, 0.11, 0.08))
+    kit.headband(f, kit.WHITE, NATION1)
+    for y in (1.02, 0.98): f.put('foreL', kit.tube((0.245, y, 0), (0.247, y - 0.022, 0), 0.050, 0.049, 6, caps=False), kit.LEATHER)
+    armour.great_club(f)
+    return f, SQUAD
+
+
+def skirmisher():
+    """Barbarian archer in a wolf's pelt"""
+    f = Figure(ARCHER)
+    kit.body(f, (0.72, 0.52, 0.40), shoes=kit.FUR)
+    kit.tunic(f, (0.42, 0.33, 0.25), 0.36, trim=kit.WHITE, trim_team=NATION1)
+    kit.belt(f, kit.WHITE, NATION1)
+    grey = (0.40, 0.38, 0.37)
+    kit.fur_hood(f, grey)
+    for s in (-1, 1): f.put('head', kit.tube((s * 0.07, 1.75, -0.03), (s * 0.085, 1.85, -0.04), 0.036, 0.0, 4), grey)
+    f.put('torso', kit.ball((0, 1.22, -0.125), 0.16, 0.26, 0.055, 7, 4), grey)
+    kit.bow(f, kit.SELF_BOW, kit.DARK_WOOD)
+    kit.arrow(f)
+    return f, SQUAD
+
+
+def bowman():
+    """Babylonian archer: pointed helmet, curled beard, fringed robe, composite bow"""
+    f = Figure(ARCHER)
+    kit.body(f, (0.70, 0.49, 0.34), kit.WHITE, NATION1, shoes=kit.LEATHER)
+    armour.fringed_wrap(f, kit.WHITE)
+    kit.belt(f, kit.WHITE, NATION2)
+    kit.bobbed_hair(f, kit.BLACK)
+    armour.square_beard(f)
+    armour.conical_helmet(f, kit.BRONZE, flaps=False)
+    kit.bow(f, kit.ANGULAR_BOW, kit.DARK_WOOD)
+    kit.arrow(f)
+    kit.quiver(f)
+    return f, SQUAD
+
+
+# --- Mounted and wheeled
+
+def chariot_archer():
+    """Bronze Age light chariot: driver and archer behind two horses"""
+    f = Figure(CHARIOT, 0.88)
+    f.broadside = True
+    mounts.chariot(f)
+    mounts.team(f)
+    mounts.reins(f)
+    driver = mounts.chariot_driver(f)
+    kit.body(driver, (0.76, 0.56, 0.42), (0.88, 0.80, 0.64))
+    kit.tunic(driver, (0.88, 0.80, 0.64), 0.36)
+    kit.short_hair(driver, (0.20, 0.13, 0.09))
+    archer = mounts.chariot_archer(f)
+    kit.body(archer, (0.76, 0.56, 0.42), kit.WHITE, NATION1)
+    kit.tunic(archer, kit.WHITE, 0.36, NATION1)
+    armour.cap_helmet(archer)
+    kit.beard(archer, (0.20, 0.13, 0.09))
+    kit.bow(archer, kit.RECURVE_BOW)
+    kit.arrow(archer)
+    return f, WHOLE
+
+
+def war_chariot():
+    """New Kingdom Egyptian: six-spoked wheels, plumed horses under striped cloths, an archer in the blue war crown"""
+    f = Figure(CHARIOT, 0.88)
+    f.broadside = True
+    mounts.chariot(f, armour.GOLD, (0.86, 0.66, 0.36), front_height=0.48)
+    mounts.team(f, (mounts.GREY, (0.90, 0.88, 0.84)), cloth=(kit.WHITE, NATION1, kit.WHITE, NATION2), plume=kit.WHITE, plume_team=NATION2, leather=armour.GOLD)
+    mounts.reins(f)
+    brown = (0.60, 0.40, 0.26)
+    driver = mounts.chariot_driver(f)
+    kit.body(driver, brown)
+    kit.kilt(driver, kit.LINEN, 0.40, 0.20)
+    kit.bobbed_hair(driver, kit.BLACK)
+    archer = mounts.chariot_archer(f)
+    kit.body(archer, brown, kit.LINEN)
+    armour.linen_corslet(archer, kit.LINEN)
+    kit.kilt(archer, kit.LINEN, 0.40, 0.20)
+    archer.put('head', kit.ball((0, 1.735, -0.03), 0.120, 0.135, 0.140, 8, 4), (0.16, 0.30, 0.62))
+    archer.put('head', kit.tube((0, 1.670, 0.0), (0, 1.695, -0.002), 0.122, 0.121, 8, 1.03, caps=False), armour.GOLD)
+    kit.bow(archer, kit.ANGULAR_BOW, kit.DARK_WOOD)
+    kit.arrow(archer)
+    # Bow case on the side of the car
+    for s in (-1, 1): f.put('car', kit.moved(kit.tube((0, -0.2, 0), (0, 0.24, 0), 0.05, 0.07, 5), kit.multiply(kit.translation((s * 0.46, 0.76, -0.62)), kit.rotation(-38, 0, 0))), armour.GOLD)
+    return f, WHOLE
+
+
+def horse_archer():
+    """Hun: sturdy steppe horse, pointed fur-trimmed hat, caftan, asymmetrical bow and a quiver at the hip"""
+    f = Figure(MOUNTED_ARCHER, 0.86)
+    f.broadside = True
+    mounts.horse(f, mounts.DUN)
+    mounts.saddle_cloth(f, kit.WHITE, NATION1, kit.WHITE, NATION2)
+    mounts.bridle(f)
+    p = mounts.rider(f)
+    kit.body(p, (0.80, 0.60, 0.44), kit.WHITE, NATION1, shoes=kit.LEATHER)
+    kit.trousers(p, (0.42, 0.30, 0.20))
+    armour.caftan(p)
+    kit.belt(p, armour.GOLD)
+    kit.short_hair(p, kit.BLACK)
+    armour.moustache(p, kit.BLACK)
+    armour.pointed_fur_hat(p)
+    kit.bow(p, [(0, 0.04), (0.18, 0.12), (0.42, 0.04), (0.54, -0.10), (0.64, -0.07)], kit.DARK_WOOD)
+    kit.arrow(p)
+    p.put('hips', kit.moved(kit.tube((0, -0.26, 0), (0, 0.18, 0), 0.055, 0.075, 6), kit.multiply(kit.translation((-0.24, 0.96, -0.10)), kit.rotation(-34, 0, 0))), kit.LEATHER)
+    for dz in (-0.03, 0.02): p.put('hips', kit.box((-0.24, 1.16, -0.23 + dz), 0.030, 0.12, 0.014), kit.WHITE, NATION1)
+    return f, RIDERS
+
+
+def war_elephant():
+    """Indian war elephant under a caparison: mahout on the neck, archer in the howdah"""
+    f = Figure(ELEPHANT, 0.86)
+    f.broadside = True
+    mounts.elephant(f)
+    mounts.caparison(f)
+    mounts.howdah(f)
+    brown = (0.50, 0.33, 0.22)
+    m = mounts.mahout(f)
+    kit.body(m, brown)
+    kit.loincloth(m, kit.LINEN)
+    armour.turban(m, kit.LINEN, PLAIN)
+    p = mounts.howdah_archer(f)
+    kit.body(p, brown, kit.WHITE, NATION1)
+    kit.tunic(p, kit.WHITE, 0.20, NATION1)
+    armour.turban(p, kit.WHITE, NATION2)
+    armour.moustache(p, kit.BLACK)
+    kit.bow(p, kit.LONG_BOW)
+    kit.arrow(p)
+    return f, WHOLE
+
+
+def battering_ram():
+    """Hunnic: iron-headed log under a roof of raw hides"""
+    f = Figure(BATTERING_RAM, 1.0)
+    f.broadside = True
+    mounts.ram_shed(f)
+    for i, p in enumerate(mounts.pushers(f)):
+        kit.body(p, (0.80, 0.60, 0.44), shoes=kit.LEATHER)
+        kit.trousers(p, (0.42, 0.30, 0.20))
+        kit.tunic(p, (0.62, 0.46, 0.30) if i else (0.46, 0.34, 0.24), 0.24)
+        kit.belt(p, kit.WHITE, NATION2)
+        armour.pointed_fur_hat(p)
+    return f, WHOLE
+
+
+# --- Ships
+
+def work_boats():
+    """Fishing boat: one man casts, one steers, the net and the catch amidships"""
+    f = Figure(ship(rowlock=(0.24, 0.17), crew_at=(0, 0.10, 0.42), crew_size=0.52, sail_at=(0, 0.2, 0)), 1.08)
+    f.broadside = True
+    ships.hull(f, [(-0.92, 0.05, 0.12, 0.34), (-0.70, 0.17, -0.04, 0.26), (-0.30, 0.27, -0.10, 0.20), (0.25, 0.27, -0.10, 0.20), (0.68, 0.16, -0.04, 0.27), (0.92, 0.03, 0.12, 0.38)], deck_drop=0.11, band_height=0.05)
+    ships.prow(f, (0.05, 0.86), [(0.34, 0.95), (0.46, 0.96)], 0.03)
+    ships.eyes(f, 0.115, 0.20, 0.76, 28, 0.042)
+    ships.oars(f, [-0.12], (0.24, 0.19), 0.42)
+    ships.mast(f, -0.16, 0.08, 1.02, 0.024)
+    ships.square_sail(f, -0.12, 0.42, 0.94, 0.62, stripes=1, belly=0.10)
+    ships.rigging(f, -0.16, 1.0, [(0, 0.40, 0.90), (0, 0.32, -0.90)])
+    # Catch, nets and baskets
+    for x, z in ((-0.10, 0.12), (0.10, 0.06)):
+        f.put('hull', kit.tube((x, 0.09, z), (x, 0.20, z), 0.075, 0.095, 7), armour.WICKER)
+        f.put('hull', kit.ball((x, 0.20, z), 0.080, 0.035, 0.080, 6, 3), (0.62, 0.72, 0.78))
+    f.put('hull', kit.ball((0.02, 0.13, -0.40), 0.15, 0.06, 0.13, 7, 3), (0.66, 0.60, 0.44))
+    p = ships.leader(f, (0, 0.09, 0.44), 0.52)
+    ships.sailor(p, cloth=kit.WHITE, team=NATION1, helmet=None)
+    kit.straw_hat(p, 0.175, 0.10)
+    x, y, z = kit.HAND_R
+    p.hold('foreR', kit.tube((x, y - 0.1, z), (x - 0.10, y + 0.62, z + 0.62), 0.018, 0.012, 4), kit.WOOD)
+    p.hold('foreR', kit.tube((x - 0.10, y + 0.62, z + 0.62), (x - 0.10, y - 0.55, z + 0.78), 0.005, 0.005, 3), (0.9, 0.9, 0.85))
+    ships.steersman(f, (0, 0.10, -0.66), 0.48, cloth=kit.LINEN, team=PLAIN)
+    ships.steering_oars(f, 0.13, 0.20, -0.72, both=False)
+    return f, WHOLE
+
+
+def galley():
+    """Barbarian raider: one bank of oars, open deck, a patched dark sail and shields on the rail"""
+    f = Figure(ship(rowlock=(0.27, 0.20), crew_at=(0, 0.13, 0.74), crew_size=0.44, sail_at=(0, 0.3, 0)), 1.03)
+    f.broadside = True
+    dark = (0.36, 0.26, 0.18)
+    ships.hull(f, [(-1.16, 0.04, 0.20, 0.44), (-0.86, 0.19, -0.02, 0.31), (-0.35, 0.29, -0.10, 0.25), (0.35, 0.29, -0.10, 0.25), (0.86, 0.17, -0.03, 0.31), (1.16, 0.03, 0.18, 0.44)], dark, dark, PLAIN, deck_drop=0.12)
+    ships.prow(f, (0.12, 1.10), [(0.46, 1.20), (0.68, 1.14), (0.74, 1.24)], 0.04)
+    ships.prow(f, (0.14, -1.10), [(0.48, -1.20), (0.66, -1.10)], 0.04)
+    f.put('hull', kit.ball((0, 0.75, 1.25), 0.05, 0.05, 0.075, 6, 3), (0.86, 0.82, 0.72))
+    ships.shields(f, [-0.58, -0.36, -0.14, 0.08, 0.30, 0.52], 0.305, 0.24)
+    ships.oars(f, [-0.56, -0.33, -0.10, 0.13, 0.36, 0.59], (0.27, 0.18), 0.48)
+    ships.rowers(f, [-0.42, 0.42], 0.13, 0.02, 0.36, cloth=(0.34, 0.26, 0.20), team=PLAIN)
+    ships.mast(f, 0.0, 0.1, 1.28)
+    ships.square_sail(f, 0.04, 0.56, 1.18, 0.92, (0.52, 0.42, 0.34), stripes=1)
+    f.put('sail', ([kit.flat((-0.36, 0.72, 0.16), (-0.22, 0.70, 0.19), (-0.24, 0.88, 0.20))]), (0.70, 0.60, 0.46))
+    ships.rigging(f, 0.0, 1.26, [(0, 0.52, 1.14), (0, 0.48, -1.12)])
+    p = ships.leader(f, (0, 0.18, 0.76), 0.44)
+    ships.sailor(p, cloth=(0.30, 0.23, 0.18), team=PLAIN)
+    kit.shoulder_fur(p, (0.24, 0.19, 0.16))
+    armour.great_club(p)
+    ships.steersman(f, (0, 0.20, -0.82), 0.42, cloth=(0.34, 0.26, 0.20), team=PLAIN)
+    ships.steering_oars(f, 0.17, 0.28, -0.88)
+    return f, WHOLE
+
+
+def trireme():
+    """Greek pattern: slim hull, bronze ram, painted eyes, three staggered banks of oars, striped sail"""
+    f = Figure(ship(rowlock=(0.27, 0.22), crew_at=(0, 0.34, 0.60), crew_size=0.42, sail_at=(0, 0.4, 0)), 1.03)
+    f.broadside = True
+    ships.hull(f, [(-1.22, 0.05, 0.16, 0.52), (-0.94, 0.18, -0.02, 0.42), (-0.50, 0.265, -0.10, 0.37), (0.45, 0.265, -0.10, 0.37), (0.92, 0.15, -0.05, 0.40), (1.20, 0.035, -0.04, 0.46)])
+    # Outrigger that carries the top bank
+    for s in (-1, 1): f.put('hull', kit.box((s * 0.29, 0.30, -0.02), 0.07, 0.035, 1.24), kit.DARK_WOOD)
+    ships.ram(f, 1.20)
+    ships.prow(f, (0.30, 1.17), [(0.52, 1.23), (0.66, 1.20)], 0.035)
+    ships.prow(f, (0.34, -1.16), [(0.62, -1.28), (0.82, -1.20), (0.90, -1.04)], 0.045, tip=kit.WHITE, tip_team=NATION2)
+    ships.eyes(f, 0.105, 0.25, 1.05, 26, 0.055)
+    along = [-0.60 + 0.15 * i for i in range(9)]
+    ships.oars(f, along, (0.30, 0.27), 0.46)
+    ships.oars(f, [z + 0.075 for z in along[:-1]], (0.26, 0.15), 0.42)
+    ships.mast(f, 0.0, 0.3, 1.32)
+    ships.square_sail(f, 0.04, 0.62, 1.22, 0.98, stripes=2)
+    ships.rigging(f, 0.0, 1.30, [(0, 0.60, 1.16), (0, 0.66, -1.20)])
+    p = ships.leader(f, (0, 0.32, 0.62), 0.42)
+    ships.sailor(p, cloth=kit.BRONZE, team=PLAIN, helmet=kit.BRONZE)
+    armour.long_spear(p, kit.BRONZE, 0.80)
+    kit.round_shield(p, 0.30)
+    for z in (0.32, -0.36): ships.deckhand(f, (0, 0.33, z), 0.40, cloth=kit.WHITE, team=NATION1)
+    ships.steersman(f, (0, 0.36, -0.86), 0.40, cloth=kit.LINEN, team=PLAIN)
+    ships.steering_oars(f, 0.17, 0.36, -0.94)
+    return f, WHOLE
+
+
+def quinquereme():
+    """Carthaginian: broader and taller than a trireme, shields along the rail, a fighting tower and marines, horse-head stern post"""
+    f = Figure(ship(rowlock=(0.36, 0.26), crew_at=(0, 0.44, 0.52), crew_size=0.42, sail_at=(0, 0.5, 0)), 1.05)
+    f.broadside = True
+    ships.hull(f, [(-1.24, 0.08, 0.16, 0.60), (-0.96, 0.25, -0.02, 0.51), (-0.50, 0.345, -0.11, 0.47), (0.45, 0.345, -0.11, 0.47), (0.94, 0.20, -0.05, 0.50), (1.22, 0.05, -0.04, 0.56)], (0.44, 0.29, 0.17))
+    for s in (-1, 1): f.put('hull', kit.box((s * 0.37, 0.33, -0.02), 0.08, 0.13, 1.30), kit.DARK_WOOD)
+    ships.ram(f, 1.22, 0.0, 0.26)
+    ships.prow(f, (0.36, 1.19), [(0.62, 1.26), (0.76, 1.22)], 0.045)
+    ships.prow(f, (0.40, -1.18), [(0.74, -1.30), (0.96, -1.22), (1.02, -1.08)], 0.05, tip=kit.WHITE, tip_team=NATION2)
+    ships.eyes(f, 0.150, 0.31, 1.06, 28, 0.065)
+    ships.shields(f, [-0.60, -0.40, -0.20, 0.0, 0.20, 0.40, 0.60], 0.375, 0.475, 0.082)
+    along = [-0.60 + 0.15 * i for i in range(9)]
+    ships.oars(f, along, (0.40, 0.30), 0.50)
+    ships.oars(f, [z + 0.075 for z in along[:-1]], (0.36, 0.17), 0.44)
+    ships.mast(f, -0.10, 0.4, 1.44, 0.032)
+    ships.square_sail(f, -0.06, 0.78, 1.34, 1.08, stripes=1)
+    ships.rigging(f, -0.10, 1.42, [(0, 0.70, 1.20), (0, 0.78, -1.24)])
+    # Tower on the foredeck
+    f.put('hull', kit.box((0, 0.58, 0.80), 0.30, 0.28, 0.26), (0.62, 0.45, 0.28))
+    f.put('hull', kit.box((0, 0.70, 0.80), 0.34, 0.05, 0.30), kit.WHITE, NATION1)
+    for x in (-0.14, 0.0, 0.14): f.put('hull', kit.box((x, 0.77, 0.93), 0.07, 0.09, 0.03), (0.62, 0.45, 0.28))
+    p = ships.leader(f, (0, 0.43, 0.46), 0.42)
+    ships.sailor(p, cloth=kit.BRONZE, team=PLAIN, helmet=kit.BRONZE)
+    armour.long_spear(p, kit.BRONZE, 0.80)
+    kit.round_shield(p, 0.30)
+    for x, z in ((-0.12, 0.20), (0.13, 0.12), (-0.10, -0.42)): ships.deckhand(f, (x, 0.43, z), 0.40, cloth=kit.WHITE, team=NATION1, helmet=kit.BRONZE)
+    ships.steersman(f, (0, 0.46, -0.90), 0.40, cloth=kit.LINEN, team=PLAIN)
+    ships.steering_oars(f, 0.23, 0.44, -0.98)
+    return f, WHOLE
+
+
+def dromon():
+    """Byzantine: two lateen sails, a wooden castle, and the siphon for Greek fire at the bow"""
+    f = Figure(ship(rowlock=(0.31, 0.24), crew_at=(0, 0.38, 0.78), crew_size=0.42, sail_at=(0, 0.4, 0)), 1.05)
+    f.broadside = True
+    ships.hull(f, [(-1.22, 0.07, 0.20, 0.62), (-0.94, 0.22, -0.02, 0.48), (-0.50, 0.305, -0.10, 0.41), (0.45, 0.305, -0.10, 0.41), (0.92, 0.18, -0.05, 0.45), (1.22, 0.04, 0.10, 0.56)], (0.50, 0.31, 0.18))
+    ships.prow(f, (0.40, -1.16), [(0.72, -1.30), (0.92, -1.26), (0.98, -1.14)], 0.045)
+    ships.prow(f, (0.30, 1.18), [(0.58, 1.28), (0.60, 1.50)], 0.040)
+    ships.eyes(f, 0.13, 0.30, 1.04, 28, 0.050)
+    ships.shields(f, [-0.60, -0.40, -0.20, 0.0, 0.20, 0.40, 0.60], 0.325, 0.42)
+    along = [-0.60 + 0.15 * i for i in range(9)]
+    ships.oars(f, along, (0.31, 0.29), 0.48)
+    ships.oars(f, [z + 0.075 for z in along[:-1]], (0.29, 0.16), 0.44)
+    for z, top, length in ((0.34, 1.26, 1.10), (-0.52, 1.10, 0.86)):
+        ships.mast(f, z, 0.35, top)
+        ships.lateen_sail(f, z, 0.66 if z > 0 else 0.68, top + 0.16, length, kit.WHITE, NATION1 if z > 0 else NATION2)
+    # Castle amidships and the bronze siphon with its flame
+    f.put('hull', kit.box((0, 0.50, -0.10), 0.36, 0.24, 0.30), (0.62, 0.45, 0.28))
+    f.put('hull', kit.box((0, 0.62, -0.10), 0.40, 0.05, 0.34), kit.WHITE, NATION2)
+    f.put('hull', kit.tube((0, 0.52, 0.94), (0, 0.60, 1.24), 0.050, 0.036, 6), kit.BRONZE)
+    f.put('hull', kit.tube((0, 0.60, 1.24), (0, 0.61, 1.31), 0.052, 0.060, 6), kit.BRONZE)
+    p = ships.leader(f, (0, 0.38, 0.76), 0.42)
+    ships.sailor(p, cloth=armour.SILVER, team=PLAIN, helmet=armour.SILVER)
+    kit.bow(p, kit.RECURVE_BOW)
+    ships.deckhand(f, (0.0, 0.63, -0.10), 0.38, cloth=kit.WHITE, team=NATION1, helmet=armour.SILVER)
+    ships.steersman(f, (0, 0.45, -0.90), 0.40, cloth=kit.LINEN, team=PLAIN)
+    ships.steering_oars(f, 0.21, 0.42, -0.96)
+    return f, WHOLE
+
+
+# --- Land units at sea
+
+def transport(military):
+    """Broad cargo ship with one sail, for anyone crossing water before the age of ocean-going ships"""
+    f = Figure(ship(rowlock=(0.33, 0.24), crew_at=(0, 0.16, 0.46), crew_size=0.46, sail_at=(0, 0.3, 0)), 1.03)
+    f.broadside = True
+    ships.hull(f, [(-1.00, 0.08, 0.18, 0.56), (-0.76, 0.26, -0.02, 0.42), (-0.30, 0.36, -0.12, 0.33), (0.30, 0.36, -0.12, 0.33), (0.76, 0.24, -0.04, 0.42), (1.02, 0.05, 0.16, 0.58)], (0.56, 0.38, 0.22), deck_drop=0.17)
+    ships.prow(f, (0.40, 0.98), [(0.66, 1.06), (0.76, 1.04)], 0.04)
+    ships.prow(f, (0.40, -0.96), [(0.70, -1.06), (0.84, -0.96)], 0.04, tip=kit.WHITE, tip_team=NATION2)
+    ships.eyes(f, 0.175, 0.30, 0.86, 30, 0.05)
+    ships.mast(f, -0.02, 0.1, 1.34, 0.030)
+    ships.square_sail(f, 0.02, 0.62, 1.24, 1.02, stripes=2 if military else 1)
+    ships.rigging(f, -0.02, 1.32, [(0, 0.68, 1.02), (0, 0.72, -1.00)])
+    ships.oars(f, [-0.36, -0.12, 0.12, 0.36] if military else [-0.24, 0.24], (0.34, 0.26), 0.44)
+    p = ships.leader(f, (0, 0.18, 0.50), 0.46)
+    if military:
+        ships.shields(f, [-0.42, -0.21, 0.0, 0.21, 0.42], 0.372, 0.33, 0.085)
+        ships.sailor(p, helmet=kit.BRONZE)
+        armour.long_spear(p, kit.BRONZE, 0.80)
+        kit.round_shield(p, 0.30)
+        for x, z in ((-0.16, 0.22), (0.16, 0.20), (-0.15, -0.30), (0.15, -0.34)): ships.deckhand(f, (x, 0.15, z), 0.44, helmet=kit.BRONZE)
+    else:
+        ships.sailor(p)
+        kit.staff(p, 1.6)
+        for x, y, z, color in ((-0.15, 0.22, 0.10, kit.WOOD), (0.13, 0.22, 0.16, (0.66, 0.50, 0.30)), (-0.10, 0.22, -0.36, kit.DARK_WOOD)): f.put('hull', kit.box((x, y, z), 0.20, 0.15, 0.17), color)
+        for x, z in ((0.14, -0.14), (0.15, -0.36)): f.put('hull', kit.tube((x, 0.14, z), (x, 0.32, z), 0.060, 0.045, 7), (0.72, 0.42, 0.26))
+        ships.deckhand(f, (0.02, 0.15, 0.30), 0.42, cloth=kit.LINEN, team=PLAIN)
+    ships.steersman(f, (0, 0.26, -0.72), 0.44, cloth=kit.LINEN, team=PLAIN)
+    ships.steering_oars(f, 0.24, 0.36, -0.78)
+    return f, WHOLE
+
+
+def voyaging_canoe():
+    """Polynesian double-hulled canoe with a crab-claw sail"""
+    f = Figure(ship(rowlock=(0.40, 0.18), crew_at=(0, 0.22, 0.44), crew_size=0.48, sail_at=(0, 0.3, 0)), 1.05)
+    f.broadside = True
+    for s in (-1, 1):
+        rows = [[(s * 0.32 + x, y, z) for x, y in ((-w, top), (-w * 0.9, 0.04), (0, keel), (w * 0.9, 0.04), (w, top))]
+                for z, w, keel, top in ((-1.12, 0.02, 0.24, 0.42), (-0.80, 0.075, -0.01, 0.23), (-0.30, 0.095, -0.08, 0.18), (0.30, 0.095, -0.08, 0.18), (0.80, 0.075, -0.01, 0.23), (1.12, 0.02, 0.24, 0.42))]
+        f.put('hull', kit.skin(rows, close=False, caps=False), (0.40, 0.25, 0.15))
+        f.put('hull', kit.skin([[(row[4][0], row[4][1] - 0.01, row[4][2]), (row[0][0], row[0][1] - 0.01, row[0][2])] for row in rows], close=False, caps=False), kit.WHITE, NATION1)
+        for z in (-1.12, 1.12): f.put('hull', kit.tube((s * 0.32, 0.38, z), (s * 0.32, 0.60, z * 1.05), 0.022, 0.014, 5), kit.DARK_WOOD)
+    for z in (-0.52, -0.26, 0.0, 0.26, 0.52): f.put('hull', kit.box((0, 0.195, z), 0.80, 0.03, 0.06), kit.DARK_WOOD)
+    f.put('hull', kit.box((0, 0.215, 0), 0.50, 0.02, 1.12), (0.78, 0.64, 0.42))
+    # Thatched shelter
+    f.put('hull', kit.skin([[(-0.20, 0.23, z), (-0.14, 0.40, z), (0, 0.46, z), (0.14, 0.40, z), (0.20, 0.23, z)][::-1] for z in (-0.44, -0.10)], close=False, caps=False), (0.80, 0.68, 0.40))
+    ships.mast(f, 0.12, 0.22, 0.86)
+    foot = (0.0, 0.30, 0.16)
+    left, right = [foot, (-0.20, 0.72, 0.24), (-0.52, 1.30, 0.14)], [foot, (0.20, 0.72, 0.24), (0.52, 1.30, 0.14)]
+    middle = [foot, (0.0, 0.76, 0.30), (0.0, 1.02, 0.26)]
+    f.put('sail', kit.skin([[a, m] for a, m in zip(left, middle)], close=False, caps=False), (0.88, 0.76, 0.50))
+    f.put('sail', kit.skin([[m, b] for m, b in zip(middle, right)], close=False, caps=False), kit.WHITE, NATION1)
+    for side in (left, right):
+        for a, b in zip(side, side[1:]): f.put('sail', kit.tube(a, b, 0.018, 0.014, 5), kit.WOOD)
+    ships.oars(f, [-0.40, 0.40], (0.41, 0.20), 0.36)
+    brown = (0.60, 0.40, 0.27)
+    p = ships.leader(f, (0, 0.22, 0.46), 0.48)
+    ships.sailor(p, brown, brown, PLAIN)
+    armour.flax_skirt(p)
+    armour.taiaha(p)
+    ships.steersman(f, (0, 0.22, -0.62), 0.46, skin=brown, cloth=kit.WHITE, team=NATION1)
+    ships.steering_oars(f, 0.10, 0.28, -0.84, both=False)
+    return f, WHOLE
+
+
 UNITS = {
+    'EmbarkedUnit-Civilian': lambda: transport(False),
+    'EmbarkedUnit-Military': lambda: transport(True),
+    'EmbarkedUnit-Civilian-Oceania': voyaging_canoe,
+    'EmbarkedUnit-Military-Oceania': voyaging_canoe,
     'Warrior': warrior,
     'Warrior-Egypt': warrior_egypt,
     'Warrior-EastAsia': warrior_east_asia,
     'Atlatlist': atlatlist,
     'Slinger': slinger,
 }
-for _role in (settler, worker, scout, archer):
+for _make in (hoplite, persian_immortal, pictish_warrior, marauder, maori_warrior, jaguar, brute, skirmisher, bowman, chariot_archer, war_chariot, horse_archer,
+              war_elephant, battering_ram, work_boats, galley, trireme, quinquereme, dromon):
+    UNITS[_make.__name__.replace('_', ' ').title()] = _make
+for _role in (settler, worker, scout, archer, spearman):
     for _culture in CULTURES:
         UNITS[_role.__name__.capitalize() + _culture] = lambda role=_role, culture=_culture: role(culture)

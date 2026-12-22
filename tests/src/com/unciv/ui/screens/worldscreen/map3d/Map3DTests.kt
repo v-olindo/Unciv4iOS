@@ -11,10 +11,12 @@ import com.unciv.logic.map.MapShape
 import com.unciv.logic.map.MapSize
 import com.unciv.logic.map.TileMap
 import com.unciv.models.metadata.GameSettings.Map3DQuality
+import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.PerformanceReport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
@@ -191,9 +193,17 @@ class Map3DTests {
         for (file in models) {
             val data = G3dModelLoader(JsonReader()).loadModelData(file)
             assertEquals(file.name(), 1, data.meshes.size)
-            assertTrue(file.name(), data.meshes[0].parts.single().indices.size / 3 <= 1000)
-            assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= 16)
+            val figures = data.nodes.count { it.id.startsWith("slot") }
+            assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
+            assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= Map3DShaders.MAX_BONES)
             assertEquals(file.name(), setOf("idle", "walk", "attack"), data.animations.map { it.id }.toSet())
         }
+
+        val modelled = models.map { it.nameWithoutExtension() }
+        // Great people and missionaries are not tied to an era
+        val ancient = ruleset.units.values.filter { unit ->
+            unit.requiredTechs().all { ruleset.technologies[it]!!.era() == "Ancient era" } && !unit.isGreatPerson && !unit.hasUnique(UniqueType.ReligiousUnit)
+        }
+        assertEquals("Every unit of the Ancient era has a model of its own", emptyList<String>(), ancient.map { it.name } - modelled)
     }
 }

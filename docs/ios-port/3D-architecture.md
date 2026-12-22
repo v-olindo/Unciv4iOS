@@ -100,10 +100,15 @@ Rules for every model:
 - Proportions are stylised: about 4.5 heads tall with big hands, thick limbs and enlarged gear. Kit is authored for a realistic body; the rig's `_SHAPE` table
   exaggerates it per bone, so proportions of every unit are changed in one place.
 - Shading is painted into the vertex colours: lighter on top, darker below.
-- Rigid skinning: each vertex belongs to one bone. At most 16 bones.
+- Rigid skinning: each vertex belongs to one bone. At most 24 bones (96 of the 128 uniform vectors GLES 2 guarantees).
 - Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
-- Budget: about 1,000 triangles per figure.
-- Shared rigs. All infantry use the `humanoid` rig and its clips (`idle`, `walk`, `attack`), so ~130 units need a handful of rigs (humanoid, rider, wheeled, tracked, ship, aircraft), not 130 animation sets.
+- Budget: 3,600 triangles per unit, all its figures together: three soldiers of up to 1,200, or one chariot.
+- A node called `broadside` makes a long model (ship, chariot, horse) rest with its side to the player.
+- Shared rigs with the clips `idle`, `walk` and `attack`. Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
+  battering ram, oared ship. To come: tracked vehicles, sailing and motor ships, aircraft.
+- People on a mount, vehicle or ship (`g3dj.Person`) wear the same kit as those on foot. Only what moves has bones; the rest is welded on in a fixed pose.
+- Limbs that only turn around the sideways axis are shared by everyone side by side: both horses of a team, both men at a ram, all oars of a side.
+- Embarked units use `EmbarkedUnit-Civilian` and `EmbarkedUnit-Military`, with the same nation and culture variants, up to the Medieval era. Later they are sprites.
 
 ### Authoring
 
@@ -163,7 +168,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
   texture reads, depth precision (16 bit), pinch and drag feel, frame time.
 - No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
 - Sprites do not play attack frames in 3D; models do.
-- Only Warrior, Settler, Scout, Worker, Archer, Slinger and Atlatlist have models; other units are sprites. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
+- Units of the Ancient era have models, unique units and barbarians included. Great people, missionaries and everything later are sprites. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
   wonders El Dorado, Fountain of Youth, Old Faithful and Great Barrier Reef.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.

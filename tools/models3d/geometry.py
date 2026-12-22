@@ -154,3 +154,67 @@ def ring_points(rx, ry, count, start=0.0, end=2 * pi, center=(0, 0)):
     closed = abs(end - start - 2 * pi) < 1e-6
     steps = count if closed else count - 1
     return [(center[0] + rx * cos(start + (end - start) * i / steps), center[1] + ry * sin(start + (end - start) * i / steps)) for i in range(count)]
+
+
+def smooth(solid):
+    """Averages the normals of triangles that share a corner"""
+    sums = {}
+    for triangle in solid:
+        a, b, c = (p for p, _ in triangle)
+        n = cross(sub(b, a), sub(c, a))
+        for p in (a, b, c):
+            key = tuple(round(x, 5) for x in p)
+            sums[key] = add(sums.get(key, (0, 0, 0)), n)
+    return [tuple((p, unit(sums[tuple(round(x, 5) for x in p)])) for p, _ in triangle) for triangle in solid]
+
+
+def skin(rings, close=True, caps=True):
+    """Triangles between rows of points of equal length. The game draws both sides of a triangle, lit as its front, so thin cloth needs only one layer.
+    [close]: each row is a ring, ordered counter-clockwise when looking against the direction of the rows."""
+    out = []
+    count = len(rings[0])
+    for lower, upper in zip(rings, rings[1:]):
+        for i in range(count if close else count - 1):
+            j = (i + 1) % count
+            for corners in ((lower[i], lower[j], upper[j]), (lower[i], upper[j], upper[i])):
+                if all(dot(sub(corners[k], corners[k - 1]), sub(corners[k], corners[k - 1])) > 1e-10 for k in range(3)): out.append(flat(*corners))
+    if caps:
+        for ring, flip in ((rings[0], True), (rings[-1], False)):
+            center = scale(tuple(sum(p[k] for p in ring) for k in range(3)), 1 / count)
+            for i in range(count):
+                a, b = ring[i], ring[(i + 1) % count]
+                if flip: a, b = b, a
+                out.append(flat(center, a, b))
+    return out
+
+
+def loft(sections, sides=8, caps=True):
+    """Rounded body along a path in the y-z plane. Sections: (height, z, half width, half height)."""
+    rings = []
+    for i, (y, z, wide, high) in enumerate(sections):
+        before, after = sections[max(0, i - 1)], sections[min(len(sections) - 1, i + 1)]
+        dy, dz = after[0] - before[0], after[1] - before[1]
+        length = sqrt(dy * dy + dz * dz)
+        uy, uz = dz / length, -dy / length  # across the path, pointing up when the path runs forward
+        rings.append([(wide * cos(2 * pi * k / sides), y + uy * high * sin(2 * pi * k / sides), z + uz * high * sin(2 * pi * k / sides)) for k in range(sides)])
+    return smooth(skin(rings, caps=caps))
+
+
+def spot(center, normal, radius):
+    """Small mark on a surface, slightly raised"""
+    return tube(center, add(center, scale(unit(normal), radius * 0.35)), radius, 0.0, 4, caps=False)
+
+
+def wheel(center, radius, spokes=6, width=0.05, rim=0.045, sides=12):
+    """Spoked wheel turning around the x axis. Returns rim with spokes."""
+    x, y, z = center
+    def circle(r, dx): return [(x + dx, y + r * sin(2 * pi * i / sides), z + r * cos(2 * pi * i / sides)) for i in range(sides)]
+    out = []
+    outer0, outer1 = circle(radius, -width / 2), circle(radius, width / 2)
+    inner0, inner1 = circle(radius - rim, -width / 2), circle(radius - rim, width / 2)
+    out += skin([outer1, outer0, inner0, inner1, outer1], caps=False)
+    for i in range(spokes):
+        a = pi * 2 * i / spokes
+        out += tube((x, y, z), (x, y + (radius - rim) * sin(a), z + (radius - rim) * cos(a)), 0.020, 0.016, 4, caps=False)
+    out += tube((x - width, y, z), (x + width, y, z), 0.05, 0.05, 6)
+    return out

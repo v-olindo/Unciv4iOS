@@ -1,5 +1,14 @@
-"""Skeletons and animation clips. A pose maps bone names to rotations in degrees (x, y, z); bones it leaves out stay at rest."""
-from geometry import IDENTITY, multiply, quaternion, rotation, sub, translation
+"""
+Skeletons and animation clips. A pose maps bone names to rotations in degrees (x, y, z), optionally followed by a shift (x, y, z);
+bones it leaves out stay at rest.
+
+Two tricks keep bone counts low:
+- Limbs that turn around the x axis only can be shared by everything standing side by side: both horses of a team, both men at a ram.
+- People on a mount or vehicle have bones only for what moves; the rest is welded on in a fixed pose. See g3dj.Person.
+"""
+from geometry import IDENTITY, add, multiply, quaternion, rotation, scale, sub, translation
+
+MAX_BONES = 24
 
 
 class Rig:
@@ -8,7 +17,7 @@ class Rig:
         self.clips = clips  # name -> [(seconds, pose, height offset)]
         self.shape = shape or {}  # name -> (position in the stylised figure, scale around it)
         self.hand_scale = hand_scale  # of things held
-        assert len(bones) <= 16
+        assert len(bones) <= MAX_BONES, len(bones)
 
     def stylised(self):
         """The skeleton that is exported: same bones and clips, exaggerated proportions"""
@@ -32,16 +41,44 @@ class Rig:
             chain.append(bone)
             bone = self.bones[bone][0]
         for name in reversed(chain):
-            matrix = multiply(matrix, multiply(translation(self.local(name)), rotation(*pose.get(name, (0, 0, 0)))))
+            turn = pose.get(name, (0, 0, 0))
+            matrix = multiply(matrix, multiply(translation(add(self.local(name), shift_of(turn))), rotation(*turn[:3])))
         return multiply(matrix, translation(tuple(-c for c in self.bones[chain[0]][1])))
+
+
+def shift_of(turn): return turn[3:] or (0, 0, 0)
+
+
+def _sum(a, b):
+    length = max(len(a), len(b))
+    a, b = (tuple(v) + (0,) * (length - len(v)) for v in (a, b))
+    return tuple(x + y for x, y in zip(a, b))
 
 
 def _merge(base, **changes):
     pose = dict(base)
-    for bone, turn in changes.items():
-        old = pose.get(bone, (0, 0, 0))
-        pose[bone] = tuple(a + b for a, b in zip(old, turn))
+    for bone, turn in changes.items(): pose[bone] = _sum(pose.get(bone, (0, 0, 0)), turn)
     return pose
+
+
+def pose_at(keys, seconds):
+    """(pose, height offset) at a moment of a clip"""
+    for (t0, a, h0), (t1, b, h1) in zip(keys, keys[1:]):
+        if seconds <= t1:
+            k = (seconds - t0) / (t1 - t0)
+            blend = {n: tuple(x + (y - x) * k for x, y in zip(_sum(a.get(n, ()), (0,) * 6), _sum(b.get(n, ()), (0,) * 6))) for n in {**a, **b}}
+            return blend, h0 + (h1 - h0) * k
+    return keys[-1][1], keys[-1][2]
+
+
+def together(first, second):
+    """One clip out of two that move different bones and last equally long"""
+    assert first[-1][0] == second[-1][0]
+    out = []
+    for t in sorted({key[0] for key in first + second}):
+        (a, height), (b, _) = pose_at(first, t), pose_at(second, t)
+        out.append((t, {**a, **b}, height))
+    return out
 
 
 # Facing +z, so the right hand is at negative x. Negative x rotation lifts a hanging limb forward.
@@ -118,16 +155,215 @@ ARCHER = Rig(_HUMANOID, dict(HUMANOID.clips, attack=[
 ]), _SHAPE, 1.35)
 
 
+# Spear upright at rest: lower it, draw back, thrust from the hip with the weight behind it
+def _reach(arm, fore, **rest): return dict(_merge(STAND, **rest), armR=(arm, 0, -10), foreR=(fore, 0, 0))
+
+
+SPEARMAN = Rig(_HUMANOID, dict(HUMANOID.clips, attack=[
+    (0.0, STAND, 0),
+    (0.24, _reach(48, -64, torso=(4, -26, 0), head=(0, 20, 0), legL=(-6, 0, 0)), -0.03),
+    (0.40, _reach(-26, -4, torso=(18, 26, 0), head=(-12, -20, 0), legL=(-26, 0, 0), shinL=(24, 0, 0), legR=(14, 0, 0)), -0.08),
+    (0.52, _reach(-22, -8, torso=(16, 22, 0), head=(-12, -18, 0), legL=(-26, 0, 0), shinL=(24, 0, 0), legR=(14, 0, 0)), -0.08),
+    (0.9, STAND, 0),
+]), _SHAPE, 1.35)
+
+
+# --- Animals. Same names and clips for anything on four legs.
+
+def _four_legs(parent, shoulder, hip, knee, hock, fore_x, hind_x):
+    """[shoulder], [hip]: (height, z) where legs meet the body. [knee], [hock]: where they bend."""
+    bones = {}
+    for side, s in (('R', -1), ('L', 1)):
+        bones['fore' + 'Leg' + side] = (parent, (s * fore_x, *shoulder))
+        bones['foreShin' + side] = ('foreLeg' + side, (s * fore_x, *knee))
+        bones['hindLeg' + side] = (parent, (s * hind_x, *hip))
+        bones['hindShin' + side] = ('hindLeg' + side, (s * hind_x, *hock))
+    return bones
+
+
+def _trot(swing=30, bend=55, lift=0.05, seconds=0.72):
+    """Diagonal legs move together, so a second animal beside the first can use the same bones with left and right swapped"""
+    keys = []
+    for i in range(9):
+        phase = i / 8
+        pose = {}
+        for legs, offset in ((('foreR', 'hindL'), 0.0), (('foreL', 'hindR'), 0.5)):
+            p = (phase + offset) % 1
+            # First half: foot on the ground, moving back. Second half: lifted and brought forward.
+            angle = -swing + 4 * swing * p if p < 0.5 else swing - 4 * swing * (p - 0.5)
+            lifted = 0 if p < 0.5 else 1 - abs(p - 0.75) * 4
+            for leg in legs:
+                fore = leg.startswith('fore')
+                side = leg[-1]
+                pose[leg[:4] + 'Leg' + side] = (angle * (1.0 if fore else 0.85) - (lifted * 12 if fore else -lifted * 6), 0, 0)
+                pose[leg[:4] + 'Shin' + side] = (lifted * bend * (1 if fore else 0.8), 0, 0)
+        bob = (phase * 2) % 1
+        pose['neck'] = (-4 + 8 * abs(bob - 0.5) * 2, 0, 0)
+        pose['tail'] = (22, 0, 10 - 20 * abs(phase - 0.5) * 2)
+        keys.append((round(phase * seconds, 3), pose, lift * (1 - abs(bob - 0.5) * 2)))
+    return keys
+
+
+GRAZE = {'neck': (0, 0, 0), 'tail': (0, 0, 0)}
+_ANIMAL = {
+    'idle': [(0.0, GRAZE, 0), (0.9, {'neck': (6, 8, 0), 'tail': (4, 0, 14)}, 0), (1.5, {'neck': (3, 6, 0), 'tail': (0, 0, -14)}, 0),
+             (2.3, {'neck': (-4, -8, 0), 'tail': (6, 0, 6)}, 0), (3.6, GRAZE, 0)],
+    'walk': _trot(),
+    'attack': [(0.0, GRAZE, 0), (0.25, {'neck': (-10, 0, 0), 'tail': (14, 0, 10)}, 0), (0.45, {'neck': (6, 0, 0), 'tail': (8, 0, -10)}, 0), (0.9, GRAZE, 0)],
+}
+
+
+def _crew(clips, bones, prefix='', still=()):
+    """Clips of the humanoid for only some of its bones, with a prefix for their names. In the clips named by [still] they rest."""
+    out = {}
+    for clip, keys in clips.items():
+        length = keys[-1][0]
+        if clip in still: keys = [(t, STAND, 0) for t in (0.0, length)]
+        out[clip] = [(t, {prefix + b: pose.get(b, (0, 0, 0)) for b in bones}, 0) for t, pose, _ in keys]
+    return out
+
+
+def _combine(*sets): return {clip: _reduce([s[clip] for s in sets]) for clip in sets[0]}
+
+
+def _reduce(clips):
+    out = clips[0]
+    for clip in clips[1:]: out = together(out, clip)
+    return out
+
+
+UPPER = ('torso', 'head', 'armR', 'foreR', 'armL', 'foreL')
+
+
+def person_bones(parent, at, size, live=UPPER, prefix='', on=None):
+    """The moving bones of someone whose feet would stand at [at], as part of a larger skeleton. [on] is the parent of the topmost one."""
+    source = HUMANOID.stylised().bones
+    bones = {}
+    for name in live:
+        above, position = source[name]
+        while above and above not in live: above = source[above][0]
+        bones[prefix + name] = (prefix + above if above else on or parent, add(at, scale(position, size)))
+    return bones
+
+
+# Horse: stands 1.2 at the withers, about the size of a real one next to the stylised people
+RIDER_AT, RIDER_SIZE = (0, 0.52, -0.04), 0.92
+_HORSE = {
+    'body': (None, (0, 0.95, 0)), 'neck': ('body', (0, 1.06, 0.40)), 'tail': ('body', (0, 1.12, -0.56)),
+    **_four_legs('body', (0.80, 0.38), (0.84, -0.42), (0.42, 0.40), (0.44, -0.50), 0.14, 0.15),
+}
+
+
+def _mounted(clips, still=()):
+    return Rig({**_HORSE, **person_bones('body', RIDER_AT, RIDER_SIZE)}, _combine(_ANIMAL, _crew(clips, UPPER, still=still)))
+
+
+RIDER = _mounted(dict(HUMANOID.clips, walk=[(0.0, _merge(STAND, torso=(6, 0, 0)), 0), (0.36, _merge(STAND, torso=(1, 0, 0)), 0), (0.72, _merge(STAND, torso=(6, 0, 0)), 0)]))
+MOUNTED_ARCHER = _mounted(dict(ARCHER.clips, walk=[(0.0, _merge(STAND, torso=(8, 0, 0)), 0), (0.36, _merge(STAND, torso=(3, 0, 0)), 0), (0.72, _merge(STAND, torso=(8, 0, 0)), 0)]))
+
+
+# Two-wheeled chariot with a pair of horses in front; the origin is between them
+CHARIOT_AXLE, CHARIOT_FLOOR, TEAM_AT = (0, 0.40, -0.78), 0.50, (0, 0, 0.55)
+ARCHER_AT, CREW_SIZE = (0.20, CHARIOT_FLOOR, -0.62), 0.92
+
+
+def _rolling(axle='axle', seconds=0.72, turns=1):
+    steps = 6 * turns
+    return [(round(i * seconds / steps, 3), {axle: (360 * turns * i / steps, 0, 0)}, 0) for i in range(steps + 1)]
+
+
+def _halt(bone, seconds): return [(0.0, {bone: (0, 0, 0)}, 0), (seconds, {bone: (0, 0, 0)}, 0)]
+
+
+def _with_wheels(clips, *axles):
+    return _combine(clips, *({clip: _rolling(axle, keys[-1][0]) if clip == 'walk' else _halt(axle, keys[-1][0]) for clip, keys in clips.items()} for axle in axles))
+
+
+_TEAM = {name: ('car' if parent is None else parent, add(at, TEAM_AT)) for name, (parent, at) in _HORSE.items()}
+_CAR_JOLT = {'idle': _halt('car', 3.6), 'attack': _halt('car', 0.9),
+             'walk': [(0.0, {'car': (0, 0, 0)}, 0), (0.18, {'car': (1.2, 0, 0.8)}, 0.01), (0.36, {'car': (0, 0, 0)}, 0), (0.54, {'car': (1.2, 0, -0.8)}, 0.01), (0.72, {'car': (0, 0, 0)}, 0)]}
+CHARIOT = Rig(
+    {'car': (None, (0, 0.40, 0)), 'axle': ('car', CHARIOT_AXLE), **_TEAM, **person_bones('car', ARCHER_AT, CREW_SIZE)},
+    _with_wheels(_combine(_CAR_JOLT, _ANIMAL, _crew(MOUNTED_ARCHER.clips, UPPER)), 'axle'))
+
+
+# Elephant: 1.9 at the shoulder, a mahout on the neck and an archer in the howdah
+HOWDAH_AT, HOWDAH_SIZE = (0, 1.62, -0.18), 0.82
+_BEAST = {
+    'body': (None, (0, 1.30, 0)), 'neck': ('body', (0, 1.50, 0.62)), 'tail': ('body', (0, 1.50, -0.84)),
+    **_four_legs('body', (1.05, 0.46), (1.05, -0.52), (0.52, 0.47), (0.52, -0.54), 0.27, 0.27),
+    'trunk': ('neck', (0, 1.36, 1.10)), 'trunkTip': ('trunk', (0, 0.82, 1.24)),
+    'earR': ('neck', (-0.27, 1.60, 0.78)), 'earL': ('neck', (0.27, 1.60, 0.78)),
+}
+_BEAST_CLIPS = _combine({'idle': _ANIMAL['idle'], 'walk': _trot(17, 26, 0.03, 0.96), 'attack': _ANIMAL['attack']}, {
+    'idle': [(0.0, {}, 0), (0.9, {'trunk': (-8, 0, 6), 'trunkTip': (-20, 0, 0), 'earR': (0, 24, 0), 'earL': (0, -24, 0)}, 0),
+             (1.8, {'trunk': (6, 0, -6), 'trunkTip': (14, 0, 0)}, 0), (2.7, {'trunkTip': (-10, 0, 0), 'earR': (0, 24, 0), 'earL': (0, -24, 0)}, 0), (3.6, {}, 0)],
+    'walk': [(0.0, {}, 0), (0.24, {'trunk': (-6, 0, 7), 'trunkTip': (-12, 0, 0), 'earR': (0, 16, 0), 'earL': (0, -16, 0)}, 0), (0.48, {}, 0),
+             (0.72, {'trunk': (-6, 0, -7), 'trunkTip': (-12, 0, 0), 'earR': (0, 16, 0), 'earL': (0, -16, 0)}, 0), (0.96, {}, 0)],
+    'attack': [(0.0, {}, 0), (0.3, {'trunk': (-70, 0, 0), 'trunkTip': (-50, 0, 0), 'earR': (0, 34, 0), 'earL': (0, -34, 0)}, 0),
+               (0.5, {'trunk': (-60, 0, 0), 'trunkTip': (-60, 0, 0), 'earR': (0, 34, 0), 'earL': (0, -34, 0)}, 0), (0.9, {}, 0)],
+})
+_HOWDAH_CLIPS = dict(ARCHER.clips, walk=[(0.0, STAND, 0), (0.48, _merge(STAND, torso=(3, 4, 0)), 0), (0.96, STAND, 0)])
+ELEPHANT = Rig({**_BEAST, **person_bones('body', HOWDAH_AT, HOWDAH_SIZE)}, _combine(_BEAST_CLIPS, _crew(_HOWDAH_CLIPS, UPPER)))
+
+
+# Battering ram: a shed on two axles, the log hung inside it, and a pair of men pushing from behind
+RAM_AXLES, RAM_LOG, PUSHERS_AT, PUSHERS_SIZE = (0.46, -0.46), (0, 0.62, 0), (0, 0, -1.02), 0.92
+_PUSH = ('hips', 'torso', 'head', 'legR', 'shinR', 'legL', 'shinL')
+
+
+def _pushing():
+    lean = {'torso': (16, 0, 0), 'head': (-10, 0, 0)}
+    stance = {**lean, 'legR': (22, 0, 0), 'shinR': (6, 0, 0), 'legL': (-22, 0, 0), 'shinL': (24, 0, 0)}
+    walk = [(t, {**lean, **{b: (pose[b][0], 0, 0) for b in ('legR', 'shinR', 'legL', 'shinL')}}, 0) for t, pose, _ in _walk()]
+    return {'idle': [(0.0, stance, 0), (1.8, _merge(stance, torso=(-3, 0, 0)), 0), (3.6, stance, 0)], 'walk': walk, 'attack': [(0.0, stance, 0), (0.9, stance, 0)]}
+
+
+BATTERING_RAM = Rig(
+    {'shed': (None, (0, 0.30, 0)), 'axleF': ('shed', (0, 0.24, RAM_AXLES[0])), 'axleB': ('shed', (0, 0.24, RAM_AXLES[1])), 'ram': ('shed', RAM_LOG),
+     **person_bones('shed', PUSHERS_AT, PUSHERS_SIZE, _PUSH)},
+    _with_wheels(_combine(_pushing(), {
+        'idle': [(0.0, {'ram': (0, 0, 0)}, 0), (1.8, {'ram': (0, 0, 0, 0, 0, 0.03)}, 0), (3.6, {'ram': (0, 0, 0)}, 0)],
+        'walk': [(0.0, {'ram': (0, 0, 0)}, 0), (0.36, {'ram': (0, 0, 0, 0, 0, 0.05)}, 0), (0.72, {'ram': (0, 0, 0)}, 0)],
+        'attack': [(0.0, {'ram': (0, 0, 0)}, 0), (0.3, {'ram': (0, 0, 0, 0, 0.03, -0.30)}, 0), (0.45, {'ram': (0, 0, 0, 0, 0.02, 0.45)}, 0), (0.9, {'ram': (0, 0, 0)}, 0)],
+    }), 'axleF', 'axleB'))
+
+
+# Ships. All oars of a side share one bone: they dip around the line of the rowlocks and slide back and forth.
+# The deck crew are one person's upper body; everyone else is welded on.
+def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None, stroke=0.16, sail_at=(0, 0.3, 0)):
+    x, y = rowlock
+    bones = {'hull': (None, (0, 0, 0)), 'oarsR': ('hull', (-x, y, 0)), 'oarsL': ('hull', (x, y, 0)), 'rowers': ('hull', (0, y, 0)),
+             'sail': ('hull', sail_at), 'steer': ('hull', (0, y, -1)), **person_bones('hull', crew_at, crew_size)}
+
+    def row(seconds, reach):
+        keys = []
+        for i, (z, dip) in enumerate(((1, 4), (0, 9), (-1, 4), (0, -13), (1, 4))):
+            keys.append((round(i * seconds / 4, 3), {
+                'oarsR': (0, 0, dip, 0, 0, z * reach), 'oarsL': (0, 0, -dip, 0, 0, z * reach), 'rowers': (0, 0, 0, 0, 0, z * reach * 0.35),
+                'steer': (0, 6 * z, 0), 'sail': (0, 3 * z, 0), 'hull': (1.2 * z, 0, 1.5 * (1 if i % 2 else -1) * (0 if i % 2 == 0 else 1))}, 0.012 * z))
+        return keys
+
+    rest = {'oarsR': (0, 0, -6), 'oarsL': (0, 0, 6)}
+    calm = [(0.0, _merge(rest, hull=(1, 0, 2)), 0), (0.9, _merge(rest, hull=(0, 0, 0), sail=(0, 3, 0), oarsR=(0, 0, 2), oarsL=(0, 0, 2)), 0.012),
+            (1.8, _merge(rest, hull=(-1, 0, -2), steer=(0, 5, 0)), 0), (2.7, _merge(rest, hull=(0, 0, 0), sail=(0, -3, 0), oarsR=(0, 0, -2), oarsL=(0, 0, -2)), -0.012), (3.6, _merge(rest, hull=(1, 0, 2)), 0)]
+    attack = [(0.0, _merge(rest, hull=(1, 0, 2)), 0), (0.3, _merge(rest, hull=(-3, 0, 0), oarsR=(0, 0, 10, 0, 0, -stroke), oarsL=(0, 0, -10, 0, 0, -stroke)), 0.02),
+              (0.55, _merge(rest, hull=(3, 0, 0)), -0.01), (0.9, _merge(rest, hull=(1, 0, 2)), 0)]
+    crew = _crew(dict(clips or HUMANOID.clips, walk=[(0.0, STAND, 0), (0.45, _merge(STAND, torso=(3, 5, 0)), 0), (0.9, STAND, 0)]), UPPER)
+    return Rig(bones, _combine({'idle': calm, 'walk': row(0.9, stroke), 'attack': attack}, crew))
+
+
 def keyframes(rig, clip):
     """bone -> [(seconds, quaternion, translation or None)], for the bones that move or are not at rest"""
     out = {}
     for bone in rig.bones:
         keys = []
+        slides = any(any(shift_of(pose.get(bone, ()))) for _, pose, _ in rig.clips[clip])
         for seconds, pose, height in rig.clips[clip]:
+            turn = pose.get(bone, (0, 0, 0))
             lift = None
-            if rig.bones[bone][0] is None:
-                x, y, z = rig.local(bone)
-                lift = (x, y + height, z)
-            keys.append((seconds, quaternion(*pose.get(bone, (0, 0, 0))), lift))
+            if slides or rig.bones[bone][0] is None:
+                lift = add(add(rig.local(bone), shift_of(turn)), (0, height if rig.bones[bone][0] is None else 0, 0))
+            keys.append((seconds, quaternion(*turn[:3]), lift))
         out[bone] = keys
     return out

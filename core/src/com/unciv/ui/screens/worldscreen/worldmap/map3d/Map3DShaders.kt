@@ -29,7 +29,7 @@ class Map3DShaders(val isEconomical: Boolean) : Disposable {
 
     companion object {
         /** Bones per model. Four uniform vectors each; GLES 2 guarantees 128 vectors in total. */
-        const val MAX_BONES = 16
+        const val MAX_BONES = 24
 
         private const val PRECISION_VERTEX = """
 #ifdef GL_ES
