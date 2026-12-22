@@ -151,7 +151,8 @@ vec3 lit(vec3 albedo, vec3 normal, float sunlit, float ao, float gloss, vec3 toE
 #ifndef ECONOMY
     float shine = max(dot(normal, normalize(SUN + toEye)), 0.0);
     color += vec3(1.0, 0.92, 0.78) * sun * gloss * pow(shine, 10.0 + 110.0 * gloss) * 2.4;
-    color += sky * ao * gloss * pow(1.0 - max(dot(normal, toEye), 0.0), 4.0) * 0.5;
+    // Never a negative base: pow would return nonsense where a surface faces the viewer exactly
+    color += sky * ao * gloss * pow(1.0 - clamp(dot(normal, toEye), 0.0, 1.0), 4.0) * 0.5;
 #endif
     return color;
 }
@@ -346,7 +347,7 @@ void main() {
         // Lighter where a wave leans away and lets light through
         sea *= 1.0 + slope.y * 0.75 + (broad.a - 0.5) * 0.16;
         // Sky on the surface, more of it towards the horizon, and the sun on the crests
-        float mirror = 0.03 + 0.97 * pow(1.0 - max(dot(surface, u_toEye), 0.0), 5.0);
+        float mirror = 0.03 + 0.97 * pow(1.0 - clamp(dot(surface, u_toEye), 0.0, 1.0), 5.0);
         sea = mix(sea, mix(vec3(0.62, 0.74, 0.86), vec3(0.22, 0.42, 0.76), surface.y * surface.y), clamp(mirror * 1.6, 0.0, 0.7));
         vec3 half_ = normalize(SUN + u_toEye);
         vec3 crest = normalize(vec3(slope.x * 1.5, 1.0, slope.y * 1.5));
