@@ -258,8 +258,12 @@ def _mounted(clips, still=()):
     return Rig({**_HORSE, **person_bones('body', RIDER_AT, RIDER_SIZE)}, _combine(_ANIMAL, _crew(clips, UPPER, still=still)))
 
 
-RIDER = _mounted(dict(HUMANOID.clips, walk=[(0.0, _merge(STAND, torso=(6, 0, 0)), 0), (0.36, _merge(STAND, torso=(1, 0, 0)), 0), (0.72, _merge(STAND, torso=(6, 0, 0)), 0)]))
+RIDER_CLIPS = dict(HUMANOID.clips, walk=[(0.0, _merge(STAND, torso=(6, 0, 0)), 0), (0.36, _merge(STAND, torso=(1, 0, 0)), 0), (0.72, _merge(STAND, torso=(6, 0, 0)), 0)])
+RIDER = _mounted(RIDER_CLIPS)
 MOUNTED_ARCHER = _mounted(dict(ARCHER.clips, walk=[(0.0, _merge(STAND, torso=(8, 0, 0)), 0), (0.36, _merge(STAND, torso=(3, 0, 0)), 0), (0.72, _merge(STAND, torso=(8, 0, 0)), 0)]))
+
+
+LANCER = _mounted(dict(RIDER_CLIPS, attack=SPEARMAN.clips['attack']))
 
 
 # Two-wheeled chariot with a pair of horses in front; the origin is between them
@@ -327,6 +331,25 @@ BATTERING_RAM = Rig(
         'walk': [(0.0, {'ram': (0, 0, 0)}, 0), (0.36, {'ram': (0, 0, 0, 0, 0, 0.05)}, 0), (0.72, {'ram': (0, 0, 0)}, 0)],
         'attack': [(0.0, {'ram': (0, 0, 0)}, 0), (0.3, {'ram': (0, 0, 0, 0, 0.03, -0.30)}, 0), (0.45, {'ram': (0, 0, 0, 0, 0.02, 0.45)}, 0), (0.9, {'ram': (0, 0, 0)}, 0)],
     }), 'axleF', 'axleB'))
+
+
+# Stone thrower and bolt thrower: two axles, a pair of men pushing, and what flies has a bone of its own, which leaves and is back at the end
+THROWER_AXLES, ARM_PIVOT = (0.44, -0.44), (0, 0.50, 0.20)
+_THROWER = {'frame': (None, (0, 0.30, 0)), 'axleF': ('frame', (0, 0.22, THROWER_AXLES[0])), 'axleB': ('frame', (0, 0.22, THROWER_AXLES[1])),
+            **person_bones('frame', PUSHERS_AT, PUSHERS_SIZE, _PUSH)}
+
+
+def _thrower(bones, attack):
+    still = {'idle': [(0.0, {}, 0), (3.6, {}, 0)], 'walk': [(0.0, {}, 0), (0.72, {}, 0)], 'attack': attack}
+    return Rig({**_THROWER, **bones}, _with_wheels(_combine(_pushing(), still), 'axleF', 'axleB'))
+
+
+CATAPULT = _thrower({'arm': ('frame', ARM_PIVOT), 'shot': ('arm', (0, 0.66, -0.74))}, [
+    (0.0, {}, 0), (0.18, {'arm': (-5, 0, 0)}, 0), (0.32, {'arm': (88, 0, 0), 'frame': (0, 0, 0)}, 0.02), (0.38, {'arm': (80, 0, 0), 'shot': (0, 0, 0, 0, 0.8, -0.5)}, 0),
+    (0.60, {'arm': (84, 0, 0), 'shot': (0, 0, 0, 0, 4.0, -1.0)}, 0), (0.61, {'arm': (82, 0, 0)}, 0), (0.9, {}, 0)])
+BALLISTA = _thrower({'bowR': ('frame', (-0.20, 0.86, 0.42)), 'bowL': ('frame', (0.20, 0.86, 0.42)), 'shot': ('frame', (0, 0.88, 0.2))}, [
+    (0.0, {}, 0), (0.2, {}, 0), (0.26, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0), 'shot': (0, 0, 0, 0, 0, 0.5), 'frame': (-2, 0, 0)}, 0), (0.55, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0), 'shot': (0, 0, 0, 0, 0.2, 4.0)}, 0),
+    (0.56, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0)}, 0), (0.9, {}, 0)])
 
 
 # Ships. All oars of a side share one bone: they dip around the line of the rowlocks and slide back and forth.

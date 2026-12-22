@@ -3,7 +3,7 @@ from math import pi
 from figure import NATION1, NATION2, PLAIN, Person
 from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
 from kit import BRONZE, DARK_WOOD, LEATHER, WHITE, WOOD
-from rigs import (ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,
+from rigs import (ARM_PIVOT, THROWER_AXLES, ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,
                   RIDER_AT, RIDER_SIZE, STAND, TEAM_AT, UPPER, _PUSH)
 
 BAY, DUN, GREY, CHESTNUT = (0.46, 0.27, 0.15), (0.74, 0.58, 0.36), (0.74, 0.72, 0.69), (0.60, 0.33, 0.17)
@@ -122,7 +122,7 @@ def reins(f, at_x=0.27, x=-0.21):
 HIDE_GREY = (0.50, 0.47, 0.45)
 
 
-def elephant(f, hide=HIDE_GREY):
+def elephant(f, hide=HIDE_GREY, ears=1.0):
     skin_pink = (0.66, 0.52, 0.47)
     f.put('body', loft([(1.30, -0.96, 0.16, 0.20), (1.34, -0.84, 0.38, 0.40), (1.36, -0.50, 0.49, 0.52), (1.34, -0.05, 0.52, 0.55), (1.34, 0.34, 0.47, 0.53), (1.38, 0.58, 0.34, 0.42), (1.42, 0.70, 0.18, 0.24)], 9), hide)
     f.put('neck', loft([(1.44, 0.52, 0.27, 0.33), (1.54, 0.74, 0.26, 0.32), (1.60, 0.90, 0.28, 0.33), (1.50, 1.08, 0.21, 0.27), (1.40, 1.18, 0.12, 0.16)], 8), hide)
@@ -134,6 +134,7 @@ def elephant(f, hide=HIDE_GREY):
         f.put('neck', tube((s * 0.20, 1.02, 1.30), (s * 0.18, 1.00, 1.54), 0.040, 0.004, 5), (0.95, 0.91, 0.80))
         f.put('neck', ball((s * 0.245, 1.60, 1.02), 0.020, 0.028, 0.030, 5, 3), (0.06, 0.05, 0.05))
         ear = [(0.0, 0.16), (0.10, 0.24), (0.30, 0.20), (0.36, 0.02), (0.28, -0.22), (0.16, -0.36), (0.04, -0.20)]
+        ear = [(a * ears, b * ears) for a, b in ear]
         turned = multiply(translation((s * 0.26, 1.62, 0.80)), rotation(0, 52 if s > 0 else -52, 0))
         outline = ear if s > 0 else [(-a, b) for a, b in reversed(ear)]
         f.put('ear' + side, moved(plate(outline, 0.035), turned), scale(hide, 0.92))
@@ -216,3 +217,77 @@ def pushers(f):
     pose = dict(STAND, armR=(-74, 0, -4), foreR=(-20, 0, 0), armL=(-74, 0, 4), foreL=(-20, 0, 0))
     x, y, z = PUSHERS_AT
     return [Person(f, 'shed', (x + dx, y, z), PUSHERS_SIZE, _PUSH, pose) for dx in (-0.30, 0.30)]
+
+
+def _carriage(f, wood=WOOD, radius=0.22, spokes=0):
+    """Two axles and two long beams, seen from the outside as a low wagon"""
+    for bone, z in (('axleF', THROWER_AXLES[0]), ('axleB', THROWER_AXLES[1])):
+        for s in (-1, 1):
+            if spokes: f.put(bone, wheel((s * 0.44, 0.22, z), radius, spokes, 0.05, 0.04, 10), wood)
+            else:
+                f.put(bone, tube((s * 0.40, 0.22, z), (s * 0.47, 0.22, z), radius, radius, 10), wood)
+                f.put(bone, box((s * 0.475, 0.22, z), 0.012, radius * 1.8, 0.06), DARK_WOOD)
+        f.put(bone, tube((-0.44, 0.22, z), (0.44, 0.22, z), 0.035, 0.035, 5), DARK_WOOD)
+    for s in (-1, 1): f.put('frame', box((s * 0.29, 0.34, 0), 0.10, 0.13, 1.40), wood)
+    for z in (-0.64, -0.18, 0.64): f.put('frame', box((0, 0.34, z), 0.58, 0.10, 0.10), DARK_WOOD)
+
+
+def catapult(f):
+    """Torsion engine with a single arm that stops against a padded beam"""
+    _carriage(f)
+    x, y, z = ARM_PIVOT
+    f.put('frame', tube((-0.36, y - 0.08, z), (0.36, y - 0.08, z), 0.095, 0.095, 8), (0.84, 0.74, 0.52))  # the twisted rope
+    for s in (-1, 1):
+        f.put('frame', tube((s * 0.35, y - 0.08, z), (s * 0.41, y - 0.08, z), 0.125, 0.125, 8), BRONZE)
+        f.put('frame', box((s * 0.29, 0.70, z + 0.14), 0.09, 0.72, 0.10), WOOD)
+        f.put('frame', tube((s * 0.29, 0.98, z + 0.14), (s * 0.29, 0.38, z + 0.46), 0.036, 0.036, 5), WOOD)
+    f.put('frame', box((0, 1.05, z + 0.14), 0.70, 0.11, 0.12), WOOD)
+    f.put('frame', tube((-0.15, 1.05, z + 0.07), (0.15, 1.05, z + 0.07), 0.080, 0.080, 7), WHITE, NATION1)
+    f.put('arm', tube((x, y, z), (x, 0.60, -0.66), 0.052, 0.038, 6), DARK_WOOD)
+    f.put('arm', ball((x, 0.60, -0.74), 0.115, 0.050, 0.115, 8, 3), DARK_WOOD)
+    f.put('shot', ball((x, 0.68, -0.74), 0.092, 0.088, 0.092, 7, 4), (0.58, 0.57, 0.54))
+    # Winch, and stones ready between the beams
+    f.put('frame', tube((-0.40, 0.46, -0.60), (0.40, 0.46, -0.60), 0.040, 0.040, 6), DARK_WOOD)
+    for s in (-1, 1): f.put('frame', box((s * 0.42, 0.46, -0.60), 0.03, 0.30, 0.04), WOOD)
+    for px, pz in ((-0.12, -0.36), (0.10, -0.42), (0.0, -0.05)): f.put('frame', ball((px, 0.42, pz), 0.075, 0.070, 0.075, 6, 3), (0.52, 0.51, 0.49))
+
+
+def ballista(f):
+    """Two springs of twisted sinew in bronze-plated frames, a slider and an iron-headed bolt"""
+    _carriage(f, spokes=6)
+    f.put('frame', tube((0, 0.36, 0.30), (0, 0.80, 0.30), 0.06, 0.05, 6), WOOD)
+    for z in (0.62, -0.22): f.put('frame', tube((0, 0.38, z), (0, 0.74, 0.26), 0.032, 0.032, 5), WOOD)
+    f.put('frame', box((0, 0.82, 0.02), 0.11, 0.07, 1.24), WOOD)
+    f.put('frame', box((0, 0.86, 0.02), 0.05, 0.03, 1.20), WHITE, NATION1)
+    for y in (0.72, 1.02): f.put('frame', box((0, y, 0.42), 0.62, 0.05, 0.15), BRONZE)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('frame', tube((s * 0.20, 0.70, 0.42), (s * 0.20, 1.04, 0.42), 0.058, 0.058, 7), (0.86, 0.78, 0.58))
+        f.put('frame', box((s * 0.30, 0.87, 0.42), 0.035, 0.32, 0.15), WHITE, NATION1)
+        for y in (0.685, 1.055): f.put('frame', tube((s * 0.20, y - 0.02, 0.42), (s * 0.20, y + 0.02, 0.42), 0.075, 0.075, 7), BRONZE)
+        f.put('bow' + side, tube((s * 0.20, 0.87, 0.42), (s * 0.62, 0.87, 0.14), 0.045, 0.028, 5), DARK_WOOD)
+        f.put('bow' + side, tube((s * 0.62, 0.87, 0.14), (0, 0.88, -0.38), 0.008, 0.008, 3), (0.90, 0.84, 0.66))
+        f.put('frame', tube((s * 0.05, 0.80, -0.56), (s * 0.22, 0.80, -0.56), 0.018, 0.018, 5), DARK_WOOD)
+        f.put('frame', box((s * 0.22, 0.80, -0.56), 0.025, 0.24, 0.035), WOOD)
+    f.put('shot', tube((0, 0.895, -0.36), (0, 0.895, 0.52), 0.016, 0.016, 5), WOOD)
+    f.put('shot', tube((0, 0.895, 0.52), (0, 0.895, 0.68), 0.034, 0.0, 5), (0.42, 0.42, 0.45))
+    for turn in (0, 90): f.put('shot', moved(box((0, 0, 0), 0.11, 0.010, 0.13), multiply(translation((0, 0.895, -0.28)), rotation(0, 0, turn + 45))), WHITE, NATION2)
+
+
+def crew(f, bone='frame'):
+    pose = dict(STAND, armR=(-74, 0, -4), foreR=(-20, 0, 0), armL=(-74, 0, 4), foreL=(-20, 0, 0))
+    x, y, z = PUSHERS_AT
+    return [Person(f, bone, (x + dx, y, z + 0.10), PUSHERS_SIZE, _PUSH, pose) for dx in (-0.26, 0.26)]
+
+
+def barding(f, metal=(0.70, 0.71, 0.74), trim=WHITE, trim_team=NATION1):
+    """Scale armour for horse: body, neck and face"""
+    for low, front, back, out in ((0.62, 0.50, -0.64, 0.0),):
+        def arc(k, y0): return [(-0.29 * k - 0.01, y0), (-0.285 * k, 0.94), (-0.20 * k, 1.15), (0, 1.235), (0.20 * k, 1.15), (0.285 * k, 0.94), (0.29 * k + 0.01, y0)]
+        rows = [[(-x, y, z) for x, y in arc(k, low)] for z, k in ((back, 0.80), (back + 0.16, 1.0), (0.0, 1.0), (front - 0.16, 0.98), (front, 0.80))]
+        f.put('body', skin(rows, close=False, caps=False), metal)
+        for y0 in (0.86,):
+            for s in (-1, 1): f.put('body', box((s * 0.292, y0, -0.07), 0.012, 0.022, 0.92), scale(metal, 0.62))
+        for s in (-1, 1): f.put('body', box((s * 0.300, 0.63, -0.07), 0.016, 0.07, 1.00), trim, trim_team)
+    f.put('body', skin([[(-0.24, 0.62, 0.52), (0, 0.60, 0.60), (0.24, 0.62, 0.52)], [(-0.20, 1.12, 0.46), (0, 1.14, 0.56), (0.20, 1.12, 0.46)]], close=False, caps=False), metal)
+    f.put('neck', loft([(1.02, 0.39, 0.175, 0.235), (1.22, 0.57, 0.142, 0.200), (1.42, 0.71, 0.115, 0.150)], 7, caps=False), metal)
+    f.put('neck', loft([(1.55, 0.78, 0.112, 0.100), (1.46, 0.90, 0.100, 0.098), (1.34, 1.03, 0.078, 0.074)], 7, caps=False), scale(metal, 1.1))

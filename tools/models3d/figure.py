@@ -8,6 +8,14 @@ METRE = 0.64  # world units; a hexagon's corner radius is 1
 PLAIN, NATION1, NATION2 = 1.0, 0.5, 0.0  # vertex alpha: own colour, nation's outer colour, nation's inner colour
 
 
+# Where figures stand on the tile, in world units: three for soldiers, two for scouts, one for civilians
+SQUAD = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
+PAIR = [(-0.24, 0, 0.14), (0.27, 0, -0.12)]
+SINGLE = [(0.0, 0, 0.10)]
+RIDERS = [(-0.28, 0, 0.17), (0.28, 0, -0.17)]
+WHOLE = [(0.0, 0, 0.0)]  # vehicles, elephants and ships fill the tile on their own
+
+
 class Figure:
     def __init__(self, rig, size=1.0):
         """[size] scales the finished model, for things too large to stand on a tile at the size of people"""

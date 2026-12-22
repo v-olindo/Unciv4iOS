@@ -180,7 +180,9 @@ internal class Map3DView(
 
         val lensOverlay = worldScreen.lensController.overlay
         for ((tile, view) in views.withIndex()) {
-            scene.paint.setTint(tile, lensOverlay[view.position()]?.fill)
+            val lensTile = lensOverlay[view.position()]
+            scene.paint.setTint(tile, lensTile?.fill)
+            scene.paint.setOutline(tile, lensTile?.outline, lensTile?.isHatched == true)
             scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
             scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
             tileGroups[tile].layerMisc.hideTerrainOverlayImage()

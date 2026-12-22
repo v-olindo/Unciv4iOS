@@ -513,3 +513,104 @@ def foot_plough(f):
     f.hold('foreR', tube((x - 0.09, 0.78, z + 0.06), (x + 0.10, 0.78, z + 0.06), 0.018, 0.018, 5), WOOD)
     f.hold('foreR', moved(plate([(-0.022, -0.17), (0.022, -0.17), (0.034, 0.05), (-0.034, 0.05)], 0.022), translation((x, 0.56, z + 0.082))), BRONZE)
     f.hold('foreR', tube((x, 1.40, z), (x, 1.52, z + 0.12), 0.016, 0.016, 5), WOOD)
+
+
+# --- Classical era
+
+def mail_shirt(f, color=(0.54, 0.55, 0.58)):
+    """Iron rings to the hips, doubled at the shoulders"""
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.170, 0.208, 8, 0.76, caps=False) + tube((0, 1.27, 0.01), (0, 1.475, 0), 0.208, 0.130, 8, 0.72), color)
+    f.put('hips', tube((0, 1.04, 0), (0, 0.80, 0.01), 0.170, 0.212, 8, 0.82, caps=False), color)
+    f.put('hips', tube((0, 0.82, 0.01), (0, 0.785, 0.01), 0.210, 0.216, 8, 0.82, caps=False), scale(color, 0.65))
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, tube((s * 0.205, 1.46, 0), (s * 0.232, 1.24, 0), 0.084, 0.070, 6, caps=False), color)
+        f.put('torso', box((s * 0.115, 1.42, 0.02), 0.085, 0.10, 0.225), scale(color, 1.12))
+
+
+def segmented_plate(f, color):
+    """Lorica segmentata: hoops of steel on the body, curved plates on the shoulders"""
+    for i in range(5):
+        y = 1.00 + 0.062 * i
+        r = 0.176 + 0.008 * i
+        f.put('torso', tube((0, y, 0.004), (0, y + 0.070, 0.006), r + 0.008, r - 0.002, 8, 0.78, caps=False), color)
+    f.put('torso', tube((0, 1.30, 0.01), (0, 1.475, 0), 0.208, 0.125, 8, 0.74), color)
+    for side, s in (('R', -1), ('L', 1)):
+        for i in range(3):
+            f.put('arm' + side, tube((s * (0.200 + 0.010 * i), 1.475 - 0.062 * i, 0), (s * (0.210 + 0.010 * i), 1.405 - 0.062 * i, 0), 0.080 + 0.004 * i, 0.094 - 0.004 * i, 7, caps=i == 0), color)
+    for y in (1.06, 1.18, 1.30): f.put('torso', box((0, y, 0.158 + 0.005 * (y > 1.1)), 0.05, 0.022, 0.016), BRONZE)
+
+
+def gallic_helmet(f, color=BRONZE):
+    """Bowl with a brow band, broad neck guard and hinged cheek pieces"""
+    f.put('head', ball((0, 1.700, -0.006), 0.116, 0.112, 0.124, 8, 4), color)
+    f.put('head', tube((0, 1.668, 0.004), (0, 1.692, 0.002), 0.128, 0.122, 8, 1.06, caps=False), scale(color, 0.72))
+    f.put('head', moved(plate([(-0.115, -0.045), (0.115, -0.045), (0.100, 0.045), (-0.100, 0.045)], 0.014), multiply(translation((0, 1.600, -0.150)), rotation(64, 0, 0))), color)
+    for s in (-1, 1): f.put('head', box((s * 0.094, 1.590, 0.022), 0.020, 0.135, 0.090), color)
+
+
+def spangen_helmet(f, color=(0.74, 0.75, 0.78), bands=BRONZE):
+    """Pointed helmet of plates riveted to a bronze frame, with a nose guard"""
+    f.put('head', tube((0, 1.670, -0.004), (0, 1.775, -0.008), 0.120, 0.100, 8, 1.06, caps=False), color)
+    f.put('head', tube((0, 1.775, -0.008), (0, 1.880, -0.012), 0.100, 0.006, 8, 1.06), color)
+    f.put('head', tube((0, 1.665, -0.004), (0, 1.700, -0.005), 0.127, 0.123, 8, 1.06, caps=False), bands)
+    f.put('head', box((0, 1.640, 0.124), 0.022, 0.085, 0.018), bands)
+    for a in (0, 90, 180, 270):
+        x, z = sin(a * pi / 180), cos(a * pi / 180)
+        f.put('head', tube((x * 0.118, 1.70, z * 0.124), (0, 1.878, -0.012), 0.014, 0.008, 3, caps=False), bands)
+
+
+def scutum(f):
+    """Tall curved shield with a spine, an iron boss, and wings painted either side"""
+    at = _on_left_arm(-0.06)
+    def surface(w, h, out): return [[(w * k, y, out - 0.085 * k * k) for k in (-1, -0.5, 0, 0.5, 1)] for y in (-h, h)]
+    from geometry import skin
+    f.hold('foreL', skin(surface(0.265, 0.455, 0.050), close=False, caps=False), BRONZE, at=at)
+    f.hold('foreL', skin(surface(0.245, 0.435, 0.062), close=False, caps=False), WHITE, NATION1, at=at)
+    f.hold('foreL', box((0, 0, 0.066), 0.030, 0.84, 0.014), WHITE, NATION2, at=at)
+    for s in (-1, 1):
+        for t in (-1, 1):
+            wing = [(s * 0.03, t * 0.12, 0.074), (s * 0.19, t * 0.34, 0.032), (s * 0.19, t * 0.20, 0.032), (s * 0.10, t * 0.10, 0.062)]
+            f.hold('foreL', [flat(wing[0], wing[1], wing[2]), flat(wing[0], wing[2], wing[3])], WHITE, NATION2, at=at)
+    boss(f, at, 0.080, (0.74, 0.75, 0.78), 0.080)
+
+
+def khopesh(f, metal=BRONZE):
+    """Sickle sword"""
+    at = _in_right_hand((20, -70, 12))
+    f.hold('foreR', tube((0, -0.09, 0), (0, 0.06, 0), 0.018, 0.018, 5), DARK_WOOD, at=at)
+    f.hold('foreR', tube((0, 0.05, 0), (0, 0.24, 0), 0.016, 0.018, 5), metal, at=at)
+    outer = [(0.012, 0.22), (0.115, 0.32), (0.150, 0.44), (0.110, 0.56), (0.020, 0.66)]
+    inner = [(-0.024, 0.24), (0.045, 0.34), (0.072, 0.44), (0.050, 0.53)]
+    for i in range(3): f.hold('foreR', plate([inner[i], outer[i], outer[i + 1], inner[i + 1]], 0.016), metal, at=at)
+    f.hold('foreR', plate([inner[3], outer[3], outer[4]], 0.016), metal, at=at)
+
+
+def leaf_sword(f, metal=(0.62, 0.63, 0.67)):
+    """Broad iron blade, widest near the tip"""
+    at = _in_right_hand((22, -30, 14))
+    f.hold('foreR', tube((0, -0.09, 0), (0, 0.06, 0), 0.018, 0.018, 5), DARK_WOOD, at=at)
+    f.hold('foreR', box((0, 0.065, 0), 0.10, 0.026, 0.034), GOLD, at=at)
+    f.hold('foreR', plate([(-0.024, 0.07), (0.024, 0.07), (0.034, 0.24), (0.064, 0.42), (0.052, 0.54), (0.0, 0.65), (-0.052, 0.54), (-0.064, 0.42), (-0.034, 0.24)], 0.016), metal, at=at)
+
+
+def tooth_club(f):
+    """Leiomano: a hardwood paddle edged with shark teeth"""
+    at = _in_right_hand((14, -30, 12))
+    f.hold('foreR', tube((0, -0.14, 0), (0, 0.14, 0), 0.020, 0.024, 6), DARK_WOOD, at=at)
+    paddle = [(-0.030, 0.12), (0.030, 0.12), (0.090, 0.28), (0.100, 0.42), (0.055, 0.56), (-0.055, 0.56), (-0.100, 0.42), (-0.090, 0.28)]
+    f.hold('foreR', plate(paddle, 0.034), DARK_WOOD, at=at)
+    for (x0, y0), (x1, y1) in zip(paddle[1:7], paddle[2:]):
+        dx, dy = y1 - y0, x0 - x1
+        for k in (0.05, 0.52):
+            a, b = (x0 + (x1 - x0) * k, y0 + (y1 - y0) * k), (x0 + (x1 - x0) * (k + 0.40), y0 + (y1 - y0) * (k + 0.40))
+            length = (dx * dx + dy * dy) ** 0.5
+            tip = ((a[0] + b[0]) / 2 + dx / length * 0.045, (a[1] + b[1]) / 2 + dy / length * 0.045)
+            f.hold('foreR', [flat((*a, 0), (*tip, 0), (*b, 0))], (0.96, 0.94, 0.88), at=at)
+
+
+def tomahawk(f):
+    """Narrow-bladed hatchet with a spike behind and feathers on the haft"""
+    at = _hafted(f, -0.18, 0.44)
+    f.hold('foreR', plate([(-0.03, -0.024), (0.05, -0.026), (0.155, -0.068), (0.165, 0.0), (0.155, 0.050), (0.05, 0.026), (-0.03, 0.024)], 0.026), (0.62, 0.63, 0.67), at=multiply(at, translation((0, 0.38, 0))))
+    f.hold('foreR', tube((-0.02, 0.38, 0), (-0.13, 0.36, 0), 0.020, 0.0, 4), (0.62, 0.63, 0.67), at=at)
+    for z in (-0.02, 0.02): f.hold('foreR', [flat((0, -0.12, z), (-0.035, -0.32, z * 2), (0.035, -0.30, z * 2))], WHITE, NATION1, at=at)
