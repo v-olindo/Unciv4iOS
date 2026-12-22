@@ -71,6 +71,8 @@ class GameSettings {
     var showLongPressIndicators = LongPressIndicatorSetting.Default
 
     var showZoomButtons = false
+    /** Use the upstream tech and policy pickers instead of those described in docs/ios-port/Tech-tree.md */
+    var classicPickerScreens = false
     var forbidPopupClickBehindToClose = false
     var useCirclesToIndicateMovableTiles = false
     /** Size of automatic display of UnitSet art in Civilopedia - 0 to disable */

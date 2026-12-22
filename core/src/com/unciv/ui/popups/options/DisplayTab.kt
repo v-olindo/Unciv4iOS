@@ -67,6 +67,7 @@ internal class DisplayTab(
             settings.showLongPressIndicators = GameSettings.LongPressIndicatorSetting.of(it)
         }
         addCheckbox("Show zoom buttons in world screen", settings::showZoomButtons, true)
+        addCheckbox("Classic tech and policy screens", settings::classicPickerScreens)
         addCheckbox("Never close popups by clicking outside", settings::forbidPopupClickBehindToClose)
         addCheckbox("Use circles to indicate movable tiles", settings::useCirclesToIndicateMovableTiles, updateWorld = true)
         addCheckbox("Classic city screen", settings::useClassicCityScreen)

@@ -14,9 +14,9 @@ import com.unciv.ui.screens.diplomacyscreen.DiplomacyScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewScreen
 import com.unciv.ui.screens.overviewscreen.EspionageOverviewScreen
-import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
+import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
 import com.unciv.ui.screens.pickerscreens.PromotionPickerScreen
-import com.unciv.ui.screens.pickerscreens.TechPickerScreen
+import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
 
@@ -62,7 +62,7 @@ class LocationAction(private val location: HexCoord = HexCoord.Zero) : Notificat
 class TechAction(private val techName: String = "") : NotificationAction {
     override fun execute(worldScreen: WorldScreen) {
         val tech = worldScreen.gameInfo.ruleset.technologies[techName]
-        worldScreen.game.pushScreen{ TechPickerScreen(worldScreen.selectedCiv, tech) }
+        worldScreen.game.pushScreen{ TechTreeScreen.create(worldScreen.selectedCiv, tech) }
     }
 }
 
@@ -205,12 +205,12 @@ class OverviewAction(
     }
 }
 
-/** Open policy picker, optionally preselecting [select] (how or if at all that works for branches is [PolicyPickerScreen]'s business) */
+/** Open policy picker, optionally preselecting [select] (how or if at all that works for branches is [PolicyTreeScreen]'s business) */
 class PolicyAction(
     private val select: String? = null
 ) : NotificationAction {
     override fun execute(worldScreen: WorldScreen) {
-        worldScreen.game.pushScreen { PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState, select) }
+        worldScreen.game.pushScreen { PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState, select) }
     }
 }
 
