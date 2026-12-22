@@ -1,6 +1,6 @@
 # 3D world map: architecture
 
-Status: phase 1 (foundation). Setting: Options > Display > "3D map (experimental)", off by default.
+Status: phase 1 (foundation). Setting: Options > Display > "3D map" (under Experimental), off by default. Screenshots: `screenshots/3d/`.
 
 ## Principle
 
@@ -33,7 +33,9 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `Map3DCamera` | Scroll/zoom to camera, projection, picking ray. Pure maths, unit tested |
 | `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
-| `TerrainChunkBuilder`, `PropBuilder` | CPU mesh building for terrain; trees, houses, fields, borders, roads |
+| `TerrainChunkBuilder` | Ground mesh of a chunk |
+| `TileDecorator`, `PropBuilder` | Trees, cities, improvements, resources; borders, roads and fields as ribbons on the ground |
+| `Map3DTextures` | Fog and highlight textures, generated ground patterns |
 | `Map3DShaders` | All GLSL |
 | `BillboardBatch` | Sprites from the existing atlases as camera-facing quads |
 | `models/UnitModels` | Model lookup, loading, rigid-skinned drawing |
@@ -54,7 +56,10 @@ shader turns into colour, ripples and shoreline foam. No second pass and no blen
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
 **Highlights** (move range, selection, attack) are a one-texel-per-tile texture. They follow the relief and cost no draw calls.
-The hex grid is one uniform, shown only while a unit is selected.
+An area of one colour gets a single outline, not one per tile.
+The hex grid is one uniform, shown only in view of our units and only while a unit is selected.
+
+**World wrap** works: noise and textures are periodic, and chunks are drawn again at an offset near the edge.
 
 **On-demand rendering** is preserved. The view asks for another frame only while a unit moves, chunks are still being built, or ambient
 animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0 turns it off), and pause under popups and after a period without input.
@@ -95,10 +100,42 @@ A unit is a short description: a rig, a body, and a list of kit pieces. A nation
 
 `python3 tools/models3d/build.py` writes every model. Hand-made models can be dropped in beside them if they follow the rules above.
 
+## Measured
+
+Desktop sim, 1704x786, software OpenGL (llvmpipe, 4 cores), 44x29 map with everything explored. "Frame" is the 3D scene only, including waiting for the
+rasterizer. It says little about a phone's GPU; draw calls and vertex counts carry over.
+
+| View | Draw calls | Triangles | Vertices in drawn meshes | Chunks | Frame |
+|---|---|---|---|---|---|
+| Closest zoom (2.0) | 21 | 106,000 | 80,000 | 4 | 47-55 ms |
+| Default zoom (1.0) | 40 | 225,000 | 159,000 | 12 | 68-73 ms |
+| Farthest zoom (0.5, half detail) | 51 | 145,000 | 212,000 | 20 | 63-69 ms |
+
+- The whole screen including UI is 57 draw calls at default zoom.
+- Building a chunk takes 7 ms on average (20 ms for the first), limited to about 12 ms per frame.
+- With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
+- Warrior models: 830-870 triangles per figure, three figures per unit, one draw call each.
+
+With the debug option "Show FPS", a debug build logs these numbers.
+
+## Known gaps
+
+- **Not run on a device or the iOS simulator.** Only the static RoboVM gate was run. First things to check there: shader compilation under MetalANGLE, vertex
+  texture reads, depth precision (16 bit), pinch and drag feel, frame time. If the 3D map fails to start, the game logs the error and stays in 2D.
+- No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
+- Movement and attack arrows ("Show unit movement arrows") and the worked-tile icon are not shown in 3D.
+- Moves by other players are not animated. Sprites do not play attack frames in 3D; models do.
+- Units other than the Warrior are sprites. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
+  wonders El Dorado, Fountain of Youth, Old Faithful and Great Barrier Reef.
+- Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
+- The city screen, map editor and main menu background stay 2D.
+- Resource icons get crowded when zoomed far out.
+- After Android loses its GL context, generated textures would be blank until the world is reloaded. iOS keeps its context.
+
 ## Phases
 
 1. **Terrain** (this phase): terrain, water, fog, camera, picking, sprites and flags so the game is playable.
-2. **Billboards to props**: replace the remaining sprite improvements, resources and natural wonders with low-poly props.
+2. **Billboards to props** (started): replace the remaining sprite improvements, resources and natural wonders with low-poly props.
 3. **Models**: early units first (Warrior, Settler, Scout, Worker, Archer), then by era.
 4. **Animation**: attack, death, idle variety, animals, smoke.
 5. **Lighting polish**: cheap shadows, colour grading, clouds.

@@ -205,6 +205,10 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonDown() {
         if (isButtonMoved)
             return
+        if (tileGroup.layerCityButton.staysInPlace) {
+            isButtonMoved = true
+            return
+        }
         val moveButtonAction = Actions.sequence(
             Actions.moveTo(tileGroup.x, tileGroup.y - height, 0.4f, Interpolation.swingOut),
             Actions.run {
@@ -218,6 +222,10 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonUp() {
         if (!isButtonMoved)
             return
+        if (tileGroup.layerCityButton.staysInPlace) {
+            isButtonMoved = false
+            return
+        }
         val moveButtonAction = Actions.sequence(
             Actions.moveTo(tileGroup.x, tileGroup.y, 0.4f, Interpolation.sine),
             Actions.run {

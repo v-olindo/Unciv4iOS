@@ -109,6 +109,7 @@ internal class Map3DView(
             layer.cullingArea = overlay.visibleArea
             overlay.addActor(layer)
         }
+        for (group in tileGroups) group.layerCityButton.staysInPlace = true
         tileGroupMap.isVisible = false
         tileGroupMap.parent.addActor(overlay)
     }
@@ -280,7 +281,7 @@ internal class Map3DView(
             var tile = figure.tile
             if (march == null) {
                 figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.offsetX
-                figure.z = grid.z[tile] + if (figure.model != null && tileGroups[tile].tileView.isCityCenter()) 0.62f else 0f
+                figure.z = grid.z[tile] + if (tileGroups[tile].tileView.isCityCenter()) 0.62f else 0f // before the houses, not among them
             } else {
                 val leg = min(march.progress.toInt(), march.tiles.size - 2)
                 val t = march.progress - leg
@@ -524,7 +525,7 @@ internal class Map3DView(
         private const val ATTACK_SECONDS = 0.9f
         private const val MAX_MARCH_SECONDS = 1.2f
         private const val OFF_SCREEN = -5000f
-        private const val CITY_LABEL_HEIGHT = 1.0f
+        private const val CITY_LABEL_HEIGHT = 1.3f
         private const val FLAG_HEIGHT = 0.80f
         private const val UNIT_SPRITE_SCALE = 1.25f
         private const val SPRITE_ASIDE = 0.48f
