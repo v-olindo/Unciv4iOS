@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.unciv.models.UncivSound
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
@@ -111,9 +112,17 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         val safeArea = worldScreen.safeAreaBoundsInWorld()
         val unitTableRight = worldScreen.bottomUnitTable.x + worldScreen.getBottomLeftWidth() + 5f
         val centeredX = stage.width / 2 - width / 2
-        val x = if (unitTableRight + width <= safeArea.x + safeArea.width) centeredX.coerceAtLeast(unitTableRight)
+        var x = if (unitTableRight + width <= safeArea.x + safeArea.width) centeredX.coerceAtLeast(unitTableRight)
             else centeredX
-        setPosition(x, safeArea.y + 5f)
+        var y = safeArea.y + 5f
+        if (GUI.isTouchPlatform) {
+            // The turn button must always stay reachable
+            val turnButton = worldScreen.turnCluster
+            if (stage.width > stage.height) x = x.coerceAtMost(turnButton.x - width - 5f).coerceAtLeast(safeArea.x)
+            else y = maxOf(y, turnButton.y + turnButton.height + 5f, worldScreen.getBottomLeftTop() + 5f)
+                .coerceAtMost(safeArea.y + safeArea.height - height - 5f)
+        }
+        setPosition(x, y)
     }
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */
@@ -351,7 +360,11 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
 
         worldScreen.battleAnimationDeferred(attacker, damageToAttacker, defender, damageToDefender)
-        if (!attacker.canAttack()) hide()
+        if (!attacker.canAttack()) {
+            // Deselect the target too, or the next update would bring the panel back with a disabled button
+            if (GUI.isTouchPlatform) worldScreen.mapHolder.selectedTile = null
+            hide()
+        }
     }
 
 

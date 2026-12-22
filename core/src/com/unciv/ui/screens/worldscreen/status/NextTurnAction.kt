@@ -135,8 +135,15 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         override fun getText(worldScreen: WorldScreen) = if (GUI.isTouchPlatform) "Unit needs orders" else text
         override fun isChoice(worldScreen: WorldScreen) =
             worldScreen.game.settings.checkForDueUnits && worldScreen.selectedGameView.civView.dueUnitsCount() > 0
-        override fun action(worldScreen: WorldScreen) =
-            worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+        override fun action(worldScreen: WorldScreen) {
+            val selected = worldScreen.bottomUnitTable.selectedUnit?.getUnit()
+            val onlyDueUnit = worldScreen.selectedGameView.civView.getCiv().units.getDueUnits().singleOrNull()
+            if (GUI.isTouchPlatform && selected != null && selected == onlyDueUnit) {
+                // There is no other unit to go to: show this one again and offer what can be done with it
+                worldScreen.bottomUnitTable.selectedUnit?.let { worldScreen.mapHolder.pointOut(it.getTile()) }
+                NextTurnMenu(worldScreen.stage, worldScreen.nextTurnButton, worldScreen).open()
+            } else worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+        }
         override fun getSubText(worldScreen: WorldScreen): String? =
             getIdleUnitsText(worldScreen)
     },
