@@ -254,7 +254,8 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
                 tintColor = skinStrings.skinConfig.clearColor,
             )
         }
-        screenTable.add(createHeader()).growX().minWidth(0f).minHeight(64f).pad(8f, 10f, 4f, 10f).row()
+        // 80: the title and two subtitle lines, so the row is not squeezed to make room below
+        screenTable.add(createHeader()).growX().minWidth(0f).minHeight(80f).pad(8f, 10f, 4f, 10f).row()
         screenTable.add(createServerBar()).growX().minWidth(0f).minHeight(50f).pad(0f, 10f, 6f, 10f).row()
 
         val bodyContentWidth = stage.width - 30f // outer padding plus the gap between panels
