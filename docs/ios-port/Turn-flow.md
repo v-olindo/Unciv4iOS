@@ -10,7 +10,7 @@ Priority (`TurnAttention`):
 
 1. blocking states: retry upload, AutoPlay, working, waiting for players
 2. pick research
-3. pick policy
+3. pick policy; once the picker was opened and closed without adopting, it moves to the end of this list, right before next turn
 4. pick construction (the button names the city)
 5. a unit needs orders
 6. promotion, pantheon, religion, free great person

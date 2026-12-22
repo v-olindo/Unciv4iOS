@@ -45,10 +45,12 @@ class MomentTracker {
 
         for (city in civ.cities) {
             if (city.id in before.cities) continue
+            val previousOwner = civ.gameInfo.civilizations.firstOrNull { it.civID == city.previousOwner }
             val kind = when {
-                city.foundingCivObject == civ && city.turnAcquired >= before.turn && !city.hasJustBeenConquered -> MomentKind.CityFounded
-                city.hasJustBeenConquered -> MomentKind.CityCaptured
-                else -> continue  // bought or married
+                previousOwner == null -> if (city.foundingCivObject == civ) MomentKind.CityFounded else continue
+                // City.hasJustBeenConquered is reset before the city becomes ours. What was at war with us did not sell or marry.
+                civ.isAtWarWith(previousOwner) -> MomentKind.CityCaptured
+                else -> continue
             }
             moments += Moment(kind, city.name, city.name, city.location, civ.cities.size)
         }

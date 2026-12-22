@@ -449,6 +449,9 @@ class WorldScreen(
         return true
     }
 
+    /** It would be in the way of what's happening */
+    internal fun collapseLensBar() = minimapWrapper.lensBar.collapse()
+
     /** A plain tap selects or moves, as handled by the map. If a lens is on it also explains the tile. */
     internal fun onTileTapped(tileView: TileView) {
         minimapWrapper.lensBar.collapse()

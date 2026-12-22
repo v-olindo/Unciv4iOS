@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.unciv.GUI
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.MapShape
 import com.unciv.logic.map.MapSize
@@ -202,12 +203,22 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
     private fun addClickListener() {
         // Single listener on the Minimap instead of one per MinimapTile - same approach as WorldMapHolder
         val imageToTile = minimapTiles.associateBy { it.image }
+        fun tileAt(x: Float, y: Float) = (tileLayer.hit(x, y, true) as? Image)?.let { imageToTile[it]?.tile }
         val listener = object : UncivActorGestureListener() {
+            override fun pan(event: InputEvent?, x: Float, y: Float, deltaX: Float, deltaY: Float) {
+                // The corner of the resize handle is the holder's
+                if (GUI.isTouchPlatform && !isResizeDrag) mapHolder.panTo(tileAt(x, y)?.position ?: return)
+            }
+
+            private var isResizeDrag = false
+            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+                // Same corner as MinimapHolder's, give or take the minimap's border
+                isResizeDrag = x < 62f && y > height - 62f
+            }
+
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
                 // tileLayer is at (0,0) with no transform so Minimap coordinates == tileLayer coordinates
-                val image = tileLayer.hit(x, y, true) as? Image ?: return
-                val tile = imageToTile[image]?.tile ?: return
-                mapHolder.setCenterPosition(tile.position)
+                mapHolder.setCenterPosition(tileAt(x, y)?.position ?: return)
             }
         }
         addListener(listener)

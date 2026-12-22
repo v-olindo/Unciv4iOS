@@ -1,12 +1,16 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.UncivGame
 import com.unciv.models.metadata.BaseRuleset
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.testing.GdxTestRunner
+import com.unciv.testing.TestGame
+import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.screens.pickerscreens.techtree.TechQueue
 import com.unciv.ui.screens.pickerscreens.techtree.TechSearch
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeLayout
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeLayout.Tech
+import com.unciv.ui.screens.pickerscreens.techtree.TechTreeModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -182,5 +186,27 @@ class TechTreeTests {
         assertEquals(listOf(5), find("egli"))
         assertTrue(find("  ").isEmpty())
         assertTrue(find("xyz").isEmpty())
+    }
+
+    @Test
+    fun turnsOfQueuedTechsAddUp() {
+        val testGame = TestGame()
+        try {
+            testGame.makeHexagonalMap(3)
+            val civ = testGame.addCiv(isPlayer = true)
+            testGame.addCity(civ, testGame.getTile(0, 0), initialPopulation = 5)
+            civ.tech.addTechnology("Agriculture")
+            civ.updateStatsForNextTurn()
+            val queue = listOf("Pottery", "Mining", "Archery")
+            val alone = TechTreeModel(civ).let { model -> queue.map { model.turnsText(it).filter(Char::isDigit).toInt() } }
+            civ.tech.techsToResearch = ArrayList(queue)
+            val model = TechTreeModel(civ)
+            val queued = queue.map { model.turnsText(it).filter(Char::isDigit).toInt() }
+            assertEquals(alone[0], queued[0])
+            assertTrue("$alone $queued", queued[1] > alone[1] && queued[2] > queued[1])
+            assertEquals("Not in the queue", model.turnsText("Animal Husbandry"), civ.tech.turnsToTech("Animal Husbandry") + Fonts.turn)
+        } finally {
+            UncivGame.Current = UncivGame()  // other tests rely on it
+        }
     }
 }
