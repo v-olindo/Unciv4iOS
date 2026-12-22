@@ -6,7 +6,7 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
-import com.badlogic.gdx.utils.BufferUtils
+import com.badlogic.gdx.utils.Timer
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings.Map3DQuality
@@ -21,6 +21,7 @@ import com.unciv.ui.popups.popups
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.moments.MomentSetting
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.DeviceNeeds
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.utils.Concurrency
@@ -65,7 +66,7 @@ internal class BenchmarkScreen private constructor(
             areSettingsChanged = true
             settings.map3d = true
             settings.map3dQuality = BenchmarkResults.ORDER.first()
-            settings.map3dAmbientFps = 15
+            settings.map3dAmbientFps = AMBIENT_FPS
             settings.showTutorials = false
             settings.rewardMoments = MomentSetting.Off
             // The world screen would find one here, and save the settings as they are now
@@ -121,7 +122,7 @@ internal class BenchmarkScreen private constructor(
     private val screenHeight = Gdx.graphics.height
 
     private val parts = BenchmarkResults.ORDER.flatMap { quality -> BenchmarkView.entries.map { BenchmarkMeasurement(quality, it) } }.toMutableList()
-    private val textureBytes = HashMap<Map3DQuality, Long>()
+    private val memoryBytes = HashMap<Map3DQuality, Long>()
     private var part = -1
     /** Going to all places of the part, so that everything is built before the clock starts */
     private var isWarmingUp = true
@@ -201,8 +202,13 @@ internal class BenchmarkScreen private constructor(
         val map3d = map3d?.takeIf { it === mapHolder.map3d } ?: return showWhatWorked()
         val current = parts[part]
         if (!isWarmingUp && current.view == BenchmarkView.Pan) moveCamera(current.view, min(1f, current.seconds / SECONDS))
-        if (current.view == BenchmarkView.Fight) keepFighting(map3d)
+        if (current.view == BenchmarkView.Fight && !isIdling) keepFighting(map3d)
 
+        if (isIdling) {
+            idleFrames++
+            worldScreen.render(delta)
+            return drawOverlay()
+        }
         // What the overlay has left to do does not count
         Gdx.gl.glFinish()
         val start = System.nanoTime()
@@ -236,13 +242,40 @@ internal class BenchmarkScreen private constructor(
     }
 
     private fun finishPart(map3d: Map3DView, current: BenchmarkMeasurement) {
-        textureBytes[current.quality] = map3d.textureBytes
+        memoryBytes[current.quality] = map3d.memoryBytes
+        current.parts = map3d.stats.describe()
         when (current.view) {
             BenchmarkView.Wonder -> map3d.endCloseUp()
             BenchmarkView.Fight -> map3d.cancelFight()
             else -> {}
         }
-        if (part + 1 < parts.size) startPart(part + 1) else showResults()
+        if (part + 1 < parts.size) startPart(part + 1) else startIdling(map3d, isAmbient = true)
+    }
+
+    //endregion
+    //region Battery
+
+    private val idle = ArrayList<String>()
+    private var isIdling = false
+    private var idleFrames = 0
+    private var endOfIdling: Timer.Task? = null
+
+    /** Counts how often the screen is drawn when nobody touches it, each frame costing power */
+    private fun startIdling(map3d: Map3DView, isAmbient: Boolean) {
+        isIdling = true
+        idleFrames = 0
+        game.settings.map3dAmbientFps = if (isAmbient) AMBIENT_FPS else 0
+        moveCamera(BenchmarkView.Default, 0f)
+        Gdx.graphics.isContinuousRendering = false
+        status.setText("Counting frames while nothing happens".tr())
+        panel.pack()
+        endOfIdling = Timer.schedule(object : Timer.Task() {
+            override fun run() {
+                if (!isRunning) return
+                idle.add("$idleFrames frames drawn in ${IDLE_SECONDS.roundToInt()} idle seconds with waves and trees ${if (isAmbient) "moving" else "at rest"}")
+                if (isAmbient) startIdling(map3d, isAmbient = false) else showResults()
+            }
+        }, IDLE_SECONDS)
     }
 
     /** The world screen takes the input whenever it updates itself */
@@ -255,7 +288,7 @@ internal class BenchmarkScreen private constructor(
 
     /** What happened in the background says nothing about the map */
     override fun resume() {
-        if (isRunning) startPart(part)
+        if (isRunning && !isIdling) startPart(part)
     }
 
     override fun resize(width: Int, height: Int) {
@@ -273,6 +306,7 @@ internal class BenchmarkScreen private constructor(
 
     private fun leave() {
         isRunning = false
+        endOfIdling?.cancel()
         panel.isVisible = false
         before.goBack()
     }
@@ -298,33 +332,20 @@ internal class BenchmarkScreen private constructor(
         isRunning = false
         panel.isVisible = false
         before.restoreSettings()
-        val results = BenchmarkResults(parts, textureBytes, listOfNotNull(failure) + describeDevice())
+        val results = BenchmarkResults(parts, memoryBytes, listOfNotNull(failure) + describeDevice(), idle)
         Gdx.app.log("3D map", results.report())
         Card(results).open(true)
     }
 
+    /** Of the many lines a desktop has to say about itself, the first */
+    private fun shortDevice() = Log.getSystemInfo().trim().lines().first() + ", " + Gdx.gl.glGetString(GL20.GL_RENDERER)
+
     private fun describeDevice() = listOf(
             Log.getSystemInfo().trim(),
-            "${Gdx.gl.glGetString(GL20.GL_RENDERER)}, ${Gdx.gl.glGetString(GL20.GL_VERSION)}",
-            "Limits: " + LIMITS.joinToString { (name, code) -> "$name ${limit(code)}" } + ", exact fragments ${exactFragments()}",
-            "Screen ${Gdx.graphics.backBufferWidth}x${Gdx.graphics.backBufferHeight}, version ${UncivGame.VERSION.text}"
+            "${Gdx.gl.glGetString(GL20.GL_RENDERER)}, ${Gdx.gl.glGetString(GL20.GL_VERSION)}, by ${Gdx.gl.glGetString(GL20.GL_VENDOR)}",
+            "Screen ${Gdx.graphics.width}x${Gdx.graphics.height}, in pixels ${Gdx.graphics.backBufferWidth}x${Gdx.graphics.backBufferHeight}, game version ${UncivGame.VERSION.text}",
+            "No GL extensions needed. " + DeviceNeeds.ofThisDevice().all.joinToString(". ")
         )
-
-    private fun limit(code: Int): Int {
-        val out = BufferUtils.newIntBuffer(16) // GLES wants room for all sorts of answers
-        Gdx.gl.glGetIntegerv(code, out)
-        return out.get(0)
-    }
-
-    /** Not every platform answers this */
-    private fun exactFragments(): String = try {
-        val range = BufferUtils.newIntBuffer(16)
-        val precision = BufferUtils.newIntBuffer(16)
-        Gdx.gl.glGetShaderPrecisionFormat(GL20.GL_FRAGMENT_SHADER, GL20.GL_HIGH_FLOAT, range, precision)
-        if (precision.get(0) >= 23) "yes" else "no"
-    } catch (ex: Throwable) {
-        "unknown"
-    }
 
     private inner class Card(results: BenchmarkResults) : Popup(this@BenchmarkScreen, maxSizePercentage = 0.96f) {
         init {
@@ -335,7 +356,7 @@ internal class BenchmarkScreen private constructor(
             add(table(results)).pad(5f).row()
             addGoodSizedLabel("Time per frame in milliseconds: usual / slowest of 20, then frames per second. Up to 33 keeps the full 30 frames per second.", 13).row()
             // Not translated, which would write version numbers in another way
-            add("".toLabel(fontSize = 13).apply { setText(results.device.joinToString("\n")); setAlignment(Align.center) }).pad(5f).row()
+            add("".toLabel(fontSize = 13).apply { setText(shortDevice()); setAlignment(Align.center) }).pad(5f).row()
 
             addButton("Use [${results.recommended}]") {
                 before.use(results.recommended)
@@ -375,17 +396,13 @@ internal class BenchmarkScreen private constructor(
             }
             addRow("Draw calls, at most") { quality -> results.of(quality).maxOf { it.drawCalls }.toString() }
             addRow("Triangles, at most") { quality -> "${results.of(quality).maxOf { it.triangles } / 1000}k" }
-            addRow("3D textures") { quality -> "${results.megabytes(quality)} MB" }
+            addRow("Memory for 3D, about") { quality -> "${results.megabytes(quality)} MB" }
         }
     }
 
     companion object {
-        /** What GLES 2 leaves to the device. The 3D map needs vertex textures and exact fragments, and no extensions. */
-        private val LIMITS = listOf(
-            "vertex textures" to GL20.GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS, "textures" to GL20.GL_MAX_TEXTURE_IMAGE_UNITS, "varyings" to GL20.GL_MAX_VARYING_VECTORS,
-            "vertex uniforms" to GL20.GL_MAX_VERTEX_UNIFORM_VECTORS, "fragment uniforms" to GL20.GL_MAX_FRAGMENT_UNIFORM_VECTORS, "texture size" to GL20.GL_MAX_TEXTURE_SIZE,
-            "depth bits" to GL20.GL_DEPTH_BITS
-        )
+        private const val AMBIENT_FPS = 15
+        private const val IDLE_SECONDS = 10f
         private const val CLOSE_ZOOM = 2f
         private const val FAR_ZOOM = 0.5f
         private const val SECONDS = 3f

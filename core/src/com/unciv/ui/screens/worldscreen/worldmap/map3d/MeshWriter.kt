@@ -5,8 +5,9 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
+import kotlin.math.max
 
-/** Growable vertex and index arrays that turn into a static [Mesh] */
+/** Growable vertex and index arrays that turn into a [Mesh]: once, or again and again */
 internal class MeshWriter(private val floatsPerVertex: Int) {
     private var vertices = FloatArray(1024 * floatsPerVertex)
     private var indices = ShortArray(4096)
@@ -48,6 +49,27 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
         if (indexCount == 0) return null
         val mesh = Mesh(true, vertexCount, indexCount, *attributes)
+        mesh.setVertices(vertices, 0, floatCount)
+        mesh.setIndices(indices, 0, indexCount)
+        return mesh
+    }
+
+    /** Starts anew, keeping the arrays */
+    fun clear() {
+        floatCount = 0
+        indexCount = 0
+    }
+
+    /**
+     *  For what changes in nearly every frame: puts the content into [old] if there is room, so that nothing has to be made anew.
+     *  @return the mesh to use from now on. If it is another one, [old] has been disposed.
+     */
+    fun refill(old: Mesh?, attributes: () -> Array<VertexAttribute>): Mesh {
+        val mesh = if (old != null && old.maxVertices >= vertexCount && old.maxIndices >= indexCount) old
+            else {
+                old?.dispose()
+                Mesh(false, max(64, vertexCount * 3 / 2).coerceAtMost(MAX_VERTICES), max(128, indexCount * 3 / 2), *attributes())
+            }
         mesh.setVertices(vertices, 0, floatCount)
         mesh.setIndices(indices, 0, indexCount)
         return mesh

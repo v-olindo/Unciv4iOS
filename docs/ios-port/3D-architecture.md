@@ -80,6 +80,8 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Snow** lies on the top third of mountains, and lower the nearer they are to the poles (`u_latitude`). Steep rock stays bare. Snow and ice tiles have drifts, stones that stick out, and cracks.
 
+**How finely the ground is drawn.** In full, a hexagon has 384 triangles (216 in Economy). Gentle land away from hills and coasts gets the *gentle* pattern unless it is close: every other point inside, all points along the edge so that there are no gaps, 120 triangles (72). Open water and views from afar use every other point throughout. Economy also leaves out grass and other small things from the default zoom outwards, and always draws the simpler buildings.
+
 **Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains.
 
 **Smooth edges.** Full and Balanced draw into a buffer of the size of the map view, and `present` copies it to the screen with a shader that blurs along edges only (`SMOOTHING_FRAGMENT`). It needs no multisampling from the system. The buffer takes 8 bytes per pixel with its depth, about 24 MB on an iPhone 16. Labels are drawn afterwards and stay sharp.
@@ -87,6 +89,12 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 **Texture units:** 0 sprites, 1 fog, 2 detail, 3 tile paint, 4 shadow mask, 5 buildings (water while the ground is drawn), 6 shadow map, 7 ground. GLES guarantees no more.
 
 **Memory** of what this added in Full: shadow map 12.6 MB and its depth buffer 6 to 12 MB, `Ground.png` 5.6 MB, `Water.png` 1.4 MB with mipmaps. About 26 to 32 MB. Nothing in Economy.
+
+**Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
+
+**No garbage per frame.** Units' shadows, markers, arrows and animals change in nearly every frame. Their arrays and meshes are kept and filled again (`MeshWriter.refill`, `BillboardBatch(isRefilled = true)`). An ambient frame with animals in view made 1,246 KB of garbage before and 6 KB now; with all sprites renewed 1,370 and 19. Keep it that way: nothing in the drawing path may allocate per unit or animal.
+
+**When the game changes,** only tiles in view are compared with what is shown; other chunks are marked `isUnchecked` and compared when they come into view. The fog texture is mixed anew only around changed tiles. On the 128 x 80 map an update takes 10 ms instead of 17 in the sim, or about 3 once the JVM has warmed up.
 
 **Baked shadows** cost one texture read per pixel of ground and no second pass:
 
@@ -271,19 +279,22 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 
 ## Benchmark
 
-Options > Display > "Run benchmark", about a minute. [Results in the sim](screenshots/3d-world/benchmark-results.jpg).
+Options > Display > "Run benchmark", about a minute and a half. [Results in the sim](screenshots/3d-world/benchmark-results.jpg).
 
 - The world is built in code (`BenchmarkWorld`), the same every time. It needs no network and no save.
 - A real `WorldScreen` is drawn, user interface included, in Economy, Balanced and Full: close, default, zoomed out, panning, a fight, a wonder close-up. Each view is first drawn until all is built, then measured for 3 seconds (at least 40 frames, at most 6 seconds).
 - A frame's time runs from its start to after `glFinish`. Without that, a phone's GPU would still be busy when the clock stops. Processor and GPU cannot overlap then, so the times are slightly pessimistic.
 - A quality is recommended if in every view the usual frame takes at most 25 ms and 95% take at most 33 ms: a warm phone runs slower.
-- "Copy results" gives a text with draw calls, triangles, texture memory (computed, 3D map only), the device, its GL version and limits. If a quality fails, the others are still shown, and the text says why.
+- "Copy results" gives a text with draw calls, triangles, memory (computed, 3D map only, with libGDX's copy of the meshes), the device, its GL version and limits. If a quality fails, the others are still shown, and the text says why.
+- At the end it counts the frames drawn in 10 seconds without a touch, with ambient motion on and off (69 and 2 in the sim; a phone can reach 150 and should stay near 2).
+- The text also says what the triangles are spent on. In the default view, before and after the cuts of the ground and small things: Economy 451,000 and 304,000, Full 508,000 and 490,000, plus about as much again whenever the shadow map is drawn.
 - The player's game stays in memory and comes back afterwards, with zoom and place. The benchmark's game is never saved (`Autosaves.neverSaved`), does not count for achievements, and leaves settings, tutorial progress and the last new game setup alone.
 - Going to the background repeats the current view. Turning the device ends the run.
 
 ## When something fails
 
 Whatever is thrown while the 3D map is made, updated or drawn (`Throwable`, so also a lack of memory) ends in `Map3DView.fail`: the reason is logged, everything on the GPU is freed, `WorldMapHolder.replaceFailed3DMap` makes the map anew in 2D in the same place, and the player is told once. It is tried again after a restart of the game, or when the setting is switched off and on.
+Before anything is made, `DeviceNeeds` compares the device's limits with what the map needs beyond the promises of GLES 2 (vertex textures above all). If something is missing, the message names it. The benchmark's text lists each as met or not.
 Frame buffers are always left with `finally`. New GPU objects are made before old ones are freed. `Map3DScene.owned` lists what to free, also if the constructor fails halfway.
 
 Automation (AutoPlay) changes the game on a thread of its own. Meanwhile the map keeps its last state (`isUpdateDue`), and an exception from reading while something changes is tried again up to 30 times.

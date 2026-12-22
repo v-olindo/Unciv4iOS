@@ -450,7 +450,7 @@ void main() {
             line = max(line, border * hasEdge(lensLine.a, sideOf(v_local)));
             color = mix(color, lensLine.rgb, line);
         }
-        color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * step(0.5, marks.g) * u_grid);
+        color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
         float rim = smoothstep(0.925, 0.955, edge);
         float outline = 0.0;
         float range = 0.0;
@@ -461,7 +461,7 @@ void main() {
         }
         cover = highlight.a * (0.24 + 0.50 * rim * outline);
         color = mix(color, highlight.rgb, cover);
-        color = mix(color, vec3(1.0), rim * range * 0.85);
+        color = mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
     }
 
     // Ragged, inked edge between the map and the blank paper
