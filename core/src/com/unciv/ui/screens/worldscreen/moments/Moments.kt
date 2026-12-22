@@ -36,7 +36,7 @@ object Moments {
         for (alert in civ.popupAlerts.toList()) {
             moments += when (alert.type) {
                 AlertType.TechResearched -> if (alert.value in gameInfo.ruleset.technologies) Moment(MomentKind.TechResearched, alert.value) else null
-                AlertType.GoldenAge -> Moment(MomentKind.GoldenAgeBegun, number = civ.goldenAges.turnsLeftForCurrentGoldenAge)
+                AlertType.GoldenAge -> Moment(MomentKind.GoldenAgeBegun, location = civ.getCapital()?.location, number = civ.goldenAges.turnsLeftForCurrentGoldenAge)
                 AlertType.WonderBuilt -> {
                     val city = civ.cities.firstOrNull { it.cityConstructions.isBuilt(alert.value) }
                     Moment(MomentKind.WonderBuilt, alert.value, city?.name.orEmpty(), city?.location)
@@ -52,7 +52,8 @@ object Moments {
         }
         moments += tracker.update(civ)
         if (!gameInfo.oneMoreTurnMode && (civ.isDefeated() || gameInfo.checkForVictory()) && tracker.isFirstEnd(civ))
-            moments += Moment(if (gameInfo.victoryData?.winningCiv == civ.civID) MomentKind.Victory else MomentKind.Defeat)
+            moments += Moment(if (gameInfo.victoryData?.winningCiv == civ.civID) MomentKind.Victory else MomentKind.Defeat,
+                location = civ.getCapital()?.location)
         return moments
     }
 }

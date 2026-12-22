@@ -9,6 +9,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGH
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.sqrt
@@ -54,8 +55,8 @@ class TerrainField(private val grid: HexGrid3D) {
     // Frequencies are nudged so that a whole number of noise cells fits around a wrapping world
     private val warpNoise = PeriodicNoise(0.9f)
     private val hillNoise = PeriodicNoise(1.35f)
-    private val ridgeNoise = PeriodicNoise(1.15f)
     private val fineNoise = PeriodicNoise(2.6f)
+    private val gullyNoise = PeriodicNoise(4.9f)
     private val windNoise = PeriodicNoise(0.22f)
 
     private inner class PeriodicNoise(frequency: Float) {
@@ -243,7 +244,7 @@ class TerrainField(private val grid: HexGrid3D) {
             if (falloff <= 0f) continue
             val weight = falloff * falloff * falloff
             weightSum += weight
-            height += weight * reliefHeight(index, x, z, sqrt(dx * dx + dz * dz), weight)
+            height += weight * reliefHeight(index, x, z, dx, dz, weight)
             if (heightOnly) continue
             val look = looks[index]!!
             val colorWeight = weight * weight
@@ -276,19 +277,47 @@ class TerrainField(private val grid: HexGrid3D) {
         out.snow = snow / colorSum
     }
 
-    private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float, weight: Float): Float = when (reliefs[tile]) {
+    /**
+     *  A mountain is linked to those next to it by ridges with a saddle half way, so that several make a range. Spurs run down its sides.
+     *  @param dx,dz Position relative to the tile's centre
+     */
+    private fun mountainHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
+        // Nothing in nature is straight
+        val px = dx + (hillNoise(x, z, 34) - 0.5f) * 0.62f + (fineNoise(x, z, 35) - 0.5f) * 0.22f
+        val pz = dz + (hillNoise(x, z, 36) - 0.5f) * 0.62f + (fineNoise(x, z, 37) - 0.5f) * 0.22f
+        val peak = 1.12f + 0.46f * Noise3D.value(grid.column[tile] * 0.73f, grid.row[tile] * 0.61f, 38)
+        var best = max(0f, 1 - sqrt(px * px + pz * pz) / 1.16f) * peak
+        for (k in 0 until 6) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor < 0 || reliefs[neighbor] != Relief.Mountain) continue
+            val ridgeX = NEIGHBOR_X[k] / 2
+            val ridgeZ = NEIGHBOR_Z[k] / 2
+            val along = ((px * ridgeX + pz * ridgeZ) / (ridgeX * ridgeX + ridgeZ * ridgeZ)).coerceIn(0f, 1f)
+            val offX = px - ridgeX * along
+            val offZ = pz - ridgeZ * along
+            best = max(best, max(0f, 1 - sqrt(offX * offX + offZ * offZ) / 1.02f) * peak * (1 - 0.42f * along * along))
+        }
+        val spur = 1 - abs(2 * fineNoise(x, z, 25) - 1)
+        val gully = 1 - abs(2 * gullyNoise(x, z, 39) - 1)
+        val slope = (best * (1.5f - best)).coerceIn(0f, 0.56f)
+        // The other tiles' share in the blend would flatten it
+        return 0.17f + weight.pow(0.35f) * (best * 1.12f + slope * (0.62f * (spur - 0.45f) + 0.34f * (gully - 0.5f)))
+    }
+
+    private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
+        if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz, weight)
+        return reliefHeight(tile, x, z, sqrt(dx * dx + dz * dz))
+    }
+
+    private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
         Relief.Flat -> 0.13f + 0.05f * hillNoise(x, z, 21)
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
-        Relief.Mountain -> {
-            val ridge = 1 - abs(2 * ridgeNoise(x, z, 24) - 1)
-            val detail = 1 - abs(2 * fineNoise(x, z, 25) - 1)
-            0.2f + weight * (0.45f + 0.65f * ridge + 0.30f * detail + 0.55f * max(0f, 1 - distance))
-        }
+        Relief.Mountain -> 0.2f
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
         Relief.Plinth -> 0.14f
         Relief.Crater -> 0.14f + 0.42f * smoothStep(0.34f, 0.04f, abs(distance - 0.52f)) - 0.09f * smoothStep(0.5f, 0.1f, distance) + 0.06f * fineNoise(x, z, 33)
-        Relief.Coast -> -0.16f - 0.04f * hillNoise(x, z, 26)
-        Relief.Ocean -> -0.62f
+        Relief.Coast -> -0.13f - 0.13f * hillNoise(x, z, 26)
+        Relief.Ocean -> -0.50f - 0.20f * hillNoise(x, z, 40)
         Relief.Lake -> -0.20f
         Relief.Marsh -> -0.035f + 0.13f * fineNoise(x, z, 27)
         Relief.Oasis -> mix(-0.16f, 0.14f, smoothStep(0.18f, 0.48f, distance + 0.2f * (fineNoise(x, z, 28) - 0.5f)))

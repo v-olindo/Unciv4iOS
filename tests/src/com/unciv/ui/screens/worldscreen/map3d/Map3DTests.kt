@@ -29,6 +29,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
 import kotlin.random.Random
 
 @RunWith(GdxTestRunner::class)
@@ -267,7 +270,12 @@ class Map3DTests {
                 field.sample(tile, edgeX, edgeZ, inside)
                 assertTrue(field.sampleBeyond(edgeX, edgeZ, beyond))
                 assertEquals(inside.height, beyond.height, 0.01f)
-                assertTrue(field.sampleBeyond(x, z, beyond))
+                // All of it, also the corners farthest out
+                for (step in 0 until 24) for (radius in floatArrayOf(0f, 0.5f, 0.87f, 0.999f)) {
+                    val angle = step * PI.toFloat() / 12
+                    assertTrue(field.sampleBeyond(x + cos(angle) * radius, z + sin(angle) * radius, beyond))
+                    assertTrue(beyond.height.isFinite() && beyond.r.isFinite() && beyond.grass.isFinite())
+                }
             }
             // With world wrap only the top and bottom have an edge
             if (worldWrap) assertEquals(2 * grid.columns, places.size) else assertTrue(places.size > 2 * grid.columns)

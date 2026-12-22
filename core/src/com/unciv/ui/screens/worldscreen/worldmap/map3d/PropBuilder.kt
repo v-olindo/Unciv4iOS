@@ -394,9 +394,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
     fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random, trunk: Float = 0.16f) {
         cast(x, z, size * 0.34f, size * 0.7f)
         cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK, isCapped = false)
-        crown(x, y + size * trunk, z, size * 0.36f, size * 0.62f, 5, paint, turn, random)
+        // From slender to spreading
+        val girth = 0.86f + random.nextFloat() * 0.34f
+        crown(x, y + size * trunk, z, size * 0.36f * girth, size * 0.70f / girth, 6, paint, turn, random)
         // A second, smaller bulge makes each one different
-        if (size < 0.33f) return
+        if (size < 0.31f) return
         val side = turn * 3f
         crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.25f, size * 0.42f, 4, paint.shade(1.08f), turn, random)
     }
@@ -422,10 +424,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
             val angle = turn + 2 * PI.toFloat() * i / sides
             val nx = cos(angle)
             val nz = sin(angle)
-            val bulge = radius * (0.86f + random.nextFloat() * 0.26f)
+            val bulge = radius * (0.76f + random.nextFloat() * 0.42f)
+            val sag = height * (random.nextFloat() - 0.5f) * 0.16f
             vertex(x + nx * bulge * 0.62f, y, z + nz * bulge * 0.62f, nx * 0.8f, -0.6f, nz * 0.8f, under)
-            vertex(x + nx * bulge, y + height * 0.40f, z + nz * bulge, nx * 0.97f, 0.22f, nz * 0.97f, middle, paint.sway * 0.5f)
-            vertex(x + nx * bulge * 0.66f, y + height * 0.82f, z + nz * bulge * 0.66f, nx * 0.6f, 0.8f, nz * 0.6f, upper, paint.sway * 0.9f)
+            vertex(x + nx * bulge, y + height * 0.40f + sag, z + nz * bulge, nx * 0.97f, 0.22f, nz * 0.97f, middle, paint.sway * 0.5f)
+            vertex(x + nx * bulge * 0.66f, y + height * 0.82f + sag, z + nz * bulge * 0.66f, nx * 0.6f, 0.8f, nz * 0.6f, upper, paint.sway * 0.9f)
         }
         val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.20f), paint.sway)
         for (i in 0 until sides) {

@@ -1,6 +1,8 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.unciv.Constants
+import com.unciv.UncivGame
+import com.unciv.models.metadata.GameSettings
 import com.unciv.view.TileView
 import kotlin.math.sqrt
 
@@ -13,6 +15,8 @@ import kotlin.math.sqrt
  */
 internal class Flora(private val site: Site, private val props: PropBuilder, private val details: PropBuilder) {
     private val random get() = site.random
+    /** Percent of the trees that Full quality has */
+    private val density = if (UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy) 55 else 100
 
     /** @param hasClearing Something is on the tile that needs the space in its middle for good */
     fun plant(view: TileView, hasClearing: Boolean) {
@@ -40,9 +44,9 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         // Conifers take over towards the poles
         val conifers = if (isCold) 0.94f else if (isDry) 0.12f else 0.10f + 0.65f * smoothStep(0.40f, 0.80f, site.latitude)
         val snow = if (view.baseTerrain == Constants.snow) 0.75f else if (isCold) 0.30f * smoothStep(0.6f, 0.9f, site.latitude) else 0f
-        trees(if (hasClearing) 25 else 36, hasClearing) { x, y, z, vigour ->
+        trees((if (hasClearing) 40 else 62) * density / 100, hasClearing) { x, y, z, vigour ->
             val turn = site.angle()
-            val size = site.between(0.25f, 0.36f) + 0.12f * vigour
+            val size = site.between(0.17f, 0.28f) + 0.10f * vigour
             when {
                 site.chance(conifers) -> props.conifer(
                     x, y, z, size * 1.18f, (if (isCold) COLD_PINE else PINE).shade(site.between(0.85f, 1.2f)), turn, snow
@@ -63,13 +67,13 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
     }
 
     private fun jungle(hasClearing: Boolean) {
-        trees(if (hasClearing) 26 else 38, hasClearing) { x, y, z, vigour ->
+        trees((if (hasClearing) 40 else 60) * density / 100, hasClearing) { x, y, z, vigour ->
             val turn = site.angle()
             when {
-                site.chance(0.28f) -> props.palm(x, y, z, site.between(0.36f, 0.56f), turn)
+                site.chance(0.28f) -> props.palm(x, y, z, site.between(0.30f, 0.44f), turn)
                 // Giants above the canopy
-                site.chance(0.10f) -> props.broadleaf(x, y, z, 0.62f, JUNGLE.shade(1.2f), turn, random, trunk = 0.45f)
-                else -> props.broadleaf(x, y, z, site.between(0.27f, 0.40f) + 0.10f * vigour, (if (site.chance(0.3f)) JUNGLE_LIGHT else JUNGLE).shade(site.between(0.8f, 1.2f)), turn, random)
+                site.chance(0.10f) -> props.broadleaf(x, y, z, 0.48f, JUNGLE.shade(1.2f), turn, random, trunk = 0.45f)
+                else -> props.broadleaf(x, y, z, site.between(0.19f, 0.31f) + 0.08f * vigour, (if (site.chance(0.3f)) JUNGLE_LIGHT else JUNGLE).shade(site.between(0.8f, 1.2f)), turn, random)
             }
         }
         undergrowth(JUNGLE)
@@ -107,14 +111,14 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
     private fun openLand(view: TileView, hasClearing: Boolean) {
         val isGreen = view.baseTerrain == Constants.grassland || view.baseTerrain == Constants.plains
         val isDry = view.baseTerrain == Constants.plains
-        site.scatter(11, 0.42f, 1.02f) { localX, localZ ->
+        site.scatter(16, 0.42f, 1.02f) { localX, localZ ->
             // In drifts, with bare ground between them
             if (Noise3D.fractal((site.x + localX) * 0.8f, (site.z + localZ) * 0.8f, 92, 2) > 0.50f) site.at(localX, localZ) { x, y, z ->
                 val roll = random.nextFloat()
                 when {
-                    isGreen && roll < 0.62f -> details.bush(x, y, z, site.between(0.035f, 0.075f), (if (isDry) OLIVE else OAK).shade(1.12f), random)
+                    isGreen && roll < 0.62f -> details.bush(x, y, z, site.between(0.022f, 0.048f), (if (isDry) OLIVE else OAK).shade(1.12f), random)
                     view.baseTerrain == Constants.desert && roll < 0.22f -> details.bush(x, y, z, 0.045f, OLIVE.shade(1.1f), random)
-                    roll > (if (isGreen) 0.86f else 0.66f) -> details.boulder(x, y, z, site.between(0.05f, 0.11f), STONE, random)
+                    roll > (if (isGreen) 0.86f else 0.66f) -> details.boulder(x, y, z, site.between(0.03f, 0.08f), STONE, random)
                 }
             }
         }
@@ -122,7 +126,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         if (!isGreen || hasClearing || lushness < 0.60f) return
         site.scatter(1 + ((lushness - 0.6f) * 10).toInt(), 0.58f, 0.96f) { localX, localZ ->
             site.at(localX, localZ) { x, y, z ->
-                val size = site.between(0.24f, 0.36f)
+                val size = site.between(0.18f, 0.27f)
                 if (site.latitude > 0.62f) props.conifer(x, y, z, size * 1.2f, PINE, site.angle(), 0f)
                 else if (isDry) props.umbrellaPine(x, y, z, size * 1.1f, OLIVE, site.angle(), random)
                 else props.broadleaf(x, y, z, size, OAK, site.angle(), random)
@@ -134,14 +138,14 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         /** Reaches past the feet of three soldiers */
         const val PARTING_RADIUS = 0.68f
 
-        val PINE = Paint(0.16f, 0.30f, 0.17f, 0.6f, isLeafy = true)
-        val COLD_PINE = Paint(0.20f, 0.32f, 0.27f, 0.5f, isLeafy = true)
-        val OAK = Paint(0.29f, 0.41f, 0.16f, 0.8f, isLeafy = true)
-        val LIME = Paint(0.38f, 0.48f, 0.18f, 0.8f, isLeafy = true)
-        val RUSSET = Paint(0.58f, 0.36f, 0.15f, 0.8f, isLeafy = true)
-        val OLIVE = Paint(0.38f, 0.42f, 0.20f, 0.7f, isLeafy = true)
-        val JUNGLE = Paint(0.15f, 0.35f, 0.13f, 0.8f, isLeafy = true)
-        val JUNGLE_LIGHT = Paint(0.28f, 0.47f, 0.15f, 0.8f, isLeafy = true)
+        val PINE = Paint(0.24f, 0.36f, 0.21f, 0.6f, isLeafy = true)
+        val COLD_PINE = Paint(0.28f, 0.39f, 0.32f, 0.5f, isLeafy = true)
+        val OAK = Paint(0.27f, 0.35f, 0.15f, 0.8f, isLeafy = true)
+        val LIME = Paint(0.34f, 0.41f, 0.18f, 0.8f, isLeafy = true)
+        val RUSSET = Paint(0.52f, 0.35f, 0.17f, 0.8f, isLeafy = true)
+        val OLIVE = Paint(0.34f, 0.37f, 0.21f, 0.7f, isLeafy = true)
+        val JUNGLE = Paint(0.15f, 0.30f, 0.13f, 0.8f, isLeafy = true)
+        val JUNGLE_LIGHT = Paint(0.26f, 0.40f, 0.16f, 0.8f, isLeafy = true)
         val REED = Paint(0.48f, 0.53f, 0.26f, 1f)
         val STONE = Paint(0.56f, 0.55f, 0.52f)
     }

@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.moments
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Interpolation
+import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -13,6 +14,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.utils.Align
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
@@ -49,7 +51,10 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     }
 
     private var shownAt = 0L
-    private val dimming = background
+    private var lastSound = UncivSound.Silent
+    private val scrim = background
+    /** What was hidden so that the map can be seen */
+    private val hiddenHud = HashSet<Actor>()
 
     init {
         innerTable.background = null
@@ -65,6 +70,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         keyShortcuts.add(KeyboardBinding.NextTurnAlternate)
         // Nothing may be left behind when the screen's other popups had to wait
         closeListeners.add {
+            restoreHud()
             worldScreen.shouldUpdate = true
             worldScreen.mapHolder.map3d?.endCloseUp()
         }
@@ -89,7 +95,16 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
 
         innerTable.clearChildren()
         val stage = worldScreen.stage
-        innerTable.add(MomentCard(content, !queue.hasNext, min(620f, stage.width - 32f))).row()
+        // In 3D the place itself is the best picture. The card moves aside, as the camera puts the place in the middle.
+        val place = if (worldScreen.game.settings.map3d) moment.location else null
+        if (place != null) hideHud() else restoreHud()
+        background = if (place == null) scrim else null
+        val isPortrait = stage.height > stage.width
+        val cell = getCell(innerTable).expand().center()
+        if (place != null) { if (isPortrait) cell.bottom() else cell.right() }
+        cell.padRight(if (place != null && !isPortrait) 20f else 0f)
+        val width = if (place != null && !isPortrait) min(620f, stage.width / 2 - 130f) else min(620f, stage.width - 32f)
+        innerTable.add(MomentCard(content, !queue.hasNext, width)).row()
         val footer = Table()
         footer.background = BaseScreen.skinStrings.getUiBackground("WorldScreen/Moment/Footer", BaseScreen.skinStrings.roundedEdgeRectangleShape, Color(0.05f, 0.1f, 0.12f, 0.9f))
         footer.add("Tap to continue".toLabel(BaseScreen.skinStrings.getNamedColor("text-muted", Color.LIGHT_GRAY), 18)).pad(8f)
@@ -107,26 +122,40 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
             validate()
         }
 
+        // The last card's fanfare may still be playing
+        if (lastSound != UncivSound.Silent) SoundPlayer.get(lastSound)?.resource?.stop()
+        lastSound = content.sound
         SoundPlayer.play(content.sound)
         Haptics.light()
         val music = UncivGame.Current.musicController
         content.music?.let { (prefix, moods) -> music.chooseTrack(prefix, moods, MusicTrackChooserFlags.setSpecific) }
         content.voice?.let { music.playVoice(it) }
-        showOnMap(moment)
+        // On the 3D map the camera goes low and close to what can be seen there (landscape only)
+        val map3d = worldScreen.mapHolder.map3d
+        if (place != null) worldScreen.mapHolder.setCenterPosition(place, selectUnit = false)
+        val tile = place?.let { location -> worldScreen.mapHolder.tileGroups.keys.firstOrNull { it.position() == location } }
+        if (map3d != null && tile != null && moment.kind in closeUpKinds && !isPortrait) map3d.startCloseUp(tile, wonder = moment.subject)
+        else map3d?.endCloseUp()
     }
 
-    /** On the 3D map the camera goes to where it happened, and close to what can be seen there, with the card to the side */
-    private fun showOnMap(moment: Moment) {
-        val mapHolder = worldScreen.mapHolder
-        val map3d = mapHolder.map3d ?: return
-        moment.location?.let { mapHolder.setCenterPosition(it, selectUnit = false) }
-        val tile = moment.location?.let { location -> mapHolder.tileGroups.keys.firstOrNull { it.position() == location } }
-        val isCloseUp = tile != null && moment.kind in closeUpKinds && worldScreen.stage.width > worldScreen.stage.height
-        if (isCloseUp) map3d.startCloseUp(tile!!, wonder = moment.subject) else map3d.endCloseUp()
-        // Do not dim what the camera is showing
-        background = if (isCloseUp) null else dimming
-        if (isCloseUp) right().padRight(max(24f, worldScreen.stage.width * 0.05f)) else center().padRight(0f)
-        invalidate()
+    private fun hideHud() {
+        for (actor in worldScreen.stage.actors) {
+            // Fading would be nicer, but some parts of the HUD draw without regard to their opacity
+            if (actor === worldScreen.mapHolder || actor is Popup || !actor.isVisible) continue
+            hiddenHud += actor
+            actor.isVisible = false
+        }
+    }
+
+    /** The world screen may show parts of its HUD again when it updates */
+    override fun act(delta: Float) {
+        super.act(delta)
+        if (hiddenHud.isNotEmpty()) hideHud()
+    }
+
+    private fun restoreHud() {
+        for (actor in hiddenHud) actor.isVisible = true
+        hiddenHud.clear()
     }
 }
 
@@ -135,6 +164,8 @@ internal class MomentCard(content: MomentContent, showButton: Boolean, cardWidth
     private companion object {
         const val unrollSeconds = 0.35f
         const val rollHeight = 16f
+        const val bannerHeight = 168f
+        const val rayCount = 18
     }
 
     private val strings = BaseScreen.skinStrings
@@ -156,10 +187,16 @@ internal class MomentCard(content: MomentContent, showButton: Boolean, cardWidth
         table.touchable = Touchable.childrenOnly
         touchable = Touchable.enabled
 
-        table.add(content.kicker.toText(18, fadedInk)).width(textWidth).padBottom(6f).row()
+        if (content.bannerColor == null) table.add(content.kicker.toText(18, fadedInk)).width(textWidth).padBottom(6f).row()
         val art = Container(content.art).size(content.art.width, content.art.height)
         art.isTransform = true
-        table.add(art).padBottom(8f).row()
+        if (content.bannerColor == null) table.add(art).padBottom(8f).row()
+        else {
+            // The picture comes first, right below the roll
+            padTop(12f)
+            table.add(Banner(art, content.bannerColor, content.picture)).size(cardWidth - 24f, bannerHeight).padBottom(8f).row()
+            table.add(content.kicker.toText(18, fadedInk)).width(textWidth).padBottom(8f).row()
+        }
         table.add(content.title.toText(38, ink)).width(textWidth).row()
         table.add(Flourish()).size(min(360f, textWidth), 16f).pad(2f, 0f, 8f, 0f).row()
         content.count?.let { (number, unit) ->
@@ -234,9 +271,85 @@ internal class MomentCard(content: MomentContent, showButton: Boolean, cardWidth
         roll.draw(batch, x - 8f, bottom + shownHeight - rollHeight / 2, width + 16f, rollHeight)
     }
 
+    /** Emblem in front of the sun's rays in the era's color, or a picture instead */
+    private inner class Banner(emblem: Actor, eraColor: Color, private val picture: Drawable?) : Table() {
+        private val brass = strings.getNamedColor("brass-200", Color.GOLD)
+        private val rule = strings.getNamedColor("brass-600", Color.BROWN)
+        private val ground = eraColor.cpy().lerp(strings.getNamedColor("ink-900", Color.BLACK), 0.5f)
+        private val texture = ImageGetter.getWhiteDotDrawable().region
+        private val vertices = FloatArray(20)
+        private var opened = 0f
+
+        init {
+            touchable = Touchable.disabled
+            if (picture == null) add(emblem)
+            addAction(object : TemporalAction(0.7f, Interpolation.pow3Out) {
+                override fun update(percent: Float) { opened = percent }
+            })
+        }
+
+        override fun draw(batch: Batch, parentAlpha: Float) {
+            validate()
+            batch.setColor(ground.r, ground.g, ground.b, parentAlpha)
+            batch.draw(texture, x, y, width, height)
+            batch.flush()
+            if (clipBegin(x, y, width, height)) {
+                if (picture == null) drawRays(batch, parentAlpha) else drawPicture(batch, parentAlpha)
+                batch.flush()
+                clipEnd()
+            }
+            batch.setColor(rule.r, rule.g, rule.b, parentAlpha)
+            batch.draw(texture, x, y, width, 2f)
+            batch.draw(texture, x, y + height - 2f, width, 2f)
+            super.draw(batch, parentAlpha)
+        }
+
+        /** Fills the banner and keeps the proportions, moving a little closer while it opens */
+        private fun drawPicture(batch: Batch, parentAlpha: Float) {
+            val image = picture!!
+            val scale = max(width / image.minWidth, height / image.minHeight) * (1.08f - 0.08f * opened)
+            val w = image.minWidth * scale
+            val h = image.minHeight * scale
+            batch.setColor(1f, 1f, 1f, parentAlpha)
+            image.draw(batch, x + (width - w) / 2, y + (height - h) / 2, w, h)
+        }
+
+        private fun drawRays(batch: Batch, parentAlpha: Float) {
+            val centerX = x + width / 2
+            val centerY = y + height / 2
+            val length = width * 0.6f * opened
+            val step = MathUtils.PI2 / rayCount
+            val inside = Color.toFloatBits(brass.r, brass.g, brass.b, 0.34f * parentAlpha)
+            val outside = Color.toFloatBits(brass.r, brass.g, brass.b, 0.04f * parentAlpha)
+            val u = (texture.u + texture.u2) / 2
+            val v = (texture.v + texture.v2) / 2
+            fun vertex(index: Int, vertexX: Float, vertexY: Float, color: Float) {
+                vertices[index * 5] = vertexX
+                vertices[index * 5 + 1] = vertexY
+                vertices[index * 5 + 2] = color
+                vertices[index * 5 + 3] = u
+                vertices[index * 5 + 4] = v
+            }
+            for (ray in 0 until rayCount) {
+                val from = (ray + 0.35f * opened) * step
+                val to = from + step / 2
+                // A triangle: two corners of the quad are the same
+                vertex(0, centerX, centerY, inside)
+                vertex(1, centerX + MathUtils.cos(from) * length, centerY + MathUtils.sin(from) * length, outside)
+                vertex(2, centerX + MathUtils.cos(to) * length, centerY + MathUtils.sin(to) * length, outside)
+                vertex(3, centerX, centerY, inside)
+                batch.draw(texture.texture, vertices, 0, vertices.size)
+            }
+        }
+    }
+
     private class CountUp(private val label: Label, private val number: Int, private val unit: String, private val color: Color) :
         TemporalAction(0.7f, Interpolation.pow2Out) {
-        override fun update(percent: Float) = label.setText(withTrueIcons("${(number * percent).roundToInt().tr()} $unit", color))
+        override fun update(percent: Float) {
+            label.setText(withTrueIcons("${(number * percent).roundToInt().tr()} $unit", color))
+            // Now, not while drawing: new glyphs change textures the batch is using
+            label.validate()
+        }
     }
 
     /** A brass rule with a diamond, growing from the middle */

@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.moments
 
 import com.unciv.UncivGame
+import com.unciv.logic.city.City
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PopupAlert
@@ -104,14 +105,56 @@ class MomentsTest {
     fun foundedAndCapturedCitiesDiffer() {
         val enemy = testGame.addCiv()
         val captured = testGame.addCity(enemy, testGame.getTile(3, 0))
-        testGame.addCity(enemy, testGame.getTile(-4, 0))  // so that it survives
         update()
         val founded = testGame.addCity(civ, testGame.getTile(0, 4))
         assertEquals(listOf(MomentKind.CityFounded to founded.name), update())
 
-        captured.moveToCiv(civ)
-        captured.hasJustBeenConquered = true
-        assertEquals(listOf(MomentKind.CityCaptured to captured.name), update())
+        testGame.addCity(enemy, testGame.getTile(-4, 0))  // so that it survives
+        update()
+        conquer(captured)
+        assertTrue("Nothing is decided yet", update().isEmpty())
+        captured.puppetCity(civ)
+        assertEquals("Puppet", listOf(MomentKind.CityCaptured to captured.name), update())
+        captured.annexCity()
+        assertTrue("Once is enough", update().isEmpty())
+    }
+
+    /** Up to the question what to do with it */
+    private fun conquer(city: City) {
+        val owner = city.civ
+        if (!civ.knows(owner)) civ.diplomacyFunctions.makeCivilizationsMeet(owner)
+        if (!civ.isAtWarWith(owner)) civ.getDiplomacyManager(owner)!!.declareWar()
+        city.hasJustBeenConquered = true
+    }
+
+    @Test
+    fun capturedAndAnnexedOrRazedAtOnce() {
+        val enemy = testGame.addCiv()
+        val cities = listOf(3 to 0, 0 to 4, -4 to 0).map { (x, y) -> testGame.addCity(enemy, testGame.getTile(x, y)) }
+        update()
+        for ((city, isRazed) in listOf(cities[0] to false, cities[1] to true)) {
+            conquer(city)
+            city.puppetCity(civ)
+            city.annexCity()
+            city.isBeingRazed = isRazed
+            assertEquals(listOf(MomentKind.CityCaptured to city.name), update())
+        }
+    }
+
+    @Test
+    fun liberatedCityIsNoConquest() {
+        val founder = testGame.addCiv()
+        val enemy = testGame.addCiv()
+        val city = testGame.addCity(founder, testGame.getTile(3, 0))
+        testGame.addCity(founder, testGame.getTile(0, 4))
+        testGame.addCity(enemy, testGame.getTile(-4, 0))
+        city.moveToCiv(enemy)
+        update()
+        conquer(city)
+        if (!civ.knows(founder)) civ.diplomacyFunctions.makeCivilizationsMeet(founder)
+        city.liberateCity(civ)
+        assertEquals(founder, city.civ)
+        assertTrue(update().isEmpty())
     }
 
     @Test

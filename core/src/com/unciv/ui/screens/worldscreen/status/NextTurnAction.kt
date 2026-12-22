@@ -81,7 +81,10 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     },
     PickPolicy("Pick a policy", Color.VIOLET) {
         override fun isChoice(worldScreen: WorldScreen) =
-            worldScreen.selectedGameView.civView.shouldShowPolicyPicker()
+            worldScreen.selectedGameView.civView.shouldShowPolicyPicker() || isPostponed(worldScreen)
+        // Upstream stops asking once the picker was opened. Here it's asked again, but after everything else.
+        override fun isPostponed(worldScreen: WorldScreen) = GUI.isTouchPlatform && worldScreen.canChangeState
+            && worldScreen.selectedGameView.civView.canAdoptPolicy() && !worldScreen.selectedGameView.civView.shouldShowPolicyPicker()
         override fun action(worldScreen: WorldScreen) {
             worldScreen.game.pushScreen { PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState) }
             worldScreen.selectedGameView.civView.tryDismissPolicyPicker()
@@ -135,8 +138,15 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         override fun getText(worldScreen: WorldScreen) = if (GUI.isTouchPlatform) "Unit needs orders" else text
         override fun isChoice(worldScreen: WorldScreen) =
             worldScreen.game.settings.checkForDueUnits && worldScreen.selectedGameView.civView.dueUnitsCount() > 0
-        override fun action(worldScreen: WorldScreen) =
-            worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+        override fun action(worldScreen: WorldScreen) {
+            val selected = worldScreen.bottomUnitTable.selectedUnit?.getUnit()
+            val onlyDueUnit = worldScreen.selectedGameView.civView.getCiv().units.getDueUnits().singleOrNull()
+            if (GUI.isTouchPlatform && selected != null && selected == onlyDueUnit) {
+                // There is no other unit to go to: show this one again and offer what can be done with it
+                worldScreen.bottomUnitTable.selectedUnit?.let { worldScreen.mapHolder.pointOut(it.getTile()) }
+                NextTurnMenu(worldScreen.stage, worldScreen.nextTurnButton, worldScreen).open()
+            } else worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+        }
         override fun getSubText(worldScreen: WorldScreen): String? =
             getIdleUnitsText(worldScreen)
     },
@@ -180,6 +190,8 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     open fun getText(worldScreen: WorldScreen) = text
     open fun getSubText(worldScreen: WorldScreen): String? = null
     abstract fun isChoice(worldScreen: WorldScreen): Boolean
+    /** The player has looked at it and left it for later, see [TurnAttention] */
+    open fun isPostponed(worldScreen: WorldScreen) = false
     open fun action(worldScreen: WorldScreen) {}
 
     companion object {
