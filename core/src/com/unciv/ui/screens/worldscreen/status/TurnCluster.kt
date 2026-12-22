@@ -20,11 +20,22 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         const val width = 230f
         private const val badgeSize = 72f // 44pt
         private const val badgesPerRow = 3
+        private const val buttonHeight = 96f
+        private const val margin = 4f
+    }
+
+    init {
+        touchable = Touchable.childrenOnly
     }
 
     fun update() {
         val button = worldScreen.nextTurnButton
         clearChildren()
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        // In portrait the action bar reaches into this column, so badges go above it
+        val isPortrait = worldScreen.stage.height > worldScreen.stage.width
+        val badgeLift = if (!isPortrait) 0f
+            else (worldScreen.getBottomLeftTop() - (safeArea.y + margin + buttonHeight)).coerceAtLeast(0f)
         val badges = button.badges
         if (badges.isNotEmpty()) {
             val badgeTable = Table()
@@ -33,12 +44,11 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
                 for (action in row) rowTable.add(getBadge(action)).padLeft(4f)
                 badgeTable.add(rowTable).right().padBottom(4f).row()
             }
-            add(badgeTable).right().row()
+            add(badgeTable).right().padBottom(badgeLift).row()
         }
-        add(button).width(Companion.width).minHeight(90f)
+        add(button).width(Companion.width).height(buttonHeight)
         pack()
-        val safeArea = worldScreen.safeAreaBoundsInWorld()
-        setPosition(safeArea.x + safeArea.width - getWidth() - 4f, safeArea.y + 4f)
+        setPosition(safeArea.x + safeArea.width - getWidth() - margin, safeArea.y + margin)
     }
 
     /** The action's icon in its own color, for use on a dark circle */

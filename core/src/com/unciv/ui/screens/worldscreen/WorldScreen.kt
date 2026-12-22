@@ -694,6 +694,10 @@ class WorldScreen(
     internal fun getBottomLeftWidth() =
         maxOf(bottomUnitTable.width, if (isTouch) unitActionBar.width else 0f)
 
+    /** Top of the unit panel and its actions, bottom left */
+    internal fun getBottomLeftTop() = maxOf(bottomUnitTable.y + bottomUnitTable.height,
+        if (isTouch) unitActionBar.y + unitActionBar.height else 0f)
+
     /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes: clear of the unit panel and its actions */
     internal fun getTutorialCardPosition(): Vector2 {
         val safeArea = safeAreaBoundsInWorld()
