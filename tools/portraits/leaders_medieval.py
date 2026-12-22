@@ -46,9 +46,10 @@ def harun():
 def theodora():
     b = Bust(sex="female", age=36, weight=.25, muscle=.35, skin="#e9c7a8", lips="#b04a42", flush=.25, eyes="#2a1a10", wrinkles=.06, kohl=.45, rouge=.2,
              shape={"head-oval": .8, "head-invertedtriangular": .3, "eye-scale": .75, "nose-scale-vert": .35, "nose-scale-horiz": -.4, "nose-hump": .2, "mouth-scale-horiz": -.35, "chin-width": -.25, "cheek-volume": -.3, "cheek-bones": .3},
-             expression={"mouth-compression": .15}, gaze=(-20, 1))
+             scalp=([(0, .66), (40, .60), (56, .40), (66, .14), (76, -.10), (100, -.1), (140, -.4), (180, -.5)], "#241710"), expression={"mouth-compression": .15}, gaze=(-20, 1))
     b.brows("#241710", points=((.06, .168), (.20, .210), (.38, .206), (.56, .134)), width=.034, count=560, radius=.0025)
     dark = st.hair_material("#241710", rough=.3)
+    w.short_hair(b, dark, [(0, .66), (40, .60), (56, .40), (66, .14), (76, -.10), (100, -.1), (140, -.4), (180, -.5)], length=.3, count=14000, down=-.8, clump=.1, frizz=.004, lift=.03)
     # Hair rolled in a thick padded band
     a = np.linspace(-118, 118, 60)
     roll = np.array([b.skull.at(q, 49 + 40 * (abs(q) / 118) ** 1.4, .16) for q in a])
@@ -215,7 +216,7 @@ def suleiman():
              expression={"mouth-compression": .4}, gaze=(-20, 1))
     brown = st.hair_material("#3a2417", rough=.34)
     b.brows("#2f1d13", points=((.08, .122), (.20, .155), (.37, .160), (.54, .092)), width=.036, count=430)
-    w.whiskers(b, brown, .44, .85, 1500, .0027, up=.15)
+    w.whiskers(b, brown, .34, 1.15, 1500, .0027)
     b.grow("stubble", lambda p: b.beard_area(p, jaw=.9, chin=.9), 9000, .10, lambda p, t, r: np.tile([0, -1., .15], (len(p), 1)), brown, lift=.015, rise=.2, clump=.1, radius=.0024)
     w.short_hair(b, brown, HAIRLINE, length=.15, count=6000)
     # The enormous turban of the sultan: fine pleats over a tall core, red tip, heron plume
@@ -600,7 +601,7 @@ def harald():
              shape={"head-square": .5, "head-rectangular": .3, "nose-scale-vert": .1, "nose-volume": .3, "nose-hump": .2, "cheek-bones": .3, "chin-width": .3, "eye-scale": -.1, "neck-scale-horiz": .4},
              scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#8a5f34"), expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 1))
     fair = st.hair_material("#a8743a", "#d8c6a8", .28, rough=.36)
-    b.brows("#8a6236", points=((.08, .101), (.21, .134), (.38, .139), (.54, .076)), width=.055, count=620, length=.17)
+    b.brows("#8a6236", points=((.08, .101), (.21, .134), (.38, .139), (.46, .076)), width=.050, count=560, length=.13)
     w.long_hair(b, fair, end=-1.9, high=34, front=78, width=1.25, wave=.045, waves=3.5, thickness=.15, count=34000)
     w.beard(b, fair, length=.62, count=20000, jaw=1, point=.45, clump=.55, frizz=.022, moustache_length=.46, lift=.10, droop=1.1)
     c = b.head.chin

@@ -72,10 +72,10 @@ def augustus():
              shape={"head-invertedtriangular": .6, "nose-hump": .35, "nose-scale-vert": .2, "nose-greek": .3, "cheek-bones": .4, "cheek-volume": -.2, "chin-width": -.2, "mouth-scale-horiz": -.1, "eye-scale": .12,
                     "ear-wing": .3},
              scalp=([(0, .74), (25, .72), (44, .64), (54, .50), (62, .30), (70, .06), (78, -.14), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], "#4a321e"),
-             expression={"mouth-compression": .25, "eyebrows-left-down": .4, "eyebrows-right-down": .4}, gaze=(-20, 1))
+             expression={"mouth-compression": .25, "eyebrows-left-down": .7, "eyebrows-right-down": .7}, gaze=(-20, 1))
     b.brows("#6a4a2c", points=((.08, .118), (.20, .134), (.36, .139), (.52, .084)), width=.042, count=420)
     hair = st.hair_material("#6b4a2b", "#8c6638", .3, rough=.36)
-    w.short_hair(b, hair, [(0, .70), (25, .68), (42, .58), (50, .42), (57, .18), (64, -.08), (74, -.22), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], length=.36, count=38000, forward=.7, lift=.06, clump=.72, clumps=85, curl=.35, frizz=.006)
+    w.short_hair(b, hair, [(0, .70), (25, .68), (42, .58), (50, .42), (57, .18), (64, -.08), (74, -.22), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], length=.38, count=60000, forward=.6, lift=.06, clump=.45, clumps=55, curl=.3, frizz=.012, radius=.0028)
     for i, (turn, sway) in enumerate(((-26, .10), (-17, .10), (-8, .09), (1, -.10), (9, -.10), (18, -.10), (28, -.09))):   # The forked locks that identify every statue of his
         p = b.ring([turn], .86, .06)[0], b.ring([turn], .70, .07)[0], b.ring([turn + sway * 60], .56, .03)[0]
         b.lock(f"comma{i}", p, [.05, .075, .012], hair, count=420, twist=.15, frizz=.006, seed=i)
@@ -154,7 +154,7 @@ def darius():
     b.brows("#2a1a11", points=((.07, .118), (.20, .151), (.37, .160), (.55, .084)), width=.05, count=620)
     w.curled_beard(b, brown, .92, .34, 9, .058)
     # Fringe of curls under the crown and the great bunch at the nape
-    w.curls(b, brown, lambda p: b.hairline([(0, .46), (50, .42), (62, .22), (72, -.02), (84, -.2), (180, -.4)])(p) * smooth(.78, .7, p[:, 1]), 190, .085, seed=2)
+    w.curls(b, brown, lambda p: b.hairline([(0, .46), (50, .42), (62, .22), (72, -.02), (84, -.2), (180, -.4)])(p) * smooth(.78, .7, p[:, 1]), 420, .062, seed=2)
     rng = np.random.default_rng(5)
     paths = []
     t = np.linspace(0, 1, 20)
@@ -207,15 +207,15 @@ def alexander():
     for i, (turn, side) in enumerate([(-6, -1), (4, 1), (-13, -1), (12, 1), (-21, -1), (21, 1), (-31, -1), (31, 1)]):
         p = b.ring([turn], .80, .02)[0]
         k = 1 - abs(turn) / 60
-        b.lock(f"anastole{i}", [p, p + (side * .06, .19 * k + .04, .08), p + (side * .24, .21 * k + .02, .07), p + (side * .40, .02, -.02), p + (side * .47, -.22, -.12)], [.04, .075, .08, .06, .015], tawny, count=800, twist=.3, frizz=.012, seed=i)
-    for i in range(84):   # A mane down to the nape
+        b.lock(f"anastole{i}", [p, p + (side * .06, .19 * k + .04, .08), p + (side * .24, .21 * k + .02, .07), p + (side * .40, .02, -.02), p + (side * .47, -.22, -.12)], [.04, .075, .08, .06, .015], tawny, count=1500, twist=.45, frizz=.030, seed=i, radius=.0026)
+    for i in range(150):   # A mane down to the nape
         turn, y = rng.uniform(50, 310), rng.uniform(-.1, 1.0)
         if y < .28 and (turn < 104 or turn > 256):
             continue
         p = b.ring([turn], min(y, .92), .05)[0]
         out = unit((p - b.head.centre) * (1, .3, 1))
         s = np.cross(out, [0, 1, 0]) * rng.choice([-1, 1])
-        b.lock(f"mane{i}", [p, p + out * .13 + (0, -.10, 0) + s * .06, p + out * .13 + (0, -.28, 0) - s * .05, p + out * .06 + (0, -.44, 0) + s * .05], [.05, .09, .08, .012], tawny, count=420, twist=.3, frizz=.012, seed=i)
+        b.lock(f"mane{i}", [p, p + out * .13 + (0, -.10, 0) + s * .06, p + out * .13 + (0, -.28, 0) - s * .05, p + out * .06 + (0, -.44, 0) + s * .05], [.03, .062, .055, .008], tawny, count=520, twist=.5, curl=.6, curl_size=.03, frizz=.028, seed=i, radius=.0026)
     w.band(b, "diadem", st.cloth("diadem", "#f0ead8", rough=.6), .70, .79, .12, .16, .02)
     # Linen cuirass with gorgon and shoulder flaps, purple cloak
     gold = w.gold()

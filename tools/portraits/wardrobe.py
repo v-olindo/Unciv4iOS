@@ -41,7 +41,7 @@ def beard(b, material, length=.6, count=9000, jaw=1., line=.0, neck=.12, moustac
 
 def whiskers(b, material, length=.34, droop=1., count=1600, radius=.0028, lift=.035, up=0., thick=1.):
     b.grow("moustache", lambda p: b.beard_area(p, moustache=1), count, lambda r: length * (.55 + 1.6 * np.abs(r[:, 0])),
-           lambda p, t, r: np.stack([np.sign(r[:, 0]) * (1.5 - .8 * t * droop), -.45 * droop - 1.1 * t * droop + up * 2.4 * t ** 2 + 0 * p[:, 0], .38 - .5 * t + 0 * p[:, 0]], 1),
+           lambda p, t, r: np.stack([np.sign(r[:, 0]) * ((1.5 if up else 1.05) - .8 * t * droop), -.45 * droop - 1.1 * t * droop + up * 2.4 * t ** 2 + 0 * p[:, 0], .38 - .5 * t + 0 * p[:, 0]], 1),
            material, lift=lift * thick, rise=.35 * thick, clump=.5, radius=radius, clumps=22)
 
 
@@ -112,7 +112,7 @@ def long_hair(b, material, start=(0, 178), end=-2.2, count=26000, top=8., wave=.
     k1, k2 = 16, 24
     t1 = np.linspace(0, 1, k1)[None]
     # On the skull: from the parting down to the level of the ears
-    lateral = np.radians(2 + part) + (np.radians(88) - np.radians(2)) * t1
+    lateral = np.radians(part - 1.5) + np.radians(89.5) * t1
     pitch0 = np.radians(high + (110 - high) * (along + 1) / 2)
     pitch1 = np.radians(a)
     pitch = pitch0[:, None] * (1 - t1 ** 1.3) + (pitch1 * .98)[:, None] * t1 ** 1.3

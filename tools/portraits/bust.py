@@ -366,7 +366,7 @@ class Bust:
 
         def density(p):
             turn, height = self.skull_angles(p)
-            ear = cKDTree(self.p[self.m["ears"] > .5]).query(p)[0]
+            ear = np.minimum(cKDTree(self.p[self.m["ears"] > .5]).query(p, distance_upper_bound=.06)[0], 1.)
             return smooth(-soft, soft, height - np.interp(np.abs(turn), t, y)) * smooth(.01, .05, ear)
         return density
 

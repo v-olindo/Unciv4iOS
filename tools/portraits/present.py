@@ -243,8 +243,9 @@ def round_crop(rgb, view, size=192):
     """The face for lists and cards, as a disc"""
     n = len(rgb)
     h = view["height"]
-    side = 2.95 / h * n
-    top = (.5 - (.12 - view["centre"][1]) / h) * n - side / 2
+    middle, extent = view.get("face", (.12, 2.95))
+    side = extent / h * n
+    top = (.5 - (middle - view["centre"][1]) / h) * n - side / 2
     left = (.5 + .10 / h) * n - side / 2
     pad = n // 4
     rgb = np.pad(rgb, ((pad, pad), (pad, pad), (0, 0)), mode="edge")
@@ -268,10 +269,12 @@ def finish(job):
 def city(job):
     """City-states are a place, without a person"""
     assets, name = job
+    from brushwork import repaint
     from scenes import SCENES
     ground = SCENES[name](900)
     y, x = np.mgrid[0:900, 0:900] / 900 - .5
     ground = ground * (1 - .45 * smooth(.45, .80, np.hypot(x, y)))[..., None]
+    ground = .5 * repaint(np.clip(ground, 0, 1), np.full((900, 900), .55)) + .5 * ground   # Small things must stay readable
     Image.fromarray((np.clip(ground, 0, 1) * 255).astype(np.uint8)).resize((640, 640), Image.LANCZOS).save(os.path.join(assets, "LeaderIcons", name + ".jpg"), quality=90, optimize=True)
 
 

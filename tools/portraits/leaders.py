@@ -10,7 +10,7 @@ SITTERS = {}
 
 
 def sitter(name, **view):
-    """`view`: height of the picture in dm, its centre, turn of the camera"""
+    """`view`: height of the picture in dm, its centre, turn of the camera; `face`: height of the middle and size of the round crop in dm"""
     def add(f):
         SITTERS[name] = (f, dict(dict(height=4.3, centre=(0, -.55, -.4), turn=-28.), **view))
         return f
@@ -104,10 +104,10 @@ def sejong():
 
 @sitter("George Washington", centre=(0, -.70, -.4), height=4.6)
 def washington():
-    b = Bust(sex="male", age=60, weight=.58, muscle=.55, skin="#e2b5a2", lips="#b57d72", flush=.62, under=(.06, "#141216"), eyes="#66747c", wrinkles=.26, stubble=.10, stubble_colour="#8f949c", lashes=.18,
+    b = Bust(sex="male", age=60, weight=.58, muscle=.55, skin="#e6b698", lips="#bb7d70", flush=.70, under=(.06, "#141216"), eyes="#66747c", wrinkles=.26, stubble=.10, stubble_colour="#8f949c", lashes=.18,
              shape={"head-rectangular": .7, "head-square": .55, "head-fat": .12, "nose-greek": .55, "eye-push1": -.3, "eyebrows-trans-forward": .25, "neck-scale-horiz": -.6, "eyebrows-trans": -.6, "eyebrows-angle": -.5, "head-scale-vert": .35, "forehead-scale-vert": .2, "nose-scale-vert": .75, "nose-scale-depth": .35, "nose-hump": .1, "nose-width1": .7, "nose-width2": .6,
                     "nose-width3": .35, "nose-volume": .45, "nose-point-width": .5, "mouth-scale-horiz": .55, "mouth-upperlip-height": -.5, "mouth-lowerlip-height": -.35, "mouth-philtrum-volume": .7,
-                    "mouth-angles": -.9, "chin-height": .4, "chin-width": .5, "chin-prominent": .2, "chin-bones": .5, "cheek-volume": .2, "neck-double": .2, "eye-eyefold": -.45, "eye-bag": .5, "eye-scale": .18},
+                    "mouth-angles": -.45, "chin-height": .4, "chin-width": .5, "chin-prominent": .2, "chin-bones": .5, "cheek-volume": .2, "neck-double": .2, "eye-eyefold": -.45, "eye-bag": .5, "eye-scale": .18},
              scalp=([(0, .78), (30, .76), (50, .62), (62, .40), (72, .12), (84, -.1), (100, -.1), (140, -.4), (180, -.5)], "#cfc8bd"),
              expression={"mouth-compression": .4, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
     b.brows("#8f7c68", points=((.10, .125), (.22, .125), (.37, .105), (.50, .04)), width=.034, count=210, second="#d8d2c8", share=.35, radius=.0020)
@@ -290,7 +290,7 @@ def montezuma():
         st.tube("knotend", [k, k + np.array(q) * .5 + (0, .08, .08), k + np.array(q)], [.10, .13, .19], blue, flat=.35)
 
 
-@sitter("Catherine", centre=(0, -.14, -.4), height=4.85)
+@sitter("Catherine", centre=(0, -.10, -.4), height=5.0, face=(.72, 3.7))
 def catherine():
     b = Bust(sex="female", age=50, weight=.9, muscle=.4, skin="#ecc8b4", lips="#c56a62", flush=.6, eyes="#75868c", wrinkles=.20, rouge=.40, lashes=.35,
              scalp=([(0, .80), (30, .78), (55, .55), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#8f8880"),
@@ -323,8 +323,12 @@ def catherine():
     for i, (s, z, x, y, end) in enumerate([(1, -.95, .72, -.1, -1.95), (1, -1.15, .78, 0, -2.35), (-1, -.95, .72, -.1, -1.75), (-1, -1.15, .78, 0, -2.2)]):
         b.lock(f"ringlet{i}", [(s * x, y, z), (s * (x + .02), y - .5, z + .05), (s * (x + .08), -1.25, z + .22), (s * (x + .16), end, z + .62)], [.10, .14, .15, .09], grey, count=2600, twist=2.6,
                curl=3.2, curl_size=.085, samples=80, seed=i, radius=.0042, frizz=.02)
-    for s in (1, -1):
-        b.lock("side", [(s * .70, .95, -.95), (s * .92, .55, -.98), (s * .93, .15, -.98), (s * .84, -.15, -1.0)], [.16, .20, .19, .12], grey, count=3400, twist=.35, radius=.0042, frizz=.015)
+    for s in (1, -1):   # Three soft rolls over the ear, where the ringlets begin
+        for k in range(3):
+            c0 = np.array([s * (.86 + .03 * k), .62 - .34 * k, -.98 - .02 * k])
+            q = np.linspace(0, 2 * np.pi * 1.3, 18)
+            roll = c0 + np.stack([s * .05 * np.sin(q / 2), .13 * np.cos(q) * (1 - q / 16), .17 * np.sin(q) * (1 - q / 16)], 1)
+            b.lock(f"side{k}", roll, [.12, .16, .10], grey, count=2600, twist=.25, radius=.0040, frizz=.022, seed=60 + k)
     # Small crown of diamonds on a wreath of laurel
     silver, gold = st.metal("silver", "#e9e6df", .16, .15), st.metal()
     diamond = st.gem("diamond", "#eef4ff")

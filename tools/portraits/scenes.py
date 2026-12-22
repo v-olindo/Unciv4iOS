@@ -39,9 +39,10 @@ def five_peaks(n):
 def study(n):
     """A column and a drawn curtain; beyond, evening over the river and his house at Mount Vernon"""
     b = Backdrop(n, "#2c2419", "#29241a", 5, ("#5a5236", .5, .45, .4))
-    out = b.x > .66
+    b.drape(-1, .30, "#24405f", 2)
+    out = b.x > .60
     t = smooth(.10, .62, b.y)
-    b.c = np.where(out[..., None], (hexa("#5b6b78") * (1 - t[..., None]) + hexa("#c49a68") * t[..., None]) * .92, b.c)
+    b.c = np.where(out[..., None], (hexa("#5f86a4") * (1 - t[..., None]) + hexa("#dcb684") * t[..., None]), b.c)
     for y, k in ((.17, .05), (.28, .04), (.38, .03)):
         b.lay(out * np.exp(-((b.y - y - .02 * np.sin(b.x * 14)) / k) ** 2), "#a58f7c", .45)
     b.lay(out * (b.y > .575 + .012 * np.sin(b.x * 30)), "#4a5138")
@@ -56,9 +57,8 @@ def study(n):
         b.shape(rect(.815 + .0225 * k, .530, .824 + .0225 * k, .566), "#5b4c3a", .8)
     for x, y, r in ((.755, .545, .035), (.725, .560, .025)):
         b.lay(np.hypot(b.x - x, b.y - y) < r, "#2f3a24", .9)
-    column(b, .685, .050, "#6d614a", "#a3946f", 0, 1, 4)
-    b.drape(-1, .24, "#4f1f1a", 2)
-    b.c = b.c * .86
+    column(b, .625, .045, "#857a62", "#c2b48c", 0, 1, 4)
+    b.c = b.c * .92
     return b
 
 
@@ -236,8 +236,14 @@ def panelled_office(n):
         b.shape(rect(x - .085, .115, x + .085, .905), "#33241a", .8)
     b.shape(rect(.66, .06, .98, .50), "#a98543", .9)   # A map on the wall, in a gilt frame
     b.shape(rect(.68, .08, .96, .48), "#cdbb8c")
-    b.lay((b.x > .68) * (b.x < .96) * (b.y > .08) * (b.y < .48) * (np.abs(np.sin(b.x * 34 + 3 * np.sin(b.y * 21))) < .10), "#7d8f8a", .8)
-    b.lay((b.x > .70) * (b.x < .93) * (np.abs(b.y - .26 - .05 * np.sin(b.x * 30)) < .006), "#8c3a2a", .8)
+    b.shape(rect(.68, .08, .96, .16), "#8fa8ac")   # A map: the two seas, the empire in the middle, its neighbours
+    b.shape(poly((.68, .16), (.74, .13), (.76, .16), (.755, .10), (.785, .09), (.79, .155), (.85, .17), (.93, .13), (.96, .15), (.96, .20), (.68, .20)), "#cdbb8c")
+    b.shape(poly((.745, .17), (.78, .165), (.83, .18), (.885, .155), (.93, .15), (.925, .20), (.87, .21), (.86, .26), (.885, .31), (.845, .33), (.835, .39), (.785, .40), (.76, .385), (.765, .33), (.725, .30), (.73, .23)), "#6d7f63")
+    b.shape(poly((.845, .33), (.885, .31), (.96, .33), (.96, .43), (.86, .42), (.835, .39)), "#c79a58")
+    b.shape(poly((.68, .27), (.725, .30), (.765, .33), (.755, .39), (.70, .45), (.68, .45)), "#a58aa0")
+    for x, y in ((.835, .215), (.765, .235), (.80, .37)):
+        b.lay(np.hypot(b.x - x, b.y - y) < .007, "#8c2a22")
+    b.lay((np.abs(b.y - .455) < .004) * (b.x > .84) * (b.x < .94), "#4a3a28")
     b.drape(-1, .22, "#2f4636", 1)
     return b
 
@@ -284,7 +290,11 @@ def schoenbrunn(n):
     b.shape(rect(.68, .04, .98, .80), "#c7a457")
     arch(b, .83, .08, .13, "#9fbcc6", .78)
     b.lay((np.abs(b.x - .83) < .13) * (b.y > .50) * (b.y < .78), "#6f8f5a")
-    b.shape(rect(.76, .42, .90, .50), "#d9c27a")
+    b.shape(rect(.73, .44, .93, .505), "#d9c27a")   # The Gloriette on its hill
+    for k in range(9):
+        arch(b, .745 + .0213 * k, .455, .0075, "#7f95a0", .505)
+    b.shape(rect(.795, .40, .865, .445), "#d9c27a")
+    b.shape(poly((.79, .402), (.87, .402), (.83, .375)), "#c2a75c")
     for x in (.05, .20):
         b.shape(rect(x - .055, .10, x + .055, .86), "#c7a457", .8)
         b.shape(rect(x - .047, .11, x + .047, .85), "#e4dcc8")
@@ -489,17 +499,23 @@ def cothon(n):
 @behind("Boudicca")
 def britain(n):
     """Rain over the downs, a round house and a burning horizon"""
-    b = Backdrop(n, "#48545e", "#8f8a78", 26, ("#e08a3c", .84, .60, .17))
+    b = Backdrop(n, "#48545e", "#8f8a78", 26, ("#e08a3c", .12, .60, .18))
     for x, y, r in ((.2, .14, .22), (.6, .10, .2), (.9, .24, .2)):
         shine(b, x, y, r, "#343e48", .7)
     b.ridge(.62, .018, "#50604c", 1., 7)
-    for x in (.80, .87, .93):
-        shine(b, x, .54, .05, "#3a3230", .8)
-        shine(b, x, .60, .022, "#ffb347", .95)
+    for x in (.06, .12, .19):
+        shine(b, x, .53, .055, "#3a3230", .8)
+        shine(b, x, .60, .024, "#ffb347", .95)
     b.ridge(.74, .025, "#5f7a44", 1., 12)
-    b.shape(rect(.02, .68, .26, .78), "#8a7550")
-    b.shape(poly((-.03, .70), (.31, .70), (.14, .46)), "#6d5836")
-    b.shape(poly((.14, .46), (.31, .70), (.18, .70)), "#4c3c24", .8)
+    b.shape(rect(.76, .66, .98, .77), "#9a8560")   # Round house: low wattle wall under a steep thatch
+    for x in np.arange(.77, .98, .022):
+        b.shape(rect(x, .66, x + .005, .77), "#5c4a2e", .8)
+    b.shape(rect(.835, .675, .890, .77), "#2a2018")
+    u = np.abs(b.x - .87) / .155
+    b.lay((u < 1) * (b.y > .43 + .245 * u ** .85) * (b.y < .675), "#8a7240")
+    b.lay((u < 1) * (b.y > .43 + .245 * u ** .85) * (b.y < .675) * (b.x > .89), "#5c4826", .7)
+    b.lay((u < 1) * (b.y > .43 + .245 * u ** .85) * (b.y < .675) * (np.abs((b.x - .87) / np.maximum(b.y - .40, .01)) * 14 % 1 < .22), "#5c4826", .6)
+    shine(b, .87, .40, .045, "#9a9a96", .5)
     b.lay((np.abs(np.sin((b.x * 3 - b.y) * 60)) < .10) * (b.y < .7), "#aab4ba", .20)
     return b
 
@@ -735,8 +751,12 @@ def machu_picchu(n):
     """Terraces and the steep green peak over the clouds"""
     b = Backdrop(n, "#7fa6b8", "#e8d8b0", 38, ("#fff2cc", .26, .30, .28))
     b.ridge(.44, .050, "#8fa2ac", .85, 5, "#eeeadc")
-    b.lay(b.y > .16 + 1.35 * np.clip(np.abs(b.x - .84) - .015, 0, 1) ** .92, "#4f7a54")
-    b.lay((b.y > .16 + 1.35 * np.clip(np.abs(b.x - .84) - .015, 0, 1) ** .92) * (b.x > .86), "#35583f", .8)
+    rock = .030 * np.sin(b.x * 37) + .018 * np.sin(b.x * 83 + 1) + .010 * np.sin(b.x * 171)
+    peak = .20 + 1.9 * np.clip(np.abs(b.x - .85) - .02, 0, 1) ** 1.25 * (1 + .35 * (b.x < .85)) + rock
+    b.lay(b.y > peak, "#4f7a54")    # Huayna Picchu, a tooth of rock with forest clinging to it
+    for k in (.06, .15, .25, .36):
+        b.lay((b.y > peak + k + .5 * rock) * (b.y < peak + k + .035 + .02 * np.sin(b.x * 60 + k * 40)), "#8d9484", .75)
+    b.lay((b.y > peak) * (b.x > .87 + .02 * np.sin(b.y * 40)), "#2f5039", .6)
     b.lay(b.y > .50 + 1.1 * np.clip(np.abs(b.x - .60) - .01, 0, 1), "#5f8a5a", .9)
     shine(b, .62, .58, .10, "#f2efe4", .8)
     for i in range(9):   # Terraces
@@ -804,8 +824,8 @@ def palenque(n):
 def tent(n):
     """Neutral grey: the game tints it"""
     b = Backdrop(n, "#6a6a6a", "#3c3c3c", 41, ("#a8a8a8", .62, .34, .42))
-    b.drape(-1, .30, "#7a7a7a", 2)
-    b.drape(1, .16, "#6a6a6a", 5)
+    b.drape(-1, .24, "#4e4e4e", 2)
+    b.lay(b.x > -1, "#5a5a5a", .25)
     return b
 
 

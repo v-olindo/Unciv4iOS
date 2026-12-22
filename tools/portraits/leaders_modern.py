@@ -11,15 +11,15 @@ from leaders import over_the_top, rand, sitter
 
 @sitter("Napoleon", centre=(0, -.30, -.4), height=4.5)
 def napoleon():
-    b = Bust(sex="male", age=40, weight=.68, muscle=.5, skin="#e0b698", lips="#b3695c", flush=.35, eyes="#6e7f88", wrinkles=.16, stubble=.10, stubble_colour="#77706c",
+    b = Bust(sex="male", age=44, weight=.70, muscle=.5, skin="#dcb08f", lips="#ad6c5e", flush=.45, eyes="#6e7f88", wrinkles=.32, stubble=.20, weather=.65, stubble_colour="#77706c",
              shape={"head-round": .35, "head-fat": .35, "head-square": .2, "nose-scale-vert": .15, "nose-hump": .2, "nose-point": -.1, "chin-prominent": .45, "chin-cleft": .3, "mouth-scale-horiz": -.1,
                     "mouth-upperlip-height": -.1, "cheek-volume": .2, "neck-scale-vert": -.4},
              expression={"mouth-compression": .4, "eyebrows-left-down": .25, "eyebrows-right-down": .25}, gaze=(-20, 1))
     b.brows("#3a2b20", points=((.09, .113), (.21, .134), (.37, .139), (.52, .084)), width=.038, count=380, radius=.0023)
     brown = st.hair_material("#3b291c", rough=.34)
     w.short_hair(b, brown, [(0, .84), (25, .80), (42, .60), (54, .48), (62, .28), (70, .04), (78, -.18), (84, -.2), (100, -.1), (140, -.42), (180, -.5)], length=.24, count=17000, forward=.5, lift=.035, clump=.5, frizz=.01)
-    for i, (x, end) in enumerate(((.02, .50), (-.10, .56), (.13, .58))):  # The lock on the forehead
-        b.lock(f"forelock{i}", [b.skull.at(x * 60, 30, .05), b.skull.at(x * 90, 47, .06), b.ring([x * 80 - 6], end, .02)[0]], [.05, .06, .012], brown, count=420, twist=.3, frizz=.01, seed=i)
+    b.grow("fringe", lambda p: gauss(p[:, 0] - .06, .20) * smooth(.60, .68, p[:, 1]) * (p[:, 1] < .92) * (p[:, 2] > -.5), 2600, .30,
+           lambda p, t, r: np.stack([-.35 + 0 * p[:, 0], -1 + .2 * t, .10 + 0 * p[:, 0]], 1), brown, lift=.035, rise=.3, hug=.8, clump=.6, clumps=60, frizz=.012, radius=.0028)
     # The hat, worn sideways
     felt = st.cloth("felt", "#17161a", rough=.85, sheen=.7, weave=200, strength=.1)
     crown = w.cap(b, felt, y=.78, tilt=.10, height=.52, lift=.07, power=.5, name="crown")
@@ -65,12 +65,12 @@ def napoleon():
 
 @sitter("Otto von Bismarck", centre=(0, -.55, -.4))
 def bismarck():
-    b = Bust(sex="male", age=68, weight=.80, muscle=.6, skin="#dcae92", lips="#a9665a", flush=.5, eyes="#7d93a0", wrinkles=.85,
+    b = Bust(sex="male", age=68, weight=.80, muscle=.6, skin="#dcae92", lips="#a9665a", flush=.5, eyes="#7d93a0", wrinkles=.75, under=(.10, "#1e2433"),
              shape={"head-square": .4, "head-fat": .45, "head-scale-vert": .12, "nose-volume": .3, "nose-scale-horiz": .2, "eye-bag": .7, "eye-eyefold": -.4, "forehead-scale-vert": .3, "neck-double": .4,
                     "cheek-volume": .3, "neck-scale-vert": -.3, "ear-scale": .25},
              expression={"mouth-compression": .4, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 2))
     white = st.hair_material("#d3cec4", "#8f887e", .25, rough=.42)
-    b.brows("#cfc9be", points=((.07, .109), (.20, .151), (.36, .160), (.54, .076)), width=.075, count=700, length=.20, second="#8a8074", share=.3, radius=.0032)
+    b.brows("#cfc9be", points=((.07, .109), (.20, .151), (.36, .160), (.46, .076)), width=.075, count=700, length=.20, second="#8a8074", share=.3, radius=.0032)
     w.short_hair(b, white, [(0, 1.3), (62, 1.25), (76, .52), (84, .16), (92, -.05), (110, -.1), (140, -.4), (180, -.48)], length=.26, count=9000, lift=.05, clump=.4, frizz=.02)
     w.short_hair(b, white, [(0, .94), (40, .90), (75, .5), (180, .2)], length=.35, count=1500, lift=.02, clump=.5, frizz=.02, seed=4)
     # The moustache that covers the mouth
