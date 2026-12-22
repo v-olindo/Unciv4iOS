@@ -265,8 +265,7 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Cit
                 details.add(style.text(cityView.getProductionTooltip(construction).trim(), style.small)).left()
             if (option.turns == null && construction is INonPerpetualConstruction)
                 details.add(style.text(getPurchaseText(construction), style.small)).left()
-            details.add(style.statChanges(option.stats)).left()
-            details.add(style.statChanges(option.percentages, isPercent = true)).left()
+            details.add(style.statChanges(option.change)).left()
             details.add(style.resourceCosts(option.resources, option.rejection != null)).left()
             details.add().growX()
         }
@@ -396,8 +395,8 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Cit
         // The list may be older than the state
         if (!canAddToQueue(construction)) return
         if (construction is Building && construction.hasCreateOneImprovementUnique()) {
+            cityScreen.clearSelection() // The card would cover the tiles
             cityScreen.startPickTileForCreatesOneImprovement(construction, Stat.Gold, false)
-            cityScreen.panels!!.updateSelection()
             return
         }
         cityScreen.stopPickTileForCreatesOneImprovement()

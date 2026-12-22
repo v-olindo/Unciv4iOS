@@ -26,9 +26,8 @@ class BuildOption(
     val turns: Int?,
     val cost: Int,
     val workDone: Int,
-    /** What the building itself yields in this city, without knock-on effects. For those see [ConstructionPreview]. */
-    val stats: Stats,
-    val percentages: Stats,
+    /** What a building changes in this city, see [ConstructionPreview] */
+    val change: Stats,
     /** Resource name to amount, both per turn and one-time */
     val resources: Map<String, Int>,
     val rejection: RejectionReason?,
@@ -40,7 +39,7 @@ class BuildOption(
 
     /** For showing the new state before everything is recalculated */
     fun queuedOnceMore() =
-        BuildOption(construction, turns, cost, workDone, stats, percentages, resources, rejection, timesQueued + 1)
+        BuildOption(construction, turns, cost, workDone, change, resources, rejection, timesQueued + 1)
 }
 
 /** A headed part of a [ProductionTab] */
@@ -63,7 +62,7 @@ object ProductionCatalog {
     fun isShownAsWonder(building: Building) =
         building.isAnyWonder() && !building.hasUnique(UniqueType.IndicatesCapital)
 
-    /** Heavy: calculates the city's stats once per entry. Not for the GL thread. */
+    /** Heavy: calculates the city's stats several times per entry. Not for the GL thread. */
     fun getOptions(city: City): List<BuildOption> {
         val constructions = city.cityConstructions
         val ruleset = city.getRuleset()
@@ -76,7 +75,7 @@ object ProductionCatalog {
         val perpetual = PerpetualConstruction.perpetualConstructionsMap.values
             .filter { it.shouldBeDisplayed(constructions) || constructions.isBeingConstructedOrEnqueued(it.name) }
             .map {
-                BuildOption(it, null, 0, 0, Stats(), Stats(), emptyMap(), null, constructions.constructionQueue.count { name -> name == it.name })
+                BuildOption(it, null, 0, 0, Stats(), emptyMap(), null, constructions.constructionQueue.count { name -> name == it.name })
             }
         return candidates.filterNot { isWaitingForListedBuilding(it, candidates) } + perpetual
     }
@@ -99,8 +98,7 @@ object ProductionCatalog {
             turns = if (canBeProduced) constructions.turnsToConstruction(construction.name, useStoredProduction) else null,
             cost = construction.getProductionCost(city.civ, city),
             workDone = if (useStoredProduction) constructions.getWorkDone(construction.name) else 0,
-            stats = if (construction is Building) construction.getStats(city) else Stats(),
-            percentages = if (construction is Building) construction.getStatPercentageBonuses(city) else Stats(),
+            change = if (construction is Building) ConstructionPreview.getChange(city, construction) else Stats(),
             resources = resources,
             // A queued building is rejected for being queued, which is no news
             rejection = if (isBuilding && timesQueued > 0) null

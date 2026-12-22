@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
 import com.unciv.view.CityView
@@ -15,6 +16,10 @@ fun getTurnsToNextTile(stored: Int, needed: Int, perTurn: Float): Int? {
     if (perTurn <= 0f) return null
     return ceil((needed - stored) / perTurn).toInt().coerceAtLeast(1)
 }
+
+/** Such things have no meaningful production cost or time */
+internal fun CityView.isOnlyForPurchase(construction: INonPerpetualConstruction) =
+    construction.getMatchingUniques(UniqueType.Unbuildable).any { it.conditionalsApply(getState()) }
 
 /** Translated */
 internal fun CityView.getGrowthText(): String {

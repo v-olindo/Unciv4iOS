@@ -87,7 +87,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
         text.touchable = Touchable.enabled
         if (icon != null) text.add(icon).size(style.icon).padRight(10f)
         val texts = Table()
-        texts.add(style.ellipsis(title, 26)).minWidth(0f).growX().left().row()
+        texts.add(style.fitted(title, 26, contentWidth - style.touch - 16f - if (icon != null) style.icon + 10f else 0f)).minWidth(0f).growX().left().row()
         if (!subtitle.isNullOrBlank()) texts.add(style.text(subtitle, style.small, style.muted)).left()
         text.add(texts).growX().minWidth(0f)
         if (!link.isNullOrEmpty()) text.onClick { cityScreen.openCivilopedia(link) }
@@ -155,6 +155,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
         val subtitle = when {
             construction is PerpetualConstruction -> cityView.getProductionTooltip(construction).trim()
             isBuilt || construction !is INonPerpetualConstruction -> null
+            cityView.isOnlyForPurchase(construction) -> null
             else -> {
                 val cost = cityView.getConstructionProductionCost(construction)
                 val workDone = constructions.getWorkDone(construction.name)

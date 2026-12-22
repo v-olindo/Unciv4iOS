@@ -38,6 +38,10 @@ class ConstructionPreview private constructor(
             )
         }
 
+        /** Only the [change] of a [ConstructionPreview] */
+        fun getChange(city: City, building: Building): Stats =
+            Simulated(city, building, isBuilt = true).stats - Simulated(city, building, isBuilt = false).stats
+
         private class Simulated(original: City, building: Building, isBuilt: Boolean) {
             val stats: Stats
             val maintenance: Float

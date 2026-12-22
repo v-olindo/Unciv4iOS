@@ -77,10 +77,17 @@ class CityStyle(val isPortrait: Boolean) {
     fun ellipsis(text: String, size: Int = body, color: Color = Color.WHITE): Label =
         text(text, size, color, hideIcons = true).apply { setEllipsis(true) }
 
+    /** Shrinks to fit into [width], and only cuts off what is still too long at three quarters of the size */
+    fun fitted(text: String, size: Int, width: Float): Label {
+        val label = ellipsis(text, size)
+        val share = width / text(text, size, hideIcons = true).prefWidth
+        if (share < 1f) label.setFontScale(label.fontScaleX * share.coerceAtLeast(0.75f))
+        return label
+    }
+
     fun textButton(text: String, isPrimary: Boolean = false, styleName: String? = null): TextButton {
-        val button = if (styleName == null) text.toTextButton()
-            else text.toTextButton(BaseScreen.skin.get(styleName, TextButton.TextButtonStyle::class.java))
-        if (isPrimary) ThemeStyles.setPrimary(button, base)
+        val style = if (isPrimary) "positive" else styleName ?: "default"
+        val button = text.toTextButton(BaseScreen.skin.get(style, TextButton.TextButtonStyle::class.java))
         fitText(button)
         button.labelCell.pad(0f, 6f, 0f, 6f)
         return button
@@ -116,8 +123,8 @@ class CityStyle(val isPortrait: Boolean) {
 
     /** An "i" in a ring. The surrounding cell has to be large enough to tap. */
     fun infoMark(): Actor {
-        val size = if (isPhone) 34f else 26f
-        val label = "i".toLabel(ThemeStyles.headingColor, if (isPhone) 26 else 20, Align.center, hideIcons = true)
+        val size = if (isPhone) 34f else 30f
+        val label = "i".toLabel(ThemeStyles.headingColor, if (isPhone) 26 else 24, Align.center, hideIcons = true)
         val inner = label.surroundWithCircle(size - 4f, false, groove)
         return inner.surroundWithCircle(size, false, accent)
     }
@@ -126,7 +133,9 @@ class CityStyle(val isPortrait: Boolean) {
         val button = Button(BaseScreen.skin)
         button.clearChildren()
         button.add(content)
-        ThemeStyles.setSelected(button, isSelected, base)
+        if (strings.hasOwnImage("General/Button/Selected")) ThemeStyles.setSelected(button, isSelected, base)
+        // Tints only darken, so other skins get the unselected ones darkened
+        else if (!isSelected) button.color = Color(0.45f, 0.45f, 0.5f, 1f)
         button.pad(0f)
         return button
     }
@@ -146,15 +155,15 @@ class CityStyle(val isPortrait: Boolean) {
         setScrollingDisabled(true, false)
     }
 
-    /** Icon and signed number for each stat that isn't zero */
-    fun statChanges(stats: Stats, size: Int = small, isPercent: Boolean = false, isSigned: Boolean = true): Table {
+    /** Icon and signed number for each stat that isn't zero, gains first */
+    fun statChanges(stats: Stats, size: Int = small, isSigned: Boolean = true): Table {
         val table = Table()
-        for (stat in Stat.entries) {
+        for (stat in Stat.entries.sortedBy { stats[it] < 0f }) {
             val amount = stats[stat].roundToInt()
             if (amount == 0) continue
             val color = if (!isSigned) Color.WHITE else if (amount > 0) good else bad
             val number = if (isSigned) amount.toStringSigned() else amount.tr()
-            table.add(text(number + (if (isPercent) "%" else ""), size, color)).padTopDescent().padRight(3f)
+            table.add(text(number, size, color)).padTopDescent().padRight(3f)
             table.add(ImageGetter.getStatIcon(stat.name)).size(size * 1.05f).padRight(10f)
         }
         return table

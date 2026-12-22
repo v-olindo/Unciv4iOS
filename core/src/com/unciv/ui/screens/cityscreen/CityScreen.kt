@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.TimeUtils
 import com.unciv.GUI
 import com.unciv.UncivGame
 import com.unciv.models.TutorialTrigger
@@ -67,6 +68,8 @@ class CityScreen(
 
         /** Size of the decoration icons shown besides the raze button */
         const val wltkIconSize = 40f
+
+        private const val doubleTapMillis = 450L
     }
 
     private val viewingCiv: CivView = cityView.gameView.civView
@@ -420,7 +423,7 @@ class CityScreen(
                 .map { CityTileGroup(cityView, it, tileSetStrings, false, isSpying) }
                 .toList()
         if (panels != null) {
-            val markers = CityTileMarkers(cityView, nextTileToOwn)
+            val markers = CityTileMarkers(cityView, nextTileToOwn, showPrices = !isSpying)
             for (tileGroup in cityTileGroups) tileGroup.markers = markers
         }
 
@@ -432,8 +435,17 @@ class CityScreen(
             }
             tileGroup.layerMisc.onWorkedIconDoubleClick = { tileWorkedIconDoubleClick(tileGroup) }
             if (panels != null) {
-                tileGroup.layerMisc.onWorkedIconClick = { tileWorkedIconOnClick(tileGroup) }
-                tileGroup.onDoubleClick { if (panels.isManagingCitizens()) tileWorkedIconDoubleClick(tileGroup) }
+                val onMarkerTap = {
+                    when {
+                        pickTileData != null -> tileGroupOnClick(tileGroup)
+                        tileGroup.tileState == CityTileState.WORKABLE -> tapWorkableTile(tileGroup)
+                        tileGroup.tileState == CityTileState.PURCHASABLE -> tileWorkedIconOnClick(tileGroup)
+                        else -> tileGroupOnClick(tileGroup)
+                    }
+                }
+                tileGroup.layerMisc.onWorkedIconClick = onMarkerTap
+                tileGroup.layerMisc.onWorkedIconDoubleClick = onMarkerTap
+                tileGroup.onDoubleClick { if (panels.isManagingCitizens() && tileGroup.tileState == CityTileState.WORKABLE) tapWorkableTile(tileGroup) }
                 // Also gets to the details while a tap does something else
                 tileGroup.onRightClick { selectTile(tileGroup.tileView); updateAsync() }
             }
@@ -543,6 +555,19 @@ class CityScreen(
         updateAsync()
     }
 
+    private var lastTappedTile: TileView? = null
+    private var lastTapTime = 0L
+
+    /** Assigns or frees a tile, or locks it if this is the second of two quick taps.
+     *  Gestures can't tell, because every update replaces the marker that got the first tap. */
+    private fun tapWorkableTile(tileGroup: CityTileGroup) {
+        val isSecondTap = lastTappedTile == tileGroup.tileView && TimeUtils.timeSinceMillis(lastTapTime) < doubleTapMillis
+        lastTappedTile = if (isSecondTap) null else tileGroup.tileView
+        lastTapTime = TimeUtils.millis()
+        if (isSecondTap) tileWorkedIconDoubleClick(tileGroup)
+        else tileWorkedIconOnClick(tileGroup)
+    }
+
     private fun tileGroupOnClick(tileGroup: CityTileGroup) {
         if (cityView.isPuppet()) return
         val tileInfo = tileGroup.tileView
@@ -565,7 +590,7 @@ class CityScreen(
         }
 
         if (panels != null && panels.isManagingCitizens() && tileGroup.tileState == CityTileState.WORKABLE)
-            return toggleWorked(tileInfo)
+            return tapWorkableTile(tileGroup)
 
         // Tapping the same tile again puts the card away
         selectTile(if (panels != null && selectedTile == tileInfo) null else tileInfo)
@@ -606,7 +631,8 @@ class CityScreen(
         val improvement = cityView.getImprovementToCreate(construction) ?: return
         pickTileData = PickTileForImprovementData(construction, improvement, isBuying, stat)
         updateTileGroups()
-        ToastPopup("Please select a tile for this building's [${improvement.name}]", this)
+        if (panels != null) panels.updateSelection() // Has a permanent hint
+        else ToastPopup("Please select a tile for this building's [${improvement.name}]", this)
     }
     fun stopPickTileForCreatesOneImprovement() {
         if (pickTileData == null) return

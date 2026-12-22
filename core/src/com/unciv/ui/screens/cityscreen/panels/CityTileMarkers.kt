@@ -24,7 +24,7 @@ import com.unciv.view.TileView
  *  What the city screen shows on top of a tile: who works it, what it costs, and when the borders will reach it.
  *  Sizes are map units, a hex is about 80 x 69 of them. One marker is a wide target around a small picture.
  */
-class CityTileMarkers(private val cityView: CityView, private val nextTile: TileView?) {
+class CityTileMarkers(private val cityView: CityView, private val nextTile: TileView?, private val showPrices: Boolean) {
     private companion object {
         const val hitWidth = 62f
         const val hitHeight = 36f
@@ -72,7 +72,7 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
 
     private fun getChips(tile: TileView): Actor? {
         val table = Table()
-        if (cityView.canBuyTile(tile)) {
+        if (showPrices && cityView.canBuyTile(tile)) {
             val price = cityView.getGoldCostOfTile(tile)
             val canAfford = cityView.owningCivView.hasStatToBuy(Stat.Gold, price)
             table.add(chip(Stat.Gold.name, price.tr(), canAfford)).row()

@@ -51,7 +51,7 @@ class CityHeader(private val cityScreen: CityScreen, private val style: CityStyl
         if (cityView.isPuppet()) addIcon("OtherIcons/Puppet", style.muted)
         if (cityView.isInResistance()) addIcon("StatIcons/Resistance")
         if (cityView.isCapital()) addIcon("OtherIcons/Star", style.accent)
-        name.add(style.ellipsis(cityView.name, style.title)).minWidth(0f).padTopDescent()
+        name.add(style.fitted(cityView.name, style.title, width - 2 * style.touch - 2 * iconSize - 60f)).minWidth(0f).padTopDescent()
         val population = Table()
         population.add(ImageGetter.getImage("StatIcons/Population")).size(iconSize).padRight(3f)
         population.add(style.text(cityView.getPopulationCount().tr(), style.title)).padTopDescent()
@@ -130,10 +130,11 @@ class StatusChips(private val cityScreen: CityScreen, private val style: CitySty
         fun openMenu() = CityActionsPopup(cityScreen, style).open(true)
 
         cityScreen.pickTileData?.let {
-            chips += chip(icon("OtherIcons/Close", style.bad), "Please select a tile for this building's [${it.improvement.name}]") {
-                cityScreen.stopPickTileForCreatesOneImprovement()
-                cityScreen.panels!!.updateSelection()
-            }
+            // Alone, so that it gets noticed and the tiles stay free
+            add(getPickTileHint(it.improvement.name, maxWidth))
+            isVisible = true
+            pack()
+            return
         }
         if (cityScreen.isSpying) chips += chip(icon("OtherIcons/Spy_White"), cityView.owningCiv().civName)
         if (cityView.isBeingRazed()) chips += chip(icon("OtherIcons/Fire"), "Razing", if (cityScreen.canChangeState) ::openMenu else null)
@@ -160,6 +161,21 @@ class StatusChips(private val cityScreen: CityScreen, private val style: CitySty
         if (lineWidth > 0f) add(line)
         isVisible = chips.isNotEmpty()
         pack()
+    }
+
+    private fun getPickTileHint(improvementName: String, width: Float): Table {
+        val hint = Table()
+        hint.background = style.chip()
+        hint.add(style.wrapped("Please select a tile for this building's [$improvementName]", style.small))
+            .width(width - style.touch - 40f).pad(8f, 12f, 8f, 4f)
+        val cancel = style.iconButton("OtherIcons/Close")
+        cancel.onClick {
+            cityScreen.stopPickTileForCreatesOneImprovement()
+            cityScreen.panels!!.updateSelection()
+        }
+        hint.add(cancel).size(style.touch - 6f).pad(3f)
+        hint.touchable = Touchable.enabled
+        return hint
     }
 
     /** The visible chip is lower than the area that can be tapped */

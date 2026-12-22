@@ -175,8 +175,7 @@ class CityPanels(private val cityScreen: CityScreen) {
     fun isManagingCitizens() = info.tab == CityInfoTab.Citizens && info.isVisible && cityScreen.canCityBeChanged()
 
     fun onInfoTabChanged() {
-        if (!isManagingCitizens() || cityScreen.selectedTile == null) return
-        cityScreen.clearSelection()
-        updateSelection()
+        // The card would cover the tiles that are now to be tapped
+        if (isManagingCitizens()) closeCard()
     }
 }
