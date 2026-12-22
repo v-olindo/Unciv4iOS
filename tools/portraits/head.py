@@ -126,8 +126,16 @@ class Head:
         self.crown = v[np.where(on_body)[0][v[on_body, 1].argmax()]]
         head = on_body & (v[:, 1] > .1)
         self.centre = np.array([0, .25, (v[head, 2].max() + v[head, 2].min()) / 2])
+        self._uneven()
         self._lower_arms()
         self.body = on_body
+
+    def _uneven(self, amount=1.):
+        """No face is the same on both sides: mouth, brows and nose lean a little"""
+        x, y = self.v[:, 0], self.v[:, 1]
+        near = smooth(-1.1, -.9, y) * np.tanh(x * 4) * smooth(-.6, 0, self.v[:, 2])
+        self.v[:, 1] += amount * near * (-.012 * np.exp(-((y - self.mouth[1]) / .16) ** 2) - .012 * np.exp(-((y - .16) / .12) ** 2))
+        self.v[:, 0] += amount * .012 * np.exp(-((y - self.nose[1]) / .25) ** 2) * np.exp(-(x / .25) ** 2)
 
     def _lower_arms(self, angle=33.):
         """The base stands with its arms out"""

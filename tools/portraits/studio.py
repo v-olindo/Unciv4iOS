@@ -230,15 +230,18 @@ def skin(tint, melanin=.3):
     base = n.mix(.22, base, n.ramp(mottle, (.3, (.78, .60, .55)), (.7, (1.0, 1.0, .95))), "MULTIPLY")
     fine = n.noise(55, 3, .7)
     base = n.mix(.10, base, n.ramp(fine, (.35, (.6, .42, .38)), (.6, (1, 1, 1))), "MULTIPLY")
-    pores = n.add("TexVoronoi", Vector=n.position(), Scale=62.)
+    veins = n.noise(20, 6, .75, distortion=2.)
+    base = n.mix(.30, base, n.ramp(veins, (.42, (1, .74, .70)), (.58, (1., 1., 1.))), "MULTIPLY")
+    pores = n.add("TexVoronoi", Vector=n.position(), Scale=78.)
     lines = n.attribute("crease", out=2)
-    b = n.bump(n.math("MULTIPLY", pores, 1.), .10, .006)
-    b = n.bump(n.noise(24, 6, .65), .16, .012, b)
+    b = n.bump(n.math("MULTIPLY", pores, 1.), .30, .007)
+    b = n.bump(n.noise(24, 6, .65), .28, .014, b)
+    b = n.bump(n.noise(6, 4, .6, stretch=(1, 1, 2.2)), .22, .05, b)
     b = n.bump(lines, .9, .05, b)
     wet = n.attribute("wet", out=2)
     rough = n.math("SUBTRACT", n.math("ADD", .50, n.math("MULTIPLY", fine, .10)), n.math("MULTIPLY", wet, .22))
-    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Normal=b, Subsurface_Weight=.22,
-                        Subsurface_Radius=(1.0, .35, .18), Subsurface_Scale=.045, Specular_IOR_Level=.42, Coat_Weight=.05, Coat_Roughness=.35))
+    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Normal=b, Subsurface_Weight=.85,
+                        Subsurface_Radius=(1.0, .48, .30), Subsurface_Scale=.035, Specular_IOR_Level=.5, Coat_Weight=.10, Coat_Roughness=.32))
 
 
 def cloth(name, colour, pattern=None, rough=.8, sheen=.3, weave=90., strength=.12, metallic=0.):
@@ -306,8 +309,8 @@ def eye_material(iris):
     c = srgb(iris)
     ir = n.mix(spokes, tuple(q * .35 for q in c[:3]) + (1,), tuple(min(1, q * 1.9) for q in c[:3]) + (1,))
     white = n.mix(n.ramp(n.noise(4, 6, .7, distortion=1.5), (.52, (0, 0, 0)), (.62, (.5, .5, .5))), (.66, .60, .55, 1), (.55, .30, .25, 1))
-    limbus = n.ramp(r, (.40, (0, 0, 0)), (.50, (1, 1, 1)))
-    ring = n.ramp(r, (.17, (0, 0, 0)), (.20, (1, 1, 1)), (.36, (1, 1, 1)), (.46, (.12, .12, .12)))
+    limbus = n.ramp(r, (.45, (0, 0, 0)), (.55, (1, 1, 1)))
+    ring = n.ramp(r, (.18, (0, 0, 0)), (.21, (.8, .8, .8)), (.28, (1, 1, 1)), (.40, (.9, .9, .9)), (.50, (.18, .18, .18)))
     col = n.mix(limbus, n.mix(1., ir, ring, "MULTIPLY"), white)
     return n.done(n.add("BsdfPrincipled", Base_Color=col, Roughness=.35, Coat_Weight=1., Coat_Roughness=.015, Specular_IOR_Level=.3,
                         Subsurface_Weight=.05, Subsurface_Scale=.05))
@@ -350,9 +353,11 @@ def lights(azimuth, power=1.):
         a, e = np.radians([azimuth + az, el])
         return np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)]) * r
     at = (0, -.3, .4)
-    area(place(-52, 38, 11), at, 4.5, 1050 * power, (1., .90, .76))
-    area(place(48, 6, 12), at, 8, 190 * power, (.80, .88, 1.))
-    area(place(150, 38, 10), at, 3.5, 620 * power, (.90, .94, 1.))
+    area(place(-64, 40, 11), at, 2.8, 1750 * power, (1., .93, .84))
+    area(place(55, 4, 12), at, 8, 120 * power, (.78, .86, 1.))
+    area(place(152, 34, 10), at, 3.0, 800 * power, (1., .90, .78))
+    # A small window for the eyes
+    area(place(-16, 16, 10), at, .7, 45 * power, (1, 1, 1))
 
 
 def render(path, size=512, samples=64, passes=False, transparent=True):
@@ -370,6 +375,7 @@ def render(path, size=512, samples=64, passes=False, transparent=True):
     s.render.film_transparent = transparent
     s.view_settings.view_transform = "AgX"
     s.view_settings.look = "AgX - Medium High Contrast"
+    s.view_settings.exposure = .35
     s.render.image_settings.file_format = "PNG"
     s.render.image_settings.color_mode = "RGBA"
     s.render.image_settings.color_depth = "16"

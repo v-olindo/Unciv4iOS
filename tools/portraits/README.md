@@ -19,6 +19,7 @@ venv/bin/python build.py --shots bust,medal --out renders                 # ever
 | `ornament.py` | Embroidery and inlay, drawn by code |
 | `leaders.py` | The sitters, one function each |
 | `scenes.py` | The backdrops, one function each |
-| `present.py` | Brush work, relief, backdrop, round crops |
+| `brushwork.py` | The painter: repaints a picture stroke by stroke, large brushes first, small ones in the face |
+| `present.py` | Palette, backdrop, round crops, and the relief of the medal |
 
 Units are decimetres, the origin is between the eyes, +x is the sitter's left, +y up, +z forward. Directions on the head or body are `(turn, down)` in degrees: turn 0 is the front, down 0 is straight up.

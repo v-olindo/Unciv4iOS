@@ -204,16 +204,34 @@ class Backdrop:
         return np.clip(c * (1 + weave)[..., None], 0, 1)
 
 
-def scene(path, backdrop, seed=1):
-    c, a = painted(*load(path), seed=seed)
+def grade(c, a):
+    """The palette of an old master: luminous warm lights, umber shadows that still have colour"""
+    grey = c.mean(-1, keepdims=True)
+    c = grey + (c - grey) * 1.12
+    lum = np.clip(grey / np.maximum(a[..., None], .05), 0, 1)
+    return np.clip(c * (1 + np.array([.03, .0, -.05]) * lum + np.array([.10, .01, -.05]) * (1 - lum)), 0, 1)
+
+
+def scene(path, backdrop, seed=1, strokes=True):
+    from brushwork import repaint
+    c, a = load(path)
+    c = grade(c, a)
     ground = backdrop(len(a))
     # The sitter throws a little shade on the air behind, and the corners fall away
     halo = gaussian_filter(a, len(a) * .035)[..., None]
     ground = ground * (1 - .28 * halo)
     y, x = np.mgrid[0:len(a), 0:len(a)] / len(a) - .5
     out = c + ground * (1 - a[..., None])
-    out = out * (1 - .55 * smooth(.42, .80, np.hypot(x, y)))[..., None]
-    return np.clip(out, 0, 1)
+    out = np.clip(out * (1 - .55 * smooth(.42, .80, np.hypot(x, y)))[..., None], 0, 1)
+    if not strokes:
+        return out
+    inside = gaussian_filter(a, len(a) * .004)
+    face = np.exp(-((x / .19) ** 2 + ((y + .09) / .21) ** 2) ** 2)
+    detail = np.clip(.05 + .42 * inside + .75 * face * inside, 0, 1)
+    paint = repaint(out, detail, seed=seed)
+    # Eyes and mouth stay as drawn; elsewhere the strokes rule
+    keep = (.10 * inside + .38 * face * inside)[..., None]
+    return np.clip(paint * (1 - keep) + out * keep, 0, 1)
 
 
 def round_crop(rgb, view, size=192):

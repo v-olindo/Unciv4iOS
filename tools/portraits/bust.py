@@ -50,9 +50,9 @@ class Surface:
 
 class Bust:
     def __init__(self, skin="#c98f6c", lips="#a85a4a", flush=.5, eyes="#5a3a22", gaze=(0, 0), wrinkles=.0, stubble=0., stubble_colour="#4a4a50",
-                 scalp=None, paint=None, kohl=0., rouge=0., **person):
+                 scalp=None, paint=None, lashes=.35, under=None, kohl=0., rouge=0., **person):
         self.head = h = Head(**person)
-        self.wrinkles = wrinkles
+        self.wrinkles, self.lash = wrinkles, max(lashes, kohl)
         keep = h.body & (h.v[:, 1] > -5.2)
         verts, faces, used = h.part(keep)
         coarse = st.mesh("coarse", verts, faces, levels=3, attributes={k: m[used] for k, m in h.masks.items()})
@@ -80,8 +80,11 @@ class Bust:
         self.tris = tris
         colour, wet = self._paint(skin, lips, flush, stubble, stubble_colour, kohl, rouge)
         if scalp:  # (hairline, colour): what shows between the hairs
-            under = self.hairline(scalp[0])(p)[:, None] * .9
-            colour = colour * (1 - under) + np.array(st.srgb(scalp[1])[:3]) * under
+            roots = self.hairline(scalp[0])(p)[:, None] * .9
+            colour = colour * (1 - roots) + np.array(st.srgb(scalp[1])[:3]) * roots
+        if under:  # (height below the neck joint, colour): skin that only shows where clothes meet
+            low = smooth(h.joints["neck"][1] - under[0] + .04, h.joints["neck"][1] - under[0] - .04, p[:, 1])[:, None]
+            colour = colour * (1 - low) + np.array(st.srgb(under[1])[:3]) * low
         if paint:
             colour = paint(self, colour)
         self.colour = colour
@@ -137,7 +140,7 @@ class Bust:
             nonlocal c
             a = np.clip(amount, 0, 1)[:, None]
             c = c * (1 - a) + np.asarray(colour) * a
-        red = base * np.array([1.02, .70, .66])
+        red = base * np.array([1.03, .62, .60])
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
         ex, ey = h.eyes[0][0], h.eyes[0][1]
         cheek = gauss(np.hypot((x - ex - .10) / 1.1, y - ey + .42), .26) * smooth(0, .4, z)
@@ -146,7 +149,11 @@ class Bust:
         # Three zones of a face: golden brow, red middle, cooler jaw
         towards(base * np.array([1.03, 1.02, .93]), .5 * smooth(ey + .3, ey + .6, y) * (y < 1.6))
         jaw = (1 - smooth(h.mouth[1] - .15, h.nose[1] - .1, y)) * smooth(h.chin[1] - .35, h.chin[1] + .05, y)
-        towards(base * np.array([.90, .95, .97]), .35 * jaw)
+        towards(base * np.array([.80, .90, .95]), .50 * jaw)
+        upper_lip = gauss(np.hypot(x / 1.6, y - (h.nose[1] + h.mouth[1]) / 2 + .02), .13) * smooth(0, .4, z)
+        towards(base * np.array([.84, .90, .92]), .40 * upper_lip * (1 - m["lips"]))
+        # Light catches the forehead, the ridge of the nose and the cheekbones
+        towards(np.minimum(1, base * np.array([1.12, 1.10, 1.06])), .45 * gauss(np.hypot(x / 1.4, y - ey - .55), .3) * smooth(0, .4, z))
         # Blood and veins are never even
         patches = np.sin(p[:, 0] * 11 + 3 * np.sin(y * 6)) * np.sin(y * 13 + 2 * np.sin(z * 7 + p[:, 0] * 5)) * np.sin(z * 9 + 1)
         towards(red, .28 * flush * np.clip(patches, 0, 1))
@@ -159,12 +166,12 @@ class Bust:
             grey = np.array([int(stubble_colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255.
             towards(grey, stubble * self.beard_area(p, moustache=1, chin=1, jaw=1) * (1 - m["lips"]))
         edge = smooth(.25, .75, m["lips"])
-        towards(lip, .82 * edge)
+        towards(lip, .62 * edge)
         gap = gauss(y - self._mouth_line(), .010) * (x < h.mouth_half) * smooth(h.mouth[2] - .16, h.mouth[2] - .05, z)
         towards(lip * .35, .3 * gap)
         lash = np.concatenate(h.lashes)
         d = cKDTree(lash[lash[:, 2] < np.median(lash[:, 2]) + .03]).query(p)[0]
-        towards(np.array([.16, .09, .08]), (.55 + .4 * kohl) * gauss(d, .018 + .022 * kohl))
+        towards(np.array([.16, .09, .08]), (.12 + .4 * self.lash + .4 * kohl) * gauss(d, .014 + .022 * kohl))
         if kohl > .5:
             for s in (1, -1):
                 line = st.spline([(s * (ex + .15), ey - .01), (s * (ex + .27), ey - .015), (s * (ex + .40), ey + .01)], 40)
@@ -200,7 +207,10 @@ class Bust:
             upper = i % 2 == 1
             root = lash[lash[:, 2] < np.quantile(lash[:, 2], .5)]
             root = root[np.argsort(root[:, 0])]
-            for _ in range(90 if upper else 30):
+            line = np.array([root[np.abs(root[:, 0] - q) < .03].mean(0) for q in np.linspace(root[2, 0], root[-3, 0], 9) if (np.abs(root[:, 0] - q) < .03).any()])
+            if not upper:  # The tear film along the lower lid catches the light
+                st.tube("wet", line + (0, .004, .004), .0075, st.gem("tear", "#d8b8a8"), n=30, sides=8)
+            for _ in range(int((130 if upper else 40) * self.lash)):
                 k = rng.integers(0, len(root) - 1)
                 a = root[k] + (root[k + 1] - root[k]) * rng.random()
                 out = unit(np.array([(a[0] - self.head.eyes[i // 2][0]) * 1.6, .10 if upper else -.5, 1.]))
@@ -271,14 +281,15 @@ class Bust:
         tone = np.clip(.5 + .28 * rng.normal(size=count) * .7 + .25 * (rng.random(len(leaders))[mine] - .5), 0, 1)
         return st.strands(name, paths, radius, material, tone)
 
-    def hairdo(self, name, turns, downs, lift, material, depth=.06, radius=.0035, frizz=.01, seed=0, locks=0, wave=0., waves=3., groove=.03, tip=.35):
-        """Dressed hair and wigs. turns and downs [n, k] are the ways of the strands in degrees over the head, lift(turn, down) the height of the mass"""
+    def hairdo(self, name, turns, downs, lift, material, depth=.06, radius=.0035, frizz=.01, seed=0, locks=0, wave=0., waves=3., groove=.03, tip=.35, root=99.):
+        """Dressed hair and wigs. turns and downs [n, k] are the ways of the strands in degrees over the head, lift(turn, down) the height of the mass, root how fast it rises from the skin"""
         rng = np.random.default_rng(seed + 20)
         n, k = turns.shape
         r = self.skull.radius(turns, downs)
         t = np.linspace(0, 1, k)[None]
         deep = rng.random(n)[:, None] ** 1.5 * depth
         h = lift(turns, downs) - deep * np.minimum(1, lift(turns, downs) / (depth + .03))
+        h = h * np.minimum(1, .06 + t * root)
         tone = rng.random(n)
         if locks:  # The mass falls into locks with grooves between them
             which = np.argsort(np.argsort(turns[:, k // 2] + downs[:, k // 2] * .01)) * locks // n

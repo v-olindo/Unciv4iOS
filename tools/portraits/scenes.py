@@ -37,12 +37,11 @@ def five_peaks(n):
 
 @behind("George Washington")
 def study(n):
-    b = Backdrop(n, "#5b4f36", "#2c281d", 5, ("#8d7a50", .62, .38, .42))
-    b.lay(b.x > .80, "#7f8ea0", .75)
-    b.lay((b.x > .80) * np.exp(-((b.y - .55) / .16) ** 2), "#d6b98a", .7)
-    b.shape(poly((.74, 0), (.83, 0), (.83, 1), (.74, 1)), "#6d6146")
-    b.shape(poly((.745, 0), (.77, 0), (.77, 1), (.745, 1)), "#9a8a66", .6)
-    b.drape(-1, .30, "#5d1f1c", 2)
+    """Umber darkness opening to olive light, a curtain drawn from a window at dusk"""
+    b = Backdrop(n, "#2a2118", "#33301c", 5, ("#7d7544", .74, .62, .30))
+    b.lay(smooth(.80, .90, b.x) * smooth(.40, .62, b.y), "#c9a27a", .75)
+    b.lay(smooth(.82, .92, b.x) * smooth(.30, .50, b.y) * smooth(.62, .5, b.y), "#7f93a2", .6)
+    b.lay(smooth(.45, .0, b.x) * smooth(1., .3, b.y), "#1d1611", .55)
     return b
 
 
