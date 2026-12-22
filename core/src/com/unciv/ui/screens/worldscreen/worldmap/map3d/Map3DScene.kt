@@ -19,7 +19,9 @@ import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.hypot
+import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.round
 import kotlin.math.sqrt
 
 /**
@@ -173,6 +175,9 @@ internal class Map3DScene private constructor(
             chunks.add(Chunk(tiles, centerX, centerZ, tiles.maxOf { grid.x[it] } - centerX + 1f + HexGrid3D.APRON, tiles.maxOf { grid.z[it] } - centerZ + 1f + HexGrid3D.APRON))
         }
     }
+
+    /** Fits a whole number of times around a wrapping world */
+    private val cloudFrequency = if (grid.wrapWidth == 0f) 0.36f else 2 * PI.toFloat() * max(1f, round(grid.wrapWidth * 0.36f / (2 * PI.toFloat()))) / grid.wrapWidth
 
     private fun isEconomical() = quality == GameSettings.Map3DQuality.Economy
 
@@ -611,6 +616,7 @@ internal class Map3DScene private constructor(
         shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
         shader.set("u_shadow", 4)
         shader.set("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
+        shader.set("u_clouds", cloudFrequency, time * 0.012f)
         shader.set("u_shadowShift", 0f)
         shader.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         shadowMap?.let {

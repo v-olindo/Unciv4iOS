@@ -356,7 +356,8 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
-        Relief.Flat -> 0.13f + 0.05f * hillNoise(x, z, 21)
+        // Rolling land: a dead level plain catches no light and looks like a table top
+        Relief.Flat -> 0.09f + 0.19f * smoothStep(0.22f, 0.85f, hillNoise(x, z, 21))
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
         Relief.Mountain -> 0.2f
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
