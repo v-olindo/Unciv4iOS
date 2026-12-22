@@ -48,6 +48,25 @@ city screen, overview cities. Popups that need rare game state were opened with 
 address and this container only has 192.0.2.2. `TranslationTests.translationParameterExtractionForNestedBracesWorks`
 failed once in a full run, then passed alone and on a full rerun, so it is intermittent.
 
+## Third round (Cartographer theme)
+
+| Area | Problem | Fix | Screenshot |
+|---|---|---|---|
+| Minimap | View frame collapsed to a small box or stray lines after moving | Revealing tiles rebuilds the minimap and nothing told the new one the viewport. It does now; the 3D map draws the trapezoid it really sees | `minimap-frame-3d-after.png` |
+| Phones, everywhere | Text buttons, closed dropdowns, checkbox rows, tabs under 44 pt | `ThemeStyles.applyTouchSizes` sets a minimum on the skin's drawables; icon buttons keep their size | `touch-newgame-after.png`, `touch-worldmenu-after.png` |
+| Civilopedia | Heading font clipped long entry names | Entry list gets 35% of the width on phones | none |
+| City-state screen | Grey inactive bonuses too faint on the panel | Uses the theme's muted text colour | none |
+| Map editor | Whole tool drawer painted brass under white text | Skin entry for its background (`build_skin.py`) | `mapeditor-before.png` / `mapeditor-after.png` |
+| Multiplayer | Header squeezed, title above its box | Header keeps its height | `multiplayer-theme-before.png` / `multiplayer-theme-after.png` |
+
+Walked with nothing to fix: diplomacy (major civ, city-state, trade and its amount popup), trade offer, wonder and war
+popups, battle panel, mod manager, tutorial cards, world menu, city, options, overview cities.
+
+Left for the theme owner: the mod manager and multiplayer screens still use their own navy styles; diplomacy panels take
+the nation colour (olive for the Inca); multiplayer's own buttons have fixed heights of about 26 pt and there is no
+height left to raise them without reworking that screen; city construction rows are under 44 pt (city screen session);
+the expanded tutorial banner runs under the "Pick construction" button (turn button session).
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and
@@ -70,7 +89,6 @@ options (other tabs); load and save; victory rankings and charts; world menu; mo
 
 - Unit panel close button renders as a grey dot for some units (unit actions, item 4).
 - Keyboard shortcut badges show in the sim (item 8); not checked on iOS.
-- The closed dropdown itself is under 44 pt tall (the rows of the open list are now 44 pt).
 - "Lenses" is not translated in German (lens-system).
 - Victory, nation and espionage lists use small text (theme pass).
 - City screen: tile prices are tiny, "Raze city" shows on the capital (item 12).
