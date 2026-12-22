@@ -850,6 +850,11 @@ Used by the "Cartographer" UI skin. The licence texts are next to the fonts in `
 
 All images in `Images.Skin/Skins/Cartographer` and `android/assets/Theme` are original, drawn by the scripts in `tools/theme`.
 
+## Leader portraits
+
+The paintings in `android/assets/ExtraImages/LeaderIcons` and `LeaderFaces` are original, rendered by the scripts in `tools/portraits`. The sitters' heads start from the base mesh and
+shape targets of [MakeHuman](https://github.com/makehumancommunity/makehuman) by the MakeHuman community and Data Collection AB (CC0). Historical pictures that were only looked at are listed in `tools/portraits/REFERENCES.md`.
+
 ## Sound credits
 
 With some exceptions, most sounds are from FreeSound.org. The sounds are either licensed CC0/Public Domain, CC BY 3.0 or CC BY 4.0:

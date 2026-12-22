@@ -11,24 +11,31 @@ import time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 
+
+def sitters():
+    """name to (function, view)"""
+    from leaders import SITTERS
+    import leaders_ancient, leaders_medieval, leaders_modern  # noqa: F401  they enter themselves
+    return SITTERS
+
+
 def main():
     a = argparse.ArgumentParser()
     a.add_argument("names", nargs="*")
     a.add_argument("--out", default="portraits-out")
     a.add_argument("--size", type=int, default=800)
-    a.add_argument("--samples", type=int, default=48)
+    a.add_argument("--samples", type=int, default=28)
     a.add_argument("--draft", action="store_true")
     a.add_argument("--shots", default="bust")
     a.add_argument("--turn", type=float)
     o = a.parse_args()
     import studio as st
-    from leaders import SITTERS
-    import leaders_ancient, leaders_medieval, leaders_modern  # noqa: F401  they enter themselves
+    everyone = sitters()
     os.makedirs(o.out, exist_ok=True)
     size, samples = (600, 14) if o.draft else (o.size, o.samples)
-    for name in o.names or SITTERS:
+    for name in o.names or everyone:
         started = time.time()
-        make, view = SITTERS[name]
+        make, view = everyone[name]
         st.reset()
         make()
         built = time.time() - started

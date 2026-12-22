@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """From renders to the images of the game: brush work, relief in two colours, backdrops.
 
-    python present.py RENDERS_DIR OUT_DIR
+    python present.py RENDERS_DIR      # writes android/assets/ExtraImages/LeaderIcons and LeaderFaces
 """
+import os
+import sys
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import gaussian_filter, map_coordinates
@@ -79,7 +82,9 @@ def painted(colour, alpha, fine=.45, seed=1):
             px += way * dx[i, j] * 1.8 * r
             py += way * dy[i, j] * 1.8 * r
     total /= total.std()
-    c = c * (1 + .030 * total * (1 - .55 * face[..., 0]))[..., None]
+    # Only where there is a form to follow: on even cloth the lines would curl like a fingerprint
+    form = smooth(.0006, .0030, gaussian_filter(np.hypot(gx, gy), 10 * r) * r)
+    c = c * (1 + .028 * total * form * (1 - .55 * face[..., 0]))[..., None]
     c = np.clip(c, 0, None)
     # A painter's palette: a little more colour, warm lights, umber shadows
     grey = c.mean(-1, keepdims=True)
@@ -226,3 +231,42 @@ def round_crop(rgb, view, size=192):
     mask = Image.fromarray(((np.hypot(x, y) < .995) * 255).astype(np.uint8)).resize((size, size), Image.LANCZOS)
     im.putalpha(mask)
     return im
+
+
+def finish(job):
+    renders, assets, name, view = job
+    from scenes import SCENES
+    out = scene(os.path.join(renders, name + ".png"), SCENES[name])
+    big = Image.fromarray((out * 255).astype(np.uint8)).resize((640, 640), Image.LANCZOS)
+    big.save(os.path.join(assets, "LeaderIcons", name + ".jpg"), quality=90, optimize=True)
+    round_crop(out, view).save(os.path.join(assets, "LeaderFaces", name + ".png"), optimize=True)
+
+
+def city(job):
+    """City-states are a place, without a person"""
+    assets, name = job
+    from scenes import SCENES
+    ground = SCENES[name](900)
+    y, x = np.mgrid[0:900, 0:900] / 900 - .5
+    ground = ground * (1 - .45 * smooth(.45, .80, np.hypot(x, y)))[..., None]
+    Image.fromarray((np.clip(ground, 0, 1) * 255).astype(np.uint8)).resize((640, 640), Image.LANCZOS).save(os.path.join(assets, "LeaderIcons", name + ".jpg"), quality=90, optimize=True)
+
+
+def main():
+    from concurrent.futures import ProcessPoolExecutor
+    from build import sitters
+    renders = sys.argv[1]
+    assets = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "android", "assets", "ExtraImages")
+    for folder in ("LeaderIcons", "LeaderFaces"):
+        os.makedirs(os.path.join(assets, folder), exist_ok=True)
+    jobs = [(renders, assets, name, view) for name, (_, view) in sitters().items() if os.path.exists(os.path.join(renders, name + ".png"))]
+    from scenes import SCENES
+    cities = [name for name in SCENES if name.startswith("City-")]
+    with ProcessPoolExecutor() as pool:
+        list(pool.map(finish, jobs))
+        list(pool.map(city, [(assets, name) for name in cities]))
+    print(len(jobs), "portraits")
+
+
+if __name__ == "__main__":
+    main()

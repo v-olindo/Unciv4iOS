@@ -3,6 +3,7 @@ package com.unciv.ui.screens.diplomacyscreen.scene
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
@@ -108,7 +109,9 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
                 button.background = style.rowSelected()
                 selectedCell = button
             }
-            val portrait = ImageGetter.getNationPortrait(civ.nation, iconSize - 6f)
+            val portrait: Group = if (LeaderFigure.hasFace(civ.nation))
+                    Group().apply { setSize(iconSize, iconSize); addActor(LeaderFigure(civ.nation, iconSize)) }
+                else ImageGetter.getNationPortrait(civ.nation, iconSize - 6f)
             getStatusMark(civ)?.let {
                 portrait.addActor(it)
                 it.setPosition(portrait.width, 0f, Align.bottomRight)
@@ -198,7 +201,7 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
             paper.add(texts).width(width)
         } else {
             val width = paper.width - 40f
-            val figureSize = (paper.height * 0.5f).coerceAtMost(width)
+            val figureSize = (paper.height * 0.58f).coerceAtMost(width)
             paper.add(getFigure(civ, figureSize)).size(figureSize).padBottom(8f).row()
             val texts = Table()
             addTexts(texts, civ, spoken, width, Align.center)

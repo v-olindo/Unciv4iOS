@@ -50,8 +50,8 @@ def ramesses():
     st.grid("hood", hood, gold, thickness=.02, levels=1)
     st.balls("hoodgem", [f + (0, .18, .23), f + (0, .30, .25)], [.045, .035], lapis)
     # The braided beard of gods and kings
-    c = b.head.chin + (0, 0, .16)
-    st.tube("beard", [c + (0, .05, .10), c + (0, -.25, .12), c + (0, -.62, .17), c + (0, -.80, .27)], [.105, .115, .135, .12, .07], st.cloth("faience", "#1d3f8f", pattern=("ring", "#dba83f", True), rough=.3), n=90, sides=20,
+    c = b.front([(0, b.head.chin[1] + .10)])[0][0]
+    st.tube("beard", [c + (0, .02, -.06), c + (0, -.32, .03), c + (0, -.70, .11), c + (0, -.90, .23)], [.105, .115, .135, .12, .07], st.cloth("faience", "#1d3f8f", pattern=("ring", "#dba83f", True), rough=.3), n=90, sides=20,
             attributes={"ring": (np.sin(np.linspace(0, 1, 90) * 90) > .55)[:, None] * np.ones(20)})
     # Broad collar of tubular beads
     linen = st.cloth("linen", "#efe8d8", rough=.8, weave=120)
@@ -75,15 +75,15 @@ def augustus():
              expression={"mouth-compression": .25, "eyebrows-left-down": .4, "eyebrows-right-down": .4}, gaze=(-14, 1))
     b.brows("#6a4a2c", points=((.08, .14), (.20, .16), (.36, .165), (.52, .10)), width=.042, count=420)
     hair = st.hair_material("#6b4a2b", "#8c6638", .3, rough=.36)
-    w.short_hair(b, hair, [(0, .70), (25, .68), (44, .60), (54, .46), (62, .26), (70, .02), (78, -.18), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], length=.36, count=38000, forward=.7, lift=.06, clump=.72, clumps=85, curl=.35, frizz=.006)
+    w.short_hair(b, hair, [(0, .70), (25, .68), (42, .58), (50, .42), (57, .18), (64, -.08), (74, -.22), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], length=.36, count=38000, forward=.7, lift=.06, clump=.72, clumps=85, curl=.35, frizz=.006)
     for i, (turn, sway) in enumerate(((-26, .10), (-17, .10), (-8, .09), (1, -.10), (9, -.10), (18, -.10), (28, -.09))):   # The forked locks that identify every statue of his
         p = b.ring([turn], .86, .06)[0], b.ring([turn], .70, .07)[0], b.ring([turn + sway * 60], .56, .03)[0]
         b.lock(f"comma{i}", p, [.05, .075, .012], hair, count=420, twist=.15, frizz=.006, seed=i)
     leaf = st.metal("goldleaf", "#c99a35", .30, .3)
     w.laurel(b, leaf, y=.72, tilt=.12, leaves=17, size=.30, lift=.08, berries=w.gold(), gap=12)
     white = st.cloth("wool", "#e9e1cf", rough=.9, sheen=.5, weave=90, strength=.35)
-    tunic = b.garment("tunic", white, top=[(0, 32), (90, 24), (180, 20)], bottom=128, lift=.06, folds=.02, fold_count=9)
-    b.strip("clavus", tunic, [(20, 36), (17, 70), (15, 120)], [(29, 36), (25, 70), (22, 120)], st.cloth("clavus", "#5c1740", rough=.7), lift=.01)
+    b.garment("tunic", white, top=[(0, 32), (90, 24), (180, 20)], bottom=128, lift=.06, folds=.02, fold_count=9)
+
     toga = st.cloth("toga", "#efe7d6", rough=.92, sheen=.6, weave=80, strength=.4)
     purple = st.cloth("purple", "#5c1740", rough=.75, sheen=.6)
     line = [(-180, 26), (-120, 46), (-95, 76), (-70, 96), (-40, 92), (-10, 72), (15, 52), (38, 36), (70, 26), (110, 23), (180, 24)]
@@ -158,9 +158,7 @@ def darius():
     rng = np.random.default_rng(5)
     paths = []
     t = np.linspace(0, 1, 20)
-    core = [(np.sin(a) * .98, y, b.head.centre[2] + np.cos(a) * 1.06) for a in np.radians(np.linspace(98, 262, 15)) for y in (-.15, -.45, -.75)]
-    st.balls("core", core, .13, st.plain("core", "#1a100a", rough=.9), subdivisions=2)
-    for i in range(620):
+    for i in range(900):
         u, v = rng.uniform(-1, 1), rng.uniform(0, 1)
         a = np.radians(180 + 88 * u)
         c = np.array([np.sin(a) * (.98 + .24 * np.sin(np.pi * v)), .12 - 1.10 * v, b.head.centre[2] + np.cos(a) * (1.06 + .28 * np.sin(np.pi * v)) - .02])
@@ -315,19 +313,19 @@ def boudicca():
         st.tube("torc", ring + .062 * (np.cos(q)[:, None] * a + np.sin(q)[:, None] * c), .042, gold, n=420, sides=8)
     for e in (ring[0], ring[-1]):
         st.balls("terminal", [e + (0, -.02, .03)], .15, gold, squash=(1, 1, 1), subdivisions=3)
-    tunic = st.cloth("tunic", "#2f5a3a", rough=.9, sheen=.5, weave=70, strength=.35)
+    tunic = st.cloth("tunic", "#2f6a48", pattern=("figure", "#c98a2c", False), rough=.9, sheen=.5, weave=70, strength=.35)
     line = [(0, 44), (45, 38), (90, 28), (180, 22)]
-    on = b.garment("tunic", tunic, top=line, bottom=128, lift=.07, folds=.02, fold_count=8, drape=.05)
+    on = b.garment("tunic", tunic, top=line, bottom=128, lift=.07, folds=.02, fold_count=8, drape=.05, cols=420, rows=220, attributes={"figure": w.repeat("check", 4.2)})
     w.edging(on, line, 6, st.cloth("hem", "#c9973a", pattern=("figure", "#7a2018", False), rough=.7), n=420, across=14, lift=.02, belly=.01, attributes={"figure": w.band_figure("zigzag", 56)})
-    plaid = st.cloth("plaid", "#3f6b86", pattern=("figure", "#a33422", False), rough=.95, sheen=.6, weave=60, strength=.45)
+    plaid = st.cloth("mantle", "#7a2a22", rough=.95, sheen=.6, weave=60, strength=.45)
     edge = [(-180, 27), (-120, 30), (-88, 40), (-66, 60), (-40, 94), (-10, 126), (20, 124), (38, 96), (52, 66), (70, 44), (100, 30), (180, 27)]
-    over = b.garment("cloak", plaid, top=edge, bottom=130, lift=.22, folds=.06, fold_count=6, drape=.12, blur=7, seed=5, cols=420, rows=220, attributes={"figure": w.repeat("check", 3.4)})
+    over = b.garment("cloak", plaid, top=edge, bottom=130, lift=.22, folds=.06, fold_count=6, drape=.12, blur=7, seed=5)
     p = on(-2, 88, .22)
     st.tube("pin", [over(-44, 90, .05), p, over(36, 98, .05)], .035, gold)
     w.disc(p, (0, .1, 1), .24, gold, st.gem("enamel", "#a3221c"), st.gem("enamel2", "#1f5a7a"))
 
 
-@sitter("Attila the Hun", centre=(0, -.42, -.4), height=4.5)
+@sitter("Attila the Hun", centre=(0, -.28, -.4), height=4.75)
 def attila():
     b = Bust(sex="male", age=45, ancestry={"asian": .8, "caucasian": .2}, weight=.62, muscle=.72, skin="#b58258", lips="#8f5444", flush=.4, eyes="#1f130b", wrinkles=.55,
              shape={"head-round": .4, "head-square": .4, "head-scale-horiz": .25, "nose-scale-horiz": .45, "nose-hump": -.3, "nose-scale-depth": -.2, "eye-scale": -.3, "cheek-bones": .7, "chin-width": .3, "neck-scale-horiz": .4},
