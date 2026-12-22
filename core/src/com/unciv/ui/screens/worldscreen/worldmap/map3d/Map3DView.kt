@@ -628,6 +628,29 @@ internal class Map3DView(
 
     //endregion
 
+    private val footprintCamera = Map3DCamera()
+    private val footprintPoint = Vector3()
+
+    /**
+     *  The ground on screen, as four corners going around it, in the 2D map's coordinates.
+     *  Computed from the current scroll position, which may be ahead of the last drawn frame.
+     */
+    fun groundFootprint(): List<Vector2> {
+        val zoom = mapHolder.scaleX
+        val viewWidth = mapHolder.width * zoom
+        val viewHeight = mapHolder.height * zoom
+        footprintCamera.update(
+            targetX = (mapHolder.scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
+            targetZ = -(mapHolder.maxY - mapHolder.scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
+            viewWidth = viewWidth, viewHeight = viewHeight,
+            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom
+        )
+        return listOf(Vector2(0f, 0f), Vector2(viewWidth, 0f), Vector2(viewWidth, viewHeight), Vector2(0f, viewHeight)).map {
+            footprintCamera.pointAtHeight(it.x, it.y, 0f, footprintPoint)
+            Vector2(mapOriginX + footprintPoint.x * MAP_UNITS_PER_WORLD_UNIT, mapOriginY - footprintPoint.z * MAP_UNITS_PER_WORLD_UNIT)
+        }
+    }
+
     /** Position of a tile's centre in the 2D map's coordinates, which scrolling still uses */
     fun mapPosition(tileView: TileView): Vector2 {
         val position = HexMath.hex2WorldCoords(tileView.position())

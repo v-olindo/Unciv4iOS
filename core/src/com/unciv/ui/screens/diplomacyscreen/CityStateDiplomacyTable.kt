@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.AlertType
@@ -188,7 +189,7 @@ class CityStateDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
             val gameContext = GameContext(viewingCiv)
             for (bonus in bonuses) {
                 val bonusLabelColor = if (currentRelationLevel == bonusLevel && bonus.conditionalsApply(gameContext))
-                    Color.GREEN else Color.GRAY
+                    Color.GREEN else BaseScreen.skinStrings.getNamedColor("text-muted", Color.GRAY)  // grey is too faint on the themed panel
                 val bonusLabel = ColorMarkupLabel(bonus.getDisplayText(), bonusLabelColor)
                     .apply { setAlignment(Align.center) }
                 diplomacyTable.add(bonusLabel).row()

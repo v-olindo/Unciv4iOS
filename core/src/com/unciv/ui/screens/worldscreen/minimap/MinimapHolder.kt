@@ -44,6 +44,8 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
         minimapSize = newMinimapSize
         maximized = false
         rebuild(civ)
+        // The new minimap's view frame is not placed until it hears about the viewport
+        mapHolder.onViewportChanged()
     }
 
     private fun rebuild(civInfo: Civilization?) {
