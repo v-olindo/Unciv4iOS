@@ -9,6 +9,7 @@ import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.view.GameView
+import com.unciv.view.TileView
 import com.unciv.logic.UncivShowableException
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PlayerType
@@ -60,6 +61,8 @@ import com.unciv.ui.screens.worldscreen.bottombar.BattleTable
 import com.unciv.ui.screens.worldscreen.bottombar.TileInfoTable
 import com.unciv.ui.screens.worldscreen.chat.ChatButton
 import com.unciv.ui.screens.worldscreen.mainmenu.WorldScreenMusicPopup
+import com.unciv.ui.screens.worldscreen.lens.LensController
+import com.unciv.ui.screens.worldscreen.lens.TileInspectionCard
 import com.unciv.ui.screens.worldscreen.minimap.MinimapHolder
 import com.unciv.ui.screens.worldscreen.status.AutoPlayStatusButton
 import com.unciv.ui.screens.worldscreen.status.MultiplayerStatusButton
@@ -86,6 +89,7 @@ import org.jetbrains.annotations.VisibleForTesting
 import yairm210.purity.annotations.Readonly
 import java.util.Timer
 import kotlin.concurrent.timer
+import kotlin.reflect.KMutableProperty0
 
 @VisibleForTesting
 fun multiplayerUploadFailureReason(exception: Exception): String =
@@ -146,6 +150,8 @@ class WorldScreen(
     val canChangeState
         get() = isPlayersTurn && !viewingCiv.isSpectator()
 
+    internal val lensController = LensController(this)
+
     val mapHolder = WorldMapHolder(this, gameInfo.tileMap)
 
     internal var waitingForAutosave = false
@@ -161,6 +167,7 @@ class WorldScreen(
     private val zoomController = ZoomButtonPair(mapHolder)
     internal val minimapWrapper = MinimapHolder(mapHolder)
     private val bottomTileInfoTable = TileInfoTable(this)
+    private val tileInspectionCard = TileInspectionCard(this)
     internal val notificationsScroll = NotificationsScroll(this)
     internal val nextTurnButton = NextTurnButton(this)
     private val statusButtons = StatusButtons(nextTurnButton)
@@ -211,6 +218,7 @@ class WorldScreen(
         battleTable.width = stage.width / 3
         battleTable.x = stage.width / 3
         stage.addActor(battleTable)
+        stage.addActor(tileInspectionCard)
 
         val tileToCenterOn: HexCoord =
                 when {
@@ -334,11 +342,11 @@ class WorldScreen(
         globalShortcuts.add(Input.Keys.NUMPAD_ADD) { this.mapHolder.zoomIn() }    //   '+' Zoom
         globalShortcuts.add(Input.Keys.NUMPAD_SUBTRACT) { this.mapHolder.zoomOut() }    //   '-' Zoom
         globalShortcuts.add(KeyboardBinding.ToggleUI) { toggleUI() }
-        globalShortcuts.add(KeyboardBinding.ToggleYieldDisplay) { minimapWrapper.yieldImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleWorkedTilesDisplay) { minimapWrapper.populationImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleMovementDisplay) { minimapWrapper.movementsImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleResourceDisplay) { minimapWrapper.resourceImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleImprovementDisplay) { minimapWrapper.improvementsImageButton.toggle() }
+        globalShortcuts.add(KeyboardBinding.ToggleYieldDisplay) { toggleOverlay(game.settings::showTileYields) }
+        globalShortcuts.add(KeyboardBinding.ToggleWorkedTilesDisplay) { toggleOverlay(game.settings::showWorkedTiles) }
+        globalShortcuts.add(KeyboardBinding.ToggleMovementDisplay) { toggleOverlay(game.settings::showUnitMovements) }
+        globalShortcuts.add(KeyboardBinding.ToggleResourceDisplay) { toggleOverlay(game.settings::showResourcesAndImprovements) }
+        globalShortcuts.add(KeyboardBinding.ToggleImprovementDisplay) { toggleOverlay(game.settings::showPixelImprovements) }
 
         globalShortcuts.add(KeyboardBinding.DeveloperConsole, action = ::openDeveloperConsole)
     }
@@ -348,6 +356,11 @@ class WorldScreen(
         // No cheating unless you're by yourself, ignoring a possible spectator
         if (gameInfo.civilizations.count { it.isHuman() && !it.isSpectator() } > 1) return
         DevConsolePopup(this)
+    }
+
+    private fun toggleOverlay(setting: KMutableProperty0<Boolean>) {
+        setting.set(!setting.get())
+        shouldUpdate = true
     }
 
     private fun toggleUI() {
@@ -362,6 +375,23 @@ class WorldScreen(
         minimapWrapper.isVisible = uiEnabled
         bottomUnitTable.isVisible = uiEnabled
         if (uiEnabled) battleTable.update() else battleTable.isVisible = false
+        if (!uiEnabled) tileInspectionCard.hide()
+    }
+
+    /** Entry point for on-demand tile info: opens a non-modal card with everything we know about [tileView].
+     *  Works from any trigger. The map calls it for a long press, or right-click with a mouse.
+     *  @return `false` if there is nothing to show, because [tileView] is unexplored */
+    fun inspectTile(tileView: TileView): Boolean {
+        if (!uiEnabled || !(tileView.isForceVisible() || tileView.isExplored())) return false
+        tileInspectionCard.showFull(tileView)
+        shouldUpdate = true
+        return true
+    }
+
+    /** A plain tap selects or moves, as handled by the map. If a lens is on it also explains the tile. */
+    internal fun onTileTapped(tileView: TileView) {
+        minimapWrapper.lensBar.collapse()
+        tileInspectionCard.showLens(tileView)
     }
 
     private fun addKeyboardListener() {
@@ -445,6 +475,7 @@ class WorldScreen(
 
             bottomUnitTable.update()
 
+            lensController.update()
             minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv())
             minimapWrapper.x = stage.width - minimapWrapper.width
             bottomTileInfoTable.civView = getGameViewConsideringForOfWar().civView
@@ -455,6 +486,8 @@ class WorldScreen(
             battleTable.update()
 
             displayTutorialTaskOnUpdate()
+
+            tileInspectionCard.update()
         }
 
         mapHolder.resetArrows()
@@ -1106,6 +1139,11 @@ class WorldScreen(
     }
 
     private fun backButtonAndESCHandler() {
+
+        if (tileInspectionCard.isVisible) {
+            tileInspectionCard.hide()
+            return
+        }
 
         // Deselect Unit
         if (bottomUnitTable.selectedUnit != null) {

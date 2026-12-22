@@ -19,12 +19,14 @@ import kotlin.math.min
  * @param T [TileGroup] or a subclass ([WorldTileGroup], [CityTileGroup])
  * @param tileGroups Source of [TileGroup]s to include, will be **iterated several times**.
  * @param tileGroupsToUnwrap For these, coordinates will be unwrapped using [TileMap.getUnwrappedPosition]
+ * @param terrainOverlayLayer Optional layer drawn above terrain, borders and improvements but below yields and units. Has to follow the positions of [tileGroups] by itself.
  */
 class TileGroupMap<T: TileGroup>(
     val mapHolder: ZoomableScrollPane,
     tileGroups: Iterable<T>,
     val worldWrap: Boolean = false,
-    tileGroupsToUnwrap: Set<T>? = null
+    tileGroupsToUnwrap: Set<T>? = null,
+    terrainOverlayLayer: Group? = null
 ): Group() {
 
     companion object {
@@ -162,12 +164,13 @@ class TileGroupMap<T: TileGroup>(
 
         for (group in tileGroups) tileGroupLayer.addActor(group)
 
-        allMapLayers = listOf(
+        allMapLayers = listOfNotNull(
             terrainMapLayer,
             featureMapLayer,
             borderMapLayer,
             resourceMapLayer,
             improvementMapLayer,
+            terrainOverlayLayer,
             tileGroupLayer,       // TileGroups for click detection; kept below miscMapLayer so
                                   // miscMapLayer is hit-tested first (city-screen workedIcon clicks)
             miscMapLayer,

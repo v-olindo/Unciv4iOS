@@ -2,10 +2,8 @@ package com.unciv.ui.screens.worldscreen.worldmap
 
 import com.badlogic.gdx.graphics.Color
 import com.unciv.UncivGame
-import com.unciv.logic.automation.unit.CityLocationTileRanker
 import com.unciv.logic.battle.TargetHelper
 import com.unciv.logic.city.City
-import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.ui.components.extensions.colorFromRGB
 import com.unciv.view.AttackableTileView
 import com.unciv.view.CivView
@@ -17,9 +15,20 @@ object WorldMapTileUpdater {
     private val WorldMapHolder.tileMapView get() = worldScreen.selectedGameView.tileMapView
 
      fun WorldMapHolder.updateTiles(civView: CivView) {
+        val lensOverlay = worldScreen.lensController.overlay
         // General update of all tiles
-        for (tileGroup in tileGroups.values)
+        for (tileGroup in tileGroups.values) {
+            tileGroup.activeLens = lensOverlay.lens
             tileGroup.update(civView)
+        }
+
+        // Update the active lens
+        lensLayer.update(lensOverlay, civView)
+        for (lensTile in lensOverlay.tiles.values) {
+            if (!lensTile.isHighlighted) continue
+            val tileView = tileMapView.getTile(lensTile.position) ?: continue
+            tileGroups[tileView]?.layerOverlay?.showLensMarker(lensOverlay.lens)
+        }
 
         // Update tiles according to selected unit/city
         val unitTable = worldScreen.bottomUnitTable
@@ -120,6 +129,7 @@ object WorldMapTileUpdater {
         // Highlight tiles within movement range
         for (tileView in tilesInMoveRange) {
             val group = tileGroups[tileView]!!
+            if (unitView.hasMovement() && tileView.isExplored()) lensLayer.addToGrid(tileView)
 
             // Air-units have additional highlights
             if (isAirUnit && !unitView.isPreparingAirSweep()) {
@@ -139,7 +149,8 @@ object WorldMapTileUpdater {
             if (unitView.thinksItCanMoveTo(tileView) ||
                 unitView.isUnknownTileWeShouldAssumeToBePassable(tileView) && !isAirUnit
             ) {
-                if (UncivGame.Current.settings.useCirclesToIndicateMovableTiles) {
+                if (lensLayer.usesFills()) lensLayer.addToRange(tileView)
+                else if (UncivGame.Current.settings.useCirclesToIndicateMovableTiles) {
                     val alpha = if (UncivGame.Current.settings.singleTapMove) 0.7f else 0.3f
                     group.layerOverlay.showHighlight(moveTileOverlayColor, alpha)
                 }
@@ -204,17 +215,6 @@ object WorldMapTileUpdater {
                 if (attackableTile.getTileToAttack() == selectedTile)
                     tileGroups[attackableTile.getTileToAttackFrom()]!!.layerOverlay.showHighlight(Color.SKY, 0.7f)
             }
-        }
-
-        // Z-Layer: 7
-        // Highlight best tiles for city founding
-        if (unitView.hasUnique(UniqueType.FoundCity)
-            && UncivGame.Current.settings.showSettlersSuggestedCityLocations) {
-            val unit = unitView.getUnit()
-            CityLocationTileRanker.getBestTilesToFoundCity(unit, 5, minimumValue = 50f).tileRankMap.asSequence()
-                .filter { it.key.isExplored(unit.civ) }.sortedByDescending { it.value }.take(3).forEach {
-                    tileGroups[tileMapView.getTile(it.key)]!!.layerOverlay.showGoodCityLocationIndicator()
-                }
         }
     }
 

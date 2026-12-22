@@ -1,0 +1,110 @@
+package com.unciv.ui.screens.worldscreen.lens
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.utils.Align
+import com.unciv.logic.lens.MapLens
+import com.unciv.ui.components.extensions.darken
+import com.unciv.ui.components.extensions.setSize
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.input.onClick
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.worldscreen.WorldScreen
+
+/**
+ *  Labelled, touch-sized chips to switch map lenses. Shown next to the minimap.
+ *
+ *  Collapsed, it is a "Lenses" chip, plus one chip to turn the current lens on and off with a single tap.
+ *  Expanded, it offers all lenses. Choosing one collapses it again.
+ */
+class LensBar(private val worldScreen: WorldScreen) : Table() {
+    private companion object {
+        /** About 44pt on an iPhone at the default screen size setting */
+        const val chipHeight = 76f
+        const val chipWidth = 96f
+        const val chipPad = 3f
+        const val iconSize = 30f
+        const val fontSize = 14
+        /** Part of the screen width the expanded bar and minimap may use, the rest belongs to the unit panel */
+        const val maxScreenFraction = 0.68f
+    }
+
+    private val controller get() = worldScreen.lensController
+    private var isExpanded = false
+    private var shownState: Any? = null
+
+    init {
+        defaults().pad(chipPad)
+        // Don't let taps between chips go through to the map
+        touchable = Touchable.enabled
+    }
+
+    fun collapse() {
+        if (!isExpanded) return
+        isExpanded = false
+        worldScreen.shouldUpdate = true
+    }
+
+    /** @param otherWidth Space taken by whatever is on the same row (the minimap)
+     *  @return true if the size may have changed */
+    fun update(otherWidth: Float): Boolean {
+        val available = worldScreen.safeAreaBoundsInWorld().width * maxScreenFraction - otherWidth
+        val columns = (available / (chipWidth + 2 * chipPad)).toInt().coerceAtLeast(2)
+        val quickLens = when {
+            controller.active != MapLens.None -> controller.active
+            controller.isSettlerSelected -> MapLens.Settler
+            else -> null
+        }
+        val state = listOf(isExpanded, columns, quickLens, controller.active, controller.choices())
+        if (state == shownState) return false
+        shownState = state
+
+        clearChildren()
+        if (isExpanded) {
+            val chips = controller.choices().map { getLensChip(it) } +
+                getChip("Close", MapLens.None.iconName, false) { collapse() }
+            for ((index, chip) in chips.withIndex()) {
+                val cell = add(chip).size(chipWidth, chipHeight)
+                if (index % columns == columns - 1) cell.row()
+            }
+        } else {
+            if (quickLens != null) add(getLensChip(quickLens)).size(chipWidth, chipHeight)
+            add(getChip("Lenses", "OtherIcons/Search", false) {
+                isExpanded = true
+                worldScreen.shouldUpdate = true
+            }).size(chipWidth, chipHeight)
+        }
+        pack()
+        return true
+    }
+
+    private fun getLensChip(lens: MapLens) = getChip(lens.label, lens.iconName, controller.active == lens) {
+        isExpanded = false
+        controller.toggle(lens)
+    }
+
+    private fun getChip(label: String, iconName: String, isActive: Boolean, action: () -> Unit): Table {
+        val chip = Table()
+        val baseColor = BaseScreen.skinStrings.skinConfig.baseColor
+        chip.background = BaseScreen.skinStrings.getUiBackground(
+            "WorldScreen/Minimap/LensChip",
+            BaseScreen.skinStrings.roundedEdgeRectangleSmallShape,
+            if (isActive) Color.WHITE else baseColor.darken(0.5f)
+        )
+        val color = if (isActive) ImageGetter.CHARCOAL else Color.WHITE
+        val icon = ImageGetter.getImage(iconName)
+        icon.setSize(iconSize)
+        // Stat icons bring their own colors
+        if (!iconName.startsWith("StatIcons/")) icon.color = color
+        chip.add(icon).size(iconSize).row()
+        chip.add(label.toLabel(color, fontSize, Align.center, hideIcons = true)).padTop(2f)
+        chip.touchable = Touchable.enabled
+        chip.onClick(action)
+        return chip
+    }
+
+    override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
+}
