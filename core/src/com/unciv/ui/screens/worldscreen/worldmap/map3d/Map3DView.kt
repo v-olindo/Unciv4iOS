@@ -550,8 +550,9 @@ internal class Map3DView(
 
     private fun announce(damage: Int, figure: Figure?, tile: Int) {
         if (damage == 0) return
-        val x = figure?.x ?: grid.wrapNear(grid.x[tile], camera.targetX)
-        val y = (figure?.y ?: scene.groundHeight(tile, sample)) + (if (figure == null) 0.6f else 0.75f)
+        // Beside a city, whose name is above it
+        val x = figure?.x ?: (grid.wrapNear(grid.x[tile], camera.targetX) + 0.75f)
+        val y = (figure?.y ?: scene.groundHeight(tile, sample)) + (if (figure == null) 0.1f else 0.75f)
         camera.project(x + 0.35f, y, figure?.z ?: grid.z[tile], tmp2)
         showDamage(damage, mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY)))
     }
@@ -591,7 +592,7 @@ internal class Map3DView(
         val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
         val isUnfinished = scene.prepare(camera, isCoarse, isAnimating) { drawModels(it, isShadow = true) }
-        if (settings.map3dQuality == GameSettings.Map3DQuality.Full) {
+        if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) {
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
             scene.draw(
                 camera, HdpiUtils.toBackBufferX(area.x.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.y.toInt()).toFloat(),
@@ -669,8 +670,8 @@ internal class Map3DView(
         val tile = grid.indexOf(tileView)
         val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
         closeUp = CloseUp(
-            grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot] * 0.8f), grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot] - 0.15f),
-            if (slot < 0) 3.0f else 2.2f
+            grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot] * 0.4f), grid.z[tile] + (if (slot < 0) -0.1f else CityBuilder.WONDER_Z[slot] * 0.5f - 0.2f),
+            if (slot < 0) 3.0f else 2.6f
         )
         overlay.isVisible = false
         Gdx.graphics.requestRendering()
@@ -721,7 +722,7 @@ internal class Map3DView(
             val units = mix(usualUnits, max(usualUnits, viewHeight / it.height), amount)
             val scrolledX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT
             val scrolledZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT
-            val aside = if (mapHolder.width > mapHolder.height) mapHolder.width * zoom / units * 0.20f else 0f
+            val aside = if (mapHolder.width > mapHolder.height) mapHolder.width * zoom / units * 0.225f else 0f
             camera.update(
                 targetX = mix(scrolledX, grid.wrapNear(it.x, scrolledX) + MathUtils.cos(it.yaw) * aside, amount),
                 targetZ = mix(scrolledZ, it.z - MathUtils.sin(it.yaw) * aside, amount),
@@ -864,6 +865,7 @@ internal class Map3DView(
         scene.shadows.begin()
         sprites.begin()
         for (figure in figures) {
+            if (isInTheWay(figure)) continue
             if (figure.model != null) {
                 // The size of the arms held out counts too, so people get a fixed one
                 if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.42f, 0.34f)
@@ -873,8 +875,10 @@ internal class Map3DView(
                     val unitScale = unitScale * figure.size
                     // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
-                        shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.42f * figure.alpha)
+                        shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.42f) * figure.alpha)
                     )
+                    // The shadow map has the long one
+                    if (scene.hasShadowMap) continue
                     val width = if (figure.model.isBroadside) max(tmp2.x, tmp2.y) * 0.8f else 0.40f
                     val length = figure.model.height * 0.75f + width * 0.5f
                     scene.shadows.addFlat(
@@ -953,9 +957,16 @@ internal class Map3DView(
         return heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
     }
 
+    /** Units are out of proportion to buildings, and would stand in front of what the camera has come to see */
+    private fun isInTheWay(figure: Figure): Boolean {
+        val closeUp = closeUp ?: return false
+        return closeUp.amount > 0.35f && abs(grid.wrapNear(figure.x, closeUp.x) - closeUp.x) < 2.6f && figure.z - closeUp.z in -1.2f..3.2f
+    }
+
     private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
         for (figure in figures) {
             val model = figure.model ?: continue
+            if (isInTheWay(figure)) continue
             if (figure.alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             if (isShadow && figure.alpha < 0.7f) continue

@@ -22,6 +22,7 @@ import com.unciv.ui.popups.AnimatedMenuPopup.Companion.addContextMenu
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.civilopediascreen.FormattedLine.IconDisplay
 import com.unciv.ui.screens.civilopediascreen.MarkupRenderer
+import com.unciv.ui.theme.disableWithReason
 import com.unciv.view.CityView
 import com.unciv.view.TileView
 import yairm210.purity.annotations.Readonly
@@ -148,7 +149,8 @@ internal open class TileBuyMenu(private val cityScreen: CityScreen, nextTo: Acto
                 val cost = getRingCost(ring)
                 val text = "Buy [$count] tiles in ring [$ring] for [$cost][${Stat.Gold.character}]"
                 val button = getButton(text, KeyboardBinding.None) { buyRing(ring) }
-                button.isDisabled = cost > cityView.viewingCiv().gold
+                val gold = cityView.viewingCiv().gold
+                if (cost > gold) button.disableWithReason("You need [${cost - gold}] more [Gold]")
                 add(button).row()
             }
         }

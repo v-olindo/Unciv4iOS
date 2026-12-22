@@ -96,7 +96,12 @@ class CityActionsPopup(private val cityScreen: CityScreen, private val style: Pa
             addAction("Rename") { openRenamePopup(cityScreen) }
             val canAnnex = !cityView.viewingCiv().hasUnique(UniqueType.MayNotAnnexCities)
             if (cityView.isPuppet() && canAnnex) addAction("Annex city") {
-                ConfirmPopup(cityScreen, "Annexed cities become part of your regular empire.", "Annex city", true) {
+                val happiness = cityView.getCity().civ.getHappiness()
+                val afterwards = happiness + getAnnexHappinessChange(cityView.getCity())
+                val question = "Annexed cities become part of your regular empire.".tr() + "\n" +
+                    "Your happiness will change from [$happiness] to [$afterwards].".tr() +
+                    (if (afterwards < 0 && happiness >= 0) "\n" + "Your people will be unhappy.".tr() else "")
+                ConfirmPopup(cityScreen, question, "Annex city", true) {
                     cityView.tryAnnexCity()
                     cityScreen.updateAsync()
                 }.open(true)

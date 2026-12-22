@@ -268,7 +268,16 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         // From far enough away one can see all around the world. Without this the copies would overlap.
         val frameCorners = if (footprint == null || !mapHolder.tileMap.mapParameters.worldWrap) corners else {
             val middle = (corners[0].x + corners[1].x) / 2
-            MinimapViewFrame.clip(corners, middle - wrapWidth / 2, middle + wrapWidth / 2, -Float.MAX_VALUE, Float.MAX_VALUE)
+            val near = corners[1].x - corners[0].x
+            val far = corners[2].x - corners[3].x
+            if (far > wrapWidth * 0.9f) {
+                // The far edge of the view reaches all around. True to shape, the frame would be a zigzag through the whole map.
+                val half = min((near + far) / 2, wrapWidth * 0.94f) / 2
+                listOf(
+                    Vector2(middle - half, corners[0].y), Vector2(middle + half, corners[0].y),
+                    Vector2(middle + half, corners[2].y), Vector2(middle - half, corners[2].y)
+                )
+            } else MinimapViewFrame.clip(corners, middle - wrapWidth / 2, middle + wrapWidth / 2, -Float.MAX_VALUE, Float.MAX_VALUE)
         }
         for (index in scrollPositionIndicators.indices) {
             val shifted = frameCorners.map { Vector2(it.x + offsets[index], it.y) }

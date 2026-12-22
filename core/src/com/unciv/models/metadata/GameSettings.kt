@@ -109,6 +109,8 @@ class GameSettings {
     var map3dAmbientFps = 15
     enum class Map3DQuality {
         Full,
+        /** The same land and light, but shadows are worked out once and those of units are only hinted at */
+        Balanced,
         /** Simpler water and ground, drawn at three quarters of the resolution. Text and buttons stay sharp. */
         Economy
     }

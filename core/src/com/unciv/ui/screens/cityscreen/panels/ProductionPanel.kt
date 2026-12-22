@@ -330,10 +330,10 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
 
         if (!cityScreen.canCityBeChanged()) return row
         // The first entry can only go down, all others go up: with one button per row every order can be made
+        // The card has both.
         if (lastIndex > 0) {
-            val canMove = constructions.getConstruction(if (index == 0) constructions.constructionQueue[1] else name) !is PerpetualConstruction
             val move = Table()
-            if (canMove) {
+            if (canMove(index, isUp = index > 0)) {
                 move.touchable = Touchable.enabled
                 move.add(style.iconButton(style.arrow(if (index == 0) Align.bottom else Align.top, style.touch * 0.32f), style.touch * 0.32f)).grow().pad(4f)
                 move.onActivation(binding = if (selectedQueueEntry != index) KeyboardBinding.None
@@ -350,7 +350,16 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
         return row
     }
 
-    private fun moveQueueEntry(index: Int, isUp: Boolean) {
+    fun canMove(index: Int, isUp: Boolean): Boolean {
+        val constructions = cityView.constructions
+        val queue = constructions.constructionQueue
+        val other = if (isUp) index - 1 else index + 1
+        // "Produce gold" and the like stay at the end
+        return index in queue.indices && other in queue.indices
+            && constructions.getConstruction(queue[maxOf(index, other)]) !is PerpetualConstruction
+    }
+
+    fun moveQueueEntry(index: Int, isUp: Boolean) {
         val newIndex = (if (isUp) cityView.tryRaisePriority(index) else cityView.tryLowerPriority(index)) ?: return
         // The card keeps showing the same construction
         selectedQueueEntry = QueueSelection.afterSwap(selectedQueueEntry, index, newIndex)
@@ -390,6 +399,14 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
             && constructions.isBuildable(construction)
             && !(construction is PerpetualConstruction && constructions.isBeingConstructedOrEnqueued(construction.name))
             && !(construction is Building && constructions.isBeingConstructedOrEnqueued(construction.name))
+    }
+
+    /** Why something that could be built can't be added, or `null` if that is obvious or said elsewhere */
+    fun getAddRejection(construction: IConstruction): String? = when {
+        !cityView.constructions.isBuildable(construction) -> null
+        cityView.isPuppet() -> "Puppets decide themselves what they build. Annex the city first."
+        cityView.constructions.isQueueFull() -> "The queue is full."
+        else -> null
     }
 
     fun addToQueue(construction: IConstruction) {

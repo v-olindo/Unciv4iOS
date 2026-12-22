@@ -31,6 +31,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     private class Chunk(val tiles: IntArray, val centerX: Float, val centerZ: Float, val halfWidth: Float, val halfDepth: Float) {
         var ground: Mesh? = null
+        /** How many hexagons of each kind are in it, see [TerrainChunkBuilder.Result] */
+        var hexagons = IntArray(0)
         var scenery: ChunkScenery? = null
         var isGroundStale = true
         var isSceneryStale = true
@@ -63,7 +65,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private var groundBuilder = createGroundBuilder()
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
     private val decorator = TileDecorator(grid, field)
-    private var shadowMap: ShadowMap? = if (isEconomical()) null else ShadowMap.createOrNull()
+    private var quality = UncivGame.Current.settings.map3dQuality
+    private var shadowMap: ShadowMap? = if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null
     private var shaders = Map3DShaders(isEconomical(), shadowMap != null)
     private val fog = FogTexture(grid)
     val paint = TilePaintTexture(grid)
@@ -118,7 +121,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
-    private fun isEconomical() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
+    private fun isEconomical() = quality == GameSettings.Map3DQuality.Economy
 
     /** Brings the scene up to date with the game as [civView] knows it */
     fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings) {
@@ -195,7 +198,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private fun build(chunk: Chunk) {
         if (chunk.isGroundStale) {
             chunk.ground?.dispose()
-            chunk.ground = groundBuilder.build(chunk.tiles)
+            val built = groundBuilder.build(chunk.tiles)
+            chunk.ground = built.mesh
+            chunk.hexagons = built.hexagons
             chunk.isGroundStale = false
         }
         if (chunk.isSceneryStale) {
@@ -257,20 +262,27 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             groundTextures[1].bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
-        val grounds = begin(shaders.terrain, camera, time)
-        grounds.set("u_ground", 7)
-        grounds.set("u_water", 5)
-        grounds.set("u_detail", 2)
-        setTileUniforms(grounds)
-        grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
-        grounds.set("u_grid", 0.28f)
-        grounds.set("u_near", smoothStep(14f, 7f, camera.groundFar))
-        forEachVisible(grounds) { chunk ->
-            val mesh = chunk.ground ?: return@forEachVisible
-            // What lies beyond the map's edge counts as well
-            val fine = mesh.numVertices / groundBuilder.verticesPerTile * groundBuilder.indicesPerTile
-            if (isCoarse) render(mesh, grounds, fine, fine / 4)
-            else render(mesh, grounds, 0, fine)
+        for (kind in TerrainField.Ground.entries) {
+            if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
+            val grounds = begin(shaders.terrain[kind.ordinal], camera, time)
+            grounds.set("u_ground", 7)
+            grounds.set("u_water", 5)
+            grounds.set("u_detail", 2)
+            setTileUniforms(grounds)
+            grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
+            grounds.set("u_grid", 0.28f)
+            grounds.set("u_near", smoothStep(14f, 7f, camera.groundFar))
+            forEachVisible(grounds) { chunk ->
+                val mesh = chunk.ground ?: return@forEachVisible
+                val count = chunk.hexagons[kind.ordinal]
+                if (count == 0) return@forEachVisible
+                var before = 0
+                for (other in 0 until kind.ordinal) before += chunk.hexagons[other]
+                val each = groundBuilder.indicesPerTile
+                // Open water is flat, so few points will do
+                if (isCoarse || kind == TerrainField.Ground.Water) render(mesh, grounds, chunk.hexagons.sum() * each + before * each / 4, count * each / 4)
+                else render(mesh, grounds, before * each, count * each)
+            }
         }
 
         // After the ground, so that hidden paper costs nothing
@@ -370,9 +382,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
-        if (shaders.isEconomical != isEconomical()) changeQuality()
+        if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
         paint.uploadIfChanged()
-        if (isMoving) shadowMap?.invalidate()
+        // Every other frame will do for what moves
+        if (isMoving || wasMoving) isShadowDue = !isShadowDue
+        if (isMoving && isShadowDue || wasMoving && !isMoving) shadowMap?.invalidate()
+        wasMoving = isMoving
         collectVisible(camera)
         val before = stats.staleChunks
         val isUnfinished = buildVisible(camera)
@@ -381,10 +396,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         return isUnfinished
     }
 
+    private var isShadowDue = false
+    private var wasMoving = false
+
     private fun changeQuality() {
+        quality = UncivGame.Current.settings.map3dQuality
         shaders.dispose()
         shadowMap?.dispose()
-        shadowMap = if (isEconomical()) null else ShadowMap.createOrNull()
+        shadowMap = if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null
         shaders = Map3DShaders(isEconomical(), shadowMap != null)
         // Scenery has some of the shadows in its colours
         shadowMask.isContactOnly = shadowMap != null

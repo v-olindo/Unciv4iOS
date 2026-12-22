@@ -58,7 +58,8 @@ benefits are cards in the facts area, the benefits you have now are lit.
 
 - Everything that costs something or can't be undone asks first: war, denouncing, gifts, tribute, marriage, protection.
 - A luxury they would like, or have for us, can be tapped: that opens the trade table with it already on it.
-- An action that is not possible stays in its place, dimmed, and says why.
+- An action that is not possible stays in its place, dimmed, and says why. A tap gives the reason in full (`ui/theme/DisabledReason.kt`).
+- Declaring war names the deals it ends.
 - Popups from other leaders use the same paper strip with the figure. Which of them may interrupt is decided in `RoutineAlerts`.
 
 ## Art slots
@@ -66,7 +67,8 @@ benefits are cards in the facts area, the benefits you have now are lit.
 Looked up in this order, mods included:
 1. `LeaderIcons/<leader name>` (the existing upstream slot): shown inside the coin.
    A bust from the 3D renderer can use the same slot, best as a square with a transparent background.
-2. The struck figure from `tools/theme/build_scene.py`: `Theme/Leader*.png`, for city-states `Theme/City*.png`.
+2. The struck figure from `tools/theme/build_scene.py`: `Theme/Leader*.png`, for city-states `Theme/City<type>*.png`
+   (temple, lighthouse, market hall, fortress, spires), or `Theme/City*.png` for types a mod adds.
 
 ## Code
 

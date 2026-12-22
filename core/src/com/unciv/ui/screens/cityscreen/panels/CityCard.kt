@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.TimeUtils
+import com.unciv.logic.city.CityFlags
 import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
@@ -19,8 +22,6 @@ import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.models.stats.Stat
 import com.unciv.models.translations.tr
 import com.unciv.ui.audio.SoundPlayer
-import com.unciv.ui.components.extensions.disable
-import com.unciv.ui.components.extensions.isEnabled
 import com.unciv.ui.components.extensions.toCheckBox
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.KeyboardBinding
@@ -37,6 +38,7 @@ import com.unciv.ui.screens.cityscreen.TileBuyMenu
 import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 import com.unciv.ui.screens.civilopediascreen.FormattedLine.IconDisplay
 import com.unciv.ui.screens.civilopediascreen.MarkupRenderer
+import com.unciv.ui.theme.disableWithReason
 import com.unciv.view.TileView
 
 /**
@@ -48,7 +50,32 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
     private val buyButtonFactory = BuyButtonFactory(cityScreen)
     private var shownSubject: Any? = null
     private var contentWidth = 0f
-    private var moreButton: Button? = null
+
+    companion object {
+        private const val guardMillis = 700L
+        private var guardedSince = 0L
+        /** What was just bought, to say so. Kept here because buying a tile makes a new screen. */
+        private var bought: Any? = null
+    }
+
+    /** Call this after a purchase and before the update: a second tap that was meant for "Buy" should not hit what comes next */
+    fun onPurchase() {
+        guardedSince = TimeUtils.millis()
+        bought = cityScreen.selectedConstruction ?: cityScreen.selectedTile
+    }
+
+    /** The text has links */
+    private fun guard(text: Actor, footer: Actor) {
+        val remaining = guardMillis - TimeUtils.timeSinceMillis(guardedSince)
+        if (remaining <= 0) return
+        footer.color.a = 0.4f
+        footer.addAction(Actions.delay(remaining / 1000f, Actions.alpha(1f, 0.1f)))
+        for (actor in listOf(text, footer)) {
+            val touchable = actor.touchable
+            actor.touchable = Touchable.disabled
+            actor.addAction(Actions.delay(remaining / 1000f, Actions.touchable(touchable)))
+        }
+    }
 
     init {
         blocksMap()
@@ -62,8 +89,8 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val construction = cityScreen.selectedConstruction
         val tile = cityScreen.selectedTile
         clearChildren()
-        moreButton = null
         val subject: Any? = construction ?: tile
+        if (subject != bought) bought = null
         if (subject == null) {
             isVisible = false
             shownSubject = null
@@ -71,6 +98,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         }
         val body = Table().apply { defaults().left().growX().padBottom(6f) }
         val buttons = ArrayList<Actor>()
+        if (bought != null) body.add(style.text("Bought", style.body, style.good)).row()
         if (construction != null) fillConstruction(construction, body, buttons)
         else fillTile(tile!!, body, buttons)
         finish(body, buttons, width, maxHeight)
@@ -106,7 +134,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         row()
         val footer = Table()
         fun getMinWidth(button: Actor) =
-            (if (button === moreButton) style.touch else (button as Table).prefWidth.coerceAtLeast(style.touch * 1.4f)) + 6f
+            (if (button !is TextButton) style.touch else button.prefWidth.coerceAtLeast(style.touch * 1.4f)) + 6f
         // Slightly smaller text is better than a second row for the last button
         val excess = buttons.sumOf { getMinWidth(it).toDouble() }.toFloat() / contentWidth
         val isOneLine = excess < 1.3f
@@ -122,10 +150,11 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
                 lineWidth = 0f
             }
             val cell = line.add(button).height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
-            if (button === moreButton) cell.width(style.touch) else cell.growX().minWidth(0f)
+            if (button !is TextButton) cell.width(style.touch) else cell.growX().minWidth(0f)
             lineWidth += buttonWidth
         }
         if (lineWidth > 0f) footer.add(line).growX()
+        guard(pane, footer)
         add(footer).width(contentWidth)
         // Wrapped text only knows its height after it was given a width
         body.width = contentWidth - 8f
@@ -138,11 +167,11 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
     }
 
     private fun MutableList<Actor>.addButton(
-        text: String, isPrimary: Boolean = false, isPossible: Boolean = true, styleName: String? = null,
+        text: String, isPrimary: Boolean = false, rejection: String? = null, styleName: String? = null,
         binding: KeyboardBinding = KeyboardBinding.None, action: () -> Unit
     ): Button {
-        val button = style.textButton(text, isPrimary, styleName)
-        if (isPossible) button.onActivation(binding = binding) { action() } else button.disable()
+        val button = style.textButton(text, isPrimary && rejection == null, styleName)
+        if (rejection == null) button.onActivation(binding = binding) { action() } else button.disableWithReason(rejection)
         add(button)
         return button
     }
@@ -151,7 +180,6 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
     private fun MutableList<Actor>.addMoreButton(openMenu: (Button) -> Unit) {
         val button = style.moreButton()
         button.onClick { openMenu(button) }
-        moreButton = button
         add(button)
     }
 
@@ -241,12 +269,16 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val production = cityScreen.panels!!.production
         val canChange = cityScreen.canCityBeChanged()
         if (queueIndex >= 0) {
-            if (canChange) buttons.addButton("Remove", binding = KeyboardBinding.AddConstruction) { production.removeFromQueue(queueIndex) }
+            if (canChange) {
+                buttons.addButton("Remove", binding = KeyboardBinding.AddConstruction) { production.removeFromQueue(queueIndex) }
+                addMoveButtons(queueIndex, buttons)
+            }
         } else if (production.canAddToQueue(construction))
             buttons.addButton("Add to queue", isPrimary = true, binding = KeyboardBinding.AddConstruction) {
                 cityScreen.clearSelection() // Done, the queue shows it
                 production.addToQueue(construction)
             }
+        else production.getAddRejection(construction)?.let { buttons.addButton("Add to queue", rejection = it) {} }
 
         val buyButtons = buyButtonFactory.getBuyButtons(construction)
         for (button in buyButtons) {
@@ -254,9 +286,10 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
             buttons += button
         }
         // Say what is there to spend when the answer to "why can't I" may be the price
-        if (construction is INonPerpetualConstruction && buyButtons.any { !it.isEnabled })
+        if (construction is INonPerpetualConstruction)
             for (stat in Stat.statsUsableToBuy.filter { cityView.canBePurchasedWithStat(construction, it) })
-                body.add(style.text("Currently you have [${cityView.getStatReserve(stat)}] [${stat.name}].", style.small, style.muted)).row()
+                if (cityView.getStatReserve(stat) < (cityView.constructions.getStatBuyCost(construction, stat) ?: 0))
+                    body.add(style.text("Currently you have [${cityView.getStatReserve(stat)}] [${stat.name}].", style.small, style.muted)).row()
 
         if (canChange) {
             buttons.addMoreButton { more ->
@@ -271,12 +304,27 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         }
     }
 
+    /** For the entries in the middle of the queue, whose rows only have the button for up */
+    private fun addMoveButtons(index: Int, buttons: MutableList<Actor>) {
+        val production = cityScreen.panels!!.production
+        for (isUp in listOf(true, false)) {
+            if (!production.canMove(index, isUp)) continue
+            val button = style.iconButton(style.arrow(if (isUp) Align.top else Align.bottom, style.touch * 0.34f), style.touch * 0.34f)
+            button.onClick { production.moveQueueEntry(index, isUp) }
+            buttons += button
+        }
+    }
+
     private fun addSellButton(building: Building, buttons: MutableList<Actor>) {
         val text = "{Sell} ${cityView.getGoldForSellingBuilding(building.name)} ${Fonts.gold}"
-        val canSell = cityScreen.canCityBeChanged()
-            && !cityScreen.hasFreeBuilding(building)
-            && (!cityView.hasSoldBuildingThisTurn() || cityView.isGodModeEnabled())
-        buttons.addButton(text, isPossible = canSell, styleName = "negative") {
+        val rejection = when {
+            !cityScreen.canChangeState -> "You can only do this on your turn."
+            cityView.isPuppet() -> "Annex the city first."
+            cityScreen.hasFreeBuilding(building) -> "You got this for free, so you can't sell it."
+            cityView.hasSoldBuildingThisTurn() && !cityView.isGodModeEnabled() -> "This city already sold a building this turn."
+            else -> null
+        }
+        buttons.addButton(text, rejection = rejection, styleName = if (rejection == null) "negative" else null) {
             cityScreen.closeAllPopups()
             ConfirmPopup(cityScreen, "Are you sure you want to sell this [${building.name}]?", text) {
                 SoundPlayer.play(UncivSound.Coin)
@@ -302,17 +350,26 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         body.add(MarkupRenderer.render(lines, contentWidth - 16f, iconDisplay = IconDisplay.None) { cityScreen.openCivilopedia(it) }).row()
 
         if (cityView.canBuyTile(tile)) addBuyTileButtons(tile, body, buttons)
+        else if (cityScreen.canChangeState && tile.owningCity() == null && cityView.isInRange(tile))
+            buttons.addButton("Buy", rejection = when {
+                cityView.isPuppet() -> "You can't buy anything in a puppet. Annex the city first."
+                cityView.isBeingRazed() -> "The city is being razed."
+                cityView.isInResistance() -> "You can't buy anything while the city resists: [${cityView.getFlag(CityFlags.Resistance)}] more turns"
+                else -> "The city can only buy tiles next to its own."
+            }) {}
         val canChange = cityScreen.canCityBeChanged()
         if (canChange && cityScreen.canToggleWorked(tile)) {
             val isWorked = cityView.isWorked(tile)
             buttons.addButton(if (isWorked) "Stop working" else "Work this tile",
-                isPrimary = !isWorked, isPossible = isWorked || cityView.getFreePopulation() > 0
+                isPrimary = !isWorked, rejection = cityScreen.getWorkRejection(tile)
             ) { cityScreen.toggleWorked(tile) }
             if (isWorked) buttons.addButton(if (tile.isLocked()) "Unlock" else "Lock") {
                 if (tile.isLocked()) cityView.tryUnlockTile(tile) else cityView.tryLockTile(tile)
                 cityScreen.updateAsync()
             }
         }
+        if (canChange && cityScreen.isBlockaded(tile))
+            buttons.addButton("Work this tile", rejection = "An enemy unit keeps your citizens away.") {}
         if (tile.isCityCenter()) {
             val otherCity = tile.owningCity()?.tryGetCityView()
             if (otherCity != null && otherCity != cityView)
@@ -324,9 +381,11 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         if (!cityScreen.canChangeState) return
         val price = cityView.getGoldCostOfTile(tile)
         val canAfford = cityView.viewingCiv().hasStatToBuy(Stat.Gold, price)
+        val gold = cityView.viewingCiv().gold
         if (!canAfford)
-            body.add(style.text("Currently you have [${cityView.viewingCiv().gold}] [Gold].", style.small, style.muted)).row()
-        buttons.addButton("{Buy} ${price.tr()} ${Fonts.gold}", isPrimary = canAfford, isPossible = canAfford, binding = KeyboardBinding.BuyTile) {
+            body.add(style.text("Currently you have [$gold] [Gold].", style.small, style.muted)).row()
+        buttons.addButton("{Buy} ${price.tr()} ${Fonts.gold}", isPrimary = true,
+            rejection = if (canAfford) null else "You need [${price - gold}] more [Gold]", binding = KeyboardBinding.BuyTile) {
             cityScreen.askToBuyTile(tile)
         }
         if (!TileBuyMenu.isUseful(cityView)) return

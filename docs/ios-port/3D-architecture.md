@@ -67,11 +67,15 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
 
-**Shadow map** (`ShadowMap`, Full quality). The view as the sun sees it, 2048 x 1536, fitted to the visible ground and moved in whole texels so that edges do not crawl. Depth is packed into RGBA; no depth textures or extensions. Ground, scenery, buildings and units are drawn into it, but only in frames in which the camera or something in it moved. `sunlitAt` reads it nine times for a soft edge. If the frame buffer cannot be made, and in Economy, the baked shadows below are used. With the map, `ShadowMask` only holds the dark rim around the foot of things (`isContactOnly`).
+**Shadow map** (`ShadowMap`, Full quality). The view as the sun sees it, 2048 x 1536, fitted to the visible ground and moved in whole texels so that edges do not crawl. Depth is packed into RGBA; no depth textures or extensions. Ground, scenery, buildings and units are drawn into it, but only when something in it changed. `sunlitAt` reads it four times for a soft edge. It covers 9% more than the view on each side, so scrolling redraws it only now and then; while units move, every other frame does. If the frame buffer cannot be made, and in Economy, the baked shadows below are used. With the map, `ShadowMask` only holds the dark rim around the foot of things (`isContactOnly`).
 
 **Ground and water textures** (Full quality) come from `tools/terrain3d/make_textures.py`. `Ground.png` holds the height of grass, soil, sand and rock, one per channel. The shader reads it at a point and a step to either side: that gives brightness and slope of all four. `Water.png` holds the slope of waves, foam and the net of light on the bottom.
 
 **Mountains** next to each other are linked by ridges with a saddle half way (`TerrainField.mountainHeight`). Ground has 8 steps from centre to corner of a tile in Full and 6 in Economy; Economy has 55% of the trees.
+
+**Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh.
+
+**Quality:** *Full*. *Balanced*: the same without shadow map, with the baked shadows. *Economy*: below.
 
 **Texture units:** 0 sprites, 1 fog, 2 detail, 3 tile paint, 4 shadow mask, 5 buildings (water while the ground is drawn), 6 shadow map, 7 ground. GLES guarantees no more.
 
@@ -223,15 +227,15 @@ Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw
   Full 69 -> 74, 93 -> 101 and 88 -> 93 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 47, 61 -> 63 and 61 -> 59 ms. The machine was faster that day, so do not compare with the table.
 - Foliage, haze, fields, roads, rock layers and hedges, against the build before shadows on scenery, two runs each, taken in turns:
   Full 71 -> 70, 94 -> 94, 90 -> 90 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 44, 63 -> 62, 58 -> 61 ms. Triangles 358,000 -> 349,000 at zoom 1.0: trees have fewer sides, which the ragged outline hides.
-- Light, shadow map and ground textures, on the hero scene (`docs/ios-port/screenshots/3d-world/hero-*`), median of 7 x 10 frames, wall clock with `glFinish`. Older figures here were taken without it and are not comparable.
+- Light, shadow map and ground textures, on the hero scene (`docs/ios-port/screenshots/3d-world/hero-*`), median of 7 x 10 frames, wall clock with `glFinish`, two runs of each build taken in turns. Older figures here were taken without `glFinish` and are not comparable.
 
-  | zoom | Full before | Full at rest | Full, things moving | Economy before | Economy |
-  |---|---|---|---|---|---|
-  | 2.0 | 70 | 107 | 126 | 42 | 39 |
-  | 1.0 | 94 | 136 | 171 | 58 | 60 |
-  | 0.5 | 76 | 110 | 128 | 45 | 41 |
+  | zoom | Full before | Full at rest | Economy before | Economy |
+  |---|---|---|---|---|
+  | 2.0 | 80 | 107 | 48 | 47 |
+  | 1.0 | 106 | 130 | 69 | 60 |
+  | 0.5 | 80 | 105 | 50 | 45 |
 
-  This is a software renderer, where every pixel costs far more than on a GPU. A device has to tell what it means there. Building the ground of a chunk takes 12.3 ms instead of 8.
+  Taken earlier, on their own: Balanced 89 / 117 / 92, and Full in frames that redraw the shadow map 133 / 162. This is a software renderer, where every pixel costs far more than on a GPU. A device has to tell what it means there. Building the ground of a chunk takes 12.3 ms instead of 8.
 - Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.

@@ -321,9 +321,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 CORNER_X[k] + startX * from, CORNER_Z[k] + startZ * from, CORNER_X[next] + endX * from, CORNER_Z[next] + endZ * from,
                 CORNER_X[k] + startX * to, CORNER_Z[k] + startZ * to, CORNER_X[next] + endX * to, CORNER_Z[next] + endZ * to
             )
-            band(0.10f, 0.34f, outer, 0.42f, 0f)
-            band(0.02f, 0.055f, inner, 0.95f, 0.95f)
-            band(0.055f, 0.12f, outer, 0.95f, 0.95f)
+            // Like dye soaked into the ground: strongest at the border, with soft edges that let the land show through
+            band(0.09f, 0.36f, outer, 0.50f, 0f)
+            band(0.045f, 0.09f, outer, 0.74f, 0.74f)
+            band(0.09f, 0.115f, outer, 0.74f, 0.50f)
+            band(0.004f, 0.016f, inner, 0f, 0.80f)
+            band(0.016f, 0.036f, inner, 0.80f, 0.80f)
+            band(0.036f, 0.048f, inner, 0.80f, 0.20f)
         }
     }
 
