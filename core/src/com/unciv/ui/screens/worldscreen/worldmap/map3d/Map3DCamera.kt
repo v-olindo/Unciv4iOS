@@ -40,8 +40,12 @@ class Map3DCamera {
 
     private val tmp = Vector3()
 
-    /** @param unitsToView View units per world unit at the centre of the view */
-    fun update(targetX: Float, targetZ: Float, viewWidth: Float, viewHeight: Float, unitsToView: Float) {
+    /**
+     *  @param unitsToView View units per world unit at the centre of the view
+     *  @param closeUp 0 for the usual view, 1 to look at the target from low down
+     *  @param yaw Radians the camera has gone around the target. Only for show: picking and dragging assume 0.
+     */
+    fun update(targetX: Float, targetZ: Float, viewWidth: Float, viewHeight: Float, unitsToView: Float, closeUp: Float = 0f, yaw: Float = 0f) {
         this.targetX = targetX
         this.targetZ = targetZ
         this.viewWidth = viewWidth
@@ -49,7 +53,7 @@ class Map3DCamera {
 
         // Closer in, look more along the ground; further out, look down for an overview
         val visibleHeight = viewHeight / unitsToView
-        pitch = Math.toRadians(mix(44f, 62f, smoothStep(6f, 30f, visibleHeight)).toDouble()).toFloat()
+        pitch = Math.toRadians(mix(mix(44f, 62f, smoothStep(6f, 30f, visibleHeight)), CLOSE_UP_PITCH, closeUp).toDouble()).toFloat()
 
         val halfFov = Math.toRadians(FIELD_OF_VIEW / 2.0).toFloat()
         val distance = visibleHeight / 2 / tan(halfFov)
@@ -71,11 +75,20 @@ class Map3DCamera {
             // Tight planes: iOS gives us a 16 bit depth buffer
             near = max(0.5f, depthAt(-groundNear, distance, forward) - MAX_TERRAIN_HEIGHT)
             far = depthAt(groundFar, distance, forward) + 1f
-            position.set(targetX, height, targetZ + distance * forward)
-            direction.set(0f, -down, -forward)
-            up.set(0f, forward, -down)
+            val s = sin(yaw)
+            val c = cos(yaw)
+            position.set(targetX + distance * forward * s, height, targetZ + distance * forward * c)
+            direction.set(-forward * s, -down, -forward * c)
+            up.set(-down * s, forward, -down * c)
             update()
         }
+        if (yaw == 0f) return
+        // The visible ground lies askew now. Take in all of it.
+        val reach = max(groundFar, groundHalfWidthFar) * 1.15f
+        groundFar = reach
+        groundHalfWidthFar = reach
+        groundHalfWidthNear = max(groundHalfWidthNear * 1.3f, reach * 0.6f)
+        groundNear *= 1.5f
     }
 
     /** Distance along the view axis of the ground point [north] of the target */
@@ -128,6 +141,7 @@ class Map3DCamera {
     }
 
     companion object {
+        private const val CLOSE_UP_PITCH = 34f
         const val FIELD_OF_VIEW = 32f
         const val MAX_TERRAIN_HEIGHT = 2.2f
         const val PICK_STEPS = 48

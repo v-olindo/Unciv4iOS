@@ -47,6 +47,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     private companion object {
         /** Taps right after the card appears were meant for what was there before */
         const val ignoreTapsMillis = 250L
+        val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured)
     }
 
     private var shownAt = 0L
@@ -71,6 +72,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         closeListeners.add {
             restoreHud()
             worldScreen.shouldUpdate = true
+            worldScreen.mapHolder.map3d?.endCloseUp()
         }
         showCurrent()
         open()
@@ -128,8 +130,12 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         val music = UncivGame.Current.musicController
         content.music?.let { (prefix, moods) -> music.chooseTrack(prefix, moods, MusicTrackChooserFlags.setSpecific) }
         content.voice?.let { music.playVoice(it) }
-        // TODO claude/3d-world: a closer, slower orbit around the city
+        // On the 3D map the camera goes low and close to what can be seen there (landscape only)
+        val map3d = worldScreen.mapHolder.map3d
         if (place != null) worldScreen.mapHolder.setCenterPosition(place, selectUnit = false)
+        val tile = place?.let { location -> worldScreen.mapHolder.tileGroups.keys.firstOrNull { it.position() == location } }
+        if (map3d != null && tile != null && moment.kind in closeUpKinds && !isPortrait) map3d.startCloseUp(tile, wonder = moment.subject)
+        else map3d?.endCloseUp()
     }
 
     private fun hideHud() {

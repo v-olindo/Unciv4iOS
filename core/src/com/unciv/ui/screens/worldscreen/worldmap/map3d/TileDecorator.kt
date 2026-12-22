@@ -15,6 +15,7 @@ import com.unciv.view.TileView
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
@@ -87,7 +88,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun ownerOf(view: TileView?) = view?.getOwner()?.civName
 
-    fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings): ChunkScenery {
+    /** @param castShadows Enters the shadows of this chunk's scenery, before it is itself darkened by them */
+    fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings, castShadows: (ShadowCasters) -> ShadowMask): ChunkScenery {
         props = PropBuilder()
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
@@ -100,6 +102,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
         sprites.finish()
+        val mask = castShadows(props.shadows)
+        fun groundAt(x: Float, z: Float): Float {
+            val tile = grid.tileAt(x, z)
+            return if (tile < 0) 0f else field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, sample)
+        }
+        props.shade(mask, ::groundAt)
+        details.shade(mask, ::groundAt)
         return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows, herds)
     }
 
@@ -165,7 +174,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             "Bananas", "Citrus" -> scatter(6, 0.5f) { localX, localZ ->
                 at(localX, localZ) { x, y, z ->
                     if (name == "Bananas") props.palm(x, y, z, 0.36f, angle())
-                    else props.broadleaf(x, y, z, 0.30f, Paint(0.80f, 0.56f, 0.16f, 0.5f), angle(), random)
+                    else props.broadleaf(x, y, z, 0.30f, Paint(0.80f, 0.56f, 0.16f, 0.5f, isLeafy = true), angle(), random)
                 }
             }
             "Fish" -> afloat(5) { x, z -> fish(x, z, 0.11f, Paint(0.60f, 0.70f, 0.74f)) }
@@ -248,7 +257,41 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             improvements.build(name) -> {}
             name == "Farm" -> farm(view.baseTerrain == Constants.desert, view.improvementIsPillaged)
             name == "Mine" -> at(-0.05f, -0.48f) { x, y, z ->
-                props.blob(x - 0.05f, y - 0.08f, z - 0.10f, 0.38f, 0.42f, 7, Flora.STONE.shade(0.85f), 0.3f)
+                // The hill it goes into, broken and craggy
+                for (i in 0..5) props.boulder(
+                    x - 0.05f + cos(i * 1.05f) * 0.20f, y + (if (i % 2 == 0) 0.02f else 0f), z - 0.10f + sin(i * 1.05f) * 0.13f, 0.36f + (i % 3) * 0.07f,
+                    Flora.STONE.shade(site.between(0.70f, 0.95f)), random
+                )
+                props.boulder(x - 0.05f, y + 0.12f, z - 0.10f, 0.42f, Flora.STONE.shade(0.88f), random)
+                // Headframe with its wheel over the shaft
+                for (leg in 0..3) props.tube(
+                    x - 0.42f + (if (leg % 2 == 0) -0.075f else 0.075f), y - 0.03f, z + 0.20f + (if (leg < 2) -0.06f else 0.06f), 0.011f,
+                    x - 0.42f + (if (leg % 2 == 0) -0.022f else 0.022f), y + 0.36f, z + 0.20f, 0.009f, 4, TIMBER
+                )
+                props.cast(x - 0.42f, z + 0.20f, 0.05f, 0.36f)
+                for (spoke in 0 until 8) {
+                    val from = spoke * PI.toFloat() / 4
+                    val to = from + PI.toFloat() / 4
+                    props.tube(
+                        x - 0.42f + cos(from) * 0.055f, y + 0.36f + sin(from) * 0.055f, z + 0.215f, 0.008f,
+                        x - 0.42f + cos(to) * 0.055f, y + 0.36f + sin(to) * 0.055f, z + 0.215f, 0.008f, 3, TIMBER.shade(0.7f)
+                    )
+                }
+                // Track with a full cart, and what was dug out
+                val trackX = x - grid.x[tile]
+                val trackZ = z - grid.z[tile]
+                for (side in intArrayOf(-1, 1)) decals.strip(tile, trackX + side * 0.034f, trackZ + 0.28f, trackX + 0.12f + side * 0.034f, trackZ + 0.72f, 0.014f, STEEL, 4)
+                for (sleeper in 0..7) {
+                    val at = sleeper / 7f
+                    decals.strip(tile, trackX + 0.12f * at - 0.055f, trackZ + 0.29f + 0.42f * at, trackX + 0.12f * at + 0.055f, trackZ + 0.29f + 0.42f * at, 0.020f, SLEEPER, 1)
+                }
+                at(trackX + 0.075f, trackZ + 0.54f) { cartX, cartY, cartZ ->
+                    props.box(cartX, cartY + 0.02f, cartZ, 0.085f, 0.055f, 0.11f, 0.26f, TIMBER.shade(0.8f), Paint(0.22f, 0.20f, 0.19f))
+                    props.blob(cartX, cartY + 0.05f, cartZ, 0.045f, 0.055f, 6, Flora.STONE.shade(0.7f))
+                }
+                for (i in 0..2) at(trackX + 0.30f + i * 0.10f, trackZ + 0.46f - (i % 2) * 0.09f) { heapX, heapY, heapZ ->
+                    props.cone(heapX, heapY - 0.02f, heapZ, 0.10f, 0.012f, 0.10f, 8, Paint(0.44f, 0.39f, 0.34f).shade(0.9f + i * 0.08f), 0.8f)
+                }
                 props.box(x, y - 0.02f, z + 0.24f, 0.24f, 0.24f, 0.10f, 0f, Paint(0.10f, 0.08f, 0.07f))
                 for (side in intArrayOf(-1, 1)) props.box(x + 0.13f * side, y - 0.02f, z + 0.27f, 0.05f, 0.28f, 0.08f, 0f, TIMBER)
                 props.box(x, y + 0.23f, z + 0.27f, 0.36f, 0.05f, 0.09f, 0f, TIMBER)
@@ -307,26 +350,52 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
 
     private fun farm(isIrrigated: Boolean, isBurnt: Boolean) {
-        // Fields of furrows lying in different directions around the centre
-        for (i in 0 until 5) {
-            val direction = i * 2 * PI.toFloat() / 5 + 0.35f
-            val fieldX = cos(direction) * 0.54f
-            val fieldZ = sin(direction) * 0.52f
-            val furrow = direction + 0.5f + random.nextFloat() * 0.5f
-            val alongX = cos(furrow)
-            val alongZ = sin(furrow)
-            val ripe = random.nextFloat()
-            for (row in -2..2) {
-                val shade = (if (row % 2 == 0) 1f else 0.80f) * (if (isBurnt) 0.36f else 1f)
-                val color = MeshWriter.packBytes(
-                    mix(0.44f, 0.80f, ripe) * shade, mix(0.58f, 0.66f, ripe) * shade, mix(0.20f, 0.27f, ripe) * shade, if (isIrrigated) 1f else 0.92f
-                )
-                val rowX = fieldX - alongZ * row * 0.088f
-                val rowZ = fieldZ + alongX * row * 0.088f
-                decals.strip(tile, rowX - alongX * 0.24f, rowZ - alongZ * 0.24f, rowX + alongX * 0.24f, rowZ + alongZ * 0.24f, 0.088f, color, 3)
+        // A patchwork of fields side by side, each ploughed along or across, with hedges between them and the farmyard in the middle
+        val turn = site.between(-0.5f, 0.5f)
+        val c = cos(turn)
+        val s = sin(turn)
+        fun mapX(u: Float, v: Float) = u * c - v * s
+        fun mapZ(u: Float, v: Float) = u * s + v * c
+        for (column in -1..1) for (line in -1..1) {
+            val u = column * FIELD_WIDTH + line * 0.05f
+            val v = line * FIELD_DEPTH
+            val isYard = column == 0 && line == 0
+            if (!isYard) {
+                val kind = random.nextInt(FIELD_COLORS.size)
+                val base = FIELD_COLORS[if (kind == 0 && isIrrigated) 1 else kind].shade(site.between(0.92f, 1.08f) * (if (isBurnt) 0.36f else 1f))
+                val isAlong = site.chance(0.5f)
+                val length = (if (isAlong) FIELD_WIDTH else FIELD_DEPTH) / 2 - 0.022f
+                val across = (if (isAlong) FIELD_DEPTH else FIELD_WIDTH) - 0.045f
+                val rows = if (isAlong) 7 else 9
+                for (row in 0 until rows) {
+                    val offset = ((row + 0.5f) / rows - 0.5f) * across
+                    val furrow = base.shade(if (row % 2 == 0) 1f else 0.78f)
+                    val color = MeshWriter.packBytes(furrow.r, furrow.g, furrow.b, 0.95f)
+                    val fromU = u + (if (isAlong) -length else offset)
+                    val fromV = v + (if (isAlong) offset else -length)
+                    val toU = u + (if (isAlong) length else offset)
+                    val toV = v + (if (isAlong) offset else length)
+                    decals.strip(tile, mapX(fromU, fromV), mapZ(fromU, fromV), mapX(toU, toV), mapZ(toU, toV), across / rows, color, 2)
+                }
+            }
+            // Hedges on two sides of each field, with gaps
+            for (side in 0..1) {
+                if (isBurnt || site.chance(0.2f)) continue
+                val length = (if (side == 0) FIELD_WIDTH else FIELD_DEPTH) * site.between(0.6f, 0.95f)
+                at(mapX(u + side * FIELD_WIDTH / 2, v + (1 - side) * FIELD_DEPTH / 2), mapZ(u + side * FIELD_WIDTH / 2, v + (1 - side) * FIELD_DEPTH / 2)) { x, y, z ->
+                    details.gable(x, y - 0.02f, z, length, 0.085f, 0.075f, -turn - side * PI.toFloat() / 2, HEDGE, HEDGE)
+                    if (site.chance(0.12f)) props.broadleaf(x, y, z, 0.22f, Flora.OAK, angle(), random)
+                }
             }
         }
-        at(0.12f, -0.12f) { x, y, z -> props.house(x, y, z, 0.18f, random.nextFloat(), PLASTER, THATCH) }
+        // House, barn and ricks around a yard
+        val earth = Paint(0.60f, 0.50f, 0.34f)
+        decals.disc(tile, 0f, 0f, 0.24f, MeshWriter.packBytes(earth.r, earth.g, earth.b, 0.8f), MeshWriter.packBytes(earth.r, earth.g, earth.b, 0f))
+        at(mapX(-0.09f, -0.05f), mapZ(-0.09f, -0.05f)) { x, y, z -> props.house(x, y, z, 0.17f, -turn, PLASTER, THATCH) }
+        at(mapX(0.12f, -0.03f), mapZ(0.12f, -0.03f)) { x, y, z -> props.house(x, y, z, 0.14f, PI.toFloat() / 2 - turn, TIMBER.shade(1.2f), TIMBER.shade(0.8f)) }
+        if (!isBurnt) for (i in 0..1) at(mapX(-0.02f + i * 0.09f, 0.10f), mapZ(-0.02f + i * 0.09f, 0.10f)) { x, y, z ->
+            props.blob(x, y - 0.01f, z, 0.034f, 0.075f, 7, Paint(0.80f, 0.66f, 0.34f))
+        }
     }
 
     private fun fence(radius: Float) {
@@ -376,27 +445,52 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
     //region On the ground
 
+    /** Each tile draws its own part of a road, up to the middle of its edges, where it runs straight across. So the parts meet. */
     private fun addRoads(view: TileView) {
         if (view.roadStatus == RoadStatus.None) return
-        for (k in 0 until 6) {
-            val other = neighborView(view, k)?.roadStatus ?: continue
-            if (other == RoadStatus.None) continue
-            val isRailroad = other == RoadStatus.Railroad && view.roadStatus == RoadStatus.Railroad
-            // Each tile draws its own half. The bend is the same seen from both sides, so the halves meet.
-            val edgeX = NEIGHBOR_X[k] / 2
-            val edgeZ = NEIGHBOR_Z[k] / 2
-            val color = if (isRailroad) RAIL else ROAD
-            val width = if (isRailroad) 0.15f else 0.13f
-            decals.strip(tile, 0f, 0f, edgeX, edgeZ, width, color, 6)
-            if (isRailroad) {
-                val length = HexGrid3D.HALF_ROW
-                for (side in intArrayOf(-1, 1)) {
-                    val sideX = -edgeZ / length * 0.04f * side
-                    val sideZ = edgeX / length * 0.04f * side
-                    decals.strip(tile, sideX, sideZ, edgeX + sideX, edgeZ + sideZ, 0.018f, STEEL, 6)
-                }
+        for (isRailroad in booleanArrayOf(false, true)) {
+            val sides = (0 until 6).filter { k ->
+                val other = neighborView(view, k)?.roadStatus ?: RoadStatus.None
+                other != RoadStatus.None && isRailroad == (other == RoadStatus.Railroad && view.roadStatus == RoadStatus.Railroad)
+            }
+            // Passing through, it takes the bend in a curve
+            if (sides.size == 2) addRoad(FloatArray(ROAD_STEPS + 1) { bend(NEIGHBOR_X, sides, it) }, FloatArray(ROAD_STEPS + 1) { bend(NEIGHBOR_Z, sides, it) }, isRailroad)
+            else for (k in sides) addRoad(floatArrayOf(0f, NEIGHBOR_X[k] / 4, NEIGHBOR_X[k] / 2), floatArrayOf(0f, NEIGHBOR_Z[k] / 4, NEIGHBOR_Z[k] / 2), isRailroad)
+        }
+    }
+
+    private fun bend(neighbor: FloatArray, sides: List<Int>, step: Int): Float {
+        val t = step / ROAD_STEPS.toFloat()
+        return neighbor[sides[0]] / 2 * (1 - t) * (1 - t) + neighbor[sides[1]] / 2 * t * t
+    }
+
+    private fun addRoad(xs: FloatArray, zs: FloatArray, isRailroad: Boolean) {
+        val color = if (isRailroad) RAIL else ROAD
+        val worn = if (isRailroad) RAIL_EDGE else ROAD_EDGE
+        val half = if (isRailroad) 0.075f else 0.062f
+        // Worn ground on either side, fading into the grass
+        decals.path(tile, xs, zs, -half * 1.9f, -half, worn, color)
+        decals.path(tile, xs, zs, -half, half, color, color)
+        decals.path(tile, xs, zs, half, half * 1.9f, color, worn)
+        if (!isRailroad) {
+            // Ruts left by the wheels
+            decals.path(tile, xs, zs, -0.035f, -0.018f, RUT, RUT)
+            decals.path(tile, xs, zs, 0.018f, 0.035f, RUT, RUT)
+            return
+        }
+        for (i in 0 until xs.size - 1) {
+            val dx = xs[i + 1] - xs[i]
+            val dz = zs[i + 1] - zs[i]
+            val length = sqrt(dx * dx + dz * dz)
+            val sleepers = (length / 0.105f).toInt().coerceAtLeast(1)
+            for (sleeper in 0 until sleepers) {
+                val x = xs[i] + dx * (sleeper + 0.5f) / sleepers
+                val z = zs[i] + dz * (sleeper + 0.5f) / sleepers
+                decals.strip(tile, x + dz / length * 0.062f, z - dx / length * 0.062f, x - dz / length * 0.062f, z + dx / length * 0.062f, 0.026f, SLEEPER, 1)
             }
         }
+        decals.path(tile, xs, zs, -0.048f, -0.032f, STEEL, STEEL)
+        decals.path(tile, xs, zs, 0.032f, 0.048f, STEEL, STEEL)
     }
 
     /**
@@ -439,7 +533,19 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         private val THATCH = Paint(0.66f, 0.52f, 0.27f)
         private val PLASTER = Paint(0.90f, 0.85f, 0.74f)
         private val TILE_ROOF = Paint(0.68f, 0.30f, 0.19f)
-        private val ROAD = MeshWriter.packBytes(0.58f, 0.46f, 0.30f, 0.9f)
+        private val ROAD = MeshWriter.packBytes(0.62f, 0.51f, 0.35f, 0.9f)
+        private val ROAD_EDGE = MeshWriter.packBytes(0.56f, 0.47f, 0.30f, 0f)
+        private val RUT = MeshWriter.packBytes(0.42f, 0.33f, 0.21f, 0.65f)
+        private val RAIL_EDGE = MeshWriter.packBytes(0.40f, 0.37f, 0.33f, 0f)
+        private val SLEEPER = MeshWriter.packBytes(0.27f, 0.19f, 0.13f, 1f)
+        private const val ROAD_STEPS = 8
+        private val HEDGE = Paint(0.24f, 0.35f, 0.14f, 0f, isLeafy = true)
+        private const val FIELD_WIDTH = 0.50f
+        private const val FIELD_DEPTH = 0.42f
+        /** Ploughed earth, young green, ripe corn, stubble, meadow */
+        private val FIELD_COLORS = listOf(
+            Paint(0.46f, 0.34f, 0.22f), Paint(0.40f, 0.52f, 0.20f), Paint(0.80f, 0.66f, 0.27f), Paint(0.70f, 0.62f, 0.38f), Paint(0.34f, 0.46f, 0.18f)
+        )
         private val RAIL = MeshWriter.packBytes(0.36f, 0.32f, 0.28f, 0.95f)
         private val STEEL = MeshWriter.packBytes(0.70f, 0.71f, 0.74f, 1f)
     }

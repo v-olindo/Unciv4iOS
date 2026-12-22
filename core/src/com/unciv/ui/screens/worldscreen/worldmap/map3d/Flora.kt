@@ -134,14 +134,14 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         /** Reaches past the feet of three soldiers */
         const val PARTING_RADIUS = 0.68f
 
-        val PINE = Paint(0.16f, 0.30f, 0.17f, 0.6f)
-        val COLD_PINE = Paint(0.20f, 0.32f, 0.27f, 0.5f)
-        val OAK = Paint(0.29f, 0.41f, 0.16f, 0.8f)
-        val LIME = Paint(0.38f, 0.48f, 0.18f, 0.8f)
-        val RUSSET = Paint(0.58f, 0.36f, 0.15f, 0.8f)
-        val OLIVE = Paint(0.38f, 0.42f, 0.20f, 0.7f)
-        val JUNGLE = Paint(0.15f, 0.35f, 0.13f, 0.8f)
-        val JUNGLE_LIGHT = Paint(0.28f, 0.47f, 0.15f, 0.8f)
+        val PINE = Paint(0.16f, 0.30f, 0.17f, 0.6f, isLeafy = true)
+        val COLD_PINE = Paint(0.20f, 0.32f, 0.27f, 0.5f, isLeafy = true)
+        val OAK = Paint(0.29f, 0.41f, 0.16f, 0.8f, isLeafy = true)
+        val LIME = Paint(0.38f, 0.48f, 0.18f, 0.8f, isLeafy = true)
+        val RUSSET = Paint(0.58f, 0.36f, 0.15f, 0.8f, isLeafy = true)
+        val OLIVE = Paint(0.38f, 0.42f, 0.20f, 0.7f, isLeafy = true)
+        val JUNGLE = Paint(0.15f, 0.35f, 0.13f, 0.8f, isLeafy = true)
+        val JUNGLE_LIGHT = Paint(0.28f, 0.47f, 0.15f, 0.8f, isLeafy = true)
         val REED = Paint(0.48f, 0.53f, 0.26f, 1f)
         val STONE = Paint(0.56f, 0.55f, 0.52f)
     }
