@@ -120,8 +120,11 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | NewGameScreen/NationTable/ | RightInnerTable | null | |
 | NewGameScreen/NationTable/ | Title | null | |
 | NewGameScreen/PlayerPickerTable/ | PlayerTable | null | |
+| NewGameScreen/QuickSetup/ | Card | null | |
+| NewGameScreen/QuickSetup/ | CardSelected | null | |
 | NotificationScroll/ | OneTimeNotificationColor | "#fceea8" | |
 | OverviewScreen/DiplomacyOverviewTab/ | CivTable | null | |
+| OverviewScreen/Empire/ | Card | null | |
 | OverviewScreen/NotificationLog/ | HighlightColor1 | "#f0ead6" | |
 | OverviewScreen/NotificationLog/ | HighlightColor2 | "#f5c993" | |
 | OverviewScreen/NotificationOverviewTable/ | Notification | roundedEdgeRectangle | |
@@ -188,6 +191,8 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/CityButton/ | InfluenceBar | null | |
 | WorldScreen/Minimap/ | Background | null | |
 | WorldScreen/Minimap/ | Border | null | |
+| WorldScreen/Minimap/ | LensChip | roundedEdgeRectangleSmall | |
+| WorldScreen/Minimap/ | LensChipActive | roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensLegend | roundedEdgeRectangleSmall | |
 | WorldScreen/NextTurn/ | ProgressBar | null | |
 | WorldScreen/NextTurn/ | ProgressColor | FOREST | |

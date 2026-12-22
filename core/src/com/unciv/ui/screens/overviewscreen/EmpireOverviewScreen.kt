@@ -11,6 +11,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories.EmpireOverviewTabState
+import com.unciv.utils.Display
 import com.unciv.view.CivView
 
 class EmpireOverviewScreen(
@@ -20,12 +21,15 @@ class EmpireOverviewScreen(
 ) : BaseScreen(), RecreateOnResize {
     // 50 normal button height + 2*10 topTable padding + 2 Separator + 2*5 centerTable padding
     // Since a resize recreates this screen this should be fine as a val
-    internal val centerAreaHeight = stage.height - 82f
+    // Phones stack the tab icons over their captions, which makes the header taller
+    internal val centerAreaHeight = stage.height - if (Display.isPhoneSized()) 108f else 82f
 
     private val tabbedPager: TabbedPager
     private val pageObjects = HashMap<EmpireOverviewCategories, EmpireOverviewTab>()
 
     internal val persistState by game.settings::overview
+    /** Categories in page order */
+    private val shownCategories = ArrayList<EmpireOverviewCategories>()
 
     override fun dispose() {
         tabbedPager.selectPage(-1)
@@ -35,14 +39,22 @@ class EmpireOverviewScreen(
     override fun getCivilopediaRuleset() = viewingPlayer.ruleset
 
     init {
-        val selectCategory = defaultCategory ?: persistState.last
+        // Phones open on the summary unless a particular tab is asked for
+        val wantedCategory = defaultCategory
+            ?: if (Display.isPhoneSized() && !viewingPlayer.isSpectator()) EmpireOverviewCategories.Empire
+            else persistState.last
+        // The tab last looked at may be empty or missing in this game, which would show a blank page
+        val selectCategory = wantedCategory.takeIf { it.testState(viewingPlayer) == EmpireOverviewTabState.Normal }
+            ?: EmpireOverviewCategories.entries.firstOrNull { it.testState(viewingPlayer) == EmpireOverviewTabState.Normal }
         val iconSize = Constants.defaultFontSize.toFloat()
 
         tabbedPager = TabbedPager(
             stage.width, stage.width,
             centerAreaHeight, centerAreaHeight,
             separatorColor = Color.WHITE,
-            capacity = EmpireOverviewCategories.entries.size)
+            capacity = EmpireOverviewCategories.entries.size,
+            headerFontSize = if (Display.isPhoneSized()) 16 else Constants.defaultFontSize,
+            stackedHeader = Display.isPhoneSized())
 
         for (category in EmpireOverviewCategories.entries) {
             val tabState = category.testState(viewingPlayer)
@@ -51,6 +63,7 @@ class EmpireOverviewScreen(
             val pageObject = category.createTab(viewingPlayer, this, persistState[category])
             pageObject.pad(10f, 0f, 10f, 0f)
             pageObjects[category] = pageObject
+            shownCategories += category
             val index = tabbedPager.addPage(
                 caption = category.name,
                 content = pageObject,
@@ -110,7 +123,7 @@ class EmpireOverviewScreen(
         // This is called by UncivGame.popScreen - e.g. after City Tab opened a City and the user closes that CityScreen...
         // Notify the current tab via its IPageExtensions.activated entry point so it can refresh if needed
         val index = tabbedPager.activePage
-        val category = EmpireOverviewCategories.entries.getOrNull(index) ?: return
+        val category = shownCategories.getOrNull(index) ?: return
         pageObjects[category]?.activated(index, "", tabbedPager) // Fake caption marks this as popScreen-triggered
     }
 }

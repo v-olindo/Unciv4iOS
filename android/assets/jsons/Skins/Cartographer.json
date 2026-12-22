@@ -368,6 +368,15 @@
         "a": 1
       }
     },
+    "OverviewScreen/Empire/Card": {
+      "image": "PanelQuiet",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
     "NewGameScreen/QuickSetup/Card": {
       "image": "Panel",
       "tint": {
@@ -378,7 +387,7 @@
       }
     },
     "NewGameScreen/QuickSetup/CardSelected": {
-      "image": "RowSelected",
+      "image": "ButtonSelected",
       "tint": {
         "r": 1,
         "g": 1,
