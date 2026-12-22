@@ -126,6 +126,7 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
             if (!style.isPortrait) cell.growX().row()
         }
         civList.pack()
+        civPanel.validate()  // the pane needs its size first
         civPane.validate()
         if (selectedCell != null) {
             civPane.scrollTo(selectedCell.x, selectedCell.y, selectedCell.width, selectedCell.height, true, true)

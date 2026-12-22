@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.Constants
 import com.unciv.UncivGame
+import com.unciv.logic.civilization.diplomacy.CityStateFunctions
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PopupAlert
@@ -213,7 +214,7 @@ class CityStateDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
     private fun getRevokeProtectionButton(otherCiv: Civilization): TextButton {
         val revokeProtectionButton = "Revoke Protection".toTextButton()
         revokeProtectionButton.onClick {
-            ConfirmPopup(diplomacyScreen, "Revoke protection for [${otherCiv.civName}]?", "Revoke Protection") {
+            ConfirmPopup(diplomacyScreen, "{Revoke protection for [${otherCiv.civName}]?}\n{You will lose [${CityStateFunctions.INFLUENCE_LOST_BY_REVOKING}] influence, and can't pledge again for [20] turns.}", "Revoke Protection") {
                 otherCiv.cityStateFunctions.removeProtectorCiv(viewingCiv)
                 diplomacyScreen.updateLeftSideTable(otherCiv)
                 diplomacyScreen.updateRightSide(otherCiv)
