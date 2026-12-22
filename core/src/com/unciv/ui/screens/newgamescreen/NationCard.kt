@@ -52,10 +52,11 @@ internal class NationCard(
     }
 
     private fun setSelectedBackground() {
-        background = BaseScreen.skinStrings.getUiBackground(
-            if (isSelected) "NewGameScreen/QuickSetup/CardSelected" else "NewGameScreen/QuickSetup/Card",
-            tintColor = if (isSelected) Color(0.25f, 0.5f, 0.55f, 1f) else Color(0.1f, 0.16f, 0.2f, 1f)
-        )
+        // Two calls with literal paths, or UiElementDocsWriter does not list them
+        val skinStrings = BaseScreen.skinStrings
+        background =
+            if (isSelected) skinStrings.getUiBackground("NewGameScreen/QuickSetup/CardSelected", tintColor = Color(0.25f, 0.5f, 0.55f, 1f))
+            else skinStrings.getUiBackground("NewGameScreen/QuickSetup/Card", tintColor = Color(0.1f, 0.16f, 0.2f, 1f))
     }
 
     /**
