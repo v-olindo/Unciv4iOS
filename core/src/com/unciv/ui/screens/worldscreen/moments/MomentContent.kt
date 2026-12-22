@@ -16,6 +16,7 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechUnlocks
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.diplomacyscreen.scene.LeaderFigure
 import com.unciv.ui.theme.ThemeStyles
 
 /** What a [MomentCard] shows and plays. All texts are translated already. */
@@ -40,6 +41,7 @@ class MomentContent(
     companion object {
         const val artSize = 96f
         const val bannerArtSize = 128f
+        private const val leaderSize = 140f
         private const val eraEmblemSize = 156f
         private const val iconSize = 38f
         private const val maxIcons = 6
@@ -111,7 +113,7 @@ class MomentContent(
                 MomentKind.WarDeclared -> {
                     val enemy = civ.gameInfo.getCivilization(name)
                     MomentContent("Declaration of war".tr(), enemy.getLeaderDisplayName().tr(hideIcons = true),
-                        ImageGetter.getNationPortrait(enemy.nation, artSize),
+                        LeaderFigure(enemy.nation, leaderSize),
                         listOf(toastText(moment, civ).tr()), quote = enemy.nation.declaringWar.tr(), sound = UncivSound.MomentWar,
                         music = enemy.civName to listOf(MusicMood.War), voice = "${enemy.civName}.declaringWar")
                 }

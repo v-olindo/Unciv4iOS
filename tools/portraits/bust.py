@@ -16,6 +16,22 @@ def gauss(x, w):
     return np.exp(-(np.asarray(x) / w) ** 2)
 
 
+def both(name, weight):
+    return {name.replace("*", s): weight for s in ("left", "right")}
+
+
+# What a face says, in units of the muscles that say it. Added to a sitter's own `expression`
+MOODS = {
+    "stern": {**both("eyebrows-*-down", .45), "mouth-depression": .30, "mouth-compression": .15, **both("eye-*-opened-up", .20)},
+    "fierce": {**both("eyebrows-*-down", .60), **both("eye-*-opened-up", .55), "mouth-depression": .25, "mouth-compression": .25},
+    "shrewd": {"eyebrows-left-up": .45, "eyebrows-right-down": .30, **both("eye-*-slit", .22), "mouth-compression": .25, "mouth-retraction": .15},
+    "weary": {**both("eyebrows-*-inner-up", .50), **both("eye-*-closure", .10), "mouth-depression": .35},
+    "proud": {**both("eyebrows-*-up", .30), **both("eye-*-opened-up", .35), "mouth-compression": .30, "mouth-depression": .22},
+    "warm": {"mouth-corner-puller": .45, **both("eye-*-slit", .14), **both("eyebrows-*-inner-up", .15)},
+    "bold": {**both("eye-*-opened-up", .50), **both("eyebrows-*-down", .20), "mouth-part-later": .15},
+}
+
+
 class Surface:
     """Something to shoot rays at from inside: the head, or the trunk"""
 
@@ -50,8 +66,11 @@ class Surface:
 
 class Bust:
     def __init__(self, skin="#c98f6c", lips="#a85a4a", flush=.5, eyes="#5a3a22", gaze=(0, 0), wrinkles=.0, stubble=0., stubble_colour="#4a4a50",
-                 scalp=None, paint=None, lashes=.35, weather=None, under=None, kohl=0., rouge=0., **person):
-        self.head = h = Head(**person)
+                 scalp=None, paint=None, lashes=.35, weather=None, mood=None, under=None, kohl=0., rouge=0., **person):
+        said = dict(person.pop("expression", None) or {})
+        for unit_, weight in MOODS.get(mood, {}).items():
+            said[unit_] = said.get(unit_, 0) + weight
+        self.head = h = Head(expression=said, **person)
         self.wrinkles, self.lash = wrinkles, max(lashes, kohl)
         keep = h.body & (h.v[:, 1] > -5.2)
         verts, faces, used = h.part(keep)
@@ -163,9 +182,10 @@ class Bust:
         sockets = gauss(np.hypot((x - ex) / 1.35, y - ey - .02), .19) * smooth(.3, .6, z)
         towards(base * np.array([.68, .53, .49]), .75 * sockets)
         # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
+        pale = 1 + .9 * smooth(.62, .82, base.mean())   # Fair skin hides form in strong light, so it needs more drawing
         for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .55), (ex + .36, ey + .20, .12, .22, .40), (.19, h.nose[1] + .10, .06, .22, .45),
                                   (0, h.mouth[1] - .15, .16, .04, .45), (ex - .13, ey + .05, .06, .14, .45)):
-            towards(base * np.array([.80, .66, .61]), k * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
+            towards(base * np.array([.80, .66, .61]), np.minimum(.95, k * pale) * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
         if stubble:
             grey = np.array([int(stubble_colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255.
             towards(grey, stubble * self.beard_area(p, moustache=1, chin=1, jaw=1) * (1 - m["lips"]))

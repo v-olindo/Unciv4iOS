@@ -246,8 +246,8 @@ def skin(weather=.5):
                         Subsurface_Radius=(1.0, .48, .30), Subsurface_Scale=.035, Specular_IOR_Level=.5, Coat_Weight=.10, Coat_Roughness=.32))
 
 
-def cloth(name, colour, pattern=None, rough=.8, sheen=.3, weave=90., strength=.12, metallic=0.):
-    """`pattern` is (attribute, second colour, gold?)"""
+def cloth(name, colour, pattern=None, rough=.8, sheen=.3, weave=90., strength=.12, metallic=0., pile=.4):
+    """`pattern` is (attribute, second colour, gold?). A low `pile` with much sheen is velvet: black towards you, bright where it turns away"""
     n = Nodes(name)
     base = n.mix(n.math("MULTIPLY", n.noise(3, 4), .5), srgb(colour), n.mix(.5, srgb(colour), (0, 0, 0, 1)))
     metal = metallic
@@ -262,7 +262,7 @@ def cloth(name, colour, pattern=None, rough=.8, sheen=.3, weave=90., strength=.1
     b = n.bump(n.noise(7, 5), .25, .03, b)
     if pattern:
         b = n.bump(mask, .5, .025, b)
-    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Metallic=metal, Normal=b, Sheen_Weight=sheen, Sheen_Roughness=.4))
+    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Metallic=metal, Normal=b, Sheen_Weight=sheen, Sheen_Roughness=pile))
 
 
 def metal(name="gold", colour="#d9a441", rough=.26, wear=.35):
