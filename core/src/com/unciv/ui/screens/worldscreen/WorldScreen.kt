@@ -7,6 +7,8 @@ import com.badlogic.gdx.Input
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.Constants
+import com.badlogic.gdx.graphics.Color
+import com.unciv.ui.components.extensions.toLabel
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.view.GameView
@@ -205,6 +207,12 @@ class WorldScreen(
         stage.scrollFocus = mapHolder
         stage.addActor(notificationsScroll)  // very low in z-order, so we're free to let it extend _below_ tile info and minimap if we want
         stage.addActor(tutorialTaskTable)    // behind topBar!
+        tutorialTaskTable.touchable = Touchable.enabled // or taps between the lines reach the map behind it
+        // Added once here: each call adds a further handler, and two toggles would cancel out
+        tutorialTaskTable.onClick {
+            UncivGame.Current.isTutorialTaskCollapsed = !UncivGame.Current.isTutorialTaskCollapsed
+            displayTutorialTaskOnUpdate()
+        }
         stage.addActor(topBar)
         stage.addActor(statusButtons)
         stage.addActor(techPolicyAndDiplomacy)
@@ -651,7 +659,7 @@ class WorldScreen(
     private fun displayTutorialTaskOnUpdate() {
         fun setInvisible() {
             tutorialTaskTable.isVisible = false
-            tutorialTaskTable.clear()
+            tutorialTaskTable.clearChildren() // not clear(), that would remove the tap listener
             tutorialTaskTableHash = 0
         }
         if (!game.settings.showTutorials || viewingCiv.isDefeated()) return setInvisible()
@@ -664,7 +672,7 @@ class WorldScreen(
                     shouldUpdate = true
                 }
                 if (!renderEvent.isValid) return setInvisible()
-                tutorialTaskTable.clear()
+                tutorialTaskTable.clearChildren()
                 // Tapping anywhere on the banner collapses it, this chevron says so.
                 // It goes on the left: the right edge can end up under the "Cycle" button.
                 val collapseHint = ImageGetter.getImage("OtherIcons/ArrowRight")
@@ -675,19 +683,18 @@ class WorldScreen(
                 tutorialTaskTable.add(renderEvent).pad(10f)
                 tutorialTaskTableHash = hash
             }
+            UncivGame.Current.lastReadTutorialTask = tutorialTask.name
         } else {
-            tutorialTaskTable.clear()
+            tutorialTaskTable.clearChildren()
             tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask")).size(36f).pad(10f) // big enough to tap
+            // Stay out of the way once collapsed, only hint that there is something new
+            if (UncivGame.Current.lastReadTutorialTask != tutorialTask.name)
+                tutorialTaskTable.add("New step".toLabel(Color.YELLOW)).padRight(10f)
             tutorialTaskTableHash = 0
         }
         tutorialTaskTable.pack()
         tutorialTaskTable.centerX(stage)
         tutorialTaskTable.y = topBar.getYForTutorialTask() - tutorialTaskTable.height
-        tutorialTaskTable.touchable = Touchable.enabled // or taps between the lines reach the map behind it
-        tutorialTaskTable.onClick {
-            UncivGame.Current.isTutorialTaskCollapsed = !UncivGame.Current.isTutorialTaskCollapsed
-            displayTutorialTaskOnUpdate()
-        }
         tutorialTaskTable.isVisible = true
     }
 
