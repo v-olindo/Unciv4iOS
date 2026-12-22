@@ -105,7 +105,7 @@ Rules for every model:
 - Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
 - Budget: 3,600 triangles per unit, all its figures together: three soldiers of up to 1,200, or one chariot.
 - A node called `broadside` makes a long model (ship, chariot, horse) rest with its side to the player.
-- Shared rigs with the clips `idle`, `walk` and `attack`. Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
+- Shared rigs with the clips `idle`, `walk`, `attack` (0.9 s), `hit` (0.5 s, back to idle) and `die` (1.2 s, stays down: hold the last moment, do not loop). Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
   battering ram, catapult, ballista, oared ship. To come: tracked vehicles, sailing and motor ships, aircraft.
 - People on a mount, vehicle or ship (`figure.Person`) wear the same kit as those on foot. Only what moves has bones; the rest is welded on in a fixed pose.
 - Limbs that only turn around the sideways axis are shared by everyone side by side: both horses of a team, both men at a ram, all oars of a side.

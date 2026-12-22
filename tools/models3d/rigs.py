@@ -115,6 +115,10 @@ STAND = {
 }
 
 
+_FALLEN = {'hips': (-88, 10, 0), 'torso': (-2, 0, 0), 'head': (4, 26, 0), 'armR': (-8, 0, -62), 'foreR': (-20, 0, 0), 'armL': (-14, 0, 70), 'foreL': (-28, 0, 0),
+           'legR': (-4, 0, -14), 'shinR': (10, 0, 0), 'legL': (-26, 0, 10), 'shinL': (50, 0, 0)}
+
+
 def _walk():
     keys = []
     base = {k: v for k, v in STAND.items() if not k.startswith(('leg', 'shin'))}
@@ -140,6 +144,21 @@ HUMANOID = Rig(_HUMANOID, {
         (0.25, _merge(STAND, torso=(-10, -28, 0), armR=(-120, 0, -10), foreR=(20, 0, 0), legL=(-14, 0, 0)), -0.02),
         (0.42, _merge(STAND, torso=(20, 30, 0), armR=(-40, 0, 14), foreR=(48, 0, 0), legL=(-22, 0, 0), shinL=(20, 0, 0)), -0.07),
         (0.9, STAND, 0),
+    ],
+    'hit': [
+        (0.0, STAND, 0),
+        (0.12, _merge(STAND, hips=(-6, 14, 0), torso=(-20, 16, 0), head=(-14, 0, 0), armR=(-16, 0, -22), armL=(-20, 0, 20), legR=(14, 0, 0), shinR=(10, 0, 0)), -0.04),
+        (0.5, STAND, 0),
+    ],
+    # Knees give way, then onto the back
+    'die': [
+        (0.0, STAND, 0),
+        (0.2, _merge(STAND, torso=(-16, 12, 0), head=(-16, 0, 0), armR=(-20, 0, -30), armL=(-20, 0, 30)), -0.03),
+        (0.5, _merge(STAND, hips=(-34, 8, 0), torso=(8, 6, 0), legR=(-40, 0, 0), shinR=(76, 0, 0), legL=(-30, 0, 0), shinL=(70, 0, 0), armR=(-30, 0, -36), armL=(-30, 0, 36)), -0.24),
+        (0.8, dict(_FALLEN, hips=(-90, 10, 0)), -0.56),
+        (0.9, dict(_FALLEN, hips=(-84, 10, 0)), -0.53),
+        (1.0, _FALLEN, -0.56),
+        (1.2, _FALLEN, -0.56),
     ],
 }, _SHAPE, 1.35)
 
@@ -205,10 +224,21 @@ def _trot(swing=30, bend=55, lift=0.05, seconds=0.72):
 
 
 GRAZE = {'neck': (0, 0, 0), 'tail': (0, 0, 0)}
+
+
+def _collapse(root, sink, roll=84):
+    """An animal stumbles and goes down on its side, with whoever sits on it"""
+    bent = {b + s: turn for s in 'RL' for b, turn in (('foreLeg', (-46, 0, 0)), ('foreShin', (84, 0, 0)), ('hindLeg', (-30, 0, 0)), ('hindShin', (52, 0, 0)))}
+    down = {**{b: tuple(a * 0.5 for a in turn) for b, turn in bent.items()}, 'neck': (16, 0, 0), 'tail': (10, 0, 0), root: (0, 0, roll)}
+    return [(0.0, GRAZE, 0), (0.3, {**bent, 'neck': (-16, 0, 0), root: (10, 0, 6)}, sink * 0.45), (0.75, down, sink), (0.85, {**down, root: (0, 0, roll - 5)}, sink * 0.96), (1.2, down, sink)]
+
+
 _ANIMAL = {
     'idle': [(0.0, GRAZE, 0), (0.9, {'neck': (6, 8, 0), 'tail': (4, 0, 14)}, 0), (1.5, {'neck': (3, 6, 0), 'tail': (0, 0, -14)}, 0),
              (2.3, {'neck': (-4, -8, 0), 'tail': (6, 0, 6)}, 0), (3.6, GRAZE, 0)],
     'walk': _trot(),
+    'hit': [(0.0, GRAZE, 0), (0.12, {'neck': (-20, 10, 0), 'tail': (20, 0, 0), 'body': (-5, 0, 4)}, 0.02), (0.5, GRAZE, 0)],
+    'die': _collapse('body', -0.62),
     'attack': [(0.0, GRAZE, 0), (0.25, {'neck': (-10, 0, 0), 'tail': (14, 0, 10)}, 0), (0.45, {'neck': (6, 0, 0), 'tail': (8, 0, -10)}, 0), (0.9, GRAZE, 0)],
 }
 
@@ -285,10 +315,12 @@ def _with_wheels(clips, *axles):
 
 _TEAM = {name: ('car' if parent is None else parent, add(at, TEAM_AT)) for name, (parent, at) in _HORSE.items()}
 _CAR_JOLT = {'idle': _halt('car', 3.6), 'attack': _halt('car', 0.9),
+             'hit': [(0.0, {}, 0), (0.12, {'car': (-3, 0, 5)}, 0.03), (0.5, {}, 0)],
+             'die': [(0.0, {}, 0), (0.3, {'car': (4, 0, 10)}, 0.06), (0.75, {'car': (0, 0, 80)}, 0.10), (0.85, {'car': (0, 0, 76)}, 0.12), (1.2, {'car': (0, 0, 80)}, 0.10)],
              'walk': [(0.0, {'car': (0, 0, 0)}, 0), (0.18, {'car': (1.2, 0, 0.8)}, 0.01), (0.36, {'car': (0, 0, 0)}, 0), (0.54, {'car': (1.2, 0, -0.8)}, 0.01), (0.72, {'car': (0, 0, 0)}, 0)]}
 CHARIOT = Rig(
     {'car': (None, (0, 0.40, 0)), 'axle': ('car', CHARIOT_AXLE), **_TEAM, **person_bones('car', ARCHER_AT, CREW_SIZE)},
-    _with_wheels(_combine(_CAR_JOLT, _ANIMAL, _crew(MOUNTED_ARCHER.clips, UPPER)), 'axle'))
+    _with_wheels(_combine(_CAR_JOLT, dict(_ANIMAL, die=_halt('neck', 1.2)), _crew(MOUNTED_ARCHER.clips, UPPER)), 'axle'))
 
 
 # Elephant: 1.9 at the shoulder, a mahout on the neck and an archer in the howdah
@@ -299,7 +331,9 @@ _BEAST = {
     'trunk': ('neck', (0, 1.36, 1.10)), 'trunkTip': ('trunk', (0, 0.82, 1.24)),
     'earR': ('neck', (-0.27, 1.60, 0.78)), 'earL': ('neck', (0.27, 1.60, 0.78)),
 }
-_BEAST_CLIPS = _combine({'idle': _ANIMAL['idle'], 'walk': _trot(17, 26, 0.03, 0.96), 'attack': _ANIMAL['attack']}, {
+_BEAST_CLIPS = _combine(dict(_ANIMAL, walk=_trot(17, 26, 0.03, 0.96), die=_collapse('body', -0.80)), {
+    'hit': [(0.0, {}, 0), (0.12, {'trunk': (-50, 0, 0), 'trunkTip': (-40, 0, 0), 'earR': (0, 30, 0), 'earL': (0, -30, 0)}, 0), (0.5, {}, 0)],
+    'die': [(0.0, {}, 0), (0.3, {'trunk': (-60, 0, 0), 'trunkTip': (-50, 0, 0)}, 0), (0.8, {'trunk': (10, 0, 0)}, 0), (1.2, {'trunk': (10, 0, 0)}, 0)],
     'idle': [(0.0, {}, 0), (0.9, {'trunk': (-8, 0, 6), 'trunkTip': (-20, 0, 0), 'earR': (0, 24, 0), 'earL': (0, -24, 0)}, 0),
              (1.8, {'trunk': (6, 0, -6), 'trunkTip': (14, 0, 0)}, 0), (2.7, {'trunkTip': (-10, 0, 0), 'earR': (0, 24, 0), 'earL': (0, -24, 0)}, 0), (3.6, {}, 0)],
     'walk': [(0.0, {}, 0), (0.24, {'trunk': (-6, 0, 7), 'trunkTip': (-12, 0, 0), 'earR': (0, 16, 0), 'earL': (0, -16, 0)}, 0), (0.48, {}, 0),
@@ -316,11 +350,20 @@ RAM_AXLES, RAM_LOG, PUSHERS_AT, PUSHERS_SIZE = (0.46, -0.46), (0, 0.62, 0), (0, 
 _PUSH = ('hips', 'torso', 'head', 'legR', 'shinR', 'legL', 'shinL')
 
 
+def _wreck(root):
+    """An engine shudders, or breaks down on one side"""
+    return {'hit': [(0.0, {}, 0), (0.12, {root: (-3, 0, 4)}, 0.02), (0.5, {}, 0)],
+            'die': [(0.0, {}, 0), (0.25, {root: (-5, 0, -6)}, 0.05), (0.6, {root: (9, 0, 20)}, -0.12), (0.7, {root: (8, 0, 17)}, -0.10), (1.2, {root: (9, 0, 20)}, -0.12)]}
+
+
 def _pushing():
     lean = {'torso': (16, 0, 0), 'head': (-10, 0, 0)}
     stance = {**lean, 'legR': (22, 0, 0), 'shinR': (6, 0, 0), 'legL': (-22, 0, 0), 'shinL': (24, 0, 0)}
     walk = [(t, {**lean, **{b: (pose[b][0], 0, 0) for b in ('legR', 'shinR', 'legL', 'shinL')}}, 0) for t, pose, _ in _walk()]
-    return {'idle': [(0.0, stance, 0), (1.8, _merge(stance, torso=(-3, 0, 0)), 0), (3.6, stance, 0)], 'walk': walk, 'attack': [(0.0, stance, 0), (0.9, stance, 0)]}
+    return {'idle': [(0.0, stance, 0), (1.8, _merge(stance, torso=(-3, 0, 0)), 0), (3.6, stance, 0)], 'walk': walk, 'attack': [(0.0, stance, 0), (0.9, stance, 0)],
+            'hit': [(0.0, stance, 0), (0.12, _merge(stance, torso=(-26, 0, 0)), 0), (0.5, stance, 0)],
+            'die': [(0.0, stance, 0), (0.45, {**lean, 'hips': (-40, 0, 0, 0, -0.22, -0.05), 'legR': (-40, 0, 0), 'shinR': (70, 0, 0), 'legL': (-30, 0, 0), 'shinL': (70, 0, 0)}, 0),
+                    (0.8, dict(_FALLEN, hips=(-88, 0, 0, 0, -0.52, -0.12)), 0), (1.2, dict(_FALLEN, hips=(-88, 0, 0, 0, -0.52, -0.12)), 0)]}
 
 
 BATTERING_RAM = Rig(
@@ -329,6 +372,7 @@ BATTERING_RAM = Rig(
     _with_wheels(_combine(_pushing(), {
         'idle': [(0.0, {'ram': (0, 0, 0)}, 0), (1.8, {'ram': (0, 0, 0, 0, 0, 0.03)}, 0), (3.6, {'ram': (0, 0, 0)}, 0)],
         'walk': [(0.0, {'ram': (0, 0, 0)}, 0), (0.36, {'ram': (0, 0, 0, 0, 0, 0.05)}, 0), (0.72, {'ram': (0, 0, 0)}, 0)],
+        'hit': _wreck('shed')['hit'], 'die': _wreck('shed')['die'],
         'attack': [(0.0, {'ram': (0, 0, 0)}, 0), (0.3, {'ram': (0, 0, 0, 0, 0.03, -0.30)}, 0), (0.45, {'ram': (0, 0, 0, 0, 0.02, 0.45)}, 0), (0.9, {'ram': (0, 0, 0)}, 0)],
     }), 'axleF', 'axleB'))
 
@@ -340,7 +384,7 @@ _THROWER = {'frame': (None, (0, 0.30, 0)), 'axleF': ('frame', (0, 0.22, THROWER_
 
 
 def _thrower(bones, attack):
-    still = {'idle': [(0.0, {}, 0), (3.6, {}, 0)], 'walk': [(0.0, {}, 0), (0.72, {}, 0)], 'attack': attack}
+    still = {'idle': [(0.0, {}, 0), (3.6, {}, 0)], 'walk': [(0.0, {}, 0), (0.72, {}, 0)], 'attack': attack, **_wreck('frame')}
     return Rig({**_THROWER, **bones}, _with_wheels(_combine(_pushing(), still), 'axleF', 'axleB'))
 
 
@@ -373,7 +417,10 @@ def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None
     attack = [(0.0, _merge(rest, hull=(1, 0, 2)), 0), (0.3, _merge(rest, hull=(-3, 0, 0), oarsR=(0, 0, 10, 0, 0, -stroke), oarsL=(0, 0, -10, 0, 0, -stroke)), 0.02),
               (0.55, _merge(rest, hull=(3, 0, 0)), -0.01), (0.9, _merge(rest, hull=(1, 0, 2)), 0)]
     crew = _crew(dict(clips or HUMANOID.clips, walk=[(0.0, STAND, 0), (0.45, _merge(STAND, torso=(3, 5, 0)), 0), (0.9, STAND, 0)]), UPPER)
-    return Rig(bones, _combine({'idle': calm, 'walk': row(0.9, stroke), 'attack': attack}, crew))
+    hit = [(0.0, calm[0][1], 0), (0.12, _merge(rest, hull=(-3, 0, -8)), -0.03), (0.5, calm[0][1], 0)]
+    # Heels over and goes down by the stern
+    die = [(0.0, calm[0][1], 0), (0.4, _merge(rest, hull=(-8, 0, 16)), -0.08), (1.2, _merge(rest, hull=(-34, 0, 30)), -1.15)]
+    return Rig(bones, _combine({'idle': calm, 'walk': row(0.9, stroke), 'attack': attack, 'hit': hit, 'die': die}, crew))
 
 
 def keyframes(rig, clip):

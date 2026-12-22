@@ -195,7 +195,7 @@ class Map3DTests {
             val figures = data.nodes.count { it.id.startsWith("slot") }
             assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
             assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= Map3DShaders.MAX_BONES)
-            assertEquals(file.name(), setOf("idle", "walk", "attack"), data.animations.map { it.id }.toSet())
+            assertEquals(file.name(), setOf("idle", "walk", "attack", "hit", "die"), data.animations.map { it.id }.toSet())
         }
 
         val modelled = models.map { it.nameWithoutExtension() }
