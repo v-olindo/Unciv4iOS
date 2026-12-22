@@ -58,7 +58,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | CivilopediaScreen/ | EntryButton | null | |
 | DiplomacyScreen/ | LeftSide | null | |
 | DiplomacyScreen/ | RightSide | null | |
-| DiplomacyScreen/ | Scene | strings.roundedEdgeRectangleMid | |
+| DiplomacyScreen/ | Scene | roundedEdgeRectangleMid | |
 | DiplomacyScreen/ | SelectedCiv | null | |
 | General/ | AnimatedMenu | roundedEdgeRectangle | |
 | General/ | Border | null | |

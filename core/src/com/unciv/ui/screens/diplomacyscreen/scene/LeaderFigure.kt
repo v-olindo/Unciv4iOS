@@ -90,13 +90,13 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
 
 /** The colors for text on the paper of the scene */
 internal object PaperInk {
-    private val strings get() = BaseScreen.skinStrings
-    val text: Color get() = strings.getNamedColor("text-on-paper", Color(0.17f, 0.13f, 0.07f, 1f))
+    private val skinStrings get() = BaseScreen.skinStrings
+    val text: Color get() = skinStrings.getNamedColor("text-on-paper", Color(0.17f, 0.13f, 0.07f, 1f))
     val muted: Color get() = text.cpy().lerp(Color(0.89f, 0.8f, 0.6f, 1f), 0.3f)
-    val good: Color get() = strings.getNamedColor("good-on-paper", Color(0.1f, 0.38f, 0.2f, 1f))
-    val bad: Color get() = strings.getNamedColor("bad-on-paper", Color(0.6f, 0.2f, 0.08f, 1f))
-    fun background() = strings.getUiBackground("DiplomacyScreen/Scene",
-        strings.roundedEdgeRectangleMidShape, Color(0.89f, 0.8f, 0.6f, 1f))
+    val good: Color get() = skinStrings.getNamedColor("good-on-paper", Color(0.1f, 0.38f, 0.2f, 1f))
+    val bad: Color get() = skinStrings.getNamedColor("bad-on-paper", Color(0.6f, 0.2f, 0.08f, 1f))
+    fun background() = skinStrings.getUiBackground("DiplomacyScreen/Scene",
+        skinStrings.roundedEdgeRectangleMidShape, Color(0.89f, 0.8f, 0.6f, 1f))
 }
 
 /** A horizontal scale with a pointer. Made for paper. */
