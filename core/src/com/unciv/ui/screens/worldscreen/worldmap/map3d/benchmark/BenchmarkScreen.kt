@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.BufferUtils
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings.Map3DQuality
@@ -93,6 +94,8 @@ internal class BenchmarkScreen private constructor(
 
         fun goBack() {
             restoreSettings()
+            // What it kept of the test world is not needed any more, and a quality that failed does not mean that all do
+            Map3DView.releaseScene()
             val gameInfo = gameInfo
             if (gameInfo == null) {
                 // Not while a button of this screen is still handling the tap
@@ -194,7 +197,8 @@ internal class BenchmarkScreen private constructor(
             worldScreen.render(delta)
             return drawOverlay()
         }
-        val map3d = map3d ?: return showFailure()
+        // It has given up, perhaps in a quality that asks for too much
+        val map3d = map3d?.takeIf { it === mapHolder.map3d } ?: return showWhatWorked()
         val current = parts[part]
         if (!isWarmingUp && current.view == BenchmarkView.Pan) moveCamera(current.view, min(1f, current.seconds / SECONDS))
         if (current.view == BenchmarkView.Fight) keepFighting(map3d)
@@ -273,11 +277,19 @@ internal class BenchmarkScreen private constructor(
         before.goBack()
     }
 
-    private fun showFailure() {
+    private var failure: String? = null
+
+    private fun showWhatWorked() {
+        val failed = parts[part].quality
+        parts.removeAll { it.quality.let { quality -> BenchmarkResults.ORDER.indexOf(quality) >= BenchmarkResults.ORDER.indexOf(failed) } }
+        failure = "$failed failed: ${Map3DView.lastFailure?.take(600)}"
+        if (parts.isNotEmpty()) return showResults()
         isRunning = false
         panel.isVisible = false
         Popup(this).apply {
             addGoodSizedLabel("The 3D map does not work on this device.").row()
+            addGoodSizedLabel(failure!!, 13).row()
+            addButton("Copy results") { Gdx.app.clipboard.contents = (listOf(failure!!) + describeDevice()).joinToString("\n") }
             addButton("Close") { leave() }
         }.open(true)
     }
@@ -286,14 +298,32 @@ internal class BenchmarkScreen private constructor(
         isRunning = false
         panel.isVisible = false
         before.restoreSettings()
-        val device = listOf(
-            Log.getSystemInfo().trim(),
-            "${Gdx.gl.glGetString(GL20.GL_RENDERER)}, ${Gdx.gl.glGetString(GL20.GL_VERSION)}",
-            "Screen ${Gdx.graphics.backBufferWidth}x${Gdx.graphics.backBufferHeight}, version ${UncivGame.VERSION.text}"
-        )
-        val results = BenchmarkResults(parts, textureBytes, device)
+        val results = BenchmarkResults(parts, textureBytes, listOfNotNull(failure) + describeDevice())
         Gdx.app.log("3D map", results.report())
         Card(results).open(true)
+    }
+
+    private fun describeDevice() = listOf(
+            Log.getSystemInfo().trim(),
+            "${Gdx.gl.glGetString(GL20.GL_RENDERER)}, ${Gdx.gl.glGetString(GL20.GL_VERSION)}",
+            "Limits: " + LIMITS.joinToString { (name, code) -> "$name ${limit(code)}" } + ", exact fragments ${exactFragments()}",
+            "Screen ${Gdx.graphics.backBufferWidth}x${Gdx.graphics.backBufferHeight}, version ${UncivGame.VERSION.text}"
+        )
+
+    private fun limit(code: Int): Int {
+        val out = BufferUtils.newIntBuffer(16) // GLES wants room for all sorts of answers
+        Gdx.gl.glGetIntegerv(code, out)
+        return out.get(0)
+    }
+
+    /** Not every platform answers this */
+    private fun exactFragments(): String = try {
+        val range = BufferUtils.newIntBuffer(16)
+        val precision = BufferUtils.newIntBuffer(16)
+        Gdx.gl.glGetShaderPrecisionFormat(GL20.GL_FRAGMENT_SHADER, GL20.GL_HIGH_FLOAT, range, precision)
+        if (precision.get(0) >= 23) "yes" else "no"
+    } catch (ex: Throwable) {
+        "unknown"
     }
 
     private inner class Card(results: BenchmarkResults) : Popup(this@BenchmarkScreen, maxSizePercentage = 0.96f) {
@@ -350,6 +380,12 @@ internal class BenchmarkScreen private constructor(
     }
 
     companion object {
+        /** What GLES 2 leaves to the device. The 3D map needs vertex textures and exact fragments, and no extensions. */
+        private val LIMITS = listOf(
+            "vertex textures" to GL20.GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS, "textures" to GL20.GL_MAX_TEXTURE_IMAGE_UNITS, "varyings" to GL20.GL_MAX_VARYING_VECTORS,
+            "vertex uniforms" to GL20.GL_MAX_VERTEX_UNIFORM_VECTORS, "fragment uniforms" to GL20.GL_MAX_FRAGMENT_UNIFORM_VECTORS, "texture size" to GL20.GL_MAX_TEXTURE_SIZE,
+            "depth bits" to GL20.GL_DEPTH_BITS
+        )
         private const val CLOSE_ZOOM = 2f
         private const val FAR_ZOOM = 0.5f
         private const val SECONDS = 3f
