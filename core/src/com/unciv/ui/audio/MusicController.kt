@@ -37,7 +37,10 @@ import kotlin.math.roundToInt
 class MusicController internal constructor(
     private val demandExecutor: ScheduledThreadPoolExecutor?,
     private val nanoTime: () -> Long,
+    /** Starts calling the task every `period` milliseconds, until the timer is cancelled */
+    private val ownTimer: (period: Long, task: () -> Unit) -> Timer,
 ) {
+    internal constructor(demandExecutor: ScheduledThreadPoolExecutor?, nanoTime: () -> Long) : this(demandExecutor, nanoTime, ::startOwnTimer)
     constructor() : this(
         if (Gdx.app.type == ApplicationType.iOS) ScheduledThreadPoolExecutor(1) { runnable ->
             Thread(runnable, "MusicTimer").apply { isDaemon = true }
@@ -70,6 +73,9 @@ class MusicController internal constructor(
         private const val musicHistorySize = 8
         /** All Gdx-supported sound formats (file extensions) */
         val gdxSupportedFileExtensions = listOf("mp3", "ogg", "wav")
+
+        @JvmName("startOwnTimer") internal fun startOwnTimer(period: Long, task: () -> Unit) =
+            timer("MusicTimer", daemon = true, period = period) { task() }
 
         private fun getFile(path: String) =
             if (musicLocation == FileType.External && Gdx.files.isExternalStorageAvailable)
@@ -455,9 +461,7 @@ class MusicController internal constructor(
         // Start background TimerTask which manages track changes and fades -
         // on desktop, we get callbacks from the app.loop instead
         val timerPeriod = (1000f / ticksPerSecond).roundToInt().toLong()
-        musicTimer = timer("MusicTimer", daemon = true, period = timerPeriod ) {
-            musicTimerTask()
-        }
+        musicTimer = ownTimer(timerPeriod, ::musicTimerTask)
     }
 
     private fun stopTimer() {

@@ -6,7 +6,10 @@ import com.badlogic.gdx.utils.Json
 import com.badlogic.gdx.utils.JsonValue
 import com.badlogic.gdx.utils.JsonWriter
 import com.badlogic.gdx.utils.SerializationException
+import com.unciv.logic.GameInfo
+import com.unciv.logic.GameInfoPreview
 import com.unciv.logic.map.HexCoord
+import com.unciv.logic.map.MapParameters
 import com.unciv.ui.components.input.KeyCharAndCode
 import org.threeten.bp.Duration
 
@@ -14,7 +17,7 @@ import org.threeten.bp.Duration
 /**
  * [Json] is not thread-safe. Use a new one for each parse.
  */
-fun json() = Json(JsonWriter.OutputType.json).apply {
+fun json(): Json = UncivJson().apply {
     // Gdx default output type is JsonWriter.OutputType.minimal, which generates invalid Json - e.g. most quotes removed.
     // The constructor parameter above changes that to valid Json
     // Note an instance set to json can read minimal and vice versa
@@ -50,6 +53,22 @@ fun <T> Json.fromJsonFile(tClass: Class<T>, file: FileHandle): T {
     } catch (exception: Exception) {
         val jsonText = file.readString(Charsets.UTF_8.name())
         throw Exception("Could not parse json of file ${file.name()}", exception)
+    }
+}
+
+private class UncivJson : Json(JsonWriter.OutputType.json) {
+    /**
+     *  While writing, this makes the object whose values are left out as defaults. Where the default is the current time, a game changed
+     *  in the same millisecond lost that value, and its checksum was wrong if the next write came a millisecond later.
+     */
+    override fun newInstance(type: Class<*>): Any {
+        val instance = super.newInstance(type)
+        if (writer != null) when (instance) {
+            is MapParameters -> instance.seed = Long.MIN_VALUE
+            is GameInfo -> instance.currentTurnStartTime = Long.MIN_VALUE
+            is GameInfoPreview -> instance.currentTurnStartTime = Long.MIN_VALUE
+        }
+        return instance
     }
 }
 
