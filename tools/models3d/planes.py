@@ -271,3 +271,158 @@ def heinkel():
     for s in (-1, 1):
         for w, l, team, up in ((0.22, 0.075, NATION1, 0.0), (0.075, 0.22, NATION1, 0.0), (0.18, 0.034, NATION2, 0.004), (0.034, 0.18, NATION2, 0.004)): p.put(box((s * 0.72, 0.028 + up, 0.09), w, 0.006, l), WHITE, team)
     return p.finish()
+
+
+# --- Jets
+
+def _jet(color, body, wing, tail, canopy=(0.085, 0.42, 0.055, 0.065, 0.17), fins=((0.0, 0.0),), fin=((-0.44, -0.84), (-0.70, -0.88), 0.28), under=None, intakes=None, engines=((0, 0),), missiles=((0.42, 0.10),), size=1.02, guns_at=((0.10, 0.0, 0.66),), canards=None, roundel=(0.40, 0.0), side_z=0.24):
+    p = Plane(color, (), size, under, muzzle=(0, -0.05, 0.5), moments=((0.28, 0.40), (0.48, 0.60)))
+    p.body(body)
+    p.wing(**wing)
+    if tail: p.wing(**tail)
+    if canards: p.wing(**canards)
+    for x, lean in fins:
+        for s in ((-1, 1) if x else (1,)):
+            p.fin(s * x, 0.04, *fin, lean=s * lean)
+            root, tip, h = fin
+            p.fin(s * (x + lean * 0.62), 0.04 + h * 0.62, (root[0] + (tip[0] - root[0]) * 0.62, root[1] + (tip[1] - root[1]) * 0.62), (root[0] + (tip[0] - root[0]) * 0.86, root[1] + (tip[1] - root[1]) * 0.86), h * 0.24, lean=s * lean * 0.24, color=WHITE, team=NATION1, thick=0.032)
+    p.canopy(*canopy, frames=False)
+    for x, y in engines:
+        for s in ((-1, 1) if x else (1,)):
+            p.put(tube((s * x, y, body[-1][1] + 0.10), (s * x, y, body[-1][1] - 0.04), 0.066, 0.052, 8, caps=False), (0.20, 0.20, 0.22))
+            p.put(tube((s * x, y, body[-1][1] + 0.01), (s * x, y, body[-1][1] - 0.13), 0.040, 0.006, 7), (1.0, 0.66, 0.30))
+    if intakes:
+        for x, y, z, w, h, l in intakes:
+            for s in ((-1, 1) if x else (1,)):
+                p.put(box((s * x, y, z), w, h, l), color)
+                p.put(box((s * x, y, z + l / 2 + 0.003), w * 0.8, h * 0.8, 0.006), (0.08, 0.08, 0.09))
+    for x, z in missiles:
+        for s in (-1, 1):
+            p.put(moved(tube((0, 0, -0.16), (0, 0, 0.15), 0.014, 0.012, 5), translation((s * x, -0.045, z))), (0.92, 0.92, 0.90))
+            p.put(moved(tube((0, 0, 0.0), (0, 0, 0.34), 0.016, 0.014, 5), translation((s * x, -0.05, z + 0.62))), (0.92, 0.92, 0.90), bone='flash')
+            p.put(moved(tube((0, 0, 0.0), (0, 0, -0.26), 0.022, 0.0, 5), translation((s * x, -0.05, z + 0.62))), guns.FIRE, bone='flash')
+    p.roundels((roundel[0], 0.022, roundel[1]), None, 0.062)
+    for s in (-1, 1): p.put(_disc(0.045, multiply(translation((s * (body[2][2] + 0.006), 0.005, side_z)), rotation(0, 90 * s, 0))), WHITE, NATION1)
+    return p
+
+
+def f16():
+    """General Dynamics F-16: single engine, chin intake, bubble canopy"""
+    return _jet((0.60, 0.64, 0.68), [(-0.01, 0.98, 0.004, 0.004), (0.0, 0.70, 0.052, 0.052), (0.0, 0.34, 0.078, 0.080), (0.0, -0.30, 0.092, 0.078), (0.0, -0.80, 0.062, 0.062)], dict(y=0.0, root=(0.34, -0.42), tip=(-0.16, -0.36), span=0.62, thick=0.024),
+                dict(y=0.0, root=(-0.54, -0.82), tip=(-0.74, -0.86), span=0.34, thick=0.018), intakes=((0, -0.095, 0.24, 0.12, 0.075, 0.40),), missiles=((0.63, -0.22), (0.40, -0.10)), roundel=(0.36, -0.14)).finish()
+
+
+def f22():
+    """Lockheed F-22: twin canted fins, diamond wings, two engines"""
+    return _jet((0.46, 0.50, 0.55), [(-0.01, 1.00, 0.004, 0.004), (0.0, 0.66, 0.070, 0.050), (0.0, 0.30, 0.135, 0.070), (0.0, -0.30, 0.165, 0.070), (0.0, -0.80, 0.130, 0.050)], dict(y=0.0, root=(0.34, -0.46), tip=(-0.26, -0.38), span=0.70, thick=0.024),
+                dict(y=0.0, root=(-0.56, -0.92), tip=(-0.80, -0.96), span=0.40, thick=0.018), fins=((0.16, 0.12),), engines=((0.066, 0.0),), intakes=((0.13, -0.010, 0.34, 0.075, 0.095, 0.24),), missiles=(), roundel=(0.44, -0.18)).finish()
+
+
+def su27():
+    """Sukhoi Su-27: drooped nose, twin upright fins, blue-grey splinter, sting between the engines"""
+    p = _jet((0.50, 0.62, 0.72), [(-0.05, 1.08, 0.004, 0.004), (0.0, 0.70, 0.060, 0.062), (0.01, 0.34, 0.080, 0.080), (0.0, -0.20, 0.120, 0.060), (0.0, -0.82, 0.040, 0.034)], dict(y=0.0, root=(0.36, -0.46), tip=(-0.20, -0.38), span=0.72, thick=0.024, points=[(0.14, 0.16, -0.46)]),
+             dict(y=-0.01, root=(-0.60, -0.92), tip=(-0.82, -0.98), span=0.44, thick=0.018), fins=((0.17, 0.0),), fin=((-0.46, -0.84), (-0.68, -0.90), 0.32), engines=((0.115, -0.03),), intakes=((0.115, -0.055, -0.20, 0.105, 0.105, 0.92),), missiles=((0.73, -0.24), (0.48, -0.12)), roundel=(0.44, -0.16), side_z=0.36)
+    p.put(tube((0, 0.0, -0.80), (0, 0.0, -1.02), 0.030, 0.012, 6), (0.44, 0.56, 0.66))
+    p.put([flat((s * 0.20, 0.016, 0.08), (s * 0.46, 0.014, -0.10), (s * 0.30, 0.014, -0.34)) for s in (-1, 1)], (0.32, 0.44, 0.56))
+    return p.finish()
+
+
+def _delta(color, twin, intakes, canopy_z=0.44):
+    return _jet(color, [(-0.01, 0.98, 0.004, 0.004), (0.0, 0.68, 0.055, 0.055), (0.0, 0.32, 0.085, 0.085), (0.0, -0.30, 0.105, 0.082), (0.0, -0.76, 0.080 if twin else 0.062, 0.062)], dict(y=-0.01, root=(0.22, -0.64), tip=(-0.50, -0.62), span=0.62, thick=0.024), None,
+                canopy=(0.085, canopy_z, 0.052, 0.066, 0.17), fin=((-0.36, -0.76), (-0.68, -0.80), 0.32), engines=((0.055, 0),) if twin else ((0, 0),), canards=dict(y=0.045, root=(0.46, 0.26), tip=(0.28, 0.20), span=0.26, thick=0.014, start=0.07), intakes=intakes, missiles=((0.63, -0.42), (0.36, -0.22)), roundel=(0.32, -0.34))
+
+
+def rafale(): return _delta((0.52, 0.56, 0.62), True, ((0.095, -0.045, 0.26, 0.060, 0.090, 0.30),)).finish()
+
+
+def typhoon(): return _delta((0.62, 0.66, 0.70), True, ((0, -0.110, 0.24, 0.19, 0.070, 0.40),), 0.48).finish()
+
+
+def gripen(): return _delta((0.58, 0.63, 0.66), False, ((0.100, 0.0, 0.26, 0.050, 0.095, 0.30),), 0.46).finish()
+
+
+def stealth_bomber():
+    """Northrop B-2: a flying wing with a saw-toothed trailing edge"""
+    dark = (0.24, 0.26, 0.30)
+    p = Plane(dark, (), 1.05, scale(dark, 0.8), muzzle=(0, -0.3, 0.1), dive=2)
+    p.wing(0.0, (0.52, -0.46), (-0.38, -0.46), 1.16, 0.10, points=[(0.22, 0.34, -0.26), (0.46, 0.15, -0.46), (0.70, -0.04, -0.24)])
+    p.put(ball((0, 0.045, 0.12), 0.15, 0.080, 0.34, 9, 5), dark)
+    p.put(ball((0, 0.092, 0.28), 0.085, 0.042, 0.10, 8, 4), (0.12, 0.17, 0.22))
+    for s in (-1, 1):
+        p.put(ball((s * 0.24, 0.040, 0.0), 0.085, 0.050, 0.24, 7, 4), dark)
+        p.put(box((s * 0.24, 0.055, 0.20), 0.12, 0.026, 0.02), (0.06, 0.06, 0.07))
+        p.put([flat((s * 0.86, 0.022, -0.17), (s * 1.02, 0.014, -0.29), (s * 0.98, 0.012, -0.42)), flat((s * 0.86, 0.022, -0.17), (s * 0.98, 0.012, -0.42), (s * 0.84, 0.016, -0.36))], WHITE, NATION1)
+    p.roundels((0.52, 0.048, -0.14), None, 0.070)
+    p.bombs([(-0.10, -0.14, 0.20), (0.10, -0.14, 0.10), (0.0, -0.20, 0.28), (0.0, -0.26, 0.02)])
+    return p.finish()
+
+
+def atomic_bomber():
+    """B-29: silver, four engines, a smooth glazed nose; one great bomb"""
+    p = _bomber((0.72, 0.74, 0.77), [(0.30, 0.0, 0.32), (0.64, 0.02, 0.26)], 1.2, dict(y=0.03, root=(0.34, -0.06), tip=(0.12, 0.0), span=1.20, dihedral=0.05), [(0.0, 0.96, 0.070, 0.075), (0.0, 0.84, 0.105, 0.110), (0.0, 0.10, 0.108, 0.112), (0.02, -0.50, 0.075, 0.085), (0.05, -1.08, 0.022, 0.035)], 'single', None, [(0.115, 0.44, 0.045), (0.110, -0.34, 0.045)], 1.05)
+    p.put(ball((0, 0.0, 0.90), 0.098, 0.104, 0.13, 8, 5), GLASS)
+    p.roundels((0.92, 0.082, 0.08), (0.092, 0.02, -0.34), 0.095)
+    for dy in (-0.75,):
+        p.put(loft([(dy, -0.20, 0.05, 0.05), (dy, -0.10, 0.11, 0.11), (dy, 0.10, 0.125, 0.125), (dy, 0.22, 0.06, 0.06)], 8), (0.18, 0.20, 0.18), bone='flash')
+        for turn in (0, 90): p.put(moved(box((0, 0, 0), 0.20, 0.010, 0.13), multiply(translation((0, dy, -0.24)), rotation(0, 0, turn + 45))), WHITE, NATION1, bone='flash')
+    return p.finish()
+
+
+def gunship(east=False):
+    """AH-64 Apache; or the Mi-24, humpbacked with two bubble canopies"""
+    color = (0.34, 0.38, 0.24) if not east else (0.46, 0.46, 0.30)
+    p = Plane(color, (), 0.98, (0.62, 0.72, 0.78) if east else None, muzzle=(0, -0.16, 0.6), rotor=(0, 0.34, 0.06), tail=(0.085, 0.20, -1.02), dive=12)
+    if east: p.body([(-0.04, 0.80, 0.06, 0.06), (0.0, 0.58, 0.115, 0.12), (0.03, 0.20, 0.145, 0.165), (0.04, -0.24, 0.12, 0.14), (0.08, -0.46, 0.055, 0.065), (0.12, -0.98, 0.026, 0.040)])
+    else: p.body([(-0.06, 0.76, 0.045, 0.05), (-0.02, 0.60, 0.075, 0.09), (0.02, 0.22, 0.090, 0.14), (0.04, -0.22, 0.085, 0.125), (0.07, -0.44, 0.045, 0.060), (0.10, -0.98, 0.022, 0.034)])
+    for y, z in ((0.10, 0.52), (0.18, 0.30)):
+        if east: p.put(ball((0, y - 0.01, z), 0.095, 0.095, 0.115, 8, 4), GLASS)
+        else: p.put(box((0, y + 0.01, z), 0.11, 0.13, 0.17), GLASS)
+    for s in (-1, 1):
+        p.put(moved(tube((0, 0, 0.16), (0, 0, -0.26), 0.062, 0.048, 7), translation((s * 0.115, 0.17, 0.0))), scale(color, 0.85))
+        p.put(moved(tube((0, 0, 0.158), (0, 0, 0.168), 0.045, 0.045, 7), translation((s * 0.115, 0.17, 0.0))), (0.08, 0.08, 0.09))
+        p.put(box((s * 0.26, 0.0, 0.02), 0.36, 0.022, 0.15), color)
+        for x in (0.24, 0.40):
+            p.put(moved(tube((0, 0, -0.14), (0, 0, 0.15), 0.045, 0.045, 7), translation((s * x, -0.06, 0.03))), GUNMETAL)
+            p.put(moved(tube((0, 0, 0.0), (0, 0, 0.26), 0.055, 0.0, 6), translation((s * x, -0.06, 0.20))), guns.FIRE, bone='flash')
+        p.put(tube((s * 0.10, -0.06, 0.30), (s * 0.18, -0.26, 0.28), 0.016, 0.016, 4), IRON)
+        p.put(tube((s * 0.16, -0.28, 0.28), (s * 0.20, -0.28, 0.28), 0.060, 0.060, 8), (0.14, 0.14, 0.14))
+        p.put(_disc(0.055, multiply(translation((s * (0.150 if east else 0.092), 0.04, 0.04)), rotation(0, 90 * s, 0))), WHITE, NATION1)
+        p.put(_disc(0.030, multiply(translation((s * (0.154 if east else 0.096), 0.04, 0.04)), rotation(0, 90 * s, 0))), WHITE, NATION2)
+    p.put(tube((0, -0.10, 0.52), (0, -0.16, 0.76), 0.020, 0.014, 5), GUNMETAL)
+    p.fin(0, 0.08, (-0.80, -0.98), (-0.98, -1.10), 0.30)
+    p.fin(0, 0.24, (-0.90, -1.05), (-0.94, -1.07), 0.09, color=WHITE, team=NATION1, thick=0.034)
+    p.wing(0.09, (-0.86, -0.98), (-0.88, -0.97), 0.26, 0.018)
+    p.put(tube((0, 0.18, 0.06), (0, 0.33, 0.06), 0.045, 0.030, 7), IRON)
+    p.put(ball((0, 0.345, 0.06), 0.060, 0.030, 0.060, 7, 3), IRON, bone='rotor')
+    for k in range(5 if east else 4):
+        a = 2 * pi * k / (5 if east else 4)
+        p.put(moved(box((0, 0, 0.47), 0.050, 0.010, 0.86), multiply(translation((0, 0.35, 0.06)), rotation(0, 360 * k / (5 if east else 4), 0))), (0.17, 0.17, 0.18), bone='rotor')
+    for k in range(3): p.put(moved(box((0, 0.09, 0), 0.010, 0.18, 0.026), multiply(translation((0.085, 0.20, -1.02)), rotation(120 * k, 0, 0))), (0.17, 0.17, 0.18), bone='tail')
+    return p.finish()
+
+
+# --- Missiles
+
+def missile(nuclear=False):
+    """Cruise missile; or a ballistic one on its launch table"""
+    f = Figure(MISSILE, 1.0)
+    f.broadside = True
+    at = translation((0, 0.75, 0))
+    if nuclear:
+        up = multiply(at, rotation(-90, 0, 0))
+        put = lambda solid, color, team=PLAIN: f.put('plane', moved(solid, up), color, team)
+        put(tube((0, 0, -0.62), (0, 0, 0.70), 0.150, 0.150, 10), (0.90, 0.91, 0.92))
+        put(tube((0, 0, 0.70), (0, 0, 1.12), 0.150, 0.0, 10), (0.24, 0.26, 0.28))
+        for z in (-0.20, 0.32): put(tube((0, 0, z), (0, 0, z + 0.10), 0.154, 0.154, 10, caps=False), WHITE, NATION1)
+        put(tube((0, 0, 0.54), (0, 0, 0.58), 0.154, 0.154, 10, caps=False), WHITE, NATION2)
+        put(tube((0, 0, -0.62), (0, 0, -0.74), 0.09, 0.13, 9, caps=False), IRON)
+        for turn in range(4): put(moved([flat((0.14, 0, -0.30), (0.34, 0, -0.66), (0.14, 0, -0.64))], rotation(0, 0, 90 * turn)), WHITE, NATION1)
+    else:
+        put = lambda solid, color, team=PLAIN: f.put('plane', moved(solid, at), color, team)
+        put(loft([(0, -0.62, 0.05, 0.05), (0, -0.50, 0.082, 0.082), (0, 0.46, 0.085, 0.085), (0, 0.64, 0.045, 0.045), (0, 0.72, 0.004, 0.004)], 9), (0.86, 0.87, 0.88))
+        for z in (-0.18, 0.26): put(tube((0, 0, z), (0, 0, z + 0.07), 0.089, 0.089, 9, caps=False), WHITE, NATION1)
+        for s in (-1, 1): put(box((s * 0.26, 0.0, 0.02), 0.40, 0.014, 0.12), (0.50, 0.53, 0.56))
+        for turn in range(4): put(moved([flat((0.06, 0, -0.38), (0.21, 0, -0.60), (0.06, 0, -0.60))], rotation(0, 0, 90 * turn + 45)), WHITE, NATION1)
+        put(box((0, -0.10, -0.20), 0.08, 0.06, 0.20), (0.30, 0.31, 0.33))
+        put(tube((0, 0, -0.62), (0, 0, -0.84), 0.045, 0.0, 7), guns.FIRE)
+    return f, WHOLE

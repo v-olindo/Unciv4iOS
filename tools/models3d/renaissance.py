@@ -373,7 +373,34 @@ def ship_of_the_line():
     return f, WHOLE
 
 
+def merchantman(military):
+    """Transport of the age of sail: a tubby three-master, with ports and soldiers when it carries troops"""
+    st = [(-0.98, 0.20, 0.10, 0.74), (-0.74, 0.31, -0.04, 0.60), (-0.28, 0.37, -0.12, 0.44), (0.30, 0.37, -0.12, 0.44), (0.76, 0.26, -0.05, 0.52), (1.02, 0.07, 0.14, 0.66)]
+    f = _sail_ship(1.06, crew_at=(0, 0.40, 0.56))
+    f.broadside = True
+    ships.hull(f, st, (0.54, 0.36, 0.20))
+    x_at = ships.width_at(st)
+    if military:
+        ships.gun_deck(f, (-0.40, -0.14, 0.12, 0.38), x_at, 0.24)
+        ships.broadside(f, (-0.14, 0.38), x_at, 0.24)
+    ships.stern_gallery(f, -0.99, 0.56, 0.20, 0.26)
+    ships.bowsprit(f, 0.62, 0.94, 0.46)
+    for z, top, width, courses in ((0.50, 1.34, 0.84, 2), (-0.06, 1.50, 0.98, 2)):
+        ships.square_rig(f, z, 0.42, top, width, courses, striped=1 if military else 0)
+        ships.shrouds(f, z, 0.46, top * 0.8, 0.34)
+    ships.spanker(f, -0.60, 0.72, 1.10, 0.42)
+    ships.mast(f, -0.58, 0.44, 1.22, 0.022)
+    props.standard(f, 'hull', (0, 0.70, -0.96), 1.22, 0.34)
+    if not military:
+        for x, z, c in ((-0.14, 0.24, kit.WOOD), (0.13, 0.20, (0.66, 0.50, 0.30)), (0.12, -0.32, kit.DARK_WOOD)): f.put('hull', kit.box((x, 0.47, z), 0.17, 0.13, 0.16), c)
+    _crew(f, (0, 0.38, 0.62), [(-0.15, 0.40, 0.06), (0.15, 0.40, -0.10)] if not military else [], (0, 0.56, -0.74))
+    if military:
+        for x, z in ((-0.17, 0.26), (0.17, 0.22), (-0.17, -0.26), (0.17, -0.30)): ships.deckhand(f, (x, 0.40, z), 0.34, hair=(0.15, 0.13, 0.13))
+    return f, WHOLE
+
+
 UNITS = {
+    'EmbarkedUnit-Civilian-Sail': lambda: merchantman(False), 'EmbarkedUnit-Military-Sail': lambda: merchantman(True),
     'Musketeer': musketeer, 'Janissary': janissary, 'Minuteman': minuteman, 'Tercio': tercio, 'Sipahi': sipahi, 'Hakkapeliitta': hakkapeliitta, 'Cannon': cannon,
     'Caravel': caravel, 'Turtle Ship': turtle_ship, 'Privateer': privateer, 'Sea Beggar': sea_beggar, 'Frigate': frigate, 'Ship of the Line': ship_of_the_line,
 }

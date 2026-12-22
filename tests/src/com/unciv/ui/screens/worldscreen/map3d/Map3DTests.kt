@@ -201,10 +201,6 @@ class Map3DTests {
         val modelled = models.map { it.nameWithoutExtension() }
         for (culture in names) for (unit in listOf("Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"))
             assertTrue("$unit-${culture.name}", "$unit-${culture.name}" in modelled)
-        val finishedEras = setOf("Ancient era", "Classical era", "Medieval era", "Renaissance era", "Industrial era", "Modern era")
-        val finished = ruleset.units.values.filter { unit ->
-            unit.requiredTechs().all { ruleset.technologies[it]!!.era() in finishedEras }
-        }
-        assertEquals("Every unit of these eras, and every one tied to no era, has a model of its own", emptyList<String>(), finished.map { it.name } - modelled)
+        assertEquals("Every unit has a model of its own", emptyList<String>(), ruleset.units.keys.filterNot { it in modelled })
     }
 }

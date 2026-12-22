@@ -252,7 +252,36 @@ def carrier():
     return f, WHOLE
 
 
+def transport(military):
+    """Steamer: derricks and hatches for civilians; grey, with landing craft in the davits, for troops"""
+    f = _warship(1.10)
+    side, deck = ((0.50, 0.54, 0.58), (0.42, 0.43, 0.42)) if military else ((0.16, 0.17, 0.20), (0.62, 0.48, 0.33))
+    st = [(-1.14, 0.11, 0.04, 0.36), (-0.90, 0.23, -0.06, 0.32), (-0.36, 0.27, -0.12, 0.30), (0.40, 0.26, -0.12, 0.30), (0.86, 0.16, -0.07, 0.36), (1.16, 0.025, 0.08, 0.46)]
+    ships.steel_hull(f, st, side, deck)
+    house = side if military else (0.94, 0.93, 0.89)
+    ships.blocks(f, [(-0.10, 0.28, 0.40, 0.12, 0.40), (-0.08, 0.40, 0.32, 0.10, 0.30), (0.0, 0.50, 0.24, 0.09, 0.14)], house)
+    ships.windows(f, 0.072, 0.55, 0.20)
+    ships.windows(f, 0.072, 0.46, 0.28)
+    ships.funnel(f, -0.16, 0.50, 0.24, 0.075, -0.02, side if military else (0.80, 0.62, 0.24))
+    f.put('hull', kit.tube((0, 0.60, -0.166), (0, 0.67, -0.170), 0.084, 0.082, 9, caps=False), kit.WHITE, NATION1)
+    for z in (0.44, -0.62):
+        ships.lattice_mast(f, z, 0.28, 0.90, 0.10, color=house)
+        for s in (-1, 1): f.put('hull', kit.tube((0, 0.36, z), (s * 0.10, 0.74, z + (0.26 if z > 0 else -0.24)), 0.011, 0.008, 4), house)
+        for dz in (-0.17, 0.19): f.put('hull', kit.box((0, 0.325, z + dz), 0.22, 0.05, 0.19), kit.WHITE if dz > 0 else (0.52, 0.46, 0.34), NATION1 if dz > 0 else PLAIN)
+    if military:
+        for s in (-1, 1):
+            for z in (-0.36, -0.06, 0.24): f.put('hull', kit.box((s * 0.275, 0.40, z), 0.075, 0.075, 0.23), (0.40, 0.43, 0.40))
+        ships.gun_turret(f, 0.86, 0.35, 1, 1, 0.55, side)
+        for x, z in ((-0.12, 0.64), (0.12, 0.60), (0.0, -0.86), (-0.10, -0.42), (0.11, -0.40)): ships.deckhand(f, (x, 0.32, z), 0.24, cloth=OLIVE, team=PLAIN, hair=(0.36, 0.40, 0.25))
+    else:
+        ships.lifeboats(f, (-0.20, 0.0), 0.225, 0.43)
+        for x, z in ((-0.10, 0.66), (0.12, -0.40)): ships.deckhand(f, (x, 0.32, z), 0.24)
+    props.standard(f, 'hull', (0, 0.34, -1.08), 0.68, 0.26)
+    return f, WHOLE
+
+
 UNITS = {
+    'EmbarkedUnit-Civilian-Steam': lambda: transport(False), 'EmbarkedUnit-Military-Steam': lambda: transport(True),
     'Foreign Legion': foreign_legion, 'Triplane': planes.triplane, 'Great War Bomber': planes.great_war_bomber, 'Machine Gun': machine_gun, 'Anti-Aircraft Gun': anti_aircraft_gun,
     'Landship': vehicles.rhomboid, 'Landship-France': vehicles.renault_ft, 'Landship-America': vehicles.renault_ft, 'Landship-Germany': vehicles.a7v, 'Landship-Austria': vehicles.a7v,
     'Submarine': submarine, 'Carrier': carrier, 'Destroyer': destroyer,

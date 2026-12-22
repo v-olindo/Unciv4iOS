@@ -130,9 +130,9 @@ class UnitModels : Disposable {
     fun find(unit: ForeignMapUnitView): UnitModel? {
         val nation = unit.civName
         if (unit.isEmbarked()) {
-            // Sprites have a ship for each age; the models are for the age of oars
-            if (unit.civ().getEraNumber() > LAST_ERA_OF_OARS) return null
-            return get(if (unit.isCivilian()) "EmbarkedUnit-Civilian" else "EmbarkedUnit-Military", unit, nation, null)
+            val base = if (unit.isCivilian()) "EmbarkedUnit-Civilian" else "EmbarkedUnit-Military"
+            val era = unit.civ().getEraNumber()
+            return get(if (era <= LAST_ERA_OF_OARS) base else if (era <= LAST_ERA_OF_SAIL) "$base-Sail" else "$base-Steam", unit, nation, null)
         }
         return get(unit.name, unit, nation, unit.getBaseUnit().replaces)
     }
@@ -165,6 +165,7 @@ class UnitModels : Disposable {
     companion object {
         const val FOLDER = "Models3D"
         private const val LAST_ERA_OF_OARS = 2 // Medieval
+        private const val LAST_ERA_OF_SAIL = 3 // Renaissance
 
         fun setNationColors(shader: ShaderProgram, outer: Color, inner: Color) {
             shader.setUniformf("u_nation1", outer.r, outer.g, outer.b)

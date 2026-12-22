@@ -278,3 +278,214 @@ def char_b1():
     t.put(box((-0.535, 0.40, 0.45), 0.012, 0.22, 0.30), (0.52, 0.36, 0.20))
     stowage(t, -0.80, 0.82)
     return t.finish()
+
+
+# --- After 1945
+
+def _mbt(color, muzzle_z=1.86, **kw): return Tank([-0.84, -0.56, -0.28, 0.0, 0.28, 0.56, 0.84], 0.145, 0.46, 0.24, 1.20, -1.24, 0.46, color, 0.88, (0, 0.86, muzzle_z), (0, 0.70, 0.0), recoil=0.16, **kw)
+
+
+def _skirts(t, low=0.24, high=0.62, color=None, panels=6, nation=None):
+    for s in (-1, 1):
+        for i in range(panels):
+            z = -0.95 + 1.9 * (i + 0.5) / panels
+            t.put(box((s * 0.592, (low + high) / 2, z), 0.018, high - low, 1.9 / panels - 0.02), WHITE if i == nation else (color or t.color), NATION1 if i == nation else PLAIN)
+
+
+def abrams():
+    """M1: flat, angular turret, desert sand, turbine grille at the back"""
+    t = _mbt(SAND)
+    t.body([(-1.24, 0.70), (-1.14, 0.26), (0.98, 0.24), (1.26, 0.46), (0.76, 0.66), (-1.20, 0.70)], 0.36)
+    for s in (-1, 1): t.put(box((s * 0.46, 0.63, -0.16), 0.26, 0.10, 2.02), t.color)
+    _skirts(t, nation=2)
+    t.turret_shell([(-0.20, 0.70), (0.20, 0.70), (0.46, 0.36), (0.48, -0.62), (-0.48, -0.62), (-0.46, 0.36)], 0.70, 0.95, 0.90)
+    t.gun(0.60, 0.044, sleeve=0.62, mantlet=(0.24, 0.18, 0.16))
+    t.cupola(-0.18, 0.95, -0.06, 0.10, 0.06); t.machine_gun(-0.18, 0.99, 0.0); t.cupola(0.18, 0.95, -0.10, 0.08, 0.04)
+    t.f.put('turret', box((0, 0.84, -0.70), 0.80, 0.16, 0.13), scale(t.color, 0.7))
+    t.f.put('turret', box((0.24, 0.88, -0.74), 0.30, 0.14, 0.12), WHITE, NATION1)
+    t.put(box((0, 0.56, -1.245), 0.60, 0.18, 0.02), (0.20, 0.19, 0.18))
+    return t.finish()
+
+
+def leopard():
+    """Leopard 2A6: arrow-shaped add-on armour, very long gun, three-colour camouflage"""
+    green, brown = (0.30, 0.38, 0.24), (0.36, 0.25, 0.17)
+    t = _mbt(green, 2.10)
+    t.body([(-1.24, 0.68), (-1.14, 0.26), (0.96, 0.24), (1.26, 0.44), (0.72, 0.68), (-1.20, 0.68)], 0.36)
+    for s in (-1, 1): t.put(box((s * 0.46, 0.62, -0.16), 0.26, 0.10, 2.02), t.color)
+    _skirts(t, nation=2)
+    t.turret_shell([(-0.07, 0.80), (0.07, 0.80), (0.44, 0.30), (0.42, -0.66), (-0.42, -0.66), (-0.44, 0.30)], 0.70, 0.97, 0.88)
+    t.gun(0.70, 0.042, sleeve=0.68, mantlet=(0.20, 0.16, 0.14))
+    for s in (-1, 1):
+        t.f.put('turret', box((s * 0.395, 0.86, -0.24), 0.014, 0.17, 0.26), brown)
+        t.put(box((s * 0.604, 0.44, -0.62), 0.010, 0.34, 0.24), brown)
+        t.put(box((s * 0.604, 0.44, 0.62), 0.010, 0.34, 0.20), (0.14, 0.14, 0.14))
+    t.put(box((0.12, 0.70, 0.74), 0.34, 0.012, 0.22), brown)
+    t.cupola(-0.15, 0.97, -0.10, 0.09, 0.05); t.machine_gun(0.16, 0.97, -0.12)
+    t.f.put('turret', tube((-0.12, 0.97, 0.14), (-0.12, 1.09, 0.14), 0.05, 0.05, 7), scale(t.color, 0.8))
+    t.f.put('turret', box((0, 0.84, -0.72), 0.70, 0.16, 0.12), WHITE, NATION1)
+    for s in (-1, 1):
+        for w, h, team, x in ((0.15, 0.052, NATION1, 0.412), (0.052, 0.15, NATION1, 0.412), (0.12, 0.024, NATION2, 0.419), (0.024, 0.12, NATION2, 0.419)): t.f.put('turret', box((s * x, 0.86, -0.50), 0.012, h, w), WHITE, team)
+    return t.finish()
+
+
+def t90():
+    """T-90: low round turret studded with reactive bricks, red eyes either side of the gun, fuel drums"""
+    t = _mbt(RUSSIAN, 1.80)
+    t.body([(-1.18, 0.62), (-1.10, 0.26), (0.96, 0.24), (1.22, 0.42), (0.70, 0.60), (-1.14, 0.62)], 0.36)
+    for s in (-1, 1): t.put(box((s * 0.46, 0.60, -0.10), 0.26, 0.08, 1.96), t.color)
+    _skirts(t, 0.30, 0.60, (0.18, 0.19, 0.17), nation=2)
+    t.round_turret(0.37, 0.62, 0.86, 0.0, 1.05, 0.76)
+    for i in range(7):
+        a = (30 + 20 * i) * pi / 180
+        t.f.put('turret', moved(box((0, 0, 0), 0.12, 0.13, 0.05), multiply(translation((0.385 * cos(a), 0.76, 0.40 * sin(a))), rotation(-24, 90 - a * 180 / pi, 0))), scale(t.color, 1.18))
+    for x in range(-2, 3): t.put(moved(box((0, 0, 0), 0.13, 0.035, 0.18), multiply(translation((x * 0.14, 0.535, 0.96)), rotation(20, 0, 0))), scale(t.color, 1.18))
+    t.gun(0.40, 0.042, sleeve=0.62, mantlet=(0.16, 0.14, 0.12))
+    for s in (-1, 1): t.f.put('turret', box((s * 0.17, 0.80, 0.44), 0.10, 0.09, 0.07), (0.62, 0.12, 0.10))
+    t.cupola(0.14, 0.86, -0.06, 0.10, 0.07); t.machine_gun(0.14, 0.92, 0.0)
+    for s in (-1, 1): t.put(tube((s * 0.04, 0.60, -1.26), (s * 0.40, 0.60, -1.26), 0.095, 0.095, 8), scale(t.color, 0.85))
+    t.f.put('turret', box((0, 0.78, -0.42), 0.46, 0.13, 0.12), WHITE, NATION1)
+    return t.finish()
+
+
+def challenger():
+    """Challenger 2: long wedge turret, smoke dischargers, desert and black"""
+    t = _mbt((0.66, 0.58, 0.40), 1.90)
+    t.body([(-1.26, 0.66), (-1.14, 0.26), (0.96, 0.24), (1.24, 0.48), (0.74, 0.68), (-1.22, 0.70)], 0.36)
+    for s in (-1, 1): t.put(box((s * 0.46, 0.62, -0.16), 0.26, 0.10, 2.02), t.color)
+    _skirts(t, 0.18, 0.62, nation=2)
+    t.turret_shell([(-0.13, 0.66), (0.13, 0.66), (0.42, 0.20), (0.44, -0.58), (0.34, -0.72), (-0.34, -0.72), (-0.44, -0.58), (-0.42, 0.20)], 0.70, 0.95, 0.84)
+    t.gun(0.54, 0.042, sleeve=0.60, mantlet=(0.20, 0.17, 0.14))
+    for s in (-1, 1):
+        for i in range(4): t.f.put('turret', tube((s * 0.30, 0.84, 0.36 - 0.05 * i), (s * 0.40, 0.90, 0.42 - 0.05 * i), 0.022, 0.022, 5), GUNMETAL)
+        t.f.put('turret', box((s * 0.405, 0.82, -0.20), 0.014, 0.15, 0.28), (0.18, 0.17, 0.16))
+    t.cupola(-0.16, 0.95, -0.08, 0.10, 0.06); t.machine_gun(0.17, 0.95, -0.10)
+    t.f.put('turret', box((0, 0.84, -0.78), 0.56, 0.15, 0.12), WHITE, NATION1)
+    return t.finish()
+
+
+def leclerc():
+    """AMX Leclerc: compact, with a long bustle"""
+    t = _mbt((0.36, 0.42, 0.28), 1.92)
+    t.body([(-1.20, 0.66), (-1.10, 0.26), (0.96, 0.24), (1.24, 0.44), (0.74, 0.66), (-1.16, 0.66)], 0.36)
+    for s in (-1, 1): t.put(box((s * 0.46, 0.61, -0.14), 0.26, 0.10, 1.98), t.color)
+    _skirts(t, 0.22, 0.62, nation=2)
+    t.turret_shell([(-0.20, 0.52), (0.20, 0.52), (0.40, 0.30), (0.40, -0.70), (-0.40, -0.70), (-0.40, 0.30)], 0.70, 0.94, 0.94)
+    t.gun(0.50, 0.042, sleeve=0.64, mantlet=(0.18, 0.17, 0.12))
+    t.f.put('turret', box((-0.20, 0.98, 0.24), 0.15, 0.10, 0.16), scale(t.color, 0.8))
+    t.cupola(0.14, 0.94, -0.04, 0.10, 0.07); t.machine_gun(0.14, 1.00, -0.02)
+    for s in (-1, 1):
+        t.f.put('turret', box((s * 0.402, 0.82, -0.36), 0.014, 0.16, 0.26), (0.34, 0.24, 0.16))
+        t.put(box((s * 0.604, 0.42, -0.62), 0.010, 0.34, 0.24), (0.16, 0.16, 0.15))
+    t.f.put('turret', box((0, 0.83, -0.76), 0.66, 0.15, 0.12), WHITE, NATION1)
+    return t.finish()
+
+
+def _cage(points, r, color): return [t for a, b in zip(points, points[1:]) for t in tube(a, b, r, r, 4)]
+
+
+def ifv(east=False):
+    """Infantry fighting vehicle: Bradley, or a BMP with its boat bow"""
+    color = RUSSIAN if east else SAND
+    t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.40, 0.18, 1.06, -1.02, 0.42, color, 0.92, (0.0, 0.98 if not east else 0.86, 1.02), (0.0, 0.84 if not east else 0.70, 0.02), moments=((0.20, 0.26), (0.32, 0.38), (0.44, 0.50), (0.56, 0.62)), recoil=0.05)
+    if east: t.body([(-1.06, 0.68), (-1.00, 0.26), (0.80, 0.24), (1.22, 0.54), (0.80, 0.66), (0.20, 0.70)], 0.50)
+    else: t.body([(-1.04, 0.84), (-1.00, 0.26), (0.92, 0.24), (1.12, 0.44), (0.62, 0.80), (0.30, 0.84)], 0.50)
+    y = t.turret[1]
+    t.round_turret(0.26, y, y + 0.20, stretch=1.1, top=0.82)
+    t.gun(0.26, 0.024, mantlet=(0.16, 0.13, 0.10))
+    t.f.put('turret', box((0.30, y + 0.13, 0.02), 0.11, 0.17, 0.50), scale(color, 0.85))
+    t.cupola(-0.10, y + 0.20, -0.04, 0.08, 0.05)
+    for s in (-1, 1):
+        t.panel(s * 0.506, 0.54, -0.44, 0.014, 0.20, 0.30)
+        t.panel(s * 0.512, 0.54, -0.44, 0.014, 0.10, 0.15, team=NATION2)
+        t.put(box((s * 0.18, y + 0.02, -0.68), 0.26, 0.03, 0.42), scale(color, 1.12))
+    stowage(t, -0.98, y - 0.02)
+    return t.finish()
+
+
+def rocket_launcher(east=False):
+    """M270 on tracks, or Katyusha's grandchildren: a box of twelve rockets"""
+    color = RUSSIAN if east else OLIVE
+    t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.40, 0.18, 1.06, -1.02, 0.42, color, 0.92, (0, 1.42, 0.56), (0, 0.66, -0.36), moments=((0.16, 0.24), (0.32, 0.40), (0.48, 0.56), (0.64, 0.72)), recoil=0.02)
+    t.body([(-1.06, 0.60), (-1.00, 0.26), (0.92, 0.24), (1.14, 0.44), (1.10, 0.62)], 0.50)
+    t.body([(0.34, 0.60), (1.08, 0.60), (1.02, 0.84), (0.84, 1.04), (0.38, 1.04)], 0.48)
+    t.put(moved(box((0, 0, 0), 0.80, 0.17, 0.016), multiply(translation((0, 0.945, 0.945)), rotation(-42, 0, 0))), (0.16, 0.22, 0.28))
+    for s in (-1, 1): t.put(box((s * 0.486, 0.90, 0.62), 0.012, 0.15, 0.24), (0.16, 0.22, 0.28)); t.panel(s * 0.506, 0.45, 0.0, 0.014, 0.16, 0.34)
+    lay = lambda solid: moved(solid, multiply(translation((0, 0.94, -0.42)), rotation(-26, 0, 0)))
+    t.f.put('turret', tube((0, 0.60, -0.42), (0, 0.74, -0.42), 0.26, 0.24, 9), scale(color, 0.8))
+    t.f.put('turret', lay(box((0, 0, 0.12), 0.86, 0.38, 1.20)), color)
+    t.f.put('turret', lay(box((0, 0.195, 0.12), 0.88, 0.012, 0.30)), WHITE, NATION1)
+    for i in range(6):
+        for row in (-0.095, 0.095):
+            x = -0.33 + 0.132 * i
+            t.f.put('turret', lay(tube((x, row, 0.70), (x, row, 0.728), 0.052, 0.052, 7)), (0.10, 0.10, 0.10))
+            t.f.put('turret', lay(tube((x, row, 0.72), (x, row, 0.77), 0.030, 0.0, 6)), (0.80, 0.30, 0.18))
+    guns.muzzle_flash(t.f, (0, 1.30, 0.40), 1.2, toward=(0, 0.44, 0.90))
+    # Two rockets on their way
+    for x in (-0.2, 0.2):
+        a, b = (x, 1.62, 1.05), (x, 1.74, 1.30)
+        t.f.put('flash', tube(a, b, 0.034, 0.030, 6), (0.86, 0.86, 0.84))
+        t.f.put('flash', tube(a, (x, 1.44, 0.68), 0.045, 0.0, 6), guns.FIRE)
+    return t.finish()
+
+
+def sam_launcher():
+    """Tracked launcher with three missiles on rails and a radar"""
+    t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.40, 0.18, 1.06, -1.02, 0.42, OLIVE, 0.92, (0, 1.66, 0.86), (0, 0.66, -0.14), moments=((0.24, 0.60),), recoil=0.0)
+    t.body([(-1.06, 0.62), (-1.00, 0.26), (0.92, 0.24), (1.14, 0.44), (0.90, 0.62)], 0.50)
+    for s in (-1, 1): t.panel(s * 0.506, 0.46, 0.0, 0.014, 0.16, 0.34)
+    t.put(box((0, 0.68, 0.66), 0.50, 0.12, 0.34), t.color)
+    t.f.put('turret', tube((0, 0.60, -0.14), (0, 0.78, -0.14), 0.28, 0.24, 9), scale(t.color, 0.8))
+    lay = lambda solid: moved(solid, multiply(translation((0, 0.94, -0.14)), rotation(-34, 0, 0)))
+    for x in (-0.24, 0.0, 0.24):
+        t.f.put('turret', lay(box((x, -0.02, 0.0), 0.06, 0.06, 1.10)), GUNMETAL)
+        for turn in (0, 90): t.f.put('turret', lay(moved(box((0, 0, 0), 0.25, 0.010, 0.13), multiply(translation((x, 0.09, -0.52)), rotation(0, 0, turn + 45)))), WHITE, NATION1)
+        t.f.put('turret', lay(moved(loft([(0, -0.66, 0.050, 0.050), (0, 0.42, 0.054, 0.054), (0, 0.62, 0.038, 0.038), (0, 0.78, 0.004, 0.004)], 7), translation((x, 0.09, 0)))), (0.92, 0.92, 0.90))
+    t.f.put('turret', moved(plate(ring_points(0.20, 0.13, 10), 0.03, -0.04), multiply(translation((0, 1.00, -0.62)), rotation(-14, 180, 0))), scale(t.color, 1.3))
+    t.f.put('turret', tube((0, 0.74, -0.44), (0, 0.98, -0.60), 0.03, 0.025, 5), GUNMETAL)
+    guns.muzzle_flash(t.f, (0, 0.80, -0.62), 1.2, toward=(0, -0.3, -0.9))
+    t.f.put('flash', moved(loft([(0, -0.5, 0.05, 0.05), (0, 0.42, 0.054, 0.054), (0, 0.70, 0.004, 0.004)], 7), multiply(translation((0.0, 2.05, 1.40)), rotation(-34, 0, 0))), (0.92, 0.92, 0.90))
+    t.f.put('flash', moved(tube((0, 0, -0.5), (0, 0, -1.0), 0.06, 0.0, 6), multiply(translation((0.0, 2.05, 1.40)), rotation(-34, 0, 0))), guns.FIRE)
+    return t.finish()
+
+
+def transporter(load):
+    """Crawler that carries the parts of the spaceship to the pad"""
+    grey = (0.60, 0.62, 0.64)
+    t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.44, 0.24, 1.06, -1.02, 0.42, grey, 0.96, (0, 0.6, 1.0), (0, 0.6, 0))
+    t.put(box((0, 0.50, 0.0), 1.14, 0.12, 2.16), grey)
+    for s in (-1, 1):
+        t.panel(s * 0.576, 0.50, 0.0, 0.014, 0.09, 1.30)
+        for i in range(7): t.put(box((s * 0.40, 0.563, -0.90 + 0.30 * i), 0.20, 0.006, 0.12), (0.92, 0.74, 0.16) if i % 2 else (0.16, 0.16, 0.16))
+    t.put(box((-0.36, 0.68, 0.94), 0.32, 0.26, 0.24), grey)
+    t.put(box((-0.36, 0.72, 1.065), 0.26, 0.10, 0.012), (0.16, 0.22, 0.28))
+    white, dark = (0.93, 0.94, 0.95), (0.20, 0.21, 0.24)
+    y = 0.96
+    if load == 'booster':
+        t.put(loft([(y, -0.92, 0.19, 0.19), (y, -0.80, 0.30, 0.30), (y, 0.62, 0.30, 0.30), (y, 0.94, 0.10, 0.10), (y, 1.00, 0.01, 0.01)], 10), white)
+        for z in (-0.62, 0.0, 0.52): t.put(tube((0, y, z), (0, y, z + 0.06), 0.325, 0.325, 10, caps=False), dark)
+        t.put(tube((0, y, -0.40), (0, y, -0.12), 0.325, 0.325, 10, caps=False), WHITE, NATION1)
+        t.put(tube((0, y, -0.92), (0, y, -1.12), 0.12, 0.22, 9, caps=False), dark)
+    elif load == 'engine':
+        t.put(tube((0, y + 0.02, 0.20), (0, y + 0.02, 0.66), 0.34, 0.30, 10), white)
+        t.put(tube((0, y + 0.02, 0.30), (0, y + 0.02, 0.44), 0.362, 0.356, 10, caps=False), WHITE, NATION1)
+        for a in range(4):
+            x, h = 0.17 * (1 if a % 2 else -1), 0.17 * (1 if a < 2 else -1)
+            t.put(tube((x, y + 0.02 + h, 0.22), (x, y + 0.02 + h, 0.02), 0.06, 0.05, 7), (0.70, 0.50, 0.32))
+            t.put(tube((x, y + 0.02 + h, 0.02), (x, y + 0.02 + h, -0.36), 0.05, 0.155, 9, caps=False), dark)
+    elif load == 'cockpit':
+        t.put(loft([(y - 0.04, -0.62, 0.30, 0.24), (y - 0.04, 0.10, 0.31, 0.25), (y - 0.06, 0.56, 0.20, 0.17), (y - 0.08, 0.84, 0.03, 0.03)], 10), white)
+        t.put(ball((0, y + 0.09, 0.30), 0.17, 0.12, 0.24, 8, 4), (0.20, 0.34, 0.46))
+        t.put(tube((0, y - 0.04, -0.40), (0, y - 0.04, -0.18), 0.335, 0.337, 10, 0.80, caps=False), WHITE, NATION1)
+        for s in (-1, 1): t.put([flat((s * 0.29, y - 0.10, -0.10), (s * 0.54, y - 0.12, -0.58), (s * 0.29, y - 0.10, -0.60))], dark)
+        t.put([flat((0, y + 0.20, -0.20), (0, y + 0.44, -0.62), (0, y + 0.18, -0.62))], WHITE, NATION1)
+    else:
+        for z in (-0.52, 0.0, 0.52):
+            t.put(loft([(y - 0.10, z - 0.20, 0.28, 0.16), (y - 0.10, z + 0.20, 0.28, 0.16)], 8), white)
+            t.put(ball((0, y - 0.01, z), 0.20, 0.13, 0.17, 8, 4), (0.42, 0.78, 0.86))
+            t.put(box((0, y - 0.24, z), 0.62, 0.06, 0.44), dark)
+        t.put(box((0, y - 0.05, 0.255), 0.50, 0.10, 0.06), WHITE, NATION1)
+        t.put(box((0, y - 0.05, -0.255), 0.50, 0.10, 0.06), WHITE, NATION1)
+    for z in (-0.5, 0.45):
+        for s in (-1, 1): t.put(moved(box((0, 0, 0), 0.05, 0.26, 0.10), multiply(translation((s * 0.26, 0.66, z)), rotation(0, 0, s * 26))), dark)
+    return t.finish()

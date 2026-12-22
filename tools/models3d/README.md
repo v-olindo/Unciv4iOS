@@ -8,7 +8,9 @@
 - `armour.py`: armour, helmets, shields and weapons of particular armies
 - `mounts.py`: horses, chariots, elephant, battering ram, and the people on them
 - `props.py`: what great people and clergy carry
-- `ships.py`: hulls, sails, oars and crews
+- `ships.py`: hulls, sails, oars, steel warships and crews
+- `guns.py`: firearms, uniforms, helmets, field guns, muzzle flashes
+- `vehicles.py`, `planes.py`: tanks and other tracked vehicles; aircraft and missiles
 - `cultures.py`: everyday dress, tools and arms of each culture
 - `classical.py` and so on: units of the later eras
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
