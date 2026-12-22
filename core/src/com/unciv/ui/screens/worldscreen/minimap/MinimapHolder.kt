@@ -21,6 +21,7 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.worldscreen.lens.LensBar
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 
 class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
@@ -30,44 +31,8 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
     private var lastCutoutSetting = false
     lateinit var minimap: Minimap
 
-    /** Button, next to the minimap, to toggle the unit movement map overlay. */
-    val movementsImageButton = MapOverlayToggleButton(
-        "TileIcons/MapOverlayToggleMovement",
-        getter = { UncivGame.Current.settings.showUnitMovements },
-        setter = { UncivGame.Current.settings.showUnitMovements = it }
-    )
-    /** Button, next to the minimap, to toggle the tile yield map overlay. */
-    val yieldImageButton = MapOverlayToggleButton(
-        "TileIcons/MapOverlayToggleYields",
-        // This is a use in the UI that has little to do with the stat… These buttons have more in common with each other than they do with other uses of getStatIcon().
-        getter = { UncivGame.Current.settings.showTileYields },
-        setter = { UncivGame.Current.settings.showTileYields = it }
-    )
-    /** Button, next to the minimap, to toggle the worked tiles map overlay. */
-    val populationImageButton = MapOverlayToggleButton(
-        "TileIcons/MapOverlayToggleWorkedTiles",
-        getter = { UncivGame.Current.settings.showWorkedTiles },
-        setter = { UncivGame.Current.settings.showWorkedTiles = it }
-    )
-    /** Button, next to the minimap, to toggle the resource icons map overlay. */
-    val resourceImageButton = MapOverlayToggleButton(
-        "TileIcons/MapOverlayToggleResources",
-        getter = { UncivGame.Current.settings.showResourcesAndImprovements },
-        setter = { UncivGame.Current.settings.showResourcesAndImprovements = it }
-    )
-    /** Button, next to the minimap, to toggle the pixel improvements map overlay. */
-    val improvementsImageButton = MapOverlayToggleButton(
-        "TileIcons/MapOverlayToggleImprovements",
-        getter = { UncivGame.Current.settings.showPixelImprovements },
-        setter = { UncivGame.Current.settings.showPixelImprovements = it }
-    )
-    val buttons = listOf(
-        movementsImageButton,
-        yieldImageButton,
-        populationImageButton,
-        resourceImageButton,
-        improvementsImageButton
-    )
+    /** Lens chips, shown to the left of the minimap */
+    internal val lensBar = LensBar(worldScreen)
 
     private fun rebuildIfSizeChanged(civInfo: Civilization) {
         // For Spectator should not restrict minimap
@@ -85,7 +50,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
         this.clear()
         minimap = Minimap(mapHolder, minimapSize, civInfo)
         val wrappedMinimap = getWrappedMinimap()
-        add(getToggleIcons(wrappedMinimap.height)).bottom().padRight(5f)
+        add(lensBar).bottom().padRight(5f)
 
         val stack = Stack()
         stack.add(wrappedMinimap)
@@ -176,28 +141,12 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
         return externalMinimapWrapper
     }
 
-    /** @return Layout table for the little green map overlay toggle buttons, show to the left of the minimap. */
-    private fun getToggleIcons(minimapHeight: Float): Table {
-        val toggleIconTable = Table()
-
-        val availableForPadding = minimapHeight - buttons.sumOf { it.height.toDouble() }.toFloat()
-        val paddingBetweenElements = (availableForPadding/3).coerceIn(0f, 5f)
-
-        toggleIconTable.defaults().padTop(paddingBetweenElements)
-
-        for (button in buttons) {
-            toggleIconTable.add(button).row()
-        }
-
-        return toggleIconTable
-    }
-
     fun update(civInfo: Civilization) {
         rebuildIfSizeChanged(civInfo)
         isVisible = UncivGame.Current.settings.showMinimap
         if (isVisible) {
             minimap.update(civInfo)
-            for (button in buttons) button.update()
+            if (lensBar.update(otherWidth = width - lensBar.width)) pack()
         }
     }
 

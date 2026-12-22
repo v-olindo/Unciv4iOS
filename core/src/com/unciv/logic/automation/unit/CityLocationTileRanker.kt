@@ -100,7 +100,7 @@ object CityLocationTileRanker {
         return true
     }
 
-    private fun rankTileToSettle(newCityTile: Tile, civ: Civilization, nearbyCities: Sequence<City>,
+    internal fun rankTileToSettle(newCityTile: Tile, civ: Civilization, nearbyCities: Sequence<City>,
                                  baseTileMap: HashMap<Tile, Float>, unexploredTilePrior: Float = 0f): Float {
         var tileValue = 0f
         tileValue += getDistanceToCityModifier(newCityTile, nearbyCities, civ)
@@ -179,7 +179,7 @@ object CityLocationTileRanker {
         return modifier
     }
 
-    private fun rankTile(rankTile: Tile, civ: Civilization, onCoast: Boolean, newUniqueLuxuryResources: HashSet<TileResource>,
+    internal fun rankTile(rankTile: Tile, civ: Civilization, onCoast: Boolean, newUniqueLuxuryResources: HashSet<TileResource>,
                          baseTileMap: HashMap<Tile, Float>, unexploredTilePrior: Float = 0f): Float {
         // Unexplored tiles are unknown - estimate them as an average tile instead of reading the actual map
         if (!civ.hasExplored(rankTile)) return unexploredTilePrior

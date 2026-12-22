@@ -110,7 +110,7 @@ open class TileGroup(
         layerMisc.hideTerrainOverlay()
         layerOverlay.hideHighlight()
         layerOverlay.hideCrosshair()
-        layerOverlay.hideGoodCityLocationIndicator()
+        layerOverlay.hideLensMarker()
 
         // Do not update layers if tile is not explored by viewing player
         if (viewingCiv != null && !(tileView.isForceVisible() || viewingCiv.hasExplored(tileView))) {

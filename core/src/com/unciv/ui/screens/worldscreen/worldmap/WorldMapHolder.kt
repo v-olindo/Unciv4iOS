@@ -37,6 +37,7 @@ import com.unciv.ui.screens.basescreen.UncivStage
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.recordUndoCheckpoint
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
+import com.unciv.ui.screens.worldscreen.lens.LensMapLayer
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
 import com.unciv.utils.launchOnGLThread
@@ -58,6 +59,9 @@ class WorldMapHolder(
     internal val unitConnectRoadPaths: HashMap<MapUnitView, List<TileView>> = HashMap()
 
     private lateinit var tileGroupMap: TileGroupMap<WorldTileGroup>
+
+    internal lateinit var lensLayer: LensMapLayer
+        private set
 
     lateinit var currentTileSetStrings: TileSetStrings
 
@@ -97,7 +101,8 @@ class WorldMapHolder(
         currentTileSetStrings = tileSetStrings
         val tileMapView = worldScreen.selectedGameView.tileMapView
         val tileGroupsNew = tileMap.values.map { WorldTileGroup(tileMapView.getTile(it), tileSetStrings) }
-        tileGroupMap = TileGroupMap(this, tileGroupsNew, continuousScrollingX)
+        lensLayer = LensMapLayer(tileGroupsNew, tileMap, tileSetStrings)
+        tileGroupMap = TileGroupMap(this, tileGroupsNew, continuousScrollingX, terrainOverlayLayer = lensLayer)
 
         for (tileGroup in tileGroupsNew) tileGroups[tileGroup.tileView] = tileGroup
 
@@ -113,7 +118,7 @@ class WorldMapHolder(
         // ActivationListener-like listener to allow us to create only one listener for the entire worldmapholder instead of one per tile
         val listener = object : UncivActorGestureListener() {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
-                val child = tileGroupMap.hit(x, y, true) ?: return
+                val child = hitMap(x, y) ?: return
 
                 if (child is CityButton) { // the city button can be below the tilegroup, since it moves down when first clicked
                     onTileClicked(child.foreignCityView.getCenterTile())
@@ -124,10 +129,11 @@ class WorldMapHolder(
 
                     if (button == 0) onTileClicked(child.tileView) // Regular click
                     else if (button == 1) { // Right button click = move unit to tile
-                        if (!UncivGame.Current.settings.longTapMove) return
                         val unit = worldScreen.bottomUnitTable.selectedUnit
-                            ?: return
-                        onTileRightClicked(unit, child.tileView)
+                        // Without a unit to move, this is the mouse equivalent of a long press
+                        if (!UncivGame.Current.settings.longTapMove || unit == null || unit.getTile() == child.tileView)
+                            worldScreen.inspectTile(child.tileView)
+                        else onTileRightClicked(unit, child.tileView)
                     }
                 }
             }
@@ -137,13 +143,13 @@ class WorldMapHolder(
                 // See #10050 - when a tap discards its actor or ascendants, Gdx can't cancel the longpress timer
                 if (actor.stage == null) return false
 
-                if (!UncivGame.Current.settings.longTapMove) return false
-                val unit = worldScreen.bottomUnitTable.selectedUnit
-                    ?: return false
-                if (Gdx.app.type != Application.ApplicationType.Android) return false
-
-                val child = tileGroupMap.hit(x, y, true) ?: return false
+                // City buttons have their own long press, see CityButton.setButtonActions
+                val child = hitMap(x, y) ?: return false
                 if (child !is WorldTileGroup) return false
+
+                val unit = worldScreen.bottomUnitTable.selectedUnit
+                val movesUnit = UncivGame.Current.settings.longTapMove && Gdx.app.type == Application.ApplicationType.Android
+                if (!movesUnit || unit == null) return worldScreen.inspectTile(child.tileView)
 
                 Concurrency.run("WorldScreenClick") {
                     onTileRightClicked(unit, child.tileView)
@@ -153,6 +159,20 @@ class WorldMapHolder(
         }
 
         tileGroupMap.addListener(listener)
+    }
+
+    /** Like [TileGroupMap.hit], but without dead zones: the squares tiles use to detect clicks are smaller than
+     *  their hexagons, so a touch in between two of them goes to the hexagon it is in. */
+    private fun hitMap(x: Float, y: Float): Actor? {
+        val hit = tileGroupMap.hit(x, y, true)
+        if (hit !== tileGroupMap) return hit
+        fun distanceSquared(tileGroup: WorldTileGroup): Float {
+            val dx = tileGroup.x + tileGroup.width / 2 - x
+            val dy = tileGroup.y + tileGroup.height / 2 - y
+            return dx * dx + dy * dy
+        }
+        return tileGroups.values.minByOrNull(::distanceSquared)
+            ?.takeIf { distanceSquared(it) <= TileGroupMap.groupSize * TileGroupMap.groupSize }
     }
 
     fun onTileClicked(tileView: TileView) {
@@ -216,6 +236,7 @@ class WorldMapHolder(
                 unitTable.citySelected(previousSelectedCity)
             }
         }
+        worldScreen.onTileTapped(tileView)
         worldScreen.shouldUpdate = true
     }
 
