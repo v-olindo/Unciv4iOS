@@ -9,6 +9,7 @@ import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
@@ -45,6 +46,9 @@ internal class ChunkScenery(
 internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField) {
     private val sample = TerrainField.Sample()
     private val site = Site(grid, field)
+    private val country = Countryside(grid)
+    /** Roads are laid over fields, so they come last */
+    private val roadworks = ArrayList<() -> Unit>()
     private lateinit var props: PropBuilder
     private lateinit var details: PropBuilder
     private lateinit var flora: Flora
@@ -75,6 +79,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         add(owner?.civName)
         // Farms and mines look different in later times
         if (owner != null && view.getShownImprovement() != null) add(owner.getEraNumber())
+        // Fields run on into the neighbour's, tracks lead to it
+        if (settings.showPixelImprovements && view.getShownImprovement() != null) for (k in 0 until 6) neighborView(view, k)?.let {
+            add(it.getShownImprovement())
+            add(it.roadStatus != RoadStatus.None)
+            add(it.isCityCenter())
+        }
         if (owner != null) for (k in 0 until 6) add(ownerOf(neighborView(view, k)))
         add(view.roadStatus)
         if (view.roadStatus != RoadStatus.None) for (k in 0 until 6) add(neighborView(view, k)?.roadStatus)
@@ -103,11 +113,35 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun canBeBuiltOver(view: TileView) = view.isLand && !view.isCityCenter() && view.naturalWonder == null && view.baseTerrain != Constants.mountain &&
         !view.improvementIsPillaged && view.terrainFeatures.all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
 
+    private lateinit var anyView: TileView
+    private fun viewOf(index: Int): TileView? {
+        val view = anyView.tileMapView.getTile(grid.tileMap.tileList[index])
+        return if (view.isExplored() || view.isForceVisible()) view else null
+    }
+
     private fun neighborView(view: TileView, k: Int): TileView? {
         val index = grid.neighbors[grid.indexOf(view) * 6 + k]
         if (index < 0) return null
         val neighbor = view.tileMapView.getTile(grid.tileMap.tileList[index])
         return if (neighbor.isExplored() || neighbor.isForceVisible()) neighbor else null
+    }
+
+    /** Places on the roads of a tile, relative to its middle */
+    private fun roadsThrough(view: TileView): List<FloatArray> {
+        if (view.roadStatus == RoadStatus.None) return emptyList()
+        val sides = (0 until 6).filter { k -> (neighborView(view, k)?.roadStatus ?: RoadStatus.None) != RoadStatus.None }
+        return if (sides.size == 2) (0..8).map { Roads.bend(sides, it / 8f) }
+        else sides.flatMap { k -> (0..4).map { floatArrayOf(HexGrid3D.NEIGHBOR_X[k] * it / 8, HexGrid3D.NEIGHBOR_Z[k] * it / 8) } }
+    }
+
+    /** Towards the city if it is next to us, or else a road, or else others who work the land */
+    private fun wayOut(view: TileView): FloatArray? {
+        fun rank(k: Int): Int {
+            val neighbor = neighborView(view, k) ?: return 0
+            return if (neighbor.isCityCenter()) 3 else if (neighbor.roadStatus != RoadStatus.None) 2 else if (neighbor.getShownImprovement() != null) 1 else 0
+        }
+        val side = (0 until 6).maxByOrNull { rank(it) }!!
+        return if (rank(side) == 0) null else floatArrayOf(HexGrid3D.NEIGHBOR_X[side] * 0.52f, HexGrid3D.NEIGHBOR_Z[side] * 0.52f)
     }
 
     /** Typical height of the trees or houses on a tile */
@@ -134,6 +168,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
+        for (work in roadworks) work()
+        roadworks.clear()
         val decalIndicesWithoutBorders = decals.indexCount
         for (view in views) if (view.isExplored() || view.isForceVisible()) {
             site.moveTo(grid.indexOf(view))
@@ -153,14 +189,16 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
         site.moveTo(grid.indexOf(view))
+        anyView = view
 
         if (view.isCityCenter()) {
             val city = CityBuilder(site, props, buildings, ground)
             city.build(view.owningCity()!!)
-            addRoads(view, city.roadsFrom)
+            val from = city.roadsFrom
+            roadworks.add { addRoads(view, from) }
             return
         }
-        addRoads(view)
+        roadworks.add { addRoads(view) }
         if (view.naturalWonder != null && !NaturalWonders(site, props, details).build(view.naturalWonder!!))
             addSprite(strings.orFallback { getTile(view.naturalWonder!!) }, scale = 1f)
 
@@ -168,7 +206,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val improvement = if (showImprovements) view.getShownImprovement() else null
         val resource = if (showImprovements) view.getViewableResource(civView)?.name else null
         val suburbSide = suburbOf(view)
-        val works = Works(site, buildings, ground)
+        val works = Works(site, buildings, ground, country)
+        works.improvementOf = { viewOf(it)?.getShownImprovement() }
+        works.isOpen = { index -> viewOf(index)?.let { it.isLand && !it.isCityCenter() && it.naturalWonder == null && it.baseTerrain != Constants.mountain && (it.getShownImprovement() ?: "Farm") in FIELDS } == true }
+        works.roads = roadsThrough(view)
+        works.wayOut = wayOut(view)
         if (suburbSide != null) {
             val city = neighborView(view, suburbSide)!!.owningCity()!!
             works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
@@ -325,7 +367,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 val other = neighborView(view, k)?.roadStatus ?: RoadStatus.None
                 other != RoadStatus.None && isRailroad == (other == RoadStatus.Railroad && view.roadStatus == RoadStatus.Railroad)
             }
-            if (sides.isNotEmpty()) Roads(ground).add(tile, sides, isRailroad, startAt)
+            if (sides.isNotEmpty()) Roads(ground).add(grid.indexOf(view), sides, isRailroad, startAt)
         }
     }
 
@@ -366,4 +408,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     //endregion
+
+    companion object {
+        /** Improvements on whose edges the fields of a neighbour may lie */
+        private val FIELDS = setOf("Farm", "Pasture", "Plantation", "Camp")
+    }
 }

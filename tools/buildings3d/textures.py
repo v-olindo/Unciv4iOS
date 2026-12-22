@@ -733,6 +733,26 @@ def garden(h=48):
     return s.finish()
 
 
+def paddy(h=32):
+    """Flooded, rows of seedlings standing in the sky's reflection"""
+    s = Strip(h, 69, (0.50, 0.60, 0.62))
+    s.tint(s.noise(50, 14, 3) * 0.16)
+    s.towards((0.44, 0.38, 0.28), np.clip(s.noise(34, 12, 3) * 0.9 - 0.25, 0, 0.55))
+    row = np.abs(((s.Y / 4.0) % 1) - 0.5) * 2
+    plant = (row < 0.50 + s.noise(2.4, 2, 2) * 0.35) & (((s.X / 3.2) % 1) < 0.72)
+    s.paint(plant, (0.42, 0.60, 0.24), 0.6)
+    s.tint(np.where(plant, s.noise(3, 3, 2) * 0.22, 0))
+    return s.finish(relief=0.25, cavity=0.3)
+
+
+def spoil(h=32):
+    """Broken rock, trodden and driven over"""
+    s = Strip(h, 70, (0.66, 0.62, 0.56))
+    s.z += s.noise(5, 5, 3) * 1.1 + s.noise(2, 2, 2) * 0.6
+    s.tint(s.noise(5, 5, 3) * 0.16 + s.noise(40, 20, 3) * 0.12)
+    return s.finish(relief=0.45, cavity=0.5)
+
+
 STRIPS = [
     # (name, painter); neighbours of similar tone, because far away they run into each other
     ("roman_upper", roman_upper), ("roman_ground", roman_ground), ("mud_upper", mud_upper), ("mud_ground", lambda: mud_upper(True)),
@@ -748,6 +768,7 @@ STRIPS = [
     ("sheet", sheet_metal), ("felt", felt), ("cloth", cloth), ("awning", awning), ("foliage", foliage), ("pool", pool),
     ("cobbles", cobbles), ("paving", paving), ("dirt", dirt), ("road", road), ("rails", rails), ("soil", soil), ("crops", crops),
     ("wheat", wheat), ("garden", garden),
+    ("paddy", paddy), ("spoil", spoil),      # for improvements only: Buildings.bin does not mention them unless it is made again
 ]
 
 

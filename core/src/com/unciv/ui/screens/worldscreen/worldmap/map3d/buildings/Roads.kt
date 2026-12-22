@@ -63,6 +63,11 @@ internal class Roads(private val ground: GroundBatch) {
     }
 
     companion object {
+        /** A place on a road that passes through a tile from one side to another, 0 to 1 along it */
+        fun bend(sides: List<Int>, t: Float) = floatArrayOf(
+            NEIGHBOR_X[sides[0]] / 2 * (1 - t) * (1 - t) + NEIGHBOR_X[sides[1]] / 2 * t * t, NEIGHBOR_Z[sides[0]] / 2 * (1 - t) * (1 - t) + NEIGHBOR_Z[sides[1]] / 2 * t * t
+        )
+
         private const val STEPS = 12
         private val ACROSS = floatArrayOf(0f, 0.16f, 0.84f, 1f)
         private val PAINT = Paint(1f, 1f, 1f)

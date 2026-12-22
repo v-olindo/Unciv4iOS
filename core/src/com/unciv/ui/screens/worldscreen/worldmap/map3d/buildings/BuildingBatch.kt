@@ -167,6 +167,17 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
 
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
 
+    /** As [vertex], at a world position whose height is known already */
+    fun vertexAt(x: Float, y: Float, z: Float, strip: Prefabs.Strip, u: Float, v: Float, paint: Paint, alpha: Float): Int {
+        writer.put(x)
+        writer.put(y + 0.010f)
+        writer.put(z)
+        writer.put(UP)
+        writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
+        writer.put(MeshWriter.packBytes(paint.r / BuildingBatch.COLOR_RANGE, paint.g / BuildingBatch.COLOR_RANGE, paint.b / BuildingBatch.COLOR_RANGE, alpha))
+        return writer.vertexCount - 1
+    }
+
     /** A lane along some points of a tile, fading out at its ends */
     fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float) {
         if (points.size < 2 || !hasRoomFor(points.size * 4)) return

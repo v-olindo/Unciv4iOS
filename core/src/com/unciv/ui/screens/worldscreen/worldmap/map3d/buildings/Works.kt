@@ -6,6 +6,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Site
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -17,10 +18,17 @@ import kotlin.math.sin
  *  Improvements of the land, put together from the "works" models of tools/buildings3d and textured fields.
  *  The middle of a tile and its front stay low, because units stand there.
  */
-internal class Works(private val site: Site, private val buildings: BuildingBatch, private val ground: GroundBatch) {
+internal class Works(private val site: Site, private val buildings: BuildingBatch, private val ground: GroundBatch, private val country: Countryside) {
     private val random get() = site.random
     /** Where something else will stand. Fields and fences stay away. */
     var isKeptOut: (Float, Float) -> Boolean = { _, _ -> false }
+    /** What is on another tile, as far as the player knows */
+    var improvementOf: (tile: Int) -> String? = { null }
+    /** Places on the roads through this tile */
+    var roads: List<FloatArray> = emptyList()
+    /** Where the way from here to the rest of the world leaves the tile, if there is one */
+    var wayOut: FloatArray? = null
+    private var plantTree: (Float, Float, Float, Float) -> Unit = { _, _, _, _ -> }
     /** What has been built, for others to keep their distance */
     val taken = ArrayList<CityPlan.Box>()
 
@@ -33,14 +41,12 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         this.culture = culture
         this.era = era
         this.tints = tints
+        this.plantTree = plantTree
         when (name) {
-            "Farm" -> farm(resource, isDesert, isPillaged, plantTree)
-            "Pasture" -> pasture(plantTree)
+            "Farm" -> Fields(site, this, ground, country).farm(resource, isDesert, isPillaged)
+            "Pasture" -> Fields(site, this, ground, country).pasture(resource, isDesert, isPillaged)
             "Plantation" -> plantation(resource)
-            "Mine" -> {
-                yard(0.05f, 0.05f, 0.34f, "dirt", DUST)
-                put("mine", 0f, -0.18f, 1.55f, own = Tints(WHITE, ORE[resource] ?: Paint(0.62f, 0.54f, 0.48f), tints.paints[3], tints.paints[4]))
-            }
+            "Mine" -> mine(resource)
             "Quarry" -> {
                 yard(0f, 0.02f, 0.46f, "dirt", Paint(1.15f, 1.12f, 1.02f))
                 val stone = if (resource == "Marble") Paint(1.12f, 1.10f, 1.06f) else Paint(1f, 0.94f, 0.82f)
@@ -116,48 +122,88 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     //region Placing
 
-    private var culture = ""
-    private var era = 0
+    var culture = ""
+        private set
+    var era = 0
+        private set
     private var tints = Tints.PLAIN
 
-    private fun model(name: String): Prefab {
-        for (from in era downTo 1) Prefabs["works/$name@$from"]?.let { return it }
-        return Prefabs["works/$name"]!!
+    private fun model(name: String): Prefab = Prefabs[MODELS.find(name, culture, era)!!]!!
+
+    /** Height of the ground, also beyond the tile's edge */
+    fun ground(localX: Float, localZ: Float): Float {
+        // Most places are well inside
+        if (abs(localX) < 0.45f && abs(localZ) < 0.80f) return site.ground(localX, localZ)
+        val x = site.x + localX
+        val z = site.z + localZ
+        val tile = country.tileAt(x, z)
+        return if (tile < 0) site.ground(localX, localZ) else site.field.surfaceHeight(tile, site.grid.wrapNear(x, site.grid.x[tile]), z, site.sample)
     }
 
-    private fun put(name: String, localX: Float, localZ: Float, scale: Float, turn: Float = 0f, own: Tints = tints, isSmall: Boolean = false) = place(model(name), localX, localZ, scale, turn, own, isSmall)
+    /** Whether the land is dry, and nobody else's: not a street, a mountain or another kind of works */
+    fun isFree(localX: Float, localZ: Float): Boolean {
+        val tile = country.tileAt(site.x + localX, site.z + localZ)
+        if (tile < 0 || tile != site.tile && !isOpen(tile)) return false
+        return ground(localX, localZ) > 0.03f && site.sample.river > 0.62f && !isKeptOut(localX, localZ)
+    }
+    /** Whether fields may reach a little into another tile */
+    var isOpen: (tile: Int) -> Boolean = { true }
 
-    private fun place(prefab: Prefab, localX: Float, localZ: Float, scale: Float, turn: Float, own: Tints, isSmall: Boolean = false) {
+    fun isOnRoad(localX: Float, localZ: Float, distance: Float = 0.12f) = roads.any { hypot(it[0] - localX, it[1] - localZ) < distance }
+
+    fun tree(localX: Float, localZ: Float, size: Float) {
+        if (isFree(localX, localZ) && !isOnRoad(localX, localZ) && hypot(localX, localZ) > 0.22f && taken.none { it.touches(localX, localZ, 0.05f) })
+            plantTree(site.x + localX, ground(localX, localZ), site.z + localZ, size)
+    }
+
+    /** Trodden path from a yard to the nearest road or neighbour */
+    fun track(fromX: Float, fromZ: Float) {
+        val end = roads.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) } ?: wayOut ?: return
+        val length = hypot(end[0] - fromX, end[1] - fromZ)
+        if (length < 0.15f) return
+        val bend = site.between(-0.16f, 0.16f) * length
+        ground.lane(site.tile, (0..6).map {
+            val t = it / 6f
+            val sway = 4 * t * (1 - t) * bend
+            floatArrayOf(mix(fromX, end[0], t) - (end[1] - fromZ) / length * sway, mix(fromZ, end[1], t) + (end[0] - fromX) / length * sway)
+        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (roads.isEmpty()) 0f else 0.9f)
+    }
+
+    /** @param isPlaced Others keep away from it */
+    fun put(name: String, localX: Float, localZ: Float, scale: Float, turn: Float = 0f, own: Tints = tints, isSmall: Boolean = false, isPlaced: Boolean = true) =
+        place(model(name), localX, localZ, scale, turn, own, isSmall, isPlaced)
+
+    private fun place(prefab: Prefab, localX: Float, localZ: Float, scale: Float, turn: Float, own: Tints, isSmall: Boolean = false, isPlaced: Boolean = true) {
         val reach = max(prefab.width, prefab.depth) * scale * 0.35f
         var low = Float.MAX_VALUE
         var high = -Float.MAX_VALUE
         for (a in intArrayOf(-1, 1)) for (b in intArrayOf(-1, 1)) {
-            val height = site.ground(localX + a * reach, localZ + b * reach)
+            val height = ground(localX + a * reach, localZ + b * reach)
             low = min(low, height)
             high = max(high, height)
         }
         if (low < 0.005f && high < 0.03f) return
-        taken.add(CityPlan.Box(localX, localZ, turn, prefab.width * scale / 2, prefab.depth * scale / 2))
-        buildings.add(prefab, site.x + localX, max(max((low + high) / 2, high - 0.07f), site.ground(localX, localZ) - 0.01f), site.z + localZ, turn, own, scale, isSmall = isSmall)
+        if (isPlaced) taken.add(CityPlan.Box(localX, localZ, turn, prefab.width * scale / 2, prefab.depth * scale / 2))
+        buildings.add(prefab, site.x + localX, max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f), site.z + localZ, turn, own, scale, isSmall = isSmall)
     }
 
     private fun float(name: String, localX: Float, localZ: Float, scale: Float, turn: Float) =
         buildings.add(model(name), site.x + localX, 0f, site.z + localZ, turn, tints, scale, isCasting = false)
 
     /** A house like those in the city */
-    private fun house(plan: String, localX: Float, localZ: Float, turn: Float, scale: Float = 1.55f) = place(CulturalModels(culture, era)[plan]!!, localX, localZ, scale, turn, tints)
+    fun house(plan: String, localX: Float, localZ: Float, turn: Float, scale: Float = 1.55f) = place(CulturalModels(culture, era)[plan]!!, localX, localZ, scale, turn, tints)
 
     /** A length of fence, hedge or wall between two places, following the ground */
-    private fun piece(name: String, x0: Float, z0: Float, x1: Float, z1: Float, height: Float, isSmall: Boolean = false) {
+    fun piece(name: String, x0: Float, z0: Float, x1: Float, z1: Float, height: Float, isSmall: Boolean = false) {
         val middleX = (x0 + x1) / 2
         val middleZ = (z0 + z1) / 2
-        val y = (site.ground(x0, z0) + site.ground(x1, z1)) / 2
-        if (y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ)) return
+        val y = (ground(x0, z0) + ground(x1, z1)) / 2
+        if (y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ) || isOnRoad(middleX, middleZ, 0.15f)) return
         buildings.add(model(name), site.x + middleX, y, site.z + middleZ, atan2(-(z1 - z0), x1 - x0), tints, hypot(x1 - x0, z1 - z0) / PIECE_LENGTH, height, height, isSmall)
     }
 
     /** Bare ground that fades into the grass */
-    private fun yard(localX: Float, localZ: Float, radius: Float, material: String, paint: Paint) {
+    fun yard(localX: Float, localZ: Float, radius: Float, material: String, paint: Paint) {
         val strip = Prefabs.strip(material)
         val repeats = GroundBatch.repeatsPerUnit(YARD_STRIP)
         // Rows of half a strip counted from the middle, so that the turning points of the mirroring lie on corners
@@ -214,77 +260,18 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     //endregion
 
-    private fun farm(resource: String?, isDesert: Boolean, isPillaged: Boolean, plantTree: (Float, Float, Float, Float) -> Unit) {
-        // A patchwork around the farmyard, lying as the land does
-        val turn = site.between(-0.45f, 0.45f)
-        val c = cos(turn)
-        val s = sin(turn)
-        fun mapX(u: Float, v: Float) = u * c + v * s
-        fun mapZ(u: Float, v: Float) = -u * s + v * c
-        val burnt = if (isPillaged) 0.38f else 1f
-        val crops = when {
-            resource == "Wheat" -> listOf("wheat", "wheat", "wheat", "soil")
-            isDesert -> listOf("crops", "crops", "soil")
-            else -> listOf("crops", "wheat", "soil", "crops", "garden")
-        }
-        val lines = floatArrayOf(-0.66f, -0.22f, 0.21f, 0.64f)
-        for (row in 0..2) {
-            val cuts = floatArrayOf(-0.69f, site.between(-0.33f, -0.19f), site.between(0.17f, 0.31f), 0.69f)
-            for (column in 0..2) {
-                val isYard = row == 0 && column == 1
-                val u = (cuts[column] + cuts[column + 1]) / 2
-                val v = (lines[row] + lines[row + 1]) / 2
-                val width = cuts[column + 1] - cuts[column] - 0.05f
-                val depth = lines[row + 1] - lines[row] - 0.05f
-                if (!isYard) {
-                    val isAcross = site.chance(0.4f)
-                    val shade = site.between(0.80f, 0.97f) * burnt
-                    field(mapX(u, v), mapZ(u, v), if (isAcross) turn + PI.toFloat() / 2 else turn, if (isAcross) depth else width, if (isAcross) width else depth, crops.random(random), Paint(shade, shade * site.between(0.97f, 1.04f), shade))
-                }
-                // Hedges or walls between them, with gaps
-                val border = if (culture == "NorthEurope" || culture == "America" || culture == "EastEurope") "hedge" else "drystone"
-                if (!isPillaged) for (side in 0..1) {
-                    if (site.chance(0.25f)) continue
-                    val fromU = if (side == 0) cuts[column] + 0.03f else cuts[column + 1]
-                    val toU = cuts[column + 1] - (if (side == 0) 0.05f else 0f)
-                    val fromV = if (side == 0) lines[row + 1] else lines[row] + 0.03f
-                    val toV = lines[row + 1] - (if (side == 0) 0f else 0.05f)
-                    val pieces = max(1, (hypot(toU - fromU, toV - fromV) / 0.26f + 0.5f).toInt())
-                    for (i in 0 until pieces) {
-                        fun along(from: Float, to: Float, at: Int) = mix(from, to, at / pieces.toFloat())
-                        piece(
-                            border, mapX(along(fromU, toU, i), along(fromV, toV, i)), mapZ(along(fromU, toU, i), along(fromV, toV, i)),
-                            mapX(along(fromU, toU, i + 1), along(fromV, toV, i + 1)), mapZ(along(fromU, toU, i + 1), along(fromV, toV, i + 1)), 1.2f, isSmall = true
-                        )
-                    }
-                }
-            }
-        }
-        yard(mapX(0f, -0.46f), mapZ(0f, -0.46f), 0.25f, "dirt", DUST)
-        house("house", mapX(-0.12f, -0.52f), mapZ(-0.12f, -0.52f), turn, 1.35f)
-        put("barn", mapX(0.12f, -0.50f), mapZ(0.12f, -0.50f), 1.05f, turn - 0.1f)
-        put("ricks", mapX(0.02f, -0.34f), mapZ(0.02f, -0.34f), 1.1f, turn, isSmall = true)
-        if (site.chance(0.5f)) put("scarecrow", mapX(-0.40f, 0.02f), mapZ(-0.40f, 0.02f), 1.5f, isSmall = true)
-        if (era in 2..4 && resource == "Wheat") put("windmill", mapX(0.50f, -0.46f), mapZ(0.50f, -0.46f), 1.5f, 0.2f)
-        for (at in arrayOf(floatArrayOf(-0.30f, -0.58f), floatArrayOf(0.74f, 0.20f), floatArrayOf(-0.66f, 0.24f)))
-            if (site.chance(0.7f)) site.at(mapX(at[0], at[1]), mapZ(at[0], at[1])) { x, y, z -> plantTree(x, y, z, site.between(0.17f, 0.23f)) }
-    }
-
-    private fun pasture(plantTree: (Float, Float, Float, Float) -> Unit) {
-        val radius = 0.80f
-        for (side in 0 until 6) for (i in 0..2) {
-            if (side == 4 && i == 1) continue // gate towards the viewer
-            val next = (side + 1) % 6
-            fun x(at: Int) = mix(CORNER_X[side], CORNER_X[next], at / 3f) * radius
-            fun z(at: Int) = mix(CORNER_Z[side], CORNER_Z[next], at / 3f) * radius
-            piece("fence", x(i), z(i), x(i + 1), z(i + 1), 1.7f, isSmall = true)
-        }
-        yard(-0.28f, -0.34f, 0.24f, "dirt", DUST)
-        put("barn", -0.34f, -0.44f, 1.35f, 0.5f)
-        house("cottage", 0.06f, -0.58f, 0.05f, 1.4f)
-        put("ricks", -0.10f, -0.36f, 1.4f, 0.4f, isSmall = true)
-        put("well", 0.24f, -0.46f, 1.4f, 0.3f, isSmall = true)
-        for (i in 0..1) site.at(0.46f + i * 0.12f, -0.40f + i * 0.20f) { x, y, z -> plantTree(x, y, z, site.between(0.20f, 0.26f)) }
+    /** Dug into the slope behind, with what is dug out all around, and the trees gone for props and fuel */
+    private fun mine(resource: String?) {
+        val ore = ORE[resource] ?: Paint(0.62f, 0.54f, 0.48f)
+        val own = Tints(WHITE, ore, tints.paints[3], tints.paints[4])
+        val dirty = if (resource == "Coal" || era in 4..5) Paint(0.66f, 0.62f, 0.60f) else Paint(0.94f, 0.84f, 0.72f)
+        yard(0f, 0.02f, 0.62f, "dirt", dirty)
+        yard(site.between(-0.16f, 0.16f), 0.06f, 0.42f, "spoil", ore.towards(dirty, 0.72f))
+        val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
+        put(if (isBrine) "brine" else "mine", 0f, -0.18f, 1.6f, site.between(-0.12f, 0.12f), own)
+        if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.50f, 0.62f), site.between(-0.12f, 0.30f), 1.3f, site.angle(), isSmall = true)
+        if (era in 1..4) put("logs", site.between(-0.46f, -0.36f), 0.24f, 1.0f, site.between(-0.5f, 0.5f), isSmall = true)
+        track(0f, 0.16f)
     }
 
     private fun plantation(resource: String?) {
@@ -298,7 +285,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val count = (1.02f / spacing).toInt()
         for (i in 0 until count) for (block in intArrayOf(-1, 1)) {
             val v = -0.36f + i * spacing
-            val reach = if (kotlin.math.abs(v) > 0.45f) 0.80f else 1f
+            val reach = if (abs(v) > 0.45f) 0.80f else 1f
             val u = block * (0.36f * reach + 0.03f)
             if (block == 1 && v < -0.18f) continue // the house
             val x = u * c + v * s
@@ -336,7 +323,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         // Long strips between straight ditches
         for (i in -3..3) {
             val x = i * 0.215f
-            val reach = 0.82f - kotlin.math.abs(x) * 0.45f
+            val reach = 0.82f - abs(x) * 0.45f
             val (material, paint) = when (i.mod(4)) {
                 0 -> "garden" to WHITE
                 1 -> "crops" to Paint(1.35f, 0.74f, 0.92f) // tulips
@@ -358,6 +345,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     companion object {
+        val MODELS = WorkModels { Prefabs[it] != null }
         /** Length of the models that [piece] stretches */
         private const val PIECE_LENGTH = 0.2f
         private const val FIELD_STRIP = 0.24f

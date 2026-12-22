@@ -1,0 +1,388 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
+
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Site
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+
+/**
+ *  Farms and pastures: what is done with the plots of [Countryside] that belong to a tile, by who owns it and when.
+ *  docs/ios-port/3D-improvements.md says what each era and culture shows, and where that is known from.
+ */
+internal class Fields(private val site: Site, private val works: Works, private val ground: GroundBatch, private val country: Countryside) {
+    private val tile get() = site.tile
+    private val culture get() = works.culture
+    private val era get() = works.era
+
+    /** What grows on a plot. [stand] is a model of what is set up on it now and then */
+    private class Crop(val material: String, val paint: Paint, val stand: String? = null)
+
+    /** [parts]: strips a plot is ploughed in. [rest]: share of the plots lying fallow. [gap]: between plots */
+    private class Husbandry(val crops: List<Crop>, val parts: Int, val rest: Float, val gap: Float, val border: String?, val borderShare: Float)
+
+    //region Farms
+
+    private fun husbandry(resource: String?, isDesert: Boolean): Husbandry {
+        val crops = when {
+            resource in PADDY_CROPS || resource != "Wheat" && !isDesert && (culture == "EastAsia" || culture == "SouthAsia" || culture == "Oceania") -> RICE
+            resource == "Wheat" -> listOf(RIPE, RIPE, RIPE, PALE, GREEN, SOIL)
+            culture == "Mesoamerica" || culture == "NorthAmerica" -> listOf(MAIZE, MAIZE, MAIZE, BEANS, SOIL)
+            culture == "Andes" -> listOf(MAIZE, ROOTS, ROOTS, PALE, SOIL)
+            culture == "SubSaharan" -> listOf(MILLET, MILLET, BEANS, SOIL, MILLET)
+            isDesert -> listOf(GREEN, PALE, GREEN, BEANS, SOIL)
+            era >= 5 -> listOf(RIPE, GREEN, PALE, RAPE, SOIL, GREEN)
+            era >= 3 -> listOf(RIPE, GREEN, PALE, ROOTS, SOIL, BEANS)
+            else -> listOf(RIPE, PALE, GREEN, SOIL, BEANS)
+        }
+        if (crops === RICE) return Husbandry(crops, if (era >= 6) 1 else if (era == 0) 2 else 3, if (era == 0) 0.25f else 0f, 0.018f, "bund", 1f)
+        val stones = culture in STONY
+        return when {
+            era == 0 -> Husbandry(crops, 2, 0.42f, 0.035f, "hurdle", 0.22f)
+            era == 1 -> Husbandry(crops, 2, 0.18f, 0.022f, if (stones) "drystone" else null, 0.55f)
+            // Open fields: long strips of many owners, the third field at rest
+            era == 2 && !stones -> Husbandry(crops, 5, 0.20f, 0.016f, null, 0f)
+            era <= 4 -> Husbandry(crops, if (era == 4) 1 else 2, 0.06f, 0.026f, if (stones) "drystone" else if (culture == "America" || culture == "NorthAmerica") "worm" else if (isDesert || culture !in HEDGED) null else "hedge", 0.88f)
+            era == 5 -> Husbandry(crops, 1, 0.04f, 0.022f, if (culture in HEDGED) "hedge" else "wire", 0.5f)
+            // Hedges grubbed up for the machines
+            else -> Husbandry(crops, 1, 0f, 0.008f, if (culture in HEDGED) "hedge" else null, 0.16f)
+        }
+    }
+
+    fun farm(resource: String?, isDesert: Boolean, isPillaged: Boolean) {
+        val plots = country.plotsOf(tile)
+        val yard = yardOf(plots)
+        val way = husbandry(resource, isDesert)
+        val isWatered = era < 5 && (isDesert || culture == "Egypt" || culture == "NearEast")
+        val worked = ArrayList<Pair<Countryside.Plot, Crop>>()
+        for (plot in plots) {
+            if (plot === yard) continue
+            val fit = fitting(plot) ?: continue
+            if (country.chance(plot, 1) < way.rest) {
+                // Fallow: weeds, grazed
+                if (era > 0) patch(fit, 0f, 1f, 0f, 1f, false, "garden", Paint(1.02f, 0.98f, 0.80f), 0.02f, 0.45f)
+                borders(plot, way, isPillaged)
+                continue
+            }
+            // Blocks of plots under one crop, once fields are as wide as the machines want them
+            val roll = if (era >= 6) country.chanceOfBlock(plot, 2) else country.chance(plot, 2)
+            // Neighbours flood and harvest together
+            val crop = if (way.crops === RICE) way.crops[((0.25f * roll + 0.75f * country.chanceOfBlock(plot, 3)) * way.crops.size).toInt()] else way.crops[(roll * way.crops.size).toInt()]
+            val isAcross = if (era >= 6) country.chanceOfBlock(plot, 4) < 0.4f else country.chance(plot, 4) < 0.4f
+            for (i in 0 until way.parts) {
+                // In strips every owner decides for himself
+                val own = if (way.parts < 3 || way.crops === RICE || country.chance(plot, 10 + i) < 0.55f) crop else way.crops[(country.chance(plot, 20 + i) * way.crops.size).toInt()]
+                val shade = (0.84f + 0.16f * country.chance(plot, 30 + i)) * if (isPillaged) 0.36f else 1f
+                val from = i / way.parts.toFloat()
+                val to = (i + 1f) / way.parts
+                val paint = own.paint.shade(shade)
+                if (isAcross) patch(fit, from, to, 0f, 1f, true, own.material, paint, way.gap) else patch(fit, 0f, 1f, from, to, false, own.material, paint, way.gap)
+            }
+            if (era >= 6) tramlines(fit, isAcross)
+            worked.add(fit to crop)
+            borders(plot, way, isPillaged)
+            if (isWatered && plot.row % 2 == 0) channel(plot)
+        }
+        if (yard != null) farmyard(yard, resource, isDesert)
+        if (!isPillaged) work(worked, isDesert)
+        shadeTrees(plots, way)
+    }
+
+    /** Somebody at work, and what is left standing after the harvest */
+    private fun work(worked: List<Pair<Countryside.Plot, Crop>>, isDesert: Boolean) {
+        var isPloughed = false
+        var stands = 0
+        for ((plot, crop) in worked) {
+            val turn = turnOf(plot)
+            val x = localX(plot.middleX)
+            val z = localZ(plot.middleZ)
+            if (crop.material == "soil" && !isPloughed || era >= 5 && !isPloughed && crop.stand != null && country.chance(plot, 40) < 0.3f) {
+                isPloughed = true
+                works.put("plough", x + site.between(-0.06f, 0.06f), z, SCALE, turn + if (site.chance(0.5f)) PI.toFloat() else 0f, isSmall = era < 5)
+            } else if (crop.stand != null && stands < 2 && country.chance(plot, 41) < 0.45f) {
+                stands++
+                for (row in intArrayOf(-1, 1)) works.put(crop.stand, x, z + row * 0.10f, SCALE, turn, isSmall = true)
+            } else if (era >= 6 && isDesert && country.chance(plot, 42) < 0.4f) works.put("lateral", x, z, 1f, turn, isSmall = true)
+        }
+    }
+
+    private fun farmyard(yard: Countryside.Plot, resource: String?, isDesert: Boolean) {
+        val turn = turnOf(yard)
+        val x = localX(yard.middleX)
+        val z = localZ(yard.middleZ)
+        fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
+        fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        works.yard(x, z, 0.29f, "dirt", if (isDesert) SANDY else TRODDEN)
+        val side = if (site.chance(0.5f)) 1f else -1f
+        if (culture == "Steppe" || era > 0) works.house(if (era < 2) "cottage" else "house", u(-0.13f * side, -0.05f), v(-0.13f * side, -0.05f), turn + site.between(-0.12f, 0.12f), if (era < 2) 1.4f else 1.2f)
+        else works.house("cottage", u(-0.14f * side, -0.04f), v(-0.14f * side, -0.04f), turn, 1.3f)
+        works.put("barn", u(0.12f * side, -0.07f), v(0.12f * side, -0.07f), 1.25f, turn + site.between(-0.1f, 0.1f))
+        val isThreshed = era <= 4 && culture in THRESHING
+        if (isThreshed) works.put("threshing", u(0.02f, 0.15f), v(0.02f, 0.15f), 1.1f, turn, isSmall = false)
+        else if (era <= 4) works.put("haystack", u(0.04f, 0.10f), v(0.04f, 0.10f), 1.2f, turn, isSmall = true)
+        if (culture == "Egypt" || culture == "NearEast" || isDesert) works.put("shaduf", u(-0.17f * side, 0.14f), v(-0.17f * side, 0.14f), 1.4f, turn)
+        else if (era <= 5) works.put("well", u(-0.10f * side, 0.12f), v(-0.10f * side, 0.12f), 1.2f, isSmall = true)
+        if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f, 0.2f)
+        works.track(x, z)
+    }
+
+    private fun shadeTrees(plots: List<Countryside.Plot>, way: Husbandry) {
+        if (way.crops === RICE && era > 0) {
+            for (plot in plots) if (country.chance(plot, 50) < 0.12f) works.tree(localX(plot.x[0]), localZ(plot.z[0]), 0.13f)
+            return
+        }
+        val share = if (era >= 6) 0.08f else if (way.border == "hedge") 0.30f else 0.18f
+        for (plot in plots) if (country.chance(plot, 50) < share) works.tree(localX(plot.x[0]), localZ(plot.z[0]), 0.15f + 0.07f * country.chance(plot, 51))
+    }
+
+    //endregion
+    //region Pastures
+
+    fun pasture(resource: String?, isDesert: Boolean, isPillaged: Boolean) {
+        val plots = country.plotsOf(tile)
+        val yard = yardOf(plots)
+        val (border, share) = when {
+            culture == "Steppe" && era < 5 -> null to 0f
+            culture == "SubSaharan" && era < 5 -> "thorn" to 0.28f
+            era == 0 -> "hurdle" to 0.40f
+            era >= 5 -> (if (culture in HEDGED && era == 5) "hedge" else "wire") to 0.85f
+            culture in STONY -> "drystone" to 0.70f
+            culture == "NorthEurope" && era >= 3 -> "hedge" to 0.85f
+            (culture == "America" || culture == "NorthAmerica") -> "worm" to 0.75f
+            else -> "fence" to 0.65f
+        }
+        val paddocks = ArrayList<Countryside.Plot>()
+        for (plot in plots) {
+            if (plot !== yard) {
+                val fit = fitting(plot) ?: continue
+                paddocks.add(fit)
+                val lush = country.chance(plot, 5)
+                // Grazed short, grown long, or mown for hay
+                if (!isDesert) when {
+                    era in 2..7 && lush > 0.82f && culture != "Steppe" -> patch(fit, 0f, 1f, 0f, 1f, lush > 0.91f, "crops", Paint(1.12f, 1.22f, 0.86f), 0.03f, 0.75f)
+                    else -> patch(fit, 0f, 1f, 0f, 1f, false, "garden", (if (lush < 0.4f) Paint(0.98f, 1.06f, 0.78f) else Paint(0.82f, 1.02f, 0.70f)).shade(if (isPillaged) 0.5f else 1f), 0.03f, 0.55f)
+                }
+            }
+            if (border != null && !isPillaged) borders(plot, border, share, "Pasture")
+        }
+        if (!isPillaged) herd(paddocks, resource)
+        if (yard != null) stockyard(yard, isDesert)
+        for (plot in plots) if (country.chance(plot, 50) < if (culture == "Steppe") 0.03f else 0.16f) works.tree(localX(plot.x[0]), localZ(plot.z[0]), 0.17f + 0.08f * country.chance(plot, 51))
+    }
+
+    private fun herd(paddocks: List<Countryside.Plot>, resource: String?) {
+        val (kind, coats) = when (resource) {
+            "Sheep" -> if (culture == "Andes") "llama" to LLAMAS else if (culture == "SubSaharan") "goat" to GOATS else "sheep" to FLEECES
+            "Horses" -> "horse" to HORSES
+            "Cattle" -> if (culture == "SouthAsia" && era < 6) "buffalo" to BUFFALOES else "cow" to if (era >= 6) DAIRY else COWS
+            else -> when (culture) {
+                "Andes" -> "llama" to LLAMAS
+                "Oceania", "EastAsia" -> "pig" to PIGS
+                "NearEast", "Egypt" -> "goat" to GOATS
+                else -> "sheep" to FLEECES
+            }
+        }
+        val isFlock = kind == "sheep" || kind == "goat" || kind == "pig"
+        var left = if (isFlock) 14 else 9
+        for (paddock in paddocks.sortedBy { country.chance(it, 6) }) {
+            // They keep together, in some of the paddocks
+            val count = min(left, (if (isFlock) 5 else 3) + (country.chance(paddock, 7) * 3).toInt())
+            left -= count
+            val faces = site.angle()
+            for (i in 0 until count) {
+                val s = 0.16f + 0.68f * site.random.nextFloat()
+                val t = 0.18f + 0.64f * (i + site.random.nextFloat()) / count
+                val roll = site.random.nextFloat()
+                val pose = if (roll < 0.55f) "graze" else if (roll < 0.72f && kind != "horse" && kind != "pig") "lie" else "stand"
+                val coat = coats[site.random.nextInt(coats.size)].shade(site.between(0.9f, 1.08f))
+                works.put("$kind-$pose", localX(paddock.xAt(s, t)), localZ(paddock.zAt(s, t)), SCALE, faces + site.between(-0.9f, 0.9f), Tints(coat, coat, coat, coat), isPlaced = false)
+            }
+            if (left <= 0) break
+        }
+    }
+
+    private fun stockyard(yard: Countryside.Plot, isDesert: Boolean) {
+        val turn = turnOf(yard)
+        val x = localX(yard.middleX)
+        val z = localZ(yard.middleZ)
+        fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
+        fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        works.yard(x, z, 0.27f, "dirt", if (isDesert) SANDY else TRODDEN)
+        val side = if (site.chance(0.5f)) 1f else -1f
+        if (culture == "Steppe" && era < 5) {
+            for ((a, b) in arrayOf(-0.17f to -0.10f, 0.0f to -0.16f, 0.15f to -0.08f)) works.house("cottage", u(a * side, b), v(a * side, b), site.angle() * 0.1f, 1.25f)
+            works.put("barn", u(-0.12f * side, 0.09f), v(-0.12f * side, 0.09f), 1.2f, turn + 0.4f)
+            works.put("fold", u(0.11f * side, 0.08f), v(0.11f * side, 0.08f), 1.25f, turn)
+        } else {
+            works.put("byre", u(-0.10f * side, -0.09f), v(-0.10f * side, -0.09f), 1.3f, turn + site.between(-0.1f, 0.1f))
+            works.put("fold", u(0.13f * side, 0.06f), v(0.13f * side, 0.06f), 1.25f, turn)
+            if (era in 2..5) works.house("cottage", u(0.15f * side, -0.14f), v(0.15f * side, -0.14f), turn, 1.25f)
+            works.put("haystack", u(-0.16f * side, 0.06f), v(-0.16f * side, 0.06f), 1.15f, turn, isSmall = true)
+        }
+        works.put("trough", u(-0.04f * side, 0.12f), v(-0.04f * side, 0.12f), 1.25f, turn + 0.3f, isSmall = era < 4)
+        works.track(x, z)
+    }
+
+    //endregion
+    //region Plots
+
+    private fun localX(x: Float) = site.grid.wrapNear(x, site.x) - site.x
+    private fun localZ(z: Float) = z - site.z
+
+    /** Of its lines from left to right */
+    private fun turnOf(plot: Countryside.Plot) = atan2(-(plot.z[1] + plot.z[2] - plot.z[0] - plot.z[3]), plot.x[1] + plot.x[2] - plot.x[0] - plot.x[3])
+
+    /** Where the buildings go: behind the middle, where units stand, and off the road */
+    private fun yardOf(plots: List<Countryside.Plot>): Countryside.Plot? {
+        val wishX = if (site.chance(0.5f)) 0.28f else -0.28f
+        return plots.filter { fitting(it) != null && !works.isOnRoad(localX(it.middleX), localZ(it.middleZ), 0.17f) }
+            .minByOrNull { hypot(localX(it.middleX) - wishX, localZ(it.middleZ) + 0.45f) }
+    }
+
+    /** The plot, or as much of it as lies on dry and level enough land where nobody else has built */
+    private fun fitting(plot: Countryside.Plot): Countryside.Plot? {
+        for (size in floatArrayOf(1f, 0.78f, 0.58f)) {
+            val x = FloatArray(4) { mix(plot.middleX, plot.x[it], size) }
+            val z = FloatArray(4) { mix(plot.middleZ, plot.z[it], size) }
+            if ((0 until 4).all { works.isFree(localX(x[it]), localZ(z[it])) } && works.isFree(localX(plot.middleX), localZ(plot.middleZ)))
+                return if (size == 1f) plot else Countryside.Plot(plot.column, plot.row, x, z)
+        }
+        return null
+    }
+
+    private fun borders(plot: Countryside.Plot, way: Husbandry, isPillaged: Boolean) {
+        if (way.border != null && !isPillaged) borders(plot, way.border, way.borderShare, "Farm")
+    }
+
+    /** Along the plot's own sides, and the shared ones if nobody else puts something there. Always the same ones have gaps. */
+    private fun borders(plot: Countryside.Plot, border: String, share: Float, improvement: String) {
+        for (side in 0 until 4) {
+            val beside = country.tileBeside(plot, side, tile)
+            val isShared = beside >= 0 && works.improvementOf(beside).let { it == "Farm" || it == "Pasture" }
+            if (isShared && side in 1..2) continue // drawn by the other, as its left or back
+            val isOutside = beside < 0 || works.improvementOf(beside) != improvement
+            if (country.chanceOfSide(plot, side, 0) > if (isOutside && improvement == "Pasture") max(share, 0.8f) else share) continue
+            val a = side
+            val b = (side + 1) % 4
+            line(border, plot.x[a], plot.z[a], plot.x[b], plot.z[b])
+        }
+    }
+
+    private fun line(border: String, fromX: Float, fromZ: Float, toX: Float, toZ: Float) {
+        if (border == "bund") return bank(fromX, fromZ, toX, toZ, 0.020f, "garden", Paint(0.80f, 0.86f, 0.62f))
+        val pieces = max(1, (hypot(toX - fromX, toZ - fromZ) / 0.27f + 0.5f).toInt())
+        for (i in 0 until pieces) works.piece(
+            border, localX(mix(fromX, toX, i / pieces.toFloat())), localZ(mix(fromZ, toZ, i / pieces.toFloat())),
+            localX(mix(fromX, toX, (i + 1f) / pieces)), localZ(mix(fromZ, toZ, (i + 1f) / pieces)), if (border == "hedge") 1.15f else 1.3f, isSmall = border != "hedge" && border != "drystone"
+        )
+    }
+
+    /** Water led along the back of a row of plots */
+    private fun channel(plot: Countryside.Plot) {
+        bank(plot.x[0], plot.z[0], plot.x[1], plot.z[1], 0.034f, "dirt", Paint(0.86f, 0.80f, 0.68f))
+        bank(plot.x[0], plot.z[0], plot.x[1], plot.z[1], 0.016f, "pool", Paint(0.88f, 0.96f, 0.98f))
+    }
+
+    /** Wheels always take the same two lines through the crop */
+    private fun tramlines(plot: Countryside.Plot, isAcross: Boolean) {
+        for (at in floatArrayOf(0.30f, 0.38f, 0.70f, 0.78f)) {
+            if (isAcross) bank(plot.xAt(at, 0f), plot.zAt(at, 0f), plot.xAt(at, 1f), plot.zAt(at, 1f), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f))
+            else bank(plot.xAt(0f, at), plot.zAt(0f, at), plot.xAt(1f, at), plot.zAt(1f, at), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f))
+        }
+    }
+
+    private fun bank(fromX: Float, fromZ: Float, toX: Float, toZ: Float, half: Float, material: String, paint: Paint) {
+        val length = hypot(toX - fromX, toZ - fromZ).coerceAtLeast(0.001f)
+        val x = -(toZ - fromZ) / length * half
+        val z = (toX - fromX) / length * half
+        if (!works.isFree(localX(fromX), localZ(fromZ)) || !works.isFree(localX(toX), localZ(toZ))) return
+        val strip = Countryside.Plot(0, 0, floatArrayOf(fromX - x, toX - x, toX + x, fromX + x), floatArrayOf(fromZ - z, toZ - z, toZ + z, fromZ + z))
+        patch(strip, 0f, 1f, 0f, 1f, false, material, paint, 0f)
+    }
+
+    /**
+     *  Part of a plot with one material, following the ground.
+     *  @param isAcross Furrows run from back to front instead of from left to right
+     *  @param gap Left free on all sides
+     */
+    private fun patch(plot: Countryside.Plot, s0: Float, s1: Float, t0: Float, t1: Float, isAcross: Boolean, material: String, paint: Paint, gap: Float, alpha: Float = 1f) {
+        val strip = Prefabs.strip(material)
+        val width = plot.width * (s1 - s0)
+        val depth = plot.depth * (t1 - t0)
+        val gapS = min(0.3f, gap / 2 / width) * (s1 - s0)
+        val gapT = min(0.3f, gap / 2 / depth) * (t1 - t0)
+        val along = if (isAcross) depth else width
+        val across = if (isAcross) width else depth
+        val stripDepth = (strip.bottom - strip.top) * ATLAS_HEIGHT * UNITS_PER_PIXEL
+        val columns = max(1, (along / 0.17f + 0.6f).toInt())
+        val rows = max(1, (across / stripDepth + 0.4f).toInt())
+        if (!ground.hasRoomFor((columns + 1) * rows * 2)) return
+        val repeats = GroundBatch.repeatsPerUnit(0.24f)
+        val shift = abs(plot.middleX * 0.37f + plot.middleZ * 0.61f + t0 * 0.3f + s0 * 0.7f) % 1f
+        fun corner(a: Float, b: Float, v: Float): Int {
+            // a along the furrows, b across them from front to back
+            val s = if (isAcross) mix(s0 + gapS, s1 - gapS, b) else mix(s0 + gapS, s1 - gapS, a)
+            val t = if (isAcross) mix(t0 + gapT, t1 - gapT, a) else mix(t1 - gapT, t0 + gapT, b)
+            val x = site.x + localX(plot.xAt(s, t))
+            val z = plot.zAt(s, t)
+            return ground.vertexAt(x, works.ground(x - site.x, z - site.z), z, strip, shift + a * along * repeats, v, paint, alpha)
+        }
+        for (row in 0 until rows) {
+            var before = -1
+            for (column in 0..columns) {
+                val near = corner(column / columns.toFloat(), row / rows.toFloat(), 0f)
+                corner(column / columns.toFloat(), (row + 1f) / rows, 1f)
+                if (before >= 0) {
+                    ground.triangle(before, near, before + 1)
+                    ground.triangle(near, near + 1, before + 1)
+                }
+                before = near
+            }
+        }
+    }
+
+    //endregion
+
+    companion object {
+        /** Of what is made in the size of houses */
+        private const val SCALE = 1.4f
+        private const val ATLAS_HEIGHT = 2048
+        /** A strip of 48 pixels is laid out 0.24 wide */
+        private const val UNITS_PER_PIXEL = 0.24f / 48
+
+        private val TRODDEN = Paint(0.92f, 0.84f, 0.72f)
+        private val SANDY = Paint(1.10f, 1.0f, 0.84f)
+
+        private val STONY = setOf("Mediterranean", "NearEast", "Andes")
+        private val HEDGED = setOf("NorthEurope")
+        private val THRESHING = setOf("Mediterranean", "NearEast", "Egypt", "SouthAsia", "EastAsia", "SubSaharan")
+        private val MILLERS = setOf("NorthEurope", "Mediterranean", "EastEurope", "America")
+        /** From mods */
+        private val PADDY_CROPS = setOf("Rice", "Taro")
+
+        private val RIPE = Crop("wheat", Paint(1f, 1f, 1f), "stooks")
+        private val PALE = Crop("wheat", Paint(1.06f, 1.10f, 1.16f), "stooks")
+        private val GREEN = Crop("crops", Paint(1.02f, 1.10f, 0.92f))
+        private val SOIL = Crop("soil", Paint(1f, 1f, 1f))
+        private val BEANS = Crop("garden", Paint(0.90f, 1.08f, 0.78f))
+        private val ROOTS = Crop("crops", Paint(0.86f, 0.98f, 1.04f))
+        private val RAPE = Crop("wheat", Paint(1.12f, 1.22f, 0.50f))
+        private val MAIZE = Crop("crops", Paint(1.18f, 1.18f, 0.80f))
+        private val MILLET = Crop("wheat", Paint(0.96f, 0.80f, 0.66f), "stooks")
+        /** Flooded, planted, green, ripening */
+        private val RICE = listOf(Crop("paddy", Paint(1f, 1f, 1f)), Crop("paddy", Paint(0.90f, 1.04f, 0.90f)), Crop("crops", Paint(0.96f, 1.22f, 0.74f)), Crop("crops", Paint(1.08f, 1.24f, 0.72f)), Crop("wheat", Paint(1.02f, 1.10f, 0.78f), "stooks"))
+
+        private val COWS = listOf(Paint(0.62f, 0.40f, 0.26f), Paint(0.46f, 0.30f, 0.21f), Paint(0.86f, 0.76f, 0.62f), Paint(0.28f, 0.23f, 0.21f))
+        private val DAIRY = listOf(Paint(0.96f, 0.95f, 0.92f), Paint(0.20f, 0.19f, 0.19f), Paint(0.90f, 0.88f, 0.86f), Paint(0.60f, 0.36f, 0.24f))
+        private val BUFFALOES = listOf(Paint(0.30f, 0.27f, 0.26f), Paint(0.38f, 0.33f, 0.30f))
+        private val FLEECES = listOf(Paint(1.02f, 0.99f, 0.91f), Paint(0.96f, 0.92f, 0.82f), Paint(1.02f, 0.99f, 0.91f), Paint(0.42f, 0.34f, 0.28f))
+        private val GOATS = listOf(Paint(0.30f, 0.25f, 0.22f), Paint(0.70f, 0.50f, 0.34f), Paint(0.90f, 0.86f, 0.78f))
+        private val LLAMAS = listOf(Paint(0.96f, 0.90f, 0.78f), Paint(0.60f, 0.42f, 0.29f), Paint(0.84f, 0.70f, 0.52f))
+        private val HORSES = listOf(Paint(0.50f, 0.30f, 0.19f), Paint(0.34f, 0.22f, 0.16f), Paint(0.78f, 0.62f, 0.44f), Paint(0.76f, 0.74f, 0.71f))
+        private val PIGS = listOf(Paint(0.32f, 0.28f, 0.27f), Paint(0.90f, 0.68f, 0.60f))
+    }
+}
