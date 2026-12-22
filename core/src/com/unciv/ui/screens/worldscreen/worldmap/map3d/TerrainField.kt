@@ -297,7 +297,7 @@ class TerrainField(private val grid: HexGrid3D) {
             (hillNoise(x, z, 15) - 0.5f) * MEANDER + warpX * 0.3f, (hillNoise(x, z, 16) - 0.5f) * MEANDER + warpZ * 0.3f
         )
         out.river = river
-        if (river < 1f && height > 0f) height = mix(min(height, 0.025f), height, smoothStep(0.25f, 1f, river))
+        if (river < 1f && height > 0f) height = mix(min(height, 0.025f), height, smoothStep(0.36f, 0.78f, river))
         out.height = height
         if (heightOnly) return
         out.r = r / colorSum
