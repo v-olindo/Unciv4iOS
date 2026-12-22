@@ -59,10 +59,12 @@ class StillView private constructor(private val scene: Map3DScene, private val t
             if (picture == null) make()
             restoreViewport() // Drawing into a buffer changes it
             picture?.let { show(it, batch) }
-        } catch (ex: Exception) {
+        } catch (ex: Throwable) {
             Log.error("Cannot draw the still 3D view", ex)
             hasFailed = true
             picture = null
+            if (batch.isDrawing) batch.end()
+            batch.enableBlending()
             Gdx.gl.glDepthMask(true)
             Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
             Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)

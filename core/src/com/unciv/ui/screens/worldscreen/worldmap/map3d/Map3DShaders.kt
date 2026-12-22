@@ -13,6 +13,7 @@ import com.unciv.utils.DebugUtils
  *  @param hasShadowMap Take shadows from a [ShadowMap] instead of the baked [ShadowMask]
  */
 class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Disposable {
+    private val compiled = ArrayList<ShaderProgram>()
     private val terrains = arrayOfNulls<ShaderProgram>(TerrainField.Ground.entries.size * 2)
 
     /**
@@ -42,15 +43,19 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
-        for (shader in terrains.filterNotNull() + listOfNotNull(backdrop, prop, decal, billboard, model, building, pavement, smoothing, groundDepth, propDepth, modelDepth)) shader.dispose()
+        for (shader in compiled) shader.dispose()
+        compiled.clear()
     }
 
-    /** Also for shaders kept elsewhere: they can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
-    fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
+    /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
+    private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
         val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
         val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
-        if (!shader.isCompiled) throw IllegalStateException("3D map shader '$name' failed to compile:\n${shader.log}")
-        return shader
+        compiled.add(shader)
+        if (shader.isCompiled) return shader
+        val log = shader.log
+        dispose() // As the constructor may be failing, nobody else would
+        throw IllegalStateException("3D map shader '$name' failed to compile:\n$log")
     }
 
     companion object {
@@ -72,6 +77,12 @@ precision highp float;
 precision mediump float;
 #endif
 precision mediump sampler2D;
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+#define EXACT highp
+#endif
+#endif
+#ifndef EXACT
+#define EXACT
 #endif
 """
 
@@ -129,7 +140,7 @@ float bakedAt(vec3 world) { return texture2D(u_shadow, (world.xz - u_shadowRect.
 
 // How much of the sun reaches a place, 0 to 1. world: before it is moved to another copy of the world
 #ifdef SHADOW_MAP
-uniform sampler2D u_shadowMap;
+uniform EXACT sampler2D u_shadowMap;    // a distance in several colours would lose its finer parts in mediump
 uniform mat4 u_shadowView;
 uniform vec2 u_shadowSize;
 float isLit(vec2 texel, float depth) { return step(depth, dot(texture2D(u_shadowMap, texel / u_shadowSize), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 0.0))); }
@@ -714,7 +725,11 @@ attribute vec3 a_position;
 uniform mat4 u_projView;
 uniform float u_offsetX;
 // A little below the real ground, or its rounded slopes would shade themselves
-void main() { gl_Position = u_projView * vec4(a_position.x + u_offsetX, max(a_position.y, 0.0) * risen(texture2D(u_fog, fogCoord(a_position)).r) - 0.05, a_position.z, 1.0); }
+varying float v_depth;
+void main() {
+    gl_Position = u_projView * vec4(a_position.x + u_offsetX, max(a_position.y, 0.0) * risen(texture2D(u_fog, fogCoord(a_position)).r) - 0.05, a_position.z, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;  // the sun's view has no perspective
+}
 """
         private const val PROP_DEPTH_VERTEX = """
 attribute vec3 a_position;
@@ -725,12 +740,14 @@ uniform sampler2D u_tiles;
 uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
 $PARTING
+varying float v_depth;
 void main() {
     vec3 at = a_position;
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float explored = texture2D(u_fog, fogCoord(a_position)).r;
     at.y = at.y * risen(explored) - (explored < 0.62 ? 5.0 : 0.0);
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;
 }
 """
         private const val MODEL_DEPTH_VERTEX = """
@@ -739,11 +756,16 @@ attribute vec2 a_boneWeight0;
 uniform mat4 u_projView;
 uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
-void main() { gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x + 0.5)] * vec4(a_position, 1.0); }
+varying float v_depth;
+void main() {
+    gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x + 0.5)] * vec4(a_position, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;
+}
 """
         private const val DEPTH_FRAGMENT = """
+varying float v_depth;  // gl_FragCoord is only mediump in GLSL ES 1.00
 void main() {
-    vec3 parts = fract(gl_FragCoord.z * vec3(1.0, 255.0, 65025.0));
+    vec3 parts = fract(v_depth * vec3(1.0, 255.0, 65025.0));
     gl_FragColor = vec4(parts - parts.yzz * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0), 1.0);
 }
 """
