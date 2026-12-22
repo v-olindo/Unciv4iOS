@@ -3,7 +3,7 @@ import json
 from geometry import IDENTITY, inverse, moved
 from rigs import STAND, keyframes
 
-METRE = 0.46  # world units; a hexagon's corner radius is 1
+METRE = 0.60  # world units; a hexagon's corner radius is 1
 
 PLAIN, NATION1, NATION2 = 1.0, 0.5, 0.0  # vertex alpha: own colour, nation's outer colour, nation's inner colour
 

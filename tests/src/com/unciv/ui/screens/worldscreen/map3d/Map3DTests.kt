@@ -164,6 +164,7 @@ class Map3DTests {
         val names = JsonReader().parse(Gdx.files.internal("Models3D/Cultures.json"))
         val nations = names.flatMap { culture -> culture.map { it.asString() } }
         assertEquals("Each nation has one culture", nations.size, nations.distinct().size)
+        assertEquals("Every playable nation has a culture", emptyList<String>(), ruleset.nations.values.filter { it.isMajorCiv }.map { it.name } - nations)
 
         val models = Gdx.files.internal("Models3D/Units").list("g3dj")
         assertTrue(models.isNotEmpty())

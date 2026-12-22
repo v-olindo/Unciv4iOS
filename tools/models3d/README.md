@@ -7,6 +7,10 @@
 - `kit.py`: bodies, clothes, weapons and shields
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
 - `g3dj.py`: file writer
+- `preview.py`: contact sheet of all models without starting the game: `preview.py out.ppm [name filter] [clip] [seconds]`
+
+Early units are a **role** (settler, worker, scout, archer: tools and loads) over a **culture's dress**. Adding a culture to `CULTURES` dresses all of them.
+Soldiers with their own look (`warrior_egypt`) are written out in full.
 
 Authored in metres, facing +z. Kit held in the hands is placed where it should be **in the idle pose**; `Figure.hold` works back to the rest pose.
 Everything here is original work. Take real equipment as reference, never another game's models.

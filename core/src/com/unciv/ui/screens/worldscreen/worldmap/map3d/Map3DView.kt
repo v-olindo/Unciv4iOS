@@ -59,6 +59,8 @@ internal class Map3DView(
     /** Holds the 2D labels, in units of [labelScale] view units, with the origin at the view's lower left */
     private val overlay = Overlay()
     private var labelScale = 1f
+    /** Units grow a little when seen from afar, to stay recognisable */
+    private var unitScale = 1f
     /** Extra actors attached to a tile, such as the "move here" button */
     private class Attached(val actor: Actor, val group: WorldTileGroup, var lastX: Float, var lastY: Float)
     private val attached = ArrayList<Attached>()
@@ -147,8 +149,8 @@ internal class Map3DView(
             val military = view.militaryUnit
             val civilian = view.civilianUnit
             // Side by side when both are there; in front of the houses in a city
-            val side = if (military != null && civilian != null) 0.36f else 0f
-            if (civilian != null) newFigures.add(Figure(civilian, tile, -side, scene.models.find(civilian)))
+            val side = if (military != null && civilian != null) 0.28f else 0f
+            if (civilian != null) newFigures.add(Figure(civilian, tile, -side * 2f, scene.models.find(civilian)))
             if (military != null) newFigures.add(Figure(military, tile, side, scene.models.find(military)))
         }
         figures = newFigures.sortedBy { grid.z[it.tile] }
@@ -242,6 +244,11 @@ internal class Map3DView(
             lastZoom = zoom
             lastActivityNanos = System.nanoTime()
         }
+        val newUnitScale = zoom.pow(-0.45f).coerceIn(1f, 1.4f) * NEAR_UNIT_SCALE
+        if (newUnitScale != unitScale) {
+            unitScale = newUnitScale
+            areSpritesStale = true
+        }
         camera.update(
             targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
             targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
@@ -328,14 +335,17 @@ internal class Map3DView(
         for (figure in figures) {
             if (figure.model != null) {
                 for (slot in figure.model.formation)
-                    scene.shadows.addFlat(shadowRegion, figure.x + slot.x + 0.05f, figure.y + 0.02f, figure.z + slot.z - 0.02f, 0.42f, 0.30f, SHADOW)
+                    scene.shadows.addFlat(
+                        shadowRegion, figure.x + slot.x * unitScale + 0.05f, figure.y + 0.02f, figure.z + slot.z * unitScale - 0.02f,
+                        0.52f * unitScale, 0.38f * unitScale, SHADOW
+                    )
                 continue
             }
             if (!settings.showPixelUnits) continue
             val civ = figure.unit.civ()
             sprites.addTileImage(
-                strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE,
-                up = 0.30f, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
+                strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE * unitScale,
+                up = 0.36f * unitScale, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
             )
         }
         for ((i, group) in tileGroups.withIndex()) {
@@ -361,8 +371,8 @@ internal class Map3DView(
             UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
             val heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
             for ((i, slot) in model.formation.withIndex()) {
-                val x = figure.x + slot.x
-                val z = figure.z + slot.z
+                val x = figure.x + slot.x * unitScale
+                val z = figure.z + slot.z * unitScale
                 // Not in lockstep
                 val phase = (figure.unit.id * 0.37f + i * 0.61f)
                 when {
@@ -371,7 +381,7 @@ internal class Map3DView(
                     else -> model.pose("idle", time + phase)
                 }
                 world.setToTranslation(x, groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z), z)
-                    .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
+                    .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f).scale(unitScale, unitScale, unitScale)
                 model.draw(shader, world)
                 scene.countDraw(model.triangles, model.vertices)
             }
@@ -429,9 +439,9 @@ internal class Map3DView(
         val flag = group.layerUnitFlag.getIcon(figure.unit) ?: return
         if (group.x == OFF_SCREEN && !figure.isMoving) return
         // Sprites stand to one side of their tile, so that both kinds of unit fit
-        val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE else SPRITE_ASIDE
+        val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
         val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside, figure.y + (if (isInCity) 0.1f else FLAG_HEIGHT), figure.z, tmp2)
+        camera.project(figure.x + aside, figure.y + (if (isInCity) 0.1f else FLAG_HEIGHT * unitScale), figure.z, tmp2)
         flag.setPosition(tmp2.x / labelScale - flag.width / 2, tmp2.y / labelScale)
     }
 
@@ -504,13 +514,20 @@ internal class Map3DView(
 
     companion object {
         /** Frees what the 3D map keeps between world screens, for when it is switched off */
-        fun releaseScene() = Map3DScene.release()
+        fun releaseScene() {
+            hasFailed = false
+            Map3DScene.release()
+        }
+
+        /** Not tried again every turn; switching the setting off and on does */
+        private var hasFailed = false
 
         /** `null` if this device cannot show it, in which case the 2D map carries on */
-        fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = try {
+        fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = if (hasFailed) null else try {
             Map3DView(mapHolder, tileGroupMap)
         } catch (ex: Exception) {
             Log.error("Cannot start the 3D map, falling back to 2D", ex)
+            hasFailed = true
             Map3DScene.release()
             null
         }
@@ -526,9 +543,10 @@ internal class Map3DView(
         private const val MAX_MARCH_SECONDS = 1.2f
         private const val OFF_SCREEN = -5000f
         private const val CITY_LABEL_HEIGHT = 1.3f
-        private const val FLAG_HEIGHT = 0.80f
-        private const val UNIT_SPRITE_SCALE = 1.25f
-        private const val SPRITE_ASIDE = 0.48f
+        private const val FLAG_HEIGHT = 1.12f
+        private const val NEAR_UNIT_SCALE = 1.08f
+        private const val UNIT_SPRITE_SCALE = 1.45f
+        private const val SPRITE_ASIDE = 0.55f
         private const val DEFAULT_HEADING = -25f
         private val SHADOW = Color(0f, 0f, 0f, 0.45f)
     }

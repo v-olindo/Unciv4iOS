@@ -1,9 +1,16 @@
 {
-	"EastAsia": ["China", "Japan", "Korea", "Mongolia"],
-	"SouthAsia": ["India", "Siam", "Polynesia"],
-	"NearEast": ["Babylon", "Persia", "Arabia", "The Ottomans", "Carthage"],
-	"Mediterranean": ["Greece", "Rome", "Byzantium", "Spain"],
-	"NorthEurope": ["Denmark", "Celts", "Sweden", "Germany", "England", "France", "The Netherlands", "Austria", "Russia", "The Huns"],
-	"Africa": ["Egypt", "Ethiopia", "Songhai"],
-	"Americas": ["America", "Iroquois", "Aztecs", "Inca", "The Maya"]
+	"EastAsia": ["China", "Japan", "Korea"],
+	"SouthAsia": ["India", "Siam"],
+	"Oceania": ["Polynesia"],
+	"Steppe": ["Mongolia", "The Huns"],
+	"NearEast": ["Babylon", "Persia", "Arabia", "The Ottomans"],
+	"Mediterranean": ["Greece", "Rome", "Byzantium", "Spain", "Carthage"],
+	"NorthEurope": ["Denmark", "Celts", "Sweden", "Germany", "England", "France", "The Netherlands", "Austria"],
+	"EastEurope": ["Russia"],
+	"Egypt": ["Egypt"],
+	"SubSaharan": ["Ethiopia", "Songhai"],
+	"America": ["America"],
+	"NorthAmerica": ["Iroquois"],
+	"Mesoamerica": ["Aztecs", "The Maya"],
+	"Andes": ["Inca"]
 }

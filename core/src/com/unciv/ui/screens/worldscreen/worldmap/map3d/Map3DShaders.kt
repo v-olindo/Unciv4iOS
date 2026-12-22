@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.utils.DebugUtils
 
 /**
  *  All GLSL of the 3D map. GLSL ES 1.00 without extensions, which is what the iOS build's GLES 2 context (MetalANGLE) accepts and desktop GL
@@ -20,7 +21,7 @@ class Map3DShaders : Disposable {
     }
 
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
-        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, PRECISION_FRAGMENT + SCENE + fragment)
+        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, PRECISION_FRAGMENT + SCENE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         if (!shader.isCompiled) throw IllegalStateException("3D map shader '$name' failed to compile:\n${shader.log}")
         return shader
     }
@@ -138,13 +139,13 @@ void main() {
     float pattern = material.x * (fine.r - 0.5) * 0.55
                   + material.y * (fine.g - 0.5) * 0.22
                   + material.z * (fine.b - 0.5) * 0.75
-                  + material.w * (fine.a - 0.5) * 0.10;
+                  + material.w * (fine.a - 0.5) * 0.22;
     land *= 1.0 + pattern + (broad.a - 0.5) * 0.30;
     // Drier and lusher patches in the grass
     land = mix(land, land * vec3(1.18, 1.03, 0.72), material.x * smoothstep(0.50, 0.80, broad.r) * 0.6);
     // Snow settles on high ground, less on cliffs
     float snow = smoothstep(0.92, 1.12, v_world.w + (fine.b - 0.5) * 0.45 - steep * 0.12);
-    land = mix(land, vec3(0.93, 0.95, 0.99), snow);
+    land = mix(land, vec3(0.80, 0.83, 0.89), snow);
     // Beach, but not around marsh pools or river banks
     float beach = smoothstep(0.075, 0.015, v_world.w + (fine.a - 0.5) * 0.05) * step(0.99, v_shape.z);
     land = mix(land, vec3(0.86, 0.78, 0.56) * (0.9 + 0.2 * fine.g), beach * (1.0 - material.w) * 0.85);
@@ -191,8 +192,8 @@ void main() {
     float side = mod(floor(atan(-v_local.y, v_local.x) / 1.0471976 + 6.0), 6.0);
     float edges = floor(texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5)).r * 255.0 + 0.5);
     float isOutline = mod(floor(edges / exp2(side) + 0.001), 2.0);
-    float rim = smoothstep(0.86, 0.90, edge) * isOutline;
-    float cover = highlight.a * (0.26 + 0.74 * rim);
+    float rim = smoothstep(0.925, 0.955, edge) * isOutline;
+    float cover = highlight.a * (0.24 + 0.50 * rim);
     color = mix(color, highlight.rgb, cover);
     color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * u_grid * smoothstep(0.4, 0.7, fog.g));
 

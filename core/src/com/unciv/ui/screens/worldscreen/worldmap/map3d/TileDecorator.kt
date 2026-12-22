@@ -150,7 +150,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun addVegetation(view: TileView, hasClearing: Boolean) {
         val features = view.terrainFeatures
-        val clearing = if (hasClearing) 0.52f else 0.30f
+        val clearing = if (hasClearing) 0.55f else 0.40f
         when {
             Constants.forest in features -> {
                 val isCold = view.baseTerrain == Constants.tundra || view.baseTerrain == Constants.snow
@@ -400,7 +400,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun addCity(city: ForeignCityView) {
         val era = city.owningCiv().getEraNumber()
-        val houses = min(9 + city.getPopulationCount(), 26)
+        val houses = min(12 + city.getPopulationCount() * 2, 44)
         val isAncient = era < 2
         val isModern = era >= 5
         val walls = if (isAncient) Paint(0.80f, 0.69f, 0.50f) else if (isModern) Paint(0.72f, 0.73f, 0.74f) else PLASTER
@@ -423,8 +423,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             }
         }
         scatter(houses, 0.36f) { localX, localZ ->
-            at(localX * 0.86f, localZ * 0.86f) { x, y, z ->
-                val size = 0.15f + random.nextFloat() * 0.06f
+            at(localX * 0.90f, localZ * 0.90f) { x, y, z ->
+                val size = 0.17f + random.nextFloat() * 0.08f
                 // Streets roughly face the centre
                 val turn = atan2(localX, localZ) + (random.nextFloat() - 0.5f) * 0.4f
                 val tone = 0.9f + random.nextFloat() * 0.18f

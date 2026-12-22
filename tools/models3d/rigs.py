@@ -84,6 +84,17 @@ HUMANOID = Rig(_HUMANOID, {
 })
 
 
+# Bow in the left hand: lift it, draw to the cheek, loose
+_AIM = _merge(STAND, torso=(-3, -50, 0), head=(0, 46, 0), armL=(-62, 0, 26), foreL=(56, 0, 0), legL=(-8, 0, 0))
+ARCHER = Rig(_HUMANOID, dict(HUMANOID.clips, attack=[
+    (0.0, STAND, 0),
+    (0.22, _merge(_AIM, armR=(-60, 0, 30), foreR=(10, 0, 0)), -0.02),
+    (0.48, _merge(_AIM, armR=(-62, 0, -44), foreR=(-52, 0, 0)), -0.02),
+    (0.58, _merge(_AIM, armR=(-50, 0, -58), foreR=(-40, 0, 0)), -0.02),
+    (0.9, STAND, 0),
+]))
+
+
 def keyframes(rig, clip):
     """bone -> [(seconds, quaternion, translation or None)], for the bones that move or are not at rest"""
     out = {}

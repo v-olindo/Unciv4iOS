@@ -140,3 +140,196 @@ def tall_shield(f):
     f.hold('foreL', plate(shape(0.88), 0.018, 0.02), WHITE, NATION1, at=multiply(at, translation((0, 0, 0.012))))
     for y in (-0.19, 0.19):
         f.hold('foreL', plate(ring_points(0.075, 0.075, 8), 0.016, 0.01), WHITE, NATION2, at=multiply(at, translation((0, y, 0.026))))
+
+
+# --- Clothes
+
+def tunic(f, color, length=0.42, team=PLAIN, trim=None, trim_team=PLAIN):
+    """Loose garment over chest and hips"""
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.158, 0.200, 8, 0.72, caps=False), color, team)
+    f.put('torso', tube((0, 1.27, 0.01), (0, 1.475, 0), 0.200, 0.115, 8, 0.70), color, team)
+    f.put('hips', tube((0, 1.04, 0), (0, 1.04 - length, 0.01), 0.160, 0.225, 8, 0.80, caps=False), color, team)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, tube((s * 0.205, 1.45, 0), (s * 0.232, 1.24, 0), 0.080, 0.070, 6, caps=False), color, team)
+    if trim:
+        low = 1.04 - length
+        f.put('hips', tube((0, low + 0.045, 0.01), (0, low, 0.01), 0.224, 0.232, 8, 0.80, caps=False), trim, trim_team)
+
+
+def cloak(f, color, team=PLAIN, length=0.80):
+    """Hangs from the shoulders down the back"""
+    top, low = 1.46, 1.46 - length
+    f.put('torso', tube((0, top, -0.02), (0, low, -0.10), 0.165, 0.235, 7, 0.62, caps=False), color, team)
+    f.put('torso', ball((0, 1.455, 0.0), 0.185, 0.055, 0.13, 7, 3), color, team)
+
+
+def shoulder_wrap(f, color, team=PLAIN, over=0.0):
+    """Cloth wound round the body and thrown over the left shoulder. [over]: how thick the clothes under it are."""
+    f.put('torso', tube((-0.08, 1.12, 0.0), (0.09, 1.44, 0.0), 0.200 + over, 0.155 + over, 8, 0.80, caps=False), color, team)
+    f.put('torso', ball((0.17, 1.43, 0), 0.10 + over, 0.065, 0.115, 6, 3), color, team)
+
+
+def loincloth(f, color, team=PLAIN):
+    f.put('hips', tube((0, 1.04, 0), (0, 0.84, 0), 0.153, 0.150, 8, 0.76, caps=False), color, team)
+    for z in (0.135, -0.135):
+        f.put('hips', box((0, 0.80, z), 0.13, 0.30, 0.02), color, team)
+
+
+def trousers(f, color):
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('leg' + side, tube((s * 0.095, 0.95, 0), (s * 0.11, 0.49, 0), 0.098, 0.076, 6, caps=False), color)
+        f.put('shin' + side, tube((s * 0.11, 0.52, 0), (s * 0.11, 0.14, -0.01), 0.076, 0.058, 6, caps=False), color)
+
+
+# --- Heads
+
+def cropped_hair(f, color=BLACK):
+    f.put('head', ball((0, 1.672, -0.012), 0.094, 0.092, 0.103, 7, 4), color)
+
+
+def topknot(f, color=BLACK):
+    cropped_hair(f, color)
+    f.put('head', ball((0, 1.785, -0.02), 0.036, 0.040, 0.036, 6, 3), color)
+
+
+def straw_hat(f, radius=0.25, height=0.13, color=(0.86, 0.74, 0.44)):
+    """Cone of plaited straw"""
+    f.put('head', tube((0, 1.695, 0), (0, 1.695 + height, 0), radius, 0.012, 9), color)
+
+
+def sun_hat(f, color=(0.80, 0.68, 0.42)):
+    """Petasos: low crown, broad flat brim"""
+    f.put('head', tube((0, 1.70, 0), (0, 1.715, 0), 0.21, 0.20, 9), color)
+    f.put('head', ball((0, 1.72, 0), 0.105, 0.075, 0.108, 7, 4), color)
+
+
+def head_wrap(f, color, team=PLAIN):
+    f.put('head', ball((0, 1.70, -0.012), 0.112, 0.085, 0.120, 8, 4), color, team)
+    f.put('head', ball((0, 1.72, -0.09), 0.055, 0.055, 0.045, 6, 3), color, team)
+
+
+def feather_band(f, feathers, team=NATION1, count=5):
+    headband(f, (0.80, 0.62, 0.30))
+    for i in range(count):
+        lean = (i - (count - 1) / 2) * 22
+        at = multiply(translation((0, 1.70, -0.085)), rotation(-14, 0, -lean))
+        f.put('head', moved(plate([(-0.024, 0), (0.024, 0), (0.030, 0.15), (0, 0.22), (-0.030, 0.15)], 0.010), at), feathers, team)
+
+
+def fur_hood(f, color=FUR):
+    f.put('head', ball((0, 1.675, -0.022), 0.118, 0.120, 0.118, 7, 4), color)
+    f.put('torso', ball((0, 1.475, -0.01), 0.165, 0.055, 0.125, 7, 3), color)
+
+
+# --- Loads carried on the back
+
+def back_basket(f, color=(0.70, 0.53, 0.30)):
+    f.put('torso', tube((0, 1.04, -0.25), (0, 1.40, -0.27), 0.115, 0.175, 7, 0.85), color)
+    f.put('torso', ball((0, 1.42, -0.27), 0.150, 0.075, 0.125, 7, 3), (0.86, 0.78, 0.60))
+    for s in (-1, 1):
+        f.put('torso', box((s * 0.12, 1.36, 0.115), 0.035, 0.26, 0.02), LEATHER)
+
+
+def bedroll(f, color, team=PLAIN, height=1.56):
+    f.put('torso', tube((-0.27, height, -0.24), (0.27, height, -0.24), 0.085, 0.085, 7), color, team)
+    for s in (-0.14, 0.14):
+        f.put('torso', tube((s - 0.018, height, -0.24), (s + 0.018, height, -0.24), 0.091, 0.091, 7, caps=False), LEATHER)
+
+
+def cooking_pot(f, color=(0.62, 0.34, 0.20)):
+    f.put('hips', ball((-0.225, 0.93, -0.06), 0.085, 0.090, 0.085, 7, 4), color)
+    f.put('hips', tube((-0.225, 1.00, -0.06), (-0.225, 1.035, -0.06), 0.045, 0.058, 7), color)
+
+
+def waterskin(f):
+    f.put('hips', ball((0.205, 0.92, -0.02), 0.055, 0.105, 0.065, 6, 4), HIDE)
+
+
+# --- Tools and weapons
+
+def staff(f, length=1.75, hook=False):
+    """Walking staff, its foot on the ground"""
+    x, y, z = HAND_R
+    f.hold('foreR', tube((x - 0.01, 0.02, z + 0.10), (x, length, z - 0.03), 0.020, 0.017, 6), WOOD)
+    if hook:
+        f.hold('foreR', tube((x, length, z - 0.03), (x, length + 0.05, z + 0.08), 0.018, 0.015, 5), WOOD)
+
+
+def _handled(f, length, lean=(16, -90, 10)):
+    at = _in_right_hand(lean)
+    f.hold('foreR', tube((0, -0.34, 0), (0, length, 0), 0.020, 0.020, 6), WOOD, at=at)
+    return at
+
+
+def hoe(f, blade=STONE, length=0.52):
+    """Blade set at an angle to the handle"""
+    at = _handled(f, length)
+    f.hold('foreR', moved(plate([(-0.075, -0.24), (0.075, -0.24), (0.055, 0.02), (-0.055, 0.02)], 0.022),
+                          multiply(translation((0.05, length, 0)), rotation(0, 90, 24))), blade, at=at)
+
+
+def pickaxe(f, metal=BRONZE, length=0.52):
+    at = _handled(f, length)
+    f.hold('foreR', tube((0, length, 0), (0.27, length - 0.07, 0), 0.034, 0.006, 5), metal, at=at)
+    f.hold('foreR', tube((0, length, 0), (-0.21, length - 0.04, 0), 0.034, 0.012, 5), metal, at=at)
+
+
+def digging_stick(f):
+    """Coa: a pole with a flattened, fire-hardened blade at the foot"""
+    x, y, z = HAND_R
+    f.hold('foreR', tube((x, 0.22, z + 0.12), (x, 1.55, z - 0.02), 0.020, 0.018, 6), WOOD)
+    f.hold('foreR', moved(plate([(-0.02, -0.20), (0.05, -0.12), (0.055, 0.03), (-0.02, 0.06)], 0.024), translation((x, 0.24, z + 0.12))), DARK_WOOD)
+
+
+def spear(f, point_color=STONE, length=1.10):
+    at = _in_right_hand((5, 0, 4))
+    f.hold('foreR', tube((0, -0.80, 0), (0, length, 0), 0.016, 0.014, 6), WOOD, at=at)
+    f.hold('foreR', plate([(-0.012, -0.03), (0.012, -0.03), (0.040, 0.05), (0.0, 0.19), (-0.040, 0.05)], 0.014), point_color, at=multiply(at, translation((0, length, 0))))
+
+
+# Upper half of each bow as (height, forward), from grip to tip
+SELF_BOW = [(0, 0.10), (0.28, 0.07), (0.50, -0.01), (0.64, -0.12)]
+LONG_BOW = [(0, 0.09), (0.36, 0.06), (0.64, -0.01), (0.82, -0.11)]
+RECURVE_BOW = [(0, 0.04), (0.16, 0.12), (0.38, 0.05), (0.50, -0.09), (0.60, -0.07)]
+ANGULAR_BOW = [(0, 0.13), (0.30, 0.02), (0.58, -0.10)]
+
+
+def bow(f, shape=SELF_BOW, color=WOOD):
+    at = multiply(translation(add(HAND_L, (0, 0, 0.03))), rotation(0, 62, -12))  # turned to be seen from the front
+    for s in (1, -1):
+        for (y0, z0), (y1, z1) in zip(shape, shape[1:]):
+            f.hold('foreL', tube((0, s * y0, z0 - shape[0][1]), (0, s * y1, z1 - shape[0][1]), 0.022, 0.016, 5), color, at=at)
+    tip_y, tip_z = shape[-1]
+    f.hold('foreL', tube((0, -tip_y, tip_z - shape[0][1]), (0, tip_y, tip_z - shape[0][1]), 0.006, 0.006, 3), (0.90, 0.86, 0.74), at=at)
+
+
+def arrow(f):
+    at = _in_right_hand((78, 0, 0))
+    f.hold('foreR', tube((0, -0.30, 0), (0, 0.42, 0), 0.009, 0.009, 4), (0.82, 0.70, 0.48), at=at)
+    f.hold('foreR', tube((0, 0.42, 0), (0, 0.49, 0), 0.020, 0.0, 4), STONE, at=at)
+    f.hold('foreR', box((0, -0.25, 0), 0.055, 0.09, 0.008), WHITE, NATION1, at=at)
+
+
+def quiver(f, color=LEATHER):
+    at = multiply(translation((-0.06, 1.24, -0.155)), rotation(0, 0, 24))
+    f.put('torso', moved(tube((0, -0.24, 0), (0, 0.24, 0), 0.050, 0.066, 6), at), color)
+    for x, z in ((-0.025, 0.01), (0.025, 0.015), (0.0, -0.025)):
+        f.put('torso', moved(box((x, 0.29, z), 0.030, 0.13, 0.012), at), WHITE, NATION1)
+
+
+def atlatl(f):
+    """Spear-thrower with a dart laid along it, and spare darts in the other hand"""
+    at = _in_right_hand((66, 0, 0))
+    f.hold('foreR', tube((0, -0.42, -0.02), (0, 0.10, -0.02), 0.022, 0.020, 5), DARK_WOOD, at=at)
+    f.hold('foreR', tube((0, -0.40, 0.025), (0, 0.95, 0.025), 0.011, 0.011, 4), (0.82, 0.70, 0.48), at=at)
+    f.hold('foreR', tube((0, 0.95, 0.025), (0, 1.05, 0.025), 0.026, 0.0, 4), BLACK, at=at)
+    for x in (-0.03, 0.0, 0.03):
+        f.hold('foreL', tube((HAND_L[0] + x, 0.35, HAND_L[2]), (HAND_L[0] + x * 2, 1.65, HAND_L[2]), 0.010, 0.010, 4), (0.82, 0.70, 0.48))
+
+
+def sling(f):
+    x, y, z = HAND_R
+    for dx in (-0.012, 0.012):
+        f.hold('foreR', tube((x + dx, y, z), (x + dx * 2, y - 0.40, z + 0.04), 0.007, 0.007, 3), (0.86, 0.78, 0.60))
+    f.hold('foreR', ball((x, y - 0.43, z + 0.04), 0.050, 0.038, 0.050, 6, 3), LEATHER)
+    f.put('hips', ball((0.20, 0.93, 0.03), 0.085, 0.10, 0.075, 6, 4), HIDE)
