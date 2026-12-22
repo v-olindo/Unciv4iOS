@@ -26,7 +26,7 @@ class VictoryScreenOurVictory(
 
         defaults().pad(10f)
         // Columns get an equal share of the screen - longer button texts wrap
-        val columnWidth = stageWidth / victoriesToShow.size.coerceAtLeast(1) - 20f
+        val columnWidth = (stageWidth / victoriesToShow.size.coerceAtLeast(1) - 20f).coerceAtLeast(180f)
         for (victory in victoriesToShow) {
             header.add("[${victory.name}] Victory".toLabel()).pad(10f)
             add(getColumn(victory, civView.getCiv(), columnWidth)).top()
