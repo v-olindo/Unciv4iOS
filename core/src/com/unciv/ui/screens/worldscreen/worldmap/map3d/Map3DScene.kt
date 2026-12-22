@@ -229,6 +229,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
+    /** Nothing is marked on any tile */
+    private val noPaint by lazy {
+        val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888) // Starts out with zeros
+        isNoPaintUsed = true
+        Texture(pixmap).also { pixmap.dispose() }
+    }
+    private var isNoPaintUsed = false
+
     private var smallBuffer: FrameBuffer? = null
     /** Buffer to draw the scene into at reduced resolution */
     fun obtainSmallBuffer(width: Int, height: Int): FrameBuffer {
@@ -251,9 +259,10 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /**
      *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
+     *  @param isBare Only the land and what is built on it: no units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -268,7 +277,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDisable(GL20.GL_BLEND)
         shadowMap?.texture?.bind(6)
         shadowMask.texture.bind(4)
-        paint.texture.bind(3)
+        (if (isBare) noPaint else paint.texture).bind(3)
         detail.bind(2)
         fog.texture.bind(1)
         gl.glActiveTexture(GL20.GL_TEXTURE0)
@@ -356,7 +365,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
-        arrows.mesh?.let {
+        if (!isBare) arrows.mesh?.let {
             decals.bind()
             decals.set("u_shading", 0f)
             decals.set("u_offsetX", 0f)
@@ -369,7 +378,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         images.set("u_up", camera.gdxCamera.up.x, camera.gdxCamera.up.y, camera.gdxCamera.up.z)
         images.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         images.set("u_offsetX", 0f)
-        stats.drawCalls += shadows.draw(images)
+        if (!isBare) stats.drawCalls += shadows.draw(images)
         stats.drawCalls += fauna.shadows.draw(images)
         forEachVisible(images) { chunk -> chunk.scenery?.let { stats.drawCalls += it.sprites.draw(images) } }
 
@@ -382,7 +391,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthMask(false)
         images.bind()
         images.set("u_offsetX", 0f)
-        stats.drawCalls += sprites.draw(images)
+        if (!isBare) stats.drawCalls += sprites.draw(images)
 
         // Leave things as Scene2D expects them
         gl.glDepthMask(true)
@@ -571,6 +580,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     override fun dispose() {
         isDisposed = true
         smallBuffer?.dispose()
+        if (isNoPaintUsed) noPaint.dispose()
         for (texture in groundTextures) texture.dispose()
         for (chunk in chunks) {
             chunk.ground?.dispose()
@@ -601,6 +611,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
                 Log.debug("3D map scene created in %s ms", (System.nanoTime() - start) / 1_000_000)
             }
         }
+
+        /** The scene of this game if there is one, without making it */
+        fun peek(gameInfo: GameInfo): Map3DScene? = current?.takeIf { it.grid.tileMap === gameInfo.tileMap }
 
         fun release() {
             current?.dispose()
