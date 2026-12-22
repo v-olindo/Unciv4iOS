@@ -8,6 +8,7 @@ import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.utils.Display
 
 /**
  * The Options (Settings) Popup
@@ -51,7 +52,8 @@ class OptionsPopup(
         screen.run {
             rightWidgetMinWidth = if (stage.width < 600f) 200f else 240f
             tabMaxWidth = if (isPortrait()) stage.width - 10f else 0.8f * stage.width
-            tabMinWidth = 0.6f * stage.width
+            // Phones have no width to spare - this matches what onVisibleAreaChanged does on iOS
+            tabMinWidth = if (Display.isPhoneSized()) tabMaxWidth else 0.6f * stage.width
             tabMaxHeight = 0.8f * stage.height
         }
         // Since all pages now initialize their content late, on activation, we can't measure their preferred size anymore -> use tabMaxHeight for tabMinHeight

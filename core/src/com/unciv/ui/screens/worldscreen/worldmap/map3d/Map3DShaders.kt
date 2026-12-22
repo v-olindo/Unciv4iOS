@@ -112,7 +112,7 @@ void main() {
 
         private const val TERRAIN_FRAGMENT = """
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
-uniform sampler2D u_tiles;   // highlight colour of each tile, and in the other half its outlined edges
+uniform sampler2D u_tiles;   // see TilePaintTexture
 varying vec2 v_local;
 uniform vec2 u_detailScale;
 uniform float u_time;
@@ -122,6 +122,9 @@ varying vec4 v_shape;
 varying vec4 v_color;
 varying vec4 v_material;
 varying vec4 v_coords;
+
+// Whether bit number [side] is set in a byte
+float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 0.5) / exp2(side) + 0.001), 2.0); }
 
 void main() {
     vec2 at = v_world.xz * u_detailScale;
@@ -186,16 +189,18 @@ void main() {
 
     color = mix(memory, color, smoothstep(0.30, 0.70, fog.g));
 
-    // Highlights and grid belong to the ground, so the blank paper covers them
+    // Everything painted on the ground: lens tint, hex grid, highlights
+    vec4 lens = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5));
+    color = mix(color, lens.rgb, lens.a * 0.9);
     vec4 highlight = texture2D(u_tiles, v_coords.zw);
+    vec4 marks = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.25));
     float edge = v_shape.w;
+    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * marks.g * u_grid);
     float side = mod(floor(atan(-v_local.y, v_local.x) / 1.0471976 + 6.0), 6.0);
-    float edges = floor(texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5)).r * 255.0 + 0.5);
-    float isOutline = mod(floor(edges / exp2(side) + 0.001), 2.0);
-    float rim = smoothstep(0.925, 0.955, edge) * isOutline;
-    float cover = highlight.a * (0.24 + 0.50 * rim);
+    float rim = smoothstep(0.925, 0.955, edge);
+    float cover = highlight.a * (0.24 + 0.50 * rim * hasEdge(marks.r, side));
     color = mix(color, highlight.rgb, cover);
-    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * u_grid * smoothstep(0.4, 0.7, fog.g));
+    color = mix(color, vec3(1.0), rim * hasEdge(marks.b, side) * 0.85);
 
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;

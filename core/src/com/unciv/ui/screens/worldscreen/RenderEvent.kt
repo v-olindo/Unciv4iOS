@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.models.ruleset.Event
 import com.unciv.models.ruleset.EventChoice
@@ -46,7 +47,9 @@ class RenderEvent(
                 }).row()
             }
             if (event.civilopediaText.isNotEmpty()) {
-                add(event.renderCivilopediaText(stageWidth * 0.5f, ::openCivilopedia)).row()
+                val lines = if (event.presentation == Event.Presentation.Floating && GUI.isTouchPlatform)
+                    TouchWording.reword(event.civilopediaText) else event.civilopediaText
+                add(MarkupRenderer.render(lines, stageWidth * 0.5f, linkAction = ::openCivilopedia)).row()
             }
 
             for (choice in choices!!) addChoice(choice)

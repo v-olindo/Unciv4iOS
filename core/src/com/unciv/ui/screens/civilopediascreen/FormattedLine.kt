@@ -74,7 +74,7 @@ class FormattedLine (
     val separator: Boolean = false,
     /** Decorates text with a star icon - if set, it receives the [color] instead of the text. */
     val starred: Boolean = false,
-    /** Centers the line (and turns off wrap) */
+    /** Centers the line (and turns off wrap unless it is too wide for the available width) */
     val centered: Boolean = false,
     /** Paint a red X over the [icon] or [link] image */
     val iconCrossed: Boolean = false
@@ -320,7 +320,8 @@ class FormattedLine (
                 ColorMarkupLabel(textToDisplay, fontSize, hideIcons = iconCount != 0)
             else
                 textToDisplay.toLabel(labelColor, fontSize, hideIcons = iconCount != 0)
-            label.wrap = !centered && labelWidth > 0f
+            // Centered lines don't wrap, unless they would otherwise be clipped
+            label.wrap = labelWidth > 0f && (!centered || label.prefWidth > labelWidth)
             label.setAlignment(align)
             if (labelWidth == 0f)
                 table.add(label)

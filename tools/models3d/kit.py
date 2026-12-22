@@ -17,11 +17,12 @@ WHITE = (1, 1, 1)
 def body(f, skin, chest=None, chest_team=PLAIN, shoes=None):
     """Bare or shirted body; everything else goes over it"""
     chest = chest or skin
-    f.put('torso', tube((0, 1.00, 0), (0, 1.26, 0.01), 0.135, 0.185, 8, 0.68, caps=False), chest, chest_team)
-    f.put('torso', tube((0, 1.26, 0.01), (0, 1.47, 0), 0.185, 0.115, 8, 0.66), chest, chest_team)
+    f.put('torso', tube((0, 1.00, 0), (0, 1.26, 0.01), 0.135, 0.185, 8, 0.68, caps=False) + tube((0, 1.26, 0.01), (0, 1.47, 0), 0.185, 0.115, 8, 0.66), chest, chest_team)
     f.put('torso', tube((0, 1.44, 0), (0, 1.55, 0.01), 0.055, 0.05, 6, caps=False), skin)
     f.put('head', ball((0, 1.635, 0.012), 0.088, 0.115, 0.10), skin)
-    f.put('head', box((0, 1.625, 0.115), 0.028, 0.045, 0.03), skin)
+    f.put('head', box((0, 1.622, 0.112), 0.026, 0.040, 0.03), skin)
+    for s in (-1, 1):
+        f.put('head', [flat((s * 0.034 - 0.011, 1.632, 0.1085), (s * 0.034 + 0.011, 1.632, 0.1085), (s * 0.034, 1.656, 0.1045))], (0.10, 0.07, 0.06))
     f.put('hips', tube((0, 0.86, 0), (0, 1.03, 0), 0.145, 0.138, 8, 0.72), skin)
     for side, s in (('R', -1), ('L', 1)):
         f.put('arm' + side, ball((s * 0.205, 1.415, 0), 0.072, 0.075, 0.07, 6, 3), chest, chest_team)
@@ -38,7 +39,7 @@ def kilt(f, color, length=0.40, flare=0.20, team=PLAIN):
 
 
 def belt(f, color, team=PLAIN):
-    f.put('hips', tube((0, 1.00, 0), (0, 1.06, 0), 0.157, 0.155, 8, 0.76, caps=False), color, team)
+    f.put('hips', tube((0, 1.00, 0), (0, 1.065, 0), 0.172, 0.168, 8, 0.82, caps=False), color, team)
 
 
 def sash_panel(f, color, team=PLAIN, length=0.36):
@@ -72,8 +73,7 @@ def shoulder_fur(f, color):
 
 
 def scale_vest(f, color, trim, trim_team=PLAIN):
-    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.165, 0.205, 8, 0.74, caps=False), color)
-    f.put('torso', tube((0, 1.27, 0.01), (0, 1.47, 0), 0.205, 0.135, 8, 0.70), color)
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.165, 0.205, 8, 0.74, caps=False) + tube((0, 1.27, 0.01), (0, 1.47, 0), 0.205, 0.135, 8, 0.70), color)
     f.put('torso', box((0, 1.25, 0.150), 0.10, 0.30, 0.02), trim, trim_team)
 
 
@@ -104,7 +104,7 @@ def crescent_axe(f):
 def dagger_axe(f):
     """Ge: a pole with a blade set crosswise near the top"""
     at = _in_right_hand((4, -90, 3))
-    f.hold('foreR', tube((0, -0.98, 0), (0, 0.72, 0), 0.017, 0.017, 6), DARK_WOOD, at=at)
+    f.hold('foreR', tube((0, -0.74, 0), (0, 0.72, 0), 0.017, 0.017, 6), DARK_WOOD, at=at)
     blade = [(-0.10, -0.022), (0.0, -0.10), (0.035, -0.03), (0.25, -0.015), (0.29, 0.012), (0.24, 0.035), (0.0, 0.035), (-0.10, 0.022)]
     f.hold('foreR', plate(blade, 0.018), BRONZE, at=multiply(at, translation((0.0, 0.62, 0))))
     f.hold('foreR', tube((0, 0.70, 0), (0, 0.80, 0), 0.020, 0.0, 5), BRONZE, at=at)
@@ -146,20 +146,19 @@ def tall_shield(f):
 
 def tunic(f, color, length=0.42, team=PLAIN, trim=None, trim_team=PLAIN):
     """Loose garment over chest and hips"""
-    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.158, 0.200, 8, 0.72, caps=False), color, team)
-    f.put('torso', tube((0, 1.27, 0.01), (0, 1.475, 0), 0.200, 0.115, 8, 0.70), color, team)
-    f.put('hips', tube((0, 1.04, 0), (0, 1.04 - length, 0.01), 0.160, 0.225, 8, 0.80, caps=False), color, team)
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.158, 0.200, 8, 0.72, caps=False) + tube((0, 1.27, 0.01), (0, 1.475, 0), 0.200, 0.115, 8, 0.70), color, team)
+    f.put('hips', tube((0, 1.04, 0), (0, 1.04 - length, 0.01), 0.158, 0.250, 8, 0.84, caps=False), color, team)
     for side, s in (('R', -1), ('L', 1)):
         f.put('arm' + side, tube((s * 0.205, 1.45, 0), (s * 0.232, 1.24, 0), 0.080, 0.070, 6, caps=False), color, team)
     if trim:
         low = 1.04 - length
-        f.put('hips', tube((0, low + 0.045, 0.01), (0, low, 0.01), 0.224, 0.232, 8, 0.80, caps=False), trim, trim_team)
+        f.put('hips', tube((0, low + 0.045, 0.01), (0, low, 0.01), 0.246, 0.262, 8, 0.84, caps=False), trim, trim_team)
 
 
 def cloak(f, color, team=PLAIN, length=0.80):
     """Hangs from the shoulders down the back"""
     top, low = 1.46, 1.46 - length
-    f.put('torso', tube((0, top, -0.02), (0, low, -0.10), 0.165, 0.235, 7, 0.62, caps=False), color, team)
+    f.put('torso', tube((0, top, -0.02), (0, low, -0.12), 0.160, 0.275, 8, 0.62, caps=False), color, team)
     f.put('torso', ball((0, 1.455, 0.0), 0.185, 0.055, 0.13, 7, 3), color, team)
 
 
@@ -192,14 +191,14 @@ def topknot(f, color=BLACK):
     f.put('head', ball((0, 1.785, -0.02), 0.036, 0.040, 0.036, 6, 3), color)
 
 
-def straw_hat(f, radius=0.25, height=0.13, color=(0.86, 0.74, 0.44)):
+def straw_hat(f, radius=0.185, height=0.125, color=(0.86, 0.74, 0.44)):
     """Cone of plaited straw"""
     f.put('head', tube((0, 1.695, 0), (0, 1.695 + height, 0), radius, 0.012, 9), color)
 
 
 def sun_hat(f, color=(0.80, 0.68, 0.42)):
     """Petasos: low crown, broad flat brim"""
-    f.put('head', tube((0, 1.70, 0), (0, 1.715, 0), 0.21, 0.20, 9), color)
+    f.put('head', tube((0, 1.70, 0), (0, 1.715, 0), 0.172, 0.165, 9), color)
     f.put('head', ball((0, 1.72, 0), 0.105, 0.075, 0.108, 7, 4), color)
 
 
@@ -250,7 +249,7 @@ def waterskin(f):
 def staff(f, length=1.75, hook=False):
     """Walking staff, its foot on the ground"""
     x, y, z = HAND_R
-    f.hold('foreR', tube((x - 0.01, 0.02, z + 0.10), (x, length, z - 0.03), 0.020, 0.017, 6), WOOD)
+    f.hold('foreR', tube((x - 0.01, 0.42, z + 0.06), (x, length, z - 0.03), 0.020, 0.017, 6), WOOD)
     if hook:
         f.hold('foreR', tube((x, length, z - 0.03), (x, length + 0.05, z + 0.08), 0.018, 0.015, 5), WOOD)
 
@@ -277,14 +276,14 @@ def pickaxe(f, metal=BRONZE, length=0.52):
 def digging_stick(f):
     """Coa: a pole with a flattened, fire-hardened blade at the foot"""
     x, y, z = HAND_R
-    f.hold('foreR', tube((x, 0.22, z + 0.12), (x, 1.55, z - 0.02), 0.020, 0.018, 6), WOOD)
-    f.hold('foreR', moved(plate([(-0.02, -0.20), (0.05, -0.12), (0.055, 0.03), (-0.02, 0.06)], 0.024), translation((x, 0.24, z + 0.12))), DARK_WOOD)
+    f.hold('foreR', tube((x, 0.56, z + 0.07), (x, 1.55, z - 0.02), 0.020, 0.018, 6), WOOD)
+    f.hold('foreR', moved(plate([(-0.02, -0.20), (0.05, -0.12), (0.055, 0.03), (-0.02, 0.06)], 0.024), translation((x, 0.60, z + 0.07))), DARK_WOOD)
 
 
-def spear(f, point_color=STONE, length=1.10):
+def spear(f, point_color=STONE, length=0.92):
     at = _in_right_hand((5, 0, 4))
-    f.hold('foreR', tube((0, -0.80, 0), (0, length, 0), 0.016, 0.014, 6), WOOD, at=at)
-    f.hold('foreR', plate([(-0.012, -0.03), (0.012, -0.03), (0.040, 0.05), (0.0, 0.19), (-0.040, 0.05)], 0.014), point_color, at=multiply(at, translation((0, length, 0))))
+    f.hold('foreR', tube((0, -0.62, 0), (0, length, 0), 0.019, 0.017, 6), WOOD, at=at)
+    f.hold('foreR', plate([(-0.016, -0.04), (0.016, -0.04), (0.060, 0.07), (0.0, 0.27), (-0.060, 0.07)], 0.022), point_color, at=multiply(at, translation((0, length, 0))))
 
 
 # Upper half of each bow as (height, forward), from grip to tip
@@ -324,7 +323,7 @@ def atlatl(f):
     f.hold('foreR', tube((0, -0.40, 0.025), (0, 0.95, 0.025), 0.011, 0.011, 4), (0.82, 0.70, 0.48), at=at)
     f.hold('foreR', tube((0, 0.95, 0.025), (0, 1.05, 0.025), 0.026, 0.0, 4), BLACK, at=at)
     for x in (-0.03, 0.0, 0.03):
-        f.hold('foreL', tube((HAND_L[0] + x, 0.35, HAND_L[2]), (HAND_L[0] + x * 2, 1.65, HAND_L[2]), 0.010, 0.010, 4), (0.82, 0.70, 0.48))
+        f.hold('foreL', tube((HAND_L[0] + x, 0.52, HAND_L[2]), (HAND_L[0] + x * 2, 1.65, HAND_L[2]), 0.010, 0.010, 4), (0.82, 0.70, 0.48))
 
 
 def sling(f):

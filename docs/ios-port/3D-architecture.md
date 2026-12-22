@@ -13,7 +13,9 @@ it creates a `Map3DView`, hides its Scene2D tile tree, and asks the view to draw
 | Camera position and zoom | `ZoomableScrollPane` scrollX/scrollY/scaleX | **same values**, converted to a perspective camera each frame |
 | Pan, pinch, wheel, keyboard, minimap, "next unit" centring, state restore | `ZoomableScrollPane` | same code; finger deltas are corrected for the tilt |
 | Tile under the finger | `TileGroupMap.hit` | ray against the terrain, then the **same** `onTileClicked` |
+| What a tap or long press means (stack cycling, city banner, inspection) | `WorldMapHolder.addClickListener` | **same listener**; only `findTarget` differs |
 | Selection, move, attack, swap, roads, spies | `WorldMapHolder` | unchanged |
+| Lenses | `LensMapLayer` draws `LensOverlay` | same `LensOverlay`; grid and range areas read from `LensMapLayer` |
 | Which tiles are highlighted, and why | `WorldMapTileUpdater` writes to `TileLayerOverlay` / `TileLayerMisc` | unchanged; 3D reads the resulting colours |
 | Unit flags, city buttons, resource/improvement icons, yields | Scene2D tile layers | **the same actors**, moved each frame to the projected tile position |
 | Terrain, water, fog, borders, trees, roads, unit art | tileset sprites | `map3d` package |
@@ -55,9 +57,11 @@ shader turns into colour, ripples and shoreline foam. No second pass and no blen
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
-**Highlights** (move range, selection, attack) are a one-texel-per-tile texture. They follow the relief and cost no draw calls.
-An area of one colour gets a single outline, not one per tile.
-The hex grid is one uniform, shown only in view of our units and only while a unit is selected.
+**Highlights, lens tints and the hex grid** are a texture with a few texels per tile (`TilePaintTexture`). They follow the relief and cost no draw calls.
+An area of one colour gets a single outline, not one per tile. The grid is shown where the lens or the movement range asks for it, as in 2D.
+
+**Moves** of other players and of automated units are noticed by comparing where each visible unit was last seen, and walked along the unit's movement history,
+but only the last stretch that lies in view. Units that walk out of sight just disappear, as in 2D.
 
 **World wrap** works: noise and textures are periodic, and chunks are drawn again at an offset near the edge.
 
@@ -88,6 +92,9 @@ of the same data and can replace it with no code change beyond the extension. gl
 Rules for every model:
 
 - One mesh, one draw call per figure. Vertex colours, no textures.
+- Proportions are stylised: about 4.5 heads tall with big hands, thick limbs and enlarged gear. Kit is authored for a realistic body; the rig's `_SHAPE` table
+  exaggerates it per bone, so proportions of every unit are changed in one place.
+- Shading is painted into the vertex colours: lighter on top, darker below.
 - Rigid skinning: each vertex belongs to one bone. At most 16 bones.
 - Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
 - Budget: about 1,000 triangles per figure.
@@ -143,8 +150,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
 - **Not run on a device or the iOS simulator.** Only the static RoboVM gate was run. First things to check there: shader compilation under MetalANGLE, vertex
   texture reads, depth precision (16 bit), pinch and drag feel, frame time.
 - No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
-- Movement and attack arrows ("Show unit movement arrows") and the worked-tile icon are not shown in 3D.
-- Moves by other players are not animated. Sprites do not play attack frames in 3D; models do.
+- Sprites do not play attack frames in 3D; models do.
 - Only Warrior, Settler, Scout, Worker, Archer, Slinger and Atlatlist have models; other units are sprites. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
   wonders El Dorado, Fountain of Youth, Old Faithful and Great Barrier Reef.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.

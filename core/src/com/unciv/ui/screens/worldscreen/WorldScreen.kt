@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
@@ -9,6 +10,7 @@ import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.view.GameView
+import com.unciv.view.TileView
 import com.unciv.logic.UncivShowableException
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PlayerType
@@ -60,6 +62,8 @@ import com.unciv.ui.screens.worldscreen.bottombar.BattleTable
 import com.unciv.ui.screens.worldscreen.bottombar.TileInfoTable
 import com.unciv.ui.screens.worldscreen.chat.ChatButton
 import com.unciv.ui.screens.worldscreen.mainmenu.WorldScreenMusicPopup
+import com.unciv.ui.screens.worldscreen.lens.LensController
+import com.unciv.ui.screens.worldscreen.lens.TileInspectionCard
 import com.unciv.ui.screens.worldscreen.minimap.MinimapHolder
 import com.unciv.ui.screens.worldscreen.status.AutoPlayStatusButton
 import com.unciv.ui.screens.worldscreen.status.MultiplayerStatusButton
@@ -74,6 +78,7 @@ import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionsTable
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapTileUpdater.updateTiles
 import com.unciv.utils.Concurrency
+import com.unciv.utils.Display
 import com.unciv.utils.debug
 import com.unciv.utils.launchOnGLThread
 import com.unciv.utils.launchOnThreadPool
@@ -86,6 +91,7 @@ import org.jetbrains.annotations.VisibleForTesting
 import yairm210.purity.annotations.Readonly
 import java.util.Timer
 import kotlin.concurrent.timer
+import kotlin.reflect.KMutableProperty0
 
 @VisibleForTesting
 fun multiplayerUploadFailureReason(exception: Exception): String =
@@ -146,6 +152,8 @@ class WorldScreen(
     val canChangeState
         get() = isPlayersTurn && !viewingCiv.isSpectator()
 
+    internal val lensController = LensController(this)
+
     val mapHolder = WorldMapHolder(this, gameInfo.tileMap)
 
     internal var waitingForAutosave = false
@@ -161,6 +169,7 @@ class WorldScreen(
     private val zoomController = ZoomButtonPair(mapHolder)
     internal val minimapWrapper = MinimapHolder(mapHolder)
     private val bottomTileInfoTable = TileInfoTable(this)
+    internal val tileInspectionCard = TileInspectionCard(this)
     internal val notificationsScroll = NotificationsScroll(this)
     internal val nextTurnButton = NextTurnButton(this)
     private val statusButtons = StatusButtons(nextTurnButton)
@@ -183,7 +192,7 @@ class WorldScreen(
         // notifications are right-aligned, they take up only as much space as necessary.
         notificationsScroll.width = stage.width / 2
 
-        minimapWrapper.x = stage.width - minimapWrapper.width
+        positionMinimap()
 
         // This is the most memory-intensive operation we have currently, most OutOfMemory errors will occur here
         mapHolder.addTiles()
@@ -211,6 +220,7 @@ class WorldScreen(
         battleTable.width = stage.width / 3
         battleTable.x = stage.width / 3
         stage.addActor(battleTable)
+        stage.addActor(tileInspectionCard)
 
         val tileToCenterOn: HexCoord =
                 when {
@@ -335,11 +345,11 @@ class WorldScreen(
         globalShortcuts.add(Input.Keys.NUMPAD_ADD) { this.mapHolder.zoomIn() }    //   '+' Zoom
         globalShortcuts.add(Input.Keys.NUMPAD_SUBTRACT) { this.mapHolder.zoomOut() }    //   '-' Zoom
         globalShortcuts.add(KeyboardBinding.ToggleUI) { toggleUI() }
-        globalShortcuts.add(KeyboardBinding.ToggleYieldDisplay) { minimapWrapper.yieldImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleWorkedTilesDisplay) { minimapWrapper.populationImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleMovementDisplay) { minimapWrapper.movementsImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleResourceDisplay) { minimapWrapper.resourceImageButton.toggle() }
-        globalShortcuts.add(KeyboardBinding.ToggleImprovementDisplay) { minimapWrapper.improvementsImageButton.toggle() }
+        globalShortcuts.add(KeyboardBinding.ToggleYieldDisplay) { toggleOverlay(game.settings::showTileYields) }
+        globalShortcuts.add(KeyboardBinding.ToggleWorkedTilesDisplay) { toggleOverlay(game.settings::showWorkedTiles) }
+        globalShortcuts.add(KeyboardBinding.ToggleMovementDisplay) { toggleOverlay(game.settings::showUnitMovements) }
+        globalShortcuts.add(KeyboardBinding.ToggleResourceDisplay) { toggleOverlay(game.settings::showResourcesAndImprovements) }
+        globalShortcuts.add(KeyboardBinding.ToggleImprovementDisplay) { toggleOverlay(game.settings::showPixelImprovements) }
 
         globalShortcuts.add(KeyboardBinding.DeveloperConsole, action = ::openDeveloperConsole)
     }
@@ -349,6 +359,11 @@ class WorldScreen(
         // No cheating unless you're by yourself, ignoring a possible spectator
         if (gameInfo.civilizations.count { it.isHuman() && !it.isSpectator() } > 1) return
         DevConsolePopup(this)
+    }
+
+    private fun toggleOverlay(setting: KMutableProperty0<Boolean>) {
+        setting.set(!setting.get())
+        shouldUpdate = true
     }
 
     private fun toggleUI() {
@@ -363,6 +378,23 @@ class WorldScreen(
         minimapWrapper.isVisible = uiEnabled
         bottomUnitTable.isVisible = uiEnabled
         if (uiEnabled) battleTable.update() else battleTable.isVisible = false
+        if (!uiEnabled) tileInspectionCard.hide()
+    }
+
+    /** Entry point for on-demand tile info: opens a non-modal card with everything we know about [tileView].
+     *  Works from any trigger. The map calls it for a long press, or right-click with a mouse.
+     *  @return `false` if there is nothing to show, because [tileView] is unexplored */
+    fun inspectTile(tileView: TileView): Boolean {
+        if (!uiEnabled || !(tileView.isForceVisible() || tileView.isExplored())) return false
+        tileInspectionCard.showFull(tileView)
+        shouldUpdate = true
+        return true
+    }
+
+    /** A plain tap selects or moves, as handled by the map. If a lens is on it also explains the tile. */
+    internal fun onTileTapped(tileView: TileView) {
+        minimapWrapper.lensBar.collapse()
+        tileInspectionCard.showLens(tileView)
     }
 
     private fun addKeyboardListener() {
@@ -438,6 +470,7 @@ class WorldScreen(
         if (uiEnabled) {
             val safeArea = safeAreaBoundsInWorld()
             bottomUnitTable.x = safeArea.x
+            bottomUnitTable.y = safeArea.y
             unitActionsTable.x = safeArea.x
 
             displayTutorialsOnUpdate()
@@ -446,16 +479,18 @@ class WorldScreen(
 
             bottomUnitTable.update()
 
+            lensController.update()
             minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv())
-            minimapWrapper.x = stage.width - minimapWrapper.width
+            positionMinimap()
             bottomTileInfoTable.civView = getGameViewConsideringForOfWar().civView
             bottomTileInfoTable.updateTileTable(mapHolder.selectedTile)
-            bottomTileInfoTable.x = stage.width - bottomTileInfoTable.width
-            bottomTileInfoTable.y = if (game.settings.showMinimap) minimapWrapper.height + 5f else 0f
 
             battleTable.update()
+            positionTileInfo()
 
             displayTutorialTaskOnUpdate()
+
+            tileInspectionCard.update()
         }
 
         mapHolder.resetArrows()
@@ -483,7 +518,7 @@ class WorldScreen(
 
         if (uiEnabled) {
             // UnitActionsTable measures geometry (its own y, techPolicyAndDiplomacy and fogOfWarButton), so call update this late
-            unitActionsTable.y = bottomUnitTable.height
+            unitActionsTable.y = bottomUnitTable.y + bottomUnitTable.height
             unitActionsTable.update(bottomUnitTable.selectedUnit?.getUnit())
         }
 
@@ -493,6 +528,7 @@ class WorldScreen(
         }
 
         if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn) {
+            val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
                     UncivGame.Current.pushScreen{ DiplomaticVoteResultScreen(gameInfo.diplomaticVictoryVotesCast, viewingCiv) }
@@ -500,7 +536,7 @@ class WorldScreen(
                     game.pushScreen{ VictoryScreen(this) }
                 hasPendingFreeGreatPerson() && !deferFreeGreatPersonPicker ->
                     openGreatPersonPicker()
-                viewingCiv.popupAlerts.any() -> AlertPopup(this, viewingCiv.popupAlerts.first())
+                nextModalAlert != null -> AlertPopup(this, nextModalAlert)
                 viewingCiv.tradeRequests.isNotEmpty() -> {
                     // In the meantime this became invalid, perhaps because we accepted previous trades
                     for (tradeRequest in viewingCiv.tradeRequests.toList())
@@ -512,22 +548,47 @@ class WorldScreen(
                         TradePopup(this).open()
                 }
             }
+            // After any popup, or the toast would run out unseen behind it
+            if (!hasOpenPopups()) RoutineAlerts.showPending(this, viewingCiv)
         }
 
         updateGameplayButtons()
 
         val coveredNotificationsTop = stage.height - statusButtons.y
-        val coveredNotificationsBottom = (bottomTileInfoTable.height + bottomTileInfoTable.y)
-//                (if (game.settings.showMinimap) minimapWrapper.height else 0f)
+        var coveredNotificationsBottom = bottomTileInfoTable.y + bottomTileInfoTable.height
+        if (game.settings.showMinimap && isTileInfoBesideMinimap())
+            coveredNotificationsBottom = minimapWrapper.y + minimapWrapper.height
         notificationsScroll.update(viewingCiv.notifications, coveredNotificationsTop, coveredNotificationsBottom)
 
-        val posZoomFromRight = if (game.settings.showMinimap) minimapWrapper.width
-        else bottomTileInfoTable.width
-        zoomController.setPosition(
-            stage.width - posZoomFromRight - 10f,
-            10f,
-            Align.bottomRight
-        )
+        val zoomRightEdge = when {
+            !game.settings.showMinimap -> bottomTileInfoTable.x
+            isTileInfoBesideMinimap() && bottomTileInfoTable.width > 0f -> bottomTileInfoTable.x
+            else -> minimapWrapper.x
+        }
+        zoomController.setPosition(zoomRightEdge - 10f, safeAreaBoundsInWorld().y + 10f, Align.bottomRight)
+    }
+
+    private fun positionMinimap() {
+        val safeArea = safeAreaBoundsInWorld()
+        minimapWrapper.setPosition(safeArea.x + safeArea.width - minimapWrapper.width, safeArea.y)
+    }
+
+    /** On landscape phones there is no height to stack the tile info box above the minimap */
+    private fun isTileInfoBesideMinimap() = Display.isPhoneSized() && !isNarrowerThan4to3()
+
+    private fun positionTileInfo() {
+        val safeArea = safeAreaBoundsInWorld()
+        val rightEdge = safeArea.x + safeArea.width
+        when {
+            !game.settings.showMinimap -> bottomTileInfoTable.setPosition(
+                rightEdge - bottomTileInfoTable.width, safeArea.y)
+            isTileInfoBesideMinimap() -> bottomTileInfoTable.setPosition(
+                minimapWrapper.x - bottomTileInfoTable.width - 5f, safeArea.y + 5f)
+            else -> bottomTileInfoTable.setPosition(
+                rightEdge - bottomTileInfoTable.width, safeArea.y + minimapWrapper.height + 5f)
+        }
+        // The battle table needs the bottom of a phone screen, and shows the more relevant information
+        bottomTileInfoTable.isVisible = uiEnabled && !(Display.isPhoneSized() && battleTable.isVisible)
     }
 
     @Readonly
@@ -538,10 +599,21 @@ class WorldScreen(
         game.pushScreen { GreatPersonPickerScreen(this, viewingCiv) }
     }
 
+    /** Highest free y coordinate for an [AlertToast]: below the top bar and the tutorial banner */
+    internal fun getToastTop(): Float =
+        (if (tutorialTaskTable.isVisible) tutorialTaskTable.y else topBar.getYForTutorialTask()) - 5f
+
     private fun getCurrentTutorialTask(): Event? {
         if (!game.settings.tutorialTasksCompleted.contains("Create a trade route")) {
             if (viewingCiv.cache.citiesConnectedToCapitalToMediums.any { it.key.civ == viewingCiv })
                 game.settings.addCompletedTutorialTask("Create a trade route")
+        }
+        // Tapping a destination already counts, this also covers moves by Explore, Automate, Swap, etc.
+        if (!game.settings.tutorialTasksCompleted.contains("Move unit")) {
+            val hasMovedAUnit = viewingCiv.units.getCivUnits().any { unit ->
+                unit.movementMemories.any { it.position != unit.currentTile.position }
+            }
+            if (hasMovedAUnit) game.settings.addCompletedTutorialTask("Move unit")
         }
         val stateForConditionals = viewingCiv.state
         return gameInfo.ruleset.events.values.firstOrNull {
@@ -594,17 +666,25 @@ class WorldScreen(
                 }
                 if (!renderEvent.isValid) return setInvisible()
                 tutorialTaskTable.clear()
+                // Tapping anywhere on the banner collapses it, this chevron says so.
+                // It goes on the left: the right edge can end up under the "Cycle" button.
+                val collapseHint = ImageGetter.getImage("OtherIcons/ArrowRight")
+                collapseHint.setSize(24f, 24f)
+                collapseHint.setOrigin(Align.center)
+                collapseHint.rotation = 90f
+                tutorialTaskTable.add(collapseHint).size(24f).padLeft(12f)
                 tutorialTaskTable.add(renderEvent).pad(10f)
                 tutorialTaskTableHash = hash
             }
         } else {
             tutorialTaskTable.clear()
-            tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask").apply { setSize(30f,30f) }).pad(5f)
+            tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask")).size(36f).pad(10f) // big enough to tap
             tutorialTaskTableHash = 0
         }
         tutorialTaskTable.pack()
         tutorialTaskTable.centerX(stage)
         tutorialTaskTable.y = topBar.getYForTutorialTask() - tutorialTaskTable.height
+        tutorialTaskTable.touchable = Touchable.enabled // or taps between the lines reach the map behind it
         tutorialTaskTable.onClick {
             UncivGame.Current.isTutorialTaskCollapsed = !UncivGame.Current.isTutorialTaskCollapsed
             displayTutorialTaskOnUpdate()
@@ -995,11 +1075,11 @@ class WorldScreen(
 
         statusButtons.update(false)
         val safeArea = safeAreaBoundsInWorld()
-        val maxWidth = stage.width - safeArea.x - techPolicyAndDiplomacy.width - 25f
+        val maxWidth = safeArea.width - techPolicyAndDiplomacy.width - 25f
         if(statusButtons.width > maxWidth) {
             statusButtons.update(true)
         }
-        statusButtons.setPosition(stage.width - statusButtons.width - 10f,
+        statusButtons.setPosition(safeArea.x + safeArea.width - statusButtons.width - 10f,
             topBar.y - statusButtons.height - 10f)
 
         // Update chat button position to always be below techPolicyAndDiplomacy
@@ -1049,7 +1129,7 @@ class WorldScreen(
             mapHolder.reloadMaxZoom()
             mapHolder.zoom(mapHolder.scaleX)
             notificationsScroll.width = stage.width / 2
-            minimapWrapper.x = stage.width - minimapWrapper.width
+            positionMinimap()
             battleTable.width = stage.width / 3
             battleTable.x = stage.width / 3
             bottomUnitTable.shouldUpdate = true

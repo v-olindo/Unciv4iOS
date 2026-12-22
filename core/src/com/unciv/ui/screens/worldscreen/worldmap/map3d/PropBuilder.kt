@@ -1,8 +1,11 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Mesh
+import com.badlogic.gdx.utils.Disposable
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -237,5 +240,74 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         val sideX = -(z1 - z0) / length * width / 2
         val sideZ = (x1 - x0) / length * width / 2
         ribbon(tile, steps, color, color, x0 - sideX, z0 - sideZ, x1 - sideX, z1 - sideZ, x0 + sideX, z0 + sideZ, x1 + sideX, z1 + sideZ)
+    }
+}
+
+/** Arrows arching over the land from tile to tile */
+internal class ArrowBuilder(private val field: TerrainField, private val grid: HexGrid3D) : Disposable {
+    private val sample = TerrainField.Sample()
+    private var writer = MeshWriter(4)
+    var mesh: Mesh? = null
+        private set
+
+    fun begin() {
+        writer = MeshWriter(4)
+    }
+
+    /** @param referenceX Draw the copy of the world nearest to this */
+    fun add(from: Int, to: Int, color: Color, referenceX: Float) {
+        val x0 = grid.wrapNear(grid.x[from], referenceX)
+        val x1 = grid.wrapNear(grid.x[to], x0)
+        val z0 = grid.z[from]
+        val z1 = grid.z[to]
+        val length = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0))
+        if (length < 0.1f || !writer.hasRoomFor(2 * STEPS + 5)) return
+        val y0 = field.groundHeight(from, sample) + 0.10f
+        val y1 = field.groundHeight(to, sample) + 0.10f
+        val rise = min(0.22f * length, 1.2f)
+        val dirX = (x1 - x0) / length
+        val dirZ = (z1 - z0) / length
+        val headStart = 1 - min(0.45f, HEAD_LENGTH / length)
+
+        fun vertex(t: Float, side: Float, alpha: Float) {
+            writer.put(mix(x0, x1, t) - dirZ * side)
+            writer.put(mix(y0, y1, t) + rise * 4 * t * (1 - t))
+            writer.put(mix(z0, z1, t) + dirX * side)
+            writer.put(MeshWriter.packBytes(color.r, color.g, color.b, color.a * alpha))
+        }
+        val first = writer.vertexCount
+        for (step in 0..STEPS) {
+            val t = step / STEPS.toFloat() * headStart
+            // Fades in from where it starts
+            val alpha = min(1f, 0.25f + t * 2)
+            vertex(t, -HALF_WIDTH, alpha)
+            vertex(t, HALF_WIDTH, alpha)
+        }
+        for (step in 0 until STEPS) {
+            val a = first + step * 2
+            writer.triangle(a, a + 1, a + 2)
+            writer.triangle(a + 1, a + 3, a + 2)
+        }
+        val head = writer.vertexCount
+        vertex(headStart, -HALF_WIDTH * 2.6f, 1f)
+        vertex(headStart, HALF_WIDTH * 2.6f, 1f)
+        vertex(1f, 0f, 1f)
+        writer.triangle(head, head + 1, head + 2)
+    }
+
+    fun finish() {
+        mesh?.dispose()
+        mesh = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
+    }
+
+    override fun dispose() {
+        mesh?.dispose()
+        mesh = null
+    }
+
+    companion object {
+        private const val STEPS = 12
+        private const val HALF_WIDTH = 0.055f
+        private const val HEAD_LENGTH = 0.34f
     }
 }

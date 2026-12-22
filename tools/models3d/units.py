@@ -147,7 +147,7 @@ def worker(culture):
         kit.sun_hat(f)
         kit.pickaxe(f)
     elif culture == '-Mesoamerica':
-        kit.straw_hat(f, 0.20, 0.10)
+        kit.straw_hat(f, 0.165, 0.10)
         kit.digging_stick(f)
     elif culture == '-Egypt':
         kit.head_wrap(f, kit.LINEN)

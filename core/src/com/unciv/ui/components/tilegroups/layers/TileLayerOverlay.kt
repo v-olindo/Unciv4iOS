@@ -2,7 +2,9 @@ package com.unciv.ui.components.tilegroups.layers
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.unciv.view.CivView
+import com.unciv.logic.lens.MapLens
 import com.unciv.ui.components.tilegroups.TileGroup
 import com.unciv.ui.images.ImageGetter
 
@@ -10,18 +12,24 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
 
     private var highlight: Image? = null // for blue and red circles/emphasis on the tile
     private var crosshair: Image? = null // for when a unit is targeted
-    private var goodCityLocationIndicator: Image? = null
+    private var lensMarker: Image? = null
     private var fog: Image? = null
     private var unexplored: Image? = null
 
     // For the 3D map, which draws these its own way
     internal val highlightColor: Color? get() = highlight?.color
     internal val hasCrosshair get() = crosshair != null
-    internal val hasGoodCityLocationIndicator get() = goodCityLocationIndicator != null
+    internal val lensMarkerImage: Drawable? get() = lensMarker?.drawable
 
     private fun getHighlight() = ImageGetter.getImage(strings.highlight).setHexagonSize()
     private fun getCrosshair() = ImageGetter.getImage(strings.crosshair).setHexagonSize()
-    private fun getGoodCityLocationIndicator() = ImageGetter.getImage("OtherIcons/Cities").setHexagonSize(0.25f)
+    private fun getLensMarker(lens: MapLens) = ImageGetter.getImage(
+        when (lens) {
+            MapLens.Settler -> "OtherIcons/Cities"
+            MapLens.TradeRoutes -> "OtherIcons/ExclamationMark"
+            else -> "OtherIcons/Star"
+        }
+    ).setHexagonSize(0.25f)
     private fun getFog() = ImageGetter.getImage(strings.crosshatchHexagon).setHexagonSize().apply {
         color = Color.WHITE.cpy().apply { a = 0.2f }
     }
@@ -59,24 +67,25 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
         determineVisibility()
     }
 
-    fun showGoodCityLocationIndicator() {
-        if (goodCityLocationIndicator != null) return
-        goodCityLocationIndicator = getGoodCityLocationIndicator()
-        addOwnedActor(goodCityLocationIndicator!!)
+    /** Marks a tile the active lens [highlights][com.unciv.logic.lens.LensTile.isHighlighted] */
+    fun showLensMarker(lens: MapLens) {
+        if (lensMarker != null) return
+        lensMarker = getLensMarker(lens)
+        addOwnedActor(lensMarker!!)
         determineVisibility()
     }
 
-    fun hideGoodCityLocationIndicator() {
-        if (goodCityLocationIndicator == null) return
-        removeOwnedActor(goodCityLocationIndicator!!)
-        goodCityLocationIndicator = null
+    fun hideLensMarker() {
+        if (lensMarker == null) return
+        removeOwnedActor(lensMarker!!)
+        lensMarker = null
         determineVisibility()
     }
 
     fun reset() {
         hideHighlight()
         hideCrosshair()
-        hideGoodCityLocationIndicator()
+        hideLensMarker()
         determineVisibility()
     }
 
@@ -125,7 +134,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
     }
 
     override fun determineVisibility() {
-        isVisible = fog != null || unexplored != null || highlight != null || crosshair != null || goodCityLocationIndicator != null
+        isVisible = fog != null || unexplored != null || highlight != null || crosshair != null || lensMarker != null
     }
 
 }

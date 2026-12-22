@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.utils.Align
 import com.unciv.UncivGame
+import com.unciv.logic.lens.MapLens
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import com.unciv.models.translations.tr
@@ -59,7 +60,8 @@ class TileLayerYield(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, s
     }
 
     override fun doUpdate(viewingCiv: CivView?) {
-        val showTileYields = if (tileGroup is WorldTileGroup) UncivGame.Current.settings.showTileYields else true
+        val showTileYields = if (tileGroup is WorldTileGroup)
+            UncivGame.Current.settings.showTileYields || tileGroup.activeLens == MapLens.Yields else true
         updateYieldIcon(viewingCiv, showTileYields)
     }
 
@@ -190,7 +192,7 @@ class TileLayerResource(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup
 
     override fun doUpdate(viewingCiv: CivView?) {
         val showResourcesAndImprovements = if (tileGroup is WorldTileGroup)
-            UncivGame.Current.settings.showResourcesAndImprovements else true
+            UncivGame.Current.settings.showResourcesAndImprovements || tileGroup.activeLens == MapLens.Resources else true
 
         updateResourceIcon(viewingCiv, showResourcesAndImprovements)
     }
@@ -208,7 +210,7 @@ class TileLayerImprovement(tileGroup: TileGroup, size: Float) : TileLayer(tileGr
 
     override fun doUpdate(viewingCiv: CivView?) {
         val showResourcesAndImprovements = if (tileGroup is WorldTileGroup)
-            UncivGame.Current.settings.showResourcesAndImprovements else true
+            UncivGame.Current.settings.showResourcesAndImprovements || tileGroup.activeLens == MapLens.Resources else true
 
         updateImprovementIcon(showResourcesAndImprovements)
     }
@@ -257,6 +259,7 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
     private var terrainOverlay: Image? = null
     /** For the 3D map, which draws it its own way */
     internal val terrainOverlayColor: Color? get() = terrainOverlay?.color
+    internal fun hideTerrainOverlayImage() { terrainOverlay?.isVisible = false }
 
     /** Array list of all arrows to draw from this tile on the next update. */
     private val arrowsToDraw = ArrayList<MapArrow>()

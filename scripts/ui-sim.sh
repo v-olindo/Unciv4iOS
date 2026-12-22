@@ -15,6 +15,8 @@
 # against a fixed virtual height, so the layout is the same at any scale; only sharpness changes.
 # Safe-area insets are emulated (see DesktopDisplay), so layout around the notch and home bar can be checked.
 # Touch-specific behaviour (multi-touch, pinch, long-press timing) is not emulated.
+# UI_SIM_MOBILE (default 1) makes the app behave like on iOS/Android where the code asks GUI.isTouchPlatform:
+# no keyboard-shortcut badges, "tap" instead of "click" in tutorial tasks. Use UI_SIM_MOBILE=0 for desktop behaviour.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -27,7 +29,8 @@ window_id() { xdotool search --sync --name '^Unciv$' | head -1; }
 
 start() {
     local orientation="${1:-landscape}" width height insets
-    local scale="${UI_SIM_SCALE:-2}" l t r b
+    local scale="${UI_SIM_SCALE:-2}" l t r b mobile=true
+    [ "${UI_SIM_MOBILE:-1}" = 0 ] && mobile=false
     case "$orientation" in
         landscape) width=852; height=393; l=59; t=0;  r=59; b=21 ;;
         portrait)  width=393; height=852; l=0;  t=59; r=0;  b=34 ;;
@@ -50,7 +53,7 @@ EOF
     Xvfb "$DISPLAY_NUM" -screen 0 "${width}x${height}x24" >"$STATE/xvfb.log" 2>&1 &
     echo $! >"$STATE/xvfb.pid"
     sleep 1
-    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsafeInsets="$insets") >"$STATE/app.log" 2>&1 &
+    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsafeInsets="$insets" -PsimulateMobile="$mobile") >"$STATE/app.log" 2>&1 &
     echo $! >"$STATE/app.pid"
 
     echo "Waiting for the Unciv window (log: $STATE/app.log)..."
@@ -99,5 +102,5 @@ case "$cmd" in
     type) xdotool type --delay 30 "$*"; sleep "${UI_SIM_SETTLE:-1}" ;;
     key) xdotool key "$@"; sleep "${UI_SIM_SETTLE:-1}" ;;
     stop) stop ;;
-    *) sed -n '2,15p' "$0"; exit 2 ;;
+    *) sed -n '2,21p' "$0"; exit 2 ;;
 esac

@@ -1,0 +1,264 @@
+package com.unciv.ui.screens.worldscreen.topbar
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.utils.Align
+import com.unciv.logic.civilization.Civilization
+import com.unciv.models.ruleset.tile.ResourceType
+import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.models.translations.tr
+import com.unciv.ui.components.MayaCalendar
+import com.unciv.ui.components.YearTextUtil
+import com.unciv.ui.components.extensions.colorFromRGB
+import com.unciv.ui.components.extensions.darken
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.extensions.toStringSigned
+import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.components.fonts.Fonts
+import com.unciv.ui.components.input.KeyboardBinding
+import com.unciv.ui.components.input.onActivation
+import com.unciv.ui.components.input.onClick
+import com.unciv.ui.components.input.onRightClick
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
+import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
+import com.unciv.ui.screens.pickerscreens.TechPickerScreen
+import com.unciv.ui.screens.victoryscreen.VictoryScreen
+import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.mainmenu.WorldScreenMenuPopup
+import kotlin.math.ceil
+import kotlin.math.roundToInt
+
+/**
+ * The [WorldScreenTopBar] content for phone-sized screens: one row with the key yields in large type,
+ * every entry at least [touchSize] high, plus an expandable row for everything else.
+ *
+ * On portrait screens the yields get a row of their own.
+ */
+internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : Table(BaseScreen.skin) {
+
+    private companion object {
+        /** 44pt in stage units: an iPhone in landscape shows 600 units on ~372pt of safe height */
+        const val touchSize = 72f
+        const val valueFontSize = 30
+        const val detailFontSize = 22
+        const val iconSize = 32f
+        const val entryPad = 8f
+
+        val goldColor = colorFromRGB(225, 217, 71)
+        val scienceColor = colorFromRGB(120, 190, 205)
+        val cultureColor = colorFromRGB(225, 120, 225)
+        val faithColor = colorFromRGB(168, 196, 241)
+        val happinessColor = colorFromRGB(92, 194, 77)
+        val malcontentColor = colorFromRGB(239, 83, 80)
+
+        /** Remembered for the duration of one app run */
+        var isExpanded = false
+    }
+
+    init {
+        background = BaseScreen.skinStrings.getUiBackground(
+            "WorldScreen/TopBar/StatsTable",
+            tintColor = BaseScreen.skinStrings.skinConfig.baseColor.darken(0.5f)
+        )
+        touchable = Touchable.enabled  // Don't let taps between entries fall through to the map
+    }
+
+    /** @param insetLeft, insetTop, insetRight Unsafe screen areas, in stage units */
+    fun update(civInfo: Civilization, insetLeft: Float, insetTop: Float, insetRight: Float) {
+        clear()
+        pad(insetTop, insetLeft, 0f, insetRight)
+        val availableWidth = worldScreen.stage.width - insetLeft - insetRight
+        val yields = getYields(civInfo)
+
+        val mainRow = Table()
+        mainRow.add(getMenuEntry())
+        mainRow.add(getCivEntry(civInfo))
+        mainRow.add().growX()
+        if (!worldScreen.isNarrowerThan4to3()) for (entry in yields) mainRow.add(entry)
+        mainRow.add().growX()
+        mainRow.add(getExpandEntry(civInfo))
+        if (civInfo.stats.getUnitSupplyDeficit() > 0) mainRow.add(getSupplyWarning())
+        mainRow.add(getOverviewEntry())
+        add(mainRow).width(availableWidth).row()
+
+        if (worldScreen.isNarrowerThan4to3())
+            add(flow(yields, availableWidth)).width(availableWidth).row()
+        if (isExpanded)
+            add(flow(getDetails(civInfo), availableWidth)).width(availableWidth).padBottom(4f).row()
+    }
+
+    //region Entries
+
+    private fun entry(vararg content: Actor, action: (() -> Unit)? = null) = Table().apply {
+        defaults().pad(0f, 2f, 0f, 2f)
+        pad(0f, entryPad, 0f, entryPad)
+        for (actor in content) {
+            if (actor is com.badlogic.gdx.scenes.scene2d.ui.Image) add(actor).size(iconSize)
+            else add(actor)
+        }
+        touchable = Touchable.enabled
+        if (action != null) onClick(action = action)
+    }.sizedForTouch()
+
+    private fun Table.sizedForTouch() = Table().also { wrapper ->
+        wrapper.add(this).grow().minSize(touchSize)
+    }
+
+    private fun value(text: String, color: Color = Color.WHITE) = text.toLabel(color, valueFontSize)
+    private fun detail(text: String, color: Color = Color.WHITE) = text.toLabel(color, detailFontSize)
+
+    private fun rate(value: Float) =
+        if (value.roundToInt() == 0) "±0" else value.roundToInt().toStringSigned()
+
+    private fun flow(entries: List<Actor>, maxWidth: Float): Table {
+        val result = Table()
+        var row = Table()
+        var rowWidth = 0f
+        for (actor in entries) {
+            val width = (actor as Table).prefWidth
+            if (row.hasChildren() && rowWidth + width > maxWidth) {
+                result.add(row).row()
+                row = Table()
+                rowWidth = 0f
+            }
+            row.add(actor)
+            rowWidth += width
+        }
+        if (row.hasChildren()) result.add(row).row()
+        return result
+    }
+
+    private fun getMenuEntry(): Actor {
+        val icon = ImageGetter.getImage("OtherIcons/MenuIcon")
+        val result = entry(icon)
+        result.onActivation(binding = KeyboardBinding.Menu) { WorldScreenMenuPopup(worldScreen) }
+        result.onRightClick { WorldScreenMenuPopup(worldScreen, true) }
+        return result
+    }
+
+    private fun getCivEntry(civInfo: Civilization): Actor {
+        val result = Table()
+        result.add(ImageGetter.getNationPortrait(civInfo.nation, 40f)).size(40f)
+        result.touchable = Touchable.enabled
+        result.onClick { worldScreen.openCivilopedia(civInfo.nation.makeLink()) }
+        return result.sizedForTouch()
+    }
+
+    private fun openOverview(category: EmpireOverviewCategories) = { worldScreen.openEmpireOverview(category) }
+
+    private fun openPolicies() {
+        if (worldScreen.gameInfo.ruleset.policyBranches.isEmpty()) return
+        worldScreen.game.pushScreen { PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState) }
+    }
+
+    private fun getYields(civInfo: Civilization): List<Actor> {
+        val nextTurn = civInfo.stats.statsForNextTurn
+        val happiness = civInfo.getHappiness()
+        val happinessIcon = if (happiness < 0) "Malcontent" else "Happiness"
+        return listOf(
+            entry(
+                ImageGetter.getStatIcon("Gold"), value(civInfo.gold.tr(), goldColor),
+                detail(rate(nextTurn.gold), goldColor),
+                action = openOverview(EmpireOverviewCategories.Stats)
+            ),
+            entry(ImageGetter.getStatIcon("Science"), value(rate(nextTurn.science), scienceColor)) {
+                worldScreen.game.pushScreen { TechPickerScreen(worldScreen.selectedCiv) }
+            },
+            entry(
+                ImageGetter.getStatIcon(happinessIcon),
+                value(happiness.tr(), if (happiness < 0) malcontentColor else happinessColor),
+                action = openOverview(EmpireOverviewCategories.Resources)
+            ),
+            entry(
+                ImageGetter.getStatIcon("Culture"), value(rate(nextTurn.culture), cultureColor),
+                action = ::openPolicies
+            ),
+        )
+    }
+
+    private fun getExpandEntry(civInfo: Civilization): Actor {
+        val arrow = ImageGetter.getImage("OtherIcons/BackArrow")
+        arrow.setSize(18f, 18f)
+        arrow.setOrigin(Align.center)
+        arrow.rotation = if (isExpanded) -90f else 90f  // points up when expanded, else down
+        val result = Table()
+        result.add(value(Fonts.turn + "\u2009" + civInfo.gameInfo.turns.tr())).padRight(8f)
+        result.add(arrow).size(18f)
+        result.pad(0f, entryPad, 0f, entryPad)
+        result.touchable = Touchable.enabled
+        result.onClick {
+            isExpanded = !isExpanded
+            worldScreen.shouldUpdate = true
+        }
+        return result.sizedForTouch()
+    }
+
+    private fun getSupplyWarning(): Actor {
+        val image = ImageGetter.getImage("OtherIcons/ExclamationMark").apply { color = Color.FIREBRICK }
+        return entry(image, action = openOverview(EmpireOverviewCategories.Units))
+    }
+
+    private fun getOverviewEntry(): Actor {
+        val button = "Overview".toTextButton()
+        button.onActivation(binding = KeyboardBinding.EmpireOverview) { worldScreen.openEmpireOverview() }
+        val result = Table()
+        result.add(button).height(touchSize - 8f).pad(4f, entryPad, 4f, entryPad)
+        return result.sizedForTouch()
+    }
+
+    private fun getDetails(civInfo: Civilization): List<Actor> {
+        val gameInfo = civInfo.gameInfo
+        val nextTurn = civInfo.stats.statsForNextTurn
+        val result = mutableListOf<Actor>()
+
+        val year = YearTextUtil.toYearText(gameInfo.getYear(), civInfo.isLongCountDisplay())
+        result += entry(detail(year)) {
+            if (worldScreen.selectedCiv.isLongCountDisplay())
+                MayaCalendar.openPopup(worldScreen, worldScreen.selectedCiv, gameInfo.getYear())
+            else worldScreen.game.pushScreen { VictoryScreen(worldScreen) }
+        }
+
+        if (gameInfo.isReligionEnabled())
+            result += entry(
+                ImageGetter.getStatIcon("Faith"),
+                detail("${civInfo.religionManager.storedFaith.tr()} (${rate(nextTurn.faith)})", faithColor),
+                action = openOverview(EmpireOverviewCategories.Religion)
+            )
+
+        val goldenAges = civInfo.goldenAges
+        val goldenAgeText =
+            if (goldenAges.isGoldenAge()) "{GOLDEN AGE}(${goldenAges.turnsLeftForCurrentGoldenAge})".tr()
+            else "${goldenAges.storedHappiness.tr()}/${goldenAges.happinessRequiredForNextGoldenAge().tr()}"
+        result += entry(
+            ImageGetter.getStatIcon("Happiness"), detail(goldenAgeText, happinessColor),
+            action = openOverview(EmpireOverviewCategories.Resources)
+        )
+
+        // Float division by zero gives infinity, not an exception
+        val turnsToPolicy = (civInfo.policies.getCultureNeededForNextPolicy() - civInfo.policies.storedCulture) / nextTurn.culture
+        val policyText = when {
+            turnsToPolicy <= 0f -> "(!)"
+            nextTurn.culture <= 0 -> Fonts.infinity.toString()
+            else -> Fonts.turn + "\u2009" + ceil(turnsToPolicy).toInt().tr()
+        }
+        result += entry(ImageGetter.getStatIcon("Culture"), detail(policyText, cultureColor), action = ::openPolicies)
+
+        val amounts = civInfo.getCivResourcesByName()
+        for (resource in gameInfo.ruleset.tileResources.values) {
+            if (resource.resourceType != ResourceType.Strategic || resource.isCityWide) continue
+            if (resource.hasUnique(UniqueType.NotShownOnWorldScreen, civInfo.state)) continue
+            val amount = amounts[resource.name] ?: 0
+            if (!civInfo.canSeeResource(resource) && amount == 0) continue
+            val content = Table()
+            content.add(ImageGetter.getResourcePortrait(resource.name, iconSize)).size(iconSize).padRight(4f)
+            content.add(detail(amount.tr()))
+            result += entry(content, action = openOverview(EmpireOverviewCategories.Resources))
+        }
+        return result
+    }
+    //endregion
+}

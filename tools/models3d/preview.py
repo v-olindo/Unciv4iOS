@@ -26,7 +26,8 @@ def pose_at(rig, clip, seconds):
 
 def draw(figure, clip, seconds, image, left, top, stride):
     pose = pose_at(figure.rig, clip, seconds)
-    bones = [figure.rig.posed(b, pose) for b in figure.bones]
+    rig = figure.rig.stylised()
+    bones = [rig.posed(b, pose) for b in figure.bones]
     ready = []
     for v in figure.vertices:
         x, y, z = point(bones[v[10]], tuple(c / METRE for c in v[:3]))
@@ -36,7 +37,7 @@ def draw(figure, clip, seconds, image, left, top, stride):
         light = 0.45 + 0.65 * max(0, nx * SUN[0] + ny * SUN[1] + nz * SUN[2])
         tint = NATION.get(v[9], (1, 1, 1))
         color = tuple(min(1, c * t * light) for c, t in zip(v[6:9], tint))
-        ready.append((WIDTH / 2 + x * 118, HEIGHT - 34 - (y * cos(PITCH) - z * sin(PITCH)) * 118, y * sin(PITCH) + z * cos(PITCH), color))
+        ready.append((WIDTH / 2 + x * 118, HEIGHT - 40 - (y * cos(PITCH) - z * sin(PITCH)) * 118, y * sin(PITCH) + z * cos(PITCH), color))
     depth = {}
     for i in range(0, len(figure.indices), 3):
         a, b, c = (ready[k] for k in figure.indices[i:i + 3])

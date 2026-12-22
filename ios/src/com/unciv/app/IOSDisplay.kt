@@ -15,7 +15,9 @@ import com.unciv.utils.ScreenOrientation
 import org.robovm.apple.dispatch.DispatchQueue
 import org.robovm.apple.foundation.NSOperatingSystemVersion
 import org.robovm.apple.foundation.NSProcessInfo
+import org.robovm.apple.uikit.UIDevice
 import org.robovm.apple.uikit.UIInterfaceOrientationMask
+import org.robovm.apple.uikit.UIUserInterfaceIdiom
 import org.robovm.apple.uikit.UISceneActivationState
 import org.robovm.apple.uikit.UIViewController
 import org.robovm.apple.uikit.UIWindowSceneGeometryPreferencesIOS
@@ -43,6 +45,7 @@ class IOSDisplay : PlatformDisplay {
     override fun hasOrientation() = true
     override fun getSafeInsets() = safeInsets
     override fun isEdgeToEdgeEnabled() = edgeToEdge
+    override fun isPhoneSized() = UIDevice.getCurrentDevice().userInterfaceIdiom == UIUserInterfaceIdiom.Phone
 
     override fun setCutout(enabled: Boolean) {
         if (edgeToEdge == enabled) return

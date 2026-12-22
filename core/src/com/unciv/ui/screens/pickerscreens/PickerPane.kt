@@ -32,6 +32,7 @@ class PickerPane(
     val rightSideButton = "".toTextButton()
 
     private val screenSplit = 0.85f
+    private val minScreenSplit = 0.75f          // how far a long description may push the split up
     private val maxBottomTableHeight = 150f     // about 7 lines of normal text
 
     /**
@@ -67,8 +68,12 @@ class PickerPane(
 
     override fun layout() {
         super.layout()
-        bottomTable.height = bottomTable.height.coerceAtMost(maxBottomTableHeight)
-        splitPane.splitAmount = (scrollPane.height / (scrollPane.height + bottomTable.height)).coerceAtLeast(screenSplit)
+        // Give long descriptions more room - on small screens the default 15% only shows two lines
+        val bottomHeight = (descriptionLabel.prefHeight + 20f).coerceIn(
+            (height * (1f - screenSplit)).coerceAtMost(maxBottomTableHeight),
+            (height * (1f - minScreenSplit)).coerceAtMost(maxBottomTableHeight)
+        )
+        splitPane.splitAmount = 1f - bottomHeight / height
     }
 
     /** Enables the [rightSideButton]. See [pick] for a way to set the text. */
@@ -82,18 +87,14 @@ class PickerPane(
         rightSideButton.setText(rightButtonText)
     }
 
-    /** This Label adjusts the Y scroll of its ascendant ScrollPane when its text is set:
-     *  - short texts stay top-aligned with [closeButton]
-     *  - taller texts scroll some of the wrapper top padding out
-     *  - still taller texts scroll most but not all of the top padding out
-     *
-     *  This also ensures vertical scroll is reset when changing description
+    /** This Label resets the Y scroll of its ascendant ScrollPane when its text is set.
+     *  The wrapper padding stays visible so the text never touches the divider above it.
      */
     inner class DescriptionLabel : Label("", BaseScreen.skin) {
         override fun setText(newText: CharSequence?) {
             super.setText(newText)
             descriptionScroll.validate()
-            descriptionScroll.scrollY = (prefHeight + 10f - descriptionScroll.height).coerceIn(0f, 8f)
+            descriptionScroll.scrollY = 0f
             descriptionScroll.updateVisualScroll()
         }
     }

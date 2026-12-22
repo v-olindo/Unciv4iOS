@@ -13,14 +13,18 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Timer
 import com.unciv.UncivGame
 import com.unciv.logic.map.HexMath
+import com.unciv.logic.map.toHexCoord
+import com.unciv.ui.components.MapArrowType
+import com.unciv.ui.components.MiscArrowTypes
+import com.unciv.ui.components.TintedMapArrow
 import com.unciv.ui.components.tilegroups.TileGroupMap
 import com.unciv.ui.components.tilegroups.WorldTileGroup
-import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.unciv.ui.components.tilegroups.layers.TileLayer
-import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.activePopup
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
@@ -69,6 +73,8 @@ internal class Map3DView(
         var x = 0f
         var y = 0f
         var z = 0f
+        /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
+        var formation: List<Vector3> = emptyList()
         var isMoving = false
         /** Seconds since the start of its attack, or negative */
         var attackTime = -1f
@@ -85,6 +91,7 @@ internal class Map3DView(
     private var lastScrollX = 0f
     private var lastScrollY = 0f
     private var lastZoom = 0f
+    private var lastWorldCopy = 0
 
     private val ambientFrame = object : Timer.Task() {
         override fun run() = Gdx.graphics.requestRendering()
@@ -107,8 +114,13 @@ internal class Map3DView(
         val tileGroupParent = first.parent
         val labelLayers = labelLayersOf(first).map { it.parentMapLayer!! }
         overlay.addActor(tileGroupParent)
+        // Tiles are found through the terrain. What is not a label must not swallow touches.
+        overlay.touchable = Touchable.childrenOnly
+        tileGroupParent.touchable = Touchable.disabled
         for (layer in labelLayers) {
             layer.cullingArea = overlay.visibleArea
+            // Only the city buttons react to touch
+            if (layer !== first.layerCityButton.parentMapLayer) layer.touchable = Touchable.disabled
             overlay.addActor(layer)
         }
         for (group in tileGroups) group.layerCityButton.staysInPlace = true
@@ -124,6 +136,13 @@ internal class Map3DView(
             super.draw(batch, parentAlpha)
         }
 
+        /** The scroll pane decides whether to draw this before it is in place. Until then, claim to be everywhere, or all labels blink
+         *  whenever the map jumps, such as on the first frame of a turn. */
+        fun preventCulling() {
+            setPosition(-ANYWHERE, -ANYWHERE)
+            setSize(2 * ANYWHERE, 2 * ANYWHERE)
+        }
+
         /** Stay fixed to the view while the scroll pane moves its content */
         fun follow() {
             setPosition(-parent.x, -parent.y)
@@ -133,7 +152,7 @@ internal class Map3DView(
     }
 
     private fun labelLayersOf(group: WorldTileGroup): List<TileLayer> =
-        listOf(group.layerResource, group.layerImprovement, group.layerYield, group.layerUnitFlag, group.layerCityButton)
+        listOf(group.layerResource, group.layerImprovement, group.layerYield, group.layerMisc, group.layerUnitFlag, group.layerCityButton)
 
     //region Game state
 
@@ -154,8 +173,50 @@ internal class Map3DView(
             if (military != null) newFigures.add(Figure(military, tile, side, scene.models.find(military)))
         }
         figures = newFigures.sortedBy { grid.z[it.tile] }
+        followMoves(civView)
+
+        val lensOverlay = worldScreen.lensController.overlay
+        for ((tile, view) in views.withIndex()) {
+            scene.paint.setTint(tile, lensOverlay[view.position()]?.fill)
+            scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
+            scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
+            tileGroups[tile].layerMisc.hideTerrainOverlayImage()
+        }
         areSpritesStale = true
         lastActivityNanos = System.nanoTime()
+    }
+
+    /** Walks units to where they are now if they moved without [animateMovement] being called: other players' and automated ones */
+    private fun followMoves(civView: CivView) {
+        val tileMapView = tileGroups[0].tileView.tileMapView
+        // Everyone is new right after loading a game
+        val isFirstLook = scene.unitTiles.isEmpty()
+        for (figure in figures) {
+            val lastSeen = scene.unitTiles.put(figure.unit.id, figure.tile)
+            if (isFirstLook || lastSeen == figure.tile || marches.any { it.unitId == figure.unit.id }) continue
+            // Show only the end of the way that lies in view. How the unit got there is not ours to know.
+            val way = (figure.unit.getMovementMemories().map { it.position.toHexCoord() } + figure.unit.getTile().position())
+                .map { tileMapView.getTile(it) }
+                .takeLastWhile { it != null && civView.canSeeTile(it) }.filterNotNull()
+                .fold(ArrayList<TileView>()) { list, view -> if (list.lastOrNull() != view) list.add(view); list }
+            val start = way.indexOfLast { grid.indexOf(it) == lastSeen }.coerceAtLeast(0)
+            if (way.size - start >= 2) animateMovement(figure.unit, way[start], way.subList(start + 1, way.size))
+        }
+    }
+
+    private class Arrow(val from: Int, val to: Int, val type: MapArrowType)
+    private val arrows = ArrayList<Arrow>()
+
+    fun resetArrows() = arrows.clear()
+    fun addArrow(from: TileView, to: TileView, type: MapArrowType) {
+        arrows.add(Arrow(grid.indexOf(from), grid.indexOf(to), type))
+    }
+
+    private fun arrowColor(type: MapArrowType) = when (type) {
+        MiscArrowTypes.UnitMoving -> PLANNED_ARROW
+        MiscArrowTypes.UnitHasAttacked -> ATTACK_ARROW
+        is TintedMapArrow -> type.color
+        else -> PAST_ARROW
     }
 
     /** Lets a unit walk along a path it has already taken in the game */
@@ -200,7 +261,7 @@ internal class Map3DView(
         batch.end()
         applyViewport()
         val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
-        val isUnfinished = scene.draw(camera, time, showGrid(), isCoarse, ::drawModels)
+        val isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
         mapHolder.stage.viewport.let { HdpiUtils.glViewport(it.screenX, it.screenY, it.screenWidth, it.screenHeight) }
         batch.begin()
 
@@ -232,8 +293,6 @@ internal class Map3DView(
             && System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS
             && worldScreen.activePopup == null
 
-    private fun showGrid() = worldScreen.bottomUnitTable.selectedUnit != null
-
     private fun updateCamera() {
         val scrollX = mapHolder.visualScrollX
         val scrollY = mapHolder.visualScrollY
@@ -243,6 +302,12 @@ internal class Map3DView(
             lastScrollY = scrollY
             lastZoom = zoom
             lastActivityNanos = System.nanoTime()
+        }
+        // Sprites and arrows are placed in the copy of a wrapping world that is nearest, which changes on the way around it
+        if (grid.wrapWidth > 0f) {
+            val copy = MathUtils.floor((scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT / (grid.wrapWidth / 8))
+            if (copy != lastWorldCopy) areSpritesStale = true
+            lastWorldCopy = copy
         }
         val newUnitScale = zoom.pow(-0.45f).coerceIn(1f, 1.4f) * NEAR_UNIT_SCALE
         if (newUnitScale != unitScale) {
@@ -274,9 +339,9 @@ internal class Map3DView(
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
             val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
-            if (color == null) scene.setTileColor(i, null)
+            if (color == null) scene.paint.setHighlight(i, null)
             // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
-            else scene.setTileColor(i, highlight.set(color.r, color.g, color.b, min(1f, color.a * 1.7f)))
+            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(1f, color.a * 1.7f)))
         }
     }
 
@@ -288,7 +353,7 @@ internal class Map3DView(
             var tile = figure.tile
             if (march == null) {
                 figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.offsetX
-                figure.z = grid.z[tile] + if (tileGroups[tile].tileView.isCityCenter()) 0.62f else 0f // before the houses, not among them
+                figure.z = grid.z[tile] + if (tileGroups[tile].tileView.isCityCenter()) 0.68f else 0f // before the houses, not among them
             } else {
                 val leg = min(march.progress.toInt(), march.tiles.size - 2)
                 val t = march.progress - leg
@@ -299,6 +364,11 @@ internal class Map3DView(
                 scene.headings[figure.unit.id] = MathUtils.atan2(march.xs[leg + 1] - march.xs[leg], march.zs[leg + 1] - march.zs[leg]) * MathUtils.radiansToDegrees
             }
             figure.y = groundAt(tile, figure.x, figure.z)
+            figure.formation = when {
+                figure.model == null -> emptyList()
+                march == null && tileGroups[tile].tileView.isCityCenter() -> GARRISON
+                else -> figure.model.formation
+            }
         }
     }
 
@@ -334,7 +404,7 @@ internal class Map3DView(
         sprites.begin()
         for (figure in figures) {
             if (figure.model != null) {
-                for (slot in figure.model.formation)
+                for (slot in figure.formation)
                     scene.shadows.addFlat(
                         shadowRegion, figure.x + slot.x * unitScale + 0.05f, figure.y + 0.02f, figure.z + slot.z * unitScale - 0.02f,
                         0.52f * unitScale, 0.38f * unitScale, SHADOW
@@ -350,15 +420,18 @@ internal class Map3DView(
         }
         for ((i, group) in tileGroups.withIndex()) {
             val overlay = group.layerOverlay
-            if (!overlay.hasCrosshair && !overlay.hasGoodCityLocationIndicator) continue
+            val lensMarker = (overlay.lensMarkerImage as? TextureRegionDrawable)?.region
+            if (!overlay.hasCrosshair && lensMarker == null) continue
             val x = grid.wrapNear(grid.x[i], camera.targetX)
             val y = scene.groundHeight(i, sample)
             if (overlay.hasCrosshair) sprites.addTileImage(strings.crosshair, x, y, grid.z[i], 1f, up = 0.1f, towardsEye = 2f)
-            if (overlay.hasGoodCityLocationIndicator) {
-                val region = ImageGetter.getDrawable("OtherIcons/Cities").region
-                sprites.add(region, x, y, grid.z[i], 0.5f, 0.5f, 0f, 0.45f, 2f, Color.WHITE)
+            if (lensMarker != null) {
+                sprites.add(lensMarker, x, y, grid.z[i], 0.5f, 0.5f, 0f, 0.45f, 2f, Color.WHITE)
             }
         }
+        scene.arrows.begin()
+        for (arrow in arrows) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
+        scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()
     }
@@ -369,8 +442,10 @@ internal class Map3DView(
             if (!camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
-            val heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
-            for ((i, slot) in model.formation.withIndex()) {
+            var heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
+            // At rest, show faces and shields rather than backs
+            if (!figure.isMoving && figure.attackTime < 0f) heading = heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
+            for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
                 // Not in lockstep
@@ -411,6 +486,7 @@ internal class Map3DView(
             shift(group.layerResource, labelX, labelY)
             shift(group.layerImprovement, labelX, labelY)
             shift(group.layerYield, labelX, labelY)
+            shift(group.layerMisc, labelX, labelY)
             shift(group.layerCityButton, labelX, labelY)
             if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
         }
@@ -423,6 +499,7 @@ internal class Map3DView(
             item.lastX = item.group.x
             item.lastY = item.group.y
         }
+        overlay.preventCulling()
     }
 
     private fun shift(layer: TileLayer, x: Float, y: Float) {
@@ -441,7 +518,7 @@ internal class Map3DView(
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
         val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside, figure.y + (if (isInCity) 0.1f else FLAG_HEIGHT * unitScale), figure.z, tmp2)
+        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else FLAG_HEIGHT * unitScale), figure.z, tmp2)
         flag.setPosition(tmp2.x / labelScale - flag.width / 2, tmp2.y / labelScale)
     }
 
@@ -459,12 +536,8 @@ internal class Map3DView(
         if (!overlay.hasParent()) return null
         overlay.follow()
         val local = overlay.stageToLocalCoordinates(mapHolder.localToStageCoordinates(Vector2(x, y)))
-        val hit = overlay.hit(local.x, local.y, true)
-        // Tile groups are found through the terrain
-        return if (hit is WorldTileGroup) null else hit
+        return overlay.hit(local.x, local.y, true)
     }
-
-    fun cityButtonOf(actor: Actor?): CityButton? = generateSequence(actor) { it.parent }.filterIsInstance<CityButton>().firstOrNull()
 
     /** Tile whose ground is seen at a point given in the holder's coordinates */
     fun pickTile(x: Float, y: Float): TileView? {
@@ -541,13 +614,19 @@ internal class Map3DView(
         /** Length of the models' attack clip */
         private const val ATTACK_SECONDS = 0.9f
         private const val MAX_MARCH_SECONDS = 1.2f
+        private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
-        private const val CITY_LABEL_HEIGHT = 1.3f
+        private const val CITY_LABEL_HEIGHT = 1.65f
         private const val FLAG_HEIGHT = 1.12f
         private const val NEAR_UNIT_SCALE = 1.08f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
+        private const val MAX_REST_HEADING = 50f
         private const val DEFAULT_HEADING = -25f
+        private val GARRISON = listOf(Vector3())
+        private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)
+        private val PAST_ARROW = Color(0.97f, 0.95f, 0.88f, 0.65f)
+        private val ATTACK_ARROW = Color(0.90f, 0.20f, 0.15f, 0.9f)
         private val SHADOW = Color(0f, 0f, 0f, 0.45f)
     }
 }

@@ -141,42 +141,76 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
 }
 
 /**
- *  One texel per tile holding its highlight colour. In the other half of the texture, red tells which of the tile's edges are the outer edges
- *  of an area with the same colour (bit k for edge k), so that an area gets one outline instead of one per tile.
+ *  What to paint on each tile. The texture has four parts of one texel per tile, from top to bottom:
+ *  0. Highlight colour, outlined
+ *  1. Red: which of the tile's edges are the outer edges of an area with the same highlight (bit k for edge k), so that an area gets one
+ *     outline instead of one per tile. Green: the hex grid is shown here. Blue: outer edges of the movement range, like red.
+ *  2. Tint from the active lens
+ *  3. Unused
  */
-internal class TileColorTexture(private val grid: HexGrid3D) : LiveTexture(
-    MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows) * 2, TextureFilter.Nearest, TextureWrap.ClampToEdge
+internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
+    MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows) * PARTS, TextureFilter.Nearest, TextureWrap.ClampToEdge
 ) {
-    private val current = IntArray(grid.size)
+    private val highlights = IntArray(grid.size)
+    private val tints = IntArray(grid.size)
+    private val inGrid = BooleanArray(grid.size)
+    private val inRange = BooleanArray(grid.size)
     val sizeX get() = width.toFloat()
     val sizeY get() = height.toFloat()
-    private val outlineOffset = width * height / 2 * 4
     private var changed = true
 
-    fun set(tile: Int, color: Color?) {
+    fun setHighlight(tile: Int, color: Color?) = set(highlights, tile, color)
+    fun setTint(tile: Int, color: Color?) = set(tints, tile, color)
+    fun setInGrid(tile: Int, value: Boolean) = set(inGrid, tile, value)
+    fun setInRange(tile: Int, value: Boolean) = set(inRange, tile, value)
+
+    private fun set(array: IntArray, tile: Int, color: Color?) {
         val rgba = if (color == null) 0 else Color.rgba8888(color)
-        if (current[tile] == rgba) return
-        current[tile] = rgba
-        val offset = (grid.row[tile] * width + grid.column[tile]) * 4
-        pixels.put(offset, (rgba ushr 24).toByte())
-        pixels.put(offset + 1, (rgba ushr 16).toByte())
-        pixels.put(offset + 2, (rgba ushr 8).toByte())
-        pixels.put(offset + 3, rgba.toByte())
+        if (array[tile] == rgba) return
+        array[tile] = rgba
         changed = true
+    }
+
+    private fun set(array: BooleanArray, tile: Int, value: Boolean) {
+        if (array[tile] == value) return
+        array[tile] = value
+        changed = true
+    }
+
+    private inline fun outerEdges(tile: Int, isSameArea: (Int) -> Boolean): Int {
+        var edges = 0
+        for (k in 0 until 6) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor < 0 || !isSameArea(neighbor)) edges = edges or (1 shl k)
+        }
+        return edges
     }
 
     fun uploadIfChanged() {
         if (!changed) return
         changed = false
         for (tile in 0 until grid.size) {
-            var edges = 0
-            if (current[tile] != 0) for (k in 0 until 6) {
-                val neighbor = grid.neighbors[tile * 6 + k]
-                if (neighbor < 0 || current[neighbor] ushr 8 != current[tile] ushr 8 || current[neighbor] and 0xFF == 0) edges = edges or (1 shl k)
-            }
-            pixels.put(outlineOffset + (grid.row[tile] * width + grid.column[tile]) * 4, edges.toByte())
+            val highlight = highlights[tile]
+            put(0, tile, highlight)
+            val outline = if (highlight == 0) 0
+                else outerEdges(tile) { highlights[it] ushr 8 == highlight ushr 8 && highlights[it] and 0xFF != 0 }
+            val range = if (inRange[tile]) outerEdges(tile) { inRange[it] } else 0
+            put(1, tile, (outline shl 24) or (if (inGrid[tile]) 0xFF0000 else 0) or (range shl 8))
+            put(2, tile, tints[tile])
         }
         upload()
+    }
+
+    private fun put(part: Int, tile: Int, rgba: Int) {
+        val offset = ((part * (height / PARTS) + grid.row[tile]) * width + grid.column[tile]) * 4
+        pixels.put(offset, (rgba ushr 24).toByte())
+        pixels.put(offset + 1, (rgba ushr 16).toByte())
+        pixels.put(offset + 2, (rgba ushr 8).toByte())
+        pixels.put(offset + 3, rgba.toByte())
+    }
+
+    companion object {
+        private const val PARTS = 4
     }
 }
 

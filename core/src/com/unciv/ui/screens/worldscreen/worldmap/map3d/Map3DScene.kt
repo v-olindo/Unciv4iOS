@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
@@ -54,10 +53,15 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private val decorator = TileDecorator(grid, field)
     private val shaders = Map3DShaders()
     private val fog = FogTexture(grid)
-    private val tileColors = TileColorTexture(grid)
+    val paint = TilePaintTexture(grid)
+    /** Movement and attack arrows; refilled by the view */
+    val arrows = ArrowBuilder(field, grid)
     private val detail = GeneratedTextures.createDetail()
     val shadow = GeneratedTextures.createShadow()
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
+
+    /** Where each visible unit was last seen, by unit id, to notice when it moves */
+    val unitTiles = HashMap<Int, Int>()
 
     /** Which way each unit faces, by unit id, in degrees */
     val headings = HashMap<Int, Float>()
@@ -124,8 +128,6 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Height of the visible ground at a tile's centre. Unexplored land is flat. */
     fun groundHeight(tile: Int, sample: TerrainField.Sample) = if (fog.isExplored(tile)) field.groundHeight(tile, sample) else 0f
 
-    fun setTileColor(tile: Int, color: Color?) = tileColors.set(tile, color)
-
     private fun build(chunk: Chunk) {
         if (chunk.isGroundStale) {
             chunk.ground?.dispose()
@@ -148,11 +150,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      *  @return whether chunks are left to build, so another frame is needed
      */
-    fun draw(camera: Map3DCamera, time: Float, showGrid: Boolean, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
+    fun draw(camera: Map3DCamera, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
-        tileColors.uploadIfChanged()
+        paint.uploadIfChanged()
         collectVisible(camera)
         val isUnfinished = buildVisible(camera)
 
@@ -164,7 +166,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthFunc(GL20.GL_LEQUAL)
         gl.glDisable(GL20.GL_CULL_FACE)
         gl.glDisable(GL20.GL_BLEND)
-        tileColors.texture.bind(3)
+        paint.texture.bind(3)
         detail.bind(2)
         fog.texture.bind(1)
         gl.glActiveTexture(GL20.GL_TEXTURE0)
@@ -173,9 +175,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         grounds.setUniformi("u_detail", 2)
         grounds.setUniformi("u_tiles", 3)
         grounds.setUniformf("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
-        grounds.setUniformf("u_tilesSize", tileColors.sizeX, tileColors.sizeY)
+        grounds.setUniformf("u_tilesSize", paint.sizeX, paint.sizeY)
         grounds.setUniformf("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
-        grounds.setUniformf("u_grid", if (showGrid) 0.20f else 0f)
+        grounds.setUniformf("u_grid", 0.28f)
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
             val fine = chunk.tiles.size * TerrainChunkBuilder.INDICES_PER_TILE
@@ -194,6 +196,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthMask(false)
         val decals = begin(shaders.decal, camera, time)
         forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
+
+        arrows.mesh?.let {
+            decals.setUniformf("u_offsetX", 0f)
+            render(it, decals, 0, it.numIndices)
+        }
 
         val images = begin(shaders.billboard, camera, time)
         images.setUniformi("u_texture", 0)
@@ -316,7 +323,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
         }
-        for (disposable in listOf(models, sprites, shadows, shaders, fog, tileColors, detail, shadow, backdrop)) disposable.dispose()
+        for (disposable in listOf(models, sprites, shadows, shaders, fog, paint, arrows, detail, shadow, backdrop)) disposable.dispose()
     }
 
     companion object {

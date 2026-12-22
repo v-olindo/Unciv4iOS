@@ -29,7 +29,6 @@ import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.MapUnitView
 import com.unciv.view.SpyView
 import com.unciv.view.TileView
-import yairm210.purity.annotations.Readonly
 
 class UnitTable(val worldScreen: WorldScreen) : Table() {
     private val prevIdleUnitButton =
@@ -207,7 +206,13 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         shouldUpdate = true
     }
 
-    fun tileSelected(selectedTileView: TileView, forceSelectUnitView: MapUnitView? = null) {
+    /**
+     * React to a tap on a tile. Tapping the tile of the current selection again cycles through everything
+     * on it: city, military unit, civilian unit, air units.
+     *
+     * @param fromCityButton The tap was on the city banner: that always means "select the city"
+     */
+    fun tileSelected(selectedTileView: TileView, forceSelectUnitView: MapUnitView? = null, fromCityButton: Boolean = false) {
         if (!selectedTileView.isExplored()) return // We don't know anything that exists here!
 
         val previouslySelectedUnit = selectedUnit
@@ -221,56 +226,40 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
 
         val civView = worldScreen.selectedGameView.civView
 
-        @Readonly
-        fun ForeignMapUnitView.isEligible(): Boolean = (this.isOwnedByViewer() || civView.isSpectator())
-                && this !in selectedUnits
-
-        // This is the Civ 5 Order of selection:
-        // 1. City
-        // 2. GP + Settlers
-        // 3. Military
-        // 4. Other civilian (Workers)
-        // 5. None (Deselect)
-        // However we deviate from it because there was a poll on Discord that clearly showed that
-        // people would prefer the military unit to always be preferred over GP, so we use this:
-        // 1. City
-        // 2. Military
-        // 3. GP + Settlers
-        // 4. Other civilian (Workers)
-        // 5. None (Deselect)
-
-        val civUnit = selectedTileView.civilianUnit
-        val milUnit = selectedTileView.militaryUnit
-
-        val nextUnitView: ForeignMapUnitView?
-        val priorityUnit = when {
-            milUnit != null && milUnit.isEligible() -> milUnit
-            civUnit != null && civUnit.isEligible() -> civUnit
-            else -> null
-        }
-
-        nextUnitView = when {
-            curUnit == null -> priorityUnit
-            curUnit == civUnit && milUnit != null && milUnit.isEligible() -> null
-            curUnit == milUnit && civUnit != null && civUnit.isEligible() -> civUnit
-            else -> priorityUnit
-        }
-
         // Cache the city once - the underlying tile is live, shared state that can be mutated by
         // the next-turn thread (e.g. city razed) between the isCityCenter() check and its use
-        val selectedTileCity = selectedTileView.owningCity()
-        val isCitySelected = selectedTileView.isCityCenter()
-            && selectedTileCity != null
-            && (selectedTileCity.isOwnedByViewer() || civView.isSpectator())
-            && !selectedUnitIsConnectingRoad
+        val selectedTileCity = selectedTileView.owningCity()?.takeIf {
+            selectedTileView.isCityCenter()
+                && (it.isOwnedByViewer() || civView.isSpectator())
+                && !selectedUnitIsConnectingRoad
+        }
+
+        // Everything selectable on this tile, in selection order. Civ 5 has GPs and Settlers before military units,
+        // but a Discord poll clearly showed people prefer the military unit to come first.
+        val units = listOfNotNull(selectedTileView.militaryUnit, selectedTileView.civilianUnit)
+            .plus(selectedTileView.getVisibleUnits())
+            .distinct()
+            .filter { it.isOwnedByViewer() || civView.isSpectator() }
+        val stack: List<Any> = listOfNotNull(selectedTileCity) + units
+
         when {
             forceSelectUnitView != null -> selectUnit(forceSelectUnitView)
-            isCitySelected -> citySelected(selectedTileCity)
-            nextUnitView != null -> selectUnit(nextUnitView.tryGetMapUnitView()!!, Gdx.input.isShiftKeyPressed())
-            // toggle selection if same unit is clicked again by player
-            selectedTileView == previouslySelectedUnit?.getTile() -> {
-                selectUnit()
-                shouldUpdate = true
+            fromCityButton && selectedTileCity != null -> citySelected(selectedTileCity)
+            // Shift-click adds further units to the selection
+            Gdx.input.isShiftKeyPressed() && curUnit != null && selectedTileCity == null ->
+                units.firstOrNull { it !in selectedUnits }
+                    ?.let { selectUnit(it.tryGetMapUnitView()!!, true) }
+            stack.isNotEmpty() -> {
+                val current: Any? = selectedCity?.takeIf { it.getCenterTile() == selectedTileView }
+                    ?: curUnit?.takeIf { it.getTile() == selectedTileView }
+                when (val next = StackSelection.next(stack, current)) {
+                    is ForeignCityView -> citySelected(next)
+                    is ForeignMapUnitView -> selectUnit(next.tryGetMapUnitView()!!)
+                    else -> { // toggle selection if a lone unit is clicked again by player
+                        selectUnit()
+                        shouldUpdate = true
+                    }
+                }
             }
         }
 

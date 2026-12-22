@@ -107,7 +107,13 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             isVisible = false
         }
 
-        setPosition(stage.width / 2 - width / 2, 5f)
+        // Centered, but shifted right off the unit panel where there's room
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        val unitTableRight = worldScreen.bottomUnitTable.run { x + width } + 5f
+        val centeredX = stage.width / 2 - width / 2
+        val x = if (unitTableRight + width <= safeArea.x + safeArea.width) centeredX.coerceAtLeast(unitTableRight)
+            else centeredX
+        setPosition(x, safeArea.y + 5f)
     }
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */

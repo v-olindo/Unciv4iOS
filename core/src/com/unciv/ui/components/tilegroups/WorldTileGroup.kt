@@ -2,6 +2,7 @@ package com.unciv.ui.components.tilegroups
 
 import com.badlogic.gdx.graphics.Color
 import com.unciv.UncivGame
+import com.unciv.logic.lens.MapLens
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import com.unciv.ui.images.ImageGetter
@@ -10,6 +11,9 @@ import com.unciv.ui.components.extensions.darken
 
 class WorldTileGroup(tileView: TileView, tileSetStrings: TileSetStrings)
     : TileGroup(tileView, tileSetStrings) {
+
+    /** Some lenses are drawn by the regular layers: they show an overlay as if its setting were on */
+    var activeLens = MapLens.None
 
     override fun update(viewingCiv: CivView?) {
         super.update(viewingCiv)
@@ -21,7 +25,7 @@ class WorldTileGroup(tileView: TileView, tileSetStrings: TileSetStrings)
 
         layerMisc.removeWorkedIcon()
 
-        val shouldShowWorkedIcon = UncivGame.Current.settings.showWorkedTiles   // Overlay enabled;
+        val shouldShowWorkedIcon = (UncivGame.Current.settings.showWorkedTiles || activeLens == MapLens.Yields)   // Overlay enabled;
                 && isViewable(viewingCiv)                                       // We see tile;
                 && tileView.owningCity()?.isOwnedByViewer() == true                // Tile belongs to us;
                 && tileView.isWorked()                                          // Tile is worked;

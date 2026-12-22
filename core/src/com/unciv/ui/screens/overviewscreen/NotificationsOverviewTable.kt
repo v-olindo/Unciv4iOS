@@ -135,6 +135,7 @@ class NotificationsOverviewTable(
         selectBox.items = selectItems.toGdxArray()
         val bgWidth = skin[SelectBox.SelectBoxStyle::class.java].background.run { leftWidth + rightWidth }
         selectBox.width = selectWidth + bgWidth + 10f
+        selectBox.x = stageWidth - 10f - selectBox.width  // stay anchored to the right edge
     }
 
     private fun oneTurnTable(turn: Int, notifications: List<Notification>, doHighlight: Boolean): Table {
