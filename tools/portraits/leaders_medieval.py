@@ -13,7 +13,7 @@ HAIRLINE = [(0, .76), (25, .74), (44, .64), (54, .48), (62, .26), (70, .02), (78
 
 @sitter("Harun al-Rashid", centre=(0, -.42, -.4), height=4.5)
 def harun():
-    b = Bust(sex="male", age=40, ancestry={"caucasian": 1}, weight=.55, muscle=.5, skin="#c4946c", lips="#985a4a", flush=.3, eyes="#2f1d10", wrinkles=.22,
+    b = Bust(mood="warm", sex="male", age=40, ancestry={"caucasian": 1}, weight=.55, muscle=.5, skin="#c4946c", lips="#985a4a", flush=.3, eyes="#2f1d10", wrinkles=.22,
              shape={"head-oval": .5, "nose-hump": .6, "nose-scale-vert": .25, "nose-scale-depth": .35, "nose-point": -.25, "eye-scale": .2, "cheek-bones": .2, "eye-eyefold": -.2},
              expression={"mouth-corner-puller": .15}, gaze=(-20, 1), stubble=.6, stubble_colour="#241a15")
     black = st.hair_material("#17110e", rough=.33)
@@ -44,7 +44,7 @@ def harun():
 
 @sitter("Theodora", centre=(0, -.35, -.4), height=4.5)
 def theodora():
-    b = Bust(sex="female", age=36, weight=.25, muscle=.35, skin="#e9c7a8", lips="#b04a42", flush=.25, eyes="#2a1a10", wrinkles=.06, kohl=.45, rouge=.2,
+    b = Bust(mood="shrewd", sex="female", age=36, weight=.25, muscle=.35, skin="#dcb594", lips="#a84a44", flush=.35, eyes="#2a1a10", wrinkles=.12, kohl=.45, rouge=.2,
              shape={"head-oval": .8, "head-invertedtriangular": .3, "eye-scale": .75, "nose-scale-vert": .35, "nose-scale-horiz": -.4, "nose-hump": .2, "mouth-scale-horiz": -.35, "chin-width": -.25, "cheek-volume": -.3, "cheek-bones": .3},
              scalp=([(0, .66), (40, .60), (56, .40), (66, .14), (76, -.10), (100, -.1), (140, -.4), (180, -.5)], "#241710"), expression={"mouth-compression": .15}, gaze=(-20, 1))
     b.brows("#241710", points=((.06, .168), (.20, .210), (.38, .206), (.56, .134)), width=.034, count=560, radius=.0025)
@@ -95,7 +95,7 @@ def theodora():
 
 @sitter("Wu Zetian", centre=(0, -.12, -.4), height=4.85)
 def wu():
-    b = Bust(sex="female", age=48, ancestry={"asian": 1}, weight=.72, muscle=.4, skin="#ecccb0", lips="#b3282a", flush=.15, eyes="#22140c", wrinkles=.10, rouge=.45,
+    b = Bust(mood="shrewd", sex="female", age=56, ancestry={"asian": 1}, weight=.72, muscle=.4, skin="#e2bd9c", lips="#b3282a", flush=.15, eyes="#22140c", wrinkles=.24, rouge=.45,
              shape={"head-round": .3, "head-oval": .3, "head-fat": .4, "cheek-volume": .3, "nose-scale-horiz": -.2, "mouth-scale-horiz": -.35, "mouth-upperlip-volume": .3, "chin-width": .1, "eye-eyefold": .1, "neck-double": .2},
              scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#0f0b0a"), expression={"mouth-compression": .25}, gaze=(-20, 1))
     b.brows("#1a1210", points=((.10, .160), (.22, .197), (.38, .206), (.52, .168)), width=.050, count=620, length=.10, radius=.0025)
@@ -161,7 +161,7 @@ def wu():
 
 @sitter("Oda Nobunaga", centre=(0, -.50, -.4), height=4.3)
 def nobunaga():
-    b = Bust(sex="male", age=44, ancestry={"asian": 1}, weight=.28, muscle=.5, skin="#dfb48c", lips="#a5604f", flush=.2, eyes="#20130b", wrinkles=.30,
+    b = Bust(mood="stern", sex="male", age=44, ancestry={"asian": 1}, weight=.28, muscle=.5, skin="#dfb48c", lips="#a5604f", flush=.2, eyes="#20130b", wrinkles=.30,
              shape={"head-oval": .6, "head-invertedtriangular": .4, "head-scale-vert": .2, "nose-scale-vert": .4, "nose-hump": .45, "nose-scale-depth": .3, "nose-scale-horiz": -.3, "cheek-bones": .4, "cheek-volume": -.4, "eye-scale": -.05},
              scalp=([(0, 1.3), (56, 1.2), (66, .52), (74, .20), (84, -.15), (100, -.1), (140, -.4), (180, -.5)], "#3a3230"),
              expression={"mouth-compression": .4, "eyebrows-left-down": .4, "eyebrows-right-down": .4, "eyebrows-left-extern-up": .4, "eyebrows-right-extern-up": .4}, gaze=(-20, 1))
@@ -211,7 +211,7 @@ def nobunaga():
 
 @sitter("Suleiman I", centre=(0, -.10, -.4), height=4.9)
 def suleiman():
-    b = Bust(sex="male", age=43, weight=.25, muscle=.45, skin="#d3a27e", lips="#a0604f", flush=.3, eyes="#3a2618", wrinkles=.34,
+    b = Bust(mood="weary", sex="male", age=52, weight=.22, muscle=.45, skin="#cb9a76", lips="#a0604f", flush=.3, eyes="#3a2618", wrinkles=.34,
              shape={"head-oval": .7, "head-scale-vert": .15, "nose-hump": .9, "nose-scale-depth": .55, "nose-scale-vert": .4, "nose-point": -.6, "nose-scale-horiz": -.2, "cheek-volume": -.4, "cheek-bones": .3, "neck-scale-vert": .3, "chin-width": -.2},
              expression={"mouth-compression": .4}, gaze=(-20, 1))
     brown = st.hair_material("#3a2417", rough=.34)
@@ -269,7 +269,7 @@ def suleiman():
 
 @sitter("Hiawatha", centre=(0, -.05, -.4), height=5.0)
 def hiawatha():
-    b = Bust(sex="male", age=38, ancestry={"asian": .5, "caucasian": .5}, weight=.40, muscle=.66, skin="#a9704a", lips="#8f5140", flush=.3, eyes="#1f130b", wrinkles=.22,
+    b = Bust(mood="warm", sex="male", age=38, ancestry={"asian": .5, "caucasian": .5}, weight=.40, muscle=.66, skin="#a9704a", lips="#8f5140", flush=.3, eyes="#1f130b", wrinkles=.22,
              shape={"head-oval": .3, "head-square": .2, "nose-hump": .75, "nose-scale-depth": .4, "nose-scale-vert": .3, "cheek-bones": .7, "mouth-scale-horiz": .2, "chin-prominent": .2, "eye-scale": .05},
              expression={"mouth-compression": .25}, gaze=(-20, 2))
     black = st.hair_material("#120e0c", rough=.25)
@@ -327,7 +327,7 @@ def hiawatha():
 
 @sitter("Kamehameha I", centre=(0, -.28, -.4), height=4.7)
 def kamehameha():
-    b = Bust(sex="male", age=58, ancestry={"asian": .5, "african": .5}, weight=.72, muscle=.8, skin="#7a4c31", lips="#6f4034", flush=.2, eyes="#1a0f09", wrinkles=.65,
+    b = Bust(mood="stern", sex="male", age=58, ancestry={"asian": .5, "african": .5}, weight=.72, muscle=.8, skin="#7a4c31", lips="#6f4034", flush=.2, eyes="#1a0f09", wrinkles=.65,
              shape={"head-square": .6, "head-rectangular": .3, "nose-scale-horiz": .55, "nose-volume": .4, "nose-nostrils-width": .4, "mouth-lowerlip-volume": .6, "mouth-upperlip-volume": .5, "mouth-scale-horiz": .3, "cheek-bones": .5, "chin-width": .4,
                     "eye-bag": .5, "neck-scale-horiz": .5},
              expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 1))
@@ -406,7 +406,7 @@ def kamehameha():
 
 @sitter("Ramkhamhaeng", centre=(0, -.12, -.4), height=4.9)
 def ramkhamhaeng():
-    b = Bust(sex="male", age=38, ancestry={"asian": 1}, weight=.45, muscle=.62, skin="#b8835a", lips="#94564a", flush=.2, eyes="#1e120b", wrinkles=.12,
+    b = Bust(mood="warm", sex="male", age=38, ancestry={"asian": 1}, weight=.45, muscle=.62, skin="#b8835a", lips="#94564a", flush=.2, eyes="#1e120b", wrinkles=.12,
              shape={"head-oval": .7, "nose-scale-vert": .25, "nose-scale-horiz": .15, "nose-hump": .1, "mouth-lowerlip-volume": .5, "mouth-upperlip-volume": .5, "mouth-scale-horiz": .1, "ear-lobe": .8, "eye-eyefold": -.2, "eye-scale": .05},
              expression={"mouth-corner-puller": .3, "mouth-compression": .1}, gaze=(-20, 0))
     black = st.hair_material("#14100e", rough=.28)
@@ -456,7 +456,7 @@ def ramkhamhaeng():
 
 @sitter("Askia", centre=(0, -.38, -.4), height=4.5)
 def askia():
-    b = Bust(sex="male", age=52, ancestry={"african": 1}, weight=.48, muscle=.62, skin="#4f3224", lips="#5a342b", flush=.05, eyes="#170d08", wrinkles=.45,
+    b = Bust(mood="weary", sex="male", age=52, ancestry={"african": 1}, weight=.48, muscle=.62, skin="#4f3224", lips="#5a342b", flush=.05, eyes="#170d08", wrinkles=.45,
              shape={"head-oval": .5, "head-rectangular": .2, "nose-scale-vert": .15, "nose-scale-horiz": .1, "cheek-bones": .5, "cheek-volume": -.2, "chin-prominent": .1, "eye-bag": .3},
              expression={"mouth-compression": .2, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-20, 1), stubble=.5, stubble_colour="#1a1210")
     grey = st.hair_material("#2a2422", "#a59e95", .38, rough=.45)
@@ -496,7 +496,7 @@ def askia():
 
 @sitter("Genghis Khan", centre=(0, -.55, -.4), height=4.4)
 def genghis():
-    b = Bust(sex="male", age=60, ancestry={"asian": 1}, weight=.80, muscle=.6, skin="#c4906a", lips="#9c5c4c", flush=.55, eyes="#22150d", wrinkles=.42,
+    b = Bust(mood="shrewd", sex="male", age=60, ancestry={"asian": 1}, weight=.80, muscle=.6, skin="#c4906a", lips="#9c5c4c", flush=.55, eyes="#22150d", wrinkles=.42,
              shape={"head-round": .5, "head-square": .3, "head-scale-horiz": .2, "head-fat": .3, "nose-scale-horiz": .25, "nose-volume": .2, "eye-scale": -.12, "cheek-bones": .5, "cheek-volume": .2, "eye-eyefold": .2, "neck-scale-vert": -.3},
              expression={"mouth-compression": .3}, gaze=(-20, 1))
     b.brows("#4a4038", points=((.10, .139), (.22, .160), (.38, .160), (.53, .109)), width=.034, count=280, second="#a8a096", share=.35, radius=.0022)
@@ -533,7 +533,7 @@ def genghis():
 
 @sitter("Pachacuti", centre=(0, -.10, -.4), height=4.8)
 def pachacuti():
-    b = Bust(sex="male", age=45, ancestry={"asian": .6, "caucasian": .4}, weight=.48, muscle=.66, skin="#a5683f", lips="#8c4c3b", flush=.35, eyes="#1d110a", wrinkles=.32,
+    b = Bust(mood="proud", sex="male", age=45, ancestry={"asian": .6, "caucasian": .4}, weight=.48, muscle=.66, skin="#a5683f", lips="#8c4c3b", flush=.35, eyes="#1d110a", wrinkles=.32,
              shape={"head-square": .3, "head-oval": .2, "nose-hump": .95, "nose-scale-depth": .5, "nose-scale-vert": .3, "nose-point": -.4, "cheek-bones": .8, "mouth-scale-horiz": .2, "mouth-lowerlip-volume": .3, "chin-prominent": .2},
              expression={"mouth-compression": .4, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-20, 2))
     black = st.hair_material("#110d0b", rough=.25)
@@ -597,7 +597,7 @@ def pachacuti():
 
 @sitter("Harald Bluetooth", centre=(0, -.55, -.4), height=4.4)
 def harald():
-    b = Bust(sex="male", age=52, weight=.62, muscle=.78, skin="#d9a98c", lips="#a6604f", flush=.7, eyes="#7597ab", wrinkles=.55,
+    b = Bust(mood="stern", sex="male", age=52, weight=.62, muscle=.78, skin="#d9a98c", lips="#a6604f", flush=.7, eyes="#7597ab", wrinkles=.55,
              shape={"head-square": .5, "head-rectangular": .3, "nose-scale-vert": .1, "nose-volume": .3, "nose-hump": .2, "cheek-bones": .3, "chin-width": .3, "eye-scale": -.1, "neck-scale-horiz": .4},
              scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#8a5f34"), expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 1))
     fair = st.hair_material("#a8743a", "#d8c6a8", .28, rough=.36)
@@ -650,7 +650,7 @@ def harald():
 
 @sitter("Pacal", centre=(0, .10, -.4), height=5.1)
 def pacal():
-    b = Bust(sex="male", age=36, ancestry={"asian": .7, "caucasian": .3}, weight=.32, muscle=.56, skin="#a3663d", lips="#8c4a38", flush=.2, eyes="#1c1009", wrinkles=.12,
+    b = Bust(mood="proud", sex="male", age=36, ancestry={"asian": .7, "caucasian": .3}, weight=.32, muscle=.56, skin="#a3663d", lips="#8c4a38", flush=.2, eyes="#1c1009", wrinkles=.12,
              shape={"head-oval": .8, "head-scale-vert": .45, "head-back-scale-depth": .2, "forehead-scale-vert": .8, "forehead-trans": -.7, "nose-hump": 1., "nose-greek": 1., "nose-scale-depth": .75, "nose-scale-vert": .6, "nose-point": -.4,
                     "mouth-lowerlip-volume": .7, "mouth-upperlip-volume": .6, "cheek-bones": .6, "cheek-volume": -.3, "eye-eyefold-angle": .3, "chin-prominent": -.2},
              expression={"mouth-part-later": .15}, gaze=(-20, 0))

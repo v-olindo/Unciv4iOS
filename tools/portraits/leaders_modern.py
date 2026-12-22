@@ -11,8 +11,8 @@ from leaders import over_the_top, rand, sitter
 
 @sitter("Napoleon", centre=(0, -.30, -.4), height=4.5)
 def napoleon():
-    b = Bust(sex="male", age=44, weight=.70, muscle=.5, skin="#dcb08f", lips="#ad6c5e", flush=.45, eyes="#6e7f88", wrinkles=.32, stubble=.20, weather=.65, stubble_colour="#77706c",
-             shape={"head-round": .35, "head-fat": .35, "head-square": .2, "nose-scale-vert": .15, "nose-hump": .2, "nose-point": -.1, "chin-prominent": .45, "chin-cleft": .3, "mouth-scale-horiz": -.1,
+    b = Bust(mood="stern", sex="male", age=44, weight=.70, muscle=.5, skin="#dcb08f", lips="#ad6c5e", flush=.45, eyes="#6e7f88", wrinkles=.48, stubble=.30, weather=.65, stubble_colour="#77706c",
+             shape={"head-round": .25, "head-fat": .60, "head-square": .45, "eye-scale": -.10, "eye-bag": .5, "nose-scale-vert": .35, "nose-hump": .35, "nose-scale-depth": .2, "nose-width2": .3, "neck-double": .3, "chin-prominent": .45, "chin-cleft": .3, "mouth-scale-horiz": -.1,
                     "mouth-upperlip-height": -.1, "cheek-volume": .2, "neck-scale-vert": -.4},
              expression={"mouth-compression": .4, "eyebrows-left-down": .25, "eyebrows-right-down": .25}, gaze=(-20, 1))
     b.brows("#3a2b20", points=((.09, .113), (.21, .134), (.37, .139), (.52, .084)), width=.038, count=380, radius=.0023)
@@ -156,7 +156,7 @@ def lace_edge(on, square, material, reach=5., frills=14):
 
 @sitter("Elizabeth", centre=(0, -.28, -.4), height=4.6)
 def elizabeth():
-    b = Bust(sex="female", age=44, weight=.32, muscle=.4, skin="#f0d8c8", lips="#b8433f", flush=.18, eyes="#4b3a2a", wrinkles=.12, rouge=.18,
+    b = Bust(mood="proud", sex="female", age=52, weight=.28, muscle=.4, skin="#e6c9b5", lips="#b8433f", flush=.18, eyes="#4b3a2a", wrinkles=.24, rouge=.26,
              shape={"head-oval": .7, "head-scale-vert": .2, "nose-scale-vert": .35, "nose-hump": .5, "nose-scale-depth": .25, "nose-scale-horiz": -.3, "forehead-scale-vert": .45, "chin-width": -.25,
                     "mouth-scale-horiz": -.2, "eye-eyefold": -.2, "cheek-bones": .3},
              scalp=([(0, .92), (30, .86), (55, .60), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#8a4a22"), expression={"mouth-compression": .35}, gaze=(-20, 1))
@@ -222,7 +222,7 @@ def elizabeth():
 
 @sitter("Maria Theresa", centre=(0, -.40, -.4), height=4.4)
 def maria_theresa():
-    b = Bust(sex="female", age=38, weight=.78, muscle=.4, skin="#efcbb4", lips="#c4574f", flush=.4, eyes="#5f86a8", wrinkles=.04, rouge=.35,
+    b = Bust(mood="warm", sex="female", age=38, weight=.78, muscle=.4, skin="#efcbb4", lips="#c4574f", flush=.4, eyes="#5f86a8", wrinkles=.04, rouge=.35,
              shape={"head-round": .5, "head-fat": .35, "nose-scale-vert": -.05, "nose-hump": .1, "chin-prominent": .15, "neck-double": .35, "forehead-scale-vert": .15, "eye-scale": .2, "mouth-scale-horiz": -.1},
              scalp=([(0, .84), (30, .80), (55, .58), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#a59c92"), expression={"mouth-corner-puller": .3, "mouth-compression": .2}, gaze=(-20, 1))
     b.brows("#7a6554", points=((.10, .139), (.22, .168), (.37, .172), (.52, .109)), width=.026, count=260, radius=.0021)
@@ -276,7 +276,7 @@ def maria_theresa():
 
 @sitter("William of Orange", centre=(0, -.45, -.4))
 def william():
-    b = Bust(sex="male", age=48, weight=.45, muscle=.5, skin="#d8a98a", lips="#a5604f", flush=.45, eyes="#5d5140", wrinkles=.55,
+    b = Bust(mood="weary", sex="male", age=48, weight=.45, muscle=.5, skin="#d8a98a", lips="#a5604f", flush=.45, eyes="#5d5140", wrinkles=.55,
              shape={"head-oval": .5, "head-scale-vert": .15, "nose-scale-vert": .3, "nose-hump": .3, "nose-scale-depth": .25, "cheek-bones": .4, "cheek-volume": -.3, "eye-bag": .5, "forehead-scale-vert": .1},
              expression={"mouth-compression": .4, "eyebrows-left-inner-up": .3, "eyebrows-right-inner-up": .3}, gaze=(-20, 1))
     b.brows("#5e4430", points=((.09, .130), (.21, .147), (.37, .143), (.52, .084)), width=.042, count=380)
@@ -309,7 +309,7 @@ def william():
 
 @sitter("Gustavus Adolphus", centre=(0, -.55, -.4))
 def gustavus():
-    b = Bust(sex="male", age=36, weight=.66, muscle=.6, skin="#e2b397", lips="#b2675a", flush=.55, eyes="#6f94ad", wrinkles=.28,
+    b = Bust(mood="bold", sex="male", age=36, weight=.66, muscle=.6, skin="#d8a688", lips="#a96356", flush=.65, eyes="#6f94ad", wrinkles=.40,
              shape={"head-oval": .3, "head-fat": .3, "nose-scale-vert": .3, "nose-hump": .55, "nose-scale-depth": .4, "forehead-scale-vert": .3, "eye-scale": .1, "eye-bag": .25, "neck-double": .2},
              expression={"mouth-compression": .3}, gaze=(-20, 1))
     fair = st.hair_material("#b98a4c", "#dcb878", .35, rough=.34)
@@ -347,7 +347,7 @@ def gustavus():
 
 @sitter("Isabella", centre=(0, -.50, -.4))
 def isabella():
-    b = Bust(sex="female", age=40, weight=.62, muscle=.4, skin="#ecc8ae", lips="#b45f55", flush=.4, eyes="#5f7f86", wrinkles=.06, rouge=.1,
+    b = Bust(mood="stern", sex="female", age=40, weight=.62, muscle=.4, skin="#e0b79c", lips="#b0605a", flush=.5, eyes="#5f7f86", wrinkles=.18, rouge=.1,
              shape={"head-round": .35, "head-fat": .3, "nose-scale-vert": .25, "nose-point": -.1, "chin-prominent": .1, "chin-width": .1, "neck-double": .3, "eye-eyefold": -.3, "mouth-scale-horiz": -.15},
              scalp=([(0, .86), (30, .80), (55, .56), (75, .30), (95, .0), (130, -.4), (180, -.6)], "#6a3d1f"), expression={"mouth-compression": .35}, gaze=(-20, 0))
     b.brows("#8a5a38", points=((.10, .134), (.22, .160), (.37, .160), (.52, .101)), width=.024, count=240, radius=.002)
@@ -397,7 +397,7 @@ def isabella():
 
 @sitter("Haile Selassie", centre=(0, -.62, -.4))
 def haile_selassie():
-    b = Bust(sex="male", age=42, ancestry={"african": .55, "caucasian": .45}, weight=.24, muscle=.45, skin="#80543a", lips="#7a463a", flush=.15, eyes="#1e120b", wrinkles=.30,
+    b = Bust(mood="weary", sex="male", age=42, ancestry={"african": .55, "caucasian": .45}, weight=.24, muscle=.45, skin="#80543a", lips="#7a463a", flush=.15, eyes="#1e120b", wrinkles=.30,
              shape={"head-oval": .5, "head-invertedtriangular": .35, "nose-hump": .4, "nose-scale-vert": .3, "nose-scale-horiz": -.35, "nose-scale-depth": .2, "cheek-bones": .35, "cheek-volume": -.3,
                     "forehead-scale-vert": .15, "eye-scale": .15, "chin-width": -.15},
              expression={"mouth-compression": .3, "eyebrows-left-inner-up": .2, "eyebrows-right-inner-up": .2}, gaze=(-20, 1))
