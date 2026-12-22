@@ -406,9 +406,13 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /**
      *  Everything that must happen before [draw], and before its viewport is set
      *  @param isMoving Whether anything that casts a shadow has moved since the last frame
+     *  @param isBare As for [draw]
      *  @return whether chunks are left to build, so another frame is needed
      */
-    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
+    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, drawModels: (ShaderProgram) -> Unit): Boolean {
+        // One kind of view has shadows of units and gaps in the woods, the other has not
+        if (isBare != wasBare) shadowMap?.invalidate()
+        wasBare = isBare
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
@@ -428,6 +432,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
 
+    private var wasBare = false
     private var isShadowDue = false
     private var wasMoving = false
 
@@ -451,7 +456,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
         map.begin()
-        paint.texture.bind(3)
+        (if (wasBare) noPaint else paint.texture).bind(3)
         fog.texture.bind(1)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         fun begin(shader: ShaderProgram): ShaderProgram {

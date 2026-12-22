@@ -81,7 +81,7 @@ class StillView private constructor(private val scene: Map3DScene, private val t
         val start = System.nanoTime()
         aim()
         // Builds for as long as a frame can spare
-        val isUnfinished = scene.prepare(camera, isCoarse = false, isMoving = false) {}
+        val isUnfinished = scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = {}, isBare = true)
         framesNeeded++
         if (!isUnfinished) {
             val area = findScreenArea()
