@@ -599,6 +599,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
 internal class DecalBuilder(private val field: TerrainField, private val grid: HexGrid3D) {
     private val writer = MeshWriter(4)
     private val sample = TerrainField.Sample()
+    val indexCount get() = writer.indexCount
 
     fun toMesh(): Mesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
 

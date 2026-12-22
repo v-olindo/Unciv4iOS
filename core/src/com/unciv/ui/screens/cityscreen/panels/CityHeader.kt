@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.logic.city.managers.OccupationForecast
 import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -97,7 +98,7 @@ class CityActionsPopup(private val cityScreen: CityScreen, private val style: Pa
             val canAnnex = !cityView.viewingCiv().hasUnique(UniqueType.MayNotAnnexCities)
             if (cityView.isPuppet() && canAnnex) addAction("Annex city") {
                 val happiness = cityView.getCity().civ.getHappiness()
-                val afterwards = happiness + getAnnexHappinessChange(cityView.getCity())
+                val afterwards = OccupationForecast.getHappiness(cityView.getCity().civ, cityView.getCity(), isPuppet = false)
                 val question = "Annexed cities become part of your regular empire.".tr() + "\n" +
                     "Your happiness will change from [$happiness] to [$afterwards].".tr() +
                     (if (afterwards < 0 && happiness >= 0) "\n" + "Your people will be unhappy.".tr() else "")

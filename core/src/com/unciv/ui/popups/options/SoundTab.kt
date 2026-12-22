@@ -4,12 +4,15 @@ import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.unciv.GUI
 import com.unciv.ui.audio.MusicTrackChooserFlags
 import com.unciv.ui.components.extensions.MusicControls
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.input.onClick
+import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.mainmenu.WorldScreenMusicPopup
 import com.unciv.utils.Concurrency
 import com.unciv.utils.DEFAULT_MUSIC_DOWNLOAD_UNAVAILABLE
 import com.unciv.utils.launchOnGLThread
@@ -20,6 +23,9 @@ internal class SoundTab(
     override fun lateInitialize() {
         val music = game.musicController
 
+        // Sliders need room for a finger each, and their value tips
+        if (GUI.isTouchPlatform) defaults().minHeight(72f).padBottom(6f)
+
         addSoundEffectsVolumeSlider(settings)
         addCitySoundsVolumeSlider(settings)
 
@@ -29,10 +35,13 @@ internal class SoundTab(
         if (music.isVoicesAvailable())
             addVoicesVolumeSlider(settings, music)
 
-        if (music.isMusicAvailable())
+        if (music.isMusicAvailable()) {
             addMusicControls(settings, music)
+            addMusicListLink()
+        }
 
-        if (!music.isDefaultFileAvailable()) {
+        // With the bundled tracks there is nothing that needs downloading
+        if (!music.isDefaultFileAvailable() && !music.bundledMusic.getFiles().any()) {
             if (game.platformCapabilities.defaultMusicDownload)
                 addDownloadMusic()
             else
@@ -41,6 +50,14 @@ internal class SoundTab(
         }
 
         super.lateInitialize()
+    }
+
+    /** The list of tracks is in the world screen's menu, this gets there from here */
+    private fun addMusicListLink() {
+        val worldScreen = game.screen as? WorldScreen ?: return
+        val button = "Music".toTextButton()
+        button.onClick { WorldScreenMusicPopup(worldScreen).open(force = true) }
+        add(button).colspan(2).padTop(10f).row()
     }
 
     private fun addDownloadMusic() {

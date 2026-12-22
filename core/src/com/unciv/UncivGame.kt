@@ -547,6 +547,13 @@ private fun logRunningThreads() {
         pushScreen(onScreenCreated) { MainMenuScreen() }
     }
 
+    /** For leaving a game that is not worth keeping, when there was none before it */
+    fun forgetGame() {
+        gameInfo = null
+        worldScreen = null
+        setAsRootScreen(MainMenuScreen())
+    }
+
     companion object {
         //region AUTOMATICALLY GENERATED VERSION DATA - DO NOT CHANGE THIS REGION, INCLUDING THIS COMMENT
         val VERSION = Version("4.22.5", 1265)

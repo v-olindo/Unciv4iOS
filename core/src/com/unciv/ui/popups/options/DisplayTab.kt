@@ -4,12 +4,15 @@ import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.unciv.GUI
+import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.metadata.GameSettings.ScreenSize
 import com.unciv.models.skins.SkinCache
 import com.unciv.models.tilesets.TileSetCache
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.brighten
+import com.unciv.ui.components.extensions.disable
+import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.UncivSlider
@@ -18,6 +21,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
 import com.unciv.ui.screens.worldscreen.moments.MomentSetting
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkScreen
 import com.unciv.utils.Display
 import com.unciv.utils.ScreenMode
 import com.unciv.utils.ScreenOrientation
@@ -120,8 +124,19 @@ internal class DisplayTab(
         addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
             settings.map3dAmbientFps = if (it) 15 else 0
         }
+        addBenchmarkButton()
 
         super.lateInitialize()
+    }
+
+    private fun addBenchmarkButton() {
+        add("How fast the 3D map runs here, in about a minute".toLabel()).left().fillX()
+        val button = "Run benchmark".toTextButton()
+        button.onClick {
+            button.disable()
+            BenchmarkScreen.start(UncivGame.Current)
+        }
+        add(button).pad(10f).row()
     }
 
     private fun addScrollSpeedSlider() {

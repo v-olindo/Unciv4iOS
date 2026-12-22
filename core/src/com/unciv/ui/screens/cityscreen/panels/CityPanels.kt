@@ -1,6 +1,8 @@
 package com.unciv.ui.screens.cityscreen.panels
 
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.SafeAreaViewport
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.StillView
 import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -23,13 +25,15 @@ import com.unciv.ui.theme.ThemeStyles
  *  Sizes only depend on the screen, never on the content. The [card] is the exception, it lies on top of the map.
  */
 class CityPanels(private val cityScreen: CityScreen) {
-    private companion object {
+    internal companion object {
         /** Portrait: which side of the sheet was open. Remembered for the duration of one app run. */
         var isShowingCity = false
         /** Panels the player has put away, also for the duration of one app run */
         var isProductionCollapsed = false
         var isInfoCollapsed = false
         var isSheetCollapsed = false
+        /** In 3D mode: the player asked for the flat map with its tiles instead of the picture. Until they leave the cities. */
+        var isShowingTiles = false
     }
 
     private val style = PanelStyle(cityScreen.isPortrait())
@@ -48,6 +52,10 @@ class CityPanels(private val cityScreen: CityScreen) {
     val production = ProductionPanel(cityScreen, style)
     private val info = CityInfoPanel(cityScreen, style, yields.takeUnless { style.isPortrait })
 
+    /** The city as it looks in the 3D world, in place of the map while no tiles are to be chosen */
+    private val picture = StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile())
+    private val pictureSwitch = Table()
+
     /** Spies don't get to see what is being built */
     private val hasProduction = !cityScreen.isSpying
 
@@ -58,6 +66,14 @@ class CityPanels(private val cityScreen: CityScreen) {
     fun addToStage() {
         val stage = cityScreen.stage
         layout()
+        if (picture != null) {
+            val bounds = (stage.viewport as SafeAreaViewport).drawingBounds
+            picture.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
+            picture.onFailure = { updatePicture() }
+            picture.onClick { switchToTiles(true) }
+            stage.addActor(picture)
+            stage.addActor(pictureSwitch)
+        }
         stage.addActor(headerPlate)
         if (hasProduction) stage.addActor(production)
         stage.addActor(info)
@@ -196,6 +212,42 @@ class CityPanels(private val cityScreen: CityScreen) {
         sheetTabs.validate()
     }
 
+    private fun switchToTiles(isOn: Boolean) {
+        isShowingTiles = isOn
+        if (!isOn) {
+            closeCard()
+            // Citizens can only be managed on the map
+            info.leaveCitizens()
+        }
+        updatePicture()
+        cityScreen.updateTileGroups()
+    }
+
+    /** Called whenever something changes that may need the tiles */
+    private fun updatePicture() {
+        if (picture == null) return
+        if (cityScreen.selectedTile != null) isShowingTiles = true // And stay with them for the next one
+        val needsTiles = isShowingTiles || isManagingCitizens() || cityScreen.pickTileData != null
+        picture.isVisible = !needsTiles && !picture.hasFailed
+        if (!needsTiles) picture.centerIn(mapArea)
+        cityScreen.showMap(!picture.isVisible)
+
+        pictureSwitch.clear()
+        pictureSwitch.isVisible = !picture.hasFailed && !card.isVisible && cityScreen.pickTileData == null
+        val visible = Table().apply { background = style.chip() }
+        visible.add(ImageGetter.getImage(if (needsTiles) "OtherIcons/Cities" else "OtherIcons/Hexagon").apply { color = ThemeStyles.headingColor })
+            .size(style.inline).pad(8f, 12f, 8f, 8f)
+        visible.add(style.text(if (needsTiles) "City view" else "Tiles", style.small, hideIcons = true)).padRight(14f)
+        pictureSwitch.add(visible)
+        pictureSwitch.touchable = Touchable.enabled
+        pictureSwitch.setSize(visible.prefWidth.coerceAtLeast(style.touch), style.touch)
+        pictureSwitch.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+        pictureSwitch.onClick { switchToTiles(!needsTiles) }
+    }
+
+    /** The picture's place in memory is only borrowed */
+    fun onResume() { picture?.invalidate() }
+
     fun update() {
         header.update(headerWidth)
         if (style.isPortrait) yields.update(headerPlate.width - headerPlate.padLeft - headerPlate.padRight, 7)
@@ -223,6 +275,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         val chipsHeight = if (chips.isVisible) chips.height else 0f
         card.update(mapArea.width.coerceAtMost(560f), mapArea.height - chipsHeight)
         card.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+        updatePicture()
     }
 
     fun showConstruction(construction: IConstruction) {
@@ -250,6 +303,7 @@ class CityPanels(private val cityScreen: CityScreen) {
     fun onInfoTabChanged() {
         // The card would cover the tiles that are now to be tapped
         if (isManagingCitizens()) closeCard()
+        updatePicture()
         cityScreen.updateTileGroups() // They show more while citizens are managed
     }
 }

@@ -2,6 +2,7 @@ package com.unciv.ui.screens.newgamescreen
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -13,6 +14,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.diplomacyscreen.scene.LeaderFigure
 import kotlin.math.pow
 
 /**
@@ -27,6 +29,9 @@ internal class NationCard(
 ) : Table() {
     private companion object {
         const val emblemSize = 84f
+        /** Just small enough for [LeaderFigure] to show a face, not a painting */
+        const val faceSize = 108f
+        const val badgeSize = 38f
         const val iconSize = 44f
         const val inner = 12f
         /** Keeps the card's frame visible around the header */
@@ -114,12 +119,19 @@ internal class NationCard(
     }
 
     /**
-     *  The picture identifying the civilization. There is no leader art yet: this is the emblem, and
-     *  the place to return a portrait once there is one.
+     *  The picture identifying the civilization: the leader's face with the emblem in the corner, or only the emblem
      */
-    private fun leaderArt(): Actor =
-        if (nation == null) ImageGetter.getRandomNationPortrait(emblemSize)
-        else ImageGetter.getNationPortrait(nation, emblemSize)
+    private fun leaderArt(): Actor {
+        if (nation == null) return ImageGetter.getRandomNationPortrait(emblemSize)
+        if (!LeaderFigure.hasFace(nation)) return ImageGetter.getNationPortrait(nation, emblemSize)
+        val group = Group()
+        group.setSize(faceSize, faceSize)
+        group.addActor(LeaderFigure(nation, faceSize))
+        val emblem = ImageGetter.getNationPortrait(nation, badgeSize)
+        emblem.setPosition(faceSize + badgeSize * 0.25f, 0f, Align.bottomRight)
+        group.addActor(emblem)
+        return group
+    }
 
     private fun header(): Table {
         val header = Table()
@@ -127,7 +139,8 @@ internal class NationCard(
         val textColor = readableOn(outer, nation?.getInnerColor()?.cpy() ?: Color.WHITE)
         header.background = ImageGetter.getWhiteDotDrawable().tint(outer)
         header.pad(inner)
-        header.add(leaderArt()).size(emblemSize).row()
+        val art = leaderArt()
+        header.add(art).size(art.width, art.height).padBottom(6f).row()
         val title = if (nation == null) Constants.random.tr() else nation.leaderName.tr(hideIcons = true)
         header.add(title.toLabel(textColor, 26, Align.center, true).apply { wrap = true }).width(textWidth).row()
         if (nation != null)

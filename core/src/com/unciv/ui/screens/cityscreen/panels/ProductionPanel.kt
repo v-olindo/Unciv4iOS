@@ -270,7 +270,10 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
             details.add(style.resourceCosts(option.resources, option.rejection != null)).left()
             details.add().growX()
         }
-        texts.add(details).growX().left()
+        texts.add(details).growX().left().row()
+        // What it would cost and do is still worth knowing when only resources are missing
+        if (option.rejection != null && !option.isBlocked)
+            texts.add(style.wrapped(option.rejection.errorMessage, style.small, style.bad)).growX().left()
         main.add(texts).growX().minWidth(0f)
         row.add(main).grow().minWidth(0f)
 

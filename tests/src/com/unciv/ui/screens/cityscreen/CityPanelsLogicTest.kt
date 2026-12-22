@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.cityscreen
 
 import com.unciv.logic.city.City
+import com.unciv.logic.city.managers.OccupationForecast
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.HexCoord
 import com.unciv.models.ruleset.PerpetualConstruction
@@ -13,7 +14,6 @@ import com.unciv.ui.screens.cityscreen.panels.ConstructionPreview
 import com.unciv.ui.screens.cityscreen.panels.ProductionCatalog
 import com.unciv.ui.screens.cityscreen.panels.ProductionTab
 import com.unciv.ui.screens.cityscreen.panels.QueueSelection
-import com.unciv.ui.screens.cityscreen.panels.getAnnexHappinessChange
 import com.unciv.ui.screens.cityscreen.panels.getTurnsToNextTile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -207,13 +207,40 @@ class CityPanelsLogicTest {
             puppet.isPuppet = true
             puppet.cityStats.update()
             val before = civ.getHappiness()
-            val predicted = getAnnexHappinessChange(puppet)
+            val predicted = OccupationForecast.getHappiness(civ, puppet, isPuppet = false) - before
             assertEquals("Predicting changes nothing", before, civ.getHappiness())
             assertTrue(puppet.isPuppet)
 
             puppet.annexCity()
             assertEquals(before + predicted, civ.getHappiness())
             assertTrue("An occupied city costs happiness", predicted < 0)
+        }
+    }
+
+    @Test
+    fun `happiness after a conquest is as predicted`() {
+        val enemy = testGame.addCiv()
+        for (tech in testGame.ruleset.technologies.keys) enemy.tech.addTechnology(tech)
+        civ.diplomacyFunctions.makeCivilizationsMeet(enemy)
+        testGame.addCity(enemy, testGame.getTile(HexCoord.of(-4, -4)))
+        civ.getDiplomacyManager(enemy)!!.declareWar()
+        val places = listOf(HexCoord.of(4, 0), HexCoord.of(-4, 0), HexCoord.of(0, 4), HexCoord.of(0, -4))
+        for ((index, place) in places.withIndex()) {
+            val target = testGame.addCity(enemy, testGame.getTile(place), initialPopulation = 1 + index * 4)
+            for (name in listOf("Colosseum", "Theatre", "Circus", "Monument", "Library", "National College"))
+                if (name in testGame.ruleset.buildings) target.cityConstructions.addBuilding(name)
+            val before = civ.getHappiness()
+            val asPuppet = OccupationForecast.getHappiness(civ, target, isPuppet = true)
+            val annexed = OccupationForecast.getHappiness(civ, target, isPuppet = false)
+            assertEquals("Predicting changes nothing", before, civ.getHappiness())
+            assertSame(enemy, target.civ)
+            assertEquals(1 + index * 4, target.population.population)
+
+            target.puppetCity(civ)
+            assertEquals("Puppet at $place", asPuppet, civ.getHappiness())
+            target.annexCity()
+            assertEquals("Annexed at $place", annexed, civ.getHappiness())
+            assertTrue(annexed < asPuppet)
         }
     }
 }
