@@ -18,6 +18,7 @@ import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.sqrt
 
 /**
  *  The 3D world of one game, with everything it holds on the GPU.
@@ -134,6 +135,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     /** Height of the visible ground at a tile's centre. Unexplored land is flat. */
     fun groundHeight(tile: Int, sample: TerrainField.Sample) = if (fog.isExplored(tile)) field.groundHeight(tile, sample) else 0f
+
+    /** How high whatever stands on a tile reaches at this place, for finding out what a finger points at */
+    fun sceneryHeight(tile: Int, worldX: Float, worldZ: Float): Float {
+        if (!fog.isExplored(tile)) return 0f
+        val dx = grid.wrapNear(worldX, grid.x[tile]) - grid.x[tile]
+        val dz = worldZ - grid.z[tile]
+        return decorator.canopyHeight(tileViews[tile]) * smoothStep(1.0f, 0.8f, sqrt(dx * dx + dz * dz))
+    }
 
     private fun build(chunk: Chunk) {
         if (chunk.isGroundStale) {

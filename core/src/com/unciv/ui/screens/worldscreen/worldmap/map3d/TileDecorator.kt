@@ -79,6 +79,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         return if (neighbor.isExplored() || neighbor.isForceVisible()) neighbor else null
     }
 
+    /** Typical height of the trees or houses on a tile */
+    fun canopyHeight(view: TileView) = when {
+        view.isCityCenter() -> 0.35f
+        Constants.forest in view.terrainFeatures || Constants.jungle in view.terrainFeatures -> 0.45f
+        else -> 0f
+    }
+
     private fun ownerOf(view: TileView?) = view?.getOwner()?.civName
 
     fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings): ChunkScenery {

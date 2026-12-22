@@ -36,6 +36,7 @@ import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.TileView
 import kotlin.math.abs
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 
@@ -611,14 +612,61 @@ internal class Map3DView(
         return overlay.hit(local.x, local.y, true)
     }
 
-    /** Tile whose ground is seen at a point given in the holder's coordinates */
+    /** Tile of what is seen at a point given in the holder's coordinates: a unit's flag, a unit, or else the ground with what grows on it */
     fun pickTile(x: Float, y: Float): TileView? {
-        val point = camera.pick(x * mapHolder.scaleX, y * mapHolder.scaleY, tmp3) { worldX, worldZ ->
+        val viewX = x * mapHolder.scaleX
+        val viewY = y * mapHolder.scaleY
+        (pickFlag(viewX, viewY) ?: pickFigure(viewX, viewY))?.let { return tileGroups[it.tile].tileView }
+        val point = camera.pick(viewX, viewY, tmp3) { worldX, worldZ ->
             val tile = grid.tileAt(worldX, worldZ)
-            if (tile < 0) 0f else groundAt(tile, worldX, worldZ)
+            if (tile < 0) 0f else groundAt(tile, worldX, worldZ) + scene.sceneryHeight(tile, worldX, worldZ)
         }
         val tile = grid.tileAt(point.x, point.z)
         return if (tile < 0) null else tileGroups[tile].tileView
+    }
+
+    /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */
+    private fun pickFlag(viewX: Float, viewY: Float): Figure? {
+        val scale = labelScale * flagLayer.ratio
+        var best: Figure? = null
+        var bestDistance = Float.MAX_VALUE
+        for (figure in figures) {
+            val flag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit) ?: continue
+            if (flag.x == OFF_SCREEN) continue
+            val dx = (flag.x + flag.width / 2) * scale - viewX
+            val dy = (flag.y + flag.height / 2) * scale - viewY
+            val distance = dx * dx + dy * dy
+            val radius = flag.width / 2 * scale
+            // Not upwards though: the middle of the next tile is not far
+            val reach = if (dy < 0) radius * 1.1f else max(radius, min(FLAG_TOUCH_RADIUS, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX * 0.5f))
+            if (distance > reach * reach || distance >= bestDistance) continue
+            best = figure
+            bestDistance = distance
+        }
+        return best
+    }
+
+    private val feet = Vector2()
+    private val head = Vector2()
+    /** The frontmost unit with a figure under this point */
+    private fun pickFigure(viewX: Float, viewY: Float): Figure? {
+        // They are sorted from back to front
+        for (i in figures.indices.reversed()) {
+            val figure = figures[i]
+            if (!camera.isVisible(figure.x, figure.z, 1f)) continue
+            val isBroadside = figure.model?.isBroadside == true
+            val halfWidth = (if (isBroadside) figure.model!!.footprint(headingOf(figure), tmp2).x * 0.42f else FIGURE_HALF_WIDTH) * unitScale
+            val height = (if (figure.model == null) SPRITE_FLAG_HEIGHT else flagHeight(figure)) * unitScale
+            for (slot in figure.formation.ifEmpty { GARRISON }) {
+                val x = figure.x + slot.x * unitScale
+                val z = figure.z + slot.z * unitScale
+                camera.project(x, figure.y, z, feet)
+                camera.project(x, figure.y + height, z, head)
+                if (viewY < feet.y || viewY > head.y) continue
+                if (abs(viewX - feet.x) < halfWidth * MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) return figure
+            }
+        }
+        return null
     }
 
     /**
@@ -694,6 +742,9 @@ internal class Map3DView(
         private const val CITY_LABEL_HEIGHT = 1.65f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f
+        /** In stage units, one of which is about 0.6 pt on a phone */
+        private const val FLAG_TOUCH_RADIUS = 24f
+        private const val FIGURE_HALF_WIDTH = 0.24f
         private const val HEAD_HEIGHT = 0.98f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val NEAR_UNIT_SCALE = 1.08f
