@@ -58,6 +58,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | CivilopediaScreen/ | EntryButton | null | |
 | DiplomacyScreen/ | LeftSide | null | |
 | DiplomacyScreen/ | RightSide | null | |
+| DiplomacyScreen/ | Scene | roundedEdgeRectangleMid | |
 | DiplomacyScreen/ | SelectedCiv | null | |
 | General/ | AnimatedMenu | roundedEdgeRectangle | |
 | General/ | Border | null | |
@@ -81,6 +82,13 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | General/Button/ | PositiveOver | null | |
 | General/Button/ | PositiveUp | null | |
 | General/Button/ | Up | null | |
+| General/Panels/ | Card | roundedEdgeRectangleMid | |
+| General/Panels/ | Chip | roundedEdgeRectangleSmall | |
+| General/Panels/ | Panel | roundedEdgeRectangleMid | |
+| General/Panels/ | Row | null | |
+| General/Panels/ | RowSelected | null | |
+| General/Panels/ | Section | null | |
+| General/Panels/ | TileChip | roundedEdgeRectangleSmall | |
 | General/PickerPane/ | BottomTable | null | |
 | General/Popup/ | Background | null | |
 | General/Popup/ | InnerTable | null | |
@@ -112,8 +120,11 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | NewGameScreen/NationTable/ | RightInnerTable | null | |
 | NewGameScreen/NationTable/ | Title | null | |
 | NewGameScreen/PlayerPickerTable/ | PlayerTable | null | |
+| NewGameScreen/QuickSetup/ | Card | null | |
+| NewGameScreen/QuickSetup/ | CardSelected | null | |
 | NotificationScroll/ | OneTimeNotificationColor | "#fceea8" | |
 | OverviewScreen/DiplomacyOverviewTab/ | CivTable | null | |
+| OverviewScreen/Empire/ | Card | null | |
 | OverviewScreen/NotificationLog/ | HighlightColor1 | "#f0ead6" | |
 | OverviewScreen/NotificationLog/ | HighlightColor2 | "#f5c993" | |
 | OverviewScreen/NotificationOverviewTable/ | Notification | roundedEdgeRectangle | |
@@ -121,6 +132,8 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | OverviewScreen/TradesOverviewTab/ | OffersTable | null | |
 | OverviewScreen/UnitOverviewTab/ | UnitSupplyTable | null | |
 | PlayerReadyScreen/ | Background | null | |
+| PolicyScreen/ | BranchCard | strings.roundedEdgeRectangle | |
+| PolicyScreen/ | DetailPanel | roundedEdgeRectangle | |
 | PolicyScreen/ | PolicyBranchAdoptButton | roundedEdgeRectangleSmall | |
 | PolicyScreen/ | PolicyBranchAdoptButtonBorder | roundedEdgeRectangleSmall | |
 | PolicyScreen/ | PolicyBranchBackground | rectangleWithOutline | |
@@ -146,6 +159,10 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | PolicyScreen/Colors/ | ButtonIconNotPickableSelected | 0xffffff33 | |
 | PolicyScreen/Colors/ | ButtonIconPickable | WHITE | |
 | PolicyScreen/Colors/ | ButtonIconPickableSelected | WHITE | |
+| PolicyScreen/Node/ | Adoptable | strings.roundedEdgeRectangleSmall | |
+| PolicyScreen/Node/ | Adopted | strings.roundedEdgeRectangleSmall | |
+| PolicyScreen/Node/ | Locked | strings.roundedEdgeRectangleSmall | |
+| PolicyScreen/Node/ | Selected | strings.roundedEdgeRectangleMidBorder | |
 | PromotionScreen/ | PromotionButton | roundedEdgeRectangleMid | |
 | PromotionScreen/ | PromotionButtonBorder | roundedEdgeRectangleMidBorder | |
 | SaveGameScreen/ | Background | null | |
@@ -153,13 +170,21 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | SaveGameScreen/ | Header | roundedEdgeRectangleSmall | |
 | SaveGameScreen/ | SavesPanel | roundedEdgeRectangleSmall | |
 | TechPickerScreen/ | Background | null | |
+| TechPickerScreen/ | Banner | roundedEdgeRectangleSmall | |
 | TechPickerScreen/ | BottomTable | null | |
 | TechPickerScreen/ | CurrentTechColor | 72, 147, 175 | |
+| TechPickerScreen/ | DetailPanel | roundedEdgeRectangle | |
 | TechPickerScreen/ | QueuedTechColor | 7*2, 46*2, 43*2 | |
 | TechPickerScreen/ | ResearchableTechColor | 28, 170, 0 | |
 | TechPickerScreen/ | ResearchedFutureTechColor | 127, 50, 0 | |
 | TechPickerScreen/ | ResearchedTechColor | 255, 215, 0 | |
 | TechPickerScreen/ | TechButtonIconsOutline | roundedEdgeRectangleSmall | |
+| TechPickerScreen/Card/ | Available | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Locked | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Queued | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Researched | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Researching | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Selected | strings.roundedEdgeRectangleMidBorder | |
 | VictoryScreen/ | CivGroup | roundedEdgeRectangle | |
 | WorldScreen/ | AirUnitTable | null | |
 | WorldScreen/ | AlertToast | roundedEdgeRectangle | |
@@ -180,6 +205,8 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/CityButton/ | InfluenceBar | null | |
 | WorldScreen/Minimap/ | Background | null | |
 | WorldScreen/Minimap/ | Border | null | |
+| WorldScreen/Minimap/ | LensChip | roundedEdgeRectangleSmall | |
+| WorldScreen/Minimap/ | LensChipActive | roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensLegend | roundedEdgeRectangleSmall | |
 | WorldScreen/NextTurn/ | ProgressBar | null | |
 | WorldScreen/NextTurn/ | ProgressColor | FOREST | |

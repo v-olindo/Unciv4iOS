@@ -186,6 +186,16 @@ def button(name, top, bottom, rim=("brass-400", "brass-600"), light=.16, rim_alp
     save(name, art, (12, 12, 12, 12), pad)
 
 
+def outline(name, radius=7, brass=3):
+    """Only a brass rule, to be drawn around something selected"""
+    art = Art(40, 44)
+    d = art.scooped(radius)
+    art.fill(band(d, 0, 1), "ink-950", alpha=.85)
+    art.fill(band(d, 1, 1 + brass), "brass-200", "brass-400")
+    art.fill(band(d, 1 + brass, 1.8 + brass), "ink-950", alpha=.7)
+    save(name, art, (12, 12, 12, 12), (0, 0, 0, 0))
+
+
 def paper(name, radius=5, pad=(12, 12, 6, 6), alpha=1.0, rim=.8):
     """A slip of parchment with an inked border"""
     art = Art(40, 44)
@@ -284,6 +294,13 @@ def components():
     button("Field", "ink-850", "ink-800", rim=("brass-600", "brass-600"), rim_alpha=.8, light=0, pad=(12, 12, 8, 8))
     paper("Paper", pad=(16, 14, 7, 7))
     paper("PaperCard", radius=7, pad=(14, 14, 10, 10))
+    # Technologies and policies: done is brass, available is verdigris, underway is blue, out of reach is plain ink
+    button("CardDone", "745527", "4F3A19", rim=("brass-400", "brass-600"), light=.08)
+    button("CardAvailable", "2B716C", "1D4F4D", rim=("teal-300", "3F8C84"), light=.08)
+    button("CardCurrent", "386F91", "264F69", rim=("brass-200", "brass-400"), light=.12)
+    button("CardQueued", "28536B", "1B3B4E", rim=("7FB2CC", "3E7FA3"), light=.08)
+    button("CardLocked", "ink-800", "ink-850", rim=("text-muted", "text-muted"), rim_alpha=.30, light=.03)
+    outline("CardSelected")
     flat("PaperFlat", "C9AE7C", 1)
     flat("Clear", "ink-950", 0)
     flat("Scrim", "ink-950", .55)
@@ -335,8 +352,9 @@ def config():
     use("ButtonNegativeDown", "General/Button/NegativeDown")
     use("Field", "General/TextField", "General/KeyCapturingButton")
     use("PanelQuiet", "General/List")
+    use("PanelQuiet", "OverviewScreen/Empire/Card")
     use("Panel", "NewGameScreen/QuickSetup/Card")
-    use("RowSelected", "NewGameScreen/QuickSetup/CardSelected")
+    use("ButtonSelected", "NewGameScreen/QuickSetup/CardSelected")
     # The whole map editor tool drawer draws this, not just its handle
     use("PanelQuiet", "MapEditor/MapEditorToolsDrawer/Handle")
 
@@ -360,6 +378,15 @@ def config():
     use("Paper", "WorldScreen/Notification", "OverviewScreen/NotificationOverviewTable/Notification")
     use("PaperCard", "WorldScreen/AlertToast", "General/ToastPopup", "General/Tooltip", text="text-on-paper")
 
+    # Screens made of panels (PanelStyle): city, diplomacy
+    use("Panel", "General/Panels/Panel")
+    use("PanelLarge", "General/Panels/Card")
+    use("Chip", "General/Panels/Chip")
+    use("Row", "General/Panels/Row")
+    use("RowSelected", "General/Panels/RowSelected")
+    use("Header", "General/Panels/Section")
+    use("PaperCard", "DiplomacyScreen/Scene", text="text-on-paper")
+
     # Everything else: base theme only
     use("Scrim", "General/Popup/Background")
     use("Button", "MainMenuScreen/MenuButton")
@@ -373,6 +400,17 @@ def config():
         "NewGameScreen/GameOptionsTable", "NewGameScreen/PlayerPickerTable", "NewGameScreen/MapOptionsTable", "NewGameScreen/TopTable",
         "LoadGameScreen/Background", "SaveGameScreen/Background", "MultiplayerScreen/Background")
     use("BarBottom", "TechPickerScreen/BottomTable", "NewGameScreen/BottomTable", "General/PickerPane/BottomTable")
+
+    # New tech tree and policy picker
+    use("CardDone", "TechPickerScreen/Card/Researched", "PolicyScreen/Node/Adopted")
+    use("CardAvailable", "TechPickerScreen/Card/Available", "PolicyScreen/Node/Adoptable")
+    use("CardCurrent", "TechPickerScreen/Card/Researching")
+    use("CardQueued", "TechPickerScreen/Card/Queued")
+    use("CardLocked", "TechPickerScreen/Card/Locked", "PolicyScreen/Node/Locked")
+    use("CardSelected", "TechPickerScreen/Card/Selected", "PolicyScreen/Node/Selected")
+    use("Panel", "TechPickerScreen/DetailPanel", "PolicyScreen/DetailPanel")
+    use("PanelQuiet", "PolicyScreen/BranchCard")
+    use("PaperCard", "TechPickerScreen/Banner", text="text-on-paper")
 
     # States of technologies: done is brass, available is verdigris, the current goal is the bright one
     tint("7F5D2B", "TechPickerScreen/ResearchedTechColor")
@@ -424,6 +462,7 @@ def contrast(a, b):
 def check_contrast():
     pairs = [("text", "teal-500"), ("text", "ink-700"), ("text", "oxblood-500"), ("text-muted", "ink-800"), ("brass-200", "ink-700"),
              ("brass-400", "ink-700"), ("teal-300", "ink-700"), ("good", "ink-700"), ("bad", "ink-700"), ("text-on-brass", "B98B42"),
+             ("text", "745527"), ("text", "2B716C"), ("text", "386F91"), ("text", "28536B"), ("text-muted", "ink-850"),
              ("text-on-paper", "paper-200"), ("good-on-paper", "paper-200"), ("bad-on-paper", "paper-200")]
     for text, background in pairs:
         ratio = contrast(text, background)

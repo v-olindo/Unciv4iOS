@@ -96,11 +96,11 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
     private fun getChip(label: String, iconName: String, isActive: Boolean, action: () -> Unit): Table {
         val chip = Table()
         val baseColor = BaseScreen.skinStrings.skinConfig.baseColor
-        chip.background = BaseScreen.skinStrings.getUiBackground(
-            if (isActive) "WorldScreen/Minimap/LensChipActive" else "WorldScreen/Minimap/LensChip",
-            BaseScreen.skinStrings.roundedEdgeRectangleSmallShape,
-            if (isActive) Color.WHITE else baseColor.darken(0.5f)
-        )
+        // Two calls with literal paths, or UiElementDocsWriter does not list them
+        val skinStrings = BaseScreen.skinStrings
+        chip.background =
+            if (isActive) skinStrings.getUiBackground("WorldScreen/Minimap/LensChipActive", skinStrings.roundedEdgeRectangleSmallShape, Color.WHITE)
+            else skinStrings.getUiBackground("WorldScreen/Minimap/LensChip", skinStrings.roundedEdgeRectangleSmallShape, baseColor.darken(0.5f))
         val color = if (isActive) ImageGetter.CHARCOAL else Color.WHITE
         val icon = ImageGetter.getImage(iconName)
         icon.setSize(iconSize)

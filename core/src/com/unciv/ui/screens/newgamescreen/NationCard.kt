@@ -13,6 +13,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import kotlin.math.pow
 
 /**
  *  One civilization of the [QuickSetupScreen]: who leads it and what makes it special.
@@ -28,34 +29,88 @@ internal class NationCard(
         const val emblemSize = 84f
         const val iconSize = 44f
         const val inner = 12f
+        /** Keeps the card's frame visible around the header */
+        const val framePad = 8f
+        const val tickSize = 34f
+        const val randomEmblemSize = 46f
+        /** WCAG AA for normal text */
+        const val minContrast = 4.5f
     }
 
-    private val textWidth = cardWidth - 2 * inner
+    private val textWidth = cardWidth - 2 * (inner + framePad)
+
+    /** A tick in the corner and a brass frame mark the chosen card */
+    private val tick = ImageGetter.getImage("OtherIcons/Checkmark").apply {
+        color = BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD)
+        touchable = Touchable.disabled
+        setSize(tickSize, tickSize)
+    }
 
     var isSelected = false
         set(value) {
             field = value
+            tick.isVisible = value
             setSelectedBackground()
         }
 
     init {
         touchable = Touchable.enabled
         top()
-        pad(4f)
+        pad(framePad)
         setSelectedBackground()
         add(header()).growX().row()
-        if (nation == null) addText("A civilization is picked for you when the game starts.".tr(), Color.LIGHT_GRAY)
+        if (nation == null) addRandomContent()
         else {
             addAbility(nation)
             addUniques(nation)
         }
+        tick.isVisible = false
+        addActor(tick)
     }
 
     private fun setSelectedBackground() {
-        background = BaseScreen.skinStrings.getUiBackground(
-            if (isSelected) "NewGameScreen/QuickSetup/CardSelected" else "NewGameScreen/QuickSetup/Card",
-            tintColor = if (isSelected) Color(0.25f, 0.5f, 0.55f, 1f) else Color(0.1f, 0.16f, 0.2f, 1f)
-        )
+        // Two calls with literal paths, or UiElementDocsWriter does not list them
+        val skinStrings = BaseScreen.skinStrings
+        background =
+            if (isSelected) skinStrings.getUiBackground("NewGameScreen/QuickSetup/CardSelected", tintColor = Color(0.25f, 0.5f, 0.55f, 1f))
+            else skinStrings.getUiBackground("NewGameScreen/QuickSetup/Card", tintColor = Color(0.1f, 0.16f, 0.2f, 1f))
+    }
+
+    override fun layout() {
+        super.layout()
+        tick.setPosition(width - framePad - tickSize - 4f, height - framePad - tickSize - 4f)
+        tick.toFront()
+    }
+
+    /** A handful of the emblems it could be */
+    private fun addRandomContent() {
+        addText("A civilization is picked for you when the game starts.".tr(), Color.LIGHT_GRAY)
+        val emblems = Table().apply { defaults().pad(4f) }
+        val nations = ruleset.nations.values.filter { it.isMajorCiv }
+        val step = (nations.size / 9).coerceAtLeast(1)
+        for ((index, other) in nations.filterIndexed { i, _ -> i % step == 0 }.take(9).withIndex()) {
+            emblems.add(ImageGetter.getNationPortrait(other, randomEmblemSize)).size(randomEmblemSize)
+            if (index % 3 == 2) emblems.row()
+        }
+        add(emblems).padTop(10f).row()
+    }
+
+    /** The nation's own text color where it can be read on its color, else parchment or ink */
+    private fun readableOn(background: Color, wanted: Color): Color {
+        fun luminance(color: Color): Float {
+            fun channel(value: Float) =
+                if (value <= 0.03928f) value / 12.92f else ((value + 0.055f) / 1.055f).pow(2.4f)
+            return 0.2126f * channel(color.r) + 0.7152f * channel(color.g) + 0.0722f * channel(color.b)
+        }
+        fun contrast(a: Color, b: Color): Float {
+            val x = luminance(a)
+            val y = luminance(b)
+            return (maxOf(x, y) + 0.05f) / (minOf(x, y) + 0.05f)
+        }
+        if (contrast(wanted, background) >= minContrast) return wanted
+        val parchment = BaseScreen.skinStrings.getNamedColor("text", Color.WHITE)
+        val ink = BaseScreen.skinStrings.getNamedColor("text-on-paper", Color.BLACK)
+        return if (contrast(parchment, background) >= contrast(ink, background)) parchment else ink
     }
 
     /**
@@ -68,10 +123,9 @@ internal class NationCard(
 
     private fun header(): Table {
         val header = Table()
-        val outer = nation?.getOuterColor()
-        val textColor = nation?.getInnerColor()?.cpy() ?: Color.WHITE
-        header.background = ImageGetter.getWhiteDotDrawable()
-            .tint(outer?.cpy() ?: Color(0.2f, 0.2f, 0.25f, 1f))
+        val outer = nation?.getOuterColor()?.cpy() ?: Color(0.2f, 0.2f, 0.25f, 1f)
+        val textColor = readableOn(outer, nation?.getInnerColor()?.cpy() ?: Color.WHITE)
+        header.background = ImageGetter.getWhiteDotDrawable().tint(outer)
         header.pad(inner)
         header.add(leaderArt()).size(emblemSize).row()
         val title = if (nation == null) Constants.random.tr() else nation.leaderName.tr(hideIcons = true)

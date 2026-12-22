@@ -1,9 +1,12 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.GUI
 import com.unciv.ui.components.extensions.equalizeColumns
 import com.unciv.ui.components.widgets.SortableGrid
 import com.unciv.ui.components.widgets.TabbedPager
 import com.unciv.ui.components.ISortableGridContentProvider
+import com.unciv.ui.screens.cityscreen.CityScreen
+import com.unciv.utils.Display
 import com.unciv.view.CivView
 
 /**
@@ -25,7 +28,26 @@ class CityOverviewTab(
 
     override val persistableData = (persistedData as? CityTabPersistableData) ?: CityTabPersistableData()
 
-    private val grid = SortableGrid(
+    /** Phones get a table with a fixed header and first column instead of [grid] */
+    private val phoneTable = if (!Display.isPhoneSized()) null else PhoneSortableTable(
+        columns = CityOverviewTabColumn.getColumns(viewingPlayer.getCiv()),
+        data = viewingPlayer.getCiv().cities,
+        actionContext = overviewScreen,
+        sortState = persistableData.apply {
+            if (direction == SortableGrid.SortDirection.None) {
+                sortedBy = CityOverviewTabColumn.Population
+                direction = SortableGrid.SortDirection.Descending
+            }
+        },
+        viewingPlayer = viewingPlayer,
+        iconSize = 40f,
+        tableWidth = overviewScreen.stage.width - 8f,
+        tableHeight = overviewScreen.centerAreaHeight - 20f
+    ) { city ->
+        overviewScreen.game.pushScreen { CityScreen(GUI.getWorldScreen().selectedGameView.getCityView(city)) }
+    }
+
+    private val grid = if (phoneTable != null) null else SortableGrid(
         columns = CityOverviewTabColumn.getColumns(viewingPlayer.getCiv()),
         data = viewingPlayer.getCiv().cities,
         actionContext = overviewScreen,
@@ -48,11 +70,11 @@ class CityOverviewTab(
         this.validate()
     }
 
-    override fun getFixedContent() = grid.getHeader()
+    override fun getFixedContent() = grid?.getHeader()
 
     init {
         top()
-        add(grid)
+        add(grid ?: phoneTable)
     }
 
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
@@ -61,6 +83,9 @@ class CityOverviewTab(
         // To differentiate, the EmpireOverviewScreen.resume code lies and passes an empty caption - a kludge, but a clean
         // callback architecture would mean a lot more work
         if (caption.isEmpty())
-            grid.updateDetails()
+        {
+            grid?.updateDetails()
+            phoneTable?.update()
+        }
     }
 }

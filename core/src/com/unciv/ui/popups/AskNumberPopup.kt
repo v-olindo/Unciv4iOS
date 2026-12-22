@@ -12,6 +12,7 @@ import com.unciv.ui.components.extensions.toStringSigned
 import com.unciv.ui.images.IconCircleGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.PanelStyle
 
 /** Simple class for showing a prompt for a positive integer to the user
  * @param screen The previous screen the user was on
@@ -73,7 +74,7 @@ class AskNumberPopup(
                         nameField.intValue = clampInBounds(value + delta)
                     }
                 }
-            ).pad(5f)
+            ).minSize(PanelStyle.minTouchSize).pad(5f)
         }
 
         for (value in amountButtons.reversed()) {

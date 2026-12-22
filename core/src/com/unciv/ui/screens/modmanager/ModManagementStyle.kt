@@ -11,15 +11,20 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 
 /** Shared presentation for the Mod list, details and controls. */
 internal object ModManagementStyle {
-    val background = Color.valueOf("101b2b")
-    val surface = Color.valueOf("172538")
-    val raised = Color.valueOf("203249")
-    val selected = Color.valueOf("343a3b")
-    val text = Color.valueOf("edf1f6")
-    val muted = Color.valueOf("adbdce")
-    val accent = Color.valueOf("e1bd78")
-    val line = Color.valueOf("33465b")
-    val danger = Color.valueOf("f1a8a2")
+    // The theme's colors where the UI skin names them, else the navy look of this screen
+    private fun named(name: String, default: String) =
+        BaseScreen.skinStrings.getNamedColor(name, Color.valueOf(default))
+
+    val background get() = named("ink-900", "101b2b")
+    val surface get() = named("ink-800", "172538")
+    val raised get() = named("ink-700", "203249")
+    val selected get() = named("teal-600", "343a3b")
+    val text get() = named("text", "edf1f6")
+    val muted get() = named("text-muted", "adbdce")
+    val accent get() = named("brass-400", "e1bd78")
+    val line get() = named("brass-800", "33465b")
+    val danger get() = named("bad", "f1a8a2")
+    private val isThemed get() = BaseScreen.skinStrings.hasOwnImage("General/Button/Up")
 
     fun fill(color: Color) = ImageGetter.getWhiteDotDrawable().tint(color)
 
@@ -36,7 +41,15 @@ internal object ModManagementStyle {
         value.toTextButton().also { styleButton(it, primary) }
 
     fun styleButton(button: TextButton, primary: Boolean = false) {
-        button.style = TextButton.TextButtonStyle(button.style).apply {
+        if (isThemed) {
+            // The skin's own buttons: brass for the main action
+            button.style = TextButton.TextButtonStyle(
+                BaseScreen.skin.get(if (primary) "positive" else "default", TextButton.TextButtonStyle::class.java)
+            ).apply {
+                disabled = BaseScreen.skinStrings.getUiBackground("General/Button/Disabled")
+                disabledFontColor = muted
+            }
+        } else button.style = TextButton.TextButtonStyle(button.style).apply {
             up = rounded(if (primary) accent else raised)
             down = rounded(selected)
             over = rounded(selected)

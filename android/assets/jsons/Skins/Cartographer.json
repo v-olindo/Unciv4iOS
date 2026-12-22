@@ -368,6 +368,15 @@
         "a": 1
       }
     },
+    "OverviewScreen/Empire/Card": {
+      "image": "PanelQuiet",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
     "NewGameScreen/QuickSetup/Card": {
       "image": "Panel",
       "tint": {
@@ -378,7 +387,7 @@
       }
     },
     "NewGameScreen/QuickSetup/CardSelected": {
-      "image": "RowSelected",
+      "image": "ButtonSelected",
       "tint": {
         "r": 1,
         "g": 1,
@@ -683,6 +692,75 @@
         "a": 1.0
       }
     },
+    "General/Panels/Panel": {
+      "image": "Panel",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Card": {
+      "image": "PanelLarge",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Chip": {
+      "image": "Chip",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Row": {
+      "image": "Row",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/RowSelected": {
+      "image": "RowSelected",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Section": {
+      "image": "Header",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "DiplomacyScreen/Scene": {
+      "image": "PaperCard",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1686,
+        "g": 0.1255,
+        "b": 0.0745,
+        "a": 1.0
+      }
+    },
     "General/Popup/Background": {
       "image": "Scrim",
       "tint": {
@@ -891,6 +969,138 @@
         "g": 1,
         "b": 1,
         "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Researched": {
+      "image": "CardDone",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Adopted": {
+      "image": "CardDone",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Available": {
+      "image": "CardAvailable",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Adoptable": {
+      "image": "CardAvailable",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Researching": {
+      "image": "CardCurrent",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Queued": {
+      "image": "CardQueued",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Locked": {
+      "image": "CardLocked",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Locked": {
+      "image": "CardLocked",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Selected": {
+      "image": "CardSelected",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Selected": {
+      "image": "CardSelected",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/DetailPanel": {
+      "image": "Panel",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/DetailPanel": {
+      "image": "Panel",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/BranchCard": {
+      "image": "PanelQuiet",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Banner": {
+      "image": "PaperCard",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1686,
+        "g": 0.1255,
+        "b": 0.0745,
+        "a": 1.0
       }
     },
     "TechPickerScreen/ResearchedTechColor": {
