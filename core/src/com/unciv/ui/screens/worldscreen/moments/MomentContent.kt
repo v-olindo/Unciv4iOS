@@ -40,6 +40,7 @@ class MomentContent(
     companion object {
         const val artSize = 96f
         const val bannerArtSize = 128f
+        private const val eraEmblemSize = 156f
         private const val iconSize = 38f
         private const val maxIcons = 6
 
@@ -146,7 +147,7 @@ class MomentContent(
                 }
                 MomentKind.TechResearched -> technology(moment, civ, worldScreen, closeAll)
                 MomentKind.EraEntered -> MomentContent("New era".tr(), title,
-                    image("OtherIcons/Timer", bannerArtSize, Color(1f, 1f, 1f, 1f)),
+                    image(if (ImageGetter.imageExists("EraIcons/$name")) "EraIcons/$name" else "EraIcons/Era", eraEmblemSize, null),
                     listOf("Our civilization enters a new age.".tr()),
                     ruleset.policyBranches.values.filter { it.era == name }.map { icon("PolicyBranchIcons/" + it.name) to it.name.tr(hideIcons = true) },
                     sound = UncivSound.MomentEra, bannerColor = eraColor(civ, name))

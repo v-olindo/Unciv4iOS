@@ -914,6 +914,10 @@ With some exceptions, most sounds are from FreeSound.org. The sounds are either 
     -   [Future City ambience](https://freesound.org/people/bolkmar/sounds/502896/) by bolkmar for Future city sound (CC BY 4.0)
     -   [Jingle_Achievement](https://freesound.org/people/LittleRobotSoundFactory/sounds/270404/) by LittleRobotSoundFactory for We Love The King sound (CC BY 4.0)
 
+## Era emblems
+
+The emblems in `EraIcons` are original work for this port, drawn by `tools/theme/build_era_emblems.js`.
+
 ## Music
 
 Built-in music, from OpenGameArt.org, shortened, levelled and converted with `tools/build_bundled_music.sh`:

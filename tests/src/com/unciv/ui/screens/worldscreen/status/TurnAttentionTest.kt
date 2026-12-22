@@ -36,6 +36,14 @@ class TurnAttentionTest {
     }
 
     @Test
+    fun postponedThingsComeLast() {
+        fun items(vararg pending: NextTurnAction) = TurnAttention.of({ it == PickPolicy }) { it in pending }
+        Assert.assertEquals(TurnAttention.Items(NextUnit, listOf(PickPolicy)), items(PickPolicy, NextUnit))
+        Assert.assertEquals(TurnAttention.Items(PickPolicy, emptyList()), items(PickPolicy))
+        Assert.assertEquals(NextTurn, items().main)
+    }
+
+    @Test
     fun everyActionIsRanked() {
         Assert.assertEquals(NextTurnAction.entries.toSet() - Default, TurnAttention.order.toSet())
         Assert.assertEquals(TurnAttention.order.size, TurnAttention.order.toSet().size)

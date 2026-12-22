@@ -81,7 +81,10 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     },
     PickPolicy("Pick a policy", Color.VIOLET) {
         override fun isChoice(worldScreen: WorldScreen) =
-            worldScreen.selectedGameView.civView.shouldShowPolicyPicker()
+            worldScreen.selectedGameView.civView.shouldShowPolicyPicker() || isPostponed(worldScreen)
+        // Upstream stops asking once the picker was opened. Here it's asked again, but after everything else.
+        override fun isPostponed(worldScreen: WorldScreen) = GUI.isTouchPlatform && worldScreen.canChangeState
+            && worldScreen.selectedGameView.civView.canAdoptPolicy() && !worldScreen.selectedGameView.civView.shouldShowPolicyPicker()
         override fun action(worldScreen: WorldScreen) {
             worldScreen.game.pushScreen { PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState) }
             worldScreen.selectedGameView.civView.tryDismissPolicyPicker()
@@ -187,6 +190,8 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     open fun getText(worldScreen: WorldScreen) = text
     open fun getSubText(worldScreen: WorldScreen): String? = null
     abstract fun isChoice(worldScreen: WorldScreen): Boolean
+    /** The player has looked at it and left it for later, see [TurnAttention] */
+    open fun isPostponed(worldScreen: WorldScreen) = false
     open fun action(worldScreen: WorldScreen) {}
 
     companion object {
