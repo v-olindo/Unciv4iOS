@@ -248,6 +248,16 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
+    /** About how much graphics memory the textures and buffers of the 3D map take, without those the 2D map uses too */
+    val textureBytes: Long get() {
+        fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
+        fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
+        return listOf(fog.texture, paint.texture, shadowMask.texture, softDot).sumOf { it.bytes(false) } +
+            (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
+            (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
+            (shadowMap?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
+    }
+
     private var viewX = 0f
     private var viewY = 0f
     private var viewWidth = 1f
@@ -288,16 +298,18 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             groundTextures[1].bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
+        val nearness = smoothStep(12.6f, 7f, camera.detailFar)
         for (kind in TerrainField.Ground.entries) {
             if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
-            val grounds = begin(shaders.terrain[kind.ordinal], camera, time)
+            val grounds = begin(shaders.terrain(kind, isFar = nearness == 0f), camera, time)
+            grounds.set("u_latitude", (grid.minZ + grid.maxZ) / 2, 2 / max(1f, grid.maxZ - grid.minZ))
             grounds.set("u_ground", 7)
             grounds.set("u_water", 5)
             grounds.set("u_detail", 2)
             setTileUniforms(grounds)
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
             grounds.set("u_grid", 0.28f)
-            grounds.set("u_near", smoothStep(14f, 7f, camera.groundFar))
+            grounds.set("u_near", nearness)
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
                 val count = chunk.hexagons[kind.ordinal]
@@ -329,7 +341,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> 
             val scenery = chunk.scenery ?: return@forEachVisible
-            val count = if (isBare) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
+            val count = if (isBare || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
             if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
         }
 
