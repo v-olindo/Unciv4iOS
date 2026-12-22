@@ -98,12 +98,18 @@ class TechTreeCanvas(private val model: TechTreeModel, val layout: TechTreeLayou
     private val transform = Matrix4()
     private val view = Rectangle()
 
-    override fun getPrefWidth() = layout.width * zoom
-    override fun getPrefHeight() = layout.height * zoom
+    /** Empty space after the tree, so that what is below the detail panel can be scrolled into view */
+    var insetRight = 0f
+    var insetBottom = 0f
 
-    // A small tree is centered in the space it has
-    val offsetX get() = max(0f, (width - layout.width * zoom) / 2)
-    val offsetY get() = max(0f, (height - layout.height * zoom) / 2)
+    override fun getPrefWidth() = offsetX + layout.width * zoom + insetRight
+    override fun getPrefHeight() = offsetTop + layout.height * zoom + insetBottom
+
+    // A small tree is centered in the view
+    val offsetX get() = max(0f, ((parent?.width ?: 0f) - layout.width * zoom) / 2)
+    val offsetTop get() = max(0f, ((parent?.height ?: 0f) - layout.height * zoom) / 2)
+    /** From the bottom */
+    val offsetY get() = height - offsetTop - layout.height * zoom
 
     /** The card at a point of this actor */
     fun cardAt(x: Float, y: Float) = layout.cardAt((x - offsetX) / zoom, (y - offsetY) / zoom)

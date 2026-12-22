@@ -27,6 +27,7 @@ object TouchTutorialArt {
             )
             "Tutorials/Open the options table" -> listOf("Options".toTextButton())
             "Tutorials/See your stats breakdown" -> listOf("Overview".toTextButton(), "Stats".toTextButton())
+            "Tutorials/Pick technology" -> emptyList() // shows a "Pick a tech!" button, which touch devices don't have
             "Tutorials/Enter city screen" -> emptyList() // shows the banner moving, which it doesn't on touch
             else -> return null
         }

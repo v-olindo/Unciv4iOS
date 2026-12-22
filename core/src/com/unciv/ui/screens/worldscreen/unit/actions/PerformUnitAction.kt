@@ -10,6 +10,7 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
 /** Runs an enabled [UnitAction] the player picked, then updates the selection */
 internal fun performUnitAction(worldScreen: WorldScreen, unit: MapUnit, unitAction: UnitAction) {
     fun perform() {
+        worldScreen.collapseLensBar()
         unitAction.action!!.invoke()
         worldScreen.shouldUpdate = true
         // We keep the unit action/selection overlay from the previous unit open even when already selecting another unit

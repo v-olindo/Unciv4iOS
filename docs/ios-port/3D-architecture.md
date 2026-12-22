@@ -64,15 +64,37 @@ shader turns into colour, ripples and shoreline foam. No second pass and no blen
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
-**Light.** One sun, from the left and slightly behind, so that shadows fall where the player sees them; a cool sky, and a weak light from the player's side for faces and housefronts.
-The direction is written down twice: in `ShadowCasters` and in the shaders. Then a little contrast and saturation, and a vignette, in every shader.
+**Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
 
-**Shadows** cost one texture read per pixel of ground and no second pass:
+**Shadow map** (`ShadowMap`, Full quality). The view as the sun sees it, 2048 x 1536, fitted to the visible ground and moved in whole texels so that edges do not crawl. Depth is packed into RGBA; no depth textures or extensions. Ground, scenery, buildings and units are drawn into it, but only when something in it changed. `sunlitAt` reads it four times for a soft edge. It covers 9% more than the view on each side, so scrolling redraws it only now and then; while units move, every other frame does. If the frame buffer cannot be made, and in Economy, the baked shadows below are used. With the map, `ShadowMask` only holds the dark rim around the foot of things (`isContactOnly`).
+
+**Ground and water textures** (Full quality) come from `tools/terrain3d/make_textures.py`. `Ground.png` holds the height of grass, soil, sand and rock, one per channel. The shader reads it at a point and a step to either side: that gives brightness and slope of all four. `Water.png` holds the slope of waves, foam and the net of light on the bottom.
+
+**Mountains** next to each other are linked by ridges with a saddle half way (`TerrainField.mountainHeight`). Ground has 8 steps from centre to corner of a tile in Full and 6 in Economy; Economy has 55% of the trees.
+
+**Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh.
+
+**Quality:** *Full*. *Balanced* (default until a device has been measured): the same without shadow map, with the baked shadows. *Economy*: below.
+
+**Smooth edges.** Full and Balanced draw into a buffer of the size of the map view, and `present` copies it to the screen with a shader that blurs along edges only (`SMOOTHING_FRAGMENT`). It needs no multisampling from the system. The buffer takes 8 bytes per pixel with its depth, about 24 MB on an iPhone 16. Labels are drawn afterwards and stay sharp.
+
+**Texture units:** 0 sprites, 1 fog, 2 detail, 3 tile paint, 4 shadow mask, 5 buildings (water while the ground is drawn), 6 shadow map, 7 ground. GLES guarantees no more.
+
+**Memory** of what this added in Full: shadow map 12.6 MB and its depth buffer 6 to 12 MB, `Ground.png` 5.6 MB, `Water.png` 1.4 MB with mipmaps. About 26 to 32 MB. Nothing in Economy.
+
+**Baked shadows** cost one texture read per pixel of ground and no second pass:
 
 - Scenery is entered in `ShadowMask` as posts (place, radius, height) when a chunk is built. The mask keeps the darkest shadow at each place, so a wood is not darker than a tree.
 - Relief: each vertex knows how much sun gets past the hills and mountains towards the sun (alpha of `a_color`; under water it is how ruffled the sea is).
 - Units and animals have soft spots under them, as they move: a round one at the feet and a long one away from the sun.
-- Not done: shadows falling onto other scenery or units.
+- Scenery is darkened by the shadow of other scenery when its chunk is built, in the colours of its vertices: no cost per frame. For this the mask also knows, on the CPU only, how far the thing that casts each shadow is away (`shadeAt`). Units are looked up in the same way each frame.
+- The foot of everything has a dark rim on all sides, for the light of the sky that does not get there.
+- Limits: a chunk built later does not darken its neighbours' scenery, only their ground. Units cast shadows on the ground but not on scenery.
+
+**Grain.** The prop shader reads the ground pattern once per pixel, along a slanted plane, to weather walls, rock and roofs. Without it scenery looks like plastic.
+A `Paint` marked `isLeafy` gets a finer pattern instead, and pixels near its outline are left out where the pattern is dark. That turns a crown of 45 triangles into foliage. The mark is the upper half of the byte for the wind (`a_color.a`). *Economy* has neither.
+
+**Air.** `aired` in the shaders mixes a little sky into the upper half of the view, which is always the far one. It replaces plain `vignette()` in every shader.
 
 **Woods part for units.** Plants near a tile's middle carry their height above ground (`a_normal.w`). While a unit stands there, the vertex shader sinks them, by a value per tile in `TilePaintTexture`.
 
@@ -91,7 +113,7 @@ but only the last stretch that lies in view. Units that walk out of sight just d
 **World wrap** works: noise and textures are periodic, and chunks are drawn again at an offset near the edge.
 
 **Quality** (Options > Display > "3D map quality"). *Full* reads the ground pattern 6 times per pixel, *Economy* 3 times, plus fog, shadows and tile paint.
-*Economy* drops the second wave, the sun glints and the rolling foam, keeps animals standing still, and draws the scene at 0.75 of the resolution (56% of the pixels) into a frame buffer that is then
+*Economy* drops the second wave, the sun glints, the rolling foam and the grain on scenery, keeps animals and aircraft still, and draws the scene at 0.75 of the resolution (56% of the pixels) into a frame buffer that is then
 enlarged. Text, flags and buttons are drawn afterwards at native resolution. It can be switched while playing. In both, tiles with nothing painted on them skip
 the lens, grid and outline work. The pattern is mipmapped, so it is never read inside an `if`: the mip level would be undefined on Metal. Parchment reuses the reads made for the ground.
 
@@ -109,6 +131,14 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 1. `Map3DView.prepareFight` keeps both figures and their flags as they are. From then on the real units are hidden.
 2. `showFight` plays the timeline of `Fight3D` with them: approach, blow or shot, reaction with damage number and new health bar, answer, death, return or advance.
 3. `endFight` hands over to the units as the game has them now.
+
+Aircraft fly to the target, strike, turn and fly home; missiles do not return. Up to two of the aircraft based in a city or on a carrier circle over it.
+
+Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
+
+The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
+
+A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lands.
 
 2D is unchanged. Clips used: `attack` (blow lands at 0.42 s, arrow leaves at 0.5 s), `hit`, `die`. Fights of other players during their turn are not shown, and a city's health bar still drops at once.
 
@@ -207,7 +237,20 @@ Turn 90, 14 civilizations, view with several cities and about 25 units (zoom 1.0
 
 Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw calls are unit figures.
 
-- Building a chunk takes 10.5 ms on average (7 ms before): 8 for the ground, 2.5 for scenery, 0.3 for its shadows. Limited to about 12 ms per frame.
+- Later additions (grain on scenery, denser cities, finer landmarks, 358,000 triangles at zoom 1.0) measured against the build just before them, two runs each:
+  Full 69 -> 74, 93 -> 101 and 88 -> 93 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 47, 61 -> 63 and 61 -> 59 ms. The machine was faster that day, so do not compare with the table.
+- Foliage, haze, fields, roads, rock layers and hedges, against the build before shadows on scenery, two runs each, taken in turns:
+  Full 71 -> 70, 94 -> 94, 90 -> 90 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 44, 63 -> 62, 58 -> 61 ms. Triangles 358,000 -> 349,000 at zoom 1.0: trees have fewer sides, which the ragged outline hides.
+- Light, shadow map and ground textures, on the hero scene (`docs/ios-port/screenshots/3d-world/hero-*`), median of 7 x 10 frames, wall clock with `glFinish`, two runs of each build taken in turns. Older figures here were taken without `glFinish` and are not comparable.
+
+  | zoom | Full before | Full | Balanced | Economy before | Economy |
+  |---|---|---|---|---|---|
+  | 2.0 | 72 | 100 | 92 | 42 | 37 |
+  | 1.0 | 91 | 114 | 107 | 57 | 48 |
+  | 0.5 | 68 | 94 | 89 | 42 | 37 |
+
+  At rest; includes the smoothing pass. Frames that redraw the shadow map cost more, 133 / 162 at zoom 2.0 / 1.0 in an earlier run. This is a software renderer, where every pixel costs far more than on a GPU. A device has to tell what it means there. Building the ground of a chunk takes 12.3 ms instead of 8.
+- Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
 - Unit models: 660-960 triangles per figure, one draw call each. Three figures for soldiers, two for scouts, one for civilians.
@@ -248,15 +291,22 @@ Before: build with the setting off, start or load a game, then switch on Options
 
 To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map", then 3D on. The map must stay 2D and playable.
 
+## Close-ups
+
+`Map3DView.startCloseUp` takes the camera low and near to a tile, or to one wonder in a city, and slowly part of the way around it for 9 seconds; `endCloseUp` brings it back.
+The reward cards for wonders, natural wonders and new or captured cities use it on screens wider than high, with the card at the right. Labels are hidden meanwhile.
+Only then does the camera turn (`yaw`). Picking and dragging assume it does not, so a popup must be in front.
+
+World wonders are in `Wonders` (list), `WondersOld` and `WondersNew` (models). `Map3DTests` checks that the list is complete.
+
 ## Known gaps
 
 - **Not run on a device or the iOS simulator.** Only the static RoboVM gate was run. First things to check there: shader compilation under MetalANGLE, vertex
   texture reads, depth precision (16 bit), pinch and drag feel, frame time.
-- No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
-- Planes and missiles have models but are not drawn: the map shows based aircraft only as a number at their city or carrier, in 2D as in 3D.
-- Only seven world wonders have a model. The others are not shown.
+- Aircraft over their base cannot be tapped, only their city or carrier.
+- World wonders: all have a model except the Great Firewall and the Hubble Space Telescope. A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.
 - After Android loses its GL context, generated textures would be blank until the world is reloaded. iOS keeps its context.

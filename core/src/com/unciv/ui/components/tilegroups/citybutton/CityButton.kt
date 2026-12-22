@@ -96,19 +96,27 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
         pack()
 
-        // If city damaged - add health bar
-        if (isCityViewable && foreignCityView.getHealth() < foreignCityView.getMaxHealth().toFloat()) {
-            val healthBar = ImageGetter.getHealthBar(foreignCityView.getHealth().toFloat(),
-                foreignCityView.getMaxHealth().toFloat(), 100f, 3f)
-            addActor(healthBar)
-            healthBar.center(this)
-            healthBar.y = cityTable.y + cityTable.height - healthBar.height - 1f
-        }
+        updateHealthBar()
 
         setOrigin(Align.center)
         centerX(tileGroup)
 
         updateHiddenUnitMarkers(isCityViewable)
+    }
+
+    private var healthBar: Actor? = null
+
+    /** If city damaged - add health bar */
+    internal fun updateHealthBar() {
+        healthBar?.remove()
+        healthBar = null
+        val health = tileGroup.layerCityButton.heldHealth ?: foreignCityView.getHealth()
+        if (!isViewable || health >= foreignCityView.getMaxHealth()) return
+        val newBar = ImageGetter.getHealthBar(health.toFloat(), foreignCityView.getMaxHealth().toFloat(), 100f, 3f)
+        addActor(newBar)
+        newBar.center(this)
+        newBar.y = cityTable.y + cityTable.height - newBar.height - 1f
+        healthBar = newBar
     }
 
     private enum class HiddenUnitMarkerPosition {Left, Center, Right}

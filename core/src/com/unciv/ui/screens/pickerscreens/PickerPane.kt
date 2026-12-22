@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.SplitPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.ui.VerticalGroup
+import com.badlogic.gdx.scenes.scene2d.utils.Layout
 import com.unciv.Constants
 import com.unciv.GUI
 import com.unciv.ui.images.IconTextButton
@@ -76,7 +77,9 @@ class PickerPane(
     override fun layout() {
         super.layout()
         // Give long descriptions more room - on small screens the default 15% only shows two lines
-        val bottomHeight = (descriptionLabel.prefHeight + 20f).coerceIn(
+        // Subclasses may have replaced the label with other content, like the religion pickers do
+        val contentHeight = (descriptionScroll.actor as? Layout)?.prefHeight ?: 0f
+        val bottomHeight = contentHeight.coerceIn(
             (height * (1f - screenSplit)).coerceAtMost(maxBottomTableHeight),
             (height * (1f - minScreenSplit)).coerceAtMost(maxBottomTableHeight)
         )

@@ -8,21 +8,36 @@ import com.unciv.utils.DebugUtils
  *  All GLSL of the 3D map. GLSL ES 1.00 without extensions, which is what the iOS build's GLES 2 context (MetalANGLE) accepts and desktop GL
  *  compiles too.
  */
-/** @param isEconomical Leave out what costs many texture reads per pixel */
-class Map3DShaders(val isEconomical: Boolean) : Disposable {
-    val terrain = compile("terrain", TERRAIN_VERTEX, TERRAIN_FRAGMENT)
+/**
+ *  @param isEconomical Leave out what costs many texture reads per pixel
+ *  @param hasShadowMap Take shadows from a [ShadowMap] instead of the baked [ShadowMask]
+ */
+class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Disposable {
+    /** Ground without water, with both, and open water: each reads only the textures it needs. By [TerrainField.Ground]. */
+    val terrain = TerrainField.Ground.entries.map { ground ->
+        val parts = (if (ground != TerrainField.Ground.Water) "#define HAS_LAND\n" else "") + (if (ground != TerrainField.Ground.Land) "#define HAS_WATER\n" else "")
+        compile("terrain $ground", TERRAIN_VERTEX, parts + TERRAIN_FRAGMENT)
+    }
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
     val decal = compile("decal", DECAL_VERTEX, DECAL_FRAGMENT)
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
+    val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
+    val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
+    // Seen from the sun, for the shadow map
+    val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
-        for (shader in listOf(terrain, backdrop, prop, decal, billboard, model)) shader.dispose()
+        for (shader in terrain + listOfNotNull(backdrop, prop, decal, billboard, model, building, smoothing, groundDepth, propDepth, modelDepth)) shader.dispose()
     }
 
-    private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
-        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, (if (isEconomical) "#define ECONOMY\n" else "") + PRECISION_FRAGMENT + SCENE + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
+    /** Also for shaders kept elsewhere: they can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
+    fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
+        val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
+        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         if (!shader.isCompiled) throw IllegalStateException("3D map shader '$name' failed to compile:\n${shader.log}")
         return shader
     }
@@ -53,7 +68,7 @@ precision mediump sampler2D;
         private const val SCENE = """
 uniform sampler2D u_fog;     // r: explored, g: in view now
 uniform vec4 u_fogRect;      // world x and z of the texture's origin, texture widths per world unit
-const vec3 SUN = vec3(-0.68, 0.72, -0.12); // same as in ShadowCasters
+const vec3 SUN = vec3(-0.580, 0.807, -0.105); // same as in ShadowCasters
 
 vec2 fogCoord(vec3 world) { return (world.xz - u_fogRect.xy) * u_fogRect.zw; }
 
@@ -91,6 +106,68 @@ vec3 paper(vec4 fine, vec4 broad) {
 }
 """
 
+        /**
+         *  Light and shadow. Colours come in as they look on screen; [lit] returns amounts of light, which [finished] or [toned] turn into colours again.
+         */
+        private const val LIGHT = """
+uniform vec3 u_toEye;
+uniform float u_shadowShift;    // same as u_offsetX
+uniform sampler2D u_shadow;     // baked: with a shadow map only the darkness around the foot of things, otherwise their shadows too
+uniform vec4 u_shadowRect;
+float bakedAt(vec3 world) { return texture2D(u_shadow, (world.xz - u_shadowRect.xy) * u_shadowRect.zw).a; }
+
+// How much of the sun reaches a place, 0 to 1. world: before it is moved to another copy of the world
+#ifdef SHADOW_MAP
+uniform sampler2D u_shadowMap;
+uniform mat4 u_shadowView;
+uniform vec2 u_shadowSize;
+float isLit(vec2 texel, float depth) { return step(depth, dot(texture2D(u_shadowMap, texel / u_shadowSize), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 0.0))); }
+float sunlitAt(vec3 world, vec3 normal) {
+    vec3 at = (u_shadowView * vec4(world + vec3(u_shadowShift, 0.0, 0.0) + normal * 0.022 + SUN * 0.012, 1.0)).xyz * 0.5 + 0.5;
+    vec2 place = at.xy * u_shadowSize;
+    // Four readings, weighted so that the edge moves smoothly
+    vec2 corner = floor(place - 0.5) + 0.5;
+    vec2 b = place - corner;
+    return mix(
+        mix(isLit(corner, at.z), isLit(corner + vec2(1.0, 0.0), at.z), b.x),
+        mix(isLit(corner + vec2(0.0, 1.0), at.z), isLit(corner + vec2(1.0, 1.0), at.z), b.x), b.y
+    );
+}
+float groundSunlitAt(vec3 world, vec3 normal) { return sunlitAt(world, normal); }
+float openSkyAt(vec3 world) { return 1.0 - 0.62 * bakedAt(world); }
+#else
+// Scenery has its shadows in its colours then
+float sunlitAt(vec3 world, vec3 normal) { return 1.0; }
+float groundSunlitAt(vec3 world, vec3 normal) { return 1.0 - 0.92 * bakedAt(world); }
+float openSkyAt(vec3 world) { return 1.0; }
+#endif
+
+// albedo: colour of the material. ao: how much of the sky it sees. gloss: 0 matt to 1 glass
+vec3 lit(vec3 albedo, vec3 normal, float sunlit, float ao, float gloss, vec3 toEye) {
+    float sun = max(dot(normal, SUN), 0.0) * sunlit * mix(1.0, ao, 0.3);
+    // Blue from above, warm from the ground; a weak light from the player's side keeps faces and housefronts from going dark
+    vec3 sky = mix(vec3(0.34, 0.31, 0.27), vec3(0.62, 0.78, 1.02), normal.y * 0.5 + 0.5);
+    float fill = max(dot(normal, vec3(0.20, 0.30, 0.93)), 0.0);
+    vec3 light = vec3(2.28, 2.00, 1.54) * sun + (sky + vec3(0.24, 0.22, 0.20) * fill) * ao;
+    vec3 color = albedo * albedo * light;
+#ifndef ECONOMY
+    float shine = max(dot(normal, normalize(SUN + toEye)), 0.0);
+    color += vec3(1.0, 0.92, 0.78) * sun * gloss * pow(shine, 10.0 + 110.0 * gloss) * 2.4;
+    // Never a negative base: pow would return nonsense where a surface faces the viewer exactly
+    color += sky * ao * gloss * pow(1.0 - clamp(dot(normal, toEye), 0.0, 1.0), 4.0) * 0.5;
+#endif
+    return color;
+}
+
+// From amounts of light to colours. Bright things lose colour gently instead of being cut off.
+vec3 toned(vec3 light) {
+    vec3 x = light * 0.56;
+    vec3 color = sqrt(clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0));
+    // The curve takes some of the colour away; this is a map to be read outdoors
+    return clamp(mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))), color, 1.07), 0.0, 1.0);
+}
+"""
+
         /** Darker towards the corners of the view, which leads the eye to the middle */
         private const val VIGNETTE = """
 uniform vec4 u_view;         // left and lower edge in pixels, 1 / size in pixels
@@ -98,6 +175,13 @@ float vignette() {
     vec2 at = (gl_FragCoord.xy - u_view.xy) * u_view.zw - 0.5;
     return 1.0 - 0.45 * dot(at, at) * dot(at, at) * 2.0;
 }
+// The air between here and the far edge of the view, which is always at the top
+vec3 aired(vec3 color) {
+    float far = smoothstep(0.72, 1.06, (gl_FragCoord.y - u_view.y) * u_view.w);
+    return mix(color * vignette(), vec3(0.70, 0.77, 0.83), far * 0.20);
+}
+// The last step for everything in the world. fog: what u_fog says there
+vec3 finished(vec3 light, vec2 fog) { return aired(remembered(toned(light), fog.g)); }
 """
 
         private const val TERRAIN_VERTEX = """
@@ -132,14 +216,14 @@ void main() {
 
         private const val TERRAIN_FRAGMENT = """
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
+uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock
+uniform sampler2D u_water;   // r, g: slope of waves, b: foam, a: light on the bottom
 uniform sampler2D u_tiles;   // see TilePaintTexture
 varying vec2 v_local;
 uniform vec2 u_detailScale;
 uniform float u_time;
 uniform float u_grid;
 uniform float u_near;        // 1 near, 0 from afar, where fine detail turns into noise
-uniform sampler2D u_shadow;
-uniform vec4 u_shadowRect;
 varying vec4 v_world;
 varying vec4 v_shape;
 varying vec4 v_color;
@@ -157,27 +241,42 @@ void main() {
     // and is undefined (in GLSL ES and in Metal) where those take another path. u_fog and u_tiles have no mipmaps.
     vec4 fine = fineDetail(at, u_detail);
     vec4 broad = broadDetail(at, u_detail);
+#ifdef ECONOMY
     // Waves. The broad pattern bends the finer ones, so that they do not repeat visibly.
     float drift = u_time * 0.010;
-    vec2 bend = (broad.ra - 0.5) * 0.22;
-    float waveA = texture2D(u_detail, at * 0.75 + bend + vec2(drift, drift * 0.6)).a;
-#ifdef ECONOMY
-    float ripple = waveA - 0.5;
-    float glint = 0.0;
+    float waveA = texture2D(u_detail, at * 0.75 + (broad.ra - 0.5) * 0.22 + vec2(drift, drift * 0.6)).a;
 #else
-    float waveB = texture2D(u_detail, at * 1.25 - bend + vec2(-drift * 0.9, drift * 0.5) + 0.5).a;
-    float ripple = waveA - waveB;
-    // The sun catches only a crest here and there
-    float glint = texture2D(u_detail, at * 3.0 + bend * 2.0 + vec2(drift * 1.7, -drift)).a * texture2D(u_detail, at * 2.25 - bend - vec2(drift, drift * 1.4)).a;
+#ifdef HAS_LAND
+    // The height here and a step to either side: from that, how the surface leans
+    const float STEP = 1.5 / 1024.0;
+    vec4 height = texture2D(u_ground, at);
+    vec4 leanX = height - texture2D(u_ground, at + vec2(STEP, 0.0));
+    vec4 leanZ = height - texture2D(u_ground, at + vec2(0.0, STEP));
+    // The same rock seen from the side, for cliffs
+    float cliff = texture2D(u_ground, vec2(at.x + at.y, v_world.w * 0.42)).a;
+#endif
+#ifdef HAS_WATER
+    vec2 bend = (broad.ra - 0.5) * 0.10;
+    float drift = u_time * 0.012;
+    vec4 waveA = texture2D(u_water, at + bend + vec2(drift, drift * 0.6));
+    vec4 waveB = texture2D(u_water, at * 1.75 - bend + vec2(-drift * 0.8, drift * 1.1) + 0.37);
+#endif
 #endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
-    float shadow = texture2D(u_shadow, (v_world.xz - u_shadowRect.xy) * u_shadowRect.zw).a;
 
+    vec3 ground = vec3(v_world.x, max(v_world.y, 0.0), v_world.z);
+#ifndef HAS_LAND
+    vec3 land = v_color.rgb;
+    vec3 landLight = vec3(0.0);
+    float sunlit = groundSunlitAt(ground, vec3(0.0, 1.0, 0.0));
+#else
     // Land
     vec3 normal = vec3(v_shape.x, sqrt(max(0.0, 1.0 - dot(v_shape.xy, v_shape.xy))), v_shape.y);
     float steep = smoothstep(0.80, 0.55, normal.y);
     vec4 material = v_material;
     vec3 land = v_color.rgb;
+    float mask = bakedAt(vec3(v_world.xyz));
+#ifdef ECONOMY
     land = mix(land, vec3(0.44, 0.41, 0.36), steep * (1.0 - material.w) * 0.75);
     material.z = max(material.z, steep);
     float pattern = material.x * (fine.r - 0.5) * 0.26
@@ -187,47 +286,102 @@ void main() {
     land *= 1.0 + pattern + (broad.a - 0.5) * 0.18;
     // Drier and lusher patches in the grass
     land = mix(land, land * vec3(1.12, 1.03, 0.86), material.x * smoothstep(0.45, 0.85, broad.r) * 0.6);
+#else
+    material /= max(0.001, dot(material, vec4(1.0)));
+    // Drier, lusher and mossy patches, several tiles across and smaller
+    // Real meadows are far less green than one thinks
+    vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.84);
+    green *= mix(vec3(0.84, 0.92, 0.80), vec3(1.08, 0.99, 0.84), smoothstep(0.20, 0.85, broad.r * 0.55 + broad.a * 0.45));
+    green *= 0.70 + 0.46 * height.r + 0.16 * (broad.a - 0.5);
+    vec3 earth = vec3(0.44, 0.36, 0.26) * (0.58 + 0.66 * height.g);
+    // Earth shows where the grass is thin, in woods and where the slope is too steep for it. It lies lower, so grass covers its edges.
+    float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.75 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.90, 0.74, normal.y) * 0.8;
+    green = mix(green, earth, smoothstep(0.35, 0.65, bare + (height.g - height.r) * 0.55));
+    vec3 dune = land * (0.72 + 0.42 * height.b);
+    vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.42 + 0.95 * height.a);
+    vec3 white = land * (1.04 + 0.12 * height.b);
+    // Cliffs: blocks in layers, bent and broken
+    float strata = sin(v_world.w * 31.0 + broad.a * 6.0 + cliff * 2.4) * 0.5 + sin(v_world.w * 77.0 + broad.r * 5.0) * 0.25;
+    vec3 wall = mix(vec3(0.58, 0.51, 0.43), land, 0.25) * (0.46 + 0.92 * cliff + 0.16 * strata);
+    land = green * material.x + dune * material.y + stone * material.z + white * material.w;
+    float isWall = smoothstep(0.35, 0.65, steep + (cliff - 0.5) * 0.5) * (1.0 - material.w * 0.6);
+    land = mix(land, wall, isWall);
+    vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 0.5, material.z + isWall * 0.6);
+    normal = normalize(normal + vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near
+        + vec3(leanX.a, 0.0, leanZ.a) * isWall * 2.4);
+#endif
     // Snow settles on high ground, less on cliffs
-    float snow = smoothstep(0.92, 1.12, v_world.w + (fine.b - 0.5) * 0.45 - steep * 0.12);
-    land = mix(land, vec3(0.80, 0.83, 0.89), snow);
+    float snow = smoothstep(0.98, 1.16, v_world.w + (fine.b - 0.5) * 0.34 + (broad.a - 0.5) * 0.30 - smoothstep(0.62, 0.30, normal.y) * 0.42);
+    land = mix(land, vec3(0.98, 0.99, 1.02), snow);
     // Beach, but not around marsh pools or river banks
     float beach = smoothstep(0.075, 0.015, v_world.w + (fine.a - 0.5) * 0.05) * step(0.99, v_shape.z);
     land = mix(land, vec3(0.82, 0.75, 0.58) * (0.9 + 0.2 * fine.g), beach * (1.0 - material.w) * 0.85);
+    // Where the last wave has been
+    float wetSand = smoothstep(0.024, 0.008, v_world.w + (fine.a - 0.5) * 0.02) * step(0.99, v_shape.z) * (1.0 - material.w);
+    land *= 1.0 - 0.36 * wetSand;
     float bank = smoothstep(0.75, 0.35, v_shape.z);
     land = mix(land, land * vec3(0.72, 0.80, 0.62), bank * 0.7);
-    land *= lightOn(normal, v_color.a * (1.0 - 0.92 * shadow));
+    // Mud at the water's edge
+    land = mix(land, vec3(0.42, 0.35, 0.25), smoothstep(0.50, 0.42, v_shape.z + (fine.a - 0.5) * 0.10) * 0.55);
+    float sunlit = groundSunlitAt(ground, normal);
+    vec3 landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), snow * 0.22 + wetSand * 0.35, u_toEye);
+#endif
 
     // Water
     float depth = max(-v_world.w, 0.0);
     float river = smoothstep(0.40, 0.31, v_shape.z + (fine.a - 0.5) * 0.10);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
-    vec3 color = land;
+    vec3 color = landLight;
     vec3 memory = drawing(land);
+#ifdef HAS_WATER
     if (wet > 0.0) {
-        float deep = smoothstep(0.10, 0.62, depth);
+        float deep = smoothstep(0.12, 0.66, depth);
+#ifdef ECONOMY
         // Turquoise over sand, then teal, then the blue of the open sea, each fading into the next
         vec3 water = mix(vec3(0.36, 0.67, 0.64), vec3(0.17, 0.48, 0.55), smoothstep(0.0, 0.17, depth));
         water = mix(water, vec3(0.075, 0.27, 0.42), deep);
         water = mix(water, vec3(0.17, 0.42, 0.48), river * (1.0 - deep) * smoothstep(0.10, 0.0, depth) * 0.8);
         water = mix(water, v_color.rgb * vec3(0.60, 0.82, 0.78), (1.0 - smoothstep(0.0, 0.13, depth)) * 0.40 * (1.0 - river));
         // v_color.a: where the wind ruffles the sea, in patches much larger than a tile
-        water *= 0.93 + 0.13 * ripple + (broad.a - 0.5) * 0.08 + 0.12 * v_color.a;
-        water += vec3(1.0, 0.97, 0.90) * smoothstep(0.52, 0.80, glint) * smoothstep(0.45, 0.85, v_color.a) * 0.22 * u_near * smoothstep(0.03, 0.12, depth);
+        water *= 0.93 + 0.13 * (waveA - 0.5) + (broad.a - 0.5) * 0.08 + 0.12 * v_color.a;
         float foam = smoothstep(0.020, 0.0, depth) * 0.70;
-#ifndef ECONOMY
-        // Foam lines roll towards the shore
-        float roll = sin(depth * 95.0 + u_time * 1.1 + waveA * 7.0);
-        foam = max(foam, smoothstep(0.085, 0.0, depth) * smoothstep(0.45, 1.05, roll + (fine.r - 0.5) * 0.9) * 0.75);
-#endif
         water = mix(water, vec3(0.93, 0.97, 0.96), foam * 0.60 * (1.0 - river));
-        color = mix(land, water, wet);
+        color = mix(landLight, water * water * (0.55 + 1.35 * sunlit), wet);
+#else
+        // v_color.a: where the wind ruffles the sea, in patches much larger than a tile
+        float wind = mix(0.35, 1.0, v_color.a) * mix(0.45, 1.0, smoothstep(0.02, 0.30, depth));
+        vec2 slope = (waveA.rg + waveB.rg - 1.0) * wind * mix(0.45, 1.0, u_near);
+        vec3 surface = normalize(vec3(slope.x * 0.62, 1.0, slope.y * 0.62));
+        float through = max(river * 0.10, depth);
+        // The bottom, with a net of light on it, seen through water that swallows red first
+        vec3 bottom = v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95) * (0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth));
+        vec3 clear = exp(-through * vec3(19.0, 8.0, 6.2));
+        vec3 body = mix(vec3(0.014, 0.112, 0.168), vec3(0.006, 0.040, 0.095), deep);
+        body = mix(body, vec3(0.045, 0.130, 0.120), river * (1.0 - deep));
+        vec3 sea = (bottom * clear + body * (1.0 - clear)) * (0.62 + 1.50 * sunlit);
+        // Lighter where a wave leans away and lets light through
+        sea *= 1.0 + slope.y * 0.75 + (broad.a - 0.5) * 0.16;
+        // Sky on the surface, more of it towards the horizon, and the sun on the crests
+        float mirror = 0.03 + 0.97 * pow(1.0 - clamp(dot(surface, u_toEye), 0.0, 1.0), 5.0);
+        sea = mix(sea, mix(vec3(0.62, 0.74, 0.86), vec3(0.22, 0.42, 0.76), surface.y * surface.y), clamp(mirror * 1.6, 0.0, 0.7));
+        vec3 half_ = normalize(SUN + u_toEye);
+        vec3 crest = normalize(vec3(slope.x * 1.5, 1.0, slope.y * 1.5));
+        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 1.9 * sunlit * wind;
+        // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
+        float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
+        float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
+        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - river);
+        foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
+        color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam, 0.0, 0.9)), wet);
+#endif
         // On the drawn map, a wash of ink that darkens out to sea
         vec3 wash = mix(vec3(0.60, 0.63, 0.55), vec3(0.42, 0.50, 0.49), deep) * (0.96 + 0.10 * broad.a);
         wash = mix(wash, vec3(0.38, 0.38, 0.33), smoothstep(0.030, 0.006, depth) * 0.45);
         memory = mix(memory, wash, wet);
     }
+#endif
 
-    color = mix(memory, graded(color), smoothstep(0.30, 0.70, fog.g));
+    color = mix(memory, toned(color), smoothstep(0.30, 0.70, fog.g));
 
     // Everything painted on the ground: lens tint, hex grid, highlights. Most tiles have none of it.
     vec4 marks = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.25));
@@ -269,7 +423,7 @@ void main() {
         // Tiles only guessed at can still be selected
         color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
     }
-    gl_FragColor = vec4(color * vignette(), 1.0);
+    gl_FragColor = vec4(aired(color), 1.0);
 }
 """
 
@@ -289,23 +443,11 @@ uniform vec2 u_detailScale;
 varying vec2 v_at;
 void main() {
     vec2 at = v_at * u_detailScale;
-    gl_FragColor = vec4(paper(fineDetail(at, u_detail), broadDetail(at, u_detail)) * vignette(), 1.0);
+    gl_FragColor = vec4(aired(paper(fineDetail(at, u_detail), broadDetail(at, u_detail))), 1.0);
 }
 """
 
-        private const val PROP_VERTEX = """
-attribute vec3 a_position;
-attribute vec4 a_normal;
-attribute vec4 a_color;      // a: how much it bends in the wind
-uniform mat4 u_projView;
-uniform float u_offsetX;
-uniform float u_time;
-uniform sampler2D u_tiles;
-uniform vec2 u_tilesSize;
-uniform vec3 u_tilesOrigin;
-varying vec3 v_color;
-varying vec2 v_fog;
-
+        private const val PARTING = """
 // How far the wood around here has made way for a unit
 float parting() {
     float column = floor((a_position.x - u_tilesOrigin.x) / 1.5 + 0.5);
@@ -317,23 +459,66 @@ float parting() {
     return level * smoothstep(0.80, 0.62, distance(a_position.xz, middle));
 }
 
+"""
+
+        private const val PROP_VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_normal;
+attribute vec4 a_color;      // a: how much it bends in the wind, from 0 to 0.49, or from 0.51 to 1 if it has leaves
+uniform mat4 u_projView;
+uniform float u_offsetX;
+uniform float u_time;
+uniform sampler2D u_tiles;
+uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;
+varying vec3 v_color;
+varying vec2 v_fog;
+varying vec2 v_grain;
+varying float v_leafy;
+varying vec3 v_normal;
+varying vec3 v_world;
+
+$PARTING
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     vec3 at = a_position;
     // a_normal.w: height above the ground of what can make way, 0 for everything else
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
+    float leafy = step(0.505, a_color.a);
+    float sway = (a_color.a - leafy * 0.51) * 2.04;
+    // Slanted, so that upright walls get some of the pattern too. Leaves are finer.
+    v_grain = vec2(a_position.x + a_position.y * 0.7, a_position.z - a_position.y * 0.9) * (1.1 + leafy * 1.7);
+    v_leafy = leafy;
+    v_normal = a_normal.xyz * 2.0 - 1.0;
+    v_world = at;
     at.y *= risen(v_fog.r);
-    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * a_color.a;
-    v_color = a_color.rgb * lightOn(a_normal.xyz * 2.0 - 1.0, 1.0);
+    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway;
+    v_color = a_color.rgb;
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
 }
 """
         private const val PROP_FRAGMENT = """
+uniform sampler2D u_detail;
 varying vec3 v_color;
 varying vec2 v_fog;
+varying vec2 v_grain;
+varying float v_leafy;
+varying vec3 v_normal;
+varying vec3 v_world;
 void main() {
+    vec3 color = v_color;
+    vec3 normal = normalize(v_normal);
+#ifndef ECONOMY
+    // Weathering: without it, scenery looks like plastic
+    vec4 grain = texture2D(u_detail, v_grain);
+    float leaves = grain.b * 0.75 + grain.r * 0.25;
+    // Twigs stick out and the sky shows between them. From afar the pattern averages out and the outline is smooth again.
+    float leafy = step(0.5, v_leafy);
+    if (leaves < (0.60 - dot(normal, u_toEye)) * 1.35 * leafy) discard;
+    color *= 1.0 + mix((grain.b - 0.55) * 0.24 + (grain.r - 0.5) * 0.24, (leaves - 0.60) * 1.25, leafy);
+#endif
     if (v_fog.r < 0.62) discard;
-    gl_FragColor = vec4(remembered(graded(v_color), v_fog.g) * vignette(), 1.0);
+    gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
 }
 """
 
@@ -345,11 +530,10 @@ uniform mat4 u_projView;
 uniform float u_offsetX;
 varying vec4 v_color;
 varying vec2 v_fog;
-varying vec2 v_shadow;
-uniform vec4 u_shadowRect;
+varying vec3 v_world;
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
-    v_shadow = (a_position.xz - u_shadowRect.xy) * u_shadowRect.zw;
+    v_world = a_position;
     v_color = a_color;
     vec4 at = vec4(a_position.x + u_offsetX, a_position.y * risen(v_fog.r), a_position.z, 1.0);
     gl_Position = u_projView * at;
@@ -359,15 +543,15 @@ void main() {
 }
 """
         private const val DECAL_FRAGMENT = """
-uniform sampler2D u_shadow;
 uniform float u_shading;     // 0 for arrows, which are not part of the world
 varying vec4 v_color;
 varying vec2 v_fog;
-varying vec2 v_shadow;
+varying vec3 v_world;
 void main() {
-    float shadow = texture2D(u_shadow, v_shadow).a * u_shading;
+    vec3 up = vec3(0.0, 1.0, 0.0);
+    float sunlit = mix(1.0, groundSunlitAt(v_world, up), u_shading);
     if (v_fog.r < 0.60) discard;
-    gl_FragColor = vec4(remembered(graded(v_color.rgb * mix(vec3(1.0), vec3(0.50, 0.54, 0.62), shadow)), v_fog.g) * vignette(), v_color.a);
+    gl_FragColor = vec4(finished(lit(v_color.rgb, up, sunlit, 1.0, 0.0, u_toEye), v_fog), v_color.a);
 }
 """
 
@@ -418,8 +602,9 @@ uniform mat4 u_bones[$MAX_BONES];
 uniform vec3 u_nation1;
 uniform vec3 u_nation2;
 varying vec3 v_color;
-#ifndef ECONOMY
 varying vec3 v_normal;
+varying vec3 v_world;
+#ifndef ECONOMY
 varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
 #endif
 void main() {
@@ -430,51 +615,129 @@ void main() {
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * nation;
-#ifdef ECONOMY
-    v_color *= lightOn(normal, 1.0) * 1.06;
-#else
     v_normal = normal;
+#ifndef ECONOMY
     v_surface = vec3(a_texCoord0 * 128.0, a_boneWeight0.w * 255.0);
 #endif
-    gl_Position = u_projView * u_world * vec4(at, 1.0);
+    vec4 placed = u_world * vec4(at, 1.0);
+    v_world = placed.xyz;
+    gl_Position = u_projView * placed;
 }
 """
         private const val MODEL_FRAGMENT = """
 uniform vec4 u_tint;
 uniform float u_alpha;
+uniform float u_sunlit;      // 0 in the shadow of scenery, without a shadow map
 varying vec3 v_color;
-vec4 finished(vec3 color) { return vec4(graded(mix(color, u_tint.rgb, u_tint.a)) * vignette(), u_alpha); }
+varying vec3 v_normal;
+varying vec3 v_world;
+vec4 finished(vec3 light) { return vec4(aired(mix(toned(light), u_tint.rgb, u_tint.a)), u_alpha); }
 #ifdef ECONOMY
-void main() { gl_FragColor = finished(v_color); }
+void main() { gl_FragColor = finished(lit(v_color, normalize(v_normal), u_sunlit, 1.0, 0.06, u_toEye)); }
 #else
 uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b metal, a fur
-varying vec3 v_normal;
 varying vec3 v_surface;
-const vec3 EYE = vec3(0.0, 0.77, 0.64); // about where the camera is, whatever the zoom
 void main() {
     vec4 patterns = texture2D(u_surface, v_surface.xy);
     vec4 is = clamp(1.0 - abs(v_surface.z - vec4(0.0, 2.0, 3.0, 4.0)), 0.0, 1.0);
     float isSkin = clamp(1.0 - abs(v_surface.z - 1.0), 0.0, 1.0);
     float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
     vec3 normal = normalize(v_normal);
-    vec3 base = v_color * (1.0 + grain * dot(is, vec4(0.42, 0.75, 0.40, 0.95)));
-    vec3 light = lightOn(normal, 1.0);
-    float facing = max(dot(normal, EYE), 0.0);
-    float gloss = max(dot(normal, normalize(SUN + EYE)), 0.0);
-    vec3 color = base * light;
-    // Metal mirrors a bright sky above a dark horizon
-    float sky = normal.y * facing * 2.0 - EYE.y;
-    vec3 mirror = base * (0.30 + 0.78 * smoothstep(-0.30, 0.85, sky + grain * 0.6)) + vec3(1.0, 0.96, 0.86) * pow(gloss, 48.0) * (0.60 + grain);
-    color = mix(color, mirror * (0.55 + 0.45 * light), is.z * 0.85);
-    color += vec3(1.0, 0.95, 0.85) * (pow(gloss, 14.0) * (is.y * 0.14 + isSkin * 0.05));
+#ifdef SHADOW_MAP
+    float sunlit = sunlitAt(v_world, normal);
+#else
+    float sunlit = u_sunlit;
+#endif
+    vec3 base = v_color * (1.0 + grain * dot(is, vec4(0.34, 0.50, 0.24, 0.70)));
+    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.05, 0.20, 0.30, 0.04)) + isSkin * 0.12, u_toEye);
+    // Metal mirrors a bright sky above dark ground, and the sun
+    float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.5;
+    float flash_ = pow(max(dot(normal, normalize(SUN + u_toEye)), 0.0), 42.0) * sunlit;
+    vec3 mirror = base * base * (mix(vec3(0.42, 0.38, 0.32), vec3(1.75, 1.85, 2.00), smoothstep(-0.45, 0.95, sky)) + vec3(5.2, 4.7, 3.8) * flash_);
+    light = mix(light, mirror, is.z * 0.75);
     // Light from behind picks figures out from the ground
-    float rim = 1.0 - facing;
-    color += (base * 0.6 + vec3(0.10, 0.12, 0.15)) * rim * rim * rim * (0.5 + 0.5 * normal.y) * 0.6;
-    // Bright cloth keeps its folds instead of turning into plain white
-    color = color / (1.0 + 0.16 * max(color - 0.62, 0.0) / 0.38);
-    gl_FragColor = finished(color);
+    float rim = 1.0 - clamp(dot(normal, u_toEye), 0.0, 1.0);
+    light += (base * base * 0.8 + 0.05) * rim * rim * rim * (0.5 + 0.5 * normal.y);
+    gl_FragColor = finished(light);
 }
 #endif
+"""
+
+        /** Blurs along edges, where neighbouring pixels differ a lot in brightness: jagged lines become smooth, everything else stays sharp. */
+        private const val SMOOTHING_VERTEX = """
+attribute vec3 a_position;  // corners of the viewport, -1 to 1
+varying vec2 v_texCoord;
+void main() {
+    v_texCoord = a_position.xy * 0.5 + 0.5;
+    gl_Position = vec4(a_position, 1.0);
+}
+"""
+        private const val SMOOTHING_FRAGMENT = """
+uniform sampler2D u_texture;
+uniform vec2 u_pixel;
+varying vec2 v_texCoord;
+float brightness(vec3 color) { return dot(color, vec3(0.30, 0.59, 0.11)); }
+void main() {
+    vec3 here = texture2D(u_texture, v_texCoord).rgb;
+    // Between pixels, so that each reading is the average of four
+    float a = brightness(texture2D(u_texture, v_texCoord + vec2(-0.5, -0.5) * u_pixel).rgb);
+    float b = brightness(texture2D(u_texture, v_texCoord + vec2(0.5, -0.5) * u_pixel).rgb);
+    float c = brightness(texture2D(u_texture, v_texCoord + vec2(-0.5, 0.5) * u_pixel).rgb);
+    float d = brightness(texture2D(u_texture, v_texCoord + vec2(0.5, 0.5) * u_pixel).rgb);
+    float middle = brightness(here);
+    float low = min(middle, min(min(a, b), min(c, d)));
+    float high = max(middle, max(max(a, b), max(c, d)));
+    float contrast = high - low;
+    // Across the slope of brightness, that is, along the edge
+    vec2 along = vec2(c + d - a - b, a + c - b - d);
+    float size = max(abs(along.x), abs(along.y));
+    along = size > 0.0001 ? clamp(along / (min(abs(along.x), abs(along.y)) + 0.03), -3.0, 3.0) * u_pixel : vec2(0.0);
+    vec3 near = 0.5 * (texture2D(u_texture, v_texCoord - along * 0.1667).rgb + texture2D(u_texture, v_texCoord + along * 0.1667).rgb);
+    vec3 wide = 0.5 * near + 0.25 * (texture2D(u_texture, v_texCoord - along * 0.5).rgb + texture2D(u_texture, v_texCoord + along * 0.5).rgb);
+    // Too far along, it picks up something that is not part of the edge
+    float wideness = brightness(wide);
+    vec3 smooth_ = wideness < low || wideness > high ? near : wide;
+    gl_FragColor = vec4(mix(here, smooth_, smoothstep(0.04, 0.12, contrast)), 1.0);
+}
+"""
+
+        private const val GROUND_DEPTH_VERTEX = """
+attribute vec3 a_position;
+uniform mat4 u_projView;
+uniform float u_offsetX;
+// A little below the real ground, or its rounded slopes would shade themselves
+void main() { gl_Position = u_projView * vec4(a_position.x + u_offsetX, max(a_position.y, 0.0) * risen(texture2D(u_fog, fogCoord(a_position)).r) - 0.05, a_position.z, 1.0); }
+"""
+        private const val PROP_DEPTH_VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_normal;
+uniform mat4 u_projView;
+uniform float u_offsetX;
+uniform sampler2D u_tiles;
+uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;
+$PARTING
+void main() {
+    vec3 at = a_position;
+    if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
+    float explored = texture2D(u_fog, fogCoord(a_position)).r;
+    at.y = at.y * risen(explored) - (explored < 0.62 ? 5.0 : 0.0);
+    gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
+}
+"""
+        private const val MODEL_DEPTH_VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_boneWeight0;
+uniform mat4 u_projView;
+uniform mat4 u_world;
+uniform mat4 u_bones[$MAX_BONES];
+void main() { gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x * 255.0 + 0.5)] * vec4(a_position, 1.0); }
+"""
+        private const val DEPTH_FRAGMENT = """
+void main() {
+    vec3 parts = fract(gl_FragCoord.z * vec3(1.0, 255.0, 65025.0));
+    gl_FragColor = vec4(parts - parts.yzz * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0), 1.0);
+}
 """
     }
 }

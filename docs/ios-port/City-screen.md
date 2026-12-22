@@ -98,3 +98,25 @@ merges simple. `CityScreen` keeps the map, selection and actions; if the classic
 - Yields show only on worked tiles. Those of free tiles appear with the Citizens tab.
 - Confirmation popups keep the shared popup buttons, which are about 50 units high.
 - New texts are only in English until translated.
+
+## Why not?
+
+Everything that is disabled says why when it is tapped: `Button.disableWithReason` and `Actor.dimWithReason` in `ui/theme/DisabledReason.kt`.
+The reasons for buying are in `BuyButtonFactory.getRejection`, in the order in which the game decides.
+
+After a purchase the card keeps showing what was bought and ignores taps for 0.7 seconds, so that a second tap can't do something else.
+
+## The map in 3D mode
+
+The city screen shows the flat map even if the world is 3D. What it would take to change that:
+
+- **Reusable:** `Map3DScene` (terrain, trees, buildings) is made once per game and shared, so a second view costs little memory. Markers and
+  prices are 2D labels, which `Map3DView` already knows how to place over tiles.
+- **In the way:** `Map3DView` takes a `WorldMapHolder` and its `WorldTileGroup`s. It reads scroll position, zoom and size from the holder, and the game,
+  lenses, popups and fights from the world screen. The city screen has its own `CityMapHolder` with `CityTileGroup`s.
+- **Steps:** put what the view needs behind an interface that both holders implement; make figures, fights and lenses optional; let the label layers
+  take `CityTileGroup`; draw the yellow, green and red outlines of `CityScreen.updateTileGroups` as ground decals; darken tiles that can't be worked;
+  set the camera in `centerMapIn` so that a tile stays at least 44 pt, also at the far end of the tilted view; pick tiles with the 3D view's own method.
+- **Risk:** the last three. A tilted view makes far tiles smaller and lets trees and buildings cover markers, and this is the one place where every
+  tile is a button. A steeper camera for this screen would be needed.
+- **Cheaper:** keep the world's 3D view as a still picture behind the panels, and show the flat map only while citizens or tiles are being managed.

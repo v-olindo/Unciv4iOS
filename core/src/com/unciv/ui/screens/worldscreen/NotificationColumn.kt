@@ -1,0 +1,184 @@
+package com.unciv.ui.screens.worldscreen
+
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.InputEvent
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener
+import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.Timer
+import com.unciv.logic.civilization.Notification
+import com.unciv.models.translations.tr
+import com.unciv.ui.components.extensions.surroundWithCircle
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.input.onClick
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
+import java.util.Collections
+import java.util.IdentityHashMap
+
+/**
+ *  Notifications on phones: a narrow column of icons at the right edge, so they don't cover the map.
+ *  Tap an icon to read it, tap the text to go there, swipe an icon sideways to dismiss it.
+ *  The newest ones show their text for a few seconds by themselves.
+ */
+class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
+    private companion object {
+        /** 44pt */
+        const val rowHeight = 72f
+        const val circleSize = 58f
+        const val iconSize = 34f
+        const val textWidth = 300f
+        const val announced = 2
+        const val secondsAnnounced = 6f
+        const val swipeDistance = 25f
+
+        val memory = NotificationMemory()
+    }
+
+    private fun identitySet(): MutableSet<Notification> = Collections.newSetFromMap(IdentityHashMap())
+    private var keys = IdentityHashMap<Notification, NotificationMemory.Key>()
+    /** Reopened from the history in the overview, may be from an earlier turn */
+    private var reopened: Notification? = null
+    /** Showing their text for a few seconds because they are new */
+    private val announcing = identitySet()
+    /** Showing its text because the player tapped it */
+    private var opened: Notification? = null
+    private var shownState: List<Any> = emptyList()
+
+    init {
+        touchable = Touchable.childrenOnly // the map stays usable between the icons
+    }
+
+    /**
+     *  Rebuilds if needed and places the column into the free strip between [bottom] and [top].
+     *  Without [roomForText] (the tutorial banner is open) new entries wait to be announced.
+     */
+    fun update(notifications: List<Notification>, right: Float, bottom: Float, top: Float, roomForText: Boolean) {
+        // An entry reopened from the history in the overview
+        worldScreen.notificationsScroll.oneTimeNotification?.let {
+            reopened = it
+            opened = it
+            worldScreen.notificationsScroll.oneTimeNotification = null
+        }
+
+        val gameInfo = worldScreen.gameInfo
+        memory.startTurn("${gameInfo.gameId}/${gameInfo.turns}/${gameInfo.currentPlayer}")
+        keys = memory.keysOf(notifications)
+        if (opened !== reopened) reopened = null // closed again
+        keys[reopened]?.let { memory.dismissed.remove(it) }
+        val visible = notifications.filter { keys[it] !in memory.dismissed } +
+            listOfNotNull(reopened?.takeIf { it !in keys })
+        if (roomForText) {
+            val new = visible.filter { it in keys && keys[it] !in memory.seen }
+            for (notification in new.takeLast(announced)) announce(notification)
+            for (notification in new) memory.seen.add(keys[notification]!!)
+        } else {
+            for (notification in announcing) keys[notification]?.let { memory.seen.remove(it) }
+            announcing.clear()
+        }
+
+        val rows = ((top - bottom) / rowHeight).toInt().coerceAtLeast(1)
+        val state = listOf(visible.map { System.identityHashCode(it) }, announcing.map { System.identityHashCode(it) }.sorted(),
+            System.identityHashCode(opened), rows)
+        if (state != shownState) {
+            shownState = state
+            rebuild(visible, rows)
+        }
+        setPosition(right - width, top - height)
+        if (opened != null) toFront() // asked for, so it may cover the tutorial banner
+    }
+
+    private fun announce(notification: Notification) {
+        announcing.add(notification)
+        // A Timer, not an Action: actions would keep the screen rendering while they wait
+        Timer.schedule(object : Timer.Task() {
+            override fun run() = collapse(notification)
+        }, secondsAnnounced)
+    }
+
+    private fun collapse(notification: Notification) {
+        if (announcing.remove(notification)) worldScreen.shouldUpdate = true
+    }
+
+    private fun isExpanded(notification: Notification) = notification === opened || notification in announcing
+
+    /** Closes all texts - the player went on to do something else */
+    fun collapseAll() {
+        if (opened == null && announcing.isEmpty()) return
+        opened = null
+        announcing.clear()
+        worldScreen.shouldUpdate = true
+    }
+
+    private fun rebuild(notifications: List<Notification>, rows: Int) {
+        clearChildren()
+        // Newest first, one row is kept for "more" if they don't all fit
+        val newestFirst = notifications.asReversed()
+        val shown = if (newestFirst.size > rows) rows - 1 else newestFirst.size
+        for (notification in newestFirst.take(shown)) {
+            if (isExpanded(notification)) add(getText(notification)).right().padRight(6f)
+            else add()
+            add(getIconButton(notification)).size(rowHeight).right().row()
+        }
+        if (newestFirst.size > shown) {
+            add()
+            val more = "+${(newestFirst.size - shown).tr()}".toLabel(fontSize = 18, alignment = Align.center)
+                .surroundWithCircle(circleSize, false, BaseScreen.skinStrings.skinConfig.baseColor)
+            more.touchable = Touchable.enabled
+            more.onClick { worldScreen.openEmpireOverview(EmpireOverviewCategories.Notifications) }
+            add(more).size(rowHeight).right().row()
+        }
+        pack()
+    }
+
+    private fun getText(notification: Notification): Table {
+        val bubble = Table()
+        bubble.background = BaseScreen.skinStrings.getUiBackground(
+            "WorldScreen/Notification", BaseScreen.skinStrings.roundedEdgeRectangleShape)
+        val label = notification.text.toLabel(ImageGetter.CHARCOAL, 18, hideIcons = true)
+        val width = minOf(textWidth, label.prefWidth + 1f) // measure first: wrapping labels have no pref width
+        label.wrap = true
+        label.setAlignment(Align.center)
+        bubble.add(label).width(width).minHeight(circleSize - 16f).pad(8f)
+        bubble.touchable = Touchable.enabled
+        bubble.onClick { notification.execute(worldScreen) }
+        return bubble
+    }
+
+    private fun getIconButton(notification: Notification): Actor {
+        val icons = Table()
+        notification.addNotificationIconsTo(icons, worldScreen.gameInfo.ruleset, iconSize)
+        val icon = icons.cells.firstOrNull()?.actor
+            ?: ImageGetter.getImage("OtherIcons/Notifications").apply { setSize(iconSize, iconSize) }
+        icon.setSize(iconSize, iconSize) // plain images keep their own size outside the table
+        val button = Table()
+        button.add(icon.surroundWithCircle(circleSize, false, BaseScreen.skinStrings.skinConfig.baseColor))
+        button.touchable = Touchable.enabled
+        button.addListener(object : ActorGestureListener() {
+            private var dragged = 0f
+            override fun touchDown(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+                dragged = 0f
+            }
+            override fun pan(event: InputEvent?, x: Float, y: Float, deltaX: Float, deltaY: Float) {
+                dragged += deltaX
+            }
+            override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
+                if (isExpanded(notification)) {
+                    announcing.remove(notification)
+                    if (opened === notification) opened = null
+                } else opened = notification
+                worldScreen.shouldUpdate = true
+            }
+            override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
+                if (kotlin.math.abs(dragged) < swipeDistance) return
+                keys[notification]?.let { memory.dismissed.add(it) }
+                if (reopened === notification) reopened = null
+                collapse(notification)
+                worldScreen.shouldUpdate = true
+            }
+        })
+        return button
+    }
+}

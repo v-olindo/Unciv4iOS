@@ -56,6 +56,7 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     private var detail: Mesh? = null
     /** Frame of [UnitModels] in which it was last drawn */
     internal var lastDrawn = 0
+    val detailTriangles get() = (detail?.numIndices ?: 0) / 3
     internal val wantsDetail get() = hasDetail && detail == null
     internal val detailBytes get() = detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0
 
@@ -154,15 +155,13 @@ class UnitModels : Disposable {
     private val models = HashMap<String, UnitModel?>()
     private val surface = Texture(Gdx.files.internal("$FOLDER/Surface.png"), true)
 
-    private var isClose = false
     private var frame = 0
     /** Nanoseconds spent loading details in this frame */
     private var loading = 0L
     private var detailBytes = 0L
 
-    /** To be called once per frame, before drawing. [isClose]: whether units are seen close enough to draw them in detail. */
-    fun startFrame(isClose: Boolean) {
-        this.isClose = isClose
+    /** To be called once per frame, before drawing */
+    fun startFrame() {
         frame++
         loading = 0L
         if (detailBytes <= DETAIL_MEMORY) return
@@ -173,9 +172,10 @@ class UnitModels : Disposable {
         }
     }
 
-    fun draw(model: UnitModel, shader: ShaderProgram, world: Matrix4) {
+    /** Whether the detailed mesh of a model about to be drawn is there. If not, it may take a few frames. */
+    fun obtainDetail(model: UnitModel): Boolean {
         model.lastDrawn = frame
-        if (isClose && model.wantsDetail) {
+        if (model.wantsDetail) {
             if (loading < LOADING_NANOS) {
                 val start = System.nanoTime()
                 model.loadDetail()
@@ -183,7 +183,7 @@ class UnitModels : Disposable {
                 detailBytes += model.detailBytes
             } else Gdx.graphics.requestRendering() // the others come in the next frames
         }
-        model.draw(shader, world, isClose)
+        return model.detailTriangles > 0
     }
 
     init {

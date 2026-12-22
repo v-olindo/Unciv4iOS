@@ -33,6 +33,17 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         index(c)
     }
 
+    /** Changes the colour of vertices that begin with a position, by a factor for each */
+    fun recolor(colorAt: Int, change: (x: Float, y: Float, z: Float, firstFloat: Int, vertices: FloatArray) -> Float) {
+        for (first in 0 until floatCount step floatsPerVertex) {
+            val shade = change(vertices[first], vertices[first + 1], vertices[first + 2], first, vertices)
+            if (shade <= 0.01f) continue
+            val color = NumberUtils.floatToIntColor(vertices[first + colorAt])
+            fun channel(shift: Int, dark: Float) = (color ushr shift and 0xFF) / 255f * (1 - shade * (1 - dark))
+            vertices[first + colorAt] = packBytes(channel(0, SHADE_R), channel(8, SHADE_G), channel(16, SHADE_B), (color ushr 24) / 255f)
+        }
+    }
+
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
         if (indexCount == 0) return null
         val mesh = Mesh(true, vertexCount, indexCount, *attributes)
@@ -42,6 +53,10 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     }
 
     companion object {
+        /** What remains of the colour of a surface that faced the sun: the light of the sky */
+        private const val SHADE_R = 0.40f
+        private const val SHADE_G = 0.44f
+        private const val SHADE_B = 0.54f
         private const val MAX_VERTICES = 65000
 
         fun packBytes(r: Float, g: Float, b: Float, a: Float): Float =

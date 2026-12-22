@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Wonders
+import com.unciv.models.metadata.BaseRuleset
+import com.unciv.models.ruleset.RulesetCache
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
@@ -26,6 +29,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.math.sin
+import kotlin.math.cos
+import kotlin.math.PI
 import kotlin.random.Random
 
 @RunWith(GdxTestRunner::class)
@@ -268,7 +274,12 @@ class Map3DTests {
                 field.sample(tile, edgeX, edgeZ, inside)
                 assertTrue(field.sampleBeyond(edgeX, edgeZ, beyond))
                 assertEquals(inside.height, beyond.height, 0.01f)
-                assertTrue(field.sampleBeyond(x, z, beyond))
+                // All of it, also the corners farthest out
+                for (step in 0 until 24) for (radius in floatArrayOf(0f, 0.5f, 0.87f, 0.999f)) {
+                    val angle = step * PI.toFloat() / 12
+                    assertTrue(field.sampleBeyond(x + cos(angle) * radius, z + sin(angle) * radius, beyond))
+                    assertTrue(beyond.height.isFinite() && beyond.r.isFinite() && beyond.grass.isFinite())
+                }
             }
             // With world wrap only the top and bottom have an edge
             if (worldWrap) assertEquals(2 * grid.columns, places.size) else assertTrue(places.size > 2 * grid.columns)
@@ -288,5 +299,17 @@ class Map3DTests {
         }
         assertTrue(MinimapViewFrame.clip(trapezoid, 80f, 100f, 0f, 50f).isEmpty())
         assertEquals(trapezoid, MinimapViewFrame.clip(trapezoid, -100f, 100f, 0f, 100f))
+    }
+
+    @Test
+    fun `every world wonder that is a building on earth has a model`() {
+        RulesetCache.loadRulesets(noMods = true)
+        val wonders = RulesetCache[BaseRuleset.Civ_V_GnK.fullName]!!.buildings.values.filter { it.isWonder }.map { it.name }.toSet()
+        assertEquals(setOf("Great Firewall", "Hubble Space Telescope"), wonders - Wonders.names)
+        assertEquals(emptySet<String>(), Wonders.names - wonders)
+        for (name in Wonders.names) {
+            val vertices = Wonders.vertexCount(name)
+            assertTrue("$name has $vertices vertices", vertices in 51..2600)
+        }
     }
 }

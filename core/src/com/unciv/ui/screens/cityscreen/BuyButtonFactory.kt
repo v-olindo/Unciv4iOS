@@ -3,11 +3,13 @@ package com.unciv.ui.screens.cityscreen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.unciv.Constants
+import com.unciv.logic.city.CityFlags
 import com.unciv.models.Religion
 import com.unciv.models.ruleset.Building
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.ruleset.PerpetualConstruction
+import com.unciv.models.ruleset.RejectionReasonType
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.stats.Stat
 import com.unciv.models.translations.tr
@@ -15,13 +17,13 @@ import com.unciv.ui.audio.SoundPlayer
 import com.unciv.ui.components.InputDisabling
 import com.unciv.ui.components.UncivTooltip.Companion.addTooltip
 import com.unciv.ui.components.extensions.disable
-import com.unciv.ui.components.extensions.isEnabled
 import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.popups.closeAllPopups
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.disableWithReason
 import com.unciv.utils.Concurrency
 import com.unciv.view.TileView
 
@@ -58,7 +60,7 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
             if (stat != Stat.Gold || cityView.canBePurchasedWithAnyStat(construction))
                 return null
             button.setText("Buy".tr())
-            button.disable()
+            button.disableWithReason("[${construction.name}] can't be bought, only built.")
         } else {
             val constructionBuyCost = cityView.constructions.getStatBuyCost(construction, stat)!!
             button.setText("Buy".tr() + " " + constructionBuyCost.tr() + stat.character)
@@ -68,8 +70,7 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
                 buyButtonOnClick(construction, stat)
             }
             // allow puppets, since isConstructionPurchaseAllowed handles that and exceptions to that rule
-            button.isEnabled = cityScreen.canChangeState &&
-                cityView.constructions.isConstructionPurchaseAllowed(construction, stat, constructionBuyCost)
+            getRejection(construction, stat, constructionBuyCost)?.let { button.disableWithReason(it) }
             preferredBuyStat = stat  // Not very intelligent, but the least common currency "wins"
             if (cityView.constructions.isConstructionPurchaseBlockedByUnit(construction)) {
                 button.addTooltip("Move unit out of city first", 26f, false)
@@ -79,6 +80,25 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
         button.labelCell.pad(5f)
 
         return button
+    }
+
+    /** Why this can't be bought now, or `null` if it can. In the order of what decides in
+     *  [isConstructionPurchaseAllowed][com.unciv.logic.city.CityConstructions.isConstructionPurchaseAllowed]. */
+    private fun getRejection(construction: INonPerpetualConstruction, stat: Stat, cost: Int): String? {
+        val cityView = cityScreen.cityView
+        val constructions = cityView.constructions
+        if (!cityScreen.canChangeState) return "You can only do this on your turn."
+        if (constructions.isConstructionPurchaseAllowed(construction, stat, cost)) return null
+        val reserve = cityView.getStatReserve(stat)
+        return when {
+            cityView.isPuppet() && cityView.getCity().getMatchingUniques(UniqueType.MayBuyConstructionsInPuppets).none() ->
+                "You can't buy anything in a puppet. Annex the city first."
+            cityView.isInResistance() -> "You can't buy anything while the city resists: [${cityView.getFlag(CityFlags.Resistance)}] more turns"
+            constructions.isConstructionPurchaseBlockedByUnit(construction) -> "Move unit out of city first"
+            else -> constructions.getRejectionReasons(construction).filter { it.type != RejectionReasonType.Unbuildable }
+                .minByOrNull { it.getRejectionPrecedence() }?.errorMessage
+                ?: if (reserve < cost) "You need [${cost - reserve}] more [${stat.name}]" else "This can't be bought now."
+        }
     }
 
     private fun buyButtonOnClick(construction: INonPerpetualConstruction, stat: Stat = preferredBuyStat) {
@@ -181,7 +201,13 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
                     }
                     return@runOnGLThread
                 }
-                if (cityScreen.selectedQueueEntry>=0 || cityScreen.selectedConstruction?.let { cityView.constructions.isBuildable(it) } != true) {
+                val panels = cityScreen.panels
+                if (panels != null) {
+                    // Keep showing what was bought. Something else would have its button under the finger.
+                    cityScreen.selectedQueueEntry = -1
+                    cityScreen.selectConstruction(construction)
+                    panels.onPurchase()
+                } else if (cityScreen.selectedQueueEntry>=0 || cityScreen.selectedConstruction?.let { cityView.constructions.isBuildable(it) } != true) {
                     cityScreen.selectedQueueEntry = -1
                     cityScreen.clearSelection()
 

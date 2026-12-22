@@ -55,11 +55,11 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
      *  A mountain as a grid of rings around the middle
      *  @param outline Reach in each direction (angle)
      *  @param heightAt Height above the ground at a point relative to the middle, where t is 0 at the outline and 1 in the middle
-     *  @param paintAt Colour by height, steepness (normal's y: 1 is flat) and a little noise around 0
+     *  @param paintAt Colour by place, height, steepness (normal's y: 1 is flat) and a little noise around 0
      */
     private inline fun mountain(
         sides: Int, rings: Int, outline: (Float) -> Float, crossinline heightAt: (x: Float, z: Float, t: Float) -> Float,
-        crossinline paintAt: (height: Float, flatness: Float, noise: Float) -> Paint
+        crossinline paintAt: (x: Float, z: Float, height: Float, flatness: Float, noise: Float) -> Paint
     ) {
         val reach = FloatArray(sides) { outline(2 * PI.toFloat() * it / sides) }
         var tallest = 0f
@@ -71,11 +71,11 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
             val localZ = sin(angle) * radius
             val height = heightAt(localX, localZ, t)
             tallest = max(tallest, height)
-            // The rim reaches into the ground
-            out.set(site.x + localX, base + height - (if (ring == 0) 0.10f else 0f), site.z + localZ)
+            // Sunk a little, so that gentle feet are the land's own and the slope rises out of it
+            out.set(site.x + localX, base + height - 0.045f * (1 - t), site.z + localZ)
         }, { x, y, z, flatness ->
             // Fades into the land around it
-            paintAt(y - base, flatness, Noise3D.fractal(x * 5f, z * 5f + y * 3f, 95, 2) - 0.5f).towards(ground, smoothStep(0.10f, 0.01f, y - base))
+            paintAt(x - site.x, z - site.z, y - base, flatness, Noise3D.fractal(x * 5f, z * 5f + y * 3f, 95, 2) - 0.5f).towards(ground, smoothStep(0.15f, 0.02f, y - base))
         })
         val average = reach.average().toFloat()
         // Its shadow, as posts of decreasing height
@@ -89,16 +89,16 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun fuji() {
-        mountain(24, 11, { 0.94f }, { x, z, t ->
-            val slope = t.pow(1.5f) * 0.98f
-            // A shallow crater at the top
-            (slope - 0.06f * smoothStep(0.93f, 1f, t)) * (1 + 0.05f * ridges(x, z, 14f, 1) * (1 - t))
-        }, { height, _, noise ->
-            when {
-                height > 0.52f + noise * 0.22f -> SNOW
-                height > 0.22f + noise * 0.1f -> Paint(0.38f, 0.36f, 0.42f).shade(1f + noise * 0.4f)
-                else -> Paint(0.27f, 0.38f, 0.20f).shade(1f + noise * 0.4f)
-            }
+        fun gully(x: Float, z: Float) = ridges(x, z, 26f, 1)
+        mountain(44, 16, { 0.98f }, { x, z, t ->
+            // A long sweep from the plain, ever steeper, to a blunt top with a crater
+            val slope = 0.16f * t + 0.80f * min(t, 0.93f).pow(2.0f)
+            (slope - 0.05f * smoothStep(0.95f, 1f, t)) * (1 + 0.055f * gully(x, z) * smoothStep(1f, 0.6f, t))
+        }, { x, z, height, _, noise ->
+            // Snow reaches further down in the gullies
+            val snow = smoothStep(0.47f, 0.56f, height - gully(x, z) * -0.10f + noise * 0.12f)
+            val rock = Paint(0.31f, 0.31f, 0.38f).towards(Paint(0.40f, 0.34f, 0.32f), 0.5f + noise)
+            Paint(0.25f, 0.33f, 0.20f).towards(rock, smoothStep(0.16f, 0.34f, height + noise * 0.15f)).towards(SNOW, snow)
         })
         site.scatter(20, 0.74f, 1.0f) { localX, localZ ->
             if (localZ > -0.35f) site.at(localX, localZ) { x, y, z ->
@@ -114,15 +114,15 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun kilimanjaro() {
-        mountain(24, 10, { angle -> 0.96f + 0.03f * sin(angle * 3) }, { x, z, t ->
-            // Broad shoulders and a flat top, with a dip in it
-            0.72f * min(1f, 1.62f * t.pow(1.25f)) * (1 + 0.09f * ridges(x, z, 12f, 2) * (1 - t)) - 0.10f * smoothStep(0.80f, 0.98f, t)
-        }, { height, _, noise ->
-            when {
-                height > 0.58f + noise * 0.34f -> SNOW
-                height > 0.32f + noise * 0.15f -> Paint(0.50f, 0.43f, 0.36f).shade(1f + noise * 0.5f)
-                else -> Paint(0.42f, 0.46f, 0.24f).shade(1f + noise * 0.4f)
-            }
+        fun gully(x: Float, z: Float) = ridges(x, z, 22f, 2)
+        mountain(44, 16, { angle -> 0.98f + 0.02f * sin(angle * 3) }, { x, z, t ->
+            // Broad shoulders carrying a wide, flat dome
+            val shoulder = 0.24f * smoothStep(0f, 0.55f, t)
+            val dome = 0.40f * smoothStep(0.36f, 0.76f, t) - 0.045f * smoothStep(0.88f, 1f, t)
+            (shoulder + dome) * (1 + 0.07f * gully(x, z) * smoothStep(1f, 0.7f, t))
+        }, { x, z, height, _, noise ->
+            val snow = smoothStep(0.44f, 0.54f, height + gully(x, z) * 0.09f + noise * 0.14f)
+            Paint(0.36f, 0.40f, 0.22f).towards(Paint(0.42f, 0.37f, 0.33f), smoothStep(0.16f, 0.30f, height + noise * 0.15f)).towards(SNOW, snow)
         })
         site.scatter(9, 0.80f, 1.0f) { localX, localZ ->
             site.at(localX, localZ) { x, y, z -> props.umbrellaPine(x, y, z, site.between(0.24f, 0.32f), Flora.OLIVE, site.angle(), random) }
@@ -130,20 +130,22 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun kailash() {
-        mountain(24, 12, { angle ->
-            // Four faces
-            0.80f / max(abs(cos(angle + 0.5f)), abs(sin(angle + 0.5f))).pow(0.75f)
+        mountain(44, 20, { angle ->
+            // Four faces with rounded edges
+            0.74f / max(abs(cos(angle + 0.5f)), abs(sin(angle + 0.5f))).pow(0.5f)
         }, { x, z, t ->
-            1.08f * t.pow(1.05f) * (1 + 0.05f * ridges(x, z, 16f, 3) * (1 - t))
-        }, { height, _, noise ->
-            // Snow lies on the ledges between bands of dark rock
-            val band = sin((height + noise * 0.05f) * 62f)
-            when {
-                height > 0.80f + noise * 0.2f -> SNOW
-                height > 0.34f && band > 0.15f -> SNOW.shade(0.92f)
-                height > 0.30f -> Paint(0.30f, 0.29f, 0.32f)
-                else -> Paint(0.48f, 0.43f, 0.37f).shade(1f + noise * 0.5f)
-            }
+            // Steep walls that curve over into a snow dome
+            val wall = sin(min(1f, t * 1.02f).pow(0.92f) * PI.toFloat() / 2)
+            val steps = 0.012f * sin(t * 60f)
+            1.0f * wall * (1 + 0.06f * ridges(x, z, 20f, 3) * (1 - t)) + steps * (1 - t)
+        }, { x, z, height, flatness, noise ->
+            // Snow lies along the ledges between beds of dark rock, and in the gullies
+            val ledge = smoothStep(0.05f, 0.75f, sin((height + noise * 0.035f) * 58f))
+            val gully = smoothStep(0.25f, 0.7f, -ridges(x, z, 20f, 3))
+            val cap = smoothStep(0.66f, 0.84f, height + noise * 0.22f + flatness * 0.08f)
+            val rock = Paint(0.29f, 0.28f, 0.32f).shade(1f + noise * 0.5f)
+            Paint(0.42f, 0.38f, 0.32f).shade(1f + noise * 0.6f).towards(rock, smoothStep(0.14f, 0.28f, height))
+                .towards(SNOW, max(cap, max(ledge * 0.85f, gully * 0.8f) * smoothStep(0.18f, 0.40f, height)))
         })
         // Prayer flags at its foot
         val colors = listOf(Paint(0.25f, 0.42f, 0.70f), LIME_WHITE, Paint(0.75f, 0.22f, 0.18f), Paint(0.26f, 0.55f, 0.32f), Paint(0.88f, 0.72f, 0.24f))
@@ -158,11 +160,12 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun sinai() {
-        mountain(26, 11, { angle -> 0.90f + 0.07f * sin(angle * 5 + 1) }, { x, z, t ->
-            val crag = 1 - abs(2 * Noise3D.value(x * 4.2f + 9, z * 4.2f, 96) - 1)
-            0.78f * t.pow(0.85f) * (0.42f + 0.72f * crag)
-        }, { height, flatness, noise ->
-            Paint(0.58f, 0.37f, 0.27f).towards(Paint(0.74f, 0.55f, 0.40f), flatness * 0.6f).shade(0.88f + height * 0.35f + noise * 0.5f)
+        // Bare granite, split into towers
+        fun crag(x: Float, z: Float) = 1 - abs(2 * Noise3D.fractal(x * 4.6f + 9, z * 4.6f, 96, 2) - 1)
+        mountain(48, 18, { angle -> 0.90f + 0.08f * sin(angle * 5 + 1) + 0.03f * sin(angle * 13) }, { x, z, t ->
+            0.74f * t.pow(0.80f) * (0.34f + 0.86f * crag(x, z).pow(1.5f)) + 0.10f * smoothStep(0.80f, 1f, t)
+        }, { x, z, _, flatness, noise ->
+            Paint(0.50f, 0.34f, 0.27f).towards(Paint(0.66f, 0.51f, 0.40f), flatness * 0.7f).shade(0.62f + 0.55f * crag(x, z) + noise * 0.5f)
         })
         // The monastery at its foot
         site.at(0.16f, 0.72f) { x, y, z ->
@@ -179,29 +182,39 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun sriPada() {
-        mountain(22, 11, { angle -> 0.90f + 0.05f * sin(angle * 4) }, { x, z, t ->
-            (0.22f * t + 0.80f * t.pow(3.2f)) * (1 + 0.16f * ridges(x, z, 11f, 5) * (1 - t))
-        }, { height, flatness, noise ->
-            if (flatness < 0.42f + noise * 0.3f && height > 0.35f) Paint(0.42f, 0.40f, 0.36f)
-            else Paint(0.18f, 0.36f, 0.16f).shade(0.95f + height * 0.35f + noise * 0.5f)
+        fun height(t: Float) = 0.26f * t + 0.68f * smoothStep(0.30f, 1.0f, t).pow(1.15f)
+        mountain(44, 17, { angle -> 0.94f + 0.04f * sin(angle * 4) }, { x, z, t ->
+            height(t) * (1 + 0.15f * ridges(x, z, 17f, 5) * smoothStep(1f, 0.75f, t))
+        }, { x, z, height, flatness, noise ->
+            // Walls of bare rock rising from the forest, with green on every ledge
+            val rock = smoothStep(0.80f, 0.55f, flatness + noise * 0.5f) * smoothStep(0.24f, 0.36f, height)
+            Paint(0.15f, 0.27f, 0.13f).shade(1f + noise * 0.9f + height * 0.3f).towards(Paint(0.44f, 0.42f, 0.38f).shade(1f + noise * 0.5f + ridges(x, z, 17f, 5) * 0.12f), rock)
         })
+        // Forest up to where the rock begins
+        for (i in 0 until 46) {
+            val angle = i * 2.39996f
+            val t = 0.04f + 0.36f * ((i * 7) % 46) / 46f
+            val radius = 0.94f * (1 - t)
+            if (sin(angle) > 0.93f) continue // the way up
+            props.broadleaf(site.x + cos(angle) * radius, base + height(t) * 0.93f, site.z + sin(angle) * radius, site.between(0.13f, 0.19f), (if (i % 3 == 0) Flora.JUNGLE_LIGHT else Flora.JUNGLE).shade(0.85f), angle, random)
+        }
         // Pilgrims' steps with lamps, up to the temple
         for (i in 0..13) {
             val t = i / 14f
-            val radius = 0.80f * (1 - t)
+            val radius = 0.94f * (1 - t)
             val angle = PI.toFloat() / 2 - 0.5f * sin(t * 5f)
-            val height = 0.22f * (t * 0.95f + 0.04f) + 0.80f * (t * 0.95f + 0.04f).pow(3.2f)
-            props.box(site.x + cos(angle) * radius, base + height, site.z + sin(angle) * radius, 0.045f, 0.022f, 0.030f, 0f, Paint(0.86f, 0.82f, 0.70f))
+            val stepHeight = height(t) * 1.04f + 0.02f
+            props.box(site.x + cos(angle) * radius, base + stepHeight, site.z + sin(angle) * radius, 0.045f, 0.022f, 0.030f, 0f, Paint(0.86f, 0.82f, 0.70f))
         }
-        props.box(site.x, base + 0.97f, site.z, 0.11f, 0.05f, 0.09f, 0f, LIME_WHITE)
-        props.frustum(site.x, base + 1.02f, site.z, 0.13f, 0.11f, 0.03f, 0.02f, 0.045f, 0f, Paint(0.68f, 0.30f, 0.18f))
+        props.box(site.x, base + 0.93f, site.z, 0.11f, 0.05f, 0.09f, 0f, LIME_WHITE)
+        props.frustum(site.x, base + 0.98f, site.z, 0.13f, 0.11f, 0.03f, 0.02f, 0.045f, 0f, Paint(0.68f, 0.30f, 0.18f))
         site.scatter(12, 0.76f, 1.0f) { localX, localZ ->
             if (abs(localX) > 0.12f || localZ < 0f) site.at(localX, localZ) { x, y, z -> props.broadleaf(x, y, z, site.between(0.20f, 0.30f), Flora.JUNGLE, site.angle(), random) }
         }
     }
 
     private fun potosi() {
-        mountain(22, 10, { angle -> 0.90f + 0.04f * sin(angle * 3 + 2) }, { x, z, t -> 0.86f * t.pow(1.12f) * (1 + 0.09f * ridges(x, z, 13f, 6) * (1 - t)) }, { height, _, noise ->
+        mountain(40, 16, { angle -> 0.90f + 0.04f * sin(angle * 3 + 2) }, { x, z, t -> 0.80f * t.pow(1.05f) * (1 + 0.11f * ridges(x, z, 21f, 6) * (1 - t)) }, { _, _, height, _, noise ->
             // Streaked with ores of every colour
             val streak = (height * 5.5f + noise * 2.2f).mod(1f)
             when {
@@ -221,11 +234,11 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun krakatoa() {
-        mountain(22, 11, { angle -> 0.62f + 0.05f * sin(angle * 3) }, { x, z, t ->
+        mountain(40, 16, { angle -> 0.62f + 0.05f * sin(angle * 3) }, { x, z, t ->
             val rim = 0.80f
             val slope = if (t < rim) (t / rim).pow(1.35f) * 0.70f else 0.70f - 0.16f * smoothStep(rim, rim + 0.10f, t)
             slope * (1 + 0.10f * ridges(x, z, 12f, 7) * (1 - t))
-        }, { height, flatness, noise ->
+        }, { _, _, height, flatness, noise ->
             when {
                 height < 0.16f + noise * 0.12f -> Paint(0.20f, 0.36f, 0.16f)
                 flatness > 0.92f && height > 0.45f -> LAVA
@@ -254,12 +267,12 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
 
     private fun gibraltar() {
         // A long wall of limestone: sheer towards the right, a green slope on the left
-        mountain(26, 10, { angle -> 0.86f * (1 - 0.22f * abs(cos(angle))) }, { x, z, t ->
+        mountain(44, 16, { angle -> 0.86f * (1 - 0.22f * abs(cos(angle))) }, { x, z, t ->
             val across = x + 0.10f * sin(z * 5f)
             val profile = if (across > 0.10f) smoothStep(0.34f, 0.12f, across) else smoothStep(-0.72f, 0.12f, across).pow(1.25f)
             val along = smoothStep(0.86f, 0.30f, z) * smoothStep(-0.86f, -0.55f, z)
             0.86f * profile * along * smoothStep(0f, 0.22f, t) * (0.90f + 0.18f * Noise3D.value(x * 6, z * 6, 97))
-        }, { height, flatness, noise ->
+        }, { _, _, height, flatness, noise ->
             if (height < 0.05f) Paint(0.45f, 0.48f, 0.27f)
             else if (flatness > 0.52f + noise * 0.4f && height < 0.74f) Paint(0.34f, 0.44f, 0.21f).shade(1f + noise * 0.5f)
             else Paint(0.80f, 0.78f, 0.72f).shade(0.96f + noise * 0.5f)
@@ -270,10 +283,10 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun grandMesa() {
-        mountain(26, 10, { angle -> 0.90f + 0.08f * sin(angle * 3 + 1) + 0.04f * sin(angle * 7) }, { x, z, t ->
+        mountain(48, 24, { angle -> 0.90f + 0.08f * sin(angle * 3 + 1) + 0.04f * sin(angle * 7) }, { x, z, t ->
             // Talus, a cliff, a ledge and another cliff
             0.16f * smoothStep(0f, 0.24f, t) + 0.17f * smoothStep(0.22f, 0.29f, t) + 0.03f * smoothStep(0.30f, 0.42f, t) + 0.17f * smoothStep(0.42f, 0.49f, t) + 0.02f * Noise3D.value(x * 5, z * 5, 98)
-        }, { height, flatness, noise ->
+        }, { _, _, height, flatness, noise ->
             val stratum = ((height + noise * 0.012f) * 26f).toInt()
             if (flatness > 0.90f && height > 0.46f) Paint(0.36f, 0.45f, 0.22f).shade(1f + noise * 0.4f)
             else if (height < 0.13f) Paint(0.66f, 0.50f, 0.34f).shade(1f + noise * 0.4f)
@@ -292,13 +305,24 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun uluru() {
-        mountain(30, 9, { angle ->
-            val a = cos(angle) / 0.95f
-            val b = sin(angle) / 0.62f
-            1 / sqrt(a * a + b * b) * (1 - 0.05f * abs(sin(angle * 7f)))
+        // A long slab with steep flanks, carved by water from top to bottom
+        fun groove(angle: Float) = abs(sin(angle * 9.5f + 1.4f * sin(angle * 3f))).pow(0.55f)
+        mountain(76, 13, { angle ->
+            val a = abs(cos(angle)) / 0.97f
+            val b = abs(sin(angle)) / 0.58f
+            1 / (a.pow(2.6f) + b.pow(2.6f)).pow(1 / 2.6f) * (0.955f + 0.045f * groove(angle))
         }, { x, z, t ->
-            0.42f * (1 - (1 - t).pow(3.2f)).pow(0.6f) * (0.93f + 0.07f * sin(x * 21f + sin(z * 9f))) * (1 - 0.14f * x)
-        }, { height, _, noise -> Paint(0.70f, 0.37f, 0.23f).towards(Paint(0.52f, 0.26f, 0.18f), 0.5f - height + noise).shade(1f + noise * 0.25f) })
+            val angle = kotlin.math.atan2(z, x)
+            val flank = smoothStep(0f, 0.34f, t).pow(0.8f)
+            val top = 0.40f + 0.05f * smoothStep(0.2f, 1f, t) - 0.07f * x + 0.012f * sin(z * 40f)
+            top * flank * (1 - 0.13f * (1 - groove(angle)) * smoothStep(0.85f, 0.25f, t))
+        }, { x, z, _, flatness, noise ->
+            val shade = mix(groove(kotlin.math.atan2(z, x)), 0.85f, smoothStep(0.55f, 0.85f, flatness))
+            Paint(0.68f, 0.33f, 0.19f).shade(0.72f + 0.30f * shade + noise * 0.35f + flatness * 0.06f)
+        })
+        site.scatter(60, 0.70f, 1.05f) { localX, localZ ->
+            site.at(localX, localZ) { x, y, z -> details.cone(x, y - 0.01f, z, 0.030f, 0.012f, site.between(0.04f, 0.075f), 4, Paint(0.70f, 0.58f, 0.30f, 0.8f).shade(site.between(0.85f, 1.15f)), 1f) }
+        }
         site.scatter(12, 0.78f, 1f) { localX, localZ -> site.at(localX, localZ) { x, y, z -> details.bush(x, y, z, 0.05f, Flora.OLIVE, random) } }
         site.scatter(4, 0.80f, 0.98f) { localX, localZ -> site.at(localX, localZ) { x, y, z -> props.umbrellaPine(x, y, z, 0.20f, Flora.OLIVE, site.angle(), random) } }
     }
@@ -312,25 +336,40 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun oldFaithful() {
-        val sinter = Paint(0.86f, 0.82f, 0.74f)
-        // Terraces coloured by what lives in the hot water
-        val rings = listOf(0.62f to Paint(0.80f, 0.74f, 0.62f), 0.50f to Paint(0.76f, 0.50f, 0.26f), 0.40f to Paint(0.84f, 0.68f, 0.32f), 0.31f to sinter)
-        for ((i, ring) in rings.withIndex()) props.cone(site.x, base - 0.03f + i * 0.022f, site.z, ring.first, ring.first * 0.93f, 0.030f, 18, ring.second, 0.8f)
-        pool(site.x, base + 0.085f, site.z, 0.14f, Paint(0.32f, 0.68f, 0.76f), sinter.shade(1.08f))
-        // The jet, broadening into steam at the top
-        val water = Paint(0.93f, 0.97f, 1.0f, 0.3f)
-        props.cone(site.x, base + 0.09f, site.z, 0.050f, 0.030f, 0.34f, 7, water, 0.3f)
-        props.cone(site.x + 0.01f, base + 0.40f, site.z, 0.030f, 0.060f, 0.26f, 7, water, 0.2f)
-        for (i in 0..5) props.cone(site.x + cos(i * 1.05f) * 0.045f, base + 0.10f, site.z + sin(i * 1.05f) * 0.045f, 0.020f, 0.006f, site.between(0.16f, 0.30f), 4, water, 0.3f)
-        plume(site.x + 0.02f, base + 0.60f, site.z, 6, 0.085f, Paint(0.80f, 0.84f, 0.88f))
-        site.scatter(3, 0.55f, 0.72f) { localX, localZ -> site.at(localX, localZ) { x, y, z -> pool(x, y + 0.004f, z, 0.055f, Paint(0.26f, 0.62f, 0.70f), Paint(0.80f, 0.56f, 0.30f)) } }
+        val sinter = Paint(0.74f, 0.71f, 0.66f)
+        // A low, crusted mound, stained where hot water runs off
+        mountain(34, 9, { angle -> 0.60f + 0.06f * sin(angle * 3 + 1) + 0.03f * sin(angle * 7) }, { x, z, t ->
+            0.13f * smoothStep(0f, 0.85f, t) + 0.012f * Noise3D.value(x * 16, z * 16, 88)
+        }, { x, z, height, _, noise ->
+            val stain = smoothStep(0.15f, 0.75f, ridges(x, z, 9f, 8)) * smoothStep(0.12f, 0.06f, height)
+            sinter.shade(1f + noise * 0.4f).towards(Paint(0.62f, 0.44f, 0.26f), stain * 0.75f)
+        })
+        // The column: a dense white core that breaks up into billows and drifts away
+        val steam = Paint(0.88f, 0.91f, 0.94f)
+        fun puff(x: Float, y: Float, z: Float, radius: Float, sway: Float) = props.blob(
+            x, y, z, radius, radius * 1.7f, 7, Paint(steam.r, steam.g, steam.b, sway).shade(site.between(0.90f, 1.04f)), site.angle(), 0.80f
+        )
+        for (i in 0..21) {
+            val t = i / 21f
+            val spread = 0.018f + 0.055f * sin(t * 2.6f)
+            puff(site.x + site.between(-spread, spread), base + 0.08f + 0.66f * t, site.z + site.between(-spread, spread), 0.034f + 0.052f * sin(t * 2.7f), 0.3f * t)
+        }
+        for (i in 0..19) {
+            // Thicker near the column, torn further out
+            val t = random.nextFloat() * random.nextFloat()
+            puff(
+                site.x + 0.10f + t * 0.62f, base + 0.12f + (0.10f + 0.34f * t) * (0.4f + 1.1f * random.nextFloat()), site.z + site.between(-0.12f, 0.08f),
+                site.between(0.045f, 0.095f) * (1.15f - 0.5f * t), 0.3f + 0.6f * t
+            )
+        }
+        site.scatter(3, 0.55f, 0.72f) { localX, localZ -> site.at(localX, localZ) { x, y, z -> pool(x, y + 0.004f, z, 0.055f, Paint(0.22f, 0.50f, 0.58f), Paint(0.66f, 0.50f, 0.32f)) } }
         site.scatter(14, 0.80f, 1.02f) { localX, localZ -> site.at(localX, localZ) { x, y, z -> props.conifer(x, y, z, site.between(0.24f, 0.34f), Flora.PINE, site.angle()) } }
     }
 
     private fun solomonsMines() {
-        mountain(24, 9, { angle -> 0.82f - 0.12f * max(0f, sin(angle)) }, { x, z, t ->
+        mountain(36, 13, { angle -> 0.82f - 0.12f * max(0f, sin(angle)) }, { x, z, t ->
             0.60f * t.pow(0.62f) * (0.80f + 0.28f * Noise3D.value(x * 5 + 3, z * 5, 99)) * smoothStep(0.62f, 0.34f, z)
-        }, { height, flatness, noise ->
+        }, { _, _, height, flatness, noise ->
             if (flatness > 0.80f + noise * 0.3f && height > 0.05f) Paint(0.42f, 0.46f, 0.24f).shade(1f + noise * 0.4f) else Paint(0.66f, 0.50f, 0.34f).shade(0.92f + height * 0.3f + noise * 0.4f)
         })
         // A front carved from the rock, with gold spilling out
@@ -355,7 +394,7 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun elDorado() {
-        val gold = CityBuilder.GOLD
+        val gold = Paint(0.74f, 0.58f, 0.27f)
         props.cast(site.x, site.z - 0.12f, 0.24f, 0.36f)
         for (i in 0..5) {
             val width = 0.62f - i * 0.095f

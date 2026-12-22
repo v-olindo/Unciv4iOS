@@ -22,6 +22,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.images.padTopDescent
 import com.unciv.ui.popups.ConfirmPopup
+import com.unciv.ui.theme.dimWithReason
 
 /** Facts and actions about another major civilization */
 internal class MajorCivDesk(private val scene: DiplomacyScene, private val other: Civilization) {
@@ -152,9 +153,9 @@ internal class MajorCivDesk(private val scene: DiplomacyScene, private val other
         return DeskAction("Offer friendship", "OtherIcons/DiplomacyW",
             when {
                 isFriend -> "[${ours.getFlag(DiplomacyFlags.DeclarationOfFriendship)}] turns remaining"
-                isAsked -> "They will answer on their turn"
+                isAsked -> "Awaiting their answer"
                 else -> "For [30] turns"
-            }, isPossible = !isFriend && !isAsked
+            }, isPossible = !isFriend && !isAsked, reason = if (isAsked) "They will answer on their turn" else "You are friends"
         ) {
             other.popupAlerts.add(PopupAlert(AlertType.DeclarationOfFriendship, viewer.civID))
             scene.showMain()
@@ -183,7 +184,7 @@ internal class MajorCivDesk(private val scene: DiplomacyScene, private val other
             if (note.isEmpty() && scene.canAct) button.onClick {
                 other.popupAlerts.add(PopupAlert(demand.demandAlert, viewer.civID))
                 showDemands()
-            } else button.color.a = 0.5f
+            } else button.dimWithReason(note.ifEmpty { notYourTurn })
             table.add(button).growX().height(style.touch).pad(3f).row()
         }
         scene.setDesk("Demands", table, null, onBack = scene::showMain)
@@ -210,7 +211,7 @@ internal class MajorCivDesk(private val scene: DiplomacyScene, private val other
         fun getMapAction(scene: DiplomacyScene, other: Civilization): DeskAction {
             val capital = other.getCapital()
             val isKnown = capital != null && scene.viewer.hasExplored(capital.getCenterTile())
-            return DeskAction("Go to on map", "OtherIcons/Search", if (isKnown) "" else "Capital not found yet", isPossible = isKnown) {
+            return DeskAction("Show on map", "OtherIcons/Search", if (isKnown) "" else "Capital not found yet", isPossible = isKnown) {
                 val worldScreen = UncivGame.Current.resetToWorldScreen()
                 worldScreen.mapHolder.setCenterPosition(capital!!.location.toHexCoord(), selectUnit = false)
             }

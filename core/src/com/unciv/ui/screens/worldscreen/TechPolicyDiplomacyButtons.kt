@@ -50,15 +50,25 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
     private val viewingCiv = worldScreen.selectedGameView.civView
     private val game = worldScreen.game
 
+    /** Touch devices get one row of labelled chips, which leaves more of the map visible */
+    private val isTouch = GUI.isTouchPlatform
+
     init {
         defaults().left()
-        add(fogOfWarButtonHolder).colspan(4).row()
-        add(techButtonHolder).colspan(4).row()
-        add(policyButtonHolder).padTop(10f).padRight(10f)
-        add(diplomacyButtonHolder).padTop(10f).padRight(10f)
-        add(espionageButtonHolder).padTop(10f).padRight(10f)
-        add(undoButtonHolder).padTop(10f).padRight(10f)
-        add().growX()  // Allows Policy and Diplo buttons to keep to the left
+        if (isTouch) {
+            add(fogOfWarButtonHolder).colspan(5).row()
+            for (holder in listOf(techButtonHolder, policyButtonHolder, diplomacyButtonHolder,
+                    espionageButtonHolder, undoButtonHolder))
+                add(holder)
+        } else {
+            add(fogOfWarButtonHolder).colspan(4).row()
+            add(techButtonHolder).colspan(4).row()
+            add(policyButtonHolder).padTop(10f).padRight(10f)
+            add(diplomacyButtonHolder).padTop(10f).padRight(10f)
+            add(espionageButtonHolder).padTop(10f).padRight(10f)
+            add(undoButtonHolder).padTop(10f).padRight(10f)
+            add().growX()  // Allows Policy and Diplo buttons to keep to the left
+        }
 
         fogOfWarButton.label.setFontSize(30)
         fogOfWarButton.labelCell.pad(10f)
@@ -75,23 +85,23 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
             game.pushScreen{ TechTreeScreen.create(viewingCiv.getCiv()) }
         }
 
-        undoButton.add(ImageGetter.getImage("OtherIcons/Undo")).size(30f).pad(15f)
+        fill(undoButton, "OtherIcons/Undo", "Undo")
         undoButton.onActivation(binding = KeyboardBinding.Undo) {
             handleUndo()
         }
 
-        policyScreenButton.add(ImageGetter.getImage("OtherIcons/Policies")).size(30f).pad(15f)
+        fill(policyScreenButton, "OtherIcons/Policies", "Policies")
         policyButtonHolder.onActivation(binding = KeyboardBinding.SocialPolicies) {
             game.pushScreen{ PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState) }
         }
 
-        diplomacyButton.add(ImageGetter.getImage("OtherIcons/DiplomacyW")).size(30f).pad(15f)
+        fill(diplomacyButton, "OtherIcons/DiplomacyW", "Diplomacy")
         diplomacyButtonHolder.onActivation(binding = KeyboardBinding.Diplomacy) {
             game.pushScreen{ DiplomacyScreen(worldScreen.selectedGameView.civView) }
         }
 
         if (game.gameInfo!!.isEspionageEnabled()) {
-            espionageButton.add(ImageGetter.getImage("OtherIcons/Espionage")).size(30f).pad(15f)
+            fill(espionageButton, "OtherIcons/Espionage", "Espionage")
             espionageButtonHolder.onActivation(binding = KeyboardBinding.Espionage) {
                 // We want to make sure to deselect a spy in the case that the player wants to cancel moving
                 // the spy on the map screen by pressing this button
@@ -102,6 +112,17 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
             }
         }
     }
+
+    private fun fill(button: Button, iconName: String, label: String) {
+        if (!isTouch) {
+            button.add(ImageGetter.getImage(iconName)).size(30f).pad(15f)
+            return
+        }
+        button.style = Button.ButtonStyle() // the chip brings its own background
+        button.add(getChip(ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }, label)).pad(0f).padRight(6f)
+    }
+
+    private fun getChip(icon: Actor, label: String) = HudChip(icon, label)
 
     fun update(): Boolean {
         updateFogOfWarButton()
@@ -133,7 +154,15 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         techButtonHolder.touchable = Touchable.enabled
 
         val currentTech = viewingCiv.currentTechnologyName()
-        if (currentTech != null) {
+        if (isTouch) {
+            if (currentTech != null || viewingCiv.canResearchTech() || viewingCiv.hasResearchedAnyTech()) {
+                val chip = if (currentTech == null)
+                    getChip(ImageGetter.getImage("StatIcons/Science").apply { setSize(30f, 30f) }, "Technologies")
+                else getChip(ImageGetter.getTechIconPortrait(currentTech, 30f),
+                    "{$currentTech} ${viewingCiv.turnsToTech(currentTech)}${Fonts.turn}")
+                techButtonHolder.actor = Table().apply { add(chip).padRight(6f) }
+            }
+        } else if (currentTech != null) {
             val innerButton = TechButton(currentTech, viewingCiv.getCiv().tech)
             innerButton.setButtonColor(colorFromRGB(7, 46, 43))
             techButtonHolder.actor = innerButton

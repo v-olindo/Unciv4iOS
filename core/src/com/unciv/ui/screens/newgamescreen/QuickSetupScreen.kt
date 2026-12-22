@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup
 import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.HorizontalGroup
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -122,6 +123,19 @@ class QuickSetupScreen private constructor(
 
     override fun recreate() = QuickSetupScreen(setup, step)
 
+    private var isInAdvanced = false
+
+    /** Coming back from "Advanced": show what was changed there */
+    override fun resume() {
+        super.resume()
+        if (!isInAdvanced) return
+        isInAdvanced = false
+        // Spectating can leave no human player, which this screen needs
+        if (parameters.players.none { it.playerType == PlayerType.Human })
+            parameters.players.add(0, Player(playerType = PlayerType.Human))
+        show(step)
+    }
+
     //region Step 1
 
     private fun initCivilizations() {
@@ -166,11 +180,6 @@ class QuickSetupScreen private constructor(
 
     private fun select(card: NationCard) {
         val name = card.nation?.name ?: Constants.random
-        // A second tap on the chosen card moves on
-        if (human.chosenCiv == name && card.isSelected) {
-            show(Step.Options)
-            return
-        }
         // Nobody else can play this civilization now
         for (player in parameters.players)
             if (player !== human && player.chosenCiv == name) player.chosenCiv = Constants.random
@@ -215,12 +224,16 @@ class QuickSetupScreen private constructor(
 
         val advanced = "Advanced".toTextButton()
         advanced.onClick {
-            game.replaceCurrentScreen { NewGameScreen(setup) }
+            isInAdvanced = true
+            game.pushScreen { NewGameScreen(setup) }
         }
         // Side by side: stacked, they would cost the choices a whole row
         val start = "Start game!".toTextButton()
         ThemeStyles.setPrimary(start, Color.GREEN)
         start.onActivation { startGame() }
+        // It appears where "Next" was: the second tap of a double tap must not start the game
+        start.touchable = Touchable.disabled
+        start.addAction(Actions.delay(0.6f, Actions.touchable(Touchable.enabled)))
         val buttons = HorizontalGroup().space(10f)
         buttons.addActor(advanced)
         buttons.addActor(start)

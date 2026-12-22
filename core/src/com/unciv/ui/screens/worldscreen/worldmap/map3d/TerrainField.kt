@@ -9,6 +9,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGH
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.sqrt
@@ -54,8 +55,8 @@ class TerrainField(private val grid: HexGrid3D) {
     // Frequencies are nudged so that a whole number of noise cells fits around a wrapping world
     private val warpNoise = PeriodicNoise(0.9f)
     private val hillNoise = PeriodicNoise(1.35f)
-    private val ridgeNoise = PeriodicNoise(1.15f)
     private val fineNoise = PeriodicNoise(2.6f)
+    private val gullyNoise = PeriodicNoise(4.9f)
     private val windNoise = PeriodicNoise(0.22f)
 
     private inner class PeriodicNoise(frequency: Float) {
@@ -179,6 +180,31 @@ class TerrainField(private val grid: HexGrid3D) {
         return Look(color.r * 0.85f, color.g * 0.85f, color.b * 0.85f, grass = 0.5f, sand = 0.3f)
     }
 
+    enum class Ground { Land, Shore, Water }
+
+    /** What can be seen between the corners of a tile, whatever its neighbours do to it */
+    fun groundOf(tile: Int): Ground {
+        val isOpenWater = isDeep(tile)
+        for (k in 0 until 6) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor >= 0 && isDeep(neighbor) != isOpenWater) return Ground.Shore
+            if (neighbor >= 0 && !isOpenWater && isWet(neighbor)) return Ground.Shore
+        }
+        return if (isOpenWater) Ground.Water else if (isWet(tile)) Ground.Shore else Ground.Land
+    }
+
+    /** Under water all over */
+    private fun isDeep(tile: Int) = when (reliefs[tile]) {
+        Relief.Coast, Relief.Ocean, Relief.Lake -> true
+        else -> false
+    }
+
+    /** Partly under water, or crossed by a river */
+    private fun isWet(tile: Int) = rivers[tile] != 0 || when (reliefs[tile]) {
+        Relief.Ice, Relief.Atoll, Relief.Island, Relief.Marsh, Relief.Oasis -> true
+        else -> false
+    }
+
     fun isMountain(tile: Int) = reliefs[tile] == Relief.Mountain
     fun isHill(tile: Int) = reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 
@@ -243,7 +269,7 @@ class TerrainField(private val grid: HexGrid3D) {
             if (falloff <= 0f) continue
             val weight = falloff * falloff * falloff
             weightSum += weight
-            height += weight * reliefHeight(index, x, z, sqrt(dx * dx + dz * dz), weight)
+            height += weight * reliefHeight(index, x, z, dx, dz, weight)
             if (heightOnly) continue
             val look = looks[index]!!
             val colorWeight = weight * weight
@@ -276,19 +302,58 @@ class TerrainField(private val grid: HexGrid3D) {
         out.snow = snow / colorSum
     }
 
-    private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float, weight: Float): Float = when (reliefs[tile]) {
+    /**
+     *  A mountain is linked to those next to it by ridges with a saddle half way, so that several make a range. Spurs run down its sides.
+     *  @param dx,dz Position relative to the tile's centre
+     */
+    private fun mountainHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
+        // Nothing in nature is straight
+        val px = dx + (hillNoise(x, z, 34) - 0.5f) * 0.62f + (fineNoise(x, z, 35) - 0.5f) * 0.22f
+        val pz = dz + (hillNoise(x, z, 36) - 0.5f) * 0.62f + (fineNoise(x, z, 37) - 0.5f) * 0.22f
+        val peak = 1.50f + 0.45f * Noise3D.value(grid.column[tile] * 0.73f, grid.row[tile] * 0.61f, 38)
+        var best = max(0f, 1 - sqrt(px * px + pz * pz) / 1.22f) * peak
+        for (k in 0 until 6) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor < 0 || reliefs[neighbor] != Relief.Mountain) continue
+            val ridgeX = NEIGHBOR_X[k] / 2
+            val ridgeZ = NEIGHBOR_Z[k] / 2
+            val along = ((px * ridgeX + pz * ridgeZ) / (ridgeX * ridgeX + ridgeZ * ridgeZ)).coerceIn(0f, 1f)
+            val offX = px - ridgeX * along
+            val offZ = pz - ridgeZ * along
+            best = max(best, max(0f, 1 - sqrt(offX * offX + offZ * offZ) / 1.10f) * peak * (1 - 0.36f * along * along))
+        }
+        val spur = 1 - abs(2 * fineNoise(x, z, 25) - 1)
+        val gully = 1 - abs(2 * gullyNoise(x, z, 39) - 1)
+        val slope = (best * (peak - best)).coerceIn(0f, 0.62f)
+        // The other tiles' share in the blend would flatten it
+        return min(MAX_PEAK, 0.17f + weight.pow(0.35f) * (best * 1.10f + slope * (0.85f * (spur - 0.45f) + 0.46f * (gully - 0.5f))))
+    }
+
+    private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
+        if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz, weight)
+        val height = reliefHeight(tile, x, z, sqrt(dx * dx + dz * dz))
+        if (reliefs[tile] != Relief.Flat && reliefs[tile] != Relief.Hill) return height
+        // Foothills on the side of a mountain
+        var nearness = 0f
+        for (k in 0 until 6) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor < 0 || reliefs[neighbor] != Relief.Mountain) continue
+            val awayX = dx - NEIGHBOR_X[k]
+            val awayZ = dz - NEIGHBOR_Z[k]
+            nearness = max(nearness, smoothStep(1.75f, 1.0f, sqrt(awayX * awayX + awayZ * awayZ)))
+        }
+        return height + nearness * (0.10f + 0.34f * smoothStep(0.35f, 0.85f, fineNoise(x, z, 43)))
+    }
+
+    private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
         Relief.Flat -> 0.13f + 0.05f * hillNoise(x, z, 21)
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
-        Relief.Mountain -> {
-            val ridge = 1 - abs(2 * ridgeNoise(x, z, 24) - 1)
-            val detail = 1 - abs(2 * fineNoise(x, z, 25) - 1)
-            0.2f + weight * (0.45f + 0.65f * ridge + 0.30f * detail + 0.55f * max(0f, 1 - distance))
-        }
+        Relief.Mountain -> 0.2f
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
         Relief.Plinth -> 0.14f
         Relief.Crater -> 0.14f + 0.42f * smoothStep(0.34f, 0.04f, abs(distance - 0.52f)) - 0.09f * smoothStep(0.5f, 0.1f, distance) + 0.06f * fineNoise(x, z, 33)
-        Relief.Coast -> -0.16f - 0.04f * hillNoise(x, z, 26)
-        Relief.Ocean -> -0.62f
+        Relief.Coast -> -0.13f - 0.13f * hillNoise(x, z, 26)
+        Relief.Ocean -> -0.50f - 0.20f * hillNoise(x, z, 40)
         Relief.Lake -> -0.20f
         Relief.Marsh -> -0.035f + 0.13f * fineNoise(x, z, 27)
         Relief.Oasis -> mix(-0.16f, 0.14f, smoothStep(0.18f, 0.48f, distance + 0.2f * (fineNoise(x, z, 28) - 0.5f)))
@@ -327,6 +392,8 @@ class TerrainField(private val grid: HexGrid3D) {
         /** How far from its centre a tile influences the land */
         const val REACH = 1.6f
         private const val WARP = 0.34f
+        /** The camera and the search for what a finger points at rely on nothing being higher */
+        private const val MAX_PEAK = Map3DCamera.MAX_TERRAIN_HEIGHT - 0.22f
 
         // Base ruleset names that have no entry in Constants
         const val LAKES = "Lakes"
@@ -360,8 +427,8 @@ class TerrainField(private val grid: HexGrid3D) {
             val desert = looks[Constants.desert]!!
             hashMapOf(
                 "Mount Fuji" to grass, "Mount Kilimanjaro" to plains, "Mount Kailash" to looks[Constants.tundra]!!, "Mount Sinai" to desert, "Sri Pada" to grass,
-                "Cerro de Potosi" to plains, "Rock of Gibraltar" to grass, "Grand Mesa" to plains, "Uluru" to Look(0.70f, 0.42f, 0.26f, sand = 0.9f),
-                "Old Faithful" to Look(0.66f, 0.62f, 0.50f, sand = 0.4f, rock = 0.2f), "King Solomon's Mines" to plains, "El Dorado" to grass, "Fountain of Youth" to grass
+                "Cerro de Potosi" to plains, "Rock of Gibraltar" to grass, "Grand Mesa" to plains, "Uluru" to Look(0.62f, 0.49f, 0.30f, sand = 0.5f, grass = 0.5f),
+                "Old Faithful" to Look(0.60f, 0.57f, 0.48f, sand = 0.4f, rock = 0.2f), "King Solomon's Mines" to plains, "El Dorado" to grass, "Fountain of Youth" to grass
             )
         }
     }

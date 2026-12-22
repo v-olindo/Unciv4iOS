@@ -14,6 +14,8 @@ import com.unciv.models.translations.getPlaceholderParameters
 import com.unciv.models.translations.getPlaceholderText
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.objectdescriptions.uniquesToCivilopediaTextLines
 import com.unciv.ui.screens.civilopediascreen.FormattedLine
 import yairm210.purity.annotations.LocalState
@@ -193,8 +195,9 @@ class Milestone(val uniqueDescription: String, private val parentVictory: Victor
     // Todo remove from here, this is models, not UI
     private fun getMilestoneButton(text: String, achieved: Boolean): TextButton {
         val textButton = text.toTextButton(hideIcons = true)
-        if (achieved) textButton.color = Color.GREEN
-        else textButton.color = Color.GRAY
+        if (BaseScreen.skinStrings.hasOwnImage("General/Button/Selected"))
+            ThemeStyles.setSelected(textButton, achieved, Color.GREEN)
+        else textButton.color = if (achieved) Color.GREEN else Color.GRAY
         return textButton
     }
 

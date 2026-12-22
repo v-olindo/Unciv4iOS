@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Stack
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -25,11 +26,16 @@ import com.unciv.ui.screens.worldscreen.lens.LensBar
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 
 class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
+    private companion object {
+        const val RESIZE_CORNER = 72f
+    }
     private val worldScreen = mapHolder.worldScreen
     private var minimapSize = Int.MIN_VALUE
     private var maximized = false
     private var lastCutoutSetting = false
     lateinit var minimap: Minimap
+    private lateinit var minimapStack: Stack
+    private lateinit var minimapCell: Cell<Stack>
 
     /** Lens chips, shown to the left of the minimap */
     internal val lensBar = LensBar(worldScreen)
@@ -59,7 +65,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
         stack.addInTable(getCornerHandleIcon()).size(20f).pad(8f).top().left()
         val alignment = if (worldScreen.game.settings.androidCutout) Align.topRight else Align.bottomRight
         stack.addInTable(getMaximizeToggleButton(civInfo, alignment)).size(40f).align(alignment) // more click area
-        add(stack).bottom()
+        minimapCell = add(stack).bottom()
 
         pack()
         if (stage != null) {
@@ -68,6 +74,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
             y = safeArea.y
         }
 
+        minimapStack = stack
         addListener(ResizeDragListener(civInfo))
     }
 
@@ -150,7 +157,11 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
         isVisible = UncivGame.Current.settings.showMinimap
         if (isVisible) {
             minimap.update(civInfo)
-            if (lensBar.update(otherWidth = width - lensBar.width)) pack()
+            // An enlarged minimap steps aside for the lens chips rather than let them cover the unit panel
+            val stepAside = GUI.isTouchPlatform && lensBar.isExpanded && !lensBar.fitsBeside(minimapStack.prefWidth)
+            val wasAside = minimapCell.actor == null
+            if (stepAside != wasAside) minimapCell.setActor<Stack>(if (stepAside) null else minimapStack)
+            if (lensBar.update(otherWidth = if (stepAside) 0f else minimapStack.prefWidth) || stepAside != wasAside) pack()
         }
     }
 
@@ -161,6 +172,18 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
 
     inner class ResizeDragListener(val civInfo: Civilization?): DragListener() {
         private var dragged = false
+
+        /** On touch only the corner with the handle resizes (44pt), a drag on the map itself moves the view */
+        override fun touchDown(event: InputEvent, x: Float, y: Float, pointer: Int, button: Int): Boolean {
+            if (GUI.isTouchPlatform) {
+                val point = minimapStack.stageToLocalCoordinates(Vector2(event.stageX, event.stageY))
+                if (point.x !in 0f..RESIZE_CORNER || point.y !in (minimapStack.height - RESIZE_CORNER)..minimapStack.height)
+                    return false
+            }
+            dragged = false
+            return super.touchDown(event, x, y, pointer, button)
+        }
+
         override fun touchDragged(event: InputEvent, x: Float, y: Float, pointer: Int) {
             super.touchDragged(event, x, y, pointer)
             if (!isDragging || maximized)
