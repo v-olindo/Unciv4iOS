@@ -200,6 +200,7 @@ class WorldMapHolder(
 
     fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false) {
         removeUnitActionOverlay()
+        worldScreen.notificationColumn?.collapseAll()
         worldScreen.battleTable.forgetFinishedFight()
         selectedTile = tileView
         unitMovementPaths.clear()
@@ -696,6 +697,24 @@ class WorldMapHolder(
      * @param selectUnit Select a unit at the destination
      * @return `true` if scroll position was changed, `false` otherwise
      */
+    /** Centres on [tileView] and pulses it, also when it is in view already and nothing has to move */
+    fun pointOut(tileView: TileView) {
+        if (!setCenterPosition(tileView.position(), immediately = false, selectUnit = false))
+            tileGroups[tileView]?.let { blink(it) }
+    }
+
+    private fun blink(tileGroup: WorldTileGroup) {
+        removeAction(blinkAction) // so we don't have multiple blinks at once
+        blinkAction = Actions.repeat(3, Actions.sequence(
+                Actions.run { tileGroup.layerOverlay.hideHighlight()},
+                Actions.delay(.3f),
+                Actions.run { tileGroup.layerOverlay.showHighlight()},
+                Actions.delay(.3f)
+        ))
+        addAction(blinkAction) // Don't set it on the group because it's an actionless group
+        worldScreen.shouldUpdate = true
+    }
+
     fun setCenterPosition(vector: HexCoord, immediately: Boolean = false, selectUnit: Boolean = true, forceSelectUnit: MapUnit? = null): Boolean {
         val tileGroup = tileGroups.values.firstOrNull { it.tileView.position() == vector } ?: return false
         selectedTile = tileGroup.tileView
@@ -708,14 +727,7 @@ class WorldMapHolder(
         if (!scrollTo(center.x, maxY - center.y, immediately))
             return false
 
-        removeAction(blinkAction) // so we don't have multiple blinks at once
-        blinkAction = Actions.repeat(3, Actions.sequence(
-                Actions.run { tileGroup.layerOverlay.hideHighlight()},
-                Actions.delay(.3f),
-                Actions.run { tileGroup.layerOverlay.showHighlight()},
-                Actions.delay(.3f)
-        ))
-        addAction(blinkAction) // Don't set it on the group because it's an actionless group
+        blink(tileGroup)
 
         worldScreen.shouldUpdate = true
         return true

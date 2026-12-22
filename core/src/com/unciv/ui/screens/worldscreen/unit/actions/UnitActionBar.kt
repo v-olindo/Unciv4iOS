@@ -22,6 +22,7 @@ import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.AnimatedMenuPopup.Companion.addContextMenu
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.popups.UnitUpgradeMenu
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
@@ -64,6 +65,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
             val action = slots[slot]
             if (action == null) add(getEmptySlot())
             // The highlight also says "you can do this now", and its dark text is unreadable when disabled
+            else if (isNothingToBuild(unit, action)) add(getNothingToBuildButton(action))
             else add(getSlotButton(unit, action, isPrimary = slot == ActionSlots.Slot.Signature && action.action != null))
         }
         add(getMoreButton(unit, slots))
@@ -102,6 +104,25 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         return button
     }
 
+    /** There is nothing to build here, or the picker would only list things that can't be built */
+    private fun isNothingToBuild(unit: MapUnit, action: UnitAction): Boolean {
+        if (action.type != UnitActionType.ConstructImprovement) return false
+        if (action.action == null) return unit.hasMovement() // without movement it's just disabled
+        val tile = unit.getTile()
+        if (tile.hasImprovementInProgress()) return false
+        return tile.ruleset.tileImprovements.values.none {
+            tile.improvementFunctions.canBuildImprovement(it, unit.cache.state) && unit.canBuildImprovement(it)
+        }
+    }
+
+    /** Looks unavailable, but answers a tap with the reason */
+    private fun getNothingToBuildButton(action: UnitAction): Button {
+        val button = getButton(action.getIcon(), shortTitle(action), false)
+        button.color.a = 0.45f
+        button.onActivation { ToastPopup("Nothing can be built on this tile yet", worldScreen) }
+        return button
+    }
+
     private fun getSlotButton(unit: MapUnit, action: UnitAction, isPrimary: Boolean): Button {
         val button = getButton(action.getIcon(), shortTitle(action), isPrimary)
         if (action.action == null) button.disable()
@@ -113,7 +134,11 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
     /** Titles are written for wide buttons, the slots need one or two short words */
     private fun shortTitle(action: UnitAction) = when (action.type) {
         UnitActionType.ConstructImprovement -> "Build"
-        UnitActionType.FortifyUntilHealed, UnitActionType.SleepUntilHealed -> "Heal"
+        // "Fortification 40%" breaks within the word
+        UnitActionType.Fortify, UnitActionType.FortifyUntilHealed ->
+            if (action.title.endsWith("%")) "{Fortify} ${action.title.substringAfterLast(' ')}"
+            else if (action.type == UnitActionType.FortifyUntilHealed) "Heal" else action.title
+        UnitActionType.SleepUntilHealed -> "Heal"
         UnitActionType.StopMovement, UnitActionType.StopExploration, UnitActionType.StopAutomation -> "Stop"
         UnitActionType.Promote -> "Promote"
         UnitActionType.FoundCity -> "Found city"
