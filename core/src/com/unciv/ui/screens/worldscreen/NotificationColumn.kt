@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.TimeUtils
 import com.badlogic.gdx.utils.Timer
 import com.unciv.logic.civilization.Notification
 import com.unciv.models.translations.tr
@@ -13,6 +14,8 @@ import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.popups.Popup
+import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import java.util.Collections
@@ -46,6 +49,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     /** Showing its text because the player tapped it */
     private var opened: Notification? = null
     private var shownState: List<Any> = emptyList()
+    private val clock = AnnouncementClock((secondsAnnounced * 1000).toLong())
 
     init {
         touchable = Touchable.childrenOnly // the map stays usable between the icons
@@ -92,10 +96,28 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
 
     private fun announce(notification: Notification) {
         announcing.add(notification)
+        val announcedAt = TimeUtils.millis()
         // A Timer, not an Action: actions would keep the screen rendering while they wait
         Timer.schedule(object : Timer.Task() {
-            override fun run() = collapse(notification)
+            override fun run() {
+                if (notification !in announcing) return
+                val now = TimeUtils.millis()
+                clock.observe(isCovered(), now)
+                val left = clock.millisLeft(announcedAt, now)
+                if (left <= 0) collapse(notification)
+                else Timer.schedule(this, left / 1000f)
+            }
         }, secondsAnnounced)
+    }
+
+    /** By a popup or moment card, or by another screen. Short messages at the top don't count. */
+    private fun isCovered() = worldScreen.game.screen !== worldScreen
+        || worldScreen.stage.actors.any { it is Popup && it !is ToastPopup }
+
+    /** Runs on the frames that show a popup coming and going */
+    override fun act(delta: Float) {
+        super.act(delta)
+        clock.observe(isCovered(), TimeUtils.millis())
     }
 
     private fun collapse(notification: Notification) {
