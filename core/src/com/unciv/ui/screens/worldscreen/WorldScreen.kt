@@ -493,7 +493,7 @@ class WorldScreen(
         }
 
         if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn) {
-            RoutineAlerts.showPending(this, viewingCiv)
+            val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
                     UncivGame.Current.pushScreen{ DiplomaticVoteResultScreen(gameInfo.diplomaticVictoryVotesCast, viewingCiv) }
@@ -501,7 +501,7 @@ class WorldScreen(
                     game.pushScreen{ VictoryScreen(this) }
                 hasPendingFreeGreatPerson() && !deferFreeGreatPersonPicker ->
                     openGreatPersonPicker()
-                viewingCiv.popupAlerts.any() -> AlertPopup(this, viewingCiv.popupAlerts.first())
+                nextModalAlert != null -> AlertPopup(this, nextModalAlert)
                 viewingCiv.tradeRequests.isNotEmpty() -> {
                     // In the meantime this became invalid, perhaps because we accepted previous trades
                     for (tradeRequest in viewingCiv.tradeRequests.toList())
@@ -513,6 +513,8 @@ class WorldScreen(
                         TradePopup(this).open()
                 }
             }
+            // After any popup, or the toast would run out unseen behind it
+            if (!hasOpenPopups()) RoutineAlerts.showPending(this, viewingCiv)
         }
 
         updateGameplayButtons()
