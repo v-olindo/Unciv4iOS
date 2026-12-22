@@ -1,6 +1,8 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
+import com.badlogic.gdx.graphics.GL20
 import com.unciv.UncivGame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.DeviceNeeds
 import com.unciv.models.metadata.GameSettings.Map3DQuality
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
@@ -9,6 +11,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkResult
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkView
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkWorld
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -55,7 +59,7 @@ class BenchmarkTest {
         TestGame() // loads the rulesets
         UncivGame.Current.settings.tutorialTasksCompleted.add("Meet another civilization") // or it would save the settings
         fun describe(world: BenchmarkWorld) = world.game.tileMap.values.sortedBy { it.position.x * 1000 + it.position.y }.map { tile ->
-            listOf(tile.position, tile.baseTerrain, tile.terrainFeatures, tile.improvement, tile.roadStatus, tile.naturalWonder, tile.owningCity?.name,
+            listOf(tile.position, tile.baseTerrain, tile.terrainFeatures, tile.improvement, tile.roadStatus, tile.naturalWonder, tile.tileResource?.name, tile.owningCity?.name,
                 tile.getUnits().map { it.name }.toList())
         }
         val world = BenchmarkWorld()
@@ -63,5 +67,16 @@ class BenchmarkTest {
         assertEquals(5, world.game.getCities().count())
         assertTrue(world.capital.getCity()!!.cityConstructions.isBuilt(BenchmarkWorld.WONDER))
         assertTrue(world.attacker.getTile().neighbors.contains(world.defender.getTile()))
+    }
+
+    @Test
+    fun `device that lacks something is told what`() {
+        fun needs(vertexTextures: Int, bits: Int?) = DeviceNeeds({ if (it == GL20.GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS) vertexTextures else 4096 }, bits)
+        needs(16, 23).check()
+        needs(16, null).check()
+        val exception = assertThrows(UnsupportedOperationException::class.java) { needs(0, 10).check() }
+        assertTrue(exception.message!!.contains("vertex textures: needs 2, has 0"))
+        assertTrue(exception.message!!.contains("exact fragments"))
+        assertFalse(exception.message!!.contains("texture size"))
     }
 }

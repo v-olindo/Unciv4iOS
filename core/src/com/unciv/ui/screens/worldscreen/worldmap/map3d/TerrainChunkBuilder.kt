@@ -13,12 +13,17 @@ import kotlin.math.sqrt
  *  Builds the ground mesh for a group of tiles.
  *
  *  Each tile is a hexagon cut from a triangular lattice with [detail] steps from centre to corner. The indices for the full lattice come first in
- *  the mesh, followed by those using every other point, for zoomed-out views.
+ *  the mesh, followed by those using every other point, for zoomed-out views, and those that do so only away from the edge, for gentle land: neighbours
+ *  that are drawn in full then meet it without gaps.
  *
  *  @param detail Must be even for the coarse indices to reach the corners */
 internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val field: TerrainField, private val detail: Int) {
     val verticesPerTile = 3 * detail * detail + 3 * detail + 1
     val indicesPerTile = 6 * detail * detail * 3
+    /** The same with every other point */
+    val coarseIndicesPerTile = indicesPerTile / 4
+    /** The same with every other point, but all of those along the edge */
+    val gentleIndicesPerTile = 6 * (detail / 2 - 1) * (detail / 2 - 1) * 3 + 6 * (detail + detail / 2 - 1) * 3
     private val sample = TerrainField.Sample()
     private val slope = TerrainField.Sample()
 
@@ -39,6 +44,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         val count = writer.vertexCount / verticesPerTile
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)
+        for (first in 0 until count) writeGentleIndices(writer, first * verticesPerTile)
         val mesh = writer.toMesh(
             MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
             VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
@@ -113,8 +119,33 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
 
     private fun visibleHeight(sample: TerrainField.Sample) = max(0f, sample.height)
 
-    private fun writeIndices(writer: MeshWriter, firstVertex: Int, step: Int) {
-        for (b in -detail until detail step step) for (a in -detail..detail step step) {
+    private fun writeGentleIndices(writer: MeshWriter, firstVertex: Int) {
+        writeIndices(writer, firstVertex, 2, reach = detail - 2)
+        // The rim: from all points on the edge to every other one two steps further in
+        val inner = detail - 2
+        for (side in 0 until 6) {
+            val a0 = CORNER_A[side]
+            val b0 = CORNER_B[side]
+            val towardsA = CORNER_A[(side + 1) % 6] - a0
+            val towardsB = CORNER_B[(side + 1) % 6] - b0
+            fun at(ring: Int, along: Int) = firstVertex + pointIndex(a0 * ring + towardsA * along, b0 * ring + towardsB * along)
+            var outerAt = 0
+            var innerAt = 0
+            while (outerAt < detail || innerAt < inner) {
+                val isOuterNext = innerAt == inner || outerAt < detail && (outerAt + 1) * inner <= (innerAt + 2) * detail
+                if (isOuterNext) writer.triangle(at(detail, outerAt), at(detail, ++outerAt), at(inner, innerAt))
+                else {
+                    writer.triangle(at(detail, outerAt), at(inner, innerAt + 2), at(inner, innerAt))
+                    innerAt += 2
+                }
+            }
+        }
+    }
+
+    /** @param reach Leaves out what is farther from the middle */
+    private fun writeIndices(writer: MeshWriter, firstVertex: Int, step: Int, reach: Int = detail) {
+        fun inside(a: Int, b: Int) = edgeDistance(a, b) <= reach
+        for (b in -reach until reach step step) for (a in -reach..reach step step) {
             if (inside(a, b) && inside(a + step, b) && inside(a, b + step))
                 writer.triangle(firstVertex + pointIndex(a, b), firstVertex + pointIndex(a + step, b), firstVertex + pointIndex(a, b + step))
             if (inside(a, b + step) && inside(a + step, b) && inside(a + step, b + step))
@@ -123,7 +154,6 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
     }
 
     private fun edgeDistance(a: Int, b: Int) = max(max(abs(a), abs(b)), abs(a + b))
-    private fun inside(a: Int, b: Int) = edgeDistance(a, b) <= detail
 
     private inline fun forEachPoint(action: (a: Int, b: Int) -> Unit) {
         for (b in -detail..detail)
@@ -139,6 +169,9 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
 
     companion object {
         private const val FLOATS_PER_VERTEX = 7
+        /** The hexagon's corners on the lattice, one after the other */
+        private val CORNER_A = intArrayOf(1, 0, -1, -1, 0, 1)
+        private val CORNER_B = intArrayOf(0, 1, 1, 0, -1, -1)
         private const val SLOPE_STEP = 0.06f
         /** Neighbours towards the sun: above, upper left, lower left */
         private val SUNWARD = intArrayOf(1, 2, 3)

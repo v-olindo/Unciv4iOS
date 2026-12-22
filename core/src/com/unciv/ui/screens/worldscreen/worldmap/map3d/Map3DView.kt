@@ -1446,8 +1446,13 @@ internal class Map3DView(
         /** What went wrong the last time, for the benchmark's report */
         internal var lastFailure: String? = null
             private set
-        /** Whether the player has to be told that it does not work: once for each time that it stopped working */
-        fun takeUntoldFailure() = isFailureUntold.also { isFailureUntold = false }
+        /** What the player has to be told, once for each time that it stopped working, else `null` */
+        fun takeUntoldFailure(): String? {
+            if (!isFailureUntold) return null
+            isFailureUntold = false
+            val reason = lastFailure?.takeIf { it.startsWith(UnsupportedOperationException::class.java.name) }?.substringAfter(": ")
+            return "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
+        }
 
         /** See the scale in [TileGroupMap]'s init */
         const val MAP_UNITS_PER_WORLD_UNIT = TileGroupMap.groupSize * 0.8f
