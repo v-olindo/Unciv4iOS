@@ -1,6 +1,8 @@
 package com.unciv.ui.screens.basescreen
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
@@ -247,9 +249,21 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
             skin.get(SelectBox.SelectBoxStyle::class.java).apply {
                 font = Fonts.font
                 listStyle.font = Fonts.font
+                if (Display.isPhoneSized()) listStyle.selection = tallRows(listStyle.selection)
             }
             clearColor = skinStrings.skinConfig.clearColor
         }
+
+        /** Dropdown rows take their height from the selection drawable: pad a copy to about 44pt */
+        private fun tallRows(selection: Drawable) = object : BaseDrawable(selection) {
+            override fun draw(batch: Batch, x: Float, y: Float, width: Float, height: Float) =
+                selection.draw(batch, x, y, width, height)
+        }.apply {
+            topHeight = dropdownRowPadding
+            bottomHeight = dropdownRowPadding
+            leftWidth = 10f
+        }
+        private const val dropdownRowPadding = 27f
     }
 
     /** @return `true` if the screen is higher than it is wide */

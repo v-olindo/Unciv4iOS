@@ -21,6 +21,7 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.IconCircleGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.utils.Display
 
 /**
  * A widget with a header that when clicked shows/hides a sub-Table.
@@ -57,6 +58,9 @@ class ExpanderTab(
         private const val arrowImage = "OtherIcons/BackArrow"
         private val arrowColor = Color(1f,0.96f,0.75f,1f)
         private const val animationDuration = 0.2f
+        private const val phoneMinFontSize = 22
+        /** 44pt in stage units */
+        private const val phoneHeaderHeight = 71f
 
         private val persistedStates = HashMap<String, Boolean>()
 
@@ -71,7 +75,11 @@ class ExpanderTab(
     /** Additional elements can be added to the `ExpanderTab`'s header using this container, empty by default. */
     val headerContent = Table(skin)
 
-    private val headerLabel = title.toLabel(fontSize = fontSize, hideIcons = true)
+    private val headerLabel = title.toLabel(
+        // Phones: nothing below 14pt
+        fontSize = if (Display.isPhoneSized()) fontSize.coerceAtLeast(phoneMinFontSize) else fontSize,
+        hideIcons = true
+    )
     val headerIcon = ImageGetter.getImage(arrowImage)
     private val contentWrapper = Table()  // Wrapper for innerTable, this is what will be shown/hidden
 
@@ -117,7 +125,9 @@ class ExpanderTab(
         defaults().growX()
         contentWrapper.defaults().growX().pad(topPad, defaultPad, defaultPad, defaultPad)
         innerTable.defaults().growX()
-        add(header).fill().row()
+        val headerCell = add(header).fill()
+        if (Display.isPhoneSized()) headerCell.minHeight(phoneHeaderHeight)
+        row()
         add(contentWrapper)
         contentWrapper.add(innerTable)      // update will revert this
         initContent?.invoke(innerTable)

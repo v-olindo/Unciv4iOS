@@ -67,7 +67,9 @@ class NotificationsScroll(
         /** Padding within ListItem, included in clickable area, except to the right */
         const val defaultListItemPad = 3f
         /** Same on phones, where it makes entries easier to tap */
-        const val phoneListItemPad = 8f
+        const val phoneListItemPad = 6f
+        /** Minimum height of an entry on phones, in stage units (44pt) */
+        const val phoneRowHeight = 71f
         /** Top/Bottom padding within ListItem replaces [listItemPad] for the [highlightNotification] */
         const val selectedListItemPad = 15f
         /** Extra spacing between the outer edges of the category header decoration lines and
@@ -301,6 +303,8 @@ class NotificationsScroll(
                     itemWidths.add(item.itemWidth)
                     val itemCell = notificationCategoryTable.add(item)
                     if (notification == highlightNotification) selectedCell = itemCell
+                    // 44pt tap target on phones - the bubble itself keeps its size, centered in the row
+                    if (Display.isPhoneSized()) itemCell.minHeight(phoneRowHeight * inverseScaleFactor)
                     itemCell.right().row()
                 }
             }
