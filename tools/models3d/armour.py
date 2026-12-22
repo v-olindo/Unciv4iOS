@@ -577,9 +577,11 @@ def scutum(f):
     f.hold('foreL', skin(surface(0.265, 0.455, 0.050), close=False, caps=False), BRONZE, at=at)
     f.hold('foreL', skin(surface(0.245, 0.435, 0.062), close=False, caps=False), WHITE, NATION1, at=at)
     f.hold('foreL', box((0, 0, 0.066), 0.030, 0.84, 0.014), WHITE, NATION2, at=at)
+    from geometry import LEVEL
+    up = 0.010 if LEVEL else 0
     for s in (-1, 1):
         for t in (-1, 1):
-            wing = [(s * 0.03, t * 0.12, 0.074), (s * 0.19, t * 0.34, 0.032), (s * 0.19, t * 0.20, 0.032), (s * 0.10, t * 0.10, 0.062)]
+            wing = [(s * 0.03, t * 0.12, 0.074 + up), (s * 0.19, t * 0.34, 0.032 + up), (s * 0.19, t * 0.20, 0.032 + up), (s * 0.10, t * 0.10, 0.062 + up)]
             f.hold('foreL', [flat(wing[0], wing[1], wing[2]), flat(wing[0], wing[2], wing[3])], WHITE, NATION2, at=at)
     boss(f, at, 0.080, Metal((0.62, 0.63, 0.67)), 0.080)
     import geometry

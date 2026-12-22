@@ -12,7 +12,7 @@ import geometry
 from units import UNITS
 
 MAX_TRIANGLES = 3600  # for all figures of a unit together
-OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
+OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 
 
 

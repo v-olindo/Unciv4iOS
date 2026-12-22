@@ -32,23 +32,39 @@ def bake(figure, strength=0.62):
     triangles = [tuple(figure.indices[i:i + 3]) for i in range(0, len(figure.indices), 3)]
     tree = BVHTree.FromPolygons(points, [t for t in triangles if figure.vertices[t[0]][10] not in hidden], epsilon=0.0)
     ground = min(p[1] for p, v in zip(points, figure.vertices) if v[10] not in hidden)
-    shade = {}
-    out = []
+    shade, buried = {}, set()
+    keys = []
     for v, p, n in zip(figure.vertices, points, normals):
         if v[10] in hidden:
-            out.append(v)
+            keys.append(None)
             continue
         key = tuple(round(c, 3) for c in p) + tuple(round(c, 1) for c in n)
         if key not in shade:
             side, up = geometry.frame(n)
             start = Vector(geometry.add(p, geometry.scale(n, 0.006)))
-            dark = 0.0
+            dark, inside = 0.0, 0
             for x, y, z in _DIRECTIONS:
                 d = tuple(side[k] * x + up[k] * y + n[k] * z for k in range(3))
                 hit = tree.ray_cast(start, Vector(d), REACH)
-                if hit[0] is not None: dark += 1 - (hit[3] / REACH) ** 2 * 0.8
+                if hit[0] is not None:
+                    dark += 1 - (hit[3] / REACH) ** 2 * 0.8
+                    inside += hit[1].dot(Vector(d)) > 0
                 elif d[1] < 0 and p[1] - ground < REACH * -d[1]: dark += 0.35
             shade[key] = 1 - strength * dark / RAYS
+            if inside > RAYS * 0.45 or dark > RAYS * 0.88: buried.add(key)
+        keys.append(key)
+    # Corners inside another part are dark but not seen. They must not darken what is seen between them and the next corner.
+    next_to = {}
+    for triangle in triangles:
+        for i in triangle:
+            for j in triangle:
+                if keys[i] in buried and keys[j] is not None and keys[j] not in buried: next_to.setdefault(keys[i], set()).add(keys[j])
+    for key in buried: shade[key] = sum(shade[k] for k in next_to[key]) / len(next_to[key]) if key in next_to else max(shade[key], 0.8)
+    out = []
+    for v, key in zip(figure.vertices, keys):
+        if key is None:
+            out.append(v)
+            continue
         k = shade[key]
         # Shadows keep some warmth
         out.append(v[:6] + (v[6] * k, v[7] * k ** 1.12, v[8] * k ** 1.18) + v[9:])

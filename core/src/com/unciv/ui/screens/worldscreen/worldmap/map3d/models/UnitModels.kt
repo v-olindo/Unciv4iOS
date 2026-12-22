@@ -182,6 +182,7 @@ class UnitModels : Disposable {
 
     /** Once per frame, before drawing any unit */
     fun bindSurface(shader: ShaderProgram) {
+        if (!shader.hasUniform("u_surface")) return // Economy quality does without
         surface.bind(SURFACE_UNIT)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         shader.setUniformi("u_surface", SURFACE_UNIT)

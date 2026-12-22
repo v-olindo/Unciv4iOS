@@ -24,3 +24,15 @@ Authored in metres, facing +z. Kit held in the hands is placed where it should b
 Everything here is original work. Take real equipment as reference, never another game's models.
 
 Rules for the output (one mesh, vertex colours, team colour in alpha, bone and triangle budgets) are in `docs/ios-port/3D-architecture.md`.
+
+## Detail
+
+Each model can hold two meshes: the plain one for afar and for Economy quality, and a detailed one for close up. Both come from the same description:
+`geometry.LEVEL` makes solids rounder, bevels edges, lays cloth in folds, and gives people faces, hands and muscles. Colours can carry a material
+(`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. `texture.py` writes the pattern of the materials.
+
+`build.py [level] [parts of names]`: level 0 is the plain mesh only and needs nothing but Python. Levels 1 (medium) and 2 (fine) add the detailed mesh and bake
+soft shadows into it with Blender's ray caster. Blender is a build-time tool only; nothing of it ships:
+
+    python3 -m venv blender && blender/bin/pip install bpy     # about 1 GB, Python 3.13
+    blender/bin/python tools/models3d/build.py 1
