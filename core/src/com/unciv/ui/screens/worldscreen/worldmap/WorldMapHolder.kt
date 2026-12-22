@@ -198,6 +198,7 @@ class WorldMapHolder(
 
     fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false) {
         removeUnitActionOverlay()
+        worldScreen.notificationColumn?.collapseAll()
         selectedTile = tileView
         unitMovementPaths.clear()
         unitConnectRoadPaths.clear()
