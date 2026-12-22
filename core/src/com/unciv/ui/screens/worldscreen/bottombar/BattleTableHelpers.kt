@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.actions.FloatAction
 import com.badlogic.gdx.scenes.scene2d.actions.RelativeTemporalAction
@@ -20,9 +21,11 @@ import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.components.widgets.ShadowedLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.utils.Concurrency
 import com.unciv.view.CombatantView
 import com.unciv.view.MapUnitCombatantView
+import com.unciv.view.TileView
 
 
 object BattleTableHelpers {
@@ -40,6 +43,8 @@ object BattleTableHelpers {
     private const val damageLabelFontSize = 40
     /** Total distance a damage number label is displaced upwards during that time in world coords */
     private const val damageLabelDisplacement = 90f
+    /** Renaissance */
+    private const val FIRST_ERA_OF_GUNS = 3
 
 
     class FlashRedAction(
@@ -153,11 +158,35 @@ object BattleTableHelpers {
         Concurrency.runOnGLThread { battleAnimation(attacker, damageToAttacker, defender, damageToDefender) }
     }
 
+    /** Call before an attack is carried out, so that the 3D map can show it afterwards. Must be followed by [battleAnimationDeferred] or [cancelBattleAnimation]. */
+    fun WorldScreen.prepareBattleAnimation(attacker: CombatantView, tileToAttackFrom: TileView, defender: CombatantView?) {
+        if (defender == null) return
+        mapHolder.map3d?.prepareFight(
+            (attacker as? MapUnitCombatantView)?.getUnitView(), tileToAttackFrom, (defender as? MapUnitCombatantView)?.getUnitView(), defender.getTile()
+        )
+    }
+
+    private fun WorldScreen.eraOf(combatant: CombatantView): Int = when (combatant) {
+        is MapUnitCombatantView -> combatant.getUnitView().getBaseUnit().era(gameInfo.ruleset)?.eraNumber ?: 0
+        else -> combatant.getCivInfo().getEraNumber()
+    }
+
+    fun WorldScreen.cancelBattleAnimation() {
+        mapHolder.map3d?.cancelFight()
+    }
+
     private fun WorldScreen.battleAnimation(
         attacker: CombatantView, damageToAttacker: Int,
         defender: CombatantView, damageToDefender: Int
     ) {
-        if (attacker is MapUnitCombatantView) mapHolder.map3d?.animateAttack(attacker.getUnitView(), defender.getTile())
+        val map3d = mapHolder.map3d
+        if (map3d != null) return map3d.showFight(
+            Fight3D.Outcome(
+                damageToAttacker, damageToDefender, attackerDies = attacker.isDefeated(), defenderDies = defender.isDefeated(),
+                isRanged = attacker.isRanged(), advances = !attacker.isDefeated() && attacker.getTile() == defender.getTile(),
+                isGunpowder = eraOf(attacker) >= FIRST_ERA_OF_GUNS
+            )
+        ) { damage, stagePosition -> createDamageLabel(damage, stage, stagePosition) }
 
         fun getMapActorsForCombatant(combatant: CombatantView): Sequence<Actor> =
             sequence {
@@ -220,10 +249,13 @@ object BattleTableHelpers {
     private fun createDamageLabel(damage: Int, target: Actor) {
         if (damage == 0) return
 
+        createDamageLabel(damage, target.stage, target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) })
+    }
+
+    private fun createDamageLabel(damage: Int, stage: Stage, position: Vector2) {
         val container = ShadowedLabel((-damage).tr(), damageLabelFontSize, Color.RED)
-        val targetRight = target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) }
-        container.setPosition(targetRight.x, targetRight.y, Align.center)
-        target.stage.addActor(container)
+        container.setPosition(position.x, position.y, Align.center)
+        stage.addActor(container)
 
         container.addAction(DamageLabelAnimation(container))
     }

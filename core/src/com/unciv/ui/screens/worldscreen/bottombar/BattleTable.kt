@@ -29,13 +29,16 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.clearUndoCheckpoints
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
+import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.cancelBattleAnimation
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.getHealthBar
+import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.prepareBattleAnimation
 import com.unciv.view.AttackableTileView
 import com.unciv.view.CityCombatantView
 import com.unciv.view.CombatantView
 import com.unciv.view.MapUnitCombatantView
 import com.unciv.view.MapUnitView
 import com.unciv.view.TileView
+import com.unciv.view.View
 import yairm210.purity.annotations.Readonly
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -55,6 +58,27 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         touchable = Touchable.enabled
     }
 
+    /** The fight just had, until something else is tapped. Its forecast would only cover the fight, with a button that no longer works. */
+    private var finishedFight: Pair<View<*>, TileView>? = null
+
+    /** Call when the player taps the map, which may ask for the forecast again */
+    fun forgetFinishedFight() {
+        finishedFight = null
+    }
+
+    /** Combatants are made anew for each question, units and cities are not */
+    @Readonly
+    private fun fighterOf(combatant: CombatantView): View<*> = when (combatant) {
+        is MapUnitCombatantView -> combatant.getUnitView()
+        is CityCombatantView -> combatant.getCityView()
+    }
+
+    @Readonly
+    private fun isFinished(attacker: CombatantView): Boolean {
+        val (fighter, target) = finishedFight ?: return false
+        return fighter == fighterOf(attacker) && target == worldScreen.mapHolder.selectedTile && !attacker.canAttack()
+    }
+
     private fun hide() {
         isVisible = false
         clear()
@@ -68,6 +92,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         if (attackerUnitView != null) {
             val attacker = attackerUnitView.asCombatant()
+            if (isFinished(attacker)) return hide()
             if (attackerUnitView.isNuclearWeapon()) {
                 val selectedTileView = worldScreen.mapHolder.selectedTile
                     ?: return hide() // no selected tile
@@ -87,6 +112,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             }
         } else {
             val attacker = attackerCityView!!.asCombatant()
+            if (isFinished(attacker)) return hide()
             val defender = tryGetDefender() ?: return hide()
             if (defender.isCity()) return hide()
             simulateBattle(attacker, defender, attacker.getTile())
@@ -341,6 +367,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         defender: CombatantView,
         attackableTileView: AttackableTileView
     ) {
+        worldScreen.prepareBattleAnimation(attacker, attackableTileView.getTileToAttackFrom(), defender)
         val canStillAttack = if (attacker is MapUnitCombatantView) attacker.getUnitView().tryGetMapUnitView()!!.tryMovePreparingAttack(attackableTileView) else true
         worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
         // There was a direct worldScreen.update() call here, removing its 'private' but not the comment justifying the modifier.
@@ -349,7 +376,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         worldScreen.clearUndoCheckpoints()
         //Gdx.graphics.requestRendering()  // Use this if immediate rendering is required
 
-        if (!canStillAttack) return
+        if (!canStillAttack) return worldScreen.cancelBattleAnimation()
 
         if (!SoundPlayer.play(UncivSound(attacker.getCombatantName())))
             SoundPlayer.play(attacker.getAttackSound())
@@ -360,11 +387,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
 
         worldScreen.battleAnimationDeferred(attacker, damageToAttacker, defender, damageToDefender)
-        if (!attacker.canAttack()) {
-            // Deselect the target too, or the next update would bring the panel back with a disabled button
-            if (GUI.isTouchPlatform) worldScreen.mapHolder.selectedTile = null
-            hide()
-        }
+        finishedFight = fighterOf(attacker) to attackableTileView.getTileToAttack()
+        if (!attacker.canAttack()) hide()
     }
 
 

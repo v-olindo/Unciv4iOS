@@ -216,8 +216,7 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
     /**
      *  Shows the part of the map on screen: a rectangle for the 2D map, the trapezoid of ground for the 3D one.
      *
-     *  Parts reaching past the minimap are pulled back to its edge. Clipping them instead would leave
-     *  stray lines or a single corner.
+     *  Parts reaching past the minimap are cut off along its edge, so that every outline stays closed.
      */
     private fun updateScrollPosition(
         worldWidth: Float,
@@ -255,8 +254,13 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         // A wrapping world gets two more copies, one wrap width to either side
         val wrapWidth = worldWidth * worldToMiniFactor.x
         val offsets = floatArrayOf(0f, -wrapWidth, wrapWidth)
+        // From far enough away one can see all around the world. Without this the copies would overlap.
+        val frameCorners = if (footprint == null || !mapHolder.tileMap.mapParameters.worldWrap) corners else {
+            val middle = (corners[0].x + corners[1].x) / 2
+            MinimapViewFrame.clip(corners, middle - wrapWidth / 2, middle + wrapWidth / 2, -Float.MAX_VALUE, Float.MAX_VALUE)
+        }
         for (index in scrollPositionIndicators.indices) {
-            val shifted = corners.map { Vector2(it.x + offsets[index], it.y) }
+            val shifted = frameCorners.map { Vector2(it.x + offsets[index], it.y) }
             val frame = viewFrames[index]
             val indicator = scrollPositionIndicators[index]
             if (footprint != null) {

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -157,7 +158,8 @@ class PolicyPickerScreen(
         const val paddingHorizontal = 20f
         const val paddingBetweenHor = 10f
         const val paddingBetweenVer = 20f
-        const val iconSize = 50f
+        /** 72 stage units are 44pt on a landscape phone */
+        val iconSize get() = if (Display.isPhoneSized()) 72f else 50f
     }
 
     private val policyNameToButton = HashMap<String, PolicyButton>()
@@ -625,6 +627,9 @@ class PolicyPickerScreen(
             override fun sizeChanged() {
                 super.sizeChanged()
                 progress?.setSize(this.width * percentage, this.height)
+                // Phones: the button grows with its branch box, keep the lock at its right edge
+                if (Display.isPhoneSized())
+                    lockIcon.setPosition(width - lockIcon.width - 10f, (height - lockIcon.height) / 2)
             }
 
         }
@@ -634,7 +639,7 @@ class PolicyPickerScreen(
         }.color
         table.borderSize = 3f
 
-        table.add(label).minHeight(30f).minWidth(150f).growX()
+        table.add(label).minHeight(if (Display.isPhoneSized()) 72f else 30f).minWidth(150f).growX()
         table.addActor(lockIcon)
         table.pack()
         lockIcon.setPosition(table.width, table.height / 2 - lockIcon.height/2)

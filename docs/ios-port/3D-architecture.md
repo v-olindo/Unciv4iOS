@@ -1,6 +1,6 @@
 # 3D world map: architecture
 
-Status: phase 1 (foundation). Setting: Options > Display > "3D map" (under Experimental), off by default. Screenshots: `screenshots/3d/`.
+Status: playable, not yet run on a device. Setting: Options > Display > "3D map" (under Experimental), off by default. Screenshots: `screenshots/3d/`, and before/after pairs of the environment in `screenshots/3d-world/`.
 
 ## Principle
 
@@ -12,7 +12,7 @@ it creates a `Map3DView`, hides its Scene2D tile tree, and asks the view to draw
 |---|---|---|
 | Camera position and zoom | `ZoomableScrollPane` scrollX/scrollY/scaleX | **same values**, converted to a perspective camera each frame |
 | Pan, pinch, wheel, keyboard, minimap, "next unit" centring, state restore | `ZoomableScrollPane` | same code; finger deltas are corrected for the tilt |
-| Tile under the finger | `TileGroupMap.hit` | ray against the terrain, then the **same** `onTileClicked` |
+| Tile under the finger | `TileGroupMap.hit` | unit flags, then unit figures, then a ray against the land with its trees and houses; then the **same** `onTileClicked` |
 | What a tap or long press means (stack cycling, city banner, inspection) | `WorldMapHolder.addClickListener` | **same listener**; only `findTarget` differs |
 | Selection, move, attack, swap, roads, spies | `WorldMapHolder` | unchanged |
 | Lenses | `LensMapLayer` draws `LensOverlay` | same `LensOverlay`; grid and range areas read from `LensMapLayer` |
@@ -36,7 +36,14 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
-| `TileDecorator`, `PropBuilder` | Trees, cities, improvements, resources; borders, roads and fields as ribbons on the ground |
+| `TileDecorator` | What stands on a tile: hands over to the files below, builds everyday improvements and resources itself; borders, roads and fields as ribbons on the ground |
+| `Site` | The tile being decorated: finds places on it, the same ones every time |
+| `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
+| `CityBuilder`, `Wonders` | Cities by culture, era and population; world wonders inside them |
+| `NaturalWonders`, `Improvements` | Landmarks; great people's, national and industrial improvements |
+| `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
+| `ShadowMask` | Shadows of all scenery, baked into one texture |
+| `Fight3D` | Timeline of one attack |
 | `Map3DTextures` | Fog and highlight textures, generated ground patterns |
 | `Map3DShaders` | All GLSL |
 | `BillboardBatch` | Sprites from the existing atlases as camera-facing quads |
@@ -57,6 +64,24 @@ shader turns into colour, ripples and shoreline foam. No second pass and no blen
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
+**Light.** One sun, from the left and slightly behind, so that shadows fall where the player sees them; a cool sky, and a weak light from the player's side for faces and housefronts.
+The direction is written down twice: in `ShadowCasters` and in the shaders. Then a little contrast and saturation, and a vignette, in every shader.
+
+**Shadows** cost one texture read per pixel of ground and no second pass:
+
+- Scenery is entered in `ShadowMask` as posts (place, radius, height) when a chunk is built. The mask keeps the darkest shadow at each place, so a wood is not darker than a tree.
+- Relief: each vertex knows how much sun gets past the hills and mountains towards the sun (alpha of `a_color`; under water it is how ruffled the sea is).
+- Units and animals have soft spots under them, as they move: a round one at the feet and a long one away from the sun.
+- Not done: shadows falling onto other scenery or units.
+
+**Woods part for units.** Plants near a tile's middle carry their height above ground (`a_normal.w`). While a unit stands there, the vertex shader sinks them, by a value per tile in `TilePaintTexture`.
+
+**From afar** (zoom below 0.75) undergrowth, crops and other small things are not drawn; they are a mesh of their own.
+
+**The map's edge.** One more ring of hexagons repeats the nearest land or sea, and the fog texture ends it in one wavering line along the edge of the map.
+
+**Icons** of resources and improvements shrink and fade as the player zooms out, and are shown in full under the Resources lens. Flags, banners and icons are separate layers with their own scale (`LabelLayer`).
+
 **Highlights, lens tints and the hex grid** are a texture with a few texels per tile (`TilePaintTexture`). They follow the relief and cost no draw calls.
 An area of one colour gets a single outline, not one per tile. The grid is shown where the lens or the movement range asks for it, as in 2D.
 
@@ -65,15 +90,35 @@ but only the last stretch that lies in view. Units that walk out of sight just d
 
 **World wrap** works: noise and textures are periodic, and chunks are drawn again at an offset near the edge.
 
-**Quality** (Options > Display > "3D map quality"). *Full* reads the ground pattern 6 times per pixel, *Economy* 3 times, plus fog and tile paint.
-*Economy* drops the second wave, the sun glints and the rolling foam, and draws the scene at 0.75 of the resolution (56% of the pixels) into a frame buffer that is then
+**Quality** (Options > Display > "3D map quality"). *Full* reads the ground pattern 6 times per pixel, *Economy* 3 times, plus fog, shadows and tile paint.
+*Economy* drops the second wave, the sun glints and the rolling foam, keeps animals standing still, and draws the scene at 0.75 of the resolution (56% of the pixels) into a frame buffer that is then
 enlarged. Text, flags and buttons are drawn afterwards at native resolution. It can be switched while playing. In both, tiles with nothing painted on them skip
 the lens, grid and outline work. The pattern is mipmapped, so it is never read inside an `if`: the mip level would be undefined on Metal. Parchment reuses the reads made for the ground.
 
 **On-demand rendering** is preserved. The view asks for another frame only while a unit moves, chunks are still being built, or ambient
 animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0 turns it off), and pause under popups and after a period without input.
 
+**Uniforms** are only set through `ShaderProgram.set` in `Map3DShaders`, which skips those the compiler has dropped. Compilers differ in which ones they drop, and libGDX throws for a missing one.
+
 **iOS rules.** Shaders are GLSL ES 1.00 with no extensions, valid on GLES 2 and 3 and on desktop GL. No reflection, no post-Java-8 APIs.
+
+## Fights
+
+The game settles a fight before anything is drawn. So `BattleTableHelpers.prepareBattleAnimation` is called before each attack and `battleAnimationDeferred` after it, as before:
+
+1. `Map3DView.prepareFight` keeps both figures and their flags as they are. From then on the real units are hidden.
+2. `showFight` plays the timeline of `Fight3D` with them: approach, blow or shot, reaction with damage number and new health bar, answer, death, return or advance.
+3. `endFight` hands over to the units as the game has them now.
+
+2D is unchanged. Clips used: `attack` (blow lands at 0.42 s, arrow leaves at 0.5 s), `hit`, `die`. Fights of other players during their turn are not shown, and a city's health bar still drops at once.
+
+## Adding scenery
+
+- **A world wonder:** a function in `Wonders.kt` and its name in `MODELS`. Modelled: Pyramids, Stonehenge, Great Library, Great Lighthouse, Colossus, Hanging Gardens, Temple of Artemis.
+- **A building style:** an entry in `CityBuilder.STYLES` under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of the file.
+- **A natural wonder:** a case in `NaturalWonders.build`, and its ground in `TerrainField.WONDER_GROUNDS`. Unknown ones (from mods) keep their sprite.
+- **An animal:** an entry in `Species`, named like the resource.
+- Whatever is tall calls `cast`, or it has no shadow.
 
 ## Unit models
 
@@ -127,14 +172,18 @@ All 14 cultures have their own Settler, Worker, Scout, Warrior, Archer and Spear
 Desktop sim, 1704x786, software OpenGL (llvmpipe, 4 cores), 44x29 map with everything explored. "Frame" is the 3D scene only, including waiting for the
 rasterizer. It says little about a phone's GPU; draw calls and vertex counts carry over.
 
-| View | Draw calls | Triangles | Vertices in drawn meshes | Chunks | Frame |
-|---|---|---|---|---|---|
-| Closest zoom (2.0) | 21 | 106,000 | 80,000 | 4 | 47-55 ms |
-| Default zoom (1.0) | 40 | 225,000 | 159,000 | 12 | 68-73 ms |
-| Farthest zoom (0.5, half detail) | 51 | 145,000 | 212,000 | 20 | 63-69 ms |
+Turn 90, 14 civilizations, view with several cities and about 25 units (zoom 1.0), whole map visible. "Before" is the same save without shadows, new scenery and animals:
 
-- The whole screen including UI is 57 draw calls at default zoom.
-- Building a chunk takes 7 ms on average (20 ms for the first), limited to about 12 ms per frame.
+| View | Draw calls | Triangles | Vertices in drawn meshes | Chunks | Full before | Full | Economy before | Economy |
+|---|---|---|---|---|---|---|---|---|
+| Closest zoom (2.0) | 66 (59) | 159,000 (130,000) | 124,000 (108,000) | 6 | 66 ms | 80 ms | 42 ms | 47 ms |
+| Default zoom (1.0) | 117 (104) | 342,000 (273,000) | 275,000 (237,000) | 12 (11) | 101 ms | 113 ms | 67 ms | 68 ms |
+| Farthest zoom (0.5, half detail) | 177 (174) | 315,000 (289,000) | 414,000 (398,000) | 21 (20) | 97 ms | 101 ms | 67 ms | 70 ms |
+
+Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw calls are unit figures.
+
+- Building a chunk takes 10.5 ms on average (7 ms before): 8 for the ground, 2.5 for scenery, 0.3 for its shadows. Limited to about 12 ms per frame.
+- New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
 - Unit models: 660-960 triangles per figure, one draw call each. Three figures for soldiers, two for scouts, one for civilians.
 
@@ -167,7 +216,8 @@ Before: build with the setting off, start or load a game, then switch on Options
 6. **Frame time:** drag the map around for a few seconds, switch "3D map quality" to Economy, drag again. Send the two log lines starting with `quality Full` and
    `quality Economy`. The app is limited to 30 frames per second, so 33 ms is as good as it gets.
 7. **Heat and battery** after 15 minutes of play. The map must stop moving after a minute untouched.
-8. **Memory:** end 20 turns and visit a few cities; watch for slowdowns or restarts.
+8. **Shadows and woods:** trees and houses have soft shadows to their right (an alpha-only texture works), and trees make way when a unit enters a wood.
+9. **Memory:** end 20 turns and visit a few cities; watch for slowdowns or restarts.
 
 **If 3D misbehaves:** untick the same setting. If the game cannot be reached to do so, set `"map3d": false` in `GameSettings.json` (or delete that file to reset all settings).
 
@@ -181,17 +231,15 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Planes and missiles have models but are not drawn: the map shows based aircraft only as a number at their city or carrier, in 2D as in 3D.
-- Still sprites: Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
-  wonders El Dorado, Fountain of Youth, Old Faithful and Great Barrier Reef.
+- Only seven world wonders have a model. The others are not shown.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.
-- Resource icons get crowded when zoomed far out.
 - After Android loses its GL context, generated textures would be blank until the world is reloaded. iOS keeps its context.
 
 ## Phases
 
-1. **Terrain** (this phase): terrain, water, fog, camera, picking, sprites and flags so the game is playable.
-2. **Billboards to props** (started): replace the remaining sprite improvements, resources and natural wonders with low-poly props.
+1. **Terrain** (done): terrain, water, fog, camera, picking, sprites and flags so the game is playable.
+2. **Billboards to props** (done for the base rulesets): replace the remaining sprite improvements, resources and natural wonders with low-poly props.
 3. **Models**: early units first (Warrior, Settler, Scout, Worker, Archer), then by era.
-4. **Animation**: attack, death, idle variety, animals, smoke.
-5. **Lighting polish**: cheap shadows, colour grading, clouds.
+4. **Animation**: attack, hit, death and animals are done; idle variety, moving smoke, birds are not.
+5. **Lighting polish**: cheap shadows and colour grading are done; clouds are not.
