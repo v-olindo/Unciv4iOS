@@ -5,11 +5,14 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.unciv.ui.components.extensions.equalizeColumns
 import com.unciv.ui.components.widgets.SortableGrid
 import com.unciv.ui.components.widgets.TabbedPager
 import com.unciv.ui.images.IconTextButton
+import com.unciv.utils.Display
 import com.unciv.view.CivView
+import com.unciv.view.MapUnitView
 
 /**
  * Supplies the Unit sub-table for the Empire Overview
@@ -58,7 +61,9 @@ class UnitOverviewTab(
     // - But - isn't getCivUnits() deterministic anyway - controls "Next Unit" order? actually, getCivUnitsStartingAtNextDue would give that, it slices by an internal pointer
 
     //todo the comments and todo below are copied verbatim from CityOverviewTab - synergies?
-    private val grid = SortableGrid(
+    private val phoneTable: PhoneSortableTable<MapUnitView, UnitOverviewTab, UnitOverviewTabColumn>?
+
+    private val grid = if (Display.isPhoneSized()) null else SortableGrid(
         columns = UnitOverviewTabColumn.entries.asIterable(),
         data = viewingPlayer.getUnits().asIterable(),
         actionContext = this,
@@ -80,15 +85,36 @@ class UnitOverviewTab(
         this.validate()
     }
 
-    override fun getFixedContent() = fixedContent
+    override fun getFixedContent() = if (grid == null) null else fixedContent
 
     init {
         val supplyTableWidth = (overviewScreen.stage.width * 0.25f).coerceAtLeast(240f)
         val unitSupplyTable = UnitSupplyTable.create(overviewScreen, this, viewingPlayer.getCiv(), supplyTableWidth)
-        fixedContent.add(unitSupplyTable).align(Align.top).padBottom(10f).row()
-        fixedContent.add(grid.getHeader()).grow()
         top()
-        add(grid)
+        if (grid != null) {
+            phoneTable = null
+            fixedContent.add(unitSupplyTable).align(Align.top).padBottom(10f).row()
+            fixedContent.add(grid.getHeader()).grow()
+            add(grid)
+        } else {
+            add(unitSupplyTable).left().padBottom(6f).row()
+            phoneTable = PhoneSortableTable(
+                columns = UnitOverviewTabColumn.entries,
+                data = viewingPlayer.getUnits(),
+                actionContext = this,
+                sortState = persistableData.apply {
+                    if (direction == SortableGrid.SortDirection.None) direction = SortableGrid.SortDirection.Ascending
+                },
+                viewingPlayer = viewingPlayer,
+                iconSize = 24f,
+                tableWidth = overviewScreen.stage.width - 8f,
+                tableHeight = overviewScreen.centerAreaHeight - 26f - unitSupplyTable.prefHeight
+            ) { unit ->
+                GUI.resetToWorldScreen()
+                GUI.getMap().setCenterPosition(unit.getTile().position(), forceSelectUnit = unit.getUnit())
+            }
+            add(phoneTable)
+        }
     }
 
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
@@ -102,11 +128,16 @@ class UnitOverviewTab(
     }
 
     internal fun update(unitsChanged: Boolean = false) {
-        if (unitsChanged) grid.update(viewingPlayer.getUnits().asIterable())
-        grid.update()
+        if (unitsChanged) grid?.update(viewingPlayer.getUnits().asIterable())
+        grid?.update()
+        phoneTable?.update(if (unitsChanged) viewingPlayer.getUnits() else null)
     }
 
     override fun select(selection: String): Float? {
+        if (grid == null) {
+            phoneTable!!.select("unit-$selection")
+            return null
+        }
         val cell = grid.findCell<IconTextButton>("unit-$selection")
             ?: return null
         val button = cell.actor
