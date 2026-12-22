@@ -173,6 +173,11 @@ class AlertToast private constructor(private val messages: List<String>) : Table
         }
     }
 
+    /** Its time does not run while a reward moment hides it */
+    override fun act(delta: Float) {
+        if (isVisible) super.act(delta)
+    }
+
     private fun close() {
         remove()
         GUI.getWorldScreenIfActive()?.shouldUpdate = true // what made room for it comes back
