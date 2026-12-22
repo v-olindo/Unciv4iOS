@@ -102,27 +102,31 @@ def sejong():
         st.grid("medallion", q[:, ::-1], gold, thickness=.008, attributes={"gold": ornament.sample(dragon, x[:, ::-1] / 2 + .5, y[:, ::-1] / 2 + .5)})
 
 
-@sitter("George Washington", centre=(0, -.54, -.4), height=4.25)
+@sitter("George Washington", centre=(0, -.70, -.4), height=4.6)
 def washington():
-    b = Bust(sex="male", age=60, weight=.58, muscle=.55, skin="#e6bda6", lips="#bd8376", flush=.60, under=(.30, "#1b191c"), eyes="#707a7a", wrinkles=.26, stubble=.10, stubble_colour="#8f949c", lashes=.18,
-             shape={"head-rectangular": .8, "head-fat": .05, "head-oval": .25, "neck-scale-horiz": -.6, "eyebrows-trans": -.6, "eyebrows-angle": -.5, "head-scale-vert": .35, "forehead-scale-vert": .2, "nose-scale-vert": .75, "nose-scale-depth": .35, "nose-hump": .3, "nose-width1": .5, "nose-width2": .6,
+    b = Bust(sex="male", age=60, weight=.58, muscle=.55, skin="#e2b5a2", lips="#b57d72", flush=.62, under=(.06, "#141216"), eyes="#66747c", wrinkles=.26, stubble=.10, stubble_colour="#8f949c", lashes=.18,
+             shape={"head-rectangular": .7, "head-square": .55, "head-fat": .12, "nose-greek": .55, "eye-push1": -.3, "eyebrows-trans-forward": .25, "neck-scale-horiz": -.6, "eyebrows-trans": -.6, "eyebrows-angle": -.5, "head-scale-vert": .35, "forehead-scale-vert": .2, "nose-scale-vert": .75, "nose-scale-depth": .35, "nose-hump": .1, "nose-width1": .7, "nose-width2": .6,
                     "nose-width3": .35, "nose-volume": .45, "nose-point-width": .5, "mouth-scale-horiz": .55, "mouth-upperlip-height": -.5, "mouth-lowerlip-height": -.35, "mouth-philtrum-volume": .7,
-                    "mouth-angles": -.55, "chin-height": .4, "chin-width": .5, "chin-prominent": .2, "chin-bones": .5, "cheek-volume": .2, "neck-double": .2, "eye-eyefold": -.45, "eye-bag": .35, "eye-scale": .42, "eye-height2": .25},
+                    "mouth-angles": -.9, "chin-height": .4, "chin-width": .5, "chin-prominent": .2, "chin-bones": .5, "cheek-volume": .2, "neck-double": .2, "eye-eyefold": -.45, "eye-bag": .5, "eye-scale": .18},
              scalp=([(0, .78), (30, .76), (50, .62), (62, .40), (72, .12), (84, -.1), (100, -.1), (140, -.4), (180, -.5)], "#cfc8bd"),
-             expression={"mouth-compression": .35, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
+             expression={"mouth-compression": .4, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
     b.brows("#8f7c68", points=((.10, .125), (.22, .125), (.37, .105), (.50, .04)), width=.034, count=210, second="#d8d2c8", share=.35, radius=.0020)
     white = st.hair_material("#dedad1", "#b3aca2", .22, rough=.45)
     line = [(0, .76), (18, .75), (34, .66), (46, .56), (56, .36), (64, .10), (72, -.08), (84, -.12), (100, -.1), (140, -.4), (180, -.5)]
     b.grow("scalp", b.hairline(line, .08), 34000, 1.4, lambda p, t, r: np.stack([.30 * np.sign(r[:, 0]) * (1 - 2 * t) + 0 * p[:, 0], .50 - 1.1 * t + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1),
-           white, lift=lambda r: .06 + .10 * smooth(.3, .9, r[:, 1]), rise=1.1, hug=.85, clump=.38, clumps=45, points=18, radius=.0036, frizz=.030)
+           white, lift=lambda r: .04 + .05 * smooth(.3, .9, r[:, 1]), rise=1., hug=.85, clump=.38, clumps=45, points=18, radius=.0036, frizz=.030)
     # The sides are frizzed out into a soft mass that covers the ears, tied behind
     n = 26000
     side, u, q = rand(3, n, (-1, 1), (0, 1), (0, 1))
     side = np.sign(side)
-    start_turn, start_down = side * (44 + 16 * u + 12 * q), 54 + 48 * u
+    start_turn, start_down = side * (60 + 10 * u + 12 * q), 52 + 48 * u
     ta, td = swept(start_turn, start_down, side * (146 + 18 * q), 74 + 46 * u + 6 * q, k=30)
-    bulge = lambda t, d: .04 + .30 * np.sin(np.clip((np.abs(t) - 44) / 84, 0, 1) * np.pi) ** 1.15 * np.exp(-((d - 92) / 30) ** 2)
-    b.hairdo("sides", ta, td, bulge, white, locks=54, groove=.07, depth=.16, wave=.035, waves=3.2, root=4.5, frizz=.034, radius=.0036)
+    bulge = lambda t, d: .04 + .30 * np.sin(np.clip((np.abs(t) - 62) / 78, 0, 1) * np.pi) ** 1.3 * np.exp(-((d - 104) / 24) ** 2)
+    b.hairdo("sides", ta, td, bulge, white, locks=54, groove=.07, depth=.16, wave=.035, waves=3.2, root=2.6, frizz=.034, radius=.0036)
+    # A thinner veil of hair in front, so that the mass grows out of the temple instead of ending in an edge
+    m = 5200
+    va, vd = swept(side[:m] * (55 + 9 * u[:m]), 48 + 48 * q[:m], side[:m] * (128 + 24 * u[:m]), 70 + 50 * q[:m], k=26)
+    b.hairdo("veil", va, vd, lambda t, d: .6 * bulge(t, d) + .012, white, depth=.05, frizz=.030, root=2.2, wave=.02, locks=40, groove=.02, radius=.0030)
     b.hairdo("fly", ta[::40], td[::40], lambda t, d: bulge(t, d) + .07, white, frizz=.055, depth=.05, radius=.0024)
     b.grow("flyaway", b.hairline(line), 500, 1.1, lambda p, t, r: np.stack([.3 * np.sign(r[:, 0]) + 0 * p[:, 0], .5 - t + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1), white, lift=.16, rise=1.2, hug=.5, clump=0., frizz=.045, radius=.0022)
     h = b.head
@@ -141,21 +145,22 @@ def washington():
         fold = .020 * np.sin(v * 26 + 1.6 * np.sin(np.radians(turn) * 2 + 1)) + .010 * np.sin(v * 47 + 3 * np.sin(np.radians(turn)))
         rows.append(b.neck_ring(turn, y, .13 - .05 * v + fold - .05 * (v > .97)))
     st.grid("stock", np.array(rows), linen, wrap_v=True, levels=1)
-    b.garment("shirt", linen, top=[(0, 21), (60, 20), (180, 18)], bottom=125, lift=.03, folds=.012, thickness=.02)
+    b.garment("shirt", linen, top=[(0, 21), (26, 23), (44, 60), (180, 70)], bottom=125, lift=.03, folds=.012, thickness=.02)
     waist = st.cloth("waistcoat", "#2a272d", rough=.42, sheen=.5, weave=160)
     vest = b.garment("vest", waist, top=[(0, 104), (5, 88), (11, 70), (20, 52), (60, 30), (180, 22)], bottom=127, lift=.07, folds=.012, thickness=.03)
     brass = st.metal("brass", "#b8934a", .3)
     w_ = np.linspace(-1, 1, 41)
     for layer, (wide, up) in enumerate(((.27, .10), (.17, .17))):   # The frill: gathered in the middle, its edges running in waves
         sheet = []
-        for v in np.linspace(0, 1, 220):
+        for v in np.linspace(0, 1, 220):   # Long soft folds that fan out as they fall
             d = 27 + 66 * v
-            half = np.degrees(wide * (.62 + .6 * v ** .6))
-            wave = np.abs(w_) ** 1.4 * np.sin(v * 31 + layer * 1.7 + 1.3 * np.sin(v * 11) + 1.9 * (w_ > 0) + 2.2 * np.abs(w_))
-            sheet.append(b.trunk.at(half * w_ / max(.45, np.sin(np.radians(d))), d + 2.2 * wave, up + .085 * wave + .05 * (1 - np.abs(w_)) ** 2))
+            half = np.degrees(wide * (.55 + .75 * v ** .7))
+            wave = np.sin(w_ * (8.5 - 1.5 * layer) + 1.1 * np.sin(v * 5 + layer) + layer) * (.35 + .65 * v)
+            hem = np.abs(w_) ** 2 * np.sin(v * 19 + 1.7 * (w_ > 0) + layer)
+            sheet.append(b.trunk.at(half * w_ / max(.45, np.sin(np.radians(d))) + 1.2 * hem, d, up + .042 * wave + .030 * hem + .05 * (1 - np.abs(w_)) ** 2))
         st.grid("frill", np.array(sheet), linen, thickness=.006, levels=1)
     # Coat of black velvet: seams, cut-back front, covered buttons, a high turned collar
-    coat = st.cloth("coat", "#1b191d", rough=.70, sheen=.45, weave=150, strength=.2)
+    coat = st.cloth("coat", "#141217", rough=.55, sheen=.12, weave=150, strength=.2)
     lapel_line = [(0, 124), (8, 112), (15, 88), (22, 64), (30, 52), (45, 44), (60, 34), (85, 20), (180, 14)]
     seam = lambda t, d, s: -.035 * gauss(np.abs(t) - 66 - .12 * d, 1.6) - .03 * gauss(np.abs(t) - 104, 1.8)
     on = b.garment("coat", coat, top=lapel_line, bottom=130, lift=.15, folds=.055, fold_count=6, drape=.10, blur=7, thickness=.05, shape=seam, cols=420, rows=160)

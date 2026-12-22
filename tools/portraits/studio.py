@@ -18,7 +18,7 @@ def reset():
     world = bpy.data.worlds.new("w")
     bpy.context.scene.world = world
     world.use_nodes = True
-    world.node_tree.nodes["Background"].inputs[0].default_value = (.60, .66, .78, 1)
+    world.node_tree.nodes["Background"].inputs[0].default_value = (.72, .66, .60, 1)
     world.node_tree.nodes["Background"].inputs[1].default_value = .22
 
 
@@ -240,7 +240,7 @@ def skin(tint, melanin=.3):
     b = n.bump(lines, .9, .05, b)
     wet = n.attribute("wet", out=2)
     rough = n.math("SUBTRACT", n.math("ADD", .50, n.math("MULTIPLY", fine, .10)), n.math("MULTIPLY", wet, .22))
-    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Normal=b, Subsurface_Weight=.85,
+    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Normal=b, Subsurface_Weight=.50,
                         Subsurface_Radius=(1.0, .48, .30), Subsurface_Scale=.035, Specular_IOR_Level=.5, Coat_Weight=.10, Coat_Roughness=.32))
 
 
@@ -353,8 +353,8 @@ def lights(azimuth, power=1.):
         a, e = np.radians([azimuth + az, el])
         return np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)]) * r
     at = (0, -.3, .4)
-    area(place(-64, 40, 11), at, 2.8, 1750 * power, (1., .93, .84))
-    area(place(55, 4, 12), at, 8, 120 * power, (.78, .86, 1.))
+    area(place(-64, 40, 11), at, 2.6, 1020 * power, (1., .92, .81))
+    area(place(55, 4, 12), at, 8, 85 * power, (1., .80, .62))
     area(place(152, 34, 10), at, 3.0, 800 * power, (1., .90, .78))
     # A small window for the eyes
     area(place(-16, 16, 10), at, .7, 45 * power, (1, 1, 1))

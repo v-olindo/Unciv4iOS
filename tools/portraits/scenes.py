@@ -1,7 +1,7 @@
 """What stands behind each sitter"""
 import numpy as np
 
-from present import Backdrop, smooth
+from present import Backdrop, hexa, smooth
 
 SCENES = {}
 
@@ -37,11 +37,28 @@ def five_peaks(n):
 
 @behind("George Washington")
 def study(n):
-    """Umber darkness opening to olive light, a curtain drawn from a window at dusk"""
-    b = Backdrop(n, "#2a2118", "#33301c", 5, ("#7d7544", .74, .62, .30))
-    b.lay(smooth(.80, .90, b.x) * smooth(.40, .62, b.y), "#c9a27a", .75)
-    b.lay(smooth(.82, .92, b.x) * smooth(.30, .50, b.y) * smooth(.62, .5, b.y), "#7f93a2", .6)
-    b.lay(smooth(.45, .0, b.x) * smooth(1., .3, b.y), "#1d1611", .55)
+    """A column and a drawn curtain; beyond, evening over the river and his house at Mount Vernon"""
+    b = Backdrop(n, "#2c2419", "#29241a", 5, ("#5a5236", .5, .45, .4))
+    out = b.x > .66
+    t = smooth(.10, .62, b.y)
+    b.c = np.where(out[..., None], (hexa("#5b6b78") * (1 - t[..., None]) + hexa("#c49a68") * t[..., None]) * .92, b.c)
+    for y, k in ((.17, .05), (.28, .04), (.38, .03)):
+        b.lay(out * np.exp(-((b.y - y - .02 * np.sin(b.x * 14)) / k) ** 2), "#a58f7c", .45)
+    b.lay(out * (b.y > .575 + .012 * np.sin(b.x * 30)), "#4a5138")
+    b.lay(out * (b.y > .66) * (b.y < .74), "#7d8076", .8)     # The Potomac
+    b.lay(out * (b.y > .74 + .02 * np.sin(b.x * 9)), "#3a3f28")
+    b.shape(rect(.80, .505, .985, .580), "#cfc2a2")   # The house: long white front, red roof, cupola, piazza
+    b.shape(poly((.790, .507), (.995, .507), (.965, .462), (.820, .462)), "#7d4634")
+    b.shape(rect(.880, .435, .905, .464), "#cfc2a2")
+    b.shape(poly((.874, .437), (.911, .437), (.8925, .408)), "#7d4634")
+    for k in range(8):
+        b.shape(rect(.808 + .0225 * k, .520, .813 + .0225 * k, .580), "#efe6cc")
+        b.shape(rect(.815 + .0225 * k, .530, .824 + .0225 * k, .566), "#5b4c3a", .8)
+    for x, y, r in ((.755, .545, .035), (.725, .560, .025)):
+        b.lay(np.hypot(b.x - x, b.y - y) < r, "#2f3a24", .9)
+    column(b, .685, .050, "#6d614a", "#a3946f", 0, 1, 4)
+    b.drape(-1, .24, "#4f1f1a", 2)
+    b.c = b.c * .86
     return b
 
 

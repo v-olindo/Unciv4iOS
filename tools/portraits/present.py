@@ -207,9 +207,9 @@ class Backdrop:
 def grade(c, a):
     """The palette of an old master: luminous warm lights, umber shadows that still have colour"""
     grey = c.mean(-1, keepdims=True)
-    c = grey + (c - grey) * 1.12
+    c = grey + (c - grey) * 1.02
     lum = np.clip(grey / np.maximum(a[..., None], .05), 0, 1)
-    return np.clip(c * (1 + np.array([.03, .0, -.05]) * lum + np.array([.10, .01, -.05]) * (1 - lum)), 0, 1)
+    return np.clip(c * (1 + np.array([.03, .0, -.05]) * lum + np.array([.05, .0, -.02]) * (1 - lum)), 0, 1)
 
 
 def scene(path, backdrop, seed=1, strokes=True):
@@ -230,7 +230,12 @@ def scene(path, backdrop, seed=1, strokes=True):
     detail = np.clip(.05 + .42 * inside + .75 * face * inside, 0, 1)
     paint = repaint(out, detail, seed=seed)
     # Eyes and mouth stay as drawn; elsewhere the strokes rule
-    keep = (.10 * inside + .38 * face * inside)[..., None]
+    # Crisp where form turns sharply, loose elsewhere
+    k = len(a) / 1000
+    fine = np.stack([gaussian_filter(out[..., i], 1.1 * k) for i in range(3)], -1)
+    turn = sum(np.hypot(*np.gradient(fine[..., i])) for i in range(3)) * k
+    crisp = gaussian_filter(smooth(.05, .16, turn) * gaussian_filter(a, 3 * k), 1.6 * k)
+    keep = np.clip(.08 * inside + .30 * face * inside + .85 * crisp, 0, .92)[..., None]
     return np.clip(paint * (1 - keep) + out * keep, 0, 1)
 
 

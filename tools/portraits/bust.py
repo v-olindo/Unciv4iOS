@@ -153,7 +153,7 @@ class Bust:
         upper_lip = gauss(np.hypot(x / 1.6, y - (h.nose[1] + h.mouth[1]) / 2 + .02), .13) * smooth(0, .4, z)
         towards(base * np.array([.84, .90, .92]), .40 * upper_lip * (1 - m["lips"]))
         # Light catches the forehead, the ridge of the nose and the cheekbones
-        towards(np.minimum(1, base * np.array([1.12, 1.10, 1.06])), .45 * gauss(np.hypot(x / 1.4, y - ey - .55), .3) * smooth(0, .4, z))
+        towards(np.minimum(1, base * np.array([1.10, 1.08, 1.04])), .22 * gauss(np.hypot(x / 1.4, y - ey - .55), .3) * smooth(0, .4, z))
         # Blood and veins are never even
         patches = np.sin(p[:, 0] * 11 + 3 * np.sin(y * 6)) * np.sin(y * 13 + 2 * np.sin(z * 7 + p[:, 0] * 5)) * np.sin(z * 9 + 1)
         towards(red, .28 * flush * np.clip(patches, 0, 1))
@@ -161,7 +161,11 @@ class Bust:
         nostril = np.abs(self.n[:, 1] + .75) < .35
         towards(np.array([.22, .10, .08]), .75 * nostril * gauss(np.hypot(x - .075, (y - h.nose[1] + .075) * .8), .045) * smooth(h.nose[2] - .32, h.nose[2] - .22, z))
         sockets = gauss(np.hypot((x - ex) / 1.35, y - ey - .02), .19) * smooth(.3, .6, z)
-        towards(base * np.array([.74, .58, .56]), .55 * sockets)
+        towards(base * np.array([.68, .53, .49]), .75 * sockets)
+        # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
+        for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .55), (ex + .36, ey + .20, .12, .22, .40), (.19, h.nose[1] + .10, .06, .22, .45),
+                                  (0, h.mouth[1] - .15, .16, .04, .45), (ex - .13, ey + .05, .06, .14, .45)):
+            towards(base * np.array([.80, .67, .63]), .8 * k * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
         if stubble:
             grey = np.array([int(stubble_colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255.
             towards(grey, stubble * self.beard_area(p, moustache=1, chin=1, jaw=1) * (1 - m["lips"]))
