@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener
 import com.unciv.ui.components.extensions.isControlKeyPressed
 import com.unciv.ui.components.widgets.AutoScrollPane
 import kotlin.math.max
+import kotlin.math.min
 
 /** Scrolls and zooms a [TechTreeCanvas], and turns touches into taps on techs */
 class TechTreeView(private val canvas: TechTreeCanvas) : AutoScrollPane(canvas) {
@@ -22,8 +23,14 @@ class TechTreeView(private val canvas: TechTreeCanvas) : AutoScrollPane(canvas) 
 
     val zoom get() = canvas.zoom
 
+    /** Parts of this that the detail panel covers */
+    var coveredRight = 0f
+    var coveredBottom = 0f
+    private val openWidth get() = width - coveredRight
+    private val openHeight get() = height - coveredBottom
+
     /** Shows all rows, unless names would become unreadable or the tree is small */
-    val overviewZoom get() = (height / canvas.layout.height).coerceIn(0.4f, 0.55f)
+    val overviewZoom get() = ((height - coveredBottom) / canvas.layout.height).coerceIn(0.4f, 0.55f)
     private val minZoom get() = 0.35f
     private val maxZoom get() = 1.5f
 
@@ -92,15 +99,15 @@ class TechTreeView(private val canvas: TechTreeCanvas) : AutoScrollPane(canvas) 
     }
 
     /** Changes the zoom and keeps what is at [x], [y] of this pane in place */
-    fun zoomTo(newZoom: Float, x: Float = width / 2, y: Float = height / 2) {
+    fun zoomTo(newZoom: Float, x: Float = openWidth / 2, y: Float = coveredBottom + openHeight / 2) {
         val new = newZoom.coerceIn(minZoom, maxZoom)
         if (new == zoom) return
         val treeX = (scrollX + x - canvas.offsetX) / zoom
-        val treeY = (scrollY + height - y - canvas.offsetY) / zoom  // from the top
+        val treeY = (scrollY + height - y - canvas.offsetTop) / zoom  // from the top
         canvas.zoom = new
         validate()
         scrollX = treeX * new + canvas.offsetX - x
-        scrollY = treeY * new + canvas.offsetY - (height - y)
+        scrollY = treeY * new + canvas.offsetTop - (height - y)
         updateVisualScroll()
     }
 
@@ -118,8 +125,25 @@ class TechTreeView(private val canvas: TechTreeCanvas) : AutoScrollPane(canvas) 
 
     private fun showCard(card: TechTreeLayout.Card, center: Boolean) {
         val slack = 24f
-        scrollTo(card.x * zoom + canvas.offsetX - slack, card.y * zoom + canvas.offsetY - slack,
-            card.width * zoom + 2 * slack, card.height * zoom + 2 * slack, center, center)
+        // In pixels of the scrolled content, from its upper left corner
+        val left = card.x * zoom + canvas.offsetX - slack
+        val right = left + card.width * zoom + 2 * slack
+        val top = canvas.offsetTop + (canvas.layout.height - card.y - card.height) * zoom - slack
+        val bottom = top + card.height * zoom + 2 * slack
+        if (center) {
+            scrollX = (left + right - openWidth) / 2
+            scrollY = (top + bottom - openHeight) / 2
+        } else {
+            scrollX = min(max(scrollX, right - openWidth), left)
+            scrollY = min(max(scrollY, bottom - openHeight), top)
+        }
+    }
+
+    /** Whether the detail panel lies on this card, at least on a part of it */
+    fun isCovered(tech: String): Boolean {
+        val card = canvas.layout.cards[tech] ?: return false
+        return card.right * zoom + canvas.offsetX - visualScrollX > openWidth ||
+            canvas.offsetTop + (canvas.layout.height - card.y) * zoom - visualScrollY > openHeight
     }
 
     /** Scrolls there smoothly, or only as far as needed if not [center] */
@@ -135,11 +159,11 @@ class TechTreeView(private val canvas: TechTreeCanvas) : AutoScrollPane(canvas) 
 
     /** Middle of the view in tree coordinates, for restoring it on another screen size */
     var center: Vector2
-        get() = Vector2((scrollX + width / 2 - canvas.offsetX) / zoom, (scrollY + height / 2 - canvas.offsetY) / zoom)
+        get() = Vector2((scrollX + width / 2 - canvas.offsetX) / zoom, (scrollY + height / 2 - canvas.offsetTop) / zoom)
         set(value) {
             validate()
             scrollX = max(0f, value.x * zoom + canvas.offsetX - width / 2)
-            scrollY = max(0f, value.y * zoom + canvas.offsetY - height / 2)
+            scrollY = max(0f, value.y * zoom + canvas.offsetTop - height / 2)
             updateVisualScroll()
         }
 }

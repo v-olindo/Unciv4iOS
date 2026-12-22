@@ -52,7 +52,12 @@ class TechTreeModel(val civ: Civilization) {
         else -> State.Locked
     }
 
-    fun turnsText(tech: String): String = turns.getOrPut(tech) { manager.turnsToTech(tech) + Fonts.turn }
+    /** Turns until [tech] is known: in the queue with everything before it, otherwise for itself alone */
+    fun turnsText(tech: String): String {
+        val order = order[tech]
+        return if (order == null || isFreePick) turns.getOrPut(tech) { manager.turnsToTech(tech) + Fonts.turn }
+            else turnsFor(queue.take(order))
+    }
 
     fun cost(tech: String) = manager.costOfTech(tech)
     fun progress(tech: String): Int = (cost(tech) - manager.remainingScienceToTech(tech)).coerceIn(0, cost(tech))

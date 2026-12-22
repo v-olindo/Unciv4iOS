@@ -20,6 +20,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.unciv.models.skins.SkinStrings
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.pickerscreens.PromotionScreenColors
 
 /**
  *  Lets a UI skin restyle the Scene2D widgets, which Skin.json alone can only tint.
@@ -108,6 +109,17 @@ object ThemeStyles {
         val brassDark = strings.getNamedColor("brass-600", Color.WHITE)
         val groove = strings.getNamedColor("ink-950", Color.BLACK)
         val selection = strings.getNamedColor("teal-500", Color.WHITE)
+
+        skin.optional("default", PromotionScreenColors::class.java)?.apply {
+            default = strings.getNamedColor("ink-800", default)
+            selected = strings.getNamedColor("promotion-selected", selected)
+            pathToSelection = strings.getNamedColor("promotion-path", pathToSelection)
+            promoted = strings.getNamedColor("brass-400", promoted)
+            promotedText = strings.getNamedColor("text-on-brass", promotedText)
+            pickable = strings.getNamedColor("teal-600", pickable)
+            prerequisite = strings.getNamedColor("brass-800", prerequisite)
+            groupLines = strings.getNamedColor("line", groupLines)
+        }
 
         skin.get(Label.LabelStyle::class.java).fontColor = text
         skin.get(CheckBox.CheckBoxStyle::class.java).apply {
@@ -200,7 +212,9 @@ object ThemeStyles {
     /** Gives a button its own background in skins that have one for [path], in all its states */
     fun setBackground(button: Button, path: String) {
         if (!strings.hasOwnImage(path)) return
-        val style = Button.ButtonStyle(button.style)
+        // A TextButton accepts only its own kind of style
+        val style = (button.style as? TextButton.TextButtonStyle)?.let { TextButton.TextButtonStyle(it) }
+            ?: Button.ButtonStyle(button.style)
         // Tab headers need the touch size too, other custom buttons are shaped by their call sites
         val isTab = Display.isPhoneSized() && path.startsWith("General/Button/")
         fun background(name: String) = strings.getUiBackground(name).let { if (isTab) it.touchSized() else it }

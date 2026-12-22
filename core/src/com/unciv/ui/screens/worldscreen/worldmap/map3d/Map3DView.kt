@@ -303,6 +303,9 @@ internal class Map3DView(
     }
 
     /** Lets one of the player's units walk along a path it has already taken in the game */
+    /** Some unit is still on its way */
+    val isMarching get() = marches.isNotEmpty()
+
     fun animateMovement(unit: ForeignMapUnitView, from: TileView, path: List<TileView>) {
         dropStagedFights()
         march(unit, from, path)

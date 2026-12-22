@@ -5,7 +5,9 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.unciv.logic.lens.MapLens
+import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.setSize
 import com.unciv.ui.components.extensions.toLabel
@@ -39,8 +41,8 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
     private var shownState: Any? = null
 
     init {
-        // Don't let taps between chips go through to the map
-        touchable = Touchable.enabled
+        // The empty space beside the legend belongs to the map
+        touchable = Touchable.childrenOnly
     }
 
     fun collapse() {
@@ -49,10 +51,22 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         worldScreen.shouldUpdate = true
     }
 
+    private fun getAvailableWidth(otherWidth: Float): Float {
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        val available = safeArea.width * maxScreenFraction - otherWidth
+        // In landscape, the unit panel and its actions are on the same height, and the turn button too
+        if (!GUI.isTouchPlatform || safeArea.width <= safeArea.height) return available
+        return minOf(available,
+            safeArea.width - otherWidth - worldScreen.getBottomLeftWidth() - TurnCluster.width - 16f)
+    }
+
+    /** Whether the expanded bar has room for a few columns beside [otherWidth] */
+    fun fitsBeside(otherWidth: Float) = getAvailableWidth(otherWidth) >= 3 * (chipWidth + 2 * chipPad)
+
     /** @param otherWidth Space taken by whatever is on the same row (the minimap)
      *  @return true if the size may have changed */
     fun update(otherWidth: Float): Boolean {
-        val available = worldScreen.safeAreaBoundsInWorld().width * maxScreenFraction - otherWidth
+        val available = getAvailableWidth(otherWidth)
         val maxColumns = (available / (chipWidth + 2 * chipPad)).toInt().coerceAtLeast(2)
         val chipCount = controller.choices().size + 1 // the "Close" chip
         val rows = (chipCount + maxColumns - 1) / maxColumns
@@ -69,7 +83,8 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         clearChildren()
         val legend = controller.overlay.legend
         if (legend.isNotEmpty()) add(LensLegendTable(legend, controller.active)).right().padRight(chipPad).row()
-        val chipTable = Table().apply { defaults().pad(chipPad) }
+        // Don't let taps between chips go through to the map
+        val chipTable = Table().apply { defaults().pad(chipPad); touchable = Touchable.enabled }
         if (isExpanded) {
             val chips = controller.choices().map { getLensChip(it) } +
                 getChip("Close", MapLens.None.iconName, false) { collapse() }

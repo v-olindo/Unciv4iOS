@@ -192,6 +192,9 @@ class WorldScreen(
     private val bottomTileInfoTable = TileInfoTable(this)
     internal val tileInspectionCard = TileInspectionCard(this)
     internal val notificationsScroll = NotificationsScroll(this)
+    /** Replaces the list of [notificationsScroll] on phones */
+    internal val notificationColumn =
+        if (GUI.isTouchPlatform && Display.isPhoneSized()) NotificationColumn(this) else null
     internal val nextTurnButton = NextTurnButton(this)
     private val statusButtons = StatusButtons(nextTurnButton, holdsNextTurnButton = !isTouch)
     internal val turnCluster = TurnCluster(this)
@@ -200,6 +203,19 @@ class WorldScreen(
         background = skinStrings.getUiBackground("WorldScreen/TutorialTaskTable", tintColor = skinStrings.skinConfig.baseColor.darken(0.5f))
     }
     private var tutorialTaskTableHash = 0
+
+    private fun positionTutorialTask() {
+        tutorialTaskTable.centerX(stage)
+        var top = topBar.getYForTutorialTask()
+        if (isTouch) {
+            val buttons = techPolicyAndDiplomacy
+            val buttonsRight = buttons.x + buttons.prefWidth
+            // Collapsed, it joins the button row. Expanded, it goes below the buttons if it would cover them
+            if (UncivGame.Current.isTutorialTaskCollapsed) tutorialTaskTable.x = buttonsRight + 4f
+            else if (tutorialTaskTable.x < buttonsRight && buttons.height > 0f) top = buttons.y - 4f
+        }
+        tutorialTaskTable.y = top - tutorialTaskTable.height
+    }
 
     private var nextTurnUpdateJob: Job? = null
 
@@ -226,12 +242,17 @@ class WorldScreen(
         stage.addActor(mapHolder)
         stage.scrollFocus = mapHolder
         stage.addActor(notificationsScroll)  // very low in z-order, so we're free to let it extend _below_ tile info and minimap if we want
+        notificationColumn?.let {
+            notificationsScroll.isVisible = false
+            stage.addActor(it)
+        }
         stage.addActor(tutorialTaskTable)    // behind topBar!
         tutorialTaskTable.touchable = Touchable.enabled // or taps between the lines reach the map behind it
         // Added once here: each call adds a further handler, and two toggles would cancel out
         tutorialTaskTable.onClick {
             UncivGame.Current.isTutorialTaskCollapsed = !UncivGame.Current.isTutorialTaskCollapsed
             displayTutorialTaskOnUpdate()
+            shouldUpdate = true // what's around the banner makes room, or takes it
         }
         stage.addActor(topBar)
         stage.addActor(statusButtons)
@@ -409,7 +430,8 @@ class WorldScreen(
         bottomTileInfoTable.isVisible = uiEnabled
         unitActions.isVisible = uiEnabled
         turnCluster.isVisible = uiEnabled
-        notificationsScroll.isVisible = uiEnabled
+        notificationsScroll.isVisible = uiEnabled && notificationColumn == null
+        notificationColumn?.isVisible = uiEnabled
         minimapWrapper.isVisible = uiEnabled
         bottomUnitTable.isVisible = uiEnabled
         if (uiEnabled) battleTable.update() else battleTable.isVisible = false
@@ -426,6 +448,9 @@ class WorldScreen(
         shouldUpdate = true
         return true
     }
+
+    /** It would be in the way of what's happening */
+    internal fun collapseLensBar() = minimapWrapper.lensBar.collapse()
 
     /** A plain tap selects or moves, as handled by the map. If a lens is on it also explains the tile. */
     internal fun onTileTapped(tileView: TileView) {
@@ -545,11 +570,9 @@ class WorldScreen(
         mapHolder.updateTiles(getGameViewConsideringForOfWar().civView)
 
         topBar.update(selectedCiv)
-        if (tutorialTaskTable.isVisible)
-            tutorialTaskTable.y = topBar.getYForTutorialTask() - tutorialTaskTable.height
-
         if (techPolicyAndDiplomacy.update())
             displayTutorial(TutorialTrigger.OtherCivEncountered)
+        if (tutorialTaskTable.isVisible) positionTutorialTask()
 
         if (uiEnabled) {
             // UnitActionsTable measures geometry (its own y, techPolicyAndDiplomacy and fogOfWarButton), so call update this late
@@ -601,15 +624,32 @@ class WorldScreen(
         // An expanded tutorial banner can reach into the notification column
         if (tutorialTaskTable.isVisible && tutorialTaskTable.right > stage.width * (1f - notificationWidthOfStage))
             coveredNotificationsTop = maxOf(coveredNotificationsTop, stage.height - tutorialTaskTable.y)
-        var coveredNotificationsBottom = bottomTileInfoTable.y + bottomTileInfoTable.height
+        var coveredNotificationsBottom =
+            if (bottomTileInfoTable.isVisible) bottomTileInfoTable.y + bottomTileInfoTable.height else 0f
         if (game.settings.showMinimap && isTileInfoBesideMinimap())
             coveredNotificationsBottom = minimapWrapper.y + minimapWrapper.height
         if (isTouch) coveredNotificationsBottom = maxOf(coveredNotificationsBottom, turnCluster.y + turnCluster.height)
-        notificationsScroll.update(viewingCiv.notifications, coveredNotificationsTop, coveredNotificationsBottom)
+        if (notificationColumn == null)
+            notificationsScroll.update(viewingCiv.notifications, coveredNotificationsTop, coveredNotificationsBottom)
+        else {
+            val safeArea = safeAreaBoundsInWorld()
+            val shown = if (game.settings.notificationScroll == NotificationsScroll.UserSetting.Disabled.name) emptyList()
+                else viewingCiv.notifications
+            var bottom = turnCluster.y + turnCluster.height
+            var top = minOf(topBar.y, statusButtons.y)
+            if (stage.height > stage.width) {
+                // Narrow: the minimap is above the turn button, and the texts would run under the chips
+                bottom = maxOf(bottom, minimapWrapper.y + minimapWrapper.height)
+                top = minOf(top, techPolicyAndDiplomacy.y)
+            }
+            val bannerOpen = tutorialTaskTable.isVisible && !UncivGame.Current.isTutorialTaskCollapsed
+            notificationColumn.update(shown, safeArea.x + safeArea.width - 4f, bottom + 4f, top - 4f, !bannerOpen)
+        }
 
         val zoomRightEdge = when {
-            !game.settings.showMinimap -> bottomTileInfoTable.x
-            isTileInfoBesideMinimap() && bottomTileInfoTable.width > 0f -> bottomTileInfoTable.x
+            !game.settings.showMinimap ->
+                if (bottomTileInfoTable.isVisible) bottomTileInfoTable.x else stage.width
+            isTileInfoBesideMinimap() && bottomTileInfoTable.isVisible -> bottomTileInfoTable.x
             else -> minimapWrapper.x
         }
         zoomController.setPosition(zoomRightEdge - 10f, safeAreaBoundsInWorld().y + 10f, Align.bottomRight)
@@ -647,6 +687,7 @@ class WorldScreen(
             && !(Display.isPhoneSized() && battleTable.isVisible)
             && !(Display.isPhoneSized() && minimapWrapper.lensBar.isExpanded) // There is no room beside it
             && !tileInspectionCard.isShowingFull // Says the same and more, possibly about another tile
+            && !(isTouch && Display.isPhoneSized()) // Long press asks for it
     }
 
     /** Free areas for a non-modal card of [cardWidth], clear of the HUD's buttons and panels.
@@ -802,8 +843,7 @@ class WorldScreen(
             tutorialTaskTableHash = 0
         }
         tutorialTaskTable.pack()
-        tutorialTaskTable.centerX(stage)
-        tutorialTaskTable.y = topBar.getYForTutorialTask() - tutorialTaskTable.height
+        positionTutorialTask()
         tutorialTaskTable.isVisible = true
     }
 

@@ -200,6 +200,7 @@ class WorldMapHolder(
 
     fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false) {
         removeUnitActionOverlay()
+        worldScreen.notificationColumn?.collapseAll()
         worldScreen.battleTable.forgetFinishedFight()
         selectedTile = tileView
         unitMovementPaths.clear()
@@ -340,6 +341,7 @@ class WorldMapHolder(
         // So we do this one at a time by getting the list of units to move, MOVING ONE OF THEM with all the yukky threading,
         // and then calling the function again but without the unit that moved.
 
+        worldScreen.collapseLensBar()
         val selectedUnitView = selectedUnits.first()
         markUnitMoveTutorialComplete(selectedUnitView) // not too expensive to have it repeat too often
 
@@ -405,13 +407,30 @@ class WorldMapHolder(
                     } else removeUnitActionOverlay() //we're done here
 
                     if (UncivGame.Current.settings.autoUnitCycle && !selectedUnitView.hasMovement())
-                        worldScreen.switchToNextUnit()
+                        switchToNextUnitAfterMove()
 
                 } catch (ex: Exception) {
                     Log.error("Exception in moveUnitToTargetTile", ex)
                 }
             }
         }
+    }
+
+    /** 2D units on their way, the 3D view keeps track of its own */
+    private var movingSprites = 0
+    private var pendingUnitCycle: AfterMoveAction? = null
+
+    /** Lets the move be seen before the camera goes to the next unit */
+    private fun switchToNextUnitAfterMove() {
+        val unitTable = worldScreen.bottomUnitTable
+        val selectedId = unitTable.selectedUnit?.id
+        removeAction(pendingUnitCycle)
+        pendingUnitCycle = AfterMoveAction({ map3d?.isMarching ?: (movingSprites > 0) }) {
+            // Unless the player has already gone on to something else
+            if (unitTable.selectedUnit?.id == selectedId && unitTable.selectedCity == null)
+                worldScreen.switchToNextUnit()
+        }
+        addAction(pendingUnitCycle)
     }
 
     private fun animateMovement(
@@ -431,6 +450,7 @@ class WorldMapHolder(
         for (spriteImage in unitSpriteSlot.spriteGroup.children.toList()) // toList because actors added remove themselves from previous parent
             unitSpriteAndIcon.addActor(spriteImage)
         tileGroupMap.addActor(unitSpriteAndIcon)
+        movingSprites++
 
 
 
@@ -453,6 +473,7 @@ class WorldMapHolder(
                     // Re-enable the final tile
                     val targetTileSpriteSlot = tileGroups[targetTileView]!!.layerUnitArt.getSpriteSlot(selectedUnit)
                     targetTileSpriteSlot?.spriteGroup?.isVisible = true
+                    movingSprites--
                     worldScreen.shouldUpdate = true
                 },
                 Actions.removeActor(),
@@ -696,6 +717,24 @@ class WorldMapHolder(
      * @param selectUnit Select a unit at the destination
      * @return `true` if scroll position was changed, `false` otherwise
      */
+    /** Centres on [tileView] and pulses it, also when it is in view already and nothing has to move */
+    fun pointOut(tileView: TileView) {
+        if (!setCenterPosition(tileView.position(), immediately = false, selectUnit = false))
+            tileGroups[tileView]?.let { blink(it) }
+    }
+
+    private fun blink(tileGroup: WorldTileGroup) {
+        removeAction(blinkAction) // so we don't have multiple blinks at once
+        blinkAction = Actions.repeat(3, Actions.sequence(
+                Actions.run { tileGroup.layerOverlay.hideHighlight()},
+                Actions.delay(.3f),
+                Actions.run { tileGroup.layerOverlay.showHighlight()},
+                Actions.delay(.3f)
+        ))
+        addAction(blinkAction) // Don't set it on the group because it's an actionless group
+        worldScreen.shouldUpdate = true
+    }
+
     fun setCenterPosition(vector: HexCoord, immediately: Boolean = false, selectUnit: Boolean = true, forceSelectUnit: MapUnit? = null): Boolean {
         val tileGroup = tileGroups.values.firstOrNull { it.tileView.position() == vector } ?: return false
         selectedTile = tileGroup.tileView
@@ -708,14 +747,7 @@ class WorldMapHolder(
         if (!scrollTo(center.x, maxY - center.y, immediately))
             return false
 
-        removeAction(blinkAction) // so we don't have multiple blinks at once
-        blinkAction = Actions.repeat(3, Actions.sequence(
-                Actions.run { tileGroup.layerOverlay.hideHighlight()},
-                Actions.delay(.3f),
-                Actions.run { tileGroup.layerOverlay.showHighlight()},
-                Actions.delay(.3f)
-        ))
-        addAction(blinkAction) // Don't set it on the group because it's an actionless group
+        blink(tileGroup)
 
         worldScreen.shouldUpdate = true
         return true
@@ -750,6 +782,14 @@ class WorldMapHolder(
     fun clearMovementOffer() {
         removeUnitActionOverlay()
         unitMovementPaths.clear()
+    }
+
+    /** For minimap drags: only scrolls, unlike [setCenterPosition] nothing is selected or highlighted */
+    fun panTo(position: HexCoord) {
+        val tileGroup = tileGroups.values.firstOrNull { it.tileView.position() == position } ?: return
+        val center = map3d?.mapPosition(tileGroup.tileView)
+            ?: Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y + tileGroup.width / 2)
+        scrollTo(center.x, maxY - center.y, true)
     }
 
     fun removeUnitActionOverlay() {
