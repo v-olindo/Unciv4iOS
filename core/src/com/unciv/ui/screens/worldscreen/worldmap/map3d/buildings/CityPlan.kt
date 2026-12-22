@@ -21,12 +21,14 @@ import kotlin.random.Random
  *  @param houses Sizes of the plans to choose from, small and rural ones first
  *  @param bend How far streets stray from straight lines
  *  @param isWalled Walls keep a city together. Without them it frays: lanes run out into the country with a house here and there, each with its garden.
+ *  @param roadSides Sides of the tile that roads lead to. In a city without walls they go on as streets.
+ *  @param density How much further out than usual the largest houses stand, in world units
  *  @param cost How much people would rather not live at a place, in world units further from the centre. [NOWHERE] or more: nobody does.
  *  @param isLand Whether something can stand there
  */
 class CityPlan(
     private val random: Random, private val population: Int, private val centre: Size, private val centreZ: Float, houses: List<Size>, private val bend: Float, private val turn: Float,
-    private val isWalled: Boolean = true, private val cost: (Float, Float) -> Float = { _, _ -> 0f }, private val isLand: (Float, Float) -> Boolean
+    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val cost: (Float, Float) -> Float = { _, _ -> 0f }, private val isLand: (Float, Float) -> Boolean
 ) {
     class Size(val name: String, val width: Float, val depth: Float)
 
@@ -58,6 +60,8 @@ class CityPlan(
     val lots = ArrayList<Lot>()
     /** Ways out into the country, x and z of points along each */
     val lanes = ArrayList<List<FloatArray>>()
+    /** Those of the [lanes] that are no roads of the map */
+    val paths = ArrayList<List<FloatArray>>()
     /** Behind the houses at the lanes */
     val gardens = ArrayList<Box>()
     /** Distance of the outline from the middle, in equal steps of angle, beginning at +x and turning towards +z */
@@ -104,6 +108,15 @@ class CityPlan(
     }
 
     private val centreBox = Box(0f, centreZ, turn, centre.width / 2, centre.depth / 2)
+    /** Roads through the city, from the square in the middle to the edge of the tile */
+    private val roads = if (isWalled) emptyList() else Roads.paths(roadSides, ::squareEdge)
+
+    /** How far the square around the landmark reaches in a direction */
+    fun squareEdge(angle: Float): Float {
+        var at = 0f
+        while (at < 0.8f && centreBox.touches(cos(angle) * at, sin(angle) * at, 0.05f)) at += 0.02f
+        return at
+    }
 
     private fun isFree(x: Float, z: Float, radius: Float, centreMargin: Float = 0.015f): Boolean {
         if (centreBox.touches(x, z, radius + centreMargin)) return false
@@ -111,7 +124,7 @@ class CityPlan(
         val u = x * cos(turn) - z * sin(turn)
         val v = x * sin(turn) + z * cos(turn)
         if (v > 0f && abs(u) < radius + AVENUE / 2) return false
-        return taken.none { it.touches(x, z, radius) }
+        return taken.none { it.touches(x, z, radius) } && roads.none { laneDistance(it, x, z) < Roads.HALF_WIDTH * 0.8f + radius }
     }
 
     private fun isDry(x: Float, z: Float, turn: Float, width: Float, depth: Float): Boolean {
@@ -145,7 +158,8 @@ class CityPlan(
 
     private fun outskirts() {
         var left = 2 + min(population / 2, 10)
-        val directions = (0..3).map { turn + it * PI.toFloat() / 2 + (if (it == 0) 0f else random.nextFloat() * 0.7f - 0.35f) }
+        lanes.addAll(roads)
+        val directions = (0 until max(1, 4 - roads.size)).map { turn + it * PI.toFloat() / 2 + (if (it == 0) 0f else random.nextFloat() * 0.7f - 0.35f) }
         for ((k, direction) in directions.withIndex()) {
             val alongX = sin(direction)
             val alongZ = cos(direction)
@@ -160,7 +174,10 @@ class CityPlan(
                 if (!isLand(x, z) || cost(x, z) >= NOWHERE) break
                 lane.add(floatArrayOf(x, z))
             }
-            if (lane.size > 2) lanes.add(lane)
+            if (lane.size > 2 && lanes.none { other -> lane.drop(2).any { laneDistance(other, it[0], it[1]) < 0.12f } }) {
+                lanes.add(lane)
+                paths.add(lane)
+            }
         }
         // The first houses along a lane before the last ones
         for (step in 1..7) for (lane in lanes) for (side in intArrayOf(-1, 1)) {
@@ -191,19 +208,11 @@ class CityPlan(
 
     private fun isNearLane(lane: List<FloatArray>, x: Float, z: Float, distance: Float) = laneDistance(lane, x, z) < LANE / 2 + distance
 
-    private fun laneDistance(lane: List<FloatArray>, x: Float, z: Float): Float {
-        var best = Float.MAX_VALUE
-        for (i in 0 until lane.size - 1) {
-            val (ax, az) = lane[i]
-            val dx = lane[i + 1][0] - ax
-            val dz = lane[i + 1][1] - az
-            val t = (((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)).coerceIn(0f, 1f)
-            best = min(best, hypot(x - ax - dx * t, z - az - dz * t))
-        }
-        return best
-    }
 
     private val built by lazy { lots.map { Box(it.x, it.z, it.turn, it.house.width * it.scaleX / 2, it.house.depth * it.scaleZ / 2) } + taken + centreBox }
+
+    /** Whether none of the [lanes] comes near */
+    fun isOffRoad(x: Float, z: Float, distance: Float) = lanes.none { isNearLane(it, x, z, distance) }
 
     /** How far it is from here to where people walk: next to a building, public place or lane */
     fun awayFromPeople(x: Float, z: Float) = min(built.minOf { it.distance(x, z) }, lanes.minOfOrNull { laneDistance(it, x, z) - LANE * 0.2f } ?: Float.MAX_VALUE)
@@ -238,7 +247,7 @@ class CityPlan(
         val chosen = ArrayList<Size>()
         var width = 0f
         // Grand houses in the middle, cottages at the edge
-        val closeness = 1.05f - hypot((left + right) / 2, streetV)
+        val closeness = 1.05f + density - hypot((left + right) / 2, streetV)
         while (true) {
             val wish = (closeness * plans.size + random.nextFloat() * 3.2f - 1.8f).toInt().coerceIn(0, plans.size - 1)
             val plan = plans[wish]
@@ -409,8 +418,21 @@ class CityPlan(
         const val NOWHERE = 10f
         private const val MAX_REACH = 0.79f
 
+        /** How far a place is from the middle of a lane */
+        fun laneDistance(lane: List<FloatArray>, x: Float, z: Float): Float {
+            var best = Float.MAX_VALUE
+            for (i in 0 until lane.size - 1) {
+                val (ax, az) = lane[i]
+                val dx = lane[i + 1][0] - ax
+                val dz = lane[i + 1][1] - az
+                val t = (((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)).coerceIn(0f, 1f)
+                best = min(best, hypot(x - ax - dx * t, z - az - dz * t))
+            }
+            return best
+        }
+
         /** Clear of the tile's edges, the nearest of which are 0.87 away */
-        fun isOnTile(x: Float, z: Float) = max(abs(z), abs(x) * HexGrid3D.HALF_ROW + abs(z) / 2) < MAX_REACH
+        fun isOnTile(x: Float, z: Float, reach: Float = MAX_REACH) = max(abs(z), abs(x) * HexGrid3D.HALF_ROW + abs(z) / 2) < reach
         private const val WALL_DISTANCE = 0.055f
         private const val MAX_WALL_SHIFT = 0.16f
         private const val SHORTEST_WALL = 0.29f

@@ -23,19 +23,39 @@ Whatever is inside `if m.fine:` is left out of the version for far away.
 
 ## How true the wonders are
 
-No photographs were used. These ten had their proportions compared with published dimensions (December 2026, secondary sources found by web search, which differ by a few per cent among themselves):
+No photographs were used. 30 of the 38 had their proportions compared with published dimensions (December 2026, secondary sources found by web search, which differ by a few per cent among themselves). Where a model is off by more than about 15%, it says so:
 
 | Wonder | Dimensions used | In the model |
 |---|---|---|
-| The Pyramids | bases 230, 215 and about 105 m; heights 147, 143.5 and 65 m | to scale, Khafre's steeper |
+| The Pyramids | bases 230, 215 and about 105 m; heights 147, 143.5 and 65 m | |
 | Stonehenge | circle of 30 stones, 30 m wide, 4.1 m high, trilithons 6 to 7.3 m | a fifth to a quarter higher |
-| The Great Lighthouse | tiers of about 56, 27 and 7 m, square, octagonal, round | to scale; its looks are a reconstruction |
-| Colossus | 33 m on a base of 15 m | base a little lower; the pose is a guess, nobody knows it |
+| The Great Lighthouse | tiers of about 56, 27 and 7 m, square, octagonal, round | looks are a reconstruction |
+| Colossus | 33 m on a base of 15 m | base lower; nobody knows the pose |
+| Statue of Zeus | temple 64 by 28 m, columns 10.5 m, statue about 12 m | columns a third higher, statue half as large again |
 | Temple of Artemis | 55 by 110 m, columns 18 m | columns a third higher |
-| Mausoleum of Halicarnassus | base 38 by 32 m, 45 m high, 36 columns, 24 steps | to scale if the base includes the steps; its looks are a reconstruction |
+| Mausoleum of Halicarnassus | base 38 by 32 m, 45 m high, 36 columns, 24 steps | fits if the base includes the steps |
 | The Oracle (Delphi) | temple 60 by 24 m, 6 by 15 columns of 11 m | columns a quarter higher |
-| Petra (Treasury) | 25 m wide, 39 m high, six columns below | nearly to scale |
-| Hagia Sophia | 82 by 73 m, dome 31 m wide and 56 m high, minarets 60 m | dome wider, minarets slightly higher |
-| Chichen Itza | base 55 m, 24 m high, temple 6 m, nine terraces, four stairs | to scale |
+| Petra (Treasury) | 25 m wide, 39 m high, six columns below | |
+| Hagia Sophia | 82 by 73 m, dome 31 m wide and 56 m high, minarets 60 m | dome wider, minarets a little higher |
+| Great Mosque of Djenne | hall 50 by 26 m, towers 16 m | towers nearly half as high again |
+| Chichen Itza | base 55 m, 24 m high, temple 6 m, nine terraces, four stairs | |
+| Angkor Wat | outer gallery 215 by 187 m, middle tower 65 m | square, towers two thirds higher |
+| Notre Dame | 128 by 48 m, towers 69 m, spire 96 m | |
+| Sistine Chapel | inside 40.2 by 13.4 by 20.7 m | outside estimated |
+| Forbidden Palace | main hall 64 by 37 m, 27 m high, on terraces of 8 m | terraces higher; the rest is composed freely |
+| Leaning Tower of Pisa | 56 to 58 m, 15.5 m wide, leaning 4 degrees, eight storeys | |
+| Himeji Castle | keep 31.5 m on a stone base of 14.9 m | |
+| Taj Mahal | plinth 95.5 m, building 57 m, 73 m high, minarets 41 m | dome wider, minarets a little higher |
+| Porcelain Tower | 79 m, nine storeys, base 30 m | |
+| The Louvre | pyramid 35 m wide, 21.6 m high | pyramid twice as large within its court |
+| Big Ben | clock tower 96 m high, 12 m wide, Victoria Tower 98.5 m | Victoria Tower lower |
+| Brandenburg Gate | 62.5 by 11 m, 20 m high, 26 with the chariot, 12 columns | about a quarter higher |
+| Eiffel Tower | feet 125 m apart, floors at 57 and 115 m, 330 m high | |
+| Statue of Liberty | 46 m on a base of 47 m | base a little lower |
+| Cristo Redentor | 30 m on a base of 8 m, arms 28 m | |
+| Pentagon | sides of 281 m, 23.5 m high, court of 2.1 ha | a third higher |
+| Sydney Opera House | 183 by 120 m, 67 m high | |
+| CN Tower | 553 m, pods at 346 and 447 m | |
+| United Nations | 87 by 22 by 154 m | |
 
-Notre Dame (128 by 48 m, towers 69 m, spire 96 m) was compared too: it is about a quarter wider than life. The other 27 come from general knowledge and are unchecked. Nothing certain is known about the Hanging Gardens and the Great Library.
+Composed freely, not to be measured: Terracotta Army, Great Wall, Machu Picchu, Alhambra, Kremlin, Neuschwanstein. Nothing certain is known about the Hanging Gardens and the Great Library.

@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -79,9 +80,19 @@ class CityPlanTest {
     @Test
     fun `nobody lives where nobody wants to`() {
         for (seed in 1..20) {
-            val plan = CityPlan(Random(seed), 15, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, 0f, false, { x, _ -> if (x < -0.35f) CityPlan.NOWHERE else 0f }) { _, _ -> true }
+            val plan = CityPlan(Random(seed), 15, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, 0f, isWalled = false, cost = { x, _ -> if (x < -0.35f) CityPlan.NOWHERE else 0f }) { _, _ -> true }
             plan.settle()
             assertTrue(plan.lots.filter { it.rank < 0.9f }.all { it.x >= -0.35f })
+        }
+    }
+
+    @Test
+    fun `roads run through a town without walls up to its square`() {
+        for (seed in 1..40) for (sides in listOf(listOf(0), listOf(1, 4), listOf(0, 2, 3, 5))) {
+            val plan = CityPlan(Random(seed), 14, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, 0f, isWalled = false, roadSides = sides) { _, _ -> true }
+            plan.settle()
+            for (road in Roads.paths(sides, plan::squareEdge)) for (lot in plan.lots)
+                assertTrue("seed $seed, sides $sides: a house on the road", CityPlan.laneDistance(road, lot.x, lot.z) > Roads.HALF_WIDTH * 0.8f)
         }
     }
 }
