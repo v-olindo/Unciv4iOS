@@ -309,7 +309,7 @@ class FormattedLine (
         }
         if (textToDisplay.isNotEmpty()) {
             val usedWidth = iconCount * (iconSize + iconPad)
-            val indentWidth = when {
+            var indentWidth = when {
                 centered -> -usedWidth
                 indent == 0 && iconCount == 0 -> 0f
                 indent == 0 -> iconPad
@@ -321,8 +321,10 @@ class FormattedLine (
                 ColorMarkupLabel(textToDisplay, fontSize, hideIcons = iconCount != 0)
             else
                 textToDisplay.toLabel(labelColor, fontSize, hideIcons = iconCount != 0)
+            // A centered line reaching across would be drawn over its icons: give them their own room
+            if (centered && labelWidth > 0f && label.prefWidth > labelWidth - 2 * usedWidth) indentWidth = 0f
             // Centered lines don't wrap, unless they would otherwise be clipped
-            label.wrap = labelWidth > 0f && (!centered || label.prefWidth > labelWidth)
+            label.wrap = labelWidth > 0f && (!centered || label.prefWidth > labelWidth - usedWidth)
             label.setAlignment(align)
             if (labelWidth == 0f)
                 table.add(label)
