@@ -47,12 +47,21 @@ class RenderEvent(
                 }).row()
             }
             if (event.civilopediaText.isNotEmpty()) {
-                val lines = if (event.presentation == Event.Presentation.Floating && GUI.isTouchPlatform)
-                    TouchWording.reword(event.civilopediaText) else event.civilopediaText
-                add(MarkupRenderer.render(lines, stageWidth * 0.5f, linkAction = ::openCivilopedia)).row()
+                if (event.presentation == Event.Presentation.Floating && GUI.isTouchPlatform)
+                    addTouchLines(event.civilopediaText)
+                else add(event.renderCivilopediaText(stageWidth * 0.5f, ::openCivilopedia)).row()
             }
 
             for (choice in choices!!) addChoice(choice)
+        }
+    }
+
+    /** A tutorial task banner as shown on touch devices: "tap" wording, and real buttons instead of screenshots */
+    private fun addTouchLines(lines: List<FormattedLine>) {
+        for (line in TouchWording.reword(lines)) {
+            val widgets = TouchTutorialArt.forImage(line.extraImage)
+            if (widgets != null) add(widgets).row()
+            else add(MarkupRenderer.render(listOf(line), stageWidth * 0.5f, linkAction = ::openCivilopedia)).row()
         }
     }
 

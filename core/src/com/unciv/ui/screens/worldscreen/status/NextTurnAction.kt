@@ -223,7 +223,7 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         private fun getIdleUnitsText(worldScreen: WorldScreen): String? {
             val count = worldScreen.selectedGameView.civView.dueUnitsCount()
             if (count > 0) {
-                return "[$count] units idle"
+                return if (count == 1) "[$count] unit idle" else "[$count] units idle"
             }
             return null
         }

@@ -134,7 +134,8 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
         if (knownCity != null) {
             val (city, distance, limit) = knownCity
             return if (distance == 0) blocked("There is already a city here")
-                else blocked("Too close to [${city.name}]: distance [$distance], minimum [${limit + 1}]")
+                else if (distance == 1) blocked("Too close to [${city.name}]: [$distance] tile away, the minimum is [${limit + 1}]")
+                else blocked("Too close to [${city.name}]: [$distance] tiles away, the minimum is [${limit + 1}]")
         }
         if (tooClose.isNotEmpty() && tile == settlerTile)
             return blocked("Too close to an undiscovered city")
@@ -196,22 +197,30 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
         val stats = nearTiles.map { it.stats.getTileStats(null, viewer) }
         val food = stats.sumOf { it.food.toInt() }
         val production = stats.sumOf { it.production.toInt() }
-        neutral("[$food] food and [$production] production within [$rankedRadius] tiles")
+        neutral(if (rankedRadius == 1) "[$food] food and [$production] production within [$rankedRadius] tile"
+            else "[$food] food and [$production] production within [$rankedRadius] tiles")
 
         val unexplored = cityTiles.size - knownTiles.size
-        if (unexplored > 0) neutral("Unexplored tiles in range: [$unexplored]")
+        if (unexplored > 0) neutral(tiles(unexplored, "unexplored tile in range", "unexplored tiles in range"))
         val foreignTiles = knownTiles.count { it.getOwner() != null && it.getOwner() != viewer }
-        if (foreignTiles > 0) negative("Tiles of other civilizations in range: [$foreignTiles]")
+        if (foreignTiles > 0)
+            negative(tiles(foreignTiles, "tile in range belongs to other civilizations", "tiles in range belong to other civilizations"))
         for (city in candidate.nearbyCities) {
             if (city.civ != viewer) continue
             val shared = cityTiles.count { it.aerialDistanceTo(city.getCenterTile()) <= workRange }
-            if (shared > 0) negative("Tiles shared with [${city.name}]: [$shared]")
+            if (shared > 0) negative(if (shared == 1) "Shares [$shared] tile with [${city.name}]"
+                else "Shares [$shared] tiles with [${city.name}]")
         }
 
-        if (settlerTile != null && settlerTile != tile)
-            negative("Distance from the settler: [${settlerTile.aerialDistanceTo(tile)}]")
+        if (settlerTile != null && settlerTile != tile) {
+            val distance = settlerTile.aerialDistanceTo(tile)
+            negative(if (distance == 1) "Distance from the settler: [$distance] tile"
+                else "Distance from the settler: [$distance] tiles")
+        }
         return reasons
     }
+
+    private fun tiles(count: Int, one: String, many: String) = "[$count] ${if (count == 1) one else many}"
 
     private fun addResourceReasons(tiles: List<Tile>, reasons: ArrayList<LensReason>) {
         val resources = tiles.filter { viewer.canSeeResource(it.tileResource) && it.getOwner().let { owner -> owner == null || owner == viewer } }

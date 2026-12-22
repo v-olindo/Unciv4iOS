@@ -70,7 +70,7 @@ class LensModelTest {
         assertEquals("Cities can't be founded on water", overlay[tile(2, 0)].texts().single())
         assertNull("Water stays untinted", overlay[tile(2, 0)]!!.fill)
         assertEquals("Impassable terrain", overlay[tile(0, 2)].texts().single())
-        assertEquals("Too close to [${city.name}]: distance [2], minimum [4]", overlay[tile(-2, -2)].texts().single())
+        assertEquals("Too close to [${city.name}]: [2] tiles away, the minimum is [4]", overlay[tile(-2, -2)].texts().single())
         assertNull(overlay[tile(-2, -2)]!!.score)
     }
 
@@ -102,8 +102,8 @@ class LensModelTest {
         assertTrue(here.hasReason("Fresh water", LensReason.Impact.Positive))
         assertTrue(here.hasReason("Coastal", LensReason.Impact.Positive))
         assertTrue(here.hasReason("New luxury: [Silk]", LensReason.Impact.Positive))
-        assertTrue(here.hasReason("Distance from the settler: [1]", LensReason.Impact.Negative))
-        assertTrue("${here.texts()}", here.hasReason("Tiles shared with [", LensReason.Impact.Negative) && here.texts().any { city.name in it })
+        assertTrue(here.hasReason("Distance from the settler: [1] tile", LensReason.Impact.Negative))
+        assertTrue("${here.texts()}", here.hasReason("Shares [", LensReason.Impact.Negative) && here.texts().any { city.name in it })
         assertTrue(overlay[tile(-4, -4)].hasReason("No fresh water", LensReason.Impact.Negative))
         assertFalse(overlay[tile(-1, -1)].hasReason("Distance from the settler"))
     }
