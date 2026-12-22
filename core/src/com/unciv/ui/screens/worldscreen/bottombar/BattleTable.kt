@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
@@ -16,7 +17,6 @@ import com.unciv.ui.audio.SoundPlayer
 import com.unciv.ui.components.extensions.addBorderAllowOpacity
 import com.unciv.ui.components.extensions.addRoundCloseButton
 import com.unciv.ui.components.extensions.addSeparator
-import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.setSize
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
@@ -34,6 +34,8 @@ import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.getHealthBa
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.prepareBattleAnimation
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.view.AttackableTileView
+import com.unciv.ui.screens.worldscreen.UnavailableReason
+import com.unciv.ui.screens.worldscreen.UnavailableReason.explain
 import com.unciv.view.CityCombatantView
 import com.unciv.view.CombatantView
 import com.unciv.view.MapUnitCombatantView
@@ -120,6 +122,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
 
         isVisible = true
+        worldScreen.collapseLensBar() // an attack is being weighed up
         pack()
 
         // Limit height - will force the reduction down to the modifier ScrollPanes
@@ -351,15 +354,21 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             }
 
             if (!worldScreen.isPlayersTurn || attackableTileView == null) {
-                attackButton.disable()
-                attackButton.label.color = Color.GRAY
+                val tileMap = worldScreen.gameInfo.tileMap
+                val target = tileMap[defender.getTile().position()]
+                addUnavailableButton(attackButton,
+                    if (!worldScreen.isPlayersTurn) "It is not your turn" else when (attacker) {
+                        is MapUnitCombatantView -> UnavailableReason.forAttack(
+                            attacker.getUnitView().tryGetMapUnitView()!!.getUnit(), target)
+                        is CityCombatantView -> UnavailableReason.forBombard(
+                            tileMap[attacker.getTile().position()].getCity()!!, target)
+                    })
             } else {
                 attackButton.onClick(UncivSound.Silent) {  // onAttackButtonClicked will do the sound
                     onAttackButtonClicked(attacker, defender, attackableTileView)
                 }
+                add(attackButton).colspan(2)
             }
-
-            add(attackButton).colspan(2)
         }
     }
 
@@ -368,6 +377,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         defender: CombatantView,
         attackableTileView: AttackableTileView
     ) {
+        worldScreen.collapseLensBar()
         worldScreen.prepareBattleAnimation(attacker, attackableTileView.getTileToAttackFrom(), defender)
         val canStillAttack = if (attacker is MapUnitCombatantView) attacker.getUnitView().tryGetMapUnitView()!!.tryMovePreparingAttack(attackableTileView) else true
         worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
@@ -392,6 +402,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         if (!attacker.canAttack()) hide()
     }
 
+
+    /** A button that can't be used says why, below it and on tap */
+    private fun addUnavailableButton(button: TextButton, reason: String) {
+        button.label.color = Color.GRAY
+        button.explain(reason, worldScreen)
+        add(button).colspan(2).row()
+        add(reason.toLabel(Color.ORANGE, 16, Align.center)).colspan(2).padTop(4f)
+    }
 
     private fun simulateNuke(attacker: MapUnitCombatantView, targetTileView: TileView) {
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
@@ -422,10 +440,13 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         val attackButton = "NUKE".toTextButton().apply { color = Color.RED }
 
-        if (!worldScreen.isPlayersTurn || !attackerView.canAttack() || !canNuke) {
-            attackButton.disable()
-            attackButton.label.color = Color.GRAY
-        } else {
+        val nukeReason = when {
+            !worldScreen.isPlayersTurn -> "It is not your turn"
+            !attackerView.canAttack() -> "Already attacked"
+            !canNuke -> "Cannot strike this tile"
+            else -> null
+        }
+        if (nukeReason == null) {
             attackButton.onClick(attacker.getAttackSound()) {
                 attackerView.tryNuke(targetTileView)
 
@@ -451,9 +472,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
                 worldScreen.shouldUpdate = true
             }
-        }
-
-        add(attackButton).colspan(2)
+            add(attackButton).colspan(2)
+        } else addUnavailableButton(attackButton, nukeReason)
     }
 
     private fun simulateAirsweep(attacker: MapUnitCombatantView, targetTileView: TileView) {
@@ -493,18 +513,19 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         val canReach = attackerView.getTilesInAttackRange().contains(targetTileView)
 
-        if (!worldScreen.isPlayersTurn || !attackerView.canAttack() || !canReach || !canAttack) {
-            attackButton.disable()
-            attackButton.label.color = Color.GRAY
+        val sweepReason = when {
+            !worldScreen.isPlayersTurn -> "It is not your turn"
+            !canAttack -> "Already attacked"
+            !canReach -> "Out of range"
+            else -> null
         }
-        else {
+        if (sweepReason == null) {
             attackButton.onClick(attacker.getAttackSound()) {
                 attackerView.tryAirSweep(targetTileView)
                 worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
                 worldScreen.shouldUpdate = true
             }
-        }
-
-        add(attackButton).colspan(2)
+            add(attackButton).colspan(2)
+        } else addUnavailableButton(attackButton, sweepReason)
     }
 }

@@ -13,7 +13,6 @@ import com.unciv.models.UnitActionType
 import com.unciv.models.UpgradeUnitAction
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addSeparator
-import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.keyShortcuts
@@ -22,9 +21,10 @@ import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.AnimatedMenuPopup.Companion.addContextMenu
 import com.unciv.ui.popups.Popup
-import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.popups.UnitUpgradeMenu
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.worldscreen.UnavailableReason
+import com.unciv.ui.screens.worldscreen.UnavailableReason.explain
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.theme.ThemeStyles
 
@@ -64,9 +64,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         for (slot in ActionSlots.Slot.entries) {
             val action = slots[slot]
             if (action == null) add(getEmptySlot())
-            // The highlight also says "you can do this now", and its dark text is unreadable when disabled
-            else if (isNothingToBuild(unit, action)) add(getNothingToBuildButton(action))
-            else add(getSlotButton(unit, action, isPrimary = slot == ActionSlots.Slot.Signature && action.action != null))
+            else add(getSlotButton(unit, action, isSignature = slot == ActionSlots.Slot.Signature))
         }
         add(getMoreButton(unit, slots))
 
@@ -104,30 +102,13 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         return button
     }
 
-    /** There is nothing to build here, or the picker would only list things that can't be built */
-    private fun isNothingToBuild(unit: MapUnit, action: UnitAction): Boolean {
-        if (action.type != UnitActionType.ConstructImprovement) return false
-        if (action.action == null) return unit.hasMovement() // without movement it's just disabled
-        val tile = unit.getTile()
-        if (tile.hasImprovementInProgress()) return false
-        return tile.ruleset.tileImprovements.values.none {
-            tile.improvementFunctions.canBuildImprovement(it, unit.cache.state) && unit.canBuildImprovement(it)
-        }
-    }
-
-    /** Looks unavailable, but answers a tap with the reason */
-    private fun getNothingToBuildButton(action: UnitAction): Button {
-        val button = getButton(action.getIcon(), shortTitle(action), false)
-        button.color.a = 0.45f
-        button.onActivation { ToastPopup("Nothing can be built on this tile yet", worldScreen) }
-        return button
-    }
-
-    private fun getSlotButton(unit: MapUnit, action: UnitAction, isPrimary: Boolean): Button {
-        val button = getButton(action.getIcon(), shortTitle(action), isPrimary)
-        if (action.action == null) button.disable()
+    private fun getSlotButton(unit: MapUnit, action: UnitAction, isSignature: Boolean): Button {
+        val reason = UnavailableReason.forAction(unit, action)
+        // The highlight says "you can do this now", and its dark text is unreadable when dimmed
+        val button = getButton(action.getIcon(), shortTitle(action), isSignature && reason == null)
+        if (reason != null) button.explain(reason, worldScreen)
         else button.onActivation(action.uncivSound) { performUnitAction(worldScreen, unit, action) }
-        if (action.action != null) keyShortcuts.add(action.type.binding) { performUnitAction(worldScreen, unit, action) }
+        if (reason == null) keyShortcuts.add(action.type.binding) { performUnitAction(worldScreen, unit, action) }
         return button
     }
 
@@ -149,7 +130,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
 
     private fun getMoreButton(unit: MapUnit, slots: ActionSlots): Button {
         val button = getButton(ImageGetter.getImage("OtherIcons/ArrowRight"), "More", false)
-        if (slots.more.isEmpty() && slots.destructive.isEmpty()) button.disable()
+        if (slots.more.isEmpty() && slots.destructive.isEmpty()) button.explain("No other actions", worldScreen)
         else button.onActivation { openSheet(unit, slots) }
         return button
     }
@@ -173,7 +154,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
                         popup.close()
                         performUnitAction(worldScreen, unit, action)
                     }
-                } else if (action.action == null) button.disable()
+                    else button.explain(UnavailableReason.forAction(unit, action)!!, worldScreen)
+                } else if (action.action == null) button.explain(UnavailableReason.forAction(unit, action)!!, worldScreen)
                 else button.onActivation(action.uncivSound) {
                     popup.close()
                     performUnitAction(worldScreen, unit, action)

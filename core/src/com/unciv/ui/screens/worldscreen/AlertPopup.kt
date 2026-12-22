@@ -658,6 +658,7 @@ class AlertPopup(
             }
         }
         add(button).row()
+        if (!canRaze) addGoodSizedLabel("This city cannot be razed.").row()
         if (canRaze) {
             if (mayAnnex) {
                 addGoodSizedLabel("Razing the city annexes it, and starts burning the city to the ground.").row()
