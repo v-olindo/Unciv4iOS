@@ -113,6 +113,31 @@ class WorksTest {
     }
 
     @Test
+    fun `camps and ruins do not depend on what was built before them`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        for (tile in listOf(inner(grid), 40, 77)) for (land in WorksProbe.lands) for (shore in listOf(null, -1, 2)) {
+            val alone = WorksProbe.buildWild(grid, field, tile, land, shore)
+            val after = WorksProbe.buildWild(grid, field, tile, land, shore, before = "Camp")
+            assertEquals("$land $shore", listOf(alone.near, alone.far), listOf(after.near, after.far))
+            assertEquals("$land $shore", alone.fingerprint, WorksProbe.buildWild(grid, field, tile, land, shore).fingerprint)
+        }
+    }
+
+    @Test
+    fun `sails and pumps move, and stand still once pillaged`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val times = listOf(0f, 0.4f, 0.8f)
+        for ((improvement, resource, era) in listOf(Triple("Oil well", "Oil", 6), Triple("Plantation", "Sugar", 3), Triple("Polder", null, 3))) {
+            fun parts(isPillaged: Boolean) = WorksProbe.movingParts(grid, field, inner(grid), improvement, resource, "NorthEurope", era, isPillaged, times)
+            assertEquals("$improvement moves", 3, parts(false).distinct().size)
+            assertEquals("$improvement is broken", 1, parts(true).distinct().size)
+        }
+        assertTrue("Nothing to turn yet", WorksProbe.movingParts(grid, field, inner(grid), "Farm", null, "NorthEurope", 0, false, times).isEmpty())
+    }
+
+    @Test
     fun `improvements stay within what a phone can draw`() {
         val grid = map()
         val field = TerrainField(grid)
@@ -123,6 +148,14 @@ class WorksTest {
             table.appendLine("%-18s near %5d to %5d, far %5d to %5d, ground up to %4d".format(improvement, built.minOf { it.near }, built.maxOf { it.near }, built.minOf { it.far }, built.maxOf { it.far }, built.maxOf { it.ground }))
             assertTrue("$improvement from near", built.maxOf { it.near } <= 8000)
             assertTrue("$improvement from afar", built.maxOf { it.far } <= 2000)
+        }
+        val camps = WorksProbe.lands.map { WorksProbe.buildWild(grid, field, tile, it, 2) }
+        val ruins = WorksProbe.lands.flatMap { land -> (0 until grid.size).map { WorksProbe.buildWild(grid, field, it, land, null) } }
+        val burnt = listOf(false, true).map { WorksProbe.build(grid, field, tile, "City ruins", null, "Egypt", 0, isDesert = it)!! }
+        for ((name, built) in listOf("Barbarian camp" to camps, "Ancient ruins" to ruins, "City ruins" to burnt)) {
+            table.appendLine("%-18s near %5d to %5d, far %5d to %5d, ground up to %4d".format(name, built.minOf { it.near }, built.maxOf { it.near }, built.minOf { it.far }, built.maxOf { it.far }, built.maxOf { it.ground }))
+            assertTrue("$name from near", built.maxOf { it.near } <= 8000)
+            assertTrue("$name from afar", built.maxOf { it.far } <= 2000)
         }
         // What each costs, for the documentation
         System.getenv("WORKS_TABLE")?.let { File(it).writeText(table.toString()) }

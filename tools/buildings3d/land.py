@@ -36,8 +36,11 @@ def sweep(m, profile, a0, a1, parts, paints, squash=1.0, x=0.0, z=0.0):
             m.sheet(at(a, r0, h0), at(b, r0, h0), at(b, r1, h1), at(a, r1, h1), paint)
 
 
-def pit(m, x, z, r, h=0.018, earth=SPOIL):
+def pit(m, x, z, r, h=0.018, earth=SPOIL, plain=False):
     """Mouth of a shaft in a ring of what came out of it"""
+    if m.far or plain:
+        m.lathe([(r * 1.9, -0.03), (r * 1.2, h)], 8, earth, x, 0, z)
+        return m.lathe([(r * 1.2, h), (0, h)], 8, DARK.shade(0.5), x, 0, z)
     m.lathe([(r * 1.9, -0.03), (r * 1.5, h * 0.7), (r * 1.15, h), (r, h * 0.5)], 11, earth, x, 0, z)
     m.lathe([(r * 1.02, h * 0.52), (0, h * 0.52)], 9, DARK.shade(0.5), x, 0, z)
 
@@ -59,6 +62,7 @@ def windlass(m, x, z, turn=0.0):
 
 
 def basket(m, x, z, y=0.0, full=ORE):
+    if m.far: return
     m.lathe([(0.006, y), (0.0085, y + 0.010), (0, y + 0.013)], 6, WATTLE, x, 0, z)
     if m.fine: m.lathe([(0.0075, y + 0.010), (0, y + 0.015)], 6, full, x, 0, z)
 
@@ -179,6 +183,7 @@ BAY = Paint("felt", (0.50, 0.32, 0.21))
 
 
 def man(m, x, z, cloth=(0.70, 0.52, 0.38), h=0.034):
+    if m.far: return      # less than a pixel
     m.lathe([(h * 0.17, -0.004), (h * 0.13, h * 0.45), (h * 0.18, h * 0.72), (h * 0.05, h * 0.84)], 5, Paint("cloth", cloth), x, 0, z)
     m.lathe([(h * 0.06, h * 0.80), (h * 0.11, h * 0.90), (0, h * 1.02)], 5, Paint("plaster", (0.66, 0.46, 0.34)), x, 0, z)
 
@@ -804,17 +809,22 @@ def wind_pump(m):
         for y in (0.035, 0.070):
             w = 0.017 * (1 - y / 0.14)
             for s in (-1, 1): m.box(w * 2, 0.0018, 0.0018, STEEL.shade(0.8), 0, y, s * w); m.box(0.0018, 0.0018, w * 2, STEEL.shade(0.8), s * w, y, 0)
+    m.face([(-0.004, 0.114, -0.030), (-0.004, 0.130, -0.034), (-0.004, 0.122, 0)], [(0, 0), (.02, 1), (.01, 0)], RED)
+    m.face([(-0.004, 0.122, 0), (-0.004, 0.130, -0.034), (-0.004, 0.114, -0.030)], [(0, 0), (.02, 1), (.01, 0)], RED)
+    m.lathe([(0.021, -0.02), (0.021, 0.013), (0.019, 0.013), (0.019, 0.009), (0, 0.009)], 12, Paint("steel", (0.72, 0.76, 0.78)), 0.044, 0, 0.012, smooth=False)
+
+
+@work("part-vanes")
+def part_vanes(m):
+    """Wheel of the wind pump, turned by Movers.kt around its middle"""
     blade = Paint("metal", (0.82, 0.86, 0.90))
     n = 12 if m.fine else 6
     for i in range(n):
         a = i * 2 * math.pi / n
         c, s, w = math.cos(a), math.sin(a), 0.6 * 2 * math.pi / n / 2
-        q = [(c * 0.007, 0.122 + s * 0.007, 0.010), (math.cos(a - w) * 0.027, 0.122 + math.sin(a - w) * 0.027, 0.012), (math.cos(a + w) * 0.027, 0.122 + math.sin(a + w) * 0.027, 0.008)]
+        q = [(c * 0.007, s * 0.007, 0.0), (math.cos(a - w) * 0.027, math.sin(a - w) * 0.027, 0.002), (math.cos(a + w) * 0.027, math.sin(a + w) * 0.027, -0.002)]
         m.face(q, [(0, 0), (.01, 1), (.02, 1)], blade)
         m.face(q[::-1], [(0, 0), (.01, 1), (.02, 1)], blade.shade(0.6))
-    m.face([(-0.004, 0.114, -0.030), (-0.004, 0.130, -0.034), (-0.004, 0.122, 0)], [(0, 0), (.02, 1), (.01, 0)], RED)
-    m.face([(-0.004, 0.122, 0), (-0.004, 0.130, -0.034), (-0.004, 0.114, -0.030)], [(0, 0), (.02, 1), (.01, 0)], RED)
-    m.lathe([(0.021, -0.02), (0.021, 0.013), (0.019, 0.013), (0.019, 0.009), (0, 0.009)], 12, Paint("steel", (0.72, 0.76, 0.78)), 0.044, 0, 0.012, smooth=False)
 
 
 @work("haystack")
@@ -838,6 +848,26 @@ for _kind, _size in (("cow", 0.070), ("sheep", 0.048), ("horse", 0.074), ("buffa
 
 # --- mines ---
 
+PALE = Paint("spoil", (1.20, 1.10, 0.95))
+
+
+@work("shaft")
+def open_pit_mouth(m):
+    """One of many: the mouth in a wide pale ring of broken rock, a notched trunk to climb by"""
+    pit(m, 0, 0, 0.030, 0.026, PALE, True)
+    m.bar((-0.008, 0.0, 0), (0.016, 0.066, -0.006), 0.0036, WOOD, sides=3)
+
+
+@work("shaft@2")
+def bell_pit(m):
+    """A windlass under a cone of straw in the middle of its spoil"""
+    pit(m, 0, 0, 0.028, 0.022, PALE, True)
+    if m.fine:
+        m.bar((-0.026, 0.034, 0), (0.026, 0.034, 0), 0.0050, WOOD, sides=3)
+        for i in range(4): m.bar((math.sin(i * 1.571 + 0.785) * 0.040, 0.0, math.cos(i * 1.571 + 0.785) * 0.040), (math.sin(i * 1.571 + 0.785) * 0.030, 0.052, math.cos(i * 1.571 + 0.785) * 0.030), 0.0022, TIMBER, sides=3)
+    m.lathe([(0.046, 0.044), (0.020, 0.074), (0, 0.094)], 9 if m.fine else 7, THATCH.shade(1.02), fit=True)
+
+
 @work("mine")
 def first_mine(m):
     """Ancient: pits in a ring of their own spoil, a short adit where fire cracks the rock, ore carried in baskets"""
@@ -845,15 +875,9 @@ def first_mine(m):
     m.box(0.060, 0.044, 0.050, CLIFF.shade(0.9), 0.0, 0, -0.080, foot=FOOT)
     portal(m, 0.0, -0.055, 0.020, 0.026, TIMBER)
     fire(m, 0.030, -0.030, 1.0)
-    pit(m, -0.105, 0.020, 0.022)
-    pit(m, 0.110, 0.035, 0.018)
-    # A notched log for a ladder
-    m.bar((-0.112, 0.0, 0.020), (-0.090, 0.046, 0.012), 0.0032, WOOD, sides=4)
-    m.bar((0.106, 0.0, 0.035), (0.122, 0.038, 0.030), 0.0028, WOOD, sides=4)
     heap(m, -0.030, 0.050, 0.030, 0.022, ORE)
     for x, z in ((-0.066, 0.052), (0.004, 0.064), (0.016, 0.052), (-0.074, 0.006)): basket(m, x, z)
     man(m, -0.010, -0.020)
-    man(m, 0.078, 0.046, (0.60, 0.44, 0.32))
     # Shelter
     with m.at(0.150, -0.020, 0, -0.5):
         m.slope((-0.028, -0.004, 0.020), (0.028, -0.004, 0.020), (0.028, 0.036, -0.012), (-0.028, 0.036, -0.012), THATCH.shade(0.8), 0.004)
@@ -871,7 +895,7 @@ def classical_mine(m):
     pit(m, -0.120, -0.006, 0.018)
     m.bar((-0.124, 0.0, -0.006), (-0.106, 0.048, -0.012), 0.0032, WOOD, sides=4)
     for x, z in ((-0.096, 0.006), (-0.070, 0.022)):
-        man(m, x, z, (0.80, 0.68, 0.50))
+        man(m, x, z, (0.80, 0.68, 0.50), 0.021)
         basket(m, x, z, 0.030)
     # Washing floor
     with m.at(0.090, 0.040, 0, -0.15):
@@ -893,17 +917,11 @@ def classical_mine(m):
 def medieval_mine(m):
     """Bell pits close to each other, each with a windlass, some under a little roof; the ore is smelted beside them"""
     bank(m, 21, 0.72)
-    for i, (x, z) in enumerate(((-0.150, 0.000), (-0.092, 0.066), (0.020, 0.090))):
-        pit(m, x, z, 0.016)
-        windlass(m, x, z, 0.4 * i)
-        if i != 1:
-            with m.at(x, z, 0, 0.4 * i): m.gable(0.052, 0.034, 0.040, 0.020, THATCH.shade(0.86), WATTLE, 0.006)
     # Smelting in the open: two clay furnaces with bellows, charcoal
     for x, z in ((0.066, -0.006), (0.096, 0.006)):
         m.lathe([(0.017, FOOT), (0.015, 0.022), (0.009, 0.038), (0, 0.034)], 9, Paint("mudbrick", (0.80, 0.56, 0.42)), x, 0, z)
         opening(m, x, 0, 0.011, z + 0.0162, 0.0050, Paint("metal", (1.25, 0.60, 0.16)))
     heap(m, 0.080, 0.036, 0.020, 0.014, Paint("rock", (0.24, 0.23, 0.23)))
-    man(m, 0.050, 0.018)
     m.box(0.044, 0.030, 0.034, CLIFF.shade(0.9), -0.030, 0, -0.106, foot=FOOT)
     portal(m, -0.030, -0.0890, 0.020, 0.025)
     heap(m, -0.030, 0.034, 0.026, 0.020, ORE)
@@ -915,8 +933,7 @@ def medieval_mine(m):
 @work("mine@3")
 def agricola(m):
     """After the woodcuts of De re metallica: horse whim under a round roof that winds from the shaft, water led over a wheel that drives stamps, trucks on boards"""
-    bank(m, 31, 0.90)
-    planks = Paint("planks", (0.72, 0.58, 0.44))
+    planks = Paint("planks", (0.94, 0.78, 0.58))
     m.box(0.060, 0.050, 0.044, CLIFF, 0.120, 0, -0.078, foot=FOOT)
     portal(m, 0.120, -0.056, 0.022, 0.032)
     for s in (-1, 1): m.box(0.004, 0.003, 0.120, WOOD.shade(0.8), 0.120 + s * 0.007, 0.001, 0.004)
@@ -927,34 +944,33 @@ def agricola(m):
     m.bar((x, -0.02, z), (x, 0.070, z), 0.0042, WOOD, sides=5)
     m.lathe([(0.014, 0.046), (0.014, 0.062), (0, 0.062)], 10, WOOD.shade(1.1), x, 0, z)
     for i in range(6): m.bar((x + math.sin(i * math.pi / 3) * 0.052, -0.02, z + math.cos(i * math.pi / 3) * 0.052), (x + math.sin(i * math.pi / 3) * 0.052, 0.040, z + math.cos(i * math.pi / 3) * 0.052), 0.0022, TIMBER, sides=3)
-    m.lathe([(0.064, 0.036), (0.032, 0.066), (0, 0.098)], 12, SHINGLE.shade(1.05), x, 0, z, fit=True)
+    m.lathe([(0.064, 0.036), (0.032, 0.066), (0, 0.098)], 12, THATCH.shade(1.05), x, 0, z, fit=True)
     m.bar((x, 0.020, z), (x + 0.040, 0.020, z + 0.026), 0.0022, WOOD, sides=3)
-    beast(m, 0.046, BAY, "horse", x + 0.034, z + 0.038, 0.7)
+    beast(m, 0.032, BAY, "horse", x + 0.034, z + 0.038, 0.7)
     # Its shaft, and the ropes to it
     frame(m, -0.030, -0.030, 0.040, 0.060, 0.0032)
     pit(m, -0.030, -0.030, 0.018)
     for y in (0.050, 0.058): m.bar((x - 0.010, y, z), (-0.030, 0.060, -0.030), 0.0009, DARK, sides=3)
     # Launder on trestles, wheel, stamp mill
-    wheel(m, -0.128, 0.036, 0.034, 0.036, 8, WOOD.shade(0.8))
-    wheel(m, -0.128, 0.036, 0.022, 0.036, 8, WOOD.shade(0.8))
+    wheel(m, -0.128, 0.036, 0.034, 0.036, 8, WOOD.shade(1.35))
+    wheel(m, -0.128, 0.036, 0.022, 0.036, 8, WOOD.shade(1.35))
     if m.fine:
         for i in range(14):
             a = i * 2 * math.pi / 14
-            with m.at(-0.128, 0.028, 0.036): m.box(0.003, 0.010, 0.012, WOOD.shade(0.65), math.cos(a) * 0.034, math.sin(a) * 0.034 - 0.005, 0)
+            with m.at(-0.128, 0.028, 0.036): m.box(0.003, 0.010, 0.012, WOOD.shade(1.2), math.cos(a) * 0.034, math.sin(a) * 0.034 - 0.005, 0)
     m.box(0.012, 0.006, 0.150, planks, -0.128, 0.074, -0.050, top=Paint("pool", (1, 1, 1)), bottom=True)
     for zz in (-0.090, -0.040, 0.008): m.bar((-0.138, -0.03, zz), (-0.130, 0.074, zz), 0.0024, WOOD, sides=4); m.bar((-0.118, -0.03, zz), (-0.126, 0.074, zz), 0.0024, WOOD, sides=4)
     shed(m, 0.050, 0.050, 0.040, planks.shade(0.92), SHINGLE, 0.026, -0.086, 0.042, 0, 0.012)
     m.bar((-0.128, 0.036, 0.028), (-0.090, 0.036, 0.028), 0.0036, WOOD, sides=5)
     heap(m, 0.030, 0.064, 0.030, 0.024, ORE)
-    heap(m, 0.088, 0.092, 0.044, 0.038, SPOIL)
-    heap(m, 0.160, 0.066, 0.034, 0.024, SPOIL.shade(0.9))
+    heap(m, 0.088, 0.092, 0.044, 0.038, PALE)
+    heap(m, 0.160, 0.066, 0.034, 0.024, PALE.shade(0.9))
 
 
 @work("mine@4")
 def engine_house(m):
     """Cornish: beam engine in a tall stone house with its round stack, wooden headframe, trams on rails, the first great spoil tips"""
-    bank(m, 41, 0.60)
-    stone = Paint("rubble", (0.92, 0.84, 0.74))
+    stone = Paint("rubble", (1.14, 1.06, 0.92))
     x, z = -0.070, -0.010
     m.box(0.048, 0.118, 0.066, stone, x, 0, z, foot=FOOT)
     with m.at(x, z, 0, math.pi / 2): m.gable(0.066, 0.048, 0.118, 0.024, SLATE, stone, 0.004)
@@ -976,7 +992,7 @@ def engine_house(m):
     chimney(m, 0.150, -0.050, 0.100, 0.0060)
     rails(m, hx, hz + 0.036, 0.150, 0.092)
     for t in (0.25, 0.5, 0.75): tub(m, hx + (0.150 - hx) * t, hz + 0.036 + (0.092 - hz - 0.036) * t, -math.atan2(0.092 - hz - 0.036, 0.150 - hx), IRON.shade(1.1))
-    m.lathe([(0.078, -0.03), (0.046, 0.024), (0.008, 0.062), (0, 0.064)], 11, SPOIL.shade(0.80), -0.110, 0, 0.088)
+    m.lathe([(0.078, -0.03), (0.046, 0.024), (0.008, 0.062), (0, 0.064)], 11, PALE, -0.110, 0, 0.088)
     heap(m, 0.170, 0.050, 0.034, 0.026, ORE)
     heap(m, 0.004, 0.090, 0.028, 0.020, ORE)
 
@@ -984,12 +1000,12 @@ def engine_house(m):
 @work("mine@5")
 def deep_mine(m):
     """Lattice headframe of steel, brick winding house, washery on legs over railway waggons, a tip as high as the frame"""
-    m.lathe([(0.130, -0.04), (0.070, 0.056), (0.010, 0.124), (0, 0.126)], 12, SPOIL.shade(0.66), -0.110, 0, -0.130)
+    m.lathe([(0.100, -0.04), (0.056, 0.050), (0.008, 0.108), (0, 0.110)], 11, SPOIL.shade(0.52), -0.135, 0, -0.090)
     x, z = 0.010, -0.040
-    red = Paint("steel", (0.66, 0.38, 0.32))
+    red = Paint("steel", (1.10, 0.34, 0.24))
     for a in (-1, 1):
-        for b in (-1, 1): m.bar((x + a * 0.022, -0.03, z + b * 0.020), (x + a * 0.014, 0.178, z + b * 0.012), 0.0032, red, 0.0028, 4)
-        m.bar((x + 0.092, -0.03, z + a * 0.022), (x + 0.014, 0.172, z + a * 0.012), 0.0036, red, 0.0028, 4)
+        for b in (-1, 1): m.bar((x + a * 0.022, -0.03, z + b * 0.020), (x + a * 0.014, 0.178, z + b * 0.012), 0.0052, red, 0.0044, 4)
+        m.bar((x + 0.092, -0.03, z + a * 0.022), (x + 0.014, 0.172, z + a * 0.012), 0.0056, red, 0.0044, 4)
     if m.fine:
         for k in range(4):
             y0, y1 = 0.020 + k * 0.038, 0.058 + k * 0.038
@@ -1012,7 +1028,7 @@ def deep_mine(m):
         m.box(0.070, 0.052, 0.046, Paint("ribbon", (0.86, 0.80, 0.74)), 0, 0.028, 0, top=FLAT, bottom=True)
         m.box(0.030, 0.020, 0.030, SHEET, -0.014, 0.080, 0, top=FLAT)
     m.bar((x - 0.012, 0.034, z + 0.020), (-0.060, 0.090, 0.046), 0.0070, RUST, sides=4)
-    m.bar((-0.090, 0.076, 0.040), (-0.108, 0.110, -0.100), 0.0036, RUST, sides=4)
+    m.bar((-0.090, 0.076, 0.040), (-0.132, 0.104, -0.078), 0.0036, RUST, sides=4)
     rails(m, -0.190, 0.060, 0.170, 0.074)
     for i in range(4 if m.fine else 3): tub(m, -0.078 + 0.040 * i, 0.0645 + 0.0015 * i, -0.04, RUST)
     heap(m, 0.110, 0.034, 0.036, 0.028, ORE)

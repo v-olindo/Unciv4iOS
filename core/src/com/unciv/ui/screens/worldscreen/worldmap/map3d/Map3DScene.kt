@@ -14,6 +14,7 @@ import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
@@ -93,6 +94,7 @@ internal class Map3DScene private constructor(
     val sprites = own(BillboardBatch(isRefilled = true))
     val shadows = own(BillboardBatch(isRefilled = true))
     private val fauna = own(Fauna(grid, field))
+    private val movers = own(Movers())
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
@@ -239,6 +241,12 @@ internal class Map3DScene private constructor(
         visibleHerds.clear()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
         fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot)
+    }
+
+    private fun updateMovers(time: Float, isCoarse: Boolean) {
+        movers.begin()
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
+        movers.finish(time, isCalm = isCoarse || shaders.isEconomical)
     }
 
     private val partings = FloatArray(grid.size)
@@ -474,6 +482,12 @@ internal class Map3DScene private constructor(
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
                 for (mesh in if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
+            }
+            updateMovers(time, isCoarse)
+            movers.mesh?.let {
+                buildings.set("u_offsetX", 0f)
+                buildings.set("u_shadowShift", 0f)
+                render(it, buildings, 0, it.numIndices)
             }
             gl.glDisable(GL20.GL_CULL_FACE)
         }

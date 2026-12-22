@@ -126,7 +126,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         else if (era <= 4) works.put("haystack", u(0.04f, 0.10f), v(0.04f, 0.10f), 1.2f, turn, isSmall = true)
         if (culture == "Egypt" || culture == "NearEast" || isDesert) works.put("shaduf", u(-0.17f * side, 0.14f), v(-0.17f * side, 0.14f), 1.4f, turn)
         else if (era <= 5) works.put("well", u(-0.10f * side, 0.12f), v(-0.10f * side, 0.12f), 1.2f, isSmall = true)
-        if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f, 0.2f)
+        if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill-body", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f, 0.2f)
         works.track(x, z)
     }
 
@@ -166,7 +166,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val pumps = plots.filter { it !== yard && fitting(it) != null && hypot(localX(it.x[0]), localZ(it.z[0])) > 0.30f }.sortedBy { it.z[0] }.take(3)
         for ((i, plot) in pumps.withIndex()) {
             if (i == 2 && era < 6) break
-            works.put(if (era >= 6) "tower" else if (era >= 4 && i == 0) "station" else "windmill", localX(plot.x[0]), localZ(plot.z[0]), if (era >= 6) 1.9f else if (era >= 4 && i == 0) 1.35f else 1.6f, site.between(-0.3f, 0.3f))
+            works.put(if (era >= 6) "tower" else if (era >= 4 && i == 0) "station" else "windmill-body", localX(plot.x[0]), localZ(plot.z[0]), if (era >= 6) 1.9f else if (era >= 4 && i == 0) 1.35f else 1.6f, site.between(-0.3f, 0.3f))
         }
         works.track(x, z)
     }

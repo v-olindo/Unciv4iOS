@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Site
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
@@ -30,6 +31,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     var wayOut: FloatArray? = null
     /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
     val paddocks = ArrayList<FloatArray>()
+    /** Parts that turn go here instead of into the buildings */
+    var movers: MutableList<Mover> = ArrayList()
+    enum class Land { Mild, Desert, Cold, Jungle }
     private var plantTree: (Float, Float, Float, Float) -> Unit = { _, _, _, _ -> }
     /** What has been built, for others to keep their distance */
     val taken = ArrayList<CityPlan.Box>()
@@ -65,7 +69,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             "Manufactory" -> greatWork("manufactory", 1.75f, isPaved = false)
             "Customs house" -> greatWork("customs", 1.75f, isPaved = false)
             "Holy site" -> holySite()
-            "Moai" -> put("moai", 0f, -0.30f, 1.9f)
+            "Moai" -> moai()
             "Oil well" -> {
                 yard(0f, -0.08f, 0.46f, "spoil", if (era >= 6) Paint(1.10f, 1.02f, 0.88f) else Paint(0.62f, 0.58f, 0.54f))
                 put("oil", 0f, -0.14f, 1.75f, site.between(-0.15f, 0.15f))
@@ -74,27 +78,84 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             "Offshore Platform" -> float("rig", 0f, -0.16f, 1.75f, 0f)
             "Terrace farm" -> terraces()
             "Polder" -> Fields(site, this, ground, country).polder(isPillaged)
-            "City ruins" -> cityRuins()
+            "City ruins" -> cityRuins(isDesert)
             else -> return false
         }
         return true
     }
 
-    fun encampment() {
-        yard(0f, -0.04f, 0.56f, "dirt", DUST)
-        val radius = 0.62f
-        val count = 13
+    /**
+     *  Barbarians live as the land has it: tents of hides, goat hair, turf or leaves behind trunks or thorns; no two camps alike.
+     *  @param shore Side on which the sea is, or -1. Those by the sea have come by boat.
+     */
+    fun encampment(land: Land, shore: Int) {
+        belongToNobody()
+        yard(0f, -0.02f, 0.54f, "dirt", if (land == Land.Desert) Paint(1.12f, 1.02f, 0.86f) else if (land == Land.Cold) Paint(0.84f, 0.80f, 0.76f) else DUST.shade(0.86f))
+        // Never quite round, and never finished
+        val wall = if (land == Land.Desert) "thorn" else "stockade"
+        val count = 16
+        val wobble = site.angle()
+        fun reach(i: Int) = 0.62f + 0.06f * sin(i * 2 * PI.toFloat() / count * 2 + wobble) + 0.03f * sin(i * 2 * PI.toFloat() / count * 5 + wobble)
         for (i in 0 until count) {
-            // Open towards the viewer
-            val from = PI.toFloat() * (0.5f + 0.13f) + i * PI.toFloat() * (2 - 0.26f) / count
-            val to = from + PI.toFloat() * (2 - 0.26f) / count
-            piece("palisade", cos(from) * radius, sin(from) * radius, cos(to) * radius, sin(to) * radius, 1.6f)
+            // The gate faces the viewer; here and there something is missing
+            val middle = (i + 0.5f) * 2 * PI.toFloat() / count
+            if (abs(middle - PI.toFloat() / 2) < 0.34f || site.chance(0.10f)) continue
+            val from = i * 2 * PI.toFloat() / count
+            val to = (i + 1) * 2 * PI.toFloat() / count
+            piece(wall, cos(from) * reach(i), sin(from) * reach(i) * 0.92f, cos(to) * reach(i + 1), sin(to) * reach(i + 1) * 0.92f, if (land == Land.Desert) 1.7f else 1.75f)
         }
-        for (side in intArrayOf(-1, 1)) put("lookout", 0.32f * side, 0.55f, 1.5f)
-        put("warband", 0f, -0.08f, 1.75f)
+        val tent = when (land) {
+            Land.Desert -> "hovel-desert"
+            Land.Cold -> "hovel-cold"
+            Land.Jungle -> "hovel-jungle"
+            Land.Mild -> "hovel"
+        }
+        for (i in 0..4) {
+            val angle = PI.toFloat() * (1.04f + 0.23f * i) + site.between(-0.06f, 0.06f)
+            put(tent, cos(angle) * 0.40f, sin(angle) * 0.34f, site.between(1.35f, 1.75f) * if (i == 2) 1.2f else 1f, atan2(-cos(angle), -sin(angle)) * 0.7f)
+        }
+        put("warfire", site.between(-0.05f, 0.05f), -0.02f, 1.5f, site.angle())
+        put("trophies", -0.26f, 0.30f, 1.5f, 0.35f)
+        put("loot", 0.30f, 0.16f, 1.35f, site.between(-0.5f, 0.3f))
+        if (land != Land.Desert) put("lookout", 0.24f, 0.52f, 1.4f)
+        if (shore >= 0) {
+            // Down to where the sand gets wet
+            val x = HexGrid3D.NEIGHBOR_X[shore] / HexGrid3D.SQRT3
+            val z = HexGrid3D.NEIGHBOR_Z[shore] / HexGrid3D.SQRT3
+            var out = 0.62f
+            while (out < 1.05f && ground(x * out, z * out) > 0.035f) out += 0.03f
+            put("raider", x * out - z * 0.12f, z * out + x * 0.12f, 1.7f, atan2(-z, x) + 0.3f)
+        }
+        // They live off the land around them
+        site.scatter(6, 0.74f, 0.94f) { x, z -> if (land != Land.Desert && taken.none { it.touches(x, z, 0.05f) } && isFree(x, z)) put("stumps", x, z, 1.2f, site.angle(), isSmall = true) }
     }
 
-    fun ancientRuins() = put("ancient", 0f, -0.16f, 1.9f)
+    /** Or it would look like what happened to be built before */
+    private fun belongToNobody() {
+        culture = ""
+        era = 0
+        tints = Tints.PLAIN
+    }
+
+    /** What people built who are long forgotten; the land says who they were. Around it their walls, and trees on them. */
+    fun ancientRuins(land: Land, plantTree: (Float, Float, Float, Float) -> Unit) {
+        belongToNobody()
+        this.plantTree = plantTree
+        val main = when (land) {
+            Land.Desert -> "ruin-colossus"
+            Land.Jungle -> "ruin-pyramid"
+            Land.Cold -> if (site.chance(0.5f)) "ruin-barrow" else "ruin-stones"
+            Land.Mild -> listOf("ruin-temple", "ruin-temple", "ruin-stones", "ruin-barrow").random(random)
+        }
+        yard(0f, -0.10f, 0.50f, "dirt", if (land == Land.Desert) Paint(1.14f, 1.02f, 0.84f) else Paint(0.74f, 0.72f, 0.56f))
+        put(main, 0f, -0.16f, 1.9f, site.between(-0.25f, 0.25f))
+        val isBuilt = main == "ruin-temple" || main == "ruin-pyramid" || main == "ruin-colossus"
+        site.scatter(if (isBuilt) 5 else 2, 0.56f, 0.76f) { x, z ->
+            if (z < 0.5f && isFree(x, z) && taken.none { it.touches(x, z, 0.14f) }) put(if (isBuilt && site.chance(0.65f)) "foundation" else "blocks", x, z, 1.4f, site.angle())
+        }
+        put("blocks", site.between(-0.3f, 0.3f), 0.34f, 1.4f, site.angle(), isSmall = true)
+        site.scatter(if (land == Land.Desert || land == Land.Cold) 2 else 8, 0.50f, 0.88f) { x, z -> tree(x, z, site.between(0.15f, 0.26f)) }
+    }
 
     //region Placing
 
@@ -163,6 +224,13 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         }
         if (low < 0.005f && high < 0.03f) return
         if (isPlaced) taken.add(CityPlan.Box(localX, localZ, turn, prefab.width * scale / 2, prefab.depth * scale / 2))
+        MOVING[prefab.name]?.let { parts ->
+            val y = max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f)
+            for (part in parts) movers.add(Mover(
+                Prefabs[part.name]!!, site.x + localX + (part.x * cos(turn) + part.z * sin(turn)) * scale, y + part.y * scale, site.z + localZ + (-part.x * sin(turn) + part.z * cos(turn)) * scale,
+                turn + part.turn, scale, part.motion, site.angle(), isBroken = buildings.charring > 0f
+            ))
+        }
         // From afar small things are gone, and a baked shadow would stay behind as a stain
         buildings.add(prefab, site.x + localX, max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f), site.z + localZ, turn, own, scale, isSmall = isSmall, isCasting = !isSmall)
     }
@@ -254,11 +322,18 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private fun mine(resource: String?) {
         val ore = ORE[resource] ?: Paint(0.62f, 0.54f, 0.48f)
         val own = Tints(WHITE, ore, tints.paints[3], tints.paints[4])
-        val dirty = if (resource == "Coal" || era in 4..5) Paint(0.66f, 0.62f, 0.60f) else Paint(0.94f, 0.84f, 0.72f)
+        val dirty = if (resource == "Coal" && era >= 3) Paint(0.80f, 0.76f, 0.72f) else Paint(0.94f, 0.84f, 0.72f)
         // One patch only: blended ground is dearer than anything standing on it
-        yard(0f, -0.02f, 0.60f, "spoil", ore.towards(dirty, 0.80f).shade(0.92f))
+        yard(0f, -0.02f, 0.60f, "spoil", ore.towards(dirty, 0.86f).shade(1.04f))
         val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
-        put(if (isBrine) "brine" else "mine", 0f, -0.14f, 2.05f, site.between(-0.12f, 0.12f), own)
+        // Each age by what is seen of it from far away: rings of pale rock, straw cones in a row, wheels, a tall engine house, a red tower
+        val isPitted = !isBrine && (era == 0 || era == 2)
+        put(if (isBrine) "brine" else "mine", 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
+        if (isPitted) for ((i, at) in (if (era == 0) PITS else SEAM).withIndex()) {
+            val x = at.first + site.between(-0.04f, 0.04f)
+            val z = at.second + site.between(-0.04f, 0.04f)
+            if (hypot(x, z) > 0.16f && !isOnRoad(x, z, 0.14f)) put("shaft", x, z, if (i % 3 == 0) 1.55f else 1.3f, site.angle(), own)
+        }
         if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.56f, 0.70f), site.between(-0.10f, 0.34f), 1.3f, site.angle(), isSmall = true)
         if (era in 1..4) put("logs", site.between(-0.50f, -0.40f), 0.34f, 1.0f, site.between(-0.5f, 0.5f), isSmall = true)
         track(0f, 0.24f)
@@ -403,12 +478,76 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         put("barn", -0.18f, -0.04f, 1.1f, -0.2f)
     }
 
-    private fun cityRuins() {
-        yard(0f, -0.06f, 0.78f, "dirt", Paint(0.52f, 0.48f, 0.44f))
-        site.scatter(9, 0.16f, 0.66f) { x, z -> put("razed", x, z, site.between(1.1f, 1.5f), site.angle()) }
+    /** Streets between burnt shells, the great hall in the middle, the wall breached and the gate down */
+    private fun cityRuins(isDesert: Boolean) {
+        val turn = site.between(-0.3f, 0.3f)
+        val c = cos(turn)
+        val s = sin(turn)
+        fun x(u: Float, v: Float) = u * c + v * s
+        fun z(u: Float, v: Float) = -u * s + v * c
+        yard(0f, -0.04f, 0.74f, "spoil", if (isDesert) Paint(1.06f, 0.92f, 0.74f) else Paint(0.62f, 0.58f, 0.54f))
+        for (line in listOf((0..8).map { floatArrayOf(x(0.03f, 0.80f - it * 0.075f), z(0.03f, 0.80f - it * 0.075f)) }, (0..8).map { floatArrayOf(x(-0.72f + it * 0.18f, 0.20f), z(-0.72f + it * 0.18f, 0.20f)) }))
+            ground.lane(site.tile, line, Prefabs.strip("cobbles"), 0.055f, Paint(0.70f, 0.67f, 0.62f), 0f, 0f)
+        put("hallstump", x(0f, -0.16f), z(0f, -0.16f), 1.6f, turn)
+        put("gatestump", x(0.03f, 0.64f), z(0.03f, 0.64f), 1.5f, turn)
+        val shells = if (isDesert) arrayOf("razed-desert") else arrayOf("razed", "razed", "razed-b")
+        for ((u, v) in SHELLS) {
+            if (site.chance(0.15f)) continue
+            val atU = u + site.between(-0.03f, 0.03f)
+            val atV = v + site.between(-0.03f, 0.03f)
+            put(shells[random.nextInt(shells.size)], x(atU, atV), z(atU, atV), site.between(1.25f, 1.5f), turn + site.between(-0.12f, 0.12f) + if (site.chance(0.3f)) PI.toFloat() / 2 else 0f)
+        }
+        val count = 18
+        for (i in 0 until count) {
+            val from = i * 2 * PI.toFloat() / count
+            val to = (i + 1) * 2 * PI.toFloat() / count
+            if (abs((from + to) / 2 - PI.toFloat() / 2 + turn) < 0.30f || site.chance(0.38f)) continue
+            piece("wallstump", cos(from) * 0.80f, sin(from) * 0.72f, cos(to) * 0.80f, sin(to) * 0.72f, 1.5f)
+        }
+        // Nature is quick
+        site.scatter(6, 0.30f, 0.84f) { atX, atZ -> tree(atX, atZ, site.between(0.12f, 0.20f)) }
     }
 
+    /** A row of ancestors on their platform with the sea or the hill behind them, looking over the village */
+    private fun moai() {
+        val turn = site.between(-0.18f, 0.18f)
+        val c = cos(turn)
+        val s = sin(turn)
+        fun x(u: Float, v: Float) = u * c + v * s
+        fun z(u: Float, v: Float) = -0.26f - u * s + v * c
+        put("moai", x(0f, 0f), z(0f, 0f), 1.9f, turn)
+        val count = 4 + random.nextInt(4)
+        val step = 0.70f / count
+        val base = max(ground(x(0f, 0f), z(0f, 0f)), 0f) + 0.045f
+        for (i in 0 until count) {
+            val u = (i - (count - 1) / 2f) * step
+            if (i > 0 && site.chance(0.14f)) {
+                put("moai-c", x(u, 0.27f), z(u, 0.27f), 1.7f, turn - PI.toFloat() / 2 + site.between(-0.25f, 0.25f))
+                continue
+            }
+            val prefab = model(if (site.chance(0.45f)) "moai-b" else "moai-a")
+            buildings.add(prefab, site.x + x(u, -0.02f), base, site.z + z(u, -0.02f), turn + site.between(-0.05f, 0.05f), tints, site.between(1.55f, 2.05f))
+        }
+        for (side in intArrayOf(-1, 1)) put("harepaenga", side * site.between(0.50f, 0.60f), site.between(0.12f, 0.30f), 1.5f, site.between(-0.4f, 0.4f))
+        track(0f, 0.06f)
+        site.scatter(4, 0.56f, 0.86f) { atX, atZ -> tree(atX, atZ, 0.17f) }
+    }
+
+    /** Where a moving part sits on a model, in the model's own size */
+    private class Part(val name: String, val x: Float, val y: Float, val z: Float, val motion: Mover.Motion, val turn: Float = 0f)
+
     companion object {
+        /** By the model that carries them. The numbers are those of tools/buildings3d. */
+        private val MOVING = mapOf(
+            "works/windmill-body" to listOf(Part("works/part-sails", 0f, 0.119f, 0.036f, Mover.Motion.Sails)),
+            "works/sugar@3" to listOf(Part("works/part-canesails", -0.05f, 0.092f, 0.027f, Mover.Motion.Sails)),
+            "works/tower" to listOf(Part("works/part-rotor", 0f, 0.200f, 0.013f, Mover.Motion.Rotor)),
+            "works/trough@4" to listOf(Part("works/part-vanes", 0f, 0.122f, 0.010f, Mover.Motion.Vanes)),
+            "works/oil@5" to listOf(Part("works/part-beam", 0.052f, 0.046f, 0.040f, Mover.Motion.Nod, 0.2f), Part("works/part-beam", -0.052f, 0.046f, 0.073f, Mover.Motion.Nod, 2.8f)),
+            "works/oil@6" to listOf(
+                Part("works/part-beam-blue", -0.086f, 0.046f, 0.040f, Mover.Motion.Nod), Part("works/part-beam-red", 0.002f, 0.046f, 0.040f, Mover.Motion.Nod), Part("works/part-beam-blue", 0.090f, 0.046f, 0.040f, Mover.Motion.Nod)
+            ),
+        )
         val MODELS = WorkModels { Prefabs[it] != null }
         /** Length of the models that [piece] stretches */
         private const val PIECE_LENGTH = 0.2f
@@ -416,6 +555,10 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         private const val YARD_STRIP = 0.22f
         private val WHITE = Paint(1f, 1f, 1f)
         private val CHURCHGOERS = setOf("NorthEurope", "EastEurope", "America")
+        private val PITS = listOf(-0.50f to -0.10f, 0.48f to -0.14f, -0.24f to 0.10f, 0.26f to 0.06f, -0.52f to 0.28f, 0.52f to 0.24f, 0.04f to 0.40f)
+        /** Along the coal under the ground */
+        private val SEAM = listOf(-0.62f to 0.02f, -0.40f to 0.16f, -0.16f to 0.24f, 0.12f to 0.22f, 0.36f to 0.12f, 0.60f to -0.02f)
+        private val SHELLS = listOf(-0.42f to -0.36f, 0.42f to -0.34f, -0.52f to -0.06f, 0.52f to -0.04f, -0.30f to 0.38f, 0.34f to 0.38f, -0.56f to 0.34f, 0.60f to 0.32f, -0.20f to -0.54f, 0.20f to -0.54f)
         private val STRAW = Paint(0.88f, 0.76f, 0.54f)
         private val DUST = Paint(0.98f, 0.92f, 0.80f)
 
