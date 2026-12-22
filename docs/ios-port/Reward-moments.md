@@ -57,10 +57,13 @@ The notification list has everything in all three.
 - `MomentTracker`: compares the civilization with how it looked at the last update. Nothing is added to saves, which stay compatible
   with upstream. No comparison after loading another game or another turn, or a hundred old milestones would show up.
 - `Moments`: collects, applies the setting, asks for the camera. Called from `WorldScreen.update` before any other popup.
-- `MomentContent`: texts and icons. `wonderArt` is the slot for future pictures.
+- `MomentContent`: texts, icons, pictures.
 - `MomentPopup`, `MomentCard`: presentation. All animations are finite, so rendering goes back to idle.
 
-**Camera.** On the 3D map the camera flies to the place by itself (`WorldMapHolder.setCenterPosition` does that in 3D too).
+**Events.** Wonder, era, golden age, victory and defeat open with a banner: the emblem before the sun's rays, in the color of the era.
+A picture replaces both if there is one: `MomentContent.wonderPicture` returns a mod's `WonderImages/<name>` (about 3:1).
+
+**Camera.** On the 3D map the HUD hides, the card moves aside, and the camera flies to the place (`WorldMapHolder.setCenterPosition` does that in 3D too).
 TODO for claude/3d-world: a closer, slower orbit around the city would suit wonders. On the 2D map the view only moves with "Show".
 
 **Haptics.** `Haptics.light()` uses libGDX's `Input.vibrate(LIGHT)`, for moments and the turn button. The iOS launcher has to set
@@ -68,17 +71,16 @@ TODO for claude/3d-world: a closer, slower orbit around the city would suit wond
 
 ## Missing audio
 
-The repo has no fanfare. The sounds above are the closest existing ones. Wanted, original or openly licensed, 1 to 3 seconds each:
-
-- era: brass and choir swell; golden age: bright rising strings or bells; war: low drum and horn;
-- city founded: short warm brass; city captured: drum roll with a cymbal; wonder: big fanfare;
-- wonder lost, golden age over: soft falling phrase; victory and defeat: 5 to 8 seconds.
+The repo has no fanfare. The sounds above are the closest existing ones; war, city founded and captured, golden age ended, wonder
+lost, victory and defeat have none. Wanted sounds and where to get them: `Sound-sources.md`.
 
 Music moods (`Golden`, `War`, `Wonder`, `Researched`) are requested as before, but only play with a music mod: the repo ships no such tracks.
 
 ## Checked
 
-In the sim: `screenshots/moments/unroll-strip.png` (0 to 0.6 s), `portrait.png`, `wonder-3d.png`.
+In the sim: `screenshots/moments/unroll-strip.png` (0 to 0.6 s), `portrait.png`, `wonder-3d.png`, `era.png`.
+Every kind was on screen at least once except "religion enhanced". Off, chosen in the options, shows nothing but a war toast, and
+survives a restart.
 Rendering goes idle: 2 frames in 2 seconds with a card open, and after closing it. While the animated tutorial banner is on
 screen the world screen redraws all the time, with or without moments; that was so before.
 
