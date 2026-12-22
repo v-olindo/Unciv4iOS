@@ -57,13 +57,15 @@ class TutorialCard(
         closeButton.keyShortcuts.clear() // Escape / Back belong to the screen
 
         // On the map it sits next to the unit panel, clear of the tile info. Other screens have buttons at the bottom.
-        if (screen is WorldScreen) setPosition(screen.bottomUnitTable.run { x + width } + 10f, 5f)
+        if (screen is WorldScreen) screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
         else setPosition((screen.stage.width - width) / 2, screen.stage.height - height - 10f)
 
         addAction(object : Action() {
             var seconds = 0f
             override fun act(delta: Float): Boolean {
-                if (screen.hasOpenPopups()) return false // don't run out while hidden
+                // A tile card the player asked for uses the same corner
+                isVisible = !(screen is WorldScreen && screen.tileInspectionCard.isVisible)
+                if (screen.hasOpenPopups() || !isVisible) return false // don't run out while hidden
                 seconds += delta
                 if (seconds < secondsShown) return false
                 dismiss()
