@@ -64,7 +64,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
             val fit = fitting(plot) ?: continue
             if (country.chance(plot, 1) < way.rest) {
                 // Fallow: weeds, grazed
-                if (era > 0) patch(fit, 0f, 1f, 0f, 1f, false, "garden", Paint(1.02f, 0.98f, 0.80f), 0.02f, 0.45f)
+                if (era > 0) patch(fit, 0f, 1f, 0f, 1f, false, "garden", Paint(1.0f, 0.90f, 0.76f), 0.02f, 0.50f)
                 borders(plot, way, isPillaged)
                 continue
             }
@@ -163,8 +163,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
                 val lush = country.chance(plot, 5)
                 // Grazed short, grown long, or mown for hay
                 if (!isDesert) when {
-                    era in 2..7 && lush > 0.82f && culture != "Steppe" -> patch(fit, 0f, 1f, 0f, 1f, lush > 0.91f, "crops", Paint(1.12f, 1.22f, 0.86f), 0.03f, 0.75f)
-                    else -> patch(fit, 0f, 1f, 0f, 1f, false, "garden", (if (lush < 0.4f) Paint(0.98f, 1.06f, 0.78f) else Paint(0.82f, 1.02f, 0.70f)).shade(if (isPillaged) 0.5f else 1f), 0.03f, 0.55f)
+                    era in 2..7 && lush > 0.82f && culture != "Steppe" -> patch(fit, 0f, 1f, 0f, 1f, lush > 0.91f, "crops", Paint(1.02f, 1.04f, 0.86f), 0.03f, 0.60f)
+                    else -> patch(fit, 0f, 1f, 0f, 1f, false, "garden", (if (lush < 0.4f) Paint(0.94f, 0.92f, 0.74f) else Paint(0.74f, 0.84f, 0.66f)).shade(if (isPillaged) 0.5f else 1f), 0.03f, 0.50f)
                 }
             }
             if (border != null && !isPillaged) borders(plot, border, share, "Pasture")
@@ -187,15 +187,19 @@ internal class Fields(private val site: Site, private val works: Works, private 
             }
         }
         val isFlock = kind == "sheep" || kind == "goat" || kind == "pig"
-        var left = if (isFlock) 14 else 9
+        // Those of the usual kinds also walk about, see TileDecorator
+        val isMoving = kind == "cow" && era < 6 || resource == "Sheep" && kind == "sheep" || kind == "horse"
+        var left = if (isMoving) (if (isFlock) 9 else 5) else if (isFlock) 14 else 9
         for (paddock in paddocks.sortedBy { country.chance(it, 6) }) {
             // They keep together, in some of the paddocks
             val count = min(left, (if (isFlock) 5 else 3) + (country.chance(paddock, 7) * 3).toInt())
             left -= count
+            if (isMoving) works.paddocks.add(FloatArray(8) { if (it % 2 == 0) localX(paddock.x[it / 2]) else localZ(paddock.z[it / 2]) })
             val faces = site.angle()
             for (i in 0 until count) {
-                val s = 0.16f + 0.68f * site.random.nextFloat()
-                val t = 0.18f + 0.64f * (i + site.random.nextFloat()) / count
+                // Spread so that they do not stand in each other
+                val s = 0.14f + 0.72f * (((i * 0.618f) % 1f) + site.between(-0.08f, 0.08f)).coerceIn(0f, 1f)
+                val t = 0.16f + 0.68f * (i + site.random.nextFloat() * 0.7f) / count
                 val roll = site.random.nextFloat()
                 val pose = if (roll < 0.55f) "graze" else if (roll < 0.72f && kind != "horse" && kind != "pig") "lie" else "stand"
                 val coat = coats[site.random.nextInt(coats.size)].shade(site.between(0.9f, 1.08f))
@@ -265,6 +269,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
             val isShared = beside >= 0 && works.improvementOf(beside).let { it == "Farm" || it == "Pasture" }
             if (isShared && side in 1..2) continue // drawn by the other, as its left or back
             val isOutside = beside < 0 || works.improvementOf(beside) != improvement
+            // Several plots make one paddock
+            if (!isOutside && improvement == "Pasture" && isWithinBlock(plot, side)) continue
             if (country.chanceOfSide(plot, side, 0) > if (isOutside && improvement == "Pasture") max(share, 0.8f) else share) continue
             val a = side
             val b = (side + 1) % 4
@@ -272,8 +278,16 @@ internal class Fields(private val site: Site, private val works: Works, private 
         }
     }
 
+    /** Whether the plot beyond belongs to the same two by two */
+    private fun isWithinBlock(plot: Countryside.Plot, side: Int) = when (side) {
+        0 -> plot.row and 1 == 1
+        1 -> plot.column and 1 == 0
+        2 -> plot.row and 1 == 0
+        else -> plot.column and 1 == 1
+    }
+
     private fun line(border: String, fromX: Float, fromZ: Float, toX: Float, toZ: Float) {
-        if (border == "bund") return bank(fromX, fromZ, toX, toZ, 0.020f, "garden", Paint(0.80f, 0.86f, 0.62f))
+        if (border == "bund") return bank(fromX, fromZ, toX, toZ, 0.018f, "garden", Paint(0.72f, 0.70f, 0.58f))
         val pieces = max(1, (hypot(toX - fromX, toZ - fromZ) / 0.27f + 0.5f).toInt())
         for (i in 0 until pieces) works.piece(
             border, localX(mix(fromX, toX, i / pieces.toFloat())), localZ(mix(fromZ, toZ, i / pieces.toFloat())),
@@ -364,15 +378,15 @@ internal class Fields(private val site: Site, private val works: Works, private 
 
         private val RIPE = Crop("wheat", Paint(1f, 1f, 1f), "stooks")
         private val PALE = Crop("wheat", Paint(1.06f, 1.10f, 1.16f), "stooks")
-        private val GREEN = Crop("crops", Paint(1.02f, 1.10f, 0.92f))
+        private val GREEN = Crop("crops", Paint(0.94f, 0.98f, 0.88f))
         private val SOIL = Crop("soil", Paint(1f, 1f, 1f))
-        private val BEANS = Crop("garden", Paint(0.90f, 1.08f, 0.78f))
+        private val BEANS = Crop("garden", Paint(0.82f, 0.92f, 0.76f))
         private val ROOTS = Crop("crops", Paint(0.86f, 0.98f, 1.04f))
-        private val RAPE = Crop("wheat", Paint(1.12f, 1.22f, 0.50f))
+        private val RAPE = Crop("wheat", Paint(1.04f, 1.12f, 0.62f))
         private val MAIZE = Crop("crops", Paint(1.18f, 1.18f, 0.80f))
         private val MILLET = Crop("wheat", Paint(0.96f, 0.80f, 0.66f), "stooks")
         /** Flooded, planted, green, ripening */
-        private val RICE = listOf(Crop("paddy", Paint(1f, 1f, 1f)), Crop("paddy", Paint(0.90f, 1.04f, 0.90f)), Crop("crops", Paint(0.96f, 1.22f, 0.74f)), Crop("crops", Paint(1.08f, 1.24f, 0.72f)), Crop("wheat", Paint(1.02f, 1.10f, 0.78f), "stooks"))
+        private val RICE = listOf(Crop("paddy", Paint(1f, 1f, 1f)), Crop("paddy", Paint(0.92f, 1.0f, 0.90f)), Crop("crops", Paint(0.80f, 0.96f, 0.72f)), Crop("crops", Paint(0.92f, 1.02f, 0.72f)), Crop("wheat", Paint(0.94f, 0.98f, 0.76f), "stooks"))
 
         private val COWS = listOf(Paint(0.62f, 0.40f, 0.26f), Paint(0.46f, 0.30f, 0.21f), Paint(0.86f, 0.76f, 0.62f), Paint(0.28f, 0.23f, 0.21f))
         private val DAIRY = listOf(Paint(0.96f, 0.95f, 0.92f), Paint(0.20f, 0.19f, 0.19f), Paint(0.90f, 0.88f, 0.86f), Paint(0.60f, 0.36f, 0.24f))

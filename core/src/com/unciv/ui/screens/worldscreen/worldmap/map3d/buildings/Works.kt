@@ -28,6 +28,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     var roads: List<FloatArray> = emptyList()
     /** Where the way from here to the rest of the world leaves the tile, if there is one */
     var wayOut: FloatArray? = null
+    /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
+    val paddocks = ArrayList<FloatArray>()
     private var plantTree: (Float, Float, Float, Float) -> Unit = { _, _, _, _ -> }
     /** What has been built, for others to keep their distance */
     val taken = ArrayList<CityPlan.Box>()
@@ -191,7 +193,10 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         buildings.add(model(name), site.x + localX, 0f, site.z + localZ, turn, tints, scale, isCasting = false)
 
     /** A house like those in the city */
-    fun house(plan: String, localX: Float, localZ: Float, turn: Float, scale: Float = 1.55f) = place(CulturalModels(culture, era)[plan]!!, localX, localZ, scale, turn, tints)
+    fun house(plan: String, localX: Float, localZ: Float, turn: Float, scale: Float = 1.55f) =
+        place(CulturalModels(culture, era)[plan]!!, localX, localZ, scale, turn, if (era == 0 || era == 1 && culture == "NorthEurope") thatched else tints)
+    /** The oldest houses have straw on them, whatever the colour of the roofs that came later */
+    private val thatched get() = Tints(tints.paints[1], STRAW, tints.paints[3], tints.paints[4])
 
     /** A length of fence, hedge or wall between two places, following the ground */
     fun piece(name: String, x0: Float, z0: Float, x1: Float, z1: Float, height: Float, isSmall: Boolean = false) {
@@ -205,7 +210,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** Bare ground that fades into the grass */
     fun yard(localX: Float, localZ: Float, radius: Float, material: String, paint: Paint) {
         val strip = Prefabs.strip(material)
-        val repeats = GroundBatch.repeatsPerUnit(YARD_STRIP)
+        // A narrower strip is drawn larger, along it as well as across
+        val repeats = GroundBatch.repeatsPerUnit(YARD_STRIP) * (strip.bottom - strip.top) * 2048 / 48
         // Rows of half a strip counted from the middle, so that the turning points of the mirroring lie on corners
         val step = YARD_STRIP / 2
         val half = (radius * 1.16f / step).toInt() + 1
@@ -217,8 +223,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             val dx = (column - half) * step
             val dz = (row - half) * step
             val direction = atan2(dz, dx)
-            val edge = radius * (1f + 0.10f * sin(direction * 3 + wobble) + 0.06f * sin(direction * 5))
-            val alpha = ((edge - hypot(dx, dz)) / (radius * 0.35f) + 0.4f).coerceIn(0f, 1f) * 0.95f
+            // Ragged, in tongues along the ways out
+            val edge = radius * (0.92f + 0.13f * sin(direction * 3 + wobble) + 0.09f * sin(direction * 5 + wobble * 2) + 0.07f * sin(direction * 8 - wobble))
+            val alpha = ((edge - hypot(dx, dz)) / (radius * 0.45f) + 0.3f).coerceIn(0f, 1f) * 0.95f
             // Mirrored every other time across the strip, so that there is no seam
             val across = (dz / YARD_STRIP + 8f).mod(2f)
             val id = ground.vertex(site.tile, localX + dx, localZ + dz, strip, (dx + 1f) * repeats, if (across > 1f) 2f - across else across, paint, alpha)
@@ -266,12 +273,12 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val own = Tints(WHITE, ore, tints.paints[3], tints.paints[4])
         val dirty = if (resource == "Coal" || era in 4..5) Paint(0.66f, 0.62f, 0.60f) else Paint(0.94f, 0.84f, 0.72f)
         // One patch only: blended ground is dearer than anything standing on it
-        yard(0f, 0.02f, 0.56f, "spoil", ore.towards(dirty, 0.78f).shade(1.12f))
+        yard(0f, 0f, 0.70f, "spoil", ore.towards(dirty, 0.80f).shade(0.92f))
         val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
-        put(if (isBrine) "brine" else "mine", 0f, -0.18f, 1.6f, site.between(-0.12f, 0.12f), own)
-        if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.50f, 0.62f), site.between(-0.12f, 0.30f), 1.3f, site.angle(), isSmall = true)
-        if (era in 1..4) put("logs", site.between(-0.46f, -0.36f), 0.24f, 1.0f, site.between(-0.5f, 0.5f), isSmall = true)
-        track(0f, 0.16f)
+        put(if (isBrine) "brine" else "mine", 0f, -0.14f, 2.05f, site.between(-0.12f, 0.12f), own)
+        if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.56f, 0.70f), site.between(-0.10f, 0.34f), 1.3f, site.angle(), isSmall = true)
+        if (era in 1..4) put("logs", site.between(-0.50f, -0.40f), 0.34f, 1.0f, site.between(-0.5f, 0.5f), isSmall = true)
+        track(0f, 0.24f)
     }
 
     private fun plantation(resource: String?) {
@@ -351,6 +358,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         private const val FIELD_STRIP = 0.24f
         private const val YARD_STRIP = 0.22f
         private val WHITE = Paint(1f, 1f, 1f)
+        private val STRAW = Paint(0.88f, 0.76f, 0.54f)
         private val DUST = Paint(0.98f, 0.92f, 0.80f)
 
         /** Rows of what, and the colour of flower or fruit */
@@ -364,7 +372,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             "Gems" to Paint(0.76f, 0.44f, 1.0f), "Salt" to Paint(1.15f, 1.12f, 1.10f), "Aluminum" to Paint(0.94f, 0.98f, 1.04f), "Uranium" to Paint(0.70f, 1.05f, 0.48f),
         )
         /** Resources whose plants an improvement draws itself */
-        fun drawsResource(improvement: String?, resource: String?) = improvement == "Plantation" && resource in PLANTS || improvement == "Farm" && resource == "Wheat" || improvement == "Mine" && resource in ORE ||
+        fun drawsResource(improvement: String?, resource: String?) = improvement == "Plantation" && resource in PLANTS || improvement == "Farm" && resource == "Wheat" || improvement == "Pasture" && (resource == "Cattle" || resource == "Sheep" || resource == "Horses") || improvement == "Mine" && resource in ORE ||
             improvement == "Quarry" && (resource == "Marble" || resource == "Stone") || (improvement == "Oil well" || improvement == "Offshore Platform") && resource == "Oil"
     }
 }

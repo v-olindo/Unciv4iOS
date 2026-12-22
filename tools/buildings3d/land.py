@@ -17,7 +17,7 @@ from works import HAY, OLD_WOOD, WOOD, crag, fire, heap, log, wheel, work
 
 EARTH = Paint("dirt", (0.80, 0.68, 0.54))
 SPOIL = Paint("dirt", (0.72, 0.66, 0.60))
-CLIFF = Paint("rock", (0.80, 0.70, 0.58))
+CLIFF = Paint("rock", (0.62, 0.53, 0.44))
 ORE = Paint("rock", (1, 1, 1), ROOF)             # Works.kt gives it the colour of what is mined
 WATTLE = Paint("wattle", (0.86, 0.72, 0.54))
 RED = Paint("planks", (0.82, 0.32, 0.25))
@@ -92,9 +92,25 @@ def portal(m, x, z, w=0.024, h=0.034, prop=WOOD):
     m.box(w + 0.016, 0.006, 0.009, prop.shade(1.1), x, h, z + 0.002, bottom=True)
 
 
-def bank(m, seed, high=1.0, paint=CLIFF, spread=((0.0, -0.150, 0.110, 0.105), (-0.110, -0.140, 0.085, 0.075), (0.105, -0.145, 0.090, 0.085), (-0.050, -0.105, 0.060, 0.062), (0.060, -0.110, 0.060, 0.058))):
-    """Face of a hill into which people dig"""
-    for i, (x, z, r, h) in enumerate(spread): crag(m, x, z, r, h * high, paint.shade(0.90 + 0.05 * (i % 3)), seed + i, 8)
+def bank(m, seed, high=1.0, paint=CLIFF):
+    """Where people have cut into the slope behind: a ragged face in an arc, broken rock at its foot, turf hanging over the edge"""
+    rng = np.random.default_rng(seed)
+    n = 12 if m.fine else 6
+    k = 1 if m.fine else 2
+    wobble = rng.uniform(-0.016, 0.016, 13)
+    tall = high * (0.074 * np.sin(np.linspace(0.12, math.pi - 0.12, 13)) ** 0.6 + rng.uniform(-0.008, 0.010, 13))
+    def at(i, out, h):
+        a = math.pi * (0.06 + 0.88 * i / 12)
+        r = 0.158 + wobble[i] + out
+        return (math.cos(a) * r * 1.22, h, 0.010 - math.sin(a) * r)
+    for i in range(n):
+        i, j = i * k, (i + 1) * k
+        m.sheet(at(j, -0.012, -0.03), at(i, -0.012, -0.03), at(i, 0.004, tall[i]), at(j, 0.004, tall[j]), paint.shade(rng.uniform(0.90, 1.12)))
+        m.sheet(at(j, 0.004, tall[j]), at(i, 0.004, tall[i]), at(i, 0.105, -0.05), at(j, 0.105, -0.05), Paint("garden", (0.74, 0.72, 0.60)))
+    for i in range(5 if m.fine else 2):
+        a = rng.uniform(0.15, 0.85) * math.pi
+        r = rng.uniform(0.011, 0.020)
+        crag(m, math.cos(a) * 0.168, 0.012 - math.sin(a) * 0.132, r, r * 1.1, paint.shade(1.12), seed + i, 6)
 
 
 def loft(m, stations, sides, paint):
@@ -313,7 +329,7 @@ def stooks(m):
         m.lathe([(0.0135, -0.004), (0.0060, 0.020), (0.0100, 0.030), (0, 0.029)], 6, HAY.shade(0.95 + 0.08 * (i % 2)), x, 0, z)
 
 
-@work("stooks@5")
+@work("stooks@6")
 def round_bales(m):
     for i, (x, z) in enumerate(((-0.066, 0.004), (-0.020, -0.012), (0.030, 0.010), (0.074, -0.006))):
         with m.at(x, z, 0.013, 0.5 + i): loft(m, [(-0.012, 0, 0.0145, 0.0145, 0.92), (0.012, 0, 0.0145, 0.0145, 1.0)], 10 if m.fine else 6, HAY)
@@ -473,18 +489,21 @@ def cattle_shed(m):
 
 @work("SubSaharan/barn")
 def stilt_granaries(m):
-    """Clay jars as high as a man under straw hats, on stones"""
+    """Clay jars as high as a man under straw hats, on clay feet"""
     for i, (x, z, k) in enumerate(((-0.055, 0.0, 1.0), (-0.004, -0.018, 1.12), (0.048, 0.004, 0.95), (0.010, 0.034, 0.80))):
-        for a in range(3): m.box(0.007 * k, 0.010, 0.007 * k, FIELD, x + math.cos(a * 2.1) * 0.013 * k, 0, z + math.sin(a * 2.1) * 0.013 * k, foot=-0.03)
-        m.lathe([(0.014 * k, 0.009), (0.022 * k, 0.026 * k), (0.018 * k, 0.046 * k)], 9, Paint("plaster", (0.86, 0.62, 0.42)), x, 0, z)
+        m.lathe([(0.012 * k, -0.03), (0.012 * k, 0.010)], 8, Paint("plaster", (0.74, 0.52, 0.36)), x, 0, z)
+        m.lathe([(0.013 * k, 0.009), (0.022 * k, 0.026 * k), (0.018 * k, 0.046 * k)], 9, Paint("plaster", (0.86, 0.62, 0.42)), x, 0, z)
         m.lathe([(0.029 * k, 0.042 * k), (0.016 * k, 0.060 * k), (0, 0.076 * k)], 9, THATCH.shade(0.96), x, 0, z, fit=True)
 
 
 @work("Andes/barn")
 def qullqa(m):
-    """Round stone stores in a row along the slope"""
+    """Stone stores, round and square, in a row along the slope"""
     for i in range(4):
         x = -0.066 + 0.044 * i
+        if i % 2:
+            shed(m, 0.036, 0.030, 0.030, Paint("rubble", (0.94, 0.86, 0.76)), THATCH.shade(0.92), 0.024, x, 0.004, door=0.0045, over=0.006)
+            continue
         m.lathe([(0.0185, FOOT), (0.0175, 0.034)], 10, Paint("rubble", (0.94, 0.86, 0.76)), x, 0, 0.004 * (i % 2))
         m.lathe([(0.0225, 0.030), (0.012, 0.050), (0, 0.062)], 10, THATCH.shade(0.92), x, 0, 0.004 * (i % 2), fit=True)
         opening(m, x, 0.010, 0.024, 0.0190 + 0.004 * (i % 2), 0.0045, DARK, False)
@@ -561,7 +580,7 @@ def shaduf(m):
     man(m, 0.040, 0.006, (0.94, 0.90, 0.82))
 
 
-@work("shaduf@2")
+@work("shaduf@1")
 def sakia(m):
     """An ox walks around, a wheel of pots brings the water up"""
     m.lathe([(0.048, FOOT), (0.048, 0.010), (0, 0.010)], 14, Paint("dirt", (0.98, 0.84, 0.64)))
@@ -797,7 +816,7 @@ def haystack(m):
     if m.fine: m.bar((0, 0.045, 0), (0, 0.066, 0), 0.0015, TIMBER, sides=3)
 
 
-@work("haystack@5")
+@work("haystack@6")
 def wrapped_bales(m):
     """Silage bales in white and green film, stacked"""
     for i, (x, y, z) in enumerate(((-0.030, 0, 0), (0.0, 0, 0), (0.030, 0, 0), (-0.015, 0.024, 0), (0.015, 0.024, 0))):
@@ -836,15 +855,17 @@ def first_mine(m):
 
 @work("mine@1")
 def classical_mine(m):
-    """Laurion: walled adit, shafts with windlasses, a floor for washing the ore with its basins, a furnace"""
+    """Laurion: walled adit, a shaft with a ladder, porters with baskets, a floor for washing the ore with its basins, a furnace"""
     bank(m, 11, 0.95)
     stone = Paint("ashlar", (0.90, 0.80, 0.64))
     m.box(0.066, 0.052, 0.044, stone, -0.010, 0, -0.078, foot=FOOT)
     portal(m, -0.010, -0.056, 0.022, 0.032)
     rail = Paint("dirt", (0.90, 0.78, 0.62))
     pit(m, -0.120, -0.006, 0.018)
-    windlass(m, -0.120, -0.006)
-    man(m, -0.096, 0.006, (0.80, 0.68, 0.50))
+    m.bar((-0.124, 0.0, -0.006), (-0.106, 0.048, -0.012), 0.0032, WOOD, sides=4)
+    for x, z in ((-0.096, 0.006), (-0.070, 0.022)):
+        man(m, x, z, (0.80, 0.68, 0.50))
+        basket(m, x, z, 0.030)
     # Washing floor
     with m.at(0.090, 0.040, 0, -0.15):
         m.box(0.112, 0.008, 0.076, Paint("paving", (0.92, 0.84, 0.70)), foot=FOOT)
@@ -863,13 +884,36 @@ def classical_mine(m):
 
 @work("mine@2")
 def medieval_mine(m):
-    """Shafts close to each other, each with a windlass under a little roof; the deepest has a whim with a horse"""
+    """Bell pits close to each other, each with a windlass, some under a little roof; the ore is smelted beside them"""
     bank(m, 21, 0.72)
     for i, (x, z) in enumerate(((-0.150, 0.000), (-0.092, 0.066), (0.020, 0.090))):
         pit(m, x, z, 0.016)
         windlass(m, x, z, 0.4 * i)
         if i != 1:
             with m.at(x, z, 0, 0.4 * i): m.gable(0.052, 0.034, 0.040, 0.020, THATCH.shade(0.86), WATTLE, 0.006)
+    # Smelting in the open: two clay furnaces with bellows, charcoal
+    for x, z in ((0.066, -0.006), (0.096, 0.006)):
+        m.lathe([(0.017, FOOT), (0.015, 0.022), (0.009, 0.038), (0, 0.034)], 9, Paint("mudbrick", (0.80, 0.56, 0.42)), x, 0, z)
+        opening(m, x, 0, 0.011, z + 0.0162, 0.0050, Paint("metal", (1.25, 0.60, 0.16)))
+    heap(m, 0.080, 0.036, 0.020, 0.014, Paint("rock", (0.24, 0.23, 0.23)))
+    man(m, 0.050, 0.018)
+    m.box(0.044, 0.030, 0.034, CLIFF.shade(0.9), -0.030, 0, -0.106, foot=FOOT)
+    portal(m, -0.030, -0.0890, 0.020, 0.025)
+    heap(m, -0.030, 0.034, 0.026, 0.020, ORE)
+    heap(m, 0.120, 0.086, 0.040, 0.032, SPOIL)
+    shed(m, 0.066, 0.046, 0.030, Paint("timbered_ground", (1.0, 0.94, 0.84)), THATCH.shade(0.9), 0.032, 0.160, 0.024, -0.4)
+    basket(m, -0.060, 0.030); basket(m, 0.004, 0.030)
+
+
+@work("mine@3")
+def agricola(m):
+    """After the woodcuts of De re metallica: horse whim under a round roof that winds from the shaft, water led over a wheel that drives stamps, trucks on boards"""
+    bank(m, 31, 0.90)
+    planks = Paint("planks", (0.72, 0.58, 0.44))
+    m.box(0.060, 0.050, 0.044, CLIFF, 0.120, 0, -0.078, foot=FOOT)
+    portal(m, 0.120, -0.056, 0.022, 0.032)
+    for s in (-1, 1): m.box(0.004, 0.003, 0.120, WOOD.shade(0.8), 0.120 + s * 0.007, 0.001, 0.004)
+    tub(m, 0.120, 0.022, math.pi / 2)
     # Whim: a drum on a post, the horse goes around under a round roof
     x, z = 0.070, -0.014
     m.lathe([(0.056, 0.003), (0, 0.004)], 14, EARTH.shade(0.86), x, 0, z)
@@ -883,27 +927,6 @@ def medieval_mine(m):
     frame(m, -0.030, -0.030, 0.040, 0.060, 0.0032)
     pit(m, -0.030, -0.030, 0.018)
     for y in (0.050, 0.058): m.bar((x - 0.010, y, z), (-0.030, 0.060, -0.030), 0.0009, DARK, sides=3)
-    heap(m, -0.030, 0.034, 0.026, 0.020, ORE)
-    heap(m, 0.120, 0.086, 0.040, 0.032, SPOIL)
-    shed(m, 0.066, 0.046, 0.030, Paint("timbered_ground", (1.0, 0.94, 0.84)), THATCH.shade(0.9), 0.032, 0.160, 0.024, -0.4)
-    basket(m, -0.060, 0.030); basket(m, 0.004, 0.030)
-
-
-@work("mine@3")
-def agricola(m):
-    """After the woodcuts of De re metallica: shaft house with wooden winding gear, water led over a wheel that drives stamps, trucks on boards"""
-    bank(m, 31, 0.90)
-    planks = Paint("planks", (0.72, 0.58, 0.44))
-    m.box(0.060, 0.050, 0.044, CLIFF, 0.120, 0, -0.078, foot=FOOT)
-    portal(m, 0.120, -0.056, 0.022, 0.032)
-    for s in (-1, 1): m.box(0.004, 0.003, 0.120, WOOD.shade(0.8), 0.120 + s * 0.007, 0.001, 0.004)
-    tub(m, 0.120, 0.022, math.pi / 2)
-    # Shaft house
-    x, z = -0.034, -0.020
-    shed(m, 0.080, 0.056, 0.036, planks, SHINGLE, 0.034, x, z, 0, 0.010)
-    for a in (-1, 1): m.bar((x + a * 0.024, 0.02, z), (x + a * 0.006, 0.108, z), 0.0034, WOOD, sides=4)
-    for a in (-1, 1): m.bar((x + a * 0.016, 0.02, z - 0.020), (x + a * 0.006, 0.106, z), 0.0026, WOOD, sides=4)
-    wheel(m, x, 0.110, z, 0.014, paint=WOOD.shade(0.75))
     # Launder on trestles, wheel, stamp mill
     wheel(m, -0.128, 0.036, 0.034, 0.036, 8, WOOD.shade(0.8))
     wheel(m, -0.128, 0.036, 0.022, 0.036, 8, WOOD.shade(0.8))
@@ -1043,8 +1066,9 @@ def open_pit(m):
 
 @work("EastAsia/brine")
 def brine_well(m):
-    """Sichuan: derrick of lashed bamboo over a borehole a hand wide, buffaloes at the drum, pans boiling in a long shed"""
-    bamboo = Paint("planks", (0.88, 0.76, 0.48))
+    """Sichuan: derrick of lashed poles over a borehole a hand wide, oxen at the drum, bamboo pipes to a long shed where the brine is boiled"""
+    bamboo = Paint("planks", (0.70, 0.56, 0.42))
+    m.bar((-0.044, 0.030, 0.0), (0.066, 0.018, -0.034), 0.0030, Paint("planks", (0.86, 0.82, 0.46)), sides=5)
     for a in range(4):
         dx, dz = math.cos(a * math.pi / 2 + 0.78), math.sin(a * math.pi / 2 + 0.78)
         m.bar((-0.050 + dx * 0.050, -0.02, dz * 0.044), (-0.050 + dx * 0.006, 0.230, dz * 0.006), 0.0036, bamboo, 0.0024, 4)
@@ -1055,8 +1079,8 @@ def brine_well(m):
     wheel(m, -0.050, 0.230, 0, 0.012, paint=WOOD)
     m.bar((-0.050, 0.220, 0), (-0.050, 0.0, 0), 0.0010, DARK, sides=3)
     m.lathe([(0.020, 0.010), (0.020, 0.034), (0, 0.034)], 10, bamboo.shade(0.85), 0.030, 0, 0.050)
-    beast(m, 0.046, Paint("felt", (0.34, 0.31, 0.30)), "buffalo", 0.062, 0.056, 1.2)
-    beast(m, 0.046, Paint("felt", (0.34, 0.31, 0.30)), "buffalo", -0.002, 0.044, -1.9)
+    beast(m, 0.046, OX.shade(0.8), "cow", 0.062, 0.056, 1.2)
+    beast(m, 0.046, OX.shade(0.8), "cow", -0.002, 0.044, -1.9)
     m.bar((0.030, 0.026, 0.050), (-0.050, 0.006, 0), 0.0009, DARK, sides=3)
     shed(m, 0.120, 0.060, 0.034, Paint("planks", (0.58, 0.44, 0.34)), GREYTILE, 0.026, 0.110, -0.040, -0.15, over=0.012)
     for x, z in ((0.140, 0.040), (0.170, 0.020), (0.118, 0.058)): heap(m, x, z, 0.017, 0.020, ORE)

@@ -221,7 +221,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val city = neighborView(view, suburbSide)!!.owningCity()!!
             works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
         }
-        flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
+        // Nothing grows wild between crops
+        if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (resource != null && !Works.drawsResource(improvement, resource) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
         if (improvement != null && !addImprovement(works, improvement, view, resource)) {
             val pillaged = if (view.improvementIsPillaged) "-Pillaged" else ""
@@ -353,9 +354,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Burnt, and still smoking
         if (view.improvementIsPillaged) buildings.charring = 0.80f
         val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, view.improvementIsPillaged) { x, y, z, size ->
-            props.broadleaf(x, y, z, size, Flora.OAK, angle(), random)
+            if (view.baseTerrain == Constants.desert || culture in PALM_COUNTRIES) props.palm(x, y, z, size * 1.3f, angle())
+            else props.broadleaf(x, y, z, size, if (culture == "Mediterranean") Flora.OLIVE else Flora.OAK, angle(), random)
         }
         buildings.charring = 0f
+        if (works.paddocks.isNotEmpty()) Species.of(resource ?: "")?.let { herds.add(Herd(tile, it, works.paddocks)) }
         if (isBuilt && view.improvementIsPillaged) for (i in 0..1) at(-0.25f + i * 0.52f, -0.34f + i * 0.12f) { x, y, z -> smoke(x, y + 0.05f, z, 5, Paint(0.30f, 0.28f, 0.27f)) }
         return isBuilt
     }
@@ -425,6 +428,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     companion object {
         /** Improvements on whose edges the fields of a neighbour may lie */
+        private val PALM_COUNTRIES = setOf("Egypt", "NearEast", "Oceania")
+        private val TILLED = setOf("Farm", "Plantation", "Terrace farm", "Polder")
         private val FIELDS = setOf("Farm", "Pasture", "Plantation", "Camp")
     }
 }

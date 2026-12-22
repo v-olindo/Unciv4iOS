@@ -37,6 +37,8 @@ object MapCamera {
         Class.forName("com.unciv.app.desktop.DesktopLauncher").getMethod("main", Array<String>::class.java).invoke(null, arrayOf<String>())
     }
 
+    private var isBare = false
+
     private fun obey(orders: List<String>) {
         while (UncivGame.Companion.isCurrentInitialized().not() || UncivGame.Current.screen !is MainMenuScreen) Thread.sleep(200)
         onGlThread { QuickSave.autoLoadGame(UncivGame.Current.screen as MainMenuScreen) }
@@ -45,8 +47,12 @@ object MapCamera {
         for (order in orders) {
             val words = order.split(Regex("\\s+"))
             when (words[0]) {
-                // Only the map and its labels
-                "bare" -> onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) actor.isVisible = false }
+                // Only the map, with the names of cities
+                "bare" -> onGlThread {
+                    UncivGame.Current.settings.showResourcesAndImprovements = false
+                    world().shouldUpdate = true
+                    isBare = true
+                }
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
                     goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat())
@@ -94,6 +100,7 @@ object MapCamera {
         } while ("(0 to build)" !in stats())
         Thread.sleep(900)
         onGlThread { Gdx.graphics.requestRendering() }
+        if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) actor.isVisible = false; Gdx.graphics.requestRendering() }
         Thread.sleep(250)
     }
 
