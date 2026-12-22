@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.graphics.glutils.HdpiUtils
@@ -61,6 +62,10 @@ class StillView private constructor(private val scene: Map3DScene, private val t
         } catch (ex: Exception) {
             Log.error("Cannot draw the still 3D view", ex)
             hasFailed = true
+            picture = null
+            Gdx.gl.glDepthMask(true)
+            Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
             onFailure()
         }
         restoreViewport()
@@ -86,8 +91,11 @@ class StillView private constructor(private val scene: Map3DScene, private val t
                 (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
             )
             buffer.begin()
-            scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = {}, isBare = true)
-            buffer.end()
+            try {
+                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = {}, isBare = true)
+            } finally {
+                buffer.end() // Or all that follows would be drawn into it
+            }
             picture = buffer
         }
         nanosNeeded += System.nanoTime() - start
@@ -102,18 +110,19 @@ class StillView private constructor(private val scene: Map3DScene, private val t
         val tileZ = scene.grid.z[tileIndex]
         val units = min(focus.width / TILES_ACROSS / HexGrid3D.COLUMN_ADVANCE, focus.height / LAND_IN_DEPTH)
         val viewX = focus.x + focus.width / 2 - x
-        val viewY = focus.y + focus.height * 0.46f - y // Buildings rise above their tile
+        val viewY = focus.y + focus.height * 0.45f - y // Buildings rise above their tile
         var targetX = tileX
         var targetZ = tileZ
+        val ground = scene.groundHeight(tileIndex, TerrainField.Sample())
         val point = Vector3()
         // The camera only knows what to look at, and that is not in the middle of the focus. The perspective makes this a little inexact.
         repeat(4) {
-            camera.update(targetX, targetZ, width, height, units)
-            camera.pointAtHeight(viewX, viewY, 0f, point)
+            camera.update(targetX, targetZ, width, height, units, closeUp = LOWERED)
+            camera.pointAtHeight(viewX, viewY, ground, point)
             targetX += tileX - point.x
             targetZ += tileZ - point.z
         }
-        camera.update(targetX, targetZ, width, height, units)
+        camera.update(targetX, targetZ, width, height, units, closeUp = LOWERED)
     }
 
     private fun show(image: FrameBuffer, batch: Batch) {
@@ -146,8 +155,10 @@ class StillView private constructor(private val scene: Map3DScene, private val t
     companion object {
         private const val ECONOMY_SCALE = 0.75f
         /** How much of the land fits into the focus */
-        private const val TILES_ACROSS = 3.6f
-        private const val LAND_IN_DEPTH = 4.2f
+        private const val TILES_ACROSS = 2.3f
+        private const val LAND_IN_DEPTH = 2.7f
+        /** How far the camera has gone down to look along the ground, see [Map3DCamera.update] */
+        private const val LOWERED = 0.6f
 
         /** `null` unless the world screen below shows the same game in 3D */
         fun createOrNull(gameInfo: GameInfo, tile: Tile): StillView? {

@@ -259,7 +259,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /**
      *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
-     *  @param isBare Only the land and what is built on it: no units, arrows, highlights or lens colours
+     *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      */
     fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false) {
@@ -327,7 +327,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
-        forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
+        forEachVisible(decals) { chunk -> 
+            val scenery = chunk.scenery ?: return@forEachVisible
+            val count = if (isBare) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
+            if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
+        }
 
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)

@@ -11,7 +11,8 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     private var vertices = FloatArray(1024 * floatsPerVertex)
     private var indices = ShortArray(4096)
     private var floatCount = 0
-    private var indexCount = 0
+    var indexCount = 0
+        private set
     val vertexCount get() = floatCount / floatsPerVertex
 
     /** Indices are 16 bit, so a mesh has room for only so much */

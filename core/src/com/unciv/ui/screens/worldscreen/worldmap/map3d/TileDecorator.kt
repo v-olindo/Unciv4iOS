@@ -25,7 +25,10 @@ internal class ChunkScenery(
     val buildings: List<Mesh>, val buildingsFar: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
     val pavements: Mesh?,
-    val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
+    val decals: Mesh?,
+    /** The borders come last in [decals], so that they can be left out */
+    val decalIndicesWithoutBorders: Int,
+    val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
 ) {
     fun dispose() {
         for (mesh in props + details + buildings + buildingsFar) mesh.dispose()
@@ -131,6 +134,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
+        val decalIndicesWithoutBorders = decals.indexCount
+        for (view in views) if (view.isExplored() || view.isForceVisible()) {
+            site.moveTo(grid.indexOf(view))
+            addBorders(view)
+        }
         sprites.finish()
         val mask = castShadows(props.shadows)
         fun groundAt(x: Float, z: Float): Float {
@@ -140,13 +148,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
         buildings.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), sprites, props.shadows, herds)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds)
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
         site.moveTo(grid.indexOf(view))
 
-        addBorders(view)
         if (view.isCityCenter()) {
             val city = CityBuilder(site, props, buildings, ground)
             city.build(view.owningCity()!!)
