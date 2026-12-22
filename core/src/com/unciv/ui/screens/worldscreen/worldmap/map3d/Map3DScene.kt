@@ -41,6 +41,7 @@ internal class Map3DScene private constructor(
         var ground: Mesh? = null
         /** How many hexagons of each kind are in it, see [TerrainChunkBuilder.Result] */
         var hexagons = IntArray(0)
+        var mixedStart = IntArray(0)
         var scenery: ChunkScenery? = null
         var isGroundStale = true
         var isSceneryStale = true
@@ -273,6 +274,7 @@ internal class Map3DScene private constructor(
             val built = groundBuilder.build(chunk.tiles)
             chunk.ground = built.mesh
             chunk.hexagons = built.hexagons
+            chunk.mixedStart = built.mixedStart
             chunk.isGroundStale = false
         }
         if (chunk.isSceneryStale) {
@@ -404,11 +406,10 @@ internal class Map3DScene private constructor(
                 val each = groundBuilder.indicesPerTile
                 val all = chunk.hexagons.sum()
                 val coarse = groundBuilder.coarseIndicesPerTile
-                val gentle = groundBuilder.gentleIndicesPerTile
                 when {
                     // Open water is flat, so few points will do
                     isCoarse || kind == TerrainField.Ground.Water -> render(mesh, grounds, all * each + before * coarse, count * coarse)
-                    kind == TerrainField.Ground.Land && (isEconomical() || nearness < 0.8f) -> render(mesh, grounds, all * (each + coarse) + before * gentle, count * gentle)
+                    isEconomical() || nearness < 0.8f -> chunk.mixedStart.let { render(mesh, grounds, it[kind.ordinal], it[kind.ordinal + 1] - it[kind.ordinal]) }
                     else -> render(mesh, grounds, before * each, count * each)
                 }
             }
