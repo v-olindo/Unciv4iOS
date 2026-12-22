@@ -252,7 +252,7 @@ class UncivTooltip <T: Actor>(
 
             if (!(always || GUI.showKeyboardHints) || text.isEmpty()) return
 
-            val labelColor = BaseScreen.skinStrings.skinConfig.baseColor
+            val labelColor = BaseScreen.skinStrings.run { getUIFontColor("General/Tooltip") ?: skinConfig.baseColor }
             val label = if (hideIcons) text.toLabel(labelColor, fontSize = 38, hideIcons = true)
                 else ColorMarkupLabel(text, labelColor, fontSize = 38)
             label.setAlignment(Align.center)

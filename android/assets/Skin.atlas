@@ -1,12 +1,344 @@
 
 Skin.png
-size: 512, 64
+size: 512, 512
 format: RGBA8888
 filter: Linear, Linear
 repeat: none
+Skins/Cartographer/BarBottom
+  rotate: false
+  xy: 444, 428
+  size: 32, 80
+  split: 8, 8, 16, 4
+  pad: 0, 0, 6, 0
+  orig: 32, 80
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/BarTop
+  rotate: false
+  xy: 444, 340
+  size: 32, 80
+  split: 8, 8, 4, 16
+  pad: 0, 0, 0, 6
+  orig: 32, 80
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Bezel
+  rotate: false
+  xy: 364, 68
+  size: 48, 48
+  split: 10, 10, 10, 10
+  pad: 0, 0, 0, 0
+  orig: 48, 48
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Button
+  rotate: false
+  xy: 4, 196
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonDisabled
+  rotate: false
+  xy: 92, 308
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonDown
+  rotate: false
+  xy: 180, 420
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonMain
+  rotate: false
+  xy: 4, 100
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 28, 28, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonNegative
+  rotate: false
+  xy: 4, 4
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonNegativeDown
+  rotate: false
+  xy: 92, 212
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonNegativeOver
+  rotate: false
+  xy: 180, 324
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonOver
+  rotate: false
+  xy: 268, 420
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonPrimary
+  rotate: false
+  xy: 92, 116
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonPrimaryDown
+  rotate: false
+  xy: 180, 228
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ButtonPrimaryOver
+  rotate: false
+  xy: 268, 324
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 30, 30, 18, 18
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Chip
+  rotate: false
+  xy: 356, 420
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 8, 8, 8, 8
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/ChipActive
+  rotate: false
+  xy: 92, 20
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 8, 8, 8, 8
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Clear
+  rotate: false
+  xy: 236, 20
+  size: 16, 16
+  split: 4, 4, 4, 4
+  orig: 16, 16
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Field
+  rotate: false
+  xy: 180, 132
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 24, 24, 16, 16
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Header
+  rotate: false
+  xy: 484, 440
+  size: 16, 16
+  split: 4, 4, 4, 4
+  orig: 16, 16
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Panel
+  rotate: false
+  xy: 4, 404
+  size: 80, 104
+  split: 28, 28, 28, 28
+  pad: 16, 16, 14, 14
+  orig: 80, 104
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/PanelLarge
+  rotate: false
+  xy: 4, 292
+  size: 80, 104
+  split: 28, 28, 28, 28
+  pad: 20, 20, 20, 20
+  orig: 80, 104
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/PanelQuiet
+  rotate: false
+  xy: 92, 404
+  size: 80, 104
+  split: 28, 28, 28, 28
+  pad: 14, 14, 10, 10
+  orig: 80, 104
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Paper
+  rotate: false
+  xy: 268, 228
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 24, 24, 12, 12
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/PaperCard
+  rotate: false
+  xy: 356, 324
+  size: 80, 88
+  split: 24, 24, 24, 24
+  pad: 28, 28, 20, 20
+  orig: 80, 88
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Row
+  rotate: false
+  xy: 484, 416
+  size: 16, 16
+  split: 4, 4, 4, 4
+  orig: 16, 16
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Scrim
+  rotate: false
+  xy: 484, 392
+  size: 16, 16
+  split: 4, 4, 4, 4
+  orig: 16, 16
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Sheet
+  rotate: false
+  xy: 484, 368
+  size: 16, 16
+  split: 4, 4, 4, 4
+  orig: 16, 16
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/checkbox
+  rotate: false
+  xy: 364, 124
+  size: 52, 52
+  split: 0, 0, 0, 0
+  orig: 52, 52
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/checkbox-pressed
+  rotate: false
+  xy: 364, 184
+  size: 52, 52
+  split: 0, 0, 0, 0
+  orig: 52, 52
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/rectangleWithOutline
+  rotate: false
+  xy: 484, 484
+  size: 24, 24
+  split: 6, 6, 6, 6
+  orig: 24, 24
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/roundedEdgeRectangle
+  rotate: false
+  xy: 180, 44
+  size: 80, 80
+  split: 24, 24, 24, 24
+  pad: 24, 26, 14, 14
+  orig: 80, 80
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/roundedEdgeRectangle-mid
+  rotate: false
+  xy: 436, 244
+  size: 72, 72
+  split: 22, 22, 22, 22
+  pad: 30, 30, 22, 22
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/roundedEdgeRectangle-mid-border
+  rotate: false
+  xy: 356, 244
+  size: 72, 72
+  split: 22, 22, 22, 22
+  orig: 72, 72
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/roundedEdgeRectangle-small
+  rotate: false
+  xy: 424, 130
+  size: 48, 48
+  split: 16, 16, 16, 16
+  pad: 20, 20, 4, 4
+  orig: 48, 48
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/roundedTopEdgeRectangle-small
+  rotate: false
+  xy: 268, 32
+  size: 48, 28
+  split: 16, 16, 16, 0
+  pad: 20, 20, 16, 0
+  orig: 48, 28
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/roundedTopEdgeRectangle-small-border
+  rotate: false
+  xy: 180, 8
+  size: 48, 28
+  split: 16, 16, 16, 0
+  orig: 48, 28
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/select-box
+  rotate: false
+  xy: 268, 68
+  size: 88, 72
+  split: 24, 42, 24, 24
+  pad: 24, 44, 16, 16
+  orig: 88, 72
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/select-box-pressed
+  rotate: false
+  xy: 268, 148
+  size: 88, 72
+  split: 24, 42, 24, 24
+  pad: 24, 44, 16, 16
+  orig: 88, 72
+  offset: 0, 0
+  index: -1
 Skins/Minimal/checkbox
   rotate: false
-  xy: 291, 23
+  xy: 459, 45
   size: 31, 31
   split: 0, 0, 0, 0
   orig: 31, 31
@@ -14,7 +346,7 @@ Skins/Minimal/checkbox
   index: -1
 Skins/Minimal/checkbox-pressed
   rotate: false
-  xy: 252, 23
+  xy: 420, 45
   size: 31, 31
   split: 0, 0, 0, 0
   orig: 31, 31
@@ -22,7 +354,7 @@ Skins/Minimal/checkbox-pressed
   index: -1
 Skins/Minimal/rectangleWithOutline
   rotate: false
-  xy: 64, 5
+  xy: 444, 329
   size: 3, 3
   split: 0, 0, 0, 0
   orig: 3, 3
@@ -30,7 +362,7 @@ Skins/Minimal/rectangleWithOutline
   index: -1
 Skins/Minimal/roundedEdgeRectangle
   rotate: false
-  xy: 4, 4
+  xy: 424, 186
   size: 52, 50
   split: 19, 20, 19, 21
   pad: 12, 13, 7, 7
@@ -39,7 +371,7 @@ Skins/Minimal/roundedEdgeRectangle
   index: -1
 Skins/Minimal/roundedEdgeRectangle-mid
   rotate: false
-  xy: 110, 16
+  xy: 470, 84
   size: 38, 38
   split: 17, 17, 15, 15
   pad: 17, 17, -1, -1
@@ -48,7 +380,7 @@ Skins/Minimal/roundedEdgeRectangle-mid
   index: -1
 Skins/Minimal/roundedEdgeRectangle-mid-border
   rotate: false
-  xy: 64, 16
+  xy: 424, 84
   size: 38, 38
   split: 18, 18, 18, 18
   orig: 38, 38
@@ -56,7 +388,7 @@ Skins/Minimal/roundedEdgeRectangle-mid-border
   index: -1
 Skins/Minimal/roundedEdgeRectangle-small
   rotate: false
-  xy: 330, 30
+  xy: 484, 212
   size: 24, 24
   split: 10, 10, 10, 10
   pad: 10, 10, 2, 2
@@ -65,7 +397,7 @@ Skins/Minimal/roundedEdgeRectangle-small
   index: -1
 Skins/Minimal/roundedTopEdgeRectangle-small
   rotate: false
-  xy: 394, 42
+  xy: 484, 192
   size: 24, 12
   split: 10, 10, 10, 0
   pad: 10, 10, -1, -1
@@ -74,7 +406,7 @@ Skins/Minimal/roundedTopEdgeRectangle-small
   index: -1
 Skins/Minimal/roundedTopEdgeRectangle-small-border
   rotate: false
-  xy: 362, 42
+  xy: 484, 464
   size: 24, 12
   split: 10, 10, 10, 0
   orig: 24, 12
@@ -82,7 +414,7 @@ Skins/Minimal/roundedTopEdgeRectangle-small-border
   index: -1
 Skins/Minimal/select-box
   rotate: false
-  xy: 204, 24
+  xy: 372, 30
   size: 40, 30
   split: 7, 9, 7, 7
   orig: 40, 30
@@ -90,7 +422,7 @@ Skins/Minimal/select-box
   index: -1
 Skins/Minimal/select-box-pressed
   rotate: false
-  xy: 156, 24
+  xy: 324, 30
   size: 40, 30
   split: 7, 9, 7, 7
   orig: 40, 30

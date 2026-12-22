@@ -36,6 +36,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 <!--- DO NOT REMOVE OR MODIFY THIS LINE UI_ELEMENT_TABLE_REGION -->
 | Directory | Name | Default shape | Image |
 |---|:---:|:---:|---|
+| AnimatedMenu/ | Button | null | |
 | AnimatedMenu/ | Button | roundedEdgeRectangleMid | |
 | CityScreen/ | CityPickerTable | roundedEdgeRectangle | |
 | CityScreen/CitizenManagementTable/ | AvoidCell | null | |
@@ -64,8 +65,17 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | General/ | ExpanderTab | null | |
 | General/ | HealthBar | null | |
 | General/ | KeyCapturingButton | roundedEdgeRectangleSmall | |
+| General/ | List | null | |
 | General/ | TabbedPager | null | |
+| General/ | TextField | null | |
+| General/ | ToastPopup | null | |
 | General/ | Tooltip | roundedEdgeRectangle | |
+| General/Button/ | ${kind}Down | null | |
+| General/Button/ | ${kind}Over | null | |
+| General/Button/ | ${kind}Up | null | |
+| General/Button/ | Disabled | null | |
+| General/Button/ | Down | null | |
+| General/Button/ | Over | null | |
 | General/Popup/ | Background | null | |
 | General/Popup/ | InnerTable | null | |
 | LanguagePickerScreen/ | LanguageTable | null | |
@@ -164,7 +174,6 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/CityButton/ | InfluenceBar | null | |
 | WorldScreen/Minimap/ | Background | null | |
 | WorldScreen/Minimap/ | Border | null | |
-| WorldScreen/Minimap/ | LensChip | roundedEdgeRectangleSmall | |
 | WorldScreen/NextTurn/ | ProgressBar | null | |
 | WorldScreen/NextTurn/ | ProgressColor | FOREST | |
 | WorldScreen/TopBar/ | LeftAttachment | roundedEdgeRectangle | |

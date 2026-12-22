@@ -52,6 +52,14 @@ class DesktopFont : FontImplementation {
         metric = font.getFontMetrics()
     }
 
+    override fun createFromAsset(path: String, size: Int): FontImplementation {
+        val assetFont = Gdx.files.internal(path).read().use { Font.createFont(Font.TRUETYPE_FONT, it) }
+        return DesktopFont().also {
+            it.font = assetFont.deriveFont(size.toFloat())
+            it.metric = it.font.getFontMetrics()
+        }
+    }
+
     private fun createFontFromFile(path: String, size: Int): Font {
         var font: Font
         try {

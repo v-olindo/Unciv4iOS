@@ -1,0 +1,155 @@
+package com.unciv.ui.theme
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.badlogic.gdx.scenes.scene2d.ui.CheckBox
+import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.List
+import com.badlogic.gdx.scenes.scene2d.ui.SelectBox
+import com.badlogic.gdx.scenes.scene2d.ui.Skin
+import com.badlogic.gdx.scenes.scene2d.ui.Slider
+import com.badlogic.gdx.scenes.scene2d.ui.SplitPane
+import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.ui.TextField
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
+import com.unciv.models.skins.SkinStrings
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.BaseScreen
+
+/**
+ *  Lets a UI skin restyle the Scene2D widgets, which Skin.json alone can only tint.
+ *
+ *  Works only with what the skin brings: named colors from its config and images for the `General/...` paths below.
+ *  A skin without them, like Minimal, keeps the look of Skin.json. See docs/ios-port/Design-system.md.
+ */
+object ThemeStyles {
+    private val strings get() = BaseScreen.skinStrings
+
+    /** Default color of large text */
+    val headingColor get() = strings.getNamedColor("brass-200", Color.WHITE)
+    /** For good news on dark backgrounds: differs from [badColor] in lightness and on the blue-orange axis */
+    fun goodColor(default: Color = Color.GREEN) = strings.getNamedColor("good", default)
+    fun badColor(default: Color = Color.RED) = strings.getNamedColor("bad", default)
+
+    /** Borders and separators are white unless they have a meaning. A skin may prefer another neutral color. */
+    fun lineColor(color: Color): Color = if (color === Color.WHITE) strings.getNamedColor("line", color) else color
+
+    /** Text color for elements whose background may be light in one skin and dark in another */
+    fun textColorOn(path: String, default: Color = Color.WHITE): Color = strings.getUIFontColor(path) ?: default
+
+    /** Changes the named colors and the default styles of [skin] to what the active UI skin wants */
+    fun apply(skin: Skin, strings: SkinStrings) {
+        for ((name, color) in strings.skinConfig.colors) {
+            // Change the instance, others may already hold it
+            if (skin.has(name, Color::class.java)) skin.getColor(name).set(color)
+            else skin.add(name, Color(color), Color::class.java)
+        }
+        if (strings.hasOwnImage("General/Button/Up")) applyButtons(skin, strings)
+        applyInputs(skin, strings)
+    }
+
+    private fun applyButtons(skin: Skin, strings: SkinStrings) {
+        val text = strings.getNamedColor("text", Color.WHITE)
+
+        fun Button.ButtonStyle.setImages(kind: String) {
+            up = strings.getUiBackground("General/Button/${kind}Up")
+            down = strings.getUiBackground("General/Button/${kind}Down")
+            over = strings.getUiBackground("General/Button/${kind}Over")
+        }
+        fun textButton(name: String, kind: String) = skin.get(name, TextButton.TextButtonStyle::class.java).apply {
+            setImages(kind)
+            fontColor = strings.getUIFontColor("General/Button/${kind}Up") ?: text
+            downFontColor = fontColor
+            overFontColor = fontColor
+        }
+        skin.get(Button.ButtonStyle::class.java).setImages("")
+        textButton("default", "")
+        textButton("positive", "Positive")
+        textButton("negative", "Negative")
+        skin.get("disabled", TextButton.TextButtonStyle::class.java).apply {
+            up = strings.getUiBackground("General/Button/Disabled")
+            down = up
+            over = up
+            fontColor = strings.getUIFontColor("General/Button/Disabled") ?: text
+            downFontColor = fontColor
+            overFontColor = fontColor
+        }
+    }
+
+    private fun applyInputs(skin: Skin, strings: SkinStrings) {
+        if (strings.skinConfig.colors.isEmpty()) return
+        val text = strings.getNamedColor("text", Color.WHITE)
+        val brass = strings.getNamedColor("brass-400", Color.WHITE)
+        val brassDark = strings.getNamedColor("brass-600", Color.WHITE)
+        val groove = strings.getNamedColor("ink-950", Color.BLACK)
+        val selection = strings.getNamedColor("teal-500", Color.WHITE)
+
+        skin.get(Label.LabelStyle::class.java).fontColor = text
+        skin.get(CheckBox.CheckBoxStyle::class.java).apply {
+            fontColor = text
+            downFontColor = brass
+            overFontColor = text
+            // The images are complete, don't tint them
+            checkboxOn = strings.getUiBackground("", strings.checkboxPressedShape)
+            checkboxOff = strings.getUiBackground("", strings.checkboxShape)
+        }
+        skin.get(SelectBox.SelectBoxStyle::class.java).apply {
+            fontColor = text
+            background = strings.getUiBackground("", strings.selectBoxShape)
+            backgroundOver = background
+            backgroundOpen = strings.getUiBackground("", strings.selectBoxPressedShape)
+        }
+        skin.get(List.ListStyle::class.java).apply {
+            fontColorSelected = text
+            fontColorUnselected = text
+            this.selection = dot(selection)
+            background = strings.getUiBackground("General/List")
+        }
+        skin.get(TextField.TextFieldStyle::class.java).apply {
+            fontColor = text
+            background = strings.getUiBackground("General/TextField")
+            cursor = dot(brass)
+            this.selection = dot(selection)
+        }
+        val scrollKnob = dot(brassDark).also { it.minWidth = 6f; it.minHeight = 6f }
+        for (name in arrayOf("default", "select-box-scroll", "mods-scroll"))
+            skin.get(name, ScrollPane.ScrollPaneStyle::class.java).apply {
+                hScrollKnob = scrollKnob
+                vScrollKnob = scrollKnob
+            }
+        for (name in arrayOf("default-horizontal", "default-vertical")) {
+            skin.get(name, Slider.SliderStyle::class.java).apply {
+                background = dot(groove).sized(6f)
+                knobBefore = dot(selection).sized(6f)
+                knob = ImageGetter.getCircleDrawable().tint(brass).sized(24f)
+                knobOver = knob
+                knobDown = ImageGetter.getCircleDrawable().tint(strings.getNamedColor("brass-200", Color.WHITE)).sized(24f)
+            }
+            skin.get(name, SplitPane.SplitPaneStyle::class.java).handle = dot(brassDark).sized(2f)
+        }
+    }
+
+    /** Gives a button its own background in skins that have one for [path], in all its states */
+    fun setBackground(button: Button, path: String) {
+        if (!strings.hasOwnImage(path)) return
+        val style = Button.ButtonStyle(button.style)
+        style.up = strings.getUiBackground(path)
+        if (strings.hasOwnImage(path + "Down")) style.down = strings.getUiBackground(path + "Down")
+        if (strings.hasOwnImage(path + "Over")) style.over = strings.getUiBackground(path + "Over")
+        button.style = style
+    }
+
+    /** For [SmallButtonStyle][com.unciv.ui.components.SmallButtonStyle], which would tint an already colored image */
+    fun applyToSmallButton(style: TextButton.TextButtonStyle) {
+        if (!strings.hasOwnImage("General/Button/Up")) return
+        style.up = strings.getUiBackground("AnimatedMenu/Button")
+        style.down = strings.getUiBackground("General/Button/Down")
+        style.over = strings.getUiBackground("General/Button/Over")
+        style.disabled = strings.getUiBackground("General/Button/Disabled")
+        style.disabledFontColor = strings.getUIFontColor("General/Button/Disabled") ?: style.disabledFontColor
+    }
+
+    private fun dot(color: Color): Drawable = ImageGetter.getWhiteDotDrawable().tint(color)
+    private fun Drawable.sized(size: Float) = apply { minWidth = size; minHeight = size }
+}

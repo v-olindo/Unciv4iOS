@@ -45,6 +45,7 @@ import com.unciv.ui.images.IconCircleGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.images.Portrait
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import yairm210.purity.annotations.Pure
 import yairm210.purity.annotations.Readonly
 import kotlin.math.pow
@@ -151,7 +152,7 @@ fun Actor.surroundWithThinCircle(color: Color=ImageGetter.CHARCOAL): IconCircleG
 fun Actor.addBorder(size: Float, color: Color, expandCell: Boolean = false): Table {
     val table = Table()
     table.pad(size)
-    table.background = BaseScreen.skinStrings.getUiBackground("General/Border", tintColor = color)
+    table.background = BaseScreen.skinStrings.getUiBackground("General/Border", tintColor = ThemeStyles.lineColor(color))
     val cell = table.add(this)
     if (expandCell) cell.expand()
     cell.fill()
@@ -227,7 +228,7 @@ fun Group.addBorderAllowOpacity(size: Float, color: Color): Group {
 
 /** get background Image for a new separator */
 private fun getSeparatorImage(color: Color) = Image(ImageGetter.getWhiteDotDrawable().tint(
-    if (color.a != 0f) color else BaseScreen.skin.getColor("color") //0x334d80
+    if (color.a != 0f) ThemeStyles.lineColor(color) else BaseScreen.skin.getColor("color") //0x334d80
 ))
 
 /**
@@ -356,8 +357,10 @@ fun String.toLabel(fontColor: Color = Color.WHITE,
     var labelStyle = BaseScreen.skin.get(Label.LabelStyle::class.java)
     if (fontColor != Color.WHITE || fontSize != Constants.defaultFontSize) { // if we want the default we don't need to create another style
         labelStyle = Label.LabelStyle(labelStyle) // clone this to another
-        labelStyle.fontColor = fontColor
-        if (fontSize != Constants.defaultFontSize) labelStyle.font = Fonts.font
+        // An unspecified color means the skin's text color, or for headings its heading color
+        if (fontColor !== Color.WHITE) labelStyle.fontColor = fontColor
+        else if (fontSize >= Constants.headingFontSize) labelStyle.fontColor = ThemeStyles.headingColor
+        if (fontSize != Constants.defaultFontSize) labelStyle.font = Fonts.forSize(fontSize)
     }
     val translatedText = this.tr(hideIcons) 
     return Label(translatedText, labelStyle).apply {
@@ -391,7 +394,7 @@ fun Label.setFontColor(color: Color): Label {
 /** Sets the font size on a [Label] and returns it to allow chaining */
 fun Label.setFontSize(size: Int): Label {
     style = Label.LabelStyle(style)
-    style.font = Fonts.font
+    style.font = Fonts.forSize(size)
     @Suppress("UsePropertyAccessSyntax") setStyle(style)
     setFontScale(size / Fonts.ORIGINAL_FONT_SIZE)
     return this

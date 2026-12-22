@@ -6,6 +6,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 
 class SmallButtonStyle : TextButton.TextButtonStyle(BaseScreen.skin[TextButton.TextButtonStyle::class.java]) {
     /** Modify NinePatch geometry so the roundedEdgeRectangleMidShape button is 38f high instead of 48f,
@@ -39,5 +40,6 @@ class SmallButtonStyle : TextButton.TextButtonStyle(BaseScreen.skin[TextButton.T
         over = shape.tint(overColor)
         disabled = shape.tint(disabledColor)
         disabledFontColor = Color.GRAY
+        ThemeStyles.applyToSmallButton(this)
     }
 }

@@ -18,6 +18,7 @@ import com.unciv.ui.audio.MusicTrackChooserFlags
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import yairm210.purity.annotations.Readonly
 import java.util.EnumSet
 
@@ -156,7 +157,7 @@ class AlertToast private constructor(private val messages: List<String>) : Table
             val toast = AlertToast(messages)
             val textWidth = stage.width * 0.4f
             for (message in messages) {
-                val label = message.tr().toLabel()
+                val label = message.tr().toLabel(ThemeStyles.textColorOn("WorldScreen/AlertToast"))
                 label.wrap = true
                 label.setAlignment(Align.center)
                 toast.add(label).width(textWidth).pad(3f).row()

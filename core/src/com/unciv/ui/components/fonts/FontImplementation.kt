@@ -11,6 +11,11 @@ interface FontImplementation {
     fun setFontFamily(fontFamilyData: FontFamilyData, size: Int)
     fun getFontSize(): Int
 
+    /** Make a second, independent instance that renders a font file from our assets.
+     *  Characters the font doesn't have must still come from the system's fonts.
+     *  @return `null` if this platform can't, or the file is unusable */
+    fun createFromAsset(path: String, size: Int): FontImplementation? = null
+
     /** Why are we having two [getCharPixmap] overloads:
      *  - The Char one was used alone for a long time. We added the String one for Diacritic support - it still is meant to give one Glyph per input,
      *    but supports both single characters and short combos of diacritics with their target characters.

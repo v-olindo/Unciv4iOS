@@ -141,7 +141,7 @@ object FontRulesetIcons {
     private fun scaleAndPositionActor(actor: Actor): Pair<Int, Int> {
         // We want our - mostly circular - icon to match a typical large uppercase letter in height
         // The drawing bounding box should have room, however for the font's leading and descent
-        val metrics = Fonts.fontImplementation.getMetrics()
+        val metrics = Fonts.activeImplementation.getMetrics()
         // Empiric slight size reduction - "correctly calculated" they just look a bit too big
         val scaledActorHeight = metrics.ascent * 0.93f
         val scaledActorWidth = actor.width * (scaledActorHeight / actor.height)

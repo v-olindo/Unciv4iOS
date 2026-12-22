@@ -93,7 +93,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         val chip = Table()
         val baseColor = BaseScreen.skinStrings.skinConfig.baseColor
         chip.background = BaseScreen.skinStrings.getUiBackground(
-            "WorldScreen/Minimap/LensChip",
+            if (isActive) "WorldScreen/Minimap/LensChipActive" else "WorldScreen/Minimap/LensChip",
             BaseScreen.skinStrings.roundedEdgeRectangleSmallShape,
             if (isActive) Color.WHITE else baseColor.darken(0.5f)
         )
