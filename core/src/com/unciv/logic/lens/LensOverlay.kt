@@ -26,6 +26,9 @@ data class LensReason(val text: String, val impact: Impact = Impact.Neutral, val
  *
  *  @property position Same as [Tile.position], the key into [LensOverlay.tiles]
  *  @property fill Suggested tint **including a suggested alpha**, or null to leave the terrain untinted
+ *  @property outline Opaque color for a line along the border of each area of tiles with the same [band], just inside
+ *      that area. Tells the bands apart where [fill] mixes with the terrain or fog of war.
+ *  @property isHatched Draw diagonal lines in the [outline] color over the tile
  *  @property band Verdict, for lenses that judge
  *  @property score Raw score behind [band], only comparable within one [LensOverlay]
  *  @property isHighlighted The renderer should put a marker on this tile (recommended city site, next border tile...)
@@ -34,6 +37,8 @@ class LensTile(
     val position: HexCoord,
     val fill: ImmutableColor? = null,
     val band: LensBand? = null,
+    val outline: ImmutableColor? = null,
+    val isHatched: Boolean = false,
     val score: Float? = null,
     val isHighlighted: Boolean = false,
     statsProvider: (() -> Stats)? = null,
@@ -45,13 +50,27 @@ class LensTile(
     val reasons: List<LensReason> by lazy(LazyThreadSafetyMode.NONE, reasonsProvider)
 }
 
+/** Explains one color or marker of a lens.
+ *  @property label Translatable
+ *  @property color null for the entry explaining [LensTile.isHighlighted] */
+data class LensLegendEntry(val label: String, val color: ImmutableColor?, val isHatched: Boolean = false) {
+    val isMarker get() = color == null
+
+    // The generated one would use Boolean.hashCode(boolean), which RoboVM doesn't have
+    override fun hashCode() = 31 * (31 * label.hashCode() + (color?.hashCode() ?: 0)) + if (isHatched) 1231 else 1237
+}
+
 /**
  *  A lens applied to the current game state from one civilization's point of view. Contains explored tiles only.
  *
  *  This is a snapshot: get a new one from [LensModel] after the game state changes.
  *  Use it on the thread that created it.
  */
-class LensOverlay(val lens: MapLens, val tiles: Map<HexCoord, LensTile>) {
+class LensOverlay(
+    val lens: MapLens,
+    val tiles: Map<HexCoord, LensTile>,
+    val legend: List<LensLegendEntry> = emptyList()
+) {
     /** The hex grid is only drawn on demand, and any active lens is such a demand.
      *  Doesn't check whether [position] is explored. */
     fun showsGridAt(position: HexCoord) = when (lens) {

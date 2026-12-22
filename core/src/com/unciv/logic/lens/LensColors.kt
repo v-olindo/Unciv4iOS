@@ -5,23 +5,41 @@ import com.unciv.models.ImmutableColor
 import com.unciv.models.ruleset.tile.ResourceType
 
 /** Suggested tints. Alphas are deliberately low - a lens must not mask the map.
- *  Hues are picked to stay apart for red-green colour blind players (teal / amber / vermilion). */
+ */
 object LensColors {
     private const val fillAlpha = 0.42f
 
     private fun color(rgb: Int, alpha: Float = fillAlpha) =
         ImmutableColor(Color((rgb shl 8) or 0xFF).apply { a = alpha })
 
-    private val good = color(0x12C98E)
-    private val okay = color(0xFFB81C)
-    private val poor = color(0xE2502F)
-    private val blocked = color(0x23262D, 0.5f)
+    // No terrain is close to these hues, and each differs in lightness too.
+    // Outlines are opaque, as fills alone get lost on terrain of a similar color or in the fog of war.
+    private const val goodRgb = 0x00D17A
+    private const val okayRgb = 0xFFE23D
+    private const val poorRgb = 0xF0307A
+    private const val blockedRgb = 0x1B1E26
+
+    private val good = color(goodRgb, 0.4f)
+    private val okay = color(okayRgb, 0.3f)
+    private val poor = color(poorRgb, 0.36f)
+    private val blocked = color(blockedRgb, 0.12f)
+    private val goodOutline = color(goodRgb, 1f)
+    private val okayOutline = color(okayRgb, 1f)
+    private val poorOutline = color(poorRgb, 1f)
+    private val blockedOutline = color(blockedRgb, 0.62f)
 
     fun ofBand(band: LensBand) = when (band) {
         LensBand.Good -> good
         LensBand.Okay -> okay
         LensBand.Poor -> poor
         LensBand.Blocked -> blocked
+    }
+
+    fun outlineOfBand(band: LensBand) = when (band) {
+        LensBand.Good -> goodOutline
+        LensBand.Okay -> okayOutline
+        LensBand.Poor -> poorOutline
+        LensBand.Blocked -> blockedOutline
     }
 
     private val luxury = color(0xF7C325, 0.42f)

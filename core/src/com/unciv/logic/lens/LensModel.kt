@@ -20,6 +20,6 @@ object LensModel {
             MapLens.Religion -> InformationLenses.getReligion(viewer)
             MapLens.TradeRoutes -> InformationLenses.getTradeRoutes(viewer)
         }
-        return LensOverlay(lens, tiles.associateBy { it.position })
+        return LensOverlay(lens, tiles.associateBy { it.position }, LensLegend.get(lens, viewer, tiles))
     }
 }

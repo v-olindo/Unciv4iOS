@@ -49,7 +49,7 @@ internal object InformationLenses {
             val culture = city.cityStats.currentCityStats.culture
             val missing = city.expansion.getCultureToNextTile() - city.expansion.cultureStored
             nextTiles[nextTile] = if (culture <= 0f) LensReason("Next border tile of [${city.name}]")
-                else LensReason("Next border tile of [${city.name}] in [${ceil(missing / culture).toInt().coerceAtLeast(1)}] turns", Impact.Positive)
+                else LensReason("Next border tile of [${city.name}]: [${getTurnsText(ceil(missing / culture).toInt())}]", Impact.Positive)
         }
         return exploredTiles(viewer).filter { it.getOwner() != null || it in nextTiles }.map { tile ->
             val owner = tile.getOwner()
@@ -66,6 +66,8 @@ internal object InformationLenses {
         }.toList()
     }
 
+    private fun getTurnsText(turns: Int) = if (turns <= 1) "1 turn" else "$turns {turns}"
+
     fun getReligion(viewer: Civilization): List<LensTile> {
         val religionIndexes = viewer.gameInfo.religions.keys.withIndex().associate { it.value to it.index }
         return exploredTiles(viewer).mapNotNull { tile ->
@@ -81,7 +83,7 @@ internal object InformationLenses {
                 if (religion == null) reasons += LensReason("[${city.name}] has no majority religion")
                 else {
                     reasons += LensReason("[${city.name}] follows [${religion.getReligionDisplayName()}]")
-                    reasons += LensReason("[${city.religion.getFollowersOfMajorityReligion()}] of [${city.population.population}] citizens are followers")
+                    reasons += LensReason("Followers: [${city.religion.getFollowersOfMajorityReligion()}] of [${city.population.population}]")
                 }
                 if ((city.religion.religionThisIsTheHolyCityOf != null)) reasons += LensReason("Holy City", Impact.Positive)
                 reasons
