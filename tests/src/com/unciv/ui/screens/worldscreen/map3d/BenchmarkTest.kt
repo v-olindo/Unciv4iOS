@@ -1,0 +1,67 @@
+package com.unciv.ui.screens.worldscreen.map3d
+
+import com.unciv.UncivGame
+import com.unciv.models.metadata.GameSettings.Map3DQuality
+import com.unciv.testing.GdxTestRunner
+import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkMeasurement
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkResults
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkView
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkWorld
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(GdxTestRunner::class)
+class BenchmarkTest {
+    private fun measured(quality: Map3DQuality, work: Float, slowWork: Float = work) = BenchmarkView.entries.map { view ->
+        BenchmarkMeasurement(quality, view).apply {
+            for (i in 0 until 100) add(if (i < 10) slowWork else work, 33.3f, 50 + i, 1000)
+        }
+    }
+
+    @Test
+    fun `summary tells the usual and the slow frames`() {
+        val measurement = BenchmarkMeasurement(Map3DQuality.Full, BenchmarkView.Pan)
+        for (i in 100 downTo 0) measurement.add(i.toFloat(), 40f, i, 2 * i)
+        assertEquals(50f, measurement.median, 0f)
+        assertEquals(95f, measurement.slow, 0f)
+        assertEquals(25f, measurement.framesPerSecond, 0.01f)
+        assertEquals(100, measurement.drawCalls)
+        assertEquals(200, measurement.triangles)
+    }
+
+    @Test
+    fun `best looking quality that keeps up is recommended`() {
+        val results = BenchmarkResults(
+            measured(Map3DQuality.Economy, 8f) + measured(Map3DQuality.Balanced, 18f) + measured(Map3DQuality.Full, 24f, 40f), emptyMap(), listOf("a phone")
+        )
+        assertEquals(Map3DQuality.Balanced, results.recommended)
+        assertTrue(results.report().contains("Recommended: Balanced"))
+        assertTrue(results.report().contains("a phone"))
+    }
+
+    @Test
+    fun `economy is recommended when nothing keeps up`() {
+        val results = BenchmarkResults(BenchmarkResults.ORDER.flatMap { measured(it, 50f) }, emptyMap(), emptyList())
+        assertNull(results.fastEnough)
+        assertEquals(Map3DQuality.Economy, results.recommended)
+    }
+
+    @Test
+    fun `world is always the same`() {
+        TestGame() // loads the rulesets
+        UncivGame.Current.settings.tutorialTasksCompleted.add("Meet another civilization") // or it would save the settings
+        fun describe(world: BenchmarkWorld) = world.game.tileMap.values.sortedBy { it.position.x * 1000 + it.position.y }.map { tile ->
+            listOf(tile.position, tile.baseTerrain, tile.terrainFeatures, tile.improvement, tile.roadStatus, tile.naturalWonder, tile.owningCity?.name,
+                tile.getUnits().map { it.name }.toList())
+        }
+        val world = BenchmarkWorld()
+        assertEquals(describe(world), describe(BenchmarkWorld()))
+        assertEquals(5, world.game.getCities().count())
+        assertTrue(world.capital.getCity()!!.cityConstructions.isBuilt(BenchmarkWorld.WONDER))
+        assertTrue(world.attacker.getTile().neighbors.contains(world.defender.getTile()))
+    }
+}

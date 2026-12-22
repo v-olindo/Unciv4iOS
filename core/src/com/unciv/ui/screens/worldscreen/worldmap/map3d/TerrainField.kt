@@ -180,7 +180,7 @@ class TerrainField(private val grid: HexGrid3D) {
         return Look(color.r * 0.85f, color.g * 0.85f, color.b * 0.85f, grass = 0.5f, sand = 0.3f)
     }
 
-    enum class Ground { Land, Shore, Water }
+    enum class Ground { Land, Heights, Shore, Water }
 
     /** What can be seen between the corners of a tile, whatever its neighbours do to it */
     fun groundOf(tile: Int): Ground {
@@ -190,7 +190,12 @@ class TerrainField(private val grid: HexGrid3D) {
             if (neighbor >= 0 && isDeep(neighbor) != isOpenWater) return Ground.Shore
             if (neighbor >= 0 && !isOpenWater && isWet(neighbor)) return Ground.Shore
         }
-        return if (isOpenWater) Ground.Water else if (isWet(tile)) Ground.Shore else Ground.Land
+        return when {
+            isOpenWater -> Ground.Water
+            isWet(tile) -> Ground.Shore
+            isRocky(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isRocky(it) } } -> Ground.Heights
+            else -> Ground.Land
+        }
     }
 
     /** Under water all over */
@@ -198,6 +203,8 @@ class TerrainField(private val grid: HexGrid3D) {
         Relief.Coast, Relief.Ocean, Relief.Lake -> true
         else -> false
     }
+
+    private fun isRocky(tile: Int) = reliefs[tile] == Relief.Mountain || reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 
     /** Partly under water, or crossed by a river */
     private fun isWet(tile: Int) = rivers[tile] != 0 || when (reliefs[tile]) {
@@ -351,7 +358,7 @@ class TerrainField(private val grid: HexGrid3D) {
         Relief.Mountain -> 0.2f
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
         Relief.Plinth -> 0.14f
-        Relief.Crater -> 0.14f + 0.42f * smoothStep(0.34f, 0.04f, abs(distance - 0.52f)) - 0.09f * smoothStep(0.5f, 0.1f, distance) + 0.06f * fineNoise(x, z, 33)
+        Relief.Crater -> 0.14f + 0.40f * smoothStep(if (distance < 0.66f) 0.50f else 0.28f, 0.03f, abs(distance - 0.66f)) - 0.08f * smoothStep(0.5f, 0.2f, distance) + 0.05f * fineNoise(x, z, 33)
         Relief.Coast -> -0.13f - 0.13f * hillNoise(x, z, 26)
         Relief.Ocean -> -0.50f - 0.20f * hillNoise(x, z, 40)
         Relief.Lake -> -0.20f
@@ -416,7 +423,7 @@ class TerrainField(private val grid: HexGrid3D) {
             Constants.grassland to Look(0.35f, 0.47f, 0.21f, grass = 1f),
             Constants.plains to Look(0.585f, 0.565f, 0.315f, grass = 0.7f, sand = 0.2f),
             Constants.desert to Look(0.81f, 0.70f, 0.515f, sand = 1f),
-            Constants.tundra to Look(0.47f, 0.465f, 0.39f, grass = 0.5f, rock = 0.3f, snow = 0.12f),
+            Constants.tundra to Look(0.45f, 0.44f, 0.29f, grass = 0.72f, rock = 0.26f, snow = 0.02f),
             Constants.snow to Look(0.76f, 0.80f, 0.86f, snow = 1f),
         )
 
