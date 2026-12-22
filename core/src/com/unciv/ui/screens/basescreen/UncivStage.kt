@@ -45,8 +45,21 @@ class UncivStage(viewport: Viewport) : Stage(viewport, getBatch()) {
      */
     var performPointerEnterExitEvents: Boolean = true
 
-    var lastKnownVisibleArea: Rectangle
-        private set
+    /** The safe area of the stage, further limited by any [VisibleAreaChanged] event (on-screen keyboard) */
+    val lastKnownVisibleArea: Rectangle
+        get() {
+            val safe = (viewport as? SafeAreaViewport)?.safeAreaBoundsInWorld
+                ?: Rectangle(0f, 0f, width, height)
+            val announced = announcedVisibleArea ?: return safe
+            val left = maxOf(safe.x, announced.x)
+            val bottom = maxOf(safe.y, announced.y)
+            val right = minOf(safe.x + safe.width, announced.x + announced.width)
+            val top = minOf(safe.y + safe.height, announced.y + announced.height)
+            return Rectangle(left, bottom, (right - left).coerceAtLeast(0f), (top - bottom).coerceAtLeast(0f))
+        }
+
+    // Null until announced: the stage size changes after construction, when safe-area insets are applied
+    private var announcedVisibleArea: Rectangle? = null
 
     var mouseOverDebug: Boolean
         get() = mouseOverDebugImpl != null
@@ -59,10 +72,9 @@ class UncivStage(viewport: Viewport) : Stage(viewport, getBatch()) {
     private val events = EventBus.EventReceiver()
 
     init {
-        lastKnownVisibleArea = Rectangle(0f, 0f, width, height)
         events.receive(VisibleAreaChanged::class) {
             Log.debug("Visible stage area changed: %s", it.visibleArea)
-            lastKnownVisibleArea = it.visibleArea
+            announcedVisibleArea = it.visibleArea
         }
     }
 
