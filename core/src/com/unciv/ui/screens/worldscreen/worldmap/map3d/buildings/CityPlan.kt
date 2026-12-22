@@ -10,6 +10,7 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
@@ -23,12 +24,13 @@ import kotlin.random.Random
  *  @param isWalled Walls keep a city together. Without them it frays: lanes run out into the country with a house here and there, each with its garden.
  *  @param roadSides Sides of the tile that roads lead to. In a city without walls they go on as streets.
  *  @param density How much further out than usual the largest houses stand, in world units
+ *  @param character What sets this city apart from others
  *  @param cost How much people would rather not live at a place, in world units further from the centre. [NOWHERE] or more: nobody does.
  *  @param isLand Whether something can stand there
  */
 class CityPlan(
     private val random: Random, private val population: Int, private val centre: Size, private val centreZ: Float, houses: List<Size>, private val bend: Float, private val turn: Float,
-    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val cost: (Float, Float) -> Float = { _, _ -> 0f }, private val isLand: (Float, Float) -> Boolean
+    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val character: CityCharacter? = null, private val cost: (Float, Float) -> Float = { _, _ -> 0f }, private val isLand: (Float, Float) -> Boolean
 ) {
     class Size(val name: String, val width: Float, val depth: Float)
 
@@ -53,10 +55,11 @@ class CityPlan(
 
     private val plans = houses
     private val taken = ArrayList<Box>()
-    private val phase = random.nextFloat() * 6f
+    private val phase = character?.phase ?: (random.nextFloat() * 6f)
     /** Cities stretch along a valley, a road or the shore */
-    private val stretch = random.nextFloat() * 0.25f + 0.28f
-    private val stretchAngle = random.nextFloat() * PI.toFloat()
+    private val stretch = character?.stretch ?: (random.nextFloat() * 0.25f + 0.28f)
+    private val stretchAngle = character?.stretchAngle ?: (random.nextFloat() * PI.toFloat())
+    private val patchiness = character?.patchiness ?: if (isWalled) 0.07f else 0.12f
     val lots = ArrayList<Lot>()
     /** Ways out into the country, x and z of points along each */
     val lanes = ArrayList<List<FloatArray>>()
@@ -77,8 +80,8 @@ class CityPlan(
         taken.add(Box(x, z, turn, width / 2 + 0.012f, depth / 2 + 0.012f))
     }
 
-    private val columns = floatArrayOf(-0.97f, -0.65f, -0.33f, 0f, 0.34f, 0.65f, 0.97f)
-    private val rows = floatArrayOf(-0.99f, -0.69f, -0.39f, -0.09f, 0.21f, 0.51f, 0.81f)
+    private val columns = floatArrayOf(-0.97f, -0.65f, -0.33f, 0f, 0.34f, 0.65f, 0.97f).also { for (i in it.indices) it[i] *= character?.blocks ?: 1f }
+    private val rows = floatArrayOf(-0.99f, -0.69f, -0.39f, -0.09f, 0.21f, 0.51f, 0.81f).also { for (i in it.indices) it[i] *= character?.blocks ?: 1f }
 
     /** Finds room for a public building near the centre and reserves it.
      *  @return null if there is none, else x, z and the direction it faces */
@@ -107,9 +110,55 @@ class CityPlan(
         return best
     }
 
+    /**
+     *  Finds room as near as possible to a place and reserves it
+     *  @return null if there is none, else x, z and the direction it faces
+     */
+    fun placeNear(width: Float, depth: Float, wishX: Float, wishZ: Float): FloatArray? {
+        for (step in 0..90) {
+            val angle = step * 2.39996f
+            val out = 0.075f * sqrt(step.toFloat())
+            val x = wishX + cos(angle) * out
+            val z = wishZ + sin(angle) * out
+            val halfWidth = width / 2
+            val halfDepth = depth / 2
+            val isFree = (-1..1).all { a -> (-1..1).all { b ->
+                val px = x + a * halfWidth * cos(turn) + b * halfDepth * sin(turn)
+                val pz = z - a * halfWidth * sin(turn) + b * halfDepth * cos(turn)
+                isOnTile(px, pz, 0.86f) && cost(px, pz) < NOWHERE && isFree(px, pz, 0.015f)
+            } }
+            if (!isFree || !isDry(x, z, turn, width, depth)) continue
+            reserve(x, z, turn, width, depth)
+            return floatArrayOf(x, z, turn)
+        }
+        return null
+    }
+
+    /** A strip along one of the streets that run away from the viewer, kept free of houses: for a canal
+     *  @return points along its middle */
+    fun reserveStreet(column: Int, width: Float): List<FloatArray> {
+        val points = ArrayList<FloatArray>()
+        for (i in 0..12) {
+            val v = -0.80f + i * 1.6f / 12
+            val x = mapX(columns[column], v)
+            val z = mapZ(columns[column], v)
+            if (!isOnTile(x, z, 0.84f) || !isLand(x, z) || cost(x, z) >= NOWHERE || taken.any { it.touches(x, z, width / 2) } || centreBox.touches(x, z, width / 2)) {
+                if (points.size > 3) break
+                points.clear()
+            } else points.add(floatArrayOf(x, z))
+        }
+        if (points.size < 4) return emptyList()
+        for (i in 0 until points.size - 1) {
+            val (ax, az) = points[i]
+            val (bx, bz) = points[i + 1]
+            taken.add(Box((ax + bx) / 2, (az + bz) / 2, atan2(bx - ax, bz - az), width / 2, hypot(bx - ax, bz - az) / 2 + 0.01f))
+        }
+        return points
+    }
+
     private val centreBox = Box(0f, centreZ, turn, centre.width / 2, centre.depth / 2)
     /** Roads through the city, from the square in the middle to the edge of the tile */
-    private val roads = if (isWalled) emptyList() else Roads.paths(roadSides, ::squareEdge)
+    private val roads = if (isWalled) emptyList() else RoadPaths.paths(roadSides, ::squareEdge)
 
     /** How far the square around the landmark reaches in a direction */
     fun squareEdge(angle: Float): Float {
@@ -124,7 +173,7 @@ class CityPlan(
         val u = x * cos(turn) - z * sin(turn)
         val v = x * sin(turn) + z * cos(turn)
         if (v > 0f && abs(u) < radius + AVENUE / 2) return false
-        return taken.none { it.touches(x, z, radius) } && roads.none { laneDistance(it, x, z) < Roads.HALF_WIDTH * 0.8f + radius }
+        return taken.none { it.touches(x, z, radius) } && roads.none { laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + radius }
     }
 
     private fun isDry(x: Float, z: Float, turn: Float, width: Float, depth: Float): Boolean {
@@ -139,7 +188,8 @@ class CityPlan(
     /** Lines the streets with houses. To be called after everything else has its place. */
     fun settle() {
         val found = ArrayList<Lot>()
-        for (i in 0 until columns.size - 1) for (k in 0 until rows.size - 1) {
+        if (character?.layout == CityCharacter.Layout.Radial) rings(found)
+        else for (i in 0 until columns.size - 1) for (k in 0 until rows.size - 1) {
             val left = columns[i] + STREET / 2
             val right = columns[i + 1] - STREET / 2
             val back = rows[k] + STREET / 2
@@ -154,6 +204,54 @@ class CityPlan(
         trace()
         fillGaps()
         if (!isWalled) outskirts()
+    }
+
+    /** Houses in circles around the square, back to back, with streets like spokes between them */
+    private fun rings(found: ArrayList<Lot>) {
+        val spokes = 6 + (phase * 10).toInt() % 3
+        for (ring in 0..4) for (isOuter in booleanArrayOf(false, true)) {
+            val streetRadius = 0.36f + ring * 0.29f * (character?.blocks ?: 1f) + (if (isOuter) 0.25f else 0f)
+            if (streetRadius > 1.1f) continue
+            for (spoke in 0 until spokes) {
+                val sector = 2 * PI.toFloat() / spokes
+                var angle = PI.toFloat() / 2 - turn + spoke * sector + (STREET * 0.7f) / streetRadius
+                val end = PI.toFloat() / 2 - turn + (spoke + 1) * sector - (STREET * 0.7f) / streetRadius
+                while (true) {
+                    val closeness = 1.05f + density - streetRadius
+                    val plan = plans[(closeness * plans.size + random.nextFloat() * 3.2f - 1.8f).toInt().coerceIn(0, plans.size - 1)]
+                    val scaleZ = random.nextFloat() * 0.12f + 0.90f
+                    val radius = if (isOuter) streetRadius - plan.depth * scaleZ / 2 else streetRadius + plan.depth * scaleZ / 2
+                    val half = (plan.width / 2 + GAP) / radius
+                    if (angle + 2 * half > end + half * 0.3f) break
+                    angle += half
+                    val x = cos(angle) * radius
+                    val z = sin(angle) * radius
+                    val outward = atan2(x, z)
+                    angle += half
+                    addLot(x, z, if (isOuter) outward else outward + PI.toFloat(), plan, 0.94f, scaleZ, found)
+                }
+            }
+        }
+    }
+
+    private fun addLot(x: Float, z: Float, facing: Float, plan: Size, scaleX: Float, scaleZ: Float, found: ArrayList<Lot>) {
+        // Whether or not it can stand: the others must not change because of it
+        val chance = random.nextFloat()
+        if (!isOnTile(x, z)) return
+        val dislike = cost(x, z)
+        if (dislike >= NOWHERE) return
+        val half = plan.width * scaleX / 2
+        val depth = plan.depth * scaleZ
+        val radius = min(half, depth / 2) * 0.9f
+        val reach = max(half, depth / 2) - radius
+        val alongX = if (half > depth / 2) cos(facing) else sin(facing)
+        val alongZ = if (half > depth / 2) -sin(facing) else cos(facing)
+        if ((-1..1).any { !isFree(x + alongX * reach * it, z + alongZ * reach * it, radius) }) return
+        if (!isDry(x, z, facing, half * 2, depth)) return
+        // Fills up unevenly: a quarter grows here, a field stays there
+        val along = cos(2 * (atan2(z, x) - stretchAngle))
+        val rank = hypot(x, z - 0.05f) * (1 - stretch * along) + patchiness * sin(x * 5f + phase) * cos(z * 4f + phase) + chance * (if (isWalled) 0.05f else 0.12f) + dislike
+        found.add(Lot(x, z, facing, plan, scaleX, scaleZ, rank))
     }
 
     private fun outskirts() {
@@ -270,19 +368,7 @@ class CityPlan(
             // Turns with the street
             val ahead = 0.03f
             val along = atan2(-(mapZ(centreU + ahead, centreV) - mapZ(centreU - ahead, centreV)), mapX(centreU + ahead, centreV) - mapX(centreU - ahead, centreV))
-            if (!isOnTile(x, z)) continue
-            val dislike = cost(x, z)
-            if (dislike >= NOWHERE) continue
-            val radius = min(half, depth / 2) * 0.9f
-            val reach = max(half, depth / 2) - radius
-            val alongX = if (half > depth / 2) cos(along) else sin(along)
-            val alongZ = if (half > depth / 2) -sin(along) else cos(along)
-            if ((-1..1).any { !isFree(x + alongX * reach * it, z + alongZ * reach * it, radius) }) continue
-            if (!isDry(x, z, along, half * 2, depth)) continue
-            // Fills up unevenly: a quarter grows here, a field stays there
-            val along2 = cos(2 * (atan2(z, x) - stretchAngle))
-            val rank = hypot(x, z - 0.05f) * (1 - stretch * along2) + (if (isWalled) 0.07f else 0.12f) * sin(x * 5f + phase) * cos(z * 4f + phase) + random.nextFloat() * (if (isWalled) 0.05f else 0.12f) + dislike
-            found.add(Lot(x, z, if (isFacingFront) along else along + PI.toFloat(), plan, scale, scaleZ, rank))
+            addLot(x, z, if (isFacingFront) along else along + PI.toFloat(), plan, scale, scaleZ, found)
         }
     }
 

@@ -185,7 +185,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
 
     /** A lane along some points of a tile, fading out at its ends */
-    fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float) {
+    fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float, lift: Float = 0f) {
         if (points.size < 2 || !hasRoomFor(points.size * 4)) return
         var u = 0f
         val first = writer.vertexCount
@@ -199,7 +199,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
             val alpha = if (i == 0) alphaFrom else if (i == points.size - 1) alphaTo else 1f
             for (across in LANE_ACROSS) {
                 val side = (across - 0.5f) * 2 * halfWidth
-                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (across == 0f || across == 1f) 0f else alpha, 0.003f)
+                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (across == 0f || across == 1f) 0f else alpha, 0.003f + lift)
             }
         }
         for (i in 0 until points.size - 1) for (c in 0 until 3) {

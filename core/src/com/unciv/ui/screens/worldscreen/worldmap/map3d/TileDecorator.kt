@@ -11,6 +11,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNE
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.RoadPaths
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.view.CivView
@@ -184,8 +185,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val citySide = suburbSide ?: if (improvement == null && resource == null) cityBeside(view) else null
         if (citySide == null) return
         val city = neighborView(view, citySide)!!.owningCity()!!
-        val roads = if (isRoad(view)) Roads.paths((0 until 6).filter { isRoad(neighborView(view, it)) }, null) else emptyList()
-        fun isFree(x: Float, z: Float, distance: Float) = works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < Roads.HALF_WIDTH * 0.8f + distance }
+        val roads = if (isRoad(view)) RoadPaths.paths((0 until 6).filter { isRoad(neighborView(view, it)) }, null) else emptyList()
+        fun isFree(x: Float, z: Float, distance: Float) = works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + distance }
         val builder = CityBuilder(site, props, buildings, ground)
         if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
         builder.surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
