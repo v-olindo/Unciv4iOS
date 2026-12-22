@@ -61,12 +61,12 @@ edge, so there are no cracks, no outlines and no edge art. Tiles are grouped in 
 A coarser index buffer over the same vertices is used when zoomed out.
 
 **Water** is part of the terrain mesh. Vertices below sea level are drawn flat at sea level and keep their depth, which the fragment
-shader turns into colour, ripples and shoreline foam. No second pass and no blending. Rivers use the same path: each vertex carries its distance to the nearest river edge. The shader makes a bed of it that gets deeper towards the middle, with a muddy bottom and banks of earth and gravel; the land slopes down to it. [Before and after](screenshots/3d-world/rivers-before-after.jpg).
+shader turns into colour, ripples and shoreline foam. No second pass and no blending. Rivers use the same path: each vertex carries its distance to the nearest river edge. The shader makes a bed of it that gets deeper towards the middle, with a muddy bottom and banks of earth and gravel; the land slopes down to it. Rivers have pools and narrows and widen towards the sea; reeds, shingle and bushes grow along them (`Flora.riverBanks`). [Before and after](screenshots/3d-world/rivers-before-after.jpg).
 
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
-**Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
+**Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The sun stands 40° above the horizon, low enough to model hills and give everything a shadow about as long as it is high. Large soft shadows of clouds drift over the land (`clouds`, not in Economy), and plains roll gently so that they catch the light. [Before and after](screenshots/3d-world/light-proposal-before-after.jpg). In two paired runs this cost about 2%, the clouds alone 6 to 13% in Economy, which is why it has none. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
 
 **Shadow map** (`ShadowMap`, Full quality). The view as the sun sees it, 2048 x 1536, fitted to the visible ground and moved in whole texels so that edges do not crawl. Depth is packed into RGBA; no depth textures or extensions. Ground, scenery, buildings and units are drawn into it, but only when something in it changed. `sunlitAt` reads it four times for a soft edge. It covers 9% more than the view on each side, so scrolling redraws it only now and then; while units move, every other frame does. If the frame buffer cannot be made, and in Economy, the baked shadows below are used. With the map, `ShadowMask` only holds the dark rim around the foot of things (`isContactOnly`).
 
@@ -81,6 +81,10 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 **Snow** lies on the top third of mountains, and lower the nearer they are to the poles (`u_latitude`). Steep rock stays bare. Snow and ice tiles have drifts, stones that stick out, and cracks.
 
 **How finely the ground is drawn.** In full, a hexagon has 384 triangles (216 in Economy). Gentle land away from hills and coasts gets the *gentle* pattern unless it is close: every other point inside, all points along the edge so that there are no gaps, 120 triangles (72). Open water and views from afar use every other point throughout. Economy also leaves out grass and other small things from the default zoom outwards, and always draws the simpler buildings.
+
+**Woods from afar.** A mesh of scenery has two lists of triangles over the same vertices (`PropMesh`). From afar a crown is a tent of 6 triangles instead of 30 and trunks are left out. At zoom 0.5 trees take 42,000 triangles instead of 131,000 and look the same. The shadow map uses this list too, unless the view is close.
+
+**Ambient motion** runs at 10 frames per second at most and stops 20 seconds after the last touch (15 and 60 before). Every such frame costs as much power as any other, waves and leaves are slow, and a player who reads or thinks is better served by a cool phone. After each touch that is at most 200 frames, not 900.
 
 **Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains.
 
@@ -291,7 +295,7 @@ Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw
 - Then the ground got shaders of its own for views from afar, and snow, ice and strata were added. Two paired runs, before -> after, ms at zoom 2.0 / 1.0 / 0.5: Full 97 -> 97, 109 -> 94, 86 -> 75; Balanced 89 -> 91, 104 -> 87, 84 -> 71; Economy 37 -> 35, 47 -> 48, 37 -> 38 (unchanged, within the noise).
 - Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
-- With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
+- Frames drop to 0 some seconds after the last touch, and to 0 under a popup.
 - Unit models: 660-960 triangles per figure, one draw call each. Three figures for soldiers, two for scouts, one for civilians.
 
 With the debug option "Show FPS", the game logs these numbers, waiting for the GPU each time.
@@ -319,8 +323,8 @@ Options > Display > "Run benchmark", about a minute and a half. [Results in the 
 - A frame's time runs from its start to after `glFinish`. Without that, a phone's GPU would still be busy when the clock stops. Processor and GPU cannot overlap then, so the times are slightly pessimistic.
 - A quality is recommended if in every view the usual frame takes at most 25 ms and 95% take at most 33 ms: a warm phone runs slower.
 - "Copy results" gives a text with draw calls, triangles, memory (computed, 3D map only, with libGDX's copy of the meshes), the device, its GL version and limits. If a quality fails, the others are still shown, and the text says why.
-- At the end it counts the frames drawn in 10 seconds without a touch, with ambient motion on and off (69 and 2 in the sim; a phone can reach 150 and should stay near 2).
-- The text also says what the triangles are spent on. In the default view, before and after the cuts of the ground and small things: Economy 451,000 and 304,000, Full 508,000 and 490,000, plus about as much again whenever the shadow map is drawn.
+- At the end it counts the frames drawn in 10 seconds without a touch, with ambient motion on and off (at most 100, and about 2).
+- The text also says what the triangles are spent on. In the default view, before and after the cuts of the ground and small things: Economy 451,000 and 245,000, Full 508,000 and 483,000, plus about as much again whenever the shadow map is drawn.
 - The player's game stays in memory and comes back afterwards, with zoom and place. The benchmark's game is never saved (`Autosaves.neverSaved`), does not count for achievements, and leaves settings, tutorial progress and the last new game setup alone.
 - Going to the background repeats the current view. Turning the device ends the run.
 

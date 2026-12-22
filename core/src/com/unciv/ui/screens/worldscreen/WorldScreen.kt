@@ -919,10 +919,10 @@ class WorldScreen(
             mapHolder.scrollX = restoreState.scrollX
             mapHolder.scrollY = restoreState.scrollY
             mapHolder.updateVisualScroll()
+            // The next player on the same device must not go on with the eyes of the one before
+            setSelectedCiv(gameInfo.getCivilization(restoreState.selectedCivName))
+            fogOfWar = restoreState.fogOfWar
         }
-
-        setSelectedCiv(gameInfo.getCivilization(restoreState.selectedCivName))
-        fogOfWar = restoreState.fogOfWar
     }
 
     private suspend fun requestMultiplayerAuthentication(

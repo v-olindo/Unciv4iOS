@@ -751,8 +751,7 @@ internal class Map3DView(
     }
 
     /** Slower once the player has been looking on for a while: enough for people shifting their weight */
-    private fun ambientFps() =
-        if (System.nanoTime() - lastActivityNanos < LIVELY_NANOS) settings.map3dAmbientFps else min(settings.map3dAmbientFps, CALM_FPS)
+    private fun ambientFps() = settings.map3dAmbientFps.coerceIn(1, MAX_AMBIENT_FPS)
 
     /** Waves, trees and waiting units stand still when nobody is looking, to save the battery */
     private fun isAmbientActive() = settings.map3dAmbientFps > 0
@@ -1517,10 +1516,11 @@ internal class Map3DView(
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val MAX_RETRIES = 30
-        private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
+        /** Waves and leaves are slow, so few frames will do, and each costs as much power as one with something going on */
+        private const val MAX_AMBIENT_FPS = 10
+        /** Then the player is reading, thinking or away */
+        private const val AMBIENT_TIMEOUT_NANOS = 20_000_000_000L
         private val NEAREST_FIRST = Comparator<Figure> { a, b -> a.distance.compareTo(b.distance) }
-        private const val LIVELY_NANOS = 15_000_000_000L
-        private const val CALM_FPS = 8
         private const val SECONDS_PER_TILE = 0.35f
         private const val MAX_AIRCRAFT_SHOWN = 2
         /** Of other players' fights per turn, at about a second each */
