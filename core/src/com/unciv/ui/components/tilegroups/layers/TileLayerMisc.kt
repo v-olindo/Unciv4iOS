@@ -81,16 +81,18 @@ class TileLayerYield(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, s
 
         val y = getOrCreateYields()
         y.isVisible = false
+        val isLarge = tileGroup is WorldTileGroup && tileGroup.activeLens == MapLens.Yields
+        y.setScale(if (isLarge) 1f else 0.7f)
         y.run {
             // Update YieldGroup Icon
             if (tileGroup is CityTileGroup)
                 setStats(tileGroup.tileView.getTileStats(viewingCiv, tileGroup.cityView))
             else
-                setStats(tileGroup.tileView.getTileStats(viewingCiv))
+                setStats(tileGroup.tileView.getTileStats(viewingCiv), isLarge)
             toFront()
             // Centre horizontally; recalculate Y now that height is known after setStats
             x = tileX + (tileGroup.width - width) / 2
-            this.y = tileY + tileGroup.height * 0.25f - height / 2
+            this.y = tileY + tileGroup.height * (if (isLarge) 0.45f else 0.25f) - height / 2
             isVisible = true
         }
     }
@@ -192,7 +194,9 @@ class TileLayerResource(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup
 
     override fun doUpdate(viewingCiv: CivView?) {
         val showResourcesAndImprovements = if (tileGroup is WorldTileGroup)
-            UncivGame.Current.settings.showResourcesAndImprovements || tileGroup.activeLens == MapLens.Resources else true
+            (UncivGame.Current.settings.showResourcesAndImprovements || tileGroup.activeLens == MapLens.Resources)
+                && tileGroup.activeLens != MapLens.Yields // They'd cover the yields
+            else true
 
         updateResourceIcon(viewingCiv, showResourcesAndImprovements)
     }
@@ -210,7 +214,9 @@ class TileLayerImprovement(tileGroup: TileGroup, size: Float) : TileLayer(tileGr
 
     override fun doUpdate(viewingCiv: CivView?) {
         val showResourcesAndImprovements = if (tileGroup is WorldTileGroup)
-            UncivGame.Current.settings.showResourcesAndImprovements || tileGroup.activeLens == MapLens.Resources else true
+            (UncivGame.Current.settings.showResourcesAndImprovements || tileGroup.activeLens == MapLens.Resources)
+                && tileGroup.activeLens != MapLens.Yields // They'd cover the yields
+            else true
 
         updateImprovementIcon(showResourcesAndImprovements)
     }

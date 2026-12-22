@@ -15,17 +15,37 @@ import com.unciv.ui.components.extensions.toLabel
 
 class YieldGroup : HorizontalGroup() {
     private var currentStats = Stats()
+    private var isLarge = false
 
-    fun setStats(stats: Stats) {
-        if (currentStats.equals(stats)) return // don't need to update - this is a memory and time saver!
+    /** @param isLarge Show an icon and a number per stat, legible on a phone, instead of small stacked icons */
+    fun setStats(stats: Stats, isLarge: Boolean = false) {
+        if (currentStats.equals(stats) && isLarge == this.isLarge) return // don't need to update - this is a memory and time saver!
         currentStats = stats
+        this.isLarge = isLarge
         clearChildren()
-        for ((stat, amount) in stats) {
+        if (isLarge) addActor(getLargeStats(stats))
+        else        for ((stat, amount) in stats) {
             if (amount > 0f)  // Defense against upstream bugs - negatives would show as "lots"
                 addActor(getStatIconsTable(stat.name, amount.toInt()))
         }
         pack()
         setOrigin(Align.center)
+    }
+
+    private fun getLargeStats(stats: Stats): Table {
+        val table = Table()
+        for ((index, statAndAmount) in stats.filter { it.value >= 1f }.withIndex()) {
+            val (stat, amount) = statAndAmount
+            if (index > 0 && index % 2 == 0) table.row()
+            val cell = Table()
+            cell.add(ImageGetter.getStatIcon(stat.name).surroundWithCircle(19f, circleImageLocation = "StatIcons/Circle")
+                .apply { circle.color = ImageGetter.CHARCOAL })
+            cell.add(amount.toInt().tr().toLabel(Color.WHITE, 20)).padLeft(1f)
+            cell.background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0f, 0.35f))
+            table.add(cell).pad(1f)
+        }
+        table.pack()
+        return table
     }
 
     private fun getIcon(statName: String) =

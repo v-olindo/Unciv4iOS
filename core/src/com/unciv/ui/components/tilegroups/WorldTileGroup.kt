@@ -42,8 +42,9 @@ class WorldTileGroup(tileView: TileView, tileSetStrings: TileSetStrings)
         if (icon != null) {
             icon.setSize(20f, 20f)
             // Position absolutely: tile origin (x,y) + tile-local centre + rightward offset
-            icon.x = x + (width - 20f) / 2 + 20f
-            icon.y = y + (height - 20f) / 2
+            val isYieldLens = activeLens == MapLens.Yields // which needs the middle for itself
+            icon.x = x + (width - 20f) / 2 + (if (isYieldLens) 0f else 20f)
+            icon.y = y + (height - 20f) / 2 + (if (isYieldLens) 24f else 0f)
             layerMisc.addWorkedIcon(icon)
         }
     }
