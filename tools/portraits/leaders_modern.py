@@ -19,7 +19,7 @@ def napoleon():
     brown = st.hair_material("#3b291c", rough=.34)
     w.short_hair(b, brown, [(0, .84), (25, .80), (42, .60), (54, .48), (62, .28), (70, .04), (78, -.18), (84, -.2), (100, -.1), (140, -.42), (180, -.5)], length=.24, count=17000, forward=.5, lift=.035, clump=.5, frizz=.01)
     b.grow("fringe", lambda p: gauss(p[:, 0] - .06, .20) * smooth(.60, .68, p[:, 1]) * (p[:, 1] < .92) * (p[:, 2] > -.5), 2600, .30,
-           lambda p, t, r: np.stack([-.35 + 0 * p[:, 0], -1 + .2 * t, .10 + 0 * p[:, 0]], 1), brown, lift=.035, rise=.3, hug=.8, clump=.6, clumps=60, frizz=.012, radius=.0028)
+           lambda p, t, r: np.stack([-.35 + 0 * p[:, 0], -1 + .2 * t + 0 * p[:, 0], .10 + 0 * p[:, 0]], 1), brown, lift=.035, rise=.3, hug=.8, clump=.6, clumps=60, frizz=.012, radius=.0028)
     # The hat, worn sideways
     felt = st.cloth("felt", "#17161a", rough=.85, sheen=.7, weave=200, strength=.1)
     crown = w.cap(b, felt, y=.78, tilt=.10, height=.52, lift=.07, power=.5, name="crown")
