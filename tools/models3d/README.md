@@ -32,9 +32,17 @@ Each model can hold two meshes: the plain one for afar and for Economy quality, 
 
 - 0: the plain mesh only. Needs nothing but Python.
 - 1, 2: adds a mesh of the same shapes, rounder and finer, with faces, hands, folds and bevels (`geometry.LEVEL`).
-- 3: realistic. True proportions (`rigs.REALISTIC`), and a mesh of bodies, clothes, horses and elephants sculpted as volumes that melt into each other
-  (`sculpt.py`, `real.py`). Triangles that are never seen are dropped (`bake.trim`). `real.install()` puts its parts in the place of those of the same name in `kit.py`,
-  `armour.py`, `props.py` and `mounts.py`; kit without a sculpted version yet is drawn as in level 2.
+- 3: realistic. True proportions (`rigs.REALISTIC`) and sculpted bodies, clothes, animals and ships. The mesh for afar is a thinned version of the same figure (`lod.py`),
+  so units look alike at every zoom.
+
+How level 3 works:
+
+- `sculpt.py`: volumes that melt into each other (distance fields), turned into meshes and thinned by Blender. `sculpt.KEEP` lowers the budget for tiny people.
+- `real.py`, `real_dress.py`, `real_ships.py`: sculpted versions of functions in `kit.py`, `armour.py`, `props.py`, `mounts.py` and `ships.py`, under the same names.
+  `real.install()` puts them in place before `units.py` is imported. A piece without a sculpted version is drawn as in level 2, on the true proportions, so units can be converted piece by piece.
+- Belts, wraps, cloaks, straps and loads are drawn last (`Figure.later`), because they lie on whatever else is worn: `real.outside(f)` tells how far out that is.
+- `f.fine = True` marks what is too small for afar, such as single scales. Put a plain surface under it.
+- `bake.trim` drops triangles that are never seen, `bake.bake` adds soft shadows.
 
 Colours can carry a material (`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. `texture.py` writes the pattern of the materials.
 Levels 1 to 3 bake soft shadows into the detailed mesh. They use Blender's module and numpy, which are build-time tools only; nothing of them ships:

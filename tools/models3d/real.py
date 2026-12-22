@@ -144,13 +144,16 @@ def _complexion(tone, stubble=0.0):
 
 def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
     flesh = _flesh(tone)
+    f.dressed = chest is not None
     if chest is None: f.sculpt(mesh(_TORSO, (-0.27, 0.82, -0.18), (0.27, 1.60, 0.16), 800, 0.009, 'torso'), flesh, bones=_trunk, material=1)
     else:
         # Under the clothes only the neck shows
         f.sculpt(mesh(cut(_TORSO, low=1.42), (-0.26, 1.40, -0.12), (0.26, 1.60, 0.10), 220, 0.009, 'neck'), flesh, bones=_neck, material=1)
     face(f, tone)
     for side, s in (('R', -1), ('L', 1)):
-        f.sculpt(mesh(_arm_volume(s), (min(s * 0.13, s * 0.31), 0.88, -0.09), (max(s * 0.13, s * 0.31), 1.49, 0.09), 320, 0.007, 'arm' + side), flesh, bones=_arm(side), material=1)
+        # Under sleeves the shoulder makes room for them
+        arm = _arm_volume(s) if chest is None else grow(_arm_volume(s), lambda p: -0.013 * _ease((p[:, 1] - 1.24) / 0.06))
+        f.sculpt(mesh(arm, (min(s * 0.13, s * 0.31), 0.88, -0.09), (max(s * 0.13, s * 0.31), 1.49, 0.09), 320, 0.007, ('arm', side, chest is None)), flesh, bones=_arm(side), material=1)
         f.sculpt(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), flesh, bones='fore' + side, material=1)
         if not covered: f.sculpt(mesh(_leg_volume(s), (min(0, s * 0.21), 0.05, -0.13), (max(0, s * 0.21), 1.06, 0.13), 380, 0.009, 'leg' + side), flesh, bones=_leg(side), material=1)
         bones = lambda p, side=side: (['shin' + side] * len(p), ['shin' + side] * len(p), np.ones(len(p)))
@@ -205,7 +208,7 @@ def _gathers(p):
 
 def _bust(thick, low=0.98, collar=1.485, rough=0.006):
     """Cloth over the trunk"""
-    def by(p): return thick + 0.004 + _gathers(p) + 0.016 * np.exp(-((p[:, 1] - 1.10) / 0.045) ** 2)
+    def by(p): return thick + 0.004 + _gathers(p) + 0.009 * np.exp(-((p[:, 1] - 1.115) / 0.040) ** 2)
     return cut(grow(_TORSO, by), low=low, high=lambda p: collar - 0.055 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0) - 0.02 * (np.abs(p[:, 0]) < 0.09))
 
 
@@ -223,31 +226,48 @@ def _hanging(top, low, waist, hem, depth, folds, squash=0.80, forward=0.0):
 
 
 def _sleeve(s, low, wide, seed=0.0):
-    rows = [(s * 0.196, 1.415, 0, 0.062, 0.064), (s * 0.214, 1.34, 0, wide * 0.93, wide), (s * 0.228, low, 0, wide, wide * 1.04)]
+    rows = [(s * 0.194, 1.415, 0, 0.066, 0.068), (s * 0.214, 1.34, 0, wide * 0.96, wide * 1.03), (s * 0.228, low, 0, wide, wide * 1.04)]
     if low < 1.1: rows = [(s * 0.196, 1.415, 0, 0.062, 0.064), (s * 0.214, 1.34, 0, wide, wide * 1.02), (s * 0.240, 1.14, 0, wide * 0.82, wide * 0.86), (s * 0.249, low, 0.006, wide * 0.66, wide * 0.72)]
     volume = chain(rows)
     return cut(grow(volume, lambda p: 0.0045 * np.sin(p[:, 1] * 62 + 9 * np.sin(p[:, 2] * 24 + seed) + p[:, 0] * 30) + 0.003 * waves(p * 1.5, seed)), low=low)
 
 
-def _skirt_mesh(f, color, team, top, length, waist, hem, folds, depth, triangles, squash=0.80):
+def _skirt_mesh(f, color, team, top, length, waist, hem, folds, depth, triangles, squash=0.80, border=None):
+    """[border]: (height, colour, team) of a band along the hem"""
     low = top - length
     m = mesh(_hanging(top, low, waist, hem, depth, folds, squash), (-hem * 1.3, low - 0.03, -hem * 1.2), (hem * 1.3, top + 0.02, hem * 1.2), triangles, 0.0085, ('skirt', top, length, waist, hem, folds, depth, squash))
+    if border:
+        from real_dress import split
+        wide, trim, trim_team = border
+        band, m = split(m, lambda p: p[:, 1] - low - wide)
+        f.sculpt(band, trim, trim_team, _skirt, getattr(trim, 'material', 0))
     f.sculpt(m, _dyed(color, hem=low), team, _skirt, getattr(color, 'material', 0))
 
 
+def outside(f):
+    """How far from the skin the next thing over the trunk lies"""
+    return (0.048 if f.armoured else 0.040 if f.dressed else 0.008) + (0.018 if f.wrapped else 0)
+
+
+def upper(f, color, team=PLAIN):
+    """Loose cloth over the chest, or what shows of it round the armour worn over it"""
+    f.dressed = True
+    def draw():
+        material = getattr(color, 'material', 0)
+        if f.armoured: f.sculpt(mesh(cut(grow(_TORSO, 0.012), low=1.36, high=lambda p: 1.492 - 0.045 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0)), (-0.28, 1.34, -0.17), (0.28, 1.52, 0.16), 220, 0.009, 'collar'), color, team, 'torso', material)
+        else: f.sculpt(mesh(_bust(0.016), (-0.30, 0.96, -0.20), (0.30, 1.52, 0.18), 760, 0.009, 'bust'), _dyed(color, relief=_gathers), team, _trunk, material)
+    f.later(0, draw)
+
+
 def tunic(f, color, length=0.42, team=PLAIN, trim=None, trim_team=PLAIN):
-    f.sculpt(mesh(_bust(0.016), (-0.30, 0.96, -0.20), (0.30, 1.52, 0.18), 760, 0.009, 'bust'), _dyed(color, relief=_gathers), team, _trunk, getattr(color, 'material', 0))
-    _skirt_mesh(f, color, team, 1.045, length, 0.170, 0.222, 11, 0.085, 620)
+    upper(f, color, team)
+    _skirt_mesh(f, color, team, 1.045, length, 0.176, 0.236, 11, 0.085, 620, border=(0.045, trim, trim_team) if trim else None)
     for side, s in (('R', -1), ('L', 1)):
         f.sculpt(mesh(_sleeve(s, 1.225, 0.063, s), (min(s * 0.12, s * 0.32), 1.20, -0.10), (max(s * 0.12, s * 0.32), 1.50, 0.10), 300, 0.007, 'sleeve' + side), _dyed(color), team, _arm(side), getattr(color, 'material', 0))
-    if trim:
-        low = 1.045 - length
-        band = cut(grow(_hanging(1.045, low, 0.170, 0.222, 0.085, 11), 0.003), high=low + 0.035)
-        f.sculpt(mesh(band, (-0.28, low - 0.03, -0.25), (0.28, low + 0.06, 0.25), 420, 0.007, ('trim', length)), trim, trim_team, _skirt)
 
 
 def kilt(f, color, length=0.40, flare=0.20, team=PLAIN):
-    _skirt_mesh(f, color, team, 1.05, length, 0.170, max(0.218, flare * 1.03), 12, 0.080, 620)
+    _skirt_mesh(f, color, team, 1.05, length, 0.170, max(0.230, flare * 1.08), 12, 0.080, 620)
 
 
 def trousers(f, color):
@@ -260,10 +280,14 @@ def trousers(f, color):
 
 
 def belt(f, color, team=PLAIN, out=0.0):
-    rows = [[((0.176 + out) * k * sin(a), y, (0.176 + out) * k * 0.745 * cos(a)) for a in (2 * pi * i / 28 for i in range(28))] for y, k in ((1.016, 0.985), (1.018, 1.045), (1.040, 1.055), (1.062, 1.045), (1.064, 0.985))]
+    f.later(1, lambda: _belt(f, color, team, out + (0.022 if f.armoured else 0.0)))
+
+
+def _belt(f, color, team, out):
+    rows = [[((0.184 + out) * k * sin(a), y, (0.184 + out) * k * 0.755 * cos(a)) for a in (2 * pi * i / 28 for i in range(28))] for y, k in ((1.016, 0.985), (1.018, 1.045), (1.040, 1.055), (1.062, 1.045), (1.064, 0.985))]
     f.put('hips', smooth(skin(rows, caps=False)), color, team)
-    f.put('hips', box((0.0, 1.040, 0.140 + out * 0.8), 0.050, 0.052, 0.010), BRASS)
-    f.put('hips', box((0.0, 1.040, 0.144 + out * 0.8), 0.030, 0.032, 0.008), scale(color, 0.6), team)
+    f.put('hips', box((0.0, 1.040, 0.148 + out * 0.8), 0.050, 0.052, 0.010), BRASS)
+    f.put('hips', box((0.0, 1.040, 0.152 + out * 0.8), 0.030, 0.032, 0.008), scale(color, 0.6), team)
     # The end of the strap hangs down
     f.put('hips', moved(box((0.036, 0.965, 0.146 + out), 0.026, 0.130, 0.008), rotation(0, 0, 3)), scale(color, 0.92), team)
 
@@ -277,7 +301,10 @@ def _facing(solid, center):
     return out
 
 
-def cloak(f, color, team=PLAIN, length=0.80):
+def cloak(f, color, team=PLAIN, length=0.80): f.later(2, lambda: _cloak(f, color, team, length, 0.010 if f.armoured else 0.0))
+
+
+def _cloak(f, color, team, length, out):
     """Heavy wool pinned on the right shoulder, falling down the back in deep folds"""
     low, rows = 1.50 - length, []
     for k in range(7):
@@ -286,14 +313,14 @@ def cloak(f, color, team=PLAIN, length=0.80):
         for i in range(33):
             b = (i / 32 * 2 - 1) * (1.72 - 0.16 * d)
             fold = cos(b * 8 + 1.3 * sin(3 * b)) * (0.75 + 0.25 * cos(3 * b + 1))
-            r = (0.190 + 0.075 * d) * (1 + (0.022 + 0.085 * d) * fold)
+            r = (0.194 + out + 0.075 * d) * (1 + (0.022 + 0.085 * d) * fold)
             row.append((r * sin(b) * (1.10 - 0.12 * (1 - d)), 1.435 - (1.435 - low) * d + 0.012 * d * fold - 0.030 * (1 - d) * abs(b), -0.012 - 0.050 * d - 0.80 * r * cos(b)))
         rows.append(row)
     f.put('torso', smooth(_facing(skin(rows, None, False), (0, 1.1, 0.0))), color, team)
-    collar = cut(grow(melt(0.06, _TORSO, *both(lambda s: ell((s * 0.19, 1.395, 0), 0.062, 0.066, 0.066))), lambda p: 0.026 + 0.008 * np.sin(p[:, 1] * 95 + p[:, 0] * 16 * np.sign(p[:, 2]) + 3 * np.sin(p[:, 0] * 14))),
+    collar = cut(grow(melt(0.06, _TORSO, *both(lambda s: ell((s * 0.19, 1.395, 0), 0.062, 0.066, 0.066))), lambda p: 0.030 + out + 0.008 * np.sin(p[:, 1] * 95 + p[:, 0] * 16 * np.sign(p[:, 2]) + 3 * np.sin(p[:, 0] * 14))),
                  low=lambda p: 1.372 + 0.05 * (p[:, 2] > 0) * np.clip(p[:, 2] / 0.08, 0, 1) - 0.30 * np.abs(p[:, 0] + 0.03) * (p[:, 2] < 0.05), high=lambda p: 1.515 - 0.25 * np.clip(p[:, 2], 0, 1))
-    f.sculpt(mesh(collar, (-0.30, 1.28, -0.20), (0.30, 1.55, 0.18), 480, 0.0085, 'cloak collar'), _dyed(color), team, 'torso', getattr(color, 'material', 0))
-    f.put('torso', moved(plate(ring_points(0.024, 0.024, 10), 0.008, 0.010), multiply(translation((-0.105, 1.432, 0.128)), rotation(-28, -14, 0))), BRASS)
+    f.sculpt(mesh(collar, (-0.30, 1.28, -0.20), (0.30, 1.55, 0.18), 480, 0.0085, ('cloak collar', out)), _dyed(color), team, 'torso', getattr(color, 'material', 0))
+    f.put('torso', moved(plate(ring_points(0.024, 0.024, 10), 0.008, 0.010), multiply(translation((-0.105, 1.432, 0.134 + out)), rotation(-28, -14, 0))), BRASS)
 
 
 # --- Hair
@@ -977,11 +1004,12 @@ def howdah(f):
 
 def turban(f, cloth=kit.WHITE, team=NATION1, jewel=armour.GOLD):
     """Long cloth wound round and round"""
-    volume = ell((0, 1.712, -0.014), 0.098, 0.070, 0.108)
-    wraps = [ell((0, 1.708 + 0.012 * i, -0.012), 0.122 - 0.012 * i, 0.028, 0.132 - 0.012 * i, (-14, 12, -6)[i]) for i in range(3)]
+    volume = ell((0, 1.728, -0.016), 0.096, 0.082, 0.106)
+    wraps = [ell((0.006 * (-1) ** i, 1.692 + 0.021 * i, -0.014), 0.118 - 0.010 * i, 0.021, 0.130 - 0.011 * i, (-12, 10, -9, 7)[i]) for i in range(4)]
+    volume = melt(0.01, volume, chain([(0.02, 1.70, -0.125, 0.022, 0.010), (0.034, 1.60, -0.140, 0.026, 0.009), (0.038, 1.50, -0.150, 0.024, 0.008)]))
     def f0(p): return melt(0.008, volume, *wraps)(p) - 0.003 * np.sin(p[:, 1] * 210 + 26 * p[:, 0] * np.sign(p[:, 2]) + 8 * p[:, 2])
-    f.sculpt(mesh(f0, (-0.15, 1.65, -0.17), (0.15, 1.81, 0.15), 620, 0.0062, 'turban'), _dyed(cloth), team, 'head')
-    f.put('head', ball((0, 1.728, 0.122), 0.010, 0.014, 0.007, 8, 4), jewel)
+    f.sculpt(mesh(f0, (-0.15, 1.47, -0.18), (0.15, 1.84, 0.15), 760, 0.0062, 'turban'), _dyed(cloth), team, lambda p: (['head'] * len(p), ['torso'] * len(p), _ease((p[:, 1] - 1.52) / 0.09 + 0.5)))
+    f.put('head', ball((0, 1.722, 0.124), 0.010, 0.014, 0.007, 8, 4), jewel)
 
 
 def loincloth(f, color, team=PLAIN):
@@ -1080,8 +1108,12 @@ _MOUNTS = ('horse', 'saddle_cloth', 'bridle', 'elephant', 'caparison', 'howdah')
 def install():
     """Before units.py is imported, because its tables keep what they find. Seen from afar (level 0) everything stays simple."""
     def choice(simple, sculpted): return lambda *a, **k: (sculpted if geometry.LEVEL else simple)(*a, **k)
+    import real_dress
+    import real_ships
+    import ships
     here = globals()
-    for module, names in ((kit, _KIT), (armour, _ARMOUR), (props, _PROPS), (mounts, _MOUNTS)):
-        for name in names: setattr(module, name, choice(getattr(module, name), here[name]))
+    for source, module, names in ((here, kit, _KIT), (here, armour, _ARMOUR), (here, props, _PROPS), (here, mounts, _MOUNTS),
+                                  (vars(real_dress), kit, real_dress.KIT), (vars(real_dress), armour, real_dress.ARMOUR), (vars(real_dress), props, real_dress.PROPS), (vars(real_dress), mounts, real_dress.MOUNTS), (vars(real_ships), ships, real_ships.NAMES)):
+        for name in names: setattr(module, name, choice(getattr(module, name), source[name]))
     import classical
     for name, build in UNITS.items(): classical.UNITS[name] = choice(classical.UNITS[name], build)

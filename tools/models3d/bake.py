@@ -29,7 +29,7 @@ def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attac
     spots = np.concatenate((triangles, triangles[:, :1]), 1)
     seen = apart.copy()
     directions = np.array(_DIRECTIONS)[np.linspace(0, RAYS - 1, rays).astype(int)]
-    for clip, seconds in moments:
+    for moment, (clip, seconds) in enumerate(moments):
         if clip not in figure.rig.clips: continue
         pose, _ = pose_at(figure.rig.clips[clip], seconds)
         bones = np.array([rig.posed(b, pose) for b in figure.bones])
@@ -41,9 +41,10 @@ def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attac
             up = geometry.unit(tuple(out[t]))
             side, across = geometry.frame(up)
             corners = p[triangles[t]]
-            for start in (middle[t], *(middle[t] * 0.2 + c * 0.8 for c in corners)):
+            # Thoroughly at rest; what is still hidden then only gets a glance in the other poses
+            for start in (middle[t], *(middle[t] * 0.2 + c * 0.8 for c in corners)) if not moment else (middle[t],):
                 start = Vector(start) + Vector(up) * 0.004
-                if any(tree.ray_cast(start, Vector([side[k] * d[0] + across[k] * d[1] + up[k] * d[2] for k in range(3)]), 0.6)[0] is None for d in directions):
+                if any(tree.ray_cast(start, Vector([side[k] * d[0] + across[k] * d[1] + up[k] * d[2] for k in range(3)]), 0.6)[0] is None for d in (directions if not moment else directions[::2])):
                     seen[t] = True
                     break
     kept = triangles[seen]

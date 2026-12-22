@@ -988,8 +988,8 @@ internal class Map3DView(
         for (figure in figures) figure.isDetailed = false
         val isClose = mapHolder.scaleX >= DETAILED_UNITS_ZOOM
         val triangles = when (settings.map3dQuality) {
-            GameSettings.Map3DQuality.Full -> 400_000
-            GameSettings.Map3DQuality.Balanced -> 250_000
+            GameSettings.Map3DQuality.Full -> 120_000
+            GameSettings.Map3DQuality.Balanced -> 60_000
             GameSettings.Map3DQuality.Economy -> 0
         }
         scene.models.startFrame()
@@ -1335,7 +1335,7 @@ internal class Map3DView(
         /** In stage units, one of which is about 0.6 pt on a phone */
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f
-        private const val HEAD_HEIGHT = 0.98f
+        private const val HEAD_HEIGHT = 1.12f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val NEAR_UNIT_SCALE = 1.08f
         private const val UNIT_SPRITE_SCALE = 1.45f

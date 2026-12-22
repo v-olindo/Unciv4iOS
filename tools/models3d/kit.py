@@ -129,6 +129,27 @@ def beard(f, color):
     f.put('head', ball((0, 1.555, 0.055), 0.066, 0.075, 0.06, 6, 3), color)
 
 
+def hem_squares(f):
+    for i in range(6):
+        a = pi * (i + 0.5) / 3
+        f.put('hips', box((sin(a) * 0.222, 0.70, cos(a) * 0.188 + 0.01), 0.055, 0.055, 0.055), (0.95, 0.92, 0.84))
+
+
+def hem_band(f, color): f.put('hips', tube((0, 0.80, 0.01), (0, 0.73, 0.01), 0.190, 0.200, 8, 0.80, caps=False), color)
+
+
+def legging_fringe(f, color):
+    for side, s in (('R', -1), ('L', 1)):
+        for y in (0.44, 0.34, 0.24): f.put('shin' + side, [flat((s * 0.17, y, 0), (s * 0.23, y - 0.05, 0.01), (s * 0.165, y - 0.07, 0))], color)
+
+
+def blue_crown(f): f.put('head', ball((0, 1.735, -0.03), 0.120, 0.135, 0.140, 8, 4), (0.16, 0.30, 0.62))
+
+
+def necklace(f, color, team=PLAIN, y=1.445, drop=0.030, beads=22):
+    f.put('torso', tube((0, y - 0.010, 0.004), (0, y + 0.015, 0), 0.128, 0.112, 8, 0.82, caps=False), color, team)
+
+
 def headband(f, color, team=PLAIN):
     f.put('head', tube((0, 1.675, 0), (0, 1.71, -0.004), 0.107, 0.106, 8, caps=False), color, team)
 

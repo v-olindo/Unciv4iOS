@@ -7,6 +7,7 @@ from rigs import HUMANOID, REALISTIC, STAND, keyframes
 
 METRE = 0.64  # world units; a hexagon's corner radius is 1
 
+PATTERN = 2.6  # repetitions of a material's pattern per metre of a figure
 PLAIN, NATION1, NATION2 = 1.0, 0.5, 0.0  # vertex alpha: own colour, nation's outer colour, nation's inner colour
 
 
@@ -25,12 +26,34 @@ class Figure:
     def __init__(self, rig, size=1.0):
         """[size] scales the finished model, for things too large to stand on a tile at the size of people"""
         self.rig = rig
-        if REALISTIC: size *= 1.08 if 'trunk' in rig.bones else 1.22 if 'foreLegR' in rig.bones else 1.10  # true to each other, as far as a tile allows
+        if REALISTIC: size *= 0.97 if 'trunk' in rig.bones else 1.12 if 'foreLegR' in rig.bones else 1.015  # true to each other, as far as a tile allows
         self.metre = METRE * size
         self.broadside = False  # long things rest showing their side instead of their front
         self.bones = list(rig.bones)
         self.vertices, self.index, self.indices = [], {}, []
         self.soft = rig.shape  # people have joints that bend
+        self.fine = False  # whether what is being added is too small to be seen from afar, see lod.py
+        self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
+
+    def without_fine(self):
+        out = self.copy_empty()
+        out.vertices = self.vertices
+        out.indices = [i for t in range(0, len(self.indices), 3) if not self.vertices[self.indices[t]][16] for i in self.indices[t:t + 3]]
+        return out
+
+    def copy_empty(self):
+        out = Figure(self.rig)
+        out.metre, out.broadside = self.metre, self.broadside
+        return out
+
+    def later(self, order, draw):
+        """Puts off drawing something that depends on what else is worn: 0 cloth on the body, 1 belts and wraps, 2 cloaks, 3 straps and loads"""
+        self.pending.append((order, draw))
+
+    def finish(self):
+        for _, draw in sorted(self.pending, key=lambda entry: entry[0]): draw()
+        self.pending = []
+        return self
 
     def put(self, bone, solid, color, team=PLAIN):
         """Adds a solid given at rest. With a team colour, [color] is multiplied with it."""
@@ -48,7 +71,7 @@ class Figure:
         self._add(target, [tuple((tuple(new_hand[i] + (p[i] - hand[i]) * k for i in range(3)), n) for p, n in triangle) for triangle in resting], color, team)
 
     def _add(self, bone, solid, color, team):
-        """Vertices: position, normal, colour, team, bone, second bone, weight of the first, material, texture coordinates"""
+        """Vertices: position, normal, colour, team, bone, second bone, weight of the first, material, the axis its pattern is seen along (3: none)"""
         if not solid: return
         # Painted shading, as on a miniature: light from above, dark towards the bottom and underneath. Up close baked shadows take over.
         low = min(p[1] for triangle in solid for p, _ in triangle)
@@ -63,12 +86,12 @@ class Figure:
             axis = max(range(3), key=lambda k: abs(face[k]))
             for position, normal in triangle:
                 tone = 1 + depth * (-0.30 + 0.40 * (position[1] - low) / max(high - low, 1e-6)) - 0.16 * max(0, -normal[1])
-                other, weight, spot = here, 1.0, (0.0, 0.0)
+                other, weight, spot = here, 1.0, 3
                 if geometry.LEVEL:
                     other, weight = self._joint(bone, position)
-                    spot = tuple(round(position[k] * 2.6, 3) for k in range(3) if k != axis)
+                    spot = axis
                 vertex = tuple(round(c * self.metre, 4) + 0.0 for c in position) + tuple(round(c, 2) + 0.0 for c in normal) \
-                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material) + spot
+                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material, spot, 0, self.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
@@ -95,8 +118,7 @@ class Figure:
             axis = max(range(3), key=lambda k: abs(face[k]))
             for i in triangle:
                 at, normal, c, bone0, bone1, w = ready[i]
-                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material) \
-                    + tuple(round(at[k] * 2.6, 3) for k in range(3) if k != axis)
+                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material, axis, 0, on.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
@@ -130,7 +152,7 @@ class Figure:
     def write(self, path, slots, near=None):
         """
         Packed file, big-endian, read by PackedModel.kt. [slots]: where the unit's figures stand, in world units. [near]: the same figure in more detail.
-        "U3D3", the length of the first block, then one or two blocks compressed with gzip: skeleton, clips and the mesh seen from afar; and the detailed mesh.
+        "U3D4", the length of the first block, then one or two blocks compressed with gzip: skeleton, clips and the mesh seen from afar; and the detailed mesh.
         """
         rig = self.rig.stylised()
         out = bytearray()
@@ -166,38 +188,34 @@ class Figure:
                     if slides: sized(lift)
         blocks = [gzip.compress(bytes(out) + self._packed_mesh(), 9, mtime=0)]
         if near: blocks.append(gzip.compress(near._packed_mesh(), 9, mtime=0))
-        with open(path, 'wb') as file: file.write(b'U3D3' + struct.pack('>I', len(blocks[0])) + b''.join(blocks))
+        with open(path, 'wb') as file: file.write(b'U3D4' + struct.pack('>I', len(blocks[0])) + b''.join(blocks))
         return len(self.indices) // 3, len(self.vertices)
 
     def _packed_mesh(self):
         """
-        Column by column, each value as the difference from the one before it, which compresses well: 3 positions and 2 texture coordinates of 16 bits
-        (first all high bytes, then all low ones), then 3 for the normal, 4 colours, 2 bones, weight, material of 8 bits. Indices count back from the next new vertex.
+        Column by column, each value as the difference from the one before it, which compresses well: 3 positions of 16 bits (first all high bytes, then
+        all low ones), then of 8 bits 3 for the normal, 4 colours, 2 bones, weight, material, and the axis along which the material's pattern is seen
+        (3: none), from which the reader works out texture coordinates. Indices count back from the next new vertex.
+        Precision is what can be seen: half a millimetre, 64 shades, 63 steps of a normal.
         """
-        unit = max(abs(c) for v in self.vertices for c in v[:3]) / 32767
-        rich = len(self.vertices[0]) > 11
+        unit = max(abs(c) for v in self.vertices for c in v[:3]) / 4095
         rows, number, order = [], {}, []
         for i in self.indices:
             v = self.vertices[i]
-            u = [round(c * 256) for c in v[14:16]]
-            row = (*(round(c / unit) for c in v[:3]), *u, *(round(max(-1, min(1, c)) * 127) for c in v[3:6]), *(round(c * 255) for c in v[6:9]), (0, 126, 254)[round(v[9] * 2)],
-                   v[10], v[11], round(v[12] * 255) if v[11] != v[10] else 255, v[13])
+            row = (*(round(c / unit) for c in v[:3]), *(round(max(-1, min(1, c)) * 31.5) * 4 for c in v[3:6]), *(min(255, round(c * 63) * 4) for c in v[6:9]), (0, 126, 254)[round(v[9] * 2)],
+                   v[10], v[11], round(v[12] * 15) * 17 if v[11] != v[10] else 255, v[13], v[14])
             if row not in number:
                 number[row] = len(rows)
                 rows.append(row)
             order.append(number[row])
         assert len(rows) < 65536, len(rows)
-        # The pattern repeats every 256, so texture coordinates can be moved to where they are never negative
-        low = [min(r[k] for r in rows) // 256 * 256 for k in (3, 4)]
-        rows = [r[:3] + (r[3] - low[0], r[4] - low[1]) + r[5:] for r in rows]
-        assert max(max(r[3:5]) for r in rows) < 32000
-        out = bytearray(struct.pack('>fHI', unit, len(rows), len(order)))
+        out = bytearray(struct.pack('>ffHI', unit, PATTERN / self.metre, len(rows), len(order)))
         def wide(values):
             steps = [(b - a) & 0xFFFF for a, b in zip([0] + values, values)]
             out.extend(s >> 8 for s in steps)
             out.extend(s & 255 for s in steps)
-        for k in range(5): wide([r[k] for r in rows])
-        for k in range(5, 16):
+        for k in range(3): wide([r[k] for r in rows])
+        for k in range(3, 15):
             values = [r[k] for r in rows]
             out.extend((b - a) & 255 for a, b in zip([0] + values, values))
         back, new = [], 0
@@ -217,6 +235,8 @@ class Person(Figure):
     def __init__(self, whole, on, at, size, live=(), pose=None, prefix='', facing=0):
         super().__init__(HUMANOID)
         self.whole = whole
+        self.pending = whole.pending
+        self.waiting = len(self.pending)
         pose = STAND if pose is None else pose
         shape = HUMANOID.stylised()
         base = multiply(translation(at), ((size, 0, 0, 0), (0, size, 0, 0), (0, 0, size, 0)))
@@ -233,6 +253,11 @@ class Person(Figure):
         if 'flash' in live: self.places['flash'] = (prefix + 'flash', self.places['foreR'][1])
         self.size = size
 
+    def finish_now(self):
+        """Draws what this person has put off, without waiting for the rest of the model"""
+        mine, self.pending[self.waiting:] = self.pending[self.waiting:], []
+        for _, draw in sorted(mine, key=lambda entry: entry[0]): draw()
+
     def sculpt(self, mesh, color, team=PLAIN, bones=None, material=None):
         self.whole.sculpt(mesh, color, team, bones, material, self)
 
@@ -243,4 +268,5 @@ class Person(Figure):
 
     def _add(self, bone, solid, color, team):
         target, matrix = self.places[bone]
+        self.whole.fine = self.fine
         self.whole._add(target, [tuple((p, unit(n)) for p, n in triangle) for triangle in moved(solid, matrix)], color, team)

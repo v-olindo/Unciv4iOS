@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Writes all generated unit models. Run from anywhere: python3 tools/models3d/build.py [detail level, default 1] [parts of names, comma separated]
+Writes all generated unit models. Run from anywhere: python3 tools/models3d/build.py [detail level, default 1] [parts of names, or =whole names, comma separated]
 0: plain. 1, 2: rounder and finer. 3: realistic, with true proportions and sculpted bodies.
 Level 0 needs nothing but Python; the others use Blender's module, see README.md. Uses every processor.
 """
@@ -26,14 +26,21 @@ def write(job):
     name, level = job
     geometry.set_level(0)
     figure, slots = UNITS[name]()
+    figure.finish()
     near = None
     if level:
         geometry.set_level(min(level, 2))
-        near = UNITS[name]()[0]
+        near = UNITS[name]()[0].finish()
         if not os.environ.get('NO_BAKE'):
             import bake
-            if level == 3: bake.trim(near)
-            bake.bake(near)
+            coarse = near.without_fine() if level == 3 and any(v[16] for v in near.vertices) else None
+            for f in (near, coarse):
+                if not f: continue
+                if level == 3: bake.trim(f)
+                bake.bake(f)
+    if level == 3:
+        import lod
+        figure = lod.thinned(coarse or near, min(MAX_TRIANGLES // len(slots), 3000))
     path = os.path.join(OUTPUT, name + '.u3d')
     triangles, vertices = figure.write(path, slots, near)
     return name, triangles, triangles * len(slots), len(near.indices) // 3 if near else 0, os.path.getsize(path)
@@ -45,7 +52,7 @@ if __name__ == '__main__':
     os.makedirs(OUTPUT, exist_ok=True)
     total = count = 0
     with Pool() as pool:
-        for name, triangles, all_figures, detailed, size in pool.imap(write, [(n, level) for n in UNITS if any(w in n for w in wanted)]):
+        for name, triangles, all_figures, detailed, size in pool.imap(write, [(n, level) for n in UNITS if any(w[1:] == n if w.startswith('=') else w in n for w in wanted)]):
             print(f'{name}: {triangles} triangles, {detailed} in detail, {size // 1024} KB')
             total += size
             count += 1

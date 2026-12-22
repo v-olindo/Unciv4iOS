@@ -34,12 +34,13 @@ import java.util.zip.GZIPInputStream
  */
 object PackedModel {
     const val EXTENSION = "u3d"
-    private const val MAGIC = 0x55334433 // "U3D3"
+    private const val MAGIC = 0x55334434 // "U3D4"
     private const val HEADER_BYTES = 8
     private const val FLOATS_PER_VERTEX = 7
     /** Against broken files, which could ask for gigabytes */
     private const val MAX_INDICES = 300_000
     private const val BONES_AT = 5
+    private const val TEXTURE_SHIFT = 32f
 
     /** 28 bytes a vertex. Whole numbers of 8 and 16 bits are read by the GPU as fractions of 255 and 32767. */
     private fun attributes() = arrayOf(
@@ -126,13 +127,13 @@ object PackedModel {
 
     private fun readMesh(input: DataInputStream, name: String): ModelMesh {
         val unit = input.readFloat()
+        val pattern = input.readFloat()
         val count = input.readUnsignedShort()
         val indexCount = input.readInt()
         require(indexCount in 0..MAX_INDICES) { "$indexCount indices" }
 
         val positions = kotlin.Array(3) { input.readShorts(count) }
-        val texture = kotlin.Array(2) { input.readShorts(count) }
-        val bytes = kotlin.Array(11) { input.readBytes(count) }
+        val bytes = kotlin.Array(12) { input.readBytes(count) }
         val vertices = FloatArray(count * FLOATS_PER_VERTEX)
         for (i in 0 until count) {
             val at = i * FLOATS_PER_VERTEX
@@ -141,7 +142,11 @@ object PackedModel {
             vertices[at + 3] = fourBytes(bytes[0][i], bytes[1][i], bytes[2][i], 0)
             vertices[at + 4] = fourBytes(bytes[3][i], bytes[4][i], bytes[5][i], bytes[6][i])
             vertices[at + BONES_AT] = fourBytes(bytes[7][i], bytes[8][i], bytes[9][i], bytes[10][i])
-            vertices[at + 6] = java.lang.Float.intBitsToFloat((texture[0][i].toInt() and 0xFFFF) or (texture[1][i].toInt() shl 16))
+            // The material's pattern is laid on along one axis, or not at all
+            val axis = bytes[11][i].toInt()
+            val across = vertices[at + (if (axis == 0) 1 else 0)] * pattern
+            val along = vertices[at + (if (axis == 2) 1 else 2)] * pattern
+            vertices[at + 6] = if (axis == 3) 0f else java.lang.Float.intBitsToFloat(textureShort(across) or (textureShort(along) shl 16))
         }
 
         val high = ByteArray(indexCount).also { input.readFully(it) }
@@ -166,6 +171,9 @@ object PackedModel {
             })
         }
     }
+
+    /** In 256ths, moved by whole repetitions to where it is never negative */
+    private fun textureShort(value: Float) = ((value + TEXTURE_SHIFT) * 256f).toInt().coerceIn(0, 0x7E00)
 
     private fun fourBytes(a: Byte, b: Byte, c: Byte, d: Byte) =
         java.lang.Float.intBitsToFloat((a.toInt() and 0xFF) or ((b.toInt() and 0xFF) shl 8) or ((c.toInt() and 0xFF) shl 16) or ((d.toInt() and 0xFF) shl 24))

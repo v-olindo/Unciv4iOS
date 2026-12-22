@@ -163,12 +163,14 @@ def slope(field, points, step=0.0015):
     return out / np.maximum(np.linalg.norm(out, axis=1), 1e-9)[:, None]
 
 
+KEEP = 1.0  # share of the triangles asked for; less for people that are tiny on the finished model
 _done = {}
 
 
 def mesh(field, low, high, triangles, step=0.008, name=None):
     """[triangles]: how many to keep. [name]: remember the result under it."""
-    if name in _done: return _done[name]
+    kept = name if KEEP == 1.0 else (name, KEEP)
+    if name and kept in _done: return _done[kept]
     import bpy
     points, quads = _nets(field, low, high, step)
     data = bpy.data.meshes.new('part')
@@ -176,7 +178,7 @@ def mesh(field, low, high, triangles, step=0.008, name=None):
     thing = bpy.data.objects.new('part', data)
     bpy.context.scene.collection.objects.link(thing)
     thin = thing.modifiers.new('thin', 'DECIMATE')
-    thin.ratio = min(1.0, triangles / (2 * len(quads)))
+    thin.ratio = min(1.0, max(triangles * KEEP, min(triangles, 90 if triangles < 400 else 300)) / (2 * len(quads)))
     thin.use_collapse_triangulate = True
     finished = thing.evaluated_get(bpy.context.evaluated_depsgraph_get())
     result = finished.to_mesh()
@@ -191,7 +193,7 @@ def mesh(field, low, high, triangles, step=0.008, name=None):
         normals = slope(field, points)
         points = points - normals * np.clip(field(points), -0.004, 0.004)[:, None]
     out = Mesh(points, slope(field, points, 0.004), corners)
-    if name: _done[name] = out
+    if name: _done[kept] = out
     return out
 
 

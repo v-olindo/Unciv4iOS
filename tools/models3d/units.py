@@ -472,7 +472,7 @@ def war_chariot():
     kit.body(archer, brown, kit.LINEN)
     armour.linen_corslet(archer, kit.LINEN)
     kit.kilt(archer, kit.LINEN, 0.40, 0.20)
-    archer.put('head', kit.ball((0, 1.735, -0.03), 0.120, 0.135, 0.140, 8, 4), (0.16, 0.30, 0.62))
+    kit.blue_crown(archer)
     archer.put('head', kit.tube((0, 1.670, 0.0), (0, 1.695, -0.002), 0.122, 0.121, 8, 1.03, caps=False), armour.GOLD)
     kit.bow(archer, kit.ANGULAR_BOW, kit.DARK_WOOD)
     kit.arrow(archer)
