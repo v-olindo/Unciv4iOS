@@ -1088,6 +1088,39 @@
         "a": 1
       }
     },
+    "WorldScreen/Moment/Card": {
+      "image": "PaperCard",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1686,
+        "g": 0.1255,
+        "b": 0.0745,
+        "a": 1.0
+      }
+    },
+    "WorldScreen/Moment/Footer": {
+      "image": "PanelQuiet",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "WorldScreen/Moment/Roll": {
+      "image": "Roll",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
     "TechPickerScreen/Banner": {
       "image": "PaperCard",
       "tint": {

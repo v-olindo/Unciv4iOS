@@ -22,6 +22,7 @@ public final class IOSLauncher extends IOSApplication.Delegate {
         config.useAccelerometer = false;
         config.useCompass = false;
         config.useAudio = true;
+        config.useHaptics = true;
         config.allowIpod = true;
         config.overrideRingerSwitch = false;
         config.statusBarVisible = false;

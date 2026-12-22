@@ -1,0 +1,89 @@
+package com.unciv.ui.screens.worldscreen.moments
+
+import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.civilization.managers.ReligionState
+import com.unciv.models.ruleset.Policy
+import kotlin.math.abs
+
+/**
+ *  Finds milestones by comparing a civilization with how it looked the last time.
+ *
+ *  This keeps them out of the game logic and out of saves.
+ */
+class MomentTracker {
+    private class Snapshot(civ: Civilization) {
+        val turn = civ.gameInfo.turns
+        val era = civ.getEra()
+        val isGoldenAge = civ.goldenAges.isGoldenAge()
+        val cities = civ.cities.mapTo(HashSet()) { it.id }
+        val completedBranches = civ.policies.getAdoptedPolicies().filterTo(HashSet()) { Policy.isBranchCompleteByName(it) }
+        val religionState = civ.religionManager.religionState
+        val naturalWonders = civ.naturalWonders.toHashSet()
+        val greatPeople = civ.units.getCivUnits().filter { it.isGreatPerson() }.mapTo(HashSet()) { it.id }
+        /** Wonders our cities have put production into */
+        val unfinishedWonders = civ.cities.flatMap { it.cityConstructions.inProgressConstructions.filterValues { done -> done > 0 }.keys }
+            .filterTo(HashSet()) { civ.gameInfo.ruleset.buildings[it]?.isWonder == true }
+    }
+
+    private val snapshots = HashMap<String, Snapshot>()
+    private val endedGames = HashSet<String>()
+
+    /** @return what [civ] achieved since the last call. Nothing for the first call, or if that was not in this or the last turn. */
+    fun update(civ: Civilization): List<Moment> {
+        val key = civ.gameInfo.gameId + civ.civID
+        val now = Snapshot(civ)
+        val before = snapshots.put(key, now) ?: return emptyList()
+        if (abs(now.turn - before.turn) > 1) return emptyList()
+        return compare(civ, before, now)
+    }
+
+    /** @return `true` only once per game and civilization */
+    fun isFirstEnd(civ: Civilization) = endedGames.add(civ.gameInfo.gameId + civ.civID)
+
+    private fun compare(civ: Civilization, before: Snapshot, now: Snapshot): List<Moment> {
+        val moments = ArrayList<Moment>()
+
+        for (city in civ.cities) {
+            if (city.id in before.cities) continue
+            val kind = when {
+                city.foundingCivObject == civ && city.turnAcquired >= before.turn && !city.hasJustBeenConquered -> MomentKind.CityFounded
+                city.hasJustBeenConquered -> MomentKind.CityCaptured
+                else -> continue  // bought or married
+            }
+            moments += Moment(kind, city.name, city.name, city.location, civ.cities.size)
+        }
+
+        for (name in now.naturalWonders - before.naturalWonders) {
+            val tile = civ.gameInfo.tileMap.tileList.firstOrNull { it.naturalWonder == name }
+            moments += Moment(MomentKind.NaturalWonderFound, name, location = tile?.position)
+        }
+
+        for (unit in civ.units.getCivUnits())
+            if (unit.isGreatPerson() && unit.id !in before.greatPeople)
+                moments += Moment(MomentKind.GreatPersonBorn, unit.baseUnit.name, unit.instanceName.orEmpty(),
+                    if (unit.hasTile()) unit.getTile().position else null)
+
+        if (now.era.eraNumber > before.era.eraNumber) moments += Moment(MomentKind.EraEntered, now.era.name)
+        if (before.isGoldenAge && !now.isGoldenAge) moments += Moment(MomentKind.GoldenAgeEnded)
+
+        for (name in now.completedBranches - before.completedBranches)
+            moments += Moment(MomentKind.PolicyBranchCompleted, name.removeSuffix(Policy.branchCompleteSuffix))
+
+        val religion = civ.religionManager.religion
+        if (religion != null && now.religionState > before.religionState) when (now.religionState) {
+            ReligionState.Pantheon -> moments += Moment(MomentKind.PantheonFounded, religion.name)
+            ReligionState.Religion -> moments += Moment(MomentKind.ReligionFounded, religion.name, civ.religionManager.getHolyCity()?.name.orEmpty())
+            ReligionState.EnhancedReligion -> moments += Moment(MomentKind.ReligionEnhanced, religion.name)
+            else -> {}
+        }
+
+        // Production for a wonder that is gone gets removed when our turn starts
+        for (wonder in before.unfinishedWonders - now.unfinishedWonders) {
+            val city = civ.gameInfo.getCities().firstOrNull { it.cityConstructions.isBuilt(wonder) } ?: continue
+            if (city.civ == civ) continue
+            val isKnown = civ.knows(city.civ) && civ.hasExplored(city.getCenterTile())
+            moments += Moment(MomentKind.WonderLost, wonder, if (isKnown) city.name else "")
+        }
+        return moments
+    }
+}

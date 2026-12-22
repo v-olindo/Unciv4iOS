@@ -298,6 +298,15 @@ Skins/Cartographer/PaperFlat
   orig: 16, 16
   offset: 0, 0
   index: -1
+Skins/Cartographer/Roll
+  rotate: false
+  xy: 1784, 220
+  size: 48, 32
+  split: 14, 14, 12, 12
+  pad: 0, 0, 0, 0
+  orig: 48, 32
+  offset: 0, 0
+  index: -1
 Skins/Cartographer/Row
   rotate: false
   xy: 116, 4
@@ -391,7 +400,7 @@ Skins/Cartographer/roundedEdgeRectangle-small
   index: -1
 Skins/Cartographer/roundedTopEdgeRectangle-small
   rotate: false
-  xy: 1932, 224
+  xy: 1896, 224
   size: 48, 28
   split: 16, 16, 16, 0
   pad: 20, 20, 16, 0
@@ -400,7 +409,7 @@ Skins/Cartographer/roundedTopEdgeRectangle-small
   index: -1
 Skins/Cartographer/roundedTopEdgeRectangle-small-border
   rotate: false
-  xy: 1876, 224
+  xy: 1840, 224
   size: 48, 28
   split: 16, 16, 16, 0
   orig: 48, 28
@@ -426,7 +435,7 @@ Skins/Cartographer/select-box-pressed
   index: -1
 Skins/Minimal/checkbox
   rotate: false
-  xy: 1579, 161
+  xy: 1623, 163
   size: 31, 31
   split: 0, 0, 0, 0
   orig: 31, 31
@@ -434,7 +443,7 @@ Skins/Minimal/checkbox
   index: -1
 Skins/Minimal/checkbox-pressed
   rotate: false
-  xy: 1540, 161
+  xy: 1584, 161
   size: 31, 31
   split: 0, 0, 0, 0
   orig: 31, 31
@@ -442,7 +451,7 @@ Skins/Minimal/checkbox-pressed
   index: -1
 Skins/Minimal/rectangleWithOutline
   rotate: false
-  xy: 2036, 249
+  xy: 1784, 209
   size: 3, 3
   split: 0, 0, 0, 0
   orig: 3, 3
@@ -459,7 +468,7 @@ Skins/Minimal/roundedEdgeRectangle
   index: -1
 Skins/Minimal/roundedEdgeRectangle-mid
   rotate: false
-  xy: 1830, 214
+  xy: 1538, 154
   size: 38, 38
   split: 17, 17, 15, 15
   pad: 17, 17, -1, -1
@@ -468,7 +477,7 @@ Skins/Minimal/roundedEdgeRectangle-mid
   index: -1
 Skins/Minimal/roundedEdgeRectangle-mid-border
   rotate: false
-  xy: 1784, 214
+  xy: 1492, 154
   size: 38, 38
   split: 18, 18, 18, 18
   orig: 38, 38
@@ -502,7 +511,7 @@ Skins/Minimal/roundedTopEdgeRectangle-small-border
   index: -1
 Skins/Minimal/select-box
   rotate: false
-  xy: 1492, 162
+  xy: 2000, 222
   size: 40, 30
   split: 7, 9, 7, 7
   orig: 40, 30
@@ -510,7 +519,7 @@ Skins/Minimal/select-box
   index: -1
 Skins/Minimal/select-box-pressed
   rotate: false
-  xy: 1988, 222
+  xy: 1952, 222
   size: 40, 30
   split: 7, 9, 7, 7
   orig: 40, 30
