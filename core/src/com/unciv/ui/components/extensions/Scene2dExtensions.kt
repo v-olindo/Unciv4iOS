@@ -68,7 +68,9 @@ fun Button.disable() {
     isDisabled = true
     val oldStyle = style
     if (oldStyle is RestorableTextButtonStyle) return
-    val disabledStyle = BaseScreen.skin.get("disabled", TextButtonStyle::class.java)
+    val disabledStyle = BaseScreen.skin.takeIf { this !is TextButton }
+        ?.optional(ThemeStyles.plainDisabledStyle, TextButtonStyle::class.java)
+        ?: BaseScreen.skin.get("disabled", TextButtonStyle::class.java)
     style = RestorableTextButtonStyle(disabledStyle, oldStyle)
 }
 /** Enable a [Button] by setting its [touchable][Button.touchable] and [style][Button.style] properties. */

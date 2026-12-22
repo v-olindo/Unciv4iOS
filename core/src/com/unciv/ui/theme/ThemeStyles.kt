@@ -154,6 +154,9 @@ object ThemeStyles {
         }
     }
 
+    /** Skin name of the "disabled" style as it was before [applyTouchSizes], where that changed it */
+    const val plainDisabledStyle = "disabled-plain"
+
     /** 44pt in stage units on a landscape phone */
     private const val touchSize = 72f
 
@@ -165,6 +168,10 @@ object ThemeStyles {
      */
     fun applyTouchSizes(skin: Skin) {
         if (!Display.isPhoneSized()) return
+        // disable() also puts this style on icon buttons, which must not grow
+        skin.optional("disabled", TextButton.TextButtonStyle::class.java)?.let {
+            skin.add(plainDisabledStyle, TextButton.TextButtonStyle(it), TextButton.TextButtonStyle::class.java)
+        }
         for (name in arrayOf("default", "positive", "negative", "disabled"))
             skin.optional(name, TextButton.TextButtonStyle::class.java)?.apply {
                 up = up?.touchSized()
