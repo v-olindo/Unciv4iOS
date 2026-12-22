@@ -629,6 +629,7 @@ class CityScreen(
 
     fun startPickTileForCreatesOneImprovement(construction: Building, stat: Stat, isBuying: Boolean) {
         val improvement = cityView.getImprovementToCreate(construction) ?: return
+        if (panels != null) clearSelection() // The card would cover the tiles
         pickTileData = PickTileForImprovementData(construction, improvement, isBuying, stat)
         updateTileGroups()
         if (panels != null) panels.updateSelection() // Has a permanent hint

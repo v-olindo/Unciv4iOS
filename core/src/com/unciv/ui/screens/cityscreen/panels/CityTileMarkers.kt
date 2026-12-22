@@ -27,10 +27,10 @@ import com.unciv.view.TileView
 class CityTileMarkers(private val cityView: CityView, private val nextTile: TileView?, private val showPrices: Boolean) {
     private companion object {
         const val hitWidth = 62f
-        const val hitHeight = 36f
-        const val circleSize = 25f
-        const val chipFontSize = 14
-        const val chipIconSize = 12f
+        const val hitHeight = 38f
+        const val circleSize = 28f
+        const val chipFontSize = 18
+        const val chipIconSize = 15f
     }
 
     private val strings = BaseScreen.skinStrings
@@ -92,7 +92,7 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
         if (!isActive) icon.color.a = 0.45f
         chip.pad(0f, 5f, 0f, 6f)
         chip.add(icon).size(chipIconSize).padRight(3f)
-        chip.add(text.toLabel(if (isActive) Color.WHITE else muted, chipFontSize)).height(17f)
+        chip.add(text.toLabel(if (isActive) Color.WHITE else muted, chipFontSize)).height(21f)
         return chip
     }
 }

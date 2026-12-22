@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.unciv.models.UncivSound
 import com.unciv.models.ruleset.Building
 import com.unciv.models.ruleset.IConstruction
@@ -103,16 +104,24 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
         val paneCell = add(pane).width(contentWidth - 8f)
         row()
         val footer = Table()
+        fun getMinWidth(button: Actor) =
+            (if (button === moreButton) style.touch else (button as Table).prefWidth.coerceAtLeast(style.touch * 1.4f)) + 6f
+        // Slightly smaller text is better than a second row for the last button
+        val excess = buttons.sumOf { getMinWidth(it).toDouble() }.toFloat() / contentWidth
+        val isOneLine = excess < 1.3f
+        if (excess > 1f && isOneLine)
+            for (button in buttons) if (button is TextButton) button.label.setFontScale(button.label.fontScaleX * (0.98f / excess).coerceAtLeast(0.8f))
         var line = Table()
         var lineWidth = 0f
         for (button in buttons) {
-            val buttonWidth = (if (button === moreButton) style.touch else (button as Table).prefWidth.coerceAtLeast(style.touch * 1.4f)) + 6f
-            if (lineWidth > 0f && lineWidth + buttonWidth > contentWidth) {
+            val buttonWidth = getMinWidth(button)
+            if (!isOneLine && lineWidth > 0f && lineWidth + buttonWidth > contentWidth) {
                 footer.add(line).growX().row()
                 line = Table()
                 lineWidth = 0f
             }
-            line.add(button).also { if (button !== moreButton) it.growX().minWidth(style.touch * 1.4f) else it.width(style.touch) }.height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
+            val cell = line.add(button).height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
+            if (button === moreButton) cell.width(style.touch) else cell.growX().minWidth(0f)
             lineWidth += buttonWidth
         }
         if (lineWidth > 0f) footer.add(line).growX()

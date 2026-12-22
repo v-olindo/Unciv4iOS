@@ -395,7 +395,6 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Cit
         // The list may be older than the state
         if (!canAddToQueue(construction)) return
         if (construction is Building && construction.hasCreateOneImprovementUnique()) {
-            cityScreen.clearSelection() // The card would cover the tiles
             cityScreen.startPickTileForCreatesOneImprovement(construction, Stat.Gold, false)
             return
         }
