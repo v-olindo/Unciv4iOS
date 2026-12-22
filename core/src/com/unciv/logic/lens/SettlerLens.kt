@@ -102,6 +102,8 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
                 // Everybody knows you can't settle the sea, so don't darken half the map to say so
                 fill = if (tile.isWater) null else LensColors.ofBand(band),
                 band = band,
+                outline = if (tile.isWater) null else LensColors.outlineOfBand(band),
+                isHatched = band == LensBand.Blocked && !tile.isWater,
                 score = candidate.score.takeIf { band != LensBand.Blocked },
                 isHighlighted = tile in recommended
             ) {

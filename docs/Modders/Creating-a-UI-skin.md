@@ -166,6 +166,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/Minimap/ | Background | null | |
 | WorldScreen/Minimap/ | Border | null | |
 | WorldScreen/Minimap/ | LensChip | roundedEdgeRectangleSmall | |
+| WorldScreen/Minimap/ | LensLegend | roundedEdgeRectangleSmall | |
 | WorldScreen/NextTurn/ | ProgressBar | null | |
 | WorldScreen/NextTurn/ | ProgressColor | FOREST | |
 | WorldScreen/TopBar/ | LeftAttachment | roundedEdgeRectangle | |

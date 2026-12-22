@@ -1,5 +1,7 @@
 package com.unciv.ui.popups.options
 
+import com.unciv.GUI
+
 internal class GameplayTab(
     optionsPopup: OptionsPopup
 ) : OptionsPopupTab(optionsPopup) {
@@ -10,7 +12,9 @@ internal class GameplayTab(
         addCheckbox("Auto Unit Cycle", settings::autoUnitCycle, updateWorld = true)
         addCheckbox("Cycle idle units by distance", settings::alternateUnitCycleOrder, updateWorld = true)
         addCheckbox("Move units with a single tap", settings::singleTapMove)
-        addCheckbox("Move units with a long tap", settings::longTapMove)
+        // On touch devices a long tap inspects the tile, so this is only about the right mouse button
+        if (!GUI.isTouchPlatform)
+            addCheckbox("Move units with a right click", settings::longTapMove)
         addCheckbox("Order trade offers by amount", settings::orderTradeOffersByAmount)
         addCheckbox("Ask for confirmation when pressing next turn", settings::confirmNextTurn)
 

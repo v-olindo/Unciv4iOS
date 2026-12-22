@@ -169,14 +169,7 @@ class WorldMapHolder(
                 val target = findTarget(x, y) ?: return false
                 if (target.isCityButton) return false
 
-                val unit = worldScreen.bottomUnitTable.selectedUnit
-                val movesUnit = UncivGame.Current.settings.longTapMove && Gdx.app.type == Application.ApplicationType.Android
-                if (!movesUnit || unit == null) return worldScreen.inspectTile(target.tileView)
-
-                Concurrency.run("WorldScreenClick") {
-                    onTileRightClicked(unit, target.tileView)
-                }
-                return true
+                return worldScreen.inspectTile(target.tileView)
             }
         }
 
