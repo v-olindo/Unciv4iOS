@@ -36,7 +36,6 @@ import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.TileView
 import kotlin.math.abs
-import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 
@@ -65,6 +64,14 @@ internal class Map3DView(
     /** Holds the 2D labels, in units of [labelScale] view units, with the origin at the view's lower left */
     private val overlay = Overlay()
     private var labelScale = 1f
+    /** 2D layers that shrink differently from the rest when zooming out, each with its size relative to [labelScale] */
+    private class LabelLayer(val of: (WorldTileGroup) -> TileLayer, val group: Group) {
+        val visibleArea = Rectangle()
+        val ratio get() = group.scaleX
+    }
+    private val labelLayers: List<LabelLayer>
+    private lateinit var flagLayer: LabelLayer
+    private lateinit var cityLayer: LabelLayer
     /** Units grow a little when seen from afar, to stay recognisable */
     private var unitScale = 1f
     /** Extra actors attached to a tile, such as the "move here" button */
@@ -115,25 +122,33 @@ internal class Map3DView(
 
         // Take over the layers that remain 2D, and the tile groups themselves since other code asks them where they are on screen
         val tileGroupParent = first.parent
-        val labelLayers = labelLayersOf(first).map { it.parentMapLayer!! }
+        labelLayers = LABEL_LAYERS.map { LabelLayer(it, it(first).parentMapLayer!!) }
         overlay.addActor(tileGroupParent)
         // Tiles are found through the terrain. What is not a label must not swallow touches.
         overlay.touchable = Touchable.childrenOnly
         tileGroupParent.touchable = Touchable.disabled
         for (layer in labelLayers) {
-            layer.cullingArea = overlay.visibleArea
+            layer.group.cullingArea = layer.visibleArea
+            layer.group.isTransform = true
+            when (layer.group) {
+                first.layerUnitFlag.parentMapLayer -> flagLayer = layer
+                first.layerCityButton.parentMapLayer -> cityLayer = layer
+            }
             // Only the city buttons react to touch
-            if (layer !== first.layerCityButton.parentMapLayer) layer.touchable = Touchable.disabled
-            overlay.addActor(layer)
+            if (layer.group !== first.layerCityButton.parentMapLayer) layer.group.touchable = Touchable.disabled
+            overlay.addActor(layer.group)
         }
-        for (group in tileGroups) group.layerCityButton.staysInPlace = true
+        for (group in tileGroups) {
+            group.layerCityButton.staysInPlace = true
+            // Flags are renewed all the time, and those of units out of view are not placed. They must not turn up where the 2D map had them.
+            group.layerUnitFlag.tileX = OFF_SCREEN
+            group.layerUnitFlag.tileY = OFF_SCREEN
+        }
         tileGroupMap.isVisible = false
         tileGroupMap.parent.addActor(overlay)
     }
 
     private inner class Overlay : Group() {
-        val visibleArea = Rectangle()
-
         override fun draw(batch: Batch, parentAlpha: Float) {
             follow()
             super.draw(batch, parentAlpha)
@@ -153,9 +168,6 @@ internal class Map3DView(
             setSize(mapHolder.width, mapHolder.height)
         }
     }
-
-    private fun labelLayersOf(group: WorldTileGroup): List<TileLayer> =
-        listOf(group.layerResource, group.layerImprovement, group.layerYield, group.layerMisc, group.layerUnitFlag, group.layerCityButton)
 
     //region Game state
 
@@ -517,8 +529,12 @@ internal class Map3DView(
 
     private fun placeLabels() {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
+        flagLayer.group.setScale(FLAG_SIZE)
         overlay.follow()
-        overlay.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / labelScale + 300f, camera.gdxCamera.viewportHeight / labelScale + 200f)
+        for (layer in labelLayers) {
+            val scale = labelScale * layer.ratio
+            layer.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / scale + 300f, camera.gdxCamera.viewportHeight / scale + 200f)
+        }
 
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
@@ -532,11 +548,11 @@ internal class Map3DView(
                 labelY = tmp2.y / labelScale - group.height / 2
             } else if (group.x == OFF_SCREEN) continue
             group.setPosition(labelX, labelY)
-            shift(group.layerResource, labelX, labelY)
-            shift(group.layerImprovement, labelX, labelY)
-            shift(group.layerYield, labelX, labelY)
-            shift(group.layerMisc, labelX, labelY)
-            shift(group.layerCityButton, labelX, labelY)
+            for (layer in labelLayers) {
+                if (layer === flagLayer) continue
+                if (labelX == OFF_SCREEN) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
+                else shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
+            }
             if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
         }
 
@@ -567,8 +583,15 @@ internal class Map3DView(
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
         val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else max(FLAG_HEIGHT, (figure.model?.height ?: 0f) + 0.16f) * unitScale), figure.z, tmp2)
-        flag.setPosition(tmp2.x / labelScale - flag.width / 2, tmp2.y / labelScale)
+        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else flagHeight(figure) * unitScale), figure.z, tmp2)
+        val scale = labelScale * flagLayer.ratio
+        flag.setPosition(tmp2.x / scale - flag.width / 2, tmp2.y / scale)
+    }
+
+    /** Just over the heads. Weapons may reach higher, and mostly do. */
+    private fun flagHeight(figure: Figure): Float {
+        val height = figure.model?.height ?: return SPRITE_FLAG_HEIGHT
+        return if (figure.model.isBroadside) height else min(height, HEAD_HEIGHT)
     }
 
     /** Adds an actor that was positioned relative to [group] and keeps it there while the camera moves */
@@ -669,7 +692,10 @@ internal class Map3DView(
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
         private const val CITY_LABEL_HEIGHT = 1.65f
-        private const val FLAG_HEIGHT = 1.12f
+        /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
+        private const val FLAG_SIZE = 0.80f
+        private const val HEAD_HEIGHT = 0.98f
+        private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val NEAR_UNIT_SCALE = 1.08f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
@@ -677,6 +703,9 @@ internal class Map3DView(
         private const val MIN_BROADSIDE_HEADING = 50f
         private const val MAX_BROADSIDE_HEADING = 75f
         private const val DEFAULT_HEADING = -25f
+        private val LABEL_LAYERS = listOf<(WorldTileGroup) -> TileLayer>(
+            { it.layerResource }, { it.layerImprovement }, { it.layerYield }, { it.layerMisc }, { it.layerUnitFlag }, { it.layerCityButton }
+        )
         private val GARRISON = listOf(Vector3())
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)
         private val PAST_ARROW = Color(0.97f, 0.95f, 0.88f, 0.65f)
