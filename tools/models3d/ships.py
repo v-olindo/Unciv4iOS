@@ -139,3 +139,71 @@ def deckhand(f, at, size=0.38, facing=0, **look):
 
 
 def leader(f, at, size=0.42): return Person(f, 'hull', at, size, UPPER)
+
+
+# --- Age of sail
+
+def gun_deck(f, stations, x_at, y, size=0.055):
+    """Open ports with muzzles along both sides. [x_at]: half width of the hull by z."""
+    for s in (-1, 1):
+        for z in stations:
+            x = x_at(z)
+            r, out = size * 0.62, s * (x + 0.008)
+            port = [(out, y - r, z - r), (out, y - r, z + r), (out, y + r, z + r), (out, y + r, z - r)]
+            f.put('hull', [flat(*port[:3]), flat(port[0], port[2], port[3])], (0.62, 0.16, 0.12))
+            f.put('hull', tube((s * (x - 0.02), y, z), (s * (x + 0.060), y, z), size * 0.36, size * 0.30, 4), (0.12, 0.12, 0.14))
+
+
+def width_at(stations):
+    def at(z):
+        for (z0, w0, *_), (z1, w1, *_) in zip(stations, stations[1:]):
+            if z0 <= z <= z1: return w0 + (w1 - w0) * (z - z0) / (z1 - z0) + 0.004
+        return stations[0][1]
+    return at
+
+
+def square_rig(f, z, foot, top, width, courses=3, sail_team=PLAIN, striped=0, color=CANVAS, flag=True):
+    """Mast with sails one above the other, each narrower"""
+    mast(f, z, foot, top, 0.030)
+    low, span = foot + 0.16, (top - foot - 0.20) / courses
+    for i in range(courses):
+        w = width * (1 - 0.20 * i)
+        square_sail(f, z + 0.035, low + span * i + 0.02, low + span * (i + 1) - 0.03, w, color, sail_team, stripes=striped if i == 0 else 0, belly=0.10, narrow=1.10)
+    if flag:
+        for a, b in (((0.0, top, z), (0.0, top - 0.09, z)),): f.put('sail', [flat(a, b, (0.03, top - 0.05, z - 0.24))], WHITE, NATION1)
+
+
+def tops(f, z, y, r=0.075): f.put('hull', tube((0, y, z), (0, y + 0.035, z), r * 0.8, r, 7), DARK_WOOD)
+
+
+def shrouds(f, z, y_low, y_high, x):
+    for s in (-1, 1):
+        for dz in (-0.07, -0.13): f.put('hull', tube((s * x, y_low, z + dz), (0, y_high, z), 0.006, 0.004, 3, caps=False), (0.24, 0.20, 0.17))
+
+
+def bowsprit(f, y, z, length=0.5, sail=True):
+    f.put('hull', tube((0, y, z), (0, y + length * 0.42, z + length), 0.026, 0.013, 5), WOOD)
+
+
+def jib(f, foot, head, clew, color=CANVAS, team=PLAIN):
+    cloth = [tuple((p, (0.0, 0.8, 0.6)) for p, _ in flat(foot, clew, head))]
+    f.put('sail', cloth, color, team)
+
+
+def spanker(f, z, low, high, length, color=CANVAS, team=PLAIN):
+    """Fore-and-aft sail behind a mast"""
+    a, b, c, d = (0.02, low, z), (0.07, low + 0.02, z - length), (0.09, high + 0.08, z - length * 0.8), (0.02, high - 0.06, z)
+    f.put('sail', [tuple((p, (0.0, 0.8, 0.6)) for p, _ in t) for t in (flat(a, b, c), flat(a, c, d))], color, team)
+    f.put('sail', tube(a, b, 0.014, 0.012, 4), WOOD)
+    f.put('sail', tube(d, c, 0.014, 0.012, 4), WOOD)
+
+
+def stern_gallery(f, z, y, w, h, color=(0.80, 0.60, 0.26)):
+    f.put('hull', box((0, y, z), w * 2, h, 0.05), color)
+    for x in (-0.55, 0.0, 0.55): f.put('hull', box((x * w, y + h * 0.10, z - 0.028), w * 0.36, h * 0.42, 0.012), (0.98, 0.86, 0.48))
+
+
+def broadside(f, stations, x_at, y, size=0.62):
+    import guns
+    for s in (-1, 1):
+        for z in stations: guns.muzzle_flash(f, (s * (x_at(z) + 0.05), y, z), size * 0.5, toward=(s, 0, 0))

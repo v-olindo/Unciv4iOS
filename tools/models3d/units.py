@@ -5,6 +5,7 @@ import kit
 import medieval
 import mounts
 import props
+import renaissance
 import ships
 from cultures import CULTURES, IRON
 from figure import NATION1, NATION2, PAIR, PLAIN, RIDERS, SINGLE, SQUAD, WHOLE, Figure
@@ -911,4 +912,4 @@ for _make in (hoplite, persian_immortal, pictish_warrior, marauder, maori_warrio
 for _role in (settler, worker, scout, archer, spearman, warrior, missionary, great_artist, great_scientist, great_merchant, great_engineer):
     for _culture in CULTURES:
         UNITS.setdefault(_role.__name__.replace('_', ' ').title() + _culture, lambda role=_role, culture=_culture: role(culture))
-for _era in (classical, medieval): UNITS.update(_era.UNITS)
+for _era in (classical, medieval, renaissance): UNITS.update(_era.UNITS)

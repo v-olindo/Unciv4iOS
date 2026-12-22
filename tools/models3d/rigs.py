@@ -204,6 +204,30 @@ SHOOTER = Rig(_HUMANOID, dict(_from_stand(HUMANOID.clips, READY), attack=[
     (0.50, _merge(_SHOULDERED, torso=(-8, -4, 0), armR=(-6, 0, 0)), -0.01), (0.64, _SHOULDERED, -0.02), (0.9, READY, 0)]), _SHAPE, 1.35)
 
 
+# Fire and smoke at a muzzle has a bone of its own. It waits deep under the ground and comes up only for the moment of the shot.
+BURIED = (0, 0, 0, 0, -6, 0)
+
+
+def flashing(rig, parent, at, moments, bone='flash', buried=BURIED):
+    """[moments]: (start, end) in the attack clip"""
+    clips = {}
+    for clip, keys in rig.clips.items():
+        track = [(0.0, {bone: buried}, 0)]
+        if clip == 'attack':
+            for start, end in moments: track += [(start - 0.01, {bone: buried}, 0), (start, {bone: (0, 0, 0)}, 0), (end, {bone: (0, 0, 0)}, 0), (end + 0.01, {bone: buried}, 0)]
+        clips[clip] = together(keys, track + [(keys[-1][0], {bone: buried}, 0)])
+    shape = dict(rig.shape, **{bone: rig.shape[parent]}) if parent in rig.shape else rig.shape
+    return Rig({**rig.bones, bone: (parent, at)}, clips, shape, rig.hand_scale)
+
+
+# The flash is held in the right hand along with the gun, hence no turn of its own: it is buried along the forearm's axes instead
+GUNNER = flashing(SHOOTER, 'foreR', _HUMANOID['foreR'][1], [(0.46, 0.60)], buried=(0, 0, 0, 0, 0, -6))
+# Automatic weapons
+AUTOMATIC = flashing(Rig(_HUMANOID, dict(SHOOTER.clips, attack=[(0.0, READY, 0), (0.18, _SHOULDERED, -0.02)] + [
+    (round(0.24 + 0.05 * i, 2), _merge(_SHOULDERED, torso=(-3 if i % 2 else 0, 0, 0)), -0.02) for i in range(10)] + [(0.9, READY, 0)]), _SHAPE, 1.35),
+    'foreR', _HUMANOID['foreR'][1], [(0.24 + 0.1 * i, 0.29 + 0.1 * i) for i in range(5)], buried=(0, 0, 0, 0, 0, -6))
+
+
 # --- Animals. Same names and clips for anything on four legs.
 
 def _four_legs(parent, shoulder, hip, knee, hock, fore_x, hind_x):
@@ -423,6 +447,13 @@ BALLISTA = _thrower({'bowR': ('frame', (-0.20, 0.86, 0.42)), 'bowL': ('frame', (
     (0.56, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0)}, 0), (0.9, {}, 0)])
 
 
+# Field gun on two wheels: the barrel jumps back, the crew of two stand behind it
+def field_gun(muzzle=(0, 0.66, 1.0), recoil=0.22, moments=((0.30, 0.50),), jump=5):
+    first = moments[0][0]
+    keys = [(0.0, {}, 0), (first - 0.01, {}, 0), (first + 0.03, {'barrel': (0, 0, 0, 0, 0.0, -recoil), 'frame': (-jump, 0, 0)}, 0.01), (first + 0.18, {'barrel': (0, 0, 0, 0, 0, -recoil * 0.5)}, 0), (0.9, {}, 0)]
+    return flashing(_thrower({'barrel': ('frame', (0, muzzle[1], 0.2))}, keys), 'frame', muzzle, moments)
+
+
 # Counterweight engine: the arm swings over the top, its weight hangs straight down all the while
 TREBUCHET_PIVOT = (0, 1.34, 0.10)
 TREBUCHET = _thrower({'arm': ('frame', TREBUCHET_PIVOT), 'weight': ('arm', (0, 1.72, 0.52)), 'shot': ('arm', (0, 0.42, -0.62))}, [
@@ -434,7 +465,7 @@ ROCKET_CART = _thrower({'shot': ('frame', (0, 0.9, 0.2))}, [
 
 # Ships. All oars of a side share one bone: they dip around the line of the rowlocks and slide back and forth.
 # The deck crew are one person's upper body; everyone else is welded on.
-def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None, stroke=0.16, sail_at=(0, 0.3, 0)):
+def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None, stroke=0.16, sail_at=(0, 0.3, 0), guns=None):
     x, y = rowlock
     bones = {'hull': (None, (0, 0, 0)), 'oarsR': ('hull', (-x, y, 0)), 'oarsL': ('hull', (x, y, 0)), 'rowers': ('hull', (0, y, 0)),
              'sail': ('hull', sail_at), 'steer': ('hull', (0, y, -1)), **person_bones('hull', crew_at, crew_size)}
@@ -456,7 +487,9 @@ def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None
     hit = [(0.0, calm[0][1], 0), (0.12, _merge(rest, hull=(-3, 0, -8)), -0.03), (0.5, calm[0][1], 0)]
     # Heels over and goes down by the stern
     die = [(0.0, calm[0][1], 0), (0.4, _merge(rest, hull=(-8, 0, 16)), -0.08), (1.2, _merge(rest, hull=(-34, 0, 30)), -1.15)]
-    return Rig(bones, _combine({'idle': calm, 'walk': row(0.9, stroke), 'attack': attack, 'hit': hit, 'die': die}, crew))
+    if guns: attack = [(0.0, calm[0][1], 0), (0.24, _merge(rest, hull=(0, 0, 1)), 0), (0.34, _merge(rest, hull=(0, 0, -5)), -0.01), (0.60, _merge(rest, hull=(0, 0, 3)), 0), (0.9, calm[0][1], 0)]
+    rig = Rig(bones, _combine({'idle': calm, 'walk': row(0.9, stroke), 'attack': attack, 'hit': hit, 'die': die}, crew))
+    return flashing(rig, 'hull', (0, y, 0), guns) if guns else rig
 
 
 def keyframes(rig, clip):
