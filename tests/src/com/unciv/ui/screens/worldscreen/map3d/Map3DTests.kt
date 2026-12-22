@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Wonders
+import com.unciv.models.metadata.BaseRuleset
+import com.unciv.models.ruleset.RulesetCache
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
@@ -284,5 +287,17 @@ class Map3DTests {
         }
         assertTrue(MinimapViewFrame.clip(trapezoid, 80f, 100f, 0f, 50f).isEmpty())
         assertEquals(trapezoid, MinimapViewFrame.clip(trapezoid, -100f, 100f, 0f, 100f))
+    }
+
+    @Test
+    fun `every world wonder that is a building on earth has a model`() {
+        RulesetCache.loadRulesets(noMods = true)
+        val wonders = RulesetCache[BaseRuleset.Civ_V_GnK.fullName]!!.buildings.values.filter { it.isWonder }.map { it.name }.toSet()
+        assertEquals(setOf("Great Firewall", "Hubble Space Telescope"), wonders - Wonders.names)
+        assertEquals(emptySet<String>(), Wonders.names - wonders)
+        for (name in Wonders.names) {
+            val vertices = Wonders.vertexCount(name)
+            assertTrue("$name has $vertices vertices", vertices in 51..2600)
+        }
     }
 }

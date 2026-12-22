@@ -79,7 +79,8 @@ private class FlagBackground(drawable: TextureRegionDrawable, size: Float) : Ima
 }
 
 /** Displays the unit's icon and action */
-class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float) : NonTransformGroup() {
+/** @param health May differ from what it is now, when showing something that happened before */
+class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float, health: Int = unitView.unitHealth) : NonTransformGroup() {
     var actionGroup: Group? = null
 
     private val flagIcon = ImageGetter.getUnitIcon(unitView.getBaseUnit(), unitView.civ().getInnerColor())
@@ -126,8 +127,8 @@ class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float) : NonTran
             addActor(actionGroup)
         }
 
-        if (unitView.unitHealth < 100) { // add health bar
-            val hp = ImageGetter.getHealthBar(unitView.unitHealth.toFloat(), 100f, size * 0.78f)
+        if (health < 100) { // add health bar
+            val hp = ImageGetter.getHealthBar(health.toFloat(), 100f, size * 0.78f)
             addActor(hp)
             hp.centerX(this)
         }

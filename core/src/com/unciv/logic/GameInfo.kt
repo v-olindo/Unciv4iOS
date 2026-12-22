@@ -14,6 +14,7 @@ import com.unciv.logic.GameInfoPreview.Companion.randomGameId
 import com.unciv.logic.automation.Timers.Companion.timeThis
 import com.unciv.logic.achievements.AchievementGameState
 import com.unciv.logic.automation.civilization.BarbarianManager
+import com.unciv.logic.battle.AttackLog
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.*
 import com.unciv.logic.civilization.managers.TechManager
@@ -196,6 +197,10 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
 
     @Transient
     var spaceResources = HashSet<String>()
+
+    /** What the 3D map shows at the start of a player's turn */
+    @Transient
+    val attackLog = AttackLog()
 
     //endregion
     //region Pure functions

@@ -377,7 +377,13 @@ class DiplomacyScreen(
                 messageLines += "This will cancel your defensive pact with [${civDiploManager.otherCiv.civName}]"
             }
         }
-        return messageLines.joinToString("\n") { "{$it}" }
+
+        // Everything that is still being given in either direction ends without compensation
+        for (trade in viewingCiv.getDiplomacyManager(otherCiv)!!.trades)
+            for (offer in (trade.theirOffers + trade.ourOffers).distinctBy { it.name })
+                if (offer.duration > 0 && offer.name != Constants.peaceTreaty)
+                    messageLines += "This will end your deal about [${offer.name}], [${offer.duration}] turns early"
+        return messageLines.distinct().joinToString("\n") { "{$it}" }
     }
 
     //endregion

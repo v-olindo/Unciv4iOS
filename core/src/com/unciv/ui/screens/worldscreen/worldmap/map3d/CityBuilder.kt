@@ -44,8 +44,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val trim = Paint(city.getCivInnerColor())
         val wonders = Wonders.of(city)
 
-        pave(population, age)
-        val scale = (if (city.isCapital()) 1.12f else 0.86f) + min(population, 20) * 0.010f
+        pave(if (hasWalls(city) && !age.isModern) 20 else population, age)
+        val scale = (if (city.isCapital()) 0.98f else 0.78f) + min(population, 20) * 0.010f
         site.at(0f, -0.10f) { x, y, z ->
             style.landmark(this, x, y - 0.02f, z, scale, age.era)
             // On a pole beside it
@@ -68,29 +68,49 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     private fun houses(style: Style, age: Age, population: Int, wonders: Int, free: Float) {
-        var left = min(9 + (population * 1.9f).toInt(), 58)
+        var left = min(18 + (population * 3.4f).toInt(), 112)
         for ((ring, ringRadius) in RINGS.withIndex()) {
-            val room = (ringRadius * 2 * PI.toFloat() / 0.225f).toInt()
+            val room = (ringRadius * 2 * PI.toFloat() / 0.152f).toInt()
             // The outer rings fill up a side at a time
             val start = site.angle()
             for (i in 0 until min(room, left)) {
-                val direction = (if (left < room) start else 0f) + (i + 0.5f) * 2 * PI.toFloat() / room + site.between(-0.06f, 0.06f)
-                val radius = ringRadius + site.between(-0.025f, 0.025f)
+                val direction = (if (left < room) start else 0f) + (i + 0.5f) * 2 * PI.toFloat() / room + site.between(-0.05f, 0.05f)
+                val radius = ringRadius + site.between(-0.018f, 0.018f)
                 val localX = cos(direction) * radius
                 val localZ = sin(direction) * radius
-                if (localZ > 0f && abs(localX) < 0.11f) continue // the avenue
+                if (localZ > 0f && abs(localX) < 0.085f) continue // the avenue
                 if (abs(localX) < free && localZ + 0.10f in -free..free) continue
                 if ((0 until wonders).any { abs(localX - WONDER_X[it]) < 0.23f && abs(localZ - WONDER_Z[it]) < 0.20f }) continue
                 site.at(localX, localZ) { x, y, z ->
+                    // Gardens and courtyards, more of them further out
+                    if (site.chance(0.05f + ring * 0.035f)) {
+                        tree(style, x, y, z)
+                        return@at
+                    }
                     // Fronts face the middle
                     val turn = atan2(localX, localZ) + site.between(-0.12f, 0.12f)
                     val storeys = 1f + (if (ring == 0) 0.35f else if (ring == 1) 0.15f else 0f) + min(population, 24) * 0.012f
-                    house(style, age, ring, x, y, z, site.between(0.150f, 0.195f), storeys, turn)
+                    house(style, age, ring, x, y, z, site.between(0.108f, 0.140f), storeys, turn)
                 }
             }
             left -= room
-            if (left <= 0) return
+            if (left <= 0) return gardens(style, ringRadius + 0.10f, wonders)
         }
+    }
+
+    /** Trees around the last houses */
+    private fun gardens(style: Style, innerRadius: Float, wonders: Int) {
+        if (innerRadius > 0.76f) return
+        site.scatter(12, innerRadius, 0.80f) { localX, localZ ->
+            if (abs(localX) < 0.10f || (0 until wonders).any { abs(localX - WONDER_X[it]) < 0.23f && abs(localZ - WONDER_Z[it]) < 0.20f }) return@scatter
+            site.at(localX, localZ) { x, y, z -> tree(style, x, y, z) }
+        }
+    }
+
+    private fun tree(style: Style, x: Float, y: Float, z: Float) = when {
+        style.roof == Roof.Flat && site.chance(0.6f) -> props.palm(x, y, z, site.between(0.17f, 0.23f), site.angle())
+        style === STYLES["Mediterranean"] && site.chance(0.5f) -> props.conifer(x, y, z, site.between(0.15f, 0.20f), Flora.PINE, site.angle())
+        else -> props.broadleaf(x, y, z, site.between(0.12f, 0.18f), Flora.OAK.shade(site.between(0.8f, 1.1f)), site.angle(), random)
     }
 
     private fun house(style: Style, age: Age, ring: Int, x: Float, y: Float, z: Float, size: Float, storeys: Float, turn: Float) {
@@ -108,7 +128,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         val isBrick = site.chance(if (age.isModern) 0.55f else if (age.isIndustrial) 0.45f else 0f)
         val walls = (if (isBrick) BRICK.random(random) else style.walls.random(random)).shade(tone)
-        val roof = (if (isBrick) SLATE else style.roofs.random(random)).shade(site.between(0.88f, 1.1f))
+        val roof = (if (isBrick) SLATE else style.roofs[if (site.chance(0.68f)) 0 else random.nextInt(style.roofs.size)]).shade(site.between(0.90f, 1.08f))
         props.cast(x, z, size * 0.46f, height + size * 0.25f)
         when (if (isBrick) Roof.Gable else style.roof) {
             Roof.Gable -> {
@@ -145,7 +165,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
     private fun walls(style: Style, age: Age, banner: Paint) {
         val stone = style.stone
-        val height = if (age.isAncient) 0.13f else 0.17f
+        val height = if (age.isAncient) 0.14f else 0.18f
         val turnPerPost = 2 * PI.toFloat() / WALL_POSTS
         for (i in 0 until WALL_POSTS) {
             val direction = PI.toFloat() / 2 + (i + 0.5f) * turnPerPost
@@ -327,7 +347,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             return cultures[founder] ?: if (style.isNotEmpty()) style else cultures[city.getNationName()]
         }
 
-        private val RINGS = floatArrayOf(0.37f, 0.53f, 0.68f, 0.80f)
+        private val RINGS = floatArrayOf(0.33f, 0.44f, 0.55f, 0.66f, 0.76f)
         private const val WALL_POSTS = 12
         private const val WALL_RADIUS = 0.89f
         private val HARBOUR_SIDES = intArrayOf(5, 3, 4, 0, 2, 1)
@@ -440,8 +460,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                     for (i in -1..1) details.box(x + i * 0.18f * s, y + 0.255f * s, z, 0.04f * s, 0.02f, 0.05f * s, 0f, TIMBER.shade(0.6f))
                 }),
             "Mesoamerica" to Style(Roof.Gable, shades(LIMEWASH, Paint(0.84f, 0.72f, 0.56f), Paint(0.76f, 0.44f, 0.30f)), shades(THATCH, THATCH.shade(0.85f)), Paint(0.76f, 0.72f, 0.62f), modernOr { x, y, z, s, _ ->
-                    val stone = Paint(0.78f, 0.73f, 0.62f)
-                    val top = stepped(x, y, z, 0.54f * s, 0.48f * s, 5, 0.075f * s, 0.085f * s, stone)
+                    val stone = Paint(0.67f, 0.65f, 0.58f)
+                    val top = stepped(x, y, z, 0.54f * s, 0.48f * s, 8, 0.047f * s, 0.052f * s, stone)
                     props.box(x, top, z, 0.15f * s, 0.10f * s, 0.11f * s, 0f, VERMILION, stone)
                     props.box(x, top + 0.10f * s, z, 0.12f * s, 0.06f * s, 0.05f * s, 0f, stone.shade(1.08f))
                     props.ramp(x, y, z + 0.24f * s, 0.12f * s, 0.375f * s, 0.18f * s, stone.shade(1.2f))

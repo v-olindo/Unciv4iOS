@@ -26,9 +26,11 @@ object TurnAttention {
      *  @param badges The other pending things, each reachable by its own badge */
     data class Items(val main: NextTurnAction, val badges: List<NextTurnAction>)
 
+    /** @param isPostponed for pending things that come last, right before the next turn */
     @Readonly
-    fun of(isPending: (NextTurnAction) -> Boolean): Items {
-        val main = order.firstOrNull { it != NextTurn && isPending(it) } ?: NextTurn
+    fun of(isPostponed: (NextTurnAction) -> Boolean = { false }, isPending: (NextTurnAction) -> Boolean): Items {
+        val pending = order.filter { it != NextTurn && isPending(it) }
+        val main = pending.firstOrNull { !isPostponed(it) } ?: pending.firstOrNull() ?: NextTurn
         val badges = if (main in blocking) emptyList()
             else attention.filter { it != main && isPending(it) }
         return Items(main, badges)

@@ -117,6 +117,31 @@ Seen with no change needed: pantheon picker, victory screen, world menu.
 Not covered: enhance-religion variant, diplomatic vote and other end-game popups. Policy and promotion trees scroll
 in both directions on phones; that is expected.
 
+## Playtest 3 findings
+
+| Finding | Fix |
+|---|---|
+| Closing "Advanced" dropped to the main menu and lost the choices | "Advanced" opens on top of the setup step; Back returns with the choices, including changes made there |
+| Tapping the chosen civilization again skipped ahead, and a double tap on "Next" started a game | tap-again shortcut removed; "Start game!" ignores taps for 0.6s after it appears |
+| Promotion picker in black and green | theme colours (`ThemeStyles.applyInputs`, two new named colours in the Cartographer skin) |
+| Neon green victory tile | the theme's selected/unselected button images |
+| Pantheon description cut off | the bottom bar now grows with whatever the description pane holds |
+| Plain white battle panel border | theme line colour (not screenshotted) |
+
+Known limit: "Reset to defaults" inside "Advanced" creates a new setup, so Back shows the choices from before the reset.
+
+## Playtest 4 findings and sweep of the merged build
+
+| Finding | Fix |
+|---|---|
+| Cities tab: "We Love The King Day" header clipped once sorted by it | the wrapped caption gets its width before the header height is measured |
+| Leader card (game intro and other leader popups): name crowding the coin, speech cut in a narrow column | portrait phones stack the coin above the text (`LeaderStrip`) |
+
+Dropdown rows in Options measure about 45pt. Swept in both orientations: world HUD, city, diplomacy, tech tree,
+policies, moments (tech researched in landscape, war declaration), overview, options.
+
+Open: in portrait, the alert toast ("We have encountered ...") covers the Policies and Diplomacy chips while shown.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

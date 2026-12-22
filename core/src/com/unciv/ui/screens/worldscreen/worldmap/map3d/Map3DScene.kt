@@ -171,6 +171,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         return decorator.canopyHeight(tileViews[tile]) * smoothStep(1.0f, 0.8f, sqrt(dx * dx + dz * dz))
     }
 
+    /** How much something above the ground is in the shadow of scenery */
+    fun shadeAt(x: Float, above: Float, z: Float) = shadowMask.shadeAt(x, above, z)
+
     private fun build(chunk: Chunk) {
         if (chunk.isGroundStale) {
             chunk.ground?.dispose()
@@ -179,8 +182,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
         if (chunk.isSceneryStale) {
             chunk.scenery?.dispose()
-            chunk.scenery = decorator.build(chunk.tiles.map { tileViews[it] }, civView, strings)
-            shadowMask.set(chunks.indexOf(chunk), chunk.scenery!!.shadowCasters)
+            chunk.scenery = decorator.build(chunk.tiles.map { tileViews[it] }, civView, strings) { casters ->
+                shadowMask.also { it.set(chunks.indexOf(chunk), casters) }
+            }
             chunk.isSceneryStale = false
         }
     }
@@ -269,6 +273,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDisable(GL20.GL_BLEND)
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
+        props.set("u_detail", 2)
+        props.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)

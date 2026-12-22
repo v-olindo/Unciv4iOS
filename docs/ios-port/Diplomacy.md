@@ -58,7 +58,8 @@ benefits are cards in the facts area, the benefits you have now are lit.
 
 - Everything that costs something or can't be undone asks first: war, denouncing, gifts, tribute, marriage, protection.
 - A luxury they would like, or have for us, can be tapped: that opens the trade table with it already on it.
-- An action that is not possible stays in its place, dimmed, and says why.
+- An action that is not possible stays in its place, dimmed, and says why. A tap gives the reason in full (`ui/theme/DisabledReason.kt`).
+- Declaring war names the deals it ends.
 - Popups from other leaders use the same paper strip with the figure. Which of them may interrupt is decided in `RoutineAlerts`.
 
 ## Art slots
@@ -68,8 +69,8 @@ How a leader is shown, first match wins, mods included:
 2. `ExtraImages/LeaderIcons/<leader name>.jpg`: a painting, 640 x 640, in a frame. All leaders of the base rulesets have one. Upstream's Civilopedia looks in the same place.
    Below 110 units: `ExtraImages/LeaderFaces/<leader name>.png`, 192 x 192, round, in a ring of the nation's colour.
 3. `Envoy`, the same two files: a hooded messenger painted in greys and tinted with the nation's colour, for leaders of mods.
-4. City-states: `ExtraImages/LeaderIcons/City-<type>.jpg`, a painting of the place for each of the five types. Below 110 units, or for a mod's own types, the coin with
-   the walled city from `tools/theme/build_scene.py`, `Theme/City*.png`.
+4. City-states: `ExtraImages/LeaderIcons/City-<type>.jpg`, a painting of the place for each of the five types. Below 110 units, the coin in the city's colours from
+   `tools/theme/build_scene.py`: `Theme/City<type>*.png` (temple, lighthouse, market hall, fortress, spires), or `Theme/City*.png` for types a mod adds.
 
 The paintings are made by `tools/portraits/`. `LeaderPortraits` keeps the last three loaded (2.2 MB of texture memory each); the faces stay loaded (0.2 MB each).
 Textures must be loaded in `act()` or a constructor, not in `draw()`: the batch of the UI keeps several textures bound and would show the wrong one.

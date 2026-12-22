@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.pickerscreens.techtree
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Label
@@ -32,6 +33,8 @@ class TechDetailPanel(private val model: TechTreeModel, private val actions: Act
 
     private val muted = BaseScreen.skinStrings.getNamedColor("text-muted", Color.LIGHT_GRAY)
     private val brass = BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD)
+    private val ground = BaseScreen.skinStrings.getNamedColor("ink-850", Color.BLACK)
+    private val dot = ImageGetter.getWhiteDotDrawable().region
     private val content = Table().top().left()
     private val scroll = AutoScrollPane(content)
     private var textWidth = 0f
@@ -44,6 +47,13 @@ class TechDetailPanel(private val model: TechTreeModel, private val actions: Act
         scroll.setOverscroll(false, false)
         scroll.setScrollingDisabled(true, false)
         scroll.setFadeScrollBars(false)
+    }
+
+    /** The background lets a little through, which is distracting with techs below */
+    override fun drawBackground(batch: Batch, parentAlpha: Float, x: Float, y: Float) {
+        batch.setColor(ground.r, ground.g, ground.b, parentAlpha)
+        batch.draw(dot, x + 4f, y + 4f, width - 8f, height - 8f)
+        super.drawBackground(batch, parentAlpha, x, y)
     }
 
     /** @param width of this panel, which wrapping text needs to know */
@@ -108,7 +118,7 @@ class TechDetailPanel(private val model: TechTreeModel, private val actions: Act
         val amount = if (progress > 0) "${progress.tr()}/${cost.tr()}" else cost.tr()
         table.add(wrapped("$amount${Fonts.science}").apply { wrap = false }).left().expandX()
         val path = model.pathTo(tech)
-        val turns = if (path.size > 1) "[${path.size}] technologies".tr() + ", " + model.turnsFor(path) else model.turnsText(tech)
+        val turns = if (path.size > 1 && model.orderOf(tech) == null) "[${path.size}] technologies".tr() + ", " + model.turnsFor(path) else model.turnsText(tech)
         table.add(wrapped(turns).apply { wrap = false }).right().row()
         table.add(ImageGetter.ProgressBar(width, 6f, false)
             .setBackground(BaseScreen.skinStrings.getNamedColor("ink-950", Color.BLACK))

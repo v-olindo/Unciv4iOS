@@ -8,6 +8,7 @@ import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.metadata.GameSettings.ScreenSize
+import com.unciv.ui.audio.BundledMusic
 import com.unciv.ui.audio.MusicController
 import com.unciv.ui.components.extensions.MusicControls
 import com.unciv.ui.components.extensions.setSize
@@ -86,7 +87,7 @@ class WorldScreenMusicPopup(
         for ((modLabel, trackList) in modsSorted) {
             val tracksSorted = trackList.asSequence()
                 .sortedWith(compareBy(collator) { it.track })
-            addTrackList(modLabel.ifEmpty { "—Default—" }, tracksSorted)
+            addTrackList(if (modLabel == BundledMusic.folderName) "—Built-in—" else modLabel.ifEmpty { "—Default—" }, tracksSorted)
         }
     }
 

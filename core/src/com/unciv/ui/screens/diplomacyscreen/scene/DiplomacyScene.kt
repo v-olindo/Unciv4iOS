@@ -29,6 +29,7 @@ import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.theme.ThemeTextures
+import com.unciv.ui.theme.dimWithReason
 import kotlin.math.roundToInt
 
 /**
@@ -109,9 +110,7 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
                 button.background = style.rowSelected()
                 selectedCell = button
             }
-            val portrait: Group = if (LeaderFigure.hasFace(civ.nation))
-                    Group().apply { setSize(iconSize, iconSize); addActor(LeaderFigure(civ.nation, iconSize)) }
-                else ImageGetter.getNationPortrait(civ.nation, iconSize - 6f)
+            val portrait = getPortrait(civ, iconSize)
             getStatusMark(civ)?.let {
                 portrait.addActor(it)
                 it.setPosition(portrait.width, 0f, Align.bottomRight)
@@ -132,6 +131,18 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
             civPane.scrollTo(selectedCell.x, selectedCell.y, selectedCell.width, selectedCell.height, true, true)
             civPane.updateVisualScroll()
         }
+    }
+
+    /** Leaders show their face. City-states show what they are good at: their nation icons are all the same. */
+    private fun getPortrait(civ: Civilization, iconSize: Float): Group {
+        if (LeaderFigure.hasFace(civ.nation))
+            return Group().apply { setSize(iconSize, iconSize); addActor(LeaderFigure(civ.nation, iconSize)) }
+        val size = iconSize - 6f
+        val icon = "CityStateIcons/${civ.nation.cityStateType}"
+        if (!civ.isCityState || !ImageGetter.imageExists(icon)) return ImageGetter.getNationPortrait(civ.nation, size)
+        return ImageGetter.getImage(icon).apply { color = civ.nation.getInnerColor() }
+            .surroundWithCircle(size * 0.92f, color = civ.nation.getOuterColor())
+            .surroundWithCircle(size, false, color = civ.nation.getInnerColor())
     }
 
     internal fun getQuestMark(size: Float) =
@@ -318,14 +329,18 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
 
     private fun DeskAction.toButton(width: Float) = style.actionButton(width, label, icon, note, isDangerous, isPrimary && isPossible).also { button ->
         if (isPossible && canAct) button.onClick { action() }
-        else button.color.a = 0.5f
+        else button.dimWithReason(if (!canAct) notYourTurn else reason.ifEmpty { "This is not possible now." })
     }
     //endregion
 }
 
+/** Untranslated */
+internal const val notYourTurn = "You can only do this on your turn."
+
 /**
  *  @param note What it costs or why it is not possible. Untranslated.
  *  @param icon Image name
+ *  @param reason Shown on tap if it is not possible. For when the [note] has to be shorter.
  */
 class DeskAction(
     val label: String,
@@ -334,5 +349,6 @@ class DeskAction(
     val isPossible: Boolean = true,
     val isDangerous: Boolean = false,
     val isPrimary: Boolean = false,
+    val reason: String = note,
     val action: () -> Unit
 )

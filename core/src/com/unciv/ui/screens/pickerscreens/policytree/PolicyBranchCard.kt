@@ -56,14 +56,14 @@ internal class PolicyStyle {
             return ImageGetter.getImage(if (ImageGetter.imageExists(path)) path else "OtherIcons/Star")
         }
 
-        /** Shrinks the text until its longest word fits, as labels break words otherwise */
+        /** Shrinks the text until its longest word fits, as labels break words otherwise. Not below two thirds, that would be unreadable. */
         fun fitWords(label: Label, width: Float) {
             val space = width * 0.96f  // wrapping measures a little differently
             val longest = label.text.toString().split(' ', '\n').maxOf { word ->
                 // Unless set, a label uses whatever scale the font happens to have
                 Label(word, label.style).apply { setFontScale(1f) }.prefWidth
             }
-            if (longest * label.fontScaleX > space) label.setFontScale(space / longest)
+            if (longest * label.fontScaleX > space) label.setFontScale(maxOf(space / longest, label.fontScaleX * 0.67f))
         }
 
         /** Wraps the text, and cuts it off after a word where it would get higher than [height].
@@ -107,6 +107,9 @@ internal class PolicyBranchCard(
 
         fun heightFor(rowCount: Int) = 2 * padding + headerHeight + completionHeight + 8f +
             rowCount * (PolicyBranchLayout.nodeHeight + PolicyBranchLayout.rowGap)
+
+        fun widthFor(model: PolicyTreeModel, branch: PolicyBranch, least: Float) =
+            maxOf(least, PolicyBranchLayout.widthFor(entriesOf(model, branch)) + 2 * padding)
 
         fun entriesOf(model: PolicyTreeModel, branch: PolicyBranch) = model.membersOf(branch).map {
             PolicyBranchLayout.Entry(it.name, it.row, it.column, it.requires.orEmpty())

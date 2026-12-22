@@ -1,8 +1,9 @@
 package com.unciv.ui.screens.basescreen
 
-import com.badlogic.gdx.scenes.scene2d.Action
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.utils.Timer
 import com.badlogic.gdx.utils.Align
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addRoundCloseButton
@@ -60,20 +61,32 @@ class TutorialCard(
         if (screen is WorldScreen) screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
         else setPosition((screen.stage.width - width) / 2, screen.stage.height - height - 10f)
 
-        addAction(object : Action() {
-            var seconds = 0f
-            override fun act(delta: Float): Boolean {
-                // A tile card the player asked for uses the same corner
-                isVisible = !(screen is WorldScreen && screen.tileInspectionCard.isVisible)
-                // The action bar comes and goes with the selection
-                if (screen is WorldScreen) screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
-                if (screen.hasOpenPopups() || !isVisible) return false // don't run out while hidden
-                seconds += delta
-                if (seconds < secondsShown) return false
-                dismiss()
-                return true
-            }
-        })
+    }
+
+    // Not an Action: a waiting action makes the screen redraw all the time, and rendering is on demand.
+    // A Timer costs no frames until it fires.
+    private val countdown = object : Timer.Task() {
+        override fun run() {
+            // Don't run out while hidden, try again later
+            if (screen.hasOpenPopups() || !isVisible) Timer.schedule(this, secondsShown)
+            else dismiss()
+        }
+    }
+
+    override fun setStage(stage: Stage?) {
+        super.setStage(stage)
+        countdown.cancel()
+        if (stage != null) Timer.schedule(countdown, secondsShown)
+    }
+
+    /** Follows what's around it, on whatever frames are drawn anyway */
+    override fun act(delta: Float) {
+        super.act(delta)
+        if (screen !is WorldScreen) return
+        // A tile card the player asked for uses the same corner
+        isVisible = !screen.tileInspectionCard.isVisible
+        // The action bar comes and goes with the selection
+        screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
     }
 
     private fun dismiss() {

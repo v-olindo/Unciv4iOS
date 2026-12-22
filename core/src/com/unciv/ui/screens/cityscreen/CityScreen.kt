@@ -46,6 +46,7 @@ import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.cityscreen.panels.CityPanels
 import com.unciv.ui.screens.cityscreen.panels.CityTileMarkers
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.theme.showReason
 import com.unciv.utils.Concurrency
 import com.unciv.view.CityView
 import com.unciv.view.CivView
@@ -232,6 +233,8 @@ class CityScreen(
         if (panels != null) {
             panels.update()
             updateTileGroups()
+            // What can be done with a tile is only known now
+            if (selectedTile != null) panels.updateSelection()
             return
         }
         constructionsTable.isVisible = !isSpying
@@ -483,7 +486,16 @@ class CityScreen(
     internal fun canToggleWorked(tileView: TileView) =
         tileGroups.any { it.tileView == tileView && it.tileState == CityTileState.WORKABLE }
 
+    internal fun isBlockaded(tileView: TileView) =
+        tileGroups.any { it.tileView == tileView && it.tileState == CityTileState.BLOCKADED }
+
+    /** Why no citizen can be sent to [tileView], or `null` if one can or already works there */
+    internal fun getWorkRejection(tileView: TileView): String? =
+        if (tileView.providesYield() || cityView.getFreePopulation() > 0) null
+        else "All citizens are busy. Tap a tile they work on to free one."
+
     internal fun toggleWorked(tileView: TileView) {
+        getWorkRejection(tileView)?.let { return mapScrollPane.showReason(it) }
         if (!tileView.providesYield() && cityView.getFreePopulation() > 0) {
             cityView.tryWorkTile(tileView)
             game.settings.addCompletedTutorialTask("Reassign worked tiles")
@@ -524,8 +536,11 @@ class CityScreen(
                 }
                 Concurrency.runOnGLThread {
                     SoundPlayer.play(UncivSound.Coin)
-                    // preselect the next tile on city screen rebuild so bulk buying can go faster
-                    game.replaceCurrentScreen { CityScreen(cityView, initSelectedTile = cityView.chooseNewTileToOwn()) }
+                    // The panels keep showing the tile: the next one would have its "Buy" under the finger.
+                    // Otherwise preselect the next tile on city screen rebuild so bulk buying can go faster
+                    val shownTile = if (panels != null) selectedTile else cityView.chooseNewTileToOwn()
+                    panels?.onPurchase()
+                    game.replaceCurrentScreen { CityScreen(cityView, initSelectedTile = shownTile) }
                 }
             }
         }.open()
@@ -560,7 +575,7 @@ class CityScreen(
     }
 
     private fun tileGroupOnClick(tileGroup: CityTileGroup) {
-        if (cityView.isPuppet()) return
+        if (cityView.isPuppet() && panels == null) return // The panels at least show what is there
         val tileInfo = tileGroup.tileView
 
         /** [UniqueType.CreatesOneImprovement] support - select tile for improvement */

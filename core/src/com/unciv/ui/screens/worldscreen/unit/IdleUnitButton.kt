@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.unit
 
+import com.unciv.GUI
+import com.unciv.ui.popups.ToastPopup
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -34,7 +36,10 @@ class IdleUnitButton (
         onActivation (binding = keyShortcutBind) {
 
             val idleUnits = unitTable.worldScreen.selectedGameView.civView.getUnits().filter { it.isIdle() }
-            if (idleUnits.isEmpty()) return@onActivation
+            if (idleUnits.isEmpty()) {
+                if (GUI.isTouchPlatform) ToastPopup("No units are idle", unitTable.worldScreen)
+                return@onActivation
+            }
 
             val selectedUnit = unitTable.selectedUnit
             val unitToSelect: MapUnitView
@@ -61,6 +66,7 @@ class IdleUnitButton (
 
     fun disable() {
         image.color= Color.GRAY
-        touchable=Touchable.disabled
+        // On touch it stays tappable, to say why
+        touchable = if (GUI.isTouchPlatform) Touchable.enabled else Touchable.disabled
     }
 }
