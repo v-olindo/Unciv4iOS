@@ -80,6 +80,9 @@ object UnavailableReason {
             UnitActionType.Sleep, UnitActionType.SleepUntilHealed -> "Already sleeping"
             UnitActionType.Pillage -> "Nothing to pillage here"
             UnitActionType.SetUp -> "Already set up"
+            UnitActionType.HurryBuilding, UnitActionType.HurryWonder -> "Only possible in one of your cities that can use it"
+            UnitActionType.ConductTradeMission -> "Only possible in city-state territory, while at peace"
+            UnitActionType.CreateImprovement -> "Cannot be built on this tile"
             else -> "Not possible here right now"
         }
     }

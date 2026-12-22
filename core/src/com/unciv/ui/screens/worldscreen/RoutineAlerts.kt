@@ -4,6 +4,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.Civilization
@@ -166,7 +167,13 @@ class AlertToast private constructor(private val messages: List<String>) : Table
             toast.pack()
             toast.setPosition((stage.width - toast.width) / 2, worldScreen.getToastTop() - toast.height)
             stage.addActor(toast)
+            worldScreen.shouldUpdate = true // notification texts make room
         }
+    }
+
+    private fun close() {
+        remove()
+        GUI.getWorldScreenIfActive()?.shouldUpdate = true // what made room for it comes back
     }
 
     init {
@@ -177,8 +184,8 @@ class AlertToast private constructor(private val messages: List<String>) : Table
         )
         pad(10f)
         touchable = Touchable.enabled
-        onClick { remove() }
+        onClick { close() }
         val seconds = (messages.size * secondsPerMessage).coerceIn(minSeconds, maxSeconds)
-        addAction(Actions.sequence(Actions.delay(seconds), Actions.fadeOut(0.4f), Actions.removeActor()))
+        addAction(Actions.sequence(Actions.delay(seconds), Actions.fadeOut(0.4f), Actions.run { close() }))
     }
 }

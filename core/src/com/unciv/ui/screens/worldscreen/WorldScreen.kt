@@ -643,7 +643,7 @@ class WorldScreen(
                 top = minOf(top, techPolicyAndDiplomacy.y)
             }
             val bannerOpen = tutorialTaskTable.isVisible && !UncivGame.Current.isTutorialTaskCollapsed
-            notificationColumn.update(shown, safeArea.x + safeArea.width - 4f, bottom + 4f, top - 4f, !bannerOpen)
+            notificationColumn.update(shown, safeArea.x + safeArea.width - 4f, bottom + 4f, top - 4f, !bannerOpen && stage.actors.none { it is AlertToast })
         }
 
         val zoomRightEdge = when {
@@ -756,9 +756,11 @@ class WorldScreen(
         if (viewingCiv.units.getDueUnits().any()) switchToNextUnit(resetDue = false)
     }
 
-    /** Highest free y coordinate for an [AlertToast]: below the top bar and the tutorial banner */
-    internal fun getToastTop(): Float =
-        (if (tutorialTaskTable.isVisible) tutorialTaskTable.y else topBar.getYForTutorialTask()) - 5f
+    /** Highest free y coordinate for a toast: below the top bar, the tutorial banner and, on touch, the chip row */
+    internal fun getToastTop(): Float {
+        val top = if (tutorialTaskTable.isVisible) tutorialTaskTable.y else topBar.getYForTutorialTask()
+        return (if (isTouch) minOf(top, techPolicyAndDiplomacy.y) else top) - 5f
+    }
 
     private fun getCurrentTutorialTask(): Event? {
         if (!game.settings.tutorialTasksCompleted.contains("Create a trade route")) {
