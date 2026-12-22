@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.graphics.glutils.HdpiUtils
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.math.MathUtils
@@ -217,6 +218,42 @@ internal class Map3DView(
     /** Call after the tile groups have been updated */
     fun update(civView: CivView) {
         if (scene.isDisposed) return
+        // Automation changes the game on a thread of its own. The map stays as it was until that is done.
+        if (hasBeenUpdated && worldScreen.autoPlay.autoPlayTurnInProgress) {
+            isUpdateDue = true
+            Gdx.graphics.requestRendering()
+            return
+        }
+        try {
+            updateScene(civView)
+            hasBeenUpdated = true
+            isUpdateDue = false
+        } catch (ex: Throwable) {
+            failOrRetry(ex)
+        }
+    }
+    private var hasBeenUpdated = false
+    private var isUpdateDue = false
+    private var retries = 0
+
+    /** If another thread was changing what this was reading, it will work soon */
+    private fun failOrRetry(ex: Throwable) {
+        val isGameChanging = ex is ConcurrentModificationException || ex is RuntimeException && worldScreen.autoPlay.autoPlayTurnInProgress
+        if (!isGameChanging || ++retries > MAX_RETRIES) return fail(ex)
+        Log.error("The game changed while the 3D map was looking at it", ex)
+        isUpdateDue = true
+        Gdx.graphics.requestRendering()
+    }
+
+    /** The flat map takes over, so that the game can go on whatever goes wrong here */
+    private fun fail(ex: Throwable) {
+        rememberFailure("The 3D map has failed, falling back to 2D", ex)
+        ambientFrame.cancel()
+        mapHolder.replaceFailed3DMap(this)
+    }
+
+    private fun updateScene(civView: CivView) {
+        if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw IllegalStateException("broken on purpose")
         // Nothing is destroyed before the bomb is there. It asks for an update then.
         if (blast?.hasGoneOff == false) return
         val views = tileGroups.map { it.tileView }
@@ -577,7 +614,31 @@ internal class Map3DView(
     //region Drawing
 
     fun draw(batch: Batch) {
-        if (scene.isDisposed) return
+        if (scene.isDisposed || mapHolder.width < 1f || mapHolder.height < 1f) return
+        if (isUpdateDue) {
+            if (worldScreen.autoPlay.autoPlayTurnInProgress) Gdx.graphics.requestRendering()
+            else worldScreen.shouldUpdate = true
+        }
+        if (!hasBeenUpdated) return
+        try {
+            drawFrame(batch)
+        } catch (ex: Throwable) {
+            // Whatever it was doing, the rest of the screen needs things as it left them
+            if (batch.isDrawing) batch.end()
+            FrameBuffer.unbind()
+            failOrRetry(ex) // before the batch binds its shader, as this frees others
+            val viewport = mapHolder.stage.viewport
+            HdpiUtils.glViewport(viewport.screenX, viewport.screenY, viewport.screenWidth, viewport.screenHeight)
+            Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
+            Gdx.gl.glDisable(GL20.GL_CULL_FACE)
+            Gdx.gl.glDepthMask(true)
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+            batch.enableBlending()
+            batch.begin()
+        }
+    }
+
+    private fun drawFrame(batch: Batch) {
         // Frames may be far apart when rendering on demand; animations should not jump
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         val isInCloseUp = advanceCloseUp(delta)
@@ -621,8 +682,12 @@ internal class Map3DView(
             (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
         )
         small.begin()
-        scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) })
-        small.end()
+        try {
+            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) })
+            if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw OutOfMemoryError("broken on purpose")
+        } finally {
+            small.end() // Or all that follows would be drawn into it
+        }
         if (!isEconomical) {
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
             scene.present(small)
@@ -649,7 +714,8 @@ internal class Map3DView(
         private set
     val isFightShown get() = fight != null
     val stats get() = scene.stats
-    val textureBytes get() = scene.textureBytes
+    /** Meshes count twice, as libGDX keeps a copy */
+    val memoryBytes get() = scene.textureBytes + 2 * scene.meshBytes
 
     private var measuredFrames = 0
     private var measuredNanos = 0L
@@ -941,7 +1007,7 @@ internal class Map3DView(
     private fun rebuildSprites() {
         areSpritesStale = false
         val strings = mapHolder.currentTileSetStrings
-        val shadowRegion = TextureRegion(scene.softDot)
+        val shadowRegion = scene.softSpot
         val sprites = scene.sprites
         scene.shadows.begin()
         sprites.begin()
@@ -992,7 +1058,7 @@ internal class Map3DView(
         scene.arrows.begin()
         if (!areUnitsHidden) for (arrow in arrows) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
         fight?.let(::addShotAndDust)
-        blast?.draw(sprites, scene.shadows, TextureRegion(scene.softDot), settings.map3dQuality == GameSettings.Map3DQuality.Economy)
+        blast?.draw(sprites, scene.shadows, scene.softSpot, settings.map3dQuality == GameSettings.Map3DQuality.Economy)
         scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()
@@ -1023,7 +1089,7 @@ internal class Map3DView(
             val spread = 0.12f + 0.30f * t
             val size = 0.16f + 0.28f * t
             scene.sprites.add(
-                TextureRegion(scene.softDot), toX + MathUtils.cos(direction) * spread, toY + 0.10f, toZ + MathUtils.sin(direction) * spread * 0.6f,
+                scene.softSpot, toX + MathUtils.cos(direction) * spread, toY + 0.10f, toZ + MathUtils.sin(direction) * spread * 0.6f,
                 size, size, 0f, 0.05f + 0.16f * t, 0.6f, tone.set(0.80f, 0.72f, 0.58f, 0.55f * (1 - t))
             )
         }
@@ -1292,6 +1358,8 @@ internal class Map3DView(
 
     private val dragRatio = Vector2()
     private fun groundPerViewUnit(): Vector2 {
+        // A finger can be faster than the first frame
+        if (camera.gdxCamera.position.y <= 0f || camera.detailDepth <= 0f) return dragRatio.set(1f, 1f)
         val stagePoint = mapHolder.stage.screenToStageCoordinates(Vector2(Gdx.input.x.toFloat(), Gdx.input.y.toFloat()))
         val viewX = stagePoint.x - mapHolder.x
         // Near the top a small step covers a lot of ground; keep it controllable
@@ -1352,17 +1420,38 @@ internal class Map3DView(
             Map3DScene.release()
         }
 
+        /** For while another screen is shown that needs much memory */
+        fun trimMemory() = Map3DScene.trimMemory()
+
         /** Not tried again every turn; switching the setting off and on does */
         private var hasFailed = false
 
         /** `null` if this device cannot show it, in which case the 2D map carries on */
         fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = if (hasFailed) null else try {
             Map3DView(mapHolder, tileGroupMap)
-        } catch (ex: Exception) {
-            Log.error("Cannot start the 3D map, falling back to 2D", ex)
-            hasFailed = true
-            Map3DScene.release()
+        } catch (ex: Throwable) {
+            rememberFailure("Cannot start the 3D map, falling back to 2D", ex)
             null
+        }
+
+        private fun rememberFailure(message: String, ex: Throwable) {
+            Log.error(message, ex)
+            hasFailed = true
+            isFailureUntold = true
+            lastFailure = ex.toString()
+            Map3DScene.release()
+        }
+
+        private var isFailureUntold = false
+        /** What went wrong the last time, for the benchmark's report */
+        internal var lastFailure: String? = null
+            private set
+        /** What the player has to be told, once for each time that it stopped working, else `null` */
+        fun takeUntoldFailure(): String? {
+            if (!isFailureUntold) return null
+            isFailureUntold = false
+            val reason = lastFailure?.takeIf { it.startsWith(UnsupportedOperationException::class.java.name) }?.substringAfter(": ")
+            return "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
         }
 
         /** See the scale in [TileGroupMap]'s init */
@@ -1371,6 +1460,7 @@ internal class Map3DView(
         const val MAX_ZOOM = 3.5f
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
+        private const val MAX_RETRIES = 30
         private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
         private const val SECONDS_PER_TILE = 0.35f
         private const val MAX_AIRCRAFT_SHOWN = 2

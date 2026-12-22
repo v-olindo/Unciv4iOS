@@ -30,7 +30,9 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
 import com.unciv.ui.screens.worldscreen.PlayerReadyScreen
+import com.unciv.ui.screens.newgamescreen.NewGameScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.ui.screens.worldscreen.unit.AutoPlay
 import com.unciv.utils.*
 import kotlinx.coroutines.CancellationException
@@ -324,6 +326,8 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         if (newScreen is WorldScreen) {
             newScreen.shouldUpdate = true
         }
+        // Their own maps and games need the room more
+        if (newScreen is MainMenuScreen || newScreen is NewGameScreen || newScreen is LoadGameScreen) Map3DView.trimMemory()
         Gdx.graphics.requestRendering()
     }
 

@@ -13,6 +13,7 @@ import com.unciv.utils.DebugUtils
  *  @param hasShadowMap Take shadows from a [ShadowMap] instead of the baked [ShadowMask]
  */
 class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Disposable {
+    private val compiled = ArrayList<ShaderProgram>()
     private val terrains = arrayOfNulls<ShaderProgram>(TerrainField.Ground.entries.size * 2)
 
     /**
@@ -42,15 +43,19 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
-        for (shader in terrains.filterNotNull() + listOfNotNull(backdrop, prop, decal, billboard, model, building, pavement, smoothing, groundDepth, propDepth, modelDepth)) shader.dispose()
+        for (shader in compiled) shader.dispose()
+        compiled.clear()
     }
 
-    /** Also for shaders kept elsewhere: they can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
-    fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
+    /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
+    private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
         val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
         val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
-        if (!shader.isCompiled) throw IllegalStateException("3D map shader '$name' failed to compile:\n${shader.log}")
-        return shader
+        compiled.add(shader)
+        if (shader.isCompiled) return shader
+        val log = shader.log
+        dispose() // As the constructor may be failing, nobody else would
+        throw IllegalStateException("3D map shader '$name' failed to compile:\n$log")
     }
 
     companion object {
@@ -72,6 +77,12 @@ precision highp float;
 precision mediump float;
 #endif
 precision mediump sampler2D;
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+#define EXACT highp
+#endif
+#endif
+#ifndef EXACT
+#define EXACT
 #endif
 """
 
@@ -129,7 +140,7 @@ float bakedAt(vec3 world) { return texture2D(u_shadow, (world.xz - u_shadowRect.
 
 // How much of the sun reaches a place, 0 to 1. world: before it is moved to another copy of the world
 #ifdef SHADOW_MAP
-uniform sampler2D u_shadowMap;
+uniform EXACT sampler2D u_shadowMap;    // a distance in several colours would lose its finer parts in mediump
 uniform mat4 u_shadowView;
 uniform vec2 u_shadowSize;
 float isLit(vec2 texel, float depth) { return step(depth, dot(texture2D(u_shadowMap, texel / u_shadowSize), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 0.0))); }
@@ -357,28 +368,33 @@ void main() {
     // Where the last wave has been
     float wetSand = smoothstep(0.024, 0.008, v_world.w + (fine.a - 0.5) * 0.02) * step(0.99, v_shape.z) * (1.0 - material.w);
     land *= 1.0 - 0.36 * wetSand;
-    float bank = smoothstep(0.75, 0.35, v_shape.z);
-    land = mix(land, land * vec3(0.72, 0.80, 0.62), bank * 0.7);
-    // Mud at the water's edge
-    land = mix(land, vec3(0.42, 0.35, 0.25), smoothstep(0.50, 0.42, v_shape.z + (fine.a - 0.5) * 0.10) * 0.55);
+    // Banks of a river: lush grass, then earth and gravel with ragged edges, dark where it is wet
+    float reach = v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08;
+    land = mix(land, land * vec3(0.74, 0.84, 0.62), smoothstep(0.80, 0.48, reach) * 0.7);
+    land = mix(land, mix(vec3(0.44, 0.36, 0.25), vec3(0.64, 0.58, 0.46), smoothstep(0.35, 0.65, fine.b)), smoothstep(0.54, 0.46, reach) * 0.9);
+    land *= 1.0 - 0.45 * smoothstep(0.45, 0.38, reach);
     float sunlit = groundSunlitAt(ground, normal);
     vec3 landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), max(snow, material.w) * 0.16 + wetSand * 0.35, u_toEye);
 #endif
 
     // Water
     float depth = max(-v_world.w, 0.0);
-    float river = smoothstep(0.40, 0.31, v_shape.z + (fine.a - 0.5) * 0.10);
+    float river = smoothstep(0.40, 0.36, v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
     vec3 color = landLight;
     vec3 memory = drawing(land);
 #ifdef HAS_WATER
     if (wet > 0.0) {
+        // The bed of a river is not in the mesh
+        float bed = smoothstep(0.40, 0.08, v_shape.z) * 0.24 * step(depth, 0.02);
+        float flows = river * step(depth, 0.02);
+        depth = max(depth, bed);
         float deep = smoothstep(0.12, 0.66, depth);
 #ifdef ECONOMY
         // Turquoise over sand, then teal, then the blue of the open sea, each fading into the next
         vec3 water = mix(vec3(0.36, 0.67, 0.64), vec3(0.17, 0.48, 0.55), smoothstep(0.0, 0.17, depth));
         water = mix(water, vec3(0.075, 0.27, 0.42), deep);
-        water = mix(water, vec3(0.17, 0.42, 0.48), river * (1.0 - deep) * smoothstep(0.10, 0.0, depth) * 0.8);
+        water = mix(water, mix(vec3(0.34, 0.46, 0.40), vec3(0.15, 0.42, 0.48), smoothstep(0.0, 0.16, depth)), flows * 0.85);
         water = mix(water, v_color.rgb * vec3(0.60, 0.82, 0.78), (1.0 - smoothstep(0.0, 0.13, depth)) * 0.40 * (1.0 - river));
         // v_color.a: where the wind ruffles the sea, in patches much larger than a tile
         water *= 0.93 + 0.13 * (waveA - 0.5) + (broad.a - 0.5) * 0.08 + 0.12 * v_color.a;
@@ -390,12 +406,13 @@ void main() {
         float wind = mix(0.35, 1.0, v_color.a) * mix(0.45, 1.0, smoothstep(0.02, 0.30, depth));
         vec2 slope = (waveA.rg + waveB.rg - 1.0) * wind * mix(0.45, 1.0, u_near);
         vec3 surface = normalize(vec3(slope.x * 0.62, 1.0, slope.y * 0.62));
-        float through = max(river * 0.10, depth);
+        float through = max(river * 0.02, depth);
         // The bottom, with a net of light on it, seen through water that swallows red first
-        vec3 bottom = v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95) * (0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth));
+        vec3 bottom = mix(v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95), vec3(0.19, 0.145, 0.085) * (0.7 + 0.6 * fine.b), flows);
+        bottom *= 0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth) * (1.0 - 0.7 * flows);
         vec3 clear = exp(-through * vec3(19.0, 8.0, 6.2));
         vec3 body = mix(vec3(0.014, 0.112, 0.168), vec3(0.006, 0.040, 0.095), deep);
-        body = mix(body, vec3(0.045, 0.130, 0.120), river * (1.0 - deep));
+        body = mix(body, vec3(0.030, 0.128, 0.145), flows);
         vec3 sea = (bottom * clear + body * (1.0 - clear)) * (0.62 + 1.50 * sunlit);
         // Lighter where a wave leans away and lets light through
         sea *= 1.0 + slope.y * 0.75 + (broad.a - 0.5) * 0.16;
@@ -408,7 +425,9 @@ void main() {
         // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
         float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
         float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
-        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - river);
+        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - flows);
+        // Here and there a river breaks over stones along its edge
+        foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
         foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam, 0.0, 0.9)), wet);
 #endif
@@ -439,7 +458,7 @@ void main() {
             line = max(line, border * hasEdge(lensLine.a, sideOf(v_local)));
             color = mix(color, lensLine.rgb, line);
         }
-        color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * step(0.5, marks.g) * u_grid);
+        color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
         float rim = smoothstep(0.925, 0.955, edge);
         float outline = 0.0;
         float range = 0.0;
@@ -450,7 +469,7 @@ void main() {
         }
         cover = highlight.a * (0.24 + 0.50 * rim * outline);
         color = mix(color, highlight.rgb, cover);
-        color = mix(color, vec3(1.0), rim * range * 0.85);
+        color = mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
     }
 
     // Ragged, inked edge between the map and the blank paper
@@ -714,7 +733,11 @@ attribute vec3 a_position;
 uniform mat4 u_projView;
 uniform float u_offsetX;
 // A little below the real ground, or its rounded slopes would shade themselves
-void main() { gl_Position = u_projView * vec4(a_position.x + u_offsetX, max(a_position.y, 0.0) * risen(texture2D(u_fog, fogCoord(a_position)).r) - 0.05, a_position.z, 1.0); }
+varying float v_depth;
+void main() {
+    gl_Position = u_projView * vec4(a_position.x + u_offsetX, max(a_position.y, 0.0) * risen(texture2D(u_fog, fogCoord(a_position)).r) - 0.05, a_position.z, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;  // the sun's view has no perspective
+}
 """
         private const val PROP_DEPTH_VERTEX = """
 attribute vec3 a_position;
@@ -725,12 +748,14 @@ uniform sampler2D u_tiles;
 uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
 $PARTING
+varying float v_depth;
 void main() {
     vec3 at = a_position;
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float explored = texture2D(u_fog, fogCoord(a_position)).r;
     at.y = at.y * risen(explored) - (explored < 0.62 ? 5.0 : 0.0);
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;
 }
 """
         private const val MODEL_DEPTH_VERTEX = """
@@ -739,11 +764,16 @@ attribute vec2 a_boneWeight0;
 uniform mat4 u_projView;
 uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
-void main() { gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x + 0.5)] * vec4(a_position, 1.0); }
+varying float v_depth;
+void main() {
+    gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x + 0.5)] * vec4(a_position, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;
+}
 """
         private const val DEPTH_FRAGMENT = """
+varying float v_depth;  // gl_FragCoord is only mediump in GLSL ES 1.00
 void main() {
-    vec3 parts = fract(gl_FragCoord.z * vec3(1.0, 255.0, 65025.0));
+    vec3 parts = fract(v_depth * vec3(1.0, 255.0, 65025.0));
     gl_FragColor = vec4(parts - parts.yzz * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0), 1.0);
 }
 """

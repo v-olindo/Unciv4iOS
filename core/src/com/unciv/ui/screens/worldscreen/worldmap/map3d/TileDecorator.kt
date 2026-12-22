@@ -32,6 +32,9 @@ internal class ChunkScenery(
     val decalIndicesWithoutBorders: Int,
     val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
 ) {
+    /** Without the few sprites */
+    val bytes: Long = (props + details + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
+
     fun dispose() {
         for (mesh in props + details + buildings + buildingsFar) mesh.dispose()
         decals?.dispose()
