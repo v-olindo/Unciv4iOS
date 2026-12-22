@@ -1,16 +1,22 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.Texture.TextureFilter
 import com.badlogic.gdx.graphics.Texture.TextureWrap
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.utils.Disposable
+import com.badlogic.gdx.utils.IntArray as IntList
 import com.unciv.logic.map.MapShape
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -24,6 +30,15 @@ internal abstract class LiveTexture(protected val width: Int, protected val heig
     val texture = Texture(pixmap).apply {
         setFilter(filter, filter)
         setWrap(wrapU, TextureWrap.ClampToEdge)
+    }
+
+    /** Only these rows, which are one piece of memory */
+    protected fun uploadRows(first: Int, last: Int) {
+        texture.bind()
+        pixels.position(first * width * 4)
+        Gdx.gl.glPixelStorei(GL20.GL_UNPACK_ALIGNMENT, 1)
+        Gdx.gl.glTexSubImage2D(GL20.GL_TEXTURE_2D, 0, 0, first, width, last - first + 1, GL20.GL_RGBA, GL20.GL_UNSIGNED_BYTE, pixels)
+        pixels.position(0)
     }
 
     protected fun upload() {
@@ -122,18 +137,45 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
 
     /** @return whether anything changed */
     fun update(isExplored: (Int) -> Boolean, isVisible: (Int) -> Boolean): Boolean {
-        var changed = isEmpty
+        changedTiles.clear()
         for (i in 0 until grid.size) {
             val nowExplored = isExplored(i)
             val nowVisible = nowExplored && isVisible(i)
             if (nowExplored == explored[i] && nowVisible == visible[i]) continue
             explored[i] = nowExplored
             visible[i] = nowVisible
-            changed = true
+            changedTiles.add(i)
         }
-        if (!changed) return false
+        if (changedTiles.size == 0 && !isEmpty) return false
+        // Around each tile, or everything if that is less work
+        if (isEmpty || changedTiles.size > grid.size / 8) {
+            mixTexels(0, width - 1, 0, height - 1)
+            upload()
+        } else {
+            var top = height
+            var bottom = -1
+            for (i in 0 until changedTiles.size) {
+                val tile = changedTiles[i]
+                val firstRow = floor((grid.z[tile] - INFLUENCE - originZ) * scaleZ * height).toInt().coerceIn(0, height - 1)
+                val lastRow = ceil((grid.z[tile] + INFLUENCE - originZ) * scaleZ * height).toInt().coerceIn(0, height - 1)
+                val firstColumn = floor((grid.x[tile] - INFLUENCE - originX) * scaleX * width).toInt()
+                val lastColumn = ceil((grid.x[tile] + INFLUENCE - originX) * scaleX * width).toInt()
+                mixTexels(firstColumn, min(lastColumn, firstColumn + width - 1), firstRow, lastRow)
+                top = min(top, firstRow)
+                bottom = max(bottom, lastRow)
+            }
+            uploadRows(top, bottom)
+        }
         isEmpty = false
-        for (texel in 0 until width * height) {
+        return true
+    }
+    private val changedTiles = IntList()
+
+    /** @param firstColumn May be left of the texture or, like [lastColumn], right of it, if the world wraps around */
+    private fun mixTexels(firstColumn: Int, lastColumn: Int, firstRow: Int, lastRow: Int) {
+        for (row in firstRow..lastRow) for (at in firstColumn..lastColumn) {
+            if (grid.wrapWidth == 0f && (at < 0 || at >= width)) continue
+            val texel = row * width + at.mod(width)
             var red = 0
             var green = 0
             for (i in texel * SOURCES until (texel + 1) * SOURCES) {
@@ -147,8 +189,6 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
             pixels.put(texel * 4 + 1, green.toByte())
             pixels.put(texel * 4 + 3, -1)
         }
-        upload()
-        return true
     }
 
     fun isExplored(tile: Int) = explored[tile]
@@ -156,6 +196,8 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
     companion object {
         private const val SOURCES = 4
         private const val MARGIN = HexGrid3D.APRON
+        /** No tile has a say farther away than this from its middle, also beyond the edge of the map */
+        private const val INFLUENCE = 3.2f
         /** Over this distance */
         private const val FADE = 0.95f
         private const val TEXELS_PER_UNIT = 4

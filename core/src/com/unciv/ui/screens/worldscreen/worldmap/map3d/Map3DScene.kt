@@ -45,6 +45,22 @@ internal class Map3DScene private constructor(
         /** Without anything explored in or next to it, the blank paper of the backdrop looks the same */
         var isKnown = false
         val isStale get() = isGroundStale || isSceneryStale
+        /** The game has changed since it was last compared with what is shown here. That is done when it comes into view. */
+        var isUnchecked = true
+        /** Size of its meshes */
+        var bytes = 0L
+        /** Number of the last frame it was in view */
+        var lastVisible = 0L
+
+        fun free() {
+            ground?.dispose()
+            ground = null
+            scenery?.dispose()
+            scenery = null
+            isGroundStale = true
+            isSceneryStale = true
+            bytes = 0L
+        }
     }
 
     /** What the last frame cost */
@@ -62,8 +78,8 @@ internal class Map3DScene private constructor(
     val stats = Stats()
     val models = own(UnitModels())
     /** Units and markers; refilled by the view */
-    val sprites = own(BillboardBatch())
-    val shadows = own(BillboardBatch())
+    val sprites = own(BillboardBatch(isRefilled = true))
+    val shadows = own(BillboardBatch(isRefilled = true))
     private val fauna = own(Fauna(grid, field))
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
@@ -96,6 +112,7 @@ internal class Map3DScene private constructor(
     }
     /** For shadows and dust */
     val softDot = own(GeneratedTextures.createSoftDot())
+    val softSpot = TextureRegion(softDot)
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */
@@ -169,12 +186,7 @@ internal class Map3DScene private constructor(
             markStale(tile)
             for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) markStale(it) }
         }
-        for (i in 0 until grid.size) {
-            val signature = decorator.signature(tileViews[i], civView)
-            if (signature == scenerySignatures[i]) continue
-            scenerySignatures[i] = signature
-            chunks[chunkOfTile[i]].isSceneryStale = true
-        }
+        for (chunk in chunks) chunk.isUnchecked = true
         val seesEverything = civView.isSpectator()
         val isFogChanged = fog.update(
             isExplored = { tileViews[it].isForceVisible() || civView.hasExplored(tileViews[it]) },
@@ -182,6 +194,17 @@ internal class Map3DScene private constructor(
         )
         if (isFogChanged) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
+        }
+    }
+
+    /** Finds out whether anything on its tiles looks different now */
+    private fun check(chunk: Chunk) {
+        chunk.isUnchecked = false
+        for (tile in chunk.tiles) {
+            val signature = decorator.signature(tileViews[tile], civView)
+            if (signature == scenerySignatures[tile]) continue
+            scenerySignatures[tile] = signature
+            chunk.isSceneryStale = true
         }
     }
 
@@ -199,7 +222,7 @@ internal class Map3DScene private constructor(
     private fun updateFauna(time: Float, isCoarse: Boolean) {
         visibleHerds.clear()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
-        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, TextureRegion(softDot))
+        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot)
     }
 
     private val partings = FloatArray(grid.size)
@@ -244,6 +267,33 @@ internal class Map3DScene private constructor(
             }
             chunk.isSceneryStale = false
         }
+        chunk.bytes = (chunk.ground?.bytes ?: 0L) + (chunk.scenery?.bytes ?: 0L)
+        makeRoom()
+    }
+
+    /** Chunks out of view are kept for when the player comes back, the longest unseen are given up first */
+    private fun makeRoom() {
+        var total = chunks.sumOf { it.bytes }
+        while (total > MESH_BUDGET_BYTES) {
+            val oldest = chunks.filter { it.bytes > 0L && it.lastVisible < frame }.minByOrNull { it.lastVisible } ?: return
+            total -= oldest.bytes
+            oldest.free()
+        }
+    }
+
+    /** Memory taken by all chunks on the GPU. libGDX keeps a copy of it outside of the GPU. */
+    val meshBytes get() = chunks.sumOf { it.bytes }
+
+    private var isTrimmed = false
+
+    /** Gives up what can be made again, for when another screen is shown for a while */
+    private fun trim() {
+        if (isDisposed || isTrimmed) return
+        isTrimmed = true
+        for (chunk in chunks) chunk.free()
+        smallBuffer?.dispose()
+        smallBuffer = null
+        shadowMap?.free()
     }
 
     /** Nothing is marked on any tile */
@@ -274,7 +324,7 @@ internal class Map3DScene private constructor(
         return listOf(fog.texture, paint.texture, shadowMask.texture, softDot).sumOf { it.bytes(false) } +
             (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
-            (shadowMap?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
+            (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
 
     private var viewX = 0f
@@ -447,6 +497,7 @@ internal class Map3DScene private constructor(
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
+        isTrimmed = false
         if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
         paint.uploadIfChanged()
         // Every other frame will do for what moves
@@ -593,7 +644,10 @@ internal class Map3DScene private constructor(
         render(backdrop, shader, 0, 6)
     }
 
+    private var frame = 0L
+
     private fun collectVisible(camera: Map3DCamera) {
+        frame++
         visibleChunks.clear()
         visibleOffsets.clear()
         for (chunk in chunks) {
@@ -602,6 +656,8 @@ internal class Map3DScene private constructor(
             for (copy in -copies..copies) {
                 val offset = copy * grid.wrapWidth
                 if (!camera.isVisible(chunk.centerX + offset, chunk.centerZ, chunk.halfWidth, chunk.halfDepth)) continue
+                if (chunk.isUnchecked) check(chunk)
+                chunk.lastVisible = frame
                 visibleChunks.add(chunk)
                 visibleOffsets.add(offset)
             }
@@ -646,6 +702,8 @@ internal class Map3DScene private constructor(
         private const val CHUNK_TILES = 8
         /** Buildings get all their details from this scale on */
         private const val DETAILED_PIXELS_PER_UNIT = 62f
+        /** The most that is ever in view is about half of this */
+        private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         private const val BUILD_BUDGET_NANOS = 12_000_000L
         /** Barely below the paper drawn by the ground itself */
         private const val BACKDROP_HEIGHT = -0.02f
@@ -684,6 +742,11 @@ internal class Map3DScene private constructor(
         /** The scene of this game if there is one, without making it */
         fun peek(gameInfo: GameInfo): Map3DScene? = current?.takeIf { it.grid.tileMap === gameInfo.tileMap }
 
+        /** Call when the world is out of sight for longer than a glance at another screen */
+        fun trimMemory() {
+            current?.trim()
+        }
+
         fun release() {
             val old = current
             current = null
@@ -691,3 +754,6 @@ internal class Map3DScene private constructor(
         }
     }
 }
+
+/** Size on the GPU */
+internal val Mesh.bytes get() = numVertices * vertexSize.toLong() + numIndices * 2L

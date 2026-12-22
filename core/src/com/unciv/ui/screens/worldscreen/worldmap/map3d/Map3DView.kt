@@ -714,7 +714,8 @@ internal class Map3DView(
         private set
     val isFightShown get() = fight != null
     val stats get() = scene.stats
-    val textureBytes get() = scene.textureBytes
+    /** Meshes count twice, as libGDX keeps a copy */
+    val memoryBytes get() = scene.textureBytes + 2 * scene.meshBytes
 
     private var measuredFrames = 0
     private var measuredNanos = 0L
@@ -1006,7 +1007,7 @@ internal class Map3DView(
     private fun rebuildSprites() {
         areSpritesStale = false
         val strings = mapHolder.currentTileSetStrings
-        val shadowRegion = TextureRegion(scene.softDot)
+        val shadowRegion = scene.softSpot
         val sprites = scene.sprites
         scene.shadows.begin()
         sprites.begin()
@@ -1057,7 +1058,7 @@ internal class Map3DView(
         scene.arrows.begin()
         if (!areUnitsHidden) for (arrow in arrows) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
         fight?.let(::addShotAndDust)
-        blast?.draw(sprites, scene.shadows, TextureRegion(scene.softDot), settings.map3dQuality == GameSettings.Map3DQuality.Economy)
+        blast?.draw(sprites, scene.shadows, scene.softSpot, settings.map3dQuality == GameSettings.Map3DQuality.Economy)
         scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()
@@ -1088,7 +1089,7 @@ internal class Map3DView(
             val spread = 0.12f + 0.30f * t
             val size = 0.16f + 0.28f * t
             scene.sprites.add(
-                TextureRegion(scene.softDot), toX + MathUtils.cos(direction) * spread, toY + 0.10f, toZ + MathUtils.sin(direction) * spread * 0.6f,
+                scene.softSpot, toX + MathUtils.cos(direction) * spread, toY + 0.10f, toZ + MathUtils.sin(direction) * spread * 0.6f,
                 size, size, 0f, 0.05f + 0.16f * t, 0.6f, tone.set(0.80f, 0.72f, 0.58f, 0.55f * (1 - t))
             )
         }
@@ -1418,6 +1419,9 @@ internal class Map3DView(
             hasFailed = false
             Map3DScene.release()
         }
+
+        /** For while another screen is shown that needs much memory */
+        fun trimMemory() = Map3DScene.trimMemory()
 
         /** Not tried again every turn; switching the setting off and on does */
         private var hasFailed = false

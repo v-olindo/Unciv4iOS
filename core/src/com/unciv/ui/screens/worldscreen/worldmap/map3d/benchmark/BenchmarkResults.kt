@@ -56,12 +56,12 @@ class BenchmarkMeasurement(val quality: Map3DQuality, val view: BenchmarkView) {
     }
 }
 
-class BenchmarkResults(val measurements: List<BenchmarkMeasurement>, private val textureBytes: Map<Map3DQuality, Long>, val device: List<String>) {
+class BenchmarkResults(val measurements: List<BenchmarkMeasurement>, private val memoryBytes: Map<Map3DQuality, Long>, val device: List<String>) {
     /** From the cheapest to the best looking */
     val qualities = ORDER.filter { quality -> measurements.any { it.quality == quality } }
 
     fun of(quality: Map3DQuality) = measurements.filter { it.quality == quality }
-    fun megabytes(quality: Map3DQuality) = ((textureBytes[quality] ?: 0L) / 1048576f).roundToInt()
+    fun megabytes(quality: Map3DQuality) = ((memoryBytes[quality] ?: 0L) / 1048576f).roundToInt()
 
     /** The best looking one that keeps up everywhere, or `null` if none does */
     val fastEnough: Map3DQuality? = qualities.lastOrNull { quality -> of(quality).all { it.holdsFrameRate } }
@@ -75,7 +75,7 @@ class BenchmarkResults(val measurements: List<BenchmarkMeasurement>, private val
         appendLine("Milliseconds of work per frame, median / 95th percentile, and frames shown per second. 33.3 ms is the limit for 30 fps.")
         for (quality in qualities) {
             appendLine()
-            appendLine("$quality, about ${megabytes(quality)} MB of 3D textures and buffers")
+            appendLine("$quality, about ${megabytes(quality)} MB for 3D textures, buffers and meshes")
             for (it in of(quality))
                 appendLine("${it.view.label}: ${tenths(it.median)} / ${tenths(it.slow)} ms, ${it.framesPerSecond.roundToInt()} fps, " +
                     "${it.drawCalls} draw calls, ${it.triangles} triangles, ${it.frames} frames")

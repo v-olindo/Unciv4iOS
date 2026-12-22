@@ -13,16 +13,26 @@ import com.unciv.ui.images.ImageGetter
  *  2D images standing in the 3D world, always facing the camera. Which way that is gets decided in the shader, so the mesh only
  *  changes when its content does. Images are drawn in the order they were added.
  */
-internal class BillboardBatch : Disposable {
-    private class Run(val texture: Texture, val firstIndex: Int) { var indexCount = 0 }
+internal class BillboardBatch(
+    /** Whether it gets new content all the time. Then it keeps its memory for the next. */
+    private val isRefilled: Boolean = false
+) : Disposable {
+    private class Run {
+        lateinit var texture: Texture
+        var firstIndex = 0
+        var indexCount = 0
+    }
 
     /** Multiplies the colours of tile images */
     val tone = Color(Color.WHITE)
 
-    private var writer = MeshWriter(FLOATS_PER_VERTEX)
+    private var writer: MeshWriter? = null
+    private fun writer() = writer ?: MeshWriter(FLOATS_PER_VERTEX).also { writer = it }
     private var indexCount = 0
     private val toned = Color()
+    /** Only the first [runCount] are in use */
     private val runs = ArrayList<Run>()
+    private var runCount = 0
     private var mesh: Mesh? = null
 
     /**
@@ -30,7 +40,7 @@ internal class BillboardBatch : Disposable {
      *  @param towardsEye Depth test as if this much closer, for images that would otherwise sink into the ground
      */
     fun add(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, height: Float, right: Float, up: Float, towardsEye: Float, color: Color) =
-        quad(region, color) { cornerX, cornerY ->
+        quad(region, color) { writer, cornerX, cornerY ->
             writer.put(x)
             writer.put(y)
             writer.put(z)
@@ -41,7 +51,7 @@ internal class BillboardBatch : Disposable {
 
     /** Image lying flat on the ground, with its width along the direction ([alongX], [alongZ]) */
     fun addFlat(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, depth: Float, color: Color, alongX: Float = 1f, alongZ: Float = 0f) =
-        quad(region, color) { cornerX, cornerY ->
+        quad(region, color) { writer, cornerX, cornerY ->
             writer.put(x + cornerX * width * alongX + cornerY * depth * alongZ)
             writer.put(y)
             writer.put(z + cornerX * width * alongZ - cornerY * depth * alongX)
@@ -50,22 +60,30 @@ internal class BillboardBatch : Disposable {
             writer.put(0.25f)
         }
 
-    private inline fun quad(region: TextureRegion, color: Color, corner: (Float, Float) -> Unit) {
+    private inline fun quad(region: TextureRegion, color: Color, corner: (MeshWriter, Float, Float) -> Unit) {
+        val writer = writer()
         if (!writer.hasRoomFor(4)) return
         val first = writer.vertexCount
         val packed = MeshWriter.packBytes(color.r, color.g, color.b, color.a)
         for (i in 0 until 4) {
             val isRight = i == 1 || i == 2
             val isTop = i >= 2
-            corner(if (isRight) 0.5f else -0.5f, if (isTop) 0.5f else -0.5f)
+            corner(writer, if (isRight) 0.5f else -0.5f, if (isTop) 0.5f else -0.5f)
             writer.put(if (isRight) region.u2 else region.u)
             writer.put(if (isTop) region.v else region.v2)
             writer.put(packed)
         }
         writer.triangle(first, first + 1, first + 2)
         writer.triangle(first, first + 2, first + 3)
-        if (runs.isEmpty() || runs.last().texture !== region.texture) runs.add(Run(region.texture, indexCount))
-        runs.last().indexCount += 6
+        if (runCount == 0 || runs[runCount - 1].texture !== region.texture) {
+            if (runCount == runs.size) runs.add(Run())
+            runs[runCount++].let {
+                it.texture = region.texture
+                it.firstIndex = indexCount
+                it.indexCount = 0
+            }
+        }
+        runs[runCount - 1].indexCount += 6
         indexCount += 6
     }
 
@@ -85,27 +103,33 @@ internal class BillboardBatch : Disposable {
     }
 
     fun begin() {
-        runs.clear()
+        runCount = 0
         indexCount = 0
+        writer?.clear()
     }
 
     /** Uploads what was added since [begin] */
     fun finish() {
+        if (isRefilled) {
+            if (indexCount > 0) mesh = writer().refill(mesh, ::attributes)
+            return
+        }
         mesh?.dispose()
-        mesh = writer.toMesh(
-            MeshWriter.position(), MeshWriter.floats(3, "a_offset"), MeshWriter.floats(2, "a_texCoord0"), MeshWriter.bytes("a_color")
-        )
-        writer = MeshWriter(FLOATS_PER_VERTEX)
+        mesh = writer?.toMesh(*attributes())
+        writer = null
     }
+
+    private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.floats(3, "a_offset"), MeshWriter.floats(2, "a_texCoord0"), MeshWriter.bytes("a_color"))
 
     /** @return number of draw calls */
     fun draw(shader: ShaderProgram): Int {
         val mesh = mesh ?: return 0
-        for (run in runs) {
+        for (i in 0 until runCount) {
+            val run = runs[i]
             run.texture.bind(0)
             mesh.render(shader, GL20.GL_TRIANGLES, run.firstIndex, run.indexCount)
         }
-        return runs.size
+        return runCount
     }
 
     override fun dispose() {

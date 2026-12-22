@@ -121,7 +121,7 @@ internal class BenchmarkScreen private constructor(
     private val screenHeight = Gdx.graphics.height
 
     private val parts = BenchmarkResults.ORDER.flatMap { quality -> BenchmarkView.entries.map { BenchmarkMeasurement(quality, it) } }.toMutableList()
-    private val textureBytes = HashMap<Map3DQuality, Long>()
+    private val memoryBytes = HashMap<Map3DQuality, Long>()
     private var part = -1
     /** Going to all places of the part, so that everything is built before the clock starts */
     private var isWarmingUp = true
@@ -236,7 +236,7 @@ internal class BenchmarkScreen private constructor(
     }
 
     private fun finishPart(map3d: Map3DView, current: BenchmarkMeasurement) {
-        textureBytes[current.quality] = map3d.textureBytes
+        memoryBytes[current.quality] = map3d.memoryBytes
         when (current.view) {
             BenchmarkView.Wonder -> map3d.endCloseUp()
             BenchmarkView.Fight -> map3d.cancelFight()
@@ -298,7 +298,7 @@ internal class BenchmarkScreen private constructor(
         isRunning = false
         panel.isVisible = false
         before.restoreSettings()
-        val results = BenchmarkResults(parts, textureBytes, listOfNotNull(failure) + describeDevice())
+        val results = BenchmarkResults(parts, memoryBytes, listOfNotNull(failure) + describeDevice())
         Gdx.app.log("3D map", results.report())
         Card(results).open(true)
     }
@@ -375,7 +375,7 @@ internal class BenchmarkScreen private constructor(
             }
             addRow("Draw calls, at most") { quality -> results.of(quality).maxOf { it.drawCalls }.toString() }
             addRow("Triangles, at most") { quality -> "${results.of(quality).maxOf { it.triangles } / 1000}k" }
-            addRow("3D textures") { quality -> "${results.megabytes(quality)} MB" }
+            addRow("Memory for 3D, about") { quality -> "${results.megabytes(quality)} MB" }
         }
     }
 
