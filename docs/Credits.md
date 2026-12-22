@@ -7,6 +7,7 @@ The works listed in this document fall under various licenses. Here’s a list o
 * CC0: [Creative Commons Zero 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
 * CC BY 3.0: [Creative Commons Attribution 3.0 Unported](https://creativecommons.org/licenses/by/3.0/)
 * CC BY 4.0: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/)
+* OFL 1.1: [SIL Open Font License 1.1](https://openfontlicense.org/)
 * CC BY-SA 4.0 [Creative Commons Attribution-ShareAlike 4.0 International](https://creativecommons.org/licenses/by-sa/4.0/)
 * Public domain: The work has been released into the public domain.
 
@@ -835,6 +836,19 @@ HexaRealm tileset images by legacymtgsalvationuser69544 [here](https://github.co
 - [Reduce](https://www.flaticon.com/free-icon/reduce_1817377) by Freepik
 - [Increase](https://www.flaticon.com/free-icon/increase_1817463) by Freepik
 - [Corner](https://www.flaticon.com/free-icon/corner_11390067) by Muhamad Ulum
+
+## Fonts
+
+Used by the "Cartographer" UI skin. The licence texts are next to the fonts in `android/assets/ThemeFonts`.
+
+* `UncivChartText.ttf` is a modified version of [Source Sans 3](https://github.com/adobe-fonts/source-sans) Medium, Copyright 2010-2023 Adobe, with Reserved Font Name 'Source' (OFL 1.1)
+* `UncivChartDisplay.ttf` is a modified version of [Alegreya](https://github.com/huertatipografica/Alegreya) Bold, Copyright 2011 The Alegreya Project Authors (OFL 1.1). It is also the lettering of `Theme/Title.png`.
+
+`tools/theme/build_fonts.py` lists and makes the modifications.
+
+## "Cartographer" UI skin
+
+All images in `Images.Skin/Skins/Cartographer` and `android/assets/Theme` are original, drawn by the scripts in `tools/theme`.
 
 ## Sound credits
 

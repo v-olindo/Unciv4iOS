@@ -87,9 +87,7 @@ object ThemeStyles {
             strings.getUiBackground("General/Button/NegativeDown"),
             strings.getUiBackground("General/Button/NegativeOver"))
         skin.get("disabled", TextButton.TextButtonStyle::class.java).apply {
-            up = strings.getUiBackground("General/Button/Disabled")
-            down = up
-            over = up
+            strings.getUiBackground("General/Button/Disabled").let { setImages(it, it, it) }
             fontColor = strings.getUIFontColor("General/Button/Disabled") ?: text
             downFontColor = fontColor
             overFontColor = fontColor
