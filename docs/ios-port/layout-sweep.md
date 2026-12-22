@@ -67,6 +67,20 @@ the nation colour (olive for the Inca); multiplayer's own buttons have fixed hei
 height left to raise them without reworking that screen; city construction rows are under 44 pt (city screen session);
 the expanded tutorial banner runs under the "Pick construction" button (turn button session).
 
+## New game on phones (audit item 20)
+
+"Start new game" (and the same from the world menu and victory screen) opens `QuickSetupScreen` on phones;
+iPad, Android and desktop keep the full `NewGameScreen`. "Quickstart" is unchanged.
+
+1. **Civilization** (`quicksetup-civs.png`, `quicksetup-portrait-civs.png`): a "Random" card and one card per nation
+   with emblem, leader, ability and unique units, buildings and improvements. A second tap on a chosen card moves on.
+2. **Game** (`quicksetup-options.png`): map type, world size, difficulty, speed, number of opponents.
+   "Advanced" opens the full screen with these choices kept.
+
+Everything not shown (ruleset and mods, victory types, city states, map shape, ...) stays as last used. Multiplayer is
+switched off and scenario or saved maps become Pangaea here; both are set up under "Advanced". For a leader portrait,
+return it from `NationCard.leaderArt()`. New strings are in `template.properties` but have no translations yet.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

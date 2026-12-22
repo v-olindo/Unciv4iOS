@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.screens.newgamescreen.QuickSetupScreen
 import com.unciv.Constants
 import com.badlogic.gdx.graphics.Color
 import com.unciv.ui.components.extensions.toLabel
@@ -53,7 +54,6 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.devconsole.DevConsolePopup
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
-import com.unciv.ui.screens.newgamescreen.NewGameScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewScreen
 import com.unciv.ui.screens.pickerscreens.DiplomaticVoteResultScreen
@@ -320,7 +320,7 @@ class WorldScreen(
     fun openNewGameScreen() {
         val newGameSetupInfo = GameSetupInfo(gameInfo)
         newGameSetupInfo.mapParameters.reseed()
-        val newGameScreen = NewGameScreen(newGameSetupInfo)
+        val newGameScreen = QuickSetupScreen.newGameScreen(newGameSetupInfo)
         game.pushScreen{ newGameScreen }
     }
 
