@@ -49,6 +49,20 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     /** Showing its text because the player tapped it */
     private var opened: Notification? = null
     private var shownState: List<Any> = emptyList()
+    /** Texts an alert toast already showed, they need no bubble of their own */
+    private val toasted = HashSet<String>()
+
+    fun alreadyToasted(texts: List<String>) {
+        toasted.addAll(texts)
+        if (announcing.removeAll { it.text in toasted }) worldScreen.shouldUpdate = true
+    }
+
+    /** A bubble the player opened doesn't outlive a visit to another screen */
+    fun closeOpened() {
+        if (opened == null) return
+        opened = null
+        worldScreen.shouldUpdate = true
+    }
     private val clock = AnnouncementClock((secondsAnnounced * 1000).toLong())
 
     init {
@@ -70,6 +84,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         val gameInfo = worldScreen.gameInfo
         memory.startTurn("${gameInfo.gameId}/${gameInfo.turns}/${gameInfo.currentPlayer}")
         keys = memory.keysOf(notifications)
+        for ((notification, key) in keys) if (notification.text in toasted) memory.seen.add(key)
         if (opened !== reopened) reopened = null // closed again
         keys[reopened]?.let { memory.dismissed.remove(it) }
         val visible = notifications.filter { keys[it] !in memory.dismissed } +

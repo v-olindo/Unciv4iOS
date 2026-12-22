@@ -19,6 +19,10 @@ import kotlin.math.sin
  */
 internal class Works(private val site: Site, private val buildings: BuildingBatch, private val ground: GroundBatch) {
     private val random get() = site.random
+    /** Where something else will stand. Fields and fences stay away. */
+    var isKeptOut: (Float, Float) -> Boolean = { _, _ -> false }
+    /** What has been built, for others to keep their distance */
+    val taken = ArrayList<CityPlan.Box>()
 
     /**
      *  @param culture Of the owner: farmhouses look like the houses in the city
@@ -133,6 +137,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             high = max(high, height)
         }
         if (low < 0.005f && high < 0.03f) return
+        taken.add(CityPlan.Box(localX, localZ, turn, prefab.width * scale / 2, prefab.depth * scale / 2))
         buildings.add(prefab, site.x + localX, max(max((low + high) / 2, high - 0.07f), site.ground(localX, localZ) - 0.01f), site.z + localZ, turn, own, scale, isSmall = isSmall)
     }
 
@@ -147,7 +152,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val middleX = (x0 + x1) / 2
         val middleZ = (z0 + z1) / 2
         val y = (site.ground(x0, z0) + site.ground(x1, z1)) / 2
-        if (y < 0.02f || site.sample.river < 0.5f) return
+        if (y < 0.02f || site.sample.river < 0.5f || isKeptOut(middleX, middleZ)) return
         buildings.add(model(name), site.x + middleX, y, site.z + middleZ, atan2(-(z1 - z0), x1 - x0), tints, hypot(x1 - x0, z1 - z0) / PIECE_LENGTH, height, height, isSmall)
     }
 
@@ -184,7 +189,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private fun field(localX: Float, localZ: Float, turn: Float, length: Float, depth: Float, material: String, paint: Paint) {
         val columns = max(2, (length / 0.12f).toInt())
         val rows = max(1, (depth / FIELD_STRIP + 0.4f).toInt())
-        if (!ground.hasRoomFor((columns + 1) * (rows * 2))) return
+        if (!ground.hasRoomFor((columns + 1) * (rows * 2)) || isKeptOut(localX, localZ)) return
+        taken.add(CityPlan.Box(localX, localZ, turn, length / 2, depth / 2))
         val strip = Prefabs.strip(material)
         val c = cos(turn)
         val s = sin(turn)
@@ -232,7 +238,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 val depth = lines[row + 1] - lines[row] - 0.05f
                 if (!isYard) {
                     val isAcross = site.chance(0.4f)
-                    val shade = site.between(0.90f, 1.08f) * burnt
+                    val shade = site.between(0.80f, 0.97f) * burnt
                     field(mapX(u, v), mapZ(u, v), if (isAcross) turn + PI.toFloat() / 2 else turn, if (isAcross) depth else width, if (isAcross) width else depth, crops.random(random), Paint(shade, shade * site.between(0.97f, 1.04f), shade))
                 }
                 // Hedges or walls between them, with gaps

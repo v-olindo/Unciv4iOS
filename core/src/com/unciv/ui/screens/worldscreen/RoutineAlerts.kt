@@ -85,7 +85,9 @@ object RoutineAlerts {
         val messages = routine.mapNotNull { consume(it, viewingCiv) }
         for (alert in routine) viewingCiv.popupAlerts.remove(alert)
         worldScreen.shouldUpdate = true // show the new notifications
-        if (messages.isNotEmpty()) AlertToast.show(worldScreen, messages)
+        if (messages.isEmpty()) return
+        AlertToast.show(worldScreen, messages)
+        worldScreen.notificationColumn?.alreadyToasted(messages)
     }
 
     /**

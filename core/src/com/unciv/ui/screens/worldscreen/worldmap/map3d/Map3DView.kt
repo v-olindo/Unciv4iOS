@@ -1286,6 +1286,8 @@ internal class Map3DView(
 
         /** See the scale in [TileGroupMap]'s init */
         const val MAP_UNITS_PER_WORLD_UNIT = TileGroupMap.groupSize * 0.8f
+        /** Models have more to show up close than tile images, which stop at 2 */
+        const val MAX_ZOOM = 3.5f
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
