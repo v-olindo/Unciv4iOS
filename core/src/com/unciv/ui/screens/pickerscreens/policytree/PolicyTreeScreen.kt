@@ -117,9 +117,8 @@ class PolicyTreeScreen private constructor(
         val cardRows = max(1, (available / (PolicyBranchCard.heightFor(policyRows) + cardGap)).toInt())
         val perRow = (branches.size + cardRows - 1) / cardRows
         for ((index, branch) in branches.withIndex()) {
-            // Mods may use many columns
-            val columns = max(5, model.membersOf(branch).maxOfOrNull { it.column } ?: 0)
-            val card = PolicyBranchCard(model, style, branch, cardWidth + (columns - 5) * 52f, policyRows, ::select)
+            val width = PolicyBranchCard.widthFor(model, branch, cardWidth)
+            val card = PolicyBranchCard(model, style, branch, width, policyRows, ::select)
             cards += card
             table.add(card)
             if ((index + 1) % max(1, perRow) == 0) table.row()
@@ -175,6 +174,9 @@ class PolicyTreeScreen private constructor(
     private fun showCardOf(policy: Policy) {
         val card = cards.firstOrNull { it.branch === policy.branch } ?: return
         scroll.scrollTo(card.x, card.y, card.width, card.height, true, false)
+        // Cards of mods may be larger than the screen: start at their upper left
+        scroll.scrollX = min(scroll.scrollX, card.x - cardGap / 2)
+        scroll.scrollY = min(scroll.scrollY, scroll.actor.height - card.y - card.height)
     }
 
     private fun updatePanel() {

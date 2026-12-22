@@ -1,11 +1,14 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.UncivGame
 import com.unciv.models.metadata.BaseRuleset
 import com.unciv.models.ruleset.Policy.PolicyBranchType
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.testing.GdxTestRunner
+import com.unciv.testing.TestGame
 import com.unciv.ui.screens.pickerscreens.policytree.PolicyBranchLayout
 import com.unciv.ui.screens.pickerscreens.policytree.PolicyBranchLayout.Entry
+import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -58,6 +61,31 @@ class PolicyBranchLayoutTests {
     @Test
     fun lineAvoidsAPolicyBelowItsSource() =
         check(PolicyBranchLayout(listOf(entry("a", 1, 1), entry("in the way", 2, 1), entry("b", 3, 3, "a")), 318f))
+
+    @Test
+    fun packedColumnsGetAWiderCard() {
+        val usual = listOf(entry("a", 1, 1), entry("b", 1, 3), entry("c", 1, 5))
+        val packed = (1..9).map { entry("$it", 1, it) }
+        assertTrue(PolicyBranchLayout.widthFor(usual) <= 318f)
+        val layout = PolicyBranchLayout(packed, PolicyBranchLayout.widthFor(packed))
+        assertTrue("Room for names", layout.nodeWidth >= 99f)
+        check(layout)
+    }
+
+    @Test
+    fun policiesDroppedByTheRulesetAreNotShown() {
+        val testGame = TestGame()
+        try {
+            val civ = testGame.addCiv()
+            val model = PolicyTreeModel(civ, true)
+            val branch = testGame.ruleset.policyBranches["Tradition"]!!
+            assertEquals(5, model.membersOf(branch).size)
+            testGame.ruleset.policies.remove("Oligarchy")
+            assertEquals(setOf("Aristocracy", "Legalism", "Landed Elite", "Monarchy"), model.membersOf(branch).map { it.name }.toSet())
+        } finally {
+            UncivGame.Current = UncivGame()  // TestGame replaces it
+        }
+    }
 
     @Test
     fun oddBranchesStillWork() {

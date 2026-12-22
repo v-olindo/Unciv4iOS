@@ -26,6 +26,20 @@ class PolicyBranchLayout(policies: List<Entry>, val width: Float, rowCount: Int 
         const val rowGap = 20f
         private const val defaultColumns = 5
 
+        private const val leastNodeWidth = 100f
+
+        /** Distance of the closest two policies in a row, in columns, at most 2 */
+        private fun closestColumns(spots: List<Pair<Int, Int>>) = spots.groupBy({ it.first }, { it.second }).values
+            .flatMap { row -> row.sorted().zipWithNext { a, b -> b - a } }.filter { it > 0 }.minOrNull()?.coerceAtMost(2) ?: 2
+
+        /** Width that leaves room for all names. More than usual for mods with many or tightly packed columns. */
+        fun widthFor(policies: List<Entry>): Float {
+            val first = minOf(1, policies.minOfOrNull { it.column } ?: 1)
+            val columns = max(defaultColumns, (policies.maxOfOrNull { it.column } ?: 0) - first + 1)
+            val closest = closestColumns(policies.map { it.row to it.column })
+            return (columns - 1 + closest) * leastNodeWidth / closest
+        }
+
         /** Rows a branch needs */
         fun rowsOf(policies: List<Entry>) = if (policies.isEmpty()) 0 else policies.maxOf { it.row } - policies.minOf { it.row } + 1
     }
@@ -48,10 +62,8 @@ class PolicyBranchLayout(policies: List<Entry>, val width: Float, rowCount: Int 
             Triple(policy, row, column)
         }
         val columns = max(defaultColumns, (spots.maxOfOrNull { it.third } ?: 0) + 1)
-        val closest = spots.groupBy { it.second }.values
-            .flatMap { row -> row.map { it.third }.sorted().zipWithNext { a, b -> b - a } }.minOrNull() ?: 2
         // columns - 1 steps between centers, and half a node at both ends
-        val nodeColumns = closest.coerceAtMost(2)
+        val nodeColumns = closestColumns(spots.map { it.second to it.third })
         val pitch = width / (columns - 1 + nodeColumns)
         nodeWidth = pitch * nodeColumns
 

@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.moments
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.UncivSound
 import com.unciv.models.ruleset.Policy
@@ -31,24 +32,32 @@ class MomentContent(
     val sound: UncivSound = UncivSound.Silent,
     val music: Pair<String, List<String>>? = null,
     val voice: String? = null,
+    /** Color of the era. With it the card opens with a wide picture instead of a small icon. */
+    val bannerColor: Color? = null,
+    /** Fills the banner, if there is such a picture */
+    val picture: Drawable? = null,
 ) {
     companion object {
         const val artSize = 96f
+        const val bannerArtSize = 128f
         private const val iconSize = 38f
         private const val maxIcons = 6
 
         private fun ink(): Color = ThemeStyles.textColorOn("WorldScreen/Moment/Card", Color.BLACK)
 
-        private fun image(path: String): Actor =
+        /** @param color `null` for images with their own colors */
+        private fun image(path: String, size: Float = artSize, color: Color? = ink()): Actor =
             ImageGetter.getImage(if (ImageGetter.imageExists(path)) path else "OtherIcons/Star").apply {
-                setSize(artSize, artSize)
-                if (!path.startsWith("StatIcons/")) color = ink().cpy()
+                setSize(size, size)
+                if (color != null) this.color = color.cpy()
             }
 
-        /** The slot for pictures of wonders: from a mod with `WonderImages`, else the icon */
-        fun wonderArt(wonder: String): Actor =
-            if (ImageGetter.wonderImageExists(wonder)) ImageGetter.getWonderImage(wonder).apply { setSize(2.4f * artSize, 1.2f * artSize) }
-            else ImageGetter.getConstructionPortrait(wonder, artSize)
+        /** The slot for pictures of wonders, filled by mods with `WonderImages/<name>`. About 3:1, the edges may get cut off. */
+        fun wonderPicture(wonder: String): Drawable? =
+            if (ImageGetter.wonderImageExists(wonder)) ImageGetter.getWonderImage(wonder).drawable else null
+
+        private fun eraColor(civ: Civilization, era: String = civ.getEra().name): Color =
+            civ.gameInfo.ruleset.eras[era]?.getColor() ?: Color.WHITE.cpy()
 
         /** The message for a toast, untranslated. The same texts as in the notification list, where there is one. */
         fun toastText(moment: Moment, civ: Civilization): String = when (moment.kind) {
@@ -92,27 +101,31 @@ class MomentContent(
                     val isWon = moment.kind == MomentKind.Victory
                     MomentContent(
                         if (isWon) "[${victory?.name ?: ""}] Victory".tr() else "The end".tr(),
-                        (if (isWon) "Victory!" else "You have been defeated").tr(),
-                        ImageGetter.getNationPortrait(civ.nation, artSize),
-                        listOfNotNull((if (isWon) victory?.victoryString else victory?.defeatString)?.tr()))
+                        (if (isWon) "Victory!" else "Defeat").tr(),
+                        ImageGetter.getNationPortrait(civ.nation, bannerArtSize),
+                        listOfNotNull((if (isWon) victory?.victoryString else victory?.defeatString)?.tr()),
+                        bannerColor = if (isWon) eraColor(civ) else Color.DARK_GRAY.cpy(),
+                        sound = if (isWon) UncivSound.MomentVictory else UncivSound.MomentDefeat)
                 }
                 MomentKind.WarDeclared -> {
                     val enemy = civ.gameInfo.getCivilization(name)
                     MomentContent("Declaration of war".tr(), enemy.getLeaderDisplayName().tr(hideIcons = true),
                         ImageGetter.getNationPortrait(enemy.nation, artSize),
-                        listOf(toastText(moment, civ).tr()), quote = enemy.nation.declaringWar.tr(),
+                        listOf(toastText(moment, civ).tr()), quote = enemy.nation.declaringWar.tr(), sound = UncivSound.MomentWar,
                         music = enemy.civName to listOf(MusicMood.War), voice = "${enemy.civName}.declaringWar")
                 }
                 MomentKind.CityCaptured -> MomentContent("City captured".tr(), title,
-                    image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show)
+                    image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentCityCaptured)
                 MomentKind.WonderBuilt -> {
                     val wonder = ruleset.buildings[name]
-                    MomentContent("Wonder completed in [${moment.place}]".tr(hideIcons = true), title, wonderArt(name),
+                    MomentContent("Wonder completed in [${moment.place}]".tr(hideIcons = true), title,
+                        ImageGetter.getConstructionPortrait(name, bannerArtSize),
                         listOfNotNull(wonder?.getShortDescription()?.tr()), quote = wonder?.quote.orEmpty().tr(), button = show,
-                        sound = UncivSound.Construction, music = name to listOf(MusicMood.Wonder))
+                        sound = UncivSound.MomentWonder, music = name to listOf(MusicMood.Wonder),
+                        bannerColor = eraColor(civ), picture = wonderPicture(name))
                 }
                 MomentKind.CityFounded -> MomentContent("City founded".tr(), title, ImageGetter.getNationPortrait(civ.nation, artSize),
-                    count = if (moment.number > 1) moment.number to "cities".tr() else null)
+                    count = if (moment.number > 1) moment.number to "cities".tr() else null, sound = UncivSound.MomentCityFounded)
                 MomentKind.NaturalWonderFound -> {
                     val terrain = ruleset.terrains[name]
                     MomentContent("Natural wonder discovered".tr(), title,
@@ -132,15 +145,17 @@ class MomentContent(
                         button = show, sound = UncivSound.Choir)
                 }
                 MomentKind.TechResearched -> technology(moment, civ, worldScreen, closeAll)
-                MomentKind.EraEntered -> MomentContent("New era".tr(), title, image("OtherIcons/Timer"),
+                MomentKind.EraEntered -> MomentContent("New era".tr(), title,
+                    image("OtherIcons/Timer", bannerArtSize, Color(1f, 1f, 1f, 1f)),
                     listOf("Our civilization enters a new age.".tr()),
                     ruleset.policyBranches.values.filter { it.era == name }.map { icon("PolicyBranchIcons/" + it.name) to it.name.tr(hideIcons = true) },
-                    sound = UncivSound.Chimes)
-                MomentKind.GoldenAgeBegun -> MomentContent("The people rejoice".tr(), "Golden Age".tr(), image("StatIcons/Happiness"),
+                    sound = UncivSound.MomentEra, bannerColor = eraColor(civ, name))
+                MomentKind.GoldenAgeBegun -> MomentContent("The people rejoice".tr(), "Golden Age".tr(), image("StatIcons/Happiness", bannerArtSize, null),
                     listOf("Your citizens have been happy with your rule for so long that the empire enters a Golden Age!".tr()),
-                    count = moment.number to "turns".tr() + " " + Fonts.turn, sound = UncivSound.Choir,
-                    music = civ.civName to listOf(MusicMood.Golden))
-                MomentKind.GoldenAgeEnded -> MomentContent("The celebrations fade".tr(), "Our Golden Age has ended".tr(), image("StatIcons/Happiness"))
+                    count = moment.number to "turns".tr() + " " + Fonts.turn, sound = UncivSound.MomentGoldenAge,
+                    music = civ.civName to listOf(MusicMood.Golden), bannerColor = Color(1f, 0.72f, 0.2f, 1f))
+                MomentKind.GoldenAgeEnded -> MomentContent("The celebrations fade".tr(), "Our Golden Age has ended".tr(),
+                    image("StatIcons/Happiness", color = Color(1f, 1f, 1f, 0.4f)), sound = UncivSound.MomentGoldenAgeEnd)
                 MomentKind.PolicyBranchCompleted -> {
                     val bonus = ruleset.policies[name + Policy.branchCompleteSuffix]
                     MomentContent("Policy branch completed".tr(), title, image("PolicyBranchIcons/$name"),
@@ -158,13 +173,13 @@ class MomentContent(
                     val religionName = if (moment.kind == MomentKind.PantheonFounded) beliefs.firstOrNull()?.name ?: name
                         else religion?.getReligionDisplayName() ?: name
                     MomentContent(kicker, religionName.tr(hideIcons = true),
-                        if (religion == null) image("StatIcons/Faith") else ImageGetter.getReligionPortrait(religion.getIconName(), artSize),
+                        if (religion == null) image("StatIcons/Faith", color = null) else ImageGetter.getReligionPortrait(religion.getIconName(), artSize),
                         // The latest are at the end
                         beliefs.takeLast(2).map { belief -> belief.uniqueObjects.filterNot { it.isHiddenToUsers() }.joinToString("; ") { it.getDisplayText().tr() } },
                         sound = UncivSound.Choir)
                 }
-                MomentKind.WonderLost -> MomentContent("Wonder lost".tr(), title, wonderArt(name),
-                    listOf(toastText(moment, civ).tr(), "Our unfinished work has been turned into gold.".tr()))
+                MomentKind.WonderLost -> MomentContent("Wonder lost".tr(), title, ImageGetter.getConstructionPortrait(name, artSize),
+                    listOf(toastText(moment, civ).tr(), "Our unfinished work has been turned into gold.".tr()), sound = UncivSound.MomentWonderLost)
             }
         }
 

@@ -63,17 +63,18 @@ class MomentTracker {
                 moments += Moment(MomentKind.GreatPersonBorn, unit.baseUnit.name, unit.instanceName.orEmpty(),
                     if (unit.hasTile()) unit.getTile().position else null)
 
-        if (now.era.eraNumber > before.era.eraNumber) moments += Moment(MomentKind.EraEntered, now.era.name)
+        if (now.era.eraNumber > before.era.eraNumber) moments += Moment(MomentKind.EraEntered, now.era.name, location = civ.getCapital()?.location)
         if (before.isGoldenAge && !now.isGoldenAge) moments += Moment(MomentKind.GoldenAgeEnded)
 
         for (name in now.completedBranches - before.completedBranches)
             moments += Moment(MomentKind.PolicyBranchCompleted, name.removeSuffix(Policy.branchCompleteSuffix))
 
         val religion = civ.religionManager.religion
+        val holyCity = civ.religionManager.getHolyCity()
         if (religion != null && now.religionState > before.religionState) when (now.religionState) {
-            ReligionState.Pantheon -> moments += Moment(MomentKind.PantheonFounded, religion.name)
-            ReligionState.Religion -> moments += Moment(MomentKind.ReligionFounded, religion.name, civ.religionManager.getHolyCity()?.name.orEmpty())
-            ReligionState.EnhancedReligion -> moments += Moment(MomentKind.ReligionEnhanced, religion.name)
+            ReligionState.Pantheon -> moments += Moment(MomentKind.PantheonFounded, religion.name, location = civ.getCapital()?.location)
+            ReligionState.Religion -> moments += Moment(MomentKind.ReligionFounded, religion.name, holyCity?.name.orEmpty(), holyCity?.location)
+            ReligionState.EnhancedReligion -> moments += Moment(MomentKind.ReligionEnhanced, religion.name, location = holyCity?.location)
             else -> {}
         }
 

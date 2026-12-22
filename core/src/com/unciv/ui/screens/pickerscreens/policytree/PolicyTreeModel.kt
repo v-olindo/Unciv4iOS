@@ -43,7 +43,10 @@ class PolicyTreeModel(val civ: Civilization, private val canChangeState: Boolean
 
     fun canAdopt(policy: Policy) = canChange && stateOf(policy) == State.Adoptable
 
-    fun membersOf(branch: PolicyBranch) = branch.policies.filter { it.policyBranchType == PolicyBranchType.Member }
+    /** Loading a ruleset drops a policy that shares its place with another one, but leaves it in the branch */
+    fun membersOf(branch: PolicyBranch) = branch.policies.filter {
+        it.policyBranchType == PolicyBranchType.Member && ruleset.policies[it.name] === it
+    }
     fun completionOf(branch: PolicyBranch): Policy? = branch.policies.lastOrNull { it.policyBranchType == PolicyBranchType.BranchComplete }
     fun adoptedMembers(branch: PolicyBranch) = membersOf(branch).count(::isAdopted)
 
