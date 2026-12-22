@@ -21,7 +21,7 @@ class HudChip(icon: Actor, text: String) : Button(Button.ButtonStyle()) {
     init {
         val strings = BaseScreen.skinStrings
         style.up = strings.getUiBackground("WorldScreen/Minimap/LensChip",
-            strings.roundedEdgeRectangleSmallShape, strings.skinConfig.baseColor.darken(0.5f))
+            BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, strings.skinConfig.baseColor.darken(0.5f))
         touchable = Touchable.disabled // the holder around it reacts to taps
 
         // Portraits are groups that don't follow their cell's size, so scale them
