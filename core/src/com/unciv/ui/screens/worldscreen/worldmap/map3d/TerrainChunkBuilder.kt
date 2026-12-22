@@ -13,8 +13,8 @@ import kotlin.math.sqrt
  *  Builds the ground mesh for a group of tiles.
  *
  *  Each tile is a hexagon cut from a triangular lattice with [detail] steps from centre to corner. The indices for the full lattice come first in
- *  the mesh, followed by those using every other point, for zoomed-out views, and those that do so only away from the edge, for gentle land: neighbours
- *  that are drawn in full then meet it without gaps.
+ *  the mesh, followed by those using every other point, for zoomed-out views, and a mixture for the usual distance: all points where the ground needs
+ *  them ([TerrainField.needsAllPoints]), elsewhere every other point except along the edge, so that neighbours meet without gaps.
  *
  *  @param detail Must be even for the coarse indices to reach the corners */
 internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val field: TerrainField, private val detail: Int) {
@@ -22,34 +22,50 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
     val indicesPerTile = 6 * detail * detail * 3
     /** The same with every other point */
     val coarseIndicesPerTile = indicesPerTile / 4
-    /** The same with every other point, but all of those along the edge */
-    val gentleIndicesPerTile = 6 * (detail / 2 - 1) * (detail / 2 - 1) * 3 + 6 * (detail + detail / 2 - 1) * 3
     private val sample = TerrainField.Sample()
     private val slope = TerrainField.Sample()
 
-    /** @param hexagons How many there are of each kind of [TerrainField.Ground], in this order */
-    class Result(val mesh: Mesh, val hexagons: IntArray)
+    /**
+     *  @param hexagons How many there are of each kind of [TerrainField.Ground], in this order
+     *  @param mixedStart Where the mixed indices of each kind begin, and in the end where the last ones stop
+     */
+    class Result(val mesh: Mesh, val hexagons: IntArray, val mixedStart: IntArray)
 
     fun build(tiles: IntArray): Result {
         val writer = MeshWriter(FLOATS_PER_VERTEX)
         val hexagons = IntArray(TerrainField.Ground.entries.size)
+        val isDetailed = ArrayList<Boolean>()
         for (ground in TerrainField.Ground.entries) {
             val before = writer.vertexCount
-            for (tile in tiles) if (field.groundOf(tile) == ground) writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
+            for (tile in tiles) if (field.groundOf(tile) == ground) {
+                writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
+                isDetailed.add(field.needsAllPoints(tile))
+            }
             // What lies beyond the map's edge can be anything
-            if (ground == TerrainField.Ground.Shore) for (tile in tiles) for (k in grid.aprons[tile] ?: continue)
+            if (ground == TerrainField.Ground.Shore) for (tile in tiles) for (k in grid.aprons[tile] ?: continue) {
                 writeTile(writer, tile, grid.x[tile] + HexGrid3D.NEIGHBOR_X[k], grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k], isBeyond = true)
+                isDetailed.add(true)
+            }
             hexagons[ground.ordinal] = (writer.vertexCount - before) / verticesPerTile
         }
         val count = writer.vertexCount / verticesPerTile
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)
-        for (first in 0 until count) writeGentleIndices(writer, first * verticesPerTile)
+        val mixedStart = IntArray(hexagons.size + 1)
+        var next = 0
+        for (kind in hexagons.indices) {
+            mixedStart[kind] = writer.indexCount
+            repeat(hexagons[kind]) {
+                if (isDetailed[next]) writeIndices(writer, next * verticesPerTile, 1) else writeGentleIndices(writer, next * verticesPerTile)
+                next++
+            }
+        }
+        mixedStart[hexagons.size] = writer.indexCount
         val mesh = writer.toMesh(
             MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
             VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
         )!!
-        return Result(mesh, hexagons)
+        return Result(mesh, hexagons, mixedStart)
     }
 
     /** @param isBeyond This is not the tile itself but a hexagon next to it, beyond the map's edge */

@@ -871,8 +871,9 @@ internal class Map3DView(
             if (copy != lastWorldCopy) areSpritesStale = true
             lastWorldCopy = copy
         }
-        // Out of proportion on the map, to be seen. Up close they come nearer to the size of the houses.
-        val newUnitScale = zoom.pow(-0.45f).coerceIn(1f, 1.4f) * NEAR_UNIT_SCALE * mix(1f, 0.65f, smoothStep(2f, MAX_ZOOM, zoom))
+        // Out of proportion on the map, to be seen. From the usual distance inwards they stay about as large on the screen as they are,
+        // while the world around them grows: up close people come near to fitting through the doors.
+        val newUnitScale = (if (zoom < 1f) zoom.pow(-0.45f).coerceAtMost(1.4f) else zoom.pow(-0.70f)) * NEAR_UNIT_SCALE
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
