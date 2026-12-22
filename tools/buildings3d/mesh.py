@@ -117,13 +117,42 @@ class Model:
 
     def cover(self, outline, y, paint):
         """Level surface over an outline"""
+        x0, x1, z0, z1 = min(q[0] for q in outline), max(q[0] for q in outline), min(q[1] for q in outline), max(q[1] for q in outline)
+        rows = int(round((z1 - z0) * TEXELS / paint.scale / self.heights[paint.strip]))
+        if rows > 1 and self.fine and len(outline) == 4 and all(min(abs(q[0] - x0), abs(q[0] - x1)) + min(abs(q[1] - z0), abs(q[1] - z1)) < 1e-6 for q in outline):
+            u0, u1 = 0.13, 0.13 + (x1 - x0) * TEXELS / paint.scale / WIDTH
+            for row in range(rows):     # every other row upside down, so that they join without a seam
+                a, b = z1 - (z1 - z0) * row / rows, z1 - (z1 - z0) * (row + 1) / rows
+                low, high = (0, 1) if row % 2 == 0 else (1, 0)
+                self.face([(x0, y, a), (x1, y, a), (x1, y, b), (x0, y, b)], [(u0, low), (u1, low), (u1, high), (u0, high)], paint, (0, 1, 0))
+            return
         texels = TEXELS / paint.scale
         xs, zs = [q[0] for q in outline], [q[1] for q in outline]
         depth = max(zs) - min(zs)
         strip = self.heights[paint.strip]
-        k = min(texels, strip / max(depth, 1e-6))
+        k = min(texels, strip / max(depth, 1e-6)) if self.far or depth * texels < strip * 1.6 else 0
+        if k == 0: return self.rows_of(outline, y, paint, texels, strip)
         u0 = self.rng.integers(0, 64) / 64
         self.face([(x, y, z) for x, z in outline], [(u0 + (x - min(xs)) * k / WIDTH, (max(zs) - z) * k / strip) for x, z in outline], paint, (0, 1, 0))
+
+    def rows_of(self, outline, y, paint, texels, strip):
+        """Convex outline cut into bands as deep as the strip, every other one upside down"""
+        z0, z1 = min(q[1] for q in outline), max(q[1] for q in outline)
+        count = int(math.ceil((z1 - z0) * texels / strip))
+        for band in range(count):
+            low, high = z1 - band * strip / texels, z1 - (band + 1) * strip / texels
+            part = list(outline)
+            for limit, sign in ((low, 1), (high, -1)):
+                cut = []
+                for i, a in enumerate(part):
+                    b = part[(i + 1) % len(part)]
+                    da, db = sign * (limit - a[1]), sign * (limit - b[1])
+                    if da >= 0: cut.append(a)
+                    if (da > 0) != (db > 0) and abs(da - db) > 1e-9: cut.append((a[0] + (b[0] - a[0]) * da / (da - db), limit))
+                part = cut
+            if len(part) < 3: continue
+            at = lambda z: (low - z) * texels / strip if band % 2 == 0 else 1 - (low - z) * texels / strip
+            self.face([(q[0], y, q[1]) for q in part], [(2 + q[0] * texels / WIDTH, at(q[1])) for q in part], paint, (0, 1, 0))
 
     def box(self, w, h, d, paint, x=0.0, y=0.0, z=0.0, top=None, turn=0.0, foot=None, bottom=False):
         with self.at(x, z, y, turn):
@@ -272,6 +301,9 @@ class Model:
             for k in range(n - 1):
                 (r0, h0), (r1, h1) = profile[k], profile[k + 1]
                 if r0 < 1e-6 and r1 < 1e-6: continue
+                if r1 < 1e-6 and h1 - h0 < 1e-6 and r0 > 0.05:      # level ground, not to be drawn together towards the middle
+                    self.cover([(math.sin(2 * math.pi * s / sides) * r0, math.cos(2 * math.pi * s / sides) * r0) for s in range(sides)], h0, paint)
+                    continue
                 rows = []
                 for i in (k, k + 1):
                     nr, nh = normal(i, k)
@@ -376,10 +408,10 @@ class Model:
             ids.append((self.vertex(a + n * r, n, 0, i / sides * 0.5, paint), self.vertex(b + n * r1, n, u, i / sides * 0.5, paint)))
         for i in range(sides):
             (a0, b0), (a1, b1) = ids[i], ids[i + 1]
-            self.tri += [(a0, a1, b1), (a0, b1, b0)]
+            self.tri += [(a0, b1, a1), (a0, b0, b1)]
         if self.fine and r1 > 0.0015:
             tip = [self.vertex(self.pos_local(b, side, up, r1, 2 * math.pi * i / sides), along, 0.02, 0.2, paint) for i in range(sides)]
-            for i in range(1, sides - 1): self.tri.append((tip[0], tip[i], tip[i + 1]))
+            for i in range(1, sides - 1): self.tri.append((tip[0], tip[i + 1], tip[i]))
 
     @staticmethod
     def pos_local(b, side, up, r, t): return b + (side * math.cos(t) + up * math.sin(t)) * r

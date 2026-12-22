@@ -100,9 +100,10 @@ if __name__ == "__main__":
         places[name] = (top, heights[name])
         top += heights[name]
     pictures = []
-    chosen = [n for n in build.MODELS if any(n == q or (q.endswith("*") and n.startswith(q[:-1])) for q in names.split(","))]
+    build.PREVIEW_RAYS = 40
+    chosen = [n for n in build.MODELS if any(n == q or (q.endswith("*") and n.startswith(q[:-1])) for q in names.split(";" if ";" in names else ","))]
     for name in chosen:
-        model = build.make(name, far)
+        model = build.make(name, far, 40)
         picture = render(model, atlas, places, size, int(size * 0.8), turn, tints=tint_table(*build.TINTS_FOR_PREVIEW(name)))
         pictures.append(picture)
         print(name, len(model["tri"]), "triangles", len(model["pos"]), "vertices")

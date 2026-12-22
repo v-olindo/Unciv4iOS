@@ -298,8 +298,10 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         val built = begin(shaders.building, camera, time)
         built.set("u_atlas", ATLAS_UNIT)
         built.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
+        // Columns and battlements smaller than a pixel would only flicker
+        val isFar = viewHeight / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
         forEachVisible(built) { chunk ->
-            chunk.scenery?.built?.let { for (mesh in if (isCoarse) it.far else it.near) render(mesh, built, 0, mesh.numIndices) }
+            chunk.scenery?.built?.let { for (mesh in if (isFar) it.far else it.near) render(mesh, built, 0, mesh.numIndices) }
         }
         gl.glDisable(GL20.GL_CULL_FACE)
 
@@ -447,6 +449,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     companion object {
         private const val CHUNK_TILES = 8
+        /** Buildings get all their details from this scale on */
+        private const val DETAILED_PIXELS_PER_UNIT = 62f
         /** Texture unit of the buildings' materials */
         private const val ATLAS_UNIT = 5
         private const val BUILD_BUDGET_NANOS = 12_000_000L

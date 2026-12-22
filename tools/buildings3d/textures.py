@@ -150,6 +150,16 @@ def marble(h=32):
     return s.finish()
 
 
+def rock(h=48):
+    """Natural stone with clefts and ledges"""
+    s = Strip(h, 14, (0.80, 0.78, 0.74))
+    a, b = s.noise(26, 16, 4), s.noise(11, 20, 4)
+    s.z += 2.2 * a + 1.6 * np.abs(b) + 0.5 * s.noise(3, 3, 3)
+    s.tint(0.12 * a - 0.34 * np.clip(1 - np.abs(b) * 6, 0, 1) - 0.18 * np.clip(1 - np.abs(s.noise(40, 7, 3)) * 7, 0, 1))
+    s.towards((0.56, 0.60, 0.42), np.clip(s.noise(18, 14, 3) * 1.4 - 0.75, 0, 0.6))
+    return s.finish(relief=0.45, cavity=0.45)
+
+
 def brick(h=32):
     s = Strip(h, 5, (0.80, 0.76, 0.72))
     courses(s, 10, 7, 0.02, 0.75, 0.11, seam=(0.98, 1.02, 1.05), bulge=0.3)
@@ -600,12 +610,12 @@ def felt(h=32):
 # --- other ---
 
 def foliage(h=32):
-    s = Strip(h, 50, (0.62, 0.72, 0.42))
-    n = s.noise(5, 5, 3)
-    s.tint(n * 0.42)
-    s.z += n * 1.3
+    s = Strip(h, 50, (0.60, 0.70, 0.42))
+    n = s.noise(4, 4, 3)
+    s.tint(n * 0.24)
+    s.z += n * 0.8
     s.rgb *= np.stack([1 + 0.10 * s.noise(12, 12, 2), np.ones_like(n), 1 - 0.1 * s.noise(9, 9, 2)], 2)
-    return s.finish(relief=0.45, cavity=0.6)
+    return s.finish(relief=0.35, cavity=0.4)
 
 
 def cloth(h=16):
@@ -731,7 +741,7 @@ STRIPS = [
     ("brick_upper", brick_upper), ("brick_ground", lambda: brick_upper(True)),
     ("stucco_upper", stucco_upper), ("stucco_ground", lambda: stucco_upper(True)), ("ribbon", ribbon), ("curtain", curtain),
     ("arcade", arcade), ("gothic", gothic),
-    ("plaster", plaster), ("marble", marble), ("flutes", flutes), ("ashlar", ashlar), ("rubble", rubble), ("mudbrick", mudbrick), ("brick", brick),
+    ("plaster", plaster), ("marble", marble), ("flutes", flutes), ("ashlar", ashlar), ("rubble", rubble), ("rock", rock), ("mudbrick", mudbrick), ("brick", brick),
     ("planks", planks), ("wattle", wattle), ("concrete", concrete), ("corrugated", corrugated), ("steel", steel), ("metal", metal),
     ("tiles", tiles), ("glazed", lambda: tiles(48, 47, 4.0, 9, (0.90, 0.90, 0.90), 0.06, 1.3)), ("slates", slates),
     ("shingles", lambda: slates(48, 42, 9, 4.2, (0.84, 0.78, 0.72), 0.15, 1.2)), ("thatch", thatch), ("flat", flat_roof),

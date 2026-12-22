@@ -5,10 +5,13 @@ import sys
 import zlib
 import numpy as np
 
+import cultures
 import houses
 import mesh
+import modern
 import roman
 import textures
+import wonders
 
 ASSETS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "android", "assets", "Models3D")
 MODELS = {}
@@ -19,14 +22,25 @@ def add(name, make): MODELS[name] = make
 
 for plan, make in houses.PLANS.items(): add("Mediterranean/" + plan, functools.partial(make, s=houses.ROMAN))
 for name, make in roman.MODELS.items(): add(name, make)
+for name, make in cultures.MODELS.items():
+    if not name.endswith("/unused"): add(name, make)
+for name, make in modern.MODELS.items(): add(name, make)
+for name, make in wonders.MODELS.items(): add(name, make)
 
 
-def TINTS_FOR_PREVIEW(name): return ()
+def TINTS_FOR_PREVIEW(name):
+    """Wall and roof colours, much like in CityBuilder.kt"""
+    return {
+        "NearEast": ((1.0, 0.88, 0.68),), "Egypt": ((1.0, 0.90, 0.74),), "NorthEurope": ((1.0, 0.95, 0.84), (0.74, 0.46, 0.36)), "EastEurope": ((0.86, 0.68, 0.48), (0.62, 0.52, 0.44)),
+        "EastAsia": ((1.0, 0.96, 0.88), (0.52, 0.56, 0.62)), "SouthAsia": ((1.0, 0.86, 0.66), (0.88, 0.54, 0.36)), "Oceania": ((0.9, 0.78, 0.58), (0.92, 0.78, 0.54)),
+        "Steppe": ((1.0, 0.97, 0.90), (0.98, 0.92, 0.80)), "SubSaharan": ((0.98, 0.74, 0.52), (0.90, 0.76, 0.52)), "America": ((0.92, 0.62, 0.50), (0.60, 0.54, 0.50)),
+        "NorthAmerica": ((0.80, 0.64, 0.48), (0.74, 0.60, 0.46)), "Mesoamerica": ((1.04, 0.98, 0.88), (0.92, 0.78, 0.54)), "Andes": ((0.92, 0.86, 0.76), (0.88, 0.74, 0.50)),
+    }.get(name.split("/")[0], ())
 
 
 @functools.lru_cache(None)
 def strip_heights():
-    known = {"curtain": 64, "arcade": 48, "gothic": 48, "ashlar": 48, "rubble": 48, "flutes": 16, "steel": 16, "metal": 16, "cloth": 16, "awning": 16, "pool": 16}
+    known = {"curtain": 64, "arcade": 48, "gothic": 48, "ashlar": 48, "rubble": 48, "rock": 48, "flutes": 16, "steel": 16, "metal": 16, "cloth": 16, "awning": 16, "pool": 16}
     for n in ("tiles", "glazed", "slates", "shingles", "thatch", "flat", "cobbles", "paving", "dirt", "road", "rails", "soil", "crops", "wheat", "garden"): known[n] = 48
     return {name: known.get(name, 32) for name, _ in textures.STRIPS}
 
@@ -99,11 +113,13 @@ def main():
     near_total = far_total = 0
     for name, near, far in results:
         p = near["pos"]
-        body.append(text(name) + struct.pack(">5f", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max()) + pack(near, places, height) + pack(far, places, height))
+        # Each model is packed by itself: a game needs only a few of them
+        shapes = zlib.compress(pack(near, places, height) + pack(far, places, height), 9)
+        body.append(text(name) + struct.pack(">5fI", p[:, 0].min(), p[:, 0].max(), p[:, 2].min(), p[:, 2].max(), p[:, 1].max(), len(shapes)) + shapes)
         near_total += len(p)
         far_total += len(far["pos"])
         if "-v" in sys.argv: print(f"{name:32} {len(near['tri']):5} triangles near {len(far['tri']):5} far")
-    data = b"BLD1" + zlib.compress(b"".join(body), 9)
+    data = b"BLD2" + b"".join(body)
     with open(bin_, "wb") as f: f.write(data)
     print(f"{len(results)} models, {near_total} vertices near, {far_total} far; {len(data) / 1024:.0f} KB models, {os.path.getsize(png) / 1024:.0f} KB atlas; {time.time() - start:.0f} s")
 

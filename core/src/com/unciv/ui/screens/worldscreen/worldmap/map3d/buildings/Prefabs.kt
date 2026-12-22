@@ -3,11 +3,15 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 import com.badlogic.gdx.Gdx
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import java.io.BufferedInputStream
+import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.util.zip.InflaterInputStream
 
 /** A building, ready to be copied into a mesh. Front towards +z, standing on y = 0. */
-internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, val near: Shape, val far: Shape) {
+internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: ByteArray) {
+    private val shapes by lazy { Prefabs.unpack(packed) }
+    val near get() = shapes.first
+    val far get() = shapes.second
     val width get() = maxX - minX
     val depth get() = maxZ - minZ
 
@@ -29,7 +33,7 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
 
 /** Everything built that has a model, by name: "culture/plan". Written by tools/buildings3d. */
 internal object Prefabs {
-    private const val MAGIC = 0x424C4431 // "BLD1"
+    private const val MAGIC = 0x424C4432 // "BLD2"
 
     /** Lower and upper edge of a material in the texture atlas */
     class Strip(val top: Float, val bottom: Float)
@@ -56,18 +60,20 @@ internal object Prefabs {
         if (models.isNotEmpty()) return
         DataInputStream(BufferedInputStream(Gdx.files.internal("${UnitModels.FOLDER}/Buildings.bin").read(), 16384)).use { file ->
             require(file.readInt() == MAGIC) { "Not a pack of buildings" }
-            val input = DataInputStream(BufferedInputStream(InflaterInputStream(file), 65536))
-            val stripCount = input.readUnsignedShort()
-            val modelCount = input.readUnsignedShort()
-            for (i in 0 until stripCount) strips[input.readUTF()] = Strip(input.readFloat(), input.readFloat())
+            val stripCount = file.readUnsignedShort()
+            val modelCount = file.readUnsignedShort()
+            for (i in 0 until stripCount) strips[file.readUTF()] = Strip(file.readFloat(), file.readFloat())
             for (i in 0 until modelCount) {
-                val name = input.readUTF()
-                models[name] = Prefab(
-                    name, input.readFloat(), input.readFloat(), input.readFloat(), input.readFloat(), input.readFloat(), input.readShape(), input.readShape()
-                )
+                val name = file.readUTF()
+                models[name] = Prefab(name, file.readFloat(), file.readFloat(), file.readFloat(), file.readFloat(), file.readFloat(), ByteArray(file.readInt()).also { file.readFully(it) })
             }
         }
     }
+
+    /** Models stay packed until one is needed: all of them would take 8 MB
+     *  @return near and far */
+    fun unpack(packed: ByteArray): Pair<Prefab.Shape, Prefab.Shape> =
+        DataInputStream(BufferedInputStream(InflaterInputStream(ByteArrayInputStream(packed)), 16384)).use { it.readShape() to it.readShape() }
 
     private fun DataInputStream.readShape(): Prefab.Shape {
         val vertices = readUnsignedShort()

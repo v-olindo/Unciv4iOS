@@ -29,7 +29,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
      *  @param walls,roofs Each house takes one at random; the first roof is the usual one
      *  @param bend How crooked the streets are
      */
-    private class Style(val walls: List<Paint>, val roofs: List<Paint>, val bend: Float, val floor: String, val floorPaint: Paint, val trees: List<String>)
+    private class Style(
+        val walls: List<Paint>, val roofs: List<Paint>, val bend: Float, val floor: String, val floorPaint: Paint, val trees: List<String>,
+        /** Of the industrial age, if walls change by then */
+        val brick: List<Paint> = emptyList()
+    )
 
     /** Where roads into the city end: at its edge, by direction */
     var roadsFrom: (Float) -> Float = { 0f }
@@ -43,20 +47,24 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val first = Paint(city.getNationOuterColor())
         val second = Paint(city.getCivInnerColor())
         val wonders = Wonders.of(city)
-        val owned = city.getCity().cityConstructions.getBuiltBuildings().map { it.name }.toSet()
-        val set = SetOf(culture)
+        val owned = city.getCity().cityConstructions.getBuiltBuildings().flatMap { listOfNotNull(it.name, it.replaces) }.toSet()
+        val set = SetOf(culture, era)
+        val old = SetOf(culture, min(era, 5))
 
         val centre = set["centre"]!!
-        val centreScale = if (city.isCapital()) 1.05f else 0.88f
+        val centreScale = if (city.isCapital()) 1.25f else 1.05f
         val turn = site.between(-0.30f, 0.30f)
         val plan = CityPlan(
             random, population, CityPlan.Size("centre", centre.width * centreScale, centre.depth * centreScale), CENTRE_Z,
-            HOUSES.map { set[it]!!.let { house -> CityPlan.Size(house.name, house.width * HOUSE_SCALE, house.depth * HOUSE_SCALE) } }, style.bend, turn, ::isLand
+            // Towers rise in the middle, among and before the houses of old
+            (if (era < 6) HOUSES.map { set[it]!! } else HOUSES.take(4).map { old[it]!! } + HOUSES.drop(1).map { set[it]!! })
+                .map { CityPlan.Size(it.name, it.width * HOUSE_SCALE, it.depth * HOUSE_SCALE) }, style.bend, turn, ::isLand
         )
         for (slot in wonders.indices) plan.reserve(WONDER_X[slot], WONDER_Z[slot], 0f, 0.40f, 0.38f)
         val civic = ArrayList<Pair<Prefab, FloatArray>>()
-        for ((name, prefab) in CIVIC) {
-            if (name !in owned) continue
+        for ((prefab, names) in CIVIC) {
+            if (names.none { it in owned }) continue
+            if (civic.size == MAX_CIVIC) break
             val model = set[prefab] ?: continue
             plan.place(model.width * CIVIC_SCALE, model.depth * CIVIC_SCALE)?.let { civic.add(model to it) }
         }
@@ -67,23 +75,28 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val plain = Tints(style.walls[0], style.roofs[0], first, second)
         put(centre, 0f, CENTRE_Z, turn, plain, centreScale)
         for ((model, at) in civic) put(model, at[0], at[1], at[2], plain, CIVIC_SCALE)
-        for ((slot, wonder) in wonders.withIndex()) site.at(WONDER_X[slot], WONDER_Z[slot]) { x, y, z -> Wonders.build(wonder, props, x, y - 0.02f, z, random) }
+        for ((slot, wonder) in wonders.withIndex()) put(Wonders.model(wonder)!!, WONDER_X[slot], WONDER_Z[slot], 0f, plain)
         for (lot in plan.lots) {
             val tone = site.between(0.88f, 1.08f)
             val roof = style.roofs[if (site.chance(0.55f)) 0 else random.nextInt(style.roofs.size)]
-            val tints = Tints(style.walls.random(random).shade(tone), roof.shade(site.between(0.84f, 1.10f)), first, second)
+            val isTower = lot.house.name.startsWith("common/")
+            val walls = if (isTower) MODERN_WALLS else if (era in 4..5 && style.brick.isNotEmpty()) style.brick else style.walls
+            val tints = Tints(walls.random(random).shade(tone), roof.shade(site.between(0.84f, 1.10f)), first, second)
             put(Prefabs[lot.house.name]!!, lot.x, lot.z, lot.turn, tints, HOUSE_SCALE * lot.scaleX, HOUSE_SCALE * (site.between(0.88f, 1.06f) + 0.10f * (1 - lot.rank)), HOUSE_SCALE * lot.scaleZ)
         }
-        if (hasWalls(city) && era < 6) walls(plan, set, plain, turn)
+        if (hasWalls(city) && era < 5) walls(plan, set, plain, turn)
         trees(plan, style)
         fields(plan, style, set, plain, turn)
-        if ("Aqueduct" in owned) aqueduct(plan, set, plain)
-        harbour(plain, hasHarbor = "Harbor" in owned || "Seaport" in owned || "Lighthouse" in owned || population > 5)
+        if ("Aqueduct" in owned && culture == "Mediterranean" && era in 1..3) aqueduct(plan, set, plain)
+        harbour(set, plain, hasHarbor = "Harbor" in owned || "Seaport" in owned || "Lighthouse" in owned || population > 5)
     }
 
-    /** The models of a culture, with those everybody has */
-    private class SetOf(private val culture: String) {
-        operator fun get(name: String): Prefab? = Prefabs["$culture/$name"] ?: Prefabs["Mediterranean/$name"]
+    /** The models of a culture at some time. "name@4" is used from era 4 on, "name@0" only in era 0. What it does not have, everybody or the Mediterranean has. */
+    private class SetOf(private val culture: String, private val era: Int) {
+        operator fun get(name: String): Prefab? {
+            for (from in era downTo min(era, 1)) (Prefabs["$culture/$name@$from"] ?: Prefabs["common/$name@$from"])?.let { return it }
+            return Prefabs["$culture/$name"] ?: Prefabs["common/$name"] ?: Prefabs["Mediterranean/$name"]
+        }
     }
 
     private fun isLand(localX: Float, localZ: Float): Boolean {
@@ -183,8 +196,6 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
         }
         for (i in 0 until corners.size - 1) stretch(corners[i][0], corners[i][1], corners[i + 1][0], corners[i + 1][1])
-        for (corner in corners)
-            buildings.add(tower, site.x + corner[0], max(site.ground(corner[0], corner[1]), 0.01f), site.z + corner[1], atan2(corner[0], corner[1]), tints, WALL_SCALE)
         val ends = listOf(corners.first(), corners.last()).sortedBy { it[0] * cos(turn) - it[1] * sin(turn) }
         val left = ends[0]
         val right = ends[1]
@@ -197,6 +208,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val middleZ = mix(left[1], right[1], share)
         val alongX = (right[0] - left[0]) / width
         val alongZ = (right[1] - left[1]) / width
+        for (corner in corners) {
+            // The gate has towers of its own
+            if (hypot(corner[0] - middleX, corner[1] - middleZ) < halfGate + 0.09f) continue
+            buildings.add(tower, site.x + corner[0], max(site.ground(corner[0], corner[1]), 0.01f), site.z + corner[1], atan2(corner[0], corner[1]), tints, WALL_SCALE)
+        }
         stretch(left[0], left[1], middleX - alongX * halfGate, middleZ - alongZ * halfGate)
         stretch(middleX + alongX * halfGate, middleZ + alongZ * halfGate, right[0], right[1])
         buildings.add(gate, site.x + middleX, max(site.ground(middleX, middleZ), 0.01f), site.z + middleZ, atan2(alongZ, alongX).let { -it }, tints, WALL_SCALE)
@@ -282,7 +298,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Quay, jetties and ships where the sea is next door */
-    private fun harbour(tints: Tints, hasHarbor: Boolean) {
+    private fun harbour(set: SetOf, tints: Tints, hasHarbor: Boolean) {
         for (k in HARBOUR_SIDES) {
             val neighbor = site.grid.neighbors[site.tile * 6 + k]
             if (neighbor < 0 || !site.field.isWater(neighbor)) continue
@@ -292,12 +308,12 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             var shore = 0.5f
             while (shore < 1.15f && height(dx * shore, dz * shore) > 0f) shore += 0.02f
             fun add(name: String, along: Float, out: Float, y: Float = 0f, turned: Float = 0f) =
-                buildings.add(Prefabs[name]!!, site.x + dx * (shore + out) + dz * along, y, site.z + dz * (shore + out) - dx * along, turn + turned, tints, HARBOUR_SCALE, isCasting = false)
-            if (hasHarbor) add("common/quay", 0f, 0.01f)
-            add("common/jetty", 0.10f, 0.02f)
-            if (hasHarbor) add("common/jetty", -0.12f, 0.02f)
-            add("common/merchantman", 0.18f, 0.16f)
-            if (hasHarbor) add("common/merchantman", -0.05f, 0.20f, turned = PI.toFloat())
+                buildings.add(set[name]!!, site.x + dx * (shore + out) + dz * along, y, site.z + dz * (shore + out) - dx * along, turn + turned, tints, HARBOUR_SCALE, isCasting = false)
+            if (hasHarbor) add("quay", 0f, 0.01f)
+            add("jetty", 0.10f, 0.02f)
+            if (hasHarbor) add("jetty", -0.12f, 0.02f)
+            add("merchantman", 0.18f, 0.16f)
+            if (hasHarbor) add("merchantman", -0.05f, 0.20f, turned = PI.toFloat())
             return
         }
     }
@@ -339,8 +355,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         /** Centre of the landmark, a little behind the middle: a garrison stands in front of it */
         private const val CENTRE_Z = -0.12f
         /** Larger than life, to be told apart on a phone */
-        private const val HOUSE_SCALE = 1.28f
-        private const val CIVIC_SCALE = 1.18f
+        private const val HOUSE_SCALE = 1.34f
+        private const val CIVIC_SCALE = 1.22f
         private const val WALL_SCALE = 1.35f
         private const val HARBOUR_SCALE = 1.25f
         private val HARBOUR_SIDES = intArrayOf(5, 3, 4, 0, 2, 1)
@@ -350,10 +366,15 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
         /** From the edge of the city to its middle */
         private val HOUSES = listOf("cottage", "house", "courtyard", "villa", "row", "tenement")
-        /** What is shown of a city's buildings, and as what. The first in the list get the best places. */
+        /** What is shown of a city's buildings: model, and the buildings it stands for. The first in the list get the best places. */
         private val CIVIC = listOf(
-            "Colosseum" to "arena", "Market" to "market", "Temple" to "temple", "Library" to "library", "Granary" to "granary", "Monument" to "monument", "Aqueduct" to "baths"
+            "keep" to listOf("Castle"), "arena" to listOf("Colosseum"), "university" to listOf("University"), "factory" to listOf("Factory"), "temple" to listOf("Temple", "Cathedral", "Mosque", "Pagoda", "Monastery"),
+            "market" to listOf("Market"), "stadium" to listOf("Stadium"), "theatre" to listOf("Theatre", "Opera House", "Museum"), "library" to listOf("Library", "Public School"),
+            "bank" to listOf("Bank", "Stock Exchange"), "power" to listOf("Nuclear Plant"), "airport" to listOf("Military Base"), "lab" to listOf("Research Lab"), "hospital" to listOf("Hospital", "Medical Lab"),
+            "granary" to listOf("Granary"), "baths" to listOf("Aqueduct"), "mast" to listOf("Broadcast Tower"), "solar" to listOf("Solar Plant"), "monument" to listOf("Monument", "Shrine"),
         )
+        /** More would leave no room for people */
+        private const val MAX_CIVIC = 8
 
         private fun shades(vararg paints: Paint) = paints.toList()
         private val CYPRESS = Paint(0.17f, 0.27f, 0.13f)
@@ -366,11 +387,55 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val TIMBER = Paint(0.42f, 0.29f, 0.17f)
         val THATCH = Paint(0.62f, 0.50f, 0.29f)
 
+        private val MODERN_WALLS = shades(Paint(1.02f, 1.04f, 1.06f), Paint(0.86f, 0.98f, 1.10f), Paint(0.98f, 0.92f, 0.82f), Paint(0.80f, 0.90f, 0.94f), Paint(1.0f, 0.86f, 0.72f))
+        private val RED_BRICK = shades(Paint(0.96f, 0.60f, 0.48f), Paint(1.0f, 0.72f, 0.56f), Paint(0.86f, 0.52f, 0.42f), Paint(1.02f, 0.88f, 0.72f))
+        private val STUCCO = shades(Paint(1.02f, 0.92f, 0.76f), Paint(0.98f, 0.80f, 0.60f), Paint(1.0f, 0.97f, 0.92f), Paint(0.94f, 0.84f, 0.80f))
+        private val TILES = shades(Paint(0.90f, 0.52f, 0.36f), Paint(0.98f, 0.68f, 0.48f), Paint(0.78f, 0.42f, 0.30f), Paint(0.92f, 0.74f, 0.55f))
+        private val STRAW = shades(Paint(0.96f, 0.80f, 0.54f), Paint(0.84f, 0.70f, 0.48f), Paint(0.74f, 0.64f, 0.48f))
+        private val CLAY = shades(Paint(0.98f, 0.82f, 0.60f), Paint(0.92f, 0.74f, 0.52f), Paint(1.0f, 0.90f, 0.74f), Paint(0.86f, 0.68f, 0.48f))
+        private val EARTH = Paint(1.02f, 0.94f, 0.80f)
+        private val COBBLES = Paint(0.92f, 0.90f, 0.86f)
+
         private val STYLES = hashMapOf(
             "Mediterranean" to Style(
                 shades(Paint(0.96f, 0.88f, 0.74f), Paint(0.95f, 0.80f, 0.58f), Paint(0.92f, 0.70f, 0.52f), Paint(0.98f, 0.94f, 0.87f), Paint(0.88f, 0.78f, 0.62f)),
-                shades(Paint(0.90f, 0.52f, 0.36f), Paint(0.98f, 0.68f, 0.48f), Paint(0.78f, 0.42f, 0.30f), Paint(0.92f, 0.74f, 0.55f)), 0f, "cobbles", Paint(1.02f, 0.95f, 0.82f), listOf("cypress", "cypress", "pine", "olive")
+                TILES, 0f, "cobbles", Paint(1.02f, 0.95f, 0.82f), listOf("cypress", "cypress", "pine", "olive")
             ),
+            "NearEast" to Style(CLAY, shades(Paint(1f, 1f, 1f)), 0.055f, "dirt", EARTH, listOf("palm", "palm", "cypress"), STUCCO),
+            "Egypt" to Style(CLAY + shades(Paint(1.04f, 1.0f, 0.92f)), shades(Paint(1f, 1f, 1f)), 0.02f, "dirt", Paint(1.10f, 1.02f, 0.86f), listOf("palm"), STUCCO),
+            "NorthEurope" to Style(
+                shades(Paint(1.02f, 0.97f, 0.86f), Paint(1.0f, 0.90f, 0.72f), Paint(1.04f, 1.02f, 0.98f), Paint(0.96f, 0.80f, 0.66f)),
+                shades(Paint(0.80f, 0.50f, 0.38f), Paint(0.66f, 0.42f, 0.34f), Paint(0.58f, 0.60f, 0.66f), Paint(0.88f, 0.62f, 0.46f)), 0.06f, "cobbles", COBBLES, listOf("oak"), RED_BRICK
+            ),
+            "EastEurope" to Style(
+                shades(Paint(0.84f, 0.66f, 0.47f), Paint(0.72f, 0.56f, 0.42f), Paint(0.94f, 0.78f, 0.56f)),
+                shades(Paint(0.64f, 0.54f, 0.46f), Paint(0.52f, 0.62f, 0.54f), Paint(0.70f, 0.44f, 0.36f)), 0.03f, "dirt", Paint(0.94f, 0.90f, 0.82f), listOf("cypress", "oak"), STUCCO
+            ),
+            "EastAsia" to Style(
+                shades(Paint(1.02f, 0.99f, 0.93f), Paint(0.98f, 0.92f, 0.80f), Paint(0.92f, 0.84f, 0.74f)),
+                shades(Paint(0.50f, 0.54f, 0.60f), Paint(0.58f, 0.60f, 0.64f), Paint(0.40f, 0.46f, 0.52f), Paint(0.44f, 0.60f, 0.54f)), 0f, "paving", Paint(0.90f, 0.87f, 0.80f), listOf("pine", "oak"), RED_BRICK
+            ),
+            "SouthAsia" to Style(
+                shades(Paint(1.02f, 0.86f, 0.62f), Paint(0.98f, 0.72f, 0.56f), Paint(1.04f, 0.98f, 0.88f), Paint(0.94f, 0.80f, 0.60f)),
+                TILES.map { it.shade(0.92f) }, 0.045f, "dirt", Paint(1.02f, 0.86f, 0.70f), listOf("palm", "oak"), STUCCO
+            ),
+            "Oceania" to Style(shades(Paint(0.96f, 0.82f, 0.60f), Paint(0.84f, 0.70f, 0.50f)), STRAW, 0.07f, "dirt", Paint(1.06f, 1.0f, 0.84f), listOf("palm"), STUCCO),
+            "Steppe" to Style(
+                shades(Paint(1.04f, 1.01f, 0.94f), Paint(0.96f, 0.91f, 0.82f)), shades(Paint(1.02f, 0.97f, 0.86f), Paint(0.90f, 0.82f, 0.70f), Paint(0.98f, 0.94f, 0.90f)),
+                0.08f, "dirt", Paint(0.92f, 0.88f, 0.72f), listOf("oak"), RED_BRICK
+            ),
+            "SubSaharan" to Style(CLAY.map { it.towards(Paint(0.90f, 0.62f, 0.42f), 0.5f) }, STRAW, 0.07f, "dirt", Paint(1.08f, 0.88f, 0.66f), listOf("oak", "palm"), STUCCO),
+            "America" to Style(
+                shades(Paint(0.96f, 0.60f, 0.48f), Paint(1.0f, 0.70f, 0.54f), Paint(1.06f, 1.04f, 1.0f), Paint(0.90f, 0.80f, 0.66f)),
+                shades(Paint(0.62f, 0.56f, 0.52f), Paint(0.54f, 0.58f, 0.64f), Paint(0.70f, 0.52f, 0.42f)), 0f, "cobbles", COBBLES, listOf("oak"), RED_BRICK
+            ),
+            "NorthAmerica" to Style(
+                shades(Paint(0.80f, 0.64f, 0.48f), Paint(0.70f, 0.56f, 0.42f)), shades(Paint(0.76f, 0.62f, 0.48f), Paint(0.66f, 0.54f, 0.42f)), 0.07f, "dirt", Paint(0.94f, 0.88f, 0.74f), listOf("oak", "cypress"), RED_BRICK
+            ),
+            "Mesoamerica" to Style(
+                shades(Paint(1.06f, 1.02f, 0.94f), Paint(1.0f, 0.86f, 0.68f), Paint(0.96f, 0.62f, 0.48f)), STRAW, 0.03f, "paving", Paint(1.04f, 0.99f, 0.88f), listOf("palm", "oak"), STUCCO
+            ),
+            "Andes" to Style(shades(Paint(0.94f, 0.88f, 0.78f), Paint(0.86f, 0.80f, 0.72f)), STRAW, 0.03f, "cobbles", Paint(0.96f, 0.92f, 0.82f), listOf("oak"), STUCCO),
         )
 
         /** City-states have no entry in Cultures.json, which is about units */

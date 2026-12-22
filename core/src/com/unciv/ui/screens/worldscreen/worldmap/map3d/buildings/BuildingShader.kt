@@ -49,8 +49,7 @@ varying vec3 v_sky;
 varying vec4 v_fog;
 varying vec3 v_at;
 void main() {
-    // Sharper than usual: details are few pixels large
-    vec4 surface = texture2D(u_atlas, v_texCoord, -0.6);
+    vec4 surface = texture2D(u_atlas, v_texCoord, -0.2);
     if (v_fog.r < 0.62) discard;
     float sunlit = 1.0;
 #ifdef GROUND

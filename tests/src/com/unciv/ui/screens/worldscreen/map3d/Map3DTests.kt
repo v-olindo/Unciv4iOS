@@ -297,7 +297,7 @@ class Map3DTests {
         assertEquals(emptySet<String>(), Wonders.names - wonders)
         for (name in Wonders.names) {
             val vertices = Wonders.vertexCount(name)
-            assertTrue("$name has $vertices vertices", vertices in 51..2600)
+            assertTrue("$name has $vertices vertices", vertices in 200..9000)
         }
     }
 }

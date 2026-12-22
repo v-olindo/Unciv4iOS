@@ -126,7 +126,7 @@ internal class CityPlan(
             fill(left, right, back, isFacingFront = false, found)
         }
         found.sortBy { it.rank }
-        val count = min(6 + (population * 2.1f).toInt(), 80)
+        val count = min(4 + (population * 1.6f).toInt(), 80)
         val edge = found.getOrNull(count - 1)?.rank ?: found.lastOrNull()?.rank ?: 1f
         for (lot in found.take(count)) lots.add(Lot(lot.x, lot.z, lot.turn, lot.house, lot.scaleX, lot.scaleZ, lot.rank / edge))
         trace()
@@ -138,7 +138,7 @@ internal class CityPlan(
         val small = plans.first()
         val radius = min(small.width, small.depth) * 0.46f
         val reach = (small.width - small.depth) / 2 + 0.01f
-        var left = 8 + (population * 1.3f).toInt()
+        var left = 3 + (population * 0.8f).toInt()
         var v = -0.90f
         while (v < 0.85f) {
             var u = -0.90f
