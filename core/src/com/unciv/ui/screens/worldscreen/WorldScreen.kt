@@ -590,6 +590,7 @@ class WorldScreen(
         }
         // The battle table needs the bottom of a phone screen, and shows the more relevant information
         bottomTileInfoTable.isVisible = uiEnabled && !(Display.isPhoneSized() && battleTable.isVisible)
+            && !(Display.isPhoneSized() && minimapWrapper.lensBar.isExpanded) // There is no room beside it
             && !tileInspectionCard.isShowingFull // Says the same and more, possibly about another tile
     }
 
@@ -615,6 +616,7 @@ class WorldScreen(
         val leftBottom = if (minimapWrapper.x < leftX + cardWidth) aboveMinimap else safeArea.y + margin
         return listOf(
             dock(rightX, aboveMinimap, belowStatusButtons),
+            dock(rightX, safeArea.y + margin, belowStatusButtons), // Over the minimap, if the card is too high for the above
             dock(leftX, leftBottom, minOf(techPolicyAndDiplomacy.y, topBar.y) - margin)
         )
     }

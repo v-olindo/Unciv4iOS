@@ -34,7 +34,7 @@ import com.unciv.view.TileView
  */
 class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScreen.skin) {
     private companion object {
-        const val columnWidth = 270f
+        const val columnWidth = 325f
         const val margin = 8f
         const val closeButtonSize = 44f
         const val linkPadding = 6f
@@ -122,10 +122,14 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
     private fun chooseDock(tileView: TileView, wantedHeight: Float): Rectangle {
         val tileArea = getStageArea(tileView)
         val tileCenter = tileArea.getCenter(Vector2())
+        val minimapArea = worldScreen.minimapWrapper.run { Rectangle(x, y, width, height) }
         val docks = worldScreen.getCardDocks(cardWidth).map { it.fit(wantedHeight) }
-        fun Rectangle.distanceToTile() = getCenter(Vector2()).dst2(tileCenter)
-        return docks.filterNot { it.overlaps(tileArea) }.maxByOrNull { it.distanceToTile() }
-            ?: docks.maxByOrNull { it.distanceToTile() }!!
+        return docks.maxWithOrNull(
+            compareBy<Rectangle> { !it.overlaps(tileArea) }
+                .thenBy { it.height } // Rather no scrolling. If it fits all are equally high.
+                .thenBy { !it.overlaps(minimapArea) }
+                .thenBy { it.getCenter(Vector2()).dst2(tileCenter) }
+        )!!
     }
 
     private fun Rectangle.fit(wantedHeight: Float) = Rectangle(x, y, width, wantedHeight.coerceAtMost(height))
@@ -183,7 +187,7 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         val band = lensTile.band
         if (band != null) {
             val header = Table()
-            header.add(ImageGetter.getCircle(LensColors.ofBand(band).cpy().apply { a = 1f }, 16f)).size(16f).padRight(8f)
+            header.add(ImageGetter.getCircle(LensColors.outlineOfBand(band).cpy().apply { a = 1f }, 16f)).size(16f).padRight(8f)
             header.add(band.label.toLabel(fontSize = 22, hideIcons = true))
             column.add(header).row()
         } else column.add(worldScreen.lensController.active.label.toLabel(fontSize = 22, hideIcons = true)).row()
@@ -195,9 +199,10 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
                 LensReason.Impact.Neutral -> "•" to Color.LIGHT_GRAY
             }
             val row = Table()
-            row.add(sign.toLabel(color)).width(16f).top()
-            val label = reason.text.toLabel(color, alignment = Align.left).apply { wrap = true }
-            row.add(label).width(columnWidth - 16f)
+            row.add(sign.toLabel(color, 22)).width(18f).top().padTop(-4f)
+            // Not in that color, as it would also tint icons within the text
+            val label = reason.text.toLabel().apply { wrap = true }
+            row.add(label).width(columnWidth - 18f)
             if (reason.link.isNotEmpty()) {
                 row.touchable = Touchable.enabled
                 row.onClick { worldScreen.openCivilopedia(reason.link) }

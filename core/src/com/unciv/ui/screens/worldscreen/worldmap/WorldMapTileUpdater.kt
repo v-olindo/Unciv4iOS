@@ -56,7 +56,9 @@ object WorldMapTileUpdater {
 
         // Same as below - randomly, tileGroups doesn't seem to contain the selected tile, and this doesn't seem reproducible
         // Only one tile is marked: the one the inspection card is about, or else the selected one
-        tileGroups[worldScreen.tileInspectionCard.tileView ?: selectedTile]?.layerOverlay?.showHighlight(Color.WHITE)
+        val inspectedTile = worldScreen.tileInspectionCard.tileView
+        tileGroups[inspectedTile ?: selectedTile]?.layerOverlay
+            ?.showHighlight(Color.WHITE, if (inspectedTile != null) 0.65f else 0.3f)
 
         zoom(scaleX) // zoom to current scale, to set the size of the city buttons after "next turn"
     }
