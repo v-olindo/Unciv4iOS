@@ -390,3 +390,126 @@ def moko(f, color=(0.10, 0.14, 0.13)):
         f.put('head', box((s * 0.054, 1.582, 0.082), 0.034, 0.012, 0.022), color)
         f.put('head', moved(box((0, 0, 0), 0.055, 0.012, 0.018), multiply(translation((s * 0.036, 1.690, 0.092)), rotation(0, 0, s * 20))), color)
     f.put('head', box((0, 1.545, 0.075), 0.040, 0.026, 0.024), color)
+
+
+# --- Hats and hair of further cultures
+
+def wool_hood(f, color=(0.44, 0.38, 0.30)):
+    f.put('head', ball((0, 1.68, -0.030), 0.122, 0.122, 0.120, 7, 4), color)
+    f.put('head', tube((0, 1.76, -0.08), (0, 1.76, -0.19), 0.055, 0.012, 5), color)
+    f.put('torso', ball((0, 1.465, -0.01), 0.175, 0.060, 0.135, 7, 3), color)
+
+
+def fur_cap(f, cloth=WHITE, team=NATION2, fur=FUR):
+    """Round cloth cap with a fur edge"""
+    f.put('head', ball((0, 1.735, -0.012), 0.112, 0.095, 0.116, 7, 4), cloth, team)
+    f.put('head', tube((0, 1.665, -0.004), (0, 1.735, -0.006), 0.134, 0.128, 8, 1.04), fur)
+
+
+def wool_cap(f):
+    """Chullo: knitted, with ear flaps and tassels"""
+    f.put('head', ball((0, 1.705, -0.012), 0.114, 0.115, 0.120, 8, 4), WHITE, NATION2)
+    f.put('head', tube((0, 1.675, -0.002), (0, 1.710, -0.004), 0.121, 0.119, 8, 1.03, caps=False), WHITE, NATION1)
+    f.put('head', ball((0, 1.835, -0.012), 0.026, 0.026, 0.026, 5, 3), (0.95, 0.92, 0.84))
+    for s in (-1, 1):
+        f.put('head', moved(plate([(-0.050, 0.05), (0.0, -0.11), (0.050, 0.05)], 0.020), multiply(translation((s * 0.108, 1.63, -0.005)), rotation(0, 90, 0))), WHITE, NATION2)
+        f.put('head', tube((s * 0.112, 1.53, -0.005), (s * 0.118, 1.43, 0.0), 0.007, 0.016, 4), (0.95, 0.92, 0.84))
+
+
+def leaf_wreath(f, color=(0.30, 0.52, 0.22)):
+    f.put('head', tube((0, 1.705, -0.002), (0, 1.735, -0.006), 0.116, 0.113, 8, 1.03, caps=False), scale(color, 0.7))
+    for i in range(12):
+        at = multiply(translation((0, 1.71, -0.004)), rotation(0, 30 * i, 0))
+        lean = 0.030 if i % 2 else -0.030
+        leaf = [flat((-0.028, 0.0, 0.118), (0.028, 0.0, 0.118), (lean, 0.055, 0.128))]
+        f.put('head', moved(leaf, at), color)
+
+
+def felt_hat(f, color=(0.42, 0.30, 0.20)):
+    """Low crown and a broad brim turned up at the sides"""
+    f.put('head', tube((0, 1.705, 0), (0, 1.720, 0), 0.190, 0.198, 9), color)
+    f.put('head', tube((0, 1.715, 0), (0, 1.830, -0.004), 0.112, 0.092, 8), color)
+    f.put('head', tube((0, 1.722, 0), (0, 1.750, 0), 0.116, 0.112, 8, caps=False), WHITE, NATION2)
+
+
+def raccoon_cap(f, fur=(0.46, 0.38, 0.30), dark=(0.20, 0.16, 0.13)):
+    f.put('head', ball((0, 1.720, -0.010), 0.124, 0.085, 0.128, 8, 4), fur)
+    for i in range(5):
+        y = 1.68 - 0.062 * i
+        f.put('head', tube((0.055, y, -0.125 - 0.004 * i), (0.055, y - 0.062, -0.129 - 0.004 * i), 0.036, 0.034 if i < 4 else 0.008, 5, caps=False), dark if i % 2 else fur)
+
+
+def roach(f, color=BLACK):
+    """Head plucked at the sides, a stiff crest of hair along the middle"""
+    f.put('head', ball((0, 1.665, -0.030), 0.090, 0.092, 0.096, 7, 4), color)
+    _crest(f, color, PLAIN, height=0.05, low=1.755)
+
+
+def standing_feathers(f):
+    """Gustoweh: a fitted cap with upright feathers"""
+    f.put('head', ball((0, 1.705, -0.012), 0.112, 0.100, 0.118, 8, 4), (0.76, 0.58, 0.38))
+    f.put('head', tube((0, 1.675, -0.002), (0, 1.715, -0.004), 0.119, 0.117, 8, 1.03, caps=False), WHITE, NATION2)
+    for lean, back in ((-14, -8), (0, 0), (14, -8)):
+        at = multiply(translation((-lean * 0.0018, 1.78, -0.015)), rotation(back, 24, -lean))
+        f.put('head', moved(plate([(-0.016, 0), (0.016, 0), (0.026, 0.16), (0, 0.23), (-0.026, 0.16)], 0.010), at), WHITE if lean else (0.96, 0.94, 0.90), NATION1 if lean else PLAIN)
+
+
+def fibre_helmet(f, color=(0.80, 0.66, 0.36)):
+    """Mahiole: basketwork cap with a high crest covered in feathers"""
+    f.put('head', ball((0, 1.700, -0.008), 0.116, 0.112, 0.124, 8, 4), color)
+    _crest(f, WHITE, NATION2, height=0.05, low=1.79)
+
+
+def slat_armour(f, color=(0.70, 0.54, 0.34)):
+    """Wooden rods laced side by side round the chest"""
+    for i in range(12):
+        a = 2 * pi * (i + 0.5) / 12
+        x, z = sin(a), cos(a)
+        f.put('torso', tube((x * 0.186, 0.98, z * 0.142), (x * 0.206, 1.38, z * 0.158 + 0.008), 0.044, 0.044, 4, caps=False), scale(color, 1.0 if i % 2 else 0.86))
+    for y, r in ((1.08, 0.234), (1.28, 0.246)): f.put('torso', tube((0, y, 0.005), (0, y + 0.024, 0.006), r, r, 8, 0.82, caps=False), LEATHER)
+
+
+# --- Tools and weapons of further cultures
+
+def _hafted(f, low=-0.20, high=0.50, lean=(8, -90, 8), wood=WOOD):
+    at = _in_right_hand(lean)
+    f.hold('foreR', tube((0, low, 0), (0, high, 0), 0.019, 0.019, 6), wood, at=at)
+    return at
+
+
+def _axe_head(f, at, y, metal, size=1.0):
+    blade = [(-0.045, -0.028), (0.03, -0.034), (0.15, -0.085), (0.165, 0.0), (0.15, 0.070), (0.03, 0.034), (-0.045, 0.028)]
+    f.hold('foreR', plate([(a * size, b * size) for a, b in blade], 0.030), metal, at=multiply(at, translation((0, y, 0))))
+
+
+def battle_axe(f, metal=BRONZE): _axe_head(f, _hafted(f), 0.44, metal)
+
+
+def felling_axe(f, metal): _axe_head(f, _hafted(f, -0.34, 0.52, (16, -90, 10)), 0.46, metal, 1.15)
+
+
+def ball_club(f, head=None):
+    """Hardwood club with a round head; or a mace, with a head of stone or metal"""
+    at = _hafted(f, -0.14, 0.40, (12, 0, 10), DARK_WOOD)
+    f.hold('foreR', ball((0, 0.45, 0.02 if head is None else 0), 0.072, 0.072, 0.072, 7, 4), head or DARK_WOOD, at=at)
+    if head is None: f.hold('foreR', tube((0, 0.45, 0.08), (0, 0.46, 0.15), 0.020, 0.0, 4), STONE, at=at)
+    else: f.hold('foreR', tube((0, 0.36, 0), (0, 0.40, 0), 0.032, 0.040, 6), LEATHER, at=at)
+
+
+def star_mace(f, metal=BRONZE):
+    """Andean champi: six-pointed star on a shaft"""
+    at = _hafted(f, -0.20, 0.52, (10, 0, 8))
+    points = []
+    for i in range(12):
+        a, r = 2 * pi * i / 12, 0.115 if i % 2 == 0 else 0.052
+        points.append((r * cos(a), r * sin(a)))
+    f.hold('foreR', moved(plate(points, 0.050), multiply(rotation(0, 90, 0), rotation(-40, 0, 0))), metal, at=multiply(at, translation((0, 0.44, 0))))
+
+
+def foot_plough(f):
+    """Chaquitaclla: long pole with a foot rest and a narrow blade"""
+    x, y, z = HAND_R
+    f.hold('foreR', tube((x, 0.58, z + 0.08), (x, 1.62, z - 0.04), 0.022, 0.020, 6), WOOD)
+    f.hold('foreR', tube((x - 0.09, 0.78, z + 0.06), (x + 0.10, 0.78, z + 0.06), 0.018, 0.018, 5), WOOD)
+    f.hold('foreR', moved(plate([(-0.022, -0.17), (0.022, -0.17), (0.034, 0.05), (-0.034, 0.05)], 0.022), translation((x, 0.56, z + 0.082))), BRONZE)
+    f.hold('foreR', tube((x, 1.40, z), (x, 1.52, z + 0.12), 0.016, 0.016, 5), WOOD)

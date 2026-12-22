@@ -200,6 +200,8 @@ class Map3DTests {
         }
 
         val modelled = models.map { it.nameWithoutExtension() }
+        for (culture in names) for (unit in listOf("Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"))
+            assertTrue("$unit-${culture.name}", "$unit-${culture.name}" in modelled)
         // Great people and missionaries are not tied to an era
         val ancient = ruleset.units.values.filter { unit ->
             unit.requiredTechs().all { ruleset.technologies[it]!!.era() == "Ancient era" } && !unit.isGreatPerson && !unit.hasUnique(UniqueType.ReligiousUnit)

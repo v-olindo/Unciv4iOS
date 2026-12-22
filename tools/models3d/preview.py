@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws a contact sheet of the generated models, posed as in the game: preview.py out.ppm [starts of names, comma separated] [clip] [seconds]"""
+"""Draws a contact sheet of the generated models, posed as in the game: preview.py out.ppm [parts of names, comma separated] [clip] [seconds]"""
 import os
 import sys
 from math import cos, floor, radians, sin
@@ -54,7 +54,7 @@ def draw(figure, clip, seconds, image, left, top, stride):
 if __name__ == '__main__':
     wanted = sys.argv[2] if len(sys.argv) > 2 else ''
     clip, seconds = (sys.argv[3] if len(sys.argv) > 3 else 'idle'), (float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)
-    names = [n for n in UNITS if any(n.startswith(w) for w in wanted.split(','))]
+    names = [n for n in UNITS if any(w in n for w in wanted.split(','))]
     stride, rows = WIDTH * min(COLUMNS, len(names)), -(-len(names) // COLUMNS)
     image = bytearray(bytes((122, 138, 96)) * (stride * rows * HEIGHT))
     for i, name in enumerate(names):

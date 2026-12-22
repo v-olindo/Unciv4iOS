@@ -1,5 +1,5 @@
 """Bodies, clothes and equipment. Sizes in metres. The hands are at HAND_R and HAND_L in the idle pose."""
-from math import pi
+from math import cos, pi, sin
 from g3dj import NATION1, NATION2, PLAIN
 from geometry import add, ball, box, flat, moved, multiply, plate, point, ring_points, rotation, skin, translation, tube
 from rigs import HUMANOID, STAND
@@ -179,6 +179,13 @@ def trousers(f, color):
     for side, s in (('R', -1), ('L', 1)):
         f.put('leg' + side, tube((s * 0.095, 0.95, 0), (s * 0.11, 0.49, 0), 0.098, 0.076, 6, caps=False), color)
         f.put('shin' + side, tube((s * 0.11, 0.52, 0), (s * 0.11, 0.14, -0.01), 0.076, 0.058, 6, caps=False), color)
+
+
+def fringe(f, color, y, radius, count=10, bone='hips', depth=0.84):
+    """Row of hanging strips round a hem"""
+    for i in range(count):
+        a, b, c = (2 * pi * (i + k) / count for k in (0.1, 0.5, 0.9))
+        f.put(bone, [flat((sin(a) * radius, y, cos(a) * radius * depth), (sin(b) * radius * 1.08, y - 0.10, cos(b) * radius * 1.08 * depth), (sin(c) * radius, y, cos(c) * radius * depth))], color)
 
 
 # --- Heads
