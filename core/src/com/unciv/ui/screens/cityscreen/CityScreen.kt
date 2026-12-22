@@ -214,11 +214,12 @@ class CityScreen(
         }
     }
     
-    /** Shows the city and the land its citizens can work in the middle of [area] and as large as fits */
-    private fun centerMapIn(area: Rectangle) {
+    /** Shows the city and the land its citizens can work in the middle of [area] and as large as fits.
+     *  A tile is a tap target and must not get smaller than 44 pt. */
+    internal fun centerMapIn(area: Rectangle) {
         // A ring of tiles is 69 high and 60 wide
         val tilesAcross = 2 * cityView.getWorkRange() + 1
-        mapScrollPane.zoom(min(area.width / (tilesAcross * 60f + 20f), area.height / (tilesAcross * 69f)).coerceIn(1f, 1.6f))
+        mapScrollPane.zoom(min(area.width / (tilesAcross * 60f + 20f), area.height / (tilesAcross * 69f)).coerceIn(1.05f, 1.6f))
         mapScrollPane.validate()
         val city = tileGroups.first { it.tileView == cityView.centerTile() }
         val cityPosition = city.localToStageCoordinates(Vector2(city.width / 2, city.height / 2))
@@ -293,7 +294,7 @@ class CityScreen(
         return canChangeState && !cityView.isPuppet()
     }
 
-    private fun updateTileGroups() {
+    internal fun updateTileGroups() {
         fun isExistingImprovementValuable(tileView: TileView): Boolean {
             val improvement = tileView.tileImprovement ?: return false
             val statDiffForNewImprovement = cityView.getStatDiffForImprovement(tileView, improvement)
@@ -423,7 +424,7 @@ class CityScreen(
                 .map { CityTileGroup(cityView, it, tileSetStrings, false, isSpying) }
                 .toList()
         if (panels != null) {
-            val markers = CityTileMarkers(cityView, nextTileToOwn, showPrices = !isSpying)
+            val markers = CityTileMarkers(cityView, nextTileToOwn, showPrices = !isSpying, panels::isManagingCitizens)
             for (tileGroup in cityTileGroups) tileGroup.markers = markers
         }
 
@@ -435,16 +436,6 @@ class CityScreen(
             }
             tileGroup.layerMisc.onWorkedIconDoubleClick = { tileWorkedIconDoubleClick(tileGroup) }
             if (panels != null) {
-                val onMarkerTap = {
-                    when {
-                        pickTileData != null -> tileGroupOnClick(tileGroup)
-                        tileGroup.tileState == CityTileState.WORKABLE -> tapWorkableTile(tileGroup)
-                        tileGroup.tileState == CityTileState.PURCHASABLE -> tileWorkedIconOnClick(tileGroup)
-                        else -> tileGroupOnClick(tileGroup)
-                    }
-                }
-                tileGroup.layerMisc.onWorkedIconClick = onMarkerTap
-                tileGroup.layerMisc.onWorkedIconDoubleClick = onMarkerTap
                 tileGroup.onDoubleClick { if (panels.isManagingCitizens() && tileGroup.tileState == CityTileState.WORKABLE) tapWorkableTile(tileGroup) }
                 // Also gets to the details while a tap does something else
                 tileGroup.onRightClick { selectTile(tileGroup.tileView); updateAsync() }

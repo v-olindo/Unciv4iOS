@@ -2,6 +2,7 @@ package com.unciv.ui.components.tilegroups
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.utils.Align
 import com.unciv.UncivGame
 import com.unciv.view.CityView
@@ -143,7 +144,11 @@ class CityTileGroup(val cityView: CityView, tileView: TileView, tileSetStrings: 
         if (markers != null) {
             icon = markers!!.getMarker(this)
             icon?.setPosition(x + width / 2 - icon.width / 2, y + height * 0.85f - icon.height / 2)
-            if (icon != null) layerMisc.addWorkedIcon(icon)
+            if (icon != null) {
+                layerMisc.addWorkedIcon(icon)
+                icon.touchable = Touchable.disabled // The whole tile is the target
+            }
+            layerYield.setYieldVisible(markers!!.showsYields(this))
         } else if (icon != null) {
             icon.setSize(26f, 26f)
             // Position absolutely: tile origin (x,y) + tile-local offset

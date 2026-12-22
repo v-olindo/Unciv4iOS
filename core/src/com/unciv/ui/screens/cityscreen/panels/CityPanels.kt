@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.cityscreen.panels
 
 import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.models.ruleset.IConstruction
@@ -22,6 +23,10 @@ class CityPanels(private val cityScreen: CityScreen) {
     private companion object {
         /** Portrait: which side of the sheet was open. Remembered for the duration of one app run. */
         var isShowingCity = false
+        /** Panels the player has put away, also for the duration of one app run */
+        var isProductionCollapsed = false
+        var isInfoCollapsed = false
+        var isSheetCollapsed = false
     }
 
     private val style = CityStyle(cityScreen.isPortrait())
@@ -31,6 +36,11 @@ class CityPanels(private val cityScreen: CityScreen) {
     private val yields = YieldsBar(cityScreen, style)
     private val chips = StatusChips(cityScreen, style)
     private val sheetTabs = Table()
+    /** Landscape: put the panel beside them away, or bring it back */
+    private val productionHandle = Table()
+    private val infoHandle = Table()
+    /** Holds the [corner] buttons while the city panel is away */
+    private val cornerPlate = Table().blocksMap().apply { background = style.panel() }
     private val card = CityCard(cityScreen, style)
     val production = ProductionPanel(cityScreen, style)
     private val info = CityInfoPanel(cityScreen, style, yields.takeUnless { style.isPortrait })
@@ -49,6 +59,11 @@ class CityPanels(private val cityScreen: CityScreen) {
         if (hasProduction) stage.addActor(production)
         stage.addActor(info)
         if (style.isPortrait && hasProduction) stage.addActor(sheetTabs)
+        if (!style.isPortrait) {
+            if (hasProduction) stage.addActor(productionHandle)
+            stage.addActor(infoHandle)
+            stage.addActor(cornerPlate)
+        }
         stage.addActor(chips)
         stage.addActor(card)
     }
@@ -66,21 +81,54 @@ class CityPanels(private val cityScreen: CityScreen) {
             else (safe.width * 0.34f).coerceIn(if (style.isPhone) 300f else 270f, if (style.isPhone) 400f else 380f)
         val infoWidth = (safe.width * 0.29f).coerceIn(if (style.isPhone) 290f else 250f, 345f)
 
+        val showProduction = hasProduction && !isProductionCollapsed
+        production.isVisible = showProduction
+        info.isVisible = !isInfoCollapsed
+        cornerPlate.isVisible = isInfoCollapsed
         if (hasProduction) {
             production.layoutFor(productionWidth, height)
             production.setPosition(safe.x + gap, top, Align.topLeft)
         }
-        info.layoutFor(infoWidth, height, corner)
+        info.layoutFor(infoWidth, height, corner.takeUnless { isInfoCollapsed })
         info.setPosition(safe.x + safe.width - gap, top, Align.topRight)
 
-        val left = safe.x + gap + if (hasProduction) productionWidth + gap else 0f
-        val right = info.x - gap
+        val left = safe.x + gap + if (showProduction) productionWidth + gap else 0f
+        var right = if (isInfoCollapsed) safe.x + safe.width - gap else info.x - gap
+        val mapRight = right
+        cornerPlate.clearChildren()
+        if (isInfoCollapsed) {
+            cornerPlate.add(corner)
+            cornerPlate.setSize(cornerPlate.prefWidth, style.touch + 8f)
+            cornerPlate.setPosition(right, top, Align.topRight)
+            right = cornerPlate.x - gap
+        }
         val plateWidth = (right - left).coerceAtMost(520f)
         headerWidth = plateWidth - headerPlate.padLeft - headerPlate.padRight
+        headerPlate.clearChildren()
         headerPlate.add(header)
         headerPlate.setSize(plateWidth, style.touch + 8f)
         headerPlate.setPosition((left + right) / 2, top, Align.top)
-        mapArea.set(left, safe.y + gap, right - left, headerPlate.y - safe.y - 2 * gap)
+        mapArea.set(left, safe.y + gap, mapRight - left, headerPlate.y - safe.y - 2 * gap)
+
+        fun setUpHandle(handle: Table, isCollapsed: Boolean, isLeft: Boolean, toggle: () -> Unit) {
+            handle.clear()
+            handle.touchable = Touchable.enabled
+            // Narrower than the area that can be tapped, to hide less of the map
+            val visible = Table().apply { background = style.chip() }
+            visible.add(style.arrow(if (isLeft == isCollapsed) Align.right else Align.left, style.touch * 0.3f))
+            handle.add(visible).size(style.touch * 0.7f, style.touch).expandX().align(if (isLeft) Align.left else Align.right)
+            handle.setSize(style.touch, style.touch)
+            handle.setPosition(if (isLeft) mapArea.x else mapArea.x + mapArea.width, mapArea.y, if (isLeft) Align.bottomLeft else Align.bottomRight)
+            handle.onClick {
+                toggle()
+                layout()
+                update()
+                cityScreen.updateTileGroups()
+                cityScreen.centerMapIn(mapArea)
+            }
+        }
+        setUpHandle(productionHandle, isProductionCollapsed, true) { isProductionCollapsed = !isProductionCollapsed }
+        setUpHandle(infoHandle, isInfoCollapsed, false) { isInfoCollapsed = !isInfoCollapsed }
     }
 
     private fun layoutPortrait(safe: Rectangle) {
@@ -90,6 +138,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         headerWidth = safe.width - padding - 2 * style.touch
         line.add(header).width(headerWidth)
         line.add(corner)
+        headerPlate.clearChildren()
         headerPlate.add(line).row()
         headerPlate.add(yields)
         headerPlate.setSize(safe.width, 2 * style.touch + 10f)
@@ -102,23 +151,36 @@ class CityPanels(private val cityScreen: CityScreen) {
         info.layoutFor(safe.width, sheetHeight, null)
         info.setPosition(safe.x, safe.y)
         sheetTabs.setSize(safe.width, tabsHeight)
-        sheetTabs.setPosition(safe.x, safe.y + sheetHeight)
+        val visibleHeight = if (isSheetCollapsed && hasProduction) 0f else sheetHeight
+        sheetTabs.setPosition(safe.x, safe.y + visibleHeight)
 
-        val bottom = safe.y + sheetHeight + tabsHeight + gap
+        val bottom = safe.y + visibleHeight + tabsHeight + gap
         mapArea.set(safe.x + gap, bottom, safe.width - 2 * gap, headerPlate.y - bottom - gap)
     }
 
     private fun updateSheetTabs() {
         if (!style.isPortrait) return
         if (!hasProduction) isShowingCity = true
-        production.isVisible = !isShowingCity
-        info.isVisible = isShowingCity
+        val isCollapsed = isSheetCollapsed && hasProduction
+        production.isVisible = !isShowingCity && !isCollapsed
+        info.isVisible = isShowingCity && !isCollapsed
         sheetTabs.clear()
         for (city in listOf(false, true)) {
-            val button = style.tab(style.text(if (city) "City" else "Production", 24, hideIcons = true), city == isShowingCity)
+            val isOpen = city == isShowingCity && !isCollapsed
+            val face = Table()
+            face.add(style.text(if (city) "City" else "Production", 24, hideIcons = true))
+            // The open one puts the sheet away
+            if (isOpen || isCollapsed) face.add(style.arrow(if (isOpen) Align.bottom else Align.top, 18f)).padLeft(12f)
+            val button = style.tab(face, isOpen)
             button.onClick {
+                val wasCollapsed = isSheetCollapsed
+                isSheetCollapsed = isOpen
                 isShowingCity = city
-                updateSheetTabs()
+                if (wasCollapsed != isSheetCollapsed) {
+                    layout()
+                    update()
+                    cityScreen.centerMapIn(mapArea)
+                } else updateSheetTabs()
                 onInfoTabChanged()
             }
             sheetTabs.add(button).grow().uniform()
@@ -177,5 +239,6 @@ class CityPanels(private val cityScreen: CityScreen) {
     fun onInfoTabChanged() {
         // The card would cover the tiles that are now to be tapped
         if (isManagingCitizens()) closeCard()
+        cityScreen.updateTileGroups() // They show more while citizens are managed
     }
 }

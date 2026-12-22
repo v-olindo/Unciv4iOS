@@ -50,8 +50,9 @@ decision comes up as one card between them. Panels have a fixed size. Only their
 | Reorder, remove | Tap the queue strip: the list below becomes the queue, each row with up, down and remove |
 | Buy | On the card: "Buy" with price and currency, grey if unaffordable, always confirmed |
 | Bulk actions (all cities, top of queue, disable) | **...** on the card. It is the same menu as before |
-| Work or free a tile | Tap its citizen marker, or anywhere on the tile while the Citizens tab is open. Double tap locks |
-| Buy a tile | Tap its price chip (confirmed), or select it and use the card |
+| Work or free a tile | Tap the tile while the Citizens tab is open (free tiles show "+"), double tap locks. Otherwise tapping opens its card with the same actions |
+| Buy a tile | Tap it, then "Buy" on its card (confirmed) |
+| See more of the map | Landscape: arrow at the foot of either panel. Portrait: tap the open sheet tab. Remembered until the app closes |
 | Steer citizens | Tap a yield to favour it; all focus modes are in the Citizens tab |
 | Rename, raze, annex, statistics | **...** in the corner. Raze and annex ask first |
 | Sell a building | Buildings tab, tap it, "Sell" on its card, confirmed |
@@ -93,7 +94,7 @@ merges simple. `CityScreen` keeps the map, selection and actions; if the classic
 
 ## Limits
 
-- At the default zoom a citizen marker's own target is about 62 x 38 units, below 44 pt. The full tile (about 80 x 69) is the target
-  while the Citizens tab is open, and the card has large "Work this tile" and "Lock" buttons.
+- Markers take no taps themselves, the whole tile does: at least 84 x 72 units at the default zoom. Zooming out makes it smaller.
+- Yields show only on worked tiles. Those of free tiles appear with the Citizens tab.
 - Confirmation popups keep the shared popup buttons, which are about 50 units high.
 - New texts are only in English until translated.
