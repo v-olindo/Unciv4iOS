@@ -124,6 +124,8 @@ varying vec4 v_color;
 varying vec4 v_material;
 varying vec4 v_coords;
 
+// Which of the tile's six sides a point is nearest to
+float sideOf(vec2 local) { return mod(floor(atan(-local.y, local.x) / 1.0471976 + 6.0), 6.0); }
 // Whether bit number [side] is set in a byte
 float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 0.5) / exp2(side) + 0.001), 2.0); }
 
@@ -208,12 +210,21 @@ void main() {
         highlight = texture2D(u_tiles, v_coords.zw);
         color = mix(color, lens.rgb, lens.a * 0.9);
         float edge = v_shape.w;
+        vec4 lensLine = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.75));  // a: edges to draw, hatching
+        if (lensLine.a > 0.0) {
+            // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
+            float across = abs(fract(dot(v_local, vec2(0.8660254, 0.5)) / 0.4330127) - 0.5);
+            float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75;
+            float border = smoothstep(0.900, 0.920, edge) * smoothstep(0.975, 0.955, edge);
+            line = max(line, border * hasEdge(lensLine.a, sideOf(v_local)));
+            color = mix(color, lensLine.rgb, line);
+        }
         color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * marks.g * u_grid);
         float rim = smoothstep(0.925, 0.955, edge);
         float outline = 0.0;
         float range = 0.0;
         if (rim > 0.0) {
-            float side = mod(floor(atan(-v_local.y, v_local.x) / 1.0471976 + 6.0), 6.0);
+            float side = sideOf(v_local);
             outline = hasEdge(marks.r, side);
             range = hasEdge(marks.b, side);
         }
