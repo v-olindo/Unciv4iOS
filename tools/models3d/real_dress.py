@@ -65,7 +65,8 @@ def split(m, value):
 
 def _painted_on(f, m, value, color, bones, out=0.0022, material=1):
     """Paint on skin: the part of a body mesh where [value] is above zero, a hair above it"""
-    marked = split(_halved(_halved(m)), value)[1]
+    m = _halved(m)
+    marked = split(_halved(m) if bones == 'head' else m, value)[1]
     f.sculpt(type(m)(marked.points + marked.normals * out, marked.normals, marked.triangles), Skin(color), bones=bones, material=material)
 
 
@@ -1060,13 +1061,13 @@ def jaguar_suit(f, fur=(0.90, 0.64, 0.24), spot=(0.17, 0.10, 0.06)):
     def rosettes(p):
         a, b = np.sin(p[:, 0] * 118 + 2 * np.sin(p[:, 1] * 31)), np.sin(p[:, 1] * 104 + 2 * np.sin(p[:, 0] * 37 + p[:, 2] * 25))
         return a * b + 0.5 * np.sin(p[:, 2] * 110 + p[:, 1] * 47) - 0.30
-    parts = [(mesh(grow(_TORSO, lambda p: 0.018 + 0.004 * waves(p, 1)), (-0.29, 0.80, -0.20), (0.29, 1.60, 0.18), 360, 0.010, 'jaguar trunk'), _trunk)]
+    parts = [(mesh(grow(_TORSO, lambda p: 0.018 + 0.004 * waves(p, 1)), (-0.29, 0.80, -0.20), (0.29, 1.60, 0.18), 240, 0.010, 'jaguar trunk'), _trunk)]
     for side, s in (('R', -1), ('L', 1)):
-        parts.append((mesh(_sleeve(s, 0.945, 0.060, s), (min(s * 0.12, s * 0.36), 0.91, -0.12), (max(s * 0.12, s * 0.36), 1.50, 0.12), 170, 0.0080, ('jaguar sleeve', side)), _arm(side)))
-        parts.append((mesh(cut(grow(_leg_volume(s), lambda p: 0.015 + 0.004 * waves(p, 2)), low=0.115), (min(-s * 0.02, s * 0.23), 0.09, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 220, 0.010, ('jaguar leg', side)), _leg(side)))
+        parts.append((mesh(_sleeve(s, 0.945, 0.060, s), (min(s * 0.12, s * 0.36), 0.91, -0.12), (max(s * 0.12, s * 0.36), 1.50, 0.12), 110, 0.0080, ('jaguar sleeve', side)), _arm(side)))
+        parts.append((mesh(cut(grow(_leg_volume(s), lambda p: 0.015 + 0.004 * waves(p, 2)), low=0.115), (min(-s * 0.02, s * 0.23), 0.09, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 140, 0.010, ('jaguar leg', side)), _leg(side)))
     skull = melt(0.02, carve(0.012, ell((0, 1.700, -0.020), 0.108, 0.108, 0.122), ell((0, 1.610, 0.115), 0.062, 0.075, 0.090), ell((0, 1.625, 0.01), 0.078, 0.095, 0.086)), ell((0, 1.735, 0.115), 0.060, 0.034, 0.066), ell((0, 1.722, 0.170), 0.036, 0.024, 0.022),
                  *both(lambda s: ell((s * 0.034, 1.722, 0.160), 0.026, 0.022, 0.026), lambda s: ell((s * 0.078, 1.800, -0.020), 0.030, 0.036, 0.014)), chain([(-0.066, 1.560, 0.060, 0.016), (0, 1.522, 0.128, 0.020), (0.066, 1.560, 0.060, 0.016)]))
-    parts.append((mesh(skull, (-0.14, 1.49, -0.16), (0.14, 1.86, 0.21), 560, 0.0065, 'jaguar head'), 'head'))
+    parts.append((mesh(skull, (-0.14, 1.49, -0.16), (0.14, 1.86, 0.21), 330, 0.0065, 'jaguar head'), 'head'))
     for m, bones in parts:
         plain, marked = split(_halved(m), rosettes)
         # Pale on the belly and the inside of the limbs
