@@ -187,6 +187,23 @@ SPEARMAN = Rig(_HUMANOID, dict(HUMANOID.clips, attack=[
 ]), _SHAPE, 1.35)
 
 
+# Crossbow or gun: held level at the hip with both hands, raised to the shoulder to shoot. It is authored with its grip in the right hand.
+READY = _merge(STAND, armL=(-26, -30, -10), foreL=(16, -14, 0))
+
+
+def _from_stand(clips, base):
+    """The same clips for another resting position of the arms"""
+    arms = ('armR', 'foreR', 'armL', 'foreL')
+    shift = {b: tuple(base[b][i] - STAND[b][i] for i in range(3)) for b in arms}
+    return {clip: [(t, _merge(pose, **shift), h) for t, pose, h in keys] for clip, keys in clips.items()}
+
+
+_SHOULDERED = _merge(dict(READY, armR=(-60, 0, -6), foreR=(-22, 12, 0), armL=(-80, -34, 0), foreL=(-8, -10, 0)), torso=(0, -14, 0), head=(6, 10, 0), legL=(-8, 0, 0))
+SHOOTER = Rig(_HUMANOID, dict(_from_stand(HUMANOID.clips, READY), attack=[
+    (0.0, READY, 0), (0.22, _SHOULDERED, -0.02), (0.44, _SHOULDERED, -0.02),
+    (0.50, _merge(_SHOULDERED, torso=(-8, -4, 0), armR=(-6, 0, 0)), -0.01), (0.64, _SHOULDERED, -0.02), (0.9, READY, 0)]), _SHAPE, 1.35)
+
+
 # --- Animals. Same names and clips for anything on four legs.
 
 def _four_legs(parent, shoulder, hip, knee, hock, fore_x, hind_x):
@@ -290,10 +307,20 @@ def _mounted(clips, still=()):
 
 RIDER_CLIPS = dict(HUMANOID.clips, walk=[(0.0, _merge(STAND, torso=(6, 0, 0)), 0), (0.36, _merge(STAND, torso=(1, 0, 0)), 0), (0.72, _merge(STAND, torso=(6, 0, 0)), 0)])
 RIDER = _mounted(RIDER_CLIPS)
-MOUNTED_ARCHER = _mounted(dict(ARCHER.clips, walk=[(0.0, _merge(STAND, torso=(8, 0, 0)), 0), (0.36, _merge(STAND, torso=(3, 0, 0)), 0), (0.72, _merge(STAND, torso=(8, 0, 0)), 0)]))
+MOUNTED_CLIPS = dict(ARCHER.clips, walk=[(0.0, _merge(STAND, torso=(8, 0, 0)), 0), (0.36, _merge(STAND, torso=(3, 0, 0)), 0), (0.72, _merge(STAND, torso=(8, 0, 0)), 0)])
+MOUNTED_ARCHER = _mounted(MOUNTED_CLIPS)
 
 
 LANCER = _mounted(dict(RIDER_CLIPS, attack=SPEARMAN.clips['attack']))
+
+
+# Camel: longer legs, and the rider sits higher, on the hump
+CAMEL_RIDER_AT = (0, 0.86, -0.10)
+_CAMEL = {
+    'body': (None, (0, 1.20, 0)), 'neck': ('body', (0, 1.22, 0.50)), 'tail': ('body', (0, 1.30, -0.62)),
+    **_four_legs('body', (1.02, 0.40), (1.06, -0.44), (0.54, 0.42), (0.56, -0.52), 0.13, 0.14),
+}
+CAMEL_ARCHER = Rig({**_CAMEL, **person_bones('body', CAMEL_RIDER_AT, RIDER_SIZE)}, _combine(dict(_ANIMAL, die=_collapse('body', -0.86)), _crew(MOUNTED_CLIPS, UPPER)))
 
 
 # Two-wheeled chariot with a pair of horses in front; the origin is between them
@@ -394,6 +421,15 @@ CATAPULT = _thrower({'arm': ('frame', ARM_PIVOT), 'shot': ('arm', (0, 0.66, -0.7
 BALLISTA = _thrower({'bowR': ('frame', (-0.20, 0.86, 0.42)), 'bowL': ('frame', (0.20, 0.86, 0.42)), 'shot': ('frame', (0, 0.88, 0.2))}, [
     (0.0, {}, 0), (0.2, {}, 0), (0.26, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0), 'shot': (0, 0, 0, 0, 0, 0.5), 'frame': (-2, 0, 0)}, 0), (0.55, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0), 'shot': (0, 0, 0, 0, 0.2, 4.0)}, 0),
     (0.56, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0)}, 0), (0.9, {}, 0)])
+
+
+# Counterweight engine: the arm swings over the top, its weight hangs straight down all the while
+TREBUCHET_PIVOT = (0, 1.34, 0.10)
+TREBUCHET = _thrower({'arm': ('frame', TREBUCHET_PIVOT), 'weight': ('arm', (0, 1.72, 0.52)), 'shot': ('arm', (0, 0.42, -0.62))}, [
+    (0.0, {}, 0), (0.14, {}, 0), (0.36, {'arm': (118, 0, 0), 'weight': (-118, 0, 0), 'shot': (0, 0, 0)}, 0.02), (0.60, {'arm': (134, 0, 0), 'weight': (-140, 0, 0), 'shot': (0, 0, 0, 0, 3.6, 1.4)}, 0),
+    (0.61, {'arm': (134, 0, 0), 'weight': (-134, 0, 0)}, 0), (0.9, {}, 0)])
+ROCKET_CART = _thrower({'shot': ('frame', (0, 0.9, 0.2))}, [
+    (0.0, {}, 0), (0.2, {}, 0), (0.30, {'shot': (0, 0, 0, 0, 0.45, 0.6), 'frame': (-3, 0, 0)}, 0), (0.65, {'shot': (0, 0, 0, 0, 2.2, 4.0)}, 0), (0.66, {}, 0), (0.9, {}, 0)])
 
 
 # Ships. All oars of a side share one bone: they dip around the line of the rowlocks and slide back and forth.
