@@ -227,7 +227,7 @@ Rules for every model:
 Ancient and Classical units are realistic: true proportions, sculpted bodies and kit (243 models). Later eras still have the simple look. Pictures: `screenshots/3d/life/` and,
 for the three looks the owner chose from, `screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
 
-**Two meshes.** One for afar, at most 3,600 triangles for all figures of a unit together, always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
+**Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
 `UnitModels` loads details for about 6 ms a frame and drops those out of view above 48 MB.
 
