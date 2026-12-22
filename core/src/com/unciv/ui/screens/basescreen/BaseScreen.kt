@@ -1,6 +1,8 @@
 package com.unciv.ui.screens.basescreen
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.Screen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
@@ -20,6 +22,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.unciv.ui.screens.GameStartScreen
+import com.unciv.ui.screens.LoadingScreen
 import com.unciv.UncivGame
 import com.unciv.models.TutorialTrigger
 import com.unciv.models.metadata.BaseRuleset
@@ -73,7 +76,8 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
     // any uncaught throwable, including ones raised during early startup - so it must be excluded
     // too, or toLabel() here would throw UninitializedPropertyAccessException inside the crash
     // handler itself, turning a handled crash into a crash loop.
-    private val fpsLabel: Label? = if (this !is GameStartScreen && this !is CrashScreen) "".toLabel() else null
+    private val fpsLabel: Label? =
+        if (this !is GameStartScreen && this !is CrashScreen && this !is LoadingScreen) "".toLabel() else null
     private val fpsLabelContainer: Table? = fpsLabel?.let {
         Table().apply {
             background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0.4f, 1f))
@@ -247,9 +251,21 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
             skin.get(SelectBox.SelectBoxStyle::class.java).apply {
                 font = Fonts.font
                 listStyle.font = Fonts.font
+                if (Display.isPhoneSized()) listStyle.selection = tallRows(listStyle.selection)
             }
             clearColor = skinStrings.skinConfig.clearColor
         }
+
+        /** Dropdown rows take their height from the selection drawable: pad a copy to about 44pt */
+        private fun tallRows(selection: Drawable) = object : BaseDrawable(selection) {
+            override fun draw(batch: Batch, x: Float, y: Float, width: Float, height: Float) =
+                selection.draw(batch, x, y, width, height)
+        }.apply {
+            topHeight = dropdownRowPadding
+            bottomHeight = dropdownRowPadding
+            leftWidth = 10f
+        }
+        private const val dropdownRowPadding = 27f
     }
 
     /** @return `true` if the screen is higher than it is wide */

@@ -9,6 +9,8 @@ object SaveFileWriter {
 
     fun write(file: FileHandle, writeTemporary: (FileHandle) -> Unit) = SaveFileLocks.withLock(file) {
         recover(file)
+        // The fallback below would move a directory aside and replace it with the save
+        if (file.file().isDirectory) error("Could not replace the save: ${file.path()} is a directory")
         val temporary = file.sibling(".${file.name()}$TEMP_SUFFIX")
         val backup = file.sibling(".${file.name()}$BACKUP_SUFFIX")
         try {

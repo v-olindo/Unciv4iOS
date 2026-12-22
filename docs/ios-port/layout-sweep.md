@@ -15,13 +15,38 @@ Nothing here has run on an iOS device or simulator.
 | World: right edge | Notifications ran under the tile box; stray empty white square; tall tile box | Notifications clipped to the free region; compact tile box beside the minimap; nothing drawn when empty | `hud-before.png`, `hud-emptybox-before.png` / `hud-after.png` |
 | World: safe area | With "Extend to fullscreen", top bar, minimap, tile box, buttons ignored the insets | Positioned from the safe area | `hud-fullscreen-after.png`, `hud-portrait-after.png` |
 | World: top bar (phones) | Small yields and superscripts, small targets | One 44 pt row with large yields; tap the turn counter for faith, golden age, policy, year, resources | `hud-before.png` / `hud-after.png`, `topbar-expanded-after.png` |
-| World: notifications (phones) | About 9 pt text | Larger scale and padding (rows are still under 44 pt) | `hud-after.png` |
+| World: notifications (phones) | About 9 pt text | Larger scale and padding | `hud-after.png` |
 | World: battle preview | Covered the unit panel's next arrow | Shifted right when there is room; tile box hidden meanwhile | `battle-before.png` / `battle-after.png` |
 | Victory status (two tabs) | Fifth column and texts ran off screen | Column texts wrap; portrait scrolls with readable columns | `victory-before.png` / `victory-after.png` |
 | Options: Multiplayer tab | Dropdowns and "Check connection" cut | Phone popup uses the width iOS already gives it after layout | `options-mp-before.png` / `options-mp-after.png` |
 | Overview: Notifications | Turn selector pushed off the right edge as entries loaded | Re-anchored after resizing | none |
 | Multiplayer | Subtitle truncated | Wraps | `multiplayer-before.png` / `multiplayer-after.png` |
 | City screen, portrait | City name cut to "Per..." | Name may use more width | `city-portrait-before.png` / `city-portrait-after.png` |
+
+## Follow-up round (after the merge with lens-system and ui-quick-wins)
+
+| Screen | Problem | Fix | Screenshot |
+|---|---|---|---|
+| All popups | About 36 pt right of centre on notched screens | `UncivStage` no longer remembers the pre-inset window size; popups centre in the safe area | `popup-centred-after.png` |
+| World: tutorial banner | Covered long notifications | The notification list starts below the banner | `overlaps-before.png` / `overlaps-after.png` |
+| World: next turn button | Reported to cover the top notification | Space for its two-line height is always kept free. Not reproduced here | `overlaps-after.png` |
+| World: tile box | Could cover a city banner; empty box drew as a tiny square | Phones list terrain only (the long-press card has the rest); hidden when empty. A banner can still pass under it while panning | `overlaps-after.png` |
+| World: minimap | Stray line or corner from the viewport frame | Frame is clamped to the minimap (non-wrapping maps) | `overlaps-after.png` |
+| World: next turn button | Grey "Next unit" looked disabled | White text | `overlaps-after.png` |
+| Phones | Notification, dropdown and collapsible header rows under 44 pt; small tech names | 44 pt rows; 18 unit tech names | `notification-rows-after.png`, `dropdown-after.png`, `section-headers-after.png`, `technodes-after.png` |
+| New game, German | Game Options cut on both sides; shuffle checkbox cut | Advanced Settings header may shrink; checkbox text wraps | `newgame-de-before.png` / `newgame-de-after.png` |
+| Victory, six tabs | Game speed panel half scrolled off the header | Moves to the empty bottom bar while the game runs | `victory-tabs-before.png` / `victory-tabs-after.png` |
+
+Also walked with nothing to fix: trade offer popup and Trades tab; Resources tab; wonder, war and demand popups; great
+person picker; diplomatic vote and result; espionage; spectator world screen; demographics; replay; language picker;
+mod details; map editor save and load; multiplayer friends, add friend and add game. German: main menu, world screen,
+city screen, overview cities. Popups that need rare game state were opened with a temporary, uncommitted debug hook.
+
+### Tests
+
+`./gradlew :tests:test`: 1308 run, 18 skipped, 1 failure: `LocalModTransferServerTest` needs a private-range IPv4
+address and this container only has 192.0.2.2. `TranslationTests.translationParameterExtractionForNestedBracesWorks`
+failed once in a full run, then passed alone and on a full rerun, so it is intermittent.
 
 ## Phone detection
 
@@ -37,19 +62,17 @@ options (other tabs); load and save; victory rankings and charts; world menu; mo
 
 ## Not covered
 
-- Overview Trades and Resources tabs (greyed out in the test game).
-- Trade offer popup, war/wonder/era popups other than tech and city-state meeting (popups belong to `ui-quick-wins`).
-- Great person picker, diplomatic vote, espionage, spectator, replay, demographics, language picker.
-- Mod details, map editor load/save tabs, multiplayer friends and add-game screens.
-- Portrait: only new game, world, city, tech tree, overview cities, victory, load.
-- Languages other than English; other UI scales; a real iPad.
+- Defeat, golden age and Event popups; unit upgrade and city-state quest dialogs.
+- Spectator overview; multiplayer with real games (the server is not reachable from the sim).
+- German beyond the screens listed above; other languages; other UI scales; a real iPad.
 
 ## Seen and left
 
 - Unit panel close button renders as a grey dot for some units (unit actions, item 4).
 - Keyboard shortcut badges show in the sim (item 8); not checked on iOS.
-- Dropdown list rows are about 11 pt tall (skin style, affects every select box).
-- Expanded section headers, victory/nation lists and tech tree nodes use small text (theme pass).
+- The closed dropdown itself is under 44 pt tall (the rows of the open list are now 44 pt).
+- "Lenses" is not translated in German (lens-system).
+- Victory, nation and espionage lists use small text (theme pass).
 - City screen: tile prices are tiny, "Raze city" shows on the capital (item 12).
-- Overview, ranking, map editor and tab headers scroll sideways; that is by design upstream.
+- Overview, ranking, demographics, map editor and tab headers scroll sideways; that is by design upstream.
 - "Last refreshed ..." on the multiplayer screen is still truncated.

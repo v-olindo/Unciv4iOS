@@ -82,6 +82,7 @@ object Display {
 
     fun getSafeInsets() = platform.getSafeInsets()
     fun isEdgeToEdgeEnabled() = platform.isEdgeToEdgeEnabled()
-    fun isPhoneSized() = platform.isPhoneSized()
+    // The skin asks this, and is also set up by tests that have no platform
+    fun isPhoneSized() = ::platform.isInitialized && platform.isPhoneSized()
     fun getSafeArea(width: Int, height: Int) = getSafeInsets().applyTo(width, height)
 }

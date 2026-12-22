@@ -147,7 +147,14 @@ class VictoryScreen(
         }
         val difficultyLabel = "{Difficulty}: {${gameInfo.difficulty}}".toLabel()
         val neededSpace = topRightPanel.width.coerceAtLeast(difficultyLabel.width) * 2 + tabs.getHeaderPrefWidth()
-        if (neededSpace > stage.width) {
+        if (neededSpace > stage.width && gameInfo.victoryData == null && !playerCiv.isDefeated()) {
+            // The bottom bar is free while the game runs - better than scrolled half off the header
+            val lines = mutableListOf("{Difficulty}: {${gameInfo.difficulty}}".tr(),
+                "{Game Speed}: {${gameInfo.gameParameters.speed}}".tr())
+            if ("Time" in gameInfo.gameParameters.victoryTypes)
+                lines += "{Max Turns}: ${gameInfo.gameParameters.maxTurns.tr()}".tr()
+            descriptionLabel.setText(lines.joinToString("    "))
+        } else if (neededSpace > stage.width) {
             // Let additions take part in TabbedPager's header scrolling
             tabs.decorateHeader(difficultyLabel, leftSide = true, fixed = false)
             tabs.decorateHeader(topRightPanel, leftSide = false, fixed = false)
