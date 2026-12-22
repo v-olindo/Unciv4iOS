@@ -2,6 +2,7 @@ package com.unciv.logic.civilization
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.utils.Json
+import com.unciv.logic.GameInfo
 import com.badlogic.gdx.utils.JsonValue
 import com.unciv.Constants
 import com.unciv.logic.IsPartOfGameInfoSerialization
@@ -18,6 +19,7 @@ import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
 import com.unciv.ui.screens.pickerscreens.PromotionPickerScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import yairm210.purity.annotations.Readonly
 
 
 /** defines what to do if the user clicks on a notification */
@@ -81,47 +83,33 @@ class CityAction(private val city: HexCoord = HexCoord.Zero) : NotificationActio
 }
 
 /** enter diplomacy screen */
-class DiplomacyAction : NotificationAction {
-    private val otherCivName: String
-    private var showTrade: Boolean
-    @Transient
-    private lateinit var otherCiv: Civilization
+class DiplomacyAction(
+    /** Only the ID: notifications are shared between clones of a game, so a [Civilization] kept here would often be from
+     *  a discarded one - after an undo, or in the log of earlier turns. What the player then does to it is lost. */
+    private val otherCivName: String = "",
+    private val showTrade: Boolean = false
+) : NotificationAction {
+    constructor(otherCiv: Civilization, showTrade: Boolean = false) : this(otherCiv.civID, showTrade)
 
-    @Suppress("unused") // Used for deserialization
-    constructor(): this("", false)
-
-    constructor(otherCivName: String, showTrade: Boolean = false) {
-        this.otherCivName = otherCivName
-        this.showTrade = showTrade
-    }
-
-    constructor(otherCiv: Civilization, showTrade: Boolean = false) {
-        this.otherCiv = otherCiv
-        this.otherCivName = otherCiv.civID
-        this.showTrade = showTrade
-    }
+    @Readonly
+    fun getOtherCiv(gameInfo: GameInfo) = gameInfo.getCivilization(otherCivName)
 
     override fun execute(worldScreen: WorldScreen) {
         val currentCiv = worldScreen.selectedCiv
-        if (!::otherCiv.isInitialized)
-            otherCiv = worldScreen.gameInfo.getCivilization(otherCivName)
+        val otherCiv = getOtherCiv(worldScreen.gameInfo)
 
         if (showTrade && otherCiv == currentCiv)
             // Because TradeTable will set up otherCiv against that one,
             // not the one we pass below, and two equal civs will crash - can't look up a DiplomacyManager.
             return
-        // We should not be able to trade with city-states
-        if (showTrade && (otherCiv.isCityState || currentCiv.isCityState))
-            showTrade = false
-
-        if (showTrade && currentCiv.isAtWarWith(otherCiv))
-            showTrade = false  // Can't trade right now
+        val canTrade = !otherCiv.isCityState && !currentCiv.isCityState // We should not be able to trade with city-states
+            && !currentCiv.isAtWarWith(otherCiv) // Can't trade right now
 
         worldScreen.game.pushScreen{ 
             DiplomacyScreen(
             worldScreen.selectedGameView.civView,
             worldScreen.selectedGameView.getForeignCivView(otherCiv),
-            showTrade = showTrade)
+            showTrade = showTrade && canTrade)
         }
     }
 }
