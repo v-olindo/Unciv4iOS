@@ -1,6 +1,6 @@
 """Armour, helmets, shields and weapons of particular armies. Same conventions as kit.py."""
 from math import cos, pi, sin
-from g3dj import NATION1, NATION2, PLAIN
+from figure import NATION1, NATION2, PLAIN
 from geometry import add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, spot as mark, translation, tube
 from kit import (BLACK, BRONZE, COPPER, DARK_WOOD, FUR, HAND_L, HAND_R, HIDE, LEATHER, LINEN, STONE, WHITE, WOOD, _in_right_hand, _on_left_arm)
 

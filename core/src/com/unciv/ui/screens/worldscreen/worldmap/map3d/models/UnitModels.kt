@@ -98,7 +98,7 @@ class UnitModels : Disposable {
     // JsonReader and G3dModelLoader parse by hand; nothing here relies on reflection
     private val loader = G3dModelLoader(JsonReader())
     private val cultures = HashMap<String, String>()
-    private val lookup = UnitModelLookup({ file(it).exists() }, cultures::get)
+    private val lookup = UnitModelLookup({ packed(it).exists() || text(it).exists() }, cultures::get)
     private val names = HashMap<String, String?>()
     private val models = HashMap<String, UnitModel?>()
 
@@ -128,13 +128,17 @@ class UnitModels : Disposable {
     }
 
     private fun load(name: String): UnitModel? = try {
-        UnitModel(loader.loadModel(file(name)))
+        val packed = packed(name)
+        UnitModel(if (packed.exists()) Model(PackedModel.load(packed)) else loader.loadModel(text(name)))
     } catch (ex: Exception) {
         Log.error("Cannot load 3D model $name", ex)
         null
     }
 
-    private fun file(name: String) = Gdx.files.internal("$FOLDER/Units/$name.g3dj")
+    private fun packed(name: String) = Gdx.files.internal("$FOLDER/Units/$name.${PackedModel.EXTENSION}")
+
+    /** Models made by hand may come in libGDX's own format */
+    private fun text(name: String) = Gdx.files.internal("$FOLDER/Units/$name.g3dj")
 
     override fun dispose() {
         for (model in models.values) model?.dispose()

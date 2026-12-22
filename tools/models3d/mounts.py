@@ -1,6 +1,6 @@
 """Animals, chariots and siege engines, and the people on them. Sizes in metres next to the stylised people of rigs.py."""
 from math import pi
-from g3dj import NATION1, NATION2, PLAIN, Person
+from figure import NATION1, NATION2, PLAIN, Person
 from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
 from kit import BRONZE, DARK_WOOD, LEATHER, WHITE, WOOD
 from rigs import (ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,

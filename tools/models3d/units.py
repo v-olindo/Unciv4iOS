@@ -2,10 +2,11 @@
 import armour
 import kit
 import mounts
+import props
 import ships
 from cultures import CULTURES, IRON
-from g3dj import NATION1, NATION2, PLAIN, Figure
-from rigs import ARCHER, BATTERING_RAM, CHARIOT, ELEPHANT, HUMANOID, MOUNTED_ARCHER, SPEARMAN, ship
+from figure import NATION1, NATION2, PLAIN, Figure
+from rigs import ARCHER, BATTERING_RAM, CHARIOT, ELEPHANT, HUMANOID, MOUNTED_ARCHER, RIDER, SPEARMAN, ship
 
 # Where figures stand on the tile, in world units: three for soldiers, two for scouts, one for civilians
 SQUAD = [(0.0, 0, 0.30), (-0.44, 0, -0.14), (0.44, 0, -0.12)]
@@ -679,6 +680,159 @@ def dromon():
     return f, WHOLE
 
 
+# --- Great people and clergy. They belong to no era; the everyday dress of their culture suits the first ones best.
+
+def great_artist(culture):
+    f = Figure(HUMANOID)
+    CULTURES[culture].dress(f)
+    if culture != '-EastAsia': props.beret(f)  # hides the topknot
+    props.palette_and_brush(f)
+    return f, SINGLE
+
+
+def great_scientist(culture):
+    """Astronomer with an armillary sphere and a scroll"""
+    f = Figure(HUMANOID)
+    CULTURES[culture].dress(f)
+    kit.cloak(f, kit.WHITE, NATION2, 0.86)
+    kit.headband(f, armour.GOLD)
+    props.armillary_sphere(f)
+    props.open_scroll(f)
+    return f, SINGLE
+
+
+def great_merchant(culture):
+    f = Figure(HUMANOID)
+    CULTURES[culture].dress(f)
+    CULTURES[culture].hat(f, 'settler')
+    props.bales(f)
+    props.scales(f)
+    props.money_bag(f)
+    return f, SINGLE
+
+
+def great_engineer(culture):
+    f = Figure(HUMANOID)
+    CULTURES[culture].dress(f)
+    props.leather_apron(f)
+    kit.headband(f, kit.WHITE, NATION2)
+    props.set_square(f)
+    props.rolled_plans(f)
+    return f, SINGLE
+
+
+def missionary(culture):
+    """Carries the word: undyed mantle over local dress, book and ringed staff"""
+    f = Figure(HUMANOID)
+    CULTURES[culture].dress(f)
+    kit.cloak(f, (0.93, 0.90, 0.83), length=0.94)
+    props.ring_staff(f)
+    props.book(f, kit.WHITE, NATION1)
+    return f, SINGLE
+
+
+def great_prophet():
+    """Of no particular faith: long white robe, white beard, a disc of rays behind the head"""
+    f = Figure(HUMANOID)
+    kit.body(f, (0.70, 0.49, 0.35), (0.95, 0.93, 0.87), shoes=kit.LEATHER)
+    armour.long_robe(f, (0.95, 0.93, 0.87), trim=armour.GOLD, trim_team=PLAIN)
+    kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
+    kit.belt(f, kit.WHITE, NATION2)
+    props.white_beard(f)
+    props.sun_disc(f)
+    kit.staff(f, 1.85, hook=True)
+    return f, SINGLE
+
+
+def inquisitor():
+    """Dark hooded robe, torch and book"""
+    f = Figure(HUMANOID)
+    dark = (0.20, 0.18, 0.20)
+    kit.body(f, (0.84, 0.65, 0.52), dark, shoes=kit.BLACK)
+    armour.long_robe(f, dark, trim=kit.WHITE, trim_team=NATION1)
+    kit.belt(f, (0.86, 0.80, 0.66))
+    props.long_hood(f, dark)
+    props.torch(f)
+    props.book(f, (0.48, 0.12, 0.12))
+    return f, SINGLE
+
+
+def great_general():
+    """Commander on a caparisoned grey, with cuirass, cloak, crested helmet and his standard behind him"""
+    f = Figure(RIDER, 1.0)
+    f.broadside = True
+    mounts.horse(f, mounts.GREY, (0.90, 0.88, 0.84))
+    mounts.saddle_cloth(f, kit.WHITE, NATION1, armour.GOLD, PLAIN)
+    mounts.bridle(f, armour.GOLD, plume=kit.WHITE, plume_team=NATION2)
+    p = mounts.rider(f)
+    kit.body(p, (0.80, 0.60, 0.45), kit.WHITE, NATION1, shoes=kit.LEATHER)
+    armour.bronze_cuirass(p, armour.GOLD)
+    armour.greaves(p, armour.GOLD)
+    kit.cloak(p, kit.WHITE, NATION1, 0.72)
+    armour.cap_helmet(p, armour.GOLD)
+    armour._crest(p, kit.WHITE, NATION2)
+    props.straight_sword(p)
+    props.standard(f, 'body', (0.20, 0.95, -0.42), 2.45)
+    return f, WHOLE
+
+
+def khan():
+    """Mongol: steppe horse, lamellar over a silk-trimmed deel, gilt helmet with a horsehair plume, sabre, horsetail standard"""
+    f = Figure(RIDER, 1.0)
+    f.broadside = True
+    mounts.horse(f, mounts.CHESTNUT)
+    mounts.saddle_cloth(f, kit.WHITE, NATION1, kit.WHITE, NATION2)
+    mounts.bridle(f, armour.GOLD)
+    p = mounts.rider(f)
+    kit.body(p, (0.82, 0.62, 0.45), kit.WHITE, NATION1, shoes=kit.LEATHER)
+    kit.trousers(p, (0.42, 0.30, 0.20))
+    armour.caftan(p)
+    kit.scale_vest(p, (0.50, 0.36, 0.24), armour.GOLD)
+    kit.belt(p, armour.GOLD)
+    kit.short_hair(p, kit.BLACK)
+    armour.moustache(p, kit.BLACK)
+    kit.beard(p, kit.BLACK)
+    kit.crested_helmet(p, armour.GOLD, kit.WHITE, NATION2)
+    p.put('head', kit.tube((0, 1.665, -0.004), (0, 1.720, -0.006), 0.130, 0.126, 8, 1.04), kit.FUR)
+    props.curved_sabre(p)
+    # Tug: a standard of black horsetails under a trident
+    f.put('body', kit.tube((0.20, 0.95, -0.42), (0.20, 2.45, -0.42), 0.018, 0.014, 5), kit.DARK_WOOD)
+    for i in range(5):
+        a = 2 * kit.pi * i / 5
+        x, z = 0.20 + 0.07 * kit.cos(a), -0.42 + 0.07 * kit.sin(a)
+        f.put('body', kit.tube((0.20 + 0.04 * kit.cos(a), 2.32, -0.42 + 0.04 * kit.sin(a)), (x, 1.98, z), 0.036, 0.010, 4), kit.BLACK)
+    f.put('body', kit.tube((0.20, 2.30, -0.42), (0.20, 2.35, -0.42), 0.095, 0.080, 7), armour.GOLD)
+    for dz in (-0.07, 0.0, 0.07): f.put('body', kit.tube((0.20, 2.38, -0.42 + dz * 0.4), (0.20, 2.58, -0.42 + dz), 0.014, 0.0, 4), armour.GOLD)
+    return f, WHOLE
+
+
+def great_admiral():
+    """Flagship: canopy on the stern, great banner, sail in the nation's colours, the admiral at the bow"""
+    f = Figure(ship(rowlock=(0.32, 0.25), crew_at=(0, 0.40, 0.72), crew_size=0.48, sail_at=(0, 0.4, 0)), 1.06)
+    f.broadside = True
+    ships.hull(f, [(-1.24, 0.08, 0.18, 0.62), (-0.94, 0.23, -0.02, 0.50), (-0.50, 0.315, -0.10, 0.43), (0.45, 0.315, -0.10, 0.43), (0.92, 0.18, -0.05, 0.46), (1.22, 0.05, 0.02, 0.56)], (0.46, 0.27, 0.15), armour.GOLD, PLAIN)
+    ships.prow(f, (0.34, 1.18), [(0.64, 1.28), (0.84, 1.24)], 0.045, armour.GOLD)
+    ships.prow(f, (0.42, -1.18), [(0.80, -1.30), (0.98, -1.20)], 0.050, armour.GOLD)
+    ships.eyes(f, 0.13, 0.30, 1.04, 28, 0.055)
+    ships.oars(f, [-0.60 + 0.15 * i for i in range(9)], (0.33, 0.28), 0.50)
+    ships.mast(f, 0.05, 0.35, 1.48, 0.032)
+    ships.square_sail(f, 0.09, 0.72, 1.36, 1.12, kit.WHITE, NATION1, stripes=1, stripe_team=NATION2)
+    ships.rigging(f, 0.05, 1.46, [(0, 0.76, 1.22), (0, 0.86, -1.24)])
+    for x in (-0.17, 0.17):
+        for z in (-0.92, -0.56): f.put('hull', kit.tube((x, 0.42, z), (x, 0.86, z), 0.014, 0.014, 4), armour.GOLD)
+    roof = [[(0.21, 0.84, z), (0.12, 0.95, z), (-0.12, 0.95, z), (-0.21, 0.84, z)] for z in (-0.97, -0.51)]
+    f.put('hull', kit.skin(roof, close=False, caps=False), kit.WHITE, NATION1)
+    props.standard(f, 'hull', (0, 0.60, -1.18), 1.42, 0.30)
+    p = ships.leader(f, (0, 0.42, 0.72), 0.48)
+    ships.sailor(p, helmet=armour.GOLD)
+    kit.cloak(p, kit.WHITE, NATION1, 0.80)
+    props.straight_sword(p)
+    for x, z in ((-0.13, 0.34), (0.13, 0.30)): ships.deckhand(f, (x, 0.39, z), 0.40, helmet=kit.BRONZE)
+    ships.steersman(f, (0, 0.46, -0.74), 0.42, cloth=kit.LINEN, team=PLAIN)
+    ships.steering_oars(f, 0.22, 0.44, -0.98)
+    return f, WHOLE
+
+
 # --- Land units at sea
 
 def transport(military):
@@ -756,8 +910,9 @@ UNITS = {
     'Slinger': slinger,
 }
 for _make in (hoplite, persian_immortal, pictish_warrior, marauder, maori_warrior, jaguar, brute, skirmisher, bowman, chariot_archer, war_chariot, horse_archer,
-              war_elephant, battering_ram, work_boats, galley, trireme, quinquereme, dromon):
+              war_elephant, battering_ram, work_boats, galley, trireme, quinquereme, dromon,
+              great_prophet, inquisitor, great_general, khan, great_admiral):
     UNITS[_make.__name__.replace('_', ' ').title()] = _make
-for _role in (settler, worker, scout, archer, spearman, warrior):
+for _role in (settler, worker, scout, archer, spearman, warrior, missionary, great_artist, great_scientist, great_merchant, great_engineer):
     for _culture in CULTURES:
-        UNITS.setdefault(_role.__name__.capitalize() + _culture, lambda role=_role, culture=_culture: role(culture))
+        UNITS.setdefault(_role.__name__.replace('_', ' ').title() + _culture, lambda role=_role, culture=_culture: role(culture))

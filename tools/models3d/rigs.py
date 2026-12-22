@@ -4,7 +4,7 @@ bones it leaves out stay at rest.
 
 Two tricks keep bone counts low:
 - Limbs that turn around the x axis only can be shared by everything standing side by side: both horses of a team, both men at a ram.
-- People on a mount or vehicle have bones only for what moves; the rest is welded on in a fixed pose. See g3dj.Person.
+- People on a mount or vehicle have bones only for what moves; the rest is welded on in a fixed pose. See figure.Person.
 """
 from geometry import IDENTITY, add, multiply, quaternion, rotation, scale, sub, translation
 

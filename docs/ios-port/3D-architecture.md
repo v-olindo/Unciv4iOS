@@ -91,8 +91,9 @@ So every unit is playable from day one, and each model added is a pure asset dro
 
 ### Format
 
-libGDX **G3DJ** (JSON), loaded by `G3dModelLoader`. It ships in gdx core and parses by hand (no reflection), so it is safe under RoboVM. `G3DB` is the binary form
-of the same data and can replace it with no code change beyond the extension. glTF was rejected: libGDX core has no loader, so it needs a third-party library for no gain here.
+Generated models use **`.u3d`**, a small packed file written by `tools/models3d/figure.py` and read by `PackedModel.kt` into libGDX's `ModelData` (no reflection, so safe
+under RoboVM). It takes a quarter of the space of the same model as G3DJ and has no text to parse. Loading one takes 0.3 to 1.3 ms on a warm desktop JVM (1.5 to 6.5 ms as G3DJ); not measured on a phone. A model is
+loaded when its unit first comes into view. Models made by hand can be libGDX **G3DJ**, loaded by `G3dModelLoader`. glTF was rejected: libGDX core has no loader, so it needs a third-party library for no gain here.
 
 Rules for every model:
 
@@ -106,7 +107,7 @@ Rules for every model:
 - A node called `broadside` makes a long model (ship, chariot, horse) rest with its side to the player.
 - Shared rigs with the clips `idle`, `walk` and `attack`. Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
   battering ram, oared ship. To come: tracked vehicles, sailing and motor ships, aircraft.
-- People on a mount, vehicle or ship (`g3dj.Person`) wear the same kit as those on foot. Only what moves has bones; the rest is welded on in a fixed pose.
+- People on a mount, vehicle or ship (`figure.Person`) wear the same kit as those on foot. Only what moves has bones; the rest is welded on in a fixed pose.
 - Limbs that only turn around the sideways axis are shared by everyone side by side: both horses of a team, both men at a ram, all oars of a side.
 - Embarked units use `EmbarkedUnit-Civilian` and `EmbarkedUnit-Military`, with the same nation and culture variants, up to the Medieval era. Later they are sprites.
 
@@ -169,7 +170,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
   texture reads, depth precision (16 bit), pinch and drag feel, frame time.
 - No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
 - Sprites do not play attack frames in 3D; models do.
-- Units of the Ancient era have models, unique units and barbarians included. Great people, missionaries and everything later are sprites. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
+- Units of the Ancient era have models, unique units and barbarians included, and so do great people and clergy. Everything later is a sprite. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
   wonders El Dorado, Fountain of Youth, Old Faithful and Great Barrier Reef.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.

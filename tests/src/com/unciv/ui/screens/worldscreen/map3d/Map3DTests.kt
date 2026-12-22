@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.JsonReader
@@ -11,7 +10,6 @@ import com.unciv.logic.map.MapShape
 import com.unciv.logic.map.MapSize
 import com.unciv.logic.map.TileMap
 import com.unciv.models.metadata.GameSettings.Map3DQuality
-import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
@@ -19,6 +17,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.PerformanceReport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -188,10 +187,10 @@ class Map3DTests {
         assertEquals("Each nation has one culture", nations.size, nations.distinct().size)
         assertEquals("Every playable nation has a culture", emptyList<String>(), ruleset.nations.values.filter { it.isMajorCiv }.map { it.name } - nations)
 
-        val models = Gdx.files.internal("Models3D/Units").list("g3dj")
+        val models = Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION)
         assertTrue(models.isNotEmpty())
         for (file in models) {
-            val data = G3dModelLoader(JsonReader()).loadModelData(file)
+            val data = PackedModel.load(file)
             assertEquals(file.name(), 1, data.meshes.size)
             val figures = data.nodes.count { it.id.startsWith("slot") }
             assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
@@ -202,10 +201,9 @@ class Map3DTests {
         val modelled = models.map { it.nameWithoutExtension() }
         for (culture in names) for (unit in listOf("Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"))
             assertTrue("$unit-${culture.name}", "$unit-${culture.name}" in modelled)
-        // Great people and missionaries are not tied to an era
         val ancient = ruleset.units.values.filter { unit ->
-            unit.requiredTechs().all { ruleset.technologies[it]!!.era() == "Ancient era" } && !unit.isGreatPerson && !unit.hasUnique(UniqueType.ReligiousUnit)
+            unit.requiredTechs().all { ruleset.technologies[it]!!.era() == "Ancient era" } 
         }
-        assertEquals("Every unit of the Ancient era has a model of its own", emptyList<String>(), ancient.map { it.name } - modelled)
+        assertEquals("Every unit of the Ancient era, and every one tied to no era, has a model of its own", emptyList<String>(), ancient.map { it.name } - modelled)
     }
 }

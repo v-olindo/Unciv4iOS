@@ -1,6 +1,6 @@
 """Bodies, clothes and equipment. Sizes in metres. The hands are at HAND_R and HAND_L in the idle pose."""
 from math import cos, pi, sin
-from g3dj import NATION1, NATION2, PLAIN
+from figure import NATION1, NATION2, PLAIN
 from geometry import add, ball, box, flat, moved, multiply, plate, point, ring_points, rotation, skin, translation, tube
 from rigs import HUMANOID, STAND
 

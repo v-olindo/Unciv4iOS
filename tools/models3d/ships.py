@@ -1,7 +1,7 @@
 """Hulls, rigging, oars and small crews. Lengths are those of the finished model, not of the real ship: a warship is about 2.5 long."""
 from math import pi, sin
 import kit
-from g3dj import NATION1, NATION2, PLAIN, Person
+from figure import NATION1, NATION2, PLAIN, Person
 from geometry import add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube
 from kit import BRONZE, DARK_WOOD, WHITE, WOOD
 from rigs import STAND, UPPER

@@ -9,3 +9,4 @@
 
 *.svg binary
 # These are basically image files.
+*.u3d binary

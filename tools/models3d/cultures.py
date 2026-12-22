@@ -4,7 +4,7 @@ is dressed in every role at once. Which nation belongs to which culture is in Mo
 """
 import armour
 import kit
-from g3dj import NATION1, NATION2
+from figure import NATION1, NATION2
 from geometry import scale
 
 
@@ -163,6 +163,7 @@ def dress_north_america(f):
     for side, s in (('R', -1), ('L', 1)):
         for y in (0.44, 0.34, 0.24): f.put('shin' + side, [kit.flat((s * 0.17, y, 0), (s * 0.23, y - 0.05, 0.01), (s * 0.165, y - 0.07, 0))], (0.92, 0.80, 0.60))
     f.put('torso', kit.tube((0, 1.43, 0.004), (0, 1.455, 0), 0.128, 0.115, 8, 0.82, caps=False), (0.94, 0.92, 0.95))
+    kit.cropped_hair(f)
 
 
 # --- What each culture works and fights with
