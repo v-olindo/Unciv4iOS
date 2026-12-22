@@ -79,7 +79,7 @@ merges simple. `CityScreen` keeps the map, selection and actions; if the classic
 | `CityCard` | The card for a construction or a tile |
 | `CityTileMarkers` | Citizens, prices and the next border tile on the map |
 | `ProductionCatalog`, `ConstructionPreview`, `CityNumbers` | Logic without UI: grouping, and the simulated effect of a building. Unit tested |
-| `CityStyle` | Sizes and small building blocks |
+| `PanelStyle` (theme package) | Sizes and small building blocks |
 
 ## Where things went
 

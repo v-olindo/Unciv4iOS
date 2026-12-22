@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -9,7 +10,7 @@ import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
-import com.unciv.ui.screens.cityscreen.panels.CityStyle.Companion.blocksMap
+import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 
 /**
  *  The widgets of the city screen and where they are, see docs/ios-port/City-screen.md.
@@ -29,7 +30,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         var isSheetCollapsed = false
     }
 
-    private val style = CityStyle(cityScreen.isPortrait())
+    private val style = PanelStyle(cityScreen.isPortrait())
     private val header = CityHeader(cityScreen, style)
     private val headerPlate = Table().blocksMap().apply { background = style.panel() }
     private val corner = CityCornerButtons(cityScreen, style)

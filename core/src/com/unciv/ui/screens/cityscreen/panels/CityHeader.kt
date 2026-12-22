@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -23,7 +24,7 @@ import com.unciv.ui.screens.cityscreen.DetailedStatsPopup
 import com.unciv.ui.screens.pickerscreens.CityRenamePopup
 
 /** City name between the arrows to the previous and next city */
-class CityHeader(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
+class CityHeader(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
 
     fun update(width: Float) {
         clear()
@@ -64,7 +65,7 @@ class CityHeader(private val cityScreen: CityScreen, private val style: CityStyl
 }
 
 /** The menu for rare actions, and the way out */
-class CityCornerButtons(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
+class CityCornerButtons(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
     init {
         val more = style.moreButton()
         more.onClick { CityActionsPopup(cityScreen, style).open(true) }
@@ -85,7 +86,7 @@ private fun openRenamePopup(cityScreen: CityScreen) {
 }
 
 /** Everything done once in a city's life rather than every turn. The drastic ones ask first. */
-class CityActionsPopup(private val cityScreen: CityScreen, private val style: CityStyle) : Popup(cityScreen) {
+class CityActionsPopup(private val cityScreen: CityScreen, private val style: PanelStyle) : Popup(cityScreen) {
     init {
         val cityView = cityScreen.cityView
         add(style.text(cityView.name, 28, hideIcons = true)).padBottom(8f).row()
@@ -120,7 +121,7 @@ class CityActionsPopup(private val cityScreen: CityScreen, private val style: Ci
 }
 
 /** What is special about this city right now, in short. Details are in the panel. */
-class StatusChips(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
+class StatusChips(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
 
     fun update(maxWidth: Float) {
         clear()

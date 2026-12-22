@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -33,7 +34,7 @@ import com.unciv.ui.popups.closeAllPopups
 import com.unciv.ui.screens.cityscreen.BuyButtonFactory
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.cityscreen.TileBuyMenu
-import com.unciv.ui.screens.cityscreen.panels.CityStyle.Companion.blocksMap
+import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 import com.unciv.ui.screens.civilopediascreen.FormattedLine.IconDisplay
 import com.unciv.ui.screens.civilopediascreen.MarkupRenderer
 import com.unciv.view.TileView
@@ -42,7 +43,7 @@ import com.unciv.view.TileView
  *  The one place for details and decisions: what a construction would do, or what a tile is worth.
  *  The title and the buttons stay put, only the text between them scrolls.
  */
-class CityCard(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
+class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
     private val cityView get() = cityScreen.cityView
     private val buyButtonFactory = BuyButtonFactory(cityScreen)
     private var shownSubject: Any? = null

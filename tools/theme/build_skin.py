@@ -360,13 +360,14 @@ def config():
     use("Paper", "WorldScreen/Notification", "OverviewScreen/NotificationOverviewTable/Notification")
     use("PaperCard", "WorldScreen/AlertToast", "General/ToastPopup", "General/Tooltip", text="text-on-paper")
 
-    # City screen
-    use("Panel", "CityScreen/Panels/Panel")
-    use("PanelLarge", "CityScreen/Panels/Card")
-    use("Chip", "CityScreen/Panels/Chip")
-    use("Row", "CityScreen/Panels/Row")
-    use("RowSelected", "CityScreen/Panels/RowSelected")
-    use("Header", "CityScreen/Panels/Section")
+    # Screens made of panels (PanelStyle): city, diplomacy
+    use("Panel", "General/Panels/Panel")
+    use("PanelLarge", "General/Panels/Card")
+    use("Chip", "General/Panels/Chip")
+    use("Row", "General/Panels/Row")
+    use("RowSelected", "General/Panels/RowSelected")
+    use("Header", "General/Panels/Section")
+    use("PaperCard", "DiplomacyScreen/Scene", text="text-on-paper")
 
     # Everything else: base theme only
     use("Scrim", "General/Popup/Background")

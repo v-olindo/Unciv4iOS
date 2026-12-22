@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -23,7 +24,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.cityscreen.CityScreen
-import com.unciv.ui.screens.cityscreen.panels.CityStyle.Companion.blocksMap
+import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 import com.unciv.utils.Concurrency
 import com.unciv.utils.launchOnGLThread
 
@@ -33,7 +34,7 @@ import com.unciv.utils.launchOnGLThread
  *  The upper part never changes height. The list below shows either the choices or, after a tap on the queue strip,
  *  the queue with its controls.
  */
-class ProductionPanel(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
+class ProductionPanel(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
     private companion object {
         /** Remembered for the duration of one app run, so going through all cities stays on the same tab */
         var lastTab = ProductionTab.Buildings

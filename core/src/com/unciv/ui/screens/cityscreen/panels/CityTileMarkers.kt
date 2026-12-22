@@ -97,7 +97,7 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
 
     private fun chip(stat: String, text: String, isActive: Boolean): Table {
         val chip = Table()
-        chip.background = skinStrings.getUiBackground("CityScreen/Panels/TileChip",
+        chip.background = skinStrings.getUiBackground("General/Panels/TileChip",
             skinStrings.roundedEdgeRectangleSmallShape, if (isActive) ink else ink.cpy().apply { a = 0.7f })
         val icon = ImageGetter.getStatIcon(stat)
         if (!isActive) icon.color.a = 0.45f

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -13,7 +14,7 @@ import com.unciv.ui.screens.cityscreen.CityScreen
 import kotlin.math.roundToInt
 
 /** The city's yields per turn in large type. Tapping one makes citizens favour it, tapping it again stops that. */
-class YieldsBar(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
+class YieldsBar(private val cityScreen: CityScreen, private val style: PanelStyle) : Table() {
 
     /** @param columns How many yields to show in one row */
     fun update(width: Float, columns: Int) {

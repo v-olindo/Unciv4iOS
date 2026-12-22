@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -23,7 +24,7 @@ import com.unciv.ui.screens.cityscreen.CityReligionInfoTable
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.cityscreen.DetailedStatsPopup
 import com.unciv.ui.screens.cityscreen.GreatPersonPointsBreakdownPopup
-import com.unciv.ui.screens.cityscreen.panels.CityStyle.Companion.blocksMap
+import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 import com.unciv.ui.theme.ThemeStyles
 
 enum class CityInfoTab(val label: String, val icon: String, val binding: KeyboardBinding) {
@@ -34,7 +35,7 @@ enum class CityInfoTab(val label: String, val icon: String, val binding: Keyboar
 }
 
 /** Yields, growth and borders, citizens and specialists, what is built, and religion */
-class CityInfoPanel(private val cityScreen: CityScreen, private val style: CityStyle, private val yields: YieldsBar?) : Table() {
+class CityInfoPanel(private val cityScreen: CityScreen, private val style: PanelStyle, private val yields: YieldsBar?) : Table() {
     private companion object {
         /** Remembered for the duration of one app run */
         var lastTab = CityInfoTab.Growth

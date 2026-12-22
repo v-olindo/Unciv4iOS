@@ -1,4 +1,4 @@
-package com.unciv.ui.screens.cityscreen.panels
+package com.unciv.ui.theme
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -23,18 +23,17 @@ import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.images.padTopDescent
 import com.unciv.ui.screens.basescreen.BaseScreen
-import com.unciv.ui.theme.ThemeStyles
 import com.unciv.utils.Display
 import kotlin.math.roundToInt
 
 /**
- *  Sizes and small building blocks of the city screen, see docs/ios-port/City-screen.md.
+ *  Sizes and small building blocks for screens made of panels, like the city and diplomacy screens.
  *  All lengths are stage units. On a phone in landscape 1 unit is about 0.62 pt.
  */
-class CityStyle(val isPortrait: Boolean) {
+class PanelStyle(val isPortrait: Boolean) {
     val isPhone = Display.isPhoneSized()
-    /** Minimum side of anything that can be tapped: 44 pt on phones */
-    val touch = if (isPhone) 72f else 48f
+    /** @see minTouchSize */
+    val touch = minTouchSize
     val gap = 8f
     val body = if (isPhone) 22 else 18
     val small = if (isPhone) 19 else 15
@@ -54,15 +53,15 @@ class CityStyle(val isPortrait: Boolean) {
     private val groove: Color get() = skinStrings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
 
     //region Backgrounds
-    fun panel(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Panel",
+    fun panel(): Drawable = skinStrings.getUiBackground("General/Panels/Panel",
         skinStrings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.96f })
-    fun card(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Card",
+    fun card(): Drawable = skinStrings.getUiBackground("General/Panels/Card",
         skinStrings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.98f })
-    fun chip(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Chip",
+    fun chip(): Drawable = skinStrings.getUiBackground("General/Panels/Chip",
         skinStrings.roundedEdgeRectangleSmallShape, base.darken(0.6f).apply { a = 0.95f })
-    fun row(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Row", tintColor = base.darken(0.5f))
-    fun rowSelected(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/RowSelected", tintColor = base)
-    fun section(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Section", tintColor = base.darken(0.3f))
+    fun row(): Drawable = skinStrings.getUiBackground("General/Panels/Row", tintColor = base.darken(0.5f))
+    fun rowSelected(): Drawable = skinStrings.getUiBackground("General/Panels/RowSelected", tintColor = base)
+    fun section(): Drawable = skinStrings.getUiBackground("General/Panels/Section", tintColor = base.darken(0.3f))
     //endregion
 
     fun text(text: String, size: Int = body, color: Color = Color.WHITE, hideIcons: Boolean = false): Label =
@@ -70,16 +69,16 @@ class CityStyle(val isPortrait: Boolean) {
         // toLabel would still add the icon to the name of a stat
         else "".toLabel(color, size).apply { setText(text.tr(hideIcons = true, hideStats = true)) }
 
-    fun wrapped(text: String, size: Int = body, color: Color = Color.WHITE): Label =
-        text(text, size, color).apply { wrap = true }
+    fun wrapped(text: String, size: Int = body, color: Color = Color.WHITE, hideIcons: Boolean = false): Label =
+        text(text, size, color, hideIcons).apply { wrap = true }
 
     /** Cut off with dots if the cell is too narrow. The cell needs a `minWidth(0f)`. */
     fun ellipsis(text: String, size: Int = body, color: Color = Color.WHITE): Label =
         text(text, size, color, hideIcons = true).apply { setEllipsis(true) }
 
     /** Shrinks to fit into [width], and only cuts off what is still too long at three quarters of the size */
-    fun fitted(text: String, size: Int, width: Float): Label {
-        val label = ellipsis(text, size)
+    fun fitted(text: String, size: Int, width: Float, color: Color = Color.WHITE): Label {
+        val label = ellipsis(text, size, color)
         val share = width / text(text, size, hideIcons = true).prefWidth
         if (share < 1f) label.setFontScale(label.fontScaleX * share.coerceAtLeast(0.75f))
         return label
@@ -119,6 +118,25 @@ class CityStyle(val isPortrait: Boolean) {
         image.setOrigin(Align.center)
         // Cells move and stretch a bare image without its origin, which misplaces a rotated one
         return Group().apply { setSize(size, size); addActor(image) }
+    }
+
+    /** A button of this [width] with an icon, a label and a small [note] below it. All untranslated. */
+    fun actionButton(width: Float, label: String, imageName: String, note: String = "", isDangerous: Boolean = false, isPrimary: Boolean = false): Button {
+        val styleName = if (isDangerous) "negative" else if (isPrimary) "positive" else "default"
+        val button = Button(BaseScreen.skin.get(styleName, TextButton.TextButtonStyle::class.java))
+        val ink = if (isPrimary) skinStrings.getNamedColor("text-on-brass", Color.WHITE) else Color.WHITE
+        val icon = ImageGetter.getImage(imageName).apply { color = if (isPrimary || isDangerous) ink else ThemeStyles.headingColor }
+        button.pad(0f, 10f, 0f, 8f)
+        button.add(icon).size(inline + 2f).padRight(10f)
+        val texts = Table()
+        val textWidth = width - inline - 34f
+        texts.add(fitted(label, body - 1, textWidth, ink)).minWidth(0f).growX().left()
+        if (note.isNotEmpty()) {
+            texts.row()
+            texts.add(fitted(note, small - 3, textWidth, if (isPrimary) ink else muted)).minWidth(0f).growX().left()
+        }
+        button.add(texts).growX().minWidth(0f)
+        return button
     }
 
     /** An "i" in a ring. The surrounding cell has to be large enough to tap. */
@@ -179,6 +197,9 @@ class CityStyle(val isPortrait: Boolean) {
     }
 
     companion object {
+        /** Minimum side of anything that can be tapped: 44 pt on phones */
+        val minTouchSize get() = if (Display.isPhoneSized()) 72f else 48f
+
         /** Keeps taps on a panel from reaching the map */
         fun Table.blocksMap() = apply { touchable = Touchable.enabled }
     }

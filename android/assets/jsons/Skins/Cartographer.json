@@ -683,7 +683,7 @@
         "a": 1.0
       }
     },
-    "CityScreen/Panels/Panel": {
+    "General/Panels/Panel": {
       "image": "Panel",
       "tint": {
         "r": 1,
@@ -692,7 +692,7 @@
         "a": 1
       }
     },
-    "CityScreen/Panels/Card": {
+    "General/Panels/Card": {
       "image": "PanelLarge",
       "tint": {
         "r": 1,
@@ -701,7 +701,7 @@
         "a": 1
       }
     },
-    "CityScreen/Panels/Chip": {
+    "General/Panels/Chip": {
       "image": "Chip",
       "tint": {
         "r": 1,
@@ -710,7 +710,7 @@
         "a": 1
       }
     },
-    "CityScreen/Panels/Row": {
+    "General/Panels/Row": {
       "image": "Row",
       "tint": {
         "r": 1,
@@ -719,7 +719,7 @@
         "a": 1
       }
     },
-    "CityScreen/Panels/RowSelected": {
+    "General/Panels/RowSelected": {
       "image": "RowSelected",
       "tint": {
         "r": 1,
@@ -728,13 +728,28 @@
         "a": 1
       }
     },
-    "CityScreen/Panels/Section": {
+    "General/Panels/Section": {
       "image": "Header",
       "tint": {
         "r": 1,
         "g": 1,
         "b": 1,
         "a": 1
+      }
+    },
+    "DiplomacyScreen/Scene": {
+      "image": "PaperCard",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1686,
+        "g": 0.1255,
+        "b": 0.0745,
+        "a": 1.0
       }
     },
     "General/Popup/Background": {
