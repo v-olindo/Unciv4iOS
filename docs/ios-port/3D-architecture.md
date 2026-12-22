@@ -80,7 +80,7 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Snow** lies on the top third of mountains, and lower the nearer they are to the poles (`u_latitude`). Steep rock stays bare. Snow and ice tiles have drifts, stones that stick out, and cracks.
 
-**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first: about 1.2 high at the usual distance (zoom 1), or nobody could tell them apart on a phone. From there inwards `unitScale` falls with zoom^-0.7, so they grow only a little on the screen while the world grows a lot: 0.75 at zoom 2, 0.5 at 3.5. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
+**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 x zoom^-0.35: a foot soldier (1.15 in his model) is about 0.9 high at the usual distance (zoom 1), 0.7 at zoom 2 and 0.6 at 3.5. On the way in he grows on the screen, but the world around him grows faster. Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
 
 **Where kinds of land meet,** each has its own noise that lets it get farther into the other in places (`TerrainField.spread`), so that borders do not follow the hexagons. The sea near the coast has sandbanks, channels and meadows of seagrass. [Before and after](screenshots/3d-world/land-and-sea-before-after.jpg).
 
