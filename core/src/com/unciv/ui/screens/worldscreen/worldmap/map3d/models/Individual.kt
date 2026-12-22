@@ -24,7 +24,7 @@ class Individual(unitId: Int, index: Int) {
     private val phase = (next() + 1f) * 30f
     private val pace = 1f + next() * 0.10f
     /** Neighbours never stand alike, but not every group is arranged the same */
-    private val stance = (Math.floorMod(unitId * 7 / 3, 3) + index) % 3
+    private val stance = ((unitId * 7 / 3).mod(3) + index) % 3
     /** Seconds behind the first one when a group strikes */
     private val hesitation = (next() + 1f) * 0.05f
 
