@@ -169,6 +169,12 @@ def shoulder_wrap(f, color, team=PLAIN, over=0.0):
     f.put('torso', ball((0.17, 1.43, 0), 0.10 + over, 0.065, 0.115, 6, 3), color, team)
 
 
+def shoulder_wrap_feathers(f):
+    """Short Hawaiian cape of feathers in two colours"""
+    cloak(f, WHITE, NATION1, 0.52)
+    f.put('torso', tube((0, 1.02, -0.095), (0, 0.93, -0.105), 0.238, 0.262, 8, 0.62, caps=False), WHITE, NATION2)
+
+
 def loincloth(f, color, team=PLAIN):
     f.put('hips', tube((0, 1.04, 0), (0, 0.84, 0), 0.153, 0.150, 8, 0.76, caps=False), color, team)
     for z in (0.135, -0.135):

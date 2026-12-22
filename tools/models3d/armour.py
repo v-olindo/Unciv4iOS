@@ -97,7 +97,7 @@ def wild_hair(f, color):
 
 
 def moustache(f, color):
-    for s in (-1, 1): f.put('head', tube((s * 0.006, 1.592, 0.110), (s * 0.062, 1.535, 0.088), 0.017, 0.007, 4), color)
+    for s in (-1, 1): f.put('head', tube((s * 0.006, 1.592, 0.110), (s * 0.062, 1.535, 0.088), 0.017, 0.007, 3, caps=False), color)
 
 
 # --- On the body
@@ -517,7 +517,7 @@ def foot_plough(f):
 
 # --- Classical era
 
-def mail_shirt(f, color=(0.54, 0.55, 0.58)):
+def mail_shirt(f, color=(0.50, 0.51, 0.55)):
     """Iron rings to the hips, doubled at the shoulders"""
     f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.170, 0.208, 8, 0.76, caps=False) + tube((0, 1.27, 0.01), (0, 1.475, 0), 0.208, 0.130, 8, 0.72), color)
     f.put('hips', tube((0, 1.04, 0), (0, 0.80, 0.01), 0.170, 0.212, 8, 0.82, caps=False), color)
@@ -548,7 +548,7 @@ def gallic_helmet(f, color=BRONZE):
     for s in (-1, 1): f.put('head', box((s * 0.094, 1.590, 0.022), 0.020, 0.135, 0.090), color)
 
 
-def spangen_helmet(f, color=(0.74, 0.75, 0.78), bands=BRONZE):
+def spangen_helmet(f, color=(0.62, 0.63, 0.67), bands=BRONZE):
     """Pointed helmet of plates riveted to a bronze frame, with a nose guard"""
     f.put('head', tube((0, 1.670, -0.004), (0, 1.775, -0.008), 0.120, 0.100, 8, 1.06, caps=False), color)
     f.put('head', tube((0, 1.775, -0.008), (0, 1.880, -0.012), 0.100, 0.006, 8, 1.06), color)
@@ -614,3 +614,242 @@ def tomahawk(f):
     f.hold('foreR', plate([(-0.03, -0.024), (0.05, -0.026), (0.155, -0.068), (0.165, 0.0), (0.155, 0.050), (0.05, 0.026), (-0.03, 0.024)], 0.026), (0.62, 0.63, 0.67), at=multiply(at, translation((0, 0.38, 0))))
     f.hold('foreR', tube((-0.02, 0.38, 0), (-0.13, 0.36, 0), 0.020, 0.0, 4), (0.62, 0.63, 0.67), at=at)
     for z in (-0.02, 0.02): f.hold('foreR', [flat((0, -0.12, z), (-0.035, -0.32, z * 2), (0.035, -0.30, z * 2))], WHITE, NATION1, at=at)
+
+
+# --- Medieval
+
+STEEL, DARK_STEEL = (0.62, 0.63, 0.67), (0.44, 0.45, 0.49)
+
+
+def surcoat(f, team=NATION1, cross=NATION2, length=0.46):
+    """Cloth coat over mail with a cross on the chest"""
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.182, 0.218, 8, 0.78, caps=False) + tube((0, 1.27, 0.01), (0, 1.45, 0), 0.218, 0.140, 8, 0.74, caps=False), WHITE, team)
+    f.put('hips', tube((0, 1.04, 0), (0, 1.04 - length, 0.01), 0.182, 0.250, 8, 0.84, caps=False), WHITE, team)
+    f.put('torso', box((0, 1.26, 0.166), 0.045, 0.26, 0.016), WHITE, cross)
+    f.put('torso', box((0, 1.31, 0.166), 0.17, 0.045, 0.018), WHITE, cross)
+
+
+def mail_sleeves(f, color=DARK_STEEL, legs=True):
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, tube((s * 0.205, 1.46, 0), (s * 0.24, 1.12, 0), 0.080, 0.060, 6, caps=False), color)
+        f.put('fore' + side, tube((s * 0.24, 1.17, 0), (s * 0.25, 0.92, 0.01), 0.060, 0.048, 6, caps=False), color)
+        if legs:
+            f.put('leg' + side, tube((s * 0.095, 0.95, 0), (s * 0.11, 0.49, 0), 0.100, 0.074, 6, caps=False), color)
+            f.put('shin' + side, tube((s * 0.11, 0.52, 0), (s * 0.11, 0.08, -0.01), 0.074, 0.054, 6, caps=False), color)
+
+
+def great_helm(f, color=STEEL):
+    """Flat-topped barrel with a brass cross and eye slits"""
+    f.put('head', tube((0, 1.50, 0.005), (0, 1.69, 0.0), 0.118, 0.128, 9, 1.04), color)
+    f.put('head', tube((0, 1.69, 0.0), (0, 1.80, -0.004), 0.128, 0.104, 9, 1.04), color)
+    f.put('head', box((0, 1.650, 0.128), 0.19, 0.020, 0.030), (0.05, 0.05, 0.06))
+    f.put('head', box((0, 1.640, 0.134), 0.026, 0.25, 0.022), GOLD)
+    f.put('head', box((0, 1.676, 0.130), 0.20, 0.022, 0.026), GOLD)
+
+
+def kettle_hat(f, color=STEEL):
+    f.put('head', ball((0, 1.715, -0.004), 0.112, 0.105, 0.118, 8, 4), color)
+    f.put('head', tube((0, 1.672, -0.002), (0, 1.720, -0.002), 0.172, 0.112, 10, 1.0), color)
+
+
+def bascinet(f, color=STEEL, coif=DARK_STEEL):
+    """Pointed skull cap with a mail curtain over neck and shoulders"""
+    f.put('head', tube((0, 1.665, -0.006), (0, 1.78, -0.014), 0.120, 0.096, 8, 1.06, caps=False), color)
+    f.put('head', tube((0, 1.78, -0.014), (0, 1.89, -0.030), 0.096, 0.006, 8, 1.06), color)
+    f.put('head', tube((0, 1.50, -0.02), (0, 1.67, -0.012), 0.124, 0.120, 8, 0.92, caps=False), coif)
+    f.put('torso', tube((0, 1.38, 0), (0, 1.52, 0), 0.200, 0.105, 8, 0.80, caps=False), coif)
+
+
+def lamellar(f, color=(0.42, 0.14, 0.12), lace=WHITE, team=NATION1):
+    """Rows of small laced plates, with shoulder flaps and a split skirt"""
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.176, 0.214, 8, 0.76, caps=False) + tube((0, 1.27, 0.01), (0, 1.46, 0), 0.214, 0.135, 8, 0.72), color)
+    for y, r in ((1.08, 0.190), (1.20, 0.206)): f.put('torso', tube((0, y, 0.005), (0, y + 0.020, 0.006), r, r + 0.003, 8, 0.78, caps=False), lace, team)
+    f.put('hips', tube((0, 1.03, 0), (0, 0.72, 0.01), 0.178, 0.238, 8, 0.86, caps=False), color)
+    for y, r in ((0.84, 0.221),): f.put('hips', tube((0, y, 0.006), (0, y - 0.020, 0.007), r, r + 0.004, 8, 0.86, caps=False), lace, team)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, box((s * 0.265, 1.36, 0), 0.040, 0.22, 0.20), color)
+        for y in (1.36,): f.put('arm' + side, box((s * 0.268, y, 0), 0.042, 0.020, 0.205), lace, team)
+
+
+def samurai_armour(f):
+    """O-yoroi: broad laced shoulder boards and skirt plates in the clan's colour"""
+    black = (0.13, 0.12, 0.14)
+    f.put('torso', tube((0, 1.00, 0), (0, 1.27, 0.01), 0.182, 0.206, 8, 0.80) + tube((0, 1.27, 0.01), (0, 1.46, 0), 0.206, 0.130, 8, 0.74), black)
+    f.put('torso', box((0, 1.22, 0.155), 0.24, 0.30, 0.02), WHITE, NATION1)
+    for side, s in (('R', -1), ('L', 1)):
+        for i in range(4): f.put('arm' + side, box((s * 0.285, 1.42 - 0.072 * i, 0), 0.030, 0.062, 0.26), WHITE if i % 2 else black, NATION1 if i % 2 else PLAIN)
+        f.put('fore' + side, tube((s * 0.24, 1.14, 0), (s * 0.25, 0.92, 0.01), 0.056, 0.046, 6, caps=False), black)
+        f.put('shin' + side, tube((s * 0.11, 0.50, 0.004), (s * 0.11, 0.10, 0.0), 0.072, 0.056, 6, caps=False), black)
+    for k in range(4):
+        at = multiply(rotation(0, 45 + 90 * k, 0), translation((0, 0.88, 0.205)))
+        for i in range(3): f.put('hips', moved(box((0, 0.09 - 0.085 * i, 0.012 * i), 0.25, 0.076, 0.022), at), WHITE if i % 2 else black, NATION1 if i % 2 else PLAIN)
+
+
+def kabuto(f):
+    """Bowl with a flared neck guard, gilt horns, and a fierce mask"""
+    black = (0.13, 0.12, 0.14)
+    f.put('head', ball((0, 1.715, -0.004), 0.118, 0.105, 0.124, 8, 4), black)
+    f.put('head', tube((0, 1.560, -0.030), (0, 1.690, -0.010), 0.195, 0.124, 9, 0.90, caps=False), WHITE, NATION1)
+    f.put('head', tube((0, 1.680, 0.020), (0, 1.705, 0.010), 0.138, 0.120, 8, 1.05, caps=False), black)
+    for s in (-1, 1): f.put('head', [flat((s * 0.012, 1.715, 0.130), (s * 0.055, 1.735, 0.128), (s * 0.135, 1.900, 0.118)), flat((s * 0.012, 1.715, 0.130), (s * 0.135, 1.900, 0.118), (s * 0.085, 1.780, 0.124))], GOLD)
+    f.put('head', ball((0, 1.565, 0.062), 0.070, 0.060, 0.058, 6, 3), (0.42, 0.12, 0.10))
+
+
+def heater_shield(f):
+    at = _on_left_arm(0.0)
+    outline = [(-0.23, 0.26), (-0.225, 0.02), (-0.16, -0.18), (0.0, -0.36), (0.16, -0.18), (0.225, 0.02), (0.23, 0.26)]
+    _shield(f, outline, WHITE, NATION1, STEEL, at, 0.05, 0.90)
+    f.hold('foreL', box((0, -0.01, 0.052), 0.060, 0.50, 0.022), WHITE, NATION2, at=at)
+    f.hold('foreL', box((0, 0.09, 0.052), 0.36, 0.060, 0.022), WHITE, NATION2, at=at)
+
+
+def long_sword(f, metal=STEEL, length=0.86):
+    at = _in_right_hand((22, -30, 14))
+    f.hold('foreR', tube((0, -0.16, 0), (0, 0.055, 0), 0.017, 0.017, 5), LEATHER, at=at)
+    f.hold('foreR', box((0, 0.06, 0), 0.23, 0.026, 0.034), DARK_STEEL, at=at)
+    f.hold('foreR', ball((0, -0.17, 0), 0.032, 0.032, 0.022, 6, 3), GOLD, at=at)
+    f.hold('foreR', plate([(-0.032, 0.07), (0.032, 0.07), (0.024, length), (0.0, length + 0.09), (-0.024, length)], 0.014), metal, at=at)
+
+
+def katana(f):
+    at = _in_right_hand((24, -60, 14))
+    f.hold('foreR', tube((0, -0.15, 0), (0, 0.055, 0), 0.017, 0.017, 5), WHITE, NATION1, at=at)
+    f.hold('foreR', tube((0, 0.055, 0), (0, 0.075, 0), 0.046, 0.046, 7), GOLD, at=at)
+    line = [(-0.020, 0.07, 0.022), (-0.014, 0.30, 0.026), (0.006, 0.52, 0.042), (0.040, 0.74, 0.066)]
+    for (x0, y0, e0), (x1, y1, e1) in zip(line, line[1:]): f.hold('foreR', plate([(x0, y0), (e0, y0), (e1, y1), (x1, y1)], 0.012), STEEL, at=at)
+
+
+def dane_axe(f):
+    at = _hafted(f, -0.42, 0.66, (14, -90, 10))
+    f.hold('foreR', plate([(-0.04, -0.030), (0.03, -0.036), (0.16, -0.15), (0.215, 0.0), (0.16, 0.12), (0.03, 0.036), (-0.04, 0.030)], 0.026), STEEL, at=multiply(at, translation((0, 0.58, 0))))
+
+
+def pike(f, head=STEEL, length=1.62):
+    at = _in_right_hand((5, 0, 4))
+    f.hold('foreR', tube((0, -0.64, 0), (0, length, 0), 0.018, 0.015, 6), WOOD, at=at)
+    f.hold('foreR', plate([(-0.012, -0.05), (0.012, -0.05), (0.030, 0.05), (0.0, 0.22), (-0.030, 0.05)], 0.024), head, at=multiply(at, translation((0, length, 0))))
+    f.hold('foreR', [flat((0.012, length - 0.10, 0), (0.012, length - 0.28, 0), (0.24, length - 0.19, 0.03))], WHITE, NATION1, at=at)
+
+
+def halberd(f, head=STEEL):
+    at = _in_right_hand((5, -60, 4))
+    f.hold('foreR', tube((0, -0.64, 0), (0, 1.02, 0), 0.018, 0.017, 6), WOOD, at=at)
+    f.hold('foreR', plate([(0.0, -0.12), (0.10, -0.14), (0.135, 0.0), (0.10, 0.12), (0.0, 0.09)], 0.022), head, at=multiply(at, translation((0.01, 0.88, 0))))
+    f.hold('foreR', tube((0, 0.90, 0), (-0.13, 0.86, 0), 0.028, 0.0, 4), head, at=at)
+    f.hold('foreR', tube((0, 1.0, 0), (0, 1.26, 0), 0.026, 0.0, 4), head, at=at)
+
+
+def _level(up=8, turn=4): return multiply(translation(add(HAND_R, (0.02, 0.03, 0.02))), rotation(-up, turn, 0))
+
+
+def crossbow(f, bow_color=DARK_STEEL):
+    """Stock along +z with the grip at the right hand"""
+    at = _level()
+    f.hold('foreR', box((0, 0, 0.10), 0.050, 0.060, 0.72), WOOD, at=at)
+    f.hold('foreR', box((0, -0.035, -0.22), 0.045, 0.085, 0.16), WOOD, at=at)
+    for s in (-1, 1):
+        f.hold('foreR', tube((0, 0.012, 0.42), (s * 0.18, 0.012, 0.38), 0.024, 0.020, 5), bow_color, at=at)
+        f.hold('foreR', tube((s * 0.18, 0.012, 0.38), (s * 0.30, 0.012, 0.27), 0.020, 0.012, 5), bow_color, at=at)
+        f.hold('foreR', tube((s * 0.30, 0.012, 0.27), (0, 0.034, 0.06), 0.006, 0.006, 3), (0.92, 0.86, 0.70), at=at)
+    f.hold('foreR', tube((0, 0.042, 0.06), (0, 0.042, 0.46), 0.010, 0.010, 4), (0.84, 0.72, 0.50), at=at)
+    f.hold('foreR', tube((0, 0.042, 0.46), (0, 0.042, 0.53), 0.018, 0.0, 4), STEEL, at=at)
+
+
+def repeating_crossbow(f):
+    """Zhuge nu: a box of bolts on top, worked by a lever"""
+    crossbow(f, (0.62, 0.34, 0.16))
+    at = _level()
+    f.hold('foreR', box((0, 0.125, 0.14), 0.062, 0.140, 0.30), WHITE, NATION1, at=at)
+    f.hold('foreR', box((0, 0.200, 0.14), 0.070, 0.022, 0.32), DARK_WOOD, at=at)
+    f.hold('foreR', tube((0.045, 0.02, 0.06), (0.045, 0.23, -0.10), 0.013, 0.013, 4), WOOD, at=at)
+
+
+def bolt_case(f):
+    f.put('hips', moved(box((0, 0, 0), 0.10, 0.25, 0.075), multiply(translation((-0.225, 0.88, -0.05)), rotation(16, 0, 0))), LEATHER)
+    for dx in (-0.025, 0.025): f.put('hips', box((-0.225 + dx, 1.04, -0.09), 0.026, 0.09, 0.03), WHITE, NATION1)
+
+
+def pavise(f):
+    """Large shield carried on the back"""
+    at = multiply(translation((0, 1.16, -0.21)), rotation(0, 180, 0))
+    f.put('torso', moved(plate([(-0.23, -0.42), (0.23, -0.42), (0.23, 0.30), (0.0, 0.36), (-0.23, 0.30)], 0.03, 0.03), at), WOOD)
+    f.put('torso', moved(plate([(-0.20, -0.39), (0.20, -0.39), (0.20, 0.28), (0.0, 0.33), (-0.20, 0.28)], 0.02, 0.04), multiply(at, translation((0, 0, 0.014)))), WHITE, NATION1)
+
+
+def slashed_clothes(f, color=(0.92, 0.80, 0.30)):
+    """Landsknecht: puffed and slashed sleeves and breeches in clashing stripes"""
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.166, 0.206, 8, 0.76, caps=False) + tube((0, 1.27, 0.01), (0, 1.475, 0), 0.206, 0.125, 8, 0.72), WHITE, NATION1)
+    for x in (-0.10, 0.0, 0.10): f.put('torso', box((x, 1.22, 0.150 - abs(x) * 0.15), 0.030, 0.34, 0.02), WHITE, NATION2)
+    for side, s in (('R', -1), ('L', 1)):
+        for y, r, bone, x in ((1.36, 0.098, 'arm', 0.215), (1.22, 0.088, 'arm', 0.232), (1.06, 0.074, 'fore', 0.244)):
+            f.put(bone + side, ball((s * x, y, 0), r, 0.075, r, 7, 3), WHITE, NATION1 if y != 1.22 else NATION2)
+        for y, r, team in ((0.82, 0.128, NATION2), (0.68, 0.118, NATION1), (0.55, 0.098, NATION2)): f.put('leg' + side, ball((s * 0.105, y, 0), r, 0.085, r, 7, 3), WHITE, team)
+        f.put('shin' + side, tube((s * 0.11, 0.51, 0), (s * 0.11, 0.08, -0.01), 0.062, 0.044, 6, caps=False), color)
+
+
+def plumed_beret(f):
+    f.put('head', tube((0, 1.705, 0), (0, 1.735, 0), 0.185, 0.178, 9), WHITE, NATION1)
+    f.put('head', ball((0, 1.745, 0), 0.120, 0.045, 0.120, 8, 3), WHITE, NATION1)
+    for lean, team in ((-30, NATION2), (-52, PLAIN), (-72, NATION2)):
+        at = multiply(translation((0.05, 1.74, -0.04)), rotation(lean, -24, 0))
+        f.put('head', moved(plate([(-0.030, 0), (0.030, 0), (0.050, 0.16), (0.0, 0.28), (-0.050, 0.16)], 0.014), at), (0.95, 0.94, 0.90), team)
+
+
+def morion(f, color=STEEL):
+    """Spanish helmet: tall comb and a brim swept up to points"""
+    f.put('head', ball((0, 1.715, -0.004), 0.114, 0.112, 0.122, 8, 4), color)
+    _crest(f, color, PLAIN, height=0.02, low=1.80)
+    left, right = [(-0.125, 1.675, 0.0), (0, 1.700, 0.130)], None
+    rim = [((0.0, 1.735, 0.235), (0, 1.70, 0.125)), ((0.135, 1.670, 0.10), (0.095, 1.69, 0.08)), ((0.170, 1.655, 0.0), (0.114, 1.69, 0.0)), ((0.135, 1.670, -0.10), (0.095, 1.69, -0.09)), ((0.0, 1.735, -0.235), (0, 1.70, -0.13))]
+    for s in (-1, 1):
+        for (a, b), (c, d) in zip(rim, rim[1:]):
+            a, b, c, d = ((s * p[0], p[1], p[2]) for p in (a, b, c, d))
+            f.put('head', [flat(a, b, d), flat(a, d, c)], scale(color, 0.85))
+
+
+def plate_cuirass(f, color=STEEL, tassets=True):
+    f.put('torso', tube((0, 1.00, 0), (0, 1.27, 0.016), 0.170, 0.214, 8, 0.80) + tube((0, 1.27, 0.016), (0, 1.47, 0), 0.214, 0.125, 8, 0.74), color)
+    f.put('torso', box((0, 1.24, 0.172), 0.016, 0.34, 0.016), scale(color, 1.15))
+    if tassets:
+        for s in (-1, 1): f.put('hips', moved(plate([(-0.075, -0.13), (0.075, -0.13), (0.085, 0.10), (-0.085, 0.10)], 0.022), multiply(translation((s * 0.105, 0.90, 0.165)), rotation(-14, s * 24, 0))), color)
+
+
+def plate_limbs(f, color=STEEL):
+    """Harness of late medieval knights: shoulders, elbows, knees and all"""
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, ball((s * 0.225, 1.425, 0), 0.098, 0.085, 0.095, 7, 3), color)
+        f.put('arm' + side, tube((s * 0.222, 1.38, 0), (s * 0.24, 1.13, 0), 0.066, 0.056, 6, caps=False), color)
+        f.put('fore' + side, ball((s * 0.24, 1.14, 0), 0.062, 0.055, 0.062, 6, 3), scale(color, 0.85))
+        f.put('fore' + side, tube((s * 0.242, 1.11, 0), (s * 0.25, 0.90, 0.01), 0.056, 0.052, 6, caps=False), color)
+        f.put('leg' + side, tube((s * 0.095, 0.93, 0), (s * 0.11, 0.52, 0), 0.098, 0.074, 6, caps=False), color)
+        f.put('shin' + side, ball((s * 0.11, 0.51, 0.012), 0.074, 0.062, 0.076, 6, 3), scale(color, 0.85))
+        f.put('shin' + side, tube((s * 0.11, 0.48, 0), (s * 0.11, 0.08, -0.01), 0.070, 0.056, 6, caps=False), color)
+
+
+def turban_helmet(f, color=STEEL):
+    """Tall fluted helmet with a cloth wound round it"""
+    f.put('head', tube((0, 1.70, -0.004), (0, 1.80, -0.008), 0.116, 0.092, 8, 1.05, caps=False), color)
+    f.put('head', tube((0, 1.80, -0.008), (0, 1.94, -0.012), 0.092, 0.006, 8, 1.05), color)
+    f.put('head', tube((0, 1.660, -0.004), (0, 1.735, -0.006), 0.142, 0.130, 9, 1.02), WHITE, NATION1)
+    f.put('head', tube((0, 1.50, -0.02), (0, 1.67, -0.012), 0.124, 0.120, 8, 0.92, caps=False), DARK_STEEL)
+
+
+def eagle_helmet(f):
+    """Aztec eagle warrior: the face looks out of the open beak"""
+    brown, beak = (0.40, 0.26, 0.15), (0.95, 0.76, 0.26)
+    f.put('head', ball((0, 1.72, -0.012), 0.130, 0.118, 0.138, 8, 4), brown)
+    f.put('head', tube((0, 1.735, 0.09), (0, 1.700, 0.245), 0.072, 0.010, 6), beak)
+    f.put('head', tube((0, 1.530, 0.05), (0, 1.545, 0.170), 0.058, 0.008, 6), beak)
+    for s in (-1, 1): f.put('head', ball((s * 0.082, 1.765, 0.085), 0.024, 0.026, 0.020, 5, 3), WHITE)
+    for i in range(5):
+        lean = (i - 2) * 20
+        f.put('head', moved(plate([(-0.022, 0), (0.022, 0), (0.030, 0.15), (0, 0.22), (-0.030, 0.15)], 0.010), multiply(translation((0, 1.77, -0.09)), rotation(-24, 0, -lean))), WHITE, NATION1 if i % 2 else NATION2)
+
+
+def lance(f, length=1.42):
+    """Couched lance with a flared grip and a pennon"""
+    at = _in_right_hand((4, 0, 3))
+    f.hold('foreR', tube((0, -0.52, 0), (0, length, 0), 0.028, 0.014, 6), WHITE, NATION1, at=at)
+    f.hold('foreR', tube((0, 0.05, 0), (0, 0.19, 0), 0.080, 0.028, 7), DARK_STEEL, at=at)
+    f.hold('foreR', tube((0, length, 0), (0, length + 0.13, 0), 0.026, 0.0, 5), STEEL, at=at)
+    f.hold('foreR', [flat((0, length - 0.04, 0), (0, length - 0.24, 0), (0.26, length - 0.14, 0.03))], WHITE, NATION2, at=at)

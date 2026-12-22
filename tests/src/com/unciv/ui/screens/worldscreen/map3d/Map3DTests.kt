@@ -195,13 +195,13 @@ class Map3DTests {
             val figures = data.nodes.count { it.id.startsWith("slot") }
             assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
             assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= Map3DShaders.MAX_BONES)
-            assertEquals(file.name(), setOf("idle", "walk", "attack"), data.animations.map { it.id }.toSet())
+            assertEquals(file.name(), setOf("idle", "walk", "attack", "hit", "die"), data.animations.map { it.id }.toSet())
         }
 
         val modelled = models.map { it.nameWithoutExtension() }
         for (culture in names) for (unit in listOf("Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"))
             assertTrue("$unit-${culture.name}", "$unit-${culture.name}" in modelled)
-        val finishedEras = setOf("Ancient era", "Classical era")
+        val finishedEras = setOf("Ancient era", "Classical era", "Medieval era")
         val finished = ruleset.units.values.filter { unit ->
             unit.requiredTechs().all { ruleset.technologies[it]!!.era() in finishedEras }
         }
