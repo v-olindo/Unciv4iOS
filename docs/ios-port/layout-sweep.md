@@ -174,7 +174,13 @@ Screenshots: `screenshots/ipad/`.
 
 Open, for their owners:
 - Trade desk (diplomacy): "Declare war on The Netherlands" and similar are cut off.
-- Options popup: narrow on iPad; in portrait the longest checkbox label and the page tabs are cut off.
+
+## Options popup
+
+- Full width below 900 stage units (iPad both ways), also after the iOS resize path.
+- Checkbox labels and row labels wrap where they would not fit; async sound dropdowns keep a fixed width.
+- Arrows on the tab row while there are more tabs to a side (`SidewaysHint`, shared with the new-game screen).
+- Slider values have their own room above the knob.
 
 ## Phone detection
 

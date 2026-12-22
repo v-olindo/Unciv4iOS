@@ -80,7 +80,9 @@ open class TabbedPager(
     private val shortcutScreen: BaseScreen? = null,
     capacity: Int = 4,
     /** Put each tab's icon above its caption, so more tabs fit side by side */
-    private val stackedHeader: Boolean = false
+    private val stackedHeader: Boolean = false,
+    /** Show arrows while there are more tabs to the sides than fit */
+    scrollHint: Boolean = false
 ) : Table() {
 
     private var dimW: DimensionMeasurement
@@ -333,7 +335,7 @@ open class TabbedPager(
         header.defaults().pad(headerPadding, headerPadding * 0.5f)
         // Measure header height, most likely its final value
         removePage(addPage("Dummy"))
-        add(headerScroll).growX().minHeight(headerHeight)
+        add(if (scrollHint) SidewaysHint(headerScroll) else headerScroll).growX().minHeight(headerHeight)
         headerDecorationRightCell = add().pad(0f)
         row()
         if (separatorColor != Color.CLEAR)
