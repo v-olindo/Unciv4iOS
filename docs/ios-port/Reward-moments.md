@@ -61,7 +61,7 @@ The notification list has everything in all three.
 - `MomentPopup`, `MomentCard`: presentation. All animations are finite, so rendering goes back to idle.
 
 **Camera.** On the 3D map the camera flies to the place by itself (`WorldMapHolder.setCenterPosition` does that in 3D too).
-TODO for claude/3d-world: a closer, slower orbit around the city would suit wonders. On the 2D map the view only moves with "Show".
+On the 2D map the view only moves with "Show".
 
 **Haptics.** `Haptics.light()` uses libGDX's `Input.vibrate(LIGHT)`, for moments and the turn button. The iOS launcher has to set
 `useHaptics`, no native code. Switch: Options > Sound > "Vibration".
