@@ -475,6 +475,9 @@ class TechPickerScreen(
         Concurrency.runOnGLThread {
             techNameToButton[tech.name]?.parent?.let {
                 scrollPane.scrollTo(it.x, it.y, it.width, it.height, true, true)
+                // Don't stop with the era header row only half visible
+                val eraHeaderHeight = (eraLabels.firstOrNull()?.height ?: 0f) + 4f
+                if (scrollPane.scrollY < eraHeaderHeight) scrollPane.scrollY = 0f
                 scrollPane.updateVisualScroll()
             }
         }
