@@ -55,7 +55,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var formation: List<Vector3> = emptyList()
     val isAircraft = unit.isAirUnit()
     /** Guards of a city are drawn smaller, not to dwarf it */
-    val size = if (offsetZ != 0f) 0.78f else 1f
+    val size = if (offsetZ != 0f) 0.58f else 1f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
     var clip = "idle"
     var clipTime = 0f
@@ -787,7 +787,8 @@ internal class Map3DView(
             if (copy != lastWorldCopy) areSpritesStale = true
             lastWorldCopy = copy
         }
-        val newUnitScale = zoom.pow(-0.45f).coerceIn(1f, 1.4f) * NEAR_UNIT_SCALE
+        // Out of proportion on the map, to be seen. Up close they come nearer to the size of the houses.
+        val newUnitScale = zoom.pow(-0.45f).coerceIn(1f, 1.4f) * NEAR_UNIT_SCALE * mix(1f, 0.65f, smoothStep(2f, MAX_ZOOM, zoom))
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
