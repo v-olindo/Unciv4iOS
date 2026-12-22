@@ -16,8 +16,12 @@ import com.unciv.ui.images.ImageGetter
 internal class BillboardBatch : Disposable {
     private class Run(val texture: Texture, val firstIndex: Int) { var indexCount = 0 }
 
+    /** Multiplies the colours of tile images */
+    val tone = Color(Color.WHITE)
+
     private var writer = MeshWriter(FLOATS_PER_VERTEX)
     private var indexCount = 0
+    private val toned = Color()
     private val runs = ArrayList<Run>()
     private var mesh: Mesh? = null
 
@@ -35,12 +39,12 @@ internal class BillboardBatch : Disposable {
             writer.put(towardsEye)
         }
 
-    /** Image lying flat on the ground */
-    fun addFlat(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, depth: Float, color: Color) =
+    /** Image lying flat on the ground, with its width along the direction ([alongX], [alongZ]) */
+    fun addFlat(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, depth: Float, color: Color, alongX: Float = 1f, alongZ: Float = 0f) =
         quad(region, color) { cornerX, cornerY ->
-            writer.put(x + cornerX * width)
+            writer.put(x + cornerX * width * alongX + cornerY * depth * alongZ)
             writer.put(y)
-            writer.put(z - cornerY * depth)
+            writer.put(z + cornerX * width * alongZ - cornerY * depth * alongX)
             writer.put(0f)
             writer.put(0f)
             writer.put(0.25f)
@@ -70,7 +74,7 @@ internal class BillboardBatch : Disposable {
         val drawable = ImageGetter.getDrawableOrNull(location) ?: return false
         fun add(region: TextureRegion, color: Color) {
             val width = TILE_IMAGE_WIDTH * scale
-            add(region, x, y, z, width, width * region.regionHeight / region.regionWidth, 0f, up, towardsEye, color)
+            add(region, x, y, z, width, width * region.regionHeight / region.regionWidth, 0f, up, towardsEye, toned.set(color).mul(tone))
         }
         add(drawable.region, Color.WHITE)
         for ((i, color) in layerColors.withIndex()) {
