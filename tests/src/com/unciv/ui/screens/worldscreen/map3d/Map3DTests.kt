@@ -234,7 +234,7 @@ class Map3DTests {
         assertTrue(answer!! > hit)
         assertTrue(end > answer && end < 5f)
         assertNull(playFight(outcome(isRanged = true)).second)
-        assertTrue(playFight(outcome(isRanged = true)).first > Fight3D.LOOSE_AT)
+        assertTrue(playFight(outcome(isRanged = true)).first > 0.2f)
         // First it has to get there
         assertTrue(playFight(outcome(), way = 3).first > playFight(outcome()).first + 0.5f)
     }

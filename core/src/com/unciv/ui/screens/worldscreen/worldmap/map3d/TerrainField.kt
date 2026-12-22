@@ -181,6 +181,12 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Whether the land itself shows this natural wonder. The others need their sprite. */
     fun shapesWonder(name: String) = name in PEAKS || name in MESAS || name in CRATERS || name in WONDER_LAKES
 
+    /** Whether it throws a shadow worth looking for */
+    fun isHigh(tile: Int) = when (reliefs[tile]) {
+        Relief.Mountain, Relief.Mesa, Relief.Hill, Relief.Crater -> true
+        else -> false
+    }
+
     fun isWater(tile: Int) = when (reliefs[tile]) {
         Relief.Coast, Relief.Ocean, Relief.Lake, Relief.Ice, Relief.Atoll -> true
         else -> false
@@ -339,10 +345,10 @@ class TerrainField(private val grid: HexGrid3D) {
         private val ICE = Look(0.76f, 0.83f, 0.89f, snow = 1f)
         private val MOUNTAIN = Look(0.45f, 0.42f, 0.38f, rock = 1f)
         private val LOOKS = hashMapOf(
-            Constants.grassland to Look(0.38f, 0.53f, 0.19f, grass = 1f),
-            Constants.plains to Look(0.64f, 0.59f, 0.29f, grass = 0.7f, sand = 0.2f),
-            Constants.desert to Look(0.88f, 0.76f, 0.50f, sand = 1f),
-            Constants.tundra to Look(0.52f, 0.52f, 0.40f, grass = 0.5f, rock = 0.3f, snow = 0.12f),
+            Constants.grassland to Look(0.35f, 0.47f, 0.21f, grass = 1f),
+            Constants.plains to Look(0.585f, 0.565f, 0.315f, grass = 0.7f, sand = 0.2f),
+            Constants.desert to Look(0.81f, 0.70f, 0.515f, sand = 1f),
+            Constants.tundra to Look(0.47f, 0.465f, 0.39f, grass = 0.5f, rock = 0.3f, snow = 0.12f),
             Constants.snow to Look(0.76f, 0.80f, 0.86f, snow = 1f),
         )
     }

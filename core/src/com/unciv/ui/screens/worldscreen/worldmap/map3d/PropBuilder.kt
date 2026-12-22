@@ -18,6 +18,10 @@ internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float =
 /** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
 internal class PropBuilder {
     private val writer = MeshWriter(FLOATS_PER_VERTEX)
+    val shadows = ShadowCasters()
+
+    /** Lets something cast a shadow. The larger pieces below do so by themselves, single solids do not. */
+    fun cast(x: Float, z: Float, radius: Float, height: Float) = shadows.add(x, z, radius, height)
 
     fun toMesh(): Mesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
 
@@ -136,21 +140,25 @@ internal class PropBuilder {
     }
 
     fun house(x: Float, y: Float, z: Float, size: Float, turn: Float, walls: Paint, roof: Paint) {
+        cast(x, z, size * 0.46f, size * 0.8f)
         box(x, y - 0.03f, z, size, size * 0.55f + 0.03f, size * 0.72f, turn, walls)
         gable(x, y + size * 0.55f, z, size * 1.12f, size * 0.42f, size * 0.9f, turn, roof, walls)
     }
 
     fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float) {
+        cast(x, z, size * 0.24f, size * 0.7f)
         cone(x, y + size * 0.10f, z, size * 0.34f, size * 0.10f, size * 0.55f, 5, paint.shade(0.82f), 0.5f, turn)
         cone(x, y + size * 0.45f, z, size * 0.25f, 0f, size * 0.62f, 5, paint, 0.6f, turn + 0.6f)
     }
 
     fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float) {
+        cast(x, z, size * 0.32f, size * 0.7f)
         cone(x, y - 0.02f, z, size * 0.07f, size * 0.05f, size * 0.40f, 4, TRUNK)
         blob(x, y + size * 0.24f, z, size * 0.36f, size * 0.68f, 6, paint, turn)
     }
 
     fun palm(x: Float, y: Float, z: Float, size: Float, turn: Float) {
+        cast(x + ShadowCasters.DIRECTION_X * size * 0.6f, z + ShadowCasters.DIRECTION_Z * size * 0.6f, size * 0.24f, size * 0.2f)
         cone(x, y - 0.02f, z, size * 0.055f, size * 0.035f, size * 0.85f, 4, Paint(0.52f, 0.42f, 0.28f))
         if (!writer.hasRoomFor(6 * 3)) return
         // Drooping fronds
@@ -172,6 +180,7 @@ internal class PropBuilder {
 
     /** Four-legged animal seen from afar */
     fun animal(x: Float, y: Float, z: Float, size: Float, turn: Float, coat: Paint, head: Paint = coat) {
+        cast(x, z, size * 0.42f, size * 0.5f)
         val dx = cos(turn)
         val dz = -sin(turn)
         box(x, y + size * 0.38f, z, size, size * 0.42f, size * 0.42f, turn, coat)
@@ -180,8 +189,10 @@ internal class PropBuilder {
             box(x + dx * size * 0.36f * side, y - 0.01f, z + dz * size * 0.36f * side, size * 0.12f, size * 0.42f, size * 0.36f, turn, coat.shade(0.7f))
     }
 
-    fun boulder(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) =
+    fun boulder(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) {
+        cast(x, z, size * 0.5f, size * 0.5f)
         blob(x, y - size * 0.15f, z, size * 0.6f, size * 0.85f, 5, paint, random.nextFloat() * 6f, 0.6f)
+    }
 
     fun boat(x: Float, y: Float, z: Float, size: Float, turn: Float) {
         box(x, y - size * 0.05f, z, size, size * 0.2f, size * 0.34f, turn, Paint(0.45f, 0.30f, 0.18f), Paint(0.60f, 0.44f, 0.28f))

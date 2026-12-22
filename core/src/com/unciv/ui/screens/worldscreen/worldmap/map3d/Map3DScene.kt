@@ -60,6 +60,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private var shaders = Map3DShaders(isEconomical())
     private val fog = FogTexture(grid)
     val paint = TilePaintTexture(grid)
+    private val shadowMask = ShadowMask(grid)
     /** Movement and attack arrows; refilled by the view */
     val arrows = ArrowBuilder(field, grid)
     private val detail = GeneratedTextures.createDetail()
@@ -154,6 +155,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         if (chunk.isSceneryStale) {
             chunk.scenery?.dispose()
             chunk.scenery = decorator.build(chunk.tiles.map { tileViews[it] }, civView, strings)
+            shadowMask.set(chunks.indexOf(chunk), chunk.scenery!!.shadowCasters)
             chunk.isSceneryStale = false
         }
     }
@@ -169,19 +171,28 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
+    private var viewX = 0f
+    private var viewY = 0f
+    private var viewWidth = 1f
+    private var viewHeight = 1f
+
     private val visibleChunks = ArrayList<Chunk>()
     private val visibleOffsets = ArrayList<Float>()
 
     /**
-     *  Draws into the current viewport.
+     *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      *  @return whether chunks are left to build, so another frame is needed
      */
-    fun draw(camera: Map3DCamera, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
+        this.viewX = viewX
+        this.viewY = viewY
+        this.viewWidth = viewWidth
+        this.viewHeight = viewHeight
         if (shaders.isEconomical != isEconomical()) {
             shaders.dispose()
             shaders = Map3DShaders(isEconomical())
@@ -198,6 +209,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthFunc(GL20.GL_LEQUAL)
         gl.glDisable(GL20.GL_CULL_FACE)
         gl.glDisable(GL20.GL_BLEND)
+        shadowMask.texture.bind(4)
         paint.texture.bind(3)
         detail.bind(2)
         fog.texture.bind(1)
@@ -220,16 +232,24 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         // After the ground, so that hidden paper costs nothing
         drawBackdrop(camera)
 
-        val props = begin(shaders.prop, camera, time)
-        forEachVisible(props) { chunk -> chunk.scenery?.props?.let { render(it, props, 0, it.numIndices) } }
-
+        // Before what stands on the ground, so that roads and fields cannot cover its feet
         gl.glEnable(GL20.GL_BLEND)
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         gl.glDepthMask(false)
         val decals = begin(shaders.decal, camera, time)
+        decals.setUniformf("u_shading", 1f)
         forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
 
+        gl.glDepthMask(true)
+        gl.glDisable(GL20.GL_BLEND)
+        val props = begin(shaders.prop, camera, time)
+        forEachVisible(props) { chunk -> chunk.scenery?.props?.let { render(it, props, 0, it.numIndices) } }
+
+        gl.glEnable(GL20.GL_BLEND)
+        gl.glDepthMask(false)
         arrows.mesh?.let {
+            decals.bind()
+            decals.setUniformf("u_shading", 0f)
             decals.setUniformf("u_offsetX", 0f)
             render(it, decals, 0, it.numIndices)
         }
@@ -268,6 +288,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             shader.setUniformi("u_fog", 1)
             shader.setUniformf("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
         }
+        if (shader.hasUniform("u_shadow")) {
+            shader.setUniformi("u_shadow", 4)
+            shader.setUniformf("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
+        }
+        if (shader.hasUniform("u_view")) shader.setUniformf("u_view", viewX, viewY, 1f / viewWidth, 1f / viewHeight)
         if (shader.hasUniform("u_time")) shader.setUniformf("u_time", time)
         return shader
     }
@@ -356,7 +381,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
         }
-        for (disposable in listOf(models, sprites, shadows, shaders, fog, paint, arrows, detail, softDot, backdrop)) disposable.dispose()
+        for (disposable in listOf(models, sprites, shadows, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop)) disposable.dispose()
     }
 
     companion object {

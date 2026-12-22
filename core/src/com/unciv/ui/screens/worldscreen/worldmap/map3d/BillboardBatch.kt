@@ -39,12 +39,12 @@ internal class BillboardBatch : Disposable {
             writer.put(towardsEye)
         }
 
-    /** Image lying flat on the ground */
-    fun addFlat(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, depth: Float, color: Color) =
+    /** Image lying flat on the ground, with its width along the direction ([alongX], [alongZ]) */
+    fun addFlat(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, depth: Float, color: Color, alongX: Float = 1f, alongZ: Float = 0f) =
         quad(region, color) { cornerX, cornerY ->
-            writer.put(x + cornerX * width)
+            writer.put(x + cornerX * width * alongX + cornerY * depth * alongZ)
             writer.put(y)
-            writer.put(z - cornerY * depth)
+            writer.put(z + cornerX * width * alongZ - cornerY * depth * alongX)
             writer.put(0f)
             writer.put(0f)
             writer.put(0.25f)

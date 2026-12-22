@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
@@ -33,6 +34,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         val centerX = grid.x[tile]
         val centerZ = grid.z[tile]
         // Two small unsigned shorts in the space of one float
+        val mayBeShaded = isNearHighGround(tile)
         val tileCoord = Float.fromBits((grid.row[tile] shl 16) or grid.column[tile])
         forEachPoint { a, b ->
             val x = centerX + (a + b * 0.5f) / DETAIL
@@ -48,10 +50,34 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             writer.put(sample.height)
             writer.put(z)
             writer.put(MeshWriter.packBytes(0.5f - slopeX / length / 2, 0.5f - slopeZ / length / 2, sample.river, edgeDistance(a, b) / DETAIL.toFloat()))
-            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, 1f))
+            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, if (mayBeShaded) sunlight(x, z, visibleHeight(sample)) else 1f))
             writer.put(MeshWriter.packBytes(sample.grass, sample.sand, sample.rock, sample.snow))
             writer.put(tileCoord)
         }
+    }
+
+    /** Whether anything high enough to shade it lies towards the sun */
+    private fun isNearHighGround(tile: Int): Boolean {
+        if (field.isHigh(tile)) return true
+        for (k in SUNWARD) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor >= 0 && (field.isHigh(neighbor) || SUNWARD.any { grid.neighbors[neighbor * 6 + it].let { next -> next >= 0 && field.isHigh(next) } })) return true
+        }
+        return false
+    }
+
+    /** How much of the sun reaches this point past the land around it: 1 all, 0 nothing */
+    private fun sunlight(x: Float, z: Float, height: Float): Float {
+        var shade = 0f
+        for (distance in SHADE_STEPS) {
+            val atX = x - ShadowCasters.DIRECTION_X * distance
+            val atZ = z - ShadowCasters.DIRECTION_Z * distance
+            val tile = grid.tileAt(atX, atZ)
+            if (tile < 0) continue
+            val ray = height + distance / ShadowCasters.LENGTH
+            shade = max(shade, (field.surfaceHeight(tile, grid.wrapNear(atX, grid.x[tile]), atZ, slope) - ray) / (0.08f + 0.12f * distance))
+        }
+        return 1 - min(1f, shade)
     }
 
     private fun visibleHeight(sample: TerrainField.Sample) = max(0f, sample.height)
@@ -73,13 +99,16 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         const val COARSE_INDICES_PER_TILE = INDICES_PER_TILE / 4
         private const val FLOATS_PER_VERTEX = 7
         private const val SLOPE_STEP = 0.06f
+        /** Neighbours towards the sun: above, upper left, lower left */
+        private val SUNWARD = intArrayOf(1, 2, 3)
+        private val SHADE_STEPS = floatArrayOf(0.18f, 0.4f, 0.7f, 1.1f, 1.6f)
 
         private fun edgeDistance(a: Int, b: Int) = max(max(abs(a), abs(b)), abs(a + b))
         private fun inside(a: Int, b: Int) = edgeDistance(a, b) <= DETAIL
 
         private inline fun forEachPoint(action: (a: Int, b: Int) -> Unit) {
             for (b in -DETAIL..DETAIL)
-                for (a in max(-DETAIL, -DETAIL - b)..kotlin.math.min(DETAIL, DETAIL - b))
+                for (a in max(-DETAIL, -DETAIL - b)..min(DETAIL, DETAIL - b))
                     action(a, b)
         }
 

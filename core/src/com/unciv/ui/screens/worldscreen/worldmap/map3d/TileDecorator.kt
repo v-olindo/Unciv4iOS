@@ -23,7 +23,7 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /** Everything standing or lying on the ground of one chunk, except units */
-internal class ChunkScenery(val props: Mesh?, val decals: Mesh?, val sprites: BillboardBatch) {
+internal class ChunkScenery(val props: Mesh?, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters) {
     fun dispose() {
         props?.dispose()
         decals?.dispose()
@@ -97,7 +97,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
         sprites.finish()
-        return ChunkScenery(props.toMesh(), decals.toMesh(), sprites)
+        return ChunkScenery(props.toMesh(), decals.toMesh(), sprites, props.shadows)
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
@@ -335,7 +335,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     private fun tent(x: Float, y: Float, z: Float, size: Float, turn: Float, paint: Paint) =
-        props.gable(x, y - 0.01f, z, size, size * 0.8f, size * 0.9f, turn, paint, paint.shade(0.55f))
+        props.run {
+            cast(x, z, size * 0.4f, size * 0.6f)
+            gable(x, y - 0.01f, z, size, size * 0.8f, size * 0.9f, turn, paint, paint.shade(0.55f))
+        }
 
     private fun farm(isIrrigated: Boolean) {
         // Fields of furrows lying in different directions around the centre
@@ -378,6 +381,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val direction = i * 2 * PI.toFloat() / 20
             at(cos(direction) * radius, sin(direction) * radius) { x, y, z ->
                 props.box(x, y - 0.03f, z, 0.20f, height + (i % 2) * 0.03f, 0.05f, PI.toFloat() / 2 - direction, paint)
+                props.cast(x, z, 0.08f, height)
             }
         }
     }
@@ -415,6 +419,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
         // The heart of the city: a stepped temple, later a hall with a spire, later towers
         at(0f, -0.12f) { x, y, z ->
+            props.cast(x, z, 0.22f, 0.40f)
             if (isModern) for (i in 0 until 5) {
                 val towerX = x + (i - 2) * 0.17f
                 val height = 0.75f - abs(i - 2) * 0.16f + random.nextFloat() * 0.12f
@@ -435,6 +440,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 // Streets roughly face the centre
                 val turn = atan2(localX, localZ) + (random.nextFloat() - 0.5f) * 0.4f
                 val tone = 0.9f + random.nextFloat() * 0.18f
+                if (isModern) props.cast(x, z, size * 0.5f, size * 1.2f)
                 if (isModern) props.box(x, y - 0.03f, z, size, size * (0.8f + random.nextFloat() * 1.2f), size, turn, walls.shade(tone), roof)
                 else props.house(x, y, z, size, turn, walls.shade(tone), roof.shade(tone))
             }
@@ -504,10 +510,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
-        private val PINE = Paint(0.17f, 0.34f, 0.15f, 0.8f)
-        private val COLD_PINE = Paint(0.23f, 0.36f, 0.27f, 0.7f)
-        private val OAK = Paint(0.28f, 0.44f, 0.14f, 0.8f)
-        private val JUNGLE = Paint(0.17f, 0.42f, 0.12f, 0.8f)
+        private val PINE = Paint(0.17f, 0.30f, 0.17f, 0.8f)
+        private val COLD_PINE = Paint(0.22f, 0.33f, 0.28f, 0.7f)
+        private val OAK = Paint(0.31f, 0.41f, 0.17f, 0.8f)
+        private val JUNGLE = Paint(0.18f, 0.37f, 0.14f, 0.8f)
         private val REED = Paint(0.48f, 0.55f, 0.24f, 1f)
         private val STONE = Paint(0.58f, 0.56f, 0.52f)
         private val TIMBER = Paint(0.42f, 0.29f, 0.17f)

@@ -424,7 +424,10 @@ internal class Map3DView(
         val isUnfinished: Boolean
         if (settings.map3dQuality == GameSettings.Map3DQuality.Full) {
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
-            isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+            isUnfinished = scene.draw(
+                camera, HdpiUtils.toBackBufferX(area.x.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.y.toInt()).toFloat(),
+                HdpiUtils.toBackBufferX(area.width.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.height.toInt()).toFloat(), time, isCoarse, ::drawModels
+            )
             HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
             batch.begin()
             return isUnfinished
@@ -436,7 +439,7 @@ internal class Map3DView(
             (HdpiUtils.toBackBufferY(area.height.toInt()) * ECONOMY_RENDER_SCALE).toInt()
         )
         small.begin()
-        isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+        isUnfinished = scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, ::drawModels)
         small.end()
         HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
         batch.begin()
@@ -600,12 +603,21 @@ internal class Map3DView(
         for (figure in figures) {
             if (figure.model != null) {
                 // The size of the arms held out counts too, so people get a fixed one
-                if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.52f, 0.38f)
-                for (slot in figure.formation)
+                if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.42f, 0.34f)
+                for (slot in figure.formation) {
+                    val x = figure.x + slot.x * unitScale
+                    val z = figure.z + slot.z * unitScale
+                    // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
-                        shadowRegion, figure.x + slot.x * unitScale + 0.05f, figure.y + 0.02f, figure.z + slot.z * unitScale - 0.02f,
-                        tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0f, 0f, 0f, SHADOW * figure.alpha)
+                        shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.42f * figure.alpha)
                     )
+                    val width = if (figure.model.isBroadside) max(tmp2.x, tmp2.y) * 0.8f else 0.40f
+                    val length = figure.model.height * 0.75f + width * 0.5f
+                    scene.shadows.addFlat(
+                        shadowRegion, x + ShadowCasters.DIRECTION_X * length * 0.36f * unitScale, figure.y + 0.02f, z + ShadowCasters.DIRECTION_Z * length * 0.36f * unitScale,
+                        length * unitScale, width * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.38f * figure.alpha), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z
+                    )
+                }
                 continue
             }
             if (!settings.showPixelUnits) continue
@@ -973,7 +985,6 @@ internal class Map3DView(
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)
         private val PAST_ARROW = Color(0.97f, 0.95f, 0.88f, 0.65f)
         private val ATTACK_ARROW = Color(0.90f, 0.20f, 0.15f, 0.9f)
-        private const val SHADOW = 0.45f
         private const val DUST_SECONDS = 0.5f
         private val ARROW_SHAFT = Color(0.20f, 0.13f, 0.08f, 1f)
         private val TRACER = Color(1f, 0.85f, 0.45f, 0.95f)
