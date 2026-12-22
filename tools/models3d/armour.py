@@ -1,10 +1,10 @@
 """Armour, helmets, shields and weapons of particular armies. Same conventions as kit.py."""
 from math import cos, pi, sin
 from figure import NATION1, NATION2, PLAIN
-from geometry import add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, spot as mark, translation, tube
+from geometry import Leather, Metal, add, ball, box, flat, moved, multiply, plate, ring_points, rotation, scale, spot as mark, translation, tube
 from kit import (BLACK, BRONZE, COPPER, DARK_WOOD, FUR, HAND_L, HAND_R, HIDE, LEATHER, LINEN, STONE, WHITE, WOOD, _in_right_hand, _on_left_arm)
 
-GOLD, SILVER, OBSIDIAN, JADE = (0.95, 0.74, 0.28), (0.82, 0.83, 0.86), (0.14, 0.15, 0.19), (0.30, 0.62, 0.46)
+GOLD, SILVER, OBSIDIAN, JADE = Metal((0.95, 0.74, 0.28)), Metal((0.82, 0.83, 0.86)), Metal((0.14, 0.15, 0.19)), (0.30, 0.62, 0.46)
 STRAW, WICKER = (0.86, 0.76, 0.50), (0.78, 0.62, 0.36)
 
 
@@ -517,7 +517,7 @@ def foot_plough(f):
 
 # --- Classical era
 
-def mail_shirt(f, color=(0.50, 0.51, 0.55)):
+def mail_shirt(f, color=Metal((0.50, 0.51, 0.55))):
     """Iron rings to the hips, doubled at the shoulders"""
     f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.170, 0.208, 8, 0.76, caps=False) + tube((0, 1.27, 0.01), (0, 1.475, 0), 0.208, 0.130, 8, 0.72), color)
     f.put('hips', tube((0, 1.04, 0), (0, 0.80, 0.01), 0.170, 0.212, 8, 0.82, caps=False), color)
@@ -537,6 +537,16 @@ def segmented_plate(f, color):
     for side, s in (('R', -1), ('L', 1)):
         for i in range(3):
             f.put('arm' + side, tube((s * (0.200 + 0.010 * i), 1.475 - 0.062 * i, 0), (s * (0.210 + 0.010 * i), 1.405 - 0.062 * i, 0), 0.080 + 0.004 * i, 0.094 - 0.004 * i, 7, caps=i == 0), color)
+    import geometry
+    if geometry.LEVEL:
+        for i in range(5):
+            y, r = 1.034 + 0.062 * i, 0.176 + 0.008 * i
+            for a in (-0.62, -0.30, 0.30, 0.62): f.put('torso', ball(((r + 0.006) * sin(a), y, (r + 0.006) * 0.78 * cos(a) + 0.005), 0.0085, 0.0085, 0.0085, 5, 3), BRONZE)
+        for s in (-1, 1):
+            for z in (0.045, -0.045): f.put('torso', box((s * 0.095, 1.425, 0.075 + z * 0.4), 0.018, 0.085, 0.012), BRONZE)
+        # Focale: the scarf that keeps the plates off the neck
+        f.put('torso', ball((0, 1.480, 0.012), 0.092, 0.040, 0.088, 8, 4), (0.62, 0.20, 0.16))
+        f.put('torso', ball((0.0, 1.445, 0.092), 0.036, 0.034, 0.026, 6, 3), (0.62, 0.20, 0.16))
     for y in (1.06, 1.18, 1.30): f.put('torso', box((0, y, 0.158 + 0.005 * (y > 1.1)), 0.05, 0.022, 0.016), BRONZE)
 
 
@@ -548,7 +558,7 @@ def gallic_helmet(f, color=BRONZE):
     for s in (-1, 1): f.put('head', box((s * 0.094, 1.590, 0.022), 0.020, 0.135, 0.090), color)
 
 
-def spangen_helmet(f, color=(0.62, 0.63, 0.67), bands=BRONZE):
+def spangen_helmet(f, color=Metal((0.62, 0.63, 0.67)), bands=BRONZE):
     """Pointed helmet of plates riveted to a bronze frame, with a nose guard"""
     f.put('head', tube((0, 1.670, -0.004), (0, 1.775, -0.008), 0.120, 0.100, 8, 1.06, caps=False), color)
     f.put('head', tube((0, 1.775, -0.008), (0, 1.880, -0.012), 0.100, 0.006, 8, 1.06), color)
@@ -571,7 +581,13 @@ def scutum(f):
         for t in (-1, 1):
             wing = [(s * 0.03, t * 0.12, 0.074), (s * 0.19, t * 0.34, 0.032), (s * 0.19, t * 0.20, 0.032), (s * 0.10, t * 0.10, 0.062)]
             f.hold('foreL', [flat(wing[0], wing[1], wing[2]), flat(wing[0], wing[2], wing[3])], WHITE, NATION2, at=at)
-    boss(f, at, 0.080, (0.74, 0.75, 0.78), 0.080)
+    boss(f, at, 0.080, Metal((0.62, 0.63, 0.67)), 0.080)
+    import geometry
+    if geometry.LEVEL:
+        for s in (-1, 1):
+            f.hold('foreL', box((0, s * 0.448, 0.022), 0.50, 0.018, 0.022), BRONZE, at=at)
+            for y in (-0.36, -0.18, 0.0, 0.18, 0.36): f.hold('foreL', ball((s * 0.243, y, -0.012), 0.012, 0.012, 0.012, 5, 3), BRONZE, at=at)
+        for a in range(4): f.hold('foreL', ball((0.060 * cos(pi * a / 2 + 0.78), 0.060 * sin(pi * a / 2 + 0.78), 0.092), 0.009, 0.009, 0.008, 5, 3), BRONZE, at=at)
 
 
 def khopesh(f, metal=BRONZE):
@@ -585,7 +601,7 @@ def khopesh(f, metal=BRONZE):
     f.hold('foreR', plate([inner[3], outer[3], outer[4]], 0.016), metal, at=at)
 
 
-def leaf_sword(f, metal=(0.62, 0.63, 0.67)):
+def leaf_sword(f, metal=Metal((0.62, 0.63, 0.67))):
     """Broad iron blade, widest near the tip"""
     at = _in_right_hand((22, -30, 14))
     f.hold('foreR', tube((0, -0.09, 0), (0, 0.06, 0), 0.018, 0.018, 5), DARK_WOOD, at=at)
@@ -618,7 +634,7 @@ def tomahawk(f):
 
 # --- Medieval
 
-STEEL, DARK_STEEL = (0.62, 0.63, 0.67), (0.44, 0.45, 0.49)
+STEEL, DARK_STEEL = Metal((0.62, 0.63, 0.67)), Metal((0.44, 0.45, 0.49))
 
 
 def surcoat(f, team=NATION1, cross=NATION2, length=0.46):

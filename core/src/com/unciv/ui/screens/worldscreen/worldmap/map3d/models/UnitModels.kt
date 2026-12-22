@@ -3,11 +3,13 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.models
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.Texture.TextureFilter
+import com.badlogic.gdx.graphics.Texture.TextureWrap
 import com.badlogic.gdx.graphics.VertexAttributes
 import com.badlogic.gdx.graphics.g3d.Model
 import com.badlogic.gdx.graphics.g3d.ModelInstance
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader
-import com.badlogic.gdx.graphics.g3d.model.Node
 import com.badlogic.gdx.graphics.g3d.model.NodePart
 import com.badlogic.gdx.graphics.g3d.utils.AnimationController
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
@@ -47,7 +49,13 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
 class UnitModel(private val model: Model) : Disposable {
     private val instance = ModelInstance(model)
     private val controller = AnimationController(instance)
-    private val part: NodePart = instance.nodes.firstNotNullOf { findPart(it) }
+    private val parts = instance.nodes.first { it.id == "figure" }.parts
+    private val part: NodePart = parts.first()
+    private val detailed: NodePart = parts.last()
+
+    /** Whether it is seen close enough for the detailed mesh, if it has one */
+    var isClose = false
+    private val shown get() = if (isClose) detailed.meshPart else part.meshPart
     private val boneValues = FloatArray(part.bones.size * 16)
 
     /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
@@ -63,8 +71,8 @@ class UnitModel(private val model: Model) : Disposable {
         require(part.bones.size <= Map3DShaders.MAX_BONES) { "Model has ${part.bones.size} bones, the shader takes ${Map3DShaders.MAX_BONES}" }
     }
 
-    val triangles get() = part.meshPart.size / 3
-    val vertices get() = part.meshPart.mesh.numVertices
+    val triangles get() = shown.size / 3
+    val vertices get() = shown.mesh.numVertices
 
     /** Poses the figure. Models without this animation keep their pose. */
     fun pose(animation: String, time: Float) {
@@ -78,7 +86,7 @@ class UnitModel(private val model: Model) : Disposable {
     fun draw(shader: ShaderProgram, world: Matrix4) {
         shader.setUniformMatrix("u_world", world)
         shader.setUniformMatrix4fv("u_bones[0]", boneValues, 0, boneValues.size)
-        part.meshPart.mesh.render(shader, GL20.GL_TRIANGLES, part.meshPart.offset, part.meshPart.size)
+        shown.mesh.render(shader, GL20.GL_TRIANGLES, shown.offset, shown.size)
     }
 
     /** Size at rest, without what only appears for a moment: flashes, smoke and shots */
@@ -107,7 +115,6 @@ class UnitModel(private val model: Model) : Disposable {
     companion object {
         private val PASSING = setOf("flash", "smoke", "shot")
 
-        private fun findPart(node: Node): NodePart? = node.parts.firstOrNull() ?: node.children.firstNotNullOfOrNull { findPart(it) }
     }
 }
 
@@ -119,8 +126,18 @@ class UnitModels : Disposable {
     private val lookup = UnitModelLookup({ packed(it).exists() || text(it).exists() }, cultures::get)
     private val names = HashMap<String, String?>()
     private val models = HashMap<String, UnitModel?>()
+    private val surface = Texture(Gdx.files.internal("$FOLDER/Surface.png"), true)
+
+    /** Whether units are seen close enough to draw them in detail */
+    var isClose = false
+        set(value) {
+            field = value
+            for (model in models.values) model?.isClose = value
+        }
 
     init {
+        surface.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+        surface.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
         val cultureFile = Gdx.files.internal("$FOLDER/Cultures.json")
         if (cultureFile.exists())
             for (culture in JsonReader().parse(cultureFile))
@@ -141,7 +158,7 @@ class UnitModels : Disposable {
         val name = names.getOrPut("$base-$nation") {
             lookup.find(base, nation, unit.civ().getStyle(), replaces)
         } ?: return null
-        return models.getOrPut(name) { load(name) }
+        return models.getOrPut(name) { load(name)?.also { it.isClose = isClose } }
     }
 
     private fun load(name: String): UnitModel? = try {
@@ -160,12 +177,23 @@ class UnitModels : Disposable {
     override fun dispose() {
         for (model in models.values) model?.dispose()
         models.clear()
+        surface.dispose()
+    }
+
+    /** Once per frame, before drawing any unit */
+    fun bindSurface(shader: ShaderProgram) {
+        surface.bind(SURFACE_UNIT)
+        Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        shader.setUniformi("u_surface", SURFACE_UNIT)
     }
 
     companion object {
         const val FOLDER = "Models3D"
         private const val LAST_ERA_OF_OARS = 2 // Medieval
         private const val LAST_ERA_OF_SAIL = 3 // Renaissance
+
+        /** Out of the way of the textures the map uses */
+        private const val SURFACE_UNIT = 5
 
         fun setNationColors(shader: ShaderProgram, outer: Color, inner: Color) {
             shader.setUniformf("u_nation1", outer.r, outer.g, outer.b)

@@ -490,6 +490,8 @@ internal class Map3DView(
     }
 
     private fun drawModels(shader: ShaderProgram) {
+        scene.models.isClose = mapHolder.scaleX >= DETAILED_UNITS_ZOOM && settings.map3dQuality == GameSettings.Map3DQuality.Full
+        scene.models.bindSurface(shader)
         for (figure in figures) {
             val model = figure.model ?: continue
             if (!camera.isVisible(figure.x, figure.z, 1f)) continue
@@ -672,6 +674,7 @@ internal class Map3DView(
         private const val OFF_SCREEN = -5000f
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val FLAG_HEIGHT = 1.12f
+        private const val DETAILED_UNITS_ZOOM = 0.9f
         private const val NEAR_UNIT_SCALE = 1.08f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f

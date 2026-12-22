@@ -1,22 +1,46 @@
 #!/usr/bin/env python3
-"""Writes all generated unit models. Run from anywhere: python3 tools/models3d/build.py"""
+"""
+Writes all generated unit models. Run from anywhere: python3 tools/models3d/build.py [detail level, default 1] [parts of names, comma separated]
+Level 0 needs nothing but Python; the others bake shadows with Blender's module, see README.md. Uses every processor.
+"""
 import os
 import sys
+from multiprocessing import Pool
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import geometry
 from units import UNITS
 
 MAX_TRIANGLES = 3600  # for all figures of a unit together
 OUTPUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 
+
+
+def write(job):
+    name, level = job
+    geometry.set_level(0)
+    figure, slots = UNITS[name]()
+    near = None
+    if level:
+        geometry.set_level(level)
+        near = UNITS[name]()[0]
+        if not os.environ.get('NO_BAKE'):
+            import bake
+            bake.bake(near)
+    path = os.path.join(OUTPUT, name + '.u3d')
+    triangles, vertices = figure.write(path, slots, near)
+    return name, triangles, triangles * len(slots), len(near.indices) // 3 if near else 0, os.path.getsize(path)
+
+
 if __name__ == '__main__':
+    level = int(sys.argv[1]) if len(sys.argv) > 1 else 1
+    wanted = sys.argv[2].split(',') if len(sys.argv) > 2 else ['']
     os.makedirs(OUTPUT, exist_ok=True)
-    total = 0
-    for name, make in UNITS.items():
-        figure, slots = make()
-        path = os.path.join(OUTPUT, name + '.u3d')
-        triangles, vertices = figure.write(path, slots)
-        print(f'{name}: {triangles} triangles, {vertices} vertices, {os.path.getsize(path) // 1024} KB')
-        total += os.path.getsize(path)
-        if triangles * len(slots) > MAX_TRIANGLES: sys.exit(f'{name} is over the budget of {MAX_TRIANGLES} triangles')
-    print(f'{len(UNITS)} models, {total // 1024} KB')
+    total = count = 0
+    with Pool() as pool:
+        for name, triangles, all_figures, detailed, size in pool.imap(write, [(n, level) for n in UNITS if any(w in n for w in wanted)]):
+            print(f'{name}: {triangles} triangles, {detailed} in detail, {size // 1024} KB')
+            total += size
+            count += 1
+            if all_figures > MAX_TRIANGLES: sys.exit(f'{name} is over the budget of {MAX_TRIANGLES} triangles')
+    print(f'{count} models, {total // 1024} KB')

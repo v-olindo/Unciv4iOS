@@ -7,7 +7,7 @@ from cultures import CULTURES, IRON
 from figure import NATION1, NATION2, PLAIN, RIDERS, SQUAD, WHOLE, Figure
 from rigs import ARCHER, BALLISTA, CATAPULT, ELEPHANT, HUMANOID, LANCER
 
-STEEL, MAIL = armour.STEEL, (0.50, 0.51, 0.55)
+STEEL, MAIL = armour.STEEL, armour.DARK_STEEL
 
 
 # --- What the heavier troops of each culture wear over their everyday dress: armour, helmet, sword and shield

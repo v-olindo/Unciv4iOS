@@ -358,25 +358,66 @@ void main() {
 attribute vec3 a_position;
 attribute vec3 a_normal;
 attribute vec4 a_color;      // a: 1 plain, 0.5 first nation colour, 0 second nation colour
-attribute vec2 a_boneWeight0;
+attribute vec2 a_boneWeight0; // two bones
+attribute vec2 a_boneWeight1; // weight of the first bone; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
+attribute vec2 a_texCoord0;
 uniform mat4 u_projView;
 uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
 uniform vec3 u_nation1;
 uniform vec3 u_nation2;
 varying vec3 v_color;
+#ifndef ECONOMY
+varying vec3 v_normal;
+varying vec3 v_surface;      // texture coordinates, material
+#endif
 void main() {
-    mat4 bone = u_world * u_bones[int(a_boneWeight0.x + 0.5)];
-    vec3 normal = normalize((bone * vec4(a_normal, 0.0)).xyz);
+    vec4 at = u_bones[int(a_boneWeight0.x + 0.5)] * vec4(a_position, 1.0) * a_boneWeight1.x + u_bones[int(a_boneWeight0.y + 0.5)] * vec4(a_position, 1.0) * (1.0 - a_boneWeight1.x);
+    vec3 turned = (u_bones[int(a_boneWeight0.x + 0.5)] * vec4(a_normal, 0.0)).xyz * a_boneWeight1.x + (u_bones[int(a_boneWeight0.y + 0.5)] * vec4(a_normal, 0.0)).xyz * (1.0 - a_boneWeight1.x);
+    vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
-    vec3 base = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * nation;
-    v_color = base * lightOn(normal) * 1.08;
-    gl_Position = u_projView * bone * vec4(a_position, 1.0);
+    v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * nation;
+#ifdef ECONOMY
+    v_color *= lightOn(normal) * 1.08;
+#else
+    v_normal = normal;
+    v_surface = vec3(a_texCoord0, a_boneWeight1.y);
+#endif
+    gl_Position = u_projView * u_world * vec4(at.xyz, 1.0);
 }
 """
         private const val MODEL_FRAGMENT = """
 varying vec3 v_color;
+#ifdef ECONOMY
 void main() { gl_FragColor = vec4(v_color, 1.0); }
+#else
+uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b metal, a fur
+varying vec3 v_normal;
+varying vec3 v_surface;
+const vec3 EYE = vec3(0.0, 0.77, 0.64); // about where the camera is, whatever the zoom
+void main() {
+    vec4 patterns = texture2D(u_surface, v_surface.xy);
+    vec4 is = clamp(1.0 - abs(v_surface.z - vec4(0.0, 2.0, 3.0, 4.0)), 0.0, 1.0);
+    float isSkin = clamp(1.0 - abs(v_surface.z - 1.0), 0.0, 1.0);
+    float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
+    vec3 normal = normalize(v_normal);
+    vec3 base = v_color * (1.0 + grain * dot(is, vec4(0.42, 0.75, 0.40, 0.95)));
+    float facing = max(dot(normal, EYE), 0.0);
+    float gloss = max(dot(normal, normalize(SUN + EYE)), 0.0);
+    vec3 color = base * lightOn(normal);
+    // Metal mirrors a bright sky above a dark horizon
+    float sky = normal.y * facing * 2.0 - EYE.y;
+    vec3 mirror = base * (0.34 + 1.05 * smoothstep(-0.25, 0.65, sky + grain * 0.5)) + vec3(1.0, 0.96, 0.86) * pow(gloss, 36.0) * (0.85 + grain);
+    color = mix(color, mirror * (0.55 + 0.45 * lightOn(normal)), is.z * 0.85);
+    color += vec3(1.0, 0.95, 0.85) * (pow(gloss, 14.0) * (is.y * 0.14 + isSkin * 0.05));
+    // Light from behind picks figures out from the ground
+    float rim = 1.0 - facing;
+    color += (base * 0.6 + vec3(0.10, 0.12, 0.15)) * rim * rim * rim * (0.5 + 0.5 * normal.y) * 0.6;
+    // Bright cloth keeps its folds instead of turning into plain white
+    color = color / (1.0 + 0.16 * max(color - 0.62, 0.0) / 0.38);
+    gl_FragColor = vec4(color, 1.0);
+}
+#endif
 """
     }
 }

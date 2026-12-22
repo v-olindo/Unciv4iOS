@@ -1,12 +1,13 @@
 """Animals, chariots and siege engines, and the people on them. Sizes in metres next to the stylised people of rigs.py."""
 from math import pi
 from figure import NATION1, NATION2, PLAIN, Person
-from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
+from geometry import Fur, Leather, Metal, add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
+import geometry
 from kit import BRONZE, DARK_WOOD, LEATHER, WHITE, WOOD
 from rigs import (ARM_PIVOT, CAMEL_RIDER_AT, TREBUCHET_PIVOT, THROWER_AXLES, ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,
                   RIDER_AT, RIDER_SIZE, STAND, TEAM_AT, UPPER, _PUSH)
 
-BAY, DUN, GREY, CHESTNUT = (0.46, 0.27, 0.15), (0.74, 0.58, 0.36), (0.74, 0.72, 0.69), (0.60, 0.33, 0.17)
+BAY, DUN, GREY, CHESTNUT = Fur((0.46, 0.27, 0.15)), Fur((0.74, 0.58, 0.36)), Fur((0.74, 0.72, 0.69)), Fur((0.60, 0.33, 0.17))
 
 SEATED = dict(STAND, hips=(0, 0, 0), legR=(-52, 0, -34), shinR=(58, 0, 20), legL=(-52, 0, 34), shinL=(58, 0, -20))
 
@@ -29,6 +30,16 @@ def horse(f, coat=BAY, mane=(0.12, 0.08, 0.06), at=(0, 0, 0), mirrored=False, so
     for s in (-1, 1):
         put('neck', tube((s * 0.055, 1.55, 0.74), (s * 0.070, 1.67, 0.73), 0.034, 0.0, 4), coat)
         put('neck', ball((s * 0.095, 1.46, 0.87), 0.014, 0.022, 0.022, 4, 3), (0.05, 0.04, 0.04))
+    if geometry.LEVEL:
+        # Muscles, eyelids, nostrils and mouth
+        for s in (-1, 1):
+            put('body', ball((s * 0.135, 0.90, 0.36), 0.105, 0.175, 0.13, 7, 5), coat)
+            put('body', ball((s * 0.135, 0.93, -0.42), 0.125, 0.20, 0.185, 7, 5), coat)
+            put('neck', ball((s * 0.058, 1.40, 0.83), 0.045, 0.075, 0.070, 6, 4), coat)
+            put('neck', ball((s * 0.090, 1.472, 0.862), 0.017, 0.012, 0.030, 5, 3), scale(coat, 0.7))
+            put('neck', ball((s * 0.036, 1.275, 1.140), 0.012, 0.016, 0.012, 5, 3), (0.10, 0.07, 0.07))
+        put('neck', box((0, 1.208, 1.125), 0.088, 0.006, 0.050), (0.14, 0.09, 0.08))
+        put('neck', moved(plate([(-0.012, -0.10), (0.012, -0.10), (0.020, 0.05), (-0.020, 0.05)], 0.006), multiply(translation((0, 1.455, 0.985)), rotation(-42, 0, 0))), (0.93, 0.90, 0.85))
     # Mane along the crest of the neck, and a forelock
     crest = [(1.60, 0.74), (1.55, 0.62), (1.42, 0.52), (1.26, 0.40), (1.16, 0.28)]
     base = [(1.50, 0.78), (1.42, 0.70), (1.28, 0.62), (1.12, 0.50), (1.10, 0.32)]
@@ -119,7 +130,7 @@ def reins(f, at_x=0.27, x=-0.21):
 
 # --- Elephant
 
-HIDE_GREY = (0.50, 0.47, 0.45)
+HIDE_GREY = Leather((0.50, 0.47, 0.45))
 
 
 def elephant(f, hide=HIDE_GREY, ears=1.0):
@@ -144,6 +155,16 @@ def elephant(f, hide=HIDE_GREY, ears=1.0):
             f.put(where + 'Leg' + side, tube((s * 0.27, top, z), (s * 0.27, 0.50, z), 0.215, 0.165, 7), hide)
             f.put(where + 'Shin' + side, tube((s * 0.27, 0.54, z), (s * 0.27, 0.0, z + 0.01), 0.165, 0.185, 7), scale(hide, 0.92))
             f.put(where + 'Shin' + side, tube((s * 0.27, 0.0, z + 0.03), (s * 0.27, 0.06, z + 0.03), 0.195, 0.190, 7), (0.80, 0.74, 0.62))
+    if geometry.LEVEL:
+        for side, s in (('R', -1), ('L', 1)):
+            f.put('neck', ball((s * 0.232, 1.625, 1.015), 0.030, 0.018, 0.048, 6, 4), scale(hide, 0.82))
+            f.put('neck', ball((s * 0.15, 1.30, 1.06), 0.075, 0.075, 0.075, 7, 4), hide)
+            for where, z in (('fore', 0.46), ('hind', -0.52)):
+                for i in range(4): f.put(where + 'Shin' + side, ball((s * 0.27 + (i - 1.5) * 0.085, 0.052, z + 0.175 - 0.022 * abs(i - 1.5) ** 2), 0.036, 0.044, 0.024, 5, 3), (0.86, 0.80, 0.68))
+                f.put(where + 'Leg' + side, tube((s * 0.27, 0.575, z), (s * 0.27, 0.535, z), 0.184, 0.180, 7, caps=False), scale(hide, 0.86))
+        for i in range(8):
+            y = 1.36 - 0.075 * i
+            f.put('trunk', tube((0, y, 1.13 + 0.035 * min(i, 3)), (0, y - 0.018, 1.135 + 0.035 * min(i, 3)), 0.133 - 0.0055 * i, 0.131 - 0.0055 * i, 7, caps=False), scale(hide, 0.80))
     f.put('tail', tube((0, 1.46, -0.90), (0, 0.84, -1.02), 0.045, 0.022, 5), hide)
     f.put('tail', ball((0, 0.78, -1.02), 0.045, 0.09, 0.045, 5, 3), (0.14, 0.12, 0.11))
 

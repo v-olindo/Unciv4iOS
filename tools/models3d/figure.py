@@ -1,11 +1,15 @@
 """Collects coloured solids on bones and writes them as a packed model."""
 import struct
+import geometry
 from geometry import IDENTITY, inverse, moved, multiply, rotation, translation, unit
 from rigs import HUMANOID, STAND, keyframes
 
 METRE = 0.64  # world units; a hexagon's corner radius is 1
 
 PLAIN, NATION1, NATION2 = 1.0, 0.5, 0.0  # vertex alpha: own colour, nation's outer colour, nation's inner colour
+
+
+_BENDS = {f'{lower}{s}': (f'{upper}{s}', kids) for s in 'RL' for lower, upper, kids in (('fore', 'arm', ()), ('arm', '-', ('fore',)), ('shin', 'leg', ()), ('leg', '-', ('shin',)))}
 
 
 # Where figures stand on the tile, in world units: three for soldiers, two for scouts, one for civilians
@@ -24,6 +28,7 @@ class Figure:
         self.broadside = False  # long things rest showing their side instead of their front
         self.bones = list(rig.bones)
         self.vertices, self.index, self.indices = [], {}, []
+        self.soft = rig.shape  # people have joints that bend
 
     def put(self, bone, solid, color, team=PLAIN):
         """Adds a solid given at rest. With a team colour, [color] is multiplied with it."""
@@ -41,29 +46,59 @@ class Figure:
         self._add(target, [tuple((tuple(new_hand[i] + (p[i] - hand[i]) * k for i in range(3)), n) for p, n in triangle) for triangle in resting], color, team)
 
     def _add(self, bone, solid, color, team):
-        # Painted shading, as on a miniature: light from above, dark towards the bottom and underneath
+        """Vertices: position, normal, colour, team, bone, second bone, weight of the first, material, texture coordinates"""
+        if not solid: return
+        # Painted shading, as on a miniature: light from above, dark towards the bottom and underneath. Up close baked shadows take over.
         low = min(p[1] for triangle in solid for p, _ in triangle)
         high = max(p[1] for triangle in solid for p, _ in triangle)
-        depth = min(1.0, (high - low) / 0.12)  # small things stay plain
+        depth = min(1.0, (high - low) / 0.12) * (1 if geometry.LEVEL == 0 else 0.45)  # small things stay plain
+        material = getattr(color, 'material', 0)
+        here = self.bones.index(bone)
         for triangle in solid:
             corners = [p for p, _ in triangle]
             if corners[0] == corners[1] or corners[1] == corners[2] or corners[0] == corners[2]: continue
+            face = geometry.cross(geometry.sub(corners[1], corners[0]), geometry.sub(corners[2], corners[0]))
+            axis = max(range(3), key=lambda k: abs(face[k]))
             for position, normal in triangle:
                 tone = 1 + depth * (-0.30 + 0.40 * (position[1] - low) / max(high - low, 1e-6)) - 0.16 * max(0, -normal[1])
+                other, weight, spot = here, 1.0, (0.0, 0.0)
+                if geometry.LEVEL:
+                    other, weight = self._joint(bone, position)
+                    spot = tuple(round(position[k] * 2.6, 3) for k in range(3) if k != axis)
                 vertex = tuple(round(c * self.metre, 4) + 0.0 for c in position) + tuple(round(c, 2) + 0.0 for c in normal) \
-                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, self.bones.index(bone), 1)
+                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material) + spot
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
                 self.indices.append(self.index[vertex])
 
-    def write(self, path, slots):
+    def _joint(self, bone, p):
+        """Bends skin and cloth softly at the joints of people: the other bone, and the weight of its own one"""
+        bones, joint = self.rig.bones, None
+        side = bone[-1]
+        reach = 0.115
+        if self.soft and bone in _BENDS:
+            for lower, upper in ((bone, _BENDS[bone][0]), *((child + side, bone) for child in _BENDS[bone][1])):
+                if lower not in bones or upper not in bones: continue
+                at = self.rig.shape.get(lower, (bones[lower][1],))[0]
+                away = geometry.sub(p, at)
+                distance = geometry.dot(away, away) ** 0.5
+                if distance < reach: return self.bones.index(upper if bone == lower else lower), 0.5 + 0.5 * distance / reach
+        if self.soft and bone == 'hips' and 'legR' in bones:
+            # Skirts follow the thighs
+            hip = self.rig.shape['hips'][0][1] if 'hips' in self.rig.shape else bones['hips'][1][1]
+            down = min(1.0, max(0.0, (hip - 0.03 - p[1]) / 0.30))
+            aside = min(1.0, abs(p[0]) / 0.10)
+            if down > 0 and aside > 0.05: return self.bones.index('legR' if p[0] < 0 else 'legL'), 1 - 0.55 * down * aside
+        return self.bones.index(bone), 1.0
+
+    def write(self, path, slots, near=None):
         """
-        Packed file, big-endian, read by PackedModel.kt. [slots]: where the unit's figures stand, in world units.
-        A vertex takes 13 bytes: position, normal, colour, team colour, bone.
+        Packed file, big-endian, read by PackedModel.kt. [slots]: where the unit's figures stand, in world units. [near]: the same figure in more detail.
+        A vertex takes 13 bytes: position, normal, colour, team colour, bone. One of the detailed mesh takes 20: also its second bone, weight, material and texture coordinates.
         """
         rig = self.rig.stylised()
-        out = bytearray(b'U3D1')
+        out = bytearray(b'U3D2')
 
         def pack(form, *values): out.extend(struct.pack('>' + form, *values))
 
@@ -94,12 +129,16 @@ class Figure:
                 for seconds, turn, lift in keys:
                     pack('H4h', round(seconds * 1000), *(round(c * 32767) for c in turn))
                     if slides: sized(lift)
-        unit = max(abs(c) for v in self.vertices for c in v[:3]) / 32767
-        pack('fH', unit, len(self.vertices))
-        for v in self.vertices:
-            pack('3h3b5B', *(round(c / unit) for c in v[:3]), *(round(c * 127) for c in v[3:6]), *(round(c * 255) for c in v[6:9]), round(v[9] * 2), v[10])
-        pack('I', len(self.indices))
-        pack(f'{len(self.indices)}H', *self.indices)
+        pack('B', 2 if near else 1)
+        for figure in (self, near) if near else (self,):
+            rich = figure is near
+            unit = max(abs(c) for v in figure.vertices for c in v[:3]) / 32767
+            pack('fHB', unit, len(figure.vertices), rich)
+            for v in figure.vertices:
+                pack('3h3b5B', *(round(c / unit) for c in v[:3]), *(round(max(-1, min(1, c)) * 127) for c in v[3:6]), *(round(c * 255) for c in v[6:9]), round(v[9] * 2), v[10])
+                if rich: pack('3B2h', v[11], round(v[12] * 255), v[13], round(v[14] * 256), round(v[15] * 256))
+            pack('I', len(figure.indices))
+            pack(f'{len(figure.indices)}H', *figure.indices)
         with open(path, 'wb') as file: file.write(out)
         return len(self.indices) // 3, len(self.vertices)
 

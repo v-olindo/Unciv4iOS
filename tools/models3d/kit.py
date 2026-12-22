@@ -1,21 +1,26 @@
 """Bodies, clothes and equipment. Sizes in metres. The hands are at HAND_R and HAND_L in the idle pose."""
 from math import cos, pi, sin
 from figure import NATION1, NATION2, PLAIN
-from geometry import add, ball, box, flat, loft, moved, multiply, plate, point, ring_points, rotation, scale, skin, spot, translation, tube
+import geometry
+from geometry import Fur, Leather, Metal, Skin, add, ball, box, flat, loft, moved, multiply, plate, point, ring_points, rotation, scale, skin, spot, translation, tube
 from rigs import HUMANOID, STAND
 
 HAND_R = point(HUMANOID.posed('foreR', STAND), (-0.25, 0.87, 0.02))
 HAND_L = point(HUMANOID.posed('foreL', STAND), (0.25, 0.87, 0.02))
 
-WOOD, DARK_WOOD = (0.50, 0.35, 0.20), (0.34, 0.23, 0.14)
-STONE, BRONZE, COPPER = (0.56, 0.55, 0.52), (0.80, 0.58, 0.26), (0.82, 0.50, 0.30)
-HIDE, FUR, LEATHER = (0.66, 0.50, 0.33), (0.38, 0.27, 0.18), (0.45, 0.29, 0.17)
+WOOD, DARK_WOOD = Leather((0.50, 0.35, 0.20)), Leather((0.34, 0.23, 0.14))
+STONE, BRONZE, COPPER = (0.56, 0.55, 0.52), Metal((0.80, 0.58, 0.26)), Metal((0.82, 0.50, 0.30))
+HIDE, FUR, LEATHER = Leather((0.66, 0.50, 0.33)), Fur((0.38, 0.27, 0.18)), Leather((0.45, 0.29, 0.17))
 LINEN, BLACK = (0.95, 0.92, 0.84), (0.10, 0.08, 0.08)
 WHITE = (1, 1, 1)
 
 
 def body(f, skin, chest=None, chest_team=PLAIN, shoes=None, covered=False):
     """Bare or shirted body; everything else goes over it. [covered]: a suit hides the limbs, so leave them out."""
+    skin = Skin(skin)
+    if geometry.LEVEL:
+        _fine_body(f, skin, chest, chest_team, shoes, covered)
+        return
     chest = chest or skin
     f.put('torso', tube((0, 1.00, 0), (0, 1.26, 0.01), 0.135, 0.185, 8, 0.68, caps=False) + tube((0, 1.26, 0.01), (0, 1.47, 0), 0.185, 0.115, 8, 0.66), chest, chest_team)
     f.put('torso', tube((0, 1.44, 0), (0, 1.55, 0.01), 0.055, 0.05, 6, caps=False), skin)
@@ -35,12 +40,73 @@ def body(f, skin, chest=None, chest_team=PLAIN, shoes=None, covered=False):
         f.put('shin' + side, box((s * 0.11, 0.035, 0.045), 0.078, 0.07, 0.22), shoes or skin)
 
 
+def _limb(f, bones, path, color, team=PLAIN, squash=1.0):
+    """Muscled limb: (point, radius) from the body outwards. [bones]: (bone, first, last index)."""
+    for bone, first, last in bones:
+        for (a, r0), (b, r1) in zip(path[first:last], path[first + 1:last + 1]): f.put(bone, tube(a, b, r0, r1, 6, squash, caps=False), color, team)
+
+
+def _fine_body(f, skin, chest, chest_team, shoes, covered):
+    """The same figure up close: a face, ears, hands with fingers, muscles, shoes with soles"""
+    dark, lip = Skin(tuple(c * 0.62 for c in skin)), Skin((skin[0] * 0.82, skin[1] * 0.60, skin[2] * 0.58))
+    bare = chest is None
+    chest = chest or skin
+    f.put('torso', geometry.smooth(tube((0, 1.00, 0), (0, 1.12, 0.004), 0.135, 0.146, 8, 0.70, caps=False) + tube((0, 1.12, 0.004), (0, 1.29, 0.012), 0.146, 0.188, 8, 0.69, caps=False)
+          + tube((0, 1.29, 0.012), (0, 1.41, 0.004), 0.188, 0.165, 8, 0.67, caps=False) + tube((0, 1.41, 0.004), (0, 1.475, 0), 0.165, 0.075, 8, 0.70)), chest, chest_team)
+    if bare:
+        for s in (-1, 1):
+            f.put('torso', ball((s * 0.074, 1.335, 0.094), 0.082, 0.058, 0.040, 7, 4), skin)
+            f.put('torso', ball((s * 0.075, 1.318, 0.131), 0.010, 0.010, 0.006, 4, 3), dark)
+            for y in (1.19, 1.12, 1.055): f.put('torso', ball((s * 0.032, y, 0.090), 0.034, 0.032, 0.022, 5, 3), skin)
+    f.put('torso', tube((0, 1.43, -0.006), (0, 1.56, 0.012), 0.062, 0.052, 7, caps=False), skin)
+    # Head: skull, jaw and chin, then features
+    f.put('head', ball((0, 1.650, 0.004), 0.089, 0.103, 0.102, 9, 6), skin)
+    f.put('head', ball((0, 1.588, 0.030), 0.066, 0.066, 0.070, 8, 5), skin)
+    f.put('head', ball((0, 1.545, 0.072), 0.026, 0.020, 0.022, 5, 3), skin)
+    f.put('head', geometry.smooth([flat((-0.010, 1.664, 0.100), (0.010, 1.664, 0.100), (0.0, 1.612, 0.138)), flat((0.010, 1.664, 0.100), (0.021, 1.606, 0.098), (0.0, 1.612, 0.138)),
+                                   flat((-0.021, 1.606, 0.098), (-0.010, 1.664, 0.100), (0.0, 1.612, 0.138)), flat((0.021, 1.606, 0.098), (-0.021, 1.606, 0.098), (0.0, 1.612, 0.138))]), skin)
+    f.put('head', ball((0, 1.574, 0.094), 0.026, 0.0075, 0.010, 6, 3), lip)
+    for s in (-1, 1):
+        f.put('head', ball((s * 0.036, 1.648, 0.0935), 0.0165, 0.0115, 0.0100, 7, 4), (0.95, 0.94, 0.91))
+        f.put('head', ball((s * 0.035, 1.647, 0.1015), 0.0080, 0.0085, 0.0045, 5, 3), (0.13, 0.08, 0.06))
+        f.put('head', moved(box((0, 0, 0), 0.040, 0.0095, 0.014), multiply(translation((s * 0.037, 1.669, 0.0975)), rotation(0, s * 16, s * -7))), (0.15, 0.09, 0.06))
+        f.put('head', ball((s * 0.044, 1.606, 0.076), 0.026, 0.024, 0.020, 5, 3), skin)
+        f.put('head', ball((s * 0.090, 1.632, -0.004), 0.012, 0.030, 0.020, 5, 4), skin)
+    f.put('hips', tube((0, 0.85, 0), (0, 1.03, 0), 0.148, 0.138, 8, 0.72), skin)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, ball((s * 0.205, 1.415, 0), 0.072, 0.075, 0.070, 7, 4), chest, chest_team)
+        if not covered:
+            _limb(f, [('arm' + side, 0, 3)], [((s * 0.215, 1.42, 0), 0.055), ((s * 0.224, 1.32, 0.006), 0.059), ((s * 0.234, 1.20, 0.0), 0.047), ((s * 0.240, 1.13, 0), 0.043)], skin)
+            _limb(f, [('fore' + side, 0, 3)], [((s * 0.24, 1.150, 0), 0.043), ((s * 0.243, 1.085, 0.002), 0.050), ((s * 0.247, 0.98, 0.006), 0.039), ((s * 0.25, 0.905, 0.01), 0.030)], skin)
+            f.put('fore' + side, ball((s * 0.241, 1.138, -0.012), 0.038, 0.036, 0.036, 6, 4), skin)
+            _limb(f, [('leg' + side, 0, 3)], [((s * 0.095, 0.94, 0), 0.084), ((s * 0.100, 0.80, 0.008), 0.086), ((s * 0.107, 0.62, 0.004), 0.066), ((s * 0.11, 0.49, 0), 0.055)], skin)
+            f.put('shin' + side, ball((s * 0.11, 0.500, 0.012), 0.053, 0.050, 0.052, 7, 4), skin)
+            _limb(f, [('shin' + side, 0, 3)], [((s * 0.11, 0.50, 0), 0.053), ((s * 0.111, 0.38, -0.012), 0.061), ((s * 0.11, 0.20, -0.008), 0.043), ((s * 0.11, 0.085, -0.008), 0.035)], skin)
+        # Hand closed round whatever it holds
+        f.put('fore' + side, ball((s * 0.250, 0.880, 0.010), 0.026, 0.040, 0.036, 6, 4), skin)
+        for i in range(4):
+            z = 0.036 - 0.0175 * i
+            f.put('fore' + side, tube((s * 0.268, 0.862 - 0.002 * i, z + 0.004), (s * 0.262, 0.826, z + 0.004), 0.0095, 0.0090, 5), skin)
+            f.put('fore' + side, tube((s * 0.262, 0.828, z + 0.004), (s * 0.236, 0.834, z + 0.004), 0.0090, 0.0080, 5), skin)
+        f.put('fore' + side, tube((s * 0.240, 0.888, 0.040), (s * 0.232, 0.842, 0.054), 0.0115, 0.0090, 5), skin)
+        # Foot or shoe
+        color = shoes or skin
+        f.put('shin' + side, moved(geometry.loft([(0.055, -0.062, 0.020, 0.040), (0.052, -0.030, 0.036, 0.050), (0.048, 0.050, 0.038, 0.044), (0.034, 0.120, 0.042, 0.032), (0.026, 0.155, 0.030, 0.022)], 7), translation((s * 0.11, 0, 0))), color)
+        if shoes: f.put('shin' + side, box((s * 0.11, 0.008, 0.045), 0.088, 0.016, 0.225), scale(color, 0.45))
+        else:
+            for i in range(4): f.put('shin' + side, ball((s * 0.11 + (i - 1.5) * 0.018, 0.016, 0.158 - 0.004 * abs(i - 1)), 0.010, 0.012, 0.016, 5, 3), skin)
+
+
 def kilt(f, color, length=0.40, flare=0.20, team=PLAIN):
     f.put('hips', tube((0, 1.04, 0), (0, 1.04 - length, 0.01), 0.150, flare, 8, 0.78, caps=False), color, team)
 
 
 def belt(f, color, team=PLAIN):
     f.put('hips', tube((0, 1.00, 0), (0, 1.065, 0), 0.172, 0.168, 8, 0.82, caps=False), color, team)
+    if geometry.LEVEL:
+        for y, r in ((1.002, 0.1745), (1.058, 0.1705)): f.put('hips', tube((0, y, 0), (0, y + 0.007, 0), r, r, 8, 0.82, caps=False), scale(color, 0.62), team)
+        f.put('hips', box((0.0, 1.032, 0.143), 0.062, 0.058, 0.014), BRONZE)
+        f.put('hips', box((0.0, 1.032, 0.149), 0.036, 0.032, 0.012), scale(color, 0.7), team)
 
 
 def sash_panel(f, color, team=PLAIN, length=0.36):
@@ -120,6 +186,12 @@ def round_shield(f, radius=0.30):
     f.hold('foreL', plate(ring_points(radius, radius, 12), 0.025, 0.05), LEATHER, at=at)
     f.hold('foreL', plate(ring_points(radius * 0.88, radius * 0.88, 12), 0.02, 0.05), WHITE, NATION1, at=multiply(at, translation((0, 0, 0.012))))
     f.hold('foreL', plate(ring_points(radius * 0.34, radius * 0.34, 8), 0.02, 0.03), WHITE, NATION2, at=multiply(at, translation((0, 0, 0.05))))
+    if geometry.LEVEL:
+        f.hold('foreL', moved(ball((0, 0, 0), radius * 0.17, radius * 0.17, 0.034, 8, 4), translation((0, 0, 0.078))), BRONZE, at=at)
+        for i in range(12): f.hold('foreL', ball((radius * 0.935 * cos(pi * i / 6), radius * 0.935 * sin(pi * i / 6), 0.018), 0.0135, 0.0135, 0.009, 5, 3), BRONZE, at=at)
+        for i in range(6):
+            a = pi * i / 3 + 0.26
+            f.hold('foreL', ball((radius * 0.60 * cos(a), radius * 0.60 * sin(a), 0.052), 0.012, 0.012, 0.009, 5, 3), BRONZE, at=at)
 
 
 def cowhide_shield(f):

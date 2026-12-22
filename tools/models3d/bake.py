@@ -1,0 +1,56 @@
+"""
+Soft shadows where parts meet (ambient occlusion), baked into the vertex colours of the detailed meshes.
+Uses Blender's ray caster, a build-time tool only: pip install bpy (see README.md).
+"""
+from math import cos, pi, sin, sqrt
+import geometry
+from rigs import pose_at
+
+RAYS, REACH = 48, 0.34  # of the figure's metres
+_DIRECTIONS = []
+for i in range(RAYS):
+    # Even over the upper hemisphere, denser around the normal
+    r, a = sqrt((i + 0.5) / RAYS), i * 2.399963
+    _DIRECTIONS.append((r * cos(a), r * sin(a), sqrt(1 - r * r)))
+
+
+def bake(figure, strength=0.62):
+    import bpy  # noqa: makes mathutils available
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    pose, _ = pose_at(figure.rig.clips['idle'], 0.0)
+    rig = figure.rig.stylised()
+    bones = [rig.posed(b, pose) for b in figure.bones]
+    metre = figure.metre
+    points, normals = [], []
+    for v in figure.vertices:
+        p, n = tuple(c / metre for c in v[:3]), v[3:6]
+        a, b, w = bones[v[10]], bones[v[11]], v[12]
+        points.append(geometry.lerp(geometry.point(b, p), geometry.point(a, p), w))
+        normals.append(geometry.unit(geometry.lerp(geometry.direction(b, n), geometry.direction(a, n), w)))
+    hidden = {i for i, b in enumerate(figure.bones) if b in ('flash', 'smoke')}
+    triangles = [tuple(figure.indices[i:i + 3]) for i in range(0, len(figure.indices), 3)]
+    tree = BVHTree.FromPolygons(points, [t for t in triangles if figure.vertices[t[0]][10] not in hidden], epsilon=0.0)
+    ground = min(p[1] for p, v in zip(points, figure.vertices) if v[10] not in hidden)
+    shade = {}
+    out = []
+    for v, p, n in zip(figure.vertices, points, normals):
+        if v[10] in hidden:
+            out.append(v)
+            continue
+        key = tuple(round(c, 3) for c in p) + tuple(round(c, 1) for c in n)
+        if key not in shade:
+            side, up = geometry.frame(n)
+            start = Vector(geometry.add(p, geometry.scale(n, 0.006)))
+            dark = 0.0
+            for x, y, z in _DIRECTIONS:
+                d = tuple(side[k] * x + up[k] * y + n[k] * z for k in range(3))
+                hit = tree.ray_cast(start, Vector(d), REACH)
+                if hit[0] is not None: dark += 1 - (hit[3] / REACH) ** 2 * 0.8
+                elif d[1] < 0 and p[1] - ground < REACH * -d[1]: dark += 0.35
+            shade[key] = 1 - strength * dark / RAYS
+        k = shade[key]
+        # Shadows keep some warmth
+        out.append(v[:6] + (v[6] * k, v[7] * k ** 1.12, v[8] * k ** 1.18) + v[9:])
+    figure.vertices = out
+    return figure
