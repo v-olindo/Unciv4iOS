@@ -6,7 +6,6 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.SpriteBatch
-import com.badlogic.gdx.graphics.glutils.HdpiUtils
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.utils.viewport.Viewport
@@ -29,7 +28,6 @@ object PaperVeil {
     private var shader: ShaderProgram? = null
     private var isBroken = false
     private var ownBatch: SpriteBatch? = null
-    private val windowProjection = Matrix4()
     private val identity = Matrix4()
 
     /** @return whether [draw] will work: the skin has a paper texture and the graphics driver takes our shader */
@@ -74,16 +72,12 @@ object PaperVeil {
     fun drawOverWindow(batch: Batch, parentAlpha: Float, viewport: Viewport, mask: Texture, maskX: Float, maskY: Float, maskWidth: Float, maskHeight: Float) {
         if (!isAvailable() || viewport.screenWidth <= 0) return
         batch.end()
-        val camera = viewport.camera
-        val unitsPerPixel = camera.viewportWidth / viewport.screenWidth
-        val x = camera.position.x - camera.viewportWidth / 2 - viewport.screenX * unitsPerPixel
-        val y = camera.position.y - camera.viewportHeight / 2 - viewport.screenY * unitsPerPixel
-        val width = Gdx.graphics.width * unitsPerPixel
-        val height = Gdx.graphics.height * unitsPerPixel
-        HdpiUtils.glViewport(0, 0, Gdx.graphics.width, Gdx.graphics.height)
-        windowProjection.setToOrtho2D(x, y, width, height)
-        draw(windowProjection, identity, parentAlpha, x, y, width, height, mask, maskX, maskY, maskWidth, maskHeight, false)
-        HdpiUtils.glViewport(viewport.screenX, viewport.screenY, viewport.screenWidth, viewport.screenHeight)
+        val window = WholeWindow(viewport)
+        window.draw {
+            window.bounds.run {
+                draw(window.projection, identity, parentAlpha, x, y, width, height, mask, maskX, maskY, maskWidth, maskHeight, false)
+            }
+        }
         batch.begin()
     }
 
@@ -152,9 +146,9 @@ void main() {
     vec2 mask = texture2D(u_mask, at).rg * inside.x * inside.y;
 
     // Tiles are only drawn where the mask is above one half, so the paper has to reach at least that far
-    float known = mask.r + rough * 0.16;
-    float cover = 1.0 - smoothstep(0.60, 0.65, known);
-    float ink = smoothstep(0.58, 0.63, known) * (1.0 - smoothstep(0.63, 0.90, known));
+    float known = mask.r + rough * 0.26;
+    float cover = 1.0 - smoothstep(0.63, 0.68, known);
+    float ink = smoothstep(0.61, 0.66, known) * (1.0 - smoothstep(0.66, 0.93, known));
     float memory = 1.0 - smoothstep(0.30, 0.62, mask.g + rough * 0.10);
 
     // The sheet darkens towards the drawn part

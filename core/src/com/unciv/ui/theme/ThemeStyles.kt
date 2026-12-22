@@ -35,6 +35,14 @@ object ThemeStyles {
     /** Borders and separators are white unless they have a meaning. A skin may prefer another neutral color. */
     fun lineColor(color: Color): Color = if (color === Color.WHITE) strings.getNamedColor("line", color) else color
 
+    /** Maps the generic [Color] constants to the skin's versions of them. Other colors carry a meaning of their own. */
+    fun textColor(color: Color, isHeading: Boolean = false): Color = when {
+        color === Color.WHITE -> if (isHeading) headingColor else strings.getNamedColor("text", color)
+        color === Color.RED -> badColor(color)
+        color === Color.GREEN -> goodColor(color)
+        else -> color
+    }
+
     /** Text color for elements whose background may be light in one skin and dark in another */
     fun textColorOn(path: String, default: Color = Color.WHITE): Color = strings.getUIFontColor(path) ?: default
 
@@ -138,6 +146,22 @@ object ThemeStyles {
         if (strings.hasOwnImage(path + "Down")) style.down = strings.getUiBackground(path + "Down")
         if (strings.hasOwnImage(path + "Over")) style.over = strings.getUiBackground(path + "Over")
         button.style = style
+    }
+
+    /** Marks one of several buttons, like the header of the open tab.
+     *  @param tint For skins without images for this */
+    fun setSelected(button: Button, isSelected: Boolean, tint: Color) {
+        if (strings.hasOwnImage("General/Button/Selected"))
+            setBackground(button, if (isSelected) "General/Button/Selected" else "General/Button/Unselected")
+        else button.color = if (isSelected) tint else Color.WHITE
+    }
+
+    /** Marks the main action of a screen.
+     *  @param tint For skins without images for this */
+    fun setPrimary(button: TextButton, tint: Color? = null) {
+        if (strings.hasOwnImage("General/Button/PositiveUp"))
+            button.style = BaseScreen.skin.get("positive", TextButton.TextButtonStyle::class.java)
+        else if (tint != null) button.color = tint
     }
 
     /** For [SmallButtonStyle][com.unciv.ui.components.SmallButtonStyle], which would tint an already colored image */

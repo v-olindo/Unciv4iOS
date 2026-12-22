@@ -357,9 +357,7 @@ fun String.toLabel(fontColor: Color = Color.WHITE,
     var labelStyle = BaseScreen.skin.get(Label.LabelStyle::class.java)
     if (fontColor != Color.WHITE || fontSize != Constants.defaultFontSize) { // if we want the default we don't need to create another style
         labelStyle = Label.LabelStyle(labelStyle) // clone this to another
-        // An unspecified color means the skin's text color, or for headings its heading color
-        if (fontColor !== Color.WHITE) labelStyle.fontColor = fontColor
-        else if (fontSize >= Constants.headingFontSize) labelStyle.fontColor = ThemeStyles.headingColor
+        labelStyle.fontColor = ThemeStyles.textColor(fontColor, isHeading = fontSize >= Constants.headingFontSize)
         if (fontSize != Constants.defaultFontSize) labelStyle.font = Fonts.forSize(fontSize)
     }
     val translatedText = this.tr(hideIcons) 

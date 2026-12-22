@@ -128,7 +128,7 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
         }
         Gdx.gl.glClearColor(clearColor.r, clearColor.g, clearColor.b, clearColor.a)
         Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
-        ThemeBackdrop.draw(stage.viewport as SafeAreaViewport, isDimmed = activePopup?.background != null)
+        ThemeBackdrop.draw()
 
         if (fpsLabel != null && fpsLabelContainer != null) {
             fpsLabelContainer.isVisible = DebugUtils.SHOW_FPS

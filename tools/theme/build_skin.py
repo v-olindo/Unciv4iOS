@@ -269,6 +269,8 @@ def components():
     button("Button", "teal-600", "ink-700")
     button("ButtonOver", "teal-500", "teal-600", rim=("brass-200", "brass-400"))
     button("ButtonDown", "ink-800", "teal-600", rim=("brass-200", "brass-400"), pressed=True)
+    button("ButtonSelected", "2F7476", "teal-600", rim=("brass-200", "brass-400"))
+    button("ButtonQuiet", "ink-800", "ink-850", rim=("brass-600", "brass-600"), rim_alpha=.8, light=.05)
     button("ButtonDisabled", "ink-800", "ink-850", rim=("text-muted", "text-muted"), rim_alpha=.28, light=0)
     button("ButtonPrimary", "E8C67F", "B98B42", rim=("F8E9BE", "brass-600"), light=.35)
     button("ButtonPrimaryOver", "F1D698", "CB9E52", rim=("F8E9BE", "brass-400"), light=.35)
@@ -280,13 +282,14 @@ def components():
     button("Chip", "ink-700", "ink-850", rim=("brass-600", "brass-600"), pad=(4, 4, 4, 4), alpha=.96)
     button("ChipActive", "paper-100", "paper-200", rim=("brass-400", "brass-600"), pad=(4, 4, 4, 4), light=0)
     button("Field", "ink-850", "ink-800", rim=("brass-600", "brass-600"), rim_alpha=.8, light=0, pad=(12, 12, 8, 8))
-    paper("Paper")
+    paper("Paper", pad=(16, 14, 7, 7))
     paper("PaperCard", radius=7, pad=(14, 14, 10, 10))
     flat("PaperFlat", "C9AE7C", 1)
     flat("Clear", "ink-950", 0)
     flat("Scrim", "ink-950", .55)
     flat("Sheet", "ink-900", .82)
     flat("Row", "ink-700", .85, bottom="ink-800", line="brass-600")
+    flat("RowSelected", "teal-500", .98, bottom="teal-600", line="brass-200")
     flat("Header", "teal-600", .95, bottom="ink-700", line="brass-600")
 
     # Minimap: brass bezel around the drawn map
@@ -315,6 +318,10 @@ def config():
             if text:
                 variants[path]["foregroundColor"] = hex_color(text)
 
+    def tint(color, *paths):
+        for path in paths:
+            variants[path] = {"tint": hex_color(color)}
+
     # Scene2D widgets (see ThemeStyles)
     use("Button", "General/Button/Up", "AnimatedMenu/Button")
     use("ButtonOver", "General/Button/Over")
@@ -338,6 +345,10 @@ def config():
     use("Clear", "WorldScreen/UnitTable/Inner")
     use("ButtonMain", "WorldScreen/NextTurn/Button")
     use("Button", "WorldScreen/PickTechButton")
+    use("ButtonSelected", "General/Button/Selected")
+    use("ButtonQuiet", "General/Button/Unselected")
+    use("Row", "CivilopediaScreen/EntryButton")
+    use("RowSelected", "CivilopediaScreen/EntryButtonSelected")
     use("Chip", "WorldScreen/Minimap/LensChip")
     use("ChipActive", "WorldScreen/Minimap/LensChipActive")
     use("Bezel", "WorldScreen/Minimap/Border")
@@ -358,6 +369,14 @@ def config():
         "NewGameScreen/GameOptionsTable", "NewGameScreen/PlayerPickerTable", "NewGameScreen/MapOptionsTable", "NewGameScreen/TopTable",
         "LoadGameScreen/Background", "SaveGameScreen/Background", "MultiplayerScreen/Background")
     use("BarBottom", "TechPickerScreen/BottomTable", "NewGameScreen/BottomTable", "General/PickerPane/BottomTable")
+
+    # States of technologies: done is brass, available is verdigris, the current goal is the bright one
+    tint("7F5D2B", "TechPickerScreen/ResearchedTechColor")
+    tint("8A4A33", "TechPickerScreen/ResearchedFutureTechColor")
+    tint("2C7A74", "TechPickerScreen/ResearchableTechColor")
+    tint("3E7FA3", "TechPickerScreen/CurrentTechColor")
+    tint("28566F", "TechPickerScreen/QueuedTechColor")
+    tint("teal-500", "WorldScreen/NextTurn/ProgressColor")
 
     colors = {name: hex_color(name) for name in TOKENS}
     # Names from Skin.json that the game looks up

@@ -3,6 +3,7 @@
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Button
@@ -363,11 +364,12 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
                 ) {}
                 mapHolder.color = mapHolder.color.cpy()
                 mapHolder.color.a = 0f
-                backgroundStack.add(mapHolder)
                 if (PaperVeil.isAvailable()) {
-                    backgroundStack.validate()
+                    // The stack resizes its children without regard to their scale, so the zoomed map needs a parent in between
+                    mapHolder.setBounds(0f, 0f, backgroundStack.width, backgroundStack.height)
                     mapHolder.zoom(mapZoom)
-                }
+                    backgroundStack.add(Group().apply { addActor(mapHolder) })
+                } else backgroundStack.add(mapHolder)
 
                 if (backgroundMapExists) {
                     mapHolder.addAction(Actions.sequence(

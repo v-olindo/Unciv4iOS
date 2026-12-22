@@ -11,6 +11,7 @@ import com.unciv.GUI
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.enable
 import com.unciv.ui.components.extensions.isEnabled
@@ -48,6 +49,9 @@ class PickerPane(
     val splitPane = SplitPane(scrollPane, bottomTable, true, BaseScreen.skin)
 
     init {
+        val skinStrings = BaseScreen.skinStrings
+        if (skinStrings.hasOwnImage("General/PickerPane/BottomTable"))
+            bottomTable.background = skinStrings.getUiBackground("General/PickerPane/BottomTable")
         bottomTable.add(closeButton).pad(10f)
 
         descriptionLabel.wrap = true
@@ -56,6 +60,7 @@ class PickerPane(
         descriptionScroll = AutoScrollPane(descriptionWithPad, BaseScreen.skin)
         bottomTable.add(descriptionScroll).grow()
 
+        ThemeStyles.setPrimary(rightSideButton)
         rightSideButton.disable()
         rightSideGroup.addActor(rightSideButton)
 
