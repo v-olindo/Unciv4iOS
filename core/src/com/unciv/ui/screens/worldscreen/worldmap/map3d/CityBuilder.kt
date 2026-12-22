@@ -245,7 +245,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         for (i in 0 until 14) {
             val angle = i * 2 * PI.toFloat() / 14 + 0.2f
             val width = site.between(0.20f, 0.30f)
-            val at = plan.reach(angle) + 0.20f
+            val at = plan.reach(angle) + 0.25f
             if (at > 0.93f) continue
             val x = cos(angle) * at
             val z = sin(angle) * at

@@ -2,15 +2,17 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
-import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingShader
 import com.unciv.utils.DebugUtils
 
 /**
  *  All GLSL of the 3D map. GLSL ES 1.00 without extensions, which is what the iOS build's GLES 2 context (MetalANGLE) accepts and desktop GL
  *  compiles too.
  */
-/** @param isEconomical Leave out what costs many texture reads per pixel */
-class Map3DShaders(val isEconomical: Boolean) : Disposable {
+/**
+ *  @param isEconomical Leave out what costs many texture reads per pixel
+ *  @param hasShadowMap Take shadows from a [ShadowMap] instead of the baked [ShadowMask]
+ */
+class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Disposable {
     val terrain = compile("terrain", TERRAIN_VERTEX, TERRAIN_FRAGMENT)
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
@@ -18,14 +20,20 @@ class Map3DShaders(val isEconomical: Boolean) : Disposable {
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
     val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
-    val ground = compile("ground", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
+    val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
+    // Seen from the sun, for the shadow map
+    val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
-        for (shader in listOf(terrain, backdrop, prop, decal, billboard, model, building, ground)) shader.dispose()
+        for (shader in listOfNotNull(terrain, backdrop, prop, decal, billboard, model, building, pavement, groundDepth, propDepth, modelDepth)) shader.dispose()
     }
 
-    private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
-        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, (if (isEconomical) "#define ECONOMY\n" else "") + PRECISION_FRAGMENT + SCENE + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
+    /** Also for shaders kept elsewhere: they can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
+    fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
+        val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
+        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         if (!shader.isCompiled) throw IllegalStateException("3D map shader '$name' failed to compile:\n${shader.log}")
         return shader
     }
@@ -94,6 +102,68 @@ vec3 paper(vec4 fine, vec4 broad) {
 }
 """
 
+        /**
+         *  Light and shadow. Colours come in as they look on screen; [lit] returns amounts of light, which [finished] or [toned] turn into colours again.
+         */
+        private const val LIGHT = """
+uniform vec3 u_toEye;
+uniform float u_shadowShift;    // same as u_offsetX
+uniform sampler2D u_shadow;     // baked: with a shadow map only the darkness around the foot of things, otherwise their shadows too
+uniform vec4 u_shadowRect;
+float bakedAt(vec3 world) { return texture2D(u_shadow, (world.xz - u_shadowRect.xy) * u_shadowRect.zw).a; }
+
+// How much of the sun reaches a place, 0 to 1. world: before it is moved to another copy of the world
+#ifdef SHADOW_MAP
+uniform sampler2D u_shadowMap;
+uniform mat4 u_shadowView;
+uniform vec2 u_shadowSize;
+float isLit(vec2 texel, float depth) { return step(depth, dot(texture2D(u_shadowMap, texel / u_shadowSize), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 0.0))); }
+float sunlitAt(vec3 world, vec3 normal) {
+    vec3 at = (u_shadowView * vec4(world + vec3(u_shadowShift, 0.0, 0.0) + normal * 0.022 + SUN * 0.012, 1.0)).xyz * 0.5 + 0.5;
+    vec2 place = at.xy * u_shadowSize;
+    vec2 middle = floor(place) + 0.5;
+    vec2 b = place - middle + 0.5;
+    vec2 a = 1.0 - b;
+    // Nine readings, weighted so that the edge moves smoothly
+    float sum = isLit(middle, at.z)
+        + isLit(middle + vec2(-1.0, 0.0), at.z) * a.x + isLit(middle + vec2(1.0, 0.0), at.z) * b.x
+        + isLit(middle + vec2(0.0, -1.0), at.z) * a.y + isLit(middle + vec2(0.0, 1.0), at.z) * b.y
+        + isLit(middle + vec2(-1.0, -1.0), at.z) * a.x * a.y + isLit(middle + vec2(1.0, -1.0), at.z) * b.x * a.y
+        + isLit(middle + vec2(-1.0, 1.0), at.z) * a.x * b.y + isLit(middle + vec2(1.0, 1.0), at.z) * b.x * b.y;
+    return sum * 0.25;
+}
+float groundSunlitAt(vec3 world, vec3 normal) { return sunlitAt(world, normal); }
+float openSkyAt(vec3 world) { return 1.0 - 0.62 * bakedAt(world); }
+#else
+// Scenery has its shadows in its colours then
+float sunlitAt(vec3 world, vec3 normal) { return 1.0; }
+float groundSunlitAt(vec3 world, vec3 normal) { return 1.0 - 0.92 * bakedAt(world); }
+float openSkyAt(vec3 world) { return 1.0; }
+#endif
+
+// albedo: colour of the material. ao: how much of the sky it sees. gloss: 0 matt to 1 glass
+vec3 lit(vec3 albedo, vec3 normal, float sunlit, float ao, float gloss, vec3 toEye) {
+    float sun = max(dot(normal, SUN), 0.0) * sunlit * mix(1.0, ao, 0.3);
+    // Blue from above, warm from the ground; a weak light from the player's side keeps faces and housefronts from going dark
+    vec3 sky = mix(vec3(0.21, 0.18, 0.13), vec3(0.40, 0.52, 0.74), normal.y * 0.5 + 0.5);
+    float fill = max(dot(normal, vec3(0.20, 0.30, 0.93)), 0.0);
+    vec3 light = vec3(2.70, 2.28, 1.66) * sun + (sky + vec3(0.24, 0.22, 0.20) * fill) * ao;
+    vec3 color = albedo * albedo * light;
+#ifndef ECONOMY
+    float shine = max(dot(normal, normalize(SUN + toEye)), 0.0);
+    color += vec3(1.0, 0.92, 0.78) * sun * gloss * pow(shine, 10.0 + 110.0 * gloss) * 2.4;
+    color += sky * ao * gloss * pow(1.0 - max(dot(normal, toEye), 0.0), 4.0) * 0.5;
+#endif
+    return color;
+}
+
+// From amounts of light to colours. Bright things lose colour gently instead of being cut off.
+vec3 toned(vec3 light) {
+    vec3 x = light * 0.44;
+    return sqrt(clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0));
+}
+"""
+
         /** Darker towards the corners of the view, which leads the eye to the middle */
         private const val VIGNETTE = """
 uniform vec4 u_view;         // left and lower edge in pixels, 1 / size in pixels
@@ -106,6 +176,8 @@ vec3 aired(vec3 color) {
     float far = smoothstep(0.50, 1.05, (gl_FragCoord.y - u_view.y) * u_view.w);
     return mix(color * vignette(), vec3(0.70, 0.77, 0.83), far * 0.24);
 }
+// The last step for everything in the world. fog: what u_fog says there
+vec3 finished(vec3 light, vec2 fog) { return aired(remembered(toned(light), fog.g)); }
 """
 
         private const val TERRAIN_VERTEX = """
@@ -146,8 +218,6 @@ uniform vec2 u_detailScale;
 uniform float u_time;
 uniform float u_grid;
 uniform float u_near;        // 1 near, 0 from afar, where fine detail turns into noise
-uniform sampler2D u_shadow;
-uniform vec4 u_shadowRect;
 varying vec4 v_world;
 varying vec4 v_shape;
 varying vec4 v_color;
@@ -179,7 +249,6 @@ void main() {
     float glint = texture2D(u_detail, at * 3.0 + bend * 2.0 + vec2(drift * 1.7, -drift)).a * texture2D(u_detail, at * 2.25 - bend - vec2(drift, drift * 1.4)).a;
 #endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
-    float shadow = texture2D(u_shadow, (v_world.xz - u_shadowRect.xy) * u_shadowRect.zw).a;
 
     // Land
     vec3 normal = vec3(v_shape.x, sqrt(max(0.0, 1.0 - dot(v_shape.xy, v_shape.xy))), v_shape.y);
@@ -212,13 +281,15 @@ void main() {
     land = mix(land, land * vec3(0.72, 0.80, 0.62), bank * 0.7);
     // Mud at the water's edge
     land = mix(land, vec3(0.42, 0.35, 0.25), smoothstep(0.50, 0.42, v_shape.z + (fine.a - 0.5) * 0.10) * 0.55);
-    land *= lightOn(normal, v_color.a * (1.0 - 0.92 * shadow));
+    vec3 ground = vec3(v_world.x, max(v_world.y, 0.0), v_world.z);
+    float sunlit = groundSunlitAt(ground, normal);
+    vec3 landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), snow * 0.25, u_toEye);
 
     // Water
     float depth = max(-v_world.w, 0.0);
     float river = smoothstep(0.40, 0.31, v_shape.z + (fine.a - 0.5) * 0.10);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
-    vec3 color = land;
+    vec3 color = landLight;
     vec3 memory = drawing(land);
     if (wet > 0.0) {
         float deep = smoothstep(0.10, 0.62, depth);
@@ -237,14 +308,14 @@ void main() {
         foam = max(foam, smoothstep(0.085, 0.0, depth) * smoothstep(0.45, 1.05, roll + (fine.r - 0.5) * 0.9) * 0.75);
 #endif
         water = mix(water, vec3(0.93, 0.97, 0.96), foam * 0.60 * (1.0 - river));
-        color = mix(land, water, wet);
+        color = mix(landLight, water * water * (0.55 + 1.35 * sunlit), wet);
         // On the drawn map, a wash of ink that darkens out to sea
         vec3 wash = mix(vec3(0.60, 0.63, 0.55), vec3(0.42, 0.50, 0.49), deep) * (0.96 + 0.10 * broad.a);
         wash = mix(wash, vec3(0.38, 0.38, 0.33), smoothstep(0.030, 0.006, depth) * 0.45);
         memory = mix(memory, wash, wet);
     }
 
-    color = mix(memory, graded(color), smoothstep(0.30, 0.70, fog.g));
+    color = mix(memory, toned(color), smoothstep(0.30, 0.70, fog.g));
 
     // Everything painted on the ground: lens tint, hex grid, highlights. Most tiles have none of it.
     vec4 marks = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.25));
@@ -310,6 +381,20 @@ void main() {
 }
 """
 
+        private const val PARTING = """
+// How far the wood around here has made way for a unit
+float parting() {
+    float column = floor((a_position.x - u_tilesOrigin.x) / 1.5 + 0.5);
+    float first = u_tilesOrigin.y + mod(column + u_tilesOrigin.z, 2.0);
+    float row = floor((-a_position.z / 0.8660254 - first) * 0.5 + 0.5);
+    vec2 middle = vec2(u_tilesOrigin.x + 1.5 * column, -0.8660254 * (first + 2.0 * row));
+    // The upper bit of the byte says something else
+    float level = mod(floor(texture2D(u_tiles, (vec2(column, row) + 0.5) / u_tilesSize + vec2(0.0, 0.25)).g * 255.0 + 0.5), 128.0) / 127.0;
+    return level * smoothstep(0.80, 0.62, distance(a_position.xz, middle));
+}
+
+"""
+
         private const val PROP_VERTEX = """
 attribute vec3 a_position;
 attribute vec4 a_normal;
@@ -323,20 +408,11 @@ uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying float v_rim;         // of leafy things: how much the surface turns away from the viewer. Negative for everything else.
-uniform vec3 u_toEye;
+varying float v_leafy;
+varying vec3 v_normal;
+varying vec3 v_world;
 
-// How far the wood around here has made way for a unit
-float parting() {
-    float column = floor((a_position.x - u_tilesOrigin.x) / 1.5 + 0.5);
-    float first = u_tilesOrigin.y + mod(column + u_tilesOrigin.z, 2.0);
-    float row = floor((-a_position.z / 0.8660254 - first) * 0.5 + 0.5);
-    vec2 middle = vec2(u_tilesOrigin.x + 1.5 * column, -0.8660254 * (first + 2.0 * row));
-    // The upper bit of the byte says something else
-    float level = mod(floor(texture2D(u_tiles, (vec2(column, row) + 0.5) / u_tilesSize + vec2(0.0, 0.25)).g * 255.0 + 0.5), 128.0) / 127.0;
-    return level * smoothstep(0.80, 0.62, distance(a_position.xz, middle));
-}
-
+$PARTING
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     vec3 at = a_position;
@@ -346,10 +422,12 @@ void main() {
     float sway = (a_color.a - leafy * 0.51) * 2.04;
     // Slanted, so that upright walls get some of the pattern too. Leaves are finer.
     v_grain = vec2(a_position.x + a_position.y * 0.7, a_position.z - a_position.y * 0.9) * (1.1 + leafy * 1.7);
-    v_rim = leafy > 0.5 ? 1.0 - dot(normalize(a_normal.xyz * 2.0 - 1.0), u_toEye) : -8.0;
+    v_leafy = leafy;
+    v_normal = a_normal.xyz * 2.0 - 1.0;
+    v_world = at;
     at.y *= risen(v_fog.r);
     at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway;
-    v_color = a_color.rgb * lightOn(a_normal.xyz * 2.0 - 1.0, 1.0);
+    v_color = a_color.rgb;
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
 }
 """
@@ -358,20 +436,23 @@ uniform sampler2D u_detail;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying float v_rim;
+varying float v_leafy;
+varying vec3 v_normal;
+varying vec3 v_world;
 void main() {
     vec3 color = v_color;
+    vec3 normal = normalize(v_normal);
 #ifndef ECONOMY
     // Weathering: without it, scenery looks like plastic
     vec4 grain = texture2D(u_detail, v_grain);
     float leaves = grain.b * 0.75 + grain.r * 0.25;
     // Twigs stick out and the sky shows between them. From afar the pattern averages out and the outline is smooth again.
-    if (leaves < (v_rim - 0.40) * 1.35) discard;
-    float leafy = step(-1.0, v_rim);
+    float leafy = step(0.5, v_leafy);
+    if (leaves < (0.60 - dot(normal, u_toEye)) * 1.35 * leafy) discard;
     color *= 1.0 + mix((grain.b - 0.55) * 0.24 + (grain.r - 0.5) * 0.24, (leaves - 0.60) * 1.25, leafy);
 #endif
     if (v_fog.r < 0.62) discard;
-    gl_FragColor = vec4(aired(remembered(graded(color), v_fog.g)), 1.0);
+    gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
 }
 """
 
@@ -383,11 +464,10 @@ uniform mat4 u_projView;
 uniform float u_offsetX;
 varying vec4 v_color;
 varying vec2 v_fog;
-varying vec2 v_shadow;
-uniform vec4 u_shadowRect;
+varying vec3 v_world;
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
-    v_shadow = (a_position.xz - u_shadowRect.xy) * u_shadowRect.zw;
+    v_world = a_position;
     v_color = a_color;
     vec4 at = vec4(a_position.x + u_offsetX, a_position.y * risen(v_fog.r), a_position.z, 1.0);
     gl_Position = u_projView * at;
@@ -397,15 +477,15 @@ void main() {
 }
 """
         private const val DECAL_FRAGMENT = """
-uniform sampler2D u_shadow;
 uniform float u_shading;     // 0 for arrows, which are not part of the world
 varying vec4 v_color;
 varying vec2 v_fog;
-varying vec2 v_shadow;
+varying vec3 v_world;
 void main() {
-    float shadow = texture2D(u_shadow, v_shadow).a * u_shading;
+    vec3 up = vec3(0.0, 1.0, 0.0);
+    float sunlit = mix(1.0, groundSunlitAt(v_world, up), u_shading);
     if (v_fog.r < 0.60) discard;
-    gl_FragColor = vec4(aired(remembered(graded(v_color.rgb * mix(vec3(1.0), vec3(0.50, 0.54, 0.62), shadow)), v_fog.g)), v_color.a);
+    gl_FragColor = vec4(finished(lit(v_color.rgb, up, sunlit, 1.0, 0.0, u_toEye), v_fog), v_color.a);
 }
 """
 
@@ -454,22 +534,76 @@ uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
 uniform vec3 u_nation1;
 uniform vec3 u_nation2;
-uniform float u_sunlit;      // 0 in the shadow of scenery
 varying vec3 v_color;
+varying vec3 v_normal;
+varying vec3 v_world;
 void main() {
     mat4 bone = u_world * u_bones[int(a_boneWeight0.x + 0.5)];
     vec3 normal = normalize((bone * vec4(a_normal, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     vec3 base = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * nation;
-    v_color = base * lightOn(normal, u_sunlit) * 1.06;
-    gl_Position = u_projView * bone * vec4(a_position, 1.0);
+    v_color = base * 1.03;
+    v_normal = normal;
+    vec4 at = bone * vec4(a_position, 1.0);
+    v_world = at.xyz;
+    gl_Position = u_projView * at;
 }
 """
         private const val MODEL_FRAGMENT = """
 uniform vec4 u_tint;
 uniform float u_alpha;
+uniform float u_sunlit;      // 0 in the shadow of scenery, without a shadow map
 varying vec3 v_color;
-void main() { gl_FragColor = vec4(aired(graded(mix(v_color, u_tint.rgb, u_tint.a))), u_alpha); }
+varying vec3 v_normal;
+varying vec3 v_world;
+void main() {
+    vec3 normal = normalize(v_normal);
+#ifdef SHADOW_MAP
+    float sunlit = sunlitAt(v_world, normal);
+#else
+    float sunlit = u_sunlit;
+#endif
+    gl_FragColor = vec4(aired(mix(toned(lit(v_color, normal, sunlit, 1.0, 0.06, u_toEye)), u_tint.rgb, u_tint.a)), u_alpha);
+}
+"""
+
+        private const val GROUND_DEPTH_VERTEX = """
+attribute vec3 a_position;
+uniform mat4 u_projView;
+uniform float u_offsetX;
+// A little below the real ground, or its rounded slopes would shade themselves
+void main() { gl_Position = u_projView * vec4(a_position.x + u_offsetX, max(a_position.y, 0.0) * risen(texture2D(u_fog, fogCoord(a_position)).r) - 0.05, a_position.z, 1.0); }
+"""
+        private const val PROP_DEPTH_VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_normal;
+uniform mat4 u_projView;
+uniform float u_offsetX;
+uniform sampler2D u_tiles;
+uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;
+$PARTING
+void main() {
+    vec3 at = a_position;
+    if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
+    float explored = texture2D(u_fog, fogCoord(a_position)).r;
+    at.y = at.y * risen(explored) - (explored < 0.62 ? 5.0 : 0.0);
+    gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
+}
+"""
+        private const val MODEL_DEPTH_VERTEX = """
+attribute vec3 a_position;
+attribute vec2 a_boneWeight0;
+uniform mat4 u_projView;
+uniform mat4 u_world;
+uniform mat4 u_bones[$MAX_BONES];
+void main() { gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x + 0.5)] * vec4(a_position, 1.0); }
+"""
+        private const val DEPTH_FRAGMENT = """
+void main() {
+    vec3 parts = fract(gl_FragCoord.z * vec3(1.0, 255.0, 65025.0));
+    gl_FragColor = vec4(parts - parts.yzz * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0), 1.0);
+}
 """
     }
 }

@@ -58,6 +58,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
             }
             val normal = NumberUtils.floatToIntColor(vertices[first + NORMAL_AT])
             fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
+            if (mask.isContactOnly) return@recolor mask.crowdingAt(x, y - ground, z) * 0.7f
             // What faces away from the sun is dark already
             val facing = axis(0) * ShadowCasters.SUN_X + axis(8) * ShadowCasters.SUN_Y + axis(16) * ShadowCasters.SUN_Z
             if (facing <= 0f) 0f else smoothStep(0f, 0.35f, facing) * mask.shadeAt(x, y - ground, z)

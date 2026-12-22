@@ -1,0 +1,56 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+/** Draws textured buildings, and with GROUND defined what is laid on the ground around them: pavements, roads, fields */
+internal object BuildingShader {
+    /** Trim sheet: strips that repeat along u. rgb: colour, a: gloss. Bound to texture unit 5. Made by tools/buildings3d/textures.py. */
+    const val ATLAS = "Models3D/Buildings.png"
+
+    const val VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_normal;
+attribute vec2 a_texCoord0;
+attribute vec4 a_color;      // tint, a: how much of the sky it sees; on the ground how opaque it is
+uniform mat4 u_projView;
+uniform float u_offsetX;
+varying vec4 v_color;
+varying vec3 v_normal;
+varying vec3 v_world;
+varying vec2 v_texCoord;
+varying vec2 v_fog;
+void main() {
+    v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
+    // See BuildingBatch for the ranges
+    v_color = vec4(a_color.rgb * 1.25, a_color.a);
+    v_normal = a_normal.xyz * 2.0 - 1.0;
+    v_world = vec3(a_position.x, a_position.y * risen(v_fog.r), a_position.z);
+    v_texCoord = a_texCoord0 * vec2(16.0, 2.00003);
+    vec4 at = vec4(v_world.x + u_offsetX, v_world.yz, 1.0);
+    gl_Position = u_projView * at;
+#ifdef GROUND
+    // Nudge towards the eye so the ground's coarser triangles do not poke through
+    vec4 nearer = u_projView * (at + vec4(0.0, 0.10, 0.10, 0.0));
+    gl_Position.z = nearer.z / nearer.w * gl_Position.w;
+#endif
+}
+"""
+
+    const val FRAGMENT = """
+uniform sampler2D u_atlas;
+varying vec4 v_color;
+varying vec3 v_normal;
+varying vec3 v_world;
+varying vec2 v_texCoord;
+varying vec2 v_fog;
+void main() {
+    // Outside of any branch, or the mip level would be undefined
+    vec4 surface = texture2D(u_atlas, v_texCoord, -0.2);
+    if (v_fog.r < 0.62) discard;
+    vec3 normal = normalize(v_normal);
+#ifdef GROUND
+    gl_FragColor = vec4(finished(lit(surface.rgb * v_color.rgb, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog), v_color.a);
+#else
+    gl_FragColor = vec4(finished(lit(surface.rgb * v_color.rgb, normal, sunlitAt(v_world, normal), v_color.a, surface.a, u_toEye), v_fog), 1.0);
+#endif
+}
+"""
+}

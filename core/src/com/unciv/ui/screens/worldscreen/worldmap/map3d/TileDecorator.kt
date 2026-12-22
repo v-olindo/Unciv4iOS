@@ -11,7 +11,6 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNE
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
-import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuiltScenery
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.view.CivView
@@ -24,12 +23,19 @@ import kotlin.math.sqrt
 
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
-internal class ChunkScenery(val props: List<Mesh>, val details: List<Mesh>, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>, val built: BuiltScenery) {
+internal class ChunkScenery(
+    val props: List<Mesh>, val details: List<Mesh>,
+    /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
+    val buildings: List<Mesh>, val buildingsFar: List<Mesh>,
+    /** Streets, roads and fields: textured and blended into the ground */
+    val pavements: Mesh?,
+    val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
+) {
     fun dispose() {
-        for (mesh in props + details) mesh.dispose()
+        for (mesh in props + details + buildings + buildingsFar) mesh.dispose()
         decals?.dispose()
         sprites.dispose()
-        built.dispose()
+        pavements?.dispose()
     }
 }
 
@@ -119,7 +125,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows, herds, BuiltScenery(buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh()))
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), sprites, props.shadows, herds)
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
