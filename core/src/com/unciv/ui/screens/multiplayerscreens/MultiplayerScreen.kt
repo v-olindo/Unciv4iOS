@@ -33,6 +33,7 @@ import com.unciv.ui.popups.AuthPopup
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.popups.ToastPopup
+import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.pickerscreens.PickerScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
 import com.unciv.utils.Concurrency
@@ -44,6 +45,12 @@ import org.threeten.bp.Instant
 import com.unciv.ui.components.widgets.AutoScrollPane as ScrollPane
 
 internal const val multiplayerTitleFontSize = 28
+/** 44pt on a landscape phone */
+private const val touchHeight = 72f
+
+/** The theme's color where the UI skin names it, else this screen's own */
+internal fun themeColor(name: String, default: String): Color =
+    BaseScreen.skinStrings.getNamedColor(name, Color.valueOf(default))
 internal const val multiplayerEmphasisFontSize = 24
 internal const val multiplayerContentFontSize = 22
 internal const val multiplayerSecondaryFontSize = 18
@@ -259,12 +266,21 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
         screenTable.add(createServerBar()).growX().minWidth(0f).minHeight(50f).pad(0f, 10f, 6f, 10f).row()
 
         val bodyContentWidth = stage.width - 30f // outer padding plus the gap between panels
-        val gamesWidth = bodyContentWidth * 0.53f
-        val detailsWidth = bodyContentWidth - gamesWidth
+        // Portrait: two columns would truncate everything, so the list goes above the details
+        val isStacked = isNarrowerThan4to3()
+        val gamesWidth = if (isStacked) stage.width - 20f else bodyContentWidth * 0.53f
+        val detailsWidth = if (isStacked) gamesWidth else bodyContentWidth - gamesWidth
         detailsActionWidth = detailsWidth - 20f
         val body = Table().apply {
             add(createGamesPanel()).grow().width(gamesWidth).minWidth(0f)
-            add(createDetailsPanel()).grow().width(detailsWidth).minWidth(0f).minHeight(0f).padLeft(10f)
+            // With 44pt buttons the details do not fit a phone's height
+            val details = ScrollPane(createDetailsPanel()).apply {
+                setScrollingDisabled(true, false)
+                setOverscroll(false, false)
+            }
+            if (isStacked) row()
+            val cell = add(details).grow().width(detailsWidth).minWidth(0f).minHeight(0f)
+            if (isStacked) cell.padTop(10f) else cell.padLeft(10f)
         }
         screenTable.add(body).grow().minWidth(0f).minHeight(0f).pad(0f, 10f, 10f, 10f)
         stage.addActor(screenTable)
@@ -284,14 +300,14 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
         val actions = listOf(helpButton, copyUserIdButton, addGameButton)
         val actionsWidth = stage.width - 52f - closeButton.prefWidth - title.prefWidth
         val actionGrid = Table()
-        val actionGridWidth = actionGrid.addResponsiveActions(actions, actionsWidth, 44f)
+        val actionGridWidth = actionGrid.addResponsiveActions(actions, actionsWidth, touchHeight)
         return Table().apply {
             background = skinStrings.getUiBackground(
                 "MultiplayerScreen/Header",
                 skinStrings.roundedEdgeRectangleSmallShape,
                 skinStrings.skinConfig.baseColor.darken(0.35f),
             )
-            add(closeButton).height(46f).padLeft(8f)
+            add(closeButton).height(touchHeight).padLeft(8f)
             add(heading).growX().minWidth(0f).left().padLeft(10f)
             add(actionGrid).width(actionGridWidth).padRight(8f)
         }
@@ -309,10 +325,10 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
         }
         val activity = Table().apply {
             add(serverStateLabel).growX().minWidth(0f).left()
-                .maxWidth(this@MultiplayerScreen.stage.width * 0.20f)
+                .maxWidth(this@MultiplayerScreen.stage.width * if (isNarrowerThan4to3()) 0.34f else 0.20f)
             add(lastRefreshLabel).growX().minWidth(0f).left().padLeft(10f)
-                .maxWidth(this@MultiplayerScreen.stage.width * 0.18f)
-            add(refreshButton).height(42f).padLeft(8f)
+                .maxWidth(this@MultiplayerScreen.stage.width * if (isNarrowerThan4to3()) 0.34f else 0.18f)
+            add(refreshButton).height(touchHeight).padLeft(8f)
         }
         val singleRow = fitsInOneRow(
             stage.width - 40f,
@@ -323,7 +339,7 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
             background = skinStrings.getUiBackground(
                 "MultiplayerScreen/ServerBar",
                 skinStrings.roundedEdgeRectangleSmallShape,
-                Color.valueOf("0b2b3a"),
+                themeColor("ink-800", "0b2b3a"),
             )
             if (singleRow) {
                 add(identity).growX().minWidth(0f)
@@ -392,7 +408,7 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
             addResponsiveActions(
                 listOf(copyGameIdButton, renameButton, deleteButton),
                 detailsActionWidth,
-                44f,
+                touchHeight,
             )
         }
 
@@ -405,7 +421,7 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
             add(detailHeader).growX().minWidth(0f).pad(10f, 12f, 6f, 12f).row()
             add(infoGrid).growX().minWidth(0f).pad(0f, 9f, 4f, 9f).row()
             add(detailNoteLabel).growX().minWidth(0f).left().pad(2f, 12f, 5f, 12f).row()
-            add(rightSideButton).growX().minWidth(0f).height(56f).pad(0f, 10f, 5f, 10f).row()
+            add(rightSideButton).growX().minWidth(0f).height(touchHeight).pad(0f, 10f, 5f, 10f).row()
             add(secondaryActions).growX().minWidth(0f).pad(0f, 10f, 8f, 10f).row()
             if (game.platformCapabilities.multiplayerAdvancedActions) {
                 add(advancedActionsTable).growX().minWidth(0f).pad(0f, 10f, 8f, 10f)
@@ -417,7 +433,7 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
         background = skinStrings.getUiBackground(
             "MultiplayerScreen/InfoItem",
             skinStrings.roundedEdgeRectangleSmallShape,
-            Color.valueOf("0b1d38"),
+            themeColor("ink-900", "0b1d38"),
         )
         val titleLabel = title.toLabel(Color.LIGHT_GRAY, fontSize = multiplayerDenseFontSize).apply {
             setEllipsis(true)
@@ -810,7 +826,7 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
         }
         if (skipTurnButton.isVisible) actions += skipTurnButton
         if (forceResignButton.isVisible) actions += forceResignButton
-        advancedActionsTable.addResponsiveActions(actions, detailsActionWidth, 40f)
+        advancedActionsTable.addResponsiveActions(actions, detailsActionWidth, touchHeight)
     }
 
     private fun unselectGame() {
@@ -959,9 +975,9 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
     }
 
     companion object {
-        private val PanelBackground = Color.valueOf("0d2140")
-        private val Positive = Color.valueOf("66dfbd")
-        private val Negative = Color.valueOf("ff7c8b")
+        private val PanelBackground get() = themeColor("ink-850", "0d2140")
+        private val Positive get() = themeColor("good", "66dfbd")
+        private val Negative get() = themeColor("bad", "ff7c8b")
     }
 }
 

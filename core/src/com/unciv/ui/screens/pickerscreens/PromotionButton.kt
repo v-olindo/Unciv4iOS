@@ -8,6 +8,7 @@ import com.unciv.ui.components.widgets.BorderedTable
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.utils.Display
 
 internal class PromotionButton(
     val node: PromotionTree.PromotionNode,
@@ -22,6 +23,13 @@ internal class PromotionButton(
     private val label = node.promotion.name.toLabel(hideIcons = true)
     private val defaultLabelStyle = label.style
     private val colors = BaseScreen.skin[PromotionScreenColors::class.java]
+    /** 44pt on phones */
+    private val phoneHeight = 72f
+
+    override fun getPrefHeight() =
+        super.getPrefHeight().let { if (Display.isPhoneSized()) it.coerceAtLeast(phoneHeight) else it }
+    override fun getMinHeight() =
+        super.getMinHeight().let { if (Display.isPhoneSized()) it.coerceAtLeast(phoneHeight) else it }
 
     init {
 

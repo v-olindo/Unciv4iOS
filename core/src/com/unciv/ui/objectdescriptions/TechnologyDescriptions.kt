@@ -444,13 +444,13 @@ object TechnologyDescriptions {
             modifiers.any { it.isTechConditional() && it.params[0] == techName }
 
     /** Used by [getAffectedImprovements] only */
-    private data class ImprovementAndUnique(val improvement: TileImprovement, val unique: Unique) {
+    internal data class ImprovementAndUnique(val improvement: TileImprovement, val unique: Unique) {
         fun getText() = "[${unique.params[0]}] from every [${improvement.name}]" +
                 (if (unique.type == UniqueType.Stats) "" else " on [${unique.params[1]}] tiles")
     }
 
     /** Yields Improvements with bonus Stats enabled by [techName] including the Unique doing it */
-    private fun getAffectedImprovements(techName: String, ruleset: Ruleset): Sequence<ImprovementAndUnique> =
+    internal fun getAffectedImprovements(techName: String, ruleset: Ruleset): Sequence<ImprovementAndUnique> =
             ruleset.tileImprovements.values.asSequence()
                 .flatMap { improvement ->
                     improvement.uniqueObjects.asSequence()

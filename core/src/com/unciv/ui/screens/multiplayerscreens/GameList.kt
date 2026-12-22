@@ -186,9 +186,9 @@ private class GameDisplay(
     }
 
     companion object {
-        private val NormalBackground = Color.valueOf("102544")
-        private val SelectedBackground = Color.valueOf("183e70")
-        private val Positive = Color.valueOf("66dfbd")
-        private val Negative = Color.valueOf("ff7c8b")
+        private val NormalBackground get() = themeColor("ink-800", "102544")
+        private val SelectedBackground get() = themeColor("teal-600", "183e70")
+        private val Positive get() = themeColor("good", "66dfbd")
+        private val Negative get() = themeColor("bad", "ff7c8b")
     }
 }

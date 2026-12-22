@@ -12,6 +12,8 @@ import com.unciv.logic.map.TileMap
 import com.unciv.models.metadata.GameSettings.Map3DQuality
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.minimap.MinimapViewFrame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
@@ -191,11 +193,13 @@ class Map3DTests {
         assertTrue(models.isNotEmpty())
         for (file in models) {
             val data = PackedModel.load(file)
-            // The mesh for afar, and at most one for close up
-            assertTrue(file.name(), data.meshes.size in 1..2)
             val figures = data.nodes.count { it.id.startsWith("slot") }
             assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
-            assertTrue(file.name(), figures * data.meshes.last().parts.single().indices.size / 3 <= 40000)
+            if (PackedModel.hasDetail(file)) {
+                val detail = PackedModel.loadDetail(file)
+                assertTrue(file.name(), figures * detail.parts.single().indices.size / 3 <= 40000)
+                assertTrue(file.name(), detail.vertices.none { it.isNaN() })
+            }
             assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.all { it.bones.size <= Map3DShaders.MAX_BONES })
             assertEquals(file.name(), setOf("idle", "walk", "attack", "hit", "die"), data.animations.map { it.id }.toSet())
         }
@@ -204,5 +208,85 @@ class Map3DTests {
         for (culture in names) for (unit in listOf("Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"))
             assertTrue("$unit-${culture.name}", "$unit-${culture.name}" in modelled)
         assertEquals("Every unit has a model of its own", emptyList<String>(), ruleset.units.keys.filterNot { it in modelled })
+    }
+
+    private fun outcome(toAttacker: Int = 0, toDefender: Int = 10, isRanged: Boolean = false) = Fight3D.Outcome(
+        toAttacker, toDefender, attackerDies = false, defenderDies = false, isRanged = isRanged, advances = false, isGunpowder = false
+    )
+
+    /** Seconds from the start until the defender is hit, the attacker is hit (or null) and all is over */
+    private fun playFight(outcome: Fight3D.Outcome, way: Int = 1): Triple<Float, Float?, Float> {
+        val fight = Fight3D(null, null, 0, 1)
+        fight.begin(outcome, FloatArray(way) { 1.5f * it }, FloatArray(way), 1.5f * way, 0f)
+        var seconds = 0f
+        var defenderHit: Float? = null
+        var attackerHit: Float? = null
+        do {
+            if (defenderHit == null && fight.hasDefenderBeenHit) defenderHit = seconds
+            if (attackerHit == null && fight.hasAttackerBeenHit) attackerHit = seconds
+            seconds += 0.02f
+        } while (fight.advance(0.02f) && seconds < 20f)
+        return Triple(defenderHit!!, attackerHit, seconds)
+    }
+
+    @Test
+    fun `in a fight blows land after the swing and before the end`() {
+        val (hit, answer, end) = playFight(outcome(toAttacker = 5))
+        assertTrue(hit >= Fight3D.STRIKE_AT)
+        assertTrue(answer!! > hit)
+        assertTrue(end > answer && end < 5f)
+        assertNull(playFight(outcome(isRanged = true)).second)
+        assertTrue(playFight(outcome(isRanged = true)).first > 0.2f)
+        // First it has to get there
+        assertTrue(playFight(outcome(), way = 3).first > playFight(outcome()).first + 0.5f)
+    }
+
+    @Test
+    fun `a fight that never comes to anything does not wait forever`() {
+        val fight = Fight3D(null, null, 0, 1)
+        var steps = 0
+        while (fight.advance(0.05f)) steps++
+        assertTrue(steps < 100)
+    }
+
+    @Test
+    fun `beyond the map's edge the land goes on without a gap`() {
+        for (worldWrap in listOf(false, true)) {
+            val grid = HexGrid3D(chaoticMap(worldWrap))
+            val field = TerrainField(grid)
+            val inside = TerrainField.Sample()
+            val beyond = TerrainField.Sample()
+            val places = HashSet<Pair<Int, Int>>()
+            for ((tile, sides) in grid.aprons) for (k in sides) {
+                assertEquals(-1, grid.neighbors[tile * 6 + k])
+                val x = grid.x[tile] + HexGrid3D.NEIGHBOR_X[k]
+                val z = grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k]
+                assertTrue("Two hexagons in one place", places.add((grid.wrapNear(x, 0.1f) * 4).toInt() to (z * 4).toInt()))
+                // The middle of the shared edge
+                val edgeX = grid.x[tile] + HexGrid3D.NEIGHBOR_X[k] / 2
+                val edgeZ = grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k] / 2
+                field.sample(tile, edgeX, edgeZ, inside)
+                assertTrue(field.sampleBeyond(edgeX, edgeZ, beyond))
+                assertEquals(inside.height, beyond.height, 0.01f)
+                assertTrue(field.sampleBeyond(x, z, beyond))
+            }
+            // With world wrap only the top and bottom have an edge
+            if (worldWrap) assertEquals(2 * grid.columns, places.size) else assertTrue(places.size > 2 * grid.columns)
+        }
+    }
+
+    @Test
+    fun `the view outline on the minimap is cut off at its edge without crossing lines`() {
+        fun points(vararg xy: Int) = xy.toList().chunked(2).map { (x, y) -> Vector2(x.toFloat(), y.toFloat()) }
+        val trapezoid = points(-20, 10, 40, 10, 70, 60, -50, 60)
+        val clipped = MinimapViewFrame.clip(trapezoid, 0f, 100f, 0f, 50f)
+        assertTrue(clipped.all { it.x in -0.01f..100.01f && it.y in -0.01f..50.01f })
+        // Convex and always turning the same way, so no two sides cross
+        for (i in clipped.indices) {
+            val (a, b, c) = List(3) { clipped[(i + it) % clipped.size] }
+            assertTrue((b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x) >= -0.01f)
+        }
+        assertTrue(MinimapViewFrame.clip(trapezoid, 80f, 100f, 0f, 50f).isEmpty())
+        assertEquals(trapezoid, MinimapViewFrame.clip(trapezoid, -100f, 100f, 0f, 100f))
     }
 }

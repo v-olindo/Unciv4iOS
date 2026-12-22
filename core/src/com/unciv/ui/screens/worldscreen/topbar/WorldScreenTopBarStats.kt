@@ -17,8 +17,8 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewScreen
-import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
-import com.unciv.ui.screens.pickerscreens.TechPickerScreen
+import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
+import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
@@ -97,7 +97,7 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
         addStat("Gold", goldLabel, EmpireOverviewCategories.Stats, true)
         addPerTurnLabel(goldPerTurnLabel)
 
-        addStat("Science", scienceLabel) { TechPickerScreen(worldScreen.selectedCiv) }
+        addStat("Science", scienceLabel) { TechTreeScreen.create(worldScreen.selectedCiv) }
 
         val invokeResourcesPage = {
             worldScreen.openEmpireOverview(EmpireOverviewCategories.Resources)
@@ -109,7 +109,7 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
 
         addStat("Culture", cultureLabel) {
             if (worldScreen.gameInfo.ruleset.policyBranches.isEmpty()) null
-            else PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState)
+            else PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState)
         }
 
         if (worldScreen.gameInfo.isReligionEnabled()) {

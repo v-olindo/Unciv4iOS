@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.HdpiUtils
@@ -18,6 +19,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Timer
 import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
+import com.unciv.logic.lens.MapLens
 import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.toHexCoord
 import com.unciv.ui.components.MapArrowType
@@ -26,6 +28,7 @@ import com.unciv.ui.components.TintedMapArrow
 import com.unciv.ui.components.tilegroups.TileGroupMap
 import com.unciv.ui.components.tilegroups.WorldTileGroup
 import com.unciv.ui.components.tilegroups.layers.TileLayer
+import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.popups.activePopup
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
@@ -39,6 +42,37 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
+
+/** A unit as it stands on the map */
+class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val offsetZ: Float, val model: UnitModel?) {
+    var x = 0f
+    var y = 0f
+    var z = 0f
+    /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
+    var formation: List<Vector3> = emptyList()
+    /** Guards of a city are drawn smaller, not to dwarf it */
+    val size = if (offsetZ != 0f) 0.78f else 1f
+    /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
+    var clip = "idle"
+    var clipTime = 0f
+    /** Direction in degrees if it must be exactly this, for example towards an opponent */
+    var heading: Float? = null
+    /** How much it is reddened by a blow, 0 to 1 */
+    var flash = 0f
+    /** Seconds since it began to die, or negative */
+    var deathTime = -1f
+    var alpha = 1f
+    /** Shown instead of the tile's own flag, which may already know how a fight ends */
+    var heldFlag: UnitIconGroup? = null
+
+    fun stand() {
+        clip = "idle"
+        heading = null
+        flash = 0f
+        deathTime = -1f
+        alpha = 1f
+    }
+}
 
 /**
  *  Shows the world of a [WorldMapHolder] in 3D.
@@ -65,27 +99,29 @@ internal class Map3DView(
     /** Holds the 2D labels, in units of [labelScale] view units, with the origin at the view's lower left */
     private val overlay = Overlay()
     private var labelScale = 1f
+    /** 2D layers that shrink differently from the rest when zooming out, each with its size relative to [labelScale] */
+    private class LabelLayer(val of: (WorldTileGroup) -> TileLayer, val group: Group) {
+        val visibleArea = Rectangle()
+        val ratio get() = group.scaleX
+    }
+    private val labelLayers: List<LabelLayer>
+    private lateinit var flagLayer: LabelLayer
+    private lateinit var cityLayer: LabelLayer
+    private lateinit var resourceLayer: LabelLayer
+    private lateinit var improvementLayer: LabelLayer
     /** Units grow a little when seen from afar, to stay recognisable */
     private var unitScale = 1f
     /** Extra actors attached to a tile, such as the "move here" button */
     private class Attached(val actor: Actor, val group: WorldTileGroup, var lastX: Float, var lastY: Float)
     private val attached = ArrayList<Attached>()
 
-    private class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val model: UnitModel?) {
-        var x = 0f
-        var y = 0f
-        var z = 0f
-        /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
-        var formation: List<Vector3> = emptyList()
-        var isMoving = false
-        /** Seconds since the start of its attack, or negative */
-        var attackTime = -1f
-    }
     private var figures: List<Figure> = emptyList()
+    private lateinit var civView: CivView
     private class March(val unitId: Int, val xs: FloatArray, val zs: FloatArray, val tiles: IntArray) { var progress = 0f }
     private val marches = ArrayList<March>()
-    /** Seconds since each attacking unit began to strike, by unit id */
-    private val attacks = HashMap<Int, Float>()
+    private var fight: Fight3D? = null
+    /** Shows damage numbers at a place on the stage */
+    private var showDamage: (damage: Int, stagePosition: Vector2) -> Unit = { _, _ -> }
 
     private var time = 0f
     private var lastActivityNanos = System.nanoTime()
@@ -103,6 +139,7 @@ internal class Map3DView(
     private val tmp2 = Vector2()
     private val tmp3 = Vector3()
     private val world = Matrix4()
+    private val tone = Color()
 
     init {
         val groups = arrayOfNulls<WorldTileGroup>(grid.size)
@@ -115,25 +152,35 @@ internal class Map3DView(
 
         // Take over the layers that remain 2D, and the tile groups themselves since other code asks them where they are on screen
         val tileGroupParent = first.parent
-        val labelLayers = labelLayersOf(first).map { it.parentMapLayer!! }
+        labelLayers = LABEL_LAYERS.map { LabelLayer(it, it(first).parentMapLayer!!) }
         overlay.addActor(tileGroupParent)
         // Tiles are found through the terrain. What is not a label must not swallow touches.
         overlay.touchable = Touchable.childrenOnly
         tileGroupParent.touchable = Touchable.disabled
         for (layer in labelLayers) {
-            layer.cullingArea = overlay.visibleArea
+            layer.group.cullingArea = layer.visibleArea
+            layer.group.isTransform = true
+            when (layer.group) {
+                first.layerUnitFlag.parentMapLayer -> flagLayer = layer
+                first.layerCityButton.parentMapLayer -> cityLayer = layer
+                first.layerResource.parentMapLayer -> resourceLayer = layer
+                first.layerImprovement.parentMapLayer -> improvementLayer = layer
+            }
             // Only the city buttons react to touch
-            if (layer !== first.layerCityButton.parentMapLayer) layer.touchable = Touchable.disabled
-            overlay.addActor(layer)
+            if (layer.group !== first.layerCityButton.parentMapLayer) layer.group.touchable = Touchable.disabled
+            overlay.addActor(layer.group)
         }
-        for (group in tileGroups) group.layerCityButton.staysInPlace = true
+        for (group in tileGroups) {
+            group.layerCityButton.staysInPlace = true
+            // Flags are renewed all the time, and those of units out of view are not placed. They must not turn up where the 2D map had them.
+            group.layerUnitFlag.tileX = OFF_SCREEN
+            group.layerUnitFlag.tileY = OFF_SCREEN
+        }
         tileGroupMap.isVisible = false
         tileGroupMap.parent.addActor(overlay)
     }
 
     private inner class Overlay : Group() {
-        val visibleArea = Rectangle()
-
         override fun draw(batch: Batch, parentAlpha: Float) {
             follow()
             super.draw(batch, parentAlpha)
@@ -154,9 +201,6 @@ internal class Map3DView(
         }
     }
 
-    private fun labelLayersOf(group: WorldTileGroup): List<TileLayer> =
-        listOf(group.layerResource, group.layerImprovement, group.layerYield, group.layerMisc, group.layerUnitFlag, group.layerCityButton)
-
     //region Game state
 
     /** Call after the tile groups have been updated */
@@ -165,18 +209,9 @@ internal class Map3DView(
         val views = tileGroups.map { it.tileView }
         scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings)
 
-        val newFigures = ArrayList<Figure>()
-        for ((tile, view) in views.withIndex()) {
-            if (!scene.isExplored(tile) || !tileGroups[tile].isViewable(civView)) continue
-            val military = view.militaryUnit
-            val civilian = view.civilianUnit
-            // Side by side when both are there; in front of the houses in a city
-            val side = if (military != null && civilian != null) 0.28f else 0f
-            if (civilian != null) newFigures.add(Figure(civilian, tile, -side * 2f, scene.models.find(civilian)))
-            if (military != null) newFigures.add(Figure(military, tile, side, scene.models.find(military)))
-        }
-        figures = newFigures.sortedBy { grid.z[it.tile] }
-        followMoves(civView)
+        this.civView = civView
+        collectFigures()
+        followMoves()
 
         val lensOverlay = worldScreen.lensController.overlay
         for ((tile, view) in views.withIndex()) {
@@ -191,12 +226,39 @@ internal class Map3DView(
         lastActivityNanos = System.nanoTime()
     }
 
+    private fun collectFigures() {
+        val newFigures = ArrayList<Figure>()
+        val fight = fight
+        for (tile in tileGroups.indices) {
+            if (!scene.isExplored(tile) || !tileGroups[tile].isViewable(civView)) continue
+            val view = tileGroups[tile].tileView
+            val military = view.militaryUnit
+            val civilian = view.civilianUnit
+            // Side by side when both are there; in front of the houses in a city
+            val side = if (military != null && civilian != null) 0.28f else 0f
+            val front = if (view.isCityCenter()) 0.68f else 0f
+            fun add(unit: ForeignMapUnitView, offsetX: Float) {
+                if (fight?.isFighting(unit.id) == true) return
+                newFigures.add(Figure(unit, tile, offsetX, front, scene.models.find(unit)))
+            }
+            if (civilian != null) add(civilian, -side * 2f)
+            if (military != null) add(military, side)
+        }
+        for (fighter in listOfNotNull(fight?.attacker, fight?.defender)) {
+            newFigures.add(fighter)
+            // Its flag has just been replaced by one that tells the outcome
+            fighter.heldFlag?.let { if (it.parent == null) flagLayer.group.addActor(it) }
+        }
+        figures = newFigures.sortedBy { grid.z[it.tile] }
+    }
+
     /** Walks units to where they are now if they moved without [animateMovement] being called: other players' and automated ones */
-    private fun followMoves(civView: CivView) {
+    private fun followMoves() {
         val tileMapView = tileGroups[0].tileView.tileMapView
         // Everyone is new right after loading a game
         val isFirstLook = scene.unitTiles.isEmpty()
         for (figure in figures) {
+            if (fight?.isFighting(figure.unit.id) == true) continue
             val lastSeen = scene.unitTiles.put(figure.unit.id, figure.tile)
             if (isFirstLook || lastSeen == figure.tile || marches.any { it.unitId == figure.unit.id }) continue
             // Show only the end of the way that lies in view. How the unit got there is not ours to know.
@@ -235,14 +297,102 @@ internal class Map3DView(
         Gdx.graphics.requestRendering()
     }
 
-    /** Turns a unit towards its opponent and lets it strike */
-    fun animateAttack(unit: ForeignMapUnitView, target: TileView) {
-        val from = grid.indexOf(unit.getTile())
-        val to = grid.indexOf(target)
-        if (from != to) scene.headings[unit.id] =
-            MathUtils.atan2(grid.wrapNear(grid.x[to], grid.x[from]) - grid.x[from], grid.z[to] - grid.z[from]) * MathUtils.radiansToDegrees
-        attacks[unit.id] = 0f
+    /**
+     *  Call before a fight is settled in the game, to be able to show it afterwards.
+     *  Then call [showFight], or [cancelFight] if nothing came of it.
+     */
+    fun prepareFight(attacker: ForeignMapUnitView?, attackFrom: TileView, defender: ForeignMapUnitView?, target: TileView) {
+        endFight()
+        fun take(unit: ForeignMapUnitView?): Figure? {
+            val figure = figures.firstOrNull { it.unit.id == unit?.id } ?: return null
+            figure.heldFlag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)
+            return figure
+        }
+        fight = Fight3D(take(attacker), take(defender), grid.indexOf(attackFrom), grid.indexOf(target))
         Gdx.graphics.requestRendering()
+    }
+
+    fun cancelFight() = endFight()
+
+    /** @param showDamage Called when each blow lands */
+    fun showFight(outcome: Fight3D.Outcome, showDamage: (damage: Int, stagePosition: Vector2) -> Unit) {
+        val fight = fight ?: return
+        // Taken prisoner or got away
+        if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0) return endFight()
+        this.showDamage = showDamage
+        for (fighter in listOfNotNull(fight.attacker, fight.defender)) marches.removeAll { it.unitId == fighter.unit.id }
+
+        val way = fight.attacker?.let { wayToAttack(it, fight.attackFrom) } ?: intArrayOf(fight.attackFrom)
+        val xs = FloatArray(way.size)
+        for (i in way.indices) xs[i] = grid.wrapNear(grid.x[way[i]], if (i == 0) camera.targetX else xs[i - 1])
+        fight.begin(outcome, xs, FloatArray(way.size) { grid.z[way[it]] }, grid.wrapNear(grid.x[fight.target], xs.last()), grid.z[fight.target])
+        Gdx.graphics.requestRendering()
+    }
+
+    /** The tiles a unit crossed this turn before it struck */
+    private fun wayToAttack(figure: Figure, attackFrom: Int): IntArray {
+        if (figure.tile == attackFrom) return intArrayOf(attackFrom)
+        val tileMapView = tileGroups[0].tileView.tileMapView
+        val way = figure.unit.getMovementMemories().mapNotNull { memory -> tileMapView.getTile(memory.position.toHexCoord())?.let { grid.indexOf(it) } } + attackFrom
+        val start = way.lastIndexOf(figure.tile)
+        return if (start < 0) intArrayOf(figure.tile, attackFrom)
+            else way.subList(start, way.indexOf(attackFrom).takeIf { it > start }?.plus(1) ?: way.size).toIntArray()
+    }
+
+    /** Hands over from the figures of the fight to those of the game as it is now */
+    private fun endFight() {
+        val fight = fight ?: return
+        this.fight = null
+        val isShown = fight.outcome != null
+        for (fighter in listOfNotNull(fight.attacker, fight.defender)) {
+            releaseFlag(fighter)
+            if (!isShown) continue
+            // It has arrived already
+            fighter.heading?.let { scene.headings[fighter.unit.id] = it }
+            if (scene.unitTiles.containsKey(fighter.unit.id) && fighter.deathTime < 0f) scene.unitTiles[fighter.unit.id] = grid.indexOf(fighter.unit.getTile())
+        }
+        collectFigures()
+        followMoves()
+        areSpritesStale = true
+    }
+
+    /** From here on the unit is shown with its current flag again */
+    private fun releaseFlag(figure: Figure) {
+        val flag = figure.heldFlag ?: return
+        figure.heldFlag = null
+        // Unless the tile has not been updated since, and this is still its flag
+        if (tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit) !== flag) flag.remove()
+        else flag.color.a = 1f
+    }
+
+    /** @return whether a fight is on */
+    private fun advanceFight(delta: Float): Boolean {
+        val fight = fight ?: return false
+        if (!fight.advance(delta)) {
+            endFight()
+            return true // draw the result
+        }
+        areSpritesStale = true
+        val outcome = fight.outcome ?: return true
+        if (fight.hasDefenderBeenHit && !fight.isDefenderHit) {
+            fight.isDefenderHit = true
+            if (!outcome.defenderDies) fight.defender?.let(::releaseFlag)
+            announce(outcome.damageToDefender, fight.defender, fight.target)
+        }
+        if (fight.hasAttackerBeenHit && !fight.isAttackerHit) {
+            fight.isAttackerHit = true
+            if (!outcome.attackerDies) fight.attacker?.let(::releaseFlag)
+            announce(outcome.damageToAttacker, fight.attacker, fight.attackFrom)
+        }
+        return true
+    }
+
+    private fun announce(damage: Int, figure: Figure?, tile: Int) {
+        if (damage == 0) return
+        val x = figure?.x ?: grid.wrapNear(grid.x[tile], camera.targetX)
+        val y = (figure?.y ?: scene.groundHeight(tile, sample)) + (if (figure == null) 0.6f else 0.75f)
+        camera.project(x + 0.35f, y, figure?.z ?: grid.z[tile], tmp2)
+        showDamage(damage, mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY)))
     }
 
     //endregion
@@ -254,10 +404,11 @@ internal class Map3DView(
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         updateCamera()
         val isMarching = advanceMarches(delta)
-        val isAnimating = advanceAttacks(delta) || isMarching
+        val isFighting = advanceFight(delta)
+        placeFigures()
+        val isAnimating = partWoods(delta) || isFighting || isMarching
         val isAmbient = isAmbientActive()
         if (isAmbient || isAnimating) time += delta
-        placeFigures()
         updateTileColors()
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
@@ -280,7 +431,10 @@ internal class Map3DView(
         val isUnfinished: Boolean
         if (settings.map3dQuality == GameSettings.Map3DQuality.Full) {
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
-            isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+            isUnfinished = scene.draw(
+                camera, HdpiUtils.toBackBufferX(area.x.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.y.toInt()).toFloat(),
+                HdpiUtils.toBackBufferX(area.width.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.height.toInt()).toFloat(), time, isCoarse, ::drawModels
+            )
             HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
             batch.begin()
             return isUnfinished
@@ -292,7 +446,7 @@ internal class Map3DView(
             (HdpiUtils.toBackBufferY(area.height.toInt()) * ECONOMY_RENDER_SCALE).toInt()
         )
         small.begin()
-        isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+        isUnfinished = scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, ::drawModels)
         small.end()
         HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
         batch.begin()
@@ -389,29 +543,58 @@ internal class Map3DView(
     }
 
     private fun placeFigures() {
+        val fight = fight
         for (figure in figures) {
-            val march = marches.firstOrNull { it.unitId == figure.unit.id }
-            figure.isMoving = march != null
-            figure.attackTime = attacks[figure.unit.id] ?: -1f
-            var tile = figure.tile
-            if (march == null) {
-                figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.offsetX
-                figure.z = grid.z[tile] + if (tileGroups[tile].tileView.isCityCenter()) 0.68f else 0f // before the houses, not among them
-            } else {
-                val leg = min(march.progress.toInt(), march.tiles.size - 2)
-                val t = march.progress - leg
-                tile = march.tiles[if (t < 0.5f) leg else leg + 1]
-                val x = mix(march.xs[leg], march.xs[leg + 1], t)
-                figure.x = grid.wrapNear(x, camera.targetX)
-                figure.z = mix(march.zs[leg], march.zs[leg + 1], t)
-                scene.headings[figure.unit.id] = MathUtils.atan2(march.xs[leg + 1] - march.xs[leg], march.zs[leg + 1] - march.zs[leg]) * MathUtils.radiansToDegrees
-            }
-            figure.y = groundAt(tile, figure.x, figure.z)
-            figure.formation = when {
-                figure.model == null -> emptyList()
-                march == null && tileGroups[tile].tileView.isCityCenter() -> GARRISON
-                else -> figure.model.formation
-            }
+            if (figure !== fight?.attacker && figure !== fight?.defender) placeFigure(figure)
+        }
+        if (fight?.outcome == null) {
+            // Nothing has begun yet, or there is no fight
+            for (fighter in listOfNotNull(fight?.attacker, fight?.defender)) placeFigure(fighter)
+            return
+        }
+        fight.place()
+        for (fighter in listOfNotNull(fight.attacker, fight.defender)) {
+            val tile = grid.tileAt(fighter.x, fighter.z)
+            fighter.y = groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
+            fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.model?.formation ?: emptyList()
+        }
+    }
+
+    private val isOccupied = BooleanArray(grid.size)
+    private var arePartingsSet = false
+    private fun partWoods(delta: Float): Boolean {
+        isOccupied.fill(false)
+        for (figure in figures) {
+            val tile = grid.tileAt(figure.x, figure.z)
+            if (tile >= 0) isOccupied[tile] = true
+        }
+        // Units that have stood there since before do not make an entrance
+        val step = if (arePartingsSet) delta * 5f else 1f
+        arePartingsSet = true
+        return scene.partWoods(isOccupied, step)
+    }
+
+    private fun placeFigure(figure: Figure) {
+        val march = marches.firstOrNull { it.unitId == figure.unit.id }
+        figure.clip = if (march == null) "idle" else "walk"
+        var tile = figure.tile
+        if (march == null) {
+            figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.offsetX
+            figure.z = grid.z[tile] + figure.offsetZ // before the houses, not among them
+        } else {
+            val leg = min(march.progress.toInt(), march.tiles.size - 2)
+            val t = march.progress - leg
+            tile = march.tiles[if (t < 0.5f) leg else leg + 1]
+            val x = mix(march.xs[leg], march.xs[leg + 1], t)
+            figure.x = grid.wrapNear(x, camera.targetX)
+            figure.z = mix(march.zs[leg], march.zs[leg + 1], t)
+            scene.headings[figure.unit.id] = MathUtils.atan2(march.xs[leg + 1] - march.xs[leg], march.zs[leg + 1] - march.zs[leg]) * MathUtils.radiansToDegrees
+        }
+        figure.y = groundAt(tile, figure.x, figure.z)
+        figure.formation = when {
+            figure.model == null -> emptyList()
+            march == null && figure.offsetZ != 0f -> GARRISON
+            else -> figure.model.formation
         }
     }
 
@@ -431,37 +614,42 @@ internal class Map3DView(
         return true
     }
 
-    private fun advanceAttacks(delta: Float): Boolean {
-        if (attacks.isEmpty()) return false
-        for (entry in attacks) entry.setValue(entry.value + delta)
-        attacks.values.removeAll { it >= ATTACK_SECONDS }
-        return true
-    }
-
     private fun rebuildSprites() {
         areSpritesStale = false
         val strings = mapHolder.currentTileSetStrings
-        val shadowRegion = TextureRegion(scene.shadow)
+        val shadowRegion = TextureRegion(scene.softDot)
         val sprites = scene.sprites
         scene.shadows.begin()
         sprites.begin()
         for (figure in figures) {
             if (figure.model != null) {
                 // The size of the arms held out counts too, so people get a fixed one
-                if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.52f, 0.38f)
-                for (slot in figure.formation)
+                if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.42f, 0.34f)
+                for (slot in figure.formation) {
+                    val x = figure.x + slot.x * unitScale
+                    val z = figure.z + slot.z * unitScale
+                    val unitScale = unitScale * figure.size
+                    // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
-                        shadowRegion, figure.x + slot.x * unitScale + 0.05f, figure.y + 0.02f, figure.z + slot.z * unitScale - 0.02f,
-                        tmp2.x * unitScale, tmp2.y * unitScale, SHADOW
+                        shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.42f * figure.alpha)
                     )
+                    val width = if (figure.model.isBroadside) max(tmp2.x, tmp2.y) * 0.8f else 0.40f
+                    val length = figure.model.height * 0.75f + width * 0.5f
+                    scene.shadows.addFlat(
+                        shadowRegion, x + ShadowCasters.DIRECTION_X * length * 0.36f * unitScale, figure.y + 0.02f, z + ShadowCasters.DIRECTION_Z * length * 0.36f * unitScale,
+                        length * unitScale, width * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.38f * figure.alpha), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z
+                    )
+                }
                 continue
             }
             if (!settings.showPixelUnits) continue
             val civ = figure.unit.civ()
+            sprites.tone.set(1f, 1f - figure.flash, 1f - figure.flash, figure.alpha)
             sprites.addTileImage(
-                strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE * unitScale,
-                up = 0.36f * unitScale, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
+                strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE * unitScale * figure.size,
+                up = 0.36f * unitScale * figure.size, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
             )
+            sprites.tone.set(Color.WHITE)
         }
         for ((i, group) in tileGroups.withIndex()) {
             val overlay = group.layerOverlay
@@ -476,21 +664,54 @@ internal class Map3DView(
         }
         scene.arrows.begin()
         for (arrow in arrows) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
+        fight?.let(::addShotAndDust)
         scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()
     }
 
+    private fun addShotAndDust(fight: Fight3D) {
+        val outcome = fight.outcome ?: return
+        val toX = grid.wrapNear(fight.defender?.x ?: grid.x[fight.target], camera.targetX)
+        val toZ = fight.defender?.z ?: grid.z[fight.target]
+        val toY = groundAt(fight.target, toX, toZ)
+        if (outcome.isRanged && fight.shotProgress > 0f && fight.shotProgress < 1f) {
+            val shooter = fight.attacker
+            val fromX = shooter?.x ?: grid.wrapNear(grid.x[fight.attackFrom], toX)
+            val fromZ = shooter?.z ?: grid.z[fight.attackFrom]
+            val fromY = (shooter?.y ?: scene.groundHeight(fight.attackFrom, sample)) + 0.55f
+            for (slot in shooter?.formation?.ifEmpty { null } ?: VOLLEY)
+                scene.arrows.addShot(
+                    fromX + slot.x * unitScale, fromY, fromZ + slot.z * unitScale, toX + slot.x * 0.5f, toY + 0.4f, toZ + slot.z * 0.5f,
+                    fight.shotProgress, if (outcome.isGunpowder) 0.05f else 0.35f, if (outcome.isGunpowder) TRACER else ARROW_SHAFT
+                )
+        }
+        // Dust where the blow lands
+        val since = fight.time - fight.impact
+        if (since < 0f || since > DUST_SECONDS || outcome.damageToDefender == 0) return
+        val t = since / DUST_SECONDS
+        for (i in 0 until 5) {
+            val direction = i * 1.256f + 0.4f
+            val spread = 0.12f + 0.30f * t
+            val size = 0.16f + 0.28f * t
+            scene.sprites.add(
+                TextureRegion(scene.softDot), toX + MathUtils.cos(direction) * spread, toY + 0.10f, toZ + MathUtils.sin(direction) * spread * 0.6f,
+                size, size, 0f, 0.05f + 0.16f * t, 0.6f, tone.set(0.80f, 0.72f, 0.58f, 0.55f * (1 - t))
+            )
+        }
+    }
+
     private fun headingOf(figure: Figure): Float {
+        figure.heading?.let { return it }
         val heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
-        if (figure.isMoving || figure.attackTime >= 0f) return heading
+        if (figure.clip == "walk") return heading
         // At rest, show faces and shields rather than backs, and long things from the side
         if (figure.model?.isBroadside == true) return abs(heading).coerceIn(MIN_BROADSIDE_HEADING, MAX_BROADSIDE_HEADING) * (if (heading < 0f) -1f else 1f)
         return heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
     }
 
     private fun drawModels(shader: ShaderProgram) {
-        scene.models.isClose = mapHolder.scaleX >= DETAILED_UNITS_ZOOM && settings.map3dQuality == GameSettings.Map3DQuality.Full
+        scene.models.startFrame(mapHolder.scaleX >= DETAILED_UNITS_ZOOM && settings.map3dQuality == GameSettings.Map3DQuality.Full)
         scene.models.bindSurface(shader)
         for (figure in figures) {
             val model = figure.model ?: continue
@@ -498,31 +719,58 @@ internal class Map3DView(
             val civ = figure.unit.civ()
             UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
             val heading = headingOf(figure)
+            shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
+            shader.set("u_alpha", figure.alpha)
+            if (figure.alpha < 1f) Gdx.gl.glEnable(GL20.GL_BLEND)
             for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
                 // Not in lockstep
                 val phase = (figure.unit.id * 0.37f + i * 0.61f)
-                when {
-                    figure.isMoving -> model.pose("walk", time + phase)
-                    figure.attackTime >= 0f -> model.pose("attack", figure.attackTime)
-                    else -> model.pose("idle", time + phase)
-                }
+                model.pose(figure.clip, when {
+                    figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
+                    figure.clip == "idle" || figure.clip == "walk" -> time + phase
+                    else -> figure.clipTime
+                })
                 world.setToTranslation(x, groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z), z)
-                    .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f).scale(unitScale, unitScale, unitScale)
-                model.draw(shader, world)
+                    .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
+                if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
+                val scale = unitScale * figure.size
+                world.scale(scale, scale, scale)
+                scene.models.draw(model, shader, world)
                 scene.countDraw(model.triangles, model.vertices)
             }
+            if (figure.alpha < 1f) Gdx.gl.glDisable(GL20.GL_BLEND)
         }
     }
 
     //endregion
     //region 2D labels
 
+    /** From afar, resource and improvement icons would cover the land they are about. The resources lens brings them back. */
+    private fun fadeIcons() {
+        val zoom = mapHolder.scaleX
+        val isWanted = worldScreen.lensController.active == MapLens.Resources
+        fun fade(layer: LabelLayer, size: Float, alpha: Float) {
+            layer.group.setScale(if (isWanted) 0.9f else size)
+            layer.group.color.a = if (isWanted) 1f else alpha
+            layer.group.isVisible = layer.group.color.a > 0.03f
+        }
+        fade(resourceLayer, mix(0.55f, 0.85f, smoothStep(0.55f, 1.3f, zoom)), smoothStep(0.52f, 0.85f, zoom))
+        // The improvement itself can be seen
+        fade(improvementLayer, 0.66f, 0.9f * smoothStep(0.95f, 1.5f, zoom))
+    }
+
     private fun placeLabels() {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
+        flagLayer.group.setScale(FLAG_SIZE)
+        cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
+        fadeIcons()
         overlay.follow()
-        overlay.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / labelScale + 300f, camera.gdxCamera.viewportHeight / labelScale + 200f)
+        for (layer in labelLayers) {
+            val scale = labelScale * layer.ratio
+            layer.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / scale + 300f, camera.gdxCamera.viewportHeight / scale + 200f)
+        }
 
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
@@ -536,11 +784,12 @@ internal class Map3DView(
                 labelY = tmp2.y / labelScale - group.height / 2
             } else if (group.x == OFF_SCREEN) continue
             group.setPosition(labelX, labelY)
-            shift(group.layerResource, labelX, labelY)
-            shift(group.layerImprovement, labelX, labelY)
-            shift(group.layerYield, labelX, labelY)
-            shift(group.layerMisc, labelX, labelY)
-            shift(group.layerCityButton, labelX, labelY)
+            for (layer in labelLayers) {
+                if (layer === flagLayer || layer === cityLayer) continue
+                if (labelX == OFF_SCREEN) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
+                else shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
+            }
+            if (group.layerCityButton.hasButton()) placeCityLabels(group, i, x, labelX == OFF_SCREEN)
             if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
         }
 
@@ -555,6 +804,18 @@ internal class Map3DView(
         overlay.preventCulling()
     }
 
+    /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
+    private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float, isOffScreen: Boolean) {
+        shift(group.layerImprovement, OFF_SCREEN, OFF_SCREEN) // it only says that there is a city
+        if (isOffScreen) return shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
+        camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
+        val resourceScale = labelScale * resourceLayer.ratio
+        shift(group.layerResource, tmp2.x / resourceScale - group.width / 2, tmp2.y / resourceScale - group.height / 2)
+        camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
+        val scale = labelScale * cityLayer.ratio
+        shift(group.layerCityButton, tmp2.x / scale - group.width / 2, tmp2.y / scale)
+    }
+
     private fun shift(layer: TileLayer, x: Float, y: Float) {
         val dx = x - layer.tileX
         val dy = y - layer.tileY
@@ -566,13 +827,29 @@ internal class Map3DView(
     /** Flags hover over their unit. In a city they line up below its name instead. */
     private fun placeFlag(figure: Figure) {
         val group = tileGroups[figure.tile]
-        val flag = group.layerUnitFlag.getIcon(figure.unit) ?: return
-        if (group.x == OFF_SCREEN && !figure.isMoving) return
+        val flag = flagOf(figure) ?: return
+        if (group.x == OFF_SCREEN && figure.clip == "idle") return
+        if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
         val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else max(FLAG_HEIGHT, (figure.model?.height ?: 0f) + 0.16f) * unitScale), figure.z, tmp2)
-        flag.setPosition(tmp2.x / labelScale - flag.width / 2, tmp2.y / labelScale)
+        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else flagHeight(figure) * unitScale * figure.size), figure.z, tmp2)
+        val scale = labelScale * flagLayer.ratio
+        flag.setPosition(tmp2.x / scale - flag.width / 2, tmp2.y / scale)
+    }
+
+    private fun flagOf(figure: Figure): UnitIconGroup? {
+        figure.heldFlag?.let { return it }
+        tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)?.let { return it }
+        // In a fight it may still be shown where it came from
+        if (fight?.isFighting(figure.unit.id) != true || figure.deathTime >= 0f) return null
+        return tileGroups[grid.indexOf(figure.unit.getTile())].layerUnitFlag.getIcon(figure.unit)
+    }
+
+    /** Just over the heads. Weapons may reach higher, and mostly do. */
+    private fun flagHeight(figure: Figure): Float {
+        val height = figure.model?.height ?: return SPRITE_FLAG_HEIGHT
+        return if (figure.model.isBroadside) height else min(height, HEAD_HEIGHT)
     }
 
     /** Adds an actor that was positioned relative to [group] and keeps it there while the camera moves */
@@ -592,14 +869,61 @@ internal class Map3DView(
         return overlay.hit(local.x, local.y, true)
     }
 
-    /** Tile whose ground is seen at a point given in the holder's coordinates */
+    /** Tile of what is seen at a point given in the holder's coordinates: a unit's flag, a unit, or else the ground with what grows on it */
     fun pickTile(x: Float, y: Float): TileView? {
-        val point = camera.pick(x * mapHolder.scaleX, y * mapHolder.scaleY, tmp3) { worldX, worldZ ->
+        val viewX = x * mapHolder.scaleX
+        val viewY = y * mapHolder.scaleY
+        (pickFlag(viewX, viewY) ?: pickFigure(viewX, viewY))?.let { return tileGroups[it.tile].tileView }
+        val point = camera.pick(viewX, viewY, tmp3) { worldX, worldZ ->
             val tile = grid.tileAt(worldX, worldZ)
-            if (tile < 0) 0f else groundAt(tile, worldX, worldZ)
+            if (tile < 0) 0f else groundAt(tile, worldX, worldZ) + scene.sceneryHeight(tile, worldX, worldZ)
         }
         val tile = grid.tileAt(point.x, point.z)
         return if (tile < 0) null else tileGroups[tile].tileView
+    }
+
+    /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */
+    private fun pickFlag(viewX: Float, viewY: Float): Figure? {
+        val scale = labelScale * flagLayer.ratio
+        var best: Figure? = null
+        var bestDistance = Float.MAX_VALUE
+        for (figure in figures) {
+            val flag = flagOf(figure) ?: continue
+            if (flag.x == OFF_SCREEN) continue
+            val dx = (flag.x + flag.width / 2) * scale - viewX
+            val dy = (flag.y + flag.height / 2) * scale - viewY
+            val distance = dx * dx + dy * dy
+            val radius = flag.width / 2 * scale
+            // Not upwards though: the middle of the next tile is not far
+            val reach = if (dy < 0) radius * 1.1f else max(radius, min(FLAG_TOUCH_RADIUS, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX * 0.5f))
+            if (distance > reach * reach || distance >= bestDistance) continue
+            best = figure
+            bestDistance = distance
+        }
+        return best
+    }
+
+    private val feet = Vector2()
+    private val head = Vector2()
+    /** The frontmost unit with a figure under this point */
+    private fun pickFigure(viewX: Float, viewY: Float): Figure? {
+        // They are sorted from back to front
+        for (i in figures.indices.reversed()) {
+            val figure = figures[i]
+            if (!camera.isVisible(figure.x, figure.z, 1f)) continue
+            val isBroadside = figure.model?.isBroadside == true
+            val halfWidth = (if (isBroadside) figure.model!!.footprint(headingOf(figure), tmp2).x * 0.42f else FIGURE_HALF_WIDTH) * unitScale
+            val height = (if (figure.model == null) SPRITE_FLAG_HEIGHT else flagHeight(figure)) * unitScale * figure.size
+            for (slot in figure.formation.ifEmpty { GARRISON }) {
+                val x = figure.x + slot.x * unitScale
+                val z = figure.z + slot.z * unitScale
+                camera.project(x, figure.y, z, feet)
+                camera.project(x, figure.y + height, z, head)
+                if (viewY < feet.y || viewY > head.y) continue
+                if (abs(viewX - feet.x) < halfWidth * MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) return figure
+            }
+        }
+        return null
     }
 
     /**
@@ -690,14 +1014,21 @@ internal class Map3DView(
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
         private const val SECONDS_PER_TILE = 0.35f
-        /** Length of the models' attack clip */
-        private const val ATTACK_SECONDS = 0.9f
         private const val MAX_MARCH_SECONDS = 1.2f
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
+        /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
-        private const val FLAG_HEIGHT = 1.12f
         private const val DETAILED_UNITS_ZOOM = 0.9f
+        private const val ROOF_HEIGHT = 0.56f
+        private const val CITY_BANNER_SIZE = 0.82f
+        /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
+        private const val FLAG_SIZE = 0.80f
+        /** In stage units, one of which is about 0.6 pt on a phone */
+        private const val FLAG_TOUCH_RADIUS = 24f
+        private const val FIGURE_HALF_WIDTH = 0.24f
+        private const val HEAD_HEIGHT = 0.98f
+        private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val NEAR_UNIT_SCALE = 1.08f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
@@ -705,10 +1036,17 @@ internal class Map3DView(
         private const val MIN_BROADSIDE_HEADING = 50f
         private const val MAX_BROADSIDE_HEADING = 75f
         private const val DEFAULT_HEADING = -25f
+        private val LABEL_LAYERS = listOf<(WorldTileGroup) -> TileLayer>(
+            { it.layerResource }, { it.layerImprovement }, { it.layerYield }, { it.layerMisc }, { it.layerUnitFlag }, { it.layerCityButton }
+        )
         private val GARRISON = listOf(Vector3())
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)
         private val PAST_ARROW = Color(0.97f, 0.95f, 0.88f, 0.65f)
         private val ATTACK_ARROW = Color(0.90f, 0.20f, 0.15f, 0.9f)
-        private val SHADOW = Color(0f, 0f, 0f, 0.45f)
+        private const val DUST_SECONDS = 0.5f
+        private val ARROW_SHAFT = Color(0.20f, 0.13f, 0.08f, 1f)
+        private val TRACER = Color(1f, 0.85f, 0.45f, 0.95f)
+        /** What a city shoots */
+        private val VOLLEY = listOf(Vector3(-0.35f, 0f, 0.1f), Vector3(0f, 0f, -0.15f), Vector3(0.35f, 0f, 0.05f))
     }
 }

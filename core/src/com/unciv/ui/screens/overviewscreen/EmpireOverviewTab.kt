@@ -23,7 +23,9 @@ abstract class EmpireOverviewTab (
 
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
         if (caption.isEmpty()) return // called from EmpireOverviewScreen.resume()
-        overviewScreen.persistState.last = EmpireOverviewCategories.entries.toTypedArray()[index]  // Change this if categories are ever reordered or filtered
+        // By name: hidden categories have no page, so page indices do not match the enum
+        EmpireOverviewCategories.entries.firstOrNull { it.name == caption }
+            ?.let { overviewScreen.persistState.last = it }
     }
 
     /** Override if the tab can _select_ something specific.

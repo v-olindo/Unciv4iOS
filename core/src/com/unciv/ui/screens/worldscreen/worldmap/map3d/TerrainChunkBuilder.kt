@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
@@ -20,27 +21,34 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
 
     fun build(tiles: IntArray): Mesh {
         val writer = MeshWriter(FLOATS_PER_VERTEX)
-        for (tile in tiles) writeTile(writer, tile)
-        for (first in 0 until tiles.size) writeIndices(writer, first * VERTICES_PER_TILE, 1)
-        for (first in 0 until tiles.size) writeIndices(writer, first * VERTICES_PER_TILE, 2)
+        for (tile in tiles) writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
+        for (tile in tiles) for (k in grid.aprons[tile] ?: continue)
+            writeTile(writer, tile, grid.x[tile] + HexGrid3D.NEIGHBOR_X[k], grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k], isBeyond = true)
+        val count = writer.vertexCount / VERTICES_PER_TILE
+        for (first in 0 until count) writeIndices(writer, first * VERTICES_PER_TILE, 1)
+        for (first in 0 until count) writeIndices(writer, first * VERTICES_PER_TILE, 2)
         return writer.toMesh(
             MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
             VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
         )!!
     }
 
-    private fun writeTile(writer: MeshWriter, tile: Int) {
-        val centerX = grid.x[tile]
-        val centerZ = grid.z[tile]
+    /** @param isBeyond This is not the tile itself but a hexagon next to it, beyond the map's edge */
+    private fun writeTile(writer: MeshWriter, tile: Int, centerX: Float, centerZ: Float, isBeyond: Boolean) {
+        fun sample(x: Float, z: Float, out: TerrainField.Sample, heightOnly: Boolean = false) {
+            if (!isBeyond || !field.sampleBeyond(x, z, out, heightOnly)) field.sample(tile, x, z, out, heightOnly)
+        }
         // Two small unsigned shorts in the space of one float
-        val tileCoord = Float.fromBits((grid.row[tile] shl 16) or grid.column[tile])
+        val shadeSteps = if (isBeyond) 0 else shadeSteps(tile)
+        // Beyond the map there is nothing to paint on
+        val tileCoord = Float.fromBits(if (isBeyond) grid.rows shl 16 else (grid.row[tile] shl 16) or grid.column[tile])
         forEachPoint { a, b ->
             val x = centerX + (a + b * 0.5f) / DETAIL
             val z = centerZ - b * HexGrid3D.HALF_ROW / DETAIL
-            field.sample(tile, x, z, sample)
-            field.sample(tile, x + SLOPE_STEP, z, slope, heightOnly = true)
+            sample(x, z, sample)
+            sample(x + SLOPE_STEP, z, slope, heightOnly = true)
             val slopeX = (visibleHeight(slope) - visibleHeight(sample)) / SLOPE_STEP
-            field.sample(tile, x, z + SLOPE_STEP, slope, heightOnly = true)
+            sample(x, z + SLOPE_STEP, slope, heightOnly = true)
             val slopeZ = (visibleHeight(slope) - visibleHeight(sample)) / SLOPE_STEP
             val length = sqrt(slopeX * slopeX + slopeZ * slopeZ + 1)
 
@@ -48,10 +56,46 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             writer.put(sample.height)
             writer.put(z)
             writer.put(MeshWriter.packBytes(0.5f - slopeX / length / 2, 0.5f - slopeZ / length / 2, sample.river, edgeDistance(a, b) / DETAIL.toFloat()))
-            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, 1f))
+            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, light(sample, x, z, shadeSteps)))
             writer.put(MeshWriter.packBytes(sample.grass, sample.sand, sample.rock, sample.snow))
             writer.put(tileCoord)
         }
+    }
+
+    /** On land how sunny it is; under water how ruffled the surface is */
+    private fun light(sample: TerrainField.Sample, x: Float, z: Float, shadeSteps: Int) = when {
+        sample.height < -0.03f -> mix(1f, field.wind(x, z), smoothStep(-0.03f, -0.12f, sample.height))
+        shadeSteps > 0 -> sunlight(x, z, visibleHeight(sample), shadeSteps)
+        else -> 1f
+    }
+
+    /** How many of [SHADE_STEPS] towards the sun can matter: hills only shade what is close to them */
+    private fun shadeSteps(tile: Int): Int {
+        if (field.isMountain(tile)) return SHADE_STEPS.size
+        var steps = if (field.isHill(tile)) 3 else 0
+        for (k in SUNWARD) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor < 0) continue
+            if (field.isMountain(neighbor) || SUNWARD.any { grid.neighbors[neighbor * 6 + it].let { next -> next >= 0 && field.isMountain(next) } }) return SHADE_STEPS.size
+            if (field.isHill(neighbor)) steps = 3
+        }
+        return steps
+    }
+
+    /** How much of the sun reaches this point past the land around it: 1 all, 0 nothing */
+    private fun sunlight(x: Float, z: Float, height: Float, steps: Int): Float {
+        var shade = 0f
+        for (step in 0 until steps) {
+            val distance = SHADE_STEPS[step]
+            val atX = x - ShadowCasters.DIRECTION_X * distance
+            val atZ = z - ShadowCasters.DIRECTION_Z * distance
+            val tile = grid.tileAt(atX, atZ)
+            if (tile < 0) continue
+            val ray = height + distance / ShadowCasters.LENGTH
+            if (ray > Map3DCamera.MAX_TERRAIN_HEIGHT) break
+            shade = max(shade, (field.surfaceHeight(tile, grid.wrapNear(atX, grid.x[tile]), atZ, slope) - ray) / (0.08f + 0.12f * distance))
+        }
+        return 1 - min(1f, shade)
     }
 
     private fun visibleHeight(sample: TerrainField.Sample) = max(0f, sample.height)
@@ -73,13 +117,16 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         const val COARSE_INDICES_PER_TILE = INDICES_PER_TILE / 4
         private const val FLOATS_PER_VERTEX = 7
         private const val SLOPE_STEP = 0.06f
+        /** Neighbours towards the sun: above, upper left, lower left */
+        private val SUNWARD = intArrayOf(1, 2, 3)
+        private val SHADE_STEPS = floatArrayOf(0.18f, 0.4f, 0.7f, 1.1f, 1.6f)
 
         private fun edgeDistance(a: Int, b: Int) = max(max(abs(a), abs(b)), abs(a + b))
         private fun inside(a: Int, b: Int) = edgeDistance(a, b) <= DETAIL
 
         private inline fun forEachPoint(action: (a: Int, b: Int) -> Unit) {
             for (b in -DETAIL..DETAIL)
-                for (a in max(-DETAIL, -DETAIL - b)..kotlin.math.min(DETAIL, DETAIL - b))
+                for (a in max(-DETAIL, -DETAIL - b)..min(DETAIL, DETAIL - b))
                     action(a, b)
         }
 

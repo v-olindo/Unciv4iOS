@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.utils.Display
+import com.badlogic.gdx.graphics.Color
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.UncivSound
@@ -29,9 +31,13 @@ class GreatPersonPickerScreen(val worldScreen: WorldScreen, val civInfo: Civiliz
             allowClose()
         }
 
+        // The default charcoal icon is invisible on the theme's dark buttons
+        val iconColor = skinStrings.getNamedColor("text", Color.WHITE)
+        val minButtonHeight = if (Display.isPhoneSized()) 72f else 0f
+
         for (unit in greatPersonUnits) {
             val button =
-                PickerPane.getPickerOptionButton(ImageGetter.getUnitIcon(unit), unit.name)
+                PickerPane.getPickerOptionButton(ImageGetter.getUnitIcon(unit, iconColor), unit.name)
             button.pack()
             button.isEnabled = unit in availableGreatPeople
             if (button.isEnabled) {
@@ -43,7 +49,7 @@ class GreatPersonPickerScreen(val worldScreen: WorldScreen, val civInfo: Civiliz
 
                 button.onDoubleClick(UncivSound.Choir) { confirmAction() }
             }
-            topTable.add(button).pad(10f).row()
+            topTable.add(button).pad(10f).minHeight(minButtonHeight).row()
         }
 
         rightSideButton.onClick(UncivSound.Choir) {

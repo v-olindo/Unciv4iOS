@@ -26,19 +26,23 @@ class TrueIconTextButton : TextButton("", BaseScreen.skin) {
     override fun getFontColor(): Color = Color.WHITE
 
     private fun updateText() {
-        val textColor = super.getFontColor() ?: Color.WHITE
-        val markup = "[#" + textColor.toString().substring(0, 6) + "]"
-        super.setText(buildString {
-            var isColored = false
-            for (char in plainText) {
-                val isIcon = char in FontRulesetIcons.charToRulesetImageActor || char in Stat.fontChars
-                if (isIcon == isColored) {
-                    append(if (isColored) "[]" else markup)
-                    isColored = !isColored
-                }
-                append(char)
+        super.setText(withTrueIcons(plainText, super.getFontColor() ?: Color.WHITE))
+    }
+}
+
+/** [text] as markup in [textColor], except for icons, which keep their own colors. For labels whose font color is white. */
+fun withTrueIcons(text: String, textColor: Color): String {
+    val markup = "[#" + textColor.toString().substring(0, 6) + "]"
+    return buildString {
+        var isColored = false
+        for (char in text) {
+            val isIcon = char in FontRulesetIcons.charToRulesetImageActor || char in Stat.fontChars
+            if (isIcon == isColored) {
+                append(if (isColored) "[]" else markup)
+                isColored = !isColored
             }
-            if (isColored) append("[]")
-        })
+            append(char)
+        }
+        if (isColored) append("[]")
     }
 }

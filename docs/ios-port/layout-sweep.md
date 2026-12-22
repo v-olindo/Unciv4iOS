@@ -81,6 +81,42 @@ Everything not shown (ruleset and mods, victory types, city states, map shape, .
 switched off and scenario or saved maps become Pangaea here; both are set up under "Advanced". For a leader portrait,
 return it from `NationCard.leaderArt()`. New strings are in `template.properties` but have no translations yet.
 
+## Empire overview on phones (audit item 15)
+
+- **Empire** tab, first and opened by default: what needs attention (no construction, resistance, razing, tech,
+  policy, unhappiness, supply, idle units), the cities, and gold, science, culture, happiness and faith with their
+  largest sources. Rows and card headers jump to the city, picker or tab (`overview-empire.png`, `-portrait.png`).
+- Tab icons sit above short captions, so all ten fit a landscape phone; portrait scrolls sideways.
+- **Cities** and **Units** use `PhoneSortableTable`: fixed header and first column, 44 pt rows, captioned columns,
+  the sorted column highlighted with an arrow. Default sort: cities by population, units by name. A tap on a row
+  opens the city or shows the unit on the map (`overview-units-sorted.png`).
+- Other tabs keep their old layout. iPad, Android and desktop are unchanged apart from the sort-state fix:
+  the last tab is now remembered by name, and an empty tab is no longer opened as a blank page.
+
+Not done: the other tabs' tables (Politics, Resources, Wonders, Trades) have no sticky header or sorting.
+
+## Items 6-7: secondary screens under the theme
+
+Checked in the sim in landscape (852x393) and portrait (393x852). Screenshots in `screenshots/layout-sweep/`.
+All size changes apply to phones only (`Display.isPhoneSized()`).
+
+| Screen | Problem | Fix |
+|---|---|---|
+| Mod manager | own navy styles | theme colours and button styles |
+| Multiplayer | own navy styles, buttons under 44pt, details panel clipped | theme colours, 44pt, details scroll, stacked in portrait |
+| Civilopedia | names cut off in portrait | wider list, smaller font |
+| Promotion picker | nodes under 44pt | 44pt minimum height |
+| Great person | charcoal icons invisible on dark buttons, buttons under 44pt | theme text colour, 44pt |
+| Espionage | city column cut off in portrait, "Move" under 44pt | panes stacked in portrait, 44pt, rebuilds on rotation |
+| Policy | nodes about 31pt, "Adopt" about 20pt | 44pt nodes and buttons, lock pinned to the right edge |
+| Found religion | belief and rename buttons under 44pt, dark red type label | 44pt, lighter label |
+| Save / load game | autosaves checkbox, name field and load-screen buttons (including iCloud) under 44pt | 44pt |
+
+Seen with no change needed: pantheon picker, victory screen, world menu.
+
+Not covered: enhance-religion variant, diplomatic vote and other end-game popups. Policy and promotion trees scroll
+in both directions on phones; that is expected.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

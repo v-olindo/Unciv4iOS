@@ -1,4 +1,5 @@
 """Collects coloured solids on bones and writes them as a packed model."""
+import gzip
 import struct
 import geometry
 from geometry import IDENTITY, inverse, moved, multiply, rotation, translation, unit
@@ -129,10 +130,10 @@ class Figure:
     def write(self, path, slots, near=None):
         """
         Packed file, big-endian, read by PackedModel.kt. [slots]: where the unit's figures stand, in world units. [near]: the same figure in more detail.
-        A vertex takes 13 bytes: position, normal, colour, team colour, bone. One of the detailed mesh takes 20: also its second bone, weight, material and texture coordinates.
+        "U3D3", the length of the first block, then one or two blocks compressed with gzip: skeleton, clips and the mesh seen from afar; and the detailed mesh.
         """
         rig = self.rig.stylised()
-        out = bytearray(b'U3D2')
+        out = bytearray()
 
         def pack(form, *values): out.extend(struct.pack('>' + form, *values))
 
@@ -163,18 +164,49 @@ class Figure:
                 for seconds, turn, lift in keys:
                     pack('H4h', round(seconds * 1000), *(round(c * 32767) for c in turn))
                     if slides: sized(lift)
-        pack('B', 2 if near else 1)
-        for figure in (self, near) if near else (self,):
-            rich = figure is near
-            unit = max(abs(c) for v in figure.vertices for c in v[:3]) / 32767
-            pack('fHB', unit, len(figure.vertices), rich)
-            for v in figure.vertices:
-                pack('3h3b5B', *(round(c / unit) for c in v[:3]), *(round(max(-1, min(1, c)) * 127) for c in v[3:6]), *(round(c * 255) for c in v[6:9]), round(v[9] * 2), v[10])
-                if rich: pack('3B2h', v[11], round(v[12] * 255), v[13], round(v[14] * 256), round(v[15] * 256))
-            pack('I', len(figure.indices))
-            pack(f'{len(figure.indices)}H', *figure.indices)
-        with open(path, 'wb') as file: file.write(out)
+        blocks = [gzip.compress(bytes(out) + self._packed_mesh(), 9, mtime=0)]
+        if near: blocks.append(gzip.compress(near._packed_mesh(), 9, mtime=0))
+        with open(path, 'wb') as file: file.write(b'U3D3' + struct.pack('>I', len(blocks[0])) + b''.join(blocks))
         return len(self.indices) // 3, len(self.vertices)
+
+    def _packed_mesh(self):
+        """
+        Column by column, each value as the difference from the one before it, which compresses well: 3 positions and 2 texture coordinates of 16 bits
+        (first all high bytes, then all low ones), then 3 for the normal, 4 colours, 2 bones, weight, material of 8 bits. Indices count back from the next new vertex.
+        """
+        unit = max(abs(c) for v in self.vertices for c in v[:3]) / 32767
+        rich = len(self.vertices[0]) > 11
+        rows, number, order = [], {}, []
+        for i in self.indices:
+            v = self.vertices[i]
+            u = [round(c * 256) for c in v[14:16]]
+            row = (*(round(c / unit) for c in v[:3]), *u, *(round(max(-1, min(1, c)) * 127) for c in v[3:6]), *(round(c * 255) for c in v[6:9]), (0, 126, 254)[round(v[9] * 2)],
+                   v[10], v[11], round(v[12] * 255) if v[11] != v[10] else 255, v[13])
+            if row not in number:
+                number[row] = len(rows)
+                rows.append(row)
+            order.append(number[row])
+        assert len(rows) < 65536, len(rows)
+        # The pattern repeats every 256, so texture coordinates can be moved to where they are never negative
+        low = [min(r[k] for r in rows) // 256 * 256 for k in (3, 4)]
+        rows = [r[:3] + (r[3] - low[0], r[4] - low[1]) + r[5:] for r in rows]
+        assert max(max(r[3:5]) for r in rows) < 32000
+        out = bytearray(struct.pack('>fHI', unit, len(rows), len(order)))
+        def wide(values):
+            steps = [(b - a) & 0xFFFF for a, b in zip([0] + values, values)]
+            out.extend(s >> 8 for s in steps)
+            out.extend(s & 255 for s in steps)
+        for k in range(5): wide([r[k] for r in rows])
+        for k in range(5, 16):
+            values = [r[k] for r in rows]
+            out.extend((b - a) & 255 for a, b in zip([0] + values, values))
+        back, new = [], 0
+        for i in order:
+            back.append(new - i)
+            if i == new: new += 1
+        out.extend(b >> 8 for b in back)
+        out.extend(b & 255 for b in back)
+        return bytes(out)
 
 
 class Person(Figure):

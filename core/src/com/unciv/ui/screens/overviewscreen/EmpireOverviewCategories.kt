@@ -4,6 +4,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.models.ruleset.tile.ResourceType
 import com.unciv.ui.components.input.KeyCharAndCode
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewTab.EmpireOverviewTabPersistableData
+import com.unciv.utils.Display
 import com.unciv.view.CivView
 
 
@@ -18,6 +19,15 @@ enum class EmpireOverviewCategories(
     val shortcutKey: KeyCharAndCode,
     val scrollAlign: Int
 ) {
+    /** At a glance, phones only */
+    Empire("OtherIcons/Nations", 'E', Align.top) {
+        override fun createTab(viewingPlayer: CivView, overviewScreen: EmpireOverviewScreen, persistedData: EmpireOverviewTabPersistableData?) =
+                EmpireGlanceTab(viewingPlayer, overviewScreen)
+        override fun testState(viewingPlayer: CivView) = when {
+            !Display.isPhoneSized() || viewingPlayer.isSpectator() -> EmpireOverviewTabState.Hidden
+            else -> EmpireOverviewTabState.Normal
+        }
+    },
     Cities("OtherIcons/Cities", 'C', Align.topLeft) {
         override fun createTab(viewingPlayer: CivView, overviewScreen: EmpireOverviewScreen, persistedData: EmpireOverviewTabPersistableData?) =
                 CityOverviewTab(viewingPlayer, overviewScreen, persistedData)

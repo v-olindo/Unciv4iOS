@@ -35,6 +35,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.RecreateOnResize
+import com.unciv.ui.screens.diplomacyscreen.scene.DiplomacyScene
 import com.unciv.view.CivView
 import com.unciv.view.ForeignCivView
 import kotlin.math.floor
@@ -85,7 +86,17 @@ class DiplomacyScreen(
 
     internal fun isNotPlayersTurn() = !GUI.isAllowedChangeState()
 
+    /** Replaces everything here, unless the player prefers the classic layout */
+    private val scene: DiplomacyScene?
+
     init {
+        scene = if (game.settings.useClassicDiplomacyScreen) null else DiplomacyScene(this, selectCiv)
+        if (scene == null) initClassicLayout()
+        else if (selectCiv != null && showTrade) scene.showTrade(selectCiv, selectTrade)
+        globalShortcuts.add(KeyboardBinding.Civilopedia) { openCivilopedia() }
+    }
+
+    private fun initClassicLayout() {
         // In cramped conditions, start the left side with enough width for nation icon and padding, but allow it to get squeezed until just the icon fits.
         // (and SplitPane will squeeze even beyond the minWidth our left side supplies - when the right side has a conflicting minWidth, then both get squeezed).
         splitPane.splitAmount = 0.2f.coerceAtLeast(leftSideScroll.prefWidth / stage.width)
@@ -107,8 +118,6 @@ class DiplomacyScreen(
             } else
                 updateRightSide(selectCiv)
         }
-
-        globalShortcuts.add(KeyboardBinding.Civilopedia) { openCivilopedia() }
     }
 
     override fun getCivilopediaRuleset() = viewingCivView.ruleset
@@ -258,7 +267,7 @@ class DiplomacyScreen(
      * @param otherCivDiplomacyManager Other human player [DiplomacyManager]
      * @return Relationship text (e.g. "Friend")
      */
-    private fun getHumanRelationshipText(otherCivDiplomacyManager: DiplomacyManager): String {
+    internal fun getHumanRelationshipText(otherCivDiplomacyManager: DiplomacyManager): String {
         return if (otherCivDiplomacyManager.diplomaticStatus == DiplomaticStatus.DefensivePact)
             Constants.defensivePact
         else if (otherCivDiplomacyManager.hasFlag(DiplomacyFlags.DeclarationOfFriendship))
@@ -337,7 +346,7 @@ class DiplomacyScreen(
         return declareWarButton
     }
 
-    private fun getDeclareWarButtonText(otherCiv: Civilization): String {
+    internal fun getDeclareWarButtonText(otherCiv: Civilization): String {
         val messageLines = arrayListOf<String>()
         messageLines += "Declare war on [${otherCiv.civName}]?"
         
@@ -424,5 +433,6 @@ class DiplomacyScreen(
         positionCloseButton()
     }
 
-    override fun recreate(): BaseScreen = DiplomacyScreen(viewingCivView, selectCivView, selectTrade, showTrade)
+    override fun recreate(): BaseScreen =
+        DiplomacyScreen(viewingCivView, scene?.current?.let { viewingCivView.gameView.getForeignCivView(it) } ?: selectCivView, selectTrade, showTrade)
 }

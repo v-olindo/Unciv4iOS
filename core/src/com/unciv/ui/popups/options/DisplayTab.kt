@@ -17,6 +17,7 @@ import com.unciv.ui.components.widgets.WrappableLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
+import com.unciv.ui.screens.worldscreen.moments.MomentSetting
 import com.unciv.utils.Display
 import com.unciv.utils.ScreenMode
 import com.unciv.utils.ScreenOrientation
@@ -67,8 +68,12 @@ internal class DisplayTab(
             settings.showLongPressIndicators = GameSettings.LongPressIndicatorSetting.of(it)
         }
         addCheckbox("Show zoom buttons in world screen", settings::showZoomButtons, true)
+        addSelectBox("Reward moments", settings::rewardMoments, MomentSetting.entries)
+        addCheckbox("Classic tech and policy screens", settings::classicPickerScreens)
         addCheckbox("Never close popups by clicking outside", settings::forbidPopupClickBehindToClose)
         addCheckbox("Use circles to indicate movable tiles", settings::useCirclesToIndicateMovableTiles, updateWorld = true)
+        addCheckbox("Classic city screen", settings::useClassicCityScreen)
+        addCheckbox("Classic diplomacy screen", settings::useClassicDiplomacyScreen)
         addPediaUnitArtSizeSlider()
 
         addHeader("Visual Hints")
