@@ -1,6 +1,7 @@
 """The realistic figure for afar: the finished detailed mesh, thinned out by Blender to about the size of the simple one."""
 import numpy as np
 
+GRID = 0.026  # of a tile
 SMALLEST = 0.030  # of the figure's metres: rivets, buttons and laces are gone at this distance
 
 
@@ -52,6 +53,26 @@ def _thinned(figure, count, smallest):
     fine = (joined[:, 0] != joined[:, 1]) & (joined[:, 1] != joined[:, 2]) & (joined[:, 0] != joined[:, 2])
     triangles, joined = triangles[fine], joined[fine]
     piece = _pieces(points, joined)
+    # Hair and fur are full of holes where trimming has been, which thinning cannot close: points of one cell of a grid become one
+    number = np.arange(len(points))
+    for p in np.unique(piece[joined[rows[triangles[:, 0]][:, 13] == 4][:, 0]]):
+        own = np.flatnonzero(piece == p)
+        if (piece[joined[:, 0]] == p).sum() < 200 or np.ptp(points[own], axis=0).max() > 0.42: continue
+        _, start, cell = np.unique(np.floor(points[own] / GRID), axis=0, return_index=True, return_inverse=True)
+        cell = cell.reshape(-1)
+        middle = np.stack([np.bincount(cell, points[own][:, k]) / np.bincount(cell) for k in range(3)], 1)
+        number[own] = own[start][cell]
+        points[own[start]] = middle
+    joined = number[joined]
+    fine = (joined[:, 0] != joined[:, 1]) & (joined[:, 1] != joined[:, 2]) & (joined[:, 0] != joined[:, 2])
+    triangles, joined = triangles[fine], joined[fine]
+    _, once = np.unique(np.sort(joined, axis=1), axis=0, return_index=True)
+    triangles, joined = triangles[np.sort(once)], joined[np.sort(once)]
+    # What bake.trim hid of a piece in one outfit only leaves seams that stop the thinning. Hidden it stays without being left out.
+    outfits = rows[triangles[:, 0]][:, 15].astype(int)
+    union = np.zeros(len(points), int)
+    np.bitwise_or.at(union, piece[joined[:, 0]], outfits)
+    outfits = union[piece[joined[:, 0]]]
     keep, whole = np.ones(len(points), bool), np.zeros(len(points), bool)
     counts = dict(zip(*np.unique(piece[joined[:, 0]], return_counts=True)))
     for p in np.unique(piece):
@@ -61,6 +82,7 @@ def _thinned(figure, count, smallest):
         elif counts.get(p, 0) <= 8 and size[1] > 0.018: whole[own] = True  # painted shapes: nothing to gain
     chosen = keep[joined[:, 0]]
     as_is = triangles[chosen & whole[joined[:, 0]]]
+    as_is_outfits = outfits[chosen & whole[joined[:, 0]]]
     if len(as_is) > count * 0.25: as_is = as_is[:0]
     else: chosen &= ~whole[joined[:, 0]]
     count -= len(as_is)
@@ -68,7 +90,7 @@ def _thinned(figure, count, smallest):
     used, joined = np.unique(joined, return_inverse=True)
     joined = joined.reshape(-1, 3)
     points = points[used]
-    groups, group = np.unique(rows[triangles[:, 0]][:, [9, 13, 15]], axis=0, return_inverse=True)  # team, material, outfits
+    groups, group = np.unique(np.column_stack((rows[triangles[:, 0]][:, [9, 13]], outfits[chosen])), axis=0, return_inverse=True)  # team, material, outfits
     group = group.reshape(-1)
 
     data = bpy.data.meshes.new('figure')
@@ -129,8 +151,8 @@ def _thinned(figure, count, smallest):
             known.append((n, len(out)))
             indices.append(len(out))
             out.append(vertex)
-    for i in as_is.reshape(-1).tolist():
-        vertex = tuple(v[i][:14]) + (3, v[i][15])
+    for i, mask in zip(as_is.reshape(-1).tolist(), np.repeat(as_is_outfits, 3).tolist() if len(as_is) else ()):
+        vertex = tuple(v[i][:14]) + (3, mask)
         if vertex not in index:
             index[vertex] = len(out)
             out.append(vertex)

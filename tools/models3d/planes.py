@@ -1,4 +1,5 @@
 """Aircraft, helicopters and missiles. They fly at rigs.FLIGHT; coordinates here are relative to the middle of the fuselage, nose towards +z. Lengths about a fifth of the real ones."""
+import geometry
 from math import cos, pi, sin
 import guns
 from figure import NATION1, NATION2, PLAIN, WHOLE, Figure
@@ -41,7 +42,7 @@ class Plane:
         for d in (-thick / 2, thick / 2):
             p = [(x + d, y, root[0]), (x + d, y, root[1]), (x + lean, y + height, tip[1]), (x + lean, y + height, tip[0])]
             q = [flat(p[0], p[1], p[2]), flat(p[0], p[2], p[3])]
-            self.put(q if d < 0 else [tuple((c, scale(n, -1)) for c, n in reversed(tri)) for tri in q], color or self.color, team)
+            self.put(q if d > 0 else [tuple((c, scale(n, -1)) for c, n in reversed(tri)) for tri in q], color or self.color, team)
 
     def canopy(self, y, z, w, h, length, frames=True):
         self.put(ball((0, y, z), w, h, length, 8, 4), GLASS)
@@ -154,7 +155,7 @@ def mustang():
     """North American P-51D: bare metal, bubble canopy, belly scoop, invasion stripes in the nation's colour"""
     p = _fighter(SILVER, 0.085, dict(y=-0.05, root=(0.36, -0.06), tip=(0.22, 0.04), span=0.86, dihedral=0.06), canopy=(0.115, 0.0, 0.060, 0.085, 0.20), blades=4, guns_at=((0.30, -0.03, 0.34), (0.37, -0.03, 0.33)),
                  scoop=((0, -0.155, -0.10), 0.10, 0.10, 0.34), band=True)
-    for x in (0.46, 0.56): p.put([t for s in (-1, 1) for t in [flat((s * x, 0.004 + 0.06 * (x - 0.4), 0.30), (s * (x + 0.05), 0.007 + 0.06 * (x - 0.4), 0.29), (s * (x + 0.05), 0.0 + 0.06 * (x - 0.4), 0.0)), flat((s * x, 0.004 + 0.06 * (x - 0.4), 0.30), (s * (x + 0.05), 0.0 + 0.06 * (x - 0.4), 0.0), (s * x, 0.0 + 0.06 * (x - 0.4), 0.0))]], WHITE, NATION1)
+    for x in (0.46, 0.56): p.put(geometry.outward([t for s in (-1, 1) for t in [flat((s * x, 0.004 + 0.06 * (x - 0.4), 0.30), (s * (x + 0.05), 0.007 + 0.06 * (x - 0.4), 0.29), (s * (x + 0.05), 0.0 + 0.06 * (x - 0.4), 0.0)), flat((s * x, 0.004 + 0.06 * (x - 0.4), 0.30), (s * (x + 0.05), 0.0 + 0.06 * (x - 0.4), 0.0), (s * x, 0.0 + 0.06 * (x - 0.4), 0.0))]], (0, -9, 0)), WHITE, NATION1)
     p.roundels((0.72, 0.022, 0.12), (0.078, 0.02, -0.34), 0.070)
     return p.finish()
 

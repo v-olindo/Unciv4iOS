@@ -1,4 +1,5 @@
 """Tanks and other tracked vehicles. Sizes in metres next to the stylised people, about half of the real length: a medium tank is 2.4 long."""
+import geometry
 from math import cos, pi, sin
 import guns
 from armour import DARK_STEEL
@@ -62,7 +63,7 @@ class Tank:
     def turret_shell(self, plan, low, high, taper=0.86, color=None, forward=0.0):
         """Faceted turret from a plan view, points (x, z)"""
         rows = [[(x, low, z) for x, z in plan], [(x * taper, high, z * taper + self.turret[2] * (1 - taper) + forward) for x, z in plan]]
-        self.f.put('turret', skin(rows, caps=False), color or self.color)
+        self.f.put('turret', geometry.outward(skin(rows, caps=False), (0, (low + high) / 2, sum(z for _, z in plan) / len(plan))), color or self.color)
         cx, cz = 0, sum(z for _, z in plan) / len(plan) * taper + self.turret[2] * (1 - taper) + forward
         ring = rows[1]
         self.f.put('turret', [tuple((p, (0, 1, 0)) for p in (((cx, high, cz)), a, b)) for a, b in zip(ring, ring[1:] + ring[:1])], scale(color or self.color, 1.12))

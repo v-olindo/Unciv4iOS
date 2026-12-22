@@ -1,4 +1,5 @@
 """Firearms, uniforms and field guns. Same conventions as kit.py. Guns are held along +z with the grip in the right hand."""
+import geometry
 from math import cos, pi, sin
 import armour
 import kit
@@ -260,7 +261,7 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
     f.put('frame', lay(tube((0, -0.085, -0.16), (0, -0.085, length * 0.62), 0.045, 0.045, 6)), scale(color, 0.75))
     if shield:
         for s in (-1, 1):
-            f.put('frame', skin([[(s * 0.09, 0.42, 0.58), (s * 0.40, 0.40, 0.52)], [(s * 0.09, 0.98, 0.50), (s * 0.38, 0.94, 0.44)]], close=False, caps=False), color)
+            f.put('frame', geometry.outward(skin([[(s * 0.09, 0.42, 0.58), (s * 0.40, 0.40, 0.52)], [(s * 0.09, 0.98, 0.50), (s * 0.38, 0.94, 0.44)]], close=False, caps=False), (0, 0.6, -9)), color)
             f.put('frame', skin([[(s * 0.13, 0.64, 0.560), (s * 0.34, 0.63, 0.525)], [(s * 0.13, 0.78, 0.540), (s * 0.34, 0.77, 0.505)]], close=False, caps=False), WHITE, NATION1)
     up = tuple(sum(v) for v in zip((0, 0.66, 0.40), (0, 0.03 + sin(-tilt * pi / 180) * length, cos(tilt * pi / 180) * length)))
     muzzle_flash(f, up, 1.0, toward=(0, sin(-tilt * pi / 180), cos(tilt * pi / 180)))
