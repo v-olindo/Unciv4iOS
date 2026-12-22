@@ -121,6 +121,8 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | OverviewScreen/TradesOverviewTab/ | OffersTable | null | |
 | OverviewScreen/UnitOverviewTab/ | UnitSupplyTable | null | |
 | PlayerReadyScreen/ | Background | null | |
+| PolicyScreen/ | BranchCard | strings.roundedEdgeRectangle | |
+| PolicyScreen/ | DetailPanel | roundedEdgeRectangle | |
 | PolicyScreen/ | PolicyBranchAdoptButton | roundedEdgeRectangleSmall | |
 | PolicyScreen/ | PolicyBranchAdoptButtonBorder | roundedEdgeRectangleSmall | |
 | PolicyScreen/ | PolicyBranchBackground | rectangleWithOutline | |
@@ -146,6 +148,10 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | PolicyScreen/Colors/ | ButtonIconNotPickableSelected | 0xffffff33 | |
 | PolicyScreen/Colors/ | ButtonIconPickable | WHITE | |
 | PolicyScreen/Colors/ | ButtonIconPickableSelected | WHITE | |
+| PolicyScreen/Node/ | Adoptable | strings.roundedEdgeRectangleSmall | |
+| PolicyScreen/Node/ | Adopted | strings.roundedEdgeRectangleSmall | |
+| PolicyScreen/Node/ | Locked | strings.roundedEdgeRectangleSmall | |
+| PolicyScreen/Node/ | Selected | strings.roundedEdgeRectangleMidBorder | |
 | PromotionScreen/ | PromotionButton | roundedEdgeRectangleMid | |
 | PromotionScreen/ | PromotionButtonBorder | roundedEdgeRectangleMidBorder | |
 | SaveGameScreen/ | Background | null | |

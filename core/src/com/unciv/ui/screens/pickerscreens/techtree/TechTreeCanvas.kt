@@ -3,7 +3,6 @@ package com.unciv.ui.screens.pickerscreens.techtree
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.graphics.g2d.TextureRegion
-import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -18,11 +17,10 @@ import com.unciv.ui.components.extensions.colorFromRGB
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
-import kotlin.math.abs
+import com.unciv.ui.theme.RoutedLine
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.sqrt
 
 /**
  *  Draws the whole tech tree as one actor.
@@ -35,7 +33,6 @@ import kotlin.math.sqrt
 class TechTreeCanvas(private val model: TechTreeModel, val layout: TechTreeLayout) : Widget() {
     companion object {
         const val overviewZoom = 0.7f
-        private const val cornerRadius = 10f
         private const val portraitSize = 46f
         private const val iconSize = 28f
         private const val iconPitch = 33f
@@ -90,7 +87,7 @@ class TechTreeCanvas(private val model: TechTreeModel, val layout: TechTreeLayou
     private val circle: Drawable = ImageGetter.getCircleDrawable()
     private val tick: Image = ImageGetter.getImage("OtherIcons/Checkmark")
     private val eraColors = layout.eras.associate { it.era to eraColor(model, it.era).lerp(Color.WHITE, 0.15f) }
-    private val curves = layout.links.associateWith(::roundCorners)
+    private val curves = layout.links.associateWith { RoutedLine(it.points) }
     private val contents = HashMap<String, CardContent>()
     private val overviewContents = HashMap<String, OverviewContent>()
     private val orderLabels = HashMap<Int, Label>()
@@ -215,40 +212,6 @@ class TechTreeCanvas(private val model: TechTreeModel, val layout: TechTreeLayou
         label.setSize(width, height)
     }
 
-    /** Straight pieces of a line with rounded corners, as x1, y1, x2, y2 */
-    private fun roundCorners(link: TechTreeLayout.Link): FloatArray {
-        val p = link.points
-        val result = ArrayList<Float>()
-        var x = p[0]
-        var y = p[1]
-        fun lineTo(toX: Float, toY: Float) {
-            result += listOf(x, y, toX, toY)
-            x = toX
-            y = toY
-        }
-        for (i in 2 until p.size - 2 step 2) {
-            val cornerX = p[i]
-            val cornerY = p[i + 1]
-            val before = max(abs(cornerX - p[i - 2]), abs(cornerY - p[i - 1]))
-            val after = max(abs(cornerX - p[i + 2]), abs(cornerY - p[i + 3]))
-            val radius = min(cornerRadius, min(before, after) / 2)
-            val inX = MathUtils.clamp(cornerX - p[i - 2], -1f, 1f) * radius
-            val inY = MathUtils.clamp(cornerY - p[i - 1], -1f, 1f) * radius
-            val outX = MathUtils.clamp(p[i + 2] - cornerX, -1f, 1f) * radius
-            val outY = MathUtils.clamp(p[i + 3] - cornerY, -1f, 1f) * radius
-            lineTo(cornerX - inX, cornerY - inY)
-            for (step in 1..4) {
-                val t = step / 4f
-                // Quadratic curve with the corner as its control point
-                val a = (1 - t) * (1 - t)
-                val b = t * t
-                lineTo(cornerX - inX * a + outX * b, cornerY - inY * a + outY * b)
-            }
-        }
-        lineTo(p[p.size - 2], p[p.size - 1])
-        return result.toFloatArray()
-    }
-
     //endregion
     //region Drawing
 
@@ -306,25 +269,7 @@ class TechTreeCanvas(private val model: TechTreeModel, val layout: TechTreeLayou
 
     private fun drawLink(batch: Batch, link: TechTreeLayout.Link, color: Color, thickness: Float, parentAlpha: Float) {
         if (link.maxX < view.x || link.minX > view.x + view.width || link.maxY < view.y || link.minY > view.y + view.height) return
-        batch.setColor(color.r, color.g, color.b, parentAlpha)
-        val curve = curves[link]!!
-        for (i in curve.indices step 4) {
-            val x1 = curve[i]
-            val y1 = curve[i + 1]
-            val dx = curve[i + 2] - x1
-            val dy = curve[i + 3] - y1
-            when {
-                dy == 0f -> batch.draw(dot, min(x1, x1 + dx), y1 - thickness / 2, abs(dx), thickness)
-                dx == 0f -> batch.draw(dot, x1 - thickness / 2, min(y1, y1 + dy), thickness, abs(dy))
-                else -> {
-                    // A little longer, to close the wedge between two directions
-                    val length = sqrt(dx * dx + dy * dy)
-                    val extra = thickness * 0.2f
-                    batch.draw(dot, x1 - extra, y1 - thickness / 2, extra, thickness / 2, length + 2 * extra, thickness,
-                        1f, 1f, MathUtils.atan2(dy, dx) * MathUtils.radiansToDegrees)
-                }
-            }
-        }
+        curves[link]!!.draw(batch, color, thickness, parentAlpha)
     }
 
     private fun drawBackgrounds(batch: Batch, parentAlpha: Float, visible: List<TechTreeLayout.Card>) {

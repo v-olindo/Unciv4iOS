@@ -25,7 +25,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
-import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
+import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.victoryscreen.VictoryScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
@@ -153,7 +153,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
 
     private fun openPolicies() {
         if (worldScreen.gameInfo.ruleset.policyBranches.isEmpty()) return
-        worldScreen.game.pushScreen { PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState) }
+        worldScreen.game.pushScreen { PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState) }
     }
 
     private fun getYields(civInfo: Civilization): List<Actor> {

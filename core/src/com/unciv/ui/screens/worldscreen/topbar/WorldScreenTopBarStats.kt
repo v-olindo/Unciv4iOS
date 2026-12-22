@@ -17,7 +17,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewScreen
-import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
+import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import kotlin.math.ceil
 import kotlin.math.roundToInt
@@ -109,7 +109,7 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
 
         addStat("Culture", cultureLabel) {
             if (worldScreen.gameInfo.ruleset.policyBranches.isEmpty()) null
-            else PolicyPickerScreen(worldScreen.selectedCiv, worldScreen.canChangeState)
+            else PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState)
         }
 
         if (worldScreen.gameInfo.isReligionEnabled()) {
