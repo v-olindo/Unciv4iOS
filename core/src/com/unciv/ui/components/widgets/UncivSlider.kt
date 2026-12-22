@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.ChangeListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Timer
+import com.unciv.GUI
 import com.unciv.Constants
 import com.unciv.models.UncivSound
 import com.unciv.models.translations.tr
@@ -311,6 +312,8 @@ class UncivSlider (
         tipContainer.pack()
         if (needsLayout()) pack()
         val pos = slider.localToParentCoordinates(Vector2(slider.width / 2, slider.height))
+        // A finger-sized knob reaches above the slider, keep the value clear of it
+        if (GUI.isTouchPlatform) pos.y += 12f
         tipContainer.run {
             setOrigin(Align.bottom)
             setPosition(pos.x, pos.y, Align.bottom)
