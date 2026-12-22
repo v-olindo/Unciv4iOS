@@ -1,7 +1,7 @@
 """Bodies, clothes and equipment. Sizes in metres. The hands are at HAND_R and HAND_L in the idle pose."""
 from math import cos, pi, sin
 from figure import NATION1, NATION2, PLAIN
-from geometry import add, ball, box, flat, moved, multiply, plate, point, ring_points, rotation, skin, spot, translation, tube
+from geometry import add, ball, box, flat, loft, moved, multiply, plate, point, ring_points, rotation, scale, skin, spot, translation, tube
 from rigs import HUMANOID, STAND
 
 HAND_R = point(HUMANOID.posed('foreR', STAND), (-0.25, 0.87, 0.02))

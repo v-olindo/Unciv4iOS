@@ -204,6 +204,30 @@ SHOOTER = Rig(_HUMANOID, dict(_from_stand(HUMANOID.clips, READY), attack=[
     (0.50, _merge(_SHOULDERED, torso=(-8, -4, 0), armR=(-6, 0, 0)), -0.01), (0.64, _SHOULDERED, -0.02), (0.9, READY, 0)]), _SHAPE, 1.35)
 
 
+# Fire and smoke at a muzzle has a bone of its own. It waits deep under the ground and comes up only for the moment of the shot.
+BURIED = (0, 0, 0, 0, -6, 0)
+
+
+def flashing(rig, parent, at, moments, bone='flash', buried=BURIED):
+    """[moments]: (start, end) in the attack clip"""
+    clips = {}
+    for clip, keys in rig.clips.items():
+        track = [(0.0, {bone: buried}, 0)]
+        if clip == 'attack':
+            for start, end in moments: track += [(start - 0.01, {bone: buried}, 0), (start, {bone: (0, 0, 0)}, 0), (end, {bone: (0, 0, 0)}, 0), (end + 0.01, {bone: buried}, 0)]
+        clips[clip] = together(keys, track + [(keys[-1][0], {bone: buried}, 0)])
+    shape = dict(rig.shape, **{bone: rig.shape[parent]}) if parent in rig.shape else rig.shape
+    return Rig({**rig.bones, bone: (parent, at or rig.bones[parent][1])}, clips, shape, rig.hand_scale)
+
+
+# The flash is held in the right hand along with the gun, hence no turn of its own: it is buried along the forearm's axes instead
+GUNNER = flashing(SHOOTER, 'foreR', _HUMANOID['foreR'][1], [(0.46, 0.60)], buried=(0, 0, 0, 0, 0, -6))
+# Automatic weapons
+AUTOMATIC = flashing(Rig(_HUMANOID, dict(SHOOTER.clips, attack=[(0.0, READY, 0), (0.18, _SHOULDERED, -0.02)] + [
+    (round(0.24 + 0.05 * i, 2), _merge(_SHOULDERED, torso=(-3 if i % 2 else 0, 0, 0)), -0.02) for i in range(10)] + [(0.9, READY, 0)]), _SHAPE, 1.35),
+    'foreR', _HUMANOID['foreR'][1], [(0.24 + 0.1 * i, 0.29 + 0.1 * i) for i in range(5)], buried=(0, 0, 0, 0, 0, -6))
+
+
 # --- Animals. Same names and clips for anything on four legs.
 
 def _four_legs(parent, shoulder, hip, knee, hock, fore_x, hind_x):
@@ -311,6 +335,7 @@ MOUNTED_CLIPS = dict(ARCHER.clips, walk=[(0.0, _merge(STAND, torso=(8, 0, 0)), 0
 MOUNTED_ARCHER = _mounted(MOUNTED_CLIPS)
 
 
+CARBINEER = flashing(_mounted(dict(_from_stand(RIDER_CLIPS, READY), attack=SHOOTER.clips['attack'])), 'foreR', None, [(0.46, 0.60)], buried=(0, 0, 0, 0, 0, -6))
 LANCER = _mounted(dict(RIDER_CLIPS, attack=SPEARMAN.clips['attack']))
 
 
@@ -423,6 +448,13 @@ BALLISTA = _thrower({'bowR': ('frame', (-0.20, 0.86, 0.42)), 'bowL': ('frame', (
     (0.56, {'bowR': (0, 34, 0), 'bowL': (0, -34, 0)}, 0), (0.9, {}, 0)])
 
 
+# Field gun on two wheels: the barrel jumps back, the crew of two stand behind it
+def field_gun(muzzle=(0, 0.66, 1.0), recoil=0.22, moments=((0.30, 0.50),), jump=5):
+    first = moments[0][0]
+    keys = [(0.0, {}, 0), (first - 0.01, {}, 0), (first + 0.03, {'barrel': (0, 0, 0, 0, 0.0, -recoil), 'frame': (-jump, 0, 0)}, 0.01), (first + 0.18, {'barrel': (0, 0, 0, 0, 0, -recoil * 0.5)}, 0), (0.9, {}, 0)]
+    return flashing(_thrower({'barrel': ('frame', (0, muzzle[1], 0.2))}, keys), 'frame', muzzle, moments)
+
+
 # Counterweight engine: the arm swings over the top, its weight hangs straight down all the while
 TREBUCHET_PIVOT = (0, 1.34, 0.10)
 TREBUCHET = _thrower({'arm': ('frame', TREBUCHET_PIVOT), 'weight': ('arm', (0, 1.72, 0.52)), 'shot': ('arm', (0, 0.42, -0.62))}, [
@@ -434,7 +466,7 @@ ROCKET_CART = _thrower({'shot': ('frame', (0, 0.9, 0.2))}, [
 
 # Ships. All oars of a side share one bone: they dip around the line of the rowlocks and slide back and forth.
 # The deck crew are one person's upper body; everyone else is welded on.
-def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None, stroke=0.16, sail_at=(0, 0.3, 0)):
+def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None, stroke=0.16, sail_at=(0, 0.3, 0), guns=None):
     x, y = rowlock
     bones = {'hull': (None, (0, 0, 0)), 'oarsR': ('hull', (-x, y, 0)), 'oarsL': ('hull', (x, y, 0)), 'rowers': ('hull', (0, y, 0)),
              'sail': ('hull', sail_at), 'steer': ('hull', (0, y, -1)), **person_bones('hull', crew_at, crew_size)}
@@ -456,7 +488,81 @@ def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None
     hit = [(0.0, calm[0][1], 0), (0.12, _merge(rest, hull=(-3, 0, -8)), -0.03), (0.5, calm[0][1], 0)]
     # Heels over and goes down by the stern
     die = [(0.0, calm[0][1], 0), (0.4, _merge(rest, hull=(-8, 0, 16)), -0.08), (1.2, _merge(rest, hull=(-34, 0, 30)), -1.15)]
-    return Rig(bones, _combine({'idle': calm, 'walk': row(0.9, stroke), 'attack': attack, 'hit': hit, 'die': die}, crew))
+    if guns: attack = [(0.0, calm[0][1], 0), (0.24, _merge(rest, hull=(0, 0, 1)), 0), (0.34, _merge(rest, hull=(0, 0, -5)), -0.01), (0.60, _merge(rest, hull=(0, 0, 3)), 0), (0.9, calm[0][1], 0)]
+    rig = Rig(bones, _combine({'idle': calm, 'walk': row(0.9, stroke), 'attack': attack, 'hit': hit, 'die': die}, crew))
+    return flashing(rig, 'hull', (0, y, 0), guns) if guns else rig
+
+
+# --- Engines of the 20th century. All have "smoke" that comes up from under the ground when they are destroyed.
+
+def _burning(rig, root, at):
+    """Adds the bone of the black smoke of a wreck"""
+    clips = {}
+    for clip, keys in rig.clips.items():
+        track = [(0.0, {'smoke': BURIED}, 0), (keys[-1][0], {'smoke': BURIED}, 0)]
+        if clip == 'die': track = [(0.0, {'smoke': BURIED}, 0), (0.29, {'smoke': BURIED}, 0), (0.30, {'smoke': (0, 0, 0, 0, -0.35, 0)}, 0), (1.2, {'smoke': (0, 40, 0, 0, 0.10, -0.05)}, 0)]
+        clips[clip] = together(keys, track)
+    return Rig({**rig.bones, 'smoke': (root, at)}, clips, rig.shape, rig.hand_scale)
+
+
+def tracked(axles, wheel_y, muzzle, turret=(0, 0.6, 0), recoil=0.14, moments=((0.30, 0.46),), pitch=0.12, top=None):
+    """Tank. [axles]: z of the road wheels, [pitch]: length of a track link, [top]: height of the upper run"""
+    names = [f'axle{i}' for i in range(len(axles))]
+    bones = {'hull': (None, (0, 0.3, 0)), 'turret': ('hull', turret), 'barrel': ('turret', (muzzle[0], muzzle[1], turret[2])),
+             'upper': ('hull', (0, top or wheel_y * 2, 0)), 'lower': ('hull', (0, 0, 0)), **{n: ('hull', (0, wheel_y, z)) for n, z in zip(names, axles)}}
+    first = moments[0][0]
+    clips = {
+        'idle': [(0.0, {}, 0), (1.2, {'turret': (0, 7, 0)}, 0), (2.4, {'turret': (0, -5, 0)}, 0), (3.6, {}, 0)],
+        'attack': [(0.0, {}, 0), (first - 0.01, {}, 0), (first + 0.04, {'barrel': (0, 0, 0, 0, 0, -recoil), 'hull': (-3.5, 0, 0)}, 0.0), (first + 0.22, {'barrel': (0, 0, 0, 0, 0, -recoil * 0.3), 'hull': (1.5, 0, 0)}, 0), (0.9, {}, 0)],
+        'hit': [(0.0, {}, 0), (0.1, {'hull': (-2, 0, 4), 'turret': (0, 9, 0)}, 0.02), (0.5, {}, 0)],
+        'die': [(0.0, {}, 0), (0.28, {'hull': (0, 0, 0)}, 0), (0.42, {'hull': (-4, 0, 5), 'turret': (-14, 24, 8, 0.04, 0.22, 0)}, 0.05), (0.62, {'hull': (3, 0, 9), 'turret': (-8, 34, -12, 0.10, 0.03, -0.06), 'barrel': (9, 0, 0)}, -0.05), (1.2, {'hull': (3, 0, 9), 'turret': (-8, 34, -12, 0.10, 0.02, -0.06), 'barrel': (11, 0, 0)}, -0.05)],
+    }
+    # Links move one place and jump back, which nobody can see
+    seconds, runs = 0.72, 4
+    walk = []
+    for i in range(runs):
+        a, b = i * seconds / runs, (i + 1) * seconds / runs
+        jolt = {'hull': (0.7 if i % 2 else -0.7, 0, 0)}
+        walk += [(round(a, 3), {**jolt, 'upper': (0, 0, 0, 0, 0, 0), 'lower': (0, 0, 0, 0, 0, 0)}, 0.004), (round(b - 0.005, 3), {'upper': (0, 0, 0, 0, 0, pitch), 'lower': (0, 0, 0, 0, 0, -pitch)}, 0)]
+    clips['walk'] = walk + [(seconds, {'hull': (-0.7, 0, 0)}, 0.004)]
+    rig = Rig(bones, _with_wheels(clips, *names))
+    return _burning(flashing(rig, 'hull', muzzle, moments), 'hull', (0, 0.6, 0))
+
+
+FLIGHT = 1.25  # height at which aircraft are shown
+
+
+def aircraft(props=(), muzzle=(0, FLIGHT, 0.6), moments=((0.30, 0.34), (0.40, 0.44), (0.50, 0.54)), rotor=None, tail=None, dive=18, seconds=0.72):
+    """[props]: hubs of the propellers. A helicopter has a main [rotor] and a [tail] rotor instead."""
+    x, y = 0, FLIGHT
+    bones = {'plane': (None, (0, FLIGHT, 0)), **{f'prop{i}': ('plane', at) for i, at in enumerate(props)}}
+    if rotor: bones['rotor'] = ('plane', rotor)
+    if tail: bones['tail'] = ('plane', tail)
+
+    def spin(length):
+        steps = max(4, round(length / 0.045))
+        keys = []
+        for i in range(steps + 1):
+            # A whole number of quarter turns, so that the clip loops
+            pose = {f'prop{k}': (0, 0, 90 * i * (1 if k % 2 == 0 else -1)) for k in range(len(props))}
+            if rotor: pose['rotor'] = (0, 90 * i, 0)
+            if tail: pose['tail'] = (90 * i, 0, 0)
+            keys.append((round(length * i / steps, 3), pose, 0))
+        return keys
+
+    level = {'idle': [(0.0, {}, 0), (0.9, {'plane': (0, 0, 4)}, 0.03), (1.8, {'plane': (1, 0, 0)}, 0), (2.7, {'plane': (0, 0, -4)}, -0.03), (3.6, {}, 0)],
+             'walk': [(0.0, {'plane': (3, 0, 0)}, 0), (seconds / 2, {'plane': (3, 0, 3)}, 0.02), (seconds, {'plane': (3, 0, 0)}, 0)],
+             'attack': [(0.0, {}, 0), (0.25, {'plane': (dive, 0, 0)}, -0.05), (0.55, {'plane': (dive * 0.7, 0, 0)}, -0.22), (0.9, {}, 0)],
+             'hit': [(0.0, {}, 0), (0.12, {'plane': (-4, 0, 16)}, 0.05), (0.5, {}, 0)],
+             'die': [(0.0, {}, 0), (0.3, {'plane': (6, 0, 28)}, 0.02), (0.8, {'plane': (34, 0, 120)}, -0.62), (0.95, {'plane': (24, 0, 168)}, -1.12), (1.2, {'plane': (24, 0, 170)}, -1.14)]}
+    rig = Rig(bones, _combine(level, {clip: spin(keys[-1][0]) for clip, keys in level.items()}) if props or rotor else level)
+    return _burning(flashing(rig, 'plane', muzzle, moments), 'plane', (0, FLIGHT, -0.3))
+
+
+MISSILE = Rig({'plane': (None, (0, 0.75, 0))}, {
+    'idle': [(0.0, {}, 0), (3.6, {}, 0)], 'walk': [(0.0, {'plane': (4, 0, 0)}, 0.2), (0.72, {'plane': (4, 0, 0)}, 0.2)],
+    'attack': [(0.0, {}, 0), (0.3, {'plane': (-30, 0, 0)}, 0.3), (0.6, {'plane': (-42, 0, 0, 0, 0, 1.6)}, 1.6), (0.89, {'plane': (30, 0, 0, 0, 0, 4.0)}, 2.2), (0.9, {}, 0)],
+    'hit': [(0.0, {}, 0), (0.5, {}, 0)], 'die': [(0.0, {}, 0), (0.5, {'plane': (40, 0, 20)}, -0.5), (1.2, {'plane': (40, 0, 20)}, -0.55)]})
 
 
 def keyframes(rig, clip):
