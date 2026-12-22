@@ -171,9 +171,8 @@ Screenshots: `screenshots/ipad/`.
 | Espionage, portrait: city column cut | panes stack on any portrait screen |
 | Multiplayer: header buttons over the server row | header and server row are not squeezed below their buttons |
 | New game: slider values drawn over the row above | more room above the sliders |
-
-Open, for their owners:
-- Trade desk (diplomacy): "Declare war on The Netherlands" and similar are cut off.
+| Trade desk: "Declare war on The Netherlands" and similar cut off | offers shrink a little, then wrap; rows grow with them |
+| City, portrait: the building card showed two lines of its text | lower production sheet on tablets, the card may cover the chips |
 
 ## Options popup
 
