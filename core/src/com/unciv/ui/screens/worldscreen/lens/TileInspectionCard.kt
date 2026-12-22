@@ -14,6 +14,8 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.input.KeyboardBinding
+import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.images.ImageGetter
@@ -40,7 +42,9 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         val negativeColor: Color = Color.valueOf("FF9C7D")
     }
 
-    private var tileView: TileView? = null
+    /** The tile the card is about, null if hidden */
+    var tileView: TileView? = null
+        private set
     private var isFull = false
 
     init {
@@ -64,8 +68,14 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         isFull = true
     }
 
+    private fun close() {
+        hide()
+        worldScreen.shouldUpdate = true // The tile is marked on the map
+    }
+
     fun hide() {
         tileView = null
+        clearChildren() // Also removes the key shortcut
         isVisible = false
     }
 
@@ -84,7 +94,13 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
             content.add(column).width(columnWidth).pad(margin)
             if (!isWide) content.row()
         }
-        if (isFull) {
+        if (isFull && lensTile != null) {
+            // Three columns would cover too much of the map
+            val column = Table().apply { defaults().left() }
+            column.add(getYieldColumn(tileView)).growX().padBottom(margin).row()
+            column.add(getDescriptionColumn(tileView))
+            addColumn(column)
+        } else if (isFull) {
             addColumn(getYieldColumn(tileView))
             addColumn(getDescriptionColumn(tileView))
         }
@@ -96,7 +112,9 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         val closeButton = Table().apply {
             touchable = Touchable.enabled
             add(ImageGetter.getImage("OtherIcons/Close")).size(16f)
-            onClick { hide() }
+            onClick(::close)
+            // Closes only the card, before the same key deselects the unit
+            keyShortcuts.add(KeyboardBinding.DeselectOrQuit, priority = 5, action = ::close)
         }
         add(closeButton).size(closeButtonSize).top()
         pack()

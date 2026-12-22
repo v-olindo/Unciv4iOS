@@ -167,7 +167,7 @@ class WorldScreen(
     private val zoomController = ZoomButtonPair(mapHolder)
     internal val minimapWrapper = MinimapHolder(mapHolder)
     private val bottomTileInfoTable = TileInfoTable(this)
-    private val tileInspectionCard = TileInspectionCard(this)
+    internal val tileInspectionCard = TileInspectionCard(this)
     internal val notificationsScroll = NotificationsScroll(this)
     internal val nextTurnButton = NextTurnButton(this)
     private val statusButtons = StatusButtons(nextTurnButton)
@@ -1139,11 +1139,6 @@ class WorldScreen(
     }
 
     private fun backButtonAndESCHandler() {
-
-        if (tileInspectionCard.isVisible) {
-            tileInspectionCard.hide()
-            return
-        }
 
         // Deselect Unit
         if (bottomUnitTable.selectedUnit != null) {

@@ -29,7 +29,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         const val iconSize = 30f
         const val fontSize = 14
         /** Part of the screen width the expanded bar and minimap may use, the rest belongs to the unit panel */
-        const val maxScreenFraction = 0.68f
+        const val maxScreenFraction = 0.74f
     }
 
     private val controller get() = worldScreen.lensController
@@ -52,7 +52,10 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
      *  @return true if the size may have changed */
     fun update(otherWidth: Float): Boolean {
         val available = worldScreen.safeAreaBoundsInWorld().width * maxScreenFraction - otherWidth
-        val columns = (available / (chipWidth + 2 * chipPad)).toInt().coerceAtLeast(2)
+        val maxColumns = (available / (chipWidth + 2 * chipPad)).toInt().coerceAtLeast(2)
+        val chipCount = controller.choices().size + 1 // the "Close" chip
+        val rows = (chipCount + maxColumns - 1) / maxColumns
+        val columns = (chipCount + rows - 1) / rows // Even rows instead of a single leftover
         val quickLens = when {
             controller.active != MapLens.None -> controller.active
             controller.isSettlerSelected -> MapLens.Settler

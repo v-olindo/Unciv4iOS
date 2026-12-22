@@ -56,6 +56,7 @@ object WorldMapTileUpdater {
 
         // Same as below - randomly, tileGroups doesn't seem to contain the selected tile, and this doesn't seem reproducible
         tileGroups[selectedTile]?.layerOverlay?.showHighlight(Color.WHITE)
+        tileGroups[worldScreen.tileInspectionCard.tileView]?.layerOverlay?.showHighlight(Color.WHITE, 0.6f)
 
         zoom(scaleX) // zoom to current scale, to set the size of the city buttons after "next turn"
     }
@@ -127,6 +128,8 @@ object WorldMapTileUpdater {
 
         // Z-Layer: 1
         // Highlight tiles within movement range
+        if (lensLayer.usesFills() && tilesInMoveRange.isNotEmpty())
+            lensLayer.addToRange(unitView.getTile()) // Or the range would get a hole where the unit is
         for (tileView in tilesInMoveRange) {
             val group = tileGroups[tileView]!!
             if (unitView.hasMovement() && tileView.isExplored()) lensLayer.addToGrid(tileView)

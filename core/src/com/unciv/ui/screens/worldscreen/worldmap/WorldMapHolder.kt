@@ -118,7 +118,7 @@ class WorldMapHolder(
         // ActivationListener-like listener to allow us to create only one listener for the entire worldmapholder instead of one per tile
         val listener = object : UncivActorGestureListener() {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
-                val child = tileGroupMap.hit(x, y, true) ?: return
+                val child = hitMap(x, y) ?: return
 
                 if (child is CityButton) { // the city button can be below the tilegroup, since it moves down when first clicked
                     onTileClicked(child.foreignCityView.getCenterTile())
@@ -143,8 +143,8 @@ class WorldMapHolder(
                 // See #10050 - when a tap discards its actor or ascendants, Gdx can't cancel the longpress timer
                 if (actor.stage == null) return false
 
-                val child = tileGroupMap.hit(x, y, true) ?: return false
-                if (child is CityButton) return worldScreen.inspectTile(child.foreignCityView.getCenterTile())
+                // City buttons have their own long press, see CityButton.setButtonActions
+                val child = hitMap(x, y) ?: return false
                 if (child !is WorldTileGroup) return false
 
                 val unit = worldScreen.bottomUnitTable.selectedUnit
@@ -159,6 +159,20 @@ class WorldMapHolder(
         }
 
         tileGroupMap.addListener(listener)
+    }
+
+    /** Like [TileGroupMap.hit], but without dead zones: the squares tiles use to detect clicks are smaller than
+     *  their hexagons, so a touch in between two of them goes to the hexagon it is in. */
+    private fun hitMap(x: Float, y: Float): Actor? {
+        val hit = tileGroupMap.hit(x, y, true)
+        if (hit !== tileGroupMap) return hit
+        fun distanceSquared(tileGroup: WorldTileGroup): Float {
+            val dx = tileGroup.x + tileGroup.width / 2 - x
+            val dy = tileGroup.y + tileGroup.height / 2 - y
+            return dx * dx + dy * dy
+        }
+        return tileGroups.values.minByOrNull(::distanceSquared)
+            ?.takeIf { distanceSquared(it) <= TileGroupMap.groupSize * TileGroupMap.groupSize }
     }
 
     fun onTileClicked(tileView: TileView) {
