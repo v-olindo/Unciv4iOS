@@ -23,6 +23,7 @@ def main():
     o = a.parse_args()
     import studio as st
     from leaders import SITTERS
+    import leaders_ancient, leaders_medieval, leaders_modern  # noqa: F401  they enter themselves
     os.makedirs(o.out, exist_ok=True)
     size, samples = (600, 14) if o.draft else (o.size, o.samples)
     for name in o.names or SITTERS:

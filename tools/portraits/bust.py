@@ -412,9 +412,12 @@ class Bust:
         down = edge[None] + (bottom - edge)[None] * s[:, None]
         turns = np.broadcast_to(turn, down.shape)
         r = self.trunk.radius(turns, down)
+        raw = r
         for _ in range(blur):
             r = (r + np.roll(r, 1, 1) + np.roll(r, -1, 1)) / 3
             r[1:-1] = (r[:-2] + r[1:-1] + r[2:]) / 3
+        near = 1 - smooth(.10, .40, s)[:, None]   # Around the neck cloth lies on the body, however smooth it is below
+        r = np.maximum(r, (raw - lift + .04) * near + r * (1 - near))
         rng = np.random.default_rng(seed)
         a = np.radians(turns)
         w = sum(rng.uniform(.4, 1) * np.sin(k * a + rng.uniform(0, 6) + 1.3 * np.sin(2.2 * s[:, None] * np.pi + rng.uniform(0, 6)))

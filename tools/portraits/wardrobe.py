@@ -101,8 +101,8 @@ def short_hair(b, material, line, length=.28, count=15000, forward=.0, lift=.05,
     b.grow("hair", b.hairline(line), count, length, way, material, lift=lift, rise=rise, hug=.9, clump=clump, clumps=clumps, curl=curl, curl_size=.035, frizz=frizz, seed=seed, radius=radius)
 
 
-def long_hair(b, material, start=(0, 178), end=-2.2, count=26000, top=8., wave=.03, waves=3., width=1.12, part=0., front=62., thickness=.10, behind=False, seed=0, back=.0, radius=.0036):
-    """Hair falling from a parting over the ears to the height `end`. `front`: how far forward, in degrees, it hangs"""
+def long_hair(b, material, start=(0, 178), end=-2.2, count=26000, top=8., wave=.03, waves=3., width=1.12, part=0., front=62., thickness=.10, behind=False, seed=0, back=.0, radius=.0036, high=48.):
+    """Hair falling from a parting over the ears to the height `end`. `front`: how far forward, in degrees, it hangs. `high`: where the parting starts, 90 is above"""
     rng = np.random.default_rng(seed)
     h = b.head
     side = rng.choice([-1, 1], count)
@@ -113,7 +113,7 @@ def long_hair(b, material, start=(0, 178), end=-2.2, count=26000, top=8., wave=.
     t1 = np.linspace(0, 1, k1)[None]
     # On the skull: from the parting down to the level of the ears
     lateral = np.radians(2 + part) + (np.radians(88) - np.radians(2)) * t1
-    pitch0 = np.radians(48 + 62 * (along + 1) / 2)
+    pitch0 = np.radians(high + (110 - high) * (along + 1) / 2)
     pitch1 = np.radians(a)
     pitch = pitch0[:, None] * (1 - t1 ** 1.3) + (pitch1 * .98)[:, None] * t1 ** 1.3
     x, y, z = np.sin(lateral) * np.ones_like(pitch), np.cos(lateral) * np.sin(pitch), np.cos(lateral) * np.cos(pitch)
@@ -134,6 +134,8 @@ def long_hair(b, material, start=(0, 178), end=-2.2, count=26000, top=8., wave=.
     fall[..., 0] *= 1 + (width - 1) * s
     fall[..., 2] += (-.10 - back) * s
     q = np.concatenate([q, fall], 1)
+    for _ in range(14):   # No kink where the fall begins
+        q[:, 1:-1] = (q[:, :-2] + 2 * q[:, 1:-1] + q[:, 2:]) / 4
     # Shoulders push it out
     p = q.reshape(-1, 3)
     low = p[:, 1] < h.chin[1]
@@ -179,6 +181,16 @@ def studs(rows, share, count, size, material, name="studs", squash=(1, 1, 1), ou
     st.balls(name, line[i] + unit((line[i] - c) * (1, 0, 1)) * out, size, material, squash=squash, subdivisions=3)
 
 
+def clear(b, rows, lift):
+    """Moves points out until they are at least `lift` above the skull"""
+    c = b.head.centre
+    q = rows - c
+    r = np.linalg.norm(q, axis=-1)
+    turn, down = np.degrees(np.arctan2(q[..., 0], q[..., 2])), np.degrees(np.arccos(np.clip(q[..., 1] / np.maximum(r, 1e-6), -1, 1)))
+    need = b.skull.radius(turn, down) + lift
+    return c + q * np.maximum(1, need / np.maximum(r, 1e-6))[..., None]
+
+
 def turban(b, material, height=.75, bulge=.32, y=.52, tilt=.16, folds=11, slant=1.6, depth=.05, lift=.05, top=.0, seed=0, attributes=None):
     """Wound cloth. folds wraps with a slant around a rounded mass"""
     turn = np.linspace(-180, 180, 200, endpoint=False)
@@ -199,7 +211,7 @@ def turban(b, material, height=.75, bulge=.32, y=.52, tilt=.16, folds=11, slant=
         point = c + w * (r, 1, r) + (0, up, 0)
         point += unit(w * (1, 0, 1) + (0, .4 * q, 0)) * (groove * depth * edge)[:, None]
         rows.append(point)
-    rows = np.array(rows)
+    rows = clear(b, np.array(rows), lift)
     st.grid("turban", rows, material, wrap_v=True, levels=1, attributes={k: f(turn, s) for k, f in (attributes or {}).items()})
     return rows
 
@@ -217,7 +229,7 @@ def cap(b, material, y=.55, tilt=.16, height=.6, lift=.04, power=.6, name="cap",
         p = c + (foot - c) * (k, 1, k) + (0, height * np.sin(a), 0)
         p += unit((foot - c) * (1, 0, 1)) * (wrinkle * np.sin(np.radians(turn) * 9 + 5 * q) * np.sin(np.pi * q))[:, None]
         rows.append(p)
-    rows = np.array(rows)
+    rows = clear(b, np.array(rows), lift)
     extra = {k: f(np.broadcast_to(turn, rows.shape[:2]), np.broadcast_to(s[:, None], rows.shape[:2])) for k, f in (attributes or {}).items()}
     st.grid(name, rows, material, wrap_v=True, levels=1, attributes=extra)
     return rows
