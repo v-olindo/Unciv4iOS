@@ -5,6 +5,7 @@ import com.badlogic.gdx.Graphics.Monitor
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Application
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3ApplicationConfiguration
 import com.badlogic.gdx.backends.lwjgl3.Lwjgl3Graphics
+import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.translations.tr
 import com.unciv.utils.PlatformDisplay
@@ -146,4 +147,9 @@ class DesktopDisplay : PlatformDisplay {
         ?: SafeInsets()
 
     override fun getSafeInsets() = emulatedSafeInsets
+
+    // Emulating insets means emulating a phone, including the iOS "Extend to fullscreen" setting
+    override fun isPhoneSized() = emulatedSafeInsets != SafeInsets()
+    override fun isEdgeToEdgeEnabled() = isPhoneSized() &&
+        UncivGame.isCurrentInitialized() && UncivGame.Current.settings.iosUseDisplayCutout
 }

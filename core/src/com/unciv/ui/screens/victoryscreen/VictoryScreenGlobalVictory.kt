@@ -25,9 +25,11 @@ class VictoryScreenGlobalVictory(
         val victoriesToShow = civView.getVictoriesShownInVictoryScreen()
 
         defaults().pad(10f)
+        // Columns get an equal share of the screen - longer texts wrap
+        val columnWidth = (worldScreen.stage.width / victoriesToShow.size.coerceAtLeast(1) - 20f).coerceAtLeast(180f)
         for (victory in victoriesToShow) {
             header.add("[${victory.name}] Victory".toLabel()).pad(10f)
-            add(getColumn(majorCivs, victory, civView.getCiv()))
+            add(getColumn(majorCivs, victory, civView.getCiv(), columnWidth))
         }
         header.addSeparator(Color.GRAY)
     }
@@ -35,9 +37,10 @@ class VictoryScreenGlobalVictory(
     private fun getColumn(
         majorCivs: Sequence<Civilization>,
         victory: Victory,
-        playerCiv: Civilization
+        playerCiv: Civilization,
+        maxWidth: Float
     ) = Table().apply {
-        defaults().pad(10f)
+        defaults().pad(10f, 0f, 10f, 0f)
         val sortedCivs = majorCivs.filter { victory in it.victoryManager.getAvailableVictories() }.sortedWith(
             compareBy<Civilization> { it.isDefeated() }
             .thenBy { it.victoryManager.amountMilestonesCompleted(victory) }
@@ -46,7 +49,13 @@ class VictoryScreenGlobalVictory(
             val buttonText = civ.victoryManager.getNextMilestone(victory)
                 ?.getVictoryScreenButtonHeaderText(false, civ)
                 ?: "Done!"
-            add(VictoryScreenCivGroup(civ, buttonText, playerCiv)).fillX().row()
+            val group = VictoryScreenCivGroup(civ, buttonText, playerCiv)
+            val cell = add(group).fillX()
+            if (group.prefWidth > maxWidth) {
+                group.wrapToWidth(maxWidth)
+                cell.width(maxWidth)
+            }
+            cell.row()
         }
     }
 

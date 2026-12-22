@@ -441,6 +441,8 @@ class MapParametersTable(
             startsOutOpened = false, defaultPad = 0f) {
             addAdvancedControls(it)
         }
+        // ExpanderTab locks its header to the initially measured content width - too wide for narrow columns
+        expander.getCell(expander.header).minWidth(0f)
         add(expander).padTop(10f).colspan(2).growX().row()
     }
 

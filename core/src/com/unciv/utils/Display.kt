@@ -57,6 +57,8 @@ interface PlatformDisplay {
 
     fun getSafeInsets() = SafeInsets()
     fun isEdgeToEdgeEnabled(): Boolean = false
+    /** `true` on phone-sized screens, where the world screen HUD uses a more compact, touch-friendly layout */
+    fun isPhoneSized(): Boolean = false
 }
 
 object Display {
@@ -80,5 +82,6 @@ object Display {
 
     fun getSafeInsets() = platform.getSafeInsets()
     fun isEdgeToEdgeEnabled() = platform.isEdgeToEdgeEnabled()
+    fun isPhoneSized() = platform.isPhoneSized()
     fun getSafeArea(width: Int, height: Int) = getSafeInsets().applyTo(width, height)
 }

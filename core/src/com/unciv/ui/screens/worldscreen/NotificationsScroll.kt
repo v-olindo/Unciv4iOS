@@ -30,6 +30,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.BaseScreen.Companion.skinStrings
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
+import com.unciv.utils.Display
 import com.unciv.utils.withHash
 import yairm210.purity.annotations.Pure
 import com.unciv.ui.components.widgets.AutoScrollPane as ScrollPane
@@ -49,10 +50,8 @@ class NotificationsScroll(
     }
 
     private companion object {
-        /** Scale the entire ScrollPane by this factor */
-        const val scaleFactor = 0.5f
-        /** Complement of [scaleFactor] because multiplication is cheaper */
-        const val inverseScaleFactor = 1f / scaleFactor
+        /** Never shrink the visible region below this */
+        const val minVisibleHeight = 100f
         /** Limit width by wrapping labels to this percentage of the stage */
         const val maxWidthOfStage = 0.333f
         /** Logical size of the notification icons */
@@ -66,7 +65,9 @@ class NotificationsScroll(
         /** Extra right padding when there's a selection */
         const val selectionExtraRightPad = 12f
         /** Padding within ListItem, included in clickable area, except to the right */
-        const val listItemPad = 3f
+        const val defaultListItemPad = 3f
+        /** Same on phones, where it makes entries easier to tap */
+        const val phoneListItemPad = 8f
         /** Top/Bottom padding within ListItem replaces [listItemPad] for the [highlightNotification] */
         const val selectedListItemPad = 15f
         /** Extra spacing between the outer edges of the category header decoration lines and
@@ -89,11 +90,16 @@ class NotificationsScroll(
     }
 
     //region private fields
+    /** Scale the entire ScrollPane by this factor - less reduction on phones for legibility */
+    private val scaleFactor = if (Display.isPhoneSized()) 0.65f else 0.5f
+    /** Complement of [scaleFactor] because multiplication is cheaper */
+    private val inverseScaleFactor = 1f / scaleFactor
+    private val listItemPad = if (Display.isPhoneSized()) phoneListItemPad else defaultListItemPad
+
     private var notificationsHash: Int = 0
 
     private var notificationsTable = Table()
     private var topSpacerCell: Cell<Actor?>? = null
-    private var bottomSpacerCell: Cell<Actor?>? = null
 
     private val maxEntryWidth = worldScreen.stage.width * maxWidthOfStage * inverseScaleFactor
 
@@ -152,7 +158,7 @@ class NotificationsScroll(
     /**
      * Update widget contents if necessary and recalculate layout.
      *
-     * The 'covered' parameters are used to make sure we can scroll up or down far enough so the bottom or top entry is visible.
+     * The 'covered' parameters give the space taken by other HUD elements, which the list stays clear of.
      *
      * @param notifications Data to display
      * @param coveredNotificationsTop Height of the portion that may be covered on the bottom w/o any padding
@@ -181,14 +187,21 @@ class NotificationsScroll(
             else -> maxX  // Swiching Hidden to Dynamic - animate "in" only
         }
         val previousScrollY = scrollY
+        val previousHash = notificationsHash
 
         restoreButton.block()  // For the update, since ScrollPane may layout and change scrollX
-        val contentChanged = updateContent(notifications, coveredNotificationsTop, coveredNotificationsBottom)
-        if (contentChanged) {
+
+        // Occupy only the region not covered by other HUD elements, so entries are clipped there
+        val visibleHeight = (stage.height - coveredNotificationsTop - coveredNotificationsBottom)
+            .coerceAtLeast(minVisibleHeight)
+        height = visibleHeight * inverseScaleFactor
+
+        if (updateContent(notifications)) {
             updateLayout()
         } else {
-            updateSpacers(coveredNotificationsTop, coveredNotificationsBottom)
+            layout()
         }
+        val contentChanged = notificationsHash != previousHash
 
         scrollX = maxX - previousScrollXinv
         scrollY = if (selectedCell == null) {
@@ -200,8 +213,8 @@ class NotificationsScroll(
             val trueActorY = it.actorY + (if (it.table == notificationsTable) 0f else it.table.y)
             val actualBottom = (trueActorY + notificationsTable.y) * scaleFactor
             val actualTop = (trueActorY + it.actorHeight + notificationsTable.y) * scaleFactor
-            val fullyVisible = actualBottom >= coveredNotificationsBottom && actualTop <= stage.height - coveredNotificationsTop
-            val centeredBottom = (stage.height - coveredNotificationsTop + coveredNotificationsBottom - it.actorHeight * scaleFactor) / 2
+            val fullyVisible = actualBottom >= 0f && actualTop <= visibleHeight
+            val centeredBottom = (visibleHeight - it.actorHeight * scaleFactor) / 2
             val centeredScrollY = centeredBottom * inverseScaleFactor - trueActorY + maxY
             if (fullyVisible) previousScrollY else centeredScrollY
         }
@@ -217,15 +230,11 @@ class NotificationsScroll(
 
         // Do the positioning here since WorldScreen may also call update when just its geometry changed
         val safeArea = worldScreen.safeAreaBoundsInWorld()
-        setPosition(safeArea.x + safeArea.width - width * scaleFactor, 0f)
+        setPosition(safeArea.x + safeArea.width - width * scaleFactor, coveredNotificationsBottom)
         restoreButton.setPosition(coveredNotificationsBottom)
     }
 
-    private fun updateContent(
-        notifications: List<Notification>,
-        coveredNotificationsTop: Float,
-        coveredNotificationsBottom: Float
-    ): Boolean {
+    private fun updateContent(notifications: List<Notification>): Boolean {
         selectedCell = null
 
         // Detect what to draw and if there's any changes part 1
@@ -263,8 +272,7 @@ class NotificationsScroll(
         val categoryHeaders = mutableListOf<CategoryHeader>()
         val itemWidths = mutableListOf<Float>()
 
-        topSpacerCell = notificationsTable.add()
-            .height(coveredNotificationsTop * inverseScaleFactor)
+        topSpacerCell = notificationsTable.add()  // only used to allow scrolling out to the right
         notificationsTable.row()
 
         val backgroundDrawable = BaseScreen.skinStrings.getUiBackground("WorldScreen/Notification", BaseScreen.skinStrings.roundedEdgeRectangleShape)
@@ -318,8 +326,7 @@ class NotificationsScroll(
             header.increaseWidthTo(newHeaderWidth)
         }
 
-        bottomSpacerCell = notificationsTable.add()
-            .height(coveredNotificationsBottom * inverseScaleFactor).expandY()
+        notificationsTable.add().expandY()
         notificationsTable.row()
         highlightNotification = null  // no longer needed
         return true
@@ -424,12 +431,6 @@ class NotificationsScroll(
         notificationsTable.pack()  // again so new topSpacerCell size is taken into account
 
         layout()  // This calculates maxXY so setScrollXY clamps correctly
-    }
-
-    private fun updateSpacers(coveredNotificationsTop: Float, coveredNotificationsBottom: Float) {
-        topSpacerCell?.height(coveredNotificationsTop * inverseScaleFactor)
-        bottomSpacerCell?.height(coveredNotificationsBottom * inverseScaleFactor)
-        layout()
     }
 
     override fun scrollX(pixelsX: Float) {

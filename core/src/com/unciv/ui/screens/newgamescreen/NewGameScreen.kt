@@ -263,11 +263,11 @@ class NewGameScreen(
         topTable.addSeparator(Color.CLEAR, height = 1f)
 
         topTable.add(ScrollPane(newGameOptionsTable)
-                .apply { setOverscroll(false, false) })
+                .apply { setOverscroll(false, false); setScrollingDisabled(true, false) })
                 .width(columnWidth).top()
         topTable.addSeparatorVertical(Color.CLEAR, 1f)
         topTable.add(ScrollPane(mapOptionsTable)
-                .apply { setOverscroll(false, false) })
+                .apply { setOverscroll(false, false); setScrollingDisabled(true, false) })
                 .width(columnWidth).top()
         topTable.addSeparatorVertical(Color.CLEAR, 1f)
         topTable.add(playerPickerTable)  // No ScrollPane, PlayerPickerTable has its own

@@ -163,7 +163,8 @@ internal class NationPickerPopup(
         if (listMode == NationPickerListMode.List) {
             nationListTable.background = null
             nationListTable.defaults().space(0f)
-            nationListTable.pad(0f)
+            // Allow scrolling the last entries out from under the floating buttons
+            nationListTable.pad(0f, 0f, iconViewPadBottom, 0f)
         } else {
             nationListTable.background = BaseScreen.skinStrings.getUiBackground(
                 "NewGameScreen/NationTable/Background",
@@ -293,6 +294,7 @@ internal class NationPickerPopup(
 
         nationDetailsTable.clearChildren()  // .clear() also clears listeners!
         nationDetailsTable.add(NationTable(selectInfo.nation, civBlocksWidth, partHeight, ruleset))
+            .padBottom(iconViewPadBottom)  // Scroll out from under the floating OK button
         selection = selectInfo
 
         nationListScroll.scrollY = selectInfo.scrollY -
