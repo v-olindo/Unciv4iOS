@@ -290,7 +290,7 @@ def skyscraper(m):
     m.bar((0.012, 0.386, 0), (0.012, 0.450, 0), 0.0022, STEEL, 0.0008, 4)
     if m.fine:
         for s in (-1, 1):
-            for t in (-1, 1): m.box(0.006, 0.372, 0.006, STEEL.on("concrete"), s * 0.038, 0.026, t * 0.034)
+            for t in (-1, 1): m.box(0.006, 0.372, 0.006, STEEL.on("concrete"), s * 0.0425, 0.026, t * 0.0385)      # clear of the glass, or its corners would be baked black
 
 
 @model("common/centre@7")
@@ -447,3 +447,28 @@ def workshop(m):
     for i in range(5): m.bar((-0.080 + i * 0.009, 0.009 + 0.007 * (i % 2), 0.010), (-0.080 + i * 0.009, 0.009 + 0.007 * (i % 2), 0.066), 0.0046, TIMBER.shade(1.2), sides=6)
     m.box(0.034, 0.010, 0.022, Paint("planks", (0.90, 0.72, 0.50)), 0.000, 0.004, 0.044)
     m.box(0.030, 0.012, 0.018, Paint("planks", (0.72, 0.54, 0.38)), 0.062, 0.010, 0.036)
+
+
+# --- stand-ins for ordinary houses seen from afar, stretched to the size of what they replace ---
+
+def _plain_walls(m, w, d, h, wall):
+    o = m.ring(w, d)
+    for i in range(4):
+        a, b = o[i], o[(i + 1) % 4]
+        m.sheet((a[0], FOOT, a[1]), (b[0], FOOT, b[1]), (b[0], h, b[1]), (a[0], h, a[1]), wall, fit=True)
+
+
+@model("common/far-gabled")
+def far_gabled(m):
+    wall, tiles = Paint("plaster", (0.94, 0.92, 0.90), WALL), Paint("tiles", (1, 1, 1), ROOF)
+    _plain_walls(m, 0.150, 0.110, 0.075, wall)
+    for s in (1, -1):
+        m.sheet((-0.080 * s, 0.068, 0.062 * s), (0.080 * s, 0.068, 0.062 * s), (0.080 * s, 0.128, 0), (-0.080 * s, 0.128, 0), tiles, fit=True)
+        m.face([(0.075 * s, 0.075, 0.055 * s), (0.075 * s, 0.075, -0.055 * s), (0.075 * s, 0.127, 0)], [(0, 0), (.1, 0), (.05, 1)], wall)
+
+
+@model("common/far-flat")
+def far_flat(m):
+    wall = Paint("plaster", (0.96, 0.95, 0.94), WALL)
+    _plain_walls(m, 0.150, 0.120, 0.120, wall)
+    m.sheet((-0.075, 0.120, 0.060), (0.075, 0.120, 0.060), (0.075, 0.120, -0.060), (-0.075, 0.120, -0.060), wall, fit=True)

@@ -24,3 +24,30 @@ Authored in metres, facing +z. Kit held in the hands is placed where it should b
 Everything here is original work. Take real equipment as reference, never another game's models.
 
 Rules for the output (one mesh, vertex colours, team colour in alpha, bone and triangle budgets) are in `docs/ios-port/3D-architecture.md`.
+
+## Detail
+
+Each model can hold two meshes: the plain one for afar and for Economy quality, and a detailed one for close up. Both come from the same description.
+`build.py [level] [parts of names]`:
+
+- 0: the plain mesh only. Needs nothing but Python.
+- 1, 2: adds a mesh of the same shapes, rounder and finer, with faces, hands, folds and bevels (`geometry.LEVEL`).
+- 3: realistic. True proportions (`rigs.REALISTIC`) and sculpted bodies, clothes, animals and ships. The mesh for afar is a thinned version of the same figure (`lod.py`),
+  so units look alike at every zoom.
+
+How level 3 works:
+
+- `sculpt.py`: volumes that melt into each other (distance fields), turned into meshes and thinned by Blender. `sculpt.KEEP` lowers the budget for tiny people.
+- `real.py`, `real_dress.py`, `real_ships.py`: sculpted versions of functions in `kit.py`, `armour.py`, `props.py`, `mounts.py` and `ships.py`, under the same names.
+  `real.install()` puts them in place before `units.py` is imported. A piece without a sculpted version is drawn as in level 2, on the true proportions, so units can be converted piece by piece.
+- Belts, wraps, cloaks, straps and loads are drawn last (`Figure.later`), because they lie on whatever else is worn: `real.outside(f)` tells how far out that is.
+- `f.fine = True` marks what is too small for afar, such as single scales. Put a plain surface under it.
+- `bake.trim` drops triangles that are never seen, `bake.bake` adds soft shadows.
+
+Colours can carry a material (`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. `texture.py` writes the pattern of the materials.
+Levels 1 to 3 bake soft shadows into the detailed mesh. They use Blender's module and numpy, which are build-time tools only; nothing of them ships:
+
+    python3 -m venv blender && blender/bin/pip install bpy     # about 1 GB, Python 3.13
+    blender/bin/python tools/models3d/build.py 3 Legion
+
+`MODELS_OUT=folder` writes elsewhere, `NO_BAKE=1` skips shadows and trimming. What was studied for each model is in `REFERENCES.md`.
