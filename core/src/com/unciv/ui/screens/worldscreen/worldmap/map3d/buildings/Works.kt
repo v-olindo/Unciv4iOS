@@ -163,7 +163,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         }
         if (low < 0.005f && high < 0.03f) return
         if (isPlaced) taken.add(CityPlan.Box(localX, localZ, turn, prefab.width * scale / 2, prefab.depth * scale / 2))
-        buildings.add(prefab, site.x + localX, max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f), site.z + localZ, turn, own, scale, isSmall = isSmall)
+        // From afar small things are gone, and a baked shadow would stay behind as a stain
+        buildings.add(prefab, site.x + localX, max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f), site.z + localZ, turn, own, scale, isSmall = isSmall, isCasting = !isSmall)
     }
 
     private fun float(name: String, localX: Float, localZ: Float, scale: Float, turn: Float) =
