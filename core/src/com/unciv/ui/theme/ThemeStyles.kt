@@ -1,6 +1,10 @@
 package com.unciv.ui.theme
 
 import com.badlogic.gdx.graphics.Color
+import com.unciv.utils.Display
+import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
+import com.badlogic.gdx.scenes.scene2d.utils.BaseDrawable
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.CheckBox
 import com.badlogic.gdx.scenes.scene2d.ui.Label
@@ -150,13 +154,52 @@ object ThemeStyles {
         }
     }
 
+    /** 44pt in stage units on a landscape phone */
+    private const val touchSize = 72f
+
+    /**
+     *  Makes text buttons, closed dropdowns and checkbox rows 44pt high on phones, whatever the skin.
+     *
+     *  Heights come from the drawables, so this changes copies of them: others may hold the originals.
+     *  Plain [Button]s, like the unit actions and other icon buttons, keep their size.
+     */
+    fun applyTouchSizes(skin: Skin) {
+        if (!Display.isPhoneSized()) return
+        for (name in arrayOf("default", "positive", "negative", "disabled"))
+            skin.optional(name, TextButton.TextButtonStyle::class.java)?.apply {
+                up = up?.touchSized()
+                down = down?.touchSized()
+                over = over?.touchSized()
+            }
+        skin.get(SelectBox.SelectBoxStyle::class.java).apply {
+            background = background?.touchSized()
+            backgroundOver = backgroundOver?.touchSized()
+            backgroundOpen = backgroundOpen?.touchSized()
+        }
+        skin.get(CheckBox.CheckBoxStyle::class.java).up = BaseDrawable().apply { minHeight = touchSize }
+    }
+
+    private fun Drawable.touchSized(): Drawable {
+        val source = this
+        // NinePatchDrawables must stay that type: SmallButtonStyle reshapes them, which also undoes this
+        val copy = if (source is NinePatchDrawable) NinePatchDrawable(source) else object : BaseDrawable(source) {
+            override fun draw(batch: Batch, x: Float, y: Float, width: Float, height: Float) =
+                source.draw(batch, x, y, width, height)
+        }
+        copy.minHeight = maxOf(source.minHeight, touchSize)
+        return copy
+    }
+
     /** Gives a button its own background in skins that have one for [path], in all its states */
     fun setBackground(button: Button, path: String) {
         if (!strings.hasOwnImage(path)) return
         val style = Button.ButtonStyle(button.style)
-        style.up = strings.getUiBackground(path)
-        if (strings.hasOwnImage(path + "Down")) style.down = strings.getUiBackground(path + "Down")
-        if (strings.hasOwnImage(path + "Over")) style.over = strings.getUiBackground(path + "Over")
+        // Tab headers need the touch size too, other custom buttons are shaped by their call sites
+        val isTab = Display.isPhoneSized() && path.startsWith("General/Button/")
+        fun background(name: String) = strings.getUiBackground(name).let { if (isTab) it.touchSized() else it }
+        style.up = background(path)
+        if (strings.hasOwnImage(path + "Down")) style.down = background(path + "Down")
+        if (strings.hasOwnImage(path + "Over")) style.over = background(path + "Over")
         button.style = style
     }
 
