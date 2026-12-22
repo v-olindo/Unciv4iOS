@@ -10,13 +10,16 @@ import com.badlogic.gdx.graphics.g3d.model.Node
 import com.badlogic.gdx.graphics.g3d.model.NodePart
 import com.badlogic.gdx.graphics.g3d.utils.AnimationController
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
+import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.JsonReader
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.utils.Log
 import com.unciv.view.ForeignMapUnitView
+import kotlin.math.abs
 
 /**
  *  Decides which model file stands for a unit. The 3D counterpart of
@@ -48,6 +51,12 @@ class UnitModel(private val model: Model) : Disposable {
     /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
     val formation: List<Vector3> = instance.nodes.filter { it.id.startsWith("slot") }.map { it.translation }.ifEmpty { listOf(Vector3()) }
 
+    /** Long models, such as ships and chariots, rest with their side to the player */
+    val isBroadside = instance.getNode("broadside") != null
+
+    private val bounds = part.meshPart.mesh.calculateBoundingBox()
+    val height get() = bounds.max.y
+
     init {
         require(part.bones.size <= Map3DShaders.MAX_BONES) { "Model has ${part.bones.size} bones, the shader takes ${Map3DShaders.MAX_BONES}" }
     }
@@ -70,6 +79,13 @@ class UnitModel(private val model: Model) : Disposable {
         part.meshPart.mesh.render(shader, GL20.GL_TRIANGLES, part.meshPart.offset, part.meshPart.size)
     }
 
+    /** Width and depth on the map when turned by [heading] degrees */
+    fun footprint(heading: Float, out: Vector2): Vector2 {
+        val sin = abs(MathUtils.sinDeg(heading))
+        val cos = abs(MathUtils.cosDeg(heading))
+        return out.set(bounds.width * cos + bounds.depth * sin, bounds.width * sin + bounds.depth * cos)
+    }
+
     override fun dispose() = model.dispose()
 
     companion object {
@@ -82,7 +98,7 @@ class UnitModels : Disposable {
     // JsonReader and G3dModelLoader parse by hand; nothing here relies on reflection
     private val loader = G3dModelLoader(JsonReader())
     private val cultures = HashMap<String, String>()
-    private val lookup = UnitModelLookup({ file(it).exists() }, cultures::get)
+    private val lookup = UnitModelLookup({ packed(it).exists() || text(it).exists() }, cultures::get)
     private val names = HashMap<String, String?>()
     private val models = HashMap<String, UnitModel?>()
 
@@ -94,22 +110,35 @@ class UnitModels : Disposable {
     }
 
     fun find(unit: ForeignMapUnitView): UnitModel? {
-        if (unit.isEmbarked() || unit.isAirUnit()) return null
+        if (unit.isAirUnit()) return null
         val nation = unit.civName
-        val name = names.getOrPut("${unit.name}-$nation") {
-            lookup.find(unit.name, nation, unit.civ().getStyle(), unit.getBaseUnit().replaces)
+        if (unit.isEmbarked()) {
+            // Sprites have a ship for each age; the models are for the age of oars
+            if (unit.civ().getEraNumber() > LAST_ERA_OF_OARS) return null
+            return get(if (unit.isCivilian()) "EmbarkedUnit-Civilian" else "EmbarkedUnit-Military", unit, nation, null)
+        }
+        return get(unit.name, unit, nation, unit.getBaseUnit().replaces)
+    }
+
+    private fun get(base: String, unit: ForeignMapUnitView, nation: String, replaces: String?): UnitModel? {
+        val name = names.getOrPut("$base-$nation") {
+            lookup.find(base, nation, unit.civ().getStyle(), replaces)
         } ?: return null
         return models.getOrPut(name) { load(name) }
     }
 
     private fun load(name: String): UnitModel? = try {
-        UnitModel(loader.loadModel(file(name)))
+        val packed = packed(name)
+        UnitModel(if (packed.exists()) Model(PackedModel.load(packed)) else loader.loadModel(text(name)))
     } catch (ex: Exception) {
         Log.error("Cannot load 3D model $name", ex)
         null
     }
 
-    private fun file(name: String) = Gdx.files.internal("$FOLDER/Units/$name.g3dj")
+    private fun packed(name: String) = Gdx.files.internal("$FOLDER/Units/$name.${PackedModel.EXTENSION}")
+
+    /** Models made by hand may come in libGDX's own format */
+    private fun text(name: String) = Gdx.files.internal("$FOLDER/Units/$name.g3dj")
 
     override fun dispose() {
         for (model in models.values) model?.dispose()
@@ -118,6 +147,7 @@ class UnitModels : Disposable {
 
     companion object {
         const val FOLDER = "Models3D"
+        private const val LAST_ERA_OF_OARS = 2 // Medieval
 
         fun setNationColors(shader: ShaderProgram, outer: Color, inner: Color) {
             shader.setUniformf("u_nation1", outer.r, outer.g, outer.b)

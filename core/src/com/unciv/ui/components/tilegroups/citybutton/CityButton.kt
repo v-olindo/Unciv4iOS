@@ -55,7 +55,8 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
     /** On touch devices the button stays put, so that a second tap in the same place opens the city.
      *  [isButtonMoved] then only records that it was tapped once. */
-    private val isShiftedDown get() = isButtonMoved && !GUI.isTouchPlatform
+    private val isShiftedDown get() = isButtonMoved && !staysInPlace
+    private val staysInPlace get() = GUI.isTouchPlatform || tileGroup.layerCityButton.staysInPlace
     private var isViewable = true
 
     val viewingPlayer = foreignCityView.getViewingCiv()
@@ -218,7 +219,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonDown() {
         if (isButtonMoved)
             return
-        if (GUI.isTouchPlatform || tileGroup.layerCityButton.staysInPlace) {
+        if (staysInPlace) {
             isButtonMoved = true
             return
         }
@@ -235,7 +236,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonUp() {
         if (!isButtonMoved)
             return
-        if (GUI.isTouchPlatform || tileGroup.layerCityButton.staysInPlace) {
+        if (staysInPlace) {
             isButtonMoved = false
             return
         }

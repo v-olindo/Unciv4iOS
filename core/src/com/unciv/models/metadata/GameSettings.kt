@@ -96,6 +96,12 @@ class GameSettings {
     var map3d = false
     /** Frame rate for waves and swaying trees on the 3D map while nothing else is happening - 0 to disable */
     var map3dAmbientFps = 15
+    enum class Map3DQuality {
+        Full,
+        /** Simpler water and ground, drawn at three quarters of the resolution. Text and buttons stay sharp. */
+        Economy
+    }
+    var map3dQuality = Map3DQuality.Full
 
     //endregion
 

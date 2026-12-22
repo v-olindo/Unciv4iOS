@@ -1,7 +1,7 @@
 """Bodies, clothes and equipment. Sizes in metres. The hands are at HAND_R and HAND_L in the idle pose."""
-from math import pi
-from g3dj import NATION1, NATION2, PLAIN
-from geometry import add, ball, box, flat, moved, multiply, plate, point, ring_points, rotation, translation, tube
+from math import cos, pi, sin
+from figure import NATION1, NATION2, PLAIN
+from geometry import add, ball, box, flat, moved, multiply, plate, point, ring_points, rotation, skin, translation, tube
 from rigs import HUMANOID, STAND
 
 HAND_R = point(HUMANOID.posed('foreR', STAND), (-0.25, 0.87, 0.02))
@@ -14,8 +14,8 @@ LINEN, BLACK = (0.95, 0.92, 0.84), (0.10, 0.08, 0.08)
 WHITE = (1, 1, 1)
 
 
-def body(f, skin, chest=None, chest_team=PLAIN, shoes=None):
-    """Bare or shirted body; everything else goes over it"""
+def body(f, skin, chest=None, chest_team=PLAIN, shoes=None, covered=False):
+    """Bare or shirted body; everything else goes over it. [covered]: a suit hides the limbs, so leave them out."""
     chest = chest or skin
     f.put('torso', tube((0, 1.00, 0), (0, 1.26, 0.01), 0.135, 0.185, 8, 0.68, caps=False) + tube((0, 1.26, 0.01), (0, 1.47, 0), 0.185, 0.115, 8, 0.66), chest, chest_team)
     f.put('torso', tube((0, 1.44, 0), (0, 1.55, 0.01), 0.055, 0.05, 6, caps=False), skin)
@@ -26,11 +26,12 @@ def body(f, skin, chest=None, chest_team=PLAIN, shoes=None):
     f.put('hips', tube((0, 0.86, 0), (0, 1.03, 0), 0.145, 0.138, 8, 0.72), skin)
     for side, s in (('R', -1), ('L', 1)):
         f.put('arm' + side, ball((s * 0.205, 1.415, 0), 0.072, 0.075, 0.07, 6, 3), chest, chest_team)
-        f.put('arm' + side, tube((s * 0.215, 1.42, 0), (s * 0.24, 1.13, 0), 0.056, 0.043), skin)
-        f.put('fore' + side, tube((s * 0.24, 1.15, 0), (s * 0.25, 0.92, 0.01), 0.045, 0.034), skin)
+        if not covered:
+            f.put('arm' + side, tube((s * 0.215, 1.42, 0), (s * 0.24, 1.13, 0), 0.056, 0.043, caps=False), skin)
+            f.put('fore' + side, tube((s * 0.24, 1.15, 0), (s * 0.25, 0.92, 0.01), 0.045, 0.034), skin)
+            f.put('leg' + side, tube((s * 0.095, 0.93, 0), (s * 0.11, 0.49, 0), 0.085, 0.056, caps=False), skin)
+            f.put('shin' + side, tube((s * 0.11, 0.51, 0), (s * 0.11, 0.07, -0.01), 0.058, 0.036), skin)
         f.put('fore' + side, ball((s * 0.25, 0.87, 0.015), 0.036, 0.055, 0.045, 5, 3), skin)
-        f.put('leg' + side, tube((s * 0.095, 0.93, 0), (s * 0.11, 0.49, 0), 0.085, 0.056), skin)
-        f.put('shin' + side, tube((s * 0.11, 0.51, 0), (s * 0.11, 0.07, -0.01), 0.058, 0.036), skin)
         f.put('shin' + side, box((s * 0.11, 0.035, 0.045), 0.078, 0.07, 0.22), shoes or skin)
 
 
@@ -178,6 +179,13 @@ def trousers(f, color):
     for side, s in (('R', -1), ('L', 1)):
         f.put('leg' + side, tube((s * 0.095, 0.95, 0), (s * 0.11, 0.49, 0), 0.098, 0.076, 6, caps=False), color)
         f.put('shin' + side, tube((s * 0.11, 0.52, 0), (s * 0.11, 0.14, -0.01), 0.076, 0.058, 6, caps=False), color)
+
+
+def fringe(f, color, y, radius, count=10, bone='hips', depth=0.84):
+    """Row of hanging strips round a hem"""
+    for i in range(count):
+        a, b, c = (2 * pi * (i + k) / count for k in (0.1, 0.5, 0.9))
+        f.put(bone, [flat((sin(a) * radius, y, cos(a) * radius * depth), (sin(b) * radius * 1.08, y - 0.10, cos(b) * radius * 1.08 * depth), (sin(c) * radius, y, cos(c) * radius * depth))], color)
 
 
 # --- Heads

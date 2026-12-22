@@ -1,15 +1,20 @@
 # 3D unit model generator
 
-`python3 tools/models3d/build.py` writes `android/assets/Models3D/Units/*.g3dj`. Standard library only; output is deterministic.
+`python3 tools/models3d/build.py` writes `android/assets/Models3D/Units/*.u3d`. Standard library only; output is deterministic.
 
 - `geometry.py`: vectors, matrices and the solids models are made of
 - `rigs.py`: skeletons and their animation clips, shared by all units of a kind
-- `kit.py`: bodies, clothes, weapons and shields
+- `kit.py`: bodies, clothes, simple weapons and shields
+- `armour.py`: armour, helmets, shields and weapons of particular armies
+- `mounts.py`: horses, chariots, elephant, battering ram, and the people on them
+- `props.py`: what great people and clergy carry
+- `ships.py`: hulls, sails, oars and crews
+- `cultures.py`: everyday dress, tools and arms of each culture
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
-- `g3dj.py`: file writer
-- `preview.py`: contact sheet of all models without starting the game: `preview.py out.ppm [name filter] [clip] [seconds]`
+- `figure.py`: file writer
+- `preview.py`: contact sheet of all models without starting the game: `preview.py out.ppm [parts of names, comma separated] [clip] [seconds]`
 
-Early units are a **role** (settler, worker, scout, archer: tools and loads) over a **culture's dress**. Adding a culture to `CULTURES` dresses all of them.
+Early units are a **role** (settler, worker, scout, warrior, archer, spearman) over a **culture's dress**. Adding a culture to `CULTURES` dresses all of them.
 Soldiers with their own look (`warrior_egypt`) are written out in full.
 
 Authored in metres, facing +z. Kit held in the hands is placed where it should be **in the idle pose**; `Figure.hold` works back to the rest pose.

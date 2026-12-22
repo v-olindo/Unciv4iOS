@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Timer
 import com.unciv.UncivGame
+import com.unciv.models.metadata.GameSettings
 import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.toHexCoord
 import com.unciv.ui.components.MapArrowType
@@ -34,6 +35,7 @@ import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.TileView
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -91,6 +93,7 @@ internal class Map3DView(
     private var lastScrollX = 0f
     private var lastScrollY = 0f
     private var lastZoom = 0f
+    private var isCameraMoving = false
     private var lastWorldCopy = 0
 
     private val ambientFrame = object : Timer.Task() {
@@ -259,15 +262,48 @@ internal class Map3DView(
 
         val start = System.nanoTime()
         batch.end()
-        applyViewport()
-        val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
-        val isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
-        mapHolder.stage.viewport.let { HdpiUtils.glViewport(it.screenX, it.screenY, it.screenWidth, it.screenHeight) }
-        batch.begin()
+        val isUnfinished = drawScene(batch)
 
         if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
         else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps)
         if (DebugUtils.SHOW_FPS) logStats(start)
+        report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
+    }
+
+    /** Leaves the batch begun. @return whether another frame is needed to finish building the scene */
+    private fun drawScene(batch: Batch): Boolean {
+        val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
+        val stageViewport = mapHolder.stage.viewport
+        val area = findScreenArea()
+        val isUnfinished: Boolean
+        if (settings.map3dQuality == GameSettings.Map3DQuality.Full) {
+            HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
+            isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+            HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
+            batch.begin()
+            return isUnfinished
+        }
+
+        // Draw small, then enlarge
+        val small = scene.obtainSmallBuffer(
+            (HdpiUtils.toBackBufferX(area.width.toInt()) * ECONOMY_RENDER_SCALE).toInt(),
+            (HdpiUtils.toBackBufferY(area.height.toInt()) * ECONOMY_RENDER_SCALE).toInt()
+        )
+        small.begin()
+        isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+        small.end()
+        HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
+        batch.begin()
+        batch.disableBlending()
+        batch.color = Color.WHITE
+        // Frame buffers are upside down
+        batch.draw(
+            small.colorBufferTexture, mapHolder.x, mapHolder.y, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY,
+            0f, 0f, 1f, 1f
+        )
+        batch.flush()
+        batch.enableBlending()
+        return isUnfinished
     }
 
     private var measuredFrames = 0
@@ -282,8 +318,8 @@ internal class Map3DView(
         measuredFrames++
         measuredNanos += now - frameStart
         if (measuredFrames < 30) return
-        Log.debug("3D map: %s ms per frame, %s frames per second, zoom %s: %s",
-            measuredNanos / measuredFrames / 1_000_000f, (measuredFrames - 1) * 1e9f / (now - measuringSince), mapHolder.scaleX, scene.stats)
+        Gdx.app.log("3D map", String.format("%s ms per frame, %s frames per second, zoom %s: %s",
+            measuredNanos / measuredFrames / 1_000_000f, (measuredFrames - 1) * 1e9f / (now - measuringSince), mapHolder.scaleX, scene.stats))
         measuredFrames = 0
         measuredNanos = 0
     }
@@ -297,7 +333,8 @@ internal class Map3DView(
         val scrollX = mapHolder.visualScrollX
         val scrollY = mapHolder.visualScrollY
         val zoom = mapHolder.scaleX
-        if (scrollX != lastScrollX || scrollY != lastScrollY || zoom != lastZoom || Gdx.input.isTouched) {
+        isCameraMoving = scrollX != lastScrollX || scrollY != lastScrollY || zoom != lastZoom
+        if (isCameraMoving || Gdx.input.isTouched) {
             lastScrollX = scrollX
             lastScrollY = scrollY
             lastZoom = zoom
@@ -322,8 +359,9 @@ internal class Map3DView(
         )
     }
 
-    /** Restricts drawing to the part of the window covered by the map */
-    private fun applyViewport() {
+    private val screenArea = Rectangle()
+    /** The part of the window covered by the map */
+    private fun findScreenArea(): Rectangle {
         val viewport = mapHolder.stage.viewport
         tmp2.set(mapHolder.x, mapHolder.y)
         viewport.project(tmp2)
@@ -331,7 +369,10 @@ internal class Map3DView(
         val bottom = tmp2.y
         tmp2.set(mapHolder.x + mapHolder.width * mapHolder.scaleX, mapHolder.y + mapHolder.height * mapHolder.scaleY)
         viewport.project(tmp2)
-        HdpiUtils.glViewport(MathUtils.round(left), MathUtils.round(bottom), MathUtils.round(tmp2.x - left), MathUtils.round(tmp2.y - bottom))
+        return screenArea.set(
+            MathUtils.round(left).toFloat(), MathUtils.round(bottom).toFloat(),
+            MathUtils.round(tmp2.x - left).toFloat(), MathUtils.round(tmp2.y - bottom).toFloat()
+        )
     }
 
     private fun updateTileColors() {
@@ -404,10 +445,12 @@ internal class Map3DView(
         sprites.begin()
         for (figure in figures) {
             if (figure.model != null) {
+                // The size of the arms held out counts too, so people get a fixed one
+                if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.52f, 0.38f)
                 for (slot in figure.formation)
                     scene.shadows.addFlat(
                         shadowRegion, figure.x + slot.x * unitScale + 0.05f, figure.y + 0.02f, figure.z + slot.z * unitScale - 0.02f,
-                        0.52f * unitScale, 0.38f * unitScale, SHADOW
+                        tmp2.x * unitScale, tmp2.y * unitScale, SHADOW
                     )
                 continue
             }
@@ -436,15 +479,21 @@ internal class Map3DView(
         sprites.finish()
     }
 
+    private fun headingOf(figure: Figure): Float {
+        val heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
+        if (figure.isMoving || figure.attackTime >= 0f) return heading
+        // At rest, show faces and shields rather than backs, and long things from the side
+        if (figure.model?.isBroadside == true) return abs(heading).coerceIn(MIN_BROADSIDE_HEADING, MAX_BROADSIDE_HEADING) * (if (heading < 0f) -1f else 1f)
+        return heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
+    }
+
     private fun drawModels(shader: ShaderProgram) {
         for (figure in figures) {
             val model = figure.model ?: continue
             if (!camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
-            var heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
-            // At rest, show faces and shields rather than backs
-            if (!figure.isMoving && figure.attackTime < 0f) heading = heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
+            val heading = headingOf(figure)
             for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
@@ -518,7 +567,7 @@ internal class Map3DView(
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
         val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else FLAG_HEIGHT * unitScale), figure.z, tmp2)
+        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else max(FLAG_HEIGHT, (figure.model?.height ?: 0f) + 0.16f) * unitScale), figure.z, tmp2)
         flag.setPosition(tmp2.x / labelScale - flag.width / 2, tmp2.y / labelScale)
     }
 
@@ -586,6 +635,9 @@ internal class Map3DView(
     }
 
     companion object {
+        private val report = PerformanceReport()
+        private const val ECONOMY_RENDER_SCALE = 0.75f
+
         /** Frees what the 3D map keeps between world screens, for when it is switched off */
         fun releaseScene() {
             hasFailed = false
@@ -622,6 +674,8 @@ internal class Map3DView(
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f
+        private const val MIN_BROADSIDE_HEADING = 50f
+        private const val MAX_BROADSIDE_HEADING = 75f
         private const val DEFAULT_HEADING = -25f
         private val GARRISON = listOf(Vector3())
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)

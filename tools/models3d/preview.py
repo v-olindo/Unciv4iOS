@@ -1,43 +1,37 @@
 #!/usr/bin/env python3
-"""Draws a contact sheet of the generated models, posed as in the game: preview.py out.ppm [name filter] [clip] [seconds]"""
+"""Draws a contact sheet of the generated models, posed as in the game: preview.py out.ppm [parts of names, comma separated] [clip] [seconds]"""
 import os
 import sys
 from math import cos, floor, radians, sin
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from g3dj import METRE
+from rigs import pose_at
 from geometry import direction, point, unit
 from units import UNITS
 
-WIDTH, HEIGHT, COLUMNS = 210, 270, 6
+WIDTH, HEIGHT, COLUMNS = 230, 260, 7
 NATION = {0.5: (0.16, 0.36, 0.80), 0.0: (1.0, 0.86, 0.25)}
 SUN = (-0.485, 0.728, 0.485)
-PITCH, TURN = radians(35), radians(-25)
-
-
-def pose_at(rig, clip, seconds):
-    keys = rig.clips[clip]
-    for (t0, a, _), (t1, b, _) in zip(keys, keys[1:]):
-        if seconds <= t1:
-            k = (seconds - t0) / (t1 - t0)
-            return {n: tuple(x + (y - x) * k for x, y in zip(a.get(n, (0, 0, 0)), b.get(n, (0, 0, 0)))) for n in {*a, *b}}
-    return keys[-1][1]
+PITCH, TURN, BROADSIDE = radians(35), radians(-25), radians(-60)
 
 
 def draw(figure, clip, seconds, image, left, top, stride):
-    pose = pose_at(figure.rig, clip, seconds)
+    zoom, floor_line = (88, 70) if figure.broadside else (112, 40)
+    pose, height = pose_at(figure.rig.clips[clip], seconds)
+    turn = BROADSIDE if figure.broadside else TURN
     rig = figure.rig.stylised()
     bones = [rig.posed(b, pose) for b in figure.bones]
     ready = []
     for v in figure.vertices:
-        x, y, z = point(bones[v[10]], tuple(c / METRE for c in v[:3]))
+        x, y, z = point(bones[v[10]], tuple(c / figure.metre for c in v[:3]))
         nx, ny, nz = unit(direction(bones[v[10]], v[3:6]))
-        x, z = x * cos(TURN) + z * sin(TURN), -x * sin(TURN) + z * cos(TURN)
-        nx, nz = nx * cos(TURN) + nz * sin(TURN), -nx * sin(TURN) + nz * cos(TURN)
+        x, y, z = (c * figure.metre / 0.64 for c in (x, y + height, z))
+        x, z = x * cos(turn) + z * sin(turn), -x * sin(turn) + z * cos(turn)
+        nx, nz = nx * cos(turn) + nz * sin(turn), -nx * sin(turn) + nz * cos(turn)
         light = 0.45 + 0.65 * max(0, nx * SUN[0] + ny * SUN[1] + nz * SUN[2])
         tint = NATION.get(v[9], (1, 1, 1))
         color = tuple(min(1, c * t * light) for c, t in zip(v[6:9], tint))
-        ready.append((WIDTH / 2 + x * 118, HEIGHT - 40 - (y * cos(PITCH) - z * sin(PITCH)) * 118, y * sin(PITCH) + z * cos(PITCH), color))
+        ready.append((WIDTH / 2 + x * zoom, HEIGHT - floor_line - (y * cos(PITCH) - z * sin(PITCH)) * zoom, y * sin(PITCH) + z * cos(PITCH), color))
     depth = {}
     for i in range(0, len(figure.indices), 3):
         a, b, c = (ready[k] for k in figure.indices[i:i + 3])
@@ -60,7 +54,7 @@ def draw(figure, clip, seconds, image, left, top, stride):
 if __name__ == '__main__':
     wanted = sys.argv[2] if len(sys.argv) > 2 else ''
     clip, seconds = (sys.argv[3] if len(sys.argv) > 3 else 'idle'), (float(sys.argv[4]) if len(sys.argv) > 4 else 0.0)
-    names = [n for n in UNITS if n.startswith(wanted)]
+    names = [n for n in UNITS if any(w in n for w in wanted.split(','))]
     stride, rows = WIDTH * min(COLUMNS, len(names)), -(-len(names) // COLUMNS)
     image = bytearray(bytes((122, 138, 96)) * (stride * rows * HEIGHT))
     for i, name in enumerate(names):

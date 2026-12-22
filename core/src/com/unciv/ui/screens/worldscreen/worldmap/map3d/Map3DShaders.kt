@@ -8,7 +8,8 @@ import com.unciv.utils.DebugUtils
  *  All GLSL of the 3D map. GLSL ES 1.00 without extensions, which is what the iOS build's GLES 2 context (MetalANGLE) accepts and desktop GL
  *  compiles too.
  */
-class Map3DShaders : Disposable {
+/** @param isEconomical Leave out what costs many texture reads per pixel */
+class Map3DShaders(val isEconomical: Boolean) : Disposable {
     val terrain = compile("terrain", TERRAIN_VERTEX, TERRAIN_FRAGMENT)
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
@@ -21,14 +22,14 @@ class Map3DShaders : Disposable {
     }
 
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
-        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, PRECISION_FRAGMENT + SCENE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
+        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, (if (isEconomical) "#define ECONOMY\n" else "") + PRECISION_FRAGMENT + SCENE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         if (!shader.isCompiled) throw IllegalStateException("3D map shader '$name' failed to compile:\n${shader.log}")
         return shader
     }
 
     companion object {
         /** Bones per model. Four uniform vectors each; GLES 2 guarantees 128 vectors in total. */
-        const val MAX_BONES = 16
+        const val MAX_BONES = 24
 
         private const val PRECISION_VERTEX = """
 #ifdef GL_ES
@@ -73,10 +74,10 @@ vec3 drawing(vec3 color) {
 vec3 remembered(vec3 color, float inView) { return mix(drawing(color), color, smoothstep(0.30, 0.70, inView)); }
 
 // Texture coordinates may only be scaled by multiples of 1/4: that keeps the pattern unbroken where the world wraps around
-vec3 paper(vec2 at, sampler2D detail) {
-    float stains = texture2D(detail, at * 0.25).a;
-    float grain = texture2D(detail, at).r;
-    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), stains) * (0.93 + 0.10 * grain);
+vec4 fineDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 2.0); }
+vec4 broadDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 0.5 + 0.37); }
+vec3 paper(vec4 fine, vec4 broad) {
+    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), broad.a) * (0.93 + 0.10 * fine.r);
 }
 """
 
@@ -128,8 +129,21 @@ float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 
 
 void main() {
     vec2 at = v_world.xz * u_detailScale;
-    vec4 fine = texture2D(u_detail, at * 2.0);
-    vec4 broad = texture2D(u_detail, at * 0.5 + 0.37);
+    // Mipmapped textures must be read outside of every branch: the mip level comes from the neighbouring pixels,
+    // and is undefined (in GLSL ES and in Metal) where those take another path. u_fog and u_tiles have no mipmaps.
+    vec4 fine = fineDetail(at, u_detail);
+    vec4 broad = broadDetail(at, u_detail);
+    float drift = u_time * 0.012;
+    float waveA = texture2D(u_detail, at * 1.5 + vec2(drift, drift * 0.7)).a;
+#ifdef ECONOMY
+    float ripple = waveA - 0.5;
+    float glint = 0.0;
+#else
+    float waveB = texture2D(u_detail, at * 2.0 + vec2(-drift * 0.8, drift * 0.5) + 0.5).a;
+    float ripple = waveA - waveB;
+    // The sun catches only the crests of the smallest waves
+    float glint = texture2D(u_detail, at * 4.0 + vec2(drift * 1.6, -drift)).a * texture2D(u_detail, at * 3.0 - vec2(drift, drift * 1.3)).a;
+#endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
 
     // Land
@@ -164,21 +178,17 @@ void main() {
     vec3 color = land;
     vec3 memory = drawing(land);
     if (wet > 0.0) {
-        float drift = u_time * 0.012;
-        float waveA = texture2D(u_detail, at * 1.5 + vec2(drift, drift * 0.7)).a;
-        float waveB = texture2D(u_detail, at * 2.0 + vec2(-drift * 0.8, drift * 0.5) + 0.5).a;
-        float ripple = waveA - waveB;
-        // The sun catches only the crests of the smallest waves
-        float glint = texture2D(u_detail, at * 4.0 + vec2(drift * 1.6, -drift)).a * texture2D(u_detail, at * 3.0 - vec2(drift, drift * 1.3)).a;
         float deep = smoothstep(0.08, 0.55, depth);
         vec3 water = mix(vec3(0.24, 0.60, 0.62), vec3(0.09, 0.30, 0.47), deep);
         water = mix(water, v_color.rgb * vec3(0.55, 0.80, 0.78), (1.0 - smoothstep(0.0, 0.17, depth)) * 0.45 * (1.0 - river));
         water *= 0.97 + 0.22 * ripple + (broad.a - 0.5) * 0.20;
         water += vec3(1.0, 0.97, 0.88) * smoothstep(0.50, 0.78, glint) * 0.30;
+        float foam = smoothstep(0.022, 0.0, depth) * 0.75;
+#ifndef ECONOMY
         // Foam lines roll towards the shore
         float roll = sin(depth * 95.0 + u_time * 1.1 + waveA * 7.0);
-        float foam = smoothstep(0.10, 0.0, depth) * smoothstep(0.35, 0.95, roll + (fine.r - 0.5) * 0.8);
-        foam = max(foam, smoothstep(0.022, 0.0, depth) * 0.75);
+        foam = max(foam, smoothstep(0.10, 0.0, depth) * smoothstep(0.35, 0.95, roll + (fine.r - 0.5) * 0.8));
+#endif
         water = mix(water, vec3(0.93, 0.97, 0.96), foam * 0.65 * (1.0 - river));
         color = mix(land, water, wet);
         // On the drawn map, a wash of ink that darkens out to sea
@@ -189,25 +199,37 @@ void main() {
 
     color = mix(memory, color, smoothstep(0.30, 0.70, fog.g));
 
-    // Everything painted on the ground: lens tint, hex grid, highlights
-    vec4 lens = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5));
-    color = mix(color, lens.rgb, lens.a * 0.9);
-    vec4 highlight = texture2D(u_tiles, v_coords.zw);
+    // Everything painted on the ground: lens tint, hex grid, highlights. Most tiles have none of it.
     vec4 marks = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.25));
-    float edge = v_shape.w;
-    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * marks.g * u_grid);
-    float side = mod(floor(atan(-v_local.y, v_local.x) / 1.0471976 + 6.0), 6.0);
-    float rim = smoothstep(0.925, 0.955, edge);
-    float cover = highlight.a * (0.24 + 0.50 * rim * hasEdge(marks.r, side));
-    color = mix(color, highlight.rgb, cover);
-    color = mix(color, vec3(1.0), rim * hasEdge(marks.b, side) * 0.85);
+    vec4 highlight = vec4(0.0);
+    float cover = 0.0;
+    if (marks.a > 0.5) {
+        vec4 lens = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5));
+        highlight = texture2D(u_tiles, v_coords.zw);
+        color = mix(color, lens.rgb, lens.a * 0.9);
+        float edge = v_shape.w;
+        color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * marks.g * u_grid);
+        float rim = smoothstep(0.925, 0.955, edge);
+        float outline = 0.0;
+        float range = 0.0;
+        if (rim > 0.0) {
+            float side = mod(floor(atan(-v_local.y, v_local.x) / 1.0471976 + 6.0), 6.0);
+            outline = hasEdge(marks.r, side);
+            range = hasEdge(marks.b, side);
+        }
+        cover = highlight.a * (0.24 + 0.50 * rim * outline);
+        color = mix(color, highlight.rgb, cover);
+        color = mix(color, vec3(1.0), rim * range * 0.85);
+    }
 
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
-    vec3 blank = paper(at, u_detail) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
-    color = mix(blank, color, smoothstep(0.56, 0.66, known));
-    // Tiles only guessed at can still be selected
-    color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
+    if (known < 0.66) {
+        vec3 blank = paper(fine, broad) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
+        color = mix(blank, color, smoothstep(0.56, 0.66, known));
+        // Tiles only guessed at can still be selected
+        color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
+    }
     gl_FragColor = vec4(color, 1.0);
 }
 """
@@ -226,7 +248,10 @@ void main() {
 uniform sampler2D u_detail;
 uniform vec2 u_detailScale;
 varying vec2 v_at;
-void main() { gl_FragColor = vec4(paper(v_at * u_detailScale, u_detail), 1.0); }
+void main() {
+    vec2 at = v_at * u_detailScale;
+    gl_FragColor = vec4(paper(fineDetail(at, u_detail), broadDetail(at, u_detail)), 1.0);
+}
 """
 
         private const val PROP_VERTEX = """

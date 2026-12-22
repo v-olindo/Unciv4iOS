@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
 import com.badlogic.gdx.Gdx
-import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.JsonReader
@@ -10,11 +9,15 @@ import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.MapShape
 import com.unciv.logic.map.MapSize
 import com.unciv.logic.map.TileMap
+import com.unciv.models.metadata.GameSettings.Map3DQuality
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.PerformanceReport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -160,20 +163,47 @@ class Map3DTests {
     }
 
     @Test
+    fun `speed is reported once per quality, from consecutive frames only`() {
+        val lines = ArrayList<String>()
+        val report = PerformanceReport { lines.add(it) }
+        fun frames(count: Int, isBusy: Boolean, interval: Float, quality: Map3DQuality = Map3DQuality.Full) =
+            repeat(count) { report.addFrame(isBusy, false, 1_000_000L, quality, "stats", interval) }
+        frames(500, false, 0.07f)
+        assertTrue("Idle frames are no measure of speed", lines.isEmpty())
+        frames(1, true, 9f) // the first touch comes after a pause
+        frames(PerformanceReport.FRAMES, true, 0.02f)
+        assertEquals(1, lines.size)
+        assertTrue(lines[0], lines[0].startsWith("quality Full: 20.0 ms") || lines[0].startsWith("quality Full: 19.9 ms"))
+        frames(1000, true, 0.02f)
+        assertEquals(1, lines.size)
+        frames(PerformanceReport.FRAMES + 1, true, 0.01f, Map3DQuality.Economy)
+        assertEquals(2, lines.size)
+    }
+
+    @Test
     fun `shipped models keep to the rules in the architecture document`() {
         val names = JsonReader().parse(Gdx.files.internal("Models3D/Cultures.json"))
         val nations = names.flatMap { culture -> culture.map { it.asString() } }
         assertEquals("Each nation has one culture", nations.size, nations.distinct().size)
         assertEquals("Every playable nation has a culture", emptyList<String>(), ruleset.nations.values.filter { it.isMajorCiv }.map { it.name } - nations)
 
-        val models = Gdx.files.internal("Models3D/Units").list("g3dj")
+        val models = Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION)
         assertTrue(models.isNotEmpty())
         for (file in models) {
-            val data = G3dModelLoader(JsonReader()).loadModelData(file)
+            val data = PackedModel.load(file)
             assertEquals(file.name(), 1, data.meshes.size)
-            assertTrue(file.name(), data.meshes[0].parts.single().indices.size / 3 <= 1000)
-            assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= 16)
+            val figures = data.nodes.count { it.id.startsWith("slot") }
+            assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
+            assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= Map3DShaders.MAX_BONES)
             assertEquals(file.name(), setOf("idle", "walk", "attack"), data.animations.map { it.id }.toSet())
         }
+
+        val modelled = models.map { it.nameWithoutExtension() }
+        for (culture in names) for (unit in listOf("Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"))
+            assertTrue("$unit-${culture.name}", "$unit-${culture.name}" in modelled)
+        val ancient = ruleset.units.values.filter { unit ->
+            unit.requiredTechs().all { ruleset.technologies[it]!!.era() == "Ancient era" } 
+        }
+        assertEquals("Every unit of the Ancient era, and every one tied to no era, has a model of its own", emptyList<String>(), ancient.map { it.name } - modelled)
     }
 }
