@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.basescreen
 
 import com.unciv.Constants
+import com.unciv.GUI
 import com.unciv.UncivGame
 import com.unciv.models.TutorialTrigger
 import com.unciv.ui.components.input.KeyCharAndCode
@@ -63,7 +64,15 @@ data class TutorialForRender(val tutorial: TutorialTrigger, val texts: List<Stri
 class TutorialRender(private val screen: BaseScreen) {
 
     fun showTutorial(tutorial: TutorialForRender, closeAction: () -> Unit) {
-        showDialog(tutorial.tutorial.name, tutorial.texts, closeAction)
+        val name = tutorial.tutorial.name
+        val texts = tutorial.texts
+        // On touch devices only the game-start introduction may block play
+        val isIntro = tutorial.tutorial == TutorialTrigger.Introduction || tutorial.tutorial == TutorialTrigger.NewGame
+        if (!GUI.isTouchPlatform || isIntro || texts.isEmpty()) return showDialog(name, texts, closeAction)
+
+        val card = TutorialCard(screen, texts[0], onLearnMore = { showDialog(name, texts, closeAction) }, closeAction)
+        card.name = Constants.tutorialPopupNamePrefix + name
+        card.show()
     }
 
     private fun showDialog(tutorialName: String, texts: List<String>, closeAction: () -> Unit) {
