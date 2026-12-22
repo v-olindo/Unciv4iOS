@@ -47,19 +47,19 @@ def swept(start_turn, start_down, end_turn, end_down, k=26, bow=None):
 
 @sitter("Sejong", centre=(0, -.35, -.4), height=4.5)
 def sejong():
-    b = Bust(sex="male", age=44, ancestry={"asian": 1}, weight=.62, muscle=.45, skin="#dcae86", lips="#b0685a", flush=.3, eyes="#2c1a10", wrinkles=.28,
-             shape={"head-oval": .4, "head-fat": .55, "cheek-volume": .3, "eye-scale": -.05, "nose-scale-horiz": -.15, "nose-scale-vert": .1, "mouth-scale-horiz": .05, "chin-width": .15},
-             expression={"mouth-compression": .3, "mouth-corner-puller": .05, "eyebrows-left-inner-up": .5, "eyebrows-right-inner-up": .5}, gaze=(-14, 1))
+    b = Bust(sex="male", age=44, ancestry={"asian": 1}, weight=.62, muscle=.45, skin="#e2b893", lips="#b87a6a", flush=.45, eyes="#3a2416", wrinkles=.20, lashes=.2, scalp=([(0, .66), (42, .52), (54, .36), (63, .14), (71, -.08), (80, -.14), (100, -.1), (140, -.45), (180, -.55)], "#2a2320"),
+             shape={"head-round": .45, "head-fat": .40, "cheek-volume": .35, "cheek-bones": .25, "eye-scale": .15, "eye-eyefold": .15, "nose-scale-horiz": -.1, "nose-scale-vert": .2, "nose-volume": .15, "mouth-scale-horiz": .2, "chin-width": .15, "eyebrows-trans": -.3, "neck-scale-vert": -.4, "neck-scale-horiz": .1},
+             expression={"mouth-compression": .3, "mouth-corner-puller": .05, "eyebrows-left-inner-up": .6, "eyebrows-right-inner-up": .6, "mouth-corner-puller": .3}, gaze=(-20, 1))
     ink = st.hair_material("#17120f", rough=.3)
-    b.brows("#17120f", points=((.10, .185), (.22, .19), (.38, .175), (.54, .11)), width=.034, count=330, radius=.0021)
-    b.grow("moustache", lambda p: b.beard_area(p, moustache=1), 420, lambda r: .16 + .6 * np.abs(r[:, 0]),
+    b.brows("#17120f", points=((.10, .15), (.22, .155), (.38, .145), (.53, .085)), width=.034, count=260, radius=.0021)
+    b.grow("moustache", lambda p: b.beard_area(p, moustache=1), 300, lambda r: .16 + .6 * np.abs(r[:, 0]),
            lambda p, t, r: np.stack([np.sign(r[:, 0]) * (1.5 - 1.1 * t), -.55 - 1.2 * t + 0 * p[:, 0], .25 - .2 * t + 0 * p[:, 0]], 1), ink, lift=.018, rise=.2, clump=.35, radius=.0026)
-    b.grow("goatee", lambda p: b.beard_area(p, chin=.8, soul=1) * (np.abs(p[:, 0]) < .13), 620, .46,
+    b.grow("goatee", lambda p: b.beard_area(p, chin=.8, soul=1) * (np.abs(p[:, 0]) < .13), 330, .50,
            lambda p, t, r: np.stack([-r[:, 0] * 1.6 * t, -1 + 0 * p[:, 0], .30 - .35 * t + 0 * p[:, 0]], 1), ink, lift=.03, rise=.4, clump=.5, radius=.0026)
 
-    side = lambda s: (np.abs(b.skull_angles(s)[0]) > 62)
-    b.grow("temples", lambda p: b.hairline([(0, .62), (45, .56), (62, .34), (74, .16), (82, -.02), (100, -.1), (140, -.45), (180, -.55)])(p) * side(p), 11000, .5,
-           lambda p, t, r: np.stack([0 * p[:, 0], .9 + 0 * p[:, 0], -.5 + 0 * p[:, 0]], 1), ink, lift=.012, rise=.05, hug=.9, clump=.2, radius=.003)
+    side = lambda s: smooth(44, 54, np.abs(b.skull_angles(s)[0]))
+    b.grow("temples", lambda p: b.hairline([(0, .62), (42, .50), (54, .34), (63, .10), (71, -.12), (80, -.16), (100, -.1), (140, -.45), (180, -.55)])(p) * side(p), 11000, .5,
+           lambda p, t, r: np.stack([0 * p[:, 0], .9 + 0 * p[:, 0], -.5 + 0 * p[:, 0]], 1), ink, lift=.045, rise=.10, hug=.9, clump=.25, radius=.0036)
     # Ikseongwan: the king's black silk cap, a low front and a higher back, with two wings standing up behind
     silk = st.cloth("silk", "#141318", rough=.42, sheen=.5, weave=160, strength=.2)
     turn = np.linspace(-180, 180, 96, endpoint=False)
@@ -175,11 +175,11 @@ def washington():
 
 @sitter("Montezuma I", centre=(0, -.40, -.4), height=4.4)
 def montezuma():
-    b = Bust(sex="male", age=48, ancestry={"asian": .5, "caucasian": .5}, weight=.45, muscle=.62, skin="#a5683f", lips="#8a4a38", flush=.25, eyes="#1f120b", wrinkles=.42,
-             shape={"head-oval": .3, "nose-hump": .6, "nose-greek": -.2, "nose-scale-depth": .45, "head-rectangular": .3, "eye-scale": .05, "nose-scale-vert": .15, "nose-point": -.3, "cheek-bones": .6, "mouth-scale-horiz": .2, "mouth-lowerlip-volume": .3, "chin-prominent": .1},
-             expression={"mouth-compression": .5, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-14, 1))
+    b = Bust(sex="male", age=48, ancestry={"asian": .5, "caucasian": .5}, weight=.45, muscle=.62, skin="#b0754c", lips="#93594a", flush=.45, eyes="#2e1c11", wrinkles=.42, lashes=.2,
+             shape={"head-oval": .2, "nose-hump": 1., "nose-scale-depth": .6, "head-rectangular": .5, "head-square": .2, "eye-scale": .2, "nose-scale-vert": .35, "nose-point": -.5, "nose-width2": .3, "cheek-bones": .9, "cheek-volume": -.45, "eyebrows-trans": -.4, "mouth-scale-horiz": .2, "mouth-lowerlip-volume": .3, "chin-prominent": .1},
+             expression={"mouth-compression": .5, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-20, 1))
     black = st.hair_material("#120d0b", rough=.28)
-    b.brows("#120d0b", points=((.09, .125), (.21, .155), (.37, .155), (.51, .085)), width=.042, count=400, radius=.0024)
+    b.brows("#120d0b", points=((.09, .11), (.21, .125), (.37, .12), (.51, .06)), width=.038, count=400, radius=.0024)
     b.grow("goatee", lambda p: b.beard_area(p, chin=.35) * (np.abs(p[:, 0]) < .14), 420, .34, lambda p, t, r: np.tile([0, -1., .15], (len(p), 1)), black, lift=.02, rise=.4, clump=.5, radius=.0026)
     n = 42000
     a, d = rand(1, n, (-180, 180), (2, 60))
@@ -208,7 +208,16 @@ def montezuma():
             q[:, 1] -= .125
             q[:, 0] *= 1.006
         paths.append(q)
-    paths = np.stack(paths, 1) + .006 * np.cumsum(rng.normal(size=(len(rest), 25, 3)), 1) / 5
+    paths = np.stack(paths, 1) + .016 * np.cumsum(rng.normal(size=(len(rest), 25, 3)), 1) / 5
+    # Locks that part and move, uneven at the ends, a few hairs astray
+    lock = np.argsort(np.argsort(a[rest])) * 70 // len(rest)
+    s = np.linspace(0, 1, 25)[None] ** 1.5
+    phase, reach = rng.random(71)[lock], rng.uniform(-.14, .10, 71)[lock] + rng.normal(0, .035, len(rest))
+    paths[..., 0] += .040 * s * np.sin(2 * np.pi * (1.3 * s + phase[:, None])) + s * .05 * (phase[:, None] - .5)
+    paths[..., 2] += .050 * s * np.cos(2 * np.pi * (1.1 * s + phase[:, None]))
+    paths[..., 1] += s ** 3 * reach[:, None]
+    stray = rng.random(len(rest)) < .012
+    paths[stray] += s[..., None] * rng.normal(0, .10, (stray.sum(), 1, 3))
     st.strands("long", paths, .0038, black)
     # Xiuhuitzolli: the pointed diadem in turquoise mosaic, tied at the back with a red knot
     stone = ornament.mosaic("turquoise", "#2fa6a0", "#7fd3c4", 24.)
@@ -278,12 +287,12 @@ def montezuma():
 
 @sitter("Catherine", centre=(0, -.18, -.4), height=4.7)
 def catherine():
-    b = Bust(sex="female", age=50, weight=.9, muscle=.4, skin="#ecc6b0", lips="#c05a55", flush=.6, eyes="#7f97a6", wrinkles=.16, rouge=.35,
+    b = Bust(sex="female", age=50, weight=.9, muscle=.4, skin="#ecc8b4", lips="#c56a62", flush=.6, eyes="#75868c", wrinkles=.20, rouge=.40, lashes=.35,
              scalp=([(0, .80), (30, .78), (55, .55), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#8f8880"),
-             shape={"head-oval": .5, "head-fat": .75, "cheek-volume": .4, "nose-scale-vert": .25, "nose-scale-depth": .2, "nose-hump": .15, "chin-prominent": .3, "chin-width": .2, "neck-double": .5, "forehead-scale-vert": .2,
+             shape={"head-oval": .3, "head-square": .25, "head-fat": .55, "cheek-volume": .3, "eye-scale": .25, "nose-scale-vert": .45, "nose-width2": .2, "eyebrows-trans": -.3, "mouth-scale-vert": -.1, "nose-scale-depth": .2, "nose-hump": .15, "chin-prominent": .3, "chin-width": .2, "neck-double": .5, "forehead-scale-vert": .2,
                     "mouth-scale-horiz": .05},
-             expression={"mouth-corner-puller": .35, "mouth-compression": .2}, gaze=(-14, 1))
-    b.brows("#6d5a4c", points=((.10, .16), (.22, .195), (.37, .195), (.52, .12)), width=.026, count=260, radius=.0021)
+             expression={"mouth-corner-puller": .35, "mouth-compression": .2}, gaze=(-20, 1))
+    b.brows("#6d5a4c", points=((.10, .135), (.22, .165), (.37, .16), (.51, .095)), width=.026, count=260, radius=.0021)
     grey = st.hair_material("#b9b1a8", "#e8e2d8", .35, rough=.42)
     # Powdered hair combed up over a roll and pinned high at the back
     n = 30000

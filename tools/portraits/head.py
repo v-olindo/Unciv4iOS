@@ -110,7 +110,7 @@ class Head:
             "lips": smooth(.18, .6, np.maximum(_magnitude("mouth/mouth-upperlip-volume-incr"), _magnitude("mouth/mouth-lowerlip-volume-incr"))),
             "nose": smooth(.1, .7, _magnitude("nose/nose-volume-incr")),
             "cheeks": smooth(.1, .9, _magnitude("cheek/l-cheek-bones-incr", "cheek/r-cheek-bones-incr")),
-            "ears": smooth(.1, .3, _magnitude("ears/l-ear-scale-incr", "ears/r-ear-scale-incr")),
+            "ears": smooth(.05, .2, _magnitude("ears/l-ear-wing-incr", "ears/r-ear-wing-incr")),
             "bags": smooth(.1, .8, _magnitude("eyes/l-eye-bag-incr", "eyes/r-eye-bag-incr")),
             "chin": smooth(.1, .8, _magnitude("chin/chin-prominent-incr")),
         }
