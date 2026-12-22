@@ -32,12 +32,13 @@ class Figure:
 
     def hold(self, bone, solid, color, team=PLAIN, at=IDENTITY):
         """Adds a solid placed by [at] in the idle pose, for things in the hands. They are enlarged around the hand."""
+        target, bone = bone, 'foreR' if bone == 'flash' else bone
         resting = moved(moved(solid, at), inverse(self.rig.posed(bone, STAND)))
         side = -1 if bone.endswith('R') else 1
         hand = (side * 0.25, 0.87, 0.02)
         new_hand = self.rig.stylise(bone, hand)
         k = self.rig.hand_scale
-        self._add(bone, [tuple((tuple(new_hand[i] + (p[i] - hand[i]) * k for i in range(3)), n) for p, n in triangle) for triangle in resting], color, team)
+        self._add(target, [tuple((tuple(new_hand[i] + (p[i] - hand[i]) * k for i in range(3)), n) for p, n in triangle) for triangle in resting], color, team)
 
     def _add(self, bone, solid, color, team):
         # Painted shading, as on a miniature: light from above, dark towards the bottom and underneath
@@ -124,6 +125,7 @@ class Person(Figure):
                 fixed.pop(above, None)
                 above = shape.bones[above][0]
             self.places[bone] = (prefix + anchor if anchor else on, multiply(base, shape.posed(bone, fixed)))
+        if 'flash' in live: self.places['flash'] = (prefix + 'flash', self.places['foreR'][1])
         self.size = size
 
     def _add(self, bone, solid, color, team):

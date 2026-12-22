@@ -33,7 +33,9 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.diplomacyscreen.LeaderIntroTable
+import com.unciv.ui.screens.diplomacyscreen.scene.LeaderStrip
 import com.unciv.ui.screens.victoryscreen.VictoryScreen
+import com.unciv.ui.theme.PanelStyle
 import yairm210.purity.annotations.Readonly
 import java.util.EnumSet
 import kotlin.text.ifEmpty
@@ -80,6 +82,9 @@ class AlertPopup(
     @Readonly private fun getCiv(civName: String) = gameInfo.getCivilization(civName)
     @Readonly private fun getCity(cityId: String) = gameInfo.getCities().first { it.id == cityId }
     //endregion
+
+    /** Who speaks, unless this is the classic look or nobody does */
+    private var leaderStrip: LeaderStrip? = null
 
     // This redirects all addCloseButton uses with only text and no action to accept the space key
     private fun addCloseButton(text: String = Constants.close) =
@@ -141,7 +146,7 @@ class AlertPopup(
         val civInfo = getCiv(popupAlert.value)
         if (civInfo.isDefeated()) return false
         addLeaderName(civInfo)
-        addGoodSizedLabel("Remove your troops in our border immediately!")
+        addSpeech("Remove your troops in our border immediately!")
         addCloseButton("Sorry.", KeyboardBinding.Confirm)
         addCloseButton("Never!", KeyboardBinding.Cancel)
         return true
@@ -151,7 +156,7 @@ class AlertPopup(
         val civInfo = getCiv(popupAlert.value)
         if (civInfo.isDefeated()) return false
         addLeaderName(civInfo)
-        addGoodSizedLabel("Those lands were not yours to take. This has not gone unnoticed.")
+        addSpeech("Those lands were not yours to take. This has not gone unnoticed.")
         addCloseButton()
         return true
     }
@@ -175,7 +180,7 @@ class AlertPopup(
             else ->  // Nasty message
                 "I thought you might like to know that I've launched an invasion of one of your little pet states.\nThe lands of [${cityState.civName}] will make a fine addition to my own."
         }
-        addGoodSizedLabel(text).row()
+        addSpeech(text)
         
         if (!player.isAtWarWith(bullyOrAttacker)) {
             addCloseButton("THIS MEANS WAR!", KeyboardBinding.Confirm) {
@@ -235,7 +240,7 @@ class AlertPopup(
         val otherciv = getCiv(popupAlert.value)
         if (otherciv.isDefeated()) return false
         addLeaderName(otherciv)
-        addGoodSizedLabel(demand.violationNoticedText).row()
+        addSpeech(demand.violationNoticedText)
         addCloseButton("Very well.")
         return true
     }
@@ -258,9 +263,9 @@ class AlertPopup(
         val playerDiploManager = viewingCiv.getDiplomacyManager(otherciv)!!
         addLeaderName(otherciv)
         addTopicHeader("DECLARATION OF FRIENDSHIP", LIGHTER_GREEN_COLOR)
-        addGoodSizedLabel(
+        addSpeech(
                 if (otherciv.nation.declaringFriendship.isNotEmpty()) otherciv.nation.declaringFriendship else "My friend, shall we declare our friendship to the world?"
-        ).row()
+        )
         addCloseButton("Declare Friendship ([30] turns)", KeyboardBinding.Confirm) {
             playerDiploManager.signDeclarationOfFriendship()
         }.row()
@@ -286,7 +291,7 @@ class AlertPopup(
             music.playVoice("${denouncer.nation.name}.hateDenouncing")
             denouncer.nation.hateDenouncing.ifEmpty { "You are a scourge upon this earth. I denounce you!" }
         }
-        addGoodSizedLabel(leaderMessage).row()
+        addSpeech(leaderMessage)
         val diplomacy = viewingCiv.getDiplomacyManager(denouncer)!!
         if (diplomacy.canDeclareWar()) {
             addCloseButton("THIS MEANS WAR! (Declare war)") {
@@ -300,7 +305,7 @@ class AlertPopup(
     private fun addDefeated() {
         val civInfo = getCiv(popupAlert.value)
         addLeaderName(civInfo)
-        addGoodSizedLabel(civInfo.nation.defeated).row()
+        addSpeech(civInfo.nation.defeated)
         addCloseButton("Farewell.")
         music.chooseTrack(civInfo.civName, MusicMood.Defeat, EnumSet.of(MusicTrackChooserFlags.SuffixMustMatch))
         music.playVoice("${civInfo.civName}.defeated")
@@ -312,7 +317,7 @@ class AlertPopup(
         
         val playerDiploManager = viewingCiv.getDiplomacyManager(otherciv)!!
         addLeaderName(otherciv)
-        addGoodSizedLabel(demand.demandText).row()
+        addSpeech(demand.demandText)
         addCloseButton(demand.acceptDemandText, KeyboardBinding.Confirm) {
             playerDiploManager.agreeToDemand(demand)
         }.row()
@@ -333,7 +338,7 @@ class AlertPopup(
         val leaderMessage = otherCiv.nation.acceptingDemand.ifEmpty {
             "We will comply, but our consent is given grudgingly."
         }
-        addGoodSizedLabel(leaderMessage).row()
+        addSpeech(leaderMessage)
         music.playVoice("${otherCiv.civName}.acceptingDemand")
         addCloseButton("Very well.", KeyboardBinding.Cancel)
         return true
@@ -357,7 +362,7 @@ class AlertPopup(
                 "Did you really expect us to bend to such brazen demands?"
             }
         }
-        addGoodSizedLabel(leaderMessage).row()
+        addSpeech(leaderMessage)
         addCloseButton("You'll pay for this!")
         addCloseButton("Very well.", KeyboardBinding.Cancel)
         equalizeLastTwoButtonWidths()
@@ -393,10 +398,10 @@ class AlertPopup(
         music.chooseTrack(civInfo.civName, MusicMood.themeOrPeace, MusicTrackChooserFlags.setSpecific)
         music.playVoice("${civInfo.civName}.introduction")
         if (civInfo.isCityState) {
-            addGoodSizedLabel("We have encountered the City-State of [${nation.name}]!").row()
+            addSpeech("We have encountered the City-State of [${nation.name}]!")
             addCloseButton("Excellent!")
         } else {
-            addGoodSizedLabel(nation.introduction).row()
+            addSpeech(nation.introduction)
             addCloseButton("A pleasure to meet you.")
         }
     }
@@ -469,8 +474,8 @@ class AlertPopup(
     private fun addStartIntro() {
         val civInfo = viewingCiv
         addLeaderName(civInfo)
-        addGoodSizedLabel(civInfo.nation.startIntroPart1).row()
-        addGoodSizedLabel(civInfo.nation.startIntroPart2).row()
+        addSpeech(civInfo.nation.startIntroPart1)
+        addSpeech(civInfo.nation.startIntroPart2)
         addCloseButton("Let's begin!")
 
         // Since there's introduction text, play the startIntroPart1 voice hook with the nation's theme.
@@ -501,7 +506,7 @@ class AlertPopup(
         addTopicHeader("DECLARATION OF WAR", LIGHTER_RED_COLOR)
         val leaderMessage = civInfo.nation.declaringWar
         if (leaderMessage.isNotEmpty())
-            addGoodSizedLabel(leaderMessage).row()
+            addSpeech(leaderMessage)
         addCloseButton("You'll pay for this!")
         addCloseButton("Very well.")
         equalizeLastTwoButtonWidths()
@@ -511,6 +516,7 @@ class AlertPopup(
     }
 
     private fun addTopicHeader(text: String, color: Color) {
+        leaderStrip?.let { return it.setTopic(text, isGood = color == LIGHTER_GREEN_COLOR || color == Color.YELLOW) }
         addGoodSizedLabel(text, color=color, size=Constants.smallerHeadingFontSize)
             .padBottom(20f).row()
     }
@@ -554,7 +560,21 @@ class AlertPopup(
     //endregion
     //region Helpers
 
+    /** What the leader says */
+    private fun addSpeech(text: String) {
+        val strip = leaderStrip
+        if (strip != null) strip.say(text)
+        else addGoodSizedLabel(text).row()
+    }
+
     private fun addLeaderName(civInfo: Civilization) {
+        // The answers have to be as easy to hit as anything else
+        bottomTable.defaults().minHeight(PanelStyle.minTouchSize)
+        leaderStrip = LeaderStrip.create(worldScreen, civInfo)
+        leaderStrip?.let {
+            add(it).width(it.stripWidth).padBottom(10f).row()
+            return
+        }
         add(LeaderIntroTable(civInfo))
         addSeparator().padBottom(SEPARATOR_LINE_TO_TEXT_PADDING)
     }
