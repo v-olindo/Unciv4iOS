@@ -45,7 +45,8 @@ class TutorialCard(
         val label = headline.toLabel()
         label.wrap = true
         label.setAlignment(Align.center)
-        add(label).width(screen.stage.width * 0.22f).row()
+        // Clear of the close button in the top right corner
+        add(label).width(screen.stage.width * 0.22f).pad(8f, 16f, 0f, 16f).row()
 
         val learnMore = "Learn more".toTextButton()
         learnMore.onClick {
@@ -83,10 +84,11 @@ class TutorialCard(
     override fun act(delta: Float) {
         super.act(delta)
         if (screen !is WorldScreen) return
-        // A tile card the player asked for uses the same corner
-        isVisible = !screen.tileInspectionCard.isVisible
         // The action bar comes and goes with the selection
         screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
+        // It gives way to what the player asked for in the same corner, and to the banner on small screens
+        isVisible = !screen.tileInspectionCard.isVisible && !screen.battleTable.isVisible
+            && !screen.isUnderTutorialBanner(this)
     }
 
     private fun dismiss() {

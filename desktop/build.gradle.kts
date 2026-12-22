@@ -71,6 +71,8 @@ private fun JavaExec.configureCommon() {
     project.findProperty("safeInsets")?.let { systemProperty("unciv.safeInsets", it.toString()) }
     // Optional: -PsimulateMobile=true behaves like a touch device (no key badges, "tap" wording, see GUI.isTouchPlatform)
     project.findProperty("simulateMobile")?.let { systemProperty("unciv.simulateMobile", it.toString()) }
+    // Optional: -PsimulateTablet=true lays out like an iPad despite the emulated safe area (Display.isPhoneSized)
+    project.findProperty("simulateTablet")?.let { systemProperty("unciv.simulateTablet", it.toString()) }
 }
 
 tasks.register<JavaExec>("run") {

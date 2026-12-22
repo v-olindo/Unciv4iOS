@@ -11,6 +11,7 @@ import mesh
 import modern
 import roman
 import textures
+import touches
 import wonders
 import works
 
@@ -28,6 +29,7 @@ for name, make in cultures.MODELS.items():
 for name, make in modern.MODELS.items(): add(name, make)
 for name, make in wonders.MODELS.items(): add(name, make)
 for name, make in works.MODELS.items(): add(name, make)
+for name, make in touches.MODELS.items(): add(name, make)
 
 
 def TINTS_FOR_PREVIEW(name):

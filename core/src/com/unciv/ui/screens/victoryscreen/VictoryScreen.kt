@@ -1,6 +1,5 @@
 package com.unciv.ui.screens.victoryscreen
 
-import com.unciv.utils.Display
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -39,7 +38,7 @@ class VictoryScreen(
     private val gameInfo = worldScreen.gameInfo
     private val playerCiv = worldScreen.selectedGameView.civView.getCiv()
     private val tabs = TabbedPager(separatorColor = Color.WHITE, shortcutScreen = this)
-    private val isStacked get() = Display.isPhoneSized() && isNarrowerThan4to3()
+    private val isStacked get() = isNarrowerThan4to3()
 
     internal class CivWithStat(val civ: Civilization, val value: Int) {
         constructor(civ: Civilization, category: RankingType) : this(civ, civ.getStatForRanking(category))

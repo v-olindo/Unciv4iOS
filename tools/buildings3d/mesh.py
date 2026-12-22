@@ -486,25 +486,34 @@ def occlusion(m, rays=96, reach=0.22, ground=True, seed=3):
         np.add.at(centre, tri[:, k], mid)
         np.add.at(count, tri[:, k], 1)
     centre /= np.maximum(count, 1)[:, None]
-    start = pos + (centre - pos) * 0.10
-    start[:, 1] = np.maximum(start[:, 1], 0.002)
-    rng = np.random.default_rng(seed)
     n = nor / np.maximum(np.linalg.norm(nor, axis=1), 1e-9)[:, None]
-    seen = np.zeros(len(pos))
-    for _ in range(rays):
-        d = rng.normal(size=pos.shape)
-        d /= np.linalg.norm(d, axis=1)[:, None]
-        d = d + n * 1.02
-        d /= np.linalg.norm(d, axis=1)[:, None]
-        hit = mesh.ray.intersects_first(start + n * 0.0012, d)
-        blocked = hit >= 0
-        if blocked.any():
-            # Only what is near counts
-            t = hit[blocked]
-            a = v[f[t][:, 0]]
-            nn = np.cross(v[f[t][:, 1]] - a, v[f[t][:, 2]] - a)
-            denominator = (nn * d[blocked]).sum(1)
-            distance = np.abs(((a - start[blocked]) * nn).sum(1) / np.where(np.abs(denominator) < 1e-12, 1e-12, denominator))
-            seen[blocked] += np.clip(distance / reach, 0, 1) ** 0.8
-        seen[~blocked] += 1
-    return seen / rays
+
+    def look(which, inside, rng):
+        start = pos[which] + (centre[which] - pos[which]) * inside
+        start[:, 1] = np.maximum(start[:, 1], 0.002)
+        normal = n[which]
+        seen = np.zeros(len(start))
+        for _ in range(rays):
+            d = rng.normal(size=start.shape)
+            d /= np.linalg.norm(d, axis=1)[:, None]
+            d = d + normal * 1.02
+            d /= np.linalg.norm(d, axis=1)[:, None]
+            hit = mesh.ray.intersects_first(start + normal * 0.0012, d)
+            blocked = hit >= 0
+            if blocked.any():
+                # Only what is near counts
+                t = hit[blocked]
+                a = v[f[t][:, 0]]
+                nn = np.cross(v[f[t][:, 1]] - a, v[f[t][:, 2]] - a)
+                denominator = (nn * d[blocked]).sum(1)
+                distance = np.abs(((a - start[blocked]) * nn).sum(1) / np.where(np.abs(denominator) < 1e-12, 1e-12, denominator))
+                seen[blocked] += np.clip(distance / reach, 0, 1) ** 0.8
+            seen[~blocked] += 1
+        return seen / rays
+
+    rng = np.random.default_rng(seed)
+    seen = look(np.arange(len(pos)), 0.10, rng)
+    # A post or a plinth may cover the very corner of a face, which would make all of it black: look again from further in
+    covered = np.nonzero(seen < 0.20)[0]
+    if len(covered): seen[covered] = np.maximum(seen[covered], 0.75 * look(covered, 0.40, rng))
+    return seen

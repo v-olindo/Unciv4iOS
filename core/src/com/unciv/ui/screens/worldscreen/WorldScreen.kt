@@ -194,9 +194,10 @@ class WorldScreen(
     private val bottomTileInfoTable = TileInfoTable(this)
     internal val tileInspectionCard = TileInspectionCard(this)
     internal val notificationsScroll = NotificationsScroll(this)
-    /** Replaces the list of [notificationsScroll] on phones */
+    /** Replaces the list of [notificationsScroll] on phones, and on tablets held upright where it has no room.
+     *  The screen is made anew when the device is rotated. */
     internal val notificationColumn =
-        if (GUI.isTouchPlatform && Display.isPhoneSized()) NotificationColumn(this) else null
+        if (GUI.isTouchPlatform && (Display.isPhoneSized() || stage.height > stage.width)) NotificationColumn(this) else null
     internal val nextTurnButton = NextTurnButton(this)
     private val statusButtons = StatusButtons(nextTurnButton, holdsNextTurnButton = !isTouch)
     internal val turnCluster = TurnCluster(this)
@@ -206,7 +207,7 @@ class WorldScreen(
     }
     private var tutorialTaskTableHash = 0
 
-    private fun isBannerAtSide() = isTouch && Display.isPhoneSized() && stage.width > stage.height
+    private fun isBannerAtSide() = isTouch && stage.width > stage.height
 
     private fun positionTutorialTask() {
         tutorialTaskTable.centerX(stage)
@@ -220,10 +221,18 @@ class WorldScreen(
                 val safeArea = safeAreaBoundsInWorld()
                 // Left of the notification icons
                 tutorialTaskTable.x = safeArea.x + safeArea.width - 90f - tutorialTaskTable.width
+                top = minOf(top, topBar.getOverviewBottom())
             }
             else if (tutorialTaskTable.x < buttonsRight && buttons.height > 0f) top = buttons.y - 4f
         }
+        // The close button sticks out above the banner, keep it clear of the top bar
+        if (isTouch && !UncivGame.Current.isTutorialTaskCollapsed) top -= 12f
         tutorialTaskTable.y = top - tutorialTaskTable.height
+        // Upright, an open banner can reach down to the minimap. It can be closed, so it goes on top
+        if (isTouch && !UncivGame.Current.isTutorialTaskCollapsed && tutorialTaskTable.stage != null
+                && tutorialTaskTable.y < minimapWrapper.y + minimapWrapper.height
+                && tutorialTaskTable.zIndex < minimapWrapper.zIndex)
+            tutorialTaskTable.zIndex = minimapWrapper.zIndex
     }
 
     private var nextTurnUpdateJob: Job? = null
@@ -669,8 +678,11 @@ class WorldScreen(
         val right = safeArea.x + safeArea.width - minimapWrapper.width
         when {
             !isTouch -> minimapWrapper.setPosition(right, safeArea.y)
-            // The turn button owns the corner: beside it in landscape, above it and the action bar in portrait
-            stage.width > stage.height -> minimapWrapper.setPosition(right - TurnCluster.width - 8f, safeArea.y)
+            // The turn button owns the corner: beside it in landscape, above it and the action bar in portrait.
+            // The lens chips may not fit beside it either (tablets), then they open above it
+            stage.width > stage.height && !minimapWrapper.isLensBarRaised() ->
+                minimapWrapper.setPosition(right - TurnCluster.width - 8f, safeArea.y)
+            stage.width > stage.height -> minimapWrapper.setPosition(right, turnCluster.y + turnCluster.height + 5f)
             else -> minimapWrapper.setPosition(right, maxOf(
                 turnCluster.y + turnCluster.height, unitActionBar.y + unitActionBar.height) + 5f)
         }
@@ -696,7 +708,7 @@ class WorldScreen(
             && !(Display.isPhoneSized() && battleTable.isVisible)
             && !(Display.isPhoneSized() && minimapWrapper.lensBar.isExpanded) // There is no room beside it
             && !tileInspectionCard.isShowingFull // Says the same and more, possibly about another tile
-            && !(isTouch && Display.isPhoneSized()) // Long press asks for it
+            && !isTouch // Long press asks for it
     }
 
     /** Free areas for a non-modal card of [cardWidth], clear of the HUD's buttons and panels.
@@ -748,6 +760,11 @@ class WorldScreen(
     /** Top of the unit panel and its actions, bottom left */
     internal fun getBottomLeftTop() = maxOf(bottomUnitTable.y + bottomUnitTable.height,
         if (isTouch) unitActionBar.y + unitActionBar.height else 0f)
+
+    /** Whether the tutorial banner lies over part of [actor] */
+    internal fun isUnderTutorialBanner(actor: Actor) = tutorialTaskTable.isVisible
+        && actor.x < tutorialTaskTable.right && actor.right > tutorialTaskTable.x
+        && actor.y < tutorialTaskTable.top && actor.top > tutorialTaskTable.y
 
     /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes: clear of the unit panel and its actions */
     internal fun getTutorialCardPosition(): Vector2 {
@@ -829,7 +846,7 @@ class WorldScreen(
         if (!UncivGame.Current.isTutorialTaskCollapsed) {
             val hash = tutorialTask.hashCode()  // Default implementation is OK - we see the same instance or not
             if (hash != tutorialTaskTableHash) {
-                // On a landscape phone the banner keeps to the right half: the selected unit is in the middle
+                // In landscape the banner keeps to the right half: the selected unit is in the middle
                 val textWidth = if (isBannerAtSide()) stage.width * 0.27f else null
                 val renderEvent = RenderEvent(tutorialTask, this, textWidth = textWidth) {
                     shouldUpdate = true
