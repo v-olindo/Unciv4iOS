@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -37,7 +38,8 @@ internal object UnitSupplyTable {
             title = "Unit Supply",
             fontSize = Constants.defaultFontSize,
             icon = icon,
-            startsOutOpened = deficit > 0,
+            // Open it would leave a phone only a row or two of units; the warning icon stays
+            startsOutOpened = deficit > 0 && !Display.isPhoneSized(),
             defaultPad = 0f,
             expanderWidth = supplyTableWidth,
             onChange = {

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -74,9 +75,33 @@ class GlobalPoliticsOverviewTable(
 
     private fun updatePoliticsTable() {
         persistableData.showDiagram = false
-        createGlobalPoliticsHeader()
-        createGlobalPoliticsTable()
-        equalizeColumns(fixedContent, this)
+        if (Display.isPhoneSized() && overviewScreen.isPortrait()) createStackedPoliticsTable()
+        else {
+            createGlobalPoliticsHeader()
+            createGlobalPoliticsTable()
+            equalizeColumns(fixedContent, this)
+        }
+    }
+
+    /** Portrait phones have no width for five columns: one block per civilization */
+    private fun createStackedPoliticsTable() {
+        fixedContent.clear()
+        fixedContent.add("Show diagram".toTextButton().onClick(::updateDiagram)).pad(6f)
+        clear()
+        val width = overviewScreen.stage.width - 24f
+        val civsToShow = if (viewingPlayer.isSpectator()) emptySequence() else sequenceOf(viewingPlayer.getCiv())
+        for (civ in civsToShow + viewingPlayer.getCiv().diplomacyFunctions.getKnownCivsSorted(includeCityStates = false)) {
+            if (cells.size > 0) addSeparator(Color.GRAY)
+            val block = Table()
+            val top = Table()
+            top.add(ImageGetter.getNationPortrait(civ.nation, 60f)).padRight(12f)
+            top.add(getCivInfoTable(civ)).expandX()
+            top.add(getPoliciesTable(civ)).right()
+            block.add(top).growX().row()
+            for (part in listOf(getWondersOfCivTable(civ), getPoliticsOfCivTable(civ)))
+                if (part.hasChildren()) block.add(part).padTop(6f).row()
+            add(block).width(width).pad(10f).row()
+        }
     }
 
     /** Clears fixedContent and adds the header cells.
@@ -108,6 +133,9 @@ class GlobalPoliticsOverviewTable(
      */
     private fun createGlobalPoliticsTable() {
         clear()
+        val isPhone = Display.isPhoneSized()
+        val cellPad = if (isPhone) 8f else 20f
+        val portraitSize = if (isPhone) 60f else 100f
 
         val civsToShow = if (viewingPlayer.isSpectator()) emptySequence() else sequenceOf(viewingPlayer.getCiv())
         for (civ in civsToShow + viewingPlayer.getCiv().diplomacyFunctions.getKnownCivsSorted(includeCityStates = false)) {
@@ -116,34 +144,34 @@ class GlobalPoliticsOverviewTable(
             if (cells.size > 0) addSeparator(Color.GRAY)
 
             // civ image
-            add(ImageGetter.getNationPortrait(civ.nation, 100f)).pad(20f)
+            add(ImageGetter.getNationPortrait(civ.nation, portraitSize)).pad(cellPad)
 
             addSeparatorVertical(Color.GRAY)
 
             // info about civ
-            add(getCivInfoTable(civ)).pad(20f)
+            add(getCivInfoTable(civ)).pad(cellPad)
 
             addSeparatorVertical(Color.GRAY)
 
             // policies
-            add(getPoliciesTable(civ)).pad(20f)
+            add(getPoliciesTable(civ)).pad(cellPad)
 
             addSeparatorVertical(Color.GRAY)
 
             // wonders
-            add(getWondersOfCivTable(civ)).pad(20f)
+            add(getWondersOfCivTable(civ)).pad(cellPad)
 
             addSeparatorVertical(Color.GRAY)
 
             //politics
-            add(getPoliticsOfCivTable(civ)).pad(20f)
+            add(getPoliticsOfCivTable(civ)).pad(cellPad)
         }
     }
 
     private fun getCivInfoTable(civ: Civilization): Table {
         val civInfoTable = Table(skin)
         val leaderName = civ.nation.leaderName
-        civInfoTable.add(leaderName.toLabel(fontSize = 30)).row()
+        civInfoTable.add(leaderName.toLabel(fontSize = if (Display.isPhoneSized()) 22 else 30)).row()
         civInfoTable.add(civ.civName.toLabel(hideIcons = true)).row()
         civInfoTable.add(civ.tech.era.name.toLabel()).row()
         return civInfoTable

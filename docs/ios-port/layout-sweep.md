@@ -142,6 +142,23 @@ policies, moments (tech researched in landscape, war declaration), overview, opt
 
 Open: in portrait, the alert toast ("We have encountered ...") covers the Policies and Diplomacy chips while shown.
 
+## Playtest 5 (late game) and the leader portraits
+
+| Finding | Fix |
+|---|---|
+| Victory/defeat screen, portrait: result cut off, Diplomatic column off-screen | two columns per row, result above the tabs (Our status and Global status) |
+| Overview > Units: the open supply box left one unit row | starts folded on phones; its warning icon stays |
+| Overview > Politics: columns clipped | tighter rows on phones; portrait phones get one block per civilization |
+| Diplomacy: selected civ half hidden in the strip | the panel is laid out before scrolling to it |
+| Nuclear Plant grey with no reason | `ProductionPanel` shows the message for missing resources too |
+| Revoking protection hid its 20 influence cost | on the button and in the confirmation |
+| iPad 4:3 landscape: New game columns clipped | stacked below 900 stage units (iOS uses the Small screen size on iPad too) |
+| iPad: "Offer friendship" truncated | two action columns when the desk is narrow |
+| Civilopedia: long names cut on a portrait iPad; centred line drawn over its link icon | wider list; the line keeps clear of its icons |
+
+Portraits seen on iPhone (both orientations) and iPad 4:3: diplomacy, first contact popup, Civilopedia nation page,
+new-game cards (phone; tablets have no cards). The iPad modes are new: `scripts/ui-sim.sh start ipad|ipad-portrait`.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

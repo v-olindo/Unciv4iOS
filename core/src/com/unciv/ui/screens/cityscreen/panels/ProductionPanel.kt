@@ -258,7 +258,8 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
         texts.add(title).growX().left().row()
 
         val details = Table()
-        if (option.isBlocked)
+        // Also for missing resources: the red number next to their icon does not say why the row is grey
+        if (option.rejection != null)
             details.add(style.wrapped(option.rejection!!.errorMessage, style.small, style.bad)).growX().left()
         else {
             if (option.turns != null) details.add(style.text(getTurnsText(option.turns), style.small)).padRight(12f)

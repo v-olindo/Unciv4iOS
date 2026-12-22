@@ -213,7 +213,7 @@ class CityStateDiplomacyTable(private val diplomacyScreen: DiplomacyScreen) {
     private fun getRevokeProtectionButton(otherCiv: Civilization): TextButton {
         val revokeProtectionButton = "Revoke Protection".toTextButton()
         revokeProtectionButton.onClick {
-            ConfirmPopup(diplomacyScreen, "Revoke protection for [${otherCiv.civName}]?", "Revoke Protection") {
+            ConfirmPopup(diplomacyScreen, "{Revoke protection for [${otherCiv.civName}]?}\n{You will lose [20] influence.}", "Revoke Protection") {
                 otherCiv.cityStateFunctions.removeProtectorCiv(viewingCiv)
                 diplomacyScreen.updateLeftSideTable(otherCiv)
                 diplomacyScreen.updateRightSide(otherCiv)

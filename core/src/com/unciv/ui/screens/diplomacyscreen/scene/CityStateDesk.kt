@@ -209,9 +209,9 @@ internal class CityStateDesk(private val scene: DiplomacyScene, private val city
                 confirm("Declare Protection of [${cityState.civName}]?", "Pledge to protect", true) { functions.addProtectorCiv(viewer) }
             }
         val boundFor = if (theirs.hasFlag(DiplomacyFlags.RecentlyPledgedProtection)) theirs.getFlag(DiplomacyFlags.RecentlyPledgedProtection) else 0
-        return DeskAction("Revoke Protection", "OtherIcons/Shield", if (boundFor > 0) "In [$boundFor] turns" else "",
+        return DeskAction("Revoke Protection", "OtherIcons/Shield", if (boundFor > 0) "In [$boundFor] turns" else "-20 {Influence}",
             reason = "You pledged this recently. You can take it back in [$boundFor] turns.", isPossible = functions.otherCivCanWithdrawProtection(viewer)) {
-            confirm("Revoke protection for [${cityState.civName}]?", "Revoke Protection", false) { functions.removeProtectorCiv(viewer) }
+            confirm("{Revoke protection for [${cityState.civName}]?}\n{You will lose [20] influence.}", "Revoke Protection", false) { functions.removeProtectorCiv(viewer) }
         }
     }
 
