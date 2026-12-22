@@ -30,9 +30,31 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     }
 
     fun triangle(a: Int, b: Int, c: Int) {
+        nearTriangle(a, b, c)
+        farTriangle(a, b, c)
+    }
+
+    /** Only to be seen from nearby */
+    fun nearTriangle(a: Int, b: Int, c: Int) {
         index(a)
         index(b)
         index(c)
+    }
+
+    /** Which vertices to use from afar, if that is another selection */
+    private var farIndices = ShortArray(0)
+    var farIndexCount = 0
+        private set
+    /** Set to have [toMesh] add a second list of triangles after the first */
+    var hasFarView = false
+
+    /** Only to be seen from afar */
+    fun farTriangle(a: Int, b: Int, c: Int) {
+        if (!hasFarView) return
+        if (farIndexCount + 3 > farIndices.size) farIndices = farIndices.copyOf(max(1024, farIndices.size * 2))
+        farIndices[farIndexCount++] = a.toShort()
+        farIndices[farIndexCount++] = b.toShort()
+        farIndices[farIndexCount++] = c.toShort()
     }
 
     /** Changes the colour of vertices that begin with a position, by a factor for each */
@@ -48,9 +70,13 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
 
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
         if (indexCount == 0) return null
-        val mesh = Mesh(true, vertexCount, indexCount, *attributes)
+        val mesh = Mesh(true, vertexCount, indexCount + farIndexCount, *attributes)
         mesh.setVertices(vertices, 0, floatCount)
-        mesh.setIndices(indices, 0, indexCount)
+        if (farIndexCount > 0) {
+            val all = indices.copyOf(indexCount + farIndexCount)
+            farIndices.copyInto(all, indexCount, 0, farIndexCount)
+            mesh.setIndices(all)
+        } else mesh.setIndices(indices, 0, indexCount)
         return mesh
     }
 
@@ -58,6 +84,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     fun clear() {
         floatCount = 0
         indexCount = 0
+        farIndexCount = 0
     }
 
     /**

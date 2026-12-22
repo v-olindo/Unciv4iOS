@@ -442,9 +442,9 @@ internal class Map3DScene private constructor(
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
-            for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
+            for (part in scenery.props) render(part.mesh, props, part.first(areDetailsLost), part.count(areDetailsLost))
             stats.part = Part.Details
-            if (!areDetailsLost) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+            if (!areDetailsLost) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
         }
 
         stats.part = Part.Animals
@@ -597,8 +597,8 @@ internal class Map3DScene private constructor(
         val props = begin(shaders.propDepth!!)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
-            if (isNear) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+            for (part in scenery.props) render(part.mesh, props, part.first(!isNear), part.count(!isNear))
+            if (isNear) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
             for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
         }
         drawModels(begin(shaders.modelDepth!!))

@@ -662,7 +662,7 @@ internal class Map3DView(
         isBuilt = !isUnfinished
 
         if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
-        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps)
+        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps.coerceAtMost(MAX_AMBIENT_FPS))
         if (DebugUtils.SHOW_FPS) logStats(start)
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
@@ -1461,7 +1461,10 @@ internal class Map3DView(
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val MAX_RETRIES = 30
-        private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
+        /** Waves and leaves are slow, so few frames will do, and each costs as much power as one with something going on */
+        private const val MAX_AMBIENT_FPS = 10
+        /** Then the player is reading, thinking or away */
+        private const val AMBIENT_TIMEOUT_NANOS = 20_000_000_000L
         private const val SECONDS_PER_TILE = 0.35f
         private const val MAX_AIRCRAFT_SHOWN = 2
         /** Of other players' fights per turn, at about a second each */

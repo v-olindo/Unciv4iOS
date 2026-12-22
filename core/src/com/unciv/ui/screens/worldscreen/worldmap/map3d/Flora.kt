@@ -21,6 +21,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
     /** @param hasClearing Something is on the tile that needs the space in its middle for good */
     fun plant(view: TileView, hasClearing: Boolean) {
         val features = view.terrainFeatures
+        if (site.field.hasRiver(site.tile)) riverBanks(view)
         when {
             Constants.forest in features -> wood(view, hasClearing)
             Constants.jungle in features -> jungle(hasClearing)
@@ -36,6 +37,30 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
             }
             view.baseTerrain == Constants.mountain && view.naturalWonder == null -> scree()
             view.isLand && view.baseTerrain != Constants.mountain && view.naturalWonder == null -> openLand(view, hasClearing)
+        }
+    }
+
+    /** Reeds in the shallows, shingle and willows beside them */
+    private fun riverBanks(view: TileView) {
+        val isBarren = view.baseTerrain == Constants.desert || view.baseTerrain == Constants.snow || view.baseTerrain == Constants.tundra
+        site.scatter(120 * density / 100, 0.45f, 1.0f) { localX, localZ ->
+            val x = site.x + localX
+            val z = site.z + localZ
+            site.field.sample(site.tile, x, z, site.sample, heightOnly = true)
+            val river = site.sample.river
+            if (river < 0.33f || river > 0.60f || site.sample.height < 0f) return@scatter
+            val y = site.sample.height
+            // They keep together
+            val isReedy = Noise3D.value(x * 2.3f, z * 2.3f, 96) > (if (isBarren) 0.75f else 0.45f)
+            when {
+                river < 0.47f && isReedy -> {
+                    val paint = REED.shade(site.between(0.8f, 1.2f))
+                    for (i in 0 until 3)
+                        details.cone(x + site.between(-0.03f, 0.03f), y - 0.02f, z + site.between(-0.03f, 0.03f), 0.010f, 0f, site.between(0.07f, 0.13f), 3, paint, 1f)
+                }
+                river > 0.38f && river < 0.54f && !isReedy -> details.boulder(x, y, z, site.between(0.018f, 0.050f), SHINGLE.shade(site.between(0.85f, 1.15f)), random)
+                river > 0.54f && isReedy && !isBarren && site.chance(0.25f) -> details.bush(x, y, z, site.between(0.05f, 0.08f), OLIVE.shade(1.1f), random)
+            }
         }
     }
 
@@ -163,6 +188,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         val JUNGLE_LIGHT = Paint(0.32f, 0.43f, 0.19f, 0.8f, isLeafy = true)
         val REED = Paint(0.48f, 0.53f, 0.26f, 1f)
         val STONE = Paint(0.56f, 0.55f, 0.52f)
+        private val SHINGLE = Paint(0.62f, 0.59f, 0.53f)
         private val SCREE = Paint(0.60f, 0.55f, 0.48f)
         private val MEADOW = Paint(0.40f, 0.56f, 0.24f, 0.5f)
         private val HAY = Paint(0.70f, 0.66f, 0.36f, 0.5f)
