@@ -1,0 +1,314 @@
+package com.unciv.ui.screens.cityscreen.panels
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.math.Interpolation
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
+import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.unciv.models.UncivSound
+import com.unciv.models.ruleset.Building
+import com.unciv.models.ruleset.IConstruction
+import com.unciv.models.ruleset.INonPerpetualConstruction
+import com.unciv.models.ruleset.IRulesetObject
+import com.unciv.models.ruleset.PerpetualConstruction
+import com.unciv.models.ruleset.unit.BaseUnit
+import com.unciv.models.stats.Stat
+import com.unciv.models.translations.tr
+import com.unciv.ui.audio.SoundPlayer
+import com.unciv.ui.components.extensions.disable
+import com.unciv.ui.components.extensions.isEnabled
+import com.unciv.ui.components.extensions.toCheckBox
+import com.unciv.ui.components.fonts.Fonts
+import com.unciv.ui.components.input.KeyboardBinding
+import com.unciv.ui.components.input.onActivation
+import com.unciv.ui.components.input.onClick
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.objectdescriptions.TileDescription
+import com.unciv.ui.popups.CityScreenConstructionMenu
+import com.unciv.ui.popups.ConfirmPopup
+import com.unciv.ui.popups.closeAllPopups
+import com.unciv.ui.screens.cityscreen.BuyButtonFactory
+import com.unciv.ui.screens.cityscreen.CityScreen
+import com.unciv.ui.screens.cityscreen.TileBuyMenu
+import com.unciv.ui.screens.cityscreen.panels.CityStyle.Companion.blocksMap
+import com.unciv.ui.screens.civilopediascreen.FormattedLine.IconDisplay
+import com.unciv.ui.screens.civilopediascreen.MarkupRenderer
+import com.unciv.view.TileView
+
+/**
+ *  The one place for details and decisions: what a construction would do, or what a tile is worth.
+ *  The title and the buttons stay put, only the text between them scrolls.
+ */
+class CityCard(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
+    private val cityView get() = cityScreen.cityView
+    private val buyButtonFactory = BuyButtonFactory(cityScreen)
+    private var shownSubject: Any? = null
+    private var contentWidth = 0f
+
+    init {
+        blocksMap()
+        background = style.card()
+        isVisible = false
+    }
+
+    /** Fills the card for what is selected and sizes it to at most [maxHeight] */
+    fun update(width: Float, maxHeight: Float) {
+        contentWidth = width - padLeft - padRight
+        val construction = cityScreen.selectedConstruction
+        val tile = cityScreen.selectedTile
+        clearChildren()
+        val subject: Any? = construction ?: tile
+        if (subject == null) {
+            isVisible = false
+            shownSubject = null
+            return
+        }
+        val body = Table().apply { defaults().left().growX().padBottom(6f) }
+        val buttons = ArrayList<Actor>()
+        if (construction != null) fillConstruction(construction, body, buttons)
+        else fillTile(tile!!, body, buttons)
+        finish(body, buttons, width, maxHeight)
+        isVisible = true
+        if (subject != shownSubject) {
+            color.a = 0f
+            clearActions()
+            addAction(Actions.fadeIn(0.15f, Interpolation.pow3Out))
+        }
+        shownSubject = subject
+    }
+
+    private fun addTitle(icon: Actor?, title: String, subtitle: String?, link: String?) {
+        val head = Table()
+        val text = Table()
+        text.touchable = Touchable.enabled
+        if (icon != null) text.add(icon).size(style.icon).padRight(10f)
+        val texts = Table()
+        texts.add(style.ellipsis(title, 26)).minWidth(0f).growX().left().row()
+        if (!subtitle.isNullOrBlank()) texts.add(style.text(subtitle, style.small, style.muted)).left()
+        text.add(texts).growX().minWidth(0f)
+        if (!link.isNullOrEmpty()) text.onClick { cityScreen.openCivilopedia(link) }
+        head.add(text).growX().minWidth(0f).height(style.touch).padLeft(4f)
+        val close = style.iconButton("OtherIcons/Close")
+        close.onClick {
+            cityScreen.selectedQueueEntry = -1
+            cityScreen.clearSelection()
+            cityScreen.panels!!.updateSelection()
+        }
+        head.add(close).size(style.touch - 6f).pad(3f)
+        add(head).width(contentWidth).row()
+    }
+
+    private fun finish(body: Table, buttons: List<Actor>, width: Float, maxHeight: Float) {
+        val pane = style.scroll(body)
+        val paneCell = add(pane).width(contentWidth - 8f)
+        row()
+        val footer = Table()
+        var line = Table()
+        var lineWidth = 0f
+        for (button in buttons) {
+            val buttonWidth = (button as Table).prefWidth.coerceAtLeast(style.touch * 1.4f) + 6f
+            if (lineWidth > 0f && lineWidth + buttonWidth > contentWidth) {
+                footer.add(line).growX().row()
+                line = Table()
+                lineWidth = 0f
+            }
+            line.add(button).growX().minWidth(style.touch * 1.4f).height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
+            lineWidth += buttonWidth
+        }
+        if (lineWidth > 0f) footer.add(line).growX()
+        add(footer).width(contentWidth)
+        body.pack()
+        val fixedHeight = style.touch + footer.prefHeight + padTop + padBottom
+        paneCell.height(body.prefHeight.coerceAtMost(maxHeight - fixedHeight).coerceAtLeast(30f))
+        setSize(width, prefHeight.coerceAtMost(maxHeight))
+        validate()
+    }
+
+    private fun MutableList<Actor>.addButton(
+        text: String, isPrimary: Boolean = false, isPossible: Boolean = true, styleName: String? = null,
+        binding: KeyboardBinding = KeyboardBinding.None, action: () -> Unit
+    ): Button {
+        val button = style.textButton(text, isPrimary, styleName)
+        if (isPossible) button.onActivation(binding = binding) { action() } else button.disable()
+        add(button)
+        return button
+    }
+
+    //region Construction
+    private fun fillConstruction(construction: IConstruction, body: Table, buttons: MutableList<Actor>) {
+        val constructions = cityView.constructions
+        val queueIndex = cityScreen.selectedQueueEntry
+        val isBuilt = construction is Building && constructions.isBuilt(construction.name)
+        val subtitle = when {
+            construction is PerpetualConstruction -> cityView.getProductionTooltip(construction).trim()
+            isBuilt || construction !is INonPerpetualConstruction -> null
+            else -> {
+                val cost = cityView.getConstructionProductionCost(construction)
+                val workDone = constructions.getWorkDone(construction.name)
+                "${constructions.turnsToConstruction(construction.name).tr()}${Fonts.turn}   " +
+                    (if (workDone > 0) workDone.tr() + "/" else "") + "${cost.tr()}${Fonts.production}"
+            }
+        }
+        addTitle(ImageGetter.getConstructionPortrait(construction.name, style.icon), construction.name, subtitle,
+            (construction as? IRulesetObject)?.makeLink())
+
+        if (construction is INonPerpetualConstruction && !isBuilt && queueIndex < 0) {
+            val reason = constructions.getRejectionReasons(construction)
+                .filter { it.isImportantRejection() }.minByOrNull { it.getRejectionPrecedence() }
+            if (reason != null && !constructions.isBeingConstructedOrEnqueued(construction.name))
+                body.add(style.wrapped(reason.errorMessage, style.small + 1, style.bad)).row()
+        }
+        if (construction is Building && !isBuilt && !cityScreen.isSpying) addPreview(construction, body)
+
+        val description = when (construction) {
+            is BaseUnit -> cityView.getUnitDescription(construction)
+            is Building -> cityView.getBuildingDescription(construction)
+            is PerpetualConstruction.StatConversion ->
+                construction.description.replace("[rate]", "[${cityView.getConversionRate(construction)}]").tr()
+            is PerpetualConstruction -> construction.description.tr()
+            else -> ""
+        }
+        if (description.isNotEmpty()) body.add(style.wrapped(description, style.small)).row()
+        if (construction is BaseUnit) addSavedPromotions(construction, body)
+
+        addConstructionButtons(construction, isBuilt, queueIndex, body, buttons)
+    }
+
+    private fun addPreview(building: Building, body: Table) {
+        val preview = ConstructionPreview.get(cityView.getCity(), building)
+        val changes = style.statChanges(preview.change, style.value)
+        if (changes.hasChildren()) {
+            body.add(style.text("Change per turn in this city", style.small, style.accent)).padBottom(0f).row()
+            body.add(Table().apply { add(changes); add().growX() }).row()
+        }
+        // The description has it too, but without reductions
+        if (preview.maintenance != building.maintenance)
+            body.add(style.wrapped("{Maintenance cost}: ${preview.maintenance} {Gold}", style.small, style.muted)).row()
+        if (preview.unlocks.isEmpty()) return
+        body.add(style.text("Unlocks", style.small, style.accent)).padBottom(0f).row()
+        for (unlock in preview.unlocks) {
+            val row = Table()
+            row.touchable = Touchable.enabled
+            row.add(ImageGetter.getConstructionPortrait(unlock.building.name, style.inline + 6f)).size(style.inline + 6f).padRight(8f)
+            val condition = listOfNotNull(
+                unlock.missingTech?.let { "Requires [$it]!".tr() },
+                if (unlock.citiesMissing > 0) "Needed in [${unlock.citiesMissing}] other cities".tr() else null
+            ).joinToString(", ")
+            row.add(style.text(unlock.building.name, style.small, hideIcons = true)).padRight(8f)
+            row.add(style.ellipsis(condition, style.small - 1, style.muted)).minWidth(0f).growX()
+            row.onClick { cityScreen.openCivilopedia(unlock.building.makeLink()) }
+            body.add(row).minHeight(style.touch * 0.6f).padBottom(2f).row()
+        }
+    }
+
+    private fun addSavedPromotions(unit: BaseUnit, body: Table) {
+        val isUsed = cityView.getUnitShouldUseSavedPromotion(unit.name) ?: return
+        body.add("Use default promotions".toCheckBox(isUsed) {
+            cityView.trySetUnitShouldUseSavedPromotion(unit.name, it)
+        }.left()).minHeight(style.touch).row()
+    }
+
+    private fun addConstructionButtons(construction: IConstruction, isBuilt: Boolean, queueIndex: Int, body: Table, buttons: MutableList<Actor>) {
+        if (isBuilt) {
+            if (construction is Building && construction.isSellable()) addSellButton(construction, buttons)
+            return
+        }
+        if (!cityScreen.canChangeState) return
+        val production = cityScreen.panels!!.production
+        val canChange = cityScreen.canCityBeChanged()
+        if (queueIndex >= 0) {
+            if (canChange) buttons.addButton("Remove", binding = KeyboardBinding.AddConstruction) { production.removeFromQueue(queueIndex) }
+        } else if (production.canAddToQueue(construction))
+            buttons.addButton("Add to queue", isPrimary = true, binding = KeyboardBinding.AddConstruction) {
+                cityScreen.clearSelection() // Done, the queue shows it
+                production.addToQueue(construction)
+            }
+
+        val buyButtons = buyButtonFactory.getBuyButtons(construction)
+        for (button in buyButtons) {
+            style.fitText(button)
+            buttons += button
+        }
+        // Say what is there to spend when the answer to "why can't I" may be the price
+        if (construction is INonPerpetualConstruction && buyButtons.any { !it.isEnabled })
+            for (stat in Stat.statsUsableToBuy.filter { cityView.canBePurchasedWithStat(construction, it) })
+                body.add(style.text("Currently you have [${cityView.getStatReserve(stat)}] [${stat.name}].", style.small, style.muted)).row()
+
+        if (canChange) {
+            lateinit var more: Button
+            more = buttons.addButton("More") {
+                CityScreenConstructionMenu(cityScreen.stage, more, cityView, construction) {
+                    cityScreen.selectedQueueEntry = -1
+                    cityView.tryReassignPopulation()
+                    cityScreen.updateAsync()
+                }
+            }
+        }
+    }
+
+    private fun addSellButton(building: Building, buttons: MutableList<Actor>) {
+        val text = "{Sell} ${cityView.getGoldForSellingBuilding(building.name)} ${Fonts.gold}"
+        val canSell = cityScreen.canCityBeChanged()
+            && !cityScreen.hasFreeBuilding(building)
+            && (!cityView.hasSoldBuildingThisTurn() || cityView.isGodModeEnabled())
+        buttons.addButton(text, isPossible = canSell, styleName = "negative") {
+            cityScreen.closeAllPopups()
+            ConfirmPopup(cityScreen, "Are you sure you want to sell this [${building.name}]?", text) {
+                SoundPlayer.play(UncivSound.Coin)
+                cityView.trySellBuilding(building)
+                cityScreen.clearSelection()
+                cityScreen.updateAsync()
+            }.open()
+        }
+    }
+    //endregion
+
+    //region Tile
+    private fun fillTile(tile: TileView, body: Table, buttons: MutableList<Actor>) {
+        val stats = tile.getTileStats(cityView.viewingCiv(), cityView)
+        val lines = TileDescription.toMarkup(tile, hideUnits = cityScreen.isSpying, spyCity = if (cityScreen.isSpying) cityView else null)
+        addTitle(null, tile.improvement ?: tile.terrainFeatures.lastOrNull() ?: tile.baseTerrain,
+            when (tile) {
+                cityScreen.nextTileToOwn -> cityView.getTurnsToNextTile()?.let { "[$it] turns to expansion".tr() }
+                else -> tile.getWorkingCity()?.let { "Worked by [${it.name}]".tr() } ?: tile.owningCity()?.let { "Owned by [${it.name}]".tr() }
+            }, null)
+        if (!stats.isEmpty())
+            body.add(Table().apply { add(style.statChanges(stats, style.value, isSigned = false)); add().growX() }).row()
+        body.add(MarkupRenderer.render(lines, contentWidth - 16f, iconDisplay = IconDisplay.None) { cityScreen.openCivilopedia(it) }).row()
+
+        if (cityView.canBuyTile(tile)) addBuyTileButtons(tile, body, buttons)
+        val canChange = cityScreen.canCityBeChanged()
+        if (canChange && cityScreen.canToggleWorked(tile)) {
+            val isWorked = cityView.isWorked(tile)
+            buttons.addButton(if (isWorked) "Stop working" else "Work this tile",
+                isPrimary = !isWorked, isPossible = isWorked || cityView.getFreePopulation() > 0
+            ) { cityScreen.toggleWorked(tile) }
+            if (isWorked) buttons.addButton(if (tile.isLocked()) "Unlock" else "Lock") {
+                if (tile.isLocked()) cityView.tryUnlockTile(tile) else cityView.tryLockTile(tile)
+                cityScreen.updateAsync()
+            }
+        }
+        if (tile.isCityCenter()) {
+            val otherCity = tile.owningCity()?.tryGetCityView()
+            if (otherCity != null && otherCity != cityView)
+                buttons.addButton("Move to city", isPrimary = true) { cityScreen.game.replaceCurrentScreen { CityScreen(otherCity) } }
+        }
+    }
+
+    private fun addBuyTileButtons(tile: TileView, body: Table, buttons: MutableList<Actor>) {
+        if (!cityScreen.canChangeState) return
+        val price = cityView.getGoldCostOfTile(tile)
+        val canAfford = cityView.viewingCiv().hasStatToBuy(Stat.Gold, price)
+        if (!canAfford)
+            body.add(style.text("Currently you have [${cityView.viewingCiv().gold}] [Gold].", style.small, style.muted)).row()
+        buttons.addButton("{Buy} ${price.tr()} ${Fonts.gold}", isPrimary = canAfford, isPossible = canAfford, binding = KeyboardBinding.BuyTile) {
+            cityScreen.askToBuyTile(tile)
+        }
+        if (!TileBuyMenu.isUseful(cityView)) return
+        lateinit var more: Button
+        more = buttons.addButton("More") { TileBuyMenu(cityScreen, more) }
+    }
+    //endregion
+}

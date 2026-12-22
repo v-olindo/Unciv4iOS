@@ -1,0 +1,167 @@
+package com.unciv.ui.screens.cityscreen.panels
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
+import com.badlogic.gdx.utils.Align
+import com.unciv.models.stats.Stat
+import com.unciv.models.stats.Stats
+import com.unciv.models.translations.tr
+import com.unciv.ui.components.extensions.darken
+import com.unciv.ui.components.extensions.surroundWithCircle
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.extensions.toStringSigned
+import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.components.fonts.Fonts
+import com.unciv.ui.components.widgets.AutoScrollPane
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.padTopDescent
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.utils.Display
+import kotlin.math.roundToInt
+
+/**
+ *  Sizes and small building blocks of the city screen, see docs/ios-port/City-screen.md.
+ *  All lengths are stage units. On a phone in landscape 1 unit is about 0.62 pt.
+ */
+class CityStyle(val isPortrait: Boolean) {
+    val isPhone = Display.isPhoneSized()
+    /** Minimum side of anything that can be tapped: 44 pt on phones */
+    val touch = if (isPhone) 72f else 48f
+    val gap = 8f
+    val body = if (isPhone) 22 else 18
+    val small = if (isPhone) 19 else 15
+    val value = if (isPhone) 26 else 22
+    val icon = if (isPhone) 48f else 40f
+    /** For icons that stand in a line of [body] text */
+    val inline = if (isPhone) 24f else 20f
+
+    private val strings get() = BaseScreen.skinStrings
+    private val base get() = strings.skinConfig.baseColor
+    val muted: Color get() = strings.getNamedColor("text-muted", Color.LIGHT_GRAY)
+    val accent: Color get() = strings.getNamedColor("brass-400", Color.GOLD)
+    val good: Color get() = ThemeStyles.goodColor(Color(0.55f, 0.9f, 0.55f, 1f))
+    val bad: Color get() = ThemeStyles.badColor(Color(1f, 0.5f, 0.45f, 1f))
+    private val groove: Color get() = strings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
+
+    //region Backgrounds
+    fun panel(): Drawable = strings.getUiBackground("CityScreen/Panels/Panel",
+        strings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.96f })
+    fun card(): Drawable = strings.getUiBackground("CityScreen/Panels/Card",
+        strings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.98f })
+    fun chip(): Drawable = strings.getUiBackground("CityScreen/Panels/Chip",
+        strings.roundedEdgeRectangleSmallShape, base.darken(0.6f).apply { a = 0.95f })
+    fun row(): Drawable = strings.getUiBackground("CityScreen/Panels/Row", tintColor = base.darken(0.5f))
+    fun rowSelected(): Drawable = strings.getUiBackground("CityScreen/Panels/RowSelected", tintColor = base)
+    fun section(): Drawable = strings.getUiBackground("CityScreen/Panels/Section", tintColor = base.darken(0.3f))
+    //endregion
+
+    fun text(text: String, size: Int = body, color: Color = Color.WHITE, hideIcons: Boolean = false): Label =
+        if (!hideIcons) text.toLabel(color, size)
+        // toLabel would still add the icon to the name of a stat
+        else "".toLabel(color, size).apply { setText(text.tr(hideIcons = true, hideStats = true)) }
+
+    fun wrapped(text: String, size: Int = body, color: Color = Color.WHITE): Label =
+        text(text, size, color).apply { wrap = true }
+
+    /** Cut off with dots if the cell is too narrow. The cell needs a `minWidth(0f)`. */
+    fun ellipsis(text: String, size: Int = body, color: Color = Color.WHITE): Label =
+        text(text, size, color, hideIcons = true).apply { setEllipsis(true) }
+
+    fun textButton(text: String, isPrimary: Boolean = false, styleName: String? = null): TextButton {
+        val button = if (styleName == null) text.toTextButton()
+            else text.toTextButton(BaseScreen.skin.get(styleName, TextButton.TextButtonStyle::class.java))
+        if (isPrimary) ThemeStyles.setPrimary(button, base)
+        fitText(button)
+        button.labelCell.pad(0f, 6f, 0f, 6f)
+        return button
+    }
+
+    /** Absolute, because [Label.setFontScale] replaces the scale of the font */
+    fun fitText(button: TextButton) = button.label.setFontScale(body / Fonts.ORIGINAL_FONT_SIZE)
+
+    fun iconButton(icon: Actor, iconSize: Float = touch * 0.4f): Button {
+        val button = Button(BaseScreen.skin)
+        button.clearChildren()
+        button.add(icon).size(iconSize)
+        button.pad(0f)
+        return button
+    }
+
+    fun iconButton(imageName: String) = iconButton(ImageGetter.getImage(imageName).apply { color = ThemeStyles.headingColor })
+
+    fun arrow(align: Int, size: Float): Group {
+        val image = ImageGetter.getArrowImage(align).apply { color = ThemeStyles.headingColor }
+        image.setSize(size, size)
+        image.setOrigin(Align.center)
+        // Cells move and stretch a bare image without its origin, which misplaces a rotated one
+        return Group().apply { setSize(size, size); addActor(image) }
+    }
+
+    /** An "i" in a ring. The surrounding cell has to be large enough to tap. */
+    fun infoMark(): Actor {
+        val size = if (isPhone) 34f else 26f
+        val label = "i".toLabel(ThemeStyles.headingColor, if (isPhone) 26 else 24, Align.center, hideIcons = true)
+        val inner = label.surroundWithCircle(size - 4f, false, groove)
+        return inner.surroundWithCircle(size, false, accent)
+    }
+
+    fun tab(content: Actor, isSelected: Boolean): Button {
+        val button = Button(BaseScreen.skin)
+        button.clearChildren()
+        button.add(content)
+        ThemeStyles.setSelected(button, isSelected, base)
+        button.pad(0f)
+        return button
+    }
+
+    fun bar(width: Float, height: Float, share: Float, color: Color): ImageGetter.ProgressBar =
+        ImageGetter.ProgressBar(width, height, false).setBackground(groove).setProgress(color, share)
+
+    fun sectionHeader(title: String): Table {
+        val header = Table()
+        header.background = section()
+        header.add(text(title, small, ThemeStyles.headingColor, hideIcons = true)).expandX().left().pad(5f, 10f, 5f, 10f)
+        return header
+    }
+
+    fun scroll(content: Table) = AutoScrollPane(content.top()).apply {
+        setOverscroll(false, false)
+        setScrollingDisabled(true, false)
+    }
+
+    /** Icon and signed number for each stat that isn't zero */
+    fun statChanges(stats: Stats, size: Int = small, isPercent: Boolean = false, isSigned: Boolean = true): Table {
+        val table = Table()
+        for (stat in Stat.entries) {
+            val amount = stats[stat].roundToInt()
+            if (amount == 0) continue
+            val color = if (!isSigned) Color.WHITE else if (amount > 0) good else bad
+            val number = if (isSigned) amount.toStringSigned() else amount.tr()
+            table.add(text(number + (if (isPercent) "%" else ""), size, color)).padTopDescent().padRight(3f)
+            table.add(ImageGetter.getStatIcon(stat.name)).size(size * 1.05f).padRight(10f)
+        }
+        return table
+    }
+
+    fun resourceCosts(resources: Map<String, Int>, isMissing: Boolean, size: Int = small): Table {
+        val table = Table()
+        for ((name, amount) in resources) {
+            table.add(text(amount.tr(), size, if (isMissing) bad else Color.WHITE)).padRight(3f)
+            table.add(ImageGetter.getResourcePortrait(name, size * 1.1f)).padRight(8f)
+        }
+        return table
+    }
+
+    companion object {
+        /** Keeps taps on a panel from reaching the map */
+        fun Table.blocksMap() = apply { touchable = Touchable.enabled }
+    }
+}

@@ -80,6 +80,8 @@ class GameSettings {
     var showUnitMovements = false
     var showSettlersSuggestedCityLocations = true
     var showTileYields = false
+    /** The city screen as upstream has it, instead of the one in `ui/screens/cityscreen/panels` */
+    var useClassicCityScreen = false
     var showWorkedTiles = false
     var showResourcesAndImprovements = true
     var showPixelImprovements = true

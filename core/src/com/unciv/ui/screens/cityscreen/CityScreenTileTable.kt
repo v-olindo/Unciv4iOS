@@ -1,8 +1,8 @@
 package com.unciv.ui.screens.cityscreen
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.utils.Align
 import com.unciv.ui.objectdescriptions.TileDescription
 import com.unciv.models.stats.Stat
@@ -69,7 +69,7 @@ class CityScreenTileTable(private val cityScreen: CityScreen) : Table() {
                 buyTileButton.disable()
                 cityScreen.askToBuyTile(tileView)
             }
-            buyTileButton.addContextMenu { TileBuyMenu(buyTileButton) }
+            buyTileButton.addContextMenu { TileBuyMenu(cityScreen, buyTileButton) }
             buyTileButton.isEnabled = cityScreen.canChangeState && cityView.viewingCiv().hasStatToBuy(Stat.Gold, goldCostOfTile)
             innerTable.add(buyTileButton).padTop(5f).row()
         }
@@ -125,37 +125,45 @@ class CityScreenTileTable(private val cityScreen: CityScreen) : Table() {
         }
         return statsTable
     }
+}
 
-    private inner class TileBuyMenu(buyTileButton: TextButton) : AnimatedMenuPopup(stage, buyTileButton) {
-        override fun createContentTable(): Table? {
-            val maxRing = cityView.getWorkRange()
-            val counts = IntArray(maxRing + 1) { countBuyableInRing(it) }
-            if (counts.sum() < 2) return null
-            return super.createContentTable()!!.apply {
-                add("Currently you have [${cityView.viewingCiv().gold}] [Gold].".toLabel(alignment = Align.center)).growX().row()
-                for (ring in 0..maxRing) {
-                    val count = counts[ring]
-                    if (count == 0 || ring > 0 && count == counts[ring - 1]) continue
-                    val cost = getRingCost(ring)
-                    val text = "Buy [$count] tiles in ring [$ring] for [$cost][${Stat.Gold.character}]"
-                    val button = getButton(text, KeyboardBinding.None) { buyRing(ring) }
-                    button.isDisabled = cost > cityView.viewingCiv().gold
-                    add(button).row()
-                }
+/** Offers to buy all tiles up to some distance at once */
+internal class TileBuyMenu(private val cityScreen: CityScreen, nextTo: Actor) : AnimatedMenuPopup(cityScreen.stage, nextTo) {
+    companion object {
+        fun isUseful(cityView: CityView) = cityView.centerTile()
+            .getVisibleTilesInDistance(cityView.getWorkRange()).count { it.owningCity() == null } > 1
+    }
+
+    private val cityView = cityScreen.cityView
+
+    override fun createContentTable(): Table? {
+        val maxRing = cityView.getWorkRange()
+        val counts = IntArray(maxRing + 1) { countBuyableInRing(it) }
+        if (counts.sum() < 2) return null
+        return super.createContentTable()!!.apply {
+            add("Currently you have [${cityView.viewingCiv().gold}] [Gold].".toLabel(alignment = Align.center)).growX().row()
+            for (ring in 0..maxRing) {
+                val count = counts[ring]
+                if (count == 0 || ring > 0 && count == counts[ring - 1]) continue
+                val cost = getRingCost(ring)
+                val text = "Buy [$count] tiles in ring [$ring] for [$cost][${Stat.Gold.character}]"
+                val button = getButton(text, KeyboardBinding.None) { buyRing(ring) }
+                button.isDisabled = cost > cityView.viewingCiv().gold
+                add(button).row()
             }
         }
+    }
 
-        @Readonly private fun getRing(ring: Int) = cityView.centerTile().getVisibleTilesInDistance(ring).filter { it.owningCity() == null }
-        @Readonly private fun countBuyableInRing(ring: Int) = getRing(ring).count()
-        @Readonly private fun getRingCost(ring: Int) = getRing(ring).withIndex()
-            .sumOf { cityView.getGoldCostOfTile(it.value, it.index) }
-        private fun buyRing(ring: Int) {
-            for (tileView in getRing(ring)) {
-                if (!cityView.tryBuyTile(tileView))
-                    break
-            }
-            SoundPlayer.play(Stat.Gold.purchaseSound)
-            cityScreen.game.replaceCurrentScreen { CityScreen(cityView) } // update doesn't redo the tiles
+    @Readonly private fun getRing(ring: Int) = cityView.centerTile().getVisibleTilesInDistance(ring).filter { it.owningCity() == null }
+    @Readonly private fun countBuyableInRing(ring: Int) = getRing(ring).count()
+    @Readonly private fun getRingCost(ring: Int) = getRing(ring).withIndex()
+        .sumOf { cityView.getGoldCostOfTile(it.value, it.index) }
+    private fun buyRing(ring: Int) {
+        for (tileView in getRing(ring)) {
+            if (!cityView.tryBuyTile(tileView))
+                break
         }
+        SoundPlayer.play(Stat.Gold.purchaseSound)
+        cityScreen.game.replaceCurrentScreen { CityScreen(cityView) } // update doesn't redo the tiles
     }
 }

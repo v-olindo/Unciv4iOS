@@ -356,6 +356,14 @@ def config():
     use("Paper", "WorldScreen/Notification", "OverviewScreen/NotificationOverviewTable/Notification")
     use("PaperCard", "WorldScreen/AlertToast", "General/ToastPopup", "General/Tooltip", text="text-on-paper")
 
+    # City screen
+    use("Panel", "CityScreen/Panels/Panel")
+    use("PanelLarge", "CityScreen/Panels/Card")
+    use("Chip", "CityScreen/Panels/Chip")
+    use("Row", "CityScreen/Panels/Row")
+    use("RowSelected", "CityScreen/Panels/RowSelected")
+    use("Header", "CityScreen/Panels/Section")
+
     # Everything else: base theme only
     use("Scrim", "General/Popup/Background")
     use("Button", "MainMenuScreen/MenuButton")

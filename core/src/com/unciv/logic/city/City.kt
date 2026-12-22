@@ -413,7 +413,8 @@ class City : IsPartOfGameInfoSerialization, INamed {
         lockedTiles.clear()
     }
 
-    fun setTransients(civInfo: Civilization) {
+    /** @param claimTiles `false` leaves the map alone: for a [clone] that is only used to calculate something */
+    fun setTransients(civInfo: Civilization, claimTiles: Boolean = true) {
         this.civ = civInfo
         this.id = if (id != NO_ID) id else pseudoRandomId(civ)
         tileMap = civInfo.gameInfo.tileMap
@@ -422,7 +423,7 @@ class City : IsPartOfGameInfoSerialization, INamed {
         tilesInRange = getCenterTile().getTilesInDistance(getWorkRange()).toHashSet()
         population.city = this
         expansion.city = this
-        expansion.setTransients()
+        if (claimTiles) expansion.setTransients()
         cityConstructions.city = this
         religion.setTransients(this)
         cityConstructions.setTransients()

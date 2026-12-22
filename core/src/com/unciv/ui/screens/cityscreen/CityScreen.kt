@@ -2,6 +2,8 @@ package com.unciv.ui.screens.cityscreen
 
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -28,6 +30,8 @@ import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onClick
+import com.unciv.ui.components.input.onDoubleClick
+import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.components.tilegroups.CityTileGroup
 import com.unciv.ui.components.tilegroups.CityTileState
 import com.unciv.ui.components.tilegroups.TileGroupMap
@@ -38,12 +42,15 @@ import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.popups.closeAllPopups
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.RecreateOnResize
+import com.unciv.ui.screens.cityscreen.panels.CityPanels
+import com.unciv.ui.screens.cityscreen.panels.CityTileMarkers
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.utils.Concurrency
 import com.unciv.view.CityView
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.max
+import kotlin.math.min
 
 class CityScreen(
     val cityView: CityView,
@@ -80,31 +87,34 @@ class CityScreen(
      *  Not a widget, but manages two: construction queue + buy buttons
      *  in a Table holder on TOP LEFT, and available constructions in a ScrollPane BOTTOM LEFT.
      */
-    private var constructionsTable = CityConstructionsTable(this)
+    private val constructionsTable by lazy { CityConstructionsTable(this) }
 
     /** Displays raze city button - sits on TOP CENTER */
     private var razeCityButtonHolder = Table()
 
     /** Displays city stats, population management, religion, built buildings info - TOP RIGHT */
-    private var cityStatsTable = CityStatsTable(this)
+    private val cityStatsTable by lazy { CityStatsTable(this) }
 
     /** Displays tile info, alternate with selectedConstructionTable - sits on BOTTOM RIGHT */
-    private var tileTable = CityScreenTileTable(this)
+    private val tileTable by lazy { CityScreenTileTable(this) }
 
     /** Displays selected construction info, alternate with tileTable - sits on BOTTOM RIGHT */
-    private var selectedConstructionTable = ConstructionInfoTable(this)
+    private val selectedConstructionTable by lazy { ConstructionInfoTable(this) }
 
     /** Displays city name, allows switching between cities - sits on BOTTOM CENTER */
-    private var cityPickerTable = CityScreenCityPickerTable(this)
+    private val cityPickerTable by lazy { CityScreenCityPickerTable(this) }
 
     /** Button for exiting the city - sits on BOTTOM CENTER */
-    private val exitCityButton = "Exit city".toTextButton().apply {
+    private val exitCityButton by lazy { "Exit city".toTextButton().apply {
         labelCell.pad(10f)
         keyShortcuts.add(KeyCharAndCode.BACK)
         onActivation {
             exit()
         }
-    }
+    } }
+
+    /** Replaces all widgets above, unless the player prefers the classic layout */
+    internal val panels = if (game.settings.useClassicCityScreen) null else CityPanels(this)
 
 
     /** Holds City tiles group*/
@@ -131,11 +141,14 @@ class CityScreen(
     /** A [Building] with [UniqueType.CreatesOneImprovement] has been selected _in the queue_: show the tile it will place the improvement on */
     private var selectedQueueEntryTargetTile: TileView? = null
     var selectedQueueEntry
-        get() = constructionsTable.selectedQueueEntry
-        set(value) { constructionsTable.selectedQueueEntry = value }
+        get() = panels?.production?.selectedQueueEntry ?: constructionsTable.selectedQueueEntry
+        set(value) {
+            if (panels != null) panels.production.selectedQueueEntry = value
+            else constructionsTable.selectedQueueEntry = value
+        }
     /** Cached city.expansion.chooseNewTileToOwn() */
     // val should be OK as buying tiles is what changes this, and that would re-create the whole CityScreen
-    private val nextTileToOwn = cityView.chooseNewTileToOwn()
+    internal val nextTileToOwn = cityView.chooseNewTileToOwn()
 
     private var cityAmbiencePlayer: CityAmbiencePlayer?  = ambiencePlayer ?: CityAmbiencePlayer(cityView)
 
@@ -154,13 +167,18 @@ class CityScreen(
 
         addTiles()
 
-        // If we are spying then we shoulden't be able to see their construction screen.
-        constructionsTable.addActorsToStage()
-        stage.addActor(cityStatsTable)
-        stage.addActor(selectedConstructionTable)
-        stage.addActor(tileTable)
-        stage.addActor(cityPickerTable)  // add late so it's top in Z-order and doesn't get covered in cramped portrait
-        stage.addActor(exitCityButton)
+        if (panels != null) {
+            panels.addToStage()
+            centerMapIn(panels.mapArea)
+        } else {
+            // If we are spying then we shoulden't be able to see their construction screen.
+            constructionsTable.addActorsToStage()
+            stage.addActor(cityStatsTable)
+            stage.addActor(selectedConstructionTable)
+            stage.addActor(tileTable)
+            stage.addActor(cityPickerTable)  // add late so it's top in Z-order and doesn't get covered in cramped portrait
+            stage.addActor(exitCityButton)
+        }
 
         cityView.updateCityStats()
         updateSync() // NOT async since that gives a "visual flash" when entering the city
@@ -168,7 +186,7 @@ class CityScreen(
         globalShortcuts.add(KeyboardBinding.PreviousCity) { page(-1) }
         globalShortcuts.add(KeyboardBinding.NextCity) { page(1) }
 
-        if (isPortrait()) mapScrollPane.apply {
+        if (panels == null && isPortrait()) mapScrollPane.apply {
             // center scrolling so city center sits more to the bottom right
             scrollX = (maxX - constructionsTable.getLowerWidth() - posFromEdge) / 2
             scrollY = (maxY - cityStatsTable.packIfNeeded().height - posFromEdge + cityPickerTable.top) / 2
@@ -193,7 +211,25 @@ class CityScreen(
         }
     }
     
+    /** Shows the city and the land its citizens can work in the middle of [area] and as large as fits */
+    private fun centerMapIn(area: Rectangle) {
+        // A ring of tiles is 69 high and 60 wide
+        val tilesAcross = 2 * cityView.getWorkRange() + 1
+        mapScrollPane.zoom(min(area.width / (tilesAcross * 60f + 20f), area.height / (tilesAcross * 69f)).coerceIn(1f, 1.6f))
+        mapScrollPane.validate()
+        val city = tileGroups.first { it.tileView == cityView.centerTile() }
+        val cityPosition = city.localToStageCoordinates(Vector2(city.width / 2, city.height / 2))
+        mapScrollPane.scrollX += (cityPosition.x - area.x - area.width / 2) / mapScrollPane.scaleX
+        mapScrollPane.scrollY -= (cityPosition.y - area.y - area.height / 2) / mapScrollPane.scaleY
+        mapScrollPane.updateVisualScroll()
+    }
+
     internal fun updateSync(){
+        if (panels != null) {
+            panels.update()
+            updateTileGroups()
+            return
+        }
         constructionsTable.isVisible = !isSpying
         constructionsTable.update(selectedConstruction)
         updateWithoutConstructionAndMap()
@@ -203,6 +239,7 @@ class CityScreen(
     }
 
     internal fun updateWithoutConstructionAndMap() {
+        if (panels != null) return panels.updateSelection()
         // Bottom right: Tile or selected construction info
         tileTable.update(selectedTile)
         tileTable.setPosition(stage.width - posFromEdge, posFromEdge, Align.bottomRight)
@@ -354,19 +391,24 @@ class CityScreen(
         stage.addActor(razeCityButtonHolder)
     }
 
+    internal fun canStartRazing(): Boolean {
+        val canAnnex = !cityView.viewingCiv().hasUnique(UniqueType.MayNotAnnexCities)
+        return canChangeState && canAnnex && !cityView.isPuppet() && !cityView.isBeingRazed() && cityView.canBeDestroyed()
+    }
+
+    internal fun askToRaze() {
+        ConfirmPopup(this, "Do you want to start razing [${cityView.name}]? It will lose population every turn until it is destroyed.", "Raze city") {
+            cityView.trySetRazing(true)
+            updateAsync()
+        }.open(true)
+    }
+
     /** The "Raze city" entry for the city info table, or `null` if razing can't be started now */
     internal fun getRazeCityButton(): Actor? {
-        val canAnnex = !cityView.viewingCiv().hasUnique(UniqueType.MayNotAnnexCities)
-        if (!canChangeState || !canAnnex || cityView.isPuppet() || cityView.isBeingRazed() || !cityView.canBeDestroyed())
-            return null
+        if (!canStartRazing()) return null
         val button = "Raze city".toTextButton()
         button.labelCell.pad(10f)
-        button.onClick {
-            ConfirmPopup(this, "Do you want to start razing [${cityView.name}]? It will lose population every turn until it is destroyed.", "Raze city") {
-                cityView.trySetRazing(true)
-                updateAsync()
-            }.open()
-        }
+        button.onClick { askToRaze() }
         return button
     }
 
@@ -376,6 +418,11 @@ class CityScreen(
         val cityTileGroups = cityView.centerTile().getVisibleTilesInDistance(viewRange)
                 .filter { viewingCiv.hasExplored(it) }
                 .map { CityTileGroup(cityView, it, tileSetStrings, false, isSpying) }
+                .toList()
+        if (panels != null) {
+            val markers = CityTileMarkers(cityView, nextTileToOwn)
+            for (tileGroup in cityTileGroups) tileGroup.markers = markers
+        }
 
         for (tileGroup in cityTileGroups) {
             tileGroup.onClick { tileGroupOnClick(tileGroup) }
@@ -384,6 +431,12 @@ class CityScreen(
                 tileGroupOnClick(tileGroup)
             }
             tileGroup.layerMisc.onWorkedIconDoubleClick = { tileWorkedIconDoubleClick(tileGroup) }
+            if (panels != null) {
+                tileGroup.layerMisc.onWorkedIconClick = { tileWorkedIconOnClick(tileGroup) }
+                tileGroup.onDoubleClick { if (panels.isManagingCitizens()) tileWorkedIconDoubleClick(tileGroup) }
+                // Also gets to the details while a tap does something else
+                tileGroup.onRightClick { selectTile(tileGroup.tileView); updateAsync() }
+            }
             tileGroups.add(tileGroup)
         }
 
@@ -418,19 +471,24 @@ class CityScreen(
         if (!canChangeState || cityView.isPuppet()) return
 
         // Cycling as: Not-worked -> Worked  -> Not-worked
-        if (tileGroup.tileState == CityTileState.WORKABLE) {
-            if (!tileGroup.tileView.providesYield() && cityView.getFreePopulation() > 0) {
-                cityView.tryWorkTile(tileGroup.tileView)
-                game.settings.addCompletedTutorialTask("Reassign worked tiles")
-            } else {
-                cityView.tryStopWorkingTile(tileGroup.tileView)
-            }
-            cityView.updateCityStats()
-            updateAsync()
-
-        } else if (tileGroup.tileState == CityTileState.PURCHASABLE) {
+        if (tileGroup.tileState == CityTileState.WORKABLE)
+            toggleWorked(tileGroup.tileView)
+        else if (tileGroup.tileState == CityTileState.PURCHASABLE)
             askToBuyTile(tileGroup.tileView)
+    }
+
+    internal fun canToggleWorked(tileView: TileView) =
+        tileGroups.any { it.tileView == tileView && it.tileState == CityTileState.WORKABLE }
+
+    internal fun toggleWorked(tileView: TileView) {
+        if (!tileView.providesYield() && cityView.getFreePopulation() > 0) {
+            cityView.tryWorkTile(tileView)
+            game.settings.addCompletedTutorialTask("Reassign worked tiles")
+        } else {
+            cityView.tryStopWorkingTile(tileView)
         }
+        cityView.updateCityStats()
+        updateAsync()
     }
 
     /** Ask whether user wants to buy [selectedTile] for gold.
@@ -506,7 +564,11 @@ class CityScreen(
             return
         }
 
-        selectTile(tileGroup.tileView)
+        if (panels != null && panels.isManagingCitizens() && tileGroup.tileState == CityTileState.WORKABLE)
+            return toggleWorked(tileInfo)
+
+        // Tapping the same tile again puts the card away
+        selectTile(if (panels != null && selectedTile == tileInfo) null else tileInfo)
         updateAsync()
     }
 

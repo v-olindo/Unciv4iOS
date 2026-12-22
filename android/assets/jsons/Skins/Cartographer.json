@@ -656,6 +656,60 @@
         "a": 1.0
       }
     },
+    "CityScreen/Panels/Panel": {
+      "image": "Panel",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "CityScreen/Panels/Card": {
+      "image": "PanelLarge",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "CityScreen/Panels/Chip": {
+      "image": "Chip",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "CityScreen/Panels/Row": {
+      "image": "Row",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "CityScreen/Panels/RowSelected": {
+      "image": "RowSelected",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "CityScreen/Panels/Section": {
+      "image": "Header",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
     "General/Popup/Background": {
       "image": "Scrim",
       "tint": {

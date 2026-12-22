@@ -10,6 +10,7 @@ import com.unciv.view.TileView
 import com.unciv.models.stats.Stat
 import com.unciv.models.translations.tr
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.cityscreen.panels.CityTileMarkers
 import com.unciv.ui.components.extensions.addToCenter
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.setFontColor
@@ -26,6 +27,9 @@ enum class CityTileState {
 class CityTileGroup(val cityView: CityView, tileView: TileView, tileSetStrings: TileSetStrings, private val nightMode: Boolean, private val isSpying: Boolean = false) : TileGroup(tileView, tileSetStrings) {
 
     var tileState = CityTileState.NONE
+
+    /** Draws the marker on this tile instead of the default icons */
+    var markers: CityTileMarkers? = null
 
     override fun update(viewingCiv: CivView?) {
         super.update(cityView.viewingCiv())
@@ -136,7 +140,11 @@ class CityTileGroup(val cityView: CityView, tileView: TileView, tileSetStrings: 
             }
         }
 
-        if (icon != null) {
+        if (markers != null) {
+            icon = markers!!.getMarker(this)
+            icon?.setPosition(x + width / 2 - icon.width / 2, y + height * 0.85f - icon.height / 2)
+            if (icon != null) layerMisc.addWorkedIcon(icon)
+        } else if (icon != null) {
             icon.setSize(26f, 26f)
             // Position absolutely: tile origin (x,y) + tile-local offset
             icon.setPosition(x + width/2 - icon.width/2, y + height*0.85f - icon.height/2)
