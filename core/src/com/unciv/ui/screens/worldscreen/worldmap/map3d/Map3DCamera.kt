@@ -5,7 +5,9 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.tan
 
@@ -34,6 +36,11 @@ class Map3DCamera {
     var groundFar = 0f
         private set
     var groundHalfWidthNear = 0f
+        private set
+    /** Like [groundFar] and the depth of all visible ground, but no matter which way the camera looks: for deciding how much detail is worth it */
+    var detailFar = 0f
+        private set
+    var detailDepth = 0f
         private set
     var groundHalfWidthFar = 0f
         private set
@@ -64,6 +71,8 @@ class Map3DCamera {
         val height = distance * down
         groundNear = distance * forward - height / tan(pitch + halfFov)
         groundFar = height / tan(pitch - halfFov) - distance * forward
+        detailFar = groundFar
+        detailDepth = groundFar + groundNear
         val halfWidthAtTarget = viewWidth / unitsToView / 2
         groundHalfWidthNear = halfWidthAtTarget * depthAt(-groundNear, distance, forward) / distance
         groundHalfWidthFar = halfWidthAtTarget * depthAt(groundFar, distance, forward) / distance
@@ -83,12 +92,13 @@ class Map3DCamera {
             update()
         }
         if (yaw == 0f) return
-        // The visible ground lies askew now. Take in all of it.
-        val reach = max(groundFar, groundHalfWidthFar) * 1.15f
-        groundFar = reach
-        groundHalfWidthFar = reach
-        groundHalfWidthNear = max(groundHalfWidthNear * 1.3f, reach * 0.6f)
-        groundNear *= 1.5f
+        // The visible ground lies askew now. Take in all of it, whichever way the camera looks.
+        val reach = max(hypot(groundFar, groundHalfWidthFar), hypot(groundNear, groundHalfWidthNear))
+        val turn = min(1f, abs(yaw) / 0.3f)
+        groundFar = mix(groundFar, reach, turn)
+        groundHalfWidthFar = mix(groundHalfWidthFar, reach, turn)
+        groundHalfWidthNear = mix(groundHalfWidthNear, reach, turn)
+        groundNear = mix(groundNear, reach, turn)
     }
 
     /** Distance along the view axis of the ground point [north] of the target */
@@ -141,7 +151,7 @@ class Map3DCamera {
     }
 
     companion object {
-        private const val CLOSE_UP_PITCH = 34f
+        const val CLOSE_UP_PITCH = 34f
         const val FIELD_OF_VIEW = 32f
         const val MAX_TERRAIN_HEIGHT = 2.2f
         const val PICK_STEPS = 48

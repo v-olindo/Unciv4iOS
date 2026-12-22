@@ -240,6 +240,16 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
+    /** About how much graphics memory the textures and buffers of the 3D map take, without those the 2D map uses too */
+    val textureBytes: Long get() {
+        fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
+        fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
+        return listOf(fog.texture, paint.texture, shadowMask.texture, softDot).sumOf { it.bytes(false) } +
+            (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
+            (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
+            (shadowMap?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
+    }
+
     private var viewX = 0f
     private var viewY = 0f
     private var viewWidth = 1f
@@ -279,16 +289,18 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             groundTextures[1].bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
+        val nearness = smoothStep(12.6f, 7f, camera.detailFar)
         for (kind in TerrainField.Ground.entries) {
             if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
-            val grounds = begin(shaders.terrain[kind.ordinal], camera, time)
+            val grounds = begin(shaders.terrain(kind, isFar = nearness == 0f), camera, time)
+            grounds.set("u_latitude", (grid.minZ + grid.maxZ) / 2, 2 / max(1f, grid.maxZ - grid.minZ))
             grounds.set("u_ground", 7)
             grounds.set("u_water", 5)
             grounds.set("u_detail", 2)
             setTileUniforms(grounds)
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
             grounds.set("u_grid", 0.28f)
-            grounds.set("u_near", smoothStep(14f, 7f, camera.groundFar))
+            grounds.set("u_near", nearness)
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
                 val count = chunk.hexagons[kind.ordinal]
@@ -318,7 +330,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
-        forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
+        if (!paint.isBlank) forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
 
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
@@ -344,7 +356,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val buildings = begin(shaders.building, camera, time)
             buildings.set("u_atlas", 5)
             // Columns and battlements smaller than a pixel would only flicker
-            val isFar = viewHeight / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
+            val isFar = viewHeight / camera.detailDepth < DETAILED_PIXELS_PER_UNIT
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
