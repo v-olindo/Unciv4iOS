@@ -80,7 +80,9 @@ def lateen_sail(f, z, low, high, length, color=CANVAS, team=PLAIN, bone='sail', 
     clew = (0.16, low - 0.02, z - length * 0.50)
     middle = scale(add(add(front, back), clew), 1 / 3)
     middle = (middle[0] + 0.10, middle[1], middle[2])
-    f.put(bone, ([flat(front, middle, clew), flat(clew, middle, back), flat(back, middle, front)]), color, team)
+    # Lit evenly: the sun shines through the cloth, whichever side is seen
+    cloth = [tuple((p, (0.0, 0.8, 0.6)) for p, _ in t) for t in (flat(front, middle, clew), flat(clew, middle, back), flat(back, middle, front))]
+    f.put(bone, cloth, color, team)
     ahead, behind = add(front, scale(add(front, scale(back, -1)), 0.06)), add(back, scale(add(back, scale(front, -1)), 0.06))
     f.put(bone, tube(ahead, behind, 0.020, 0.014, 5), WOOD)
 

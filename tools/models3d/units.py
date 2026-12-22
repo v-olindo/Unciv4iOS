@@ -2,6 +2,7 @@
 import armour
 import classical
 import kit
+import medieval
 import mounts
 import props
 import ships
@@ -910,4 +911,4 @@ for _make in (hoplite, persian_immortal, pictish_warrior, marauder, maori_warrio
 for _role in (settler, worker, scout, archer, spearman, warrior, missionary, great_artist, great_scientist, great_merchant, great_engineer):
     for _culture in CULTURES:
         UNITS.setdefault(_role.__name__.replace('_', ' ').title() + _culture, lambda role=_role, culture=_culture: role(culture))
-UNITS.update(classical.UNITS)
+for _era in (classical, medieval): UNITS.update(_era.UNITS)

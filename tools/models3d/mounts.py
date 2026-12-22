@@ -3,7 +3,7 @@ from math import pi
 from figure import NATION1, NATION2, PLAIN, Person
 from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
 from kit import BRONZE, DARK_WOOD, LEATHER, WHITE, WOOD
-from rigs import (ARM_PIVOT, THROWER_AXLES, ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,
+from rigs import (ARM_PIVOT, CAMEL_RIDER_AT, TREBUCHET_PIVOT, THROWER_AXLES, ARCHER_AT, BATTERING_RAM, CHARIOT_AXLE, CHARIOT_FLOOR, CREW_SIZE, HOWDAH_AT, HOWDAH_SIZE, PUSHERS_AT, PUSHERS_SIZE, RAM_AXLES, RAM_LOG,
                   RIDER_AT, RIDER_SIZE, STAND, TEAM_AT, UPPER, _PUSH)
 
 BAY, DUN, GREY, CHESTNUT = (0.46, 0.27, 0.15), (0.74, 0.58, 0.36), (0.74, 0.72, 0.69), (0.60, 0.33, 0.17)
@@ -291,3 +291,91 @@ def barding(f, metal=(0.70, 0.71, 0.74), trim=WHITE, trim_team=NATION1):
     f.put('body', skin([[(-0.24, 0.62, 0.52), (0, 0.60, 0.60), (0.24, 0.62, 0.52)], [(-0.20, 1.12, 0.46), (0, 1.14, 0.56), (0.20, 1.12, 0.46)]], close=False, caps=False), metal)
     f.put('neck', loft([(1.02, 0.39, 0.175, 0.235), (1.22, 0.57, 0.142, 0.200), (1.42, 0.71, 0.115, 0.150)], 7, caps=False), metal)
     f.put('neck', loft([(1.55, 0.78, 0.112, 0.100), (1.46, 0.90, 0.100, 0.098), (1.34, 1.03, 0.078, 0.074)], 7, caps=False), scale(metal, 1.1))
+
+
+# --- Medieval
+
+def camel(f, coat=(0.80, 0.62, 0.38)):
+    dark = scale(coat, 0.72)
+    f.put('body', loft([(1.22, -0.72, 0.09, 0.11), (1.24, -0.58, 0.19, 0.22), (1.24, -0.30, 0.235, 0.26), (1.20, 0.05, 0.235, 0.28), (1.18, 0.36, 0.20, 0.26), (1.18, 0.56, 0.10, 0.15)], 8), coat)
+    f.put('body', ball((0, 1.50, -0.12), 0.165, 0.17, 0.27, 7, 4), dark)
+    f.put('neck', loft([(1.20, 0.44, 0.13, 0.17), (1.08, 0.72, 0.095, 0.12), (1.22, 0.94, 0.080, 0.095), (1.52, 1.02, 0.072, 0.080), (1.70, 1.02, 0.066, 0.070)], 7), coat)
+    f.put('neck', loft([(1.76, 0.94, 0.070, 0.070), (1.75, 1.06, 0.090, 0.095), (1.69, 1.22, 0.068, 0.070), (1.64, 1.34, 0.055, 0.052)], 7), coat)
+    f.put('neck', loft([(1.655, 1.30, 0.060, 0.058), (1.635, 1.37, 0.046, 0.044)], 7), dark)
+    for s in (-1, 1):
+        f.put('neck', tube((s * 0.060, 1.81, 0.98), (s * 0.085, 1.89, 0.96), 0.030, 0.0, 4), dark)
+        f.put('neck', ball((s * 0.084, 1.76, 1.11), 0.014, 0.020, 0.020, 4, 3), (0.05, 0.04, 0.04))
+    f.put('neck', ball((0, 0.99, 0.72), 0.06, 0.09, 0.12, 5, 3), dark)
+    f.put('tail', loft([(1.30, -0.66, 0.030, 0.030), (1.06, -0.76, 0.026, 0.026), (0.88, -0.77, 0.040, 0.040), (0.78, -0.77, 0.010, 0.010)], 5), dark)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('foreLeg' + side, tube((s * 0.13, 1.14, 0.39), (s * 0.13, 0.54, 0.42), 0.095, 0.055, 6), coat)
+        f.put('foreShin' + side, tube((s * 0.13, 0.57, 0.42), (s * 0.13, 0.05, 0.40), 0.056, 0.042, 6), coat)
+        f.put('foreShin' + side, tube((s * 0.13, 0.07, 0.41), (s * 0.13, 0.0, 0.43), 0.060, 0.085, 6), dark)
+        f.put('hindLeg' + side, tube((s * 0.14, 1.18, -0.44), (s * 0.14, 0.56, -0.51), 0.125, 0.058, 6), coat)
+        f.put('hindShin' + side, tube((s * 0.14, 0.59, -0.52), (s * 0.14, 0.05, -0.47), 0.058, 0.042, 6), coat)
+        f.put('hindShin' + side, tube((s * 0.14, 0.07, -0.47), (s * 0.14, 0.0, -0.44), 0.060, 0.085, 6), dark)
+    # Saddle blanket with tassels, and a halter
+    arc = [(-0.27, 0.98), (-0.265, 1.24), (-0.19, 1.54), (0, 1.71), (0.19, 1.54), (0.265, 1.24), (0.27, 0.98)]
+    f.put('body', skin([[(-x, y, z) for x, y in arc] for z in (-0.40, 0.18)], close=False, caps=False), WHITE, NATION1)
+    for z0, z1 in ((-0.43, -0.36), (0.14, 0.21)): f.put('body', skin([[(-x * 1.03, y + 0.008, z) for x, y in arc] for z in (z0, z1)], close=False, caps=False), WHITE, NATION2)
+    for s in (-1, 1):
+        for z in (-0.34, -0.20, -0.06, 0.08): f.put('body', tube((s * 0.275, 0.99, z), (s * 0.280, 0.86, z), 0.020, 0.030, 4), WHITE, NATION2)
+    f.put('neck', loft([(1.685, 1.22, 0.076, 0.078), (1.675, 1.25, 0.073, 0.075)], 7, caps=False), WHITE, NATION1)
+
+
+def camel_rider(f): return Person(f, 'body', CAMEL_RIDER_AT, RIDER_SIZE, UPPER, SEATED)
+
+
+def caparison_horse(f, color=WHITE, team=NATION1, trim=WHITE, trim_team=NATION2, head=None):
+    """Knight's horse: cloth to the knees all round, in the nation's colours, with a chanfron on the face"""
+    def arc(k, low): return [(-0.33 * k, low), (-0.30 * k, 0.92), (-0.21 * k, 1.15), (0, 1.235), (0.21 * k, 1.15), (0.30 * k, 0.92), (0.33 * k, low)]
+    def sheet(sections, low): return skin([[(-x, y, z) for x, y in arc(k, low)] for z, k in sections], close=False, caps=False)
+    f.put('body', sheet(((-0.70, 0.62), (-0.52, 1.0), (-0.12, 1.02)), 0.46), color, team)
+    f.put('body', sheet(((0.14, 1.0), (0.42, 0.98), (0.58, 0.66)), 0.46), color, team)
+    f.put('body', sheet(((-0.12, 1.02), (0.14, 1.0)), 0.80), trim, trim_team)
+    f.put('body', skin([[(-0.20, 0.46, 0.58), (0, 0.44, 0.66), (0.20, 0.46, 0.58)], [(-0.13, 1.12, 0.56), (0, 1.14, 0.62), (0.13, 1.12, 0.56)]], close=False, caps=False), color, team)
+    for z0, z1, k in ((-0.52, -0.12, 1.03), (0.14, 0.42, 1.0)):
+        for s in (-1, 1): f.put('body', [flat((s * 0.338 * k, 0.45, z0), (s * 0.338 * k, 0.45, z1), (s * 0.334 * k, 0.53, z1)), flat((s * 0.338 * k, 0.45, z0), (s * 0.334 * k, 0.53, z1), (s * 0.334 * k, 0.53, z0))], trim, trim_team)
+    f.put('neck', loft([(1.04, 0.40, 0.180, 0.240), (1.22, 0.57, 0.148, 0.205), (1.42, 0.71, 0.122, 0.155), (1.52, 0.80, 0.112, 0.120)], 7, caps=False), color, team)
+    f.put('neck', loft([(1.55, 0.78, 0.112, 0.108), (1.46, 0.90, 0.104, 0.104), (1.34, 1.03, 0.080, 0.078)], 7, caps=False), head or color, PLAIN if head else team)
+
+
+def trebuchet(f):
+    """Two A-frames, a long throwing arm, a box of earth and stones for a weight"""
+    _carriage(f)
+    x, y, z = TREBUCHET_PIVOT
+    for s in (-1, 1):
+        for dz in (-0.46, 0.46): f.put('frame', tube((s * 0.29, 0.36, z + dz), (s * 0.24, y, z), 0.042, 0.036, 5), WOOD)
+        f.put('frame', tube((s * 0.29, 0.38, z), (s * 0.24, y, z), 0.032, 0.032, 5), WOOD)
+        f.put('frame', tube((s * 0.275, 0.72, z - 0.29), (s * 0.275, 0.72, z + 0.29), 0.026, 0.026, 4), DARK_WOOD)
+        # Shields of the crew's lord on the frame
+        f.put('frame', moved(plate(ring_points(0.115, 0.115, 8), 0.02, 0.02), multiply(translation((s * 0.325, 0.62, z)), rotation(0, 90 * s, 0))), WHITE, NATION1)
+    f.put('frame', tube((-0.30, y, z), (0.30, y, z), 0.045, 0.045, 6), (0.36, 0.36, 0.38))
+    f.put('arm', tube((0, 1.76, 0.56), (0, 0.40, -0.70), 0.066, 0.034, 6), DARK_WOOD)
+    for k in (0.25, 0.75): f.put('arm', tube((0, 1.76 - 1.36 * k - 0.02, 0.56 - 1.26 * k - 0.02), (0, 1.76 - 1.36 * k + 0.02, 0.56 - 1.26 * k + 0.02), 0.070, 0.070, 6), (0.84, 0.74, 0.52))
+    f.put('weight', tube((-0.10, 1.72, 0.52), (0.10, 1.72, 0.52), 0.030, 0.030, 5), (0.36, 0.36, 0.38))
+    f.put('weight', box((0, 1.42, 0.52), 0.34, 0.34, 0.34), WOOD)
+    for wy in (1.29, 1.55): f.put('weight', box((0, wy, 0.52), 0.36, 0.045, 0.36), (0.36, 0.36, 0.38))
+    for s in (-1, 1): f.put('weight', tube((s * 0.14, 1.60, 0.52), (s * 0.05, 1.73, 0.52), 0.018, 0.018, 4), (0.36, 0.36, 0.38))
+    f.put('shot', ball((0, 0.40, -0.52), 0.105, 0.100, 0.105, 7, 4), (0.58, 0.57, 0.54))
+    for sx in (-0.03, 0.03): f.put('arm', tube((sx, 0.41, -0.69), (sx * 2.5, 0.36, -0.53), 0.008, 0.008, 3), (0.86, 0.78, 0.60))
+    for px, pz in ((-0.12, -0.30), (0.11, -0.22)): f.put('frame', ball((px, 0.43, pz), 0.085, 0.080, 0.085, 6, 3), (0.52, 0.51, 0.49))
+
+
+def rocket_cart(f):
+    """Hwacha: a two-wheeled cart with a board of a hundred holes, a fire arrow in each"""
+    for s in (-1, 1): f.put('axleF', wheel((s * 0.46, 0.30, 0.44), 0.34, 8, 0.05, 0.045, 12), WOOD)
+    f.put('axleF', tube((-0.46, 0.30, 0.44), (0.46, 0.30, 0.44), 0.04, 0.04, 5), DARK_WOOD)
+    f.put('axleB', tube((-0.04, 0.22, -0.44), (0.04, 0.22, -0.44), 0.02, 0.02, 3), DARK_WOOD)
+    for s in (-1, 1):
+        f.put('frame', tube((s * 0.24, 0.42, 0.62), (s * 0.22, 0.62, -0.92), 0.040, 0.032, 5), WOOD)
+        f.put('frame', box((s * 0.28, 0.66, 0.38), 0.06, 0.56, 0.10), DARK_WOOD)
+    tilt = multiply(translation((0, 0.92, 0.36)), rotation(-24, 0, 0))
+    f.put('frame', moved(box((0, 0, 0), 0.76, 0.40, 0.46), tilt), (0.62, 0.40, 0.22))
+    f.put('frame', moved(box((0, 0, 0.0), 0.80, 0.44, 0.10), tilt), WHITE, NATION1)
+    f.put('frame', moved(box((0, 0, 0.235), 0.70, 0.35, 0.012), tilt), (0.16, 0.12, 0.10))
+    for row in range(4):
+        for column in range(7):
+            a = (-0.29 + column * 0.097, -0.13 + row * 0.087)
+            f.put('shot', moved(tube((*a, 0.10), (*a, 0.33), 0.012, 0.012, 3, caps=False), tilt), (0.86, 0.72, 0.46))
+            f.put('shot', moved(tube((*a, 0.33), (*a, 0.41), 0.022, 0.0, 3, caps=False), tilt), (0.50, 0.50, 0.53))
