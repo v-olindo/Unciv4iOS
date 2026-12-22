@@ -246,4 +246,30 @@ class Map3DTests {
         while (fight.advance(0.05f)) steps++
         assertTrue(steps < 100)
     }
+
+    @Test
+    fun `beyond the map's edge the land goes on without a gap`() {
+        for (worldWrap in listOf(false, true)) {
+            val grid = HexGrid3D(chaoticMap(worldWrap))
+            val field = TerrainField(grid)
+            val inside = TerrainField.Sample()
+            val beyond = TerrainField.Sample()
+            val places = HashSet<Pair<Int, Int>>()
+            for ((tile, sides) in grid.aprons) for (k in sides) {
+                assertEquals(-1, grid.neighbors[tile * 6 + k])
+                val x = grid.x[tile] + HexGrid3D.NEIGHBOR_X[k]
+                val z = grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k]
+                assertTrue("Two hexagons in one place", places.add((grid.wrapNear(x, 0.1f) * 4).toInt() to (z * 4).toInt()))
+                // The middle of the shared edge
+                val edgeX = grid.x[tile] + HexGrid3D.NEIGHBOR_X[k] / 2
+                val edgeZ = grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k] / 2
+                field.sample(tile, edgeX, edgeZ, inside)
+                assertTrue(field.sampleBeyond(edgeX, edgeZ, beyond))
+                assertEquals(inside.height, beyond.height, 0.01f)
+                assertTrue(field.sampleBeyond(x, z, beyond))
+            }
+            // With world wrap only the top and bottom have an edge
+            if (worldWrap) assertEquals(2 * grid.columns, places.size) else assertTrue(places.size > 2 * grid.columns)
+        }
+    }
 }

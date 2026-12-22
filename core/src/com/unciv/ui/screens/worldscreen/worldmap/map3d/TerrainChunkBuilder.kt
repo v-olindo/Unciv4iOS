@@ -39,7 +39,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             if (!isBeyond || !field.sampleBeyond(x, z, out, heightOnly)) field.sample(tile, x, z, out, heightOnly)
         }
         // Two small unsigned shorts in the space of one float
-        val mayBeShaded = !isBeyond && isNearHighGround(tile)
+        val shadeSteps = if (isBeyond) 0 else shadeSteps(tile)
         // Beyond the map there is nothing to paint on
         val tileCoord = Float.fromBits(if (isBeyond) grid.rows shl 16 else (grid.row[tile] shl 16) or grid.column[tile])
         forEachPoint { a, b ->
@@ -56,38 +56,43 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             writer.put(sample.height)
             writer.put(z)
             writer.put(MeshWriter.packBytes(0.5f - slopeX / length / 2, 0.5f - slopeZ / length / 2, sample.river, edgeDistance(a, b) / DETAIL.toFloat()))
-            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, light(sample, x, z, mayBeShaded)))
+            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, light(sample, x, z, shadeSteps)))
             writer.put(MeshWriter.packBytes(sample.grass, sample.sand, sample.rock, sample.snow))
             writer.put(tileCoord)
         }
     }
 
     /** On land how sunny it is; under water how ruffled the surface is */
-    private fun light(sample: TerrainField.Sample, x: Float, z: Float, mayBeShaded: Boolean) = when {
+    private fun light(sample: TerrainField.Sample, x: Float, z: Float, shadeSteps: Int) = when {
         sample.height < -0.03f -> mix(1f, field.wind(x, z), smoothStep(-0.03f, -0.12f, sample.height))
-        mayBeShaded -> sunlight(x, z, visibleHeight(sample))
+        shadeSteps > 0 -> sunlight(x, z, visibleHeight(sample), shadeSteps)
         else -> 1f
     }
 
-    /** Whether anything high enough to shade it lies towards the sun */
-    private fun isNearHighGround(tile: Int): Boolean {
-        if (field.isHigh(tile)) return true
+    /** How many of [SHADE_STEPS] towards the sun can matter: hills only shade what is close to them */
+    private fun shadeSteps(tile: Int): Int {
+        if (field.isMountain(tile)) return SHADE_STEPS.size
+        var steps = if (field.isHill(tile)) 3 else 0
         for (k in SUNWARD) {
             val neighbor = grid.neighbors[tile * 6 + k]
-            if (neighbor >= 0 && (field.isHigh(neighbor) || SUNWARD.any { grid.neighbors[neighbor * 6 + it].let { next -> next >= 0 && field.isHigh(next) } })) return true
+            if (neighbor < 0) continue
+            if (field.isMountain(neighbor) || SUNWARD.any { grid.neighbors[neighbor * 6 + it].let { next -> next >= 0 && field.isMountain(next) } }) return SHADE_STEPS.size
+            if (field.isHill(neighbor)) steps = 3
         }
-        return false
+        return steps
     }
 
     /** How much of the sun reaches this point past the land around it: 1 all, 0 nothing */
-    private fun sunlight(x: Float, z: Float, height: Float): Float {
+    private fun sunlight(x: Float, z: Float, height: Float, steps: Int): Float {
         var shade = 0f
-        for (distance in SHADE_STEPS) {
+        for (step in 0 until steps) {
+            val distance = SHADE_STEPS[step]
             val atX = x - ShadowCasters.DIRECTION_X * distance
             val atZ = z - ShadowCasters.DIRECTION_Z * distance
             val tile = grid.tileAt(atX, atZ)
             if (tile < 0) continue
             val ray = height + distance / ShadowCasters.LENGTH
+            if (ray > Map3DCamera.MAX_TERRAIN_HEIGHT) break
             shade = max(shade, (field.surfaceHeight(tile, grid.wrapNear(atX, grid.x[tile]), atZ, slope) - ray) / (0.08f + 0.12f * distance))
         }
         return 1 - min(1f, shade)

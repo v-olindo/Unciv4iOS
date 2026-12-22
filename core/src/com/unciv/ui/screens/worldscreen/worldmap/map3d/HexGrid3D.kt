@@ -98,7 +98,8 @@ class HexGrid3D(
         val aprons = HashMap<Int, ArrayList<Int>>()
         for (i in 0 until size) for (k in 0 until 6) {
             if (neighbors[i * 6 + k] >= 0) continue
-            val place = round((x[i] + NEIGHBOR_X[k]) * 4).toInt() to round((z[i] + NEIGHBOR_Z[k]) * 4).toInt()
+            // Where the world wraps around, one place has two addresses
+            val place = round((wrapNear(x[i] + NEIGHBOR_X[k], 0.1f)) * 4).toInt() to round((z[i] + NEIGHBOR_Z[k]) * 4).toInt()
             if (seen.add(place)) aprons.getOrPut(i) { ArrayList() }.add(k)
         }
         this.aprons = aprons

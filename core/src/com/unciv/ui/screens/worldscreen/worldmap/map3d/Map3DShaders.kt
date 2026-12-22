@@ -422,3 +422,11 @@ void main() { gl_FragColor = vec4(graded(mix(v_color, u_tint.rgb, u_tint.a)) * v
 """
     }
 }
+
+// Compilers drop uniforms that make no difference to the result, and each device's compiler has its own idea of which. libGDX treats setting a
+// missing one as an error, so every uniform is set through these.
+internal fun ShaderProgram.set(name: String, value: Int) { if (hasUniform(name)) setUniformi(name, value) }
+internal fun ShaderProgram.set(name: String, x: Float) { if (hasUniform(name)) setUniformf(name, x) }
+internal fun ShaderProgram.set(name: String, x: Float, y: Float) { if (hasUniform(name)) setUniformf(name, x, y) }
+internal fun ShaderProgram.set(name: String, x: Float, y: Float, z: Float) { if (hasUniform(name)) setUniformf(name, x, y, z) }
+internal fun ShaderProgram.set(name: String, x: Float, y: Float, z: Float, w: Float) { if (hasUniform(name)) setUniformf(name, x, y, z, w) }

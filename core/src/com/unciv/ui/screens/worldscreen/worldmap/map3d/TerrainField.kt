@@ -179,11 +179,8 @@ class TerrainField(private val grid: HexGrid3D) {
         return Look(color.r * 0.85f, color.g * 0.85f, color.b * 0.85f, grass = 0.5f, sand = 0.3f)
     }
 
-    /** Whether it throws a shadow worth looking for */
-    fun isHigh(tile: Int) = when (reliefs[tile]) {
-        Relief.Mountain, Relief.Hill, Relief.Crater -> true
-        else -> false
-    }
+    fun isMountain(tile: Int) = reliefs[tile] == Relief.Mountain
+    fun isHill(tile: Int) = reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 
     fun isWater(tile: Int) = when (reliefs[tile]) {
         Relief.Coast, Relief.Ocean, Relief.Lake, Relief.Ice, Relief.Atoll -> true

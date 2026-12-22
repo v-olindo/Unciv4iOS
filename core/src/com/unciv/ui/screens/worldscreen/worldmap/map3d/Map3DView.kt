@@ -718,8 +718,8 @@ internal class Map3DView(
             val civ = figure.unit.civ()
             UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
             val heading = headingOf(figure)
-            shader.setUniformf("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
-            shader.setUniformf("u_alpha", figure.alpha)
+            shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
+            shader.set("u_alpha", figure.alpha)
             if (figure.alpha < 1f) Gdx.gl.glEnable(GL20.GL_BLEND)
             for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale

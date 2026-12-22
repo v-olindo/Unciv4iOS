@@ -241,11 +241,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glActiveTexture(GL20.GL_TEXTURE0)
 
         val grounds = begin(shaders.terrain, camera, time)
-        grounds.setUniformi("u_detail", 2)
+        grounds.set("u_detail", 2)
         setTileUniforms(grounds)
-        grounds.setUniformf("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
-        grounds.setUniformf("u_grid", 0.28f)
-        grounds.setUniformf("u_near", smoothStep(14f, 7f, camera.groundFar))
+        grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
+        grounds.set("u_grid", 0.28f)
+        grounds.set("u_near", smoothStep(14f, 7f, camera.groundFar))
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
             // What lies beyond the map's edge counts as well
@@ -262,7 +262,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         gl.glDepthMask(false)
         val decals = begin(shaders.decal, camera, time)
-        decals.setUniformf("u_shading", 1f)
+        decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
 
         gl.glDepthMask(true)
@@ -277,7 +277,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
         updateFauna(time, isCoarse)
         fauna.mesh?.let {
-            props.setUniformf("u_offsetX", 0f)
+            props.set("u_offsetX", 0f)
             render(it, props, 0, it.numIndices)
         }
 
@@ -285,16 +285,16 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthMask(false)
         arrows.mesh?.let {
             decals.bind()
-            decals.setUniformf("u_shading", 0f)
-            decals.setUniformf("u_offsetX", 0f)
+            decals.set("u_shading", 0f)
+            decals.set("u_offsetX", 0f)
             render(it, decals, 0, it.numIndices)
         }
 
         val images = begin(shaders.billboard, camera, time)
-        images.setUniformi("u_texture", 0)
-        images.setUniformf("u_up", camera.gdxCamera.up)
-        images.setUniformf("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
-        images.setUniformf("u_offsetX", 0f)
+        images.set("u_texture", 0)
+        images.set("u_up", camera.gdxCamera.up.x, camera.gdxCamera.up.y, camera.gdxCamera.up.z)
+        images.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
+        images.set("u_offsetX", 0f)
         stats.drawCalls += shadows.draw(images)
         stats.drawCalls += fauna.shadows.draw(images)
         forEachVisible(images) { chunk -> chunk.scenery?.let { stats.drawCalls += it.sprites.draw(images) } }
@@ -307,7 +307,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
         images.bind()
-        images.setUniformf("u_offsetX", 0f)
+        images.set("u_offsetX", 0f)
         stats.drawCalls += sprites.draw(images)
 
         // Leave things as Scene2D expects them
@@ -320,30 +320,25 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private fun begin(shader: ShaderProgram, camera: Map3DCamera, time: Float): ShaderProgram {
         shader.bind()
         shader.setUniformMatrix("u_projView", camera.gdxCamera.combined)
-        // Not every shader uses all of these, and unused uniforms are compiled away
-        if (shader.hasUniform("u_fog")) {
-            shader.setUniformi("u_fog", 1)
-            shader.setUniformf("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
-        }
-        if (shader.hasUniform("u_shadow")) {
-            shader.setUniformi("u_shadow", 4)
-            shader.setUniformf("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
-        }
-        if (shader.hasUniform("u_view")) shader.setUniformf("u_view", viewX, viewY, 1f / viewWidth, 1f / viewHeight)
-        if (shader.hasUniform("u_time")) shader.setUniformf("u_time", time)
+        shader.set("u_fog", 1)
+        shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
+        shader.set("u_shadow", 4)
+        shader.set("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
+        shader.set("u_view", viewX, viewY, 1f / viewWidth, 1f / viewHeight)
+        shader.set("u_time", time)
         return shader
     }
 
     /** For shaders that look things up by tile */
     private fun setTileUniforms(shader: ShaderProgram) {
-        shader.setUniformi("u_tiles", 3)
-        shader.setUniformf("u_tilesSize", paint.sizeX, paint.sizeY)
-        shader.setUniformf("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
+        shader.set("u_tiles", 3)
+        shader.set("u_tilesSize", paint.sizeX, paint.sizeY)
+        shader.set("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
     }
 
     private inline fun forEachVisible(shader: ShaderProgram, action: (Chunk) -> Unit) {
         for (i in visibleChunks.indices) {
-            shader.setUniformf("u_offsetX", visibleOffsets[i])
+            shader.set("u_offsetX", visibleOffsets[i])
             action(visibleChunks[i])
         }
     }
@@ -361,8 +356,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     private fun drawBackdrop(camera: Map3DCamera) {
         val shader = begin(shaders.backdrop, camera, 0f)
-        shader.setUniformi("u_detail", 2)
-        shader.setUniformf("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
+        shader.set("u_detail", 2)
+        shader.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
         val halfWidth = max(camera.groundHalfWidthFar, camera.groundHalfWidthNear) + 2f
         val left = camera.targetX - halfWidth
         val right = camera.targetX + halfWidth
