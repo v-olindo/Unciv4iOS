@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -11,6 +12,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
+import com.unciv.ui.theme.ThemeStyles
 
 /**
  *  The widgets of the city screen and where they are, see docs/ios-port/City-screen.md.
@@ -116,7 +118,12 @@ class CityPanels(private val cityScreen: CityScreen) {
             handle.touchable = Touchable.enabled
             // Narrower than the area that can be tapped, to hide less of the map
             val visible = Table().apply { background = style.chip() }
-            visible.add(style.arrow(if (isLeft == isCollapsed) Align.right else Align.left, style.touch * 0.3f))
+            // A panel's edge and where it goes, so that it doesn't look like the arrows to the next city
+            val edge = ImageGetter.getDot(ThemeStyles.headingColor)
+            val arrow = style.arrow(if (isLeft == isCollapsed) Align.right else Align.left, style.touch * 0.26f)
+            if (isLeft) visible.add(edge).size(4f, style.touch * 0.42f).padRight(5f)
+            visible.add(arrow)
+            if (!isLeft) visible.add(edge).size(4f, style.touch * 0.42f).padLeft(5f)
             handle.add(visible).size(style.touch * 0.7f, style.touch).expandX().align(if (isLeft) Align.left else Align.right)
             handle.setSize(style.touch, style.touch)
             handle.setPosition(if (isLeft) mapArea.x else mapArea.x + mapArea.width, mapArea.y, if (isLeft) Align.bottomLeft else Align.bottomRight)
@@ -205,6 +212,9 @@ class CityPanels(private val cityScreen: CityScreen) {
         info.update()
         updateCard()
     }
+
+    /** @see CityCard.onPurchase */
+    fun onPurchase() = card.onPurchase()
 
     private fun updateCard() {
         chips.update(mapArea.width)
