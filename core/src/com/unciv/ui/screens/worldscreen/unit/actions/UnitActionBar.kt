@@ -104,9 +104,10 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         return button
     }
 
-    /** The picker would only list things that can't be built here */
+    /** There is nothing to build here, or the picker would only list things that can't be built */
     private fun isNothingToBuild(unit: MapUnit, action: UnitAction): Boolean {
-        if (action.type != UnitActionType.ConstructImprovement || action.action == null) return false
+        if (action.type != UnitActionType.ConstructImprovement) return false
+        if (action.action == null) return unit.hasMovement() // without movement it's just disabled
         val tile = unit.getTile()
         if (tile.hasImprovementInProgress()) return false
         return tile.ruleset.tileImprovements.values.none {
