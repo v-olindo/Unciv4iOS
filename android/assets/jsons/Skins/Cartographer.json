@@ -368,6 +368,15 @@
         "a": 1
       }
     },
+    "OverviewScreen/Empire/Card": {
+      "image": "PanelQuiet",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
     "NewGameScreen/QuickSetup/Card": {
       "image": "Panel",
       "tint": {
@@ -378,7 +387,7 @@
       }
     },
     "NewGameScreen/QuickSetup/CardSelected": {
-      "image": "RowSelected",
+      "image": "ButtonSelected",
       "tint": {
         "r": 1,
         "g": 1,
@@ -669,6 +678,75 @@
       }
     },
     "General/Tooltip": {
+      "image": "PaperCard",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1686,
+        "g": 0.1255,
+        "b": 0.0745,
+        "a": 1.0
+      }
+    },
+    "General/Panels/Panel": {
+      "image": "Panel",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Card": {
+      "image": "PanelLarge",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Chip": {
+      "image": "Chip",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Row": {
+      "image": "Row",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/RowSelected": {
+      "image": "RowSelected",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "General/Panels/Section": {
+      "image": "Header",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "DiplomacyScreen/Scene": {
       "image": "PaperCard",
       "tint": {
         "r": 1,

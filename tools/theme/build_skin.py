@@ -359,8 +359,9 @@ def config():
     use("ButtonNegativeDown", "General/Button/NegativeDown")
     use("Field", "General/TextField", "General/KeyCapturingButton")
     use("PanelQuiet", "General/List")
+    use("PanelQuiet", "OverviewScreen/Empire/Card")
     use("Panel", "NewGameScreen/QuickSetup/Card")
-    use("RowSelected", "NewGameScreen/QuickSetup/CardSelected")
+    use("ButtonSelected", "NewGameScreen/QuickSetup/CardSelected")
     # The whole map editor tool drawer draws this, not just its handle
     use("PanelQuiet", "MapEditor/MapEditorToolsDrawer/Handle")
 
@@ -383,6 +384,15 @@ def config():
     use("PaperFlat", "WorldScreen/Minimap/Background")
     use("Paper", "WorldScreen/Notification", "OverviewScreen/NotificationOverviewTable/Notification")
     use("PaperCard", "WorldScreen/AlertToast", "General/ToastPopup", "General/Tooltip", text="text-on-paper")
+
+    # Screens made of panels (PanelStyle): city, diplomacy
+    use("Panel", "General/Panels/Panel")
+    use("PanelLarge", "General/Panels/Card")
+    use("Chip", "General/Panels/Chip")
+    use("Row", "General/Panels/Row")
+    use("RowSelected", "General/Panels/RowSelected")
+    use("Header", "General/Panels/Section")
+    use("PaperCard", "DiplomacyScreen/Scene", text="text-on-paper")
 
     # Everything else: base theme only
     use("Scrim", "General/Popup/Background")

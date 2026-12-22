@@ -78,7 +78,9 @@ open class TabbedPager(
     private val headerPadding: Float = 10f,
     separatorColor: Color = Color.CLEAR,
     private val shortcutScreen: BaseScreen? = null,
-    capacity: Int = 4
+    capacity: Int = 4,
+    /** Put each tab's icon above its caption, so more tabs fit side by side */
+    private val stackedHeader: Boolean = false
 ) : Table() {
 
     private var dimW: DimensionMeasurement
@@ -151,7 +153,14 @@ open class TabbedPager(
                     iconCell.size(iconSize)
                 iconCell.padRight(pager.headerPadding * 0.5f)
             }
+            if (pager.stackedHeader && icon != null) stack(if (iconSize != 0f) iconSize * 1.5f else 28f)
             ThemeStyles.setSelected(this, false, pager.highlightColor)
+        }
+        private fun IconTextButton.stack(size: Float) {
+            clearChildren()
+            add(icon).size(size).row()
+            add(label)
+            pad(4f, 6f, 4f, 6f)
         }
         var buttonX = 0f
         var buttonW = 0f

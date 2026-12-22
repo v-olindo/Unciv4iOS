@@ -11,7 +11,7 @@ BAY, DUN, GREY, CHESTNUT = (0.46, 0.27, 0.15), (0.74, 0.58, 0.36), (0.74, 0.72, 
 SEATED = dict(STAND, hips=(0, 0, 0), legR=(-52, 0, -34), shinR=(58, 0, 20), legL=(-52, 0, 34), shinL=(58, 0, -20))
 
 
-def rider(f): return Person(f, 'body', RIDER_AT, RIDER_SIZE, UPPER, SEATED)
+def rider(f): return Person(f, 'body', RIDER_AT, RIDER_SIZE, UPPER + (('flash',) if 'flash' in f.bones else ()), SEATED)
 
 
 # --- Horses
@@ -273,10 +273,10 @@ def ballista(f):
     for turn in (0, 90): f.put('shot', moved(box((0, 0, 0), 0.11, 0.010, 0.13), multiply(translation((0, 0.895, -0.28)), rotation(0, 0, turn + 45))), WHITE, NATION2)
 
 
-def crew(f, bone='frame'):
+def crew(f, bone='frame', apart=0.26):
     pose = dict(STAND, armR=(-74, 0, -4), foreR=(-20, 0, 0), armL=(-74, 0, 4), foreL=(-20, 0, 0))
     x, y, z = PUSHERS_AT
-    return [Person(f, bone, (x + dx, y, z + 0.10), PUSHERS_SIZE, _PUSH, pose) for dx in (-0.26, 0.26)]
+    return [Person(f, bone, (x + dx, y, z + 0.10), PUSHERS_SIZE, _PUSH, pose) for dx in (-apart, apart)]
 
 
 def barding(f, metal=(0.70, 0.71, 0.74), trim=WHITE, trim_team=NATION1):

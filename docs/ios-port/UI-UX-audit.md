@@ -84,6 +84,7 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
     - Lenses are the most-modded part of the Civ VI UI ("More Lenses", CQUI). [civ]
 
 12. **City screen. [seen]**
+    - **Done:** see `City-screen.md`.
     - A large "Raze city" button sits top-centre on your own capital.
     - Picking a build takes two steps: tap the row, then tap "+". Tapping the row only highlights it.
     - Tile-purchase prices are tiny red "34"s on the hexes.
@@ -102,6 +103,7 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
     - Finishing a tech has no reward moment. Civ VI's narrated quotes were widely praised. [civ]
 
 14. **Diplomacy. [seen]**
+    - **Done:** see `Diplomacy.md`.
     - The HUD button is an unlabelled speech-bubble icon.
     - The screen opens with an empty right-hand pane until you pick someone.
     - Leaders are represented by nation icons; there are no portraits. [code] None of the 34 leaders has portrait art in the repo, although Unciv does support portraits from mods.

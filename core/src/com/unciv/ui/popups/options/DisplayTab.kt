@@ -72,6 +72,8 @@ internal class DisplayTab(
         addCheckbox("Classic tech and policy screens", settings::classicPickerScreens)
         addCheckbox("Never close popups by clicking outside", settings::forbidPopupClickBehindToClose)
         addCheckbox("Use circles to indicate movable tiles", settings::useCirclesToIndicateMovableTiles, updateWorld = true)
+        addCheckbox("Classic city screen", settings::useClassicCityScreen)
+        addCheckbox("Classic diplomacy screen", settings::useClassicDiplomacyScreen)
         addPediaUnitArtSizeSlider()
 
         addHeader("Visual Hints")

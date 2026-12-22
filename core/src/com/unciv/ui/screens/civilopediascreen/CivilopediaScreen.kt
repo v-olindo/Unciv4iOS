@@ -142,6 +142,8 @@ class CivilopediaScreen(
             )
 
         var currentY = -1f
+        // Portrait phones: smaller names and a wider list, or most names would be cut off
+        val isNarrowPhone = Display.isPhoneSized() && isNarrowerThan4to3()
         var currentSubCategory: String? = null
 
         for (entry in entries) {
@@ -158,7 +160,7 @@ class CivilopediaScreen(
                 else
                     entryButton.add(entry.image).padLeft(10f)
             entryButton.left().add(entry.name
-                .toLabel(Color.WHITE, 25, hideIcons = true)).pad(10f)
+                .toLabel(Color.WHITE, if (isNarrowPhone) 19 else 25, hideIcons = true)).pad(10f)
             entryButton.onClick { selectEntry(entry) }
             entryButton.name = entry.name               // make button findable
 
@@ -290,7 +292,11 @@ class CivilopediaScreen(
         val descriptionTable = Table()
         descriptionTable.add(flavourTable).padTop(7f).padBottom(5f).row()  // 2f of that 7f is used up by Portrait painting e.g. a Nation's outer border *outside its bounds*
         val entrySplitPane = SplitPane(entrySelectScroll, ScrollPane(descriptionTable), false, skin)
-        entrySplitPane.splitAmount = if (Display.isPhoneSized()) 0.35f else 0.3f  // long entry names
+        entrySplitPane.splitAmount = when {  // long entry names
+            !Display.isPhoneSized() -> 0.3f
+            isNarrowerThan4to3() -> 0.48f
+            else -> 0.35f
+        }
         entryTable.addActor(entrySplitPane)
         entrySplitPane.setFillParent(true)
         entrySplitPane.pack()  // ensure selectEntry has correct entrySelectScroll.height and maxY
