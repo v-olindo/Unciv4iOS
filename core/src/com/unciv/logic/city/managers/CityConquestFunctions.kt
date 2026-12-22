@@ -19,6 +19,7 @@ import com.unciv.logic.map.mapunit.UnitPromotions
 import com.unciv.logic.trade.TradeLogic
 import com.unciv.logic.trade.TradeOffer
 import com.unciv.logic.trade.TradeOfferType
+import com.unciv.models.ruleset.Building
 import com.unciv.models.ruleset.unique.GameContext
 import com.unciv.models.ruleset.unique.UniqueTriggerActivation
 import com.unciv.models.ruleset.unique.UniqueType
@@ -60,19 +61,28 @@ class CityConquestFunctions(val city: City) {
     }
 
     private fun destroyBuildingsOnCapture() {
+        for (building in getBuildingsDestroyedOnCapture()) city.cityConstructions.removeBuilding(building)
+    }
+
+    /** Known in advance, because chance depends on the place only */
+    fun getBuildingsDestroyedOnCapture(): List<Building> {
+        val random = Random(city.getCenterTile().position.hashCode())
+        random.nextInt(40) // The first one is for the gold
         // Possibly remove other buildings
-        for (building in city.cityConstructions.getBuiltBuildings()) {
+        return city.cityConstructions.getBuiltBuildings().toList().filter { building ->
             when {
-                building.hasUnique(UniqueType.NotDestroyedWhenCityCaptured) || building.isWonder -> continue
-                building.hasUnique(UniqueType.IndicatesCapital, city.state) -> continue // Palace needs to stay a just a bit longer so moveToCiv isn't confused
-                building.hasUnique(UniqueType.MovesToNewCapital, city.state) -> continue // Will move to the civ's new capital
-                building.hasUnique(UniqueType.DestroyedWhenCityCaptured) ->
-                    city.cityConstructions.removeBuilding(building)
+                building.hasUnique(UniqueType.NotDestroyedWhenCityCaptured) || building.isWonder -> false
+                building.hasUnique(UniqueType.IndicatesCapital, city.state) -> false // Palace needs to stay a just a bit longer so moveToCiv isn't confused
+                building.hasUnique(UniqueType.MovesToNewCapital, city.state) -> false // Will move to the civ's new capital
+                building.hasUnique(UniqueType.DestroyedWhenCityCaptured) -> true
                 // Regular buildings have a 34% chance of removal
-                tileBasedRandom.nextInt(100) < 34 -> city.cityConstructions.removeBuilding(building)
+                else -> random.nextInt(100) < 34
             }
         }
     }
+
+    @Readonly
+    fun getPopulationLostOnCapture() = if (city.population.population > 1) 1 + city.population.population / 4 else 0
 
     private fun removeAutoPromotion() {
         city.unitShouldUseSavedPromotion = HashMap<String, Boolean>()
@@ -132,7 +142,7 @@ class CityConquestFunctions(val city: City) {
         city.avoidGrowth = false // reset settings
         city.setCityFocus(CityFocus.NoFocus) // reset settings
         if (city.population.population > 1)
-            city.population.addPopulation(-1 - city.population.population / 4) // so from 2-4 population, remove 1, from 5-8, remove 2, etc.
+            city.population.addPopulation(-getPopulationLostOnCapture()) // so from 2-4 population, remove 1, from 5-8, remove 2, etc.
         city.reassignAllPopulation()
 
         if (!reconqueredCityWhileStillInResistance && city.foundingCivObject != receivingCiv) {

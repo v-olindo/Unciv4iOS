@@ -1,0 +1,419 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
+
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+import kotlin.random.Random
+
+/**
+ *  Where everything in a city goes. Knows nothing of drawing, so it can be tested alone. Coordinates are relative to the tile's middle.
+ *
+ *  Streets come first: a grid turned to the lie of the land, bent for cities that grew without a plan. Houses line them, back to back,
+ *  nearest to the centre first until the people are housed. The outline follows from that, so no two cities have the same, and walls follow it.
+ *
+ *  @param houses Sizes of the plans to choose from, small and rural ones first
+ *  @param bend How far streets stray from straight lines
+ *  @param isWalled Walls keep a city together. Without them it frays: lanes run out into the country with a house here and there, each with its garden.
+ *  @param cost How much people would rather not live at a place, in world units further from the centre. [NOWHERE] or more: nobody does.
+ *  @param isLand Whether something can stand there
+ */
+class CityPlan(
+    private val random: Random, private val population: Int, private val centre: Size, private val centreZ: Float, houses: List<Size>, private val bend: Float, private val turn: Float,
+    private val isWalled: Boolean = true, private val cost: (Float, Float) -> Float = { _, _ -> 0f }, private val isLand: (Float, Float) -> Boolean
+) {
+    class Size(val name: String, val width: Float, val depth: Float)
+
+    /** @param rank 0 in the middle, 1 at the edge of the city */
+    class Lot(val x: Float, val z: Float, val turn: Float, val house: Size, val scaleX: Float, val scaleZ: Float, val rank: Float)
+
+    class Box(val x: Float, val z: Float, val turn: Float, val halfWidth: Float, val halfDepth: Float) {
+        private val c = cos(turn)
+        private val s = sin(turn)
+        fun distance(atX: Float, atZ: Float): Float {
+            val dx = atX - x
+            val dz = atZ - z
+            return hypot(max(0f, abs(dx * c - dz * s) - halfWidth), max(0f, abs(dx * s + dz * c) - halfDepth))
+        }
+        /** Whether a circle touches it */
+        fun touches(atX: Float, atZ: Float, radius: Float) = distance(atX, atZ) < radius
+    }
+
+    private fun Box.corners() = listOf(-1 to -1, 1 to -1, -1 to 1, 1 to 1).map { (a, b) ->
+        floatArrayOf(x + a * halfWidth * cos(turn) + b * halfDepth * sin(turn), z - a * halfWidth * sin(turn) + b * halfDepth * cos(turn))
+    }
+
+    private val plans = houses
+    private val taken = ArrayList<Box>()
+    private val phase = random.nextFloat() * 6f
+    /** Cities stretch along a valley, a road or the shore */
+    private val stretch = random.nextFloat() * 0.25f + 0.28f
+    private val stretchAngle = random.nextFloat() * PI.toFloat()
+    val lots = ArrayList<Lot>()
+    /** Ways out into the country, x and z of points along each */
+    val lanes = ArrayList<List<FloatArray>>()
+    /** Behind the houses at the lanes */
+    val gardens = ArrayList<Box>()
+    /** Distance of the outline from the middle, in equal steps of angle, beginning at +x and turning towards +z */
+    val outline = FloatArray(OUTLINE_POINTS)
+
+    /** From the city's own directions (v is towards the viewer) to the map's */
+    private fun mapX(u: Float, v: Float) = u * cos(turn) + v * sin(turn) + bendAt(v * 1.9f + phase)
+    private fun mapZ(u: Float, v: Float) = -u * sin(turn) + v * cos(turn) + bendAt(u * 2.2f + phase * 2)
+    private fun bendAt(at: Float) = bend * (sin(at * 1.7f) + 0.5f * sin(at * 3.9f + 1f))
+
+    /** Keeps an area free of houses: wonders, public buildings */
+    fun reserve(x: Float, z: Float, turn: Float, width: Float, depth: Float) {
+        taken.add(Box(x, z, turn, width / 2 + 0.012f, depth / 2 + 0.012f))
+    }
+
+    private val columns = floatArrayOf(-0.97f, -0.65f, -0.33f, 0f, 0.34f, 0.65f, 0.97f)
+    private val rows = floatArrayOf(-0.99f, -0.69f, -0.39f, -0.09f, 0.21f, 0.51f, 0.81f)
+
+    /** Finds room for a public building near the centre and reserves it.
+     *  @return null if there is none, else x, z and the direction it faces */
+    fun place(width: Float, depth: Float): FloatArray? {
+        var best: FloatArray? = null
+        var bestScore = Float.MAX_VALUE
+        for (i in 0 until columns.size - 1) for (k in 0 until rows.size - 1) {
+            val u = (columns[i] + columns[i + 1]) / 2
+            val v = (rows[k] + rows[k + 1]) / 2
+            val x = mapX(u, v)
+            val z = mapZ(u, v)
+            val distance = hypot(x, z)
+            // To the sides of the avenue, where nothing hides it
+            val score = distance + abs(abs(u) - 0.35f) * 0.3f - v * 0.35f
+            if (score >= bestScore || distance > 0.80f) continue
+            val radius = min(width, depth) / 2
+            val reach = max(0f, max(width, depth) / 2 - radius)
+            val alongX = if (width > depth) cos(turn) else sin(turn)
+            val alongZ = if (width > depth) -sin(turn) else cos(turn)
+            if ((-1..1).any { step -> !isFree(x + alongX * reach * step, z + alongZ * reach * step, radius, centreMargin = 0.01f) }) continue
+            if (!isDry(x, z, turn, width, depth)) continue
+            bestScore = score
+            best = floatArrayOf(x, z, turn)
+        }
+        best?.let { reserve(it[0], it[1], turn, width, depth) }
+        return best
+    }
+
+    private val centreBox = Box(0f, centreZ, turn, centre.width / 2, centre.depth / 2)
+
+    private fun isFree(x: Float, z: Float, radius: Float, centreMargin: Float = 0.015f): Boolean {
+        if (centreBox.touches(x, z, radius + centreMargin)) return false
+        // The avenue
+        val u = x * cos(turn) - z * sin(turn)
+        val v = x * sin(turn) + z * cos(turn)
+        if (v > 0f && abs(u) < radius + AVENUE / 2) return false
+        return taken.none { it.touches(x, z, radius) }
+    }
+
+    private fun isDry(x: Float, z: Float, turn: Float, width: Float, depth: Float): Boolean {
+        for (a in -1..1) for (b in -1..1) {
+            val u = a * width * 0.55f
+            val v = b * depth * 0.55f
+            if (!isLand(x + u * cos(turn) + v * sin(turn), z - u * sin(turn) + v * cos(turn))) return false
+        }
+        return true
+    }
+
+    /** Lines the streets with houses. To be called after everything else has its place. */
+    fun settle() {
+        val found = ArrayList<Lot>()
+        for (i in 0 until columns.size - 1) for (k in 0 until rows.size - 1) {
+            val left = columns[i] + STREET / 2
+            val right = columns[i + 1] - STREET / 2
+            val back = rows[k] + STREET / 2
+            val front = rows[k + 1] - STREET / 2
+            fill(left, right, front, isFacingFront = true, found)
+            fill(left, right, back, isFacingFront = false, found)
+        }
+        found.sortBy { it.rank }
+        val count = min(4 + (population * (if (isWalled) 1.6f else 1.45f)).toInt(), 90)
+        val edge = found.getOrNull(count - 1)?.rank ?: found.lastOrNull()?.rank ?: 1f
+        for (lot in found.take(count)) lots.add(Lot(lot.x, lot.z, lot.turn, lot.house, lot.scaleX, lot.scaleZ, lot.rank / edge))
+        trace()
+        fillGaps()
+        if (!isWalled) outskirts()
+    }
+
+    private fun outskirts() {
+        var left = 2 + min(population / 2, 10)
+        val directions = (0..3).map { turn + it * PI.toFloat() / 2 + (if (it == 0) 0f else random.nextFloat() * 0.7f - 0.35f) }
+        for ((k, direction) in directions.withIndex()) {
+            val alongX = sin(direction)
+            val alongZ = cos(direction)
+            val from = reach(atan2(alongZ, alongX)) - 0.10f
+            val sway = random.nextFloat() * 0.16f - 0.08f
+            val lane = ArrayList<FloatArray>()
+            for (i in 0..8) {
+                val at = mix(from, 0.98f, i / 8f)
+                val aside = if (k == 0) 0f else sway * sin((at - from) * 5f)
+                val x = alongX * at + alongZ * aside
+                val z = alongZ * at - alongX * aside
+                if (!isLand(x, z) || cost(x, z) >= NOWHERE) break
+                lane.add(floatArrayOf(x, z))
+            }
+            if (lane.size > 2) lanes.add(lane)
+        }
+        // The first houses along a lane before the last ones
+        for (step in 1..7) for (lane in lanes) for (side in intArrayOf(-1, 1)) {
+            if (left <= 0 || random.nextInt(8) < step - 1) continue
+            val a = lane.getOrNull(step - 1) ?: continue
+            val b = lane.getOrNull(step) ?: continue
+            val length = hypot(b[0] - a[0], b[1] - a[1])
+            // To the side of the lane
+            val sideX = -(b[1] - a[1]) / length * side
+            val sideZ = (b[0] - a[0]) / length * side
+            val plan = plans[random.nextInt(min(3, plans.size))]
+            val facing = atan2(-sideX, -sideZ) + random.nextFloat() * 0.4f - 0.2f
+            val shift = random.nextFloat()
+            val out = LANE / 2 + plan.depth / 2 + 0.02f + random.nextFloat() * 0.03f
+            val x = mix(a[0], b[0], shift) + sideX * out
+            val z = mix(a[1], b[1], shift) + sideZ * out
+            if (!isOnTile(x, z) || cost(x, z) >= NOWHERE || !isOpen(x, z, plan.width / 2) || gardens.any { it.touches(x, z, plan.width / 2) } || lanes.any { isNearLane(it, x, z, plan.depth / 2) }) continue
+            if (!isDry(x, z, facing, plan.width, plan.depth)) continue
+            lots.add(Lot(x, z, facing, plan, 0.95f, 0.95f, 1f))
+            left--
+            val back = plan.depth / 2 + 0.075f
+            val gardenX = x + sideX * back
+            val gardenZ = z + sideZ * back
+            if (isOnTile(gardenX, gardenZ) && isDry(gardenX, gardenZ, facing, plan.width, 0.11f) && isOpen(gardenX, gardenZ, 0.05f) && lanes.none { isNearLane(it, gardenX, gardenZ, 0.05f) })
+                gardens.add(Box(gardenX, gardenZ, facing, plan.width * 0.62f, 0.055f))
+        }
+    }
+
+    private fun isNearLane(lane: List<FloatArray>, x: Float, z: Float, distance: Float) = laneDistance(lane, x, z) < LANE / 2 + distance
+
+    private fun laneDistance(lane: List<FloatArray>, x: Float, z: Float): Float {
+        var best = Float.MAX_VALUE
+        for (i in 0 until lane.size - 1) {
+            val (ax, az) = lane[i]
+            val dx = lane[i + 1][0] - ax
+            val dz = lane[i + 1][1] - az
+            val t = (((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)).coerceIn(0f, 1f)
+            best = min(best, hypot(x - ax - dx * t, z - az - dz * t))
+        }
+        return best
+    }
+
+    private val built by lazy { lots.map { Box(it.x, it.z, it.turn, it.house.width * it.scaleX / 2, it.house.depth * it.scaleZ / 2) } + taken + centreBox }
+
+    /** How far it is from here to where people walk: next to a building, public place or lane */
+    fun awayFromPeople(x: Float, z: Float) = min(built.minOf { it.distance(x, z) }, lanes.minOfOrNull { laneDistance(it, x, z) - LANE * 0.2f } ?: Float.MAX_VALUE)
+
+    /** Small houses in whatever room is left between the others: nobody keeps ground inside a city empty */
+    private fun fillGaps() {
+        val small = plans.first()
+        val radius = min(small.width, small.depth) * 0.46f
+        val reach = (small.width - small.depth) / 2 + 0.01f
+        var left = 3 + (population * 0.8f).toInt()
+        var v = -0.90f
+        while (v < 0.85f) {
+            var u = -0.90f
+            while (u < 0.90f && left > 0) {
+                u += 0.045f
+                val x = mapX(u, v)
+                val z = mapZ(u, v)
+                if (hypot(x, z) > reach(atan2(z, x)) - 0.10f || !isOnTile(x, z) || cost(x, z) >= NOWHERE) continue
+                val isAcross = random.nextInt(3) == 0
+                val direction = if (isAcross) turn + PI.toFloat() / 2 else if (random.nextBoolean()) turn else turn + PI.toFloat()
+                if ((-1..1).any { !isOpen(x + cos(direction) * reach * it, z - sin(direction) * reach * it, radius) }) continue
+                if (!isDry(x, z, direction, small.width, small.depth)) continue
+                lots.add(Lot(x, z, direction, small, random.nextFloat() * 0.2f + 0.85f, random.nextFloat() * 0.2f + 0.9f, 0.9f))
+                left--
+            }
+            v += 0.06f
+        }
+    }
+
+    private fun fill(left: Float, right: Float, streetV: Float, isFacingFront: Boolean, found: ArrayList<Lot>) {
+        val room = right - left
+        val chosen = ArrayList<Size>()
+        var width = 0f
+        // Grand houses in the middle, cottages at the edge
+        val closeness = 1.05f - hypot((left + right) / 2, streetV)
+        while (true) {
+            val wish = (closeness * plans.size + random.nextFloat() * 3.2f - 1.8f).toInt().coerceIn(0, plans.size - 1)
+            val plan = plans[wish]
+            if (width + plan.width * 0.6f > room) break
+            chosen.add(plan)
+            width += plan.width + GAP
+        }
+        if (chosen.isEmpty()) return
+        val scale = (room / width).coerceIn(0.80f, 1.14f)
+        var u = left + (room - width * scale) / 2
+        for (plan in chosen) {
+            val half = plan.width * scale / 2
+            val scaleZ = random.nextFloat() * 0.12f + 0.90f
+            val depth = plan.depth * scaleZ
+            val centreU = u + half
+            val centreV = if (isFacingFront) streetV - depth / 2 else streetV + depth / 2
+            u += (plan.width + GAP) * scale
+            val x = mapX(centreU, centreV)
+            val z = mapZ(centreU, centreV)
+            // Turns with the street
+            val ahead = 0.03f
+            val along = atan2(-(mapZ(centreU + ahead, centreV) - mapZ(centreU - ahead, centreV)), mapX(centreU + ahead, centreV) - mapX(centreU - ahead, centreV))
+            if (!isOnTile(x, z)) continue
+            val dislike = cost(x, z)
+            if (dislike >= NOWHERE) continue
+            val radius = min(half, depth / 2) * 0.9f
+            val reach = max(half, depth / 2) - radius
+            val alongX = if (half > depth / 2) cos(along) else sin(along)
+            val alongZ = if (half > depth / 2) -sin(along) else cos(along)
+            if ((-1..1).any { !isFree(x + alongX * reach * it, z + alongZ * reach * it, radius) }) continue
+            if (!isDry(x, z, along, half * 2, depth)) continue
+            // Fills up unevenly: a quarter grows here, a field stays there
+            val along2 = cos(2 * (atan2(z, x) - stretchAngle))
+            val rank = hypot(x, z - 0.05f) * (1 - stretch * along2) + (if (isWalled) 0.07f else 0.12f) * sin(x * 5f + phase) * cos(z * 4f + phase) + random.nextFloat() * (if (isWalled) 0.05f else 0.12f) + dislike
+            found.add(Lot(x, z, if (isFacingFront) along else along + PI.toFloat(), plan, scale, scaleZ, rank))
+        }
+    }
+
+    /** Draws a line around everything */
+    private fun trace() {
+        outline.fill(0.30f)
+        fun include(x: Float, z: Float) {
+            val distance = hypot(x, z)
+            val angle = atan2(z, x)
+            for (i in outline.indices) {
+                val at = i * 2 * PI.toFloat() / OUTLINE_POINTS
+                val away = abs(atan2(sin(at - angle), cos(at - angle)))
+                // Not only right behind it, but a rounded area around it
+                if (away < 0.36f) outline[i] = max(outline[i], (distance + MARGIN) * (1 - away * away * 0.9f))
+            }
+        }
+        fun corners(x: Float, z: Float, turn: Float, halfWidth: Float, halfDepth: Float) {
+            for (a in intArrayOf(-1, 1)) for (b in intArrayOf(-1, 1))
+                include(x + a * halfWidth * cos(turn) + b * halfDepth * sin(turn), z - a * halfWidth * sin(turn) + b * halfDepth * cos(turn))
+        }
+        for (lot in lots) corners(lot.x, lot.z, lot.turn, lot.house.width * lot.scaleX / 2, lot.house.depth * lot.scaleZ / 2)
+        for (box in taken) corners(box.x, box.z, box.turn, box.halfWidth, box.halfDepth)
+        corners(centreBox.x, centreBox.z, centreBox.turn, centreBox.halfWidth, centreBox.halfDepth)
+        // The shore, and the end of the tile
+        for (i in outline.indices) {
+            val angle = i * 2 * PI.toFloat() / OUTLINE_POINTS
+            var reach = 0.25f
+            while (reach < min(outline[i], 0.95f) && isLand(cos(angle) * (reach + 0.04f), sin(angle) * (reach + 0.04f))) reach += 0.02f
+            outline[i] = min(outline[i], reach)
+        }
+        val before = outline.copyOf()
+        for (i in outline.indices) outline[i] = min(before[i], (before[(i + 1) % OUTLINE_POINTS] + 2 * before[i] + before[(i + OUTLINE_POINTS - 1) % OUTLINE_POINTS]) / 4 + 0.015f)
+    }
+
+    /** Whether nothing has been put there, neither a house nor anything else */
+    fun isOpen(x: Float, z: Float, radius: Float): Boolean =
+        isFree(x, z, radius) && lots.none { Box(it.x, it.z, it.turn, it.house.width * it.scaleX / 2, it.house.depth * it.scaleZ / 2).touches(x, z, radius) }
+
+    /** Distance of the outline in any direction */
+    fun reach(angle: Float): Float {
+        val at = (angle / (2 * PI.toFloat())).mod(1f) * OUTLINE_POINTS
+        val i = at.toInt() % OUTLINE_POINTS
+        val t = at - at.toInt()
+        return outline[i] * (1 - t) + outline[(i + 1) % OUTLINE_POINTS] * t
+    }
+
+    /**
+     *  Corners of the city walls, x and z of each: the shortest way around everything, without very short stretches. The gate goes between the
+     *  last and the first, where the avenue leaves the city.
+     */
+    fun wallCorners(): List<FloatArray> {
+        val gateX = sin(turn)
+        val gateZ = cos(turn)
+        val points = ArrayList<FloatArray>()
+        for (lot in lots) points.addAll(Box(lot.x, lot.z, lot.turn, lot.house.width * lot.scaleX / 2, lot.house.depth * lot.scaleZ / 2).corners())
+        for (box in taken) points.addAll(box.corners())
+        points.addAll(centreBox.corners())
+        for (point in points) {
+            // Room for a lane along the inside
+            val distance = hypot(point[0], point[1]).coerceAtLeast(0.01f)
+            val further = (distance + WALL_DISTANCE) / distance
+            point[0] *= further
+            point[1] *= further
+        }
+        // The front is wide enough for the gate
+        val front = points.filter { abs(it[0] * gateZ - it[1] * gateX) < 0.28f }.maxOf { it[0] * gateX + it[1] * gateZ }
+        for (side in intArrayOf(-1, 1)) points.add(floatArrayOf(gateX * front + gateZ * GATE_HALF_WIDTH * side, gateZ * front - gateX * GATE_HALF_WIDTH * side))
+
+        // Convex hull, by walking around it
+        points.sortWith(compareBy({ it[0] }, { it[1] }))
+        fun half(sorted: List<FloatArray>): ArrayList<FloatArray> {
+            val chain = ArrayList<FloatArray>()
+            for (point in sorted) {
+                while (chain.size > 1) {
+                    val a = chain[chain.size - 2]
+                    val b = chain[chain.size - 1]
+                    if ((b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]) > 0f) break
+                    chain.removeAt(chain.size - 1)
+                }
+                chain.add(point)
+            }
+            chain.removeAt(chain.size - 1)
+            return chain
+        }
+        val hull = ArrayList(half(points) + half(points.asReversed()))
+        // A tower every few steps would be too many: leave out short stretches, and let the walls next to them run on until they meet
+        while (hull.size > 5) {
+            fun length(i: Int) = hypot(hull[(i + 1) % hull.size][0] - hull[i][0], hull[(i + 1) % hull.size][1] - hull[i][1])
+            var isDone = true
+            for (i in hull.indices.sortedBy(::length)) {
+                if (length(i) > SHORTEST_WALL) break
+                val next = (i + 1) % hull.size
+                val meeting = meeting(hull[(i + hull.size - 1) % hull.size], hull[i], hull[(i + 2) % hull.size], hull[next]) ?: continue
+                if (hypot(meeting[0] - (hull[i][0] + hull[next][0]) / 2, meeting[1] - (hull[i][1] + hull[next][1]) / 2) > MAX_WALL_SHIFT) continue
+                hull[i] = meeting
+                hull.removeAt(next)
+                isDone = false
+                break
+            }
+            if (isDone) break
+        }
+        // Begin after the side the avenue crosses
+        val gate = hull.indices.firstOrNull { i ->
+            val from = hull[i]
+            val to = hull[(i + 1) % hull.size]
+            val fromSide = from[0] * gateZ - from[1] * gateX
+            val toSide = to[0] * gateZ - to[1] * gateX
+            fromSide * toSide <= 0f && (from[0] + to[0]) * gateX + (from[1] + to[1]) * gateZ > 0f
+        } ?: 0
+        return hull.indices.map { hull[(gate + 1 + it) % hull.size] }
+    }
+
+    /** Where the lines from a through b and from c through d cross, beyond b and d */
+    private fun meeting(a: FloatArray, b: FloatArray, c: FloatArray, d: FloatArray): FloatArray? {
+        val abX = b[0] - a[0]
+        val abZ = b[1] - a[1]
+        val cdX = d[0] - c[0]
+        val cdZ = d[1] - c[1]
+        val cross = abX * cdZ - abZ * cdX
+        if (abs(cross) < 1e-5f) return null
+        val t = ((c[0] - a[0]) * cdZ - (c[1] - a[1]) * cdX) / cross
+        val u = ((c[0] - a[0]) * abZ - (c[1] - a[1]) * abX) / cross
+        return if (t < 1f || u < 1f) null else floatArrayOf(a[0] + abX * t, a[1] + abZ * t)
+    }
+
+    companion object {
+        const val OUTLINE_POINTS = 36
+        const val STREET = 0.042f
+        const val AVENUE = 0.11f
+        const val GAP = 0.003f
+        private const val MARGIN = 0.05f
+        const val LANE = 0.07f
+        const val NOWHERE = 10f
+        private const val MAX_REACH = 0.79f
+
+        /** Clear of the tile's edges, the nearest of which are 0.87 away */
+        fun isOnTile(x: Float, z: Float) = max(abs(z), abs(x) * HexGrid3D.HALF_ROW + abs(z) / 2) < MAX_REACH
+        private const val WALL_DISTANCE = 0.055f
+        private const val MAX_WALL_SHIFT = 0.16f
+        private const val SHORTEST_WALL = 0.29f
+        private const val GATE_HALF_WIDTH = 0.17f
+    }
+}

@@ -36,11 +36,12 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
-| `TileDecorator` | What stands on a tile: hands over to the files below, builds everyday improvements and resources itself; borders, roads and fields as ribbons on the ground |
+| `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself; borders as ribbons on the ground |
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
-| `CityBuilder`, `Wonders` | Cities by culture, era and population; world wonders inside them |
-| `NaturalWonders`, `Improvements` | Landmarks; great people's, national and industrial improvements |
+| `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`: improvements. `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `NaturalWonders` | Landmarks |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
 | `Fight3D` | Timeline of one attack |
@@ -64,10 +65,27 @@ shader turns into colour, ripples and shoreline foam. No second pass and no blen
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
-**Light.** One sun, from the left and slightly behind, so that shadows fall where the player sees them; a cool sky, and a weak light from the player's side for faces and housefronts.
-The direction is written down twice: in `ShadowCasters` and in the shaders. Then a little contrast and saturation, and a vignette, in every shader.
+**Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
 
-**Shadows** cost one texture read per pixel of ground and no second pass:
+**Shadow map** (`ShadowMap`, Full quality). The view as the sun sees it, 2048 x 1536, fitted to the visible ground and moved in whole texels so that edges do not crawl. Depth is packed into RGBA; no depth textures or extensions. Ground, scenery, buildings and units are drawn into it, but only when something in it changed. `sunlitAt` reads it four times for a soft edge. It covers 9% more than the view on each side, so scrolling redraws it only now and then; while units move, every other frame does. If the frame buffer cannot be made, and in Economy, the baked shadows below are used. With the map, `ShadowMask` only holds the dark rim around the foot of things (`isContactOnly`).
+
+**Ground and water textures** (Full quality) come from `tools/terrain3d/make_textures.py`. `Ground.png` holds the height of grass, soil, sand and rock, one per channel. The shader reads it at a point and a step to either side: that gives brightness and slope of all four. `Water.png` holds the slope of waves, foam and the net of light on the bottom.
+
+**Mountains** next to each other are linked by ridges with a saddle half way (`TerrainField.mountainHeight`). Ground has 8 steps from centre to corner of a tile in Full and 6 in Economy; Economy has 55% of the trees.
+
+**Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh.
+
+**Quality:** *Full*. *Balanced* (default until a device has been measured): the same without shadow map, with the baked shadows. *Economy*: below.
+
+**Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains.
+
+**Smooth edges.** Full and Balanced draw into a buffer of the size of the map view, and `present` copies it to the screen with a shader that blurs along edges only (`SMOOTHING_FRAGMENT`). It needs no multisampling from the system. The buffer takes 8 bytes per pixel with its depth, about 24 MB on an iPhone 16. Labels are drawn afterwards and stay sharp.
+
+**Texture units:** 0 sprites, 1 fog, 2 detail, 3 tile paint, 4 shadow mask, 5 buildings (water while the ground is drawn), 6 shadow map, 7 ground. GLES guarantees no more.
+
+**Memory** of what this added in Full: shadow map 12.6 MB and its depth buffer 6 to 12 MB, `Ground.png` 5.6 MB, `Water.png` 1.4 MB with mipmaps. About 26 to 32 MB. Nothing in Economy.
+
+**Baked shadows** cost one texture read per pixel of ground and no second pass:
 
 - Scenery is entered in `ShadowMask` as posts (place, radius, height) when a chunk is built. The mask keeps the darkest shadow at each place, so a wood is not darker than a tree.
 - Relief: each vertex knows how much sun gets past the hills and mountains towards the sun (alpha of `a_color`; under water it is how ruffled the sea is).
@@ -109,6 +127,21 @@ animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0
 
 **iOS rules.** Shaders are GLSL ES 1.00 with no extensions, valid on GLES 2 and 3 and on desktop GL. No reflection, no post-Java-8 APIs.
 
+## Buildings
+
+Cities, wonders, improvements, roads and fields are textured. They have a vertex format and a shader (`BuildingShader`) of their own; light and shadows are the shared ones.
+
+- **Models** are copied into one mesh per chunk, so a city costs one draw call, and one more for the ground under it. 24 bytes per vertex: position, normal, texture coordinates, tint with ambient occlusion in alpha.
+- **Two levels of detail.** The simpler one is used below 62 pixels per world unit, which includes the default zoom of the sim, and then also in the shadow map: columns and battlements smaller than a pixel only flicker.
+- **One atlas**, 512 x 2048 (5.6 MB with mipmaps), on texture unit 5. Strips repeat sideways and never downwards, so no fract() and no seams.
+- **`Buildings.bin`** holds each model compressed by itself; it is unpacked when first shown.
+- **Names** are `culture/what@era`. Lookup: this culture from this era back to 1, then everybody (`common/`), then the plain name, then the Mediterranean.
+- **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Everybody wants to live near the centre and near water, and nobody on a steep slope (`costOfLiving`). Walls, if the city has any, are the convex outline of all of it.
+- **Without walls** a town frays: lanes run out into the country with a few houses and gardens. The paving follows the houses, trodden earth outside and stones in the middle.
+- **Suburbs:** from era 4 and 13 people on, houses also stand on tiles next to the city that it owns, improved ones first (`TileDecorator.suburbOf`). Fields keep out of their way. This goes by what the viewer can see, not by which tiles are worked, which would give away another player's plans.
+- **Economy:** the same models without gloss. There and in Balanced, shadows between buildings are baked into their colours (`BuildingBatch.shade`).
+- **Zoom:** the 3D map goes up to 3.5 (`Map3DView.MAX_ZOOM`), the 2D map stays at its limit.
+
 ## Fights
 
 The game settles a fight before anything is drawn. So `BattleTableHelpers.prepareBattleAnimation` is called before each attack and `battleAnimationDeferred` after it, as before:
@@ -121,14 +154,16 @@ Aircraft fly to the target, strike, turn and fly home; missiles do not return. U
 
 Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
+The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
+
 A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lands.
 
 2D is unchanged. Clips used: `attack` (blow lands at 0.42 s, arrow leaves at 0.5 s), `hit`, `die`. Fights of other players during their turn are not shown, and a city's health bar still drops at once.
 
 ## Adding scenery
 
-- **A world wonder:** a function in `Wonders.kt` and its name in `MODELS`. Modelled: Pyramids, Stonehenge, Great Library, Great Lighthouse, Colossus, Hanging Gardens, Temple of Artemis.
-- **A building style:** an entry in `CityBuilder.STYLES` under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of the file.
+- **A world wonder, a house, an improvement:** a function in `tools/buildings3d`, see the README there, then run its `build.py`. World wonders are found by their name in the ruleset, city buildings through `CityBuilder.CIVIC`, improvements through `Works.build`.
+- **A building style:** `STYLES` in `tools/buildings3d/cultures.py` for shapes and `CityBuilder.STYLES` for colours, streets and trees, under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of `CityBuilder`.
 - **A natural wonder:** a case in `NaturalWonders.build`, and its ground in `TerrainField.WONDER_GROUNDS`. Unknown ones (from mods) keep their sprite.
 - **An animal:** an entry in `Species`, named like the resource.
 - Whatever is tall calls `cast`, or it has no shadow.
@@ -199,6 +234,15 @@ Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw
   Full 69 -> 74, 93 -> 101 and 88 -> 93 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 47, 61 -> 63 and 61 -> 59 ms. The machine was faster that day, so do not compare with the table.
 - Foliage, haze, fields, roads, rock layers and hedges, against the build before shadows on scenery, two runs each, taken in turns:
   Full 71 -> 70, 94 -> 94, 90 -> 90 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 44, 63 -> 62, 58 -> 61 ms. Triangles 358,000 -> 349,000 at zoom 1.0: trees have fewer sides, which the ragged outline hides.
+- Light, shadow map and ground textures, on the hero scene (`docs/ios-port/screenshots/3d-world/hero-*`), median of 7 x 10 frames, wall clock with `glFinish`, two runs of each build taken in turns. Older figures here were taken without `glFinish` and are not comparable.
+
+  | zoom | Full before | Full | Balanced | Economy before | Economy |
+  |---|---|---|---|---|---|
+  | 2.0 | 72 | 100 | 92 | 42 | 37 |
+  | 1.0 | 91 | 114 | 107 | 57 | 48 |
+  | 0.5 | 68 | 94 | 89 | 42 | 37 |
+
+  At rest; includes the smoothing pass. Frames that redraw the shadow map cost more, 133 / 162 at zoom 2.0 / 1.0 in an earlier run. This is a software renderer, where every pixel costs far more than on a GPU. A device has to tell what it means there. Building the ground of a chunk takes 12.3 ms instead of 8.
 - Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
@@ -246,16 +290,15 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
 The reward cards for wonders, natural wonders and new or captured cities use it on screens wider than high, with the card at the right. Labels are hidden meanwhile.
 Only then does the camera turn (`yaw`). Picking and dragging assume it does not, so a popup must be in front.
 
-World wonders are in `Wonders` (list), `WondersOld` and `WondersNew` (models). `Map3DTests` checks that the list is complete.
+World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` checks that the list is complete.
 
 ## Known gaps
 
 - **Not run on a device or the iOS simulator.** Only the static RoboVM gate was run. First things to check there: shader compilation under MetalANGLE, vertex
   texture reads, depth precision (16 bit), pinch and drag feel, frame time.
-- No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
-- Aircraft over their base cannot be tapped, only their city or carrier. Nuclear strikes show the 2D map's white circle and no missile.
+- Aircraft over their base cannot be tapped, only their city or carrier.
 - World wonders: all have a model except the Great Firewall and the Hubble Space Telescope. A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.

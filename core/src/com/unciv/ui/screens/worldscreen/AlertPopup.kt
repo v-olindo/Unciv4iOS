@@ -7,6 +7,7 @@ import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.battle.BattleUnitCapture
 import com.unciv.logic.city.City
+import com.unciv.logic.city.managers.OccupationForecast
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.CivilopediaAction
@@ -227,7 +228,7 @@ class AlertPopup(
             }
             addSeparator()
 
-            addPuppetOption(mayAnnex = mayAnnex) {
+            addPuppetOption(city, mayAnnex = mayAnnex) {
                 city.puppetCity(conqueringCiv)
             }
             addSeparator()
@@ -384,7 +385,7 @@ class AlertPopup(
             addAnnexOption(city, mayAnnex) {}
             addSeparator()
 
-            addPuppetOption(mayAnnex) {
+            addPuppetOption(city, mayAnnex) {
                 city.isPuppet = true
                 city.cityStats.update()
             }
@@ -584,6 +585,15 @@ class AlertPopup(
             Constants.headingFontSize, hideIcons = true).padBottom(20f).row()
     }
 
+    /** @param isPuppet `null` if the city won't be ours */
+    private fun addHappinessForecast(city: City, isPuppet: Boolean?) {
+        val civ = gameInfo.getCurrentPlayerCivilization()
+        val now = civ.getHappiness()
+        val afterwards = if (isPuppet == null) now else OccupationForecast.getHappiness(civ, city, isPuppet)
+        val text = if (afterwards == now) "Your happiness will stay at [$now]." else "Your happiness will change from [$now] to [$afterwards]."
+        addGoodSizedLabel(text, color = if (afterwards < 0 && afterwards < now) LIGHTER_RED_COLOR else Color.WHITE).row()
+    }
+
     private fun addDestroyOption(destroyAction: () -> Unit) {
         val button = "Destroy".toTextButton()
         button.onActivation {
@@ -609,6 +619,7 @@ class AlertPopup(
         }
         add(button).row()
         if (mayAnnex) {
+            addHappinessForecast(city, isPuppet = false)
             addGoodSizedLabel("Annexed cities become part of your regular empire.").row()
             addGoodSizedLabel("Their citizens generate 2x the unhappiness, unless you build a courthouse.").row()
         } else {
@@ -617,7 +628,7 @@ class AlertPopup(
 
     }
 
-    private fun addPuppetOption(mayAnnex: Boolean, puppetAction: () -> Unit) {
+    private fun addPuppetOption(city: City, mayAnnex: Boolean, puppetAction: () -> Unit) {
         val button = "Puppet".toTextButton()
         button.onActivation {
             puppetAction()
@@ -625,6 +636,7 @@ class AlertPopup(
         }
         button.keyShortcuts.add('p')
         add(button).row()
+        addHappinessForecast(city, isPuppet = true)
         addGoodSizedLabel("Puppeted cities do not increase your tech or policy cost.").row()
         addGoodSizedLabel("You have no control over the the production of puppeted cities.").row()
         addGoodSizedLabel("Puppeted cities also generate 25% less Science and Culture.").row()
@@ -639,6 +651,7 @@ class AlertPopup(
         }
         button.keyShortcuts.add('l')
         add(button).row()
+        addHappinessForecast(city, isPuppet = null)
         addGoodSizedLabel("Liberating a city returns it to its original owner, giving you a massive relationship boost with them!")
     }
 
@@ -658,8 +671,8 @@ class AlertPopup(
             }
         }
         add(button).row()
-        if (!canRaze) addGoodSizedLabel("This city cannot be razed.").row()
         if (canRaze) {
+            addHappinessForecast(city, isPuppet = !mayAnnex)
             if (mayAnnex) {
                 addGoodSizedLabel("Razing the city annexes it, and starts burning the city to the ground.").row()
             } else {

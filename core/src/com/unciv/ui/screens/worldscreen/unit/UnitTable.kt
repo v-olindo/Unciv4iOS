@@ -38,6 +38,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         IdleUnitButton(this, worldScreen.mapHolder, false, KeyboardBinding.NextIdleButton)
     internal val unitIconHolder = Table()
     internal val unitNameLabel = "".toLabel(fontSize = 24).apply { setAlignment(Align.center) }
+    private val nameFontScale = unitNameLabel.fontScaleX
     internal val unitIconNameGroup = Table()
     internal val promotionsTable = Table().apply { defaults().padRight(5f) }
     internal val descriptionTable = Table(BaseScreen.skin)
@@ -189,6 +190,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
 
         presenter.updateWhenNeeded()
         
+        fitNameBesideTurnButton()
         pack()
         closeButton.setPosition(
             width - closeButton.width * 3 / 4,
@@ -198,6 +200,18 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         bg.setSize(width - 3f, height - 3f)
         bg.center(this)
         shouldUpdate = false
+    }
+
+    /** In portrait the turn button is on the same row, a long name (e.g. of a great person) must not push under it */
+    private fun fitNameBesideTurnButton() {
+        val stage = worldScreen.stage
+        if (!GUI.isTouchPlatform || stage.height <= stage.width) return
+        /** Arrows, icon and padding around the name */
+        val aroundName = 190f
+        val available = worldScreen.turnCluster.x - worldScreen.safeAreaBoundsInWorld().x - aroundName
+        unitNameLabel.setFontScale(nameFontScale)
+        val width = unitNameLabel.prefWidth
+        if (available > 0f && width > available) unitNameLabel.setFontScale(nameFontScale * available / width)
     }
 
     private fun resetUnitTable() {

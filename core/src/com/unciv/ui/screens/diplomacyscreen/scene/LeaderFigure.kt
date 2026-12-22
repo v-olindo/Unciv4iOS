@@ -4,9 +4,11 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.Widget
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
+import com.badlogic.gdx.utils.Align
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.ruleset.nation.Nation
@@ -199,7 +201,7 @@ class LeaderStrip(
     private val style: PanelStyle,
     val stripWidth: Float,
     /** Coin above the text, where there is no room for them side by side */
-    stacked: Boolean = false
+    private val stacked: Boolean = false
 ) : Table() {
     private val texts = Table()
     private val textWidth: Float
@@ -218,15 +220,17 @@ class LeaderStrip(
     }
 
     private fun addText(text: String, size: Int, color: Color) =
-        texts.add(style.wrapped(text, size, color, hideIcons = true)).padBottom(4f).row()
+        texts.add(style.wrapped(text, size, color, hideIcons = true).aligned()).padBottom(4f).row()
 
     fun setTopic(text: String, isGood: Boolean) = addText(text, style.body, if (isGood) PaperInk.good else PaperInk.bad)
 
     /** Each call adds a paragraph */
     fun say(text: String) {
         if (text.isEmpty()) return
-        texts.add(style.wrapped("\u201C" + text.tr() + "\u201D", style.body, PaperInk.text)).padBottom(4f).row()
+        texts.add(style.wrapped("\u201C" + text.tr() + "\u201D", style.body, PaperInk.text).aligned()).padBottom(4f).row()
     }
+
+    private fun Label.aligned() = apply { setAlignment(if (stacked) Align.center else Align.left) }
 
     companion object {
         /** `null` if the player prefers the classic look */

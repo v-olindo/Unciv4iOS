@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.unciv.utils.Concurrency
+import com.unciv.utils.launchOnGLThread
 import yairm210.purity.annotations.Readonly
 
 /** Encapsulates the Undo functionality.
@@ -10,19 +11,24 @@ import yairm210.purity.annotations.Readonly
  */
 class UndoHandler(private val worldScreen: WorldScreen) {
     private var preActionGameInfo = worldScreen.gameInfo
+    /** The unit that was about to act when the checkpoint was made */
+    private var actingUnitId: Int? = null
 
     @Readonly fun canUndo() = preActionGameInfo != worldScreen.gameInfo && worldScreen.canChangeState
 
     fun recordCheckpoint() {
         preActionGameInfo = worldScreen.gameInfo.clone()
+        actingUnitId = worldScreen.bottomUnitTable.selectedUnit?.id
     }
 
     fun restoreCheckpoint() {
+        val unitId = actingUnitId
         Concurrency.run {
             // Most of the time we won't load this, so we only set transients once we see it's relevant
             preActionGameInfo.setTransients()
             preActionGameInfo.isUpToDate = worldScreen.gameInfo.isUpToDate  // Multiplayer!
-            worldScreen.game.loadGame(preActionGameInfo)
+            val restored = worldScreen.game.loadGame(preActionGameInfo)
+            if (unitId != null) launchOnGLThread { restored.selectUnitById(unitId) }
         }
     }
 

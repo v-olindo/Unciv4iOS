@@ -246,7 +246,7 @@ class CityStateFunctions(val civInfo: Civilization) {
         val diplomacy = civInfo.getDiplomacyManager(otherCiv)!!
         diplomacy.diplomaticStatus = DiplomaticStatus.Peace
         diplomacy.setFlag(DiplomacyFlags.RecentlyWithdrewProtection, 20) // Can't re-pledge for 20 turns
-        diplomacy.addInfluence(-20f)
+        diplomacy.addInfluence(-INFLUENCE_LOST_BY_REVOKING.toFloat())
     }
 
     @Readonly
@@ -830,6 +830,8 @@ class CityStateFunctions(val civInfo: Civilization) {
     }
 
     companion object {
+        const val INFLUENCE_LOST_BY_REVOKING = 20
+
         @Readonly
         fun getCityStateBonuses(
             cityStateType: CityStateType,

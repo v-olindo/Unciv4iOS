@@ -33,9 +33,9 @@ import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.cancelBattl
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.getHealthBar
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.prepareBattleAnimation
 import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.dimWithReason
 import com.unciv.view.AttackableTileView
 import com.unciv.ui.screens.worldscreen.UnavailableReason
-import com.unciv.ui.screens.worldscreen.UnavailableReason.explain
 import com.unciv.view.CityCombatantView
 import com.unciv.view.CombatantView
 import com.unciv.view.MapUnitCombatantView
@@ -406,7 +406,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     /** A button that can't be used says why, below it and on tap */
     private fun addUnavailableButton(button: TextButton, reason: String) {
         button.label.color = Color.GRAY
-        button.explain(reason, worldScreen)
+        button.dimWithReason(reason)
         add(button).colspan(2).row()
         add(reason.toLabel(Color.ORANGE, 16, Align.center)).colspan(2).padTop(4f)
     }
@@ -448,26 +448,30 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
         if (nukeReason == null) {
             attackButton.onClick(attacker.getAttackSound()) {
+                val map3d = worldScreen.mapHolder.map3d
+                map3d?.showNuke(attacker.getUnitView(), targetTileView, blastRadius)
                 attackerView.tryNuke(targetTileView)
 
-                val nukeCircle = ImageGetter.getCircle()
-                nukeCircle.setSize(10f)
-                nukeCircle.setOrigin(Align.center)
-                nukeCircle.addAction(Actions.sequence(
-                    Actions.fadeOut(0f),
-                    Actions.parallel(
-                        Actions.fadeIn(1f, Interpolation.pow2In),
-                        Actions.scaleTo(200f, 200f, 1f, Interpolation.linear),
-                    ),
-                    Actions.delay(1f),
-                    Actions.fadeOut(1f, Interpolation.pow2Out),
-                    Actions.removeActor()
+                if (map3d == null) {
+                    val nukeCircle = ImageGetter.getCircle()
+                    nukeCircle.setSize(10f)
+                    nukeCircle.setOrigin(Align.center)
+                    nukeCircle.addAction(Actions.sequence(
+                        Actions.fadeOut(0f),
+                        Actions.parallel(
+                            Actions.fadeIn(1f, Interpolation.pow2In),
+                            Actions.scaleTo(200f, 200f, 1f, Interpolation.linear),
+                        ),
+                        Actions.delay(1f),
+                        Actions.fadeOut(1f, Interpolation.pow2Out),
+                        Actions.removeActor()
+                        )
                     )
-                )
-                val targetTileGroup = worldScreen.mapHolder.tileGroups[targetTileView]!!
-                nukeCircle.x = targetTileGroup.x
-                nukeCircle.y = targetTileGroup.y
-                worldScreen.mapHolder.addActorToTileGroupMap(nukeCircle)
+                    val targetTileGroup = worldScreen.mapHolder.tileGroups[targetTileView]!!
+                    nukeCircle.x = targetTileGroup.x
+                    nukeCircle.y = targetTileGroup.y
+                    worldScreen.mapHolder.addActorToTileGroupMap(nukeCircle)
+                }
 
                 worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
                 worldScreen.shouldUpdate = true
