@@ -309,6 +309,13 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glEnable(GL20.GL_BLEND)
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         gl.glDepthMask(false)
+        buildingAtlas?.let { atlas ->
+            atlas.bind(5)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            val pavements = begin(shaders.pavement, camera, time)
+            pavements.set("u_atlas", 5)
+            forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it, pavements, 0, it.numIndices) } }
+        }
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
@@ -336,10 +343,15 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             gl.glActiveTexture(GL20.GL_TEXTURE0)
             val buildings = begin(shaders.building, camera, time)
             buildings.set("u_atlas", 5)
+            // Columns and battlements smaller than a pixel would only flicker
+            val isFar = viewHeight / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
+            // Awnings, flags and sails are modelled with two sides
+            gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                for (mesh in if (isCoarse) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
+                for (mesh in if (isFar) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
             }
+            gl.glDisable(GL20.GL_CULL_FACE)
         }
 
         gl.glEnable(GL20.GL_BLEND)
@@ -569,6 +581,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     companion object {
         private const val CHUNK_TILES = 8
+        /** Buildings get all their details from this scale on */
+        private const val DETAILED_PIXELS_PER_UNIT = 62f
         private const val BUILD_BUDGET_NANOS = 12_000_000L
         /** Barely below the paper drawn by the ground itself */
         private const val BACKDROP_HEIGHT = -0.02f

@@ -36,11 +36,12 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
-| `TileDecorator` | What stands on a tile: hands over to the files below, builds everyday improvements and resources itself; borders, roads and fields as ribbons on the ground |
+| `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself; borders as ribbons on the ground |
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
-| `CityBuilder`, `Wonders` | Cities by culture, era and population; world wonders inside them |
-| `NaturalWonders`, `Improvements` | Landmarks; great people's, national and industrial improvements |
+| `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`: improvements. `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `NaturalWonders` | Landmarks |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
 | `Fight3D` | Timeline of one attack |
@@ -124,6 +125,18 @@ animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0
 
 **iOS rules.** Shaders are GLSL ES 1.00 with no extensions, valid on GLES 2 and 3 and on desktop GL. No reflection, no post-Java-8 APIs.
 
+## Buildings
+
+Cities, wonders, improvements, roads and fields are textured. They have a vertex format and a shader (`BuildingShader`) of their own; light and shadows are the shared ones.
+
+- **Models** are copied into one mesh per chunk, so a city costs one draw call, and one more for the ground under it. 24 bytes per vertex: position, normal, texture coordinates, tint with ambient occlusion in alpha.
+- **Two levels of detail.** The simpler one is used below 62 pixels per world unit, which includes the default zoom of the sim: columns and battlements smaller than a pixel only flicker.
+- **One atlas**, 512 x 2048 (5.6 MB with mipmaps), on texture unit 5. Strips repeat sideways and never downwards, so no fract() and no seams.
+- **`Buildings.bin`** holds each model compressed by itself; it is unpacked when first shown.
+- **Names** are `culture/what@era`. Lookup: this culture from this era back to 1, then everybody (`common/`), then the plain name, then the Mediterranean.
+- **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Walls are the convex outline of all of it.
+- **Economy:** the same models without shadows between buildings and without gloss.
+
 ## Fights
 
 The game settles a fight before anything is drawn. So `BattleTableHelpers.prepareBattleAnimation` is called before each attack and `battleAnimationDeferred` after it, as before:
@@ -144,8 +157,8 @@ A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lan
 
 ## Adding scenery
 
-- **A world wonder:** a function in `Wonders.kt` and its name in `MODELS`. Modelled: Pyramids, Stonehenge, Great Library, Great Lighthouse, Colossus, Hanging Gardens, Temple of Artemis.
-- **A building style:** an entry in `CityBuilder.STYLES` under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of the file.
+- **A world wonder, a house, an improvement:** a function in `tools/buildings3d`, see the README there, then run its `build.py`. World wonders are found by their name in the ruleset, city buildings through `CityBuilder.CIVIC`, improvements through `Works.build`.
+- **A building style:** `STYLES` in `tools/buildings3d/cultures.py` for shapes and `CityBuilder.STYLES` for colours, streets and trees, under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of `CityBuilder`.
 - **A natural wonder:** a case in `NaturalWonders.build`, and its ground in `TerrainField.WONDER_GROUNDS`. Unknown ones (from mods) keep their sprite.
 - **An animal:** an entry in `Species`, named like the resource.
 - Whatever is tall calls `cast`, or it has no shadow.
@@ -272,7 +285,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
 The reward cards for wonders, natural wonders and new or captured cities use it on screens wider than high, with the card at the right. Labels are hidden meanwhile.
 Only then does the camera turn (`yaw`). Picking and dragging assume it does not, so a popup must be in front.
 
-World wonders are in `Wonders` (list), `WondersOld` and `WondersNew` (models). `Map3DTests` checks that the list is complete.
+World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` checks that the list is complete.
 
 ## Known gaps
 

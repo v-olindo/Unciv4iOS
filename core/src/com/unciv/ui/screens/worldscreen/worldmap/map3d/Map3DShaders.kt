@@ -25,13 +25,14 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
     val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
+    val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
     // Seen from the sun, for the shadow map
     val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
-        for (shader in terrain + listOfNotNull(backdrop, prop, decal, billboard, model, building, smoothing, groundDepth, propDepth, modelDepth)) shader.dispose()
+        for (shader in terrain + listOfNotNull(backdrop, prop, decal, billboard, model, building, pavement, smoothing, groundDepth, propDepth, modelDepth)) shader.dispose()
     }
 
     /** Also for shaders kept elsewhere: they can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
