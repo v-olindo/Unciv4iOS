@@ -46,6 +46,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
     private val buyButtonFactory = BuyButtonFactory(cityScreen)
     private var shownSubject: Any? = null
     private var contentWidth = 0f
+    private var moreButton: Button? = null
 
     init {
         blocksMap()
@@ -59,6 +60,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
         val construction = cityScreen.selectedConstruction
         val tile = cityScreen.selectedTile
         clearChildren()
+        moreButton = null
         val subject: Any? = construction ?: tile
         if (subject == null) {
             isVisible = false
@@ -91,11 +93,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
         if (!link.isNullOrEmpty()) text.onClick { cityScreen.openCivilopedia(link) }
         head.add(text).growX().minWidth(0f).height(style.touch).padLeft(4f)
         val close = style.iconButton("OtherIcons/Close")
-        close.onClick {
-            cityScreen.selectedQueueEntry = -1
-            cityScreen.clearSelection()
-            cityScreen.panels!!.updateSelection()
-        }
+        close.onClick { cityScreen.panels!!.closeCard() }
         head.add(close).size(style.touch - 6f).pad(3f)
         add(head).width(contentWidth).row()
     }
@@ -108,18 +106,21 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
         var line = Table()
         var lineWidth = 0f
         for (button in buttons) {
-            val buttonWidth = (button as Table).prefWidth.coerceAtLeast(style.touch * 1.4f) + 6f
+            val buttonWidth = (if (button === moreButton) style.touch else (button as Table).prefWidth.coerceAtLeast(style.touch * 1.4f)) + 6f
             if (lineWidth > 0f && lineWidth + buttonWidth > contentWidth) {
                 footer.add(line).growX().row()
                 line = Table()
                 lineWidth = 0f
             }
-            line.add(button).growX().minWidth(style.touch * 1.4f).height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
+            line.add(button).also { if (button !== moreButton) it.growX().minWidth(style.touch * 1.4f) else it.width(style.touch) }.height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
             lineWidth += buttonWidth
         }
         if (lineWidth > 0f) footer.add(line).growX()
         add(footer).width(contentWidth)
-        body.pack()
+        // Wrapped text only knows its height after it was given a width
+        body.width = contentWidth - 8f
+        body.validate()
+        body.invalidate()
         val fixedHeight = style.touch + footer.prefHeight + padTop + padBottom
         paneCell.height(body.prefHeight.coerceAtMost(maxHeight - fixedHeight).coerceAtLeast(30f))
         setSize(width, prefHeight.coerceAtMost(maxHeight))
@@ -135,6 +136,16 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
         add(button)
         return button
     }
+
+    /** Three dots, opening a menu */
+    private fun MutableList<Actor>.addMoreButton(openMenu: (Button) -> Unit) {
+        val button = style.moreButton()
+        button.onClick { openMenu(button) }
+        moreButton = button
+        add(button)
+    }
+
+    private fun Table.sizedForTouch() = apply { for (cell in cells) if (cell.actor is Button) cell.minHeight(style.touch - 10f) }
 
     //region Construction
     private fun fillConstruction(construction: IConstruction, body: Table, buttons: MutableList<Actor>) {
@@ -193,7 +204,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
             row.touchable = Touchable.enabled
             row.add(ImageGetter.getConstructionPortrait(unlock.building.name, style.inline + 6f)).size(style.inline + 6f).padRight(8f)
             val condition = listOfNotNull(
-                unlock.missingTech?.let { "Requires [$it]!".tr() },
+                unlock.missingTech?.let { "Required tech: [$it]".tr() },
                 if (unlock.citiesMissing > 0) "Needed in [${unlock.citiesMissing}] other cities".tr() else null
             ).joinToString(", ")
             row.add(style.text(unlock.building.name, style.small, hideIcons = true)).padRight(8f)
@@ -237,12 +248,13 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
                 body.add(style.text("Currently you have [${cityView.getStatReserve(stat)}] [${stat.name}].", style.small, style.muted)).row()
 
         if (canChange) {
-            lateinit var more: Button
-            more = buttons.addButton("More") {
-                CityScreenConstructionMenu(cityScreen.stage, more, cityView, construction) {
+            buttons.addMoreButton { more ->
+                object : CityScreenConstructionMenu(cityScreen.stage, more, cityView, construction, {
                     cityScreen.selectedQueueEntry = -1
                     cityView.tryReassignPopulation()
                     cityScreen.updateAsync()
+                }) {
+                    override fun createContentTable() = super.createContentTable()?.sizedForTouch()
                 }
             }
         }
@@ -307,8 +319,11 @@ class CityCard(private val cityScreen: CityScreen, private val style: CityStyle)
             cityScreen.askToBuyTile(tile)
         }
         if (!TileBuyMenu.isUseful(cityView)) return
-        lateinit var more: Button
-        more = buttons.addButton("More") { TileBuyMenu(cityScreen, more) }
+        buttons.addMoreButton { more ->
+            object : TileBuyMenu(cityScreen, more) {
+                override fun createContentTable() = super.createContentTable()?.sizedForTouch()
+            }
+        }
     }
     //endregion
 }

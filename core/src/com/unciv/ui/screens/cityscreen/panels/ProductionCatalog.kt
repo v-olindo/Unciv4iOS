@@ -111,7 +111,7 @@ object ProductionCatalog {
         )
     }
 
-    /** Hides a University while the Library it needs is still offered. With the Library in the queue there is no such rejection. */
+    /** Hides a University while the Library it needs is itself in the list. It can't be queued before the Library stands. */
     private fun isWaitingForListedBuilding(option: BuildOption, all: List<BuildOption>): Boolean {
         val building = option.construction as? Building ?: return false
         if (option.rejection?.type != RejectionReasonType.RequiresBuildingInThisCity) return false
@@ -166,5 +166,20 @@ object BuiltBuildings {
             "Specialist Buildings" to withSpecialists,
             "Buildings" to other
         ).filter { it.second.isNotEmpty() }
+    }
+}
+
+/** Keeps pointing at the same queue entry while the queue changes. -1 means that none is selected. */
+object QueueSelection {
+    fun afterSwap(selected: Int, index: Int, otherIndex: Int) = when (selected) {
+        index -> otherIndex
+        otherIndex -> index
+        else -> selected
+    }
+
+    fun afterRemoval(selected: Int, removed: Int) = when {
+        selected == removed -> -1
+        selected > removed -> selected - 1
+        else -> selected
     }
 }

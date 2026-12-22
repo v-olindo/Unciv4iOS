@@ -21,7 +21,6 @@ import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.cityscreen.DetailedStatsPopup
 import com.unciv.ui.screens.pickerscreens.CityRenamePopup
-import com.unciv.ui.theme.ThemeStyles
 
 /** City name between the arrows to the previous and next city */
 class CityHeader(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
@@ -52,10 +51,10 @@ class CityHeader(private val cityScreen: CityScreen, private val style: CityStyl
         if (cityView.isPuppet()) addIcon("OtherIcons/Puppet", style.muted)
         if (cityView.isInResistance()) addIcon("StatIcons/Resistance")
         if (cityView.isCapital()) addIcon("OtherIcons/Star", style.accent)
-        name.add(style.ellipsis(cityView.name, 28)).minWidth(0f).padTopDescent()
+        name.add(style.ellipsis(cityView.name, style.title)).minWidth(0f).padTopDescent()
         val population = Table()
         population.add(ImageGetter.getImage("StatIcons/Population")).size(iconSize).padRight(3f)
-        population.add(style.text(cityView.getPopulationCount().tr(), 28)).padTopDescent()
+        population.add(style.text(cityView.getPopulationCount().tr(), style.title)).padTopDescent()
         name.add(population).padLeft(10f)
         // Renaming is also in the menu, for those who don't try tapping the name
         if (cityScreen.canChangeState) name.onClick { openRenamePopup(cityScreen) }
@@ -67,15 +66,13 @@ class CityHeader(private val cityScreen: CityScreen, private val style: CityStyl
 /** The menu for rare actions, and the way out */
 class CityCornerButtons(private val cityScreen: CityScreen, private val style: CityStyle) : Table() {
     init {
-        // A row of dots
-        val dots = Table()
-        repeat(3) { dots.add(ImageGetter.getCircle(ThemeStyles.headingColor, 6f)).size(6f).pad(2.5f) }
-        val more = style.iconButton(dots, style.touch * 0.45f)
+        val more = style.moreButton()
         more.onClick { CityActionsPopup(cityScreen, style).open(true) }
         add(more).size(style.touch - 6f).pad(3f)
 
         val exit = style.iconButton("OtherIcons/Close")
-        exit.keyShortcuts.add(KeyCharAndCode.BACK)
+        // The key first puts away the card, the button always leaves
+        exit.keyShortcuts.add(KeyCharAndCode.BACK) { if (!cityScreen.panels!!.closeCard()) cityScreen.exit() }
         exit.onActivation { cityScreen.exit() }
         add(exit).size(style.touch - 6f).pad(3f)
     }

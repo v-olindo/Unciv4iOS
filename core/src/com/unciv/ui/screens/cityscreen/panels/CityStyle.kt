@@ -39,6 +39,8 @@ class CityStyle(val isPortrait: Boolean) {
     val body = if (isPhone) 22 else 18
     val small = if (isPhone) 19 else 15
     val value = if (isPhone) 26 else 22
+    /** The city's name */
+    val title = if (isPhone) 28 else 24
     val icon = if (isPhone) 48f else 40f
     /** For icons that stand in a line of [body] text */
     val inline = if (isPhone) 24f else 20f
@@ -97,6 +99,13 @@ class CityStyle(val isPortrait: Boolean) {
 
     fun iconButton(imageName: String) = iconButton(ImageGetter.getImage(imageName).apply { color = ThemeStyles.headingColor })
 
+    /** Three dots */
+    fun moreButton(): Button {
+        val dots = Table()
+        repeat(3) { dots.add(ImageGetter.getCircle(ThemeStyles.headingColor, 6f)).size(6f).pad(2.5f) }
+        return iconButton(dots, touch * 0.45f)
+    }
+
     fun arrow(align: Int, size: Float): Group {
         val image = ImageGetter.getArrowImage(align).apply { color = ThemeStyles.headingColor }
         image.setSize(size, size)
@@ -108,7 +117,7 @@ class CityStyle(val isPortrait: Boolean) {
     /** An "i" in a ring. The surrounding cell has to be large enough to tap. */
     fun infoMark(): Actor {
         val size = if (isPhone) 34f else 26f
-        val label = "i".toLabel(ThemeStyles.headingColor, if (isPhone) 26 else 24, Align.center, hideIcons = true)
+        val label = "i".toLabel(ThemeStyles.headingColor, if (isPhone) 26 else 20, Align.center, hideIcons = true)
         val inner = label.surroundWithCircle(size - 4f, false, groove)
         return inner.surroundWithCircle(size, false, accent)
     }

@@ -12,6 +12,7 @@ import com.unciv.models.Counter
 import com.unciv.models.ruleset.Building
 import com.unciv.models.ruleset.tile.TileResource
 import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.models.stats.Stat
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onActivation
@@ -220,7 +221,7 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: CityS
             val table = Table()
             for (focus in row) {
                 val isSelected = focus == cityView.getCityFocus()
-                val button = style.tab(style.text(focus.label, style.body), isSelected)
+                val button = style.tab(getFocusFace(focus), isSelected)
                 if (canChange) button.onActivation(
                     // The yields bar has the keys, except for switching to what is already active
                     binding = if (isSelected) focus.binding else KeyboardBinding.None
@@ -248,6 +249,13 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: CityS
 
         addSpecialists()
         addGreatPeople()
+    }
+
+    /** The labels of most focuses consist of small stat symbols, show those as icons */
+    private fun getFocusFace(focus: CityFocus): Actor {
+        val stats = Stat.entries.filter { it.character in focus.label }
+        if (stats.isEmpty()) return style.text(focus.label)
+        return Table().apply { for (stat in stats) add(ImageGetter.getStatIcon(stat.name)).size(style.inline + 4f).pad(2f) }
     }
 
     private fun addSpecialists() {
@@ -279,7 +287,7 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: CityS
         val row = Table()
         fun addButton(sign: String, isPossible: Boolean, action: () -> Unit) {
             if (!cityScreen.canCityBeChanged()) return
-            val button: Button = style.iconButton(style.text(sign, 30, ThemeStyles.headingColor).apply { setAlignment(Align.center) })
+            val button: Button = style.iconButton(style.text(sign, 38, ThemeStyles.headingColor).apply { setAlignment(Align.center) })
             if (isPossible) button.onClick { action(); cityScreen.updateAsync() }
             else button.color.a = 0.35f
             row.add(button).size(style.touch - 6f).pad(3f)
@@ -318,7 +326,7 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: CityS
             title.add().growX()
             texts.add(title).growX().row()
             val barWidth = contentWidth - style.icon - 34f
-            texts.add(style.bar(barWidth, 10f, current / needed.coerceAtLeast(1).toFloat(), style.accent)).size(barWidth, 10f).left().row()
+            texts.add(style.bar(barWidth, 10f, current / needed.coerceAtLeast(1).toFloat(), style.accent)).size(barWidth, 10f).left().padTop(4f).padBottom(2f).row()
             texts.add(style.text("${current.tr()}/${needed.tr()}", style.small - 2, style.muted)).left()
             row.add(texts).growX().minWidth(0f)
             row.onClick { GreatPersonPointsBreakdownPopup(cityScreen, breakdown, name) }
@@ -331,7 +339,7 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: CityS
     private fun fillBuildings() {
         for ((title, buildings) in BuiltBuildings.getSections(cityView.getBuiltBuildings())) {
             content.add(style.sectionHeader(title)).row()
-            for (building in buildings) content.add(getBuildingRow(building)).padBottom(2f).row()
+            for (building in buildings) content.add(getBuildingRow(building)).minHeight(style.touch).padBottom(2f).row()
         }
     }
 

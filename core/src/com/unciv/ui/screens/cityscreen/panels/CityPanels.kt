@@ -62,8 +62,9 @@ class CityPanels(private val cityScreen: CityScreen) {
         val gap = style.gap
         val top = safe.y + safe.height - gap
         val height = safe.height - 2 * gap
-        val productionWidth = if (hasProduction) (safe.width * 0.34f).coerceIn(300f, if (style.isPhone) 400f else 380f) else 0f
-        val infoWidth = (safe.width * 0.29f).coerceIn(290f, 345f)
+        val productionWidth = if (!hasProduction) 0f
+            else (safe.width * 0.34f).coerceIn(if (style.isPhone) 300f else 270f, if (style.isPhone) 400f else 380f)
+        val infoWidth = (safe.width * 0.29f).coerceIn(if (style.isPhone) 290f else 250f, 345f)
 
         if (hasProduction) {
             production.layoutFor(productionWidth, height)
@@ -159,6 +160,15 @@ class CityPanels(private val cityScreen: CityScreen) {
             else constructions.constructionQueue.indexOf(construction.name)
         cityScreen.selectConstruction(construction)
         updateSelection()
+    }
+
+    /** @return `false` if there was none */
+    fun closeCard(): Boolean {
+        if (cityScreen.selectedConstruction == null && cityScreen.selectedTile == null) return false
+        production.selectedQueueEntry = -1
+        cityScreen.clearSelection()
+        updateSelection()
+        return true
     }
 
     /** While citizens are being managed, the whole tile is the button */

@@ -21,7 +21,7 @@ import yairm210.purity.annotations.Readonly
  *  @param construction The construction that was right-clicked
  *  @param onButtonClicked Callback if closed due to any action having been chosen - to update CityScreen
  */
-class CityScreenConstructionMenu(
+open class CityScreenConstructionMenu(
     stage: Stage,
     positionNextTo: Actor,
     private val cityView: CityView,

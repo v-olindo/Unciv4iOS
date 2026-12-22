@@ -128,7 +128,7 @@ class CityScreenTileTable(private val cityScreen: CityScreen) : Table() {
 }
 
 /** Offers to buy all tiles up to some distance at once */
-internal class TileBuyMenu(private val cityScreen: CityScreen, nextTo: Actor) : AnimatedMenuPopup(cityScreen.stage, nextTo) {
+internal open class TileBuyMenu(private val cityScreen: CityScreen, nextTo: Actor) : AnimatedMenuPopup(cityScreen.stage, nextTo) {
     companion object {
         fun isUseful(cityView: CityView) = cityView.centerTile()
             .getVisibleTilesInDistance(cityView.getWorkRange()).count { it.owningCity() == null } > 1

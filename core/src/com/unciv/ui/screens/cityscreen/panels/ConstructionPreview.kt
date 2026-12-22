@@ -29,8 +29,8 @@ class ConstructionPreview private constructor(
 
     companion object {
         fun get(city: City, building: Building): ConstructionPreview {
-            val before = Simulated(city, null)
-            val after = Simulated(city, building)
+            val before = Simulated(city, building, isBuilt = false)
+            val after = Simulated(city, building, isBuilt = true)
             return ConstructionPreview(
                 after.stats - before.stats,
                 (after.maintenance - before.maintenance).roundToInt(),
@@ -38,17 +38,19 @@ class ConstructionPreview private constructor(
             )
         }
 
-        private class Simulated(original: City, extraBuilding: Building?) {
+        private class Simulated(original: City, building: Building, isBuilt: Boolean) {
             val stats: Stats
             val maintenance: Float
 
             init {
                 val copy = original.clone()
-                if (extraBuilding != null && !copy.cityConstructions.isBuilt(extraBuilding.name))
-                    copy.cityConstructions.builtBuildings.add(extraBuilding.name)
+                if (isBuilt && !copy.cityConstructions.isBuilt(building.name))
+                    copy.cityConstructions.builtBuildings.add(building.name)
                 copy.setTransients(original.civ, claimTiles = false)
                 val cityStats = copy.cityStats
-                cityStats.update(updateCivStats = false)
+                // As if the building was in production: a Settler would turn food into production,
+                // "produce gold" would turn production into gold, and hide what the building does
+                cityStats.update(building, updateCivStats = false)
                 stats = cityStats.currentCityStats.clone()
                 stats[Stat.Happiness] = cityStats.happinessList.values.sum()
                 maintenance = copy.cityConstructions.getMaintenanceCosts()

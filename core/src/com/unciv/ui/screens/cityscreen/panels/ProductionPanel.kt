@@ -353,18 +353,14 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Cit
     private fun moveQueueEntry(index: Int, isUp: Boolean) {
         val newIndex = (if (isUp) cityView.tryRaisePriority(index) else cityView.tryLowerPriority(index)) ?: return
         // The card keeps showing the same construction
-        selectedQueueEntry = when (selectedQueueEntry) {
-            index -> newIndex
-            newIndex -> index
-            else -> selectedQueueEntry
-        }
+        selectedQueueEntry = QueueSelection.afterSwap(selectedQueueEntry, index, newIndex)
         afterQueueChange()
     }
 
     fun removeFromQueue(index: Int) {
         if (!cityView.tryRemoveFromQueue(index, false)) return
         if (selectedQueueEntry == index) cityScreen.clearSelection()
-        selectedQueueEntry = if (selectedQueueEntry > index) selectedQueueEntry - 1 else if (selectedQueueEntry == index) -1 else selectedQueueEntry
+        selectedQueueEntry = QueueSelection.afterRemoval(selectedQueueEntry, index)
         afterQueueChange()
     }
 

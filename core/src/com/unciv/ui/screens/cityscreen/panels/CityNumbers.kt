@@ -11,7 +11,7 @@ internal fun CityView.getTurnsToNextTile(): Int? {
     return getTurnsToNextTile(getCultureStored(), getCultureToNextTile(), getCurrentCityStats().culture)
 }
 
-internal fun getTurnsToNextTile(stored: Int, needed: Int, perTurn: Float): Int? {
+fun getTurnsToNextTile(stored: Int, needed: Int, perTurn: Float): Int? {
     if (perTurn <= 0f) return null
     return ceil((needed - stored) / perTurn).toInt().coerceAtLeast(1)
 }
