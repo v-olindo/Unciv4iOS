@@ -115,9 +115,9 @@ class WorldMapHolder(
         layout() // Fit the scroll pane to the contents - otherwise, setScroll won't work!
 
         if (UncivGame.Current.settings.map3d) {
-            map3d = Map3DView(this, tileGroupMap)
-            add3DClickListener()
-        }
+            map3d = Map3DView.createOrNull(this, tileGroupMap)
+            if (map3d != null) add3DClickListener()
+        } else Map3DView.releaseScene()
     }
 
     private fun addClickListener() {

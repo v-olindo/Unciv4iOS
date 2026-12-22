@@ -225,9 +225,25 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                     else props.broadleaf(x, y, z, 0.34f, Paint(0.86f, 0.62f, 0.16f, 0.5f), angle())
                 }
             }
+            "Fish" -> afloat(5) { x, z -> fish(x, z, 0.11f, Paint(0.60f, 0.70f, 0.74f)) }
+            "Crab" -> afloat(4) { x, z -> props.blob(x, -0.03f, z, 0.055f, 0.07f, 6, Paint(0.80f, 0.32f, 0.18f)) }
+            "Whales" -> afloat(2) { x, z -> fish(x, z, 0.32f, Paint(0.22f, 0.29f, 0.36f)) }
+            "Pearls" -> afloat(5) { x, z -> props.blob(x, -0.02f, z, 0.045f, 0.06f, 6, Paint(0.96f, 0.93f, 0.92f)) }
             else -> return false
         }
         return true
+    }
+
+    private inline fun afloat(count: Int, action: (x: Float, z: Float) -> Unit) = scatter(count, 0.3f) { localX, localZ ->
+        action(grid.x[tile] + localX * 0.7f, grid.z[tile] + localZ * 0.7f)
+    }
+
+    /** A back and a tail fin breaking the surface */
+    private fun fish(x: Float, z: Float, size: Float, paint: Paint) {
+        val turn = random.nextFloat() - 0.5f
+        props.blob(x, -size * 0.25f, z, size * 0.42f, size * 0.55f, 6, paint)
+        props.blob(x - cos(turn) * size * 0.45f, -size * 0.25f, z + sin(turn) * size * 0.45f, size * 0.24f, size * 0.42f, 5, paint.shade(0.95f))
+        props.cone(x - cos(turn) * size * 0.95f, -0.01f, z + sin(turn) * size * 0.95f, size * 0.05f, size * 0.17f, size * 0.36f, 3, paint.shade(0.85f), 0.3f, turn)
     }
 
     private fun herd(count: Int, size: Float, coat: Paint, head: Paint = coat) = scatter(count, 0.45f) { localX, localZ ->
@@ -380,7 +396,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
     }
 
-    private fun hasWalls(city: ForeignCityView) = city.getCity().cityConstructions.getBuiltBuildings().any { it.cityStrength > 0 }
+    private fun hasWalls(city: ForeignCityView) = city.getCity().cityConstructions.getBuiltBuildings().any { it.cityStrength > 3 } // more than a Palace has
 
     private fun addCity(city: ForeignCityView) {
         val era = city.owningCiv().getEraNumber()

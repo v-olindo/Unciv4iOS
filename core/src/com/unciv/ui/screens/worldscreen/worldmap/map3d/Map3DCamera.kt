@@ -117,15 +117,14 @@ class Map3DCamera {
         return out.set(rayStart).lerp(rayEnd, t)
     }
 
-    /** Whether a circle on the ground can be seen */
-    fun isVisible(x: Float, z: Float, radius: Float): Boolean {
+    /** Whether any of a rectangle on the ground, given by its centre and half its size, can be seen */
+    fun isVisible(x: Float, z: Float, halfWidth: Float, halfDepth: Float = halfWidth): Boolean {
         val north = targetZ - z
-        if (north < -groundNear - radius - MAX_TERRAIN_HEIGHT || north > groundFar + radius) return false
-        val t = ((north + groundNear) / (groundNear + groundFar)).coerceIn(0f, 1f)
-        val halfWidth = mix(groundHalfWidthNear, groundHalfWidthFar, t)
-        // The view is wider at the circle's far side than at its centre
-        val slack = radius * (1 + max(0f, groundHalfWidthFar - groundHalfWidthNear) / (groundNear + groundFar))
-        return abs(x - targetX) <= halfWidth + slack
+        // Peaks reach into view from below the lower edge
+        if (north + halfDepth < -groundNear - MAX_TERRAIN_HEIGHT || north - halfDepth > groundFar) return false
+        // The view is widest at the rectangle's far side
+        val t = ((north + halfDepth + groundNear) / (groundNear + groundFar)).coerceIn(0f, 1f)
+        return abs(x - targetX) <= mix(groundHalfWidthNear, groundHalfWidthFar, t) + halfWidth
     }
 
     companion object {

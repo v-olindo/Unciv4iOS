@@ -22,7 +22,7 @@ import kotlin.math.max
  */
 internal class Map3DScene private constructor(private val key: String, gameInfo: GameInfo) : Disposable {
 
-    private class Chunk(val tiles: IntArray, val centerX: Float, val centerZ: Float, val radius: Float) {
+    private class Chunk(val tiles: IntArray, val centerX: Float, val centerZ: Float, val halfWidth: Float, val halfDepth: Float) {
         var ground: Mesh? = null
         var scenery: ChunkScenery? = null
         var isGroundStale = true
@@ -81,7 +81,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val centerX = (tiles.minOf { grid.x[it] } + tiles.maxOf { grid.x[it] }) / 2
             val centerZ = (tiles.minOf { grid.z[it] } + tiles.maxOf { grid.z[it] }) / 2
             for (tile in tiles) chunkOfTile[tile] = chunks.size
-            chunks.add(Chunk(tiles, centerX, centerZ, tiles.maxOf { hypot(grid.x[it] - centerX, grid.z[it] - centerZ) } + 1f))
+            chunks.add(Chunk(tiles, centerX, centerZ, tiles.maxOf { grid.x[it] } - centerX + 1f, tiles.maxOf { grid.z[it] } - centerZ + 1f))
         }
     }
 
@@ -281,7 +281,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val copies = if (grid.wrapWidth == 0f) 0 else 1
             for (copy in -copies..copies) {
                 val offset = copy * grid.wrapWidth
-                if (!camera.isVisible(chunk.centerX + offset, chunk.centerZ, chunk.radius)) continue
+                if (!camera.isVisible(chunk.centerX + offset, chunk.centerZ, chunk.halfWidth, chunk.halfDepth)) continue
                 visibleChunks.add(chunk)
                 visibleOffsets.add(offset)
             }
@@ -306,7 +306,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         return stats.staleChunks > 0
     }
 
+    /** The screen this scene was made for may be asked to draw once more after its successor took over */
+    var isDisposed = false
+        private set
+
     override fun dispose() {
+        isDisposed = true
         for (chunk in chunks) {
             chunk.ground?.dispose()
             chunk.scenery?.dispose()

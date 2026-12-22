@@ -26,6 +26,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.DebugUtils
+import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.TileView
@@ -67,10 +68,14 @@ internal class Map3DView(
         var y = 0f
         var z = 0f
         var isMoving = false
+        /** Seconds since the start of its attack, or negative */
+        var attackTime = -1f
     }
     private var figures: List<Figure> = emptyList()
     private class March(val unitId: Int, val xs: FloatArray, val zs: FloatArray, val tiles: IntArray) { var progress = 0f }
     private val marches = ArrayList<March>()
+    /** Seconds since each attacking unit began to strike, by unit id */
+    private val attacks = HashMap<Int, Float>()
 
     private var time = 0f
     private var lastActivityNanos = System.nanoTime()
@@ -131,6 +136,7 @@ internal class Map3DView(
 
     /** Call after the tile groups have been updated */
     fun update(civView: CivView) {
+        if (scene.isDisposed) return
         val views = tileGroups.map { it.tileView }
         scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings)
 
@@ -160,14 +166,26 @@ internal class Map3DView(
         Gdx.graphics.requestRendering()
     }
 
+    /** Turns a unit towards its opponent and lets it strike */
+    fun animateAttack(unit: ForeignMapUnitView, target: TileView) {
+        val from = grid.indexOf(unit.getTile())
+        val to = grid.indexOf(target)
+        if (from != to) scene.headings[unit.id] =
+            MathUtils.atan2(grid.wrapNear(grid.x[to], grid.x[from]) - grid.x[from], grid.z[to] - grid.z[from]) * MathUtils.radiansToDegrees
+        attacks[unit.id] = 0f
+        Gdx.graphics.requestRendering()
+    }
+
     //endregion
     //region Drawing
 
     fun draw(batch: Batch) {
+        if (scene.isDisposed) return
         // Frames may be far apart when rendering on demand; animations should not jump
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         updateCamera()
-        val isAnimating = advanceMarches(delta)
+        val isMarching = advanceMarches(delta)
+        val isAnimating = advanceAttacks(delta) || isMarching
         val isAmbient = isAmbientActive()
         if (isAmbient || isAnimating) time += delta
         placeFigures()
@@ -175,6 +193,7 @@ internal class Map3DView(
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
 
+        val start = System.nanoTime()
         batch.end()
         applyViewport()
         val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
@@ -184,14 +203,25 @@ internal class Map3DView(
 
         if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
         else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps)
-        if (DebugUtils.SHOW_FPS) logStats()
+        if (DebugUtils.SHOW_FPS) logStats(start)
     }
 
-    private var framesSinceLog = 0
-    private fun logStats() {
-        if (++framesSinceLog < 60) return
-        framesSinceLog = 0
-        com.unciv.utils.Log.debug("3D map: %s", scene.stats)
+    private var measuredFrames = 0
+    private var measuredNanos = 0L
+    private var measuringSince = 0L
+
+    /** Debug option "Show FPS": what the 3D scene costs, waiting for the GPU to include its work */
+    private fun logStats(frameStart: Long) {
+        Gdx.gl.glFinish()
+        val now = System.nanoTime()
+        if (measuredFrames == 0) measuringSince = now
+        measuredFrames++
+        measuredNanos += now - frameStart
+        if (measuredFrames < 30) return
+        Log.debug("3D map: %s ms per frame, %s frames per second, zoom %s: %s",
+            measuredNanos / measuredFrames / 1_000_000f, (measuredFrames - 1) * 1e9f / (now - measuringSince), mapHolder.scaleX, scene.stats)
+        measuredFrames = 0
+        measuredNanos = 0
     }
 
     /** Waves and trees stand still when nobody is looking, to save the battery */
@@ -246,6 +276,7 @@ internal class Map3DView(
         for (figure in figures) {
             val march = marches.firstOrNull { it.unitId == figure.unit.id }
             figure.isMoving = march != null
+            figure.attackTime = attacks[figure.unit.id] ?: -1f
             var tile = figure.tile
             if (march == null) {
                 figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.offsetX
@@ -276,6 +307,13 @@ internal class Map3DView(
         // The frame after the last step still counts, to draw everyone at rest
         marches.removeAll { it.progress >= it.tiles.size - 1 }
         areSpritesStale = true
+        return true
+    }
+
+    private fun advanceAttacks(delta: Float): Boolean {
+        if (attacks.isEmpty()) return false
+        for (entry in attacks) entry.setValue(entry.value + delta)
+        attacks.values.removeAll { it >= ATTACK_SECONDS }
         return true
     }
 
@@ -326,7 +364,11 @@ internal class Map3DView(
                 val z = figure.z + slot.z
                 // Not in lockstep
                 val phase = (figure.unit.id * 0.37f + i * 0.61f)
-                model.pose(if (figure.isMoving) "walk" else "idle", time + phase)
+                when {
+                    figure.isMoving -> model.pose("walk", time + phase)
+                    figure.attackTime >= 0f -> model.pose("attack", figure.attackTime)
+                    else -> model.pose("idle", time + phase)
+                }
                 world.setToTranslation(x, groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z), z)
                     .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
                 model.draw(shader, world)
@@ -460,12 +502,26 @@ internal class Map3DView(
     }
 
     companion object {
+        /** Frees what the 3D map keeps between world screens, for when it is switched off */
+        fun releaseScene() = Map3DScene.release()
+
+        /** `null` if this device cannot show it, in which case the 2D map carries on */
+        fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = try {
+            Map3DView(mapHolder, tileGroupMap)
+        } catch (ex: Exception) {
+            Log.error("Cannot start the 3D map, falling back to 2D", ex)
+            Map3DScene.release()
+            null
+        }
+
         /** See the scale in [TileGroupMap]'s init */
         const val MAP_UNITS_PER_WORLD_UNIT = TileGroupMap.groupSize * 0.8f
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
         private const val SECONDS_PER_TILE = 0.35f
+        /** Length of the models' attack clip */
+        private const val ATTACK_SECONDS = 0.9f
         private const val MAX_MARCH_SECONDS = 1.2f
         private const val OFF_SCREEN = -5000f
         private const val CITY_LABEL_HEIGHT = 1.0f

@@ -60,7 +60,7 @@ float risen(float explored) { return smoothstep(0.42, 0.75, explored); }
 
 vec3 lightOn(vec3 normal) {
     float sun = max(dot(normal, SUN), 0.0);
-    return vec3(1.02, 0.95, 0.82) * sun + mix(vec3(0.30, 0.30, 0.30), vec3(0.40, 0.45, 0.53), normal.y * 0.5 + 0.5);
+    return vec3(1.02, 0.95, 0.82) * sun + mix(vec3(0.40, 0.38, 0.38), vec3(0.40, 0.45, 0.53), normal.y * 0.5 + 0.5);
 }
 
 // Land seen before but not in view now turns into a drawing on the map
@@ -194,7 +194,7 @@ void main() {
     float rim = smoothstep(0.86, 0.90, edge) * isOutline;
     float cover = highlight.a * (0.26 + 0.74 * rim);
     color = mix(color, highlight.rgb, cover);
-    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * u_grid);
+    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * u_grid * smoothstep(0.4, 0.7, fog.g));
 
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
