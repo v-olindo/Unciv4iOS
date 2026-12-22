@@ -116,7 +116,7 @@ class NextTurnButton(
         if (!isTouch)
             // Guaranteed to return a non-null NextTurnAction because the last isChoice always returns true
             return NextTurnAction.entries.first { it.isChoice(worldScreen) }
-        val items = TurnAttention.of { it.isChoice(worldScreen) }
+        val items = TurnAttention.of({ it.isPostponed(worldScreen) }) { it.isChoice(worldScreen) }
         badges = items.badges
         return items.main
     }

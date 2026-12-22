@@ -94,7 +94,13 @@ row. A missing prerequisite is ignored. Missing icons use the usual fallback cir
 A made-up mod with 309 techs in 33 columns and up to 16 rows opened in 97 to 196 ms, with 7 draw calls.
 Frame rates on a phone are not measured: there is no device here.
 
-**Narrow landscape** (iPad 4:3 at UI scale "Small"): the toolbar runs across the whole width and the panel takes 42%.
+**Nothing moves under the finger.** The toolbar runs across the whole width, the panel lies on top of the tree instead of taking space from it,
+and the banner always has its row (it names the current research when there is nothing to say). A tap scrolls the tree only if the panel opens
+over the tapped card. In queue mode a tap doesn't open the panel. Space after the tree lets everything be scrolled out from under the panel.
+
+**Turns** on a queued tech count everything before it in the queue; on others they are for that tech alone. See `screenshots/tech-tree/queue-turns.png`.
+
+**Narrow landscape** (iPad 4:3 at UI scale "Small"): the panel takes 42%.
 
 **Old screens.** `TechPickerScreen` and `PolicyPickerScreen` are unchanged, for clean upstream merges.
 Options > Display > "Classic tech and policy screens" brings them back.
