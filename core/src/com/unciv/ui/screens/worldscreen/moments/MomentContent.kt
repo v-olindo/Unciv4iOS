@@ -1,0 +1,195 @@
+package com.unciv.ui.screens.worldscreen.moments
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.unciv.logic.civilization.Civilization
+import com.unciv.models.UncivSound
+import com.unciv.models.ruleset.Policy
+import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.models.stats.Stats
+import com.unciv.models.translations.tr
+import com.unciv.ui.audio.MusicMood
+import com.unciv.ui.components.fonts.Fonts
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
+import com.unciv.ui.screens.pickerscreens.techtree.TechUnlocks
+import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.theme.ThemeStyles
+
+/** What a [MomentCard] shows and plays. All texts are translated already. */
+class MomentContent(
+    val kicker: String,
+    val title: String,
+    val art: Actor,
+    val lines: List<String> = emptyList(),
+    val icons: List<Pair<Actor, String>> = emptyList(),
+    val quote: String = "",
+    /** Counts up from zero, in front of its unit */
+    val count: Pair<Int, String>? = null,
+    val button: Pair<String, () -> Unit>? = null,
+    val sound: UncivSound = UncivSound.Silent,
+    val music: Pair<String, List<String>>? = null,
+    val voice: String? = null,
+) {
+    companion object {
+        const val artSize = 96f
+        private const val iconSize = 38f
+        private const val maxIcons = 6
+
+        private fun ink(): Color = ThemeStyles.textColorOn("WorldScreen/Moment/Card", Color.BLACK)
+
+        private fun image(path: String): Actor =
+            ImageGetter.getImage(if (ImageGetter.imageExists(path)) path else "OtherIcons/Star").apply {
+                setSize(artSize, artSize)
+                if (!path.startsWith("StatIcons/")) color = ink().cpy()
+            }
+
+        /** The slot for pictures of wonders: from a mod with `WonderImages`, else the icon */
+        fun wonderArt(wonder: String): Actor =
+            if (ImageGetter.wonderImageExists(wonder)) ImageGetter.getWonderImage(wonder).apply { setSize(2.4f * artSize, 1.2f * artSize) }
+            else ImageGetter.getConstructionPortrait(wonder, artSize)
+
+        /** The message for a toast, untranslated. The same texts as in the notification list, where there is one. */
+        fun toastText(moment: Moment, civ: Civilization): String = when (moment.kind) {
+            MomentKind.Victory -> "Victory!"
+            MomentKind.Defeat -> "You have been defeated"
+            MomentKind.WarDeclared -> "[${moment.subject}] has declared war on us!"
+            MomentKind.CityCaptured -> "We have conquered the city of [${moment.subject}]!"
+            MomentKind.WonderBuilt -> "[${moment.subject}] has been built in [${moment.place}]"
+            MomentKind.CityFounded -> "[${moment.subject}] has been founded!"
+            MomentKind.NaturalWonderFound -> "We have discovered [${moment.subject}]!"
+            MomentKind.GreatPersonBorn -> "A [${moment.subject}] has been born!"
+            MomentKind.TechResearched -> "Research of [${moment.subject}] has completed!"
+            MomentKind.EraEntered -> "You have entered the [${moment.subject}]!"
+            MomentKind.GoldenAgeBegun -> "You have entered a Golden Age!"
+            MomentKind.GoldenAgeEnded -> "Our Golden Age has ended"
+            MomentKind.PolicyBranchCompleted -> "The [${moment.subject}] branch is complete!"
+            MomentKind.PantheonFounded -> "You have founded a pantheon!"
+            MomentKind.ReligionFounded -> "You have founded [${civ.religionManager.religion?.getReligionDisplayName() ?: moment.subject}]!"
+            MomentKind.ReligionEnhanced -> "You have enhanced [${civ.religionManager.religion?.getReligionDisplayName() ?: moment.subject}]!"
+            MomentKind.WonderLost ->
+                if (moment.place.isEmpty()) "[${moment.subject}] has been built in a faraway land"
+                else "[${moment.subject}] has been built in [${moment.place}]"
+        }
+
+        fun of(moment: Moment, civ: Civilization, worldScreen: WorldScreen, closeAll: () -> Unit): MomentContent {
+            val ruleset = civ.gameInfo.ruleset
+            val name = moment.subject
+            val title = name.tr(hideIcons = true)
+            // On the 3D map the camera is there already
+            val show = moment.location?.takeIf { !worldScreen.game.settings.map3d }?.let { location ->
+                "Show" to {
+                    closeAll()
+                    worldScreen.mapHolder.setCenterPosition(location, selectUnit = false)
+                    Unit
+                }
+            }
+
+            return when (moment.kind) {
+                MomentKind.Victory, MomentKind.Defeat -> {
+                    val victory = ruleset.victories[civ.gameInfo.victoryData?.victoryType]
+                    val isWon = moment.kind == MomentKind.Victory
+                    MomentContent(
+                        if (isWon) "[${victory?.name ?: ""}] Victory".tr() else "The end".tr(),
+                        (if (isWon) "Victory!" else "You have been defeated").tr(),
+                        ImageGetter.getNationPortrait(civ.nation, artSize),
+                        listOfNotNull((if (isWon) victory?.victoryString else victory?.defeatString)?.tr()))
+                }
+                MomentKind.WarDeclared -> {
+                    val enemy = civ.gameInfo.getCivilization(name)
+                    MomentContent("Declaration of war".tr(), enemy.getLeaderDisplayName().tr(hideIcons = true),
+                        ImageGetter.getNationPortrait(enemy.nation, artSize),
+                        listOf(toastText(moment, civ).tr()), quote = enemy.nation.declaringWar.tr(),
+                        music = enemy.civName to listOf(MusicMood.War), voice = "${enemy.civName}.declaringWar")
+                }
+                MomentKind.CityCaptured -> MomentContent("City captured".tr(), title,
+                    image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show)
+                MomentKind.WonderBuilt -> {
+                    val wonder = ruleset.buildings[name]
+                    MomentContent("Wonder completed in [${moment.place}]".tr(hideIcons = true), title, wonderArt(name),
+                        listOfNotNull(wonder?.getShortDescription()?.tr()), quote = wonder?.quote.orEmpty().tr(), button = show,
+                        sound = UncivSound.Construction, music = name to listOf(MusicMood.Wonder))
+                }
+                MomentKind.CityFounded -> MomentContent("City founded".tr(), title, ImageGetter.getNationPortrait(civ.nation, artSize),
+                    count = if (moment.number > 1) moment.number to "cities".tr() else null)
+                MomentKind.NaturalWonderFound -> {
+                    val terrain = ruleset.terrains[name]
+                    MomentContent("Natural wonder discovered".tr(), title,
+                        if (ImageGetter.imageExists("TileSets/${worldScreen.game.settings.tileSet}/Tiles/$name"))
+                            ImageGetter.getImage("TileSets/${worldScreen.game.settings.tileSet}/Tiles/$name").apply { setSize(1.2f * artSize, 1.2f * artSize * height / width) }
+                        else image("OtherIcons/Terrains"),
+                        listOfNotNull(terrain?.let { Stats().apply { add(it) }.toString() }?.takeIf { it.isNotBlank() }) +
+                            terrain?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() }.take(3).map { it.getDisplayText().tr() },
+                        button = show, sound = UncivSound.Chimes)
+                }
+                MomentKind.GreatPersonBorn -> {
+                    val unit = ruleset.units[name]
+                    MomentContent("A [$name] has been born!".tr(hideIcons = true), moment.place.ifEmpty { name }.tr(hideIcons = true),
+                        ImageGetter.getConstructionPortrait(name, artSize),
+                        unit?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() || it.type == UniqueType.GreatPerson || it.type == UniqueType.GPPointPool }
+                            .take(3).map { it.getDisplayText().tr() },
+                        button = show, sound = UncivSound.Choir)
+                }
+                MomentKind.TechResearched -> technology(moment, civ, worldScreen, closeAll)
+                MomentKind.EraEntered -> MomentContent("New era".tr(), title, image("OtherIcons/Eras"),
+                    listOf("Our civilization enters a new age.".tr()),
+                    ruleset.policyBranches.values.filter { it.era == name }.map { icon("PolicyBranchIcons/" + it.name) to it.name.tr(hideIcons = true) },
+                    sound = UncivSound.Chimes)
+                MomentKind.GoldenAgeBegun -> MomentContent("The people rejoice".tr(), "Golden Age".tr(), image("StatIcons/Happiness"),
+                    listOf("Your citizens have been happy with your rule for so long that the empire enters a Golden Age!".tr()),
+                    count = moment.number to "turns".tr() + " " + Fonts.turn, sound = UncivSound.Choir,
+                    music = civ.civName to listOf(MusicMood.Golden))
+                MomentKind.GoldenAgeEnded -> MomentContent("The celebrations fade".tr(), "Our Golden Age has ended".tr(), image("StatIcons/Happiness"))
+                MomentKind.PolicyBranchCompleted -> {
+                    val bonus = ruleset.policies[name + Policy.branchCompleteSuffix]
+                    MomentContent("Policy branch completed".tr(), title, image("PolicyBranchIcons/$name"),
+                        bonus?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() }.map { it.getDisplayText().tr() },
+                        sound = UncivSound.Policy)
+                }
+                MomentKind.PantheonFounded, MomentKind.ReligionFounded, MomentKind.ReligionEnhanced -> {
+                    val religion = civ.religionManager.religion
+                    val kicker = when (moment.kind) {
+                        MomentKind.PantheonFounded -> "Pantheon founded".tr()
+                        MomentKind.ReligionFounded -> "Religion founded".tr()
+                        else -> "Religion enhanced".tr()
+                    }
+                    val beliefs = religion?.getAllBeliefsOrdered().orEmpty().toList()
+                    val religionName = if (moment.kind == MomentKind.PantheonFounded) beliefs.firstOrNull()?.name ?: name
+                        else religion?.getReligionDisplayName() ?: name
+                    MomentContent(kicker, religionName.tr(hideIcons = true),
+                        if (religion == null) image("StatIcons/Faith") else ImageGetter.getReligionPortrait(religion.getIconName(), artSize),
+                        // The latest are at the end
+                        beliefs.takeLast(2).map { belief -> belief.uniqueObjects.filterNot { it.isHiddenToUsers() }.joinToString("; ") { it.getDisplayText().tr() } },
+                        sound = UncivSound.Choir)
+                }
+                MomentKind.WonderLost -> MomentContent("Wonder lost".tr(), title, wonderArt(name),
+                    listOf(toastText(moment, civ).tr(), "Our unfinished work has been turned into gold.".tr()))
+            }
+        }
+
+        private fun icon(path: String): Actor =
+            ImageGetter.getImage(if (ImageGetter.imageExists(path)) path else "OtherIcons/Star").apply {
+                setSize(iconSize, iconSize)
+                color = ink().cpy()
+            }
+
+        private fun technology(moment: Moment, civ: Civilization, worldScreen: WorldScreen, closeAll: () -> Unit): MomentContent {
+            val name = moment.subject
+            val unlocks = TechUnlocks(civ)[name]
+            val shown = if (unlocks.size > maxIcons) unlocks.take(maxIcons - 1) else unlocks
+            val icons = shown.map { it.createIcon(iconSize) to it.name.tr(hideIcons = true) }.toMutableList()
+            if (shown.size < unlocks.size) icons += icon("OtherIcons/Star") to "[${unlocks.size - shown.size}] more".tr()
+            val next = civ.tech.currentTechnologyName()
+            val canChoose = next == null && civ.gameInfo.ruleset.technologies.keys.any { civ.tech.canBeResearched(it) }
+            return MomentContent("Technology researched".tr(), name.tr(hideIcons = true), ImageGetter.getTechIconPortrait(name, artSize),
+                if (next == null) emptyList() else listOf("Next: [$next]".tr(hideIcons = true) + ", " + civ.tech.turnsToTech(next) + Fonts.turn),
+                icons, civ.gameInfo.ruleset.technologies[name]?.quote.orEmpty().tr(),
+                button = if (!canChoose) null else "Choose research" to {
+                    closeAll()
+                    worldScreen.game.pushScreen { TechTreeScreen.create(civ) }
+                },
+                sound = UncivSound.Chimes, music = name to listOf(MusicMood.Researched))
+        }
+    }
+}

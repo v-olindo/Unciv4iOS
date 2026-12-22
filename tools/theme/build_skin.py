@@ -301,6 +301,13 @@ def components():
     button("CardQueued", "28536B", "1B3B4E", rim=("7FB2CC", "3E7FA3"), light=.08)
     button("CardLocked", "ink-800", "ink-850", rim=("text-muted", "text-muted"), rim_alpha=.30, light=.03)
     outline("CardSelected")
+    # Rolled up end of a parchment
+    art = Art(24, 16)
+    d = art.rounded(5)
+    art.fill(d >= 0, "paper-100", "paper-400")
+    art.shade(-.45 * soft(np.maximum(art.height - art.y, 0), 8) * (d >= 0))
+    art.fill(band(d, 0, 1), "brass-800", alpha=.9)
+    save("Roll", art, (7, 7, 6, 6), (0, 0, 0, 0))
     flat("PaperFlat", "C9AE7C", 1)
     flat("Clear", "ink-950", 0)
     flat("Scrim", "ink-950", .55)
@@ -400,6 +407,9 @@ def config():
     use("CardSelected", "TechPickerScreen/Card/Selected", "PolicyScreen/Node/Selected")
     use("Panel", "TechPickerScreen/DetailPanel", "PolicyScreen/DetailPanel")
     use("PanelQuiet", "PolicyScreen/BranchCard")
+    use("PaperCard", "WorldScreen/Moment/Card", text="text-on-paper")
+    use("PanelQuiet", "WorldScreen/Moment/Footer")
+    use("Roll", "WorldScreen/Moment/Roll")
     use("PaperCard", "TechPickerScreen/Banner", text="text-on-paper")
 
     # States of technologies: done is brass, available is verdigris, the current goal is the bright one
