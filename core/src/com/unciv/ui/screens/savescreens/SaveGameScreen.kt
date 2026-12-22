@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.savescreens
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.Color
@@ -204,6 +205,7 @@ class SaveGameScreen(private val gameInfo: GameInfo) :
                 .growX().minWidth(0f).left().pad(8f, 12f, 6f, 12f).row()
             add(savesScrollPane).grow().minWidth(0f).minHeight(0f).row()
             add(showAutosavesCheckbox).growX().minWidth(0f).left().pad(6f, 12f, 8f, 12f)
+                .minHeight(if (Display.isPhoneSized()) 72f else 0f)
         }
 
         descriptionScroll.setScrollingDisabled(true, false)
@@ -211,7 +213,7 @@ class SaveGameScreen(private val gameInfo: GameInfo) :
         descriptionLabel.setAlignment(Align.topLeft)
 
         val nameAndSave = Table().apply {
-            add(gameNameTextField).growX().minWidth(0f).minHeight(50f)
+            add(gameNameTextField).growX().minWidth(0f).minHeight(if (Display.isPhoneSized()) 72f else 50f)
             add(rightSideButton).minWidth(150f).minHeight(50f).padLeft(8f)
         }
         val secondaryActions = Table().apply {
