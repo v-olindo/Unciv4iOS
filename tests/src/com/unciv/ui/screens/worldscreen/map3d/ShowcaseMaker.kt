@@ -26,6 +26,7 @@ import java.io.File
  *      terrain 1 2 Coast             (then features, natural wonder)
  *      river 1 2 b                   (b, l, r: bottom, bottom left, bottom right)
  *      city 0 0 Rome 12 1 Walls, Temple, The Pyramids     (nation, or nation:name of the city, population, era 0-8, buildings)
+ *      claim 0 0 2                    (all land up to this far from the city there belongs to it)
  *      land 3 2 Farm Wheat           (improvement or -, resource or -, then road, rail, pillaged; _ stands for a blank)
  *      unit 0 1 Rome Warrior
  */
@@ -71,6 +72,10 @@ class ShowcaseMaker {
             val city = game.addCity(owner, tileAt(line)!!, initialPopulation = line[4].toInt())
             if (':' in line[3]) city.name = line[3].substringAfter(':').replace('_', ' ')
             for (building in line.drop(6).joinToString(" ").split(",").map { it.trim() }) if (building.isNotEmpty()) city.cityConstructions.addBuilding(building)
+        }
+        for (line in lines) if (line[0] == "claim") tileAt(line)?.run {
+            val city = getCity()!!
+            for (tile in getTilesInDistance(line[3].toInt())) if (tile.getOwner() == null) city.expansion.takeOwnership(tile)
         }
         for (line in lines) if (line[0] == "land") tileAt(line)?.run {
             if (line[4] != "-") { setTileResource(line[4].replace("_", " ")); resourceAmount = 2 }

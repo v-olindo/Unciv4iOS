@@ -60,9 +60,23 @@ internal interface OptionsPopupHelpers {
      */
     val rightWidgetMinWidth: Float
 
+    /** Longer checkbox labels wrap */
+    val maxRowWidth: Float get() = Float.MAX_VALUE
+
     /** Access the active page of the TabbedPager in [OptionsPopup] */
     val activePage: OptionsPopupPages
 
+
+    /** Adds the label of a row with a control beside it, wrapped where the two would not fit */
+    fun Table.addRowLabel(text: String, color: Color = Color.WHITE): Cell<Label> {
+        val label = text.toLabel(color)
+        val room = maxRowWidth - rightWidgetMinWidth - 30f
+        val isTooWide = label.prefWidth > room  // measure before wrapping, which makes that 0
+        if (isTooWide) label.wrap = true
+        val cell = add(label).left().fillX()
+        if (isTooWide) cell.width(room)
+        return cell
+    }
 
     /**
      *  Adds a header row (larger font, centered, colspan 2).
@@ -94,8 +108,13 @@ internal interface OptionsPopupHelpers {
             val worldScreen = GUI.getWorldScreenIfActive()
             if (updateWorld && worldScreen != null) worldScreen.shouldUpdate = true
         }
-        if (newRow) add(checkbox).colspan(2).left().row()
-        else add(checkbox).left()
+        if (!newRow) add(checkbox).left()
+        else if (checkbox.prefWidth <= maxRowWidth) add(checkbox).colspan(2).left().row()
+        else {
+            checkbox.label.wrap = true
+            checkbox.labelCell.width(maxRowWidth - checkbox.imageCell.prefWidth - 10f)
+            add(checkbox).colspan(2).left().row()
+        }
     }
 
     /**
@@ -125,7 +144,7 @@ internal interface OptionsPopupHelpers {
      *  @see addEnumAsStringSelectBox
      */
     fun <T> Table.addSelectBox(text: String, property: KMutableProperty0<T>, items: Iterable<T>, action: ((T, T) -> Unit)? = null): SelectBox<T> {
-        add(text.toLabel()).left().fillX()
+        addRowLabel(text)
 
         val select = SelectBox<T>(BaseScreen.skin)
         select.setItems(items.toGdxArray())
@@ -151,7 +170,7 @@ internal interface OptionsPopupHelpers {
      *  @see addEnumAsStringSelectBox
      */
     fun Table.addTranslatedSelectBox(text: String, property: KMutableProperty0<String>, items: Iterable<String>, action: ((String) -> Unit)? = null) {
-        add(text.toLabel()).left().fillX()
+        addRowLabel(text)
         val select = TranslatedSelectBox(items as? Collection ?: items.toList(), property.get())
         add(select).pad(10f).minWidth(rightWidgetMinWidth).right().row()
 
@@ -195,12 +214,11 @@ internal interface OptionsPopupHelpers {
         dispatcher: CoroutineDispatcher = Dispatchers.IO,
         action: ((T) -> Unit)? = null
     ) {
-        val label = text.toLabel(Color.GRAY)
-        label.wrap = true
-        add(label).left().fillX()
+        val label = addRowLabel(text, Color.GRAY).actor
         val select = SelectBox<T>(BaseScreen.skin)
         select.isDisabled = true
-        add(select).pad(10f).minWidth(rightWidgetMinWidth).right().row()
+        // A fixed width: once the items arrive, the longest one would widen the column past a narrow page
+        add(select).pad(10f).width(rightWidgetMinWidth).right().row()
 
         Concurrency.run("Async SelectBox", CoroutineScope(dispatcher)) {
             val items = Array<T>(false, 20)
@@ -237,7 +255,7 @@ internal interface OptionsPopupHelpers {
         getTipText: ((Float) -> String)? = null,
         action: ((Float, Boolean) -> Unit)
     ): Cell<UncivSlider> {
-        add(text.toLabel()).left().fillX().padTop(5f)
+        addRowLabel(text).padTop(20f)
 
         // lateinit, otherwise the callback can't capture it, and by the time the callback fires this will be initialized
         lateinit var slider: UncivSlider
@@ -248,7 +266,8 @@ internal interface OptionsPopupHelpers {
         ) {
             action(it, slider.isDragging)
         }
-        val cell = add(slider).minWidth(rightWidgetMinWidth).right().pad(5f).padTop(10f)
+        // The value is drawn above the knob and needs that room
+        val cell = add(slider).minWidth(rightWidgetMinWidth).right().pad(5f).padTop(26f)
         cell.row()
         return cell
     }

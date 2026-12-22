@@ -171,10 +171,15 @@ Screenshots: `screenshots/ipad/`.
 | Espionage, portrait: city column cut | panes stack on any portrait screen |
 | Multiplayer: header buttons over the server row | header and server row are not squeezed below their buttons |
 | New game: slider values drawn over the row above | more room above the sliders |
+| Trade desk: "Declare war on The Netherlands" and similar cut off | offers shrink a little, then wrap; rows grow with them |
+| City, portrait: the building card showed two lines of its text | lower production sheet on tablets, the card may cover the chips |
 
-Open, for their owners:
-- Trade desk (diplomacy): "Declare war on The Netherlands" and similar are cut off.
-- Options popup: narrow on iPad; in portrait the longest checkbox label and the page tabs are cut off.
+## Options popup
+
+- Full width below 900 stage units (iPad both ways), also after the iOS resize path.
+- Checkbox labels and row labels wrap where they would not fit; async sound dropdowns keep a fixed width.
+- Arrows on the tab row while there are more tabs to a side (`SidewaysHint`, shared with the new-game screen).
+- Slider values have their own room above the knob.
 
 ## Phone detection
 

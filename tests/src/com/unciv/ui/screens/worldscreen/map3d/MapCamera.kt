@@ -1,0 +1,116 @@
+package com.unciv.ui.screens.worldscreen.map3d
+
+import com.badlogic.gdx.Gdx
+import com.unciv.UncivGame
+import com.unciv.logic.map.tile.Tile
+import com.unciv.models.metadata.GameSettings.Map3DQuality
+import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
+import com.unciv.ui.screens.savescreens.QuickSave
+import com.unciv.ui.screens.worldscreen.WorldScreen
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.system.exitProcess
+
+/**
+ *  Not a test: runs the real game and photographs places of the 3D map, always from the same spot and at the same zoom. See `scripts/map3d-camera.sh`.
+ *
+ *  Reads its orders from a file, one per line, places as in [ShowcaseMaker]:
+ *
+ *      quality Full
+ *      bare                          (from now on without the panels around the map)
+ *      shot out.png 0 -1 1.0         (file, column, row, zoom)
+ *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
+ */
+object MapCamera {
+    @JvmStatic
+    fun main(args: Array<String>) {
+        Thread {
+            try {
+                obey(File(args[0]).readLines().map { it.trim() }.filter { it.isNotEmpty() && it[0] != '#' })
+            } catch (ex: Throwable) {
+                ex.printStackTrace()
+            }
+            exitProcess(0)
+        }.apply { isDaemon = true }.start()
+        // The launcher belongs to another module and is internal there
+        Class.forName("com.unciv.app.desktop.DesktopLauncher").getMethod("main", Array<String>::class.java).invoke(null, arrayOf<String>())
+    }
+
+    private var isBare = false
+
+    private fun obey(orders: List<String>) {
+        while (UncivGame.Companion.isCurrentInitialized().not() || UncivGame.Current.screen !is MainMenuScreen) Thread.sleep(200)
+        onGlThread { QuickSave.autoLoadGame(UncivGame.Current.screen as MainMenuScreen) }
+        while (runCatching { world() }.isFailure) Thread.sleep(200)
+        Thread.sleep(1500)
+        for (order in orders) {
+            val words = order.split(Regex("\\s+"))
+            when (words[0]) {
+                // Only the map, with the names of cities
+                "bare" -> onGlThread {
+                    UncivGame.Current.settings.showResourcesAndImprovements = false
+                    world().shouldUpdate = true
+                    isBare = true
+                }
+                "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
+                "shot" -> {
+                    goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat())
+                    ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                }
+                "time" -> {
+                    goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
+                    println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words[3]}: ${measure()} ms, ${stats()}")
+                }
+            }
+        }
+    }
+
+    private fun world() = UncivGame.Current.screen as WorldScreen
+
+    private fun <T> onGlThread(action: () -> T): T {
+        val done = CountDownLatch(1)
+        var result: Result<T>? = null
+        Gdx.app.postRunnable { result = runCatching(action); done.countDown() }
+        check(done.await(60, TimeUnit.SECONDS)) { "The game does not answer" }
+        return result!!.getOrThrow()
+    }
+
+    /** By reflection, as the view is internal to another module */
+    private fun view(): Any = world().mapHolder.javaClass.methods.first { it.name.startsWith("getMap3d") }.invoke(world().mapHolder)
+    private fun stats(): String {
+        val scene = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view())
+        // As text, before the next frame changes it
+        return onGlThread { scene.javaClass.getMethod("getStats").invoke(scene).toString() }
+    }
+
+    private fun goTo(column: Int, row: Int, zoom: Float) {
+        onGlThread {
+            val holder = world().mapHolder
+            val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
+            holder.zoom(zoom)
+            holder.setCenterPosition(tile.position, immediately = true, selectUnit = false)
+            // No outline around the tile we look at
+            holder.javaClass.methods.first { it.name.startsWith("setSelectedTile") }.invoke(holder, null)
+            world().shouldUpdate = true
+        }
+        // Chunks are built a few per frame, and blinking takes a moment
+        do {
+            for (i in 0 until 12) onGlThread { Gdx.graphics.requestRendering() }
+        } while ("(0 to build)" !in stats())
+        Thread.sleep(900)
+        onGlThread { Gdx.graphics.requestRendering() }
+        if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) actor.isVisible = false; Gdx.graphics.requestRendering() }
+        Thread.sleep(250)
+    }
+
+    private fun measure(): Float {
+        val times = ArrayList<Float>()
+        for (batch in 0 until 7) {
+            val start = onGlThread { Gdx.gl.glFinish(); Gdx.graphics.requestRendering(); System.nanoTime() }
+            for (i in 0 until 8) onGlThread { Gdx.gl.glFinish(); Gdx.graphics.requestRendering() }
+            times.add((onGlThread { Gdx.gl.glFinish(); System.nanoTime() } - start) / 8e6f)
+        }
+        return times.sorted()[times.size / 2]
+    }
+}

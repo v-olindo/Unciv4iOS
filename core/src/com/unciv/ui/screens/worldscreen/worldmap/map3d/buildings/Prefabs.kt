@@ -58,7 +58,13 @@ internal object Prefabs {
 
     private fun load() {
         if (models.isNotEmpty()) return
-        DataInputStream(BufferedInputStream(Gdx.files.internal("${UnitModels.FOLDER}/Buildings.bin").read(), 16384)).use { file ->
+        read("Buildings.bin")
+        // Improvements of the land are made by themselves
+        read("Works.bin")
+    }
+
+    private fun read(pack: String) {
+        DataInputStream(BufferedInputStream(Gdx.files.internal("${UnitModels.FOLDER}/$pack").read(), 16384)).use { file ->
             require(file.readInt() == MAGIC) { "Not a pack of buildings" }
             val stripCount = file.readUnsignedShort()
             val modelCount = file.readUnsignedShort()

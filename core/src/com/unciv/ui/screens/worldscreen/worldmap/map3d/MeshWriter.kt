@@ -80,6 +80,13 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         return mesh
     }
 
+    /** A number that changes with every detail */
+    fun fingerprint(): Int {
+        var hash = indexCount
+        for (i in 0 until floatCount) hash = hash * 31 + vertices[i].toRawBits()
+        return hash
+    }
+
     /** Starts anew, keeping the arrays */
     fun clear() {
         floatCount = 0

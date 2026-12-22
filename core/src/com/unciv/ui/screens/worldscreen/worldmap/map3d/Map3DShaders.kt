@@ -424,9 +424,11 @@ void main() {
         float through = max(river * 0.02, depth);
         // The bottom, with a net of light on it, seen through water that swallows red first
         vec3 bottom = mix(v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95), vec3(0.19, 0.145, 0.085) * (0.7 + 0.6 * fine.b), flows);
+        // Meadows of seagrass on the sand
+        bottom *= mix(vec3(1.0), vec3(0.24, 0.42, 0.34), smoothstep(0.50, 0.66, broad.b * 0.4 + broad.r * 0.6) * smoothstep(0.03, 0.10, depth) * (1.0 - flows) * 0.85);
         bottom *= 0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth) * (1.0 - 0.7 * flows);
         vec3 clear = exp(-through * vec3(19.0, 8.0, 6.2));
-        vec3 body = mix(vec3(0.014, 0.112, 0.168), vec3(0.006, 0.040, 0.095), deep);
+        vec3 body = mix(vec3(0.016, 0.098, 0.150), vec3(0.006, 0.040, 0.095), deep);
         body = mix(body, vec3(0.030, 0.128, 0.145), flows);
         vec3 sea = (bottom * clear + body * (1.0 - clear)) * (0.62 + 1.50 * sunlit);
         // Lighter where a wave leans away and lets light through

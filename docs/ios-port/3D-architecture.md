@@ -40,7 +40,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
-| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`: improvements. `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
 | `NaturalWonders` | Landmarks |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
@@ -80,7 +80,11 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Snow** lies on the top third of mountains, and lower the nearer they are to the poles (`u_latitude`). Steep rock stays bare. Snow and ice tiles have drifts, stones that stick out, and cracks.
 
-**How finely the ground is drawn.** In full, a hexagon has 384 triangles (216 in Economy). Gentle land away from hills and coasts gets the *gentle* pattern unless it is close: every other point inside, all points along the edge so that there are no gaps, 120 triangles (72). Open water and views from afar use every other point throughout. Economy also leaves out grass and other small things from the default zoom outwards, and always draws the simpler buildings.
+**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 x zoom^-0.35: a foot soldier (1.15 in his model) is about 0.9 high at the usual distance (zoom 1), 0.7 at zoom 2 and 0.6 at 3.5. On the way in he grows on the screen, but the world around him grows faster. Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
+
+**Where kinds of land meet,** each has its own noise that lets it get farther into the other in places (`TerrainField.spread`), so that borders do not follow the hexagons. The sea near the coast has sandbanks, channels and meadows of seagrass. [Before and after](screenshots/3d-world/land-and-sea-before-after.jpg).
+
+**How finely the ground is drawn.** In full, a hexagon has 384 triangles (216 in Economy). Unless it is close, only hills, mountains, rivers and shores get them (`needsAllPoints`). The rest has every other point inside and all points along the edge, so that there are no gaps: 120 triangles (72). That took the ground of the benchmark's default view from 187,000 to 132,000. Open water and views from afar use every other point throughout. Economy also leaves out grass and other small things from the default zoom outwards, and always draws the simpler buildings.
 
 **Woods from afar.** A mesh of scenery has two lists of triangles over the same vertices (`PropMesh`). From afar a crown is a tent of 6 triangles instead of 30 and trunks are left out. At zoom 0.5 trees take 42,000 triangles instead of 131,000 and look the same. The shadow map uses this list too, unless the view is close.
 
