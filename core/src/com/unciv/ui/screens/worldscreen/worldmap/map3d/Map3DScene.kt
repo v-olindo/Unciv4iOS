@@ -269,6 +269,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDisable(GL20.GL_BLEND)
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
+        props.set("u_detail", 2)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)

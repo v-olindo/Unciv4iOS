@@ -360,8 +360,8 @@ class TerrainField(private val grid: HexGrid3D) {
             val desert = looks[Constants.desert]!!
             hashMapOf(
                 "Mount Fuji" to grass, "Mount Kilimanjaro" to plains, "Mount Kailash" to looks[Constants.tundra]!!, "Mount Sinai" to desert, "Sri Pada" to grass,
-                "Cerro de Potosi" to plains, "Rock of Gibraltar" to grass, "Grand Mesa" to plains, "Uluru" to Look(0.70f, 0.42f, 0.26f, sand = 0.9f),
-                "Old Faithful" to Look(0.66f, 0.62f, 0.50f, sand = 0.4f, rock = 0.2f), "King Solomon's Mines" to plains, "El Dorado" to grass, "Fountain of Youth" to grass
+                "Cerro de Potosi" to plains, "Rock of Gibraltar" to grass, "Grand Mesa" to plains, "Uluru" to Look(0.62f, 0.49f, 0.30f, sand = 0.5f, grass = 0.5f),
+                "Old Faithful" to Look(0.60f, 0.57f, 0.48f, sand = 0.4f, rock = 0.2f), "King Solomon's Mines" to plains, "El Dorado" to grass, "Fountain of Youth" to grass
             )
         }
     }

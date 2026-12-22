@@ -305,6 +305,7 @@ uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
+varying vec2 v_grain;
 
 // How far the wood around here has made way for a unit
 float parting() {
@@ -322,6 +323,8 @@ void main() {
     vec3 at = a_position;
     // a_normal.w: height above the ground of what can make way, 0 for everything else
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
+    // Slanted, so that upright walls get some of the pattern too
+    v_grain = vec2(a_position.x + a_position.y * 0.7, a_position.z - a_position.y * 0.9) * 1.1;
     at.y *= risen(v_fog.r);
     at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * a_color.a;
     v_color = a_color.rgb * lightOn(a_normal.xyz * 2.0 - 1.0, 1.0);
@@ -329,11 +332,19 @@ void main() {
 }
 """
         private const val PROP_FRAGMENT = """
+uniform sampler2D u_detail;
 varying vec3 v_color;
 varying vec2 v_fog;
+varying vec2 v_grain;
 void main() {
+    vec3 color = v_color;
+#ifndef ECONOMY
+    // Weathering: without it, scenery looks like plastic
+    vec4 grain = texture2D(u_detail, v_grain);
+    color *= 1.0 + (grain.b - 0.46) * 0.38 + (grain.r - 0.5) * 0.20;
+#endif
     if (v_fog.r < 0.62) discard;
-    gl_FragColor = vec4(remembered(graded(v_color), v_fog.g) * vignette(), 1.0);
+    gl_FragColor = vec4(remembered(graded(color), v_fog.g) * vignette(), 1.0);
 }
 """
 

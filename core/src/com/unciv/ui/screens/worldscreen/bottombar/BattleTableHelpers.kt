@@ -16,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup
 import com.badlogic.gdx.utils.Align
 import com.unciv.UncivGame
 import com.unciv.logic.map.HexMath
+import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.components.widgets.ShadowedLabel
@@ -184,7 +185,8 @@ object BattleTableHelpers {
             Fight3D.Outcome(
                 damageToAttacker, damageToDefender, attackerDies = attacker.isDefeated(), defenderDies = defender.isDefeated(),
                 isRanged = attacker.isRanged(), advances = !attacker.isDefeated() && attacker.getTile() == defender.getTile(),
-                isGunpowder = eraOf(attacker) >= FIRST_ERA_OF_GUNS
+                isGunpowder = eraOf(attacker) >= FIRST_ERA_OF_GUNS,
+                isExpended = attacker is MapUnitCombatantView && attacker.hasUnique(UniqueType.SelfDestructs)
             )
         ) { damage, stagePosition -> createDamageLabel(damage, stage, stagePosition) }
 

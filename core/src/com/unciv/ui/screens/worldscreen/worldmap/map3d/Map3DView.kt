@@ -50,6 +50,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var z = 0f
     /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
     var formation: List<Vector3> = emptyList()
+    val isAircraft = unit.isAirUnit()
     /** Guards of a city are drawn smaller, not to dwarf it */
     val size = if (offsetZ != 0f) 0.78f else 1f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
@@ -243,6 +244,8 @@ internal class Map3DView(
             }
             if (civilian != null) add(civilian, -side * 2f)
             if (military != null) add(military, side)
+            // A few of the aircraft based here. Their number is on the banner or the carrier's flag.
+            view.getVisibleUnits().filter { it.isAirUnit() }.take(MAX_AIRCRAFT_SHOWN).forEach { if (scene.models.find(it) != null) add(it, 0f) }
         }
         for (fighter in listOfNotNull(fight?.attacker, fight?.defender)) {
             newFigures.add(fighter)
@@ -258,7 +261,7 @@ internal class Map3DView(
         // Everyone is new right after loading a game
         val isFirstLook = scene.unitTiles.isEmpty()
         for (figure in figures) {
-            if (fight?.isFighting(figure.unit.id) == true) continue
+            if (figure.isAircraft || fight?.isFighting(figure.unit.id) == true) continue
             val lastSeen = scene.unitTiles.put(figure.unit.id, figure.tile)
             if (isFirstLook || lastSeen == figure.tile || marches.any { it.unitId == figure.unit.id }) continue
             // Show only the end of the way that lies in view. How the unit got there is not ours to know.
@@ -555,7 +558,8 @@ internal class Map3DView(
         fight.place()
         for (fighter in listOfNotNull(fight.attacker, fight.defender)) {
             val tile = grid.tileAt(fighter.x, fighter.z)
-            fighter.y = groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
+            // Aircraft do not follow every hill
+            fighter.y = if (fighter.isAircraft) 0.2f else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
             fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.model?.formation ?: emptyList()
         }
     }
@@ -565,6 +569,7 @@ internal class Map3DView(
     private fun partWoods(delta: Float): Boolean {
         isOccupied.fill(false)
         for (figure in figures) {
+            if (figure.isAircraft) continue
             val tile = grid.tileAt(figure.x, figure.z)
             if (tile >= 0) isOccupied[tile] = true
         }
@@ -574,7 +579,24 @@ internal class Map3DView(
         return scene.partWoods(isOccupied, step)
     }
 
+    /** Aircraft circle over their base. In Economy quality they hang still. */
+    private fun placeAircraft(figure: Figure) {
+        val moment = if (settings.map3dQuality == GameSettings.Map3DQuality.Economy) 0f else time
+        val angle = figure.unit.id * 2.4f + moment * 0.35f
+        val radius = 0.95f + (figure.unit.id % 3) * 0.12f
+        figure.x = grid.wrapNear(grid.x[figure.tile], camera.targetX) + MathUtils.cos(angle) * radius
+        figure.z = grid.z[figure.tile] + MathUtils.sin(angle) * radius
+        figure.y = scene.groundHeight(figure.tile, sample)
+        figure.clip = "idle"
+        // Along the circle
+        figure.heading = MathUtils.atan2(-MathUtils.sin(angle), MathUtils.cos(angle)) * MathUtils.radiansToDegrees
+        figure.formation = GARRISON
+        // Its shadow moves with it
+        if (camera.isVisible(figure.x, figure.z, 1f)) areSpritesStale = true
+    }
+
     private fun placeFigure(figure: Figure) {
+        if (figure.isAircraft) return placeAircraft(figure)
         val march = marches.firstOrNull { it.unitId == figure.unit.id }
         figure.clip = if (march == null) "idle" else "walk"
         var tile = figure.tile
@@ -675,7 +697,7 @@ internal class Map3DView(
         val toX = grid.wrapNear(fight.defender?.x ?: grid.x[fight.target], camera.targetX)
         val toZ = fight.defender?.z ?: grid.z[fight.target]
         val toY = groundAt(fight.target, toX, toZ)
-        if (outcome.isRanged && fight.shotProgress > 0f && fight.shotProgress < 1f) {
+        if (outcome.isRanged && !fight.isAirRaid && fight.shotProgress > 0f && fight.shotProgress < 1f) {
             val shooter = fight.attacker
             val fromX = shooter?.x ?: grid.wrapNear(grid.x[fight.attackFrom], toX)
             val fromZ = shooter?.z ?: grid.z[fight.attackFrom]
@@ -713,7 +735,7 @@ internal class Map3DView(
     private fun drawModels(shader: ShaderProgram) {
         for (figure in figures) {
             val model = figure.model ?: continue
-            if (!camera.isVisible(figure.x, figure.z, 1f)) continue
+            if (figure.alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
             val heading = headingOf(figure)
@@ -730,7 +752,8 @@ internal class Map3DView(
                     figure.clip == "idle" || figure.clip == "walk" -> time + phase
                     else -> figure.clipTime
                 })
-                world.setToTranslation(x, groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z), z)
+                val ground = if (figure.isAircraft) figure.y else groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z)
+                world.setToTranslation(x, ground, z)
                     .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
                 if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
                 val scale = unitScale * figure.size
@@ -908,7 +931,7 @@ internal class Map3DView(
         // They are sorted from back to front
         for (i in figures.indices.reversed()) {
             val figure = figures[i]
-            if (!camera.isVisible(figure.x, figure.z, 1f)) continue
+            if (figure.isAircraft || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val isBroadside = figure.model?.isBroadside == true
             val halfWidth = (if (isBroadside) figure.model!!.footprint(headingOf(figure), tmp2).x * 0.42f else FIGURE_HALF_WIDTH) * unitScale
             val height = (if (figure.model == null) SPRITE_FLAG_HEIGHT else flagHeight(figure)) * unitScale * figure.size
@@ -1012,6 +1035,7 @@ internal class Map3DView(
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
         private const val SECONDS_PER_TILE = 0.35f
+        private const val MAX_AIRCRAFT_SHOWN = 2
         private const val MAX_MARCH_SECONDS = 1.2f
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
