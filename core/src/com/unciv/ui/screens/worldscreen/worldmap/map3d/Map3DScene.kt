@@ -344,7 +344,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val buildings = begin(shaders.building, camera, time)
             buildings.set("u_atlas", 5)
             // Columns and battlements smaller than a pixel would only flicker
-            val isFar = viewHeight / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
+            val isFar = isFar(camera, viewHeight)
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
@@ -409,9 +409,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         val before = stats.staleChunks
         val isUnfinished = buildVisible(camera)
         if (before > 0 || stats.staleChunks > 0) shadowMap?.invalidate()
-        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, drawModels) }
+        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), drawModels) }
         return isUnfinished
     }
+
+    private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
 
     private var isShadowDue = false
     private var wasMoving = false
@@ -434,7 +436,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
-    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
         map.begin()
         paint.texture.bind(3)
         fog.texture.bind(1)
@@ -458,7 +460,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val scenery = chunk.scenery ?: return@forEachVisible
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
             if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
-            for (mesh in if (isCoarse) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
+            for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
         }
         drawModels(begin(shaders.modelDepth!!))
         map.end()

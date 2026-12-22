@@ -75,12 +75,30 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (owner != null) for (k in 0 until 6) add(ownerOf(neighborView(view, k)))
         add(view.roadStatus)
         if (view.roadStatus != RoadStatus.None) for (k in 0 until 6) add(neighborView(view, k)?.roadStatus)
-        if (view.isCityCenter()) {
-            val city = view.owningCity()!!
-            add(CityBuilder.signature(city))
-        }
+        if (view.isCityCenter()) add(CityBuilder.signature(view.owningCity()!!))
+        else suburbOf(view)?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
         return hash
     }
+
+    /** Which of its neighbours is the city whose suburbs stand on this tile, if any */
+    private fun suburbOf(view: TileView): Int? {
+        if (!canBeBuiltOver(view)) return null
+        val index = grid.indexOf(view)
+        for (k in 0 until 6) {
+            val center = neighborView(view, k) ?: continue
+            if (!center.isCityCenter() || ownerOf(center) != ownerOf(view)) continue
+            val count = CityBuilder.suburbCount(center.owningCity()!!)
+            if (count == 0) continue
+            // Cultivated land first: that is where people already work
+            val sides = (0 until 6).mapNotNull { side -> neighborView(center, side)?.takeIf { canBeBuiltOver(it) && ownerOf(it) == ownerOf(center) } }
+                .sortedBy { (if (it.getShownImprovement() == null) 1000 else 0) + (grid.indexOf(it) * 7919 + 13) % 997 }
+            if (sides.take(count).any { grid.indexOf(it) == index }) return k
+        }
+        return null
+    }
+
+    private fun canBeBuiltOver(view: TileView) = view.isLand && !view.isCityCenter() && view.naturalWonder == null && view.baseTerrain != Constants.mountain &&
+        !view.improvementIsPillaged && view.terrainFeatures.all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
 
     private fun neighborView(view: TileView, k: Int): TileView? {
         val index = grid.neighbors[grid.indexOf(view) * 6 + k]
@@ -121,6 +139,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
+        buildings.shade(mask, ::groundAt)
         return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), sprites, props.shadows, herds)
     }
 
@@ -141,13 +160,22 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val showImprovements = UncivGame.Current.settings.showPixelImprovements
         val improvement = if (showImprovements) view.getShownImprovement() else null
         val resource = if (showImprovements) view.getViewableResource(civView)?.name else null
-        flora.plant(view, hasClearing = improvement != null || resource != null)
+        val suburbSide = suburbOf(view)
+        val works = Works(site, buildings, ground)
+        if (suburbSide != null) {
+            val city = neighborView(view, suburbSide)!!.owningCity()!!
+            works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
+        }
+        flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null)
         if (resource != null && !Works.drawsResource(improvement, resource) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
-        if (improvement != null && !addImprovement(improvement, view, resource)) {
+        if (improvement != null && !addImprovement(works, improvement, view, resource)) {
             val pillaged = if (view.improvementIsPillaged) "-Pillaged" else ""
             if (!addSprite(strings.orFallback { getTile(improvement + pillaged) }, 0.8f))
                 addSprite(strings.orFallback { getTile(improvement) }, 0.8f)
         }
+        if (suburbSide != null) CityBuilder(site, props, buildings, ground).suburb(
+            neighborView(view, suburbSide)!!.owningCity()!!, grid.neighbors[tile * 6 + suburbSide], (suburbSide + 3) % 6
+        ) { x, z, distance -> works.taken.none { it.touches(x, z, distance) } }
     }
 
     private fun addSprite(location: String, scale: Float) =
@@ -248,9 +276,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //region Improvements
 
     /** @return false if there is no model */
-    private fun addImprovement(name: String, view: TileView, resource: String?): Boolean {
+    private fun addImprovement(works: Works, name: String, view: TileView, resource: String?): Boolean {
         val improvement = view.getRuleset().tileImprovements[name] ?: return false
-        val works = Works(site, buildings, ground)
         if (improvement.isBarbarianCampEquivalent()) {
             works.encampment()
             return true

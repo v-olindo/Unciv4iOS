@@ -4,12 +4,17 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
+import com.badlogic.gdx.utils.NumberUtils
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowCasters
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMask
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
+import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -58,6 +63,13 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
         }
     }
 
+    /** Darkens what lies in the shadow of other things, where no [ShadowMap][com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMap] does it */
+    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
+        if (mask.isContactOnly) return
+        near.shade(mask, groundAt)
+        far.shade(mask, groundAt)
+    }
+
     fun toMeshes() = near.toMeshes()
     fun toFarMeshes() = far.toMeshes()
 
@@ -92,6 +104,26 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
                 ))
             }
             for (index in shape.indices) writer.index(first + index)
+        }
+
+        fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
+            var groundX = Float.NaN
+            var groundZ = 0f
+            var ground = 0f
+            for (part in full + writer) part.recolor(5) { x, y, z, first, vertices ->
+                val normal = NumberUtils.floatToIntColor(vertices[first + 3])
+                fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
+                // What faces away from the sun is dark already
+                val facing = axis(0) * ShadowCasters.SUN_X + axis(8) * ShadowCasters.SUN_Y + axis(16) * ShadowCasters.SUN_Z
+                if (facing <= 0f) return@recolor 0f
+                // The ground hardly changes from one corner of a thing to the next
+                if (!(abs(x - groundX) < 0.12f && abs(z - groundZ) < 0.12f)) {
+                    groundX = x
+                    groundZ = z
+                    ground = groundAt(x, z)
+                }
+                smoothStep(0f, 0.35f, facing) * mask.shadeAt(x, y - ground, z)
+            }
         }
 
         fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(*attributes()) }
@@ -135,7 +167,33 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
 
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
 
+    /** A lane along some points of a tile, fading out at its ends */
+    fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float) {
+        if (points.size < 2 || !hasRoomFor(points.size * 4)) return
+        var u = 0f
+        val first = writer.vertexCount
+        for ((i, point) in points.withIndex()) {
+            val before = points[max(0, i - 1)]
+            val after = points[min(points.size - 1, i + 1)]
+            val dx = after[0] - before[0]
+            val dz = after[1] - before[1]
+            val length = hypot(dx, dz).coerceAtLeast(0.0001f)
+            if (i > 0) u += hypot(point[0] - before[0], point[1] - before[1]) * repeatsPerUnit(halfWidth * 2)
+            val alpha = if (i == 0) alphaFrom else if (i == points.size - 1) alphaTo else 1f
+            for (across in LANE_ACROSS) {
+                val side = (across - 0.5f) * 2 * halfWidth
+                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (across == 0f || across == 1f) 0f else alpha, 0.003f)
+            }
+        }
+        for (i in 0 until points.size - 1) for (c in 0 until 3) {
+            val a = first + i * 4 + c
+            triangle(a, a + 1, a + 4)
+            triangle(a + 1, a + 5, a + 4)
+        }
+    }
+
     companion object {
+        private val LANE_ACROSS = floatArrayOf(0f, 0.2f, 0.8f, 1f)
         private val UP = MeshWriter.packBytes(0.5f, 1f, 0.5f, 0f)
         /** How often the atlas repeats per world unit, when a strip of 48 pixels is as wide as this */
         fun repeatsPerUnit(stripWidth: Float) = 48f / 512f / stripWidth
