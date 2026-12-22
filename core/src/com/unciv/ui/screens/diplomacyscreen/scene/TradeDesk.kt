@@ -42,6 +42,7 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
     private val ourPane = style.scroll(ourList)
     private val theirPane = style.scroll(theirList)
     private val footer = Table()
+    private val markWidth = style.inline * 0.75f + 18f
     private val columnWidth = (scene.deskWidth - 10f) / 2
 
     init {
@@ -87,7 +88,7 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
         for (offer in staged) list.add(getRow(owner, offer, true, true, false, 0) {
             if (offer.type.numberType == TradeOfferType.TradeTypeNumberType.Gold) askForGold(offer, staged, owner)
             else add(offer.copy(amount = -offer.amount), staged, counterpart)
-        }).growX().height(style.touch).padBottom(2f).row()
+        }).growX().minHeight(style.touch).padBottom(2f).row()
 
         val untradable: ResourceSupplyList = owner.getPerTurnResourcesWithOriginsForTrade().removeAll(Constants.tradable)
         val remaining = available.without(staged)
@@ -109,7 +110,7 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
                         val amount = if (type == TradeOfferType.Treaty) offer.amount else min(1, offer.amount)
                         add(offer.copy(amount = amount), staged, counterpart)
                     }
-                }).growX().height(style.touch).padBottom(2f).row()
+                }).growX().minHeight(style.touch).padBottom(2f).row()
             }
         }
     }
@@ -135,14 +136,14 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
     private fun getRow(owner: ForeignCivView, offer: TradeOffer, isStaged: Boolean, isPossible: Boolean, isWanted: Boolean, untradable: Int, action: () -> Unit): Table {
         val lines = offer.getOfferText(untradable).split("\n")
         val details = lines.drop(1).joinToString("  ")
-        val row = if (isWanted) getOfferRow(offer, style, isStaged, lines.first(),
+        val row = if (isWanted) getOfferRow(offer, style, columnWidth - markWidth, isStaged, lines.first(),
                 (if (owner == ourView) "New for them" else "New for us").tr() + "  " + details, style.good)
-            else getOfferRow(offer, style, isStaged, lines.first(), details)
+            else getOfferRow(offer, style, columnWidth - markWidth, isStaged, lines.first(), details)
         val canTap = isPossible && !(isStaged && offer.name == Constants.peaceTreaty)
         val mark = ImageGetter.getImage(if (isStaged) "OtherIcons/Close" else "OtherIcons/New")
         mark.color = if (isStaged) Color.WHITE else style.accent
         mark.isVisible = canTap && scene.canAct
-        row.add(mark).size(style.inline * 0.75f).pad(0f, 6f, 0f, 12f)
+        row.add(mark).size(markWidth - 18f).pad(0f, 6f, 0f, 12f)
         if (canTap && scene.canAct) {
             row.touchable = Touchable.enabled
             row.onClick { action() }
@@ -210,7 +211,8 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
         footer.clear()
         val isPending = trade.hasPendingOfferFromUs()
         val isEmpty = trade.ourStagedOffers().isEmpty() && trade.theirStagedOffers().isEmpty()
-        val buttonWidth = style.touch * 2.6f
+        val button = style.textButton(if (isPending) "Retract offer" else "Offer trade", isPrimary = !isPending)
+        val buttonWidth = button.prefWidth.coerceIn(style.touch * 2.6f, scene.deskWidth * 0.45f)
         val textWidth = scene.deskWidth - buttonWidth - 30f
         val status = Table()
         if (isPending) status.add(style.wrapped("Offer sent. They'll decide on their turn.", style.small, style.accent)).width(textWidth)
@@ -224,7 +226,6 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
         }
         footer.add(status).width(textWidth).padLeft(8f).padRight(12f)
 
-        val button = style.textButton(if (isPending) "Retract offer" else "Offer trade", isPrimary = !isPending)
         button.onClick { if (isPending) onChange() else send() }
         if (!scene.canAct) button.disableWithReason(notYourTurn)
         else if (isEmpty) button.disableWithReason("Tap what you want to give or get.")
@@ -232,8 +233,9 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
     }
 
     companion object {
-        /** One thing to give or get. The texts are already translated. */
-        fun getOfferRow(offer: TradeOffer, style: PanelStyle, isStaged: Boolean, title: String, details: String, detailsColor: Color = style.muted): Table {
+        /** One thing to give or get. The texts are already translated.
+         *  @param width Of the row, without whatever is added to it. Longer texts wrap, so the row needs a cell that can grow. */
+        fun getOfferRow(offer: TradeOffer, style: PanelStyle, width: Float, isStaged: Boolean, title: String, details: String, detailsColor: Color = style.muted): Table {
             val row = Table()
             row.background = if (isStaged) style.rowSelected() else style.row()
             val icon = getOfferIcon(offer, style)
@@ -248,9 +250,20 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
                 else -> title
             }
             val note = if (isResearch) "-${offer.amount.tr()}${Fonts.gold}  $details" else details
-            texts.add(style.ellipsis("", style.small + 1).apply { setText(name) }).minWidth(0f).growX().left().row()
+            // "Declare war on The Netherlands" does not fit into one line, and must not lose its end
+            val textWidth = width - (if (icon != null) style.inline + 22f else 10f) - row.padLeft - row.padRight
+            fun addWrapped(text: String, size: Int, color: Color) {
+                val label = style.wrapped("", size, color).apply { setText(text) }
+                // A little smaller is better than a second line, and than a break within a long word
+                val share = textWidth / style.text("", size).apply { setText(text) }.prefWidth
+                val smallest = if (' ' in label.text.toString()) 0.8f else 0.65f // One word has no good place to break
+                if (share in smallest..1f) label.setFontScale(label.fontScaleX * share * 0.99f)
+                label.width = textWidth // The height depends on it
+                texts.add(label).width(textWidth).left().row()
+            }
+            addWrapped(name, style.small + 1, Color.WHITE)
             // Not translated again, which would leave out the hourglass
-            if (note.isNotEmpty()) texts.add(style.ellipsis("", style.small - 3, detailsColor).apply { setText(note) }).minWidth(0f).growX().left()
+            if (note.isNotEmpty()) addWrapped(note, style.small - 3, detailsColor)
             row.add(texts).growX().minWidth(0f)
             return row
         }
