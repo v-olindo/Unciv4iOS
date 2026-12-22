@@ -67,7 +67,7 @@ class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.ski
         }
 
         pack()
-        addBorderAllowOpacity(1f, Color.WHITE)
+        if (!BaseScreen.skinStrings.hasOwnImage("WorldScreen/TileInfoTable")) addBorderAllowOpacity(1f, Color.WHITE)
     }
 
     /** Lays the description out as wrapping rows of " · " separated entries instead of one entry per line */

@@ -540,11 +540,12 @@
       }
     },
     "WorldScreen/Minimap/Background": {
+      "image": "PaperFlat",
       "tint": {
-        "r": 0.749,
-        "g": 0.6353,
-        "b": 0.4235,
-        "a": 1.0
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
       }
     },
     "WorldScreen/Notification": {
@@ -628,13 +629,52 @@
         "a": 1
       }
     },
-    "MainMenuScreen/Version": {
-      "image": "PanelQuiet",
+    "MainMenuScreen/MenuButtonDown": {
+      "image": "ButtonDown",
       "tint": {
         "r": 1,
         "g": 1,
         "b": 1,
         "a": 1
+      }
+    },
+    "MainMenuScreen/MenuButtonPrimary": {
+      "image": "ButtonPrimary",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1412,
+        "g": 0.0941,
+        "b": 0.0235,
+        "a": 1.0
+      }
+    },
+    "MainMenuScreen/MenuButtonPrimaryDown": {
+      "image": "ButtonPrimaryDown",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "MainMenuScreen/Version": {
+      "image": "Clear",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1686,
+        "g": 0.1255,
+        "b": 0.0745,
+        "a": 1.0
       }
     },
     "General/ExpanderTab": {

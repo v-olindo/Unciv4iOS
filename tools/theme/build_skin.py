@@ -282,6 +282,7 @@ def components():
     button("Field", "ink-850", "ink-800", rim=("brass-600", "brass-600"), rim_alpha=.8, light=0, pad=(12, 12, 8, 8))
     paper("Paper")
     paper("PaperCard", radius=7, pad=(14, 14, 10, 10))
+    flat("PaperFlat", "C9AE7C", 1)
     flat("Clear", "ink-950", 0)
     flat("Scrim", "ink-950", .55)
     flat("Sheet", "ink-900", .82)
@@ -314,10 +315,6 @@ def config():
             if text:
                 variants[path]["foregroundColor"] = hex_color(text)
 
-    def tint(color, *paths, alpha=1.0):
-        for path in paths:
-            variants[path] = {"tint": hex_color(color, alpha)}
-
     # Scene2D widgets (see ThemeStyles)
     use("Button", "General/Button/Up", "AnimatedMenu/Button")
     use("ButtonOver", "General/Button/Over")
@@ -344,14 +341,17 @@ def config():
     use("Chip", "WorldScreen/Minimap/LensChip")
     use("ChipActive", "WorldScreen/Minimap/LensChipActive")
     use("Bezel", "WorldScreen/Minimap/Border")
-    tint("paper-400", "WorldScreen/Minimap/Background")
+    use("PaperFlat", "WorldScreen/Minimap/Background")
     use("Paper", "WorldScreen/Notification", "OverviewScreen/NotificationOverviewTable/Notification")
     use("PaperCard", "WorldScreen/AlertToast", "General/ToastPopup", "General/Tooltip", text="text-on-paper")
 
     # Everything else: base theme only
     use("Scrim", "General/Popup/Background")
     use("Button", "MainMenuScreen/MenuButton")
-    use("PanelQuiet", "MainMenuScreen/Version")
+    use("ButtonDown", "MainMenuScreen/MenuButtonDown")
+    use("ButtonPrimary", "MainMenuScreen/MenuButtonPrimary", text="text-on-brass")
+    use("ButtonPrimaryDown", "MainMenuScreen/MenuButtonPrimaryDown")
+    use("Clear", "MainMenuScreen/Version", text="text-on-paper")
     use("Header", "General/ExpanderTab", "General/ExpanderTab/Header")
     use("Clear", "General/TabbedPager", "MainMenuScreen/Background",
         "TechPickerScreen/Background", "DiplomacyScreen/LeftSide",

@@ -85,7 +85,6 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | LoadGameScreen/ | Header | roundedEdgeRectangleSmall | |
 | LoadGameScreen/ | SavesPanel | roundedEdgeRectangleSmall | |
 | MainMenuScreen/ | Background | null | |
-| MainMenuScreen/ | MenuButton | roundedEdgeRectangle | |
 | MainMenuScreen/ | Version | roundedEdgeRectangle | |
 | MapEditor/MapEditorToolsDrawer/ | Handle | null | |
 | ModManagementScreen/ | Control | roundedEdgeRectangleSmall | |
@@ -180,6 +179,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/TopBar/ | ResourceTable | null | |
 | WorldScreen/TopBar/ | RightAttachment | roundedEdgeRectangle | |
 | WorldScreen/TopBar/ | StatsTable | null | |
+| WorldScreen/UnitTable/ | Inner | null | |
 | WorldScreenMusicPopup/TrackList/ | Down | null | |
 | WorldScreenMusicPopup/TrackList/ | Over | null | |
 | WorldScreenMusicPopup/TrackList/ | Up | null | |

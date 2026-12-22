@@ -276,6 +276,7 @@ class WorldScreen(
         resizeDeferTimer?.cancel()
         events.stopReceiving()
         statusButtons.dispose()
+        mapHolder.veilLayer?.dispose()
         super.dispose()
     }
 

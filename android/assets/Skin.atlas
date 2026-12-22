@@ -218,7 +218,7 @@ Skins/Cartographer/PaperCard
   orig: 80, 88
   offset: 0, 0
   index: -1
-Skins/Cartographer/Row
+Skins/Cartographer/PaperFlat
   rotate: false
   xy: 484, 416
   size: 16, 16
@@ -226,7 +226,7 @@ Skins/Cartographer/Row
   orig: 16, 16
   offset: 0, 0
   index: -1
-Skins/Cartographer/Scrim
+Skins/Cartographer/Row
   rotate: false
   xy: 484, 392
   size: 16, 16
@@ -234,9 +234,17 @@ Skins/Cartographer/Scrim
   orig: 16, 16
   offset: 0, 0
   index: -1
-Skins/Cartographer/Sheet
+Skins/Cartographer/Scrim
   rotate: false
   xy: 484, 368
+  size: 16, 16
+  split: 4, 4, 4, 4
+  orig: 16, 16
+  offset: 0, 0
+  index: -1
+Skins/Cartographer/Sheet
+  rotate: false
+  xy: 484, 344
   size: 16, 16
   split: 4, 4, 4, 4
   orig: 16, 16
