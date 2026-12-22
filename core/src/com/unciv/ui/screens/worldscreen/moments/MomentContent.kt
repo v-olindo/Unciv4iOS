@@ -143,7 +143,7 @@ class MomentContent(
                     val unit = ruleset.units[name]
                     MomentContent("A [$name] has been born!".tr(hideIcons = true), moment.place.ifEmpty { name }.tr(hideIcons = true),
                         ImageGetter.getConstructionPortrait(name, artSize),
-                        unit?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() || it.type == UniqueType.GreatPerson || it.type == UniqueType.GPPointPool }
+                        unit?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() || it.type == UniqueType.GreatPerson || it.type == UniqueType.GPPointPool || it.type == UniqueType.Unbuildable }
                             .take(3).map { it.getDisplayText().tr() },
                         button = show, sound = UncivSound.Choir)
                 }

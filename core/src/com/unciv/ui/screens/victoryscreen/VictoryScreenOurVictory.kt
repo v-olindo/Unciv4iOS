@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.Constants
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -17,6 +19,7 @@ class VictoryScreenOurVictory(
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val header = Table()
     private val stageWidth = worldScreen.stage.width
+    private val isStacked = Display.isPhoneSized() && worldScreen.isNarrowerThan4to3()
 
     init {
         align(Align.top)
@@ -25,6 +28,21 @@ class VictoryScreenOurVictory(
         val victoriesToShow = civView.getVictoriesShownInVictoryScreen()
 
         defaults().pad(10f)
+        if (isStacked) {
+            // Portrait phones: two to a row, each with its own heading
+            val blockWidth = stageWidth / 2 - 20f
+            for ((index, victory) in victoriesToShow.withIndex()) {
+                val block = Table()
+                block.add("[${victory.name}] Victory".toLabel(fontSize = Constants.headingFontSize)).padBottom(8f).row()
+                block.add(getColumn(victory, civView.getCiv(), blockWidth)).row()
+                val description = victory.victoryScreenHeader.toLabel()
+                description.wrap = true
+                description.setAlignment(Align.center)
+                block.add(description).width(blockWidth).padTop(8f)
+                add(block).width(blockWidth).top()
+                if (index % 2 == 1) row()
+            }
+        } else {
         // Columns get an equal share of the screen - longer button texts wrap
         val columnWidth = (stageWidth / victoriesToShow.size.coerceAtLeast(1) - 20f).coerceAtLeast(180f)
         for (victory in victoriesToShow) {
@@ -40,6 +58,7 @@ class VictoryScreenOurVictory(
         }
 
         header.addSeparator(Color.GRAY)
+        }
     }
 
     private fun getColumn(victory: Victory, playerCiv: Civilization, maxWidth: Float): Table {
@@ -68,8 +87,8 @@ class VictoryScreenOurVictory(
     }
 
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
-        equalizeColumns(header, this)
+        if (!isStacked) equalizeColumns(header, this)
     }
 
-    override fun getFixedContent() = header
+    override fun getFixedContent() = if (isStacked) null else header
 }

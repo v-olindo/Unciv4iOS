@@ -209,3 +209,4 @@ docs/Developers/
 /desktop/packr/*
 __pycache__/
 android/assets/writer-only
+android/assets/.lwjgl/
