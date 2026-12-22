@@ -1,13 +1,15 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.models
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
-import com.badlogic.gdx.graphics.VertexAttributes
+import com.badlogic.gdx.graphics.Mesh
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.Texture.TextureFilter
+import com.badlogic.gdx.graphics.Texture.TextureWrap
 import com.badlogic.gdx.graphics.g3d.Model
 import com.badlogic.gdx.graphics.g3d.ModelInstance
-import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader
-import com.badlogic.gdx.graphics.g3d.model.Node
 import com.badlogic.gdx.graphics.g3d.model.NodePart
 import com.badlogic.gdx.graphics.g3d.utils.AnimationController
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
@@ -43,12 +45,32 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
     }
 }
 
-/** One loaded model, shared by every unit using it */
-class UnitModel(private val model: Model) : Disposable {
+/** One loaded model, shared by every unit using it. The detailed mesh is loaded and dropped by [UnitModels] as needed. */
+class UnitModel(private val model: Model, private val file: FileHandle) : Disposable {
     private val instance = ModelInstance(model)
     private val controller = AnimationController(instance)
-    private val part: NodePart = instance.nodes.firstNotNullOf { findPart(it) }
+    private val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
     private val boneValues = FloatArray(part.bones.size * 16)
+
+    private var hasDetail = PackedModel.hasDetail(file)
+    private var detail: Mesh? = null
+    /** Frame of [UnitModels] in which it was last drawn */
+    internal var lastDrawn = 0
+    val detailTriangles get() = (detail?.numIndices ?: 0) / 3
+    internal val wantsDetail get() = hasDetail && detail == null
+    internal val detailBytes get() = detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0
+
+    internal fun loadDetail() = try {
+        detail = PackedModel.upload(PackedModel.loadDetail(file))
+    } catch (ex: Throwable) {
+        Log.error("Cannot load the details of 3D model ${file.nameWithoutExtension()}", ex)
+        hasDetail = false
+    }
+
+    internal fun dropDetail() {
+        detail?.dispose()
+        detail = null
+    }
 
     /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
     val formation: List<Vector3> = instance.nodes.filter { it.id.startsWith("slot") }.map { it.translation }.ifEmpty { listOf(Vector3()) }
@@ -63,8 +85,13 @@ class UnitModel(private val model: Model) : Disposable {
         require(part.bones.size <= Map3DShaders.MAX_BONES) { "Model has ${part.bones.size} bones, the shader takes ${Map3DShaders.MAX_BONES}" }
     }
 
-    val triangles get() = part.meshPart.size / 3
-    val vertices get() = part.meshPart.mesh.numVertices
+    /** What the last call to [draw] drew */
+    var triangles = 0
+        private set
+    var vertices = 0
+        private set
+
+    fun hasClip(name: String) = instance.getAnimation(name) != null
 
     /** Poses the figure. Models without this animation keep their pose. */
     fun pose(animation: String, time: Float) {
@@ -75,10 +102,16 @@ class UnitModel(private val model: Model) : Disposable {
         for ((i, bone) in part.bones.withIndex()) System.arraycopy(bone.`val`, 0, boneValues, i * 16, 16)
     }
 
-    fun draw(shader: ShaderProgram, world: Matrix4) {
+    fun draw(shader: ShaderProgram, world: Matrix4, inDetail: Boolean) {
         shader.setUniformMatrix("u_world", world)
         shader.setUniformMatrix4fv("u_bones[0]", boneValues, 0, boneValues.size)
-        part.meshPart.mesh.render(shader, GL20.GL_TRIANGLES, part.meshPart.offset, part.meshPart.size)
+        val near = if (inDetail) detail else null
+        val mesh = near ?: part.meshPart.mesh
+        val offset = if (near == null) part.meshPart.offset else 0
+        val size = near?.numIndices ?: part.meshPart.size
+        mesh.render(shader, GL20.GL_TRIANGLES, offset, size)
+        triangles = size / 3
+        vertices = near?.numVertices ?: part.meshPart.mesh.numVertices
     }
 
     /** Size at rest, without what only appears for a moment: flashes, smoke and shots */
@@ -86,12 +119,11 @@ class UnitModel(private val model: Model) : Disposable {
         val hidden = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
         val mesh = part.meshPart.mesh
         val stride = mesh.vertexSize / 4
-        val boneAt = mesh.getVertexAttribute(VertexAttributes.Usage.BoneWeight).offset / 4
         val vertices = FloatArray(mesh.numVertices * stride)
         mesh.getVertices(vertices)
         val out = BoundingBox().inf()
         for (at in vertices.indices step stride)
-            if (vertices[at + boneAt].toInt() !in hidden) out.ext(vertices[at], vertices[at + 1], vertices[at + 2])
+            if (PackedModel.boneOf(vertices, at) !in hidden) out.ext(vertices[at], vertices[at + 1], vertices[at + 2])
         return out
     }
 
@@ -102,25 +134,63 @@ class UnitModel(private val model: Model) : Disposable {
         return out.set(bounds.width * cos + bounds.depth * sin, bounds.width * sin + bounds.depth * cos)
     }
 
-    override fun dispose() = model.dispose()
+    override fun dispose() {
+        dropDetail()
+        model.dispose()
+    }
 
-    companion object {
-        private val PASSING = setOf("flash", "smoke", "shot")
-
-        private fun findPart(node: Node): NodePart? = node.parts.firstOrNull() ?: node.children.firstNotNullOfOrNull { findPart(it) }
+    private companion object {
+        val PASSING = setOf("flash", "smoke", "shot")
     }
 }
 
-/** Loads unit models on first use. A model that cannot be read is reported once and its unit falls back to the sprite. */
+/**
+ *  Loads unit models on first use. A model that cannot be read is reported once and its unit falls back to the sprite.
+ *
+ *  Up close, units change to their detailed mesh. Those are loaded a few at a time so that no frame takes long (until then the simple mesh is shown),
+ *  and the ones not in view go first when they take more than [DETAIL_MEMORY].
+ */
 class UnitModels : Disposable {
-    // JsonReader and G3dModelLoader parse by hand; nothing here relies on reflection
-    private val loader = G3dModelLoader(JsonReader())
     private val cultures = HashMap<String, String>()
-    private val lookup = UnitModelLookup({ packed(it).exists() || text(it).exists() }, cultures::get)
+    private val lookup = UnitModelLookup({ fileOf(it).exists() }, cultures::get)
     private val names = HashMap<String, String?>()
     private val models = HashMap<String, UnitModel?>()
+    private val surface = Texture(Gdx.files.internal("$FOLDER/Surface.png"), true)
+
+    private var frame = 0
+    /** Nanoseconds spent loading details in this frame */
+    private var loading = 0L
+    private var detailBytes = 0L
+
+    /** To be called once per frame, before drawing */
+    fun startFrame() {
+        frame++
+        loading = 0L
+        if (detailBytes <= DETAIL_MEMORY) return
+        for (model in models.values.filterNotNull().filter { it.detailBytes > 0 && it.lastDrawn < frame - 1 }.sortedBy { it.lastDrawn }) {
+            detailBytes -= model.detailBytes
+            model.dropDetail()
+            if (detailBytes <= DETAIL_MEMORY) break
+        }
+    }
+
+    /** Whether the detailed mesh of a model about to be drawn is there. If not, it may take a few frames. */
+    fun obtainDetail(model: UnitModel): Boolean {
+        model.lastDrawn = frame
+        if (model.wantsDetail) {
+            if (loading < LOADING_NANOS) {
+                val start = System.nanoTime()
+                model.loadDetail()
+                loading += System.nanoTime() - start
+                detailBytes += model.detailBytes
+            } else Gdx.graphics.requestRendering() // the others come in the next frames
+        }
+        return model.detailTriangles > 0
+    }
 
     init {
+        surface.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+        surface.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
         val cultureFile = Gdx.files.internal("$FOLDER/Cultures.json")
         if (cultureFile.exists())
             for (culture in JsonReader().parse(cultureFile))
@@ -138,34 +208,50 @@ class UnitModels : Disposable {
     }
 
     private fun get(base: String, unit: ForeignMapUnitView, nation: String, replaces: String?): UnitModel? {
-        val name = names.getOrPut("$base-$nation") {
-            lookup.find(base, nation, unit.civ().getStyle(), replaces)
-        } ?: return null
-        return models.getOrPut(name) { load(name) }
+        // Both remember what is not there, too: getOrPut would look for it again every time
+        val key = "$base-$nation"
+        if (key !in names) names[key] = lookup.find(base, nation, unit.civ().getStyle(), replaces)
+        val name = names[key] ?: return null
+        if (name !in models) models[name] = load(name)
+        return models[name]
     }
 
     private fun load(name: String): UnitModel? = try {
-        val packed = packed(name)
-        UnitModel(if (packed.exists()) Model(PackedModel.load(packed)) else loader.loadModel(text(name)))
-    } catch (ex: Exception) {
+        val file = fileOf(name)
+        UnitModel(Model(PackedModel.load(file)), file)
+    } catch (ex: Throwable) { // too little memory should cost one model, not the map
         Log.error("Cannot load 3D model $name", ex)
         null
     }
 
-    private fun packed(name: String) = Gdx.files.internal("$FOLDER/Units/$name.${PackedModel.EXTENSION}")
-
-    /** Models made by hand may come in libGDX's own format */
-    private fun text(name: String) = Gdx.files.internal("$FOLDER/Units/$name.g3dj")
+    private fun fileOf(name: String) = Gdx.files.internal("$FOLDER/Units/$name.${PackedModel.EXTENSION}")
 
     override fun dispose() {
         for (model in models.values) model?.dispose()
         models.clear()
+        surface.dispose()
+    }
+
+    /** Once per frame, before drawing any unit */
+    fun bindSurface(shader: ShaderProgram) {
+        if (!shader.hasUniform("u_surface")) return // Economy quality does without
+        surface.bind(SURFACE_UNIT)
+        Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        shader.setUniformi("u_surface", SURFACE_UNIT)
     }
 
     companion object {
         const val FOLDER = "Models3D"
         private const val LAST_ERA_OF_OARS = 2 // Medieval
         private const val LAST_ERA_OF_SAIL = 3 // Renaissance
+
+        /** Time per frame for loading details. No more are started once it is used up, so there is always at least one. */
+        private const val LOADING_NANOS = 6_000_000L
+        /** Of the GPU, for details. More than one screen of different units takes, as those in view are never dropped. */
+        private const val DETAIL_MEMORY = 48_000_000L
+
+        /** Out of the way of the textures the map uses */
+        private const val SURFACE_UNIT = 5
 
         fun setNationColors(shader: ShaderProgram, outer: Color, inner: Color) {
             shader.setUniformf("u_nation1", outer.r, outer.g, outer.b)

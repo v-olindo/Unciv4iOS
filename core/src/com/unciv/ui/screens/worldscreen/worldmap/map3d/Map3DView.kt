@@ -35,6 +35,7 @@ import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.popups.activePopup
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.DebugUtils
@@ -54,7 +55,17 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var z = 0f
     /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
     var formation: List<Vector3> = emptyList()
+    /** One for each place of the model's formation */
+    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it) }
+    /** The model's formation, not quite in line. Archers and scouts keep more room than those who fight side by side. */
+    val looseFormation: List<Vector3> = if (model == null || people.size < 2) model?.formation ?: emptyList() else {
+        val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f
+        model.formation.mapIndexed { i, at -> Vector3(at.x + people[i].asideX * room, at.y, at.z + people[i].asideZ * room) }
+    }
     val isAircraft = unit.isAirUnit()
+    /** Known of the player's own units only */
+    val isAsleep = unit.tryGetMapUnitView()?.isSleeping() == true
+    val isDugIn = unit.isFortified() || unit.isGuarding()
     /** Guards of a city are drawn smaller, not to dwarf it */
     val size = if (offsetZ != 0f) 0.58f else 1f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
@@ -67,6 +78,10 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Seconds since it began to die, or negative */
     var deathTime = -1f
     var alpha = 1f
+    /** Whether it is near enough to the middle of the view to be drawn in full detail */
+    var isDetailed = false
+    /** From the middle of the view, for choosing those */
+    var distance = 0f
     /** Shown instead of the tile's own flag, which may already know how a fight ends */
     var heldFlag: UnitIconGroup? = null
 
@@ -662,7 +677,7 @@ internal class Map3DView(
         isBuilt = !isUnfinished
 
         if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
-        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps.coerceAtMost(MAX_AMBIENT_FPS))
+        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / ambientFps())
         if (DebugUtils.SHOW_FPS) logStats(start)
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
@@ -735,7 +750,10 @@ internal class Map3DView(
         measuredNanos = 0
     }
 
-    /** Waves and trees stand still when nobody is looking, to save the battery */
+    /** Slower once the player has been looking on for a while: enough for people shifting their weight */
+    private fun ambientFps() = settings.map3dAmbientFps.coerceIn(1, MAX_AMBIENT_FPS)
+
+    /** Waves, trees and waiting units stand still when nobody is looking, to save the battery */
     private fun isAmbientActive() = settings.map3dAmbientFps > 0
             && System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS
             && worldScreen.activePopup == null
@@ -928,7 +946,7 @@ internal class Map3DView(
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
             fighter.y = if (fighter.isAircraft) 0.2f else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
-            fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.model?.formation ?: emptyList()
+            fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.looseFormation
         }
     }
 
@@ -982,9 +1000,8 @@ internal class Map3DView(
         }
         figure.y = groundAt(tile, figure.x, figure.z)
         figure.formation = when {
-            figure.model == null -> emptyList()
-            march == null && figure.offsetZ != 0f -> GARRISON
-            else -> figure.model.formation
+            march == null && figure.model != null && figure.offsetZ != 0f -> GARRISON
+            else -> figure.looseFormation
         }
     }
 
@@ -1107,8 +1124,44 @@ internal class Map3DView(
     /** Units are out of proportion to buildings, and would stand in front of what the camera has come to see */
     private val areUnitsHidden get() = closeUp?.isBare == true
 
+    private val candidates = ArrayList<Figure>()
+
+    /** Up close, the units nearest to the middle of the view are drawn in detail, as many as the quality setting can afford */
+    private fun chooseDetailed() {
+        for (figure in figures) figure.isDetailed = false
+        val isClose = mapHolder.scaleX >= DETAILED_UNITS_ZOOM
+        val triangles = when (settings.map3dQuality) {
+            GameSettings.Map3DQuality.Full -> 120_000
+            GameSettings.Map3DQuality.Balanced -> 60_000
+            GameSettings.Map3DQuality.Economy -> 0
+        }
+        scene.models.startFrame()
+        if (!isClose || triangles == 0) return
+        // The closer, the less land there is to draw
+        var left = (triangles * mapHolder.scaleX.coerceIn(1f, 2.5f)).toInt()
+        candidates.clear()
+        for (figure in figures) {
+            if (figure.model == null || figure.alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
+            figure.distance = abs(figure.x - camera.targetX) + abs(figure.z - camera.targetZ)
+            candidates.add(figure)
+        }
+        candidates.sortWith(NEAREST_FIRST)
+        for (figure in candidates) {
+            if (!scene.models.obtainDetail(figure.model!!)) continue
+            left -= figure.model.detailTriangles * figure.formation.size
+            if (left < 0) return
+            figure.isDetailed = true
+        }
+    }
+
     private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
         if (areUnitsHidden) return
+        if (!isShadow) {
+            chooseDetailed()
+            scene.models.bindSurface(shader)
+        }
+        // In different poses all the same
+        val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         for (figure in figures) {
             val model = figure.model ?: continue
             if (figure.alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
@@ -1126,20 +1179,22 @@ internal class Map3DView(
             for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
-                // Not in lockstep
-                val phase = (figure.unit.id * 0.37f + i * 0.61f)
-                model.pose(figure.clip, when {
+                val person = figure.people[i]
+                model.pose(person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
                     figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
-                    figure.clip == "idle" || figure.clip == "walk" -> time + phase
+                    figure.clip == "walk" -> person.loopTime(time)
+                    figure.clip == "idle" -> person.loopTime(if (isStill) 0f else time)
+                    figure.clip == "attack" -> person.strikeTime(figure.clipTime)
                     else -> figure.clipTime
                 })
+                if (!isShadow) person.setLooks(shader)
                 val ground = if (figure.isAircraft) figure.y else groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z)
                 world.setToTranslation(x, ground, z)
-                    .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
+                    .rotate(Vector3.Y, heading + person.turn)
                 if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
                 val scale = unitScale * figure.size
-                world.scale(scale, scale, scale)
-                model.draw(shader, world)
+                world.scale(scale * person.girth, scale * person.height, scale * person.girth)
+                model.draw(shader, world, figure.isDetailed && !isShadow)
                 scene.countDraw(model.triangles, model.vertices)
             }
             if (figure.alpha < 1f) Gdx.gl.glDisable(GL20.GL_BLEND)
@@ -1465,6 +1520,7 @@ internal class Map3DView(
         private const val MAX_AMBIENT_FPS = 10
         /** Then the player is reading, thinking or away */
         private const val AMBIENT_TIMEOUT_NANOS = 20_000_000_000L
+        private val NEAREST_FIRST = Comparator<Figure> { a, b -> a.distance.compareTo(b.distance) }
         private const val SECONDS_PER_TILE = 0.35f
         private const val MAX_AIRCRAFT_SHOWN = 2
         /** Of other players' fights per turn, at about a second each */
@@ -1483,6 +1539,7 @@ internal class Map3DView(
         private const val OFF_SCREEN = -5000f
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
+        private const val DETAILED_UNITS_ZOOM = 0.9f
         private const val ROOF_HEIGHT = 0.56f
         private const val CITY_BANNER_SIZE = 0.82f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
@@ -1490,7 +1547,7 @@ internal class Map3DView(
         /** In stage units, one of which is about 0.6 pt on a phone */
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f
-        private const val HEAD_HEIGHT = 0.98f
+        private const val HEAD_HEIGHT = 1.12f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val NEAR_UNIT_SCALE = 1.08f
         private const val UNIT_SPRITE_SCALE = 1.45f
