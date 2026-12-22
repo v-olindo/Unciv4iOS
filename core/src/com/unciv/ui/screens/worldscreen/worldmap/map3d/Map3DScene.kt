@@ -174,7 +174,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         grounds.setUniformi("u_tiles", 3)
         grounds.setUniformf("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
         grounds.setUniformf("u_tilesSize", tileColors.sizeX, tileColors.sizeY)
-        grounds.setUniformf("u_grid", if (showGrid) 0.30f else 0f)
+        grounds.setUniformf("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
+        grounds.setUniformf("u_grid", if (showGrid) 0.20f else 0f)
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
             val fine = chunk.tiles.size * TerrainChunkBuilder.INDICES_PER_TILE

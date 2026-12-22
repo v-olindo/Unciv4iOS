@@ -471,7 +471,7 @@ internal class Map3DView(
         private const val CITY_LABEL_HEIGHT = 1.0f
         private const val FLAG_HEIGHT = 0.80f
         private const val UNIT_SPRITE_SCALE = 1.25f
-        private const val SPRITE_ASIDE = 0.35f
+        private const val SPRITE_ASIDE = 0.48f
         private const val DEFAULT_HEADING = -25f
         private val SHADOW = Color(0f, 0f, 0f, 0.45f)
     }

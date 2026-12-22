@@ -64,12 +64,12 @@ vec3 lightOn(vec3 normal) {
 }
 
 // Land seen before but not in view now turns into a drawing on the map
-vec3 remembered(vec3 color, float inView) {
+vec3 drawing(vec3 color) {
     float light = dot(color, vec3(0.30, 0.59, 0.11));
     vec3 drawn = mix(vec3(0.33, 0.27, 0.20), vec3(0.88, 0.79, 0.61), smoothstep(0.05, 0.85, light));
-    drawn = mix(drawn, color * 0.8, 0.28);
-    return mix(drawn, color, smoothstep(0.30, 0.70, inView));
+    return mix(drawn, color * 0.8, 0.28);
 }
+vec3 remembered(vec3 color, float inView) { return mix(drawing(color), color, smoothstep(0.30, 0.70, inView)); }
 
 // Texture coordinates may only be scaled by multiples of 1/4: that keeps the pattern unbroken where the world wraps around
 vec3 paper(vec2 at, sampler2D detail) {
@@ -88,6 +88,8 @@ attribute vec2 a_tile;
 uniform mat4 u_projView;
 uniform float u_offsetX;
 uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;  // world x of column 0, latitude of row 0, parity of column 0
+varying vec2 v_local;        // relative to the tile's centre
 varying vec4 v_world;        // position before flattening; w: height, negative under water
 varying vec4 v_shape;
 varying vec4 v_color;
@@ -101,13 +103,16 @@ void main() {
     v_shape = vec4((a_shape.xy * 2.0 - 1.0) * rise, a_shape.zw);
     v_color = a_color;
     v_material = a_material;
+    float latitude = u_tilesOrigin.y + 2.0 * a_tile.y + mod(a_tile.x + u_tilesOrigin.z, 2.0);
+    v_local = a_position.xz - vec2(u_tilesOrigin.x + 1.5 * a_tile.x, -0.8660254 * latitude);
     gl_Position = u_projView * vec4(a_position.x + u_offsetX, max(a_position.y, 0.0) * rise, a_position.z, 1.0);
 }
 """
 
         private const val TERRAIN_FRAGMENT = """
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
-uniform sampler2D u_tiles;   // highlight colour of each tile
+uniform sampler2D u_tiles;   // highlight colour of each tile, and in the other half its outlined edges
+varying vec2 v_local;
 uniform vec2 u_detailScale;
 uniform float u_time;
 uniform float u_grid;
@@ -153,39 +158,50 @@ void main() {
     float river = smoothstep(0.40, 0.31, v_shape.z + (fine.a - 0.5) * 0.10);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
     vec3 color = land;
+    vec3 memory = drawing(land);
     if (wet > 0.0) {
         float drift = u_time * 0.012;
-        float waveA = texture2D(u_detail, at + vec2(drift, drift * 0.7)).a;
-        float waveB = texture2D(u_detail, at * 1.5 + vec2(-drift * 0.8, drift * 0.5) + 0.5).a;
+        float waveA = texture2D(u_detail, at * 1.5 + vec2(drift, drift * 0.7)).a;
+        float waveB = texture2D(u_detail, at * 2.0 + vec2(-drift * 0.8, drift * 0.5) + 0.5).a;
         float ripple = waveA - waveB;
+        // The sun catches only the crests of the smallest waves
+        float glint = texture2D(u_detail, at * 4.0 + vec2(drift * 1.6, -drift)).a * texture2D(u_detail, at * 3.0 - vec2(drift, drift * 1.3)).a;
         float deep = smoothstep(0.08, 0.55, depth);
         vec3 water = mix(vec3(0.24, 0.60, 0.62), vec3(0.09, 0.30, 0.47), deep);
         water = mix(water, v_color.rgb * vec3(0.55, 0.80, 0.78), (1.0 - smoothstep(0.0, 0.17, depth)) * 0.45 * (1.0 - river));
-        water *= 0.96 + 0.45 * ripple + (broad.a - 0.5) * 0.22;
-        water += vec3(1.0, 0.97, 0.88) * smoothstep(0.24, 0.42, ripple) * 0.35;
+        water *= 0.97 + 0.22 * ripple + (broad.a - 0.5) * 0.20;
+        water += vec3(1.0, 0.97, 0.88) * smoothstep(0.50, 0.78, glint) * 0.30;
         // Foam lines roll towards the shore
         float roll = sin(depth * 95.0 + u_time * 1.1 + waveA * 7.0);
         float foam = smoothstep(0.10, 0.0, depth) * smoothstep(0.35, 0.95, roll + (fine.r - 0.5) * 0.8);
         foam = max(foam, smoothstep(0.022, 0.0, depth) * 0.75);
         water = mix(water, vec3(0.93, 0.97, 0.96), foam * 0.65 * (1.0 - river));
         color = mix(land, water, wet);
+        // On the drawn map, a wash of ink that darkens out to sea
+        vec3 wash = mix(vec3(0.60, 0.63, 0.55), vec3(0.42, 0.50, 0.49), deep) * (0.96 + 0.10 * broad.a);
+        wash = mix(wash, vec3(0.38, 0.38, 0.33), smoothstep(0.030, 0.006, depth) * 0.45);
+        memory = mix(memory, wash, wet);
     }
 
-    // Highlights and grid belong to the ground, so fog covers them
+    color = mix(memory, color, smoothstep(0.30, 0.70, fog.g));
+
+    // Highlights and grid belong to the ground, so the blank paper covers them
     vec4 highlight = texture2D(u_tiles, v_coords.zw);
     float edge = v_shape.w;
-    float rim = smoothstep(0.84, 0.90, edge) * smoothstep(0.995, 0.965, edge);
-    color = mix(color, highlight.rgb, highlight.a * (0.30 + 0.70 * rim));
+    float side = mod(floor(atan(-v_local.y, v_local.x) / 1.0471976 + 6.0), 6.0);
+    float edges = floor(texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5)).r * 255.0 + 0.5);
+    float isOutline = mod(floor(edges / exp2(side) + 0.001), 2.0);
+    float rim = smoothstep(0.86, 0.90, edge) * isOutline;
+    float cover = highlight.a * (0.26 + 0.74 * rim);
+    color = mix(color, highlight.rgb, cover);
     color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.965, 0.99, edge) * u_grid);
-
-    color = remembered(color, fog.g);
 
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
     vec3 blank = paper(at, u_detail) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
     color = mix(blank, color, smoothstep(0.56, 0.66, known));
     // Tiles only guessed at can still be selected
-    color = mix(color, highlight.rgb, highlight.a * (0.30 + 0.70 * rim) * smoothstep(0.62, 0.52, known));
+    color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
     gl_FragColor = vec4(color, 1.0);
 }
 """

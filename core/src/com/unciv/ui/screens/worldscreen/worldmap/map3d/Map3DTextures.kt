@@ -140,13 +140,17 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
     }
 }
 
-/** One texel per tile holding its highlight colour */
+/**
+ *  One texel per tile holding its highlight colour. In the other half of the texture, red tells which of the tile's edges are the outer edges
+ *  of an area with the same colour (bit k for edge k), so that an area gets one outline instead of one per tile.
+ */
 internal class TileColorTexture(private val grid: HexGrid3D) : LiveTexture(
-    MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows), TextureFilter.Nearest, TextureWrap.ClampToEdge
+    MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows) * 2, TextureFilter.Nearest, TextureWrap.ClampToEdge
 ) {
     private val current = IntArray(grid.size)
     val sizeX get() = width.toFloat()
     val sizeY get() = height.toFloat()
+    private val outlineOffset = width * height / 2 * 4
     private var changed = true
 
     fun set(tile: Int, color: Color?) {
@@ -164,6 +168,14 @@ internal class TileColorTexture(private val grid: HexGrid3D) : LiveTexture(
     fun uploadIfChanged() {
         if (!changed) return
         changed = false
+        for (tile in 0 until grid.size) {
+            var edges = 0
+            if (current[tile] != 0) for (k in 0 until 6) {
+                val neighbor = grid.neighbors[tile * 6 + k]
+                if (neighbor < 0 || current[neighbor] ushr 8 != current[tile] ushr 8 || current[neighbor] and 0xFF == 0) edges = edges or (1 shl k)
+            }
+            pixels.put(outlineOffset + (grid.row[tile] * width + grid.column[tile]) * 4, edges.toByte())
+        }
         upload()
     }
 }

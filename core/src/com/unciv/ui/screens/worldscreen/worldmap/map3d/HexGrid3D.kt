@@ -33,6 +33,10 @@ class HexGrid3D(
     val columns: Int
     val rows: Int
 
+    /** Column and row 0, as `hex.y - hex.x` and `hex.x + hex.y` */
+    val minLongitude: Int
+    val minLatitude: Int
+
     val minX: Float
     val maxX: Float
     val minZ: Float
@@ -70,6 +74,8 @@ class HexGrid3D(
             column[i] -= minLongitude
             row[i] = (row[i] - minLatitude) / 2
         }
+        this.minLongitude = minLongitude
+        this.minLatitude = minLatitude
         columns = maxLongitude - minLongitude + 1
         rows = (maxLatitude - minLatitude) / 2 + 1
         minX = minLongitude * COLUMN_ADVANCE - 1f

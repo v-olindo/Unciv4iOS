@@ -104,7 +104,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             addCity(view.owningCity()!!)
             return
         }
-        if (view.naturalWonder != null)
+        if (view.naturalWonder != null && !field.shapesWonder(view.naturalWonder!!))
             addSprite(strings.orFallback { getTile(view.naturalWonder!!) }, scale = 1f)
 
         val showImprovements = UncivGame.Current.settings.showPixelImprovements
@@ -239,7 +239,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     private fun crops(paint: Paint, count: Int) = scatter(count, 0.4f) { localX, localZ ->
-        at(localX * 0.9f, localZ * 0.9f) { x, y, z -> props.blob(x, y - 0.01f, z, 0.05f, 0.13f, 4, paint, angle()) }
+        at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
+            // Tufts, with a little green at the foot of each
+            props.blob(x, y - 0.02f, z, 0.075f, 0.08f, 5, OAK.shade(1.1f), angle())
+            for (i in 0 until 3) props.cone(x + (random.nextFloat() - 0.5f) * 0.10f, y, z + (random.nextFloat() - 0.5f) * 0.10f, 0.012f, 0.030f, 0.13f, 4, paint, 0.8f)
+        }
     }
 
     //endregion

@@ -1,0 +1,9 @@
+{
+	"EastAsia": ["China", "Japan", "Korea", "Mongolia"],
+	"SouthAsia": ["India", "Siam", "Polynesia"],
+	"NearEast": ["Babylon", "Persia", "Arabia", "The Ottomans", "Carthage"],
+	"Mediterranean": ["Greece", "Rome", "Byzantium", "Spain"],
+	"NorthEurope": ["Denmark", "Celts", "Sweden", "Germany", "England", "France", "The Netherlands", "Austria", "Russia", "The Huns"],
+	"Africa": ["Egypt", "Ethiopia", "Songhai"],
+	"Americas": ["America", "Iroquois", "Aztecs", "Inca", "The Maya"]
+}

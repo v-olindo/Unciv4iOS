@@ -43,7 +43,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val grass: Float = 0f, val sand: Float = 0f, val rock: Float = 0f, val snow: Float = 0f,
     )
 
-    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll }
+    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Mesa, Crater }
 
     private val looks = arrayOfNulls<Look>(grid.size)
     private val reliefs = Array(grid.size) { Relief.Flat }
@@ -125,6 +125,10 @@ class TerrainField(private val grid: HexGrid3D) {
         return when {
             Constants.ice in features -> Relief.Ice
             ATOLL in features -> Relief.Atoll
+            tile.naturalWonder in PEAKS -> Relief.Mountain
+            tile.naturalWonder in MESAS -> Relief.Mesa
+            tile.naturalWonder in CRATERS -> Relief.Crater
+            tile.naturalWonder in WONDER_LAKES -> Relief.Lake
             tile.baseTerrain == Constants.ocean -> Relief.Ocean
             tile.baseTerrain == LAKES -> Relief.Lake
             tile.isWater -> Relief.Coast
@@ -144,6 +148,8 @@ class TerrainField(private val grid: HexGrid3D) {
             Relief.Ocean -> DEEP
             Relief.Lake -> LAKE
             Relief.Mountain -> MOUNTAIN
+            Relief.Mesa -> RED_ROCK
+            Relief.Crater -> CRATER
             else -> LOOKS[tile.baseTerrain] ?: moddedLook(tile)
         }
         val features = tile.terrainFeatures
@@ -171,6 +177,9 @@ class TerrainField(private val grid: HexGrid3D) {
         val color = terrain.getColor()
         return Look(color.r * 0.85f, color.g * 0.85f, color.b * 0.85f, grass = 0.5f, sand = 0.3f)
     }
+
+    /** Whether the land itself shows this natural wonder. The others need their sprite. */
+    fun shapesWonder(name: String) = name in PEAKS || name in MESAS || name in CRATERS || name in WONDER_LAKES
 
     fun isWater(tile: Int) = when (reliefs[tile]) {
         Relief.Coast, Relief.Ocean, Relief.Lake, Relief.Ice, Relief.Atoll -> true
@@ -234,7 +243,11 @@ class TerrainField(private val grid: HexGrid3D) {
         }
         height /= weightSum
 
-        val river = riverDistance(tile, localX, localZ, warpX * 0.55f, warpZ * 0.55f)
+        // Rivers meander more than borders do, and are nowhere the same width
+        val river = if (rivers[tile] == 0) 1f else riverDistance(
+            tile, localX, localZ,
+            (hillNoise(x, z, 15) - 0.5f) * MEANDER + warpX * 0.3f, (hillNoise(x, z, 16) - 0.5f) * MEANDER + warpZ * 0.3f
+        )
         out.river = river
         if (river < 1f && height > 0f) height = mix(min(height, 0.025f), height, smoothStep(0.25f, 1f, river))
         out.height = height
@@ -256,6 +269,8 @@ class TerrainField(private val grid: HexGrid3D) {
             val detail = 1 - abs(2 * fineNoise(x, z, 25) - 1)
             0.2f + weight * (0.45f + 0.65f * ridge + 0.30f * detail + 0.55f * max(0f, 1 - distance))
         }
+        Relief.Mesa -> 0.14f + 0.62f * smoothStep(0.74f, 0.52f, distance + 0.35f * (hillNoise(x, z, 31) - 0.5f)) + 0.05f * fineNoise(x, z, 32)
+        Relief.Crater -> 0.14f + 0.42f * smoothStep(0.34f, 0.04f, abs(distance - 0.52f)) - 0.09f * smoothStep(0.5f, 0.1f, distance) + 0.06f * fineNoise(x, z, 33)
         Relief.Coast -> -0.16f - 0.04f * hillNoise(x, z, 26)
         Relief.Ocean -> -0.62f
         Relief.Lake -> -0.20f
@@ -304,9 +319,20 @@ class TerrainField(private val grid: HexGrid3D) {
         const val MARSH = "Marsh"
         const val FLOOD_PLAINS = "Flood plains"
 
+        private const val MEANDER = 0.55f
         /** Distance at which a river stops shaping its banks */
         const val RIVER_REACH = 0.42f
 
+        private val PEAKS = hashSetOf(
+            "Mount Fuji", "Krakatoa", "Mount Kilimanjaro", "Mount Kailash", "Mount Sinai", "Sri Pada", "Cerro de Potosi",
+            "Rock of Gibraltar", "King Solomon's Mines"
+        )
+        private val MESAS = hashSetOf("Grand Mesa", "Uluru")
+        private val CRATERS = hashSetOf("Barringer Crater")
+        private val WONDER_LAKES = hashSetOf("Lake Victoria")
+
+        private val RED_ROCK = Look(0.72f, 0.38f, 0.22f, rock = 0.8f)
+        private val CRATER = Look(0.60f, 0.48f, 0.34f, rock = 0.7f)
         private val SHALLOWS = Look(0.74f, 0.68f, 0.48f, sand = 1f)
         private val DEEP = Look(0.30f, 0.34f, 0.36f, sand = 0.4f)
         private val LAKE = Look(0.42f, 0.45f, 0.32f, sand = 0.5f)
