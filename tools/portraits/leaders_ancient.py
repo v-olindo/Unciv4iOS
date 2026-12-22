@@ -10,7 +10,7 @@ from leaders import sitter
 
 @sitter("Ramesses II", centre=(0, -.42, -.4), height=4.5)
 def ramesses():
-    b = Bust(sex="male", age=30, ancestry={"caucasian": .6, "african": .4}, weight=.42, muscle=.68, skin="#9a6440", lips="#8c4e3c", flush=.2, eyes="#1d110a", kohl=1.,
+    b = Bust(mood="proud", sex="male", age=30, ancestry={"caucasian": .6, "african": .4}, weight=.42, muscle=.68, skin="#9a6440", lips="#8c4e3c", flush=.2, eyes="#1d110a", kohl=1.,
              shape={"head-oval": .6, "nose-hump": .5, "nose-scale-vert": .3, "nose-scale-depth": .3, "nose-scale-horiz": -.1, "cheek-bones": .3, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3,
                     "eye-scale": .2, "mouth-scale-horiz": .1},
              expression={"mouth-corner-puller": .3}, gaze=(-20, 1))
@@ -68,7 +68,7 @@ def ramesses():
 
 @sitter("Augustus Caesar", centre=(0, -.55, -.4))
 def augustus():
-    b = Bust(sex="male", age=38, weight=.42, muscle=.58, skin="#d2a07e", lips="#a7614f", flush=.3, eyes="#7d8791", wrinkles=.22,
+    b = Bust(mood="shrewd", sex="male", age=38, weight=.42, muscle=.58, skin="#d2a07e", lips="#a7614f", flush=.3, eyes="#7d8791", wrinkles=.22,
              shape={"head-invertedtriangular": .6, "nose-hump": .35, "nose-scale-vert": .2, "nose-greek": .3, "cheek-bones": .4, "cheek-volume": -.2, "chin-width": -.2, "mouth-scale-horiz": -.1, "eye-scale": .12,
                     "ear-wing": .3},
              scalp=([(0, .74), (25, .72), (44, .64), (54, .50), (62, .30), (70, .06), (78, -.14), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], "#4a321e"),
@@ -97,7 +97,7 @@ def augustus():
 
 @sitter("Nebuchadnezzar II", centre=(0, -.38, -.4), height=4.7)
 def nebuchadnezzar():
-    b = Bust(sex="male", age=48, ancestry={"caucasian": .85, "african": .15}, weight=.62, muscle=.62, skin="#b27f58", lips="#8f5040", flush=.25, eyes="#22140c", wrinkles=.40, kohl=.35,
+    b = Bust(mood="stern", sex="male", age=48, ancestry={"caucasian": .85, "african": .15}, weight=.62, muscle=.62, skin="#b27f58", lips="#8f5040", flush=.25, eyes="#22140c", wrinkles=.40, kohl=.35,
              shape={"head-square": .2, "nose-hump": .75, "nose-scale-depth": .45, "nose-scale-vert": .25, "nose-volume": .2, "cheek-volume": .15, "eye-scale": .2}, stubble=.75, stubble_colour="#241a14",
              expression={"mouth-compression": .2}, gaze=(-20, 1))
     black = st.hair_material("#14100e", rough=.32)
@@ -147,7 +147,7 @@ def nebuchadnezzar():
 
 @sitter("Darius I", centre=(0, -.42, -.4), height=4.6)
 def darius():
-    b = Bust(sex="male", age=45, weight=.52, muscle=.62, skin="#c08f68", lips="#96594a", flush=.3, eyes="#2f1d10", wrinkles=.35, kohl=.2,
+    b = Bust(mood="proud", sex="male", age=45, weight=.52, muscle=.62, skin="#c08f68", lips="#96594a", flush=.3, eyes="#2f1d10", wrinkles=.35, kohl=.2,
              shape={"head-oval": .4, "nose-hump": 1., "nose-scale-depth": .55, "nose-scale-vert": .3, "nose-point": -.4, "cheek-bones": .35, "eye-scale": .15, "nose-scale-horiz": -.1}, stubble=.75, stubble_colour="#33221a",
              expression={"mouth-compression": .2, "eyebrows-left-down": .2, "eyebrows-right-down": .2}, gaze=(-20, 1))
     brown = st.hair_material("#2a1a11", rough=.32)
@@ -195,7 +195,7 @@ def darius():
 
 @sitter("Alexander", centre=(0, -.55, -.4))
 def alexander():
-    b = Bust(sex="male", age=28, weight=.42, muscle=.72, skin="#d6a27c", lips="#b2614f", flush=.4, eyes="#5c6e6a", wrinkles=.06,
+    b = Bust(mood="bold", sex="male", age=28, weight=.42, muscle=.72, skin="#d6a27c", lips="#b2614f", flush=.4, eyes="#5c6e6a", wrinkles=.06,
              shape={"head-square": .2, "head-oval": .2, "nose-greek": .8, "nose-scale-vert": .15, "eye-scale": .3, "chin-prominent": .25, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3, "mouth-scale-horiz": -.1, "neck-scale-horiz": .2},
              expression={"mouth-part-later": .15}, gaze=(-20, 5))
     b.brows("#6e4a26", points=((.08, .118), (.20, .139), (.36, .134), (.52, .071)), width=.044, count=430)
@@ -207,15 +207,15 @@ def alexander():
     for i, (turn, side) in enumerate([(-6, -1), (4, 1), (-13, -1), (12, 1), (-21, -1), (21, 1), (-31, -1), (31, 1)]):
         p = b.ring([turn], .80, .02)[0]
         k = 1 - abs(turn) / 60
-        b.lock(f"anastole{i}", [p, p + (side * .06, .19 * k + .04, .08), p + (side * .24, .21 * k + .02, .07), p + (side * .40, .02, -.02), p + (side * .47, -.22, -.12)], [.04, .075, .08, .06, .015], tawny, count=1500, twist=.45, frizz=.030, seed=i, radius=.0026)
-    for i in range(150):   # A mane down to the nape
+        b.lock(f"anastole{i}", [p, p + (side * .06, .19 * k + .04, .08), p + (side * .24, .21 * k + .02, .07), p + (side * .40, .02, -.02), p + (side * .47, -.22, -.12)], [.03, .058, .062, .045, .008], tawny, count=1500, twist=.45, frizz=.030, seed=i, radius=.0026)
+    for i in range(240):   # A mane down to the nape
         turn, y = rng.uniform(50, 310), rng.uniform(-.1, 1.0)
         if y < .28 and (turn < 104 or turn > 256):
             continue
         p = b.ring([turn], min(y, .92), .05)[0]
         out = unit((p - b.head.centre) * (1, .3, 1))
         s = np.cross(out, [0, 1, 0]) * rng.choice([-1, 1])
-        b.lock(f"mane{i}", [p, p + out * .13 + (0, -.10, 0) + s * .06, p + out * .13 + (0, -.28, 0) - s * .05, p + out * .06 + (0, -.44, 0) + s * .05], [.03, .062, .055, .008], tawny, count=520, twist=.5, curl=.6, curl_size=.03, frizz=.028, seed=i, radius=.0026)
+        b.lock(f"mane{i}", [p, p + out * .13 + (0, -.10, 0) + s * .06, p + out * .13 + (0, -.28, 0) - s * .05, p + out * .06 + (0, -.44, 0) + s * .05], [.02, .044, .038, .005], tawny, count=430, twist=.5, curl=.8, curl_size=.035, frizz=.034, seed=i, radius=.0026)
     w.band(b, "diadem", st.cloth("diadem", "#f0ead8", rough=.6), .70, .79, .12, .16, .02)
     # Linen cuirass with gorgon and shoulder flaps, purple cloak
     gold = w.gold()
@@ -245,7 +245,7 @@ def alexander():
 
 @sitter("Dido", centre=(0, -.50, -.4))
 def dido():
-    b = Bust(sex="female", age=30, ancestry={"caucasian": .85, "african": .15}, weight=.45, muscle=.42, skin="#cf9e78", lips="#a8483e", flush=.3, eyes="#3a2415", kohl=.75, rouge=.12,
+    b = Bust(mood="proud", sex="female", age=30, ancestry={"caucasian": .85, "african": .15}, weight=.45, muscle=.42, skin="#cf9e78", lips="#a8483e", flush=.3, eyes="#3a2415", kohl=.75, rouge=.12,
              shape={"head-oval": .6, "nose-hump": .4, "nose-scale-vert": .2, "nose-scale-horiz": -.2, "eye-scale": .3, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3, "cheek-bones": .4, "chin-width": -.1},
              scalp=([(0, .74), (30, .70), (55, .50), (75, .25), (95, .0), (130, -.4), (180, -.6)], "#1c120d"), expression={"mouth-compression": .1}, gaze=(-20, 1))
     b.brows("#1c120d", points=((.08, .130), (.21, .164), (.37, .168), (.54, .101)), width=.032, count=460, radius=.0023)
@@ -291,7 +291,7 @@ def dido():
 
 @sitter("Boudicca", centre=(0, -.55, -.4))
 def boudicca():
-    b = Bust(sex="female", age=36, weight=.48, muscle=.62, skin="#e9bfa4", lips="#b4574a", flush=.65, eyes="#5b8a72", wrinkles=.12,
+    b = Bust(mood="fierce", sex="female", age=36, weight=.48, muscle=.62, skin="#e9bfa4", lips="#b4574a", flush=.65, eyes="#5b8a72", wrinkles=.12,
              shape={"head-square": .25, "head-oval": .3, "nose-scale-vert": .15, "nose-greek": .3, "cheek-bones": .5, "chin-prominent": .25, "chin-width": .15, "mouth-scale-horiz": .1, "eye-scale": .1},
              expression={"mouth-compression": .45, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 2),
              scalp=([(0, .78), (30, .74), (55, .52), (75, .25), (95, .0), (130, -.4), (180, -.6)], "#7a3010"))
@@ -327,7 +327,7 @@ def boudicca():
 
 @sitter("Attila the Hun", centre=(0, -.28, -.4), height=4.75)
 def attila():
-    b = Bust(sex="male", age=45, ancestry={"asian": .8, "caucasian": .2}, weight=.62, muscle=.72, skin="#b58258", lips="#8f5444", flush=.4, eyes="#1f130b", wrinkles=.55,
+    b = Bust(mood="fierce", sex="male", age=45, ancestry={"asian": .8, "caucasian": .2}, weight=.62, muscle=.72, skin="#b58258", lips="#8f5444", flush=.4, eyes="#1f130b", wrinkles=.55,
              shape={"head-round": .4, "head-square": .4, "head-scale-horiz": .25, "nose-scale-horiz": .45, "nose-hump": -.3, "nose-scale-depth": -.2, "eye-scale": -.3, "cheek-bones": .7, "chin-width": .3, "neck-scale-horiz": .4},
              expression={"mouth-compression": .4, "eyebrows-left-down": .6, "eyebrows-right-down": .6}, gaze=(-20, 1))
     black = st.hair_material("#15100d", "#6d655d", .14, rough=.34)

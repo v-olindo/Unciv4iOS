@@ -85,7 +85,9 @@ object RoutineAlerts {
         val messages = routine.mapNotNull { consume(it, viewingCiv) }
         for (alert in routine) viewingCiv.popupAlerts.remove(alert)
         worldScreen.shouldUpdate = true // show the new notifications
-        if (messages.isNotEmpty()) AlertToast.show(worldScreen, messages)
+        if (messages.isEmpty()) return
+        AlertToast.show(worldScreen, messages)
+        worldScreen.notificationColumn?.alreadyToasted(messages)
     }
 
     /**
@@ -169,6 +171,11 @@ class AlertToast private constructor(private val messages: List<String>) : Table
             stage.addActor(toast)
             worldScreen.shouldUpdate = true // notification texts make room
         }
+    }
+
+    /** Its time does not run while a reward moment hides it */
+    override fun act(delta: Float) {
+        if (isVisible) super.act(delta)
     }
 
     private fun close() {

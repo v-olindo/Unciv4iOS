@@ -113,6 +113,10 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
         cityScreen.panels!!.onInfoTabChanged()
     }
 
+    fun leaveCitizens() {
+        if (tab == CityInfoTab.Citizens) select(CityInfoTab.Growth)
+    }
+
     private fun fill() {
         val scrollY = pane.scrollY
         content.clear()

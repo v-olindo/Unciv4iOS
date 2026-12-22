@@ -258,8 +258,7 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
         texts.add(title).growX().left().row()
 
         val details = Table()
-        // Also for missing resources: the red number next to their icon does not say why the row is grey
-        if (option.rejection != null)
+        if (option.isBlocked)
             details.add(style.wrapped(option.rejection!!.errorMessage, style.small, style.bad)).growX().left()
         else {
             if (option.turns != null) details.add(style.text(getTurnsText(option.turns), style.small)).padRight(12f)
@@ -271,7 +270,10 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
             details.add(style.resourceCosts(option.resources, option.rejection != null)).left()
             details.add().growX()
         }
-        texts.add(details).growX().left()
+        texts.add(details).growX().left().row()
+        // What it would cost and do is still worth knowing when only resources are missing
+        if (option.rejection != null && !option.isBlocked)
+            texts.add(style.wrapped(option.rejection.errorMessage, style.small, style.bad)).growX().left()
         main.add(texts).growX().minWidth(0f)
         row.add(main).grow().minWidth(0f)
 

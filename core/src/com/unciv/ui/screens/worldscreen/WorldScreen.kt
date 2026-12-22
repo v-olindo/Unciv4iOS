@@ -15,6 +15,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.ui.screens.newgamescreen.QuickSetupScreen
 import com.unciv.Constants
 import com.badlogic.gdx.graphics.Color
+import com.unciv.ui.components.extensions.addRoundCloseButton
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
@@ -204,6 +205,8 @@ class WorldScreen(
     }
     private var tutorialTaskTableHash = 0
 
+    private fun isBannerAtSide() = isTouch && Display.isPhoneSized() && stage.width > stage.height
+
     private fun positionTutorialTask() {
         tutorialTaskTable.centerX(stage)
         var top = topBar.getYForTutorialTask()
@@ -212,6 +215,11 @@ class WorldScreen(
             val buttonsRight = buttons.x + buttons.prefWidth
             // Collapsed, it joins the button row. Expanded, it goes below the buttons if it would cover them
             if (UncivGame.Current.isTutorialTaskCollapsed) tutorialTaskTable.x = buttonsRight + 4f
+            else if (isBannerAtSide()) {
+                val safeArea = safeAreaBoundsInWorld()
+                // Left of the notification icons
+                tutorialTaskTable.x = safeArea.x + safeArea.width - 90f - tutorialTaskTable.width
+            }
             else if (tutorialTaskTable.x < buttonsRight && buttons.height > 0f) top = buttons.y - 4f
         }
         tutorialTaskTable.y = top - tutorialTaskTable.height
@@ -820,7 +828,9 @@ class WorldScreen(
         if (!UncivGame.Current.isTutorialTaskCollapsed) {
             val hash = tutorialTask.hashCode()  // Default implementation is OK - we see the same instance or not
             if (hash != tutorialTaskTableHash) {
-                val renderEvent = RenderEvent(tutorialTask, this) {
+                // On a landscape phone the banner keeps to the right half: the selected unit is in the middle
+                val textWidth = if (isBannerAtSide()) stage.width * 0.27f else null
+                val renderEvent = RenderEvent(tutorialTask, this, textWidth = textWidth) {
                     shouldUpdate = true
                 }
                 if (!renderEvent.isValid) return setInvisible()
@@ -834,6 +844,11 @@ class WorldScreen(
                 tutorialTaskTable.add(collapseHint).size(24f).padLeft(12f)
                 tutorialTaskTable.add(renderEvent).pad(10f)
                 tutorialTaskTableHash = hash
+                if (isTouch) {
+                    tutorialTaskTable.pack()
+                    // No action of its own: the tap goes on to the banner, which collapses
+                    addRoundCloseButton(tutorialTaskTable) {}
+                }
             }
             UncivGame.Current.lastReadTutorialTask = tutorialTask.name
         } else {
@@ -1202,6 +1217,18 @@ class WorldScreen(
         mapHolder.setCenterPosition(unitView.getUnit().currentTile.position, immediately = false, selectUnit = false)
         bottomUnitTable.selectUnit(unitView)
         shouldUpdate = true
+    }
+
+    /** Back from another screen */
+    override fun resume() {
+        super.resume()
+        notificationColumn?.closeOpened()
+    }
+
+    /** Selects and shows our unit with [unitId], if there still is one */
+    internal fun selectUnitById(unitId: Int) {
+        val unit = viewingCiv.units.getCivUnits().firstOrNull { it.id == unitId } ?: return
+        selectUnit(selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView() ?: return)
     }
 
     fun switchToNextUnit(resetDue: Boolean = true) {

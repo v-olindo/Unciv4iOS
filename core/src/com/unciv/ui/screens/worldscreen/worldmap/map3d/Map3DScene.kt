@@ -229,6 +229,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
+    /** Nothing is marked on any tile */
+    private val noPaint by lazy {
+        val pixmap = Pixmap(1, 1, Pixmap.Format.RGBA8888) // Starts out with zeros
+        isNoPaintUsed = true
+        Texture(pixmap).also { pixmap.dispose() }
+    }
+    private var isNoPaintUsed = false
+
     private var smallBuffer: FrameBuffer? = null
     /** Buffer to draw the scene into at reduced resolution */
     fun obtainSmallBuffer(width: Int, height: Int): FrameBuffer {
@@ -238,6 +246,16 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             it.colorBufferTexture.setFilter(TextureFilter.Linear, TextureFilter.Linear)
             smallBuffer = it
         }
+    }
+
+    /** About how much graphics memory the textures and buffers of the 3D map take, without those the 2D map uses too */
+    val textureBytes: Long get() {
+        fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
+        fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
+        return listOf(fog.texture, paint.texture, shadowMask.texture, softDot).sumOf { it.bytes(false) } +
+            (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
+            (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
+            (shadowMap?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
 
     private var viewX = 0f
@@ -251,9 +269,10 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /**
      *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
+     *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -268,7 +287,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDisable(GL20.GL_BLEND)
         shadowMap?.texture?.bind(6)
         shadowMask.texture.bind(4)
-        paint.texture.bind(3)
+        (if (isBare) noPaint else paint.texture).bind(3)
         detail.bind(2)
         fog.texture.bind(1)
         gl.glActiveTexture(GL20.GL_TEXTURE0)
@@ -279,16 +298,18 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             groundTextures[1].bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
+        val nearness = smoothStep(12.6f, 7f, camera.detailFar)
         for (kind in TerrainField.Ground.entries) {
             if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
-            val grounds = begin(shaders.terrain[kind.ordinal], camera, time)
+            val grounds = begin(shaders.terrain(kind, isFar = nearness == 0f), camera, time)
+            grounds.set("u_latitude", (grid.minZ + grid.maxZ) / 2, 2 / max(1f, grid.maxZ - grid.minZ))
             grounds.set("u_ground", 7)
             grounds.set("u_water", 5)
             grounds.set("u_detail", 2)
             setTileUniforms(grounds)
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
             grounds.set("u_grid", 0.28f)
-            grounds.set("u_near", smoothStep(14f, 7f, camera.groundFar))
+            grounds.set("u_near", nearness)
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
                 val count = chunk.hexagons[kind.ordinal]
@@ -318,7 +339,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
-        forEachVisible(decals) { chunk -> chunk.scenery?.decals?.let { render(it, decals, 0, it.numIndices) } }
+        forEachVisible(decals) { chunk -> 
+            val scenery = chunk.scenery ?: return@forEachVisible
+            val count = if (isBare || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
+            if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
+        }
 
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
@@ -344,7 +369,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val buildings = begin(shaders.building, camera, time)
             buildings.set("u_atlas", 5)
             // Columns and battlements smaller than a pixel would only flicker
-            val isFar = viewHeight / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
+            val isFar = isFar(camera, viewHeight)
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
@@ -356,7 +381,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
-        arrows.mesh?.let {
+        if (!isBare) arrows.mesh?.let {
             decals.bind()
             decals.set("u_shading", 0f)
             decals.set("u_offsetX", 0f)
@@ -369,7 +394,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         images.set("u_up", camera.gdxCamera.up.x, camera.gdxCamera.up.y, camera.gdxCamera.up.z)
         images.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         images.set("u_offsetX", 0f)
-        stats.drawCalls += shadows.draw(images)
+        if (!isBare) stats.drawCalls += shadows.draw(images)
         stats.drawCalls += fauna.shadows.draw(images)
         forEachVisible(images) { chunk -> chunk.scenery?.let { stats.drawCalls += it.sprites.draw(images) } }
 
@@ -382,7 +407,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthMask(false)
         images.bind()
         images.set("u_offsetX", 0f)
-        stats.drawCalls += sprites.draw(images)
+        if (!isBare) stats.drawCalls += sprites.draw(images)
 
         // Leave things as Scene2D expects them
         gl.glDepthMask(true)
@@ -393,9 +418,13 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /**
      *  Everything that must happen before [draw], and before its viewport is set
      *  @param isMoving Whether anything that casts a shadow has moved since the last frame
+     *  @param isBare As for [draw]
      *  @return whether chunks are left to build, so another frame is needed
      */
-    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
+    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, drawModels: (ShaderProgram) -> Unit): Boolean {
+        // One kind of view has shadows of units and gaps in the woods, the other has not
+        if (isBare != wasBare) shadowMap?.invalidate()
+        wasBare = isBare
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
@@ -409,10 +438,13 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         val before = stats.staleChunks
         val isUnfinished = buildVisible(camera)
         if (before > 0 || stats.staleChunks > 0) shadowMap?.invalidate()
-        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, drawModels) }
+        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), drawModels) }
         return isUnfinished
     }
 
+    private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
+
+    private var wasBare = false
     private var isShadowDue = false
     private var wasMoving = false
 
@@ -434,9 +466,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
-    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
         map.begin()
-        paint.texture.bind(3)
+        (if (wasBare) noPaint else paint.texture).bind(3)
         fog.texture.bind(1)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
         fun begin(shader: ShaderProgram): ShaderProgram {
@@ -458,7 +490,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val scenery = chunk.scenery ?: return@forEachVisible
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
             if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
-            for (mesh in if (isCoarse) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
+            for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
         }
         drawModels(begin(shaders.modelDepth!!))
         map.end()
@@ -571,6 +603,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     override fun dispose() {
         isDisposed = true
         smallBuffer?.dispose()
+        if (isNoPaintUsed) noPaint.dispose()
         for (texture in groundTextures) texture.dispose()
         for (chunk in chunks) {
             chunk.ground?.dispose()
@@ -601,6 +634,9 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
                 Log.debug("3D map scene created in %s ms", (System.nanoTime() - start) / 1_000_000)
             }
         }
+
+        /** The scene of this game if there is one, without making it */
+        fun peek(gameInfo: GameInfo): Map3DScene? = current?.takeIf { it.grid.tileMap === gameInfo.tileMap }
 
         fun release() {
             current?.dispose()

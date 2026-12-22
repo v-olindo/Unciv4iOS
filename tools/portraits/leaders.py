@@ -160,7 +160,7 @@ def washington():
             sheet.append(b.trunk.at(half * w_ / max(.45, np.sin(np.radians(d))) + 1.2 * hem, d, up + .042 * wave + .030 * hem + .05 * (1 - np.abs(w_)) ** 2))
         st.grid("frill", np.array(sheet), linen, thickness=.006, levels=1)
     # Coat of black velvet: seams, cut-back front, covered buttons, a high turned collar
-    coat = st.cloth("coat", "#141217", rough=.55, sheen=.12, weave=150, strength=.2)
+    coat = st.cloth("coat", "#141217", rough=.75, sheen=1., pile=.16, weave=150, strength=.2)
     lapel_line = [(0, 124), (8, 112), (15, 88), (22, 64), (30, 52), (45, 44), (60, 34), (85, 20), (180, 14)]
     seam = lambda t, d, s: -.035 * gauss(np.abs(t) - 66 - .12 * d, 1.6) - .03 * gauss(np.abs(t) - 104, 1.8)
     on = b.garment("coat", coat, top=lapel_line, bottom=130, lift=.15, folds=.055, fold_count=6, drape=.10, blur=7, thickness=.05, shape=seam, cols=420, rows=160)

@@ -27,7 +27,9 @@ import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 
 class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
     private companion object {
-        const val RESIZE_CORNER = 72f
+        /** 44pt in total, mostly outside the minimap */
+        const val RESIZE_OUTSIDE = 48f
+        const val RESIZE_INSIDE = 24f
     }
     private val worldScreen = mapHolder.worldScreen
     private var minimapSize = Int.MIN_VALUE
@@ -62,7 +64,9 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
 
         val stack = Stack()
         stack.add(wrappedMinimap)
-        stack.addInTable(getCornerHandleIcon()).size(20f).pad(8f).top().left()
+        // A small glyph on touch, it shouldn't cover a small map
+        val handleSize = if (GUI.isTouchPlatform) 12f else 20f
+        stack.addInTable(getCornerHandleIcon()).size(handleSize).pad(if (GUI.isTouchPlatform) 3f else 8f).top().left()
         val alignment = if (worldScreen.game.settings.androidCutout) Align.topRight else Align.bottomRight
         stack.addInTable(getMaximizeToggleButton(civInfo, alignment)).size(40f).align(alignment) // more click area
         minimapCell = add(stack).bottom()
@@ -167,20 +171,36 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
 
     // For debugging purposes
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
-    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? = super.hit(x, y, touchable)
     override fun act(delta: Float){} // No actions
+
+    /**
+     *  On touch, the resize corner: a 44pt square around the handle, mostly outside the minimap,
+     *  so a small minimap stays free for panning. [point] is in the minimap stack's coordinates.
+     */
+    private fun isResizeCorner(point: Vector2) =
+        point.x in -RESIZE_OUTSIDE..RESIZE_INSIDE &&
+        point.y in (minimapStack.height - RESIZE_INSIDE)..(minimapStack.height + RESIZE_OUTSIDE)
+
+    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {
+        // The corner reaches beyond the holder's own bounds
+        if (GUI.isTouchPlatform && !maximized && isVisible && shouldShowMapButtons()
+                && isResizeCorner(Vector2(x - minimapCell.actorX, y - minimapCell.actorY))
+                && minimapCell.actor != null)
+            return this
+        return super.hit(x, y, touchable)
+    }
 
     inner class ResizeDragListener(val civInfo: Civilization?): DragListener() {
         private var dragged = false
+        private val start = Vector2()
+        private val startSize = Vector2()
 
-        /** On touch only the corner with the handle resizes (44pt), a drag on the map itself moves the view */
         override fun touchDown(event: InputEvent, x: Float, y: Float, pointer: Int, button: Int): Boolean {
-            if (GUI.isTouchPlatform) {
-                val point = minimapStack.stageToLocalCoordinates(Vector2(event.stageX, event.stageY))
-                if (point.x !in 0f..RESIZE_CORNER || point.y !in (minimapStack.height - RESIZE_CORNER)..minimapStack.height)
-                    return false
-            }
+            if (GUI.isTouchPlatform && !isResizeCorner(minimapStack.stageToLocalCoordinates(Vector2(event.stageX, event.stageY))))
+                return false
             dragged = false
+            start.set(event.stageX, event.stageY)
+            startSize.set(minimap.width, minimap.height)
             return super.touchDown(event, x, y, pointer, button)
         }
 
@@ -189,10 +209,11 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
             if (!isDragging || maximized)
                 return
             dragged = true
-            val targetSize = Vector2(stage.width - event.stageX, event.stageY)
-            val newMinimapSize = minimap.getClosestMinimapSize(targetSize) 
+            // The size follows the finger: what it was, plus how far the corner was pulled out
+            val newMinimapSize = minimap.getNearestMinimapSize(
+                startSize.x + start.x - event.stageX, startSize.y + event.stageY - start.y)
             if (newMinimapSize == minimapSize) return
-            
+
             minimapSize = newMinimapSize
             rebuildAndUpdateMap(civInfo)
         }

@@ -24,9 +24,9 @@ import com.unciv.ui.popups.Popup
 import com.unciv.ui.popups.UnitUpgradeMenu
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.UnavailableReason
-import com.unciv.ui.screens.worldscreen.UnavailableReason.explain
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.dimWithReason
 
 /**
  *  The unit actions on touch devices: a row of [ActionSlots] on top of the unit panel, plus a "More" sheet.
@@ -109,7 +109,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         val reason = UnavailableReason.forAction(unit, action)
         // The highlight says "you can do this now", and its dark text is unreadable when dimmed
         val button = getButton(action.getIcon(), shortTitle(action), isSignature && reason == null)
-        if (reason != null) button.explain(reason, worldScreen)
+        if (reason != null) button.dimWithReason(reason)
         else button.onActivation(action.uncivSound) { performUnitAction(worldScreen, unit, action) }
         if (reason == null) keyShortcuts.add(action.type.binding) { performUnitAction(worldScreen, unit, action) }
         return button
@@ -133,7 +133,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
 
     private fun getMoreButton(unit: MapUnit, slots: ActionSlots): Button {
         val button = getButton(ImageGetter.getImage("OtherIcons/ArrowRight"), "More", false)
-        if (slots.more.isEmpty() && slots.destructive.isEmpty()) button.explain("No other actions", worldScreen)
+        if (slots.more.isEmpty() && slots.destructive.isEmpty()) button.dimWithReason("No other actions")
         else button.onActivation { openSheet(unit, slots) }
         return button
     }
@@ -157,8 +157,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
                         popup.close()
                         performUnitAction(worldScreen, unit, action)
                     }
-                    else button.explain(UnavailableReason.forAction(unit, action)!!, worldScreen)
-                } else if (action.action == null) button.explain(UnavailableReason.forAction(unit, action)!!, worldScreen)
+                    else button.dimWithReason(UnavailableReason.forAction(unit, action)!!)
+                } else if (action.action == null) button.dimWithReason(UnavailableReason.forAction(unit, action)!!)
                 else button.onActivation(action.uncivSound) {
                     popup.close()
                     performUnitAction(worldScreen, unit, action)

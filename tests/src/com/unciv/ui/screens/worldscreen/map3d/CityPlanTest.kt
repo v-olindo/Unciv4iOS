@@ -10,11 +10,11 @@ import kotlin.random.Random
 class CityPlanTest {
     private val sizes = listOf(0.15f to 0.11f, 0.17f to 0.13f, 0.25f to 0.20f, 0.20f to 0.15f, 0.24f to 0.13f, 0.19f to 0.15f)
 
-    private fun plan(seed: Int, population: Int, isLand: (Float, Float) -> Boolean) = CityPlan(
-        Random(seed), population, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, seed * 0.01f - 0.2f, isLand
+    private fun plan(seed: Int, population: Int, isWalled: Boolean = true, isLand: (Float, Float) -> Boolean) = CityPlan(
+        Random(seed), population, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, seed * 0.01f - 0.2f, isWalled, isLand = isLand
     ).also { it.settle() }
 
-    private fun houses(seed: Int, population: Int, isLand: (Float, Float) -> Boolean) = plan(seed, population, isLand).lots.map { it.x to it.z }
+    private fun houses(seed: Int, population: Int, isWalled: Boolean = true, isLand: (Float, Float) -> Boolean) = plan(seed, population, isWalled, isLand).lots.map { it.x to it.z }
 
     private fun housesOutsideWalls(seed: Int, population: Int): Int {
         val plan = plan(seed, population) { _, _ -> true }
@@ -54,5 +54,34 @@ class CityPlanTest {
     @Test
     fun `walls enclose every house`() {
         for (seed in 1..40) for (population in intArrayOf(3, 12, 30)) assertEquals("seed $seed, $population people", 0, housesOutsideWalls(seed, population))
+    }
+
+    @Test
+    fun `a town without walls frays at its edge but keeps its lanes and gardens clear`() {
+        for (seed in 1..40) for (population in intArrayOf(2, 7, 14)) {
+            val plan = plan(seed, population, isWalled = false) { _, _ -> true }
+            assertTrue(plan.lanes.isNotEmpty())
+            for (lot in plan.lots) {
+                assertTrue("seed $seed: off the tile", CityPlan.isOnTile(lot.x, lot.z))
+                assertTrue("seed $seed: a house in a garden", plan.gardens.none { it.touches(lot.x, lot.z, 0f) })
+            }
+        }
+    }
+
+    @Test
+    fun `unwalled towns stay out of the water too`() {
+        for (seed in 1..40) {
+            val plan = plan(seed, 12, isWalled = false) { x, _ -> x < 0.3f }
+            assertTrue(plan.lots.all { it.x < 0.3f } && plan.gardens.all { it.x < 0.3f } && plan.lanes.all { lane -> lane.all { it[0] < 0.3f } })
+        }
+    }
+
+    @Test
+    fun `nobody lives where nobody wants to`() {
+        for (seed in 1..20) {
+            val plan = CityPlan(Random(seed), 15, CityPlan.Size("centre", 0.5f, 0.48f), -0.12f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, 0f, false, { x, _ -> if (x < -0.35f) CityPlan.NOWHERE else 0f }) { _, _ -> true }
+            plan.settle()
+            assertTrue(plan.lots.filter { it.rank < 0.9f }.all { it.x >= -0.35f })
+        }
     }
 }

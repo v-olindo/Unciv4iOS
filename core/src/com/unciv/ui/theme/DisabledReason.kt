@@ -18,7 +18,7 @@ fun Actor.showReason(reason: String) {
 }
 
 /** Dims an actor that isn't a [Button] with a style, and says why when it is tapped */
-fun Actor.dimWithReason(reason: String, alpha: Float = 0.5f) {
+fun Actor.dimWithReason(reason: String, alpha: Float = 0.45f) {
     color.a = alpha
     touchable = Touchable.enabled
     clearActivationActions(ActivationTypes.Tap)

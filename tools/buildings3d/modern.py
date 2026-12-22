@@ -17,6 +17,7 @@ def model(*names, **options):
     return register
 
 
+NATION1_BAND = Paint("plaster", (1, 1, 1), NATION1)
 CONCRETE = Paint("concrete", (1.0, 1.0, 0.98))
 STEEL = Paint("steel", (0.80, 0.83, 0.86))
 GLASS = Paint("curtain", (1.0, 1.0, 1.0), WALL)
@@ -408,3 +409,41 @@ def container_quay(m):
         m.box(0.024, 0.005, 0.110, c, x, 0.092, 0.030, bottom=True)
         m.bar((x, 0.118, 0.0), (x, 0.096, 0.078), 0.0016, c, sides=3)
         m.bar((x, 0.094, 0.0), (x, 0.120, 0.0), 0.0024, c, sides=4)
+
+
+# --- workplaces of earlier times ---
+
+@model("common/lighthouse")
+def lighthouse(m):
+    stone = Paint("plaster", (1.04, 1.02, 0.97))
+    m.lathe([(0.052, FOOT), (0.050, 0.010), (0.044, 0.016), (0, 0.016)], 10, Paint("rubble", (0.82, 0.78, 0.70)), smooth=False)
+    m.lathe([(0.026, 0.014), (0.021, 0.075), (0.017, 0.135)], 12, stone)
+    m.lathe([(0.0225, 0.060), (0.0205, 0.086)], 12, NATION1_BAND)
+    m.lathe([(0.017, 0.133), (0.025, 0.138), (0.025, 0.143), (0, 0.143)], 12, stone.shade(0.92), smooth=False)
+    m.lathe([(0.011, 0.143), (0.011, 0.160)], 8, Paint("metal", (1.15, 0.86, 0.36)))
+    m.lathe([(0.016, 0.159), (0.010, 0.170), (0.002, 0.178), (0, 0.184)], 10, COPPER)
+    if m.fine:
+        for i in range(8): m.bar((math.sin(i * math.pi / 4) * 0.023, 0.143, math.cos(i * math.pi / 4) * 0.023), (math.sin(i * math.pi / 4) * 0.023, 0.152, math.cos(i * math.pi / 4) * 0.023), 0.0010, DARK, sides=3)
+    # The keeper's house
+    m.box(0.034, 0.022, 0.026, stone, 0.034, 0.010, 0.012, foot=FOOT)
+    m.gable(0.038, 0.030, 0.032, 0.012, Paint("tiles", (0.9, 0.56, 0.42)), stone, 0.003, 0.034, 0.012)
+
+
+@model("common/workshop")
+def workshop(m):
+    """Forge and joinery around a yard: open shed, chimney, timber and carts"""
+    m.box(0.200, 0.004, 0.150, Paint("dirt", (0.84, 0.76, 0.66)), foot=FOOT)
+    wall, tiles = Paint("rubble", (0.96, 0.88, 0.76)), Paint("tiles", (0.78, 0.52, 0.42))
+    m.box(0.110, 0.044, 0.060, wall, -0.036, 0.004, -0.038, foot=FOOT)
+    m.gable(0.118, 0.068, 0.048, 0.030, tiles, wall, 0.004, -0.036, -0.038)
+    chimney(m, -0.070, -0.050, 0.120, 0.010, BRICK)
+    # Shed on posts
+    for x in (0.034, 0.066, 0.098):
+        for z in (-0.060, -0.004): m.box(0.005, 0.034, 0.005, TIMBER, x - 0.002, 0.004, z, foot=FOOT)
+    m.gable(0.078, 0.070, 0.038, 0.020, Paint("shingles", (0.62, 0.50, 0.40)), TIMBER, 0.004, 0.064, -0.032)
+    m.lathe([(0.012, 0.004), (0.010, 0.018), (0, 0.018)], 7, BRICK, 0.052, 0, -0.030)
+    m.lathe([(0.007, 0.018), (0, 0.024)], 6, Paint("metal", (1.2, 0.52, 0.16)), 0.052, 0, -0.030)
+    # Timber and boards
+    for i in range(5): m.bar((-0.080 + i * 0.009, 0.009 + 0.007 * (i % 2), 0.010), (-0.080 + i * 0.009, 0.009 + 0.007 * (i % 2), 0.066), 0.0046, TIMBER.shade(1.2), sides=6)
+    m.box(0.034, 0.010, 0.022, Paint("planks", (0.90, 0.72, 0.50)), 0.000, 0.004, 0.044)
+    m.box(0.030, 0.012, 0.018, Paint("planks", (0.72, 0.54, 0.38)), 0.062, 0.010, 0.036)

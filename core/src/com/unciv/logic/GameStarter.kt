@@ -36,14 +36,16 @@ import yairm210.purity.annotations.Readonly
  *  is fully random per game.
  */
 class GameStarter private constructor(
-    private val gameSetupInfo: GameSetupInfo
+    private val gameSetupInfo: GameSetupInfo,
+    isRemembered: Boolean
 ) {
     companion object {
         // temporary instrumentation while tuning/debugging
         private const val consoleTimings = false
 
-        fun startNewGame(gameSetupInfo: GameSetupInfo): GameInfo =
-            GameStarter(gameSetupInfo).gameInfo
+        /** @param isRemembered Offer the same setup for the next new game */
+        fun startNewGame(gameSetupInfo: GameSetupInfo, isRemembered: Boolean = true): GameInfo =
+            GameStarter(gameSetupInfo, isRemembered).gameInfo
     }
 
     private val gameInfo = GameInfo()
@@ -157,7 +159,7 @@ class GameStarter private constructor(
         addPlayerIntros()
         gameInfo.achievements?.initializationComplete = true
 
-        UncivGame.Current.settings.apply {
+        if (isRemembered) UncivGame.Current.settings.apply {
             lastGameSetup = gameSetupInfo
             save()
         }

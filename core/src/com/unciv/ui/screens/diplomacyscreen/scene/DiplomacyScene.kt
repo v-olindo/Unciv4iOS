@@ -319,8 +319,8 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
     /** One place for everything that can be done, in a fixed order. What can't be done now stays there and says why. */
     fun getActionGrid(actions: List<DeskAction>): Table {
         val table = Table()
-        // Three need about 190 each for their labels, which a 4:3 iPad doesn't have
-        val columns = if (style.isPortrait || deskWidth < 560f) 2 else 3
+        // On an iPad in landscape there is only room for two
+        val columns = if (style.isPortrait || deskWidth < 3 * minActionWidth) 2 else 3
         val width = deskWidth / columns - 6f
         for ((index, action) in actions.withIndex()) {
             table.add(action.toButton(width)).width(width).height(style.touch - 4f).pad(3f)
@@ -335,6 +335,9 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
     }
     //endregion
 }
+
+/** Less than this cuts off labels such as "Offer friendship" */
+private const val minActionWidth = 180f
 
 /** Untranslated */
 internal const val notYourTurn = "You can only do this on your turn."

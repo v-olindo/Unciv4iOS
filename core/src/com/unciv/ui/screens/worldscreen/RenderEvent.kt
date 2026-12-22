@@ -23,10 +23,13 @@ class RenderEvent(
     event: Event,
     val worldScreen: WorldScreen,
     val unit: MapUnit? = null,
+    /** For the texts, default is half the stage */
+    private val textWidth: Float? = null,
     val onChoice: (EventChoice) -> Unit
 ) : Table() {
     private val gameInfo get() = worldScreen.gameInfo
     private val stageWidth get() = worldScreen.stage.width
+    private val wrapWidth get() = textWidth ?: (stageWidth * 0.5f)
 
     val isValid: Boolean
 
@@ -40,7 +43,7 @@ class RenderEvent(
         isValid = choices != null
         if (isValid) {
             if (event.text.isNotEmpty()) {
-                add(WrappableLabel(event.text, stageWidth * 0.5f).apply {
+                add(WrappableLabel(event.text, wrapWidth).apply {
                     wrap = true
                     setAlignment(Align.center)
                     optimizePrefWidth()
@@ -49,7 +52,7 @@ class RenderEvent(
             if (event.civilopediaText.isNotEmpty()) {
                 if (event.presentation == Event.Presentation.Floating && GUI.isTouchPlatform)
                     addTouchLines(event.civilopediaText)
-                else add(event.renderCivilopediaText(stageWidth * 0.5f, ::openCivilopedia)).row()
+                else add(event.renderCivilopediaText(wrapWidth, ::openCivilopedia)).row()
             }
 
             for (choice in choices!!) addChoice(choice)
@@ -61,7 +64,7 @@ class RenderEvent(
         for (line in TouchWording.reword(lines)) {
             val widgets = TouchTutorialArt.forImage(line.extraImage)
             if (widgets != null) add(widgets).row()
-            else add(MarkupRenderer.render(listOf(line), stageWidth * 0.5f, linkAction = ::openCivilopedia)).row()
+            else add(MarkupRenderer.render(listOf(line), wrapWidth, linkAction = ::openCivilopedia)).row()
         }
     }
 
