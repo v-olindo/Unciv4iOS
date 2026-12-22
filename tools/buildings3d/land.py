@@ -151,7 +151,10 @@ def beast(m, size, coat, kind, x=0.0, z=0.0, turn=0.0, pose="stand"):
         neck = [(0.50 if pose != "graze" else 0.52, c + h * 0.45 if pose != "graze" else c, h * 0.62, w * 0.46, 0.96),
                 (px, top + py, head * 0.42, head * 0.32, 0.9 * dark), (px + head * (0.45 if pose != "graze" else 0.20), top + py - head * (0.18 if pose != "graze" else 0.42), head * 0.32, head * 0.27, 0.85 * dark),
                 (px + head * (0.95 if pose != "graze" else 0.42), top + py - head * (0.42 if pose != "graze" else 0.80), head * 0.18, head * 0.19, 0.70 * dark)]
-        if m.far: trunk, neck = [trunk[1], trunk[3]], [neck[1], neck[3]]
+        if m.far:
+            # A few pixels: one wedge that reaches down to where the legs would end
+            low = top * 0.42
+            return loft(m, [(-0.46, top - low, low, w * 0.8, 0.82), (0.36, top - low, low, w * 0.8, 0.88), (px + head * 0.6, max(0.08, top + py - head * 0.2), head * 0.4, head * 0.3, 0.8 * dark)], 3, coat)
         loft(m, trunk + neck, sides, coat)
         if pose != "lie":
             shank = coat.shade(0.66 if kind != "sheep" else 0.40)
@@ -217,7 +220,9 @@ def hurdle(m):
 
 @work("drystone")
 def drystone(m):
-    m.box(0.2, 0.020, 0.012, FIELD.shade(0.94), foot=-0.04)
+    stone = FIELD.shade(0.94)
+    if m.fine: return m.box(0.2, 0.020, 0.012, stone, foot=-0.04)
+    for s in (1, -1): m.sheet((-0.1 * s, -0.03, 0.007 * s), (0.1 * s, -0.03, 0.007 * s), (0.1 * s, 0.021, 0), (-0.1 * s, 0.021, 0), stone.shade(1.05))
 
 
 @work("wire")

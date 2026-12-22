@@ -53,8 +53,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             "Lumber mill" -> lumberMill()
             "Camp" -> camp()
             "Trading post" -> tradingPost()
-            "Fort" -> put("fort", 0f, -0.06f, 1.75f)
-            "Citadel" -> put("citadel", 0f, -0.06f, 1.9f)
+            "Fort" -> stronghold("fort", 1.75f)
+            "Citadel" -> stronghold("citadel", 1.9f)
             "Fishing Boats" -> {
                 float("fisher", -0.36f, -0.16f, 1.9f, site.between(1.8f, 2.6f))
                 float("fisher", 0.38f, 0.12f, 1.75f, site.between(-1.1f, -0.4f))
@@ -67,13 +67,13 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             "Holy site" -> holySite()
             "Moai" -> put("moai", 0f, -0.30f, 1.9f)
             "Oil well" -> {
-                yard(0f, -0.08f, 0.52f, "spoil", if (era >= 6) Paint(1.10f, 1.02f, 0.88f) else Paint(0.62f, 0.58f, 0.54f))
+                yard(0f, -0.08f, 0.46f, "spoil", if (era >= 6) Paint(1.10f, 1.02f, 0.88f) else Paint(0.62f, 0.58f, 0.54f))
                 put("oil", 0f, -0.14f, 1.75f, site.between(-0.15f, 0.15f))
                 track(0f, 0.10f)
             }
             "Offshore Platform" -> float("rig", 0f, -0.16f, 1.75f, 0f)
             "Terrace farm" -> terraces()
-            "Polder" -> polder(plantTree)
+            "Polder" -> Fields(site, this, ground, country).polder(isPillaged)
             "City ruins" -> cityRuins()
             else -> return false
         }
@@ -130,6 +130,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     fun isOnRoad(localX: Float, localZ: Float, distance: Float = 0.12f) = roads.any { hypot(it[0] - localX, it[1] - localZ) < distance }
 
     fun tree(localX: Float, localZ: Float, size: Float) {
+        if (isSparing && site.chance(0.5f)) return
         if (isFree(localX, localZ) && !isOnRoad(localX, localZ) && hypot(localX, localZ) > 0.22f && taken.none { it.touches(localX, localZ, 0.05f) })
             plantTree(site.x + localX, ground(localX, localZ), site.z + localZ, size)
     }
@@ -184,7 +185,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     /** Bare ground that fades into the grass */
-    fun yard(localX: Float, localZ: Float, radius: Float, material: String, paint: Paint) {
+    fun yard(localX: Float, localZ: Float, size: Float, material: String, paint: Paint) {
+        // Blended ground costs more than anything standing on it
+        val radius = if (isSparing) size * 0.80f else size
         val strip = Prefabs.strip(material)
         // A narrower strip is drawn larger, along it as well as across
         val repeats = GroundBatch.repeatsPerUnit(YARD_STRIP) * (strip.bottom - strip.top) * 2048 / 48
@@ -195,6 +198,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (!ground.hasRoomFor((columns + 1) * (columns + 1))) return
         var first = -1
         val wobble = site.angle()
+        val isSeen = BooleanArray((columns + 1) * (columns + 1))
         for (row in 0..columns) for (column in 0..columns) {
             val dx = (column - half) * step
             val dz = (row - half) * step
@@ -202,15 +206,17 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             // Ragged, in tongues along the ways out
             val edge = radius * (0.92f + 0.13f * sin(direction * 3 + wobble) + 0.09f * sin(direction * 5 + wobble * 2) + 0.07f * sin(direction * 8 - wobble))
             val alpha = ((edge - hypot(dx, dz)) / (radius * 0.45f) + 0.3f).coerceIn(0f, 1f) * 0.95f
+            isSeen[row * (columns + 1) + column] = alpha > 0f
             // Mirrored every other time across the strip, so that there is no seam
             val across = (dz / YARD_STRIP + 8f).mod(2f)
             val id = ground.vertex(site.tile, localX + dx, localZ + dz, strip, (dx + 1f) * repeats, if (across > 1f) 2f - across else across, paint, alpha)
             if (first < 0) first = id
         }
         for (row in 0 until columns) for (column in 0 until columns) {
-            val a = first + row * (columns + 1) + column
-            ground.triangle(a, a + columns + 1, a + 1)
-            ground.triangle(a + 1, a + columns + 1, a + columns + 2)
+            val at = row * (columns + 1) + column
+            val a = first + at
+            if (isSeen[at] || isSeen[at + columns + 1] || isSeen[at + 1]) ground.triangle(a, a + columns + 1, a + 1)
+            if (isSeen[at + 1] || isSeen[at + columns + 1] || isSeen[at + columns + 2]) ground.triangle(a + 1, a + columns + 1, a + columns + 2)
         }
     }
 
@@ -249,7 +255,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val own = Tints(WHITE, ore, tints.paints[3], tints.paints[4])
         val dirty = if (resource == "Coal" || era in 4..5) Paint(0.66f, 0.62f, 0.60f) else Paint(0.94f, 0.84f, 0.72f)
         // One patch only: blended ground is dearer than anything standing on it
-        yard(0f, 0f, 0.70f, "spoil", ore.towards(dirty, 0.80f).shade(0.92f))
+        yard(0f, -0.02f, 0.60f, "spoil", ore.towards(dirty, 0.80f).shade(0.92f))
         val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
         put(if (isBrine) "brine" else "mine", 0f, -0.14f, 2.05f, site.between(-0.12f, 0.12f), own)
         if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.56f, 0.70f), site.between(-0.10f, 0.34f), 1.3f, site.angle(), isSmall = true)
@@ -264,8 +270,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     private fun quarry(resource: String?) {
-        val stone = if (resource == "Marble") Paint(1.10f, 1.08f, 1.05f) else Paint(0.90f, 0.82f, 0.70f)
-        yard(0f, 0.02f, 0.62f, "spoil", stone.shade(1.06f))
+        val stone = if (resource == "Marble") Paint(0.84f, 0.82f, 0.79f) else Paint(0.76f, 0.67f, 0.55f)
+        yard(0f, 0f, 0.56f, "spoil", stone.shade(1.12f))
         put("quarry", 0f, -0.18f, 1.75f, site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
         track(0f, 0.24f)
     }
@@ -302,24 +308,72 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (era in 1..5) {
             house(if (era < 3) "house" else "row", -0.44f * side, -0.26f, 0.35f * side, 1.35f)
             house("house", 0.48f * side, -0.20f, -0.4f * side, 1.3f)
+            Fields(site, this, ground, country).gardens(0.3f)
         }
         if (era < 5) {
             put("wagon", 0.36f * side, 0.06f, 1.6f, 0.6f * side, isSmall = true)
             put("well", -0.40f * side, 0.04f, 1.4f, isSmall = true)
         }
         track(0f, 0.02f)
+        site.scatter(4, 0.56f, 0.86f) { x, z -> if (taken.none { it.touches(x, z, 0.10f) }) tree(x, z, site.between(0.15f, 0.22f)) }
     }
 
     private fun greatWork(name: String, scale: Float, isPaved: Boolean) {
         if (isPaved || era == 0) yard(0f, -0.14f, 0.44f, if (isPaved) "paving" else "dirt", if (isPaved) WHITE else DUST.shade(0.92f))
         put(name, 0f, -0.22f, scale)
         track(0f, 0.04f)
+        when (name) {
+            // Students' and scholars' houses under trees; workers in rows close by; a landmark stands in its park
+            "academy" -> hamlet(3, 0.35f, 8)
+            "manufactory" -> hamlet(5, 0.35f, 2)
+            "customs" -> hamlet(4, 0.25f, 3)
+            else -> hamlet(0, 0f, 11)
+        }
+    }
+
+    /** What gathers around a large building: some houses facing it, gardens, trees */
+    private fun hamlet(houses: Int, gardens: Float, trees: Int) {
+        val start = site.angle()
+        var built = 0
+        for (i in 0 until 14) {
+            if (built == houses) break
+            val angle = start + i * 2.39996f
+            val x = cos(angle) * site.between(0.56f, 0.70f)
+            val z = sin(angle) * site.between(0.50f, 0.62f)
+            // Low in front of the units, and with a view of the thing
+            if (z > 0.45f || !isFree(x, z) || isOnRoad(x, z, 0.20f) || taken.any { it.touches(x, z, 0.15f) }) continue
+            built++
+            yard(x, z, 0.15f, "dirt", DUST.shade(0.92f))
+            house(if (era in 3..5 && site.chance(0.5f)) "house" else "cottage", x, z, atan2(-x, -(z + 0.2f)) * 0.6f, 1.25f)
+        }
+        if (gardens > 0f) Fields(site, this, ground, country).gardens(gardens)
+        site.scatter(trees, 0.52f, 0.88f) { x, z -> if (taken.none { it.touches(x, z, 0.10f) }) tree(x, z, site.between(0.14f, 0.22f)) }
+    }
+
+    /** All trees cut down for a clear view, a way to the gate, a few huts of those who live from the garrison */
+    private fun stronghold(name: String, scale: Float) {
+        val side = if (site.chance(0.5f)) 1f else -1f
+        // A culture with forts of its own builds its citadels like them, only larger
+        val isOwn = era in 1..4 && MODELS.find("fort", culture, era)!!.startsWith("works/$culture/")
+        put(if (isOwn) "fort" else name, 0f, -0.06f, scale)
+        track(0f, 0.34f)
+        if (era < 6) {
+            for ((x, z) in arrayOf(0.62f * side to 0.06f, 0.58f * side to 0.30f)) if (isFree(x, z) && !isOnRoad(x, z, 0.18f)) {
+                yard(x, z, 0.14f, "dirt", DUST.shade(0.90f))
+                house("cottage", x, z, -0.5f * side, 1.2f)
+            }
+            Fields(site, this, ground, country).gardens(0.22f)
+        }
+        site.scatter(5, 0.60f, 0.86f) { x, z -> if (taken.none { it.touches(x, z, 0.06f) } && isFree(x, z)) put("stumps", x, z, 1.1f, site.angle(), isSmall = true) }
     }
 
     /** The shrine of whoever lives here, in a grove, with a paved way to it */
     private fun holySite() {
-        yard(0f, -0.20f, 0.36f, "paving", Paint(1f, 0.96f, 0.88f))
-        if (culture == "SouthAsia") put("holy", 0f, -0.20f, 1.75f) else place(CulturalModels(culture, era)["temple"]!!, 0f, -0.26f, 1.9f, 0f, tints)
+        if (era < 2 && culture in CHURCHGOERS) yard(0f, -0.20f, 0.34f, "dirt", DUST) else yard(0f, -0.20f, 0.36f, "paving", Paint(1f, 0.96f, 0.88f))
+        if (culture == "SouthAsia") put("holy", 0f, -0.20f, 1.75f)
+        // Their temples are churches, which came later: before that a ring of stones
+        else if (era < 2 && culture in CHURCHGOERS) place(Prefabs["works/landmark"]!!, 0f, -0.22f, 1.75f, 0f, tints)
+        else place(CulturalModels(culture, era)["temple"]!!, 0f, -0.26f, 1.9f, 0f, tints)
         track(0f, 0f)
         for (i in 0..8) {
             val angle = PI.toFloat() * (0.92f + 1.16f * i / 8)
@@ -348,37 +402,6 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         put("barn", -0.18f, -0.04f, 1.1f, -0.2f)
     }
 
-    private fun polder(plantTree: (Float, Float, Float, Float) -> Unit) {
-        // Long strips between straight ditches
-        for (i in -3..3) {
-            val x = i * 0.215f
-            val reach = 0.82f - abs(x) * 0.45f
-            val (material, paint) = when (i.mod(4)) {
-                0 -> "garden" to WHITE
-                1 -> "crops" to Paint(1.35f, 0.74f, 0.92f) // tulips
-                2 -> "wheat" to WHITE
-                else -> "crops" to WHITE
-            }
-            field(x, 0f, PI.toFloat() / 2, reach * 2, 0.165f, material, paint)
-            field(x + 0.107f, 0f, PI.toFloat() / 2, reach * 2, 0.045f, "pool", Paint(0.90f, 0.95f, 1f))
-        }
-        // Kept dry by wind, then by steam, and now the wind makes power
-        when {
-            era < 4 -> {
-                put("windmill", 0.34f, -0.44f, 1.9f, -0.2f)
-                put("windmill", -0.52f, -0.28f, 1.7f, 0.2f)
-            }
-            era < 6 -> {
-                put("station", 0.34f, -0.44f, 1.6f, -0.1f)
-                put("windmill", -0.52f, -0.28f, 1.7f, 0.2f)
-            }
-            else -> for ((x, z) in arrayOf(0.44f to -0.46f, -0.10f to -0.52f, -0.58f to -0.30f)) put("tower", x, z, 1.9f, 0f)
-        }
-        house("cottage", -0.24f, -0.54f, 0.1f, 1.3f)
-        put("barn", 0.08f, -0.56f, 1.1f)
-        for (i in 0..2) site.at(-0.02f + i * 0.09f, -0.66f) { x, y, z -> plantTree(x, y, z, 0.17f) }
-    }
-
     private fun cityRuins() {
         yard(0f, -0.06f, 0.78f, "dirt", Paint(0.52f, 0.48f, 0.44f))
         site.scatter(9, 0.16f, 0.66f) { x, z -> put("razed", x, z, site.between(1.1f, 1.5f), site.angle()) }
@@ -391,6 +414,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         private const val FIELD_STRIP = 0.24f
         private const val YARD_STRIP = 0.22f
         private val WHITE = Paint(1f, 1f, 1f)
+        private val CHURCHGOERS = setOf("NorthEurope", "EastEurope", "America")
         private val STRAW = Paint(0.88f, 0.76f, 0.54f)
         private val DUST = Paint(0.98f, 0.92f, 0.80f)
 

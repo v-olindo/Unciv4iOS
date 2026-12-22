@@ -1,0 +1,136 @@
+# 3D improvements of the land
+
+What farms, mines, pastures and all other works look like on the 3D map, by era and culture, and where that is known from. Pictures: `screenshots/3d-improvements/`, all from the real game in the simulator.
+
+## How it works
+
+- **Plots, not hexagons** (`buildings/Countryside.kt`). The world is divided into plots of about 0.54 by 0.46 by a lattice that slow noise bends. A tile works those plots whose middle lies in it. So farms, pastures and plantations next to each other run on without a gap, and cultivated land ends with its last field. It closes where the world wraps around.
+- **Where nothing is built:** a plot is made smaller, or left out, if a corner, the middle of a side or its centre lies in water, within 0.62 of a river, in another kind of works, or in a suburb. Hedges and houses keep off roads.
+- **Lookup** (`WorkModels.kt`): `works/Culture/what@era`, then `works/what@era`, then `works/what`. A culture's own model wins until the Modern era; models from era 5 on are the same for everybody. An unknown improvement (from a mod) returns false and keeps its sprite; an unknown resource or culture gets the usual look.
+- **Surroundings:** a track to the nearest road, city or neighbour; houses in the style of the owner's cities; gardens, groves, stumps.
+- **Scale:** a storey is 0.05 in the models and everything is put down at about 1.4 times that. A farmhouse is about 0.2 wide, a cow or horse 0.10 to 0.13 long (nearly twice what it should be), people 0.035 to 0.05. Units are pieces on a board and far larger.
+- **Pastures:** up to four animals walk inside their paddocks (`Herd.paddocks`), the others are part of the scenery.
+- **Economy:** smaller patches of bare ground, half the trees, fewer animals, no tint on grazed land.
+- Models: `tools/buildings3d/land.py` (farm, pasture, mine) and `trades.py` (the rest), written by `build_works.py` into `Models3D/Works.bin`.
+
+## What each era shows
+
+Eras: 0 Ancient, 1 Classical, 2 Medieval, 3 Renaissance, 4 Industrial, 5 Modern, 6 Atomic, 7 Information.
+
+| | 0 | 1 | 2 | 3 | 4 | 5 | 6, 7 |
+|---|---|---|---|---|---|---|---|
+| **Farm** | small plots between wild land, wattle hurdles, round house, store on four posts | regular plots, plank barn | open field: long strips, one in five plots fallow, barn with a porch | hedged fields, brick barn, windmill | larger hedged fields, engine house and stack | tractor, hay barn with bent iron roof, tower silo, rape | fields four times as large, few hedges, wheel tracks, steel hall and grain bins, combine, round bales; irrigators in deserts |
+| **Pasture** | hurdles, herder's hut, fold | stone fold, turf byre | rails, byre, cottage | hedges, stone barn, pens | long brick cow house, wind pump | wire, barn with silos, steel pens | open cow sheds, blue silos, wrapped bales |
+| **Mine** | pits, short adit, fire at the rock face, baskets | walled adit, washing floor with basins, furnace | bell pits with windlasses, clay furnaces | horse whim, water wheel and stamps, trucks on boards | beam engine house with round stack, wooden headframe, trams | steel headframe, winding house, washery over sidings, tip | open pit with benches, haul trucks, crusher |
+| **Quarry** | rock levered loose, sledge | wedges, treadwheel crane | same | same | derricks, stone trucks on rails | same | smooth sawn benches, loader, gantry |
+| **Lumber mill** | saw pit, oxen | same | water mill | same | steam mill, stack, sawdust | same | steel mill, harvester |
+| **Camp** | tents (tipi, ger or leaf hut by culture) | same | log cabin, store on stilts | same | hunting lodge | same | ranger station, watch tower |
+| **Plantation** | rows on stakes, treading floor | lever press, sunk jars | same | stone press house; sugar windmill | wire trellis, brick works with stack | same | film tunnels, tank hall |
+| **Trading post** | goods on mats | portico and stalls; khan, camel market or market street by culture | market hall on posts | trading company's yard | shop fronts, water tower | filling station, diner | shopping centre, car park |
+| **Fort** | bank and stockade | rectangular camp with towers | stone castle | star fort | polygonal fort | bunkers, trenches | bunkers; from 7 walls of filled baskets |
+| **Fishing boats** | dugout, weir | sail (felucca, junk or outrigger by culture) | same | smack | steam trawler | side trawler | stern trawler, fish cages |
+| **Oil well** | wooden derrick up to 4 | | | | | steel derrick, pump jacks, tanks | pad with pump jacks, tanks, flare |
+| **Platform** | small deck on piles up to 5 | | | | | | steel jacket; from 7 concrete shafts |
+
+Great people's works change in the same way (school under a tree, stoa, college, campus; kilns, guild works, mill, plant; toll post, counting house, container yard; stone circle, column, arch). Moai, ancient ruins, barbarian camps and city ruins are as before. Citadels are castles in eras 2 to 4, or the culture's own fort.
+
+**By culture:** East and South Asia and Oceania grow rice or taro in flooded plots with banks unless there is wheat; Egypt, the Near East and deserts have canals with a shaduf, later an ox wheel, later a pump; Mediterranean, Near East and Andes have dry stone walls; north-western Europe has hedges; America zigzag rail fences and gambrel barns; Africa thorn fences, thorn kraals and clay granaries; the steppe gers, tethered horses and no fences. Barns and stores are also different for each of the 14 cultures except north-western Europe, which has the general ones.
+
+## Sources
+
+Found by web search in December 2026. The pages themselves could not be opened from this machine: what is said here rests on the search service's summary of each page. Open the link before quoting a date.
+
+| What | Known from |
+|---|---|
+| Prehistoric shafts | [Grime's Graves, English Heritage](https://www.english-heritage.org.uk/visit/places/grimes-graves-prehistoric-flint-mine/history/) |
+| Laurion: washing tables, cisterns, furnaces; ore carried in containers | [Lavrion ancient silver mines](https://ancient-greece.org/archaeology/lavrion-ancient-silver-mines/) |
+| Bell pits, medieval and later; horse gins, typical of the 18th century | [Historic England 1018461](https://historicengland.org.uk/listing/the-list/list-entry/1018461) |
+| Horse whim, water wheels, stamps in 1556 | [Mine pumping in Agricola's time](https://www.gutenberg.org/ebooks/31024.html.images) |
+| Trucks on two planks | [Early wagonways](https://rd.springer.com/chapter/10.1007/978-3-642-36051-0_2) |
+| Beam engine house, round stack at a corner | [Cornish Mining World Heritage](https://www.cornishmining.org.uk/about/mining-in-cornwall-and-west-devon/infrastructure-to-support-mining/engine-houses) |
+| Steel headframes, common from the 1870s | [Historic England 1430590](https://historicengland.org.uk/listing/the-list/list-entry/1430590) |
+| Open pit from 1906 with trains; trucks for the upper two thirds by 1966 | [Utah Geological Survey](https://geology.utah.gov/map-pub/survey-notes/open-pit-copper-mining), [Trucks and shovels at Bingham](https://utahrails.net/bingham/trucks-shovels.html) |
+| Sichuan brine wells: wooden derrick, bamboo pipes, oxen | [Heritage Science 2024](https://heritagesciencejournal.springeropen.com/articles/10.1186/s40494-024-01290-6) |
+| Small early fields | [Field systems, Historic England](https://historicengland.org.uk/images-books/publications/iha-field-systems/heag204-field-systems) |
+| Round houses and four-post stores | [Butser Ancient Farm](https://butser.org.uk/iastructures.html) |
+| Open fields in strips | [Gresham lecture](https://www.gresham.ac.uk/sites/default/files/transcript/2023-03-23-1800_HAMEROW-T.pdf) |
+| Great barns | [Great Coxwell, National Trust](https://www.nationaltrust.org.uk/visit/oxfordshire-buckinghamshire-berkshire/great-coxwell-barn/history-of-great-coxwell-barn) |
+| Steam on farms, 1840s to 1870s | [Historic farmsteads, South East](https://historicengland.org.uk/images-books/publications/historic-farmsteads-preliminary-character-statement-south-east/historic-farmsteads-south-east-part2) |
+| Tower silo 1873 | [Farm Collector](https://www.farmcollector.com/farm-life/fred-hatchs-american-silo/) |
+| Irrigators on wheels, since 1948 | [CropWatch, Nebraska](https://cropwatch.unl.edu/2024/center-pivots-innovation-grew-crops-and-acres-nebraska/) |
+| Threshing floors | [The Threshing, Harvard CHS](https://www-current.chs.harvard.edu/chapter/3-the-threshing) |
+| Egyptian mud silos | [Bats and Licitra 2023](https://halshs.archives-ouvertes.fr/hal-04544285v1/file/09_The%20Egyptian%20mud-brick%20silo.%20Technical%20and%20functional%20analysis%20of%20a%20grain%20storage%20device.pdf) |
+| Ox wheel from Ptolemaic times | [Saqiyah](https://en.wikipedia.org/wiki/Saqiyah) |
+| Inca stores, round and square in rows | [Qullqa](https://en.wikipedia.org/wiki/Qullqa) |
+| Mexican maize jar | [Cuexcomate, Morelos](https://mmapo.morelos.gob.mx/2021/11/06/cuexcomate/) |
+| Granaries on clay feet | [Koutammakou, UNESCO](https://webarchive.unesco.org/web/20190902062816/http://whc.unesco.org/uploads/nominations/1140.pdf) |
+| Raised store of the Maori | [Te Ara](https://teara.govt.nz/node/224284) |
+| Byre-houses | [Hound Tor, English Heritage](https://www.english-heritage.org.uk/visit/places/hound-tor-deserted-medieval-village/history) |
+| Wind pump 1854, steel 1888 | [National Park Service](https://www.nps.gov/articles/windmills.htm) |
+| Cubicle sheds, 1950s; blue steel silos, 1949 | [Free stall review](https://www.mdpi.com/2673-933X/1/1/1/xml), [CST Industries](https://www.cstindustries.com/?p=330) |
+| Thorn kraal | [Sadr](https://www.ascleiden.nl/pdf/papersadr.pdf) |
+| Zigzag rail fence | [Harpers Ferry, National Park Service](https://www.nps.gov/hafe/learn/news/2022-04-22-murphy-farm-lanscape-improvements.htm) |
+| Saw pit; steam sawmills after 1810 | [BRANZ Build](https://www.buildmagazine.org.nz/assets/PDF/B114-98-Building-History.pdf), [Sawmills](https://www.encyclopedia.com/history/dictionaries-thesauruses-pictures-and-press-releases/sawmills) |
+| Egyptian quarrying without iron wedges | [Harrell and Storemyr](https://www.ngu.no/upload/Publikasjoner/Special%20publication/SP12_s7-50.pdf) |
+| Wire sawing | [Carrara Marble Tour](https://www.carraramarbletour.it/en/culture/il-marmo-le-tecniche-di-escavazione/) |
+| Steam trawlers from 1877; stern trawler 1954 | [Northern Mariner](https://tnm.journals.yorku.ca/index.php/default/article/download/219/494), [Aberdeen Museums](https://emuseum.aberdeencity.gov.uk/people/26775/fairtry) |
+| Pump jack 1925; platform 1947 | [American Oil and Gas Historical Society](https://aoghs.org/technology/oil-well-pump), [offshore](https://aoghs.org/offshore/offshore-oil-history) |
+| Concrete platforms from 1973 | [Statfjord, Industriminne](https://statfjord.industriminne.no/en/2019/12/04/concrete-platform-for-statfjord) |
+| Vines on single stakes, lever press | [Pompeii, The Conversation](https://theconversation.com/pompeii-is-famous-for-its-ruins-and-bodies-but-what-about-its-wine-147011) |
+| Sugar windmills | [Mills Archive](https://new.millsarchive.org/plus2/uploads/libraryattachments/103.pdf) |
+| Film tunnels from the 1950s | [University of Arizona](https://ceac.arizona.edu/sites/default/files/Evolution%20of%20Plastic.pdf) |
+| Caravanserai; shopping mall 1956 | [UNESCO 1668](https://whc.unesco.org/en/list/1668), [MNopedia](https://www.mnhs.org/mnopedia/search/index/structure/southdale-center) |
+| Polygonal forts after 1859; filled wire baskets from 1989 | [Plymouth](https://www.plymouth.gov.uk/palmerston-forts), [Army Technology](https://www.army-technology.com/features/featurehesco-gabion-barrier-future-fortifications/) |
+
+**From general knowledge, no source found or looked for:** fire at the rock face, windlasses over bell pits, roofs over whims, washeries and conical tips, wheel tracks and removal of hedges, grain bins, raised stores in East Asia, Iroquois maize cribs, wattle folds, brick cow houses, tether lines, corbelled herders' huts, treadwheel and derrick cranes in quarries, weirs, smacks, everything about camps, market halls, trading companies' yards, shop fronts, filling stations, Roman camps, trellises.
+
+**Known liberties:** a well is shown in the Ancient era if a mod or a scenario puts it there; tower silo and iron hay barn begin in the Modern era although the first are from the 1870s; a platform before 1947 has no model of its own; Africa shows one kind of granary for the whole continent.
+
+## Cost
+
+Triangles for one tile, lowest and highest over all cultures and eras. From `WorksTest`, which fails above 8,000 near or 2,000 far; `WORKS_TABLE=/path/out.txt` makes it write this table.
+
+```
+Farm               near   314 to  2816, far    50 to   622, ground up to  358
+Lumber mill        near  1039 to  1496, far   332 to   469, ground up to  121
+Mine               near   852 to  1881, far   465 to   665, ground up to  256
+Trading post       near   490 to  2414, far   206 to   522, ground up to  158
+Camp               near   441 to   800, far   164 to   337, ground up to   88
+Oil well           near   522 to   693, far   308 to   377, ground up to  156
+Offshore Platform  near   400 to   858, far   201 to   306, ground up to    0
+Pasture            near  1597 to  5328, far   212 to   834, ground up to  133
+Plantation         near  4672 to  7098, far   566 to   702, ground up to  136
+Quarry             near   604 to  1035, far   314 to   509, ground up to  223
+Fishing Boats      near   356 to   788, far   234 to   416, ground up to    0
+Fort               near   759 to  2741, far   273 to  1084, ground up to   53
+Academy            near   568 to  2993, far   305 to  1071, ground up to  235
+Landmark           near   147 to  1683, far   135 to   792, ground up to  151
+Manufactory        near   611 to  2302, far   351 to  1141, ground up to  285
+Customs house      near   729 to  1325, far   468 to   801, ground up to  253
+Holy site          near    62 to  1057, far    36 to   517, ground up to  100
+Citadel            near   759 to  2956, far   273 to   819, ground up to   53
+Moai               near   682 to   682, far   642 to   642, ground up to    0
+Terrace farm       near   504 to   914, far   210 to   525, ground up to  160
+Polder             near   428 to   872, far   282 to   600, ground up to  325
+```
+
+Before, a plantation took 11,300 near.
+
+A view full of improvements (six cities of eras 0 to 7, `scripts/map3d-camera.sh`), against `claude/3d-world` at 619be9d3. Simulator, software renderer, mean of two runs each taken in turns; runs of the same build differ by up to 8 ms. It ranks options and says nothing about a phone.
+
+| Quality, zoom | Before | After | Triangles before | after | Draw calls |
+|---|---|---|---|---|---|
+| Balanced, 0.6 | 131 ms | 137 ms | 393,000 | 424,000 | 90, 90 |
+| Balanced, 1.0 | 154 ms | 150 ms | 634,000 | 636,000 | 93, 93 |
+| Balanced, 2.0 | 153 ms | 149 ms | 1,081,000 | 978,000 | 75, 73 |
+| Balanced, 3.5 | 121 ms | 118 ms | 692,000 | 644,000 | 42, 41 |
+| Economy, 0.6 | 80 ms | 81 ms | 336,000 | 346,000 | 89, 89 |
+| Economy, 1.0 | 86 ms | 87 ms | 381,000 | 390,000 | 80, 80 |
+
+- **Texture memory:** unchanged. Two materials (flooded field, broken rock) went into free rows of `Buildings.png`.
+- **Download:** 0.7 MB more: `Works.bin` is 0.86 MB, `Buildings.bin` lost the 0.23 MB of the old improvements, `Buildings.png` grew by 0.07 MB.
+- **Blended ground is what costs**, not triangles: keep bare patches small and do not stack them.
+
+## Only a device can tell
+
+Frame time and heat, whether thin things (wire, rails, ropes) flicker, and whether field edges fight with the ground in a 16 bit depth buffer: fields have fewer points on flat land than the ground under them.

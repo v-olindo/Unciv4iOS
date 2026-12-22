@@ -62,7 +62,7 @@ def wired_vines(m):
 def bushes(m):
     ridge(m, 0.015, 0.030, LEAF.shade(0.94), 5)
     rng = np.random.default_rng(6)
-    if m.far: return m.box(0.5, 0.004, 0.012, Paint("plaster", (0.9, 0.9, 0.9), ROOF), 0, 0.026, 0)
+    if m.far: return m.box(0.5, 0.003, 0.006, Paint("plaster", (0.66, 0.68, 0.62), ROOF), 0, 0.026, 0)
     for i in range(26):
         a = rng.uniform(-1.1, 1.1)
         fruit(m, rng.uniform(-0.24, 0.24), 0.014 + 0.014 * math.cos(a), math.sin(a) * 0.014, 0.0052)
@@ -90,7 +90,7 @@ def orchard(m):
         x = (i - 1) * 0.165
         m.bar((x, -0.02, 0), (x, 0.036, 0), 0.0052, Paint("planks", (0.46, 0.35, 0.26)), 0.0040, 3)
         m.crown(x, 0.026, 0, 0.046, 0.070, LEAF.shade(0.92 + 0.1 * (i % 2)), 6)
-        for _ in range(9 if m.fine else 2):
+        for _ in range(9 if m.fine else 0):
             a, y = rng.uniform(-1.7, 1.7), rng.uniform(0.042, 0.078)
             r = 0.046 * math.sqrt(max(0.05, 1 - ((y - 0.058) / 0.040) ** 2))
             fruit(m, x + math.sin(a) * r, y, math.cos(a) * r, 0.0062)
@@ -225,7 +225,7 @@ def drying(m):
 @work("tunnel")
 def polytunnel(m):
     """Film over hoops, 0.5 long"""
-    m.vault(0.46, 0.066, 0.004, 0.034, Paint("curtain", (1.5, 1.55, 1.55)).on("felt"), Paint("felt", (0.80, 0.86, 0.84)), over=0.0, parts=6)
+    m.vault(0.46, 0.066, 0.004, 0.034, Paint("felt", (0.74, 0.80, 0.80)), Paint("felt", (0.60, 0.66, 0.66)), over=0.0, parts=6)
 
 
 # --- woods ---
@@ -1212,7 +1212,7 @@ def shuyuan(m):
     for x, z in ((-0.066, 0.070), (0.070, 0.066)): m.tree(x, z, 0.080, kind="pine")
 
 
-@work("NearEast/academy@1", "Egypt/academy@1", "SubSaharan/academy@1")
+@work("NearEast/academy@2", "Egypt/academy@2", "SubSaharan/academy@2")
 def madrasa(m):
     """Cells around a court, a tall portal, tiled dome and minaret"""
     wall = Paint("brick", (1.0, 0.82, 0.60))
