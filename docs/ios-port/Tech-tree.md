@@ -53,7 +53,7 @@ Tapping a header goes to that era.
 | Do | Result |
 |---|---|
 | Tap a card | Select: detail panel and path. Nothing is changed |
-| Research (primary) | The queue becomes the path to this tech; back to the map |
+| Research (primary) | The queue becomes the path to this tech; back to the map. Off for the tech being researched |
 | Add to queue / Remove from queue | Changes the queue, stays here. Removing takes along what needs the tech |
 | Queue mode on, tap cards | Each tap appends the path to that tech |
 | Long press, right click | Append without queue mode |
@@ -83,8 +83,21 @@ comes into view, and draws all backgrounds, then all icons, then all text, which
 **Mods.** Eras, row and column counts come from the ruleset. Two techs on the same spot: the second moves to the next free
 row. A missing prerequisite is ignored. Missing icons use the usual fallback circle.
 
+**Measured** (sim, Gods & Kings, 80 techs, same states):
+
+| | Before | After |
+|---|---|---|
+| Actors on the screen | 2,656 | 111 (77 with a short detail list) |
+| Draw calls | 7 to 10 | 7, also in the overview |
+| Opening | 64 to 117 ms | 59 to 111 ms |
+
+A made-up mod with 309 techs in 33 columns and up to 16 rows opened in 97 to 196 ms, with 7 draw calls.
+Frame rates on a phone are not measured: there is no device here.
+
 **Old screens.** `TechPickerScreen` and `PolicyPickerScreen` are unchanged, for clean upstream merges.
 Options > Display > "Classic tech and policy screens" brings them back.
+
+**Screenshots** in `screenshots/tech-tree/`: `start`, `mid`, `late` before and after; `overview`, `search`, `free`, `portrait`.
 
 ## Policies
 
