@@ -1,6 +1,7 @@
 """Every unit model. The key is the file name: Unit, Unit-Culture or Unit-Nation."""
 import armour
 import classical
+import industrial
 import kit
 import medieval
 import mounts
@@ -912,4 +913,4 @@ for _make in (hoplite, persian_immortal, pictish_warrior, marauder, maori_warrio
 for _role in (settler, worker, scout, archer, spearman, warrior, missionary, great_artist, great_scientist, great_merchant, great_engineer):
     for _culture in CULTURES:
         UNITS.setdefault(_role.__name__.replace('_', ' ').title() + _culture, lambda role=_role, culture=_culture: role(culture))
-for _era in (classical, medieval, renaissance): UNITS.update(_era.UNITS)
+for _era in (classical, medieval, renaissance, industrial): UNITS.update(_era.UNITS)

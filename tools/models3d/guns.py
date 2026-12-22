@@ -149,3 +149,115 @@ def muzzle_flash(f, at, size=1.0, bone='flash', toward=(0, 0, 1)):
     f.put(bone, tube(at, (x + dx * 0.40 * size, y + dy * 0.40 * size, z + dz * 0.40 * size), 0.12 * size, 0.0, 7), FIRE)
     for out, side, up, r in ((0.16, 0.05, 0.03, 0.15), (0.34, -0.07, 0.10, 0.14), (0.52, 0.04, 0.17, 0.11)):
         f.put(bone, ball((x + dx * out * size + dz * side * size, y + up * size, z + dz * out * size + dx * side * size), r * size, r * size, r * size, 6, 4), SMOKE)
+
+
+# --- 19th century
+
+def tunic_uniform(f, color=WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48), boots=BLACK, belt=LEATHER, collar=WHITE, collar_team=NATION2, length=0.30, stripe=None, buttons=True, pack=True, epaulettes=False):
+    """Single-breasted tunic, trousers and boots; pack and rolled blanket"""
+    kit.trousers(f, trousers)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('shin' + side, tube((s * 0.11, 0.42, 0), (s * 0.11, 0.06, -0.01), 0.080, 0.064, 6, caps=False), boots)
+        f.put('arm' + side, tube((s * 0.205, 1.46, 0), (s * 0.24, 1.12, 0), 0.080, 0.064, 6, caps=False), color, team)
+        f.put('fore' + side, tube((s * 0.24, 1.17, 0), (s * 0.25, 0.93, 0.01), 0.064, 0.054, 6, caps=False), color, team)
+        f.put('fore' + side, tube((s * 0.249, 0.97, 0.01), (s * 0.25, 0.92, 0.01), 0.060, 0.058, 6, caps=False), collar, collar_team)
+        if stripe: f.put('leg' + side, box((s * 0.195, 0.72, 0), 0.016, 0.44, 0.045), *stripe)
+        if epaulettes: f.put('arm' + side, tube((s * 0.215, 1.475, 0), (s * 0.255, 1.455, 0), 0.080, 0.092, 7), GOLD)
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.166, 0.206, 8, 0.76, caps=False) + tube((0, 1.27, 0.01), (0, 1.48, 0), 0.206, 0.115, 8, 0.72), color, team)
+    f.put('hips', tube((0, 1.05, 0), (0, 1.05 - length, 0.01), 0.168, 0.216, 8, 0.86, caps=False), color, team)
+    f.put('torso', tube((0, 1.455, 0), (0, 1.52, 0), 0.105, 0.082, 7, 0.95, caps=False), collar, collar_team)
+    if buttons:
+        for y in (1.10, 1.21, 1.32): f.put('torso', box((0, y, 0.160), 0.026, 0.026, 0.016), GOLD)
+    if belt: kit.belt(f, belt)
+    if pack:
+        f.put('torso', box((0, 1.27, -0.215), 0.27, 0.27, 0.13), LEATHER)
+        f.put('torso', tube((-0.18, 1.44, -0.215), (0.18, 1.44, -0.215), 0.052, 0.052, 6), (0.62, 0.60, 0.56))
+
+
+def pickelhaube(f):
+    black = (0.13, 0.12, 0.13)
+    f.put('head', ball((0, 1.715, -0.004), 0.116, 0.108, 0.124, 8, 4), black)
+    f.put('head', tube((0, 1.672, 0.004), (0, 1.700, 0.0), 0.140, 0.120, 9, 1.10), black)
+    f.put('head', tube((0, 1.810, -0.004), (0, 1.935, -0.006), 0.026, 0.004, 6), GOLD)
+    f.put('head', ball((0, 1.815, -0.004), 0.045, 0.016, 0.045, 7, 3), GOLD)
+    f.put('head', ball((0, 1.735, 0.114), 0.044, 0.038, 0.012, 6, 3), GOLD)
+
+
+def bearskin(f):
+    f.put('head', ball((0, 1.830, -0.010), 0.130, 0.215, 0.132, 8, 5), (0.10, 0.09, 0.09))
+    f.put('head', tube((0.128, 1.78, 0.0), (0.140, 1.92, 0.0), 0.018, 0.026, 5), WHITE, NATION2)
+
+
+def slouch_hat(f, color=(0.20, 0.18, 0.20), cord=GOLD, team=PLAIN):
+    f.put('head', tube((0, 1.700, 0), (0, 1.718, 0), 0.195, 0.185, 9, 1.05), color)
+    f.put('head', tube((0, 1.715, 0), (0, 1.835, -0.004), 0.114, 0.094, 8), color)
+    f.put('head', tube((0, 1.722, 0), (0, 1.742, 0), 0.118, 0.116, 8, caps=False), cord, team)
+
+
+def peaked_cap(f, color=WHITE, team=NATION1, band=WHITE, band_team=NATION2):
+    f.put('head', tube((0, 1.670, 0), (0, 1.725, 0), 0.114, 0.116, 8), band, band_team)
+    f.put('head', tube((0, 1.725, 0), (0, 1.765, 0.004), 0.116, 0.150, 9), color, team)
+    f.put('head', ball((0, 1.768, 0.004), 0.150, 0.018, 0.150, 9, 3), color, team)
+    f.put('head', moved(plate([(-0.080, 0), (0.080, 0), (0.055, 0.062), (-0.055, 0.062)], 0.012), multiply(translation((0, 1.685, 0.104)), rotation(66, 0, 0))), BLACK)
+
+
+def papakha(f, color=(0.18, 0.16, 0.16)):
+    f.put('head', tube((0, 1.680, 0), (0, 1.840, -0.004), 0.130, 0.140, 8), color)
+    f.put('head', tube((0, 1.838, -0.004), (0, 1.852, -0.004), 0.128, 0.110, 8), WHITE, NATION1)
+
+
+def sabre(f):
+    at = kit._in_right_hand((24, -60, 14))
+    f.hold('foreR', tube((0, -0.08, 0), (0, 0.055, 0), 0.017, 0.017, 5), BLACK, at=at)
+    f.hold('foreR', tube((0.02, -0.07, 0), (0.05, 0.0, 0), 0.010, 0.010, 4), GOLD, at=at)
+    f.hold('foreR', tube((0.05, 0.0, 0), (0.02, 0.06, 0), 0.010, 0.014, 4), GOLD, at=at)
+    line = [(-0.018, 0.07, 0.022), (-0.012, 0.28, 0.026), (0.010, 0.48, 0.044), (0.052, 0.68, 0.076)]
+    for (x0, y0, e0), (x1, y1, e1) in zip(line, line[1:]): f.hold('foreR', plate([(x0, y0), (e0, y0), (e1, y1), (x1, y1)], 0.012), STEEL, at=at)
+
+
+def carbine(f): rifle(f, length=0.56)
+
+
+def _field_carriage(f, color, radius, trail_low=0.06, wheels=10, at_z=0.44, team=PLAIN):
+    for s in (-1, 1):
+        f.put('axleF', wheel((s * 0.42, radius, at_z), radius, wheels, 0.055, 0.050, 12), color, team)
+        f.put('axleF', tube((s * 0.390, radius, at_z), (s * 0.475, radius, at_z), 0.062, 0.062, 7), IRON)
+    f.put('axleF', tube((-0.42, radius, at_z), (0.42, radius, at_z), 0.040, 0.040, 6), IRON)
+    f.put('axleB', tube((-0.03, 0.20, -0.44), (0.03, 0.20, -0.44), 0.02, 0.02, 3), IRON)
+    for s in (-1, 1): f.put('frame', tube((s * 0.10, 0.60, 0.46), (s * 0.05, trail_low, -0.74), 0.052, 0.042, 5), color, team)
+    f.put('frame', box((0, trail_low + 0.02, -0.72), 0.20, 0.10, 0.10), IRON)
+
+
+def gatling(f):
+    """Ring of barrels in a brass housing, a crank at the side and a magazine on top"""
+    _field_carriage(f, (0.40, 0.44, 0.34), 0.40)
+    y = 0.72
+    for i in range(6):
+        a = 2 * pi * i / 6
+        f.put('barrel', tube((0.048 * cos(a), y + 0.048 * sin(a), 0.42), (0.048 * cos(a), y + 0.048 * sin(a), 1.00), 0.019, 0.019, 5), GUNMETAL)
+    for z in (0.60, 0.94): f.put('barrel', tube((0, y, z), (0, y, z + 0.035), 0.080, 0.080, 8), BRONZE)
+    f.put('barrel', tube((0, y, 0.06), (0, y, 0.44), 0.095, 0.095, 8), BRONZE)
+    f.put('barrel', tube((0.09, y, 0.12), (0.19, y, 0.12), 0.014, 0.014, 4), IRON)
+    f.put('barrel', tube((0.19, y, 0.12), (0.19, y + 0.10, 0.12), 0.014, 0.018, 4), WOOD)
+    f.put('barrel', box((0.03, y + 0.20, 0.26), 0.05, 0.24, 0.07), IRON)
+    f.put('frame', box((0, 0.60, 0.40), 0.20, 0.10, 0.20), IRON)
+    for s in (-1, 1): f.put('frame', box((s * 0.24, 0.46, 0.34), 0.13, 0.12, 0.18), WHITE, NATION1)
+    muzzle_flash(f, (0, y, 1.02), 0.55)
+
+
+def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True, bore=0.062, tilt=-22):
+    """Breech-loading gun with a recoil cylinder and shield"""
+    _field_carriage(f, color, radius)
+    lay = lambda solid: moved(solid, multiply(translation((0, 0.66, 0.40)), rotation(tilt, 0, 0)))
+    f.put('barrel', lay(tube((0, 0.03, -0.24), (0, 0.03, length), bore * 1.35, bore, 8)), color)
+    f.put('barrel', lay(tube((0, 0.03, length - 0.01), (0, 0.03, length + 0.05), bore * 1.35, bore * 1.35, 8)), scale(color, 0.8))
+    f.put('barrel', lay(tube((0, 0.03, length + 0.045), (0, 0.03, length + 0.054), bore * 0.8, bore * 0.8, 7)), (0.05, 0.05, 0.05))
+    f.put('barrel', lay(box((0, 0.03, -0.29), 0.17, 0.17, 0.15)), IRON)
+    f.put('frame', lay(tube((0, -0.085, -0.16), (0, -0.085, length * 0.62), 0.045, 0.045, 6)), scale(color, 0.75))
+    if shield:
+        for s in (-1, 1):
+            f.put('frame', skin([[(s * 0.09, 0.42, 0.58), (s * 0.40, 0.40, 0.52)], [(s * 0.09, 0.98, 0.50), (s * 0.38, 0.94, 0.44)]], close=False, caps=False), color)
+            f.put('frame', skin([[(s * 0.13, 0.64, 0.560), (s * 0.34, 0.63, 0.525)], [(s * 0.13, 0.78, 0.540), (s * 0.34, 0.77, 0.505)]], close=False, caps=False), WHITE, NATION1)
+    up = tuple(sum(v) for v in zip((0, 0.66, 0.40), (0, 0.03 + sin(-tilt * pi / 180) * length, cos(tilt * pi / 180) * length)))
+    muzzle_flash(f, up, 1.0, toward=(0, sin(-tilt * pi / 180), cos(tilt * pi / 180)))
+    for i in range(3): f.put('frame', tube((0.34 + 0.08 * i, 0.0, -0.32), (0.34 + 0.08 * i, 0.22, -0.32), 0.034, 0.030, 6), BRONZE)

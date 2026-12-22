@@ -201,7 +201,7 @@ class Map3DTests {
         val modelled = models.map { it.nameWithoutExtension() }
         for (culture in names) for (unit in listOf("Settler", "Worker", "Scout", "Warrior", "Archer", "Spearman"))
             assertTrue("$unit-${culture.name}", "$unit-${culture.name}" in modelled)
-        val finishedEras = setOf("Ancient era", "Classical era", "Medieval era", "Renaissance era")
+        val finishedEras = setOf("Ancient era", "Classical era", "Medieval era", "Renaissance era", "Industrial era")
         val finished = ruleset.units.values.filter { unit ->
             unit.requiredTechs().all { ruleset.technologies[it]!!.era() in finishedEras }
         }

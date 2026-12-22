@@ -217,7 +217,7 @@ def flashing(rig, parent, at, moments, bone='flash', buried=BURIED):
             for start, end in moments: track += [(start - 0.01, {bone: buried}, 0), (start, {bone: (0, 0, 0)}, 0), (end, {bone: (0, 0, 0)}, 0), (end + 0.01, {bone: buried}, 0)]
         clips[clip] = together(keys, track + [(keys[-1][0], {bone: buried}, 0)])
     shape = dict(rig.shape, **{bone: rig.shape[parent]}) if parent in rig.shape else rig.shape
-    return Rig({**rig.bones, bone: (parent, at)}, clips, shape, rig.hand_scale)
+    return Rig({**rig.bones, bone: (parent, at or rig.bones[parent][1])}, clips, shape, rig.hand_scale)
 
 
 # The flash is held in the right hand along with the gun, hence no turn of its own: it is buried along the forearm's axes instead
@@ -335,6 +335,7 @@ MOUNTED_CLIPS = dict(ARCHER.clips, walk=[(0.0, _merge(STAND, torso=(8, 0, 0)), 0
 MOUNTED_ARCHER = _mounted(MOUNTED_CLIPS)
 
 
+CARBINEER = flashing(_mounted(dict(_from_stand(RIDER_CLIPS, READY), attack=SHOOTER.clips['attack'])), 'foreR', None, [(0.46, 0.60)], buried=(0, 0, 0, 0, 0, -6))
 LANCER = _mounted(dict(RIDER_CLIPS, attack=SPEARMAN.clips['attack']))
 
 
