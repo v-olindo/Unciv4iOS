@@ -38,6 +38,8 @@ import com.unciv.ui.screens.basescreen.UncivStage
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.recordUndoCheckpoint
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
+import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.cancelBattleAnimation
+import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.prepareBattleAnimation
 import com.unciv.ui.screens.worldscreen.lens.LensMapLayer
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.ui.theme.PaperVeil
@@ -198,6 +200,7 @@ class WorldMapHolder(
 
     fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false) {
         removeUnitActionOverlay()
+        worldScreen.battleTable.forgetFinishedFight()
         selectedTile = tileView
         unitMovementPaths.clear()
         unitConnectRoadPaths.clear()
@@ -301,7 +304,9 @@ class WorldMapHolder(
             if (unitView.canAttack() && attackableTile != null) {
                 /** ****** Right-click Attack ****** */
                 val attackerCombatant = unitView.asCombatant()
+                worldScreen.prepareBattleAnimation(attackerCombatant, attackableTile.getTileToAttackFrom(), attackableTile.getCombatant())
                 if (!unitView.tryMovePreparingAttack(attackableTile)) {
+                    worldScreen.cancelBattleAnimation()
                     worldScreen.shouldUpdate = true
                     return
                 }

@@ -24,6 +24,7 @@ import com.unciv.ui.components.extensions.packIfNeeded
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.AskTextPopup
+import com.unciv.utils.Display
 
 class ReligiousBeliefsPickerScreen (
     choosingCiv: Civilization,
@@ -115,7 +116,8 @@ class ReligiousBeliefsPickerScreen (
 
         val labelTable = Table()
         labelTable.add(descriptionLabel).pad(5f)
-        labelTable.add(changeReligionNameButton).pad(5f).row()
+        val minSize = if (Display.isPhoneSized()) 72f else 0f
+        labelTable.add(changeReligionNameButton).minSize(minSize).pad(5f).row()
         topReligionIcons.add(labelTable).center().pad(5f).row()
 
         changeReligionNameButton.onClick {
@@ -263,7 +265,8 @@ class ReligiousBeliefsPickerScreen (
                     (leftScrollPane.height - (newBeliefButton.prefHeight + 20f)) / 2
             leftScrollPane.updateVisualScroll()
         }
-        leftChosenBeliefs.add(newBeliefButton).row()
+        leftChosenBeliefs.add(newBeliefButton)
+            .minHeight(if (Display.isPhoneSized()) 72f else 0f).row()
 
         newBeliefButton.onClickSelect(leftSelection, belief) {
             leftSelectedIndex = index

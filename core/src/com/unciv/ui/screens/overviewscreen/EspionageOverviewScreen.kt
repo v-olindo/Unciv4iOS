@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.ui.screens.basescreen.RecreateOnResize
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Button
@@ -39,14 +42,16 @@ import yairm210.purity.annotations.Pure
 private typealias Location = City?
 
 /** Screen used for moving spies between cities */
-class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldScreen) : PickerScreen(true) {
+class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldScreen) : PickerScreen(true), RecreateOnResize {
     private val collator = UncivGame.Current.settings.getCollatorFromLocale()
 
     private val spySelectionTable = Table()
     private val spyScrollPane = AutoScrollPane(spySelectionTable)
     private val locationSelectionTable = Table()
     private val locationScrollPane = AutoScrollPane(locationSelectionTable)
-    private val middlePanes = SplitPane(spyScrollPane, locationScrollPane, false, skin)
+    /** Portrait phones have no room for the two lists side by side */
+    private val isStacked = Display.isPhoneSized() && isNarrowerThan4to3()
+    private val middlePanes = SplitPane(spyScrollPane, locationScrollPane, isStacked, skin)
 
     private var selectedSpyButton: TextButton? = null
     private var selectedSpy: Spy? = null
@@ -82,7 +87,10 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         globalShortcuts.add(KeyboardBinding.Civilopedia) { openCivilopedia("Tutorial/Espionage") }
     }
 
+    override fun recreate(): BaseScreen = EspionageOverviewScreen(civInfo, worldScreen)
+
     private fun getPrefSplitAmount(): Float {
+        if (isStacked) return (spySelectionTable.prefHeight / (stage.height * 0.8f)).coerceIn(0.3f, 0.6f)
         val handleWidth = middlePanes.style.handle.minWidth
         val freeSpace = stage.width - handleWidth - spySelectionTable.prefWidth - locationSelectionTable.prefWidth
         val x = spySelectionTable.prefWidth + freeSpace.coerceAtLeast(handleWidth) / 2
@@ -150,7 +158,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
             // Spectators aren't allowed to move the spies of the Civs they are viewing
             moveSpyButton.disable()
         }
-        spySelectionTable.add(moveSpyButton).row()
+        spySelectionTable.add(moveSpyButton).minHeight(if (Display.isPhoneSized()) 72f else 0f).row()
         moveSpyButtons[spy] = moveSpyButton
     }
 

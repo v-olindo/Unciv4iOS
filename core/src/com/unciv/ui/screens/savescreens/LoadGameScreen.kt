@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.savescreens
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.files.FileHandle
 import com.badlogic.gdx.graphics.Color
@@ -168,12 +169,12 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
                 skinStrings.roundedEdgeRectangleSmallShape,
                 skinStrings.skinConfig.baseColor.darken(0.35f),
             )
-            add(closeButton).height(46f).padLeft(8f)
+            add(closeButton).height(tall(46f)).padLeft(8f)
             add(heading).growX().minWidth(0f).left().padLeft(10f)
             add().growX()
-            add(importSaveButton).height(46f).padRight(8f)
+            add(importSaveButton).height(tall(46f)).padRight(8f)
         }
-        screenTable.add(header).growX().height(64f).pad(8f, 10f, 4f, 10f).row()
+        screenTable.add(header).growX().height(tall(64f, 80f)).pad(8f, 10f, 4f, 10f).row()
 
         if (cloudSaveSync.isSupported) {
             val cloudTable = Table().apply { initCloudSaveControls() }
@@ -195,14 +196,15 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
                 .growX().minWidth(0f).left().pad(8f, 12f, 6f, 12f).row()
             add(savesScrollPane).grow().minWidth(0f).minHeight(0f).row()
             add(showAutosavesCheckbox).growX().minWidth(0f).left().pad(6f, 12f, 8f, 12f)
+                .minHeight(tall(0f))
         }
 
         descriptionScroll.setScrollingDisabled(true, false)
         descriptionScroll.setOverscroll(false, false)
         descriptionLabel.setAlignment(Align.topLeft)
         val secondaryActions = Table().apply {
-            add(copySavedGameToClipboardButton).growX().minWidth(0f).height(52f).row()
-            add(deleteSaveButton).growX().minWidth(0f).height(44f).padTop(6f)
+            add(copySavedGameToClipboardButton).growX().minWidth(0f).height(tall(52f)).row()
+            add(deleteSaveButton).growX().minWidth(0f).height(tall(44f)).padTop(6f)
         }
         val detailsPanel = Table().apply {
             background = skinStrings.getUiBackground(
@@ -214,7 +216,7 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
                 .growX().minWidth(0f).left().pad(10f, 12f, 0f, 12f).row()
             add(descriptionScroll).grow().minWidth(0f).minHeight(0f).pad(0f, 4f, 0f, 4f).row()
             add(errorLabel).growX().minWidth(0f).center().pad(0f, 8f, 4f, 8f).row()
-            add(rightSideButton).growX().minWidth(0f).height(48f).pad(0f, 10f, 6f, 10f).row()
+            add(rightSideButton).growX().minWidth(0f).height(tall(48f)).pad(0f, 10f, 6f, 10f).row()
             add(secondaryActions).growX().minWidth(0f).pad(0f, 10f, 10f, 10f)
         }
 
@@ -234,6 +236,10 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
         stage.addActor(screenTable)
     }
 
+    /** Fixed control heights grow to 44pt (72 stage units) on phones */
+    private fun tall(height: Float, phoneHeight: Float = 72f) =
+        if (Display.isPhoneSized()) phoneHeight else height
+
     private fun Table.initCloudSaveControls() {
         background = skinStrings.getUiBackground(
             "LoadGameScreen/CloudPanel",
@@ -250,7 +256,7 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
         syncNowButton.onActivation {
             openCloudSyncConfirmation(confirmSyncSaves, "Sync saves now", CloudSyncTrigger.Manual)
         }
-        add(syncNowButton).height(46f).padRight(6f)
+        add(syncNowButton).height(tall(46f)).padRight(6f)
 
         val restoreButton = "Restore saves from iCloud".toTextButton()
         restoreButton.label.setFontSize(loadGameContentFontSize)
@@ -258,7 +264,7 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
         restoreButton.onActivation {
             openCloudSyncConfirmation(confirmRestoreSaves, "Restore saves from iCloud", CloudSyncTrigger.Restore)
         }
-        add(restoreButton).height(46f).padRight(8f)
+        add(restoreButton).height(tall(46f)).padRight(8f)
     }
 
     private fun openCloudSyncConfirmation(question: String, confirmText: String, trigger: CloudSyncTrigger) {
