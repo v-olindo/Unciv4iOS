@@ -612,7 +612,7 @@ class WorldScreen(
 
     private fun getCurrentTutorialTask(): Event? {
         if (!game.settings.tutorialTasksCompleted.contains("Create a trade route")) {
-            if (viewingCiv.cache.citiesConnectedToCapitalToMediums.any { it.key.civ == viewingCiv })
+            if (TutorialTaskChecks.hasTradeRoute(viewingCiv))
                 game.settings.addCompletedTutorialTask("Create a trade route")
         }
         // Tapping a destination already counts, this also covers moves by Explore, Automate, Swap, etc.
