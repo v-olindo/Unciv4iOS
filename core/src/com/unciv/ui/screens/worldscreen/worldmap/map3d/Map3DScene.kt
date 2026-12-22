@@ -63,7 +63,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Movement and attack arrows; refilled by the view */
     val arrows = ArrowBuilder(field, grid)
     private val detail = GeneratedTextures.createDetail()
-    val shadow = GeneratedTextures.createShadow()
+    /** For shadows and dust */
+    val softDot = GeneratedTextures.createSoftDot()
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */
@@ -355,7 +356,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
         }
-        for (disposable in listOf(models, sprites, shadows, shaders, fog, paint, arrows, detail, shadow, backdrop)) disposable.dispose()
+        for (disposable in listOf(models, sprites, shadows, shaders, fog, paint, arrows, detail, softDot, backdrop)) disposable.dispose()
     }
 
     companion object {

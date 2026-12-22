@@ -12,6 +12,7 @@ import com.unciv.logic.map.TileMap
 import com.unciv.models.metadata.GameSettings.Map3DQuality
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
@@ -205,5 +206,44 @@ class Map3DTests {
             unit.requiredTechs().all { ruleset.technologies[it]!!.era() == "Ancient era" } 
         }
         assertEquals("Every unit of the Ancient era, and every one tied to no era, has a model of its own", emptyList<String>(), ancient.map { it.name } - modelled)
+    }
+
+    private fun outcome(toAttacker: Int = 0, toDefender: Int = 10, isRanged: Boolean = false) = Fight3D.Outcome(
+        toAttacker, toDefender, attackerDies = false, defenderDies = false, isRanged = isRanged, advances = false, isGunpowder = false
+    )
+
+    /** Seconds from the start until the defender is hit, the attacker is hit (or null) and all is over */
+    private fun playFight(outcome: Fight3D.Outcome, way: Int = 1): Triple<Float, Float?, Float> {
+        val fight = Fight3D(null, null, 0, 1)
+        fight.begin(outcome, FloatArray(way) { 1.5f * it }, FloatArray(way), 1.5f * way, 0f)
+        var seconds = 0f
+        var defenderHit: Float? = null
+        var attackerHit: Float? = null
+        do {
+            if (defenderHit == null && fight.hasDefenderBeenHit) defenderHit = seconds
+            if (attackerHit == null && fight.hasAttackerBeenHit) attackerHit = seconds
+            seconds += 0.02f
+        } while (fight.advance(0.02f) && seconds < 20f)
+        return Triple(defenderHit!!, attackerHit, seconds)
+    }
+
+    @Test
+    fun `in a fight blows land after the swing and before the end`() {
+        val (hit, answer, end) = playFight(outcome(toAttacker = 5))
+        assertTrue(hit >= Fight3D.STRIKE_AT)
+        assertTrue(answer!! > hit)
+        assertTrue(end > answer && end < 5f)
+        assertNull(playFight(outcome(isRanged = true)).second)
+        assertTrue(playFight(outcome(isRanged = true)).first > Fight3D.LOOSE_AT)
+        // First it has to get there
+        assertTrue(playFight(outcome(), way = 3).first > playFight(outcome()).first + 0.5f)
+    }
+
+    @Test
+    fun `a fight that never comes to anything does not wait forever`() {
+        val fight = Fight3D(null, null, 0, 1)
+        var steps = 0
+        while (fight.advance(0.05f)) steps++
+        assertTrue(steps < 100)
     }
 }

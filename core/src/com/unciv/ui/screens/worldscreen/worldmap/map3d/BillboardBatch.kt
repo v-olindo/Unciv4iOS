@@ -16,8 +16,12 @@ import com.unciv.ui.images.ImageGetter
 internal class BillboardBatch : Disposable {
     private class Run(val texture: Texture, val firstIndex: Int) { var indexCount = 0 }
 
+    /** Multiplies the colours of tile images */
+    val tone = Color(Color.WHITE)
+
     private var writer = MeshWriter(FLOATS_PER_VERTEX)
     private var indexCount = 0
+    private val toned = Color()
     private val runs = ArrayList<Run>()
     private var mesh: Mesh? = null
 
@@ -70,7 +74,7 @@ internal class BillboardBatch : Disposable {
         val drawable = ImageGetter.getDrawableOrNull(location) ?: return false
         fun add(region: TextureRegion, color: Color) {
             val width = TILE_IMAGE_WIDTH * scale
-            add(region, x, y, z, width, width * region.regionHeight / region.regionWidth, 0f, up, towardsEye, color)
+            add(region, x, y, z, width, width * region.regionHeight / region.regionWidth, 0f, up, towardsEye, toned.set(color).mul(tone))
         }
         add(drawable.region, Color.WHITE)
         for ((i, color) in layerColors.withIndex()) {

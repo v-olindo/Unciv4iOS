@@ -1,0 +1,208 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Vector2
+import kotlin.math.PI
+import kotlin.math.max
+import kotlin.math.sin
+
+/**
+ *  One attack as it is shown on the 3D map.
+ *
+ *  The game settles a fight at once, before anything is drawn. So the view keeps the figures as they were before ([Figure]s taken at the time of
+ *  `Map3DView.prepareFight`) and shows the fight with them: closing in, blow or shot, reaction, answer, death, return. Only then do the real ones take over.
+ *
+ *  Times are in seconds. Everything is a function of [time], so frames can be dropped without anything going missing.
+ */
+class Fight3D(
+    /** `null` for a city */
+    val attacker: Figure?,
+    /** `null` for a city */
+    val defender: Figure?,
+    val attackFrom: Int,
+    val target: Int
+) {
+    class Outcome(
+        val damageToAttacker: Int, val damageToDefender: Int,
+        val attackerDies: Boolean, val defenderDies: Boolean,
+        val isRanged: Boolean,
+        /** Whether the attacker ends up on the target's tile */
+        val advances: Boolean,
+        /** Shots fly fast and straight instead of in an arc */
+        val isGunpowder: Boolean
+    )
+
+    /** `null` until the game has settled the fight */
+    var outcome: Outcome? = null
+        private set
+    /** Seconds since the attacker started from where it attacks. Negative while it is still on its way there. */
+    var time = 0f
+        private set
+    private var waiting = 0f
+
+    // Where things happen. Set by [begin].
+    private lateinit var wayX: FloatArray
+    private lateinit var wayZ: FloatArray
+    private var targetX = 0f
+    private var targetZ = 0f
+    private var distance = 1f
+    private val towards = Vector2()
+
+    private var strikeStart = 0f
+    var shotStart = 0f
+        private set
+    var impact = 0f
+        private set
+    private var answerStart = Float.MAX_VALUE
+    private var answerImpact = Float.MAX_VALUE
+    private var returnStart = 0f
+    private var end = 0f
+
+    /** What the view has already announced: damage numbers and new health bars appear once each */
+    var isDefenderHit = false
+    var isAttackerHit = false
+
+    fun isFighting(unitId: Int) = attacker?.unit?.id == unitId || defender?.unit?.id == unitId
+
+    /**
+     *  @param wayX,wayZ Path of the attacker to [attackFrom], in the same copy of the world as the target
+     */
+    fun begin(outcome: Outcome, wayX: FloatArray, wayZ: FloatArray, targetX: Float, targetZ: Float) {
+        this.outcome = outcome
+        this.wayX = wayX
+        this.wayZ = wayZ
+        this.targetX = targetX
+        this.targetZ = targetZ
+        towards.set(targetX - wayX.last(), targetZ - wayZ.last())
+        distance = max(0.01f, towards.len())
+        towards.scl(1 / distance)
+
+        time = -(wayX.size - 1) * SECONDS_PER_TILE
+        if (outcome.isRanged) {
+            shotStart = if (attacker == null) 0.15f else LOOSE_AT
+            impact = shotStart + (if (outcome.isGunpowder) 0.05f else 0.12f) * distance
+        } else {
+            strikeStart = CHARGE_SECONDS * 0.7f
+            impact = strikeStart + STRIKE_AT
+        }
+        if (outcome.damageToAttacker > 0) {
+            if (outcome.defenderDies || defender == null) answerImpact = impact + 0.12f // they struck at the same time
+            else {
+                answerStart = impact + 0.28f
+                answerImpact = answerStart + STRIKE_AT
+            }
+        }
+        val lastBlow = if (answerImpact < Float.MAX_VALUE) answerImpact else impact
+        returnStart = lastBlow + if (outcome.advances) 0.75f else 0.5f
+        end = when {
+            outcome.attackerDies || outcome.isRanged -> lastBlow + 0.5f
+            else -> returnStart + RETURN_SECONDS
+        }
+        if (outcome.defenderDies && defender != null) end = max(end, impact + DEATH_DELAY + DEATH_SECONDS)
+        if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + DEATH_SECONDS)
+    }
+
+    /** @return whether there is more to show */
+    fun advance(delta: Float): Boolean {
+        if (outcome == null) {
+            waiting += delta
+            return waiting < MAX_WAIT
+        }
+        time += delta
+        return time < end
+    }
+
+    val shotProgress get() = (time - shotStart) / (impact - shotStart)
+    val hasDefenderBeenHit get() = outcome != null && time >= impact
+    val hasAttackerBeenHit get() = time >= answerImpact
+
+    /** Puts both sides where they are now, except for the height of the ground */
+    fun place() {
+        val outcome = outcome ?: return
+        val heading = MathUtils.atan2(towards.x, towards.y) * MathUtils.radiansToDegrees
+        attacker?.let { placeAttacker(it, outcome, heading) }
+        defender?.let { placeDefender(it, outcome, heading) }
+    }
+
+    private fun placeAttacker(figure: Figure, outcome: Outcome, heading: Float) {
+        figure.stand()
+        figure.heading = heading
+        if (time < 0f) { // on the way
+            val progress = (time / SECONDS_PER_TILE + wayX.size - 1).coerceAtLeast(0f)
+            val leg = progress.toInt().coerceAtMost(wayX.size - 2)
+            figure.x = mix(wayX[leg], wayX[leg + 1], progress - leg)
+            figure.z = mix(wayZ[leg], wayZ[leg + 1], progress - leg)
+            figure.heading = MathUtils.atan2(wayX[leg + 1] - wayX[leg], wayZ[leg + 1] - wayZ[leg]) * MathUtils.radiansToDegrees
+            figure.clip = "walk"
+            return
+        }
+        // How far from its own tile towards the other's
+        var reach = 0f
+        if (!outcome.isRanged) {
+            val contact = distance - CONTACT_DISTANCE
+            reach = contact * smoothStep(0f, CHARGE_SECONDS, time)
+            if (time < CHARGE_SECONDS) figure.clip = "walk"
+            if (!outcome.attackerDies) {
+                val t = smoothStep(returnStart, returnStart + RETURN_SECONDS, time)
+                reach = mix(reach, if (outcome.advances) distance else 0f, t)
+                if (time > returnStart && t < 1f) figure.clip = "walk"
+            }
+        }
+        if (time >= strikeStart && time < strikeStart + STRIKE_SECONDS) {
+            figure.clip = "attack"
+            figure.clipTime = time - strikeStart
+        }
+        figure.x = wayX.last() + towards.x * reach
+        figure.z = wayZ.last() + towards.y * reach
+        if (hasAttackerBeenHit) figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y)
+    }
+
+    private fun placeDefender(figure: Figure, outcome: Outcome, heading: Float) {
+        figure.stand()
+        figure.x = targetX + figure.offsetX
+        figure.z = targetZ + figure.offsetZ
+        // Turns round when it sees them coming
+        if (time < 0f) return
+        figure.heading = heading + 180f
+        if (time >= answerStart && time < answerStart + STRIKE_SECONDS) {
+            figure.clip = "attack"
+            figure.clipTime = time - answerStart
+        }
+        if (hasDefenderBeenHit && outcome.damageToDefender > 0) figure.react(time - impact, outcome.defenderDies, towards.x, towards.y)
+    }
+
+    companion object {
+        /** When a blow lands in the models' `attack` clips, and how long these are */
+        const val STRIKE_AT = 0.42f
+        const val LOOSE_AT = 0.5f
+        const val STRIKE_SECONDS = 0.9f
+        const val DEATH_SECONDS = 1.5f
+        private const val DEATH_DELAY = 0.1f
+        private const val SECONDS_PER_TILE = 0.35f
+        private const val CHARGE_SECONDS = 0.34f
+        private const val RETURN_SECONDS = 0.45f
+        /** Between the middles of two units in close combat */
+        private const val CONTACT_DISTANCE = 0.95f
+        private const val MAX_WAIT = 1f
+
+        /** Staggers back from a blow, or falls, lies there for a moment and sinks away. Stands in for `hit` and `die` clips. */
+        private fun Figure.react(since: Float, dies: Boolean, pushX: Float, pushZ: Float) {
+            flash = smoothStep(0.30f, 0f, since) * 0.5f
+            if (dies) {
+                deathTime = max(0f, since - DEATH_DELAY)
+                alpha = smoothStep(DEATH_SECONDS, DEATH_SECONDS - 0.45f, deathTime)
+                return
+            }
+            val jolt = if (since < 0.45f) sin(since / 0.45f * PI.toFloat()) else 0f
+            tilt = jolt * 16f
+            x += pushX * jolt * 0.12f
+            z += pushZ * jolt * 0.12f
+        }
+
+        /** How far figure number [index] of a dying unit has fallen, 0 to 1. They do not all drop at once. */
+        fun fallen(deathTime: Float, index: Int): Float {
+            val t = ((deathTime - index * 0.09f) / 0.42f).coerceIn(0f, 1f)
+            return t * t
+        }
+    }
+}

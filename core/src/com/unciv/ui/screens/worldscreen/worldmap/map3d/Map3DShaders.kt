@@ -364,8 +364,10 @@ void main() {
 }
 """
         private const val MODEL_FRAGMENT = """
+uniform vec4 u_tint;
+uniform float u_alpha;
 varying vec3 v_color;
-void main() { gl_FragColor = vec4(v_color, 1.0); }
+void main() { gl_FragColor = vec4(mix(v_color, u_tint.rgb, u_tint.a), u_alpha); }
 """
     }
 }

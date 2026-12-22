@@ -244,15 +244,15 @@ internal object GeneratedTextures {
     /** Averaged noise bunches up around the middle; spread it out again */
     private fun stretch(value: Float) = ((value - 0.5f) * 1.7f + 0.5f).coerceIn(0f, 1f)
 
-    /** Soft round shadow to put under units */
-    fun createShadow(): Texture {
+    /** Soft round white spot */
+    fun createSoftDot(): Texture {
         val size = 64
         val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
         pixmap.blending = Pixmap.Blending.None
         for (row in 0 until size) for (column in 0 until size) {
             val dx = (column + 0.5f) / size * 2 - 1
             val dy = (row + 0.5f) / size * 2 - 1
-            pixmap.drawPixel(column, row, Color.rgba8888(0f, 0f, 0f, smoothStep(1f, 0.15f, sqrt(dx * dx + dy * dy))))
+            pixmap.drawPixel(column, row, Color.rgba8888(1f, 1f, 1f, smoothStep(1f, 0.15f, sqrt(dx * dx + dy * dy))))
         }
         val texture = Texture(pixmap)
         texture.setFilter(TextureFilter.Linear, TextureFilter.Linear)

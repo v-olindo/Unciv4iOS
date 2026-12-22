@@ -295,6 +295,25 @@ internal class ArrowBuilder(private val field: TerrainField, private val grid: H
         writer.triangle(head, head + 1, head + 2)
     }
 
+    /** An arrow or bullet in flight, as a short streak
+     *  @param t How much of the way it has covered */
+    fun addShot(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, t: Float, rise: Float, color: Color) {
+        if (!writer.hasRoomFor(4)) return
+        val length = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)).coerceAtLeast(0.1f)
+        val sideX = -(z1 - z0) / length * SHOT_HALF_WIDTH
+        val sideZ = (x1 - x0) / length * SHOT_HALF_WIDTH
+        val packed = MeshWriter.packBytes(color.r, color.g, color.b, color.a)
+        val first = writer.vertexCount
+        for (at in floatArrayOf(t, (t + SHOT_LENGTH / length).coerceAtMost(1f))) for (side in intArrayOf(-1, 1)) {
+            writer.put(mix(x0, x1, at) + sideX * side)
+            writer.put(mix(y0, y1, at) + rise * length * at * (1 - at))
+            writer.put(mix(z0, z1, at) + sideZ * side)
+            writer.put(packed)
+        }
+        writer.triangle(first, first + 1, first + 2)
+        writer.triangle(first + 1, first + 3, first + 2)
+    }
+
     fun finish() {
         mesh?.dispose()
         mesh = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
@@ -309,5 +328,7 @@ internal class ArrowBuilder(private val field: TerrainField, private val grid: H
         private const val STEPS = 12
         private const val HALF_WIDTH = 0.055f
         private const val HEAD_LENGTH = 0.34f
+        private const val SHOT_HALF_WIDTH = 0.018f
+        private const val SHOT_LENGTH = 0.34f
     }
 }
