@@ -255,10 +255,12 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
             skin.get(SelectBox.SelectBoxStyle::class.java).apply {
                 font = Fonts.font
                 listStyle.font = Fonts.font
-                if (Display.isPhoneSized()) listStyle.selection = tallRows(listStyle.selection)
             }
             clearColor = skinStrings.skinConfig.clearColor
             ThemeStyles.apply(skin, skinStrings)
+            // After the theme, which replaces the selection
+            if (Display.isPhoneSized())
+                skin.get(SelectBox.SelectBoxStyle::class.java).listStyle.run { selection = tallRows(selection) }
             ThemeStyles.applyTouchSizes(skin)
         }
 
