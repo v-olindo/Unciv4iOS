@@ -95,6 +95,10 @@ class LensMapLayer(
         isVisible = true
     }
 
+    /** For the 3D map, which draws these its own way. [index] is a [Tile.zeroBasedIndex]. */
+    internal fun isInGrid(index: Int) = inGrid[index]
+    internal fun isInRange(index: Int) = inRange[index]
+
     /** Whether filling tiles to show something else would make this lens unreadable */
     fun usesFills() = hasFills
 

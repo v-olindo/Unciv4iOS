@@ -218,7 +218,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonDown() {
         if (isButtonMoved)
             return
-        if (GUI.isTouchPlatform) {
+        if (GUI.isTouchPlatform || tileGroup.layerCityButton.staysInPlace) {
             isButtonMoved = true
             return
         }
@@ -235,7 +235,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonUp() {
         if (!isButtonMoved)
             return
-        if (GUI.isTouchPlatform) {
+        if (GUI.isTouchPlatform || tileGroup.layerCityButton.staysInPlace) {
             isButtonMoved = false
             return
         }

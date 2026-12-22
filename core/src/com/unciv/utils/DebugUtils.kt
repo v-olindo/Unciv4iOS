@@ -31,6 +31,9 @@ object DebugUtils {
      *  is set up and so can't render it). */
     var SHOW_FPS: Boolean = false
 
+    /** Make the 3D map's shaders fail to compile, to test falling back to the 2D map */
+    var BREAK_3D_MAP: Boolean = false
+
     /** Simulate until this turn on the first "Next turn" button press.
      *  Does not update World View changes until finished.
      *  Set to 0 to disable.

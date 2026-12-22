@@ -58,6 +58,8 @@ object WorldMapTileUpdater {
         tileGroups[selectedTile]?.layerOverlay?.showHighlight(Color.WHITE)
         tileGroups[worldScreen.tileInspectionCard.tileView]?.layerOverlay?.showHighlight(Color.WHITE, 0.6f)
 
+        map3d?.update(civView)
+
         zoom(scaleX) // zoom to current scale, to set the size of the city buttons after "next turn"
     }
 

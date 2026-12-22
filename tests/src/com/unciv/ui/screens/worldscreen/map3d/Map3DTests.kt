@@ -1,0 +1,179 @@
+package com.unciv.ui.screens.worldscreen.map3d
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.utils.JsonReader
+import com.unciv.Constants
+import com.unciv.logic.map.HexMath
+import com.unciv.logic.map.MapShape
+import com.unciv.logic.map.MapSize
+import com.unciv.logic.map.TileMap
+import com.unciv.testing.GdxTestRunner
+import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import kotlin.random.Random
+
+@RunWith(GdxTestRunner::class)
+class Map3DTests {
+    private val ruleset = TestGame().ruleset
+
+    /** A world with every kind of terrain and some rivers, in no order at all */
+    private fun chaoticMap(worldWrap: Boolean): TileMap {
+        val tileMap = TileMap(16, 12, ruleset, worldWrap)
+        tileMap.mapParameters.apply {
+            shape = MapShape.rectangular
+            mapSize = MapSize(16, 12)
+            this.worldWrap = worldWrap
+        }
+        val random = Random(1)
+        val terrains = listOf(Constants.ocean, Constants.coast, Constants.grassland, Constants.desert, Constants.mountain, Constants.snow)
+        for (tile in tileMap.values) {
+            tile.baseTerrain = terrains.random(random)
+            tile.hasBottomRiver = random.nextInt(3) == 0
+            tile.hasBottomLeftRiver = random.nextInt(3) == 0
+            tile.hasBottomRightRiver = random.nextInt(3) == 0
+        }
+        tileMap.setTransients(ruleset)
+        for (tile in tileMap.values)
+            if (tile.isLand && random.nextInt(3) == 0) tile.addTerrainFeature(Constants.hill)
+        return tileMap
+    }
+
+    @Test
+    fun `tile positions match the 2D map`() {
+        val tileMap = chaoticMap(false)
+        val grid = HexGrid3D(tileMap)
+        for (tile in tileMap.values) {
+            val expected = HexMath.hex2WorldCoords(tile.position)
+            assertEquals(expected.x, grid.x[tile.zeroBasedIndex], 0.001f)
+            assertEquals(-expected.y, grid.z[tile.zeroBasedIndex], 0.001f)
+        }
+    }
+
+    @Test
+    fun `every point inside a hexagon belongs to its tile`() {
+        val grid = HexGrid3D(chaoticMap(false))
+        for (i in 0 until grid.size) for (corner in 0 until 6) {
+            val x = grid.x[i] + HexGrid3D.CORNER_X[corner] * 0.97f
+            val z = grid.z[i] + HexGrid3D.CORNER_Z[corner] * 0.97f
+            assertEquals(i, grid.tileAt(x, z))
+        }
+        assertEquals(-1, grid.tileAt(grid.maxX + 5f, 0f))
+    }
+
+    @Test
+    fun `every tile has its own texel`() {
+        val grid = HexGrid3D(chaoticMap(false))
+        assertEquals(grid.size, (0 until grid.size).map { grid.column[it] to grid.row[it] }.distinct().size)
+        assertTrue((0 until grid.size).all { grid.column[it] in 0 until grid.columns && grid.row[it] in 0 until grid.rows })
+    }
+
+    @Test
+    fun `neighbouring tiles agree on the land along their shared edge`() = assertNoSeams(chaoticMap(false))
+
+    @Test
+    fun `there is no seam where the world wraps around`() = assertNoSeams(chaoticMap(true))
+
+    private fun assertNoSeams(tileMap: TileMap) {
+        val grid = HexGrid3D(tileMap)
+        val field = TerrainField(grid)
+        val here = TerrainField.Sample()
+        val there = TerrainField.Sample()
+        var wrapped = 0
+        for (i in 0 until grid.size) for (k in 0 until 6) {
+            val neighbor = grid.neighbors[i * 6 + k]
+            if (neighbor < 0) continue
+            // The map may end differently for each of the two; only the inside has to match
+            if ((0 until 6).any { grid.neighbors[i * 6 + it] < 0 || grid.neighbors[neighbor * 6 + it] < 0 }) continue
+            val offsetX = grid.x[neighbor] - (grid.x[i] + HexGrid3D.NEIGHBOR_X[k])
+            if (offsetX != 0f) wrapped++
+            for (step in 0..6) {
+                val t = step / 6f
+                val x = grid.x[i] + HexGrid3D.CORNER_X[k] * (1 - t) + HexGrid3D.CORNER_X[(k + 1) % 6] * t
+                val z = grid.z[i] + HexGrid3D.CORNER_Z[k] * (1 - t) + HexGrid3D.CORNER_Z[(k + 1) % 6] * t
+                field.sample(i, x, z, here)
+                field.sample(neighbor, x + offsetX, z, there)
+                assertEquals("height", here.height, there.height, 0.002f)
+                assertEquals("red", here.r, there.r, 0.002f)
+                assertEquals("river", here.river, there.river, 0.01f)
+            }
+        }
+        assertEquals(grid.wrapWidth > 0f, wrapped > 0)
+    }
+
+    @Test
+    fun `tapping where a point is drawn finds that point`() {
+        val camera = Map3DCamera()
+        val view = Vector2()
+        val found = Vector3()
+        for (zoom in listOf(20f, 40f, 80f)) {
+            camera.update(12f, -7f, 1000f, 460f, zoom)
+            for (viewX in 100..900 step 200) for (viewY in 60..400 step 85) {
+                camera.pick(viewX.toFloat(), viewY.toFloat(), found) { _, _ -> 0f }
+                assertEquals(0f, found.y, 0.001f)
+                camera.project(found.x, found.y, found.z, view)
+                assertEquals(viewX.toFloat(), view.x, 0.5f)
+                assertEquals(viewY.toFloat(), view.y, 0.5f)
+                assertTrue(camera.isVisible(found.x, found.z, 0f))
+            }
+        }
+    }
+
+    @Test
+    fun `zoom means the same as on the 2D map at the centre of the view`() {
+        val camera = Map3DCamera()
+        camera.update(0f, 0f, 1000f, 460f, 40f)
+        assertEquals(500f, camera.project(0f, 0f, 0f, Vector2()).x, 0.1f)
+        assertEquals(230f, camera.project(0f, 0f, 0f, Vector2()).y, 0.1f)
+        assertEquals(540f, camera.project(1f, 0f, 0f, Vector2()).x, 0.1f)
+    }
+
+    @Test
+    fun `mountains hide what is behind them from a tap`() {
+        val camera = Map3DCamera()
+        camera.update(0f, 0f, 1000f, 460f, 40f)
+        val behind = camera.project(0f, 0f, -1.2f, Vector2())
+        val found = camera.pick(behind.x, behind.y, Vector3()) { _, z -> if (z in -1f..1f) 1.2f else 0f }
+        assertTrue("Found ${found.z}", found.z >= -1f)
+    }
+
+    @Test
+    fun `unit models fall back from nation to culture to generic to the replaced unit`() {
+        val files = hashSetOf("Warrior", "Warrior-Egypt", "Warrior-EastAsia", "Tank", "Tank-European")
+        val lookup = UnitModelLookup(files::contains, hashMapOf("China" to "EastAsia", "Egypt" to "Africa")::get)
+        assertEquals("Warrior-Egypt", lookup.find("Warrior", "Egypt", "", null))
+        assertEquals("Warrior-EastAsia", lookup.find("Warrior", "China", "", null))
+        assertEquals("Warrior", lookup.find("Warrior", "Rome", "", null))
+        assertEquals("A ruleset's own style wins", "Tank-European", lookup.find("Tank", "China", "European", null))
+        assertEquals("Warrior-Egypt", lookup.find("Jaguar", "Egypt", "", "Warrior"))
+        assertNull(lookup.find("Archer", "Egypt", "", null))
+    }
+
+    @Test
+    fun `shipped models keep to the rules in the architecture document`() {
+        val names = JsonReader().parse(Gdx.files.internal("Models3D/Cultures.json"))
+        val nations = names.flatMap { culture -> culture.map { it.asString() } }
+        assertEquals("Each nation has one culture", nations.size, nations.distinct().size)
+        assertEquals("Every playable nation has a culture", emptyList<String>(), ruleset.nations.values.filter { it.isMajorCiv }.map { it.name } - nations)
+
+        val models = Gdx.files.internal("Models3D/Units").list("g3dj")
+        assertTrue(models.isNotEmpty())
+        for (file in models) {
+            val data = G3dModelLoader(JsonReader()).loadModelData(file)
+            assertEquals(file.name(), 1, data.meshes.size)
+            assertTrue(file.name(), data.meshes[0].parts.single().indices.size / 3 <= 1000)
+            assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= 16)
+            assertEquals(file.name(), setOf("idle", "walk", "attack"), data.animations.map { it.id }.toSet())
+        }
+    }
+}

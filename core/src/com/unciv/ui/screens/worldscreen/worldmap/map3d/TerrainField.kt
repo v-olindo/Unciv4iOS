@@ -1,0 +1,349 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.unciv.Constants
+import com.unciv.logic.map.tile.Tile
+import com.unciv.models.ruleset.tile.TerrainType
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.round
+import kotlin.math.sqrt
+
+/**
+ *  The shape and colour of the land as one continuous function of world position.
+ *
+ *  Each point blends the tile it is in with that tile's neighbours. A tile's influence reaches [REACH], which is short enough that
+ *  every tile able to affect a shared edge is a neighbour of both tiles sharing it. So both compute the same value there, and the map has
+ *  no cracks and no visible hexagons.
+ */
+class TerrainField(private val grid: HexGrid3D) {
+
+    /** Result of [sample]. Reused by callers to avoid allocation. */
+    class Sample {
+        /** Height, negative under water */
+        var height = 0f
+        var r = 0f
+        var g = 0f
+        var b = 0f
+        /** Material weights choosing the shader's detail pattern */
+        var grass = 0f
+        var sand = 0f
+        var rock = 0f
+        var snow = 0f
+        /** 0 on a river, 1 away from any */
+        var river = 1f
+    }
+
+    private class Look(
+        val r: Float, val g: Float, val b: Float,
+        val grass: Float = 0f, val sand: Float = 0f, val rock: Float = 0f, val snow: Float = 0f,
+    )
+
+    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Mesa, Crater }
+
+    private val looks = arrayOfNulls<Look>(grid.size)
+    private val reliefs = Array(grid.size) { Relief.Flat }
+    /** Bits 0-5: river on that edge. Bits 6-11: river leading away from that corner, between two neighbours. */
+    private val rivers = IntArray(grid.size)
+    private val signatures = IntArray(grid.size)
+
+    // Frequencies are nudged so that a whole number of noise cells fits around a wrapping world
+    private val warpNoise = PeriodicNoise(0.9f)
+    private val hillNoise = PeriodicNoise(1.35f)
+    private val ridgeNoise = PeriodicNoise(1.15f)
+    private val fineNoise = PeriodicNoise(2.6f)
+
+    private inner class PeriodicNoise(frequency: Float) {
+        private val period = if (grid.wrapWidth == 0f) 0 else max(1, round(grid.wrapWidth * frequency).toInt())
+        private val scaleX = if (period == 0) frequency else period / grid.wrapWidth
+        private val scaleZ = frequency
+        operator fun invoke(x: Float, z: Float, seed: Int) = Noise3D.value(x * scaleX, z * scaleZ, seed, period)
+    }
+
+    init {
+        for (tile in grid.tileMap.tileList) readTile(tile)
+        for (i in 0 until grid.size) readCornerRivers(i)
+    }
+
+    /** Re-reads the map. Calls [onChanged] for each tile whose terrain is no longer what it was. */
+    fun refresh(tiles: List<Tile>, onChanged: (Int) -> Unit) {
+        var any = false
+        for (tile in tiles) {
+            val i = tile.zeroBasedIndex
+            if (signatures[i] == signature(tile)) continue
+            readTile(tile)
+            any = true
+            onChanged(i)
+        }
+        if (any) for (i in 0 until grid.size) readCornerRivers(i)
+    }
+
+    private fun signature(tile: Tile): Int {
+        var hash = tile.baseTerrain.hashCode()
+        for (feature in tile.terrainFeatures) hash = hash * 31 + feature.hashCode()
+        hash = hash * 31 + tile.naturalWonder.hashCode()
+        return hash * 8 + (if (tile.hasBottomLeftRiver) 1 else 0) + (if (tile.hasBottomRiver) 2 else 0) + (if (tile.hasBottomRightRiver) 4 else 0)
+    }
+
+    private fun readTile(tile: Tile) {
+        val i = tile.zeroBasedIndex
+        signatures[i] = signature(tile)
+        reliefs[i] = getRelief(tile)
+        looks[i] = getLook(tile, reliefs[i])
+
+        var bits = rivers[i] and 0b111.inv()
+        fun riverOn(edge: Int, isRiver: Boolean) {
+            if (isRiver) bits = bits or (1 shl edge) else bits = bits and (1 shl edge).inv()
+        }
+        riverOn(3, tile.hasBottomLeftRiver)
+        riverOn(4, tile.hasBottomRiver)
+        riverOn(5, tile.hasBottomRightRiver)
+        val tiles = grid.tileMap.tileList
+        fun neighbor(edge: Int) = grid.neighbors[i * 6 + edge].let { if (it < 0) null else tiles[it] }
+        riverOn(0, neighbor(0)?.hasBottomLeftRiver == true)
+        riverOn(1, neighbor(1)?.hasBottomRiver == true)
+        riverOn(2, neighbor(2)?.hasBottomRightRiver == true)
+        rivers[i] = bits
+    }
+
+    private fun readCornerRivers(i: Int) {
+        var bits = rivers[i] and 0b111111
+        for (corner in 0 until 6) {
+            // The edge leaving this corner separates neighbours (corner - 1) and (corner)
+            val neighbor = grid.neighbors[i * 6 + corner]
+            if (neighbor >= 0 && rivers[neighbor] and (1 shl (corner + 4) % 6) != 0) bits = bits or (64 shl corner)
+        }
+        rivers[i] = bits
+    }
+
+    private fun getRelief(tile: Tile): Relief {
+        val features = tile.terrainFeatures
+        return when {
+            Constants.ice in features -> Relief.Ice
+            ATOLL in features -> Relief.Atoll
+            tile.naturalWonder in PEAKS -> Relief.Mountain
+            tile.naturalWonder in MESAS -> Relief.Mesa
+            tile.naturalWonder in CRATERS -> Relief.Crater
+            tile.naturalWonder in WONDER_LAKES -> Relief.Lake
+            tile.baseTerrain == Constants.ocean -> Relief.Ocean
+            tile.baseTerrain == LAKES -> Relief.Lake
+            tile.isWater -> Relief.Coast
+            tile.naturalWonder != null -> Relief.Flat // drawn as a sprite standing on the tile
+            tile.baseTerrain == Constants.mountain -> Relief.Mountain
+            Constants.hill in features -> Relief.Hill
+            OASIS in features -> Relief.Oasis
+            MARSH in features -> Relief.Marsh
+            else -> Relief.Flat
+        }
+    }
+
+    private fun getLook(tile: Tile, relief: Relief): Look {
+        val base = when (relief) {
+            Relief.Ice -> ICE
+            Relief.Coast, Relief.Atoll -> SHALLOWS
+            Relief.Ocean -> DEEP
+            Relief.Lake -> LAKE
+            Relief.Mountain -> MOUNTAIN
+            Relief.Mesa -> RED_ROCK
+            Relief.Crater -> CRATER
+            else -> LOOKS[tile.baseTerrain] ?: moddedLook(tile)
+        }
+        val features = tile.terrainFeatures
+        return when {
+            Constants.jungle in features -> tint(base, 0.15f, 0.30f, 0.10f, 0.75f)
+            Constants.forest in features && base !== LOOKS[Constants.tundra] -> tint(base, 0.20f, 0.32f, 0.13f, 0.60f)
+            Constants.forest in features -> tint(base, 0.27f, 0.32f, 0.22f, 0.50f)
+            MARSH in features -> tint(base, 0.25f, 0.32f, 0.16f, 0.65f)
+            FLOOD_PLAINS in features -> tint(base, 0.42f, 0.55f, 0.20f, 0.75f)
+            OASIS in features -> tint(base, 0.36f, 0.56f, 0.20f, 0.55f)
+            "Fallout" in features -> tint(base, 0.40f, 0.42f, 0.22f, 0.60f)
+            else -> base
+        }
+    }
+
+    private fun tint(look: Look, r: Float, g: Float, b: Float, amount: Float) = Look(
+        mix(look.r, r, amount), mix(look.g, g, amount), mix(look.b, b, amount),
+        max(look.grass, amount), look.sand * (1 - amount), look.rock, look.snow * (1 - amount)
+    )
+
+    /** Terrain added by a mod: use the colour its ruleset gives for the minimap */
+    private fun moddedLook(tile: Tile): Look {
+        val terrain = tile.getBaseTerrain()
+        if (terrain.type == TerrainType.Water) return SHALLOWS
+        val color = terrain.getColor()
+        return Look(color.r * 0.85f, color.g * 0.85f, color.b * 0.85f, grass = 0.5f, sand = 0.3f)
+    }
+
+    /** Whether the land itself shows this natural wonder. The others need their sprite. */
+    fun shapesWonder(name: String) = name in PEAKS || name in MESAS || name in CRATERS || name in WONDER_LAKES
+
+    fun isWater(tile: Int) = when (reliefs[tile]) {
+        Relief.Coast, Relief.Ocean, Relief.Lake, Relief.Ice, Relief.Atoll -> true
+        else -> false
+    }
+
+    /** Height at a tile's centre, never below the water surface */
+    fun groundHeight(tile: Int, sample: Sample): Float = surfaceHeight(tile, grid.x[tile], grid.z[tile], sample)
+
+    /** Height of whatever is visible here: land, or the water surface */
+    fun surfaceHeight(tile: Int, x: Float, z: Float, sample: Sample): Float {
+        sample(tile, x, z, sample, heightOnly = true)
+        return max(0f, sample.height)
+    }
+
+    /**
+     *  @param tile The tile containing the point, or either of the tiles when it lies on an edge
+     *  @param x In the same wrap period as the tile's own position
+     */
+    fun sample(tile: Int, x: Float, z: Float, out: Sample, heightOnly: Boolean = false) {
+        val localX = x - grid.x[tile]
+        val localZ = z - grid.z[tile]
+
+        // Bend the blending so borders wander instead of following hexagon edges
+        val warpX = (warpNoise(x, z, 11) - 0.5f) * WARP + (fineNoise(x, z, 13) - 0.5f) * WARP * 0.5f
+        val warpZ = (warpNoise(x, z, 12) - 0.5f) * WARP + (fineNoise(x, z, 14) - 0.5f) * WARP * 0.5f
+
+        var weightSum = 0f
+        var height = 0f
+        var colorSum = 0f
+        var r = 0f
+        var g = 0f
+        var b = 0f
+        var grass = 0f
+        var sand = 0f
+        var rock = 0f
+        var snow = 0f
+        for (k in -1 until 6) {
+            val index = if (k < 0) tile else grid.neighbors[tile * 6 + k]
+            if (index < 0) continue
+            val dx = localX - (if (k < 0) 0f else NEIGHBOR_X[k])
+            val dz = localZ - (if (k < 0) 0f else NEIGHBOR_Z[k])
+            val warpedX = dx + warpX
+            val warpedZ = dz + warpZ
+            val falloff = 1 - (warpedX * warpedX + warpedZ * warpedZ) / (REACH * REACH)
+            if (falloff <= 0f) continue
+            val weight = falloff * falloff * falloff
+            weightSum += weight
+            height += weight * reliefHeight(index, x, z, sqrt(dx * dx + dz * dz), weight)
+            if (heightOnly) continue
+            val look = looks[index]!!
+            val colorWeight = weight * weight
+            colorSum += colorWeight
+            r += colorWeight * look.r
+            g += colorWeight * look.g
+            b += colorWeight * look.b
+            grass += colorWeight * look.grass
+            sand += colorWeight * look.sand
+            rock += colorWeight * look.rock
+            snow += colorWeight * look.snow
+        }
+        height /= weightSum
+
+        // Rivers meander more than borders do, and are nowhere the same width
+        val river = if (rivers[tile] == 0) 1f else riverDistance(
+            tile, localX, localZ,
+            (hillNoise(x, z, 15) - 0.5f) * MEANDER + warpX * 0.3f, (hillNoise(x, z, 16) - 0.5f) * MEANDER + warpZ * 0.3f
+        )
+        out.river = river
+        if (river < 1f && height > 0f) height = mix(min(height, 0.025f), height, smoothStep(0.25f, 1f, river))
+        out.height = height
+        if (heightOnly) return
+        out.r = r / colorSum
+        out.g = g / colorSum
+        out.b = b / colorSum
+        out.grass = grass / colorSum
+        out.sand = sand / colorSum
+        out.rock = rock / colorSum
+        out.snow = snow / colorSum
+    }
+
+    private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float, weight: Float): Float = when (reliefs[tile]) {
+        Relief.Flat -> 0.13f + 0.05f * hillNoise(x, z, 21)
+        Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
+        Relief.Mountain -> {
+            val ridge = 1 - abs(2 * ridgeNoise(x, z, 24) - 1)
+            val detail = 1 - abs(2 * fineNoise(x, z, 25) - 1)
+            0.2f + weight * (0.45f + 0.65f * ridge + 0.30f * detail + 0.55f * max(0f, 1 - distance))
+        }
+        Relief.Mesa -> 0.14f + 0.62f * smoothStep(0.74f, 0.52f, distance + 0.35f * (hillNoise(x, z, 31) - 0.5f)) + 0.05f * fineNoise(x, z, 32)
+        Relief.Crater -> 0.14f + 0.42f * smoothStep(0.34f, 0.04f, abs(distance - 0.52f)) - 0.09f * smoothStep(0.5f, 0.1f, distance) + 0.06f * fineNoise(x, z, 33)
+        Relief.Coast -> -0.16f - 0.04f * hillNoise(x, z, 26)
+        Relief.Ocean -> -0.62f
+        Relief.Lake -> -0.20f
+        Relief.Marsh -> -0.035f + 0.13f * fineNoise(x, z, 27)
+        Relief.Oasis -> mix(-0.16f, 0.14f, smoothStep(0.18f, 0.48f, distance + 0.2f * (fineNoise(x, z, 28) - 0.5f)))
+        Relief.Ice -> -0.10f + 0.24f * smoothStep(0.36f, 0.56f, fineNoise(x, z, 29))
+        Relief.Atoll -> -0.16f + 0.27f * smoothStep(0.24f, 0.05f, abs(distance - 0.55f)) * smoothStep(0.3f, 0.5f, hillNoise(x, z, 30))
+    }
+
+    /** Distance to the nearest river as a fraction of [RIVER_REACH], capped at 1 */
+    private fun riverDistance(tile: Int, localX: Float, localZ: Float, wobbleX: Float, wobbleZ: Float): Float {
+        val bits = rivers[tile]
+        if (bits == 0) return 1f
+        val px = localX + wobbleX
+        val pz = localZ + wobbleZ
+        var best = RIVER_REACH * RIVER_REACH
+        for (k in 0 until 6) {
+            val cornerX = CORNER_X[k]
+            val cornerZ = CORNER_Z[k]
+            if (bits and (1 shl k) != 0)
+                best = min(best, segmentDistance2(px, pz, cornerX, cornerZ, CORNER_X[(k + 1) % 6], CORNER_Z[(k + 1) % 6]))
+            if (bits and (64 shl k) != 0)
+                best = min(best, segmentDistance2(px, pz, cornerX, cornerZ, cornerX * 2, cornerZ * 2))
+        }
+        return min(1f, sqrt(best) / RIVER_REACH)
+    }
+
+    private fun segmentDistance2(px: Float, pz: Float, ax: Float, az: Float, bx: Float, bz: Float): Float {
+        val dx = bx - ax
+        val dz = bz - az
+        val t = (((px - ax) * dx + (pz - az) * dz) / (dx * dx + dz * dz)).coerceIn(0f, 1f)
+        val ex = px - ax - t * dx
+        val ez = pz - az - t * dz
+        return ex * ex + ez * ez
+    }
+
+    companion object {
+        /** How far from its centre a tile influences the land */
+        const val REACH = 1.6f
+        private const val WARP = 0.34f
+
+        // Base ruleset names that have no entry in Constants
+        const val LAKES = "Lakes"
+        const val ATOLL = "Atoll"
+        const val OASIS = "Oasis"
+        const val MARSH = "Marsh"
+        const val FLOOD_PLAINS = "Flood plains"
+
+        private const val MEANDER = 0.55f
+        /** Distance at which a river stops shaping its banks */
+        const val RIVER_REACH = 0.42f
+
+        private val PEAKS = hashSetOf(
+            "Mount Fuji", "Krakatoa", "Mount Kilimanjaro", "Mount Kailash", "Mount Sinai", "Sri Pada", "Cerro de Potosi",
+            "Rock of Gibraltar", "King Solomon's Mines"
+        )
+        private val MESAS = hashSetOf("Grand Mesa", "Uluru")
+        private val CRATERS = hashSetOf("Barringer Crater")
+        private val WONDER_LAKES = hashSetOf("Lake Victoria")
+
+        private val RED_ROCK = Look(0.72f, 0.38f, 0.22f, rock = 0.8f)
+        private val CRATER = Look(0.60f, 0.48f, 0.34f, rock = 0.7f)
+        private val SHALLOWS = Look(0.74f, 0.68f, 0.48f, sand = 1f)
+        private val DEEP = Look(0.30f, 0.34f, 0.36f, sand = 0.4f)
+        private val LAKE = Look(0.42f, 0.45f, 0.32f, sand = 0.5f)
+        private val ICE = Look(0.76f, 0.83f, 0.89f, snow = 1f)
+        private val MOUNTAIN = Look(0.45f, 0.42f, 0.38f, rock = 1f)
+        private val LOOKS = hashMapOf(
+            Constants.grassland to Look(0.38f, 0.53f, 0.19f, grass = 1f),
+            Constants.plains to Look(0.64f, 0.59f, 0.29f, grass = 0.7f, sand = 0.2f),
+            Constants.desert to Look(0.88f, 0.76f, 0.50f, sand = 1f),
+            Constants.tundra to Look(0.52f, 0.52f, 0.40f, grass = 0.5f, rock = 0.3f, snow = 0.12f),
+            Constants.snow to Look(0.76f, 0.80f, 0.86f, snow = 1f),
+        )
+    }
+}

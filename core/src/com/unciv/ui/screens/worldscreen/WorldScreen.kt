@@ -284,6 +284,7 @@ class WorldScreen(
         resizeDeferTimer?.cancel()
         events.stopReceiving()
         statusButtons.dispose()
+        mapHolder.map3d?.dispose()
         super.dispose()
     }
 

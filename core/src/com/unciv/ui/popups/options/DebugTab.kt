@@ -35,6 +35,7 @@ internal class DebugTab(
         addCheckbox("Show settler scores on tiles", DebugUtils::SHOW_SETTLER_SCORES, updateWorld = true)
         addCheckbox("Show tile image locations", DebugUtils::SHOW_TILE_IMAGE_LOCATIONS, updateWorld = true)
         addCheckbox("Show FPS", DebugUtils::SHOW_FPS, updateWorld = true)
+        addCheckbox("Break the 3D map (tests falling back to 2D)", DebugUtils::BREAK_3D_MAP)
 
         val curGameInfo = game.gameInfo
         if (curGameInfo != null) {

@@ -110,6 +110,10 @@ internal class DisplayTab(
 
         addCheckbox("Animate Unit movement button", settings::unitMovementButtonAnimation)
         addCheckbox("Animate Unit actions menu", settings::unitActionsTableAnimation)
+        addCheckbox("3D map", settings::map3d) { reloadWorldAndOptions() }
+        addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
+            settings.map3dAmbientFps = if (it) 15 else 0
+        }
 
         super.lateInitialize()
     }

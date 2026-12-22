@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.math.Interpolation
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.*
 import com.unciv.UncivGame
 import com.unciv.logic.map.*
@@ -38,6 +39,7 @@ import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.recordUndoCheckpoi
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
 import com.unciv.ui.screens.worldscreen.lens.LensMapLayer
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
 import com.unciv.utils.launchOnGLThread
@@ -64,6 +66,10 @@ class WorldMapHolder(
         private set
 
     lateinit var currentTileSetStrings: TileSetStrings
+
+    /** Draws the map when the 3D map is enabled, `null` otherwise */
+    internal var map3d: Map3DView? = null
+        private set
 
     init {
         if (Gdx.app.type == Application.ApplicationType.Desktop) this.setFlingTime(0f)
@@ -106,38 +112,51 @@ class WorldMapHolder(
 
         for (tileGroup in tileGroupsNew) tileGroups[tileGroup.tileView] = tileGroup
 
-        addClickListener()
-
         actor = tileGroupMap
         val bounds = (worldScreen.stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds
         setBounds(bounds.x, bounds.y, bounds.width / scaleX, bounds.height / scaleY)
         layout() // Fit the scroll pane to the contents - otherwise, setScroll won't work!
+
+        if (UncivGame.Current.settings.map3d) map3d = Map3DView.createOrNull(this, tileGroupMap)
+        else Map3DView.releaseScene()
+        addClickListener()
+    }
+
+    /** What a touch on the map landed on: a tile, or a city's button */
+    private class MapTarget(val tileView: TileView, val isCityButton: Boolean)
+
+    /** The same for the 2D and the 3D map, so that both react alike. Coordinates are those of the actor [addClickListener] listens to.
+     *  @return `null` for anything else, such as the button to move here */
+    private fun findTarget(x: Float, y: Float): MapTarget? {
+        val view = map3d
+        val hit = if (view == null) hitMap(x, y) ?: return null
+            else view.hitLabel(x, y) ?: return view.pickTile(x, y)?.let { MapTarget(it, false) }
+        // Parts of a city button can be hit on their own - without this such taps would be lost
+        for (actor in generateSequence(hit) { it.parent }) {
+            if (actor is CityButton) return MapTarget(actor.foreignCityView.getCenterTile(), true)
+            if (actor is WorldTileGroup) return MapTarget(actor.tileView, false)
+        }
+        return null
     }
 
     private fun addClickListener() {
         // ActivationListener-like listener to allow us to create only one listener for the entire worldmapholder instead of one per tile
         val listener = object : UncivActorGestureListener() {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
-                val hit = hitMap(x, y) ?: return
-                // Parts of a city button can be hit on their own - without this such taps would be lost
-                val child = generateSequence(hit) { it.parent }
-                    .firstOrNull { it is CityButton || it is WorldTileGroup } ?: return
-
-                if (child is CityButton) { // the city button can be below the tilegroup, since it moves down when first clicked
-                    onTileClicked(child.foreignCityView.getCenterTile(), fromCityButton = true)
+                val target = findTarget(x, y) ?: return
+                if (target.isCityButton) { // the city button can be below the tilegroup, since it moves down when first clicked
+                    onTileClicked(target.tileView, fromCityButton = true)
                     return
                 }
-                if (child is WorldTileGroup) {
-                    Concurrency.runOnGLThread("Sound") { SoundPlayer.play(UncivSound.Click) }
+                Concurrency.runOnGLThread("Sound") { SoundPlayer.play(UncivSound.Click) }
 
-                    if (button == 0) onTileClicked(child.tileView) // Regular click
-                    else if (button == 1) { // Right button click = move unit to tile
-                        val unit = worldScreen.bottomUnitTable.selectedUnit
-                        // Without a unit to move, this is the mouse equivalent of a long press
-                        if (!UncivGame.Current.settings.longTapMove || unit == null || unit.getTile() == child.tileView)
-                            worldScreen.inspectTile(child.tileView)
-                        else onTileRightClicked(unit, child.tileView)
-                    }
+                if (button == 0) onTileClicked(target.tileView) // Regular click
+                else if (button == 1) { // Right button click = move unit to tile
+                    val unit = worldScreen.bottomUnitTable.selectedUnit
+                    // Without a unit to move, this is the mouse equivalent of a long press
+                    if (!UncivGame.Current.settings.longTapMove || unit == null || unit.getTile() == target.tileView)
+                        worldScreen.inspectTile(target.tileView)
+                    else onTileRightClicked(unit, target.tileView)
                 }
             }
 
@@ -147,21 +166,21 @@ class WorldMapHolder(
                 if (actor.stage == null) return false
 
                 // City buttons have their own long press, see CityButton.setButtonActions
-                val child = hitMap(x, y) ?: return false
-                if (child !is WorldTileGroup) return false
+                val target = findTarget(x, y) ?: return false
+                if (target.isCityButton) return false
 
                 val unit = worldScreen.bottomUnitTable.selectedUnit
                 val movesUnit = UncivGame.Current.settings.longTapMove && Gdx.app.type == Application.ApplicationType.Android
-                if (!movesUnit || unit == null) return worldScreen.inspectTile(child.tileView)
+                if (!movesUnit || unit == null) return worldScreen.inspectTile(target.tileView)
 
                 Concurrency.run("WorldScreenClick") {
-                    onTileRightClicked(unit, child.tileView)
+                    onTileRightClicked(unit, target.tileView)
                 }
                 return true
             }
         }
 
-        tileGroupMap.addListener(listener)
+        if (map3d == null) tileGroupMap.addListener(listener) else addListener(listener)
     }
 
     /** Like [TileGroupMap.hit], but without dead zones: the squares tiles use to detect clicks are smaller than
@@ -397,6 +416,8 @@ class WorldMapHolder(
         targetTileView: TileView,
         pathToTile: List<TileView>
     ) {
+        map3d?.let { return it.animateMovement(selectedUnit, previousTileView, pathToTile) }
+
         val tileGroup = tileGroups[previousTileView]!!
 
         // Steal the current sprites to our new group
@@ -590,14 +611,15 @@ class WorldMapHolder(
     }
 
     /** Adds [actor] as a direct child of the TileGroupMap, rendered above all layer groups. */
-    fun addActorToTileGroupMap(actor: Actor) = tileGroupMap.addActor(actor)
+    fun addActorToTileGroupMap(actor: Actor) = map3d?.attach(actor, tileGroups.values.first()) ?: tileGroupMap.addActor(actor)
 
     fun addOverlayOnTileGroup(group: TileGroup, actor: Actor) {
 
         actor.center(group)
         actor.x += group.x
         actor.y += group.y
-        tileGroupMap.addActor(actor) // Add directly to TileGroupMap so toFront() places it above all layer groups
+        if (map3d != null) map3d!!.attach(actor, group as WorldTileGroup)
+        else tileGroupMap.addActor(actor) // Add directly to TileGroupMap so toFront() places it above all layer groups
         actor.toFront()
 
         actor.y += actor.height
@@ -607,13 +629,15 @@ class WorldMapHolder(
 
     /** Clear all arrows to be drawn on the next update. */
     fun resetArrows() {
+        map3d?.resetArrows()
         for (tile in tileGroups.asSequence())
             tile.value.layerMisc.resetArrows()
     }
 
     /** Add an arrow to draw on the next update. */
     fun addArrow(fromTileView: TileView, toTileView: TileView, arrowType: MapArrowType) {
-        tileGroups[fromTileView]?.layerMisc?.addArrow(toTileView, arrowType)
+        if (map3d != null) map3d!!.addArrow(fromTileView, toTileView, arrowType)
+        else tileGroups[fromTileView]?.layerMisc?.addArrow(toTileView, arrowType)
     }
 
     /**
@@ -675,7 +699,9 @@ class WorldMapHolder(
             worldScreen.bottomUnitTable.tileSelected(selectedTile!!, forceSelectUnit?.let { worldScreen.selectedGameView.getForeignMapUnitView(it).tryGetMapUnitView() })
 
         // The Y axis of [scrollY] is inverted - when at 0 we're at the top, not bottom - so we invert it back.
-        if (!scrollTo(tileGroup.x + tileGroup.width / 2, maxY - (tileGroup.y + tileGroup.width / 2), immediately))
+        val center = map3d?.mapPosition(tileGroup.tileView)
+            ?: Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y + tileGroup.width / 2)
+        if (!scrollTo(center.x, maxY - center.y, immediately))
             return false
 
         removeAction(blinkAction) // so we don't have multiple blinks at once
@@ -698,6 +724,7 @@ class WorldMapHolder(
 
     /** We don't want the city buttons becoming too large when zooming out */
     private fun clampCityButtonSize() {
+        if (map3d != null) return // it scales all its labels
         // use scaleX instead of zoomScale itself, because zoomScale might have been outside minZoom..maxZoom and thus not applied
         val clampedCityButtonZoom = 1 / scaleX
         if (clampedCityButtonZoom >= 1) {
@@ -751,7 +778,7 @@ class WorldMapHolder(
     }
 
     override fun restrictX(deltaX: Float): Float {
-        var result = scrollX - deltaX
+        var result = scrollX - (map3d?.correctDragX(deltaX) ?: deltaX)
         if (worldScreen.selectedGameView.spectatorMode) return result
 
         val exploredRegion = worldScreen.selectedGameView.civView.getCiv().exploredRegion
@@ -770,7 +797,7 @@ class WorldMapHolder(
     }
 
     override fun restrictY(deltaY: Float): Float {
-        var result = scrollY + deltaY
+        var result = scrollY + (map3d?.correctDragY(deltaY) ?: deltaY)
         if (worldScreen.selectedGameView.spectatorMode) return result
 
         val exploredRegion = worldScreen.selectedGameView.civView.getCiv().exploredRegion
@@ -786,7 +813,17 @@ class WorldMapHolder(
     }
 
     // For debugging purposes
-    override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
+    override fun draw(batch: Batch?, parentAlpha: Float) {
+        if (batch != null) map3d?.draw(batch)
+        super.draw(batch, parentAlpha)
+    }
+
+    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {
+        val view = map3d ?: return super.hit(x, y, touchable)
+        if (x < 0 || y < 0 || x >= width || y >= height) return null
+        return view.hitLabel(x, y) ?: this
+    }
+
     override fun act(delta: Float) = super.act(delta)
     override fun clear() = super.clear()
 }

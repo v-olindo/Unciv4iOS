@@ -16,6 +16,9 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
     // `parent.addAction(moveTo(...))` and have the action processed by the actable cityButtonMapLayer.
     private var cityButtonWrapper: Group? = null
 
+    /** Set by the 3D map, which positions the button itself: selecting the city then does not move it out of the way */
+    internal var staysInPlace = false
+
     fun moveUp() {
         cityButton?.moveButtonUp()
     }

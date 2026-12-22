@@ -2,6 +2,7 @@ package com.unciv.ui.components.tilegroups.layers
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.unciv.view.CivView
 import com.unciv.logic.lens.MapLens
 import com.unciv.ui.components.tilegroups.TileGroup
@@ -14,6 +15,11 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
     private var lensMarker: Image? = null
     private var fog: Image? = null
     private var unexplored: Image? = null
+
+    // For the 3D map, which draws these its own way
+    internal val highlightColor: Color? get() = highlight?.color
+    internal val hasCrosshair get() = crosshair != null
+    internal val lensMarkerImage: Drawable? get() = lensMarker?.drawable
 
     private fun getHighlight() = ImageGetter.getImage(strings.highlight).setHexagonSize()
     private fun getCrosshair() = ImageGetter.getImage(strings.crosshair).setHexagonSize()

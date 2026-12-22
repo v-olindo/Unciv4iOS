@@ -157,6 +157,8 @@ object BattleTableHelpers {
         attacker: CombatantView, damageToAttacker: Int,
         defender: CombatantView, damageToDefender: Int
     ) {
+        if (attacker is MapUnitCombatantView) mapHolder.map3d?.animateAttack(attacker.getUnitView(), defender.getTile())
+
         fun getMapActorsForCombatant(combatant: CombatantView): Sequence<Actor> =
             sequence {
                 val tileGroup = mapHolder.tileGroups[combatant.getTile()]!!
