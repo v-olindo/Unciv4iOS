@@ -250,7 +250,7 @@ class UncivTooltip <T: Actor>(
         ) {
             removeTooltips()
 
-            if (!(always || GUI.keyboardAvailable) || text.isEmpty()) return
+            if (!(always || GUI.showKeyboardHints) || text.isEmpty()) return
 
             val labelColor = BaseScreen.skinStrings.skinConfig.baseColor
             val label = if (hideIcons) text.toLabel(labelColor, fontSize = 38, hideIcons = true)
