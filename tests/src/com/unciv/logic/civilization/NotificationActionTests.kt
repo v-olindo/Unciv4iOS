@@ -24,8 +24,10 @@ class NotificationActionTests {
     @Before
     fun setUp() {
         testGame.makeHexagonalMap(5)
-        player = testGame.addCiv(isPlayer = true)
-        cityState = testGame.addCiv(cityStateType = testGame.ruleset.cityStateTypes.keys.first())
+        // Setting up a clone needs nations that are in the ruleset
+        val nations = testGame.ruleset.nations.values
+        player = testGame.addCiv(nations.first { it.isMajorCiv }, isPlayer = true)
+        cityState = testGame.addCiv(nations.first { it.isCityState })
         testGame.addCity(player, testGame.getTile(HexCoord.Zero))
         testGame.addCity(cityState, testGame.getTile(HexCoord.of(3, 0)))
         player.diplomacyFunctions.makeCivilizationsMeet(cityState)
