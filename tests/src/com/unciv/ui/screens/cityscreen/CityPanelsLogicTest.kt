@@ -13,6 +13,7 @@ import com.unciv.ui.screens.cityscreen.panels.ConstructionPreview
 import com.unciv.ui.screens.cityscreen.panels.ProductionCatalog
 import com.unciv.ui.screens.cityscreen.panels.ProductionTab
 import com.unciv.ui.screens.cityscreen.panels.QueueSelection
+import com.unciv.ui.screens.cityscreen.panels.getAnnexHappinessChange
 import com.unciv.ui.screens.cityscreen.panels.getTurnsToNextTile
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -194,5 +195,25 @@ class CityPanelsLogicTest {
         assertEquals(1, getTurnsToNextTile(25, 20, 4f))
         assertNull(getTurnsToNextTile(15, 20, 0f))
         assertNull(getTurnsToNextTile(15, 20, -3f))
+    }
+
+    @Test
+    fun `annexing changes happiness as predicted`() {
+        val enemy = testGame.addCiv()
+        for (population in listOf(1, 7, 12)) {
+            val tile = testGame.getTile(HexCoord.of(if (population == 1) -4 else if (population == 7) 4 else 0, if (population == 12) 4 else 0))
+            val puppet = testGame.addCity(enemy, tile, initialPopulation = population)
+            puppet.moveToCiv(civ)
+            puppet.isPuppet = true
+            puppet.cityStats.update()
+            val before = civ.getHappiness()
+            val predicted = getAnnexHappinessChange(puppet)
+            assertEquals("Predicting changes nothing", before, civ.getHappiness())
+            assertTrue(puppet.isPuppet)
+
+            puppet.annexCity()
+            assertEquals(before + predicted, civ.getHappiness())
+            assertTrue("An occupied city costs happiness", predicted < 0)
+        }
     }
 }

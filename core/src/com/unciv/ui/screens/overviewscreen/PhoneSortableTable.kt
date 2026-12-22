@@ -176,6 +176,7 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
             }
             if (label.prefWidth > maxCaptionWidth) {
                 label.wrap = true
+                label.width = maxCaptionWidth  // or the header height is measured for a single line
                 cell.add(label).width(maxCaptionWidth).row()
             } else cell.add(label).row()
         }

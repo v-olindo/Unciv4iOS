@@ -27,6 +27,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.images.padTopDescent
 import com.unciv.ui.popups.ConfirmPopup
+import com.unciv.ui.theme.dimWithReason
 import kotlin.math.roundToInt
 
 /** Quests, benefits and actions of a city-state */
@@ -178,7 +179,8 @@ internal class CityStateDesk(private val scene: DiplomacyScene, private val city
         actions += DeskAction("Demand Tribute", "OtherIcons/Banner", whenAtWar, isPossible = !isAtWar) { showTribute() }
         if (viewer.hasUnique(UniqueType.CityStateCanBeBoughtForGold)) {
             val cost = functions.getDiplomaticMarriageCost()
-            actions += DeskAction("Diplomatic Marriage", "OtherIcons/NationSwap", "[$cost] Gold", isPossible = functions.canBeMarriedBy(viewer)) { askToMarry(cost) }
+            actions += DeskAction("Diplomatic Marriage", "OtherIcons/NationSwap", "[$cost] Gold", isPossible = functions.canBeMarriedBy(viewer),
+                reason = getMissingGold(cost) ?: "They only marry into the family of a long-standing ally.") { askToMarry(cost) }
         }
         if (!viewer.gameInfo.ruleset.modOptions.hasUnique(UniqueType.DiplomaticRelationshipsCannotChange))
             actions += if (isAtWar) getPeaceAction() else MajorCivDesk.getWarAction(scene, cityState)
@@ -196,10 +198,19 @@ internal class CityStateDesk(private val scene: DiplomacyScene, private val city
 
     private fun getProtectionAction(): DeskAction {
         if (theirs.diplomaticStatus != DiplomaticStatus.Protector)
-            return DeskAction("Pledge to protect", "OtherIcons/Shield", if (isAtWar) "You are at war" else "", isPossible = functions.otherCivCanPledgeProtection(viewer)) {
+            return DeskAction("Pledge to protect", "OtherIcons/Shield", when {
+                isAtWar -> "You are at war"
+                theirs.hasFlag(DiplomacyFlags.RecentlyWithdrewProtection) -> "In [${theirs.getFlag(DiplomacyFlags.RecentlyWithdrewProtection)}] turns"
+                theirs.getInfluence() < 0 -> "Needs [0] influence"
+                else -> ""
+            }, reason = if (theirs.hasFlag(DiplomacyFlags.RecentlyWithdrewProtection) && !isAtWar)
+                "You revoked your protection recently. They will trust you again in [${theirs.getFlag(DiplomacyFlags.RecentlyWithdrewProtection)}] turns."
+                else if (isAtWar) "You are at war" else "Needs [0] influence", isPossible = functions.otherCivCanPledgeProtection(viewer)) {
                 confirm("Declare Protection of [${cityState.civName}]?", "Pledge to protect", true) { functions.addProtectorCiv(viewer) }
             }
-        return DeskAction("Revoke Protection", "OtherIcons/Shield", isPossible = functions.otherCivCanWithdrawProtection(viewer)) {
+        val boundFor = if (theirs.hasFlag(DiplomacyFlags.RecentlyPledgedProtection)) theirs.getFlag(DiplomacyFlags.RecentlyPledgedProtection) else 0
+        return DeskAction("Revoke Protection", "OtherIcons/Shield", if (boundFor > 0) "In [$boundFor] turns" else "",
+            reason = "You pledged this recently. You can take it back in [$boundFor] turns.", isPossible = functions.otherCivCanWithdrawProtection(viewer)) {
             confirm("Revoke protection for [${cityState.civName}]?", "Revoke Protection", false) { functions.removeProtectorCiv(viewer) }
         }
     }
@@ -236,11 +247,15 @@ internal class CityStateDesk(private val scene: DiplomacyScene, private val city
         }.open()
     }
 
-    private fun Table.addChoice(label: String, icon: String, note: String, isPossible: Boolean, action: () -> Unit) {
+    private fun Table.addChoice(label: String, icon: String, note: String, rejection: String?, action: () -> Unit) {
         val button = style.actionButton(scene.deskWidth, label, icon, note)
-        if (isPossible && scene.canAct) button.onClick { action() } else button.color.a = 0.5f
+        if (rejection == null && scene.canAct) button.onClick { action() }
+        else button.dimWithReason(if (!scene.canAct) notYourTurn else rejection!!)
         add(button).growX().height(style.touch).pad(3f).row()
     }
+
+    private fun getMissingGold(needed: Int) =
+        if (viewer.gold >= needed) null else "You need [${needed - viewer.gold}] more [Gold]"
 
     private fun Table.addTreasury() =
         add(style.text("Currently you have [${viewer.gold}] [Gold].", style.small, style.muted)).left().pad(4f, 10f, 6f, 10f).row()
@@ -250,7 +265,7 @@ internal class CityStateDesk(private val scene: DiplomacyScene, private val city
         table.addTreasury()
         for (amount in listOf(250, 500, 1000)) {
             val influence = functions.influenceGainedByGift(viewer, amount)
-            table.addChoice("Gift [$amount] gold (+[$influence] influence)", "StatIcons/Gold", "", viewer.gold >= amount) {
+            table.addChoice("Gift [$amount] gold (+[$influence] influence)", "StatIcons/Gold", "", getMissingGold(amount)) {
                 confirm("Give [$amount] gold to [${cityState.civName}]?", "Give a Gift", true) { functions.receiveGoldGift(viewer, amount) }
             }
         }
@@ -274,7 +289,7 @@ internal class CityStateDesk(private val scene: DiplomacyScene, private val city
         val table = Table()
         table.addTreasury()
         for ((tile, improvement) in getPossibleImprovements())
-            table.addChoice("Build [$improvement] on [${tile.tileResource}] (200 Gold)", "OtherIcons/Improvements", "", viewer.gold >= 200) {
+            table.addChoice("Build [$improvement] on [${tile.tileResource}] (200 Gold)", "OtherIcons/Improvements", "", getMissingGold(200)) {
                 confirm("Build [$improvement] on [${tile.tileResource}] (200 Gold)", "Gift Improvement", true) {
                     viewer.addGold(-200)
                     tile.stopWorkingOnImprovement()
@@ -301,13 +316,14 @@ internal class CityStateDesk(private val scene: DiplomacyScene, private val city
         addLine("Sum:", sum)
         table.add(style.wrapped("At least 0 to take gold, at least 30 and size 4 city for worker", style.small, style.muted)).growX().pad(4f, 10f, 8f, 10f).row()
 
+        val tooBrave = "They don't fear you enough for this."
         val choices = Table()
         val gold = "Take [${functions.goldGainedByTribute()}] gold (-15 Influence)"
-        choices.addChoice(gold, "StatIcons/Gold", "", functions.getTributeWillingness(viewer, demandingWorker = false) >= 0) {
+        choices.addChoice(gold, "StatIcons/Gold", "", if (functions.getTributeWillingness(viewer, demandingWorker = false) >= 0) null else tooBrave) {
             confirm("Demand tribute from [${cityState.civName}]?", gold, false) { functions.tributeGold(viewer) }
         }
         val worker = "Take worker (-50 Influence)"
-        choices.addChoice(worker, "StatIcons/Population", "", functions.getTributeWillingness(viewer, demandingWorker = true) >= 0) {
+        choices.addChoice(worker, "StatIcons/Population", "", if (functions.getTributeWillingness(viewer, demandingWorker = true) >= 0) null else tooBrave) {
             confirm("Demand tribute from [${cityState.civName}]?", worker, false) { functions.tributeWorker(viewer) }
         }
         scene.setDesk("Demand Tribute", table, choices, onBack = scene::showMain)
