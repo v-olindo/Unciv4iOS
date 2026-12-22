@@ -368,28 +368,33 @@ void main() {
     // Where the last wave has been
     float wetSand = smoothstep(0.024, 0.008, v_world.w + (fine.a - 0.5) * 0.02) * step(0.99, v_shape.z) * (1.0 - material.w);
     land *= 1.0 - 0.36 * wetSand;
-    float bank = smoothstep(0.75, 0.35, v_shape.z);
-    land = mix(land, land * vec3(0.72, 0.80, 0.62), bank * 0.7);
-    // Mud at the water's edge
-    land = mix(land, vec3(0.42, 0.35, 0.25), smoothstep(0.50, 0.42, v_shape.z + (fine.a - 0.5) * 0.10) * 0.55);
+    // Banks of a river: lush grass, then earth and gravel with ragged edges, dark where it is wet
+    float reach = v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08;
+    land = mix(land, land * vec3(0.74, 0.84, 0.62), smoothstep(0.80, 0.48, reach) * 0.7);
+    land = mix(land, mix(vec3(0.44, 0.36, 0.25), vec3(0.64, 0.58, 0.46), smoothstep(0.35, 0.65, fine.b)), smoothstep(0.54, 0.46, reach) * 0.9);
+    land *= 1.0 - 0.45 * smoothstep(0.45, 0.38, reach);
     float sunlit = groundSunlitAt(ground, normal);
     vec3 landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), max(snow, material.w) * 0.16 + wetSand * 0.35, u_toEye);
 #endif
 
     // Water
     float depth = max(-v_world.w, 0.0);
-    float river = smoothstep(0.40, 0.31, v_shape.z + (fine.a - 0.5) * 0.10);
+    float river = smoothstep(0.40, 0.36, v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
     vec3 color = landLight;
     vec3 memory = drawing(land);
 #ifdef HAS_WATER
     if (wet > 0.0) {
+        // The bed of a river is not in the mesh
+        float bed = smoothstep(0.40, 0.08, v_shape.z) * 0.24 * step(depth, 0.02);
+        float flows = river * step(depth, 0.02);
+        depth = max(depth, bed);
         float deep = smoothstep(0.12, 0.66, depth);
 #ifdef ECONOMY
         // Turquoise over sand, then teal, then the blue of the open sea, each fading into the next
         vec3 water = mix(vec3(0.36, 0.67, 0.64), vec3(0.17, 0.48, 0.55), smoothstep(0.0, 0.17, depth));
         water = mix(water, vec3(0.075, 0.27, 0.42), deep);
-        water = mix(water, vec3(0.17, 0.42, 0.48), river * (1.0 - deep) * smoothstep(0.10, 0.0, depth) * 0.8);
+        water = mix(water, mix(vec3(0.34, 0.46, 0.40), vec3(0.15, 0.42, 0.48), smoothstep(0.0, 0.16, depth)), flows * 0.85);
         water = mix(water, v_color.rgb * vec3(0.60, 0.82, 0.78), (1.0 - smoothstep(0.0, 0.13, depth)) * 0.40 * (1.0 - river));
         // v_color.a: where the wind ruffles the sea, in patches much larger than a tile
         water *= 0.93 + 0.13 * (waveA - 0.5) + (broad.a - 0.5) * 0.08 + 0.12 * v_color.a;
@@ -401,12 +406,13 @@ void main() {
         float wind = mix(0.35, 1.0, v_color.a) * mix(0.45, 1.0, smoothstep(0.02, 0.30, depth));
         vec2 slope = (waveA.rg + waveB.rg - 1.0) * wind * mix(0.45, 1.0, u_near);
         vec3 surface = normalize(vec3(slope.x * 0.62, 1.0, slope.y * 0.62));
-        float through = max(river * 0.10, depth);
+        float through = max(river * 0.02, depth);
         // The bottom, with a net of light on it, seen through water that swallows red first
-        vec3 bottom = v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95) * (0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth));
+        vec3 bottom = mix(v_color.rgb * v_color.rgb * vec3(1.05, 1.05, 0.95), vec3(0.19, 0.145, 0.085) * (0.7 + 0.6 * fine.b), flows);
+        bottom *= 0.85 + 0.8 * waveB.a * smoothstep(0.12, 0.02, depth) * (1.0 - 0.7 * flows);
         vec3 clear = exp(-through * vec3(19.0, 8.0, 6.2));
         vec3 body = mix(vec3(0.014, 0.112, 0.168), vec3(0.006, 0.040, 0.095), deep);
-        body = mix(body, vec3(0.045, 0.130, 0.120), river * (1.0 - deep));
+        body = mix(body, vec3(0.030, 0.128, 0.145), flows);
         vec3 sea = (bottom * clear + body * (1.0 - clear)) * (0.62 + 1.50 * sunlit);
         // Lighter where a wave leans away and lets light through
         sea *= 1.0 + slope.y * 0.75 + (broad.a - 0.5) * 0.16;
@@ -419,7 +425,9 @@ void main() {
         // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
         float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
         float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
-        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - river);
+        float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - flows);
+        // Here and there a river breaks over stones along its edge
+        foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
         foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam, 0.0, 0.9)), wet);
 #endif
