@@ -5,7 +5,7 @@ No picture of anyone else's is used. Likeness comes from historical portraits, s
 
 ```bash
 git clone --depth 1 https://github.com/makehumancommunity/makehuman      # base head and its shape targets, CC0
-python3 -m venv venv && venv/bin/pip install bpy pillow numpy scipy       # bpy 5.x is Blender without a window
+python3 -m venv venv && venv/bin/pip install bpy pillow numpy scipy numba       # bpy 5.x is Blender without a window
 export MAKEHUMAN=$PWD/makehuman
 venv/bin/python build.py --draft --out renders Sejong                     # 600 px, about 40 s with four cores
 venv/bin/python build.py --shots bust,medal --out renders                 # everyone, 800 px, about 1 min each

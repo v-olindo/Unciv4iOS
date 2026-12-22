@@ -13,8 +13,8 @@ def ramesses():
     b = Bust(sex="male", age=30, ancestry={"caucasian": .6, "african": .4}, weight=.42, muscle=.68, skin="#9a6440", lips="#8c4e3c", flush=.2, eyes="#1d110a", kohl=1.,
              shape={"head-oval": .6, "nose-hump": .5, "nose-scale-vert": .3, "nose-scale-depth": .3, "nose-scale-horiz": -.1, "cheek-bones": .3, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3,
                     "eye-scale": .2, "mouth-scale-horiz": .1},
-             expression={"mouth-corner-puller": .3}, gaze=(-14, 1))
-    b.brows("#15100d", points=((.09, .165), (.21, .20), (.37, .20), (.56, .13)), width=.03, count=700, length=.09, radius=.0026)
+             expression={"mouth-corner-puller": .3}, gaze=(-20, 1))
+    b.brows("#15100d", points=((.09, .139), (.21, .168), (.37, .168), (.56, .109)), width=.03, count=700, length=.09, radius=.0026)
     gold = w.gold()
     lapis = st.gem("lapis", "#1c3f94")
     # Nemes: pleated cloth of blue and gold over the head, spread behind the ears, falling in two lappets
@@ -72,8 +72,8 @@ def augustus():
              shape={"head-invertedtriangular": .6, "nose-hump": .35, "nose-scale-vert": .2, "nose-greek": .3, "cheek-bones": .4, "cheek-volume": -.2, "chin-width": -.2, "mouth-scale-horiz": -.1, "eye-scale": .12,
                     "ear-wing": .3},
              scalp=([(0, .74), (25, .72), (44, .64), (54, .50), (62, .30), (70, .06), (78, -.14), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], "#4a321e"),
-             expression={"mouth-compression": .25, "eyebrows-left-down": .4, "eyebrows-right-down": .4}, gaze=(-14, 1))
-    b.brows("#6a4a2c", points=((.08, .14), (.20, .16), (.36, .165), (.52, .10)), width=.042, count=420)
+             expression={"mouth-compression": .25, "eyebrows-left-down": .4, "eyebrows-right-down": .4}, gaze=(-20, 1))
+    b.brows("#6a4a2c", points=((.08, .118), (.20, .134), (.36, .139), (.52, .084)), width=.042, count=420)
     hair = st.hair_material("#6b4a2b", "#8c6638", .3, rough=.36)
     w.short_hair(b, hair, [(0, .70), (25, .68), (42, .58), (50, .42), (57, .18), (64, -.08), (74, -.22), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], length=.36, count=38000, forward=.7, lift=.06, clump=.72, clumps=85, curl=.35, frizz=.006)
     for i, (turn, sway) in enumerate(((-26, .10), (-17, .10), (-8, .09), (1, -.10), (9, -.10), (18, -.10), (28, -.09))):   # The forked locks that identify every statue of his
@@ -99,9 +99,9 @@ def augustus():
 def nebuchadnezzar():
     b = Bust(sex="male", age=48, ancestry={"caucasian": .85, "african": .15}, weight=.62, muscle=.62, skin="#b27f58", lips="#8f5040", flush=.25, eyes="#22140c", wrinkles=.40, kohl=.35,
              shape={"head-square": .2, "nose-hump": .75, "nose-scale-depth": .45, "nose-scale-vert": .25, "nose-volume": .2, "cheek-volume": .15, "eye-scale": .2}, stubble=.75, stubble_colour="#241a14",
-             expression={"mouth-compression": .2}, gaze=(-14, 1))
+             expression={"mouth-compression": .2}, gaze=(-20, 1))
     black = st.hair_material("#14100e", rough=.32)
-    b.brows("#14100e", points=((.05, .15), (.19, .19), (.36, .195), (.54, .11)), width=.05, count=650)
+    b.brows("#14100e", points=((.05, .126), (.19, .160), (.36, .164), (.54, .092)), width=.05, count=650)
     w.curled_beard(b, black, 1.12, .40, 10)
     # Hair in rows of curls to the shoulders
     for row in range(3):
@@ -149,9 +149,9 @@ def nebuchadnezzar():
 def darius():
     b = Bust(sex="male", age=45, weight=.52, muscle=.62, skin="#c08f68", lips="#96594a", flush=.3, eyes="#2f1d10", wrinkles=.35, kohl=.2,
              shape={"head-oval": .4, "nose-hump": 1., "nose-scale-depth": .55, "nose-scale-vert": .3, "nose-point": -.4, "cheek-bones": .35, "eye-scale": .15, "nose-scale-horiz": -.1}, stubble=.75, stubble_colour="#33221a",
-             expression={"mouth-compression": .2, "eyebrows-left-down": .2, "eyebrows-right-down": .2}, gaze=(-14, 1))
+             expression={"mouth-compression": .2, "eyebrows-left-down": .2, "eyebrows-right-down": .2}, gaze=(-20, 1))
     brown = st.hair_material("#2a1a11", rough=.32)
-    b.brows("#2a1a11", points=((.07, .14), (.20, .18), (.37, .19), (.55, .10)), width=.05, count=620)
+    b.brows("#2a1a11", points=((.07, .118), (.20, .151), (.37, .160), (.55, .084)), width=.05, count=620)
     w.curled_beard(b, brown, .92, .34, 9, .058)
     # Fringe of curls under the crown and the great bunch at the nape
     w.curls(b, brown, lambda p: b.hairline([(0, .46), (50, .42), (62, .22), (72, -.02), (84, -.2), (180, -.4)])(p) * smooth(.78, .7, p[:, 1]), 190, .085, seed=2)
@@ -197,8 +197,8 @@ def darius():
 def alexander():
     b = Bust(sex="male", age=28, weight=.42, muscle=.72, skin="#d6a27c", lips="#b2614f", flush=.4, eyes="#5c6e6a", wrinkles=.06,
              shape={"head-square": .2, "head-oval": .2, "nose-greek": .8, "nose-scale-vert": .15, "eye-scale": .3, "chin-prominent": .25, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3, "mouth-scale-horiz": -.1, "neck-scale-horiz": .2},
-             expression={"mouth-part-later": .15}, gaze=(-14, 5))
-    b.brows("#6e4a26", points=((.08, .14), (.20, .165), (.36, .16), (.52, .085)), width=.044, count=430)
+             expression={"mouth-part-later": .15}, gaze=(-20, 5))
+    b.brows("#6e4a26", points=((.08, .118), (.20, .139), (.36, .134), (.52, .071)), width=.044, count=430)
     tawny = st.hair_material("#8a5a2a", "#b8823f", .35, rough=.34)
     line = [(0, .80), (18, .78), (36, .66), (50, .54), (60, .32), (68, .06), (76, -.22), (84, -.25), (100, -.1), (140, -.46), (180, -.6)]
     w.short_hair(b, tawny, line, length=.5, count=16000, lift=.09, rise=.9, clump=.8, clumps=70, curl=.5, frizz=.01, down=.6)
@@ -247,8 +247,8 @@ def alexander():
 def dido():
     b = Bust(sex="female", age=30, ancestry={"caucasian": .85, "african": .15}, weight=.45, muscle=.42, skin="#cf9e78", lips="#a8483e", flush=.3, eyes="#3a2415", kohl=.75, rouge=.12,
              shape={"head-oval": .6, "nose-hump": .4, "nose-scale-vert": .2, "nose-scale-horiz": -.2, "eye-scale": .3, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3, "cheek-bones": .4, "chin-width": -.1},
-             scalp=([(0, .74), (30, .70), (55, .50), (75, .25), (95, .0), (130, -.4), (180, -.6)], "#1c120d"), expression={"mouth-compression": .1}, gaze=(-14, 1))
-    b.brows("#1c120d", points=((.08, .155), (.21, .195), (.37, .20), (.54, .12)), width=.032, count=460, radius=.0023)
+             scalp=([(0, .74), (30, .70), (55, .50), (75, .25), (95, .0), (130, -.4), (180, -.6)], "#1c120d"), expression={"mouth-compression": .1}, gaze=(-20, 1))
+    b.brows("#1c120d", points=((.08, .130), (.21, .164), (.37, .168), (.54, .101)), width=.032, count=460, radius=.0023)
     dark = st.hair_material("#1f130d", "#3a2416", .25, rough=.28)
     w.long_hair(b, dark, end=-2.3, front=62, width=1.18, wave=.055, waves=4.5, thickness=.14, count=34000)
     gold = w.gold()
@@ -293,9 +293,9 @@ def dido():
 def boudicca():
     b = Bust(sex="female", age=36, weight=.48, muscle=.62, skin="#e9bfa4", lips="#b4574a", flush=.65, eyes="#5b8a72", wrinkles=.12,
              shape={"head-square": .25, "head-oval": .3, "nose-scale-vert": .15, "nose-greek": .3, "cheek-bones": .5, "chin-prominent": .25, "chin-width": .15, "mouth-scale-horiz": .1, "eye-scale": .1},
-             expression={"mouth-compression": .45, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-14, 2),
+             expression={"mouth-compression": .45, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 2),
              scalp=([(0, .78), (30, .74), (55, .52), (75, .25), (95, .0), (130, -.4), (180, -.6)], "#7a3010"))
-    b.brows("#8a4218", points=((.08, .13), (.20, .165), (.36, .175), (.53, .10)), width=.036, count=380)
+    b.brows("#8a4218", points=((.08, .109), (.20, .139), (.36, .147), (.53, .084)), width=.036, count=380)
     red = st.hair_material("#a63c0e", "#cf6a22", .3, rough=.32)
     w.long_hair(b, red, end=-2.7, high=33, front=74, width=1.42, wave=.075, waves=4., thickness=.20, count=42000)
     for s in (1, -1):   # Two war braids in front
@@ -329,9 +329,9 @@ def boudicca():
 def attila():
     b = Bust(sex="male", age=45, ancestry={"asian": .8, "caucasian": .2}, weight=.62, muscle=.72, skin="#b58258", lips="#8f5444", flush=.4, eyes="#1f130b", wrinkles=.55,
              shape={"head-round": .4, "head-square": .4, "head-scale-horiz": .25, "nose-scale-horiz": .45, "nose-hump": -.3, "nose-scale-depth": -.2, "eye-scale": -.3, "cheek-bones": .7, "chin-width": .3, "neck-scale-horiz": .4},
-             expression={"mouth-compression": .4, "eyebrows-left-down": .6, "eyebrows-right-down": .6}, gaze=(-14, 1))
+             expression={"mouth-compression": .4, "eyebrows-left-down": .6, "eyebrows-right-down": .6}, gaze=(-20, 1))
     black = st.hair_material("#15100d", "#6d655d", .14, rough=.34)
-    b.brows("#15100d", points=((.09, .13), (.21, .17), (.37, .18), (.53, .11)), width=.045, count=420)
+    b.brows("#15100d", points=((.09, .109), (.21, .143), (.37, .151), (.53, .092)), width=.045, count=420)
     w.whiskers(b, black, .42, 1.5, 950, .0027)
     b.grow("chin", lambda p: b.beard_area(p, chin=.7, soul=1) * smooth(.24, .16, np.abs(p[:, 0])), 1000, .52, lambda p, t, r: np.stack([-r[:, 0] * 1.4 * t, -1 + 0 * p[:, 0], .3 - .3 * t + 0 * p[:, 0]], 1), black, lift=.04, rise=.4, clump=.6)
     b.grow("jaw", lambda p: b.beard_area(p, jaw=.4), 700, .16, lambda p, t, r: np.tile([0, -1., .1], (len(p), 1)), black, lift=.02, rise=.2)

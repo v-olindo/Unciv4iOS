@@ -50,7 +50,7 @@ class Surface:
 
 class Bust:
     def __init__(self, skin="#c98f6c", lips="#a85a4a", flush=.5, eyes="#5a3a22", gaze=(0, 0), wrinkles=.0, stubble=0., stubble_colour="#4a4a50",
-                 scalp=None, paint=None, lashes=.35, under=None, kohl=0., rouge=0., **person):
+                 scalp=None, paint=None, lashes=.35, weather=None, under=None, kohl=0., rouge=0., **person):
         self.head = h = Head(**person)
         self.wrinkles, self.lash = wrinkles, max(lashes, kohl)
         keep = h.body & (h.v[:, 1] > -5.2)
@@ -88,7 +88,7 @@ class Bust:
         if paint:
             colour = paint(self, colour)
         self.colour = colour
-        self.object = st.mesh("head", p, polygons, st.skin(skin), attributes={"colour": colour, "crease": crease * .5 + .5, "wet": wet})
+        self.object = st.mesh("head", p, polygons, st.skin(float(np.clip((person.get("age", 45) - 22) / 42, 0, 1)) if weather is None else weather), attributes={"colour": colour, "crease": crease * .5 + .5, "wet": wet})
 
         self.tree = cKDTree(p)
         on_head = p[:, 1] > h.chin[1] - .05
@@ -165,7 +165,7 @@ class Bust:
         # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
         for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .55), (ex + .36, ey + .20, .12, .22, .40), (.19, h.nose[1] + .10, .06, .22, .45),
                                   (0, h.mouth[1] - .15, .16, .04, .45), (ex - .13, ey + .05, .06, .14, .45)):
-            towards(base * np.array([.80, .67, .63]), .8 * k * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
+            towards(base * np.array([.80, .66, .61]), k * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
         if stubble:
             grey = np.array([int(stubble_colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255.
             towards(grey, stubble * self.beard_area(p, moustache=1, chin=1, jaw=1) * (1 - m["lips"]))
@@ -176,6 +176,8 @@ class Bust:
         lash = np.concatenate(h.lashes)
         d = cKDTree(lash[lash[:, 2] < np.median(lash[:, 2]) + .03]).query(p)[0]
         towards(np.array([.16, .09, .08]), (.12 + .4 * self.lash + .4 * kohl) * gauss(d, .014 + .022 * kohl))
+        upper = np.concatenate([self._edge(h.lashes[i]) for i in (1, 3)])   # The line under the upper lashes: what makes an eye read from afar
+        towards(np.array([.15, .09, .07]), .72 * gauss(cKDTree(upper).query(p)[0], .013) * smooth(ey - .02, ey + .03, y))
         if kohl > .5:
             for s in (1, -1):
                 line = st.spline([(s * (ex + .15), ey - .01), (s * (ex + .27), ey - .015), (s * (ex + .40), ey + .01)], 40)
@@ -185,6 +187,12 @@ class Bust:
         towards(np.array([.70, .33, .30]), .5 * gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .03))
         wet = np.clip(edge * .8 + .5 * m["nose"] * gauss(y - h.nose[1], .1) + gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .03), 0, 1)
         return np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4), wet
+
+    @staticmethod
+    def _edge(lash, n=40):
+        """The roots of a row of lashes as a line"""
+        root = lash[lash[:, 2] < np.quantile(lash[:, 2], .5)]
+        return st.spline(root[np.argsort(root[:, 0])][::3], n)
 
     def _mouth_line(self):
         return self.head.mouth[1] - .005

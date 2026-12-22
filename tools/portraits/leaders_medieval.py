@@ -15,9 +15,9 @@ HAIRLINE = [(0, .76), (25, .74), (44, .64), (54, .48), (62, .26), (70, .02), (78
 def harun():
     b = Bust(sex="male", age=40, ancestry={"caucasian": 1}, weight=.55, muscle=.5, skin="#c4946c", lips="#985a4a", flush=.3, eyes="#2f1d10", wrinkles=.22,
              shape={"head-oval": .5, "nose-hump": .6, "nose-scale-vert": .25, "nose-scale-depth": .35, "nose-point": -.25, "eye-scale": .2, "cheek-bones": .2, "eye-eyefold": -.2},
-             expression={"mouth-corner-puller": .15}, gaze=(-14, 1), stubble=.6, stubble_colour="#241a15")
+             expression={"mouth-corner-puller": .15}, gaze=(-20, 1), stubble=.6, stubble_colour="#241a15")
     black = st.hair_material("#17110e", rough=.33)
-    b.brows("#17110e", points=((.07, .145), (.20, .185), (.37, .19), (.54, .115)), width=.045, count=560)
+    b.brows("#17110e", points=((.07, .122), (.20, .155), (.37, .160), (.54, .097)), width=.045, count=560)
     w.beard(b, black, length=.58, count=16000, jaw=1, point=.55, clump=.5, curl=.6, frizz=.018, moustache_length=.34)
     w.short_hair(b, black, HAIRLINE, length=.2, count=7000)
     # The black of the Abbasids: turban and robe, with bands of gold script
@@ -46,8 +46,8 @@ def harun():
 def theodora():
     b = Bust(sex="female", age=36, weight=.25, muscle=.35, skin="#e9c7a8", lips="#b04a42", flush=.25, eyes="#2a1a10", wrinkles=.06, kohl=.45, rouge=.2,
              shape={"head-oval": .8, "head-invertedtriangular": .3, "eye-scale": .75, "nose-scale-vert": .35, "nose-scale-horiz": -.4, "nose-hump": .2, "mouth-scale-horiz": -.35, "chin-width": -.25, "cheek-volume": -.3, "cheek-bones": .3},
-             expression={"mouth-compression": .15}, gaze=(-14, 1))
-    b.brows("#241710", points=((.06, .20), (.20, .25), (.38, .245), (.56, .16)), width=.034, count=560, radius=.0025)
+             expression={"mouth-compression": .15}, gaze=(-20, 1))
+    b.brows("#241710", points=((.06, .168), (.20, .210), (.38, .206), (.56, .134)), width=.034, count=560, radius=.0025)
     dark = st.hair_material("#241710", rough=.3)
     # Hair rolled in a thick padded band
     a = np.linspace(-118, 118, 60)
@@ -96,8 +96,8 @@ def theodora():
 def wu():
     b = Bust(sex="female", age=48, ancestry={"asian": 1}, weight=.72, muscle=.4, skin="#ecccb0", lips="#b3282a", flush=.15, eyes="#22140c", wrinkles=.10, rouge=.45,
              shape={"head-round": .3, "head-oval": .3, "head-fat": .4, "cheek-volume": .3, "nose-scale-horiz": -.2, "mouth-scale-horiz": -.35, "mouth-upperlip-volume": .3, "chin-width": .1, "eye-eyefold": .1, "neck-double": .2},
-             scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#0f0b0a"), expression={"mouth-compression": .25}, gaze=(-14, 1))
-    b.brows("#1a1210", points=((.10, .19), (.22, .235), (.38, .245), (.52, .20)), width=.050, count=620, length=.10, radius=.0025)
+             scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#0f0b0a"), expression={"mouth-compression": .25}, gaze=(-20, 1))
+    b.brows("#1a1210", points=((.10, .160), (.22, .197), (.38, .206), (.52, .168)), width=.050, count=620, length=.10, radius=.0025)
     # The painted flower on the brow and dots beside the mouth, as at the Tang court
     red = st.plain("vermilion", "#c0201e", rough=.6)
     for a in np.linspace(0, 2 * np.pi, 6)[:-1]:
@@ -163,9 +163,9 @@ def nobunaga():
     b = Bust(sex="male", age=44, ancestry={"asian": 1}, weight=.28, muscle=.5, skin="#dfb48c", lips="#a5604f", flush=.2, eyes="#20130b", wrinkles=.30,
              shape={"head-oval": .6, "head-invertedtriangular": .4, "head-scale-vert": .2, "nose-scale-vert": .4, "nose-hump": .45, "nose-scale-depth": .3, "nose-scale-horiz": -.3, "cheek-bones": .4, "cheek-volume": -.4, "eye-scale": -.05},
              scalp=([(0, 1.3), (56, 1.2), (66, .52), (74, .20), (84, -.15), (100, -.1), (140, -.4), (180, -.5)], "#3a3230"),
-             expression={"mouth-compression": .4, "eyebrows-left-down": .4, "eyebrows-right-down": .4, "eyebrows-left-extern-up": .4, "eyebrows-right-extern-up": .4}, gaze=(-14, 1))
+             expression={"mouth-compression": .4, "eyebrows-left-down": .4, "eyebrows-right-down": .4, "eyebrows-left-extern-up": .4, "eyebrows-right-extern-up": .4}, gaze=(-20, 1))
     black = st.hair_material("#14100e", rough=.25)
-    b.brows("#14100e", points=((.09, .125), (.21, .165), (.37, .19), (.53, .15)), width=.034, count=360, radius=.0022)
+    b.brows("#14100e", points=((.09, .105), (.21, .139), (.37, .160), (.53, .126)), width=.034, count=360, radius=.0022)
     w.whiskers(b, black, .15, .9, 420, .0023)
     b.grow("chin", lambda p: b.beard_area(p, soul=1, chin=.6) * smooth(.10, .06, np.abs(p[:, 0])), 260, .17, lambda p, t, r: np.tile([0, -1., .2], (len(p), 1)), black, lift=.02, radius=.0023)
     # Shaven crown; sides combed back into a folded topknot
@@ -212,9 +212,9 @@ def nobunaga():
 def suleiman():
     b = Bust(sex="male", age=43, weight=.25, muscle=.45, skin="#d3a27e", lips="#a0604f", flush=.3, eyes="#3a2618", wrinkles=.34,
              shape={"head-oval": .7, "head-scale-vert": .15, "nose-hump": .9, "nose-scale-depth": .55, "nose-scale-vert": .4, "nose-point": -.6, "nose-scale-horiz": -.2, "cheek-volume": -.4, "cheek-bones": .3, "neck-scale-vert": .3, "chin-width": -.2},
-             expression={"mouth-compression": .4}, gaze=(-14, 1))
+             expression={"mouth-compression": .4}, gaze=(-20, 1))
     brown = st.hair_material("#3a2417", rough=.34)
-    b.brows("#2f1d13", points=((.08, .145), (.20, .185), (.37, .19), (.54, .11)), width=.036, count=430)
+    b.brows("#2f1d13", points=((.08, .122), (.20, .155), (.37, .160), (.54, .092)), width=.036, count=430)
     w.whiskers(b, brown, .44, .85, 1500, .0027, up=.15)
     b.grow("stubble", lambda p: b.beard_area(p, jaw=.9, chin=.9), 9000, .10, lambda p, t, r: np.tile([0, -1., .15], (len(p), 1)), brown, lift=.015, rise=.2, clump=.1, radius=.0024)
     w.short_hair(b, brown, HAIRLINE, length=.15, count=6000)
@@ -270,9 +270,9 @@ def suleiman():
 def hiawatha():
     b = Bust(sex="male", age=38, ancestry={"asian": .5, "caucasian": .5}, weight=.40, muscle=.66, skin="#a9704a", lips="#8f5140", flush=.3, eyes="#1f130b", wrinkles=.22,
              shape={"head-oval": .3, "head-square": .2, "nose-hump": .75, "nose-scale-depth": .4, "nose-scale-vert": .3, "cheek-bones": .7, "mouth-scale-horiz": .2, "chin-prominent": .2, "eye-scale": .05},
-             expression={"mouth-compression": .25}, gaze=(-14, 2))
+             expression={"mouth-compression": .25}, gaze=(-20, 2))
     black = st.hair_material("#120e0c", rough=.25)
-    b.brows("#120e0c", points=((.09, .13), (.21, .16), (.37, .165), (.52, .095)), width=.036, count=360, radius=.0023)
+    b.brows("#120e0c", points=((.09, .109), (.21, .134), (.37, .139), (.52, .080)), width=.036, count=360, radius=.0023)
     w.long_hair(b, black, end=-2.3, front=80, width=1.1, wave=.012, waves=2, thickness=.09, count=30000)
     # Gustoweh of the Mohawk: a cap covered in split turkey feathers, band of quillwork, three eagle feathers upright
     hide = st.cloth("hide", "#8a5a36", rough=.95, weave=30)
@@ -329,9 +329,9 @@ def kamehameha():
     b = Bust(sex="male", age=58, ancestry={"asian": .5, "african": .5}, weight=.72, muscle=.8, skin="#7a4c31", lips="#6f4034", flush=.2, eyes="#1a0f09", wrinkles=.65,
              shape={"head-square": .6, "head-rectangular": .3, "nose-scale-horiz": .55, "nose-volume": .4, "nose-nostrils-width": .4, "mouth-lowerlip-volume": .6, "mouth-upperlip-volume": .5, "mouth-scale-horiz": .3, "cheek-bones": .5, "chin-width": .4,
                     "eye-bag": .5, "neck-scale-horiz": .5},
-             expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-14, 1))
+             expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 1))
     grey = st.hair_material("#5a544e", "#b5aea4", .45, rough=.4)
-    b.brows("#3a3430", points=((.08, .13), (.21, .17), (.38, .175), (.54, .10)), width=.05, count=420, second="#9a948a", share=.4)
+    b.brows("#3a3430", points=((.08, .109), (.21, .143), (.38, .147), (.54, .084)), width=.05, count=420, second="#9a948a", share=.4)
     w.short_hair(b, grey, HAIRLINE, length=.22, count=16000, clump=.3, curl=1.6, frizz=.03, lift=.06)
     # Mahiole: the crested helmet of feathers
     def down_feathers(rows, colour, wrap, count, length=.09, seed=0, mask=None):
@@ -407,9 +407,9 @@ def kamehameha():
 def ramkhamhaeng():
     b = Bust(sex="male", age=38, ancestry={"asian": 1}, weight=.45, muscle=.62, skin="#b8835a", lips="#94564a", flush=.2, eyes="#1e120b", wrinkles=.12,
              shape={"head-oval": .7, "nose-scale-vert": .25, "nose-scale-horiz": .15, "nose-hump": .1, "mouth-lowerlip-volume": .5, "mouth-upperlip-volume": .5, "mouth-scale-horiz": .1, "ear-lobe": .8, "eye-eyefold": -.2, "eye-scale": .05},
-             expression={"mouth-corner-puller": .3, "mouth-compression": .1}, gaze=(-14, 0))
+             expression={"mouth-corner-puller": .3, "mouth-compression": .1}, gaze=(-20, 0))
     black = st.hair_material("#14100e", rough=.28)
-    b.brows("#14100e", points=((.07, .17), (.20, .215), (.37, .215), (.54, .13)), width=.028, count=460, radius=.0023)
+    b.brows("#14100e", points=((.07, .143), (.20, .181), (.37, .181), (.54, .109)), width=.028, count=460, radius=.0023)
     w.whiskers(b, black, .09, .8, 420, .002)
     w.short_hair(b, black, HAIRLINE, length=.12, count=9000, clump=.1, frizz=.004, lift=.03)
     gold = w.gold()
@@ -457,9 +457,9 @@ def ramkhamhaeng():
 def askia():
     b = Bust(sex="male", age=52, ancestry={"african": 1}, weight=.48, muscle=.62, skin="#4f3224", lips="#5a342b", flush=.05, eyes="#170d08", wrinkles=.45,
              shape={"head-oval": .5, "head-rectangular": .2, "nose-scale-vert": .15, "nose-scale-horiz": .1, "cheek-bones": .5, "cheek-volume": -.2, "chin-prominent": .1, "eye-bag": .3},
-             expression={"mouth-compression": .2, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-14, 1), stubble=.5, stubble_colour="#1a1210")
+             expression={"mouth-compression": .2, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-20, 1), stubble=.5, stubble_colour="#1a1210")
     grey = st.hair_material("#2a2422", "#a59e95", .38, rough=.45)
-    b.brows("#1a1412", points=((.09, .13), (.21, .165), (.37, .17), (.53, .10)), width=.045, count=460, second="#8a847c", share=.2)
+    b.brows("#1a1412", points=((.09, .109), (.21, .139), (.37, .143), (.53, .084)), width=.045, count=460, second="#8a847c", share=.2)
     w.beard(b, grey, length=.26, count=17000, jaw=1, point=.4, clump=.2, frizz=.03, curl=2., curl_size=.02, moustache_length=.16, lift=.05)
     # Turban wound under the chin, as worn on the road to Mecca and across the Sahara
     indigo = st.cloth("indigo", "#1d2f5e", rough=.7, sheen=.9, weave=110, strength=.3)
@@ -497,8 +497,8 @@ def askia():
 def genghis():
     b = Bust(sex="male", age=60, ancestry={"asian": 1}, weight=.80, muscle=.6, skin="#c4906a", lips="#9c5c4c", flush=.55, eyes="#22150d", wrinkles=.42,
              shape={"head-round": .5, "head-square": .3, "head-scale-horiz": .2, "head-fat": .3, "nose-scale-horiz": .25, "nose-volume": .2, "eye-scale": -.12, "cheek-bones": .5, "cheek-volume": .2, "eye-eyefold": .2, "neck-scale-vert": -.3},
-             expression={"mouth-compression": .3}, gaze=(-14, 1))
-    b.brows("#4a4038", points=((.10, .165), (.22, .19), (.38, .19), (.53, .13)), width=.034, count=280, second="#a8a096", share=.35, radius=.0022)
+             expression={"mouth-compression": .3}, gaze=(-20, 1))
+    b.brows("#4a4038", points=((.10, .139), (.22, .160), (.38, .160), (.53, .109)), width=.034, count=280, second="#a8a096", share=.35, radius=.0022)
     grey = st.hair_material("#6d655d", "#cfc8bc", .5, rough=.4)
     w.whiskers(b, grey, .30, 1.35, 800, .0026)
     b.grow("beard", lambda p: b.beard_area(p, chin=1, soul=1, jaw=.12, neck=.05), 2600, lambda r: 1.25 - 1.2 * np.abs(r[:, 0]), lambda p, t, r: np.stack([-r[:, 0] * .9 * t, -1 + 0 * p[:, 0], .30 - .42 * t + 0 * p[:, 0]], 1),
@@ -534,9 +534,9 @@ def genghis():
 def pachacuti():
     b = Bust(sex="male", age=45, ancestry={"asian": .6, "caucasian": .4}, weight=.48, muscle=.66, skin="#a5683f", lips="#8c4c3b", flush=.35, eyes="#1d110a", wrinkles=.32,
              shape={"head-square": .3, "head-oval": .2, "nose-hump": .95, "nose-scale-depth": .5, "nose-scale-vert": .3, "nose-point": -.4, "cheek-bones": .8, "mouth-scale-horiz": .2, "mouth-lowerlip-volume": .3, "chin-prominent": .2},
-             expression={"mouth-compression": .4, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-14, 2))
+             expression={"mouth-compression": .4, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-20, 2))
     black = st.hair_material("#110d0b", rough=.25)
-    b.brows("#110d0b", points=((.09, .13), (.21, .16), (.37, .165), (.52, .095)), width=.038, count=380, radius=.0023)
+    b.brows("#110d0b", points=((.09, .109), (.21, .134), (.37, .139), (.52, .080)), width=.038, count=380, radius=.0023)
     w.short_hair(b, black, [(0, .60), (40, .56), (56, .40), (66, .10), (76, -.25), (100, -.35), (180, -.5)], length=.5, count=30000, forward=1., lift=.06, clump=.3, frizz=.004, down=1.1)
     gold = w.gold()
     red, yellow = st.hair_material("#b3141a", name="redwool", rough=.6), st.hair_material("#e2b01f", name="yellowwool", rough=.6)
@@ -598,9 +598,9 @@ def pachacuti():
 def harald():
     b = Bust(sex="male", age=52, weight=.62, muscle=.78, skin="#d9a98c", lips="#a6604f", flush=.7, eyes="#7597ab", wrinkles=.55,
              shape={"head-square": .5, "head-rectangular": .3, "nose-scale-vert": .1, "nose-volume": .3, "nose-hump": .2, "cheek-bones": .3, "chin-width": .3, "eye-scale": -.1, "neck-scale-horiz": .4},
-             scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#8a5f34"), expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-14, 1))
+             scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#8a5f34"), expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 1))
     fair = st.hair_material("#a8743a", "#d8c6a8", .28, rough=.36)
-    b.brows("#8a6236", points=((.08, .12), (.21, .16), (.38, .165), (.54, .09)), width=.055, count=620, length=.17)
+    b.brows("#8a6236", points=((.08, .101), (.21, .134), (.38, .139), (.54, .076)), width=.055, count=620, length=.17)
     w.long_hair(b, fair, end=-1.9, high=34, front=78, width=1.25, wave=.045, waves=3.5, thickness=.15, count=34000)
     w.beard(b, fair, length=.62, count=20000, jaw=1, point=.45, clump=.55, frizz=.022, moustache_length=.46, lift=.10, droop=1.1)
     c = b.head.chin
@@ -652,9 +652,9 @@ def pacal():
     b = Bust(sex="male", age=36, ancestry={"asian": .7, "caucasian": .3}, weight=.32, muscle=.56, skin="#a3663d", lips="#8c4a38", flush=.2, eyes="#1c1009", wrinkles=.12,
              shape={"head-oval": .8, "head-scale-vert": .45, "head-back-scale-depth": .2, "forehead-scale-vert": .8, "forehead-trans": -.7, "nose-hump": 1., "nose-greek": 1., "nose-scale-depth": .75, "nose-scale-vert": .6, "nose-point": -.4,
                     "mouth-lowerlip-volume": .7, "mouth-upperlip-volume": .6, "cheek-bones": .6, "cheek-volume": -.3, "eye-eyefold-angle": .3, "chin-prominent": -.2},
-             expression={"mouth-part-later": .15}, gaze=(-14, 0))
+             expression={"mouth-part-later": .15}, gaze=(-20, 0))
     black = st.hair_material("#110d0b", rough=.25)
-    b.brows("#110d0b", points=((.09, .15), (.21, .18), (.37, .18), (.52, .10)), width=.026, count=260, radius=.0021)
+    b.brows("#110d0b", points=((.09, .126), (.21, .151), (.37, .151), (.52, .084)), width=.026, count=260, radius=.0021)
     w.short_hair(b, black, [(0, .70), (40, .64), (54, .44), (64, .10), (76, -.2), (100, -.2), (180, -.5)], length=.7, count=22000, lift=.06, clump=.5, down=-.6, rise=.8)
     jade, dark, shell = ornament.mosaic("jade", "#3f9a72", "#8cc9a0", 17., "#1a2a20"), st.gem("jadebead", "#2f8a63"), st.plain("shell", "#efe4cf", rough=.35, coat=.5)
     red = st.gem("spondylus", "#c2442a")
@@ -720,7 +720,7 @@ def pacal():
 @sitter("Envoy", centre=(0, -.40, -.4), height=4.5)
 def envoy():
     """For leaders without a portrait: someone who speaks for them. Grey, so that the game can tint it"""
-    b = Bust(sex="male", age=40, weight=.45, skin="#8a8a8a", lips="#6e6e6e", flush=0., eyes="#303030", wrinkles=.2, expression={"mouth-compression": .3}, gaze=(-14, 0))
+    b = Bust(sex="male", age=40, weight=.45, skin="#8a8a8a", lips="#6e6e6e", flush=0., eyes="#303030", wrinkles=.2, expression={"mouth-compression": .3}, gaze=(-20, 0))
     b.brows("#3a3a3a")
     grey = st.hair_material("#3a3a3a", rough=.4)
     w.beard(b, grey, length=.25, count=8000, jaw=1, clump=.4)

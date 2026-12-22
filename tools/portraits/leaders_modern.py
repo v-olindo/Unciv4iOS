@@ -14,8 +14,8 @@ def napoleon():
     b = Bust(sex="male", age=40, weight=.68, muscle=.5, skin="#e0b698", lips="#b3695c", flush=.35, eyes="#6e7f88", wrinkles=.16, stubble=.10, stubble_colour="#77706c",
              shape={"head-round": .35, "head-fat": .35, "head-square": .2, "nose-scale-vert": .15, "nose-hump": .2, "nose-point": -.1, "chin-prominent": .45, "chin-cleft": .3, "mouth-scale-horiz": -.1,
                     "mouth-upperlip-height": -.1, "cheek-volume": .2, "neck-scale-vert": -.4},
-             expression={"mouth-compression": .4, "eyebrows-left-down": .25, "eyebrows-right-down": .25}, gaze=(-14, 1))
-    b.brows("#3a2b20", points=((.09, .135), (.21, .16), (.37, .165), (.52, .10)), width=.038, count=380, radius=.0023)
+             expression={"mouth-compression": .4, "eyebrows-left-down": .25, "eyebrows-right-down": .25}, gaze=(-20, 1))
+    b.brows("#3a2b20", points=((.09, .113), (.21, .134), (.37, .139), (.52, .084)), width=.038, count=380, radius=.0023)
     brown = st.hair_material("#3b291c", rough=.34)
     w.short_hair(b, brown, [(0, .84), (25, .80), (42, .60), (54, .48), (62, .28), (70, .04), (78, -.18), (84, -.2), (100, -.1), (140, -.42), (180, -.5)], length=.24, count=17000, forward=.5, lift=.035, clump=.5, frizz=.01)
     for i, (x, end) in enumerate(((.02, .50), (-.10, .56), (.13, .58))):  # The lock on the forehead
@@ -68,9 +68,9 @@ def bismarck():
     b = Bust(sex="male", age=68, weight=.80, muscle=.6, skin="#dcae92", lips="#a9665a", flush=.5, eyes="#7d93a0", wrinkles=.85,
              shape={"head-square": .4, "head-fat": .45, "head-scale-vert": .12, "nose-volume": .3, "nose-scale-horiz": .2, "eye-bag": .7, "eye-eyefold": -.4, "forehead-scale-vert": .3, "neck-double": .4,
                     "cheek-volume": .3, "neck-scale-vert": -.3, "ear-scale": .25},
-             expression={"mouth-compression": .4, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-14, 2))
+             expression={"mouth-compression": .4, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 2))
     white = st.hair_material("#d3cec4", "#8f887e", .25, rough=.42)
-    b.brows("#cfc9be", points=((.07, .13), (.20, .18), (.36, .19), (.54, .09)), width=.075, count=700, length=.20, second="#8a8074", share=.3, radius=.0032)
+    b.brows("#cfc9be", points=((.07, .109), (.20, .151), (.36, .160), (.54, .076)), width=.075, count=700, length=.20, second="#8a8074", share=.3, radius=.0032)
     w.short_hair(b, white, [(0, 1.3), (62, 1.25), (76, .52), (84, .16), (92, -.05), (110, -.1), (140, -.4), (180, -.48)], length=.26, count=9000, lift=.05, clump=.4, frizz=.02)
     w.short_hair(b, white, [(0, .94), (40, .90), (75, .5), (180, .2)], length=.35, count=1500, lift=.02, clump=.5, frizz=.02, seed=4)
     # The moustache that covers the mouth
@@ -104,8 +104,8 @@ def gandhi():
     b = Bust(sex="male", age=70, ancestry={"caucasian": .72, "african": .28}, weight=.22, muscle=.3, skin="#94684c", lips="#865a50", flush=.2, eyes="#2a1a10", wrinkles=.80,
              shape={"head-oval": .3, "head-invertedtriangular": .3, "ear-scale": .75, "ear-wing": .8, "nose-scale-horiz": .25, "nose-point": -.25, "nose-volume": .25, "cheek-bones": .4, "eye-bag": .4,
                     "forehead-scale-vert": .15, "chin-width": -.2, "mouth-scale-horiz": .15},
-             expression={"mouth-corner-puller": .65, "mouth-compression": .2}, gaze=(-14, 1))
-    b.brows("#8d8680", points=((.09, .15), (.21, .18), (.37, .18), (.52, .10)), width=.05, count=330, second="#d6d0c8", share=.4)
+             expression={"mouth-corner-puller": .65, "mouth-compression": .2}, gaze=(-20, 1))
+    b.brows("#8d8680", points=((.09, .126), (.21, .151), (.37, .151), (.52, .084)), width=.05, count=330, second="#d6d0c8", share=.4)
     grey = st.hair_material("#b9b4ac", "#6d665f", .3, rough=.42)
     w.short_hair(b, grey, [(0, 1.3), (70, 1.2), (82, .45), (92, .1), (110, 0), (140, -.35), (180, -.45)], length=.07, count=7000, lift=.02, clump=.1, frizz=.004)
     w.whiskers(b, grey, .20, 1.2, 1900, .0028, lift=.04)
@@ -159,8 +159,8 @@ def elizabeth():
     b = Bust(sex="female", age=44, weight=.32, muscle=.4, skin="#f0d8c8", lips="#b8433f", flush=.18, eyes="#4b3a2a", wrinkles=.12, rouge=.18,
              shape={"head-oval": .7, "head-scale-vert": .2, "nose-scale-vert": .35, "nose-hump": .5, "nose-scale-depth": .25, "nose-scale-horiz": -.3, "forehead-scale-vert": .45, "chin-width": -.25,
                     "mouth-scale-horiz": -.2, "eye-eyefold": -.2, "cheek-bones": .3},
-             scalp=([(0, .92), (30, .86), (55, .60), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#8a4a22"), expression={"mouth-compression": .35}, gaze=(-14, 1))
-    b.brows("#9c6038", points=((.10, .17), (.22, .20), (.37, .205), (.52, .13)), width=.022, count=200, radius=.0019)
+             scalp=([(0, .92), (30, .86), (55, .60), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#8a4a22"), expression={"mouth-compression": .35}, gaze=(-20, 1))
+    b.brows("#9c6038", points=((.10, .143), (.22, .168), (.37, .172), (.52, .109)), width=.022, count=200, radius=.0019)
     red = st.hair_material("#b5571f", "#d98a3f", .25, rough=.33)
     # Tight curls, high in front in the shape of a heart
     line = [(0, 41), (18, 40), (40, 50), (62, 72), (85, 90), (125, 112)]
@@ -224,8 +224,8 @@ def elizabeth():
 def maria_theresa():
     b = Bust(sex="female", age=38, weight=.78, muscle=.4, skin="#efcbb4", lips="#c4574f", flush=.4, eyes="#5f86a8", wrinkles=.04, rouge=.35,
              shape={"head-round": .5, "head-fat": .35, "nose-scale-vert": -.05, "nose-hump": .1, "chin-prominent": .15, "neck-double": .35, "forehead-scale-vert": .15, "eye-scale": .2, "mouth-scale-horiz": -.1},
-             scalp=([(0, .84), (30, .80), (55, .58), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#a59c92"), expression={"mouth-corner-puller": .3, "mouth-compression": .2}, gaze=(-14, 1))
-    b.brows("#7a6554", points=((.10, .165), (.22, .20), (.37, .205), (.52, .13)), width=.026, count=260, radius=.0021)
+             scalp=([(0, .84), (30, .80), (55, .58), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#a59c92"), expression={"mouth-corner-puller": .3, "mouth-compression": .2}, gaze=(-20, 1))
+    b.brows("#7a6554", points=((.10, .139), (.22, .168), (.37, .172), (.52, .109)), width=.026, count=260, radius=.0021)
     powder = st.hair_material("#cfc8bd", "#efe9df", .35, rough=.42)
     powdered(b, powder, (.17, .16, .13, .16), [(0, 49), (25, 51), (45, 60), (65, 78), (80, 92), (100, 103), (125, 114)])
     for s in (1, -1):   # Rows of small curls at the sides, two ringlets behind
@@ -278,8 +278,8 @@ def maria_theresa():
 def william():
     b = Bust(sex="male", age=48, weight=.45, muscle=.5, skin="#d8a98a", lips="#a5604f", flush=.45, eyes="#5d5140", wrinkles=.55,
              shape={"head-oval": .5, "head-scale-vert": .15, "nose-scale-vert": .3, "nose-hump": .3, "nose-scale-depth": .25, "cheek-bones": .4, "cheek-volume": -.3, "eye-bag": .5, "forehead-scale-vert": .1},
-             expression={"mouth-compression": .4, "eyebrows-left-inner-up": .3, "eyebrows-right-inner-up": .3}, gaze=(-14, 1))
-    b.brows("#5e4430", points=((.09, .155), (.21, .175), (.37, .17), (.52, .10)), width=.042, count=380)
+             expression={"mouth-compression": .4, "eyebrows-left-inner-up": .3, "eyebrows-right-inner-up": .3}, gaze=(-20, 1))
+    b.brows("#5e4430", points=((.09, .130), (.21, .147), (.37, .143), (.52, .084)), width=.042, count=380)
     brown = st.hair_material("#6d4c33", "#a79a8c", .28, rough=.36)
     w.short_hair(b, brown, [(0, .74), (40, .66), (56, .44), (64, .24), (71, .02), (78, -.18), (84, -.2), (100, -.1), (140, -.4), (180, -.48)], length=.26, count=11000, lift=.03, forward=.2)
     w.beard(b, brown, length=.23, count=8000, jaw=.75, point=.8, clump=.45, moustache_length=.34, line=.04, lift=.04)
@@ -311,9 +311,9 @@ def william():
 def gustavus():
     b = Bust(sex="male", age=36, weight=.66, muscle=.6, skin="#e2b397", lips="#b2675a", flush=.55, eyes="#6f94ad", wrinkles=.28,
              shape={"head-oval": .3, "head-fat": .3, "nose-scale-vert": .3, "nose-hump": .55, "nose-scale-depth": .4, "forehead-scale-vert": .3, "eye-scale": .1, "eye-bag": .25, "neck-double": .2},
-             expression={"mouth-compression": .3}, gaze=(-14, 1))
+             expression={"mouth-compression": .3}, gaze=(-20, 1))
     fair = st.hair_material("#b98a4c", "#dcb878", .35, rough=.34)
-    b.brows("#a37a45", points=((.09, .155), (.21, .18), (.37, .18), (.52, .11)), width=.036, count=320)
+    b.brows("#a37a45", points=((.09, .130), (.21, .151), (.37, .151), (.52, .092)), width=.036, count=320)
     w.short_hair(b, fair, [(0, .76), (18, .78), (34, .66), (48, .58), (56, .42), (64, .22), (71, .0), (78, -.18), (84, -.2), (100, -.1), (140, -.4), (180, -.5)], length=.36, count=19000, lift=.10, rise=1.1, forward=0., clump=.6)
     w.whiskers(b, fair, .40, .30, 2200, .0028, lift=.045, up=.75)
     b.grow("goatee", lambda p: b.beard_area(p, chin=1, soul=1) * smooth(.19, .12, np.abs(p[:, 0])), 1700, .46, lambda p, t, r: np.stack([-r[:, 0] * 2.2 * t, -1 + 0 * p[:, 0], .30 - .25 * t + 0 * p[:, 0]], 1), fair,
@@ -349,8 +349,8 @@ def gustavus():
 def isabella():
     b = Bust(sex="female", age=40, weight=.62, muscle=.4, skin="#ecc8ae", lips="#b45f55", flush=.4, eyes="#5f7f86", wrinkles=.06, rouge=.1,
              shape={"head-round": .35, "head-fat": .3, "nose-scale-vert": .25, "nose-point": -.1, "chin-prominent": .1, "chin-width": .1, "neck-double": .3, "eye-eyefold": -.3, "mouth-scale-horiz": -.15},
-             scalp=([(0, .86), (30, .80), (55, .56), (75, .30), (95, .0), (130, -.4), (180, -.6)], "#6a3d1f"), expression={"mouth-compression": .35}, gaze=(-14, 0))
-    b.brows("#8a5a38", points=((.10, .16), (.22, .19), (.37, .19), (.52, .12)), width=.024, count=240, radius=.002)
+             scalp=([(0, .86), (30, .80), (55, .56), (75, .30), (95, .0), (130, -.4), (180, -.6)], "#6a3d1f"), expression={"mouth-compression": .35}, gaze=(-20, 0))
+    b.brows("#8a5a38", points=((.10, .134), (.22, .160), (.37, .160), (.52, .101)), width=.024, count=240, radius=.002)
     auburn = st.hair_material("#8a4a22", "#a9682f", .3, rough=.32)
     w.long_hair(b, auburn, end=-1.15, front=60, width=1.02, wave=.015, waves=2, thickness=.08, count=24000)
     # White coif under a crown of castles and lions
@@ -400,9 +400,9 @@ def haile_selassie():
     b = Bust(sex="male", age=42, ancestry={"african": .55, "caucasian": .45}, weight=.24, muscle=.45, skin="#80543a", lips="#7a463a", flush=.15, eyes="#1e120b", wrinkles=.30,
              shape={"head-oval": .5, "head-invertedtriangular": .35, "nose-hump": .4, "nose-scale-vert": .3, "nose-scale-horiz": -.35, "nose-scale-depth": .2, "cheek-bones": .35, "cheek-volume": -.3,
                     "forehead-scale-vert": .15, "eye-scale": .15, "chin-width": -.15},
-             expression={"mouth-compression": .3, "eyebrows-left-inner-up": .2, "eyebrows-right-inner-up": .2}, gaze=(-14, 1))
+             expression={"mouth-compression": .3, "eyebrows-left-inner-up": .2, "eyebrows-right-inner-up": .2}, gaze=(-20, 1))
     black = st.hair_material("#14100e", "#4a4440", .06, rough=.4)
-    b.brows("#14100e", points=((.09, .145), (.21, .175), (.37, .175), (.52, .10)), width=.045, count=460)
+    b.brows("#14100e", points=((.09, .122), (.21, .147), (.37, .147), (.52, .084)), width=.045, count=460)
     line = [(0, .78), (20, .80), (38, .68), (52, .54), (60, .34), (69, .06), (78, -.18), (84, -.2), (100, -.08), (140, -.38), (180, -.48)]
     w.short_hair(b, black, line, length=.42, count=30000, lift=lambda r: .10 + .12 * smooth(.4, 1., r[:, 1]), rise=1.4, down=.0, clump=.25, frizz=.05, curl=2.6, radius=.0032)
     w.beard(b, black, length=.20, count=15000, jaw=1, point=.35, clump=.25, frizz=.03, curl=1.6, curl_size=.02, moustache_length=.24, lift=.06, neck=.08)

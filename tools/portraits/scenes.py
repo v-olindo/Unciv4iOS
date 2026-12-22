@@ -74,24 +74,64 @@ def lake_city(n):
     b.lay(b.y > .62, "#6f7f7c")
     for k in range(9):
         b.lay(np.exp(-((b.y - .64 - .035 * k) / .004) ** 2) * (np.sin(b.x * 40 + k * 2) > -.2), "#e8c48a", .5)
-    for i in range(5):
-        w = .27 - .042 * i
-        b.shape(poly((.14 - w, .66 - .072 * i), (.14 + w, .66 - .072 * i), (.14 + w - .025, .588 - .072 * i), (.14 - w + .025, .588 - .072 * i)), "#a5785a", 1, .1)
-    b.shape(poly((.09, .66), (.19, .66), (.17, .30), (.11, .30)), "#c79a70", .9)
-    for x, c in ((.09, "#a33a2c"), (.19, "#2f7f92")):
-        b.shape(poly((x - .045, .30), (x + .045, .30), (x + .040, .20), (x - .040, .20)), c)
-        b.shape(poly((x - .035, .20), (x + .035, .20), (x + .028, .13), (x - .028, .13)), "#d8c7a4")
+    for i in range(5):   # The Great Temple: a stepped pyramid with a double stair and twin shrines
+        w, y = .30 - .040 * i, .67 - .062 * i
+        b.shape(rect(.15 - w, y - .062, .15 + w, y), "#a5785a", 1, .1)
+        b.shape(rect(.15 - w, y - .062, .15 + w, y - .050), "#d0a57c")
+        b.shape(rect(.15 - w, y - .008, .15 + w, y), "#6d4a38", .8)
+    for x in (.095, .205):
+        b.shape(rect(x - .045, .36, x + .045, .67), "#c79a70")
+        for q in range(16):
+            b.shape(rect(x - .036, .366 + .019 * q, x + .036, .371 + .019 * q), "#7d563f", .7)
+        b.shape(rect(x - .048, .36, x - .038, .67), "#e0bd90")
+        b.shape(rect(x + .038, .36, x + .048, .67), "#8f6448")
+    for x, c, dark in ((.095, "#b23a2a", "#7a2018"), (.205, "#2f86a0", "#1c5568")):
+        b.shape(rect(x - .050, .255, x + .050, .360), "#e2d2ae")
+        b.shape(rect(x - .018, .285, x + .018, .360), "#33201a")
+        b.shape(rect(x - .050, .255, x + .050, .272), c)
+        b.shape(poly((x - .050, .256), (x + .050, .256), (x + .038, .165), (x - .038, .165)), c)
+        for q in range(3):
+            for r in (-.022, 0, .022):
+                b.lay(np.hypot(b.x - x - r, b.y - .185 - .025 * q) < .0065, "#f0e2bc")
+        for q in (-.030, -.010, .010, .030):
+            b.shape(poly((x + q - .008, .166), (x + q + .008, .166), (x + q, .138)), dark)
+    for x in (.02, .28):   # Braziers
+        shine(b, x, .345, .022, "#ffb64a", .95)
     return b
 
 
 @behind("Catherine")
 def palace(n):
-    b = Backdrop(n, "#27403d", "#1b2a28", 9, ("#5f7f74", .60, .36, .42))
-    for x in (.66, .93):
-        b.shape(poly((x - .045, 0), (x + .045, 0), (x + .045, 1), (x - .045, 1)), "#8f9c8c", .55)
-        b.shape(poly((x - .035, 0), (x - .012, 0), (x - .012, 1), (x - .035, 1)), "#d3d4bb", .5)
-    b.shape(lambda d, s: d.arc([q * s for q in (.69, .10, .90, .50)], 180, 360, fill=255, width=s // 70), "#c9a24a", .8)
-    b.drape(-1, .36, "#6e1a22", 4)
+    """A gilded hall: mirrors, candles, and the square and the river through a tall window"""
+    b = Backdrop(n, "#2f4f49", "#1b2c29", 9, ("#5f8276", .60, .36, .42))
+    gold, dim = "#c9a24a", "#8a6a2c"
+    b.shape(rect(.70, .04, .97, .86), dim)
+    arch(b, .835, .06, .120, "#7f9db0", .84)
+    out = (np.abs(b.x - .835) < .120)
+    b.lay(out * np.exp(-((b.y - .40) / .12) ** 2), "#e3c39a", .8)
+    b.lay(out * (b.y > .48) * (b.y < .60), "#c9b27c")    # Winter Palace, green and white
+    b.lay(out * (b.y > .485) * (b.y < .60) * ((b.x * 44) % 1 < .5), "#6f9a86", .9)
+    b.lay(out * (b.y > .47) * (b.y < .487), "#efe6cc")
+    b.shape(rect(.832, .36, .838, .475), gold)
+    b.lay(out * (np.hypot(b.x - .835, (b.y - .465) * .8) < .022), gold)
+    b.lay(out * (b.y > .60) * (b.y < .84), "#b9c4c6")
+    b.lay(out * (b.y > .68) * (b.y < .72), "#7f98a6")
+    for x in (.795, .875):
+        b.shape(rect(x - .004, .08, x + .004, .84), "#d9c07a")
+    for y in (.30, .56):
+        b.shape(rect(.715, y - .004, .955, y + .004), "#d9c07a")
+    b.lay(np.abs(np.hypot((b.x - .835), (b.y - .18)) - .128) * (b.y < .18) + (b.y >= .18) < .011, gold)
+    for x in (.655, .985):
+        b.shape(rect(x - .022, .05, x + .022, .90), "#d6d2bc")
+        b.shape(rect(x + .006, .05, x + .022, .90), "#7d8a7c", .7)
+        b.shape(rect(x - .030, .05, x + .030, .085), gold)
+    for y in (.30, .55):   # Candles on the wall
+        for q in (-.022, .022):
+            b.shape(rect(.655 + q - .004, y - .035, .655 + q + .004, y), "#efe4c4")
+            shine(b, .655 + q, y - .045, .016, "#ffd98a", .95)
+        b.shape(rect(.625, y, .685, y + .007), gold)
+    b.drape(-1, .34, "#6e1a22", 4)
+    b.c = b.c * .92
     return b
 
 

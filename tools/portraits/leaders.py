@@ -290,7 +290,7 @@ def montezuma():
         st.tube("knotend", [k, k + np.array(q) * .5 + (0, .08, .08), k + np.array(q)], [.10, .13, .19], blue, flat=.35)
 
 
-@sitter("Catherine", centre=(0, -.18, -.4), height=4.7)
+@sitter("Catherine", centre=(0, -.14, -.4), height=4.85)
 def catherine():
     b = Bust(sex="female", age=50, weight=.9, muscle=.4, skin="#ecc8b4", lips="#c56a62", flush=.6, eyes="#75868c", wrinkles=.20, rouge=.40, lashes=.35,
              scalp=([(0, .80), (30, .78), (55, .55), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#8f8880"),

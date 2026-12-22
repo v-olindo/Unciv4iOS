@@ -222,20 +222,22 @@ class Nodes:
         return self.material
 
 
-def skin(tint, melanin=.3):
-    """Reads the attributes `colour` (painted) and `wet` of the head"""
+def skin(weather=.5):
+    """Reads the attributes `colour` (painted) and `wet` of the head. `weather` 0..1: from a child's skin to an old soldier's"""
     n = Nodes("skin")
     base = n.attribute("colour")
     mottle = n.noise(9, 5, .6)
-    base = n.mix(.22, base, n.ramp(mottle, (.3, (.78, .60, .55)), (.7, (1.0, 1.0, .95))), "MULTIPLY")
+    base = n.mix(.22 + .22 * weather, base, n.ramp(mottle, (.3, (.78, .60, .55)), (.7, (1.0, 1.0, .95))), "MULTIPLY")
     fine = n.noise(55, 3, .7)
     base = n.mix(.10, base, n.ramp(fine, (.35, (.6, .42, .38)), (.6, (1, 1, 1))), "MULTIPLY")
     veins = n.noise(20, 6, .75, distortion=2.)
-    base = n.mix(.30, base, n.ramp(veins, (.42, (1, .74, .70)), (.58, (1., 1., 1.))), "MULTIPLY")
+    base = n.mix(.22 + .25 * weather, base, n.ramp(veins, (.42, (1, .74, .70)), (.58, (1., 1., 1.))), "MULTIPLY")
     pores = n.add("TexVoronoi", Vector=n.position(), Scale=78.)
     lines = n.attribute("crease", out=2)
     b = n.bump(n.math("MULTIPLY", pores, 1.), .30, .007)
-    b = n.bump(n.noise(24, 6, .65), .28, .014, b)
+    b = n.bump(n.noise(24, 6, .65), .22 + .30 * weather, .016, b)
+    fold = n.noise(11, 5, .7, stretch=(.7, .7, 2.6), distortion=.8)   # Slack, finely creased skin
+    b = n.bump(fold, .05 + .32 * weather, .035, b)
     b = n.bump(n.noise(6, 4, .6, stretch=(1, 1, 2.2)), .22, .05, b)
     b = n.bump(lines, .9, .05, b)
     wet = n.attribute("wet", out=2)
@@ -357,7 +359,7 @@ def lights(azimuth, power=1.):
     area(place(55, 4, 12), at, 8, 85 * power, (1., .80, .62))
     area(place(152, 34, 10), at, 3.0, 800 * power, (1., .90, .78))
     # A small window for the eyes
-    area(place(-16, 16, 10), at, .7, 45 * power, (1, 1, 1))
+    area(place(-16, 16, 10), at, 1.25, 85 * power, (1, 1, 1))
 
 
 def render(path, size=512, samples=64, passes=False, transparent=True):
