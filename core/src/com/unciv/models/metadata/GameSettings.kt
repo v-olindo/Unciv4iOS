@@ -3,6 +3,7 @@ package com.unciv.models.metadata
 import com.badlogic.gdx.Application.ApplicationType
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.utils.Base64Coder
+import com.unciv.GUI
 import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.UncivShowableException
@@ -96,7 +97,8 @@ class GameSettings {
 
     //region 2: Gameplay
     var checkForDueUnits = true
-    var checkForDueUnitsCycles = false
+    /** On touch devices "Next unit" only looks at the next idle unit; skipping one is the separate "Skip" button */
+    var checkForDueUnitsCycles = GUI.isTouchPlatform
     var smallUnitButton = true
     var autoUnitCycle = true
     /** Cycle units by distance instead of queue */
