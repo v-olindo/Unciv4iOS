@@ -531,6 +531,7 @@ internal class Map3DView(
     private fun placeLabels() {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
         flagLayer.group.setScale(FLAG_SIZE)
+        cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
@@ -550,10 +551,11 @@ internal class Map3DView(
             } else if (group.x == OFF_SCREEN) continue
             group.setPosition(labelX, labelY)
             for (layer in labelLayers) {
-                if (layer === flagLayer) continue
+                if (layer === flagLayer || layer === cityLayer) continue
                 if (labelX == OFF_SCREEN) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
                 else shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
             }
+            if (group.layerCityButton.hasButton()) placeCityLabels(group, i, x, labelX == OFF_SCREEN)
             if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
         }
 
@@ -566,6 +568,17 @@ internal class Map3DView(
             item.lastY = item.group.y
         }
         overlay.preventCulling()
+    }
+
+    /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
+    private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float, isOffScreen: Boolean) {
+        shift(group.layerImprovement, OFF_SCREEN, OFF_SCREEN) // it only says that there is a city
+        if (isOffScreen) return shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
+        camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
+        shift(group.layerResource, tmp2.x / labelScale - group.width / 2, tmp2.y / labelScale - group.height / 2)
+        camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
+        val scale = labelScale * cityLayer.ratio
+        shift(group.layerCityButton, tmp2.x / scale - group.width / 2, tmp2.y / scale)
     }
 
     private fun shift(layer: TileLayer, x: Float, y: Float) {
@@ -739,7 +752,10 @@ internal class Map3DView(
         private const val MAX_MARCH_SECONDS = 1.2f
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
+        /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
+        private const val ROOF_HEIGHT = 0.42f
+        private const val CITY_BANNER_SIZE = 0.82f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f
         /** In stage units, one of which is about 0.6 pt on a phone */
