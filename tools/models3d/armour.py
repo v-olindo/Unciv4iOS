@@ -119,11 +119,11 @@ def greaves(f, color=BRONZE):
         f.put('shin' + side, tube((s * 0.11, 0.12, -0.004), (s * 0.11, 0.53, 0.004), 0.050, 0.070, 6, caps=False), color)
 
 
-def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=WHITE, team=NATION1):
+def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=WHITE, team=NATION1, cloth_team=PLAIN):
     """Mesoamerican ichcahuipilli: knotted cotton, thick as a finger"""
-    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.178, 0.214, 8, 0.78, caps=False) + tube((0, 1.27, 0.01), (0, 1.475, 0), 0.214, 0.130, 8, 0.72), color)
-    f.put('hips', tube((0, 1.04, 0), (0, 0.80, 0.01), 0.178, 0.206, 8, 0.80, caps=False), color)
-    for y, w in ((1.10, 0.196), (1.24, 0.214)): f.put('torso', tube((0, y, 0.004), (0, y + 0.018, 0.004), w, w + 0.004, 8, 0.80, caps=False), scale(color, 0.72))
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.178, 0.214, 8, 0.78, caps=False) + tube((0, 1.27, 0.01), (0, 1.475, 0), 0.214, 0.130, 8, 0.72), color, cloth_team)
+    f.put('hips', tube((0, 1.04, 0), (0, 0.80, 0.01), 0.178, 0.206, 8, 0.80, caps=False), color, cloth_team)
+    for y, w in ((1.10, 0.196), (1.24, 0.214)): f.put('torso', tube((0, y, 0.004), (0, y + 0.018, 0.004), w, w + 0.004, 8, 0.80, caps=False), scale(color, 0.72), cloth_team)
     f.put('hips', tube((0, 0.85, 0.01), (0, 0.79, 0.01), 0.208, 0.214, 8, 0.80, caps=False), trim, team)
 
 

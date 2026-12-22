@@ -143,18 +143,21 @@ def _complexion(tone, stubble=0.0):
 
 
 def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
-    flesh = _flesh(tone)
+    flesh, iron = _flesh(tone), covered and getattr(chest, 'material', 0) == 3
     f.dressed = chest is not None
+    if covered:
+        import real_medieval
+        real_medieval.covered(f, chest, chest_team)
     if chest is None: f.sculpt(mesh(_TORSO, (-0.27, 0.82, -0.18), (0.27, 1.60, 0.16), 800, 0.009, 'torso'), flesh, bones=_trunk, material=1)
     else:
         # Under the clothes only the neck shows
         f.sculpt(mesh(cut(_TORSO, low=1.42), (-0.26, 1.40, -0.12), (0.26, 1.60, 0.10), 220, 0.009, 'neck'), flesh, bones=_neck, material=1)
     face(f, tone)
     for side, s in (('R', -1), ('L', 1)):
-        # Under sleeves the shoulder makes room for them
+        # Under sleeves the shoulder makes room for them; long ones hide the arm
         arm = _arm_volume(s) if chest is None else grow(_arm_volume(s), lambda p: -0.013 * _ease((p[:, 1] - 1.24) / 0.06))
-        f.sculpt(mesh(arm, (min(s * 0.13, s * 0.31), 0.88, -0.09), (max(s * 0.13, s * 0.31), 1.49, 0.09), 320, 0.007, ('arm', side, chest is None)), flesh, bones=_arm(side), material=1)
-        f.sculpt(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), flesh, bones='fore' + side, material=1)
+        if not covered: f.sculpt(mesh(arm, (min(s * 0.13, s * 0.31), 0.88, -0.09), (max(s * 0.13, s * 0.31), 1.49, 0.09), 320, 0.007, ('arm', side, chest is None)), flesh, bones=_arm(side), material=1)
+        f.sculpt(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), chest if iron else flesh, bones='fore' + side, material=3 if iron else 1)
         if not covered: f.sculpt(mesh(_leg_volume(s), (min(0, s * 0.21), 0.05, -0.13), (max(0, s * 0.21), 1.06, 0.13), 380, 0.009, 'leg' + side), flesh, bones=_leg(side), material=1)
         bones = lambda p, side=side: (['shin' + side] * len(p), ['shin' + side] * len(p), np.ones(len(p)))
         if shoes: shoe(f, side, s, shoes)
@@ -174,7 +177,8 @@ def shoe(f, side, s, color):
     """Ankle boot of one piece of leather, laced over the instep"""
     volume = grow(cut(_foot_volume(s), high=0.128), 0.005)
     f.sculpt(mesh(volume, (min(s * 0.05, s * 0.19), -0.01, -0.10), (max(s * 0.05, s * 0.19), 0.17, 0.21), 200, 0.006, 'shoe' + side),
-             lambda p, n: np.array(color) * (0.62 + 0.45 * np.clip(p[:, 1] / 0.05, 0, 1))[:, None], bones='shin' + side, material=2)
+             lambda p, n: np.array(color) * (0.62 + 0.45 * np.clip(p[:, 1] / 0.05, 0, 1))[:, None], bones='shin' + side, material=getattr(color, 'material', 0) or 2)
+    if getattr(color, 'material', 0) == 3: return
     for i in range(3): f.put('shin' + side, tube((s * 0.110 - 0.022, 0.082 + 0.017 * i, 0.034 - 0.012 * i), (s * 0.110 + 0.022, 0.082 + 0.017 * i, 0.034 - 0.012 * i), 0.0042, 0.0042, 4), scale(color, 0.5))
 
 
@@ -1109,11 +1113,13 @@ def install():
     """Before units.py is imported, because its tables keep what they find. Seen from afar (level 0) everything stays simple."""
     def choice(simple, sculpted): return lambda *a, **k: (sculpted if geometry.LEVEL else simple)(*a, **k)
     import real_dress
+    import real_medieval
     import real_ships
     import ships
     here = globals()
     for source, module, names in ((here, kit, _KIT), (here, armour, _ARMOUR), (here, props, _PROPS), (here, mounts, _MOUNTS),
-                                  (vars(real_dress), kit, real_dress.KIT), (vars(real_dress), armour, real_dress.ARMOUR), (vars(real_dress), props, real_dress.PROPS), (vars(real_dress), mounts, real_dress.MOUNTS), (vars(real_ships), ships, real_ships.NAMES)):
+                                  (vars(real_dress), kit, real_dress.KIT), (vars(real_dress), armour, real_dress.ARMOUR), (vars(real_dress), props, real_dress.PROPS), (vars(real_dress), mounts, real_dress.MOUNTS), (vars(real_ships), ships, real_ships.NAMES),
+                                  (vars(real_medieval), armour, real_medieval.ARMOUR), (vars(real_medieval), props, real_medieval.PROPS), (vars(real_medieval), mounts, real_medieval.MOUNTS)):
         for name in names: setattr(module, name, choice(getattr(module, name), source[name]))
     import classical
     for name, build in UNITS.items(): classical.UNITS[name] = choice(classical.UNITS[name], build)
