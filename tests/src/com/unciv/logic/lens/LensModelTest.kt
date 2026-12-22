@@ -110,8 +110,11 @@ class LensModelTest {
 
     @Test
     fun `better land gets a better band, and the best tiles are recommended`() {
+        val luxuries = listOf("Silk", "Wine", "Gold Ore")
         for (tile in game.tileMap.values)
             if (tile.position.x > 0) game.setTileTerrain(tile.position, Constants.snow)
+        for ((index, luxury) in luxuries.withIndex())
+            tile(-2, index - 1).setTileResource(game.ruleset.tileResources[luxury]!!)
         val overlay = LensModel.getOverlay(MapLens.Settler, civ, settler())
         val good = overlay[tile(-2, 0)]!!
         val poor = overlay[tile(4, 2)]!!

@@ -36,9 +36,12 @@ object LensColors {
 
     fun ofTerritory(nationColor: Color) = ImmutableColor(nationColor.cpy().apply { a = fillAlpha })
 
-    val connected = good
-    val disconnected = okay
-    val pillaged = poor
+    val connected = color(0x12C98E, 0.55f)
+    val disconnected = color(0xFFB81C, 0.55f)
+    val pillaged = color(0xE2502F, 0.55f)
+    /** Territory of a (dis)connected city, as background to its roads */
+    val connectedTerritory = color(0x12C98E, 0.22f)
+    val disconnectedTerritory = color(0xFFB81C, 0.22f)
 
     val noReligion = color(0x9AA0AA, 0.3f)
     private val religions = listOf(

@@ -28,7 +28,10 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
         const val recommendedCount = 3
         /** Percentage lost per tile of distance, same as in [CityLocationTileRanker.getBestTilesToFoundCity] */
         private const val distancePenaltyPercent = 3
-        /** A good location must score this fraction of the best location in range */
+        /** A good location must beat the minimum for an acceptable one by this factor (roughly the better half of
+         *  all land on generated maps), so the best of a bad lot isn't called good... */
+        private const val goodFactorOverMinimum = 1.5f
+        /** ... and score this fraction of the best location in range, so that in rich lands the lens still discriminates */
         private const val goodFractionOfBest = 0.8f
         /** Cities further away than this from a tile don't influence its score, see [CityLocationTileRanker] */
         private const val cityInfluenceRange = 7
@@ -82,7 +85,7 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
 
         val legal = candidates.values.filter { it.blockedReason == null }
         val minimum = modConstants.minimumCityLocationTileValue // Same bar the AI uses
-        val goodThreshold = maxOf(minimum, (legal.maxOfOrNull { it.score } ?: 0f) * goodFractionOfBest)
+        val goodThreshold = maxOf(minimum * goodFactorOverMinimum, (legal.maxOfOrNull { it.score } ?: 0f) * goodFractionOfBest)
         val recommended = legal.filter { it.score >= minimum && !isOccupied(it.tile) }
             .sortedByDescending { it.score }.take(recommendedCount).mapTo(HashSet()) { it.tile }
 
@@ -212,7 +215,7 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
         val resources = tiles.filter { viewer.canSeeResource(it.tileResource) && it.getOwner().let { owner -> owner == null || owner == viewer } }
             .groupBy { it.tileResource!! }
         for (resource in resources.keys.filter { it.resourceType == ResourceType.Luxury })
-            reasons += if (viewer.hasResource(resource)) LensReason("Luxury you already have: [${resource.name}]", Impact.Neutral, resource.makeLink())
+            reasons += if (viewer.hasResource(resource)) LensReason("Duplicate luxury: [${resource.name}]", Impact.Neutral, resource.makeLink())
                 else LensReason("New luxury: [${resource.name}]", Impact.Positive, resource.makeLink())
         for ((resource, resourceTiles) in resources) {
             if (resource.resourceType != ResourceType.Strategic) continue

@@ -12,7 +12,7 @@ import com.unciv.logic.civilization.Civilization
  *  @property iconName Image name, for whatever UI offers the lens
  */
 enum class MapLens(val label: String, val iconName: String) {
-    None("No lens", "OtherIcons/Close"),
+    None("None", "OtherIcons/Close"),
     Settler("Settler", "OtherIcons/Cities"),
     Resources("Resources", "OtherIcons/Resources"),
     Yields("Yields", "StatIcons/Food"),

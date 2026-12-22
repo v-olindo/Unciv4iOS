@@ -107,15 +107,26 @@ internal object InformationLenses {
         }
 
         return exploredTiles(viewer).mapNotNull { tile ->
-            val city = tile.getCity()?.takeIf { tile.isCityCenter() && it.civ == viewer }
+            val owningCity = tile.getCity()?.takeIf { it.civ == viewer }
+            val city = owningCity?.takeIf { tile.isCityCenter() }
             val isRoad = tile.roadStatus != RoadStatus.None && !tile.isCityCenter()
-            if (city == null && !isRoad) return@mapNotNull null
+            if (city == null && !isRoad) {
+                if (owningCity == null) return@mapNotNull null
+                val isConnected = owningCity in connectedCities
+                return@mapNotNull LensTile(
+                    tile.position,
+                    fill = if (isConnected) LensColors.connectedTerritory else LensColors.disconnectedTerritory
+                ) {
+                    listOf(if (isConnected) LensReason("[${owningCity.name}] is connected to the capital", Impact.Positive)
+                        else LensReason("[${owningCity.name}] is not connected to the capital", Impact.Negative))
+                }
+            }
             val isPillaged = isRoad && tile.roadIsPillaged
             val isConnected = if (city != null) city in connectedCities else tile in network
             val reason = when {
                 city != null && city == capital -> LensReason("Your capital, where all trade routes lead")
-                city != null && isConnected -> LensReason("Connected to the capital", Impact.Positive)
-                city != null -> LensReason("Not connected to the capital", Impact.Negative)
+                city != null && isConnected -> LensReason("[${city.name}] is connected to the capital", Impact.Positive)
+                city != null -> LensReason("[${city.name}] is not connected to the capital", Impact.Negative)
                 isPillaged -> LensReason("Pillaged: this [${tile.roadStatus.name}] connects nothing", Impact.Negative)
                 isConnected -> LensReason("Part of your trade network", Impact.Positive)
                 else -> LensReason("This [${tile.roadStatus.name}] does not connect to your capital")
