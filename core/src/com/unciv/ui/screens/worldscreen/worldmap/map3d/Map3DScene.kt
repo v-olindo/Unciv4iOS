@@ -3,9 +3,14 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
+import com.badlogic.gdx.graphics.Pixmap
+import com.badlogic.gdx.graphics.Texture.TextureFilter
+import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
+import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
@@ -51,7 +56,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     private val groundBuilder = TerrainChunkBuilder(grid, field)
     private val decorator = TileDecorator(grid, field)
-    private val shaders = Map3DShaders()
+    private var shaders = Map3DShaders(isEconomical())
     private val fog = FogTexture(grid)
     val paint = TilePaintTexture(grid)
     /** Movement and attack arrows; refilled by the view */
@@ -88,6 +93,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunks.add(Chunk(tiles, centerX, centerZ, tiles.maxOf { grid.x[it] } - centerX + 1f, tiles.maxOf { grid.z[it] } - centerZ + 1f))
         }
     }
+
+    private fun isEconomical() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
 
     /** Brings the scene up to date with the game as [civView] knows it */
     fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings) {
@@ -141,6 +148,17 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
+    private var smallBuffer: FrameBuffer? = null
+    /** Buffer to draw the scene into at reduced resolution */
+    fun obtainSmallBuffer(width: Int, height: Int): FrameBuffer {
+        smallBuffer?.let { if (it.width == width && it.height == height) return it }
+        smallBuffer?.dispose()
+        return FrameBuffer(Pixmap.Format.RGBA8888, width, height, true).also {
+            it.colorBufferTexture.setFilter(TextureFilter.Linear, TextureFilter.Linear)
+            smallBuffer = it
+        }
+    }
+
     private val visibleChunks = ArrayList<Chunk>()
     private val visibleOffsets = ArrayList<Float>()
 
@@ -154,6 +172,10 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
+        if (shaders.isEconomical != isEconomical()) {
+            shaders.dispose()
+            shaders = Map3DShaders(isEconomical())
+        }
         paint.uploadIfChanged()
         collectVisible(camera)
         val isUnfinished = buildVisible(camera)
@@ -319,6 +341,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     override fun dispose() {
         isDisposed = true
+        smallBuffer?.dispose()
         for (chunk in chunks) {
             chunk.ground?.dispose()
             chunk.scenery?.dispose()

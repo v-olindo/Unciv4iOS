@@ -10,10 +10,12 @@ import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.MapShape
 import com.unciv.logic.map.MapSize
 import com.unciv.logic.map.TileMap
+import com.unciv.models.metadata.GameSettings.Map3DQuality
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.PerformanceReport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
 import org.junit.Assert.assertEquals
@@ -157,6 +159,24 @@ class Map3DTests {
         assertEquals("A ruleset's own style wins", "Tank-European", lookup.find("Tank", "China", "European", null))
         assertEquals("Warrior-Egypt", lookup.find("Jaguar", "Egypt", "", "Warrior"))
         assertNull(lookup.find("Archer", "Egypt", "", null))
+    }
+
+    @Test
+    fun `speed is reported once per quality, from consecutive frames only`() {
+        val lines = ArrayList<String>()
+        val report = PerformanceReport { lines.add(it) }
+        fun frames(count: Int, isBusy: Boolean, interval: Float, quality: Map3DQuality = Map3DQuality.Full) =
+            repeat(count) { report.addFrame(isBusy, false, 1_000_000L, quality, "stats", interval) }
+        frames(500, false, 0.07f)
+        assertTrue("Idle frames are no measure of speed", lines.isEmpty())
+        frames(1, true, 9f) // the first touch comes after a pause
+        frames(PerformanceReport.FRAMES, true, 0.02f)
+        assertEquals(1, lines.size)
+        assertTrue(lines[0], lines[0].startsWith("quality Full: 20.0 ms") || lines[0].startsWith("quality Full: 19.9 ms"))
+        frames(1000, true, 0.02f)
+        assertEquals(1, lines.size)
+        frames(PerformanceReport.FRAMES + 1, true, 0.01f, Map3DQuality.Economy)
+        assertEquals(2, lines.size)
     }
 
     @Test

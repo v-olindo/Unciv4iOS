@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Timer
 import com.unciv.UncivGame
+import com.unciv.models.metadata.GameSettings
 import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.toHexCoord
 import com.unciv.ui.components.MapArrowType
@@ -91,6 +92,7 @@ internal class Map3DView(
     private var lastScrollX = 0f
     private var lastScrollY = 0f
     private var lastZoom = 0f
+    private var isCameraMoving = false
     private var lastWorldCopy = 0
 
     private val ambientFrame = object : Timer.Task() {
@@ -259,15 +261,48 @@ internal class Map3DView(
 
         val start = System.nanoTime()
         batch.end()
-        applyViewport()
-        val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
-        val isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
-        mapHolder.stage.viewport.let { HdpiUtils.glViewport(it.screenX, it.screenY, it.screenWidth, it.screenHeight) }
-        batch.begin()
+        val isUnfinished = drawScene(batch)
 
         if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
         else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps)
         if (DebugUtils.SHOW_FPS) logStats(start)
+        report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
+    }
+
+    /** Leaves the batch begun. @return whether another frame is needed to finish building the scene */
+    private fun drawScene(batch: Batch): Boolean {
+        val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
+        val stageViewport = mapHolder.stage.viewport
+        val area = findScreenArea()
+        val isUnfinished: Boolean
+        if (settings.map3dQuality == GameSettings.Map3DQuality.Full) {
+            HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
+            isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+            HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
+            batch.begin()
+            return isUnfinished
+        }
+
+        // Draw small, then enlarge
+        val small = scene.obtainSmallBuffer(
+            (HdpiUtils.toBackBufferX(area.width.toInt()) * ECONOMY_RENDER_SCALE).toInt(),
+            (HdpiUtils.toBackBufferY(area.height.toInt()) * ECONOMY_RENDER_SCALE).toInt()
+        )
+        small.begin()
+        isUnfinished = scene.draw(camera, time, isCoarse, ::drawModels)
+        small.end()
+        HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
+        batch.begin()
+        batch.disableBlending()
+        batch.color = Color.WHITE
+        // Frame buffers are upside down
+        batch.draw(
+            small.colorBufferTexture, mapHolder.x, mapHolder.y, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY,
+            0f, 0f, 1f, 1f
+        )
+        batch.flush()
+        batch.enableBlending()
+        return isUnfinished
     }
 
     private var measuredFrames = 0
@@ -282,8 +317,8 @@ internal class Map3DView(
         measuredFrames++
         measuredNanos += now - frameStart
         if (measuredFrames < 30) return
-        Log.debug("3D map: %s ms per frame, %s frames per second, zoom %s: %s",
-            measuredNanos / measuredFrames / 1_000_000f, (measuredFrames - 1) * 1e9f / (now - measuringSince), mapHolder.scaleX, scene.stats)
+        Gdx.app.log("3D map", String.format("%s ms per frame, %s frames per second, zoom %s: %s",
+            measuredNanos / measuredFrames / 1_000_000f, (measuredFrames - 1) * 1e9f / (now - measuringSince), mapHolder.scaleX, scene.stats))
         measuredFrames = 0
         measuredNanos = 0
     }
@@ -297,7 +332,8 @@ internal class Map3DView(
         val scrollX = mapHolder.visualScrollX
         val scrollY = mapHolder.visualScrollY
         val zoom = mapHolder.scaleX
-        if (scrollX != lastScrollX || scrollY != lastScrollY || zoom != lastZoom || Gdx.input.isTouched) {
+        isCameraMoving = scrollX != lastScrollX || scrollY != lastScrollY || zoom != lastZoom
+        if (isCameraMoving || Gdx.input.isTouched) {
             lastScrollX = scrollX
             lastScrollY = scrollY
             lastZoom = zoom
@@ -322,8 +358,9 @@ internal class Map3DView(
         )
     }
 
-    /** Restricts drawing to the part of the window covered by the map */
-    private fun applyViewport() {
+    private val screenArea = Rectangle()
+    /** The part of the window covered by the map */
+    private fun findScreenArea(): Rectangle {
         val viewport = mapHolder.stage.viewport
         tmp2.set(mapHolder.x, mapHolder.y)
         viewport.project(tmp2)
@@ -331,7 +368,10 @@ internal class Map3DView(
         val bottom = tmp2.y
         tmp2.set(mapHolder.x + mapHolder.width * mapHolder.scaleX, mapHolder.y + mapHolder.height * mapHolder.scaleY)
         viewport.project(tmp2)
-        HdpiUtils.glViewport(MathUtils.round(left), MathUtils.round(bottom), MathUtils.round(tmp2.x - left), MathUtils.round(tmp2.y - bottom))
+        return screenArea.set(
+            MathUtils.round(left).toFloat(), MathUtils.round(bottom).toFloat(),
+            MathUtils.round(tmp2.x - left).toFloat(), MathUtils.round(tmp2.y - bottom).toFloat()
+        )
     }
 
     private fun updateTileColors() {
@@ -586,6 +626,9 @@ internal class Map3DView(
     }
 
     companion object {
+        private val report = PerformanceReport()
+        private const val ECONOMY_RENDER_SCALE = 0.75f
+
         /** Frees what the 3D map keeps between world screens, for when it is switched off */
         fun releaseScene() {
             hasFailed = false

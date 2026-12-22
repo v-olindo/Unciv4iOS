@@ -101,8 +101,15 @@ class TurnManager(val civInfo: Civilization) {
             .toList()
         if (promotableUnits.size <= 3) {
             for (unit in promotableUnits) {
+                val text = "[${unit.displayName()}] can be promoted!"
+                // Combat may already have announced this very unit
+                val alreadyNotified = civInfo.notifications.any { notification ->
+                    notification.text == text
+                        && notification.actions.any { it is MapUnitAction && it.id == unit.id }
+                }
+                if (alreadyNotified) continue
                 civInfo.addNotification(
-                    "[${unit.displayName()}] can be promoted!",
+                    text,
                     listOf(MapUnitAction(unit), PromoteUnitAction(unit)),
                     NotificationCategory.Units,
                     unit.name

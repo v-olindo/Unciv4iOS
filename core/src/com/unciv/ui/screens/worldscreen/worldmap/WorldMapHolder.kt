@@ -237,7 +237,14 @@ class WorldMapHolder(
                 when {
                     previousSelectedUnitIsSwapping -> addTileOverlaysWithUnitSwapping(previousSelectedUnitViews.first(), tileView)
                     previousSelectedUnitIsConnectingRoad -> addTileOverlaysWithUnitRoadConnecting(previousSelectedUnitViews.first(), tileView)
-                    else -> addTileOverlaysWithUnitMovement(previousSelectedUnitViews, tileView) // Long-running task
+                    else -> {
+                        // Did this tap select a unit that was already on the tapped tile?
+                        val selectedOther = newSelectedUnit != null && newSelectedUnit.getTile() == tileView
+                            && newSelectedUnit !in previousSelectedUnitViews
+                        // Long-running task. Keep offering one-turn moves, that's how units are stacked by tapping
+                        addTileOverlaysWithUnitMovement(previousSelectedUnitViews, tileView,
+                            maxTurns = if (selectedOther) 1 else Int.MAX_VALUE)
+                    }
                 }
             }
             // Regular "switch unit view to another unit", no special actions
@@ -465,7 +472,7 @@ class WorldMapHolder(
         removeUnitActionOverlay()
     }
 
-    private fun addTileOverlaysWithUnitMovement(selectedUnits: List<MapUnitView>, tileView: TileView) {
+    private fun addTileOverlaysWithUnitMovement(selectedUnits: List<MapUnitView>, tileView: TileView, maxTurns: Int) {
         Concurrency.run("TurnsToGetThere") {
             /** LibGdx sometimes has these weird errors when you try to edit the UI layout from 2 separate threads.
              * And so, all UI editing will be done on the main thread.
@@ -492,8 +499,9 @@ class WorldMapHolder(
             }
 
             launchOnGLThread {
-                val unitsWhoCanMoveThere = HashMap(unitToTurnsToTile.filter { it.value != 0 })
+                val unitsWhoCanMoveThere = HashMap(unitToTurnsToTile.filter { it.value in 1..maxTurns })
                 if (unitsWhoCanMoveThere.isEmpty()) { // give the regular tile overlays with no unit movement
+                    unitMovementPaths.clear()
                     addTileOverlays(tileView)
                     worldScreen.shouldUpdate = true
                     return@launchOnGLThread
@@ -732,6 +740,12 @@ class WorldMapHolder(
                 tileGroup.layerCityButton.setButtonScale(clampedCityButtonZoom)
             }
         }
+    }
+
+    /** Removes the "move here" offer and its path - for when the selection they belong to is no longer current */
+    fun clearMovementOffer() {
+        removeUnitActionOverlay()
+        unitMovementPaths.clear()
     }
 
     fun removeUnitActionOverlay() {

@@ -145,6 +145,7 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
  *  0. Highlight colour, outlined
  *  1. Red: which of the tile's edges are the outer edges of an area with the same highlight (bit k for edge k), so that an area gets one
  *     outline instead of one per tile. Green: the hex grid is shown here. Blue: outer edges of the movement range, like red.
+ *     Alpha: whether there is anything at all to paint on this tile, so that the shader can skip the rest.
  *  2. Tint from the active lens
  *  3. Unused
  */
@@ -195,7 +196,8 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
             val outline = if (highlight == 0) 0
                 else outerEdges(tile) { highlights[it] ushr 8 == highlight ushr 8 && highlights[it] and 0xFF != 0 }
             val range = if (inRange[tile]) outerEdges(tile) { inRange[it] } else 0
-            put(1, tile, (outline shl 24) or (if (inGrid[tile]) 0xFF0000 else 0) or (range shl 8))
+            val isPainted = highlight != 0 || tints[tile] != 0 || inGrid[tile] || inRange[tile]
+            put(1, tile, (outline shl 24) or (if (inGrid[tile]) 0xFF0000 else 0) or (range shl 8) or (if (isPainted) 0xFF else 0))
             put(2, tile, tints[tile])
         }
         upload()

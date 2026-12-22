@@ -65,6 +65,11 @@ but only the last stretch that lies in view. Units that walk out of sight just d
 
 **World wrap** works: noise and textures are periodic, and chunks are drawn again at an offset near the edge.
 
+**Quality** (Options > Display > "3D map quality"). *Full* reads the ground pattern about 2 times per pixel on land and 6 on water, plus fog and tile paint.
+*Economy* drops the second wave, the sun glints and the rolling foam, and draws the scene at 0.75 of the resolution (56% of the pixels) into a frame buffer that is then
+enlarged. Text, flags and buttons are drawn afterwards at native resolution. It can be switched while playing. In both, tiles with nothing painted on them skip
+the lens, grid and outline work, and the paper pattern is read only near the edge of the known world.
+
 **On-demand rendering** is preserved. The view asks for another frame only while a unit moves, chunks are still being built, or ambient
 animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0 turns it off), and pause under popups and after a period without input.
 
@@ -125,7 +130,12 @@ rasterizer. It says little about a phone's GPU; draw calls and vertex counts car
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
 - Unit models: 660-960 triangles per figure, one draw call each. Three figures for soldiers, two for scouts, one for civilians.
 
-With the debug option "Show FPS", a debug build logs these numbers.
+With the debug option "Show FPS", the game logs these numbers, waiting for the GPU each time.
+
+Without any option, `PerformanceReport` logs one line per session and quality level, after 90 frames of panning or unit movement (about 3 seconds on a phone):
+`[3D map] quality Full: 56.9 ms between frames on average, ...`
+
+Full against Economy in the sim, same view of a later save (not comparable to the table above): 33 / 25 ms at zoom 2.0, 57 / 40 ms at 1.0, 56 / 43 ms at 0.5.
 
 ## First device run: checklist
 
@@ -137,7 +147,8 @@ Before: build with the setting off, start or load a game, then switch on Options
 3. **Flicker** where borders, roads or shorelines meet the ground, mainly zoomed out: the 16 bit depth buffer is too coarse.
 4. **Touch:** the ground stays under the finger while dragging; pinch zooms smoothly; a tap picks the tile under the finger, also near the top of the screen and on hills.
 5. **Both orientations,** and nothing under the notch or home bar.
-6. **Frame time:** Options > Debug > "Show FPS" while panning, at the closest, default and farthest zoom. Then with "Animate waves and trees" off.
+6. **Frame time:** drag the map around for a few seconds, switch "3D map quality" to Economy, drag again. Send the two log lines starting with `quality Full` and
+   `quality Economy`. The app is limited to 30 frames per second, so 33 ms is as good as it gets.
 7. **Heat and battery** after 15 minutes of play. The map must stop moving after a minute untouched.
 8. **Memory:** end 20 turns and visit a few cities; watch for slowdowns or restarts.
 

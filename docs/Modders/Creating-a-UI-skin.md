@@ -66,6 +66,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | General/ | KeyCapturingButton | roundedEdgeRectangleSmall | |
 | General/ | TabbedPager | null | |
 | General/ | Tooltip | roundedEdgeRectangle | |
+| General/ | TutorialCard | roundedEdgeRectangle | |
 | General/Popup/ | Background | null | |
 | General/Popup/ | InnerTable | null | |
 | LanguagePickerScreen/ | LanguageTable | null | |
