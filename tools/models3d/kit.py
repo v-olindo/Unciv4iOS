@@ -1,7 +1,7 @@
 """Bodies, clothes and equipment. Sizes in metres. The hands are at HAND_R and HAND_L in the idle pose."""
 from math import cos, pi, sin
 from figure import NATION1, NATION2, PLAIN
-from geometry import add, ball, box, flat, moved, multiply, plate, point, ring_points, rotation, skin, translation, tube
+from geometry import add, ball, box, flat, moved, multiply, plate, point, ring_points, rotation, skin, spot, translation, tube
 from rigs import HUMANOID, STAND
 
 HAND_R = point(HUMANOID.posed('foreR', STAND), (-0.25, 0.87, 0.02))
@@ -169,6 +169,12 @@ def shoulder_wrap(f, color, team=PLAIN, over=0.0):
     f.put('torso', ball((0.17, 1.43, 0), 0.10 + over, 0.065, 0.115, 6, 3), color, team)
 
 
+def shoulder_wrap_feathers(f):
+    """Short Hawaiian cape of feathers in two colours"""
+    cloak(f, WHITE, NATION1, 0.52)
+    f.put('torso', tube((0, 1.02, -0.095), (0, 0.93, -0.105), 0.238, 0.262, 8, 0.62, caps=False), WHITE, NATION2)
+
+
 def loincloth(f, color, team=PLAIN):
     f.put('hips', tube((0, 1.04, 0), (0, 0.84, 0), 0.153, 0.150, 8, 0.76, caps=False), color, team)
     for z in (0.135, -0.135):
@@ -305,7 +311,7 @@ def bow(f, shape=SELF_BOW, color=WOOD):
     at = multiply(translation(add(HAND_L, (0, 0, 0.03))), rotation(0, 62, -12))  # turned to be seen from the front
     for s in (1, -1):
         for (y0, z0), (y1, z1) in zip(shape, shape[1:]):
-            f.hold('foreL', tube((0, s * y0, z0 - shape[0][1]), (0, s * y1, z1 - shape[0][1]), 0.022, 0.016, 5), color, at=at)
+            f.hold('foreL', tube((0, s * y0, z0 - shape[0][1]), (0, s * y1, z1 - shape[0][1]), 0.022, 0.016, 5, caps=False), color, at=at)
     tip_y, tip_z = shape[-1]
     f.hold('foreL', tube((0, -tip_y, tip_z - shape[0][1]), (0, tip_y, tip_z - shape[0][1]), 0.006, 0.006, 3), (0.90, 0.86, 0.74), at=at)
 

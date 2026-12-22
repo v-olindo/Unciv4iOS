@@ -105,8 +105,8 @@ Rules for every model:
 - Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
 - Budget: 3,600 triangles per unit, all its figures together: three soldiers of up to 1,200, or one chariot.
 - A node called `broadside` makes a long model (ship, chariot, horse) rest with its side to the player.
-- Shared rigs with the clips `idle`, `walk` and `attack`. Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
-  battering ram, oared ship. To come: tracked vehicles, sailing and motor ships, aircraft.
+- Shared rigs with the clips `idle`, `walk`, `attack` (0.9 s), `hit` (0.5 s, back to idle) and `die` (1.2 s, stays down: hold the last moment, do not loop). Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
+  camel, battering ram, catapult, ballista, trebuchet, rocket cart, oared ship. On foot there is also a rig for weapons aimed from the shoulder. To come: tracked vehicles, sailing and motor ships, aircraft.
 - People on a mount, vehicle or ship (`figure.Person`) wear the same kit as those on foot. Only what moves has bones; the rest is welded on in a fixed pose.
 - Limbs that only turn around the sideways axis are shared by everyone side by side: both horses of a team, both men at a ram, all oars of a side.
 - Embarked units use `EmbarkedUnit-Civilian` and `EmbarkedUnit-Military`, with the same nation and culture variants, up to the Medieval era. Later they are sprites.
@@ -145,6 +145,14 @@ Without any option, `PerformanceReport` logs one line per session and quality le
 Full against Economy in the sim, same view of a later save (not comparable to the table above): 33 / 25 ms at zoom 2.0, 57 / 40 ms at 1.0, 56 / 43 ms at 0.5.
 That was with water reads inside an `if`. Reading them for every pixel, as is now done for Metal's sake, gives 70 / 51 ms at 1.0 in the sim, where the CPU does the shading.
 
+**Many large units:** 30 elephants, chariots, cataphracts, trebuchets and knights in view, against the same view without them, both waiting for the GPU
+(sim, Full, where the CPU does the drawing):
+
+| Zoom | Without | With 30 | Added |
+|---|---|---|---|
+| 1.0 | 75-82 ms, 43 draw calls, 233,000 triangles | 83-96 ms, 85 draw calls, 320,000 triangles | 42 draw calls, 87,000 triangles |
+| 2.0 | 55 ms, 25 draw calls, 132,000 triangles | 79 ms, 67 draw calls, 219,000 triangles | same |
+
 ## First device run: checklist
 
 Before: build with the setting off, start or load a game, then switch on Options > Display > "3D map".
@@ -170,7 +178,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
   texture reads, depth precision (16 bit), pinch and drag feel, frame time.
 - No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
 - Sprites do not play attack frames in 3D; models do.
-- Units of the Ancient era have models, unique units and barbarians included, and so do great people and clergy. Everything later is a sprite. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
+- Units of the Ancient, Classical and Medieval eras have models, unique units and barbarians included, and so do great people and clergy. Everything later is a sprite. So are Oil, Uranium, Furs and some other resources, great-person improvements, pillaged improvements, and the natural
   wonders El Dorado, Fountain of Youth, Old Faithful and Great Barrier Reef.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.

@@ -69,7 +69,7 @@ def dress_north_europe(f):
     kit.body(f, (0.90, 0.71, 0.58), kit.WHITE, NATION1, shoes=kit.LEATHER)
     kit.trousers(f, (0.46, 0.42, 0.34))
     for side, s in (('R', -1), ('L', 1)):
-        for y in (0.40, 0.26): f.put('shin' + side, kit.tube((s * 0.11, y, 0), (s * 0.11, y - 0.03, 0), 0.075, 0.073, 6, caps=False), (0.72, 0.64, 0.46))
+        for y in (0.33,): f.put('shin' + side, kit.tube((s * 0.11, y, 0), (s * 0.11, y - 0.03, 0), 0.075, 0.073, 6, caps=False), (0.72, 0.64, 0.46))
     kit.tunic(f, kit.WHITE, 0.32, NATION1)
     kit.cloak(f, (0.40, 0.34, 0.26), length=0.62)
     kit.belt(f, kit.LEATHER)

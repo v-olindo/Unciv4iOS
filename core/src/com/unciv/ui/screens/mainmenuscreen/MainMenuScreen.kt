@@ -12,6 +12,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Stack
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.screens.newgamescreen.QuickSetupScreen
 import com.unciv.Constants
 import com.unciv.GUI
 import com.unciv.UncivGame
@@ -59,7 +60,6 @@ import com.unciv.ui.screens.mapeditorscreen.EditorMapHolder
 import com.unciv.ui.screens.mapeditorscreen.MapEditorScreen
 import com.unciv.ui.screens.modmanager.ModManagementScreen
 import com.unciv.ui.screens.multiplayerscreens.MultiplayerScreen
-import com.unciv.ui.screens.newgamescreen.NewGameScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
 import com.unciv.ui.screens.savescreens.QuickSave
 import com.unciv.ui.screens.worldscreen.BackgroundActor
@@ -179,7 +179,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
             { quickstartNewGame() }
 
         buttons += getMenuButton("Start new game", "OtherIcons/New", KeyboardBinding.StartNewGame) {
-            game.pushScreen{ NewGameScreen() } 
+            game.pushScreen{ QuickSetupScreen.newGameScreen() }
         }
 
         buttons += getMenuButton("Load game", "OtherIcons/Load", KeyboardBinding.MainMenuLoad) {

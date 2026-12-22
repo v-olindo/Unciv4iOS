@@ -10,6 +10,7 @@
 - `props.py`: what great people and clergy carry
 - `ships.py`: hulls, sails, oars and crews
 - `cultures.py`: everyday dress, tools and arms of each culture
+- `classical.py` and so on: units of the later eras
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
 - `figure.py`: file writer
 - `preview.py`: contact sheet of all models without starting the game: `preview.py out.ppm [parts of names, comma separated] [clip] [seconds]`

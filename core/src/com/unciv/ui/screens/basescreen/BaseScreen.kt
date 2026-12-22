@@ -259,6 +259,7 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
             }
             clearColor = skinStrings.skinConfig.clearColor
             ThemeStyles.apply(skin, skinStrings)
+            ThemeStyles.applyTouchSizes(skin)
         }
 
         /** Dropdown rows take their height from the selection drawable: pad a copy to about 44pt */
