@@ -275,12 +275,12 @@ def kilt(f, color, length=0.40, flare=0.20, team=PLAIN):
     _skirt_mesh(f, color, team, 1.05, length, 0.170, max(0.230, flare * 1.08), 12, 0.080, 620)
 
 
-def trousers(f, color):
+def trousers(f, color, low=0.105):
     for side, s in (('R', -1), ('L', 1)):
         def loose(p):
             sag = 0.006 * np.sin(p[:, 1] * 55 + 7 * np.sin(p[:, 2] * 22 + s) + p[:, 0] * 26) * (0.5 + 0.5 * np.exp(-((p[:, 1] - 0.20) / 0.12) ** 2) + 0.4 * np.exp(-((p[:, 1] - 0.50) / 0.07) ** 2))
             return 0.013 + sag + 0.014 * np.exp(-((p[:, 1] - 0.17) / 0.07) ** 2)
-        m = mesh(cut(grow(_leg_volume(s), loose), low=0.105), (min(-s * 0.02, s * 0.23), 0.08, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 420, 0.009, 'trouser' + side)
+        m = mesh(cut(grow(_leg_volume(s), loose), low=low), (min(-s * 0.02, s * 0.23), 0.08, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 420, 0.009, ('trouser', side, low))
         f.sculpt(m, _dyed(color, hem=0.10), PLAIN, _leg(side), getattr(color, 'material', 0))
 
 
@@ -1117,13 +1117,16 @@ def install():
     """Before units.py is imported, because its tables keep what they find. Seen from afar (level 0) everything stays simple."""
     def choice(simple, sculpted): return lambda *a, **k: (sculpted if geometry.LEVEL else simple)(*a, **k)
     import real_dress
+    import guns
     import real_medieval
+    import real_powder
     import real_ships
     import ships
     here = globals()
     for source, module, names in ((here, kit, _KIT), (here, armour, _ARMOUR), (here, props, _PROPS), (here, mounts, _MOUNTS),
                                   (vars(real_dress), kit, real_dress.KIT), (vars(real_dress), armour, real_dress.ARMOUR), (vars(real_dress), props, real_dress.PROPS), (vars(real_dress), mounts, real_dress.MOUNTS), (vars(real_ships), ships, real_ships.NAMES),
-                                  (vars(real_medieval), armour, real_medieval.ARMOUR), (vars(real_medieval), props, real_medieval.PROPS), (vars(real_medieval), mounts, real_medieval.MOUNTS)):
+                                  (vars(real_medieval), armour, real_medieval.ARMOUR), (vars(real_medieval), props, real_medieval.PROPS), (vars(real_medieval), mounts, real_medieval.MOUNTS),
+                                  (vars(real_powder), armour, real_powder.ARMOUR), (vars(real_powder), guns, real_powder.GUNS), (vars(real_powder), ships, real_powder.SHIPS)):
         for name in names: setattr(module, name, choice(getattr(module, name), source[name]))
     import outfits
     outfits.install()

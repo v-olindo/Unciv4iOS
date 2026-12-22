@@ -19,7 +19,7 @@ import outfits
 from figure import OUTFITS, together
 from units import UNITS
 
-MAX_TRIANGLES = 3600  # for all figures of a unit together
+MAX_TRIANGLES = 4500  # for all figures of a unit together, with the outfits they do not wear
 OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 
 
@@ -31,6 +31,11 @@ def outfit(name, k):
 
 
 def write(job):
+    try: return written(job)
+    except Exception as error: raise RuntimeError(job[0]) from error  # says which of the many
+
+
+def written(job):
     name, level = job
     geometry.set_level(0)
     figure, slots = UNITS[name]()

@@ -62,6 +62,10 @@ def long_coat(f, color=WHITE, team=NATION1, facing=WHITE, facing_team=NATION2, l
         f.put('hips', box((-0.17, 0.90, -0.12), 0.14, 0.11, 0.06), (0.16, 0.13, 0.12))
 
 
+def boots(f, color, high=0.52, cuff=None, loose=0.012):
+    for side, s in (('R', -1), ('L', 1)): f.put('shin' + side, tube((s * 0.11, high, 0), (s * 0.11, 0.06, -0.01), 0.080, 0.062, 6, caps=False), color)
+
+
 def tricorn(f, color=(0.15, 0.13, 0.13), trim=WHITE, team=NATION2):
     f.put('head', ball((0, 1.725, 0), 0.105, 0.080, 0.108, 7, 3), color)
     corners = [(0, 0.225), (0.205, -0.125), (-0.205, -0.125)]

@@ -832,6 +832,23 @@ def plate_cuirass(f, color=STEEL, tassets=True):
         for s in (-1, 1): f.put('hips', moved(plate([(-0.075, -0.13), (0.075, -0.13), (0.085, 0.10), (-0.085, 0.10)], 0.022), multiply(translation((s * 0.105, 0.90, 0.165)), rotation(-14, s * 24, 0))), color)
 
 
+def bandolier(f, color, team=PLAIN, wide=0.040):
+    f.put('torso', moved(box((0, 0, 0), wide, 0.50, 0.026), multiply(translation((0, 1.24, 0.166)), rotation(0, 0, -32))), color, team)
+
+
+def waistcoat(f, team=NATION1, length=0.20):
+    f.put('torso', tube((0, 0.98, 0), (0, 1.27, 0.01), 0.164, 0.202, 8, 0.76, caps=False) + tube((0, 1.27, 0.01), (0, 1.47, 0), 0.202, 0.120, 8, 0.72), WHITE, team)
+    f.put('hips', tube((0, 1.03, 0), (0, 1.04 - length, 0), 0.166, 0.196, 8, 0.86, caps=False), WHITE, team)
+    for y in (1.08, 1.18, 1.28): f.put('torso', ball((0, y, 0.158), 0.013, 0.013, 0.010, 5, 3), GOLD)
+
+
+def closed_helmet(f, color=STEEL):
+    """Closed helmet with a plume streaming back"""
+    f.put('head', ball((0, 1.665, 0.0), 0.120, 0.135, 0.130, 8, 5), color)
+    f.put('head', box((0, 1.665, 0.124), 0.16, 0.018, 0.022), (0.05, 0.05, 0.06))
+    for i, (y, z) in enumerate(((1.84, -0.05), (1.82, -0.15), (1.74, -0.23))): f.put('head', ball((0, y, z), 0.040, 0.050, 0.070, 5, 3), WHITE, NATION2 if i % 2 else NATION1)
+
+
 def plate_limbs(f, color=STEEL):
     """Harness of late medieval knights: shoulders, elbows, knees and all"""
     for side, s in (('R', -1), ('L', 1)):

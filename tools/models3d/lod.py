@@ -26,7 +26,7 @@ def thinned(figure, count):
         out = _thinned(figure, aim, smallest)
         if len(out.indices) // 3 <= count: return out
         # Loose bits cannot be thinned any further, so more of them have to go
-        smallest, aim = smallest * 1.35, round(aim * 0.94)
+        smallest, aim = smallest * 1.35, max(round(aim * 0.94), count // 3)
 
 
 def _thinned(figure, count, smallest):
@@ -43,6 +43,12 @@ def _thinned(figure, count, smallest):
     keys, first, number = np.unique(np.round(rows[:, :3] / figure.metre, 4), axis=0, return_index=True, return_inverse=True)
     number = number.reshape(-1)
     points, joined = keys, number[triangles]
+    # The same shape in other colours for another outfit: twins that are joined could not be thinned
+    _, which, times = np.unique(np.sort(joined, axis=1), axis=0, return_inverse=True, return_counts=True)
+    layer = np.where(times[which.reshape(-1)] > 1, rows[triangles[:, 0]][:, 15].astype(int), 0)
+    if layer.any():
+        apart, number = np.unique(np.stack((np.repeat(layer, 3), joined.reshape(-1)), 1), axis=0, return_inverse=True)
+        points, first, joined = keys[apart[:, 1]], first[apart[:, 1]], number.reshape(-1, 3)
     fine = (joined[:, 0] != joined[:, 1]) & (joined[:, 1] != joined[:, 2]) & (joined[:, 0] != joined[:, 2])
     triangles, joined = triangles[fine], joined[fine]
     piece = _pieces(points, joined)

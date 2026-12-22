@@ -5,6 +5,7 @@ The game gives every figure of a group another outfit, and with it the stance of
 """
 import armour
 import geometry
+import guns
 import kit
 import props
 
@@ -13,7 +14,7 @@ CURRENT = 0
 # What can be taken off. Not here: what shows rank or belief, or what the unit is known by.
 HATS = ((kit, ('crested_helmet', 'straw_hat', 'sun_hat', 'head_wrap', 'fur_hood')),
         (armour, ('wool_hood', 'felt_hat', 'wool_cap', 'fur_cap', 'pointed_fur_hat', 'cap_helmet', 'conical_helmet', 'spangen_helmet', 'comb_helmet', 'corinthian_helmet', 'fibre_helmet',
-                  'great_helm', 'bascinet', 'kettle_hat', 'turban_helmet', 'morion', 'plumed_beret', 'gallic_helmet')))
+                  'great_helm', 'bascinet', 'kettle_hat', 'turban_helmet', 'morion', 'plumed_beret', 'gallic_helmet', 'closed_helmet')), (guns, ('tricorn', 'wide_hat')))
 HAIR = ((kit, ('short_hair', 'cropped_hair', 'bobbed_hair', 'topknot')), (armour, ('wild_hair', 'roach', 'hair_with_feathers')))
 SHIELDS = ((kit, ('round_shield', 'cowhide_shield', 'tall_shield')), (armour, ('scutum', 'oval_shield', 'square_shield', 'feather_shield', 'hoplon', 'tower_shield', 'heater_shield')))
 

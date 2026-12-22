@@ -132,7 +132,7 @@ def caftan(f, color=kit.WHITE, team=NATION1, trim=kit.FUR):
     """Riding coat closed over the left breast, edged with fur, skirts split for the saddle"""
     upper(f, color, team)
     _skirt_mesh(f, color, team, 1.045, 0.36, 0.174, 0.245, 8, 0.055, 620, 0.86)
-    _long_sleeves(f, color, team, 0.945, 0.060, 'coat sleeve')
+    _long_sleeves(f, color, team, 0.945, 0.071, 'coat sleeve')
     f.put('torso', _front(0.030, 1.440, 1.055, 0.16, 0.32), trim)
     edge = melt(0.01, *[chain([(0.082 * sin(a), 1.480 - 0.022 * cos(a), -0.012 + 0.072 * cos(a), 0.020) for a in (2 * pi * i / 10 for i in range(11))])])
     f.sculpt(mesh(grow(edge, lambda p: 0.003 * np.sin(p[:, 0] * 160) * np.sin(p[:, 2] * 150)), (-0.13, 1.42, -0.13), (0.13, 1.53, 0.12), 260, 0.0075, 'fur collar'), trim, bones='torso', material=4)

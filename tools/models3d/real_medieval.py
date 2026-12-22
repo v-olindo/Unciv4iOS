@@ -43,8 +43,9 @@ def covered(f, color, team):
         f.sculpt(mesh(cut(grow(_leg_volume(s), loose), low=0.085), (min(-s * 0.02, s * 0.23), 0.06, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 420, 0.009, ('hose', side, iron)), paint, team, _leg(side), 3 if iron else _material(color))
 
 
-def _long_sleeves_one(f, color, team, side, s):
-    f.sculpt(mesh(_sleeve(s, 0.930, 0.060, s), (min(s * 0.12, s * 0.36), 0.90, -0.12), (max(s * 0.12, s * 0.36), 1.50, 0.12), 340, 0.0075, ('tight sleeve', side)), _dyed(color), team, _arm(side), _material(color))
+def _long_sleeves_one(f, color, team, side, s, wide=0.060):
+    f.has_sleeves = False
+    f.sculpt(mesh(_sleeve(s, 0.930, wide, s), (min(s * 0.12, s * 0.36), 0.90, -0.12), (max(s * 0.12, s * 0.36), 1.50, 0.12), 340, 0.0075, ('tight sleeve', side, wide)), _dyed(color), team, _arm(side), _material(color))
 
 
 def mail_sleeves(f, color=DARK, legs=True):
@@ -63,6 +64,11 @@ def _front_of(volume, x, y):
         if volume(np.array([[x, y, m]]))[0] < 0: lo = m
         else: hi = m
     return hi
+
+
+def _onto_front(volume, x, y, lift=0.006):
+    """The point on the front of a volume, a little above it"""
+    return x, y, _front_of(volume, x, y) + lift
 
 
 def _badge(f, volume, x0, x1, y0, y1, color, team, bone='torso', lift=0.007):
@@ -142,7 +148,7 @@ def plate_cuirass(f, color=armour.STEEL, tassets=True):
         y, r = 1.045 - 0.034 * i, 0.194 + 0.009 * i
         f.put('hips', _lathe([(y, r, r * 0.80), (y - 0.030, r + 0.008, (r + 0.008) * 0.80), (y - 0.040, r + 0.011, (r + 0.011) * 0.80), (y - 0.042, r + 0.004, (r + 0.004) * 0.80)], 26), scale(color, 0.92 + 0.07 * (i % 2)))
     for s in (-1, 1):
-        f.put('torso', _strap([_round_trunk(1.395, 0.034, s * 0.52), _round_trunk(1.445, 0.034, s * 0.70), (s * 0.110, 1.496, 0.030), (s * 0.108, 1.500, -0.02), _round_trunk(1.40, 0.036, pi - s * 0.52)], 0.030, (0, 1.36, 0)), kit.LEATHER)
+        f.put('torso', _strap([(s * 0.118, 1.440, 0.108), (s * 0.114, 1.478, 0.070), (s * 0.110, 1.503, 0.010), (s * 0.110, 1.492, -0.050), (s * 0.116, 1.440, -0.105)], 0.030, (0, 1.36, 0)), kit.LEATHER)
         if tassets:
             for i in range(4):
                 y, e = 0.945 - 0.052 * i, 0.006 * i
