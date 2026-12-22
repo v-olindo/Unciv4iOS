@@ -274,7 +274,7 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
     private fun createHeader(): Table {
         val subtitle = "Asynchronous turn-based · Download the latest save when it's your turn to continue playing"
             .toLabel(Color.LIGHT_GRAY, fontSize = multiplayerSecondaryFontSize)
-            .apply { setEllipsis(true) }
+            .apply { wrap = true }
         val title = "Multiplayer".toLabel(fontSize = multiplayerTitleFontSize)
         val heading = Table().apply {
             add(title).growX().minWidth(0f).left().row()
