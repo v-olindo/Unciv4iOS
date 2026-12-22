@@ -36,8 +36,9 @@ sim, and screenshots are the evidence. Look at your own screenshots before claim
 ## Product rules
 
 - Keep the upstream 2D renderer and mod support working. New looks are additive and switchable in settings.
-- Art must be original or permissively licensed (CC-BY, MIT, CC0) with credit in `docs/Credits.md`.
-  Never copy Civilization art, models, names of proprietary assets, music or leader likeness renders. 5Hex is CC BY-NC-SA: do not bundle it.
+- This is the owner's personal, never-sold build. Art must be original or openly licensed with credit in
+  `docs/Credits.md`; non-commercial licences (e.g. 5Hex, CC BY-NC-SA) are fine.
+  Never copy Civilization art, models, music or leader renders.
 - Terrain look: seamless, blended, no hard hex outlines; show the grid only on demand (moving units, lenses).
 - 3D unit models are original and faithful to the real-world unit for its era and nation. Lookup falls back
   unit+nation → unit+culture style → generic unit (same idea as `TileSetStrings.getUnitImageLocation`).
