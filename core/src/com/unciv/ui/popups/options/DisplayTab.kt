@@ -42,7 +42,7 @@ internal class DisplayTab(
                 settings.save()
             }
             add("Maps, backgrounds, and controls extend to the screen edges.".tr()
-                .let { WrappableLabel(it, optionsPopup.tabs.prefWidth, fontSize = 14).apply { wrap = true } })
+                .let { WrappableLabel(it, maxRowWidth, fontSize = 14).apply { wrap = true } })
                 .colspan(2).growX().row()
         }
         addScreenModeSelectBox()
@@ -100,7 +100,7 @@ internal class DisplayTab(
         val continuousRenderingDescription = "When disabled, saves battery life but certain animations will be suspended"
         val continuousRenderingLabel = WrappableLabel(
             continuousRenderingDescription,
-            optionsPopup.tabs.prefWidth, Color.ORANGE.brighten(0.7f), 14
+            maxRowWidth, Color.ORANGE.brighten(0.7f), 14
         )
         continuousRenderingLabel.wrap = true
         add(continuousRenderingLabel).colspan(2).padTop(10f).row()
@@ -110,7 +110,7 @@ internal class DisplayTab(
         val disableNewerRenderingDescription = "On some devices the older rendering method is faster"
         val disableNewerRenderingLabel = WrappableLabel(
             disableNewerRenderingDescription,
-            optionsPopup.tabs.prefWidth, Color.ORANGE.brighten(0.7f), 14
+            maxRowWidth, Color.ORANGE.brighten(0.7f), 14
         )
         disableNewerRenderingLabel.wrap = true
         add(disableNewerRenderingLabel).colspan(2).padTop(10f).row()
@@ -122,7 +122,7 @@ internal class DisplayTab(
         addCheckbox("3D map", settings::map3d) { reloadWorldAndOptions() }
         addSelectBox("3D map quality", settings::map3dQuality, GameSettings.Map3DQuality.entries)
         addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
-            settings.map3dAmbientFps = if (it) 15 else 0
+            settings.map3dAmbientFps = if (it) 10 else 0
         }
         addBenchmarkButton()
 
@@ -130,7 +130,7 @@ internal class DisplayTab(
     }
 
     private fun addBenchmarkButton() {
-        add("How fast the 3D map runs here, takes about two minutes".toLabel()).left().fillX()
+        addRowLabel("How fast the 3D map runs here, takes about two minutes")
         val button = "Run benchmark".toTextButton()
         button.onClick {
             button.disable()

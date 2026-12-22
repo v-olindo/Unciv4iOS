@@ -24,7 +24,7 @@ import kotlin.math.sin
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
 internal class ChunkScenery(
-    val props: List<Mesh>, val details: List<Mesh>,
+    val props: List<PropMesh>, val details: List<PropMesh>,
     /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
     val buildings: List<Mesh>, val buildingsFar: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
@@ -35,10 +35,10 @@ internal class ChunkScenery(
     val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
 ) {
     /** Without the few sprites */
-    val bytes: Long = (props + details + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
+    val bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
 
     fun dispose() {
-        for (mesh in props + details + buildings + buildingsFar) mesh.dispose()
+        for (mesh in (props + details).map { it.mesh } + buildings + buildingsFar) mesh.dispose()
         decals?.dispose()
         sprites.dispose()
         pavements?.dispose()
@@ -166,7 +166,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** @param castShadows Enters the shadows of this chunk's scenery, before it is itself darkened by them */
     fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings, castShadows: (ShadowCasters) -> ShadowMask): ChunkScenery {
-        props = PropBuilder()
+        props = PropBuilder(hasFarView = true)
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
         flora = Flora(site, props, details)

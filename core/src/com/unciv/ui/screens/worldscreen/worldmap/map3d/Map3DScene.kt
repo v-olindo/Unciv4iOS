@@ -19,7 +19,9 @@ import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.hypot
+import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.round
 import kotlin.math.sqrt
 
 /**
@@ -39,6 +41,7 @@ internal class Map3DScene private constructor(
         var ground: Mesh? = null
         /** How many hexagons of each kind are in it, see [TerrainChunkBuilder.Result] */
         var hexagons = IntArray(0)
+        var mixedStart = IntArray(0)
         var scenery: ChunkScenery? = null
         var isGroundStale = true
         var isSceneryStale = true
@@ -174,6 +177,9 @@ internal class Map3DScene private constructor(
         }
     }
 
+    /** Fits a whole number of times around a wrapping world */
+    private val cloudFrequency = if (grid.wrapWidth == 0f) 0.36f else 2 * PI.toFloat() * max(1f, round(grid.wrapWidth * 0.36f / (2 * PI.toFloat()))) / grid.wrapWidth
+
     private fun isEconomical() = quality == GameSettings.Map3DQuality.Economy
 
     /** Brings the scene up to date with the game as [civView] knows it */
@@ -268,6 +274,7 @@ internal class Map3DScene private constructor(
             val built = groundBuilder.build(chunk.tiles)
             chunk.ground = built.mesh
             chunk.hexagons = built.hexagons
+            chunk.mixedStart = built.mixedStart
             chunk.isGroundStale = false
         }
         if (chunk.isSceneryStale) {
@@ -399,11 +406,10 @@ internal class Map3DScene private constructor(
                 val each = groundBuilder.indicesPerTile
                 val all = chunk.hexagons.sum()
                 val coarse = groundBuilder.coarseIndicesPerTile
-                val gentle = groundBuilder.gentleIndicesPerTile
                 when {
                     // Open water is flat, so few points will do
                     isCoarse || kind == TerrainField.Ground.Water -> render(mesh, grounds, all * each + before * coarse, count * coarse)
-                    kind == TerrainField.Ground.Land && (isEconomical() || nearness < 0.8f) -> render(mesh, grounds, all * (each + coarse) + before * gentle, count * gentle)
+                    isEconomical() || nearness < 0.8f -> chunk.mixedStart.let { render(mesh, grounds, it[kind.ordinal], it[kind.ordinal + 1] - it[kind.ordinal]) }
                     else -> render(mesh, grounds, before * each, count * each)
                 }
             }
@@ -442,9 +448,9 @@ internal class Map3DScene private constructor(
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
-            for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
+            for (part in scenery.props) render(part.mesh, props, part.first(areDetailsLost), part.count(areDetailsLost))
             stats.part = Part.Details
-            if (!areDetailsLost) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+            if (!areDetailsLost) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
         }
 
         stats.part = Part.Animals
@@ -597,8 +603,8 @@ internal class Map3DScene private constructor(
         val props = begin(shaders.propDepth!!)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
-            if (isNear) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+            for (part in scenery.props) render(part.mesh, props, part.first(!isNear), part.count(!isNear))
+            if (isNear) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
             for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
         }
         drawModels(begin(shaders.modelDepth!!))
@@ -611,6 +617,7 @@ internal class Map3DScene private constructor(
         shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
         shader.set("u_shadow", 4)
         shader.set("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
+        shader.set("u_clouds", cloudFrequency, time * 0.012f)
         shader.set("u_shadowShift", 0f)
         shader.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         shadowMap?.let {

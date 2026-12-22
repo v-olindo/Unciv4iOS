@@ -150,6 +150,7 @@ class DesktopDisplay : PlatformDisplay {
 
     // Emulating insets means emulating a phone, including the iOS "Extend to fullscreen" setting
     override fun isPhoneSized() = emulatedSafeInsets != SafeInsets()
+        && !System.getProperty("unciv.simulateTablet").toBoolean()
     override fun isEdgeToEdgeEnabled() = isPhoneSized() &&
         UncivGame.isCurrentInitialized() && UncivGame.Current.settings.iosUseDisplayCutout
 }

@@ -42,6 +42,9 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
     /** Lens chips, shown to the left of the minimap */
     internal val lensBar = LensBar(worldScreen)
 
+    /** Whether the holder goes above the turn button, see [LensBar.isRaised] */
+    fun isLensBarRaised() = lensBar.isRaised()
+
     private fun rebuildIfSizeChanged(civInfo: Civilization) {
         // For Spectator should not restrict minimap
         val civ: Civilization? = civInfo.takeUnless { GUI.getWorldScreen().selectedGameView.spectatorMode }

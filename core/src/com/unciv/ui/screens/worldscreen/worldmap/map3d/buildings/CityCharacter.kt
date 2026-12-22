@@ -111,6 +111,16 @@ class CityCharacter(name: String, tile: Int, private val traits: CityTraits?) {
     companion object {
         private val SMALL = listOf("graveyard", "watchtower", "fountain", "garden", "shrine", "pond", "stage", "stalls", "well", "palms")
 
+        private val WARM = setOf("NearEast", "Egypt", "SouthAsia", "Oceania", "SubSaharan", "Mesoamerica")
+        private val WITHOUT_STONE_SQUARES = setOf("Steppe", "Oceania", "SubSaharan", "NorthAmerica")
+        /** Whether people of a culture have such a thing in their towns */
+        fun isUsual(touch: String, culture: String) = when (touch) {
+            "palms" -> culture in WARM
+            "stage" -> culture == "Mediterranean"
+            "fountain", "garden", "graveyard" -> culture !in WITHOUT_STONE_SQUARES
+            else -> true
+        }
+
         private val NOTABLE = mapOf(
             "Mediterranean" to listOf("stage", "arch", "colonnade", "column", "circus@0-3", "campanile@2", "dome-church@3", "garden"),
             "NearEast" to listOf("bazaar", "arcaded-court@2", "minaret-tower@2", "garden", "palms", "colonnade@0-2", "ziggurat@0-1"),

@@ -401,7 +401,7 @@ internal class BenchmarkScreen private constructor(
     }
 
     companion object {
-        private const val AMBIENT_FPS = 15
+        private const val AMBIENT_FPS = 10
         private const val IDLE_SECONDS = 10f
         private const val CLOSE_ZOOM = 2f
         private const val FAR_ZOOM = 0.5f

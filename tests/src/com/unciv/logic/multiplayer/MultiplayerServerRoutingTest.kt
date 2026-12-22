@@ -62,7 +62,8 @@ class MultiplayerServerRoutingTest {
     fun tearDown() {
         multiplayer.pause()
         dataDirectory.toFile().deleteRecursively()
-        UncivGame.Current = UncivGame()
+        // With settings, as Gradle asks exceptions for their translated message after this
+        UncivGame.Current = UncivGame().apply { settings = GameSettings() }
     }
 
     @Test

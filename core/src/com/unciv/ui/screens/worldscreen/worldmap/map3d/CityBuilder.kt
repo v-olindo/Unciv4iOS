@@ -150,7 +150,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for (name in homage) place(name, 0.44f)
         if (placed.isEmpty() && canals.isEmpty() && population > 3) character.notable(cultureOf(city) ?: "", era)?.let { if (CityCharacter.WONDER_INSTEAD[it] !in built) place(it, 0.46f) }
-        for (name in character.everyday(population) { Prefabs["touch/$it"] != null || Prefabs["works/$it"] != null }) place(name, 0.52f)
+        for (name in character.everyday(population) { CityCharacter.isUsual(it, cultureOf(city) ?: "Mediterranean") }) place(name, 0.52f)
         return Landmarks(homage.toSet(), placed, canals)
     }
 

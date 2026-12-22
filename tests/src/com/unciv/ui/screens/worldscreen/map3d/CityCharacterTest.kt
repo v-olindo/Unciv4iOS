@@ -79,4 +79,9 @@ class CityCharacterTest {
             assertTrue("$name of ${nation.name}", !traits[name]?.touches.isNullOrEmpty())
         }
     }
+
+    @Test
+    fun `no palms in the north`() {
+        for (place in 0..60) assertTrue("palms" !in CityCharacter("Town", place, null).everyday(20) { CityCharacter.isUsual(it, "NorthEurope") })
+    }
 }

@@ -42,7 +42,10 @@ class TerrainField(private val grid: HexGrid3D) {
     private class Look(
         val r: Float, val g: Float, val b: Float,
         val grass: Float = 0f, val sand: Float = 0f, val rock: Float = 0f, val snow: Float = 0f,
-    )
+    ) {
+        /** For noise of its own, the same for all tiles that look like this */
+        val seed = 200 + ((r * 97 + g * 193 + b * 389).toInt() and 63)
+    }
 
     private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Crater, Island, Plinth }
 
@@ -51,6 +54,8 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Bits 0-5: river on that edge. Bits 6-11: river leading away from that corner, between two neighbours. */
     private val rivers = IntArray(grid.size)
     private val signatures = IntArray(grid.size)
+    /** Whether any neighbour looks different */
+    private val isMixed = BooleanArray(grid.size)
 
     // Frequencies are nudged so that a whole number of noise cells fits around a wrapping world
     private val warpNoise = PeriodicNoise(0.9f)
@@ -68,7 +73,7 @@ class TerrainField(private val grid: HexGrid3D) {
 
     init {
         for (tile in grid.tileMap.tileList) readTile(tile)
-        for (i in 0 until grid.size) readCornerRivers(i)
+        for (i in 0 until grid.size) readSurroundings(i)
     }
 
     /** Re-reads the map. Calls [onChanged] for each tile whose terrain is no longer what it was. */
@@ -81,7 +86,7 @@ class TerrainField(private val grid: HexGrid3D) {
             any = true
             onChanged(i)
         }
-        if (any) for (i in 0 until grid.size) readCornerRivers(i)
+        if (any) for (i in 0 until grid.size) readSurroundings(i)
     }
 
     private fun signature(tile: Tile): Int {
@@ -112,7 +117,8 @@ class TerrainField(private val grid: HexGrid3D) {
         rivers[i] = bits
     }
 
-    private fun readCornerRivers(i: Int) {
+    private fun readSurroundings(i: Int) {
+        isMixed[i] = (0 until 6).any { k -> grid.neighbors[i * 6 + k].let { it >= 0 && looks[it] !== looks[i] } }
         var bits = rivers[i] and 0b111111
         for (corner in 0 until 6) {
             // The edge leaving this corner separates neighbours (corner - 1) and (corner)
@@ -212,6 +218,10 @@ class TerrainField(private val grid: HexGrid3D) {
         else -> false
     }
 
+    /** Whether its ground has shapes that the gentle pattern of [TerrainChunkBuilder] would lose even at the usual distance */
+    fun needsAllPoints(tile: Int) = isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
+
+    fun hasRiver(tile: Int) = rivers[tile] != 0
     fun isMountain(tile: Int) = reliefs[tile] == Relief.Mountain
     fun isHill(tile: Int) = reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 
@@ -243,6 +253,12 @@ class TerrainField(private val grid: HexGrid3D) {
     /** How ruffled the sea is, 0 to 1, in patches of many tiles */
     fun wind(x: Float, z: Float) = smoothStep(0.25f, 0.75f, 0.7f * windNoise(x, z, 41) + 0.3f * warpNoise(x, z, 42))
 
+    /** Where different kinds of land meet, each has places where it gets farther into the other, and islands there */
+    private fun spread(look: Look, x: Float, z: Float): Float {
+        val strength = 0.10f + 1.4f * smoothStep(0.28f, 0.72f, 0.55f * hillNoise(x, z, look.seed) + 0.45f * fineNoise(x, z, look.seed))
+        return strength * strength * strength
+    }
+
     /**
      *  @param tile The tile containing the point, or either of the tiles when it lies on an edge
      *  @param x In the same wrap period as the tile's own position
@@ -255,6 +271,8 @@ class TerrainField(private val grid: HexGrid3D) {
         val warpX = (warpNoise(x, z, 11) - 0.5f) * WARP + (fineNoise(x, z, 13) - 0.5f) * WARP * 0.5f
         val warpZ = (warpNoise(x, z, 12) - 0.5f) * WARP + (fineNoise(x, z, 14) - 0.5f) * WARP * 0.5f
 
+        val isMixed = !heightOnly && isMixed[tile]
+        val ownSpread = if (isMixed) spread(looks[tile]!!, x, z) else 1f
         var weightSum = 0f
         var height = 0f
         var colorSum = 0f
@@ -279,7 +297,12 @@ class TerrainField(private val grid: HexGrid3D) {
             height += weight * reliefHeight(index, x, z, dx, dz, weight)
             if (heightOnly) continue
             val look = looks[index]!!
-            val colorWeight = weight * weight
+            val colorWeight = when {
+                !isMixed -> weight * weight
+                weight < 0.001f -> 0f
+                look === looks[tile] -> weight * falloff * ownSpread
+                else -> weight * falloff * spread(look, x, z)
+            }
             colorSum += colorWeight
             r += colorWeight * look.r
             g += colorWeight * look.g
@@ -294,7 +317,9 @@ class TerrainField(private val grid: HexGrid3D) {
         // Rivers meander more than borders do, and are nowhere the same width
         val river = if (rivers[tile] == 0) 1f else riverDistance(
             tile, localX, localZ,
-            (hillNoise(x, z, 15) - 0.5f) * MEANDER + warpX * 0.3f, (hillNoise(x, z, 16) - 0.5f) * MEANDER + warpZ * 0.3f
+            (hillNoise(x, z, 15) - 0.5f) * MEANDER + warpX * 0.3f, (hillNoise(x, z, 16) - 0.5f) * MEANDER + warpZ * 0.3f,
+            // Pools and narrows, and wide where it comes to the sea
+            width = mix(0.70f, 1.12f, smoothStep(0.3f, 0.7f, hillNoise(x, z, 17))) + 0.38f * smoothStep(0.10f, 0.0f, height)
         )
         out.river = river
         if (river < 1f && height > 0f) height = mix(min(height, 0.025f), height, smoothStep(0.36f, 0.78f, river))
@@ -353,13 +378,15 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
-        Relief.Flat -> 0.13f + 0.05f * hillNoise(x, z, 21)
+        // Rolling land: a dead level plain catches no light and looks like a table top
+        Relief.Flat -> 0.09f + 0.19f * smoothStep(0.22f, 0.85f, hillNoise(x, z, 21))
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
         Relief.Mountain -> 0.2f
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
         Relief.Plinth -> 0.14f
         Relief.Crater -> 0.14f + 0.40f * smoothStep(if (distance < 0.66f) 0.50f else 0.28f, 0.03f, abs(distance - 0.66f)) - 0.08f * smoothStep(0.5f, 0.2f, distance) + 0.05f * fineNoise(x, z, 33)
-        Relief.Coast -> -0.13f - 0.13f * hillNoise(x, z, 26)
+        // Sandbanks and deeper channels
+        Relief.Coast -> -0.09f - 0.15f * smoothStep(0.25f, 0.75f, hillNoise(x, z, 26)) - 0.17f * smoothStep(0.40f, 0.80f, warpNoise(x, z, 27))
         Relief.Ocean -> -0.50f - 0.20f * hillNoise(x, z, 40)
         Relief.Lake -> -0.20f
         Relief.Marsh -> -0.035f + 0.13f * fineNoise(x, z, 27)
@@ -369,12 +396,13 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     /** Distance to the nearest river as a fraction of [RIVER_REACH], capped at 1 */
-    private fun riverDistance(tile: Int, localX: Float, localZ: Float, wobbleX: Float, wobbleZ: Float): Float {
+    private fun riverDistance(tile: Int, localX: Float, localZ: Float, wobbleX: Float, wobbleZ: Float, width: Float): Float {
         val bits = rivers[tile]
         if (bits == 0) return 1f
         val px = localX + wobbleX
         val pz = localZ + wobbleZ
-        var best = RIVER_REACH * RIVER_REACH
+        val reach = RIVER_REACH * width
+        var best = reach * reach
         for (k in 0 until 6) {
             val cornerX = CORNER_X[k]
             val cornerZ = CORNER_Z[k]
@@ -383,7 +411,7 @@ class TerrainField(private val grid: HexGrid3D) {
             if (bits and (64 shl k) != 0)
                 best = min(best, segmentDistance2(px, pz, cornerX, cornerZ, cornerX * 2, cornerZ * 2))
         }
-        return min(1f, sqrt(best) / RIVER_REACH)
+        return min(1f, sqrt(best) / reach)
     }
 
     private fun segmentDistance2(px: Float, pz: Float, ax: Float, az: Float, bx: Float, bz: Float): Float {
