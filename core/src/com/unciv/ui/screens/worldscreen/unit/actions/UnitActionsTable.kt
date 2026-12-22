@@ -17,9 +17,9 @@ import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.popups.AnimatedMenuPopup.Companion.addContextMenu
+import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.popups.UnitUpgradeMenu
 import com.unciv.ui.screens.worldscreen.WorldScreen
-import yairm210.purity.annotations.Readonly
 
 class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
     /** Distribute UnitActions on "pages" */
@@ -44,6 +44,61 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         private const val maxSinglePageButtons = 5
         /** Padding between and to the left of the Buttons */
         private const val padBetweenButtons = 2f
+
+        /** Irreversible actions: These get a page of their own after all others, so they are never next to routine ones */
+        private val destructiveActions = setOf(UnitActionType.DisbandUnit, UnitActionType.GiftUnit)
+
+        /**
+         * Distributes [sortedActions] (most used first) over "pages" holding up to [buttonsPerPage] buttons,
+         * navigation buttons included. [defaultPage] is a suggestion, actions overflow to later pages.
+         */
+        fun distributeToPages(
+            sortedActions: List<UnitAction>,
+            buttonsPerPage: Int,
+            defaultPage: (UnitActionType) -> Int
+        ): List<List<UnitAction>> {
+            val (destructive, routine) = sortedActions.partition { it.type in destructiveActions }
+            val reservedForMore = if (destructive.isEmpty()) 0 else 1
+
+            var numPages = 0
+            val buckets = Array<ArrayDeque<UnitAction>>(maxAllowedPages) { ArrayDeque() }
+
+            fun freeSlotsOnPage(page: Int) = buttonsPerPage -
+                buckets[page].size -
+                (if (numPages > 1 || reservedForMore > 0) 1 else 0) // room for the navigation buttons
+
+            // Distribute sequentially into the buckets
+            for (unitAction in routine) {
+                var actionPage = defaultPage(unitAction.type)
+                while (actionPage < maxAllowedPages && freeSlotsOnPage(actionPage) <= 0)
+                    actionPage++
+                if (actionPage >= maxAllowedPages) break
+                if (actionPage >= numPages) numPages = actionPage + 1
+                buckets[actionPage].addLast(unitAction)
+            }
+            // Due to room reserved for paging buttons changing, buckets may now be too full
+            for (page in 0 until maxAllowedPages - 1) {
+                while (freeSlotsOnPage(page) < 0) {
+                    val element = buckets[page].removeLast()
+                    buckets[page + 1].addFirst(element)
+                    if (numPages < page + 2) numPages = page + 2
+                }
+            }
+            // Special case: Only the default two pages used and all actions would fit in one
+            if (numPages == 2 && buttonsPerPage >= maxSinglePageButtons + reservedForMore
+                    && buckets[0].size + buckets[1].size <= maxSinglePageButtons) {
+                buckets[0].addAll(buckets[1])
+                buckets[1].clear()
+                numPages = 1
+            }
+
+            val pages = buckets.take(numPages).toMutableList<List<UnitAction>>()
+            if (destructive.isNotEmpty()) {
+                if (pages.isEmpty()) pages.add(emptyList()) // so there's a "Show more" step first
+                pages.add(destructive)
+            }
+            return pages
+        }
     }
 
     init {
@@ -70,43 +125,16 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
         if (unit == null) return
         if (!worldScreen.canChangeState) return // No actions when it's not your turn or spectator!
 
-        numPages = 0
-        val pageActionBuckets = Array<ArrayDeque<UnitAction>>(maxAllowedPages) { ArrayDeque() }
-        
-        @Readonly
-        fun freeSlotsOnPage(page: Int) = buttonsPerPage -
-            pageActionBuckets[page].size -
-            (if (numPages > 1) 1 else 0) // room for the navigation buttons
-
         val (nextPageAction, previousPageAction) = UnitActions.getPagingActions(unit, this)
         val nextPageButton = getUnitActionButton(unit, nextPageAction)
         val previousPageButton = getUnitActionButton(unit, previousPageAction)
         updateButtonsPerPage(nextPageButton)
 
-        val sortedUnitActions = UnitActions.getUnitActions(unit).sortedByDescending { it.useFrequency }
-        // Distribute sequentially into the buckets
-        for (unitAction in sortedUnitActions) {
-            var actionPage = UnitActions.getActionDefaultPage(unit, unitAction.type)
-            while (actionPage < maxAllowedPages && freeSlotsOnPage(actionPage) <= 0)
-                actionPage++
-            if (actionPage >= maxAllowedPages) break
-            if (actionPage >= numPages) numPages = actionPage + 1
-            pageActionBuckets[actionPage].addLast(unitAction)
-        }
-        // Due to room reserved for paging buttons changing, buckets may now be too full
-        for (page in 0 until maxAllowedPages - 1) {
-            while (freeSlotsOnPage(page) < 0) {
-                val element = pageActionBuckets[page].removeLast()
-                pageActionBuckets[page + 1].addFirst(element)
-                if (numPages < page + 2) numPages = page + 2
-            }
-        }
-        // Special case: Only the default two pages used and all actions would fit in one
-        if (numPages == 2 && buttonsPerPage >= maxSinglePageButtons && pageActionBuckets[0].size + pageActionBuckets[1].size <= maxSinglePageButtons) {
-            pageActionBuckets[0].addAll(pageActionBuckets[1])
-            pageActionBuckets[1].clear()
-            numPages = 1
-        }
+        val pageActionBuckets = distributeToPages(
+            UnitActions.getUnitActions(unit).sortedByDescending { it.useFrequency }.toList(),
+            buttonsPerPage
+        ) { UnitActions.getActionDefaultPage(unit, it) }
+        numPages = pageActionBuckets.size
 
         // clamp currentPage
         if (currentPage !in 0 until numPages) currentPage = 0
@@ -194,6 +222,15 @@ class UnitActionsTable(val worldScreen: WorldScreen) : Table() {
     }
 
     private fun activateAction(unitAction: UnitAction, unit: MapUnit) {
+        // Disband asks for confirmation itself, gifting a unit away needs one too
+        if (unitAction.type == UnitActionType.GiftUnit) {
+            ConfirmPopup(worldScreen, "Do you really want to gift this unit away?", "Gift unit") {
+                performAction(unitAction, unit)
+            }.open()
+        } else performAction(unitAction, unit)
+    }
+
+    private fun performAction(unitAction: UnitAction, unit: MapUnit) {
         unitAction.action!!.invoke()
         worldScreen.shouldUpdate = true
         // We keep the unit action/selection overlay from the previous unit open even when already selecting another unit

@@ -1,0 +1,182 @@
+package com.unciv.ui.screens.worldscreen
+
+import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.utils.Align
+import com.unciv.UncivGame
+import com.unciv.logic.civilization.AlertType
+import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.civilization.DiplomacyAction
+import com.unciv.logic.civilization.NotificationCategory
+import com.unciv.logic.civilization.NotificationIcon
+import com.unciv.logic.civilization.PopupAlert
+import com.unciv.logic.civilization.diplomacy.Demand
+import com.unciv.models.translations.tr
+import com.unciv.ui.audio.MusicMood
+import com.unciv.ui.audio.MusicTrackChooserFlags
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.input.onClick
+import com.unciv.ui.screens.basescreen.BaseScreen
+import yairm210.purity.annotations.Readonly
+import java.util.EnumSet
+
+/**
+ * Alerts that only inform the player are not worth blocking play for: they are shown as a
+ * short-lived toast and are kept in the notification list. Everything that asks for a choice,
+ * or is a rare big moment, stays an [AlertPopup].
+ */
+object RoutineAlerts {
+
+    /** @return `true` for alerts that need no decision and are shown as a toast instead of an [AlertPopup] */
+    @Readonly
+    fun isRoutine(alert: PopupAlert, viewingCiv: Civilization): Boolean = when (alert.type) {
+        AlertType.FirstContact,
+        AlertType.BorderConflict,
+        AlertType.TilesStolen,
+        AlertType.CitySettledNearOtherCivDespiteOurPromise,
+        AlertType.ReligionSpreadDespiteOurPromise,
+        AlertType.AttackedUsDespitePromise,
+        AlertType.AcceptingDemand,
+        AlertType.RejectingDemand,
+        AlertType.GoldenAge,
+        AlertType.Defeated -> true
+
+        // The research that brings us into a new era keeps its popup, it is the only "new era" moment there is
+        AlertType.TechResearched -> !startedNewEra(alert.value, viewingCiv)
+
+        // These have choices with consequences (note SpyingOnUsDespiteOurPromise is presented as a demand)
+        AlertType.DemandToStopSettlingCitiesNear,
+        AlertType.DemandToStopSpreadingReligion,
+        AlertType.DemandToStopSpyingOnUs,
+        AlertType.SpyingOnUsDespiteOurPromise,
+        AlertType.DemandToNotAttackUs,
+        AlertType.DeclarationOfFriendship,
+        AlertType.Denounced,
+        AlertType.BulliedProtectedMinor,
+        AlertType.AttackedProtectedMinor,
+        AlertType.AttackedAllyMinor,
+        AlertType.CityConquered,
+        AlertType.CityTraded,
+        AlertType.DiplomaticMarriage,
+        AlertType.RecapturedCivilian,
+        AlertType.Event,
+        // Big moments
+        AlertType.WarDeclaration,
+        AlertType.WonderBuilt,
+        AlertType.StartIntro,
+        AlertType.GameHasBeenWon -> false
+    }
+
+    @Readonly
+    private fun startedNewEra(techName: String, viewingCiv: Civilization): Boolean {
+        val tech = viewingCiv.gameInfo.ruleset.technologies[techName] ?: return false
+        val notificationText = "You have entered the [${tech.era()}]!"
+        return viewingCiv.notifications.any { it.text == notificationText }
+    }
+
+    /** Removes all routine alerts from [viewingCiv], shows them in one toast and makes sure each has a notification */
+    fun showPending(worldScreen: WorldScreen, viewingCiv: Civilization) {
+        val routine = viewingCiv.popupAlerts.filter { isRoutine(it, viewingCiv) }
+        if (routine.isEmpty()) return
+        val messages = routine.mapNotNull { consume(it, viewingCiv) }
+        for (alert in routine) viewingCiv.popupAlerts.remove(alert)
+        worldScreen.shouldUpdate = true // show the new notifications
+        if (messages.isNotEmpty()) AlertToast.show(worldScreen, messages)
+    }
+
+    /**
+     * Plays the sounds the popup would have played and adds a notification where the game logic doesn't.
+     * @return The untranslated toast text, or `null` if the alert is obsolete
+     */
+    fun consume(alert: PopupAlert, viewingCiv: Civilization): String? {
+        val gameInfo = viewingCiv.gameInfo
+        val music = UncivGame.Current.musicController
+        if (alert.type == AlertType.GoldenAge) {
+            music.chooseTrack(viewingCiv.civName, MusicMood.Golden, MusicTrackChooserFlags.setSpecific)
+            return "You have entered a Golden Age!"
+        }
+        if (alert.type == AlertType.TechResearched) {
+            music.chooseTrack(alert.value, MusicMood.Researched, MusicTrackChooserFlags.setSpecific)
+            return "Research of [${alert.value}] has completed!"
+        }
+
+        val otherCiv = gameInfo.getCivilization(alert.value)
+        if (alert.type == AlertType.Defeated) {
+            music.chooseTrack(otherCiv.civName, MusicMood.Defeat, EnumSet.of(MusicTrackChooserFlags.SuffixMustMatch))
+            music.playVoice("${otherCiv.civName}.defeated")
+            return if (otherCiv.isMajorCiv()) "The civilization of [${otherCiv.civName}] has been destroyed!"
+                else "The City-State of [${otherCiv.civName}] has been destroyed!"
+        }
+        if (otherCiv.isDefeated()) return null
+
+        val text = when (alert.type) {
+            AlertType.FirstContact -> {
+                music.chooseTrack(otherCiv.civName, MusicMood.themeOrPeace, MusicTrackChooserFlags.setSpecific)
+                music.playVoice("${otherCiv.civName}.introduction")
+                "We have encountered [${otherCiv.civName}]!"
+            }
+            AlertType.BorderConflict -> "{${otherCiv.civName}}: {Remove your troops in our border immediately!}"
+            AlertType.TilesStolen -> "{${otherCiv.civName}}: {Those lands were not yours to take. This has not gone unnoticed.}"
+            AlertType.CitySettledNearOtherCivDespiteOurPromise ->
+                "{${otherCiv.civName}}: {${Demand.DoNotSettleNearUs.violationNoticedText}}"
+            AlertType.ReligionSpreadDespiteOurPromise ->
+                "{${otherCiv.civName}}: {${Demand.DoNotSpreadReligion.violationNoticedText}}"
+            AlertType.AttackedUsDespitePromise ->
+                "{${otherCiv.civName}}: {${Demand.DoNotAttackUs.violationNoticedText}}"
+            AlertType.AcceptingDemand -> "{${otherCiv.civName}}: {${otherCiv.nation.acceptingDemand
+                .ifEmpty { "We will comply, but our consent is given grudgingly." }}}"
+            AlertType.RejectingDemand -> "{${otherCiv.civName}}: {${otherCiv.nation.neutralRejectingDemand
+                .ifEmpty { "Your demands are in poor taste. We shall decide this matter on our own." }}}"
+            else -> return null
+        }
+
+        // Demand replies already come with their own notification from the diplomacy logic
+        val hasOwnNotification = alert.type == AlertType.AcceptingDemand || alert.type == AlertType.RejectingDemand
+        if (!hasOwnNotification && viewingCiv.notifications.none { it.text == text })
+            viewingCiv.addNotification(text, DiplomacyAction(otherCiv), NotificationCategory.Diplomacy,
+                otherCiv.civName, NotificationIcon.Diplomacy)
+        return text
+    }
+}
+
+/** A tappable message near the top of the world screen that doesn't block input elsewhere and goes away by itself */
+class AlertToast private constructor(private val messages: List<String>) : Table(BaseScreen.skin) {
+    companion object {
+        private const val secondsPerMessage = 2.5f
+        private const val minSeconds = 4f
+        private const val maxSeconds = 9f
+
+        fun show(worldScreen: WorldScreen, newMessages: List<String>) {
+            val stage = worldScreen.stage
+            val previous = stage.actors.filterIsInstance<AlertToast>().firstOrNull()
+            val messages = (previous?.messages.orEmpty() + newMessages).distinct()
+            previous?.remove()
+
+            val toast = AlertToast(messages)
+            val textWidth = stage.width * 0.4f
+            for (message in messages) {
+                val label = message.tr().toLabel()
+                label.wrap = true
+                label.setAlignment(Align.center)
+                toast.add(label).width(textWidth).pad(3f).row()
+            }
+            toast.pack()
+            toast.setPosition((stage.width - toast.width) / 2, worldScreen.getToastTop() - toast.height)
+            stage.addActor(toast)
+        }
+    }
+
+    init {
+        background = BaseScreen.skinStrings.getUiBackground(
+            "WorldScreen/AlertToast",
+            BaseScreen.skinStrings.roundedEdgeRectangleShape,
+            BaseScreen.skinStrings.skinConfig.baseColor
+        )
+        pad(10f)
+        touchable = Touchable.enabled
+        onClick { remove() }
+        val seconds = (messages.size * secondsPerMessage).coerceIn(minSeconds, maxSeconds)
+        addAction(Actions.sequence(Actions.delay(seconds), Actions.fadeOut(0.4f), Actions.removeActor()))
+    }
+}

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
@@ -525,6 +526,7 @@ class WorldScreen(
         }
 
         if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn) {
+            val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
                     UncivGame.Current.pushScreen{ DiplomaticVoteResultScreen(gameInfo.diplomaticVictoryVotesCast, viewingCiv) }
@@ -532,7 +534,7 @@ class WorldScreen(
                     game.pushScreen{ VictoryScreen(this) }
                 hasPendingFreeGreatPerson() && !deferFreeGreatPersonPicker ->
                     openGreatPersonPicker()
-                viewingCiv.popupAlerts.any() -> AlertPopup(this, viewingCiv.popupAlerts.first())
+                nextModalAlert != null -> AlertPopup(this, nextModalAlert)
                 viewingCiv.tradeRequests.isNotEmpty() -> {
                     // In the meantime this became invalid, perhaps because we accepted previous trades
                     for (tradeRequest in viewingCiv.tradeRequests.toList())
@@ -544,6 +546,8 @@ class WorldScreen(
                         TradePopup(this).open()
                 }
             }
+            // After any popup, or the toast would run out unseen behind it
+            if (!hasOpenPopups()) RoutineAlerts.showPending(this, viewingCiv)
         }
 
         updateGameplayButtons()
@@ -570,10 +574,21 @@ class WorldScreen(
         game.pushScreen { GreatPersonPickerScreen(this, viewingCiv) }
     }
 
+    /** Highest free y coordinate for an [AlertToast]: below the top bar and the tutorial banner */
+    internal fun getToastTop(): Float =
+        (if (tutorialTaskTable.isVisible) tutorialTaskTable.y else topBar.getYForTutorialTask()) - 5f
+
     private fun getCurrentTutorialTask(): Event? {
         if (!game.settings.tutorialTasksCompleted.contains("Create a trade route")) {
             if (viewingCiv.cache.citiesConnectedToCapitalToMediums.any { it.key.civ == viewingCiv })
                 game.settings.addCompletedTutorialTask("Create a trade route")
+        }
+        // Tapping a destination already counts, this also covers moves by Explore, Automate, Swap, etc.
+        if (!game.settings.tutorialTasksCompleted.contains("Move unit")) {
+            val hasMovedAUnit = viewingCiv.units.getCivUnits().any { unit ->
+                unit.movementMemories.any { it.position != unit.currentTile.position }
+            }
+            if (hasMovedAUnit) game.settings.addCompletedTutorialTask("Move unit")
         }
         val stateForConditionals = viewingCiv.state
         return gameInfo.ruleset.events.values.firstOrNull {
@@ -626,17 +641,25 @@ class WorldScreen(
                 }
                 if (!renderEvent.isValid) return setInvisible()
                 tutorialTaskTable.clear()
+                // Tapping anywhere on the banner collapses it, this chevron says so.
+                // It goes on the left: the right edge can end up under the "Cycle" button.
+                val collapseHint = ImageGetter.getImage("OtherIcons/ArrowRight")
+                collapseHint.setSize(24f, 24f)
+                collapseHint.setOrigin(Align.center)
+                collapseHint.rotation = 90f
+                tutorialTaskTable.add(collapseHint).size(24f).padLeft(12f)
                 tutorialTaskTable.add(renderEvent).pad(10f)
                 tutorialTaskTableHash = hash
             }
         } else {
             tutorialTaskTable.clear()
-            tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask").apply { setSize(30f,30f) }).pad(5f)
+            tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask")).size(36f).pad(10f) // big enough to tap
             tutorialTaskTableHash = 0
         }
         tutorialTaskTable.pack()
         tutorialTaskTable.centerX(stage)
         tutorialTaskTable.y = topBar.getYForTutorialTask() - tutorialTaskTable.height
+        tutorialTaskTable.touchable = Touchable.enabled // or taps between the lines reach the map behind it
         tutorialTaskTable.onClick {
             UncivGame.Current.isTutorialTaskCollapsed = !UncivGame.Current.isTutorialTaskCollapsed
             displayTutorialTaskOnUpdate()

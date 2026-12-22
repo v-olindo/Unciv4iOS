@@ -1,5 +1,6 @@
 package com.unciv
 
+import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
 import com.unciv.logic.civilization.Civilization
@@ -57,6 +58,18 @@ object GUI {
     fun openCivilopedia(link: String = "") {
         UncivGame.Current.screen?.openCivilopedia(link)
     }
+
+    /** True on iOS and Android, where input is touch first. The desktop build can pretend with `-Dunciv.simulateMobile=true`. */
+    val isTouchPlatform: Boolean
+        get() {
+            if (System.getProperty("unciv.simulateMobile") == "true") return true
+            val type = Gdx.app?.type ?: return false
+            return type == Application.ApplicationType.iOS || type == Application.ApplicationType.Android
+        }
+
+    /** Whether to show key badges on buttons - they are noise on touch devices, even if a keyboard is reported */
+    val showKeyboardHints: Boolean
+        get() = !isTouchPlatform && keyboardAvailable
 
     private var keyboardAvailableCache: Boolean? = null
     /** Tests availability of a physical keyboard - cached (connecting a keyboard while the game is running won't be recognized until relaunch) */

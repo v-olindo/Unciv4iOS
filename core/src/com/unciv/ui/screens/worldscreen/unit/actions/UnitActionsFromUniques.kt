@@ -79,8 +79,11 @@ object UnitActionsFromUniques {
         if (unit.civ.playerType == PlayerType.AI)
             return UnitAction(UnitActionType.FoundCity, useFrequency, action = foundAction)
 
+        // A lone "unit is consumed" skull only confuses here - everybody expects the settler to become the city
+        val onlyConsumesUnit =
+            UnitActionModifiers.getSideEffectString(unit, unique) == "(${Fonts.death})"
         val title =
-            if (hasActionModifiers) UnitActionModifiers.actionTextWithSideEffects(
+            if (hasActionModifiers && !onlyConsumesUnit) UnitActionModifiers.actionTextWithSideEffects(
                 UnitActionType.FoundCity.value,
                 unique,
                 unit
