@@ -63,8 +63,17 @@ internal class Map3DScene private constructor(
         }
     }
 
+    /** Whose triangles are being drawn */
+    enum class Part(val label: String) {
+        Ground("ground"), Plants("trees, wonders and other scenery"), Details("small things"), Animals("animals"), Roads("roads, fields and borders"),
+        Buildings("buildings"), Units("units"), Shadows("all of these again for the shadow map")
+    }
+
     /** What the last frame cost */
     class Stats {
+        var part = Part.Ground
+        val trianglesOf = IntArray(Part.entries.size)
+        fun describe() = Part.entries.filter { trianglesOf[it.ordinal] > 0 }.joinToString { "${it.label} ${trianglesOf[it.ordinal]}" }
         var drawCalls = 0
         var triangles = 0
         var vertices = 0
@@ -84,10 +93,11 @@ internal class Map3DScene private constructor(
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
+    // Before all that depends on it
+    private var quality = UncivGame.Current.settings.map3dQuality
     private var groundBuilder = createGroundBuilder()
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
     private val decorator = TileDecorator(grid, field)
-    private var quality = UncivGame.Current.settings.map3dQuality
     private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
     private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
     private val fog = own(FogTexture(grid))
@@ -367,6 +377,7 @@ internal class Map3DScene private constructor(
             groundTextures[1].bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
+        stats.part = Part.Ground
         val nearness = smoothStep(12.6f, 7f, camera.detailFar)
         for (kind in TerrainField.Ground.entries) {
             if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
@@ -377,7 +388,7 @@ internal class Map3DScene private constructor(
             grounds.set("u_detail", 2)
             setTileUniforms(grounds)
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
-            grounds.set("u_grid", 0.28f)
+            grounds.set("u_grid", 0.20f)
             grounds.set("u_near", nearness)
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
@@ -386,15 +397,24 @@ internal class Map3DScene private constructor(
                 var before = 0
                 for (other in 0 until kind.ordinal) before += chunk.hexagons[other]
                 val each = groundBuilder.indicesPerTile
-                // Open water is flat, so few points will do
-                if (isCoarse || kind == TerrainField.Ground.Water) render(mesh, grounds, chunk.hexagons.sum() * each + before * each / 4, count * each / 4)
-                else render(mesh, grounds, before * each, count * each)
+                val all = chunk.hexagons.sum()
+                val coarse = groundBuilder.coarseIndicesPerTile
+                val gentle = groundBuilder.gentleIndicesPerTile
+                when {
+                    // Open water is flat, so few points will do
+                    isCoarse || kind == TerrainField.Ground.Water -> render(mesh, grounds, all * each + before * coarse, count * coarse)
+                    kind == TerrainField.Ground.Land && (isEconomical() || nearness < 0.8f) -> render(mesh, grounds, all * (each + coarse) + before * gentle, count * gentle)
+                    else -> render(mesh, grounds, before * each, count * each)
+                }
             }
         }
 
         // After the ground, so that hidden paper costs nothing
         drawBackdrop(camera)
 
+        // Too small to be missed
+        val areDetailsLost = isCoarse || isEconomical() && nearness == 0f
+        stats.part = Part.Roads
         // Before what stands on the ground, so that roads and fields cannot cover its feet
         gl.glEnable(GL20.GL_BLEND)
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
@@ -421,10 +441,13 @@ internal class Map3DScene private constructor(
         props.set("u_detail", 2)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
+            stats.part = Part.Plants
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
-            if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+            stats.part = Part.Details
+            if (!areDetailsLost) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
         }
 
+        stats.part = Part.Animals
         updateFauna(time, isCoarse)
         fauna.mesh?.let {
             props.set("u_offsetX", 0f)
@@ -435,6 +458,7 @@ internal class Map3DScene private constructor(
         buildingAtlas?.let { atlas ->
             atlas.bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
+            stats.part = Part.Buildings
             val buildings = begin(shaders.building, camera, time)
             buildings.set("u_atlas", 5)
             // Columns and battlements smaller than a pixel would only flicker
@@ -443,7 +467,7 @@ internal class Map3DScene private constructor(
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                for (mesh in if (isFar) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
+                for (mesh in if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
             }
             gl.glDisable(GL20.GL_CULL_FACE)
         }
@@ -469,6 +493,7 @@ internal class Map3DScene private constructor(
 
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
+        stats.part = Part.Units
         val figures = begin(shaders.model, camera, time)
         drawModels(figures)
 
@@ -497,6 +522,7 @@ internal class Map3DScene private constructor(
         stats.drawCalls = 0
         stats.triangles = 0
         stats.vertices = 0
+        stats.trianglesOf.fill(0)
         isTrimmed = false
         if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
         paint.uploadIfChanged()
@@ -508,7 +534,7 @@ internal class Map3DScene private constructor(
         val before = stats.staleChunks
         val isUnfinished = buildVisible(camera)
         if (before > 0 || stats.staleChunks > 0) shadowMap?.invalidate()
-        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), drawModels) }
+        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), camera.detailFar < DETAILED_SHADOWS_BELOW, drawModels) }
         return isUnfinished
     }
 
@@ -540,16 +566,17 @@ internal class Map3DScene private constructor(
         }
     }
 
-    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: (ShaderProgram) -> Unit) {
+        stats.part = Part.Shadows
         map.begin()
         try {
-            drawCasters(map, isCoarse, isFar, drawModels)
+            drawCasters(map, isCoarse, isFar, isNear, drawModels)
         } finally {
             map.end() // Or all that follows would be drawn into it
         }
     }
 
-    private fun drawCasters(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    private fun drawCasters(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: (ShaderProgram) -> Unit) {
         (if (wasBare) noPaint else paint.texture).bind(3)
         fog.texture.bind(1)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
@@ -571,7 +598,7 @@ internal class Map3DScene private constructor(
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
-            if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+            if (isNear) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
             for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
         }
         drawModels(begin(shaders.modelDepth!!))
@@ -619,6 +646,7 @@ internal class Map3DScene private constructor(
     fun countDraw(triangles: Int, vertices: Int) {
         stats.drawCalls++
         stats.triangles += triangles
+        stats.trianglesOf[stats.part.ordinal] += triangles
         stats.vertices += vertices
     }
 
@@ -700,6 +728,8 @@ internal class Map3DScene private constructor(
 
     companion object {
         private const val CHUNK_TILES = 8
+        /** Grass and flowers cast shadows when this much of the land is in view, or less. World units. */
+        private const val DETAILED_SHADOWS_BELOW = 10f
         /** Buildings get all their details from this scale on */
         private const val DETAILED_PIXELS_PER_UNIT = 62f
         /** The most that is ever in view is about half of this */
@@ -716,6 +746,7 @@ internal class Map3DScene private constructor(
             val key = "${gameInfo.gameId} ${gameInfo.tileMap.tileList.size} ${size.width} ${size.height} ${gameInfo.tileMap.mapParameters.shape}"
             current?.let { if (it.key == key) return it }
             release()
+            DeviceNeeds.ofThisDevice().check()
             val start = System.nanoTime()
             val owned = ArrayList<Disposable>()
             return try {

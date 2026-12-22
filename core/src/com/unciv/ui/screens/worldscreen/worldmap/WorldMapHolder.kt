@@ -129,8 +129,8 @@ class WorldMapHolder(
         if (UncivGame.Current.settings.map3d) map3d = Map3DView.createOrNull(this, tileGroupMap)
         else Map3DView.releaseScene()
         addClickListener()
-        if (Map3DView.takeUntoldFailure()) Concurrency.runOnGLThread {
-            ToastPopup("The 3D map does not work here. The flat map is shown instead.", worldScreen, 5000)
+        Map3DView.takeUntoldFailure()?.let { message ->
+            Concurrency.runOnGLThread { ToastPopup(message, worldScreen, 5000) }
         }
     }
 

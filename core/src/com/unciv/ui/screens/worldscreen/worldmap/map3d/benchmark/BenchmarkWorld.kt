@@ -70,6 +70,7 @@ class BenchmarkWorld {
         found(egypt, 12, -4, 6)
         capital = tile(0, 0)
         for (tile in game.tileMap.values) improve(tile)
+        for ((name, column, row) in RESOURCES) tile(column, row).setTileResource(name)
         for (column in 0..12) tile(column, if (column < 7) -1 else -2).addRoad()
         for (row in -7..0) tile(3, row).addRoad()
         for (row in -2..3) tile(7, row).addRoad()
@@ -105,7 +106,7 @@ class BenchmarkWorld {
         val patches = sin(x * 0.7f + z * 0.4f)
         val clumps = sin(x * 1.9f - z * 1.3f)
         tile.naturalWonder = null
-        tile.setTileResource(null as String?, false)
+        tile.setTileResource(null as String?)
         tile.removeImprovement()
         tile.hasBottomRiver = false
         tile.hasBottomLeftRiver = false
@@ -177,6 +178,8 @@ class BenchmarkWorld {
         private const val LAST_ERA = 3
 
         private val MOUNTAINS = listOf(1 to 3, 2 to 3, 3 to 3, 4 to 2, 0 to 4, 3 to 4, -1 to 4, 5 to 4, 1 to 4, 9 to 6, 10 to 6, 11 to -8)
+        /** With herds of animals to draw */
+        private val RESOURCES = listOf(Triple("Cattle", 2, 1), Triple("Sheep", 5, 0), Triple("Horses", 4, -4), Triple("Deer", 8, -1), Triple("Wheat", -1, 1), Triple("Wine", 1, -4), Triple("Fish", -4, 0))
         private val ROMANS = listOf(
             Triple("Horseman", 2, -3), Triple("Archer", 1, -1), Triple("Catapult", 1, -2), Triple("Worker", 4, -1), Triple("Pikeman", 5, -3),
             Triple("Knight", 6, -4), Triple("Crossbowman", 7, -3), Triple("Worker", 2, -6), Triple("Swordsman", 1, 1), Triple("Settler", -1, 2),
