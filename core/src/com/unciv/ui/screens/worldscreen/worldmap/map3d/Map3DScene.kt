@@ -96,7 +96,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val centerX = (tiles.minOf { grid.x[it] } + tiles.maxOf { grid.x[it] }) / 2
             val centerZ = (tiles.minOf { grid.z[it] } + tiles.maxOf { grid.z[it] }) / 2
             for (tile in tiles) chunkOfTile[tile] = chunks.size
-            chunks.add(Chunk(tiles, centerX, centerZ, tiles.maxOf { grid.x[it] } - centerX + 1f, tiles.maxOf { grid.z[it] } - centerZ + 1f))
+            chunks.add(Chunk(tiles, centerX, centerZ, tiles.maxOf { grid.x[it] } - centerX + 1f + HexGrid3D.APRON, tiles.maxOf { grid.z[it] } - centerZ + 1f + HexGrid3D.APRON))
         }
     }
 
@@ -245,10 +245,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         setTileUniforms(grounds)
         grounds.setUniformf("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
         grounds.setUniformf("u_grid", 0.28f)
+        grounds.setUniformf("u_near", smoothStep(14f, 7f, camera.groundFar))
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
-            val fine = chunk.tiles.size * TerrainChunkBuilder.INDICES_PER_TILE
-            if (isCoarse) render(mesh, grounds, fine, chunk.tiles.size * TerrainChunkBuilder.COARSE_INDICES_PER_TILE)
+            // What lies beyond the map's edge counts as well
+            val fine = mesh.numVertices / TerrainChunkBuilder.VERTICES_PER_TILE * TerrainChunkBuilder.INDICES_PER_TILE
+            if (isCoarse) render(mesh, grounds, fine, fine / 4)
             else render(mesh, grounds, 0, fine)
         }
 

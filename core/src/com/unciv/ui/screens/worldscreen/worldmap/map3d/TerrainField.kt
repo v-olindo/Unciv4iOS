@@ -56,6 +56,7 @@ class TerrainField(private val grid: HexGrid3D) {
     private val hillNoise = PeriodicNoise(1.35f)
     private val ridgeNoise = PeriodicNoise(1.15f)
     private val fineNoise = PeriodicNoise(2.6f)
+    private val windNoise = PeriodicNoise(0.22f)
 
     private inner class PeriodicNoise(frequency: Float) {
         private val period = if (grid.wrapWidth == 0f) 0 else max(1, round(grid.wrapWidth * frequency).toInt())
@@ -197,6 +198,20 @@ class TerrainField(private val grid: HexGrid3D) {
         sample(tile, x, z, sample, heightOnly = true)
         return max(0f, sample.height)
     }
+
+    /** Like [sample], for points beyond the map's edge: the land there looks as it does at the nearest place on the map */
+    fun sampleBeyond(x: Float, z: Float, out: Sample, heightOnly: Boolean = false): Boolean {
+        val tile = grid.nearestTile(x, z)
+        if (tile < 0) return false
+        val localX = grid.wrapNear(x, grid.x[tile]) - grid.x[tile]
+        val localZ = z - grid.z[tile]
+        val shrink = 1 / max(1f, sqrt(localX * localX + localZ * localZ))
+        sample(tile, grid.x[tile] + localX * shrink, grid.z[tile] + localZ * shrink, out, heightOnly)
+        return true
+    }
+
+    /** How ruffled the sea is, 0 to 1, in patches of many tiles */
+    fun wind(x: Float, z: Float) = smoothStep(0.25f, 0.75f, 0.7f * windNoise(x, z, 41) + 0.3f * warpNoise(x, z, 42))
 
     /**
      *  @param tile The tile containing the point, or either of the tiles when it lies on an edge

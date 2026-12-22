@@ -21,28 +21,34 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
 
     fun build(tiles: IntArray): Mesh {
         val writer = MeshWriter(FLOATS_PER_VERTEX)
-        for (tile in tiles) writeTile(writer, tile)
-        for (first in 0 until tiles.size) writeIndices(writer, first * VERTICES_PER_TILE, 1)
-        for (first in 0 until tiles.size) writeIndices(writer, first * VERTICES_PER_TILE, 2)
+        for (tile in tiles) writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
+        for (tile in tiles) for (k in grid.aprons[tile] ?: continue)
+            writeTile(writer, tile, grid.x[tile] + HexGrid3D.NEIGHBOR_X[k], grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k], isBeyond = true)
+        val count = writer.vertexCount / VERTICES_PER_TILE
+        for (first in 0 until count) writeIndices(writer, first * VERTICES_PER_TILE, 1)
+        for (first in 0 until count) writeIndices(writer, first * VERTICES_PER_TILE, 2)
         return writer.toMesh(
             MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
             VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
         )!!
     }
 
-    private fun writeTile(writer: MeshWriter, tile: Int) {
-        val centerX = grid.x[tile]
-        val centerZ = grid.z[tile]
+    /** @param isBeyond This is not the tile itself but a hexagon next to it, beyond the map's edge */
+    private fun writeTile(writer: MeshWriter, tile: Int, centerX: Float, centerZ: Float, isBeyond: Boolean) {
+        fun sample(x: Float, z: Float, out: TerrainField.Sample, heightOnly: Boolean = false) {
+            if (!isBeyond || !field.sampleBeyond(x, z, out, heightOnly)) field.sample(tile, x, z, out, heightOnly)
+        }
         // Two small unsigned shorts in the space of one float
-        val mayBeShaded = isNearHighGround(tile)
-        val tileCoord = Float.fromBits((grid.row[tile] shl 16) or grid.column[tile])
+        val mayBeShaded = !isBeyond && isNearHighGround(tile)
+        // Beyond the map there is nothing to paint on
+        val tileCoord = Float.fromBits(if (isBeyond) grid.rows shl 16 else (grid.row[tile] shl 16) or grid.column[tile])
         forEachPoint { a, b ->
             val x = centerX + (a + b * 0.5f) / DETAIL
             val z = centerZ - b * HexGrid3D.HALF_ROW / DETAIL
-            field.sample(tile, x, z, sample)
-            field.sample(tile, x + SLOPE_STEP, z, slope, heightOnly = true)
+            sample(x, z, sample)
+            sample(x + SLOPE_STEP, z, slope, heightOnly = true)
             val slopeX = (visibleHeight(slope) - visibleHeight(sample)) / SLOPE_STEP
-            field.sample(tile, x, z + SLOPE_STEP, slope, heightOnly = true)
+            sample(x, z + SLOPE_STEP, slope, heightOnly = true)
             val slopeZ = (visibleHeight(slope) - visibleHeight(sample)) / SLOPE_STEP
             val length = sqrt(slopeX * slopeX + slopeZ * slopeZ + 1)
 
@@ -50,10 +56,17 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             writer.put(sample.height)
             writer.put(z)
             writer.put(MeshWriter.packBytes(0.5f - slopeX / length / 2, 0.5f - slopeZ / length / 2, sample.river, edgeDistance(a, b) / DETAIL.toFloat()))
-            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, if (mayBeShaded) sunlight(x, z, visibleHeight(sample)) else 1f))
+            writer.put(MeshWriter.packBytes(sample.r, sample.g, sample.b, light(sample, x, z, mayBeShaded)))
             writer.put(MeshWriter.packBytes(sample.grass, sample.sand, sample.rock, sample.snow))
             writer.put(tileCoord)
         }
+    }
+
+    /** On land how sunny it is; under water how ruffled the surface is */
+    private fun light(sample: TerrainField.Sample, x: Float, z: Float, mayBeShaded: Boolean) = when {
+        sample.height < -0.03f -> mix(1f, field.wind(x, z), smoothStep(-0.03f, -0.12f, sample.height))
+        mayBeShaded -> sunlight(x, z, visibleHeight(sample))
+        else -> 1f
     }
 
     /** Whether anything high enough to shade it lies towards the sun */

@@ -19,6 +19,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Timer
 import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
+import com.unciv.logic.lens.MapLens
 import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.toHexCoord
 import com.unciv.ui.components.MapArrowType
@@ -109,6 +110,8 @@ internal class Map3DView(
     private val labelLayers: List<LabelLayer>
     private lateinit var flagLayer: LabelLayer
     private lateinit var cityLayer: LabelLayer
+    private lateinit var resourceLayer: LabelLayer
+    private lateinit var improvementLayer: LabelLayer
     /** Units grow a little when seen from afar, to stay recognisable */
     private var unitScale = 1f
     /** Extra actors attached to a tile, such as the "move here" button */
@@ -163,6 +166,8 @@ internal class Map3DView(
             when (layer.group) {
                 first.layerUnitFlag.parentMapLayer -> flagLayer = layer
                 first.layerCityButton.parentMapLayer -> cityLayer = layer
+                first.layerResource.parentMapLayer -> resourceLayer = layer
+                first.layerImprovement.parentMapLayer -> improvementLayer = layer
             }
             // Only the city buttons react to touch
             if (layer.group !== first.layerCityButton.parentMapLayer) layer.group.touchable = Touchable.disabled
@@ -748,10 +753,25 @@ internal class Map3DView(
     //endregion
     //region 2D labels
 
+    /** From afar, resource and improvement icons would cover the land they are about. The resources lens brings them back. */
+    private fun fadeIcons() {
+        val zoom = mapHolder.scaleX
+        val isWanted = worldScreen.lensController.active == MapLens.Resources
+        fun fade(layer: LabelLayer, size: Float, alpha: Float) {
+            layer.group.setScale(if (isWanted) 0.9f else size)
+            layer.group.color.a = if (isWanted) 1f else alpha
+            layer.group.isVisible = layer.group.color.a > 0.03f
+        }
+        fade(resourceLayer, mix(0.55f, 0.85f, smoothStep(0.55f, 1.3f, zoom)), smoothStep(0.52f, 0.85f, zoom))
+        // The improvement itself can be seen
+        fade(improvementLayer, 0.66f, 0.9f * smoothStep(0.95f, 1.5f, zoom))
+    }
+
     private fun placeLabels() {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
         flagLayer.group.setScale(FLAG_SIZE)
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
+        fadeIcons()
         overlay.follow()
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
@@ -795,7 +815,8 @@ internal class Map3DView(
         shift(group.layerImprovement, OFF_SCREEN, OFF_SCREEN) // it only says that there is a city
         if (isOffScreen) return shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
         camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
-        shift(group.layerResource, tmp2.x / labelScale - group.width / 2, tmp2.y / labelScale - group.height / 2)
+        val resourceScale = labelScale * resourceLayer.ratio
+        shift(group.layerResource, tmp2.x / resourceScale - group.width / 2, tmp2.y / resourceScale - group.height / 2)
         camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
         val scale = labelScale * cityLayer.ratio
         shift(group.layerCityButton, tmp2.x / scale - group.width / 2, tmp2.y / scale)

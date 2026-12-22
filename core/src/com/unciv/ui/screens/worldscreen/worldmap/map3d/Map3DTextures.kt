@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.Texture.TextureFilter
 import com.badlogic.gdx.graphics.Texture.TextureWrap
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.logic.map.MapShape
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.max
@@ -76,6 +77,7 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
             val tile = grid.tileAt(x, z)
             if (tile < 0) {
                 for (i in 0 until SOURCES) sources[texel + i] = -1
+                fadeOut(x, z, texel)
                 continue
             }
             val localX = grid.wrapNear(x, grid.x[tile]) - grid.x[tile]
@@ -88,15 +90,34 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
                 candidate[k] = falloff * falloff
                 sum += candidate[k]
             }
-            // Missing neighbours count as unexplored, which fades the map out at its edges
             for (i in 0 until SOURCES) {
                 var best = 0
                 for (k in 1..6) if (candidate[k] > candidate[best]) best = k
-                sources[texel + i] = if (best == 6) tile else grid.neighbors[tile * 6 + best]
+                // Beyond the map's edge it goes on like here
+                sources[texel + i] = if (best == 6) tile else grid.neighbors[tile * 6 + best].let { if (it < 0) tile else it }
                 weights[texel + i] = (candidate[best] / sum * 255).toInt().toByte()
                 candidate[best] = 0f
             }
         }
+    }
+
+    /** Beyond the map what is known runs out along a line that is straight where the map's edge is, whatever the shape of its tiles */
+    private fun fadeOut(x: Float, z: Float, texel: Int) {
+        val nearest = grid.nearestTile(x, z)
+        if (nearest < 0) return
+        val dx = grid.wrapNear(x, grid.x[nearest]) - grid.x[nearest]
+        val dz = z - grid.z[nearest]
+        // Other shapes have slanting edges, which this follows more loosely
+        val beyondCorner = if (grid.tileMap.mapParameters.shape == MapShape.rectangular) 0f else sqrt(dx * dx + dz * dz) - 1f
+        val beyondZ = max(grid.minZ - z, z - grid.maxZ)
+        val beyondX = if (grid.wrapWidth > 0f) 0f else max(grid.minX - x, x - grid.maxX)
+        // Drawn by hand, not with a ruler. Repeats where the world does.
+        val period = if (grid.wrapWidth > 0f) max(1, round(grid.wrapWidth * 0.6f).toInt()) else 0
+        val along = if (period > 0) x * period / grid.wrapWidth else x * 0.6f
+        val wobble = 0.45f * (Noise3D.fractal(along, z * 0.6f, 43, 2, period) - 0.4f)
+        val weight = smoothStep(FADE, 0f, max(beyondCorner, max(beyondX, beyondZ)) + wobble)
+        sources[texel] = nearest
+        weights[texel] = (weight * 255).toInt().toByte()
     }
 
     /** @return whether anything changed */
@@ -134,14 +155,16 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
 
     companion object {
         private const val SOURCES = 4
-        private const val MARGIN = 1f
+        private const val MARGIN = HexGrid3D.APRON
+        /** Over this distance */
+        private const val FADE = 0.95f
         private const val TEXELS_PER_UNIT = 4
         private fun sizeFor(length: Float) = MathUtils.nextPowerOfTwo((length * TEXELS_PER_UNIT / 1.4f).toInt()).coerceIn(64, 1024)
     }
 }
 
 /**
- *  What to paint on each tile. The texture has four parts of one texel per tile, from top to bottom:
+ *  What to paint on each tile. The texture has four parts of one texel per tile, from top to bottom. The row after the last is always empty.
  *  0. Highlight colour, outlined
  *  1. Red: which of the tile's edges are the outer edges of an area with the same highlight (bit k for edge k), so that an area gets one
  *     outline instead of one per tile. Green: the hex grid is shown here. Blue: outer edges of the movement range, like red.
@@ -150,7 +173,7 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
  *  3. Red: how far woods on the tile have made way for a unit
  */
 internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
-    MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows) * PARTS, TextureFilter.Nearest, TextureWrap.ClampToEdge
+    MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows + 1) * PARTS, TextureFilter.Nearest, TextureWrap.ClampToEdge
 ) {
     private val highlights = IntArray(grid.size)
     private val tints = IntArray(grid.size)

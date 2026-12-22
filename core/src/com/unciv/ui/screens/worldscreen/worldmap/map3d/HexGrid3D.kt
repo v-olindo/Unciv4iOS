@@ -4,10 +4,13 @@ import com.unciv.logic.map.MapShape
 import com.unciv.logic.map.TileMap
 import com.unciv.logic.map.tile.Tile
 import com.unciv.view.TileView
+import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.round
+import kotlin.math.sin
 
 /**
  *  Geometry of a [TileMap] in 3D world space, indexed by [Tile.zeroBasedIndex].
@@ -84,6 +87,43 @@ class HexGrid3D(
         maxZ = -minLatitude * HALF_ROW + HALF_ROW
     }
 
+    /**
+     *  One more ring of hexagons around the map, for the land to run out on instead of being cut off along its last tiles.
+     *  By the tile each lies next to, the directions it lies in.
+     */
+    val aprons: Map<Int, List<Int>>
+
+    init {
+        val seen = HashSet<Pair<Int, Int>>()
+        val aprons = HashMap<Int, ArrayList<Int>>()
+        for (i in 0 until size) for (k in 0 until 6) {
+            if (neighbors[i * 6 + k] >= 0) continue
+            val place = round((x[i] + NEIGHBOR_X[k]) * 4).toInt() to round((z[i] + NEIGHBOR_Z[k]) * 4).toInt()
+            if (seen.add(place)) aprons.getOrPut(i) { ArrayList() }.add(k)
+        }
+        this.aprons = aprons
+    }
+
+    /** The tile whose middle is nearest to a point just outside the map, or -1 if there is none within reach. */
+    fun nearestTile(worldX: Float, worldZ: Float): Int {
+        var best = -1
+        var bestDistance = Float.MAX_VALUE
+        for (k in -1 until 12) {
+            // Two rings of probes around the point
+            val reach = if (k < 6) 1f else 1.75f
+            val angle = k * PI.toFloat() / 3 + (if (k < 6) 0f else 0.5f)
+            val tile = if (k < 0) tileAt(worldX, worldZ) else tileAt(worldX + cos(angle) * reach, worldZ + sin(angle) * reach)
+            if (tile < 0) continue
+            val dx = wrapNear(worldX, x[tile]) - x[tile]
+            val dz = worldZ - z[tile]
+            val distance = dx * dx + dz * dz
+            if (distance >= bestDistance) continue
+            best = tile
+            bestDistance = distance
+        }
+        return best
+    }
+
     fun indexOf(view: TileView) = tileMap[view.position()].zeroBasedIndex
 
     /** Index of the tile containing this point, or -1 outside the map */
@@ -113,6 +153,8 @@ class HexGrid3D(
         const val SQRT3 = 1.7320508f
         const val COLUMN_ADVANCE = 1.5f
         const val HALF_ROW = SQRT3 / 2
+        /** How far the land runs on beyond the map */
+        const val APRON = SQRT3
 
         private val CLOCK_POSITIONS = intArrayOf(2, 12, 10, 8, 6, 4)
 

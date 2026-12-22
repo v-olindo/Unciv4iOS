@@ -137,6 +137,7 @@ varying vec2 v_local;
 uniform vec2 u_detailScale;
 uniform float u_time;
 uniform float u_grid;
+uniform float u_near;        // 1 near, 0 from afar, where fine detail turns into noise
 uniform sampler2D u_shadow;
 uniform vec4 u_shadowRect;
 varying vec4 v_world;
@@ -154,16 +155,18 @@ void main() {
     // and is undefined (in GLSL ES and in Metal) where those take another path. u_fog and u_tiles have no mipmaps.
     vec4 fine = fineDetail(at, u_detail);
     vec4 broad = broadDetail(at, u_detail);
-    float drift = u_time * 0.012;
-    float waveA = texture2D(u_detail, at * 1.5 + vec2(drift, drift * 0.7)).a;
+    // Waves. The broad pattern bends the finer ones, so that they do not repeat visibly.
+    float drift = u_time * 0.010;
+    vec2 bend = (broad.ra - 0.5) * 0.22;
+    float waveA = texture2D(u_detail, at * 0.75 + bend + vec2(drift, drift * 0.6)).a;
 #ifdef ECONOMY
     float ripple = waveA - 0.5;
     float glint = 0.0;
 #else
-    float waveB = texture2D(u_detail, at * 2.0 + vec2(-drift * 0.8, drift * 0.5) + 0.5).a;
+    float waveB = texture2D(u_detail, at * 1.25 - bend + vec2(-drift * 0.9, drift * 0.5) + 0.5).a;
     float ripple = waveA - waveB;
-    // The sun catches only the crests of the smallest waves
-    float glint = texture2D(u_detail, at * 4.0 + vec2(drift * 1.6, -drift)).a * texture2D(u_detail, at * 3.0 - vec2(drift, drift * 1.3)).a;
+    // The sun catches only a crest here and there
+    float glint = texture2D(u_detail, at * 3.0 + bend * 2.0 + vec2(drift * 1.7, -drift)).a * texture2D(u_detail, at * 2.25 - bend - vec2(drift, drift * 1.4)).a;
 #endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
     float shadow = texture2D(u_shadow, (v_world.xz - u_shadowRect.xy) * u_shadowRect.zw).a;
@@ -199,18 +202,22 @@ void main() {
     vec3 color = land;
     vec3 memory = drawing(land);
     if (wet > 0.0) {
-        float deep = smoothstep(0.08, 0.55, depth);
-        vec3 water = mix(vec3(0.24, 0.60, 0.62), vec3(0.09, 0.30, 0.47), deep);
-        water = mix(water, v_color.rgb * vec3(0.55, 0.80, 0.78), (1.0 - smoothstep(0.0, 0.17, depth)) * 0.45 * (1.0 - river));
-        water *= 0.97 + 0.22 * ripple + (broad.a - 0.5) * 0.20;
-        water += vec3(1.0, 0.97, 0.88) * smoothstep(0.50, 0.78, glint) * 0.30;
-        float foam = smoothstep(0.022, 0.0, depth) * 0.75;
+        float deep = smoothstep(0.10, 0.62, depth);
+        // Turquoise over sand, then teal, then the blue of the open sea, each fading into the next
+        vec3 water = mix(vec3(0.36, 0.67, 0.64), vec3(0.17, 0.48, 0.55), smoothstep(0.0, 0.17, depth));
+        water = mix(water, vec3(0.075, 0.27, 0.42), deep);
+        water = mix(water, vec3(0.17, 0.42, 0.48), river * (1.0 - deep) * smoothstep(0.10, 0.0, depth) * 0.8);
+        water = mix(water, v_color.rgb * vec3(0.60, 0.82, 0.78), (1.0 - smoothstep(0.0, 0.13, depth)) * 0.40 * (1.0 - river));
+        // v_color.a: where the wind ruffles the sea, in patches much larger than a tile
+        water *= 0.93 + 0.13 * ripple + (broad.a - 0.5) * 0.08 + 0.12 * v_color.a;
+        water += vec3(1.0, 0.97, 0.90) * smoothstep(0.52, 0.80, glint) * smoothstep(0.45, 0.85, v_color.a) * 0.22 * u_near * smoothstep(0.03, 0.12, depth);
+        float foam = smoothstep(0.020, 0.0, depth) * 0.70;
 #ifndef ECONOMY
         // Foam lines roll towards the shore
         float roll = sin(depth * 95.0 + u_time * 1.1 + waveA * 7.0);
-        foam = max(foam, smoothstep(0.10, 0.0, depth) * smoothstep(0.35, 0.95, roll + (fine.r - 0.5) * 0.8));
+        foam = max(foam, smoothstep(0.085, 0.0, depth) * smoothstep(0.45, 1.05, roll + (fine.r - 0.5) * 0.9) * 0.75);
 #endif
-        water = mix(water, vec3(0.93, 0.97, 0.96), foam * 0.65 * (1.0 - river));
+        water = mix(water, vec3(0.93, 0.97, 0.96), foam * 0.60 * (1.0 - river));
         color = mix(land, water, wet);
         // On the drawn map, a wash of ink that darkens out to sea
         vec3 wash = mix(vec3(0.60, 0.63, 0.55), vec3(0.42, 0.50, 0.49), deep) * (0.96 + 0.10 * broad.a);
