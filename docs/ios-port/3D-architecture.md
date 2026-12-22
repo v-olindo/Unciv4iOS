@@ -141,6 +141,7 @@ Cities, wonders, improvements, roads and fields are textured. They have a vertex
 - **`Buildings.bin`** holds each model compressed by itself; it is unpacked when first shown.
 - **Names** are `culture/what@era`. Lookup: this culture from this era back to 1, then everybody (`common/`), then the plain name, then the Mediterranean.
 - **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Everybody wants to live near the centre and near water, and nobody on a steep slope (`costOfLiving`). Walls, if the city has any, are the convex outline of all of it.
+- **Character:** `CityCharacter` makes each city differ from the next; see [City-character.md](City-character.md).
 - **Without walls** a town frays: lanes run out into the country with a few houses and gardens. The paving follows the houses, trodden earth outside and stones in the middle.
 - **Suburbs:** from era 4 and 13 people on, houses also stand on tiles next to the city that it owns, improved ones first (`TileDecorator.suburbOf`). Fields keep out of their way. This goes by what the viewer can see, not by which tiles are worked, which would give away another player's plans.
 - **Economy:** the same models without gloss. There and in Balanced, shadows between buildings are baked into their colours (`BuildingBatch.shade`).
