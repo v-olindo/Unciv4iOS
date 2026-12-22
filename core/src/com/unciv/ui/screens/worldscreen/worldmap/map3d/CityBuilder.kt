@@ -143,9 +143,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             away[k * size + i] = if (hypot(x, z) > 0.99f) 1f
                 else (if (isWalled) insideDistance(walls, x, z) else plan.awayFromPeople(x, z)) + 0.05f * (Noise3D.value((site.x + x) * 9f, (site.z + z) * 9f, 51) - 0.5f)
         }
-        val dust = if (style.floor == "dirt") style.floorPaint else EARTH
+        // Darker than the walls, so that houses stand out from it
+        val dust = (if (style.floor == "dirt") style.floorPaint else EARTH).shade(0.90f)
         layer(turn, Prefabs.strip("dirt"), dust, 0f) { i, _ -> smoothStep(0.105f, 0.015f, away[i]) * 0.94f }
-        if (style.floor != "dirt" && (era > 0 || isWalled)) layer(turn, Prefabs.strip(style.floor), style.floorPaint, 0.002f) { i, distance ->
+        if (style.floor != "dirt" && (era > 0 || isWalled)) layer(turn, Prefabs.strip(style.floor), style.floorPaint.shade(0.84f).towards(COBBLES.shade(0.84f), 0.35f), 0.002f) { i, distance ->
             smoothStep(0.045f, 0f, away[i]) * (if (isWalled || era > 3) 1f else smoothStep(0.72f, 0.38f, distance))
         }
         // The avenue, and the road beyond the gate

@@ -238,7 +238,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 val depth = lines[row + 1] - lines[row] - 0.05f
                 if (!isYard) {
                     val isAcross = site.chance(0.4f)
-                    val shade = site.between(0.90f, 1.08f) * burnt
+                    val shade = site.between(0.80f, 0.97f) * burnt
                     field(mapX(u, v), mapZ(u, v), if (isAcross) turn + PI.toFloat() / 2 else turn, if (isAcross) depth else width, if (isAcross) width else depth, crops.random(random), Paint(shade, shade * site.between(0.97f, 1.04f), shade))
                 }
                 // Hedges or walls between them, with gaps
