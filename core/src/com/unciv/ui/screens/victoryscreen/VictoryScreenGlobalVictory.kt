@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
 import com.unciv.Constants
-import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -19,7 +18,7 @@ class VictoryScreenGlobalVictory(
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val header = Table()
 
-    private val isStacked = Display.isPhoneSized() && worldScreen.isNarrowerThan4to3()
+    private val isStacked = worldScreen.isNarrowerThan4to3()
 
     init {
         align(Align.top)

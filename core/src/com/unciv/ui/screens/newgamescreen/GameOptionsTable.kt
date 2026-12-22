@@ -95,7 +95,7 @@ class GameOptionsTable(
             add(Table().apply {
                 val turnSlider = addMaxTurnsSlider()
                 if (turnSlider != null)
-                    add(turnSlider).padTop(10f).row()
+                    add(turnSlider).padTop(26f).row()  // room for the value above the knob
                 if (gameParameters.randomNumberOfPlayers) {
                     addMinMaxPlayersSliders()
                 }
@@ -393,7 +393,7 @@ class GameOptionsTable(
             gameParameters.numberOfCityStates = it.toInt()
         }
         slider.isDisabled = locked
-        add(slider).padTop(10f).row()
+        add(slider).padTop(26f).row()
     }
 
     private fun Table.addMaxTurnsSlider(): UncivSlider? {
