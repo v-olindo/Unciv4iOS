@@ -33,7 +33,7 @@ def _thinned(figure, count, smallest):
     import bpy
     from mathutils.bvhtree import BVHTree
     v = figure.vertices
-    rows = np.array([a[:14] for a in v], float)
+    rows = np.array([a[:16] for a in v], float)
     triangles = np.array(figure.indices).reshape(-1, 3)
     # Wind every triangle so that its corners tell the outside, as its normals do: thinning keeps that
     p = rows[triangles][:, :, :3]
@@ -62,7 +62,7 @@ def _thinned(figure, count, smallest):
     used, joined = np.unique(joined, return_inverse=True)
     joined = joined.reshape(-1, 3)
     points = points[used]
-    groups, group = np.unique(rows[triangles[:, 0]][:, [9, 13]], axis=0, return_inverse=True)  # team, material
+    groups, group = np.unique(rows[triangles[:, 0]][:, [9, 13, 15]], axis=0, return_inverse=True)  # team, material, outfits
     group = group.reshape(-1)
 
     data = bpy.data.meshes.new('figure')
@@ -100,7 +100,7 @@ def _thinned(figure, count, smallest):
     tree = BVHTree.FromPolygons(points.tolist(), joined.tolist())
     smooth = rows[triangles][:, :, 3:6].mean(axis=1)
     out, index, indices, met = [], {}, [], {}
-    for corners, loops, (team, material) in faces:
+    for corners, loops, (team, material, outfits) in faces:
         a, b, c = (at[i] for i in corners)
         own = np.cross(b - a, c - a)
         size = np.linalg.norm(own)
@@ -112,19 +112,19 @@ def _thinned(figure, count, smallest):
             n = np.mean(near, axis=0) if near else own
             n /= max(np.linalg.norm(n), 1e-9)
             # One vertex does for all the triangles around it that bend gently and share a surface
-            known = met.setdefault((i, team, material), [])
+            known = met.setdefault((i, team, material, outfits), [])
             again = next((k for m, k in known if m @ n > 0.55), None)
             if again is not None:
                 indices.append(again)
                 continue
             bone0, bone1, w = weights[i]
             vertex = tuple(round(k * figure.metre, 4) for k in at[i].tolist()) + tuple(round(k, 2) for k in n.tolist()) + tuple(round(min(1.0, max(0.0, k)), 2) for k in colors[loop].tolist()) \
-                + (team, bone0, bone1, round(w, 2), int(material), 3, 0)
+                + (team, bone0, bone1, round(w, 2), int(material), 3, int(outfits))
             known.append((n, len(out)))
             indices.append(len(out))
             out.append(vertex)
     for i in as_is.reshape(-1).tolist():
-        vertex = tuple(v[i][:14]) + (3, 0)
+        vertex = tuple(v[i][:14]) + (3, v[i][15])
         if vertex not in index:
             index[vertex] = len(out)
             out.append(vertex)

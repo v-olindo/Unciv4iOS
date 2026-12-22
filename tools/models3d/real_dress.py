@@ -1025,7 +1025,7 @@ def _body_meshes():
     yield _done['torso'], _trunk, 0
     for side, s in (('R', -1), ('L', 1)):
         if ('arm', side, True) in _done: yield _done['arm', side, True], _arm(side), s
-        if 'leg' + side in _done: yield _done['leg' + side], _leg(side), s
+        if ('leg', side, True) in _done: yield _done['leg', side, True], _leg(side), s
 
 
 def warpaint(f, color=(0.13, 0.30, 0.55)):

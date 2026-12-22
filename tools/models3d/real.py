@@ -144,7 +144,7 @@ def _complexion(tone, stubble=0.0):
 
 def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
     flesh, iron = _flesh(tone), covered and getattr(chest, 'material', 0) == 3
-    f.dressed = chest is not None
+    f.dressed, f.tone = chest is not None, tone
     if covered:
         import real_medieval
         real_medieval.covered(f, chest, chest_team)
@@ -158,7 +158,8 @@ def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
         arm = _arm_volume(s) if chest is None else grow(_arm_volume(s), lambda p: -0.013 * _ease((p[:, 1] - 1.24) / 0.06))
         if not covered: f.sculpt(mesh(arm, (min(s * 0.13, s * 0.31), 0.88, -0.09), (max(s * 0.13, s * 0.31), 1.49, 0.09), 320, 0.007, ('arm', side, chest is None)), flesh, bones=_arm(side), material=1)
         f.sculpt(mesh(_hand_volume(s), (min(s * 0.21, s * 0.30), 0.79, -0.05), (max(s * 0.21, s * 0.30), 0.95, 0.09), 240, 0.0035, 'hand' + side), chest if iron else flesh, bones='fore' + side, material=3 if iron else 1)
-        if not covered: f.sculpt(mesh(_leg_volume(s), (min(0, s * 0.21), 0.05, -0.13), (max(0, s * 0.21), 1.06, 0.13), 380, 0.009, 'leg' + side), flesh, bones=_leg(side), material=1)
+        # Thighs a little thinner, or they come through skirts when the legs part
+        if not covered: f.sculpt(mesh(grow(_leg_volume(s), lambda p: -0.014 * _ease((p[:, 1] - 0.60) / 0.10)) if chest is not None else _leg_volume(s), (min(0, s * 0.21), 0.05, -0.13), (max(0, s * 0.21), 1.06, 0.13), 380, 0.009, ('leg', side, chest is None)), flesh, bones=_leg(side), material=1)
         bones = lambda p, side=side: (['shin' + side] * len(p), ['shin' + side] * len(p), np.ones(len(p)))
         if shoes: shoe(f, side, s, shoes)
         else: f.sculpt(mesh(_foot_volume(s), (min(s * 0.05, s * 0.18), -0.01, -0.09), (max(s * 0.05, s * 0.18), 0.17, 0.20), 260, 0.006, 'foot' + side), flesh, bones='shin' + side, material=1)
@@ -341,7 +342,10 @@ def _hair(f, volume, color, triangles, name, strands=110, bones='head'):
 _CAP = carve(0.012, ell((0, 1.684, -0.018), 0.086, 0.090, 0.101), ell((0, 1.606, 0.095), 0.074, 0.084, 0.075), *both(lambda s: ell((s * 0.098, 1.615, 0.006), 0.022, 0.042, 0.030)))
 
 
-def short_hair(f, color): _hair(f, melt(0.02, _CAP, cut(ell((0, 1.625, -0.050), 0.072, 0.060, 0.062), low=1.578)), color, 420, 'short hair')
+def short_hair(f, color):
+    # Down over the temples to the ears
+    sides = both(lambda s: carve(0.008, ell((s * 0.052, 1.668, -0.022), 0.036, 0.052, 0.074), ell((s * 0.092, 1.618, 0.006), 0.022, 0.034, 0.026)))
+    _hair(f, melt(0.02, _CAP, cut(ell((0, 1.625, -0.050), 0.076, 0.060, 0.062), low=1.578), *sides), color, 420, 'short hair')
 
 
 def cropped_hair(f, color=kit.BLACK): short_hair(f, color)
@@ -1121,5 +1125,7 @@ def install():
                                   (vars(real_dress), kit, real_dress.KIT), (vars(real_dress), armour, real_dress.ARMOUR), (vars(real_dress), props, real_dress.PROPS), (vars(real_dress), mounts, real_dress.MOUNTS), (vars(real_ships), ships, real_ships.NAMES),
                                   (vars(real_medieval), armour, real_medieval.ARMOUR), (vars(real_medieval), props, real_medieval.PROPS), (vars(real_medieval), mounts, real_medieval.MOUNTS)):
         for name in names: setattr(module, name, choice(getattr(module, name), source[name]))
+    import outfits
+    outfits.install()
     import classical
     for name, build in UNITS.items(): classical.UNITS[name] = choice(classical.UNITS[name], build)

@@ -25,6 +25,8 @@ import com.badlogic.gdx.utils.ArrayMap
 import java.io.BufferedInputStream
 import java.io.DataInputStream
 import java.util.zip.GZIPInputStream
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  *  Reads the compact files written by tools/models3d (see `Figure.write` in figure.py, which defines the layout).
@@ -34,11 +36,18 @@ import java.util.zip.GZIPInputStream
  */
 object PackedModel {
     const val EXTENSION = "u3d"
-    private const val MAGIC = 0x55334434 // "U3D4"
+    private const val MAGIC = 0x55334435 // "U3D5"
     private const val HEADER_BYTES = 8
     private const val FLOATS_PER_VERTEX = 7
     /** Against broken files, which could ask for gigabytes */
-    private const val MAX_INDICES = 300_000
+    private const val MAX_TRIANGLES = 100_000
+    // As in pack.py
+    private const val LOOKS = 11
+    private const val NORMAL_STEPS = 40f
+    private const val KNOWN = 3
+    private const val SAME_WAY = 6
+    private const val RESTART = 12
+    private const val ELSEWHERE = 16
     private const val BONES_AT = 5
     private const val TEXTURE_SHIFT = 32f
 
@@ -47,7 +56,7 @@ object PackedModel {
         VertexAttribute.Position(),
         VertexAttribute(Usage.Normal, 4, GL20.GL_BYTE, true, ShaderProgram.NORMAL_ATTRIBUTE),
         VertexAttribute.ColorPacked(),
-        VertexAttribute(Usage.BoneWeight, 4, GL20.GL_UNSIGNED_BYTE, true, ShaderProgram.BONEWEIGHT_ATTRIBUTE + 0), // two bones, weight of the first, material
+        VertexAttribute(Usage.BoneWeight, 4, GL20.GL_UNSIGNED_BYTE, true, ShaderProgram.BONEWEIGHT_ATTRIBUTE + 0), // two bones, weight of the first, material + 8 * outfits it belongs to (0: all)
         VertexAttribute(Usage.TextureCoordinates, 2, GL20.GL_SHORT, true, ShaderProgram.TEXCOORD_ATTRIBUTE + 0)
     )
 
@@ -125,39 +134,129 @@ object PackedModel {
         return data
     }
 
+    /** Undoes `packed` in tools/models3d/pack.py step by step: triangles follow each other like a strip, and each corner is written as its difference from a guess */
     private fun readMesh(input: DataInputStream, name: String): ModelMesh {
         val unit = input.readFloat()
         val pattern = input.readFloat()
+        val placeCount = input.readUnsignedShort()
         val count = input.readUnsignedShort()
-        val indexCount = input.readInt()
-        require(indexCount in 0..MAX_INDICES) { "$indexCount indices" }
+        val triangleCount = input.readInt()
+        require(triangleCount in 0..MAX_TRIANGLES) { "$triangleCount triangles" }
+        val jumpCount = input.readInt()
+        val knownCount = input.readInt()
+        val cornerCount = input.readInt()
+        require(jumpCount in 0..triangleCount && knownCount in 0..triangleCount * 3 && cornerCount in 0..triangleCount * 3) { "Broken" }
+        val steps = input.readBytes(triangleCount)
+        val jumps = input.readWide(jumpCount)
+        val known = input.readWide(knownCount)
+        val corners = input.readBytes(cornerCount)
+        val differences = kotlin.Array(3) { input.readWide(placeCount) }
+        val looks = kotlin.Array(LOOKS) { input.readBytes(count) }
 
-        val positions = kotlin.Array(3) { input.readShorts(count) }
-        val bytes = kotlin.Array(12) { input.readBytes(count) }
+        // Places: x, y and z of each
+        val places = IntArray(placeCount * 3)
+        var placed = 0
+        fun place(x: Int, y: Int, z: Int): Int {
+            require(placed < placeCount) { "Too many places" }
+            places[placed * 3] = x + differences[0][placed].signed()
+            places[placed * 3 + 1] = y + differences[1][placed].signed()
+            places[placed * 3 + 2] = z + differences[2][placed].signed()
+            return placed++
+        }
+        var nextKnown = 0
+        fun old(back: Int): Int = (placed - back).also { require(it in 0 until placed) { "Place $it of $placed" } }
+        fun near(other: Int): Int {
+            val back = known[nextKnown++]
+            if (back > 0) return old(back)
+            return if (other < 0) place(0, 0, 0) else place(places[other * 3], places[other * 3 + 1], places[other * 3 + 2])
+        }
+
+        // Vertices at the same place form a chain, the one used last first
+        val latest = IntArray(placeCount) { -1 }
+        val before = IntArray(count)
+        val placeOf = IntArray(count)
+        var vertexCount = 0
+        var lastVertex = -1
+        var nextCorner = 0
+
+        val triangles = IntArray(triangleCount * 3)
+        val indices = ShortArray(triangleCount * 3)
+        var nextJump = 0
+        for (t in 0 until triangleCount) {
+            var step = steps[t].toInt()
+            var reference = t - 1
+            if (step >= ELSEWHERE) {
+                step -= ELSEWHERE
+                reference = t - jumps[nextJump++]
+            }
+            val a: Int
+            val b: Int
+            val c: Int
+            if (step == RESTART) {
+                a = near(placed - 1)
+                b = near(a)
+                c = near(b)
+            } else {
+                require(reference in 0 until t && step < RESTART) { "Broken" }
+                val isSameWay = step >= SAME_WAY
+                if (isSameWay) step -= SAME_WAY
+                val isKnown = step >= KNOWN
+                val edge = if (isKnown) step - KNOWN else step
+                val from = triangles[reference * 3 + edge]
+                val to = triangles[reference * 3 + (edge + 1) % 3]
+                a = if (isSameWay) from else to
+                b = if (isSameWay) to else from
+                val opposite = triangles[reference * 3 + (edge + 2) % 3]
+                fun guess(k: Int) = places[a * 3 + k] + places[b * 3 + k] - places[opposite * 3 + k]
+                c = if (isKnown) old(known[nextKnown++]) else place(guess(0), guess(1), guess(2))
+            }
+            for (k in 0..2) {
+                val at = when (k) { 0 -> a; 1 -> b; else -> c }
+                triangles[t * 3 + k] = at
+                // How far down the chain, or past its end for a new one
+                var vertex = latest[at]
+                if (vertex >= 0) {
+                    var previous = -1
+                    for (down in 0 until (corners[nextCorner++].toInt() and 0xFF)) {
+                        require(vertex >= 0) { "Broken" }
+                        previous = vertex
+                        vertex = before[vertex]
+                    }
+                    if (vertex >= 0 && previous >= 0) {
+                        before[previous] = before[vertex]
+                        before[vertex] = latest[at]
+                    }
+                }
+                if (vertex < 0) {
+                    require(vertexCount < count) { "Too many vertices" }
+                    vertex = vertexCount++
+                    val like = if (latest[at] >= 0) latest[at] else lastVertex
+                    for (look in looks) look[vertex] = (look[vertex].toInt().and(0xFF).signed() + (if (like < 0) 0 else look[like].toInt())).toByte()
+                    placeOf[vertex] = at
+                    before[vertex] = latest[at]
+                }
+                latest[at] = vertex
+                lastVertex = vertex
+                indices[t * 3 + k] = vertex.toShort()
+            }
+        }
+        require(vertexCount == count) { "$vertexCount of $count vertices" }
+
         val vertices = FloatArray(count * FLOATS_PER_VERTEX)
         for (i in 0 until count) {
             val at = i * FLOATS_PER_VERTEX
-            for (k in 0..2) vertices[at + k] = positions[k][i] * unit
+            for (k in 0..2) vertices[at + k] = places[placeOf[i] * 3 + k] * unit
             // The last byte of each four stays below 127 or, for colours, is even: 127 or more could make a float that is not a number, and those may not survive copying
-            vertices[at + 3] = fourBytes(bytes[0][i], bytes[1][i], bytes[2][i], 0)
-            vertices[at + 4] = fourBytes(bytes[3][i], bytes[4][i], bytes[5][i], bytes[6][i])
-            vertices[at + BONES_AT] = fourBytes(bytes[7][i], bytes[8][i], bytes[9][i], bytes[10][i])
+            unfold(looks[0][i] / NORMAL_STEPS, looks[1][i] / NORMAL_STEPS)
+            vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), 0)
+            val green = looks[2][i].toInt()
+            vertices[at + 4] = fourBytes((green + looks[3][i]) * 4, green * 4, (green + looks[4][i]) * 4, looks[5][i] * 127 and 0xFE)
+            vertices[at + BONES_AT] = fourBytes(looks[6][i].toInt(), looks[7][i].toInt(), looks[8][i] * 17, looks[9][i].toInt())
             // The material's pattern is laid on along one axis, or not at all
-            val axis = bytes[11][i].toInt()
+            val axis = looks[10][i].toInt()
             val across = vertices[at + (if (axis == 0) 1 else 0)] * pattern
             val along = vertices[at + (if (axis == 2) 1 else 2)] * pattern
             vertices[at + 6] = if (axis == 3) 0f else java.lang.Float.intBitsToFloat(textureShort(across) or (textureShort(along) shl 16))
-        }
-
-        val high = ByteArray(indexCount).also { input.readFully(it) }
-        val low = ByteArray(indexCount).also { input.readFully(it) }
-        var next = 0
-        val indices = ShortArray(indexCount) {
-            val back = ((high[it].toInt() and 0xFF) shl 8) or (low[it].toInt() and 0xFF)
-            val index = next - back
-            require(index in 0 until count) { "Vertex $index of $count" }
-            if (back == 0) next++
-            index.toShort()
         }
 
         return ModelMesh().apply {
@@ -172,31 +271,32 @@ object PackedModel {
         }
     }
 
+    private val normal = Vector3()
+
+    /** Directions are stored as places on a square, onto which an octahedron is unfolded */
+    private fun unfold(x: Float, y: Float) {
+        val z = 1f - abs(x) - abs(y)
+        if (z >= 0f) normal.set(x, y, z)
+        else normal.set((1f - abs(y)) * (if (x >= 0f) 1f else -1f), (1f - abs(x)) * (if (y >= 0f) 1f else -1f), z)
+        normal.nor()
+    }
+
+    /** 0, 1, 2, 3, 4 stand for 0, -1, 1, -2, 2 */
+    private fun Int.signed() = if (this and 1 == 0) this shr 1 else -(this + 1 shr 1)
+
     /** In 256ths, moved by whole repetitions to where it is never negative */
     private fun textureShort(value: Float) = ((value + TEXTURE_SHIFT) * 256f).toInt().coerceIn(0, 0x7E00)
 
-    private fun fourBytes(a: Byte, b: Byte, c: Byte, d: Byte) =
-        java.lang.Float.intBitsToFloat((a.toInt() and 0xFF) or ((b.toInt() and 0xFF) shl 8) or ((c.toInt() and 0xFF) shl 16) or ((d.toInt() and 0xFF) shl 24))
+    private fun fourBytes(a: Int, b: Int, c: Int, d: Int) =
+        java.lang.Float.intBitsToFloat((a and 0xFF) or ((b and 0xFF) shl 8) or ((c and 0xFF) shl 16) or ((d and 0xFF) shl 24))
 
-    /** A column of differences */
-    private fun DataInputStream.readShorts(count: Int): ShortArray {
-        val high = ByteArray(count).also { readFully(it) }
-        val low = ByteArray(count).also { readFully(it) }
-        var value = 0
-        return ShortArray(count) {
-            value += ((high[it].toInt() and 0xFF) shl 8) or (low[it].toInt() and 0xFF)
-            value.toShort()
-        }
-    }
+    private fun DataInputStream.readBytes(count: Int) = ByteArray(count).also { readFully(it) }
 
-    private fun DataInputStream.readBytes(count: Int): ByteArray {
-        val out = ByteArray(count).also { readFully(it) }
-        var value = 0
-        for (i in out.indices) {
-            value += out[i]
-            out[i] = value.toByte()
-        }
-        return out
+    /** 16 bits each: first all high bytes, then all low ones */
+    private fun DataInputStream.readWide(count: Int): IntArray {
+        val high = readBytes(count)
+        val low = readBytes(count)
+        return IntArray(count) { ((high[it].toInt() and 0xFF) shl 8) or (low[it].toInt() and 0xFF) }
     }
 
     private class Bone(val name: String, val parent: Int, val position: Vector3, val bind: Vector3)

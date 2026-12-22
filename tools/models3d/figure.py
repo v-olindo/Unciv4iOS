@@ -2,12 +2,15 @@
 import gzip
 import struct
 import geometry
+import pack
 from geometry import IDENTITY, inverse, moved, multiply, rotation, translation, unit
 from rigs import HUMANOID, REALISTIC, STAND, keyframes
 
 METRE = 0.64  # world units; a hexagon's corner radius is 1
 
 PATTERN = 2.6  # repetitions of a material's pattern per metre of a figure
+OUTFITS = 3    # versions of each person in a group, see outfits.py; a triangle belongs to those whose bits are set in its mask
+ALL = 7
 PLAIN, NATION1, NATION2 = 1.0, 0.5, 0.0  # vertex alpha: own colour, nation's outer colour, nation's inner colour
 
 
@@ -20,6 +23,11 @@ PAIR = [(-0.24, 0, 0.14), (0.27, 0, -0.12)]
 SINGLE = [(0.0, 0, 0.10)]
 RIDERS = [(-0.28, 0, 0.17), (0.28, 0, -0.17)]
 WHOLE = [(0.0, 0, 0.0)]  # vehicles, elephants and ships fill the tile on their own
+
+
+# From where a shield is held to where it hangs when it is slung: flat on the back, a little askew
+HELD = geometry.add(geometry.point(HUMANOID.posed('foreL', STAND), (0.25, 0.87, 0.02)), (-0.02, 0, 0.075))
+ON_THE_BACK = multiply(translation((0.03, 1.19, -0.235)), multiply(rotation(6, 180, 14), multiply(rotation(4, -16, 0), translation(tuple(-c for c in HELD)))))
 
 
 def _sparse(keys):
@@ -57,6 +65,7 @@ class Figure:
         self.soft = rig.shape  # people have joints that bend
         self.fine = False  # whether what is being added is too small to be seen from afar, see lod.py
         self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
+        self.tone, self.has_hair, self.has_swapped_colors, self.is_slinging = (0.8, 0.6, 0.5), False, False, False  # see outfits.py
 
     def without_fine(self):
         out = self.copy_empty()
@@ -85,6 +94,7 @@ class Figure:
 
     def hold(self, bone, solid, color, team=PLAIN, at=IDENTITY):
         """Adds a solid placed by [at] in the idle pose, for things in the hands. They are enlarged around the hand."""
+        if self.is_slinging: return self.put('torso', moved(moved(solid, at), ON_THE_BACK), color, team)
         target, bone = bone, 'foreR' if bone == 'flash' else bone
         resting = moved(moved(solid, at), inverse(self.rig.posed(bone, STAND)))
         side = -1 if bone.endswith('R') else 1
@@ -96,6 +106,7 @@ class Figure:
     def _add(self, bone, solid, color, team):
         """Vertices: position, normal, colour, team, bone, second bone, weight of the first, material, the axis its pattern is seen along (3: none)"""
         if not solid: return
+        if self.has_swapped_colors: team = {NATION1: NATION2, NATION2: NATION1}.get(team, team)
         # Painted shading, as on a miniature: light from above, dark towards the bottom and underneath. Up close baked shadows take over.
         low = min(p[1] for triangle in solid for p, _ in triangle)
         high = max(p[1] for triangle in solid for p, _ in triangle)
@@ -114,7 +125,7 @@ class Figure:
                     other, weight = self._joint(bone, position)
                     spot = axis
                 vertex = tuple(round(c * self.metre, 4) + 0.0 for c in position) + tuple(round(c, 2) + 0.0 for c in normal) \
-                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material, spot, 0, self.fine)
+                    + tuple(round(min(1, c * tone), 2) for c in color) + (team, here, other, round(weight, 2), material, spot, ALL, self.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
@@ -141,7 +152,7 @@ class Figure:
             axis = max(range(3), key=lambda k: abs(face[k]))
             for i in triangle:
                 at, normal, c, bone0, bone1, w = ready[i]
-                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material, axis, 0, on.fine)
+                vertex = tuple(round(k * self.metre, 4) + 0.0 for k in at) + tuple(round(k, 3) + 0.0 for k in normal) + c + (team, bone0, bone1, w, material, axis, ALL, on.fine)
                 if vertex not in self.index:
                     self.index[vertex] = len(self.vertices)
                     self.vertices.append(vertex)
@@ -175,7 +186,7 @@ class Figure:
     def write(self, path, slots, near=None):
         """
         Packed file, big-endian, read by PackedModel.kt. [slots]: where the unit's figures stand, in world units. [near]: the same figure in more detail.
-        "U3D4", the length of the first block, then one or two blocks compressed with gzip: skeleton, clips and the mesh seen from afar; and the detailed mesh.
+        "U3D5", the length of the first block, then one or two blocks compressed with gzip: skeleton, clips and the mesh seen from afar; and the detailed mesh.
         """
         rig = self.rig.stylised()
         out = bytearray()
@@ -211,43 +222,37 @@ class Figure:
                     if slides: sized(lift)
         blocks = [gzip.compress(bytes(out) + self._packed_mesh(), 9, mtime=0)]
         if near: blocks.append(gzip.compress(near._packed_mesh(), 9, mtime=0))
-        with open(path, 'wb') as file: file.write(b'U3D4' + struct.pack('>I', len(blocks[0])) + b''.join(blocks))
+        with open(path, 'wb') as file: file.write(b'U3D5' + struct.pack('>I', len(blocks[0])) + b''.join(blocks))
         return len(self.indices) // 3, len(self.vertices)
 
     def _packed_mesh(self):
-        """
-        Column by column, each value as the difference from the one before it, which compresses well: 3 positions of 16 bits (first all high bytes, then
-        all low ones), then of 8 bits 3 for the normal, 4 colours, 2 bones, weight, material, and the axis along which the material's pattern is seen
-        (3: none), from which the reader works out texture coordinates. Indices count back from the next new vertex.
-        Precision is what can be seen: half a millimetre, 64 shades, 63 steps of a normal.
-        """
-        unit = max(abs(c) for v in self.vertices for c in v[:3]) / 4095
-        rows, number, order = [], {}, []
-        for i in self.indices:
-            v = self.vertices[i]
-            row = (*(round(c / unit) for c in v[:3]), *(round(max(-1, min(1, c)) * 31.5) * 4 for c in v[3:6]), *(min(255, round(c * 63) * 4) for c in v[6:9]), (0, 126, 254)[round(v[9] * 2)],
-                   v[10], v[11], round(v[12] * 15) * 17 if v[11] != v[10] else 255, v[13], v[14])
-            if row not in number:
-                number[row] = len(rows)
-                rows.append(row)
-            order.append(number[row])
-        assert len(rows) < 65536, len(rows)
-        out = bytearray(struct.pack('>ffHI', unit, PATTERN / self.metre, len(rows), len(order)))
-        def wide(values):
-            steps = [(b - a) & 0xFFFF for a, b in zip([0] + values, values)]
-            out.extend(s >> 8 for s in steps)
-            out.extend(s & 255 for s in steps)
-        for k in range(3): wide([r[k] for r in rows])
-        for k in range(3, 15):
-            values = [r[k] for r in rows]
-            out.extend((b - a) & 255 for a, b in zip([0] + values, values))
-        back, new = [], 0
-        for i in order:
-            back.append(new - i)
-            if i == new: new += 1
-        out.extend(b >> 8 for b in back)
-        out.extend(b & 255 for b in back)
-        return bytes(out)
+        """See pack.py. Precision is what can be seen: half a millimetre, 64 shades, 1 degree."""
+        unit = max(pack.PLACES * self.metre, max(abs(c) for v in self.vertices for c in v[:3]) / 32000)
+        rows = []
+        for v in self.vertices:
+            r, g, b = (min(63, round(c * 63)) for c in v[6:9])
+            single = v[11] == v[10] or v[12] > 0.97
+            rows.append((*(round(c / unit) for c in v[:3]), *pack.folded(v[3:6]), g, r - g, b - g, round(v[9] * 2), v[10], v[10] if single else v[11], 15 if single else round(v[12] * 15), v[13] + 8 * (v[15] % ALL), v[14]))
+        return pack.packed(rows, self.indices, unit, PATTERN / self.metre)
+
+
+def together(figures):
+    """One figure out of the outfits of a person: each triangle says in which of them it is there"""
+    masks, order = {}, []
+    for k, f in enumerate(figures):
+        for i in range(0, len(f.indices), 3):
+            corners = tuple(f.vertices[j] for j in f.indices[i:i + 3])
+            if corners not in masks: order.append(corners)
+            masks[corners] = masks.get(corners, 0) | 1 << k
+    out = figures[0].copy_empty()
+    for corners in order:
+        for v in corners:
+            v = v[:15] + (masks[corners] if len(figures) > 1 else ALL,) + v[16:]
+            if v not in out.index:
+                out.index[v] = len(out.vertices)
+                out.vertices.append(v)
+            out.indices.append(out.index[v])
+    return out
 
 
 class Person(Figure):

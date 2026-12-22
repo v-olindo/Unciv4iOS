@@ -12,15 +12,17 @@ def _ease_in(pose, start=0.45, hold=1.2, end=0.6):
     return [(0.0, {}), (start * 0.5, half), (start, pose), (start + hold, pose), (start + hold + end * 0.5, half), (start + hold + end, {})]
 
 
-LOOK_LEFT = _ease_in(dict(head=(2, 38, 0), torso=(0, 9, 0)))
-LOOK_RIGHT = _ease_in(dict(head=(2, -40, 0), torso=(0, -8, 0)), hold=1.5)
-LOOK_DOWN = _ease_in(dict(head=(20, 8, 0), torso=(4, 0, 0)), hold=0.8)
+LOOK_LEFT = _ease_in(dict(head=(2, 44, 0), torso=(0, 20, 0), hips=(0, 6, 0)), 0.9, 1.4, 0.9)
+LOOK_RIGHT = _ease_in(dict(head=(2, -44, 0), torso=(0, -20, 0), hips=(0, -6, 0)), 0.9, 1.5, 0.9)
+LOOK_DOWN = _ease_in(dict(head=(26, 10, 0), torso=(9, 0, 0)), 0.8, 1.2, 0.8)
+# Lifts the weapon to look it over
+LIFT = _ease_in(dict(armR=(-38, 0, 8), foreR=(-22, 0, 0), head=(6, -26, 0), torso=(0, -10, 0)), 1.0, 1.4, 1.0)
 NOD = [(0.0, {}), (0.25, dict(head=(12, 0, 0))), (0.5, dict(head=(-2, 0, 0))), (0.75, dict(head=(9, 0, 0))), (1.1, {})]
 GRIP = [(0.0, {}), (0.2, dict(foreR=(-20, 0, 0), armR=(-8, 0, -3))), (0.45, dict(foreR=(-14, 0, 0), armR=(-6, 0, -2))), (0.65, dict(foreR=(-22, 0, 0), armR=(-9, 0, -3))), (1.1, {})]
 HEAVE = [(0.0, {}), (0.3, dict(armL=(-16, 0, 3), foreL=(-10, 0, 0), torso=(-4, -4, 0))), (0.6, dict(armL=(-10, 0, 2), foreL=(-12, 0, 0), torso=(-2, -2, 0))), (1.1, {})]
-STRETCH = _ease_in(dict(torso=(-11, 0, 0), head=(-14, 0, 0), armR=(10, 0, -14), armL=(8, 0, 14)), 0.7, 0.5, 0.8)
-SHIFT = _ease_in({'hips': (0, 4, 1.5, 0.030, 0, 0), 'torso': (0, -4, -3), 'legR': (0, 0, -3.5), 'legL': (-3, 0, -3.5), 'shinL': (6, 0, 0)}, 0.6, 2.6, 0.7)
-SHIFT_BACK = _ease_in({'hips': (0, -4, -1.5, -0.030, 0, 0), 'torso': (0, 4, 3), 'legL': (0, 0, 3.5), 'legR': (3, 0, 3.5), 'shinR': (5, 0, 0)}, 0.6, 2.6, 0.7)
+STRETCH = _ease_in(dict(torso=(-14, 0, 0), head=(-20, 0, 0), armR=(14, 0, -24), armL=(8, 0, 14)), 0.9, 0.8, 1.1)
+SHIFT = _ease_in({'hips': (0, 4, 1.5, 0.050, 0, 0), 'torso': (0, -6, -6), 'legR': (0, 0, -3.5), 'legL': (-3, 0, -3.5), 'shinL': (6, 0, 0)}, 0.6, 2.6, 0.7)
+SHIFT_BACK = _ease_in({'hips': (0, -4, -1.5, -0.050, 0, 0), 'torso': (0, 6, 6), 'legL': (0, 0, 3.5), 'legR': (3, 0, 3.5), 'shinR': (5, 0, 0)}, 0.6, 2.6, 0.7)
 
 
 def _times(habit, begin): return [(round(begin + t, 3), {}, 0) for t, _ in habit]
@@ -48,8 +50,27 @@ def loop(seconds, base, height=0.0, breath=1.0, habits=(), breathing=None):
 
 # --- People on foot
 
-EASY = dict(torso=(1, -14, 1), head=(2, 12, 0), armR=(8, 0, -3), foreR=(16, 0, 0), armL=(6, 0, 3), foreL=(10, 0, 0), legR=(4, 0, -1), shinR=(0, 0, 0), legL=(-6, 10, 5), shinL=(6, 0, 0))
-ALERT = dict(torso=(7, 16, 0), head=(-5, -14, 0), armR=(6, 0, -9), foreR=(-14, 0, 0), armL=(-12, 0, -3), foreL=(-10, 0, 0), legR=(12, 0, -4), shinR=(9, 0, 0), legL=(-13, 0, 3), shinL=(17, 0, 0))
+# What each of the three does while it waits, on top of STAND in rigs.py. They go with the outfits of the same number, see outfits.py.
+# Upright, the shield before the body, the weapon ready
+PROUD = dict(torso=(-3, -6, 0), head=(-2, 4, 0), armR=(4, 0, -6), legR=(-6, 0, -1), shinR=(-2, 0, 0), legL=(4, 0, 2), shinL=(-4, 0, 0))
+# Weight on one leg, the weapon over the shoulder, the shield hanging from the arm at the side
+SLOPED = dict(hips=(0, 0, 3, 0.035, 0, 0), torso=(-5, 14, -5), head=(2, 14, 2), armR=(4, 0, -2), foreR=(-58, 0, -14), armL=(30, 0, 10), foreL=(44, 0, 0), legR=(-6, 0, 3), shinR=(-4, 0, 0), legL=(-5, 10, 3), shinL=(10, 0, 0))
+# The other way round: a hand on the hip, the weapon hanging at arm's length
+AT_EASE = dict(hips=(0, 0, -3.5, -0.040, 0, 0), torso=(-4, -16, 6), head=(3, 2, -3), armR=(38, 0, -4), foreR=(78, 0, 0), armL=(34, 0, 24), foreL=(52, 0, -98), legR=(-12, -10, -4), shinR=(12, 0, 0), legL=(8, 0, -3), shinL=(-6, 0, 0))
+_LEGS = ('hips', 'torso', 'head', 'legR', 'shinR', 'legL', 'shinL')
+
+
+def _arms(pose, **arms): return {**{b: pose[b] for b in _LEGS if b in pose}, **arms}
+
+
+# Arms by what is in the hands; where nothing is said, they stay as they are
+STANCES = {
+    'HUMANOID': (PROUD, SLOPED, AT_EASE),
+    'SPEARMAN': (PROUD, SLOPED, dict(AT_EASE, armR=(-6, 0, -10), foreR=(12, 0, 0))),  # leaning on the shaft
+    'ARCHER': (PROUD, _arms(SLOPED, armL=(26, 0, 6), foreL=(34, 0, 0), armR=(14, 0, 2), foreR=(40, 0, 0)), _arms(AT_EASE, armL=(-10, 0, 8), foreL=(-6, 0, 0), armR=(16, 0, -2), foreR=(52, 0, 0))),
+}
+
+
 # One knee on the ground, the shield in front
 KNEEL = dict(torso=(12, 10, 0), head=(-10, -8, 0), armR=(14, 0, -8), foreR=(4, 0, 0), armL=(-22, 0, -4), foreL=(-4, 0, 0), legR=(2, 0, -2), shinR=(84, 0, 0), legL=(-78, 0, 2), shinL=(82, 0, 0))
 # On the ground, knees drawn up, the arms resting on them
@@ -58,12 +79,13 @@ SIT = dict(torso=(20, 0, 0), head=(12, 0, 0), armR=(-24, 0, 6), foreR=(34, 0, 0)
 
 def _on_foot(rig):
     base = rig.clips['idle'][0][1]
+    proud, sloped, at_ease = next((s for name, s in STANCES.items() if getattr(rigs, name) is rig), [_arms(s) for s in (PROUD, SLOPED, AT_EASE)])
     rig.clips.update({
-        'idle': loop(11.0, base, habits=((1.3, LOOK_LEFT), (4.9, GRIP), (6.6, SHIFT))),
-        'idle2': loop(13.0, _merge(base, **ALERT), -0.030, habits=((2.0, HEAVE), (4.2, LOOK_RIGHT), (8.4, NOD), (10.2, LOOK_LEFT))),
-        'idle3': loop(12.0, _merge(base, **EASY), -0.004, habits=((0.9, LOOK_RIGHT), (3.6, STRETCH), (6.6, LOOK_DOWN), (9.6, GRIP))),
-        'guard': loop(9.0, _merge(base, **KNEEL), -0.440, habits=((1.6, LOOK_LEFT), (4.9, HEAVE), (6.4, LOOK_RIGHT))),
-        'rest': loop(10.0, _merge(base, **SIT), -0.795, 1.5, habits=((3.0, NOD), (6.0, LOOK_LEFT))),
+        'idle': loop(12.0, _merge(base, **proud), breath=1.8, habits=((1.0, LOOK_LEFT), (4.6, LIFT), (8.0, SHIFT))),
+        'idle2': loop(14.0, _merge(base, **sloped), -0.006, 1.8, habits=((1.0, LOOK_RIGHT), (4.6, SHIFT_BACK), (9.0, LOOK_LEFT))),
+        'idle3': loop(13.0, _merge(base, **at_ease), -0.008, 1.8, habits=((0.8, LOOK_DOWN), (4.0, STRETCH), (8.2, LOOK_RIGHT))),
+        'guard': loop(10.0, _merge(base, **KNEEL), -0.440, habits=((1.6, LOOK_LEFT), (4.9, HEAVE), (6.2, LOOK_RIGHT))),
+        'rest': loop(11.0, _merge(base, **SIT), -0.795, 1.5, habits=((3.0, NOD), (6.0, LOOK_LEFT))),
     })
 
 
