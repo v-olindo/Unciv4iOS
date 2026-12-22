@@ -143,15 +143,22 @@ class RelationScaleBar(private val scale: RelationScale, private val barWidth: F
 }
 
 /** The paper strip at the top of a popup: who speaks, and what they say. A tap opens their Civilopedia page. */
-class LeaderStrip(civ: Civilization, private val style: PanelStyle, val stripWidth: Float) : Table() {
+class LeaderStrip(
+    civ: Civilization,
+    private val style: PanelStyle,
+    val stripWidth: Float,
+    /** Coin above the text, where there is no room for them side by side */
+    stacked: Boolean = false
+) : Table() {
     private val texts = Table()
     private val textWidth: Float
 
     init {
         background = PaperInk.background()
         val figureSize = if (style.isPhone) 150f else 120f
-        textWidth = stripWidth - figureSize - 70f
-        add(LeaderFigure(civ.nation, figureSize)).size(figureSize).pad(4f, 6f, 4f, 16f)
+        textWidth = stripWidth - if (stacked) 48f else figureSize + 70f
+        val figure = add(LeaderFigure(civ.nation, figureSize)).size(figureSize).pad(4f, 6f, 4f, if (stacked) 6f else 16f)
+        if (stacked) figure.row()
         texts.defaults().width(textWidth).left()
         addText(civ.getLeaderDisplayName(), 26, PaperInk.text)
         add(texts).growX().left().padTop(6f).padBottom(6f)
@@ -174,7 +181,9 @@ class LeaderStrip(civ: Civilization, private val style: PanelStyle, val stripWid
         /** `null` if the player prefers the classic look */
         fun create(screen: BaseScreen, civ: Civilization, maxWidth: Float = 720f): LeaderStrip? {
             if (UncivGame.Current.settings.useClassicDiplomacyScreen) return null
-            return LeaderStrip(civ, PanelStyle(screen.isPortrait()), (screen.stage.width * 0.84f).coerceAtMost(maxWidth))
+            val isPortrait = screen.isPortrait()
+            val style = PanelStyle(isPortrait)
+            return LeaderStrip(civ, style, (screen.stage.width * 0.84f).coerceAtMost(maxWidth), isPortrait && style.isPhone)
         }
     }
 }

@@ -130,6 +130,18 @@ in both directions on phones; that is expected.
 
 Known limit: "Reset to defaults" inside "Advanced" creates a new setup, so Back shows the choices from before the reset.
 
+## Playtest 4 findings and sweep of the merged build
+
+| Finding | Fix |
+|---|---|
+| Cities tab: "We Love The King Day" header clipped once sorted by it | the wrapped caption gets its width before the header height is measured |
+| Leader card (game intro and other leader popups): name crowding the coin, speech cut in a narrow column | portrait phones stack the coin above the text (`LeaderStrip`) |
+
+Dropdown rows in Options measure about 45pt. Swept in both orientations: world HUD, city, diplomacy, tech tree,
+policies, moments (tech researched in landscape, war declaration), overview, options.
+
+Open: in portrait, the alert toast ("We have encountered ...") covers the Policies and Diplomacy chips while shown.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and
