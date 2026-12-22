@@ -26,6 +26,7 @@ import com.unciv.ui.screens.cityscreen.DetailedStatsPopup
 import com.unciv.ui.screens.cityscreen.GreatPersonPointsBreakdownPopup
 import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.dimWithReason
 
 enum class CityInfoTab(val label: String, val icon: String, val binding: KeyboardBinding) {
     Growth("Growth", "StatIcons/Food", KeyboardBinding.None),
@@ -286,14 +287,14 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
         val assigned = cityView.getNewSpecialists()[name]
         val specialist = cityView.getRuleset().specialists[name]!!
         val row = Table()
-        fun addButton(sign: String, isPossible: Boolean, action: () -> Unit) {
+        fun addButton(sign: String, rejection: String?, action: () -> Unit) {
             if (!cityScreen.canCityBeChanged()) return
             val button: Button = style.iconButton(style.text(sign, 38, ThemeStyles.headingColor).apply { setAlignment(Align.center) })
-            if (isPossible) button.onClick { action(); cityScreen.updateAsync() }
-            else button.color.a = 0.35f
+            if (rejection == null) button.onClick { action(); cityScreen.updateAsync() }
+            else button.dimWithReason(rejection, 0.35f)
             row.add(button).size(style.touch - 6f).pad(3f)
         }
-        addButton("-", assigned > 0) { cityView.tryUnassignSpecialist(name) }
+        addButton("-", if (assigned > 0) null else "Nobody works as [$name] here.") { cityView.tryUnassignSpecialist(name) }
         val middle = Table()
         middle.add(style.ellipsis(name, style.small)).minWidth(0f).row()
         val icons = Table()
@@ -304,7 +305,11 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
         middle.add(icons).row()
         middle.add(style.statChanges(cityView.getStatsOfSpecialist(name), style.small - 2)).minWidth(0f)
         row.add(middle).growX().minWidth(0f)
-        addButton("+", assigned < max && cityView.getFreePopulation() > 0) { cityView.tryAssignSpecialist(name) }
+        addButton("+", when {
+            assigned >= max -> "There is no more room for a [$name]."
+            cityView.getFreePopulation() <= 0 -> "All citizens are busy. Tap a tile they work on to free one."
+            else -> null
+        }) { cityView.tryAssignSpecialist(name) }
         return row
     }
 
