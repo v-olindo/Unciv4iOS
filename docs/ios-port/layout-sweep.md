@@ -110,7 +110,7 @@ All size changes apply to phones only (`Display.isPhoneSized()`).
 | Espionage | city column cut off in portrait, "Move" under 44pt | panes stacked in portrait, 44pt, rebuilds on rotation |
 | Policy | nodes about 31pt, "Adopt" about 20pt | 44pt nodes and buttons, lock pinned to the right edge |
 | Found religion | belief and rename buttons under 44pt, dark red type label | 44pt, lighter label |
-| Save / load game | autosaves checkbox and name field under 44pt | 44pt |
+| Save / load game | autosaves checkbox, name field and load-screen buttons (including iCloud) under 44pt | 44pt |
 
 Seen with no change needed: pantheon picker, victory screen, world menu.
 
