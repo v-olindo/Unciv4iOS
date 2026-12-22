@@ -60,7 +60,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
-    private val groundBuilder = TerrainChunkBuilder(grid, field)
+    private var groundBuilder = createGroundBuilder()
+    private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
     private val decorator = TileDecorator(grid, field)
     private var shadowMap: ShadowMap? = if (isEconomical()) null else ShadowMap.createOrNull()
     private var shaders = Map3DShaders(isEconomical(), shadowMap != null)
@@ -70,6 +71,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Movement and attack arrows; refilled by the view */
     val arrows = ArrowBuilder(field, grid)
     private val detail = GeneratedTextures.createDetail()
+    /** Made by tools/terrain3d. Not needed in Economy quality. */
+    private var groundTextures: List<Texture> = emptyList()
+    private fun loadGround() = listOf("Ground", "Water").map { name ->
+        Texture(Gdx.files.internal("Terrain3D/$name.png"), true).apply {
+            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+            setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
+        }
+    }
     private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
         Texture(it, true).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
@@ -242,7 +251,15 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         fog.texture.bind(1)
         gl.glActiveTexture(GL20.GL_TEXTURE0)
 
+        if (!shaders.isEconomical) {
+            if (groundTextures.isEmpty()) groundTextures = loadGround()
+            groundTextures[0].bind(7)
+            groundTextures[1].bind(5)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+        }
         val grounds = begin(shaders.terrain, camera, time)
+        grounds.set("u_ground", 7)
+        grounds.set("u_water", 5)
         grounds.set("u_detail", 2)
         setTileUniforms(grounds)
         grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
@@ -251,7 +268,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
             // What lies beyond the map's edge counts as well
-            val fine = mesh.numVertices / TerrainChunkBuilder.VERTICES_PER_TILE * TerrainChunkBuilder.INDICES_PER_TILE
+            val fine = mesh.numVertices / groundBuilder.verticesPerTile * groundBuilder.indicesPerTile
             if (isCoarse) render(mesh, grounds, fine, fine / 4)
             else render(mesh, grounds, 0, fine)
         }
@@ -359,7 +376,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         shaders = Map3DShaders(isEconomical(), shadowMap != null)
         // Scenery has some of the shadows in its colours
         shadowMask.isContactOnly = shadowMap != null
-        for (chunk in chunks) chunk.isSceneryStale = true
+        groundBuilder = createGroundBuilder()
+        for (chunk in chunks) {
+            chunk.isSceneryStale = true
+            // Its size tells how it was built, so the old one must not be drawn
+            chunk.isGroundStale = true
+            chunk.ground?.dispose()
+            chunk.ground = null
+        }
     }
 
     private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
@@ -378,7 +402,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         val grounds = begin(shaders.groundDepth!!)
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
-            val fine = mesh.numVertices / TerrainChunkBuilder.VERTICES_PER_TILE * TerrainChunkBuilder.INDICES_PER_TILE
+            val fine = mesh.numVertices / groundBuilder.verticesPerTile * groundBuilder.indicesPerTile
             render(mesh, grounds, fine, fine / 4)
         }
         val props = begin(shaders.propDepth!!)
@@ -499,6 +523,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     override fun dispose() {
         isDisposed = true
         smallBuffer?.dispose()
+        for (texture in groundTextures) texture.dispose()
         for (chunk in chunks) {
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
