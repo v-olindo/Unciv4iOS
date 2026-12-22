@@ -1,10 +1,12 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.UncivGame
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.NotificationCategory
 import com.unciv.logic.civilization.PopupAlert
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
+import org.junit.After
 import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
@@ -17,6 +19,12 @@ class RoutineAlertsTest {
     @Before
     fun setUp() {
         testGame.makeHexagonalMap(3)
+    }
+
+    /** [TestGame] replaces global state that other tests rely on */
+    @After
+    fun tearDown() {
+        UncivGame.Current = UncivGame()
     }
 
     private fun isRoutine(type: AlertType, value: String = "") =
