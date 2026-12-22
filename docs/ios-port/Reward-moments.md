@@ -21,6 +21,7 @@ Audit items 21 and 13: milestones deserve more than a toast, but must never get 
 - News is paper (`Design-system.md`), so a moment is a parchment card.
 - A tap anywhere goes on, also while it still unrolls. Several moments follow each other; "Skip all" ends them. Taps in the first
   quarter of a second are ignored, as they were meant for the map.
+- The brass button leads away, so it only shows on the last card. Nothing after it gets lost.
 - Decisions (annex a city, answer a demand) stay normal popups, and come after the moments.
 
 ## Which
@@ -74,3 +75,13 @@ The repo has no fanfare. The sounds above are the closest existing ones. Wanted,
 - wonder lost, golden age over: soft falling phrase; victory and defeat: 5 to 8 seconds.
 
 Music moods (`Golden`, `War`, `Wonder`, `Researched`) are requested as before, but only play with a music mod: the repo ships no such tracks.
+
+## Checked
+
+In the sim: `screenshots/moments/unroll-strip.png` (0 to 0.6 s), `portrait.png`, `wonder-3d.png`.
+Rendering goes idle: 2 frames in 2 seconds with a card open, and after closing it. While the animated tutorial banner is on
+screen the world screen redraws all the time, with or without moments; that was so before.
+
+The iOS launcher caps rendering at 30 frames per second (`preferredFramesPerSecond`), so moments run at 30 there, not 60.
+
+Nothing has run on a device: haptics, sound level and frame rate are open. New strings have no translations yet.

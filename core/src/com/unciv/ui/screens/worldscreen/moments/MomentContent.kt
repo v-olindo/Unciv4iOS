@@ -132,7 +132,7 @@ class MomentContent(
                         button = show, sound = UncivSound.Choir)
                 }
                 MomentKind.TechResearched -> technology(moment, civ, worldScreen, closeAll)
-                MomentKind.EraEntered -> MomentContent("New era".tr(), title, image("OtherIcons/Eras"),
+                MomentKind.EraEntered -> MomentContent("New era".tr(), title, image("OtherIcons/Timer"),
                     listOf("Our civilization enters a new age.".tr()),
                     ruleset.policyBranches.values.filter { it.era == name }.map { icon("PolicyBranchIcons/" + it.name) to it.name.tr(hideIcons = true) },
                     sound = UncivSound.Chimes)
