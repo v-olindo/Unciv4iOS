@@ -15,6 +15,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.IconTextButton
@@ -62,7 +63,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         for (slot in ActionSlots.Slot.entries) {
             val action = slots[slot]
             if (action == null) add(getEmptySlot())
-            else add(getSlotButton(unit, action, isPrimary = slot == ActionSlots.Slot.Signature))
+            // The highlight also says "you can do this now", and its dark text is unreadable when disabled
+            else add(getSlotButton(unit, action, isPrimary = slot == ActionSlots.Slot.Signature && action.action != null))
         }
         add(getMoreButton(unit, slots))
 
@@ -116,7 +118,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         UnitActionType.Promote -> "Promote"
         UnitActionType.FoundCity -> "Found city"
         UnitActionType.Skip -> "Skip"
-        else -> action.title
+        // Without the "unit is used up" skull, which would need a third line. The sheet and popups keep full titles
+        else -> action.title.removeSuffix(" (${Fonts.death})")
     }
 
     private fun getMoreButton(unit: MapUnit, slots: ActionSlots): Button {
