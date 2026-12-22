@@ -897,6 +897,14 @@ With some exceptions, most sounds are from FreeSound.org. The sounds are either 
 - [elephant 44](https://freesound.org/people/y89312/sounds/139875/) by y89312 for Naruesan's Elephant sound (CC BY 3.0)
 - Excerpt from [Missile Strike](https://freesound.org/people/BaDoink/sounds/570690/) by BaDoink for guided missile (CC0)
 - Excerpt from [FireBurning_v2.wav](https://freesound.org/people/pcaeldries/sounds/30322/) by pcaeldries for 'remove heresy' action of inquisitor (CC BY 4.0)
+- Sounds for reward moments, all cut, levelled and converted with `tools/build_moment_sounds.sh`, from OpenGameArt.org:
+    -   [Just a random fanfare](https://opengameart.org/content/just-a-random-fanfare) by Spring Spring for a new era and for wonders (CC0)
+    -   [Victory](https://opengameart.org/content/victory-4) by Umplix for victory (CC0)
+    -   [Game Over](https://opengameart.org/content/game-over) by Kistol for defeat (CC0)
+    -   [Their Coming (generic horn sound)](https://opengameart.org/content/their-coming-generic-horn-sound) by StumpyStrust for war declarations (CC0)
+    -   [Horde War Drums loop](https://opengameart.org/content/horde-war-drums-loop) by William Hector for captured cities (CC0)
+    -   [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles) by Kenney (www.kenney.nl) for founded cities, golden ages and lost wonders (CC0)
+    -   [Something sad](https://opengameart.org/content/something-sad) by gearfox98 for the end of a golden age (CC0)
 - [Up Chime 2](https://freesound.org/people/FoolBoyMedia/sounds/352666/) by FoolBoyMedia for notifications (CC BY 4.0)
 - [dingaling](https://freesound.org/people/morrisjm/sounds/268756/) by morrisjm (based on [Calling_Bell_02.wav](https://freesound.org/people/RSilveira_88/sounds/216306/) by RSilveira_88) for notifications (CC BY 4.0)
 - City ambience sounds made by Unciv Team using Audacity from CC0 sounds and

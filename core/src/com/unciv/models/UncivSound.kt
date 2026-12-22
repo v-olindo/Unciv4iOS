@@ -32,6 +32,18 @@ data class UncivSound(
         val Upgrade = UncivSound("upgrade")
         val Whoosh = UncivSound("whoosh")
 
+        // For reward moments. Not in predefinedSounds, whose sounds are offered for multiplayer notifications.
+        val MomentEra = UncivSound("momentEra")
+        val MomentWonder = UncivSound("momentWonder")
+        val MomentVictory = UncivSound("momentVictory")
+        val MomentDefeat = UncivSound("momentDefeat")
+        val MomentWar = UncivSound("momentWar")
+        val MomentCityCaptured = UncivSound("momentCityCaptured")
+        val MomentCityFounded = UncivSound("momentCityFounded")
+        val MomentGoldenAge = UncivSound("momentGoldenAge")
+        val MomentGoldenAgeEnd = UncivSound("momentGoldenAgeEnd")
+        val MomentWonderLost = UncivSound("momentWonderLost")
+
         internal val predefinedSounds = listOf(
             Bombard, Chimes, Choir, Click, Coin, Construction, Fire, Fortify,
             Notification1, Notification2, Paper, Policy, Promote, Setup, Silent,

@@ -28,19 +28,19 @@ Audit items 21 and 13: milestones deserve more than a toast, but must never get 
 
 | Moment | Source | Shows | Button | Sound | Music mood |
 |---|---|---|---|---|---|
-| War declared on you | alert | leader's words | | - | War, voice |
-| City captured | state | city | Show | - | |
-| Wonder completed | alert | effect, quote, city, picture if a mod has one | Show | construction | Wonder |
-| City founded | state | city, number of cities | | - (the action has one) | |
+| War declared on you | alert | leader's words | | horn | War, voice |
+| City captured | state | city | Show | drums | |
+| Wonder completed | alert | effect, quote, city, picture if a mod has one | Show | fanfare | Wonder |
+| City founded | state | city, number of cities | | short jingle | |
 | Natural wonder found | state | its yields | Show | chimes | |
 | Great person born | state | what they can do | Show | choir | |
 | Technology | alert | what it unlocks, quote | Choose research, if nothing is queued | chimes | Researched |
-| New era | state | new policy branches | | chimes | |
-| Golden age begins, ends | alert, state | turns, counting up | | choir, - | Golden |
+| New era | state | new policy branches | | short fanfare | |
+| Golden age begins, ends | alert, state | turns, counting up | | jingle, sad strings | Golden |
 | Policy branch completed | state | its bonus | | policy | |
 | Pantheon, religion founded or enhanced | state | beliefs | | choir | |
-| Wonder lost to another civilization | state | who built it, if known | | - | |
-| Victory, defeat | game | then the victory screen | | - | victory screen's |
+| Wonder lost to another civilization | state | who built it, if known | | falling jingle | |
+| Victory, defeat | game | then the victory screen | | own piece each | victory screen's |
 
 First contact belongs to the diplomacy redesign (claude/city-screen). Other civilizations' news stay notifications.
 
@@ -69,11 +69,9 @@ TODO for claude/3d-world: a closer, slower orbit around the city would suit wond
 **Haptics.** `Haptics.light()` uses libGDX's `Input.vibrate(LIGHT)`, for moments and the turn button. The iOS launcher has to set
 `useHaptics`, no native code. Switch: Options > Sound > "Vibration".
 
-## Missing audio
+## Audio
 
-The repo has no fanfare. The sounds above are the closest existing ones; war, city founded and captured, golden age ended, wonder
-lost, victory and defeat have none. Wanted sounds and where to get them: `Sound-sources.md`.
-
+Which file is whose, how they were made, and music candidates: `Sound-sources.md`.
 Music moods (`Golden`, `War`, `Wonder`, `Researched`) are requested as before, but only play with a music mod: the repo ships no such tracks.
 
 ## Checked

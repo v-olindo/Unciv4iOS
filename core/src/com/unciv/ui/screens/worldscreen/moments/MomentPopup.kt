@@ -50,6 +50,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     }
 
     private var shownAt = 0L
+    private var lastSound = UncivSound.Silent
     private val scrim = background
     /** What was hidden so that the map can be seen */
     private val hiddenHud = HashSet<Actor>()
@@ -119,6 +120,9 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
             validate()
         }
 
+        // The last card's fanfare may still be playing
+        if (lastSound != UncivSound.Silent) SoundPlayer.get(lastSound)?.resource?.stop()
+        lastSound = content.sound
         SoundPlayer.play(content.sound)
         Haptics.light()
         val music = UncivGame.Current.musicController
