@@ -336,7 +336,7 @@ def config():
     use("Field", "General/TextField", "General/KeyCapturingButton")
     use("PanelQuiet", "General/List")
     use("Panel", "NewGameScreen/QuickSetup/Card")
-    use("RowSelected", "NewGameScreen/QuickSetup/CardSelected")
+    use("ButtonSelected", "NewGameScreen/QuickSetup/CardSelected")
     # The whole map editor tool drawer draws this, not just its handle
     use("PanelQuiet", "MapEditor/MapEditorToolsDrawer/Handle")
 

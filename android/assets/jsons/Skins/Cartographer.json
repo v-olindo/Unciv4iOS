@@ -378,7 +378,7 @@
       }
     },
     "NewGameScreen/QuickSetup/CardSelected": {
-      "image": "RowSelected",
+      "image": "ButtonSelected",
       "tint": {
         "r": 1,
         "g": 1,
