@@ -150,14 +150,7 @@ class WorldMapHolder(
                 val child = hitMap(x, y) ?: return false
                 if (child !is WorldTileGroup) return false
 
-                val unit = worldScreen.bottomUnitTable.selectedUnit
-                val movesUnit = UncivGame.Current.settings.longTapMove && Gdx.app.type == Application.ApplicationType.Android
-                if (!movesUnit || unit == null) return worldScreen.inspectTile(child.tileView)
-
-                Concurrency.run("WorldScreenClick") {
-                    onTileRightClicked(unit, child.tileView)
-                }
-                return true
+                return worldScreen.inspectTile(child.tileView)
             }
         }
 

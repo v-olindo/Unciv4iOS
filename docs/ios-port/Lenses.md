@@ -49,6 +49,6 @@ overlay.showsGridAt(position)                      // draw the hex grid here (ch
 
 - Tap: selects or moves, as before. With a lens on, it also explains the tile in a compact card.
 - Long press: `WorldScreen.inspectTile(tileView)`, the entry point for any other trigger. Right-click does the same with a mouse,
-  except when a unit is selected and "Move units with a long tap" is on: then it moves the unit, as in upstream.
-  On Android, a long press with a selected unit still moves it, for the same reason.
+  except when a unit is selected and "Move units with a right click" is on: then it moves the unit, as in upstream.
+  Long press inspects on every platform, so that option is hidden on touch devices.
 - City banners keep their own long press, which opens the city.
