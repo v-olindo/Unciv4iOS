@@ -21,6 +21,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.AnimatedMenuPopup.Companion.addContextMenu
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.theme.ThemeStyles
+import com.unciv.utils.Haptics
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.status.NextTurnAction.Default
 import com.unciv.utils.withGLContext
@@ -43,7 +44,10 @@ class NextTurnButton(
         ThemeStyles.setBackground(this, if (isTouch) "MainMenuScreen/MenuButtonPrimary" else "WorldScreen/NextTurn/Button")
         if (isTouch) ThemeStyles.removeHover(this)
         pad(15f)
-        onActivation { nextTurnAction.action(worldScreen) }
+        onActivation {
+            Haptics.light()
+            nextTurnAction.action(worldScreen)
+        }
         addContextMenu { NextTurnMenu(stage, this, worldScreen) }
         keyShortcuts.add(KeyboardBinding.NextTurn)
         keyShortcuts.add(KeyboardBinding.NextTurnAlternate)

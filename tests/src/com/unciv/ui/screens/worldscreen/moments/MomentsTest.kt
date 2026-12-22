@@ -1,0 +1,186 @@
+package com.unciv.ui.screens.worldscreen.moments
+
+import com.unciv.UncivGame
+import com.unciv.logic.civilization.AlertType
+import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.civilization.PopupAlert
+import com.unciv.testing.GdxTestRunner
+import com.unciv.testing.TestGame
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(GdxTestRunner::class)
+class MomentsTest {
+    private val testGame = TestGame()
+    private lateinit var civ: Civilization
+    private val tracker = MomentTracker()
+
+    @Before
+    fun setUp() {
+        testGame.makeHexagonalMap(5)
+        civ = testGame.addCiv(isPlayer = true)
+        testGame.addCity(civ, testGame.getTile(0, 0))
+    }
+
+    /** [TestGame] replaces global state that other tests rely on */
+    @After
+    fun tearDown() {
+        UncivGame.Current = UncivGame()
+    }
+
+    private fun update() = tracker.update(civ).map { it.kind to it.subject }
+    private fun kinds(vararg moments: Moment) = MomentQueue.ordered(moments.toList()).map { it.kind }
+
+    //region Queue and setting
+
+    @Test
+    fun queueIsOrderedAndWithoutDuplicates() {
+        val tech = Moment(MomentKind.TechResearched, "Writing")
+        assertEquals(listOf(MomentKind.WarDeclared, MomentKind.TechResearched, MomentKind.EraEntered),
+            kinds(Moment(MomentKind.EraEntered, "x"), tech, tech, Moment(MomentKind.WarDeclared, "y")))
+        assertEquals("Different ones of a kind stay", 2, kinds(tech, Moment(MomentKind.TechResearched, "Optics")).size)
+    }
+
+    @Test
+    fun endOfTheGameStandsAlone() =
+        assertEquals(listOf(MomentKind.Victory), kinds(Moment(MomentKind.TechResearched, "a"), Moment(MomentKind.Victory), Moment(MomentKind.WarDeclared, "b")))
+
+    @Test
+    fun queueStepsAndSkips() {
+        val queue = MomentQueue(listOf("a", "b", "c").map { Moment(MomentKind.TechResearched, it) })
+        assertEquals("a", queue.current!!.subject)
+        assertTrue(queue.next())
+        assertEquals("b", queue.current!!.subject)
+        assertEquals(2, queue.position)
+        assertTrue(queue.hasNext)
+        assertTrue(queue.next())
+        assertFalse(queue.hasNext)
+        assertFalse(queue.next())
+        assertNull(queue.current)
+
+        val skipped = MomentQueue(listOf("a", "b").map { Moment(MomentKind.TechResearched, it) })
+        skipped.skipAll()
+        assertNull(skipped.current)
+        assertFalse(MomentQueue(emptyList()).hasNext)
+    }
+
+    @Test
+    fun settingDecidesWhatBecomesAToast() {
+        val moments = listOf(Moment(MomentKind.WarDeclared, "Rome"), Moment(MomentKind.TechResearched, "Writing"))
+        assertTrue(MomentSetting.Full.toasts(moments).isEmpty())
+        assertEquals(moments, MomentSetting.Brief.toasts(moments))
+        assertEquals("War is never silent", moments.take(1), MomentSetting.Off.toasts(moments))
+    }
+
+    //endregion
+    //region Tracker
+
+    @Test
+    fun firstLookFindsNothing() {
+        civ.naturalWonders.add("Mount Fuji")
+        assertTrue(update().isEmpty())
+        assertTrue(update().isEmpty())
+    }
+
+    @Test
+    fun changesAreFoundOnce() {
+        update()
+        civ.naturalWonders.add("Mount Fuji")
+        civ.goldenAges.turnsLeftForCurrentGoldenAge = 3
+        assertEquals(listOf(MomentKind.NaturalWonderFound to "Mount Fuji"), update())
+        assertTrue(update().isEmpty())
+
+        civ.goldenAges.turnsLeftForCurrentGoldenAge = 0
+        assertEquals(listOf(MomentKind.GoldenAgeEnded to ""), update())
+    }
+
+    @Test
+    fun foundedAndCapturedCitiesDiffer() {
+        val enemy = testGame.addCiv()
+        val captured = testGame.addCity(enemy, testGame.getTile(3, 0))
+        testGame.addCity(enemy, testGame.getTile(-4, 0))  // so that it survives
+        update()
+        val founded = testGame.addCity(civ, testGame.getTile(0, 4))
+        assertEquals(listOf(MomentKind.CityFounded to founded.name), update())
+
+        captured.moveToCiv(civ)
+        captured.hasJustBeenConquered = true
+        assertEquals(listOf(MomentKind.CityCaptured to captured.name), update())
+    }
+
+    @Test
+    fun tradedCityIsNoConquest() {
+        val other = testGame.addCiv()
+        val city = testGame.addCity(other, testGame.getTile(3, 0))
+        testGame.addCity(other, testGame.getTile(-4, 0))
+        update()
+        city.moveToCiv(civ)
+        assertTrue(update().isEmpty())
+    }
+
+    @Test
+    fun branchEraAndGreatPerson() {
+        update()
+        val branch = testGame.ruleset.policyBranches["Tradition"]!!
+        for (policy in listOf(branch) + branch.policies.filter { it !== branch && !it.name.endsWith(" Complete") }) {
+            civ.policies.freePolicies++
+            civ.policies.adopt(policy)
+        }
+        assertEquals(listOf(MomentKind.PolicyBranchCompleted to "Tradition"), update())
+
+        civ.units.placeUnitNearTile(testGame.getTile(1, 0).position, testGame.ruleset.units["Great Scientist"]!!)
+        assertEquals(listOf(MomentKind.GreatPersonBorn to "Great Scientist"), update())
+
+        val tech = testGame.ruleset.technologies.values.first { it.column!!.era == "Medieval era" }
+        civ.tech.addTechnology(tech.name)
+        assertEquals(listOf(MomentKind.EraEntered to "Medieval era"), update())
+    }
+
+    @Test
+    fun wonderIsLostOnlyIfWeWorkedOnIt() {
+        val other = testGame.addCiv()
+        val city = testGame.addCity(other, testGame.getTile(3, 0))
+        civ.cities.first().cityConstructions.inProgressConstructions["Stonehenge"] = 10
+        update()
+        city.cityConstructions.addBuilding("Stonehenge")
+        city.cityConstructions.addBuilding("The Pyramids")
+        civ.cities.first().cityConstructions.inProgressConstructions.clear()
+        val lost = tracker.update(civ).single()
+        assertEquals(MomentKind.WonderLost to "Stonehenge", lost.kind to lost.subject)
+        assertEquals("We don't know them, so we are not told where", "", lost.place)
+    }
+
+    @Test
+    fun loadingAnotherTurnIsNoReasonToCelebrate() {
+        update()
+        civ.naturalWonders.add("Mount Fuji")
+        testGame.gameInfo.turns += 1
+        assertEquals(1, update().size)
+        civ.naturalWonders.add("Krakatoa")
+        testGame.gameInfo.turns += 20
+        assertTrue(update().isEmpty())
+    }
+
+    //endregion
+
+    @Test
+    fun collectTakesItsAlertsAndLeavesTheOthers() {
+        val enemy = testGame.addCiv()
+        testGame.addCity(enemy, testGame.getTile(3, 0))
+        civ.popupAlerts.clear()
+        civ.popupAlerts.add(PopupAlert(AlertType.TechResearched, "Writing"))
+        civ.popupAlerts.add(PopupAlert(AlertType.FirstContact, enemy.civID))
+        civ.popupAlerts.add(PopupAlert(AlertType.WarDeclaration, enemy.civID))
+        civ.popupAlerts.add(PopupAlert(AlertType.TechResearched, "removed by a mod update"))
+        civ.popupAlerts.add(PopupAlert(AlertType.CityConquered, "some city"))
+        assertEquals(listOf(MomentKind.TechResearched to "Writing", MomentKind.WarDeclared to enemy.civID),
+            Moments.collect(civ, tracker).map { it.kind to it.subject })
+        assertEquals(listOf(AlertType.FirstContact, AlertType.CityConquered), civ.popupAlerts.map { it.type })
+    }
+}

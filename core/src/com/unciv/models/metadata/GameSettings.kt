@@ -17,6 +17,7 @@ import com.unciv.ui.components.fonts.FontFamilyData
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.KeyboardBindings
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
+import com.unciv.ui.screens.worldscreen.moments.MomentSetting
 import com.unciv.utils.Display
 import com.unciv.utils.Log
 import com.unciv.utils.ScreenOrientation
@@ -73,6 +74,10 @@ class GameSettings {
     var showZoomButtons = false
     /** Use the upstream tech and policy pickers instead of those described in docs/ios-port/Tech-tree.md */
     var classicPickerScreens = false
+    /** How to celebrate milestones, see docs/ios-port/Reward-moments.md */
+    var rewardMoments = MomentSetting.Full
+    /** Vibration on phones, for moments and the turn button */
+    var haptics = true
     var forbidPopupClickBehindToClose = false
     var useCirclesToIndicateMovableTiles = false
     /** Size of automatic display of UnitSet art in Civilopedia - 0 to disable */

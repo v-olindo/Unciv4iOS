@@ -22,6 +22,7 @@ import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.WrappableLabel
 import com.unciv.ui.screens.civilopediascreen.MarkupRenderer
+import com.unciv.utils.Display
 import yairm210.purity.annotations.Readonly
 
 abstract class ReligionPickerScreenCommon(
@@ -82,8 +83,12 @@ abstract class ReligionPickerScreenCommon(
         return Button(skin).apply {
             when {
                 belief != null -> {
-                    if (withTypeLabel)
-                        add(belief.type.name.toLabel(fontColor = Color.valueOf(belief.type.color))).row()
+                    if (withTypeLabel) {
+                        val typeColor = Color.valueOf(belief.type.color)
+                        // The dark red of "Founder" is hard to read on the theme's button background
+                        if (Display.isPhoneSized()) typeColor.lerp(Color.WHITE, 0.45f)
+                        add(belief.type.name.toLabel(fontColor = typeColor)).row()
+                    }
                     val nameLabel = WrappableLabel(belief.name, labelWidth, fontSize = Constants.headingFontSize)
                     add(nameLabel.apply { wrap = true }).row()
                     val effectLabel = WrappableLabel(belief.uniqueObjects.filter { !it.isHiddenToUsers() }.map { it.getDisplayText() }
