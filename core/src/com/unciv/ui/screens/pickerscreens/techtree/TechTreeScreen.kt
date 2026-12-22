@@ -4,6 +4,7 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Touchable
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.utils.Align
@@ -48,6 +49,7 @@ class TechTreeScreen private constructor(
 
         private const val maxPanelWidth = 372f
         private const val barHeight = 72f
+        private const val bannerHeight = 30f
         private const val resultHeight = 64f
     }
 
@@ -74,9 +76,8 @@ class TechTreeScreen private constructor(
     private val overviewButton = "Overview".toTextButton()
 
     private val isBesideTree = !isPortrait()
-    private val panelWidth = min(maxPanelWidth, stage.width * 0.42f)
-    /** On a 4:3 screen the buttons need more width than the tree gets beside the panel */
-    private val isToolbarAcross = isBesideTree && stage.width - panelWidth < 640f
+    private val panelWidth = if (isBesideTree) min(maxPanelWidth, stage.width * 0.42f) else stage.width
+    private val panelHeight = if (isBesideTree) stage.height - barHeight else stage.height * 0.44f
     private var isQueueing = restore?.isQueueing ?: false
     private var queueChanged = false
     private var selected: String? = null
@@ -92,6 +93,9 @@ class TechTreeScreen private constructor(
     init {
         root.setFillParent(true)
         stage.addActor(root)
+        panel.setSize(panelWidth, panelHeight)
+        panel.setPosition(stage.width - panelWidth, 0f)
+        stage.addActor(panel)
         searchResults.touchable = Touchable.enabled
         searchResults.isVisible = false
         stage.addActor(searchResults)
@@ -100,7 +104,6 @@ class TechTreeScreen private constructor(
             isQueueing = !isQueueing
             updateBar()
             updateBanner()
-            root.validate()
         }
         overviewButton.onClick {
             if (treeView.zoom < TechTreeCanvas.overviewZoom) treeView.animateZoomTo(1f, selected)
@@ -116,6 +119,7 @@ class TechTreeScreen private constructor(
         }
         keyShortcutsForCivilopedia()
 
+        build()
         val initial = restore?.selected ?: (if (restore == null) centerOnTech ?: model.current else null)?.name
         arrange(initial)
         if (restore != null) {
@@ -141,31 +145,33 @@ class TechTreeScreen private constructor(
 
     //region Building
 
+    private fun build() {
+        root.add(toolbar()).growX().height(barHeight).row()
+        // Always the same height, as nothing may move while the player taps techs
+        if (model.canChange) root.add(banner).growX().height(bannerHeight).row()
+        root.add(header).growX().row()
+        root.add(treeView).grow()
+        if (isBesideTree) canvas.insetRight = panelWidth else canvas.insetBottom = panelHeight
+    }
+
+    /** The panel lies on top of the tree: with a place of its own it would push the tree aside when it opens */
     private fun arrange(newSelection: String?) {
-        val hadPanel = selected != null
-        val isFirst = !root.hasChildren()
+        val isOpening = !panel.isVisible && newSelection != null
         selected = newSelection
         canvas.selected = newSelection
-        if (isFirst || hadPanel != (newSelection != null)) {
-            root.clearChildren()
-            val tree = Table()
-            if (isToolbarAcross) root.add(toolbar()).growX().height(barHeight).colspan(if (newSelection == null) 1 else 2).row()
-            else tree.add(toolbar()).growX().height(barHeight).row()
-            tree.add(banner).growX().row()
-            tree.add(header).growX().row()
-            tree.add(treeView).grow()
-            root.add(tree).grow()
-            if (newSelection != null) {
-                if (isBesideTree) root.add(panel).width(panelWidth).growY()
-                else {
-                    root.row()
-                    root.add(panel).growX().height(stage.height * 0.44f)
-                }
-            }
-        }
+        panel.isVisible = newSelection != null
+        treeView.coveredRight = if (panel.isVisible && isBesideTree) panelWidth else 0f
+        treeView.coveredBottom = if (panel.isVisible && !isBesideTree) panelHeight else 0f
         updateBanner()
-        if (newSelection != null) panel.show(newSelection, if (isBesideTree) panelWidth else stage.width)
         root.validate()
+        if (newSelection == null) return
+        panel.show(newSelection, panelWidth)
+        if (isOpening) {
+            // The second tap of a double tap may hit the panel now
+            panel.touchable = Touchable.disabled
+            panel.clearActions()
+            panel.addAction(Actions.delay(0.35f, Actions.touchable(Touchable.enabled)))
+        }
     }
 
     private fun toolbar(): Table {
@@ -173,7 +179,11 @@ class TechTreeScreen private constructor(
         bar.defaults().height(barHeight - 4f).pad(2f)
         bar.add(closeButton)
         bar.add(searchField).growX().minWidth(80f)
-        if (!model.isFreePick && model.canChange) bar.add(queueButton)
+        if (!model.isFreePick && model.canChange) {
+            // Its text changes, the buttons beside it stay where they are
+            val width = listOf("Queue", "Queueing").maxOf { it.toTextButton().prefWidth }
+            bar.add(queueButton).width(width)
+        }
         bar.add(overviewButton)
         bar.add(currentButton)
         return bar
@@ -191,18 +201,26 @@ class TechTreeScreen private constructor(
     }
 
     private fun updateBanner() {
+        if (!model.canChange) return
         val text = when {
-            !model.canChange -> null
-            model.isFreePick -> "Choose a free technology"
-            isQueueing -> "Tap technologies to add them to the queue"
-            model.queue.isEmpty() && model.techs.any { model.stateOf(it.name) == TechTreeModel.State.Available } -> "Choose what to research"
-            else -> null
+            model.isFreePick -> "Choose a free technology".tr()
+            isQueueing && model.queue.size < 2 -> "Tap technologies to add them to the queue".tr()
+            model.queue.isNotEmpty() -> queueSummary()
+            else -> "Choose what to research".tr()
         }
         banner.clearChildren()
-        banner.background = null
-        if (text == null) return
         banner.background = skinStrings.getUiBackground("TechPickerScreen/Banner", skinStrings.roundedEdgeRectangleSmallShape, Color.WHITE)
-        banner.add(text.toLabel(ThemeStyles.textColorOn("TechPickerScreen/Banner", Color.BLACK), 20, Align.center)).pad(0f, 8f, 0f, 8f)
+        val label = text.toLabel(ThemeStyles.textColorOn("TechPickerScreen/Banner", Color.BLACK), 20, Align.center, hideIcons = true)
+        label.setEllipsis(true)
+        // Beside the panel, whether it's open or not
+        banner.add(label).width((if (isBesideTree) stage.width - panelWidth else stage.width) - 32f).expandX().left().padLeft(16f)
+    }
+
+    private fun queueSummary(): String {
+        val first = model.queue.first()
+        val text = "Researching".tr() + ": " + first.tr(hideIcons = true) + ", " + model.turnsText(first)
+        if (model.queue.size == 1) return text
+        return text + " · " + "[${model.queue.size - 1}] more".tr() + ", " + model.turnsText(model.queue.last())
     }
 
     //endregion
@@ -224,21 +242,25 @@ class TechTreeScreen private constructor(
             if (model.isFreePick) takeFree(tech) else research(tech)
             return
         }
-        if (isQueueing) queue(tech)
+        if (isQueueing) {
+            queue(tech)
+            // Opening the panel would cover techs that may be next
+            if (selected == null) return
+        }
         select(tech)
     }
 
+    /** Without [center] the tree only moves if the panel would hide the tech */
     private fun select(tech: String, center: Boolean = false) {
         arrange(tech)
-        treeView.show(tech, center)
+        if (center || treeView.isCovered(tech)) treeView.show(tech, center)
     }
 
     /** The queue or the known techs are different now */
     private fun changed() {
         canvas.update()
         updateBanner()
-        selected?.let { panel.show(it, if (isBesideTree) panelWidth else stage.width) }
-        root.validate()
+        selected?.let { panel.show(it, panelWidth) }
     }
 
     private fun queue(tech: String) {

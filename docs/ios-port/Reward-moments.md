@@ -54,6 +54,9 @@ The notification list has everything in all three.
 `ui/screens/worldscreen/moments/`
 
 - `Moment`, `MomentKind`: what happened, as plain data. The order of `MomentKind` is the order on screen.
+- Era emblems: `EraIcons/<era name>`, or `EraIcons/Era` for eras of mods that bring none. Drawn by `tools/theme/build_era_emblems.js`.
+- A city counts as captured if its last owner is at war with us, whether it's annexed, made a puppet or razed. Bought, married and
+  liberated cities don't.
 - `MomentTracker`: compares the civilization with how it looked at the last update. Nothing is added to saves, which stay compatible
   with upstream. No comparison after loading another game or another turn, or a hundred old milestones would show up.
 - `Moments`: collects, applies the setting, asks for the camera. Called from `WorldScreen.update` before any other popup.
