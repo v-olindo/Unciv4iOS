@@ -68,8 +68,9 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
         // Never start with an empty desk
         val first = selected ?: known.firstOrNull { it.isMajorCiv() } ?: known.firstOrNull()
         if (first != null) select(first) else {
-            updateCivList()
-            setDesk("Diplomacy", Table().apply { add(style.text("None", color = style.muted)).pad(20f) }, null)
+            civPanel.isVisible = false
+            paper.isVisible = false
+            setDesk("Diplomacy", Table().apply { add(style.text("You have not met anyone yet.", color = style.muted)).pad(20f) }, null)
         }
     }
 
