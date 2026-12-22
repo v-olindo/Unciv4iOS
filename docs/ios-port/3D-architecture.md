@@ -36,11 +36,12 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
-| `TileDecorator` | What stands on a tile: hands over to the files below, builds everyday improvements and resources itself; borders, roads and fields as ribbons on the ground |
+| `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself; borders as ribbons on the ground |
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
-| `CityBuilder`, `Wonders` | Cities by culture, era and population; world wonders inside them |
-| `NaturalWonders`, `Improvements` | Landmarks; great people's, national and industrial improvements |
+| `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`: improvements. `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `NaturalWonders` | Landmarks |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
 | `Fight3D` | Timeline of one attack |
@@ -75,6 +76,8 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 **Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh.
 
 **Quality:** *Full*. *Balanced* (default until a device has been measured): the same without shadow map, with the baked shadows. *Economy*: below.
+
+**Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains.
 
 **Smooth edges.** Full and Balanced draw into a buffer of the size of the map view, and `present` copies it to the screen with a shader that blurs along edges only (`SMOOTHING_FRAGMENT`). It needs no multisampling from the system. The buffer takes 8 bytes per pixel with its depth, about 24 MB on an iPhone 16. Labels are drawn afterwards and stay sharp.
 
@@ -124,6 +127,21 @@ animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0
 
 **iOS rules.** Shaders are GLSL ES 1.00 with no extensions, valid on GLES 2 and 3 and on desktop GL. No reflection, no post-Java-8 APIs.
 
+## Buildings
+
+Cities, wonders, improvements, roads and fields are textured. They have a vertex format and a shader (`BuildingShader`) of their own; light and shadows are the shared ones.
+
+- **Models** are copied into one mesh per chunk, so a city costs one draw call, and one more for the ground under it. 24 bytes per vertex: position, normal, texture coordinates, tint with ambient occlusion in alpha.
+- **Two levels of detail.** The simpler one is used below 62 pixels per world unit, which includes the default zoom of the sim, and then also in the shadow map: columns and battlements smaller than a pixel only flicker.
+- **One atlas**, 512 x 2048 (5.6 MB with mipmaps), on texture unit 5. Strips repeat sideways and never downwards, so no fract() and no seams.
+- **`Buildings.bin`** holds each model compressed by itself; it is unpacked when first shown.
+- **Names** are `culture/what@era`. Lookup: this culture from this era back to 1, then everybody (`common/`), then the plain name, then the Mediterranean.
+- **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Everybody wants to live near the centre and near water, and nobody on a steep slope (`costOfLiving`). Walls, if the city has any, are the convex outline of all of it.
+- **Without walls** a town frays: lanes run out into the country with a few houses and gardens. The paving follows the houses, trodden earth outside and stones in the middle.
+- **Suburbs:** from era 4 and 13 people on, houses also stand on tiles next to the city that it owns, improved ones first (`TileDecorator.suburbOf`). Fields keep out of their way. This goes by what the viewer can see, not by which tiles are worked, which would give away another player's plans.
+- **Economy:** the same models without gloss. There and in Balanced, shadows between buildings are baked into their colours (`BuildingBatch.shade`).
+- **Zoom:** the 3D map goes up to 3.5 (`Map3DView.MAX_ZOOM`), the 2D map stays at its limit.
+
 ## Fights
 
 The game settles a fight before anything is drawn. So `BattleTableHelpers.prepareBattleAnimation` is called before each attack and `battleAnimationDeferred` after it, as before:
@@ -144,8 +162,8 @@ A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lan
 
 ## Adding scenery
 
-- **A world wonder:** a function in `Wonders.kt` and its name in `MODELS`. Modelled: Pyramids, Stonehenge, Great Library, Great Lighthouse, Colossus, Hanging Gardens, Temple of Artemis.
-- **A building style:** an entry in `CityBuilder.STYLES` under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of the file.
+- **A world wonder, a house, an improvement:** a function in `tools/buildings3d`, see the README there, then run its `build.py`. World wonders are found by their name in the ruleset, city buildings through `CityBuilder.CIVIC`, improvements through `Works.build`.
+- **A building style:** `STYLES` in `tools/buildings3d/cultures.py` for shapes and `CityBuilder.STYLES` for colours, streets and trees, under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of `CityBuilder`.
 - **A natural wonder:** a case in `NaturalWonders.build`, and its ground in `TerrainField.WONDER_GROUNDS`. Unknown ones (from mods) keep their sprite.
 - **An animal:** an entry in `Species`, named like the resource.
 - Whatever is tall calls `cast`, or it has no shadow.
@@ -297,7 +315,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
 The reward cards for wonders, natural wonders and new or captured cities use it on screens wider than high, with the card at the right. Labels are hidden meanwhile.
 Only then does the camera turn (`yaw`). Picking and dragging assume it does not, so a popup must be in front.
 
-World wonders are in `Wonders` (list), `WondersOld` and `WondersNew` (models). `Map3DTests` checks that the list is complete.
+World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` checks that the list is complete.
 
 ## Known gaps
 

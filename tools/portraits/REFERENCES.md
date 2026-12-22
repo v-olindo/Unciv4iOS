@@ -1,0 +1,43 @@
+# References
+
+Looked at to learn what each person looked like and wore. Nothing was copied into the repository. All are articles of en.wikipedia.org and the pictures in them, seen in December 2026.
+"Reconstruction": no likeness made from life is known, so the face follows later tradition or people of that time and place.
+
+| Leader | Article | What was used |
+| --- | --- | --- |
+| Alexander | Alexander the Great | Alexander Mosaic: hair springing up over the forehead, linen cuirass with a gorgon |
+| Askia | Askia Mohammad I | Only his tomb is shown there. Reconstruction: turban and wide indigo robe of the western Sahel |
+| Attila the Hun | Attila | Reconstruction after the ancient description quoted there: large head, small eyes, flat nose, thin beard sprinkled with grey; the article's modern rendition for the fur-trimmed pointed cap |
+| Augustus Caesar | Augustus | Prima Porta statue and the bust of the young Octavian: forked locks over the forehead, triangular face |
+| Boudicca | Boudica | Reconstruction after the ancient description quoted there: a mass of tawny hair, large golden necklace (made a twisted torc), tunic of many colours, thick mantle with a brooch |
+| Catherine | Catherine the Great | Rokotov after Roslin, Collot's marble: high powdered hair, small crown on laurel, ermine, chain and ringlets |
+| Darius I | Darius the Great | Persepolis relief: battlemented crown, bunched curls, square beard |
+| Dido | Dido | Legendary. Reconstruction: Phoenician jewellery, purple veil, disc and crescent of Tanit |
+| Elizabeth | Elizabeth I | Darnley portrait, Hilliard's Phoenix/Pelican type: red curls, jewelled caul, ruff, slashed sleeves |
+| Gandhi | Mahatma Gandhi | Studio photograph of 1931 |
+| Genghis Khan | Genghis Khan | Yuan court album portrait: white hat with neck flaps, looped braids, long thin beard, white robe |
+| George Washington | George Washington | Gilbert Stuart's Williamstown and Gibbs-Channing-Avery portraits |
+| Gustavus Adolphus | Gustavus Adolphus | Portrait attributed to Hoefnagel: receding fair hair, pointed beard, lace collar over armour, blue sash |
+| Haile Selassie | Haile Selassie | Photograph in full dress |
+| Harald Bluetooth | Harald Bluetooth | Curmsun disc for his piety. Reconstruction: beard, fur-lined cloak, ring brooch and cross of a 10th century Danish king |
+| Harun al-Rashid | Harun al-Rashid | Köckert's painting and later drawings. Reconstruction: black robe and turban of the Abbasids with inscribed bands |
+| Hiawatha | Hiawatha | The league's wampum belt. Reconstruction: feathered cap with three upright eagle feathers, deerskin |
+| Isabella | Isabella I of Castile | Anonymous portrait of about 1490, Juan de Flandes: auburn hair, white veil, cross pendant, square neckline |
+| Kamehameha I | Kamehameha I | Louis Choris' portrait of 1816 for the face; feather helmet and cloak shown in the article |
+| Maria Theresa | Maria Theresa | Van Meytens: powdered hair with a diadem, blue dress, red mantle with ermine |
+| Montezuma I | Moctezuma I | Codex Mendoza and a second codex picture shown there: pointed turquoise diadem with a red knot, nose ornament, knotted cloak, thin chin beard. Reconstruction |
+| Napoleon | Napoleon | David's study portrait, Ingres' First Consul: short brown hair, blue coat with white facings, epaulettes, orders; hat worn sideways |
+| Nebuchadnezzar II | Nebuchadnezzar II | Tower of Babel stele and Ishtar Gate: conical royal cap, dressed beard. Reconstruction |
+| Oda Nobunaga | Oda Nobunaga | Portrait at the top of the article: shaven crown and topknot, thin moustache, green sleeveless coat with the quince crest |
+| Otto von Bismarck | Otto von Bismarck | Photograph of 1885 |
+| Pacal | Kʼinich Janaabʼ Pakal | Stucco head from his tomb: long skull and nose, swept plumes; the jade of his burial |
+| Pachacuti | Pachacuti | Brooklyn Museum portrait of the Inca kings: royal fringe, gold plate with feathers, ear discs, patterned tunic. Reconstruction |
+| Ramesses II | Ramesses II | British Museum colossus: striped headcloth, cobra, false beard |
+| Ramkhamhaeng | Ram Khamhaeng | Statues shown there: tiered pointed crown, bare chest with sash and collar. Reconstruction |
+| Sejong | Sejong the Great | Government standard portrait: winged black silk cap, red robe with gold dragon medallions. Reconstruction |
+| Suleiman I | Suleiman the Magnificent | Portrait from Titian's circle and an Ottoman miniature: towering turban, thin face, hooked nose |
+| Theodora | Theodora (wife of Justinian I) | San Vitale mosaic: jewelled crown with hanging pearls, great collar, purple cloak |
+| William of Orange | William the Silent | Portrait by Adriaen Thomasz. Key: skullcap, ruff, short beard, dark doublet with gold |
+| Wu Zetian | Wu Zetian | Later paintings and a statue shown there. Reconstruction: high Tang hairdress, painted flower on the brow |
+
+Checked against general knowledge rather than a picture: details of dress without a source in the last column.

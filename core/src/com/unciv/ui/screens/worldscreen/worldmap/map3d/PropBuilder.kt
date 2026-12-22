@@ -403,6 +403,61 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
         crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.25f, size * 0.42f, 4, paint.shade(1.08f), turn, random)
     }
 
+    /** A tree standing alone, seen better than one in a wood: a trunk that forks into several leafy masses */
+    fun loneTree(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
+        cast(x, z, size * 0.40f, size * 0.8f)
+        tube(x, y - 0.02f, z, size * 0.075f, x, y + size * 0.34f, z, size * 0.05f, 5, TRUNK)
+        for (i in 0 until 4) {
+            val angle = turn + i * 1.57f + random.nextFloat() * 0.7f
+            val out = size * (0.18f + random.nextFloat() * 0.10f)
+            val atX = x + cos(angle) * out
+            val atZ = z + sin(angle) * out
+            val low = y + size * (0.30f + random.nextFloat() * 0.14f)
+            tube(x, y + size * 0.26f, z, size * 0.035f, atX, low + size * 0.12f, atZ, size * 0.02f, 3, TRUNK)
+            crown(atX, low, atZ, size * (0.21f + random.nextFloat() * 0.06f), size * 0.36f, 5, paint.shade(0.92f + random.nextFloat() * 0.16f), angle, random)
+        }
+        crown(x, y + size * 0.52f, z, size * 0.25f, size * 0.40f, 5, paint.shade(1.06f), turn, random)
+    }
+
+    /** Acacia: flat layers of leaves on slanting branches */
+    fun acacia(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
+        cast(x, z, size * 0.44f, size * 0.55f)
+        tube(x, y - 0.02f, z, size * 0.055f, x + cos(turn) * size * 0.04f, y + size * 0.30f, z + sin(turn) * size * 0.04f, size * 0.04f, 4, TRUNK)
+        for (i in 0 until 3) {
+            val angle = turn + i * 2.09f
+            val out = size * (0.20f + random.nextFloat() * 0.12f)
+            val high = y + size * (0.56f + random.nextFloat() * 0.16f)
+            tube(x, y + size * 0.26f, z, size * 0.03f, x + cos(angle) * out, high + size * 0.03f, z + sin(angle) * out, size * 0.018f, 3, TRUNK)
+            crown(x + cos(angle) * out, high, z + sin(angle) * out, size * (0.25f + random.nextFloat() * 0.06f), size * 0.15f, 6, paint.shade(0.94f + random.nextFloat() * 0.14f), angle, random)
+        }
+    }
+
+    /** A few blades leaning apart, perhaps with a flower among them */
+    fun tuft(x: Float, y: Float, z: Float, height: Float, paint: Paint, flower: Paint?, random: Random) {
+        reserve(5 * 3 + 4)
+        val dark = paint.shade(0.62f)
+        for (i in 0 until 5) {
+            val angle = i * 1.26f + random.nextFloat()
+            val dx = cos(angle)
+            val dz = sin(angle)
+            val tall = height * (0.65f + random.nextFloat() * 0.5f)
+            // Lit like the ground they stand on, or they would look like thorns
+            val first = vertex(x - dz * height * 0.10f, y - 0.004f, z + dx * height * 0.10f, dx * 0.2f, 0.96f, dz * 0.2f, dark)
+            vertex(x + dz * height * 0.10f, y - 0.004f, z - dx * height * 0.10f, dx * 0.2f, 0.96f, dz * 0.2f, dark)
+            vertex(x + dx * tall * 0.45f, y + tall, z + dz * tall * 0.45f, dx * 0.2f, 0.96f, dz * 0.2f, paint, paint.sway)
+            writer.triangle(first, first + 1, first + 2)
+        }
+        if (flower == null) return
+        val size = height * 0.20f
+        val top = y + height * 1.05f
+        val first = vertex(x - size, top, z, 0f, 1f, 0f, flower, 0.6f)
+        vertex(x, top + size * 0.3f, z - size, 0f, 1f, 0f, flower, 0.6f)
+        vertex(x + size, top, z, 0f, 1f, 0f, flower, 0.6f)
+        vertex(x, top - size * 0.3f, z + size, 0f, 1f, 0f, flower, 0.6f)
+        writer.triangle(first, first + 1, first + 2)
+        writer.triangle(first, first + 2, first + 3)
+    }
+
     /** Flat crown on a bare trunk, for dry country */
     fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)

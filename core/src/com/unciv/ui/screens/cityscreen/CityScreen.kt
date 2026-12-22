@@ -647,7 +647,17 @@ class CityScreen(
         updateTileGroups()
     }
 
+    internal fun showMap(isVisible: Boolean) {
+        mapScrollPane.isVisible = isVisible
+    }
+
+    override fun resume() {
+        super.resume()
+        panels?.onResume()
+    }
+
     fun exit() {
+        CityPanels.isShowingTiles = false
         val newScreen = game.popScreen()
         if (newScreen is WorldScreen) {
             newScreen.mapHolder.setCenterPosition(cityView.location.toHexCoord(), immediately = true)

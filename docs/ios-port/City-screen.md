@@ -106,17 +106,18 @@ The reasons for buying are in `BuyButtonFactory.getRejection`, in the order in w
 
 After a purchase the card keeps showing what was bought and ignores taps for 0.7 seconds, so that a second tap can't do something else.
 
-## The map in 3D mode
+## The city in 3D mode
 
-The city screen shows the flat map even if the world is 3D. What it would take to change that:
+If the world is shown in 3D, so is the city: a still picture of it and its land is behind the panels. "Tiles", or a tap on the picture, switches
+to the flat map, "City view" back. The flat map also comes by itself while citizens are managed or a tile has to be picked, and stays while tiles
+are being bought. The picture has no units and does not move.
 
-- **Reusable:** `Map3DScene` (terrain, trees, buildings) is made once per game and shared, so a second view costs little memory. Markers and
-  prices are 2D labels, which `Map3DView` already knows how to place over tiles.
-- **In the way:** `Map3DView` takes a `WorldMapHolder` and its `WorldTileGroup`s. It reads scroll position, zoom and size from the holder, and the game,
-  lenses, popups and fights from the world screen. The city screen has its own `CityMapHolder` with `CityTileGroup`s.
-- **Steps:** put what the view needs behind an interface that both holders implement; make figures, fights and lenses optional; let the label layers
-  take `CityTileGroup`; draw the yellow, green and red outlines of `CityScreen.updateTileGroups` as ground decals; darken tiles that can't be worked;
-  set the camera in `centerMapIn` so that a tile stays at least 44 pt, also at the far end of the tilted view; pick tiles with the 3D view's own method.
-- **Risk:** the last three. A tilted view makes far tiles smaller and lets trees and buildings cover markers, and this is the one place where every
-  tile is a button. A steeper camera for this screen would be needed.
-- **Cheaper:** keep the world's 3D view as a still picture behind the panels, and show the flat map only while citizens or tiles are being managed.
+- `StillView` (map3d package) draws it once with `Map3DScene.draw(isBare = true)`. After that every frame only copies it.
+- **Memory:** none of its own. It borrows the buffer that the world screen fills anew for each of its frames; checked in the sim that it is
+  allocated once, at the same size (1468 x 744 on the phone in landscape: 4.2 MB of colour, plus depth), also after paging through cities and going back.
+- It is drawn again when the panels are folded away, and when the app comes back to the front.
+- Land that the world screen has not shown yet is built first, about 12 ms per frame, which took 1 to 3 frames in the sim. The backdrop shows meanwhile.
+- What is bought or built while the screen is open appears in it the next time the world screen was updated.
+- If drawing fails, the flat map is shown.
+
+A fully interactive 3D view here was considered and not done: far tiles would be smaller than 44 pt, and trees and buildings would cover the markers.

@@ -1,0 +1,93 @@
+package com.unciv.ui.screens.worldscreen.map3d
+
+import com.unciv.Constants
+import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.civilization.PlayerType
+import com.unciv.logic.files.UncivFiles
+import com.unciv.logic.map.MapShape
+import com.unciv.logic.map.MapSize
+import com.unciv.logic.map.tile.RoadStatus
+import com.unciv.logic.map.tile.Tile
+import com.unciv.models.metadata.Player
+import com.unciv.testing.GdxTestRunner
+import com.unciv.testing.TestGame
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+/**
+ *  Not a test: writes a save with cities, wonders and improvements laid out as a small text file says, for looking at the 3D map.
+ *
+ *  `SHOWCASE_SPEC=spec.txt SHOWCASE_OUT=android/assets/SaveFiles/Autosave ./gradlew :tests:test --tests '*ShowcaseMaker*'`
+ *  (absolute paths). One thing per line, places as column and row from the middle of the map:
+ *
+ *      size 24 18 Grassland
+ *      terrain 1 2 Coast             (then features, natural wonder)
+ *      river 1 2 b                   (b, l, r: bottom, bottom left, bottom right)
+ *      city 0 0 Rome 12 1 Walls, Temple, The Pyramids     (nation, population, era 0-8, buildings)
+ *      land 3 2 Farm Wheat           (improvement or -, resource or -, then road, rail, pillaged; _ stands for a blank)
+ *      unit 0 1 Rome Warrior
+ */
+@RunWith(GdxTestRunner::class)
+class ShowcaseMaker {
+    @Test
+    fun make() {
+        val spec = System.getenv("SHOWCASE_SPEC")
+        assumeTrue(spec != null)
+        val lines = File(spec!!).readLines().map { it.substringBefore('#').trim() }.filter { it.isNotEmpty() }.map { it.split(Regex("\\s+")) }
+        val game = TestGame()
+        val size = lines.first { it[0] == "size" }
+        game.makeRectangularMap(size[2].toInt(), size[1].toInt())
+        val map = game.tileMap
+        map.mapParameters.apply {
+            shape = MapShape.rectangular
+            mapSize = MapSize(size[1].toInt(), size[2].toInt())
+            type = "Perlin"
+        }
+        for (tile in map.values) tile.baseTerrain = size[3]
+        map.setTransients(game.ruleset)
+        fun tileAt(line: List<String>): Tile? = map.values.firstOrNull { it.getColumn() == line[1].toInt() && it.getRow() == line[2].toInt() }
+        for (line in lines) if (line[0] == "terrain") tileAt(line)?.run {
+            baseTerrain = line[3]
+            for (feature in line.drop(4).map { it.replace('_', ' ') }) if (game.ruleset.terrains[feature]!!.type.name == "NaturalWonder") naturalWonder = feature else addTerrainFeature(feature)
+        }
+        for (line in lines) if (line[0] == "river") tileAt(line)?.run {
+            if ('b' in line[3]) hasBottomRiver = true
+            if ('l' in line[3]) hasBottomLeftRiver = true
+            if ('r' in line[3]) hasBottomRightRiver = true
+        }
+        map.setTransients(game.ruleset)
+
+        val civs = LinkedHashMap<String, Civilization>()
+        val watcher = game.addCiv(game.ruleset.nations[Constants.spectator]!!, isPlayer = true)
+        fun civ(name: String) = civs.getOrPut(name) { game.addCiv(game.ruleset.nations[name.replace('_', ' ')]!!) }
+        for (line in lines) if (line[0] == "city") {
+            val owner = civ(line[3])
+            val era = game.ruleset.eras.values.first { it.eraNumber == line[5].toInt() }.name
+            // Up to one technology of the era wanted
+            for (tech in game.ruleset.technologies.values) if (game.ruleset.eras[tech.era()]!!.eraNumber < line[5].toInt()) if (!owner.tech.isResearched(tech.name)) owner.tech.addTechnology(tech.name, false)
+            game.ruleset.technologies.values.first { it.era() == era }.let { if (!owner.tech.isResearched(it.name)) owner.tech.addTechnology(it.name, false) }
+            val city = game.addCity(owner, tileAt(line)!!, initialPopulation = line[4].toInt())
+            for (building in line.drop(6).joinToString(" ").split(",").map { it.trim() }) if (building.isNotEmpty()) city.cityConstructions.addBuilding(building)
+        }
+        for (line in lines) if (line[0] == "land") tileAt(line)?.run {
+            if (line[4] != "-") { setTileResource(line[4].replace("_", " ")); resourceAmount = 2 }
+            if (line[3] != "-") improvement = line[3].replace('_', ' ')
+            if ("road" in line) roadStatus = RoadStatus.Road
+            if ("rail" in line) roadStatus = RoadStatus.Railroad
+            if ("pillaged" in line) improvementIsPillaged = true
+        }
+        for (line in lines) if (line[0] == "unit") game.addUnit(line[4].replace('_', ' '), civ(line[3]), tileAt(line)!!)
+        for (tile in map.values) for (civ in game.gameInfo.civilizations) tile.setExplored(civ, true)
+        for (first in civs.values) for (second in civs.values) if (first != second && !first.knows(second)) first.diplomacyFunctions.makeCivilizationsMeet(second)
+
+        val info = game.gameInfo
+        info.currentPlayer = watcher.civID
+        info.currentPlayerCiv = watcher
+        info.gameParameters.players = arrayListOf(Player(Constants.spectator, PlayerType.Human)).apply { for (civ in civs.values) add(Player(civ.nation.name, PlayerType.AI)) }
+        val out = File(System.getenv("SHOWCASE_OUT"))
+        out.parentFile.mkdirs()
+        out.writeText(UncivFiles.gameInfoToString(info))
+    }
+}
