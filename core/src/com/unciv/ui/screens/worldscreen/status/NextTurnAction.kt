@@ -124,7 +124,7 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         override fun action(worldScreen: WorldScreen) =
             worldScreen.game.pushScreen { DiplomaticVotePickerScreen(worldScreen.selectedGameView.civView.getCiv()) }.let {  }
     },
-    NextUnit("Next unit", Color.LIGHT_GRAY) {
+    NextUnit("Next unit", Color.WHITE) {
         override fun isChoice(worldScreen: WorldScreen) =
             worldScreen.game.settings.checkForDueUnits && worldScreen.selectedGameView.civView.dueUnitsCount() > 0
         override fun action(worldScreen: WorldScreen) =
@@ -132,7 +132,7 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         override fun getSubText(worldScreen: WorldScreen): String? =
             getIdleUnitsText(worldScreen)
     },
-    MoveAutomatedUnits("Move automated units", Color.LIGHT_GRAY) {
+    MoveAutomatedUnits("Move automated units", Color.WHITE) {
         override fun isChoice(worldScreen: WorldScreen) =
             worldScreen.canMoveAutomatedUnits()
         override fun action(worldScreen: WorldScreen) =
