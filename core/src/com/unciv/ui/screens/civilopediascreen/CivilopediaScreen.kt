@@ -23,6 +23,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.components.widgets.AutoScrollPane as ScrollPane
 
@@ -121,10 +122,10 @@ class CivilopediaScreen(
         entryIndex.clear()
         flavourTable.clear()
 
-        for (button in categoryToButtons.values) button.button.color = Color.WHITE
+        for (button in categoryToButtons.values) ThemeStyles.setSelected(button.button, false, Color.BLUE)
         val buttonInfo = categoryToButtons[category]
             ?: return        // defense against being passed a bad selector
-        buttonInfo.button.color = Color.BLUE
+        ThemeStyles.setSelected(buttonInfo.button, true, Color.BLUE)
         buttonTableScroll.scrollX = buttonInfo.x + (buttonInfo.width - buttonTableScroll.width) / 2
 
         if (category !in categoryToEntries) return        // defense, allowing buggy panes to remain empty while others work
@@ -210,7 +211,11 @@ class CivilopediaScreen(
             flavourTable.isVisible = false
         }
         entrySelectTable.children.forEach {
-            it.color = if (it.name == entry.name) Color.BLUE else Color.WHITE
+            val isSelected = it.name == entry.name
+            if (skinStrings.hasOwnImage("CivilopediaScreen/EntryButtonSelected"))
+                (it as? Table)?.takeIf { it.name != null }?.background =
+                    skinStrings.getUiBackground("CivilopediaScreen/EntryButton" + if (isSelected) "Selected" else "")
+            else it.color = if (isSelected) Color.BLUE else Color.WHITE
         }
     }
     private fun selectDefaultEntry() {

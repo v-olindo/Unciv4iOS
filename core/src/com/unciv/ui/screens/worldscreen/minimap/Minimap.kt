@@ -37,6 +37,7 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
     private var tileSize = 0f
     private var tileMapWidth = 0f
     private var tileMapHeight = 0f
+    private val minFrameSize = 8f
 
     init {
         // Set fixed minimap size
@@ -254,6 +255,16 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         miniViewport.x += (tileLayer.width - tileMapWidth) * 0.5f
         miniViewport.y += (tileLayer.height - tileMapHeight) * 0.5f
         // This _could_ place parts of the 'camera' icon outside the minimap if it were a standard Image, thus the ClippingImage helper class
+        // Without wrapping, keep the frame inside the minimap: clipping it would leave stray edges or corners
+        if (scrollPositionIndicators.size == 1) {
+            val left = miniViewport.x.coerceIn(0f, width)
+            val bottom = miniViewport.y.coerceIn(0f, height)
+            val right = (miniViewport.x + miniViewport.width).coerceIn(0f, width)
+            val top = (miniViewport.y + miniViewport.height).coerceIn(0f, height)
+            scrollPositionIndicators[0].setViewport(Rectangle(left, bottom, right - left, top - bottom))
+            scrollPositionIndicators[0].isVisible = right - left > minFrameSize && top - bottom > minFrameSize
+            return
+        }
         scrollPositionIndicators[0].setViewport(miniViewport)
 
         // If world wrap enabled, draw another 2 viewports at proper offset to simulate wrapping

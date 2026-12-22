@@ -19,12 +19,15 @@ val overlay = LensModel.getOverlay(MapLens.Settler, viewer = civ, settler = mapU
 for (lensTile in overlay.tiles.values) {           // explored tiles only
     lensTile.position       // HexCoord, same as Tile.position
     lensTile.fill           // suggested tint including alpha, null = leave the terrain alone
+    lensTile.outline        // color for a line just inside the border of each area of tiles with the same outline color, or null
+    lensTile.isHatched      // draw diagonal lines in the outline color ("not allowed")
     lensTile.isHighlighted  // put a marker here
     lensTile.band           // Good / Okay / Poor / Blocked, settler lens only
     lensTile.score          // raw score, comparable within one overlay
     lensTile.stats          // yields, Yields lens only, evaluated on access
     lensTile.reasons        // List<LensReason(text, impact, civilopedia link)>, evaluated on access
 }
+overlay.legend                                     // List<LensLegendEntry(label, color or null for the marker, isHatched)>
 overlay.showsGridAt(position)                      // draw the hex grid here (check exploration yourself)
 ```
 
@@ -45,10 +48,19 @@ overlay.showsGridAt(position)                      // draw the hex grid here (ch
 - The setting "Show suggested city locations for units that can found cities" controls whether it turns on by itself.
   `LensSelection` holds the on/off rules.
 
+## Colors
+
+Fills are light and mix with the terrain and the fog of war, so the settler bands also have an opaque outline around each area.
+"Not allowed" is a hatching rather than a grey tint, which looked like fog.
+
 ## Input
 
+- One tile is marked at a time: the one the inspection card is about, or else the selected one. The tile info box hides while
+  the full card is open. Cards dock to the side away from their tile (`WorldScreen.getCardDocks`), and cover the minimap only
+  if they don't fit elsewhere.
+- The lens menu stays open while switching lenses, until a tap on the map or "Close".
 - Tap: selects or moves, as before. With a lens on, it also explains the tile in a compact card.
 - Long press: `WorldScreen.inspectTile(tileView)`, the entry point for any other trigger. Right-click does the same with a mouse,
-  except when a unit is selected and "Move units with a long tap" is on: then it moves the unit, as in upstream.
-  On Android, a long press with a selected unit still moves it, for the same reason.
+  except when a unit is selected and "Move units with a right click" is on: then it moves the unit, as in upstream.
+  Long press inspects on every platform, so that option is hidden on touch devices.
 - City banners keep their own long press, which opens the city.

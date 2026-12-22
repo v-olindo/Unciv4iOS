@@ -1,5 +1,6 @@
 package com.unciv.app
 
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Pixmap
 import com.unciv.ui.components.fonts.FontFamilyData
 import com.unciv.ui.components.fonts.FontImplementation
@@ -7,12 +8,15 @@ import com.unciv.ui.components.fonts.FontMetricsCommon
 import org.robovm.apple.coregraphics.CGBitmapContext
 import org.robovm.apple.coregraphics.CGColor
 import org.robovm.apple.coregraphics.CGColorSpace
+import org.robovm.apple.coregraphics.CGDataProvider
+import org.robovm.apple.coregraphics.CGFont
 import org.robovm.apple.coregraphics.CGImageAlphaInfo
 import org.robovm.apple.coretext.CTAttributedStringAttributes
 import org.robovm.apple.coretext.CTFont
 import org.robovm.apple.coretext.CTFontUIFontType
 import org.robovm.apple.coretext.CTLine
 import org.robovm.apple.foundation.NSAttributedString
+import org.robovm.apple.foundation.NSData
 import org.robovm.apple.uikit.UIFont
 import kotlin.math.ceil
 
@@ -31,6 +35,17 @@ class IOSFont : FontImplementation {
         val previous = font
         font = replacement
         previous.close()
+    }
+
+    /** CoreText falls back to the system's fonts for missing characters here too */
+    override fun createFromAsset(path: String, size: Int): FontImplementation {
+        val data = NSData(Gdx.files.internal(path).readBytes())
+        val graphicsFont = CGFont.create(CGDataProvider.create(data))
+        val instance = IOSFont()
+        val previous = instance.font
+        instance.font = CTFont.create(graphicsFont, size.toDouble(), null, null)
+        previous.close()
+        return instance
     }
 
     private fun createNamedFont(familyName: String, size: Int): CTFont? =

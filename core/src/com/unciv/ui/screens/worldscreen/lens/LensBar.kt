@@ -18,7 +18,8 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
  *  Labelled, touch-sized chips to switch map lenses. Shown next to the minimap.
  *
  *  Collapsed, it is a "Lenses" chip, plus one chip to turn the current lens on and off with a single tap.
- *  Expanded, it offers all lenses. Choosing one collapses it again.
+ *  Expanded, it offers all lenses, and stays open to compare them until the player taps the map.
+ *  Above either is the legend of the active lens.
  */
 class LensBar(private val worldScreen: WorldScreen) : Table() {
     private companion object {
@@ -33,11 +34,11 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
     }
 
     private val controller get() = worldScreen.lensController
-    private var isExpanded = false
+    var isExpanded = false
+        private set
     private var shownState: Any? = null
 
     init {
-        defaults().pad(chipPad)
         // Don't let taps between chips go through to the map
         touchable = Touchable.enabled
     }
@@ -61,31 +62,34 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
             controller.isSettlerSelected -> MapLens.Settler
             else -> null
         }
-        val state = listOf(isExpanded, columns, quickLens, controller.active, controller.choices())
+        val state = listOf(isExpanded, columns, quickLens, controller.active, controller.choices(), controller.overlay.legend)
         if (state == shownState) return false
         shownState = state
 
         clearChildren()
+        val legend = controller.overlay.legend
+        if (legend.isNotEmpty()) add(LensLegendTable(legend, controller.active)).right().padRight(chipPad).row()
+        val chipTable = Table().apply { defaults().pad(chipPad) }
         if (isExpanded) {
             val chips = controller.choices().map { getLensChip(it) } +
                 getChip("Close", MapLens.None.iconName, false) { collapse() }
             for ((index, chip) in chips.withIndex()) {
-                val cell = add(chip).size(chipWidth, chipHeight)
+                val cell = chipTable.add(chip).size(chipWidth, chipHeight)
                 if (index % columns == columns - 1) cell.row()
             }
         } else {
-            if (quickLens != null) add(getLensChip(quickLens)).size(chipWidth, chipHeight)
-            add(getChip("Lenses", "OtherIcons/Search", false) {
+            if (quickLens != null) chipTable.add(getLensChip(quickLens)).size(chipWidth, chipHeight)
+            chipTable.add(getChip("Lenses", "OtherIcons/Search", false) {
                 isExpanded = true
                 worldScreen.shouldUpdate = true
             }).size(chipWidth, chipHeight)
         }
+        add(chipTable).right()
         pack()
         return true
     }
 
     private fun getLensChip(lens: MapLens) = getChip(lens.label, lens.iconName, controller.active == lens) {
-        isExpanded = false
         controller.toggle(lens)
     }
 
@@ -93,7 +97,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         val chip = Table()
         val baseColor = BaseScreen.skinStrings.skinConfig.baseColor
         chip.background = BaseScreen.skinStrings.getUiBackground(
-            "WorldScreen/Minimap/LensChip",
+            if (isActive) "WorldScreen/Minimap/LensChipActive" else "WorldScreen/Minimap/LensChip",
             BaseScreen.skinStrings.roundedEdgeRectangleSmallShape,
             if (isActive) Color.WHITE else baseColor.darken(0.5f)
         )

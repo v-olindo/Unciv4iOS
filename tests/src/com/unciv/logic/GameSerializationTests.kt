@@ -7,6 +7,7 @@ import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.json.json
 import com.unciv.logic.civilization.PlayerType
+import com.unciv.logic.files.FileConversions
 import com.unciv.logic.files.UncivFiles
 import com.unciv.logic.map.MapParameters
 import com.unciv.logic.map.MapSize
@@ -23,9 +24,9 @@ import org.junit.Assert
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.io.OutputStream
 import java.io.File
-import java.io.StringWriter
-import java.io.Writer
 import java.nio.file.Files
 
 
@@ -147,11 +148,11 @@ class GameSerializationTests {
 
     @Test
     fun uncompressedSaveWritesDirectlyToFile() {
-        UncivFiles.saveZipped = false
+        // Tests the serializer directly: saveGame writes to a temporary sibling file, not to this handle
         val saveFile = WriterOnlyFileHandle()
 
-        UncivGame.Current.files.saveGame(game, saveFile)
-        val loadedGame = UncivFiles.gameInfoFromString(saveFile.output.toString())
+        FileConversions.writeJson(saveFile, game, false)
+        val loadedGame = UncivFiles.gameInfoFromString(saveFile.output.toString(Charsets.UTF_8.name()))
 
         Assert.assertEquals(game.gameId, loadedGame.gameId)
     }
@@ -222,9 +223,9 @@ class GameSerializationTests {
     }
 
     private class WriterOnlyFileHandle : FileHandle("writer-only") {
-        val output = StringWriter()
+        val output = ByteArrayOutputStream()
 
-        override fun writer(append: Boolean, charset: String): Writer = output
+        override fun write(append: Boolean): OutputStream = output
 
         override fun writeString(string: String, append: Boolean, charset: String) {
             throw AssertionError("Uncompressed saves must not allocate a complete JSON string")

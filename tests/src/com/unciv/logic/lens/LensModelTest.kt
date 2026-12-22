@@ -196,4 +196,25 @@ class LensModelTest {
         assertNull(overlay[tile(0, 3)])
         assertNotNull(overlay[tile(-5, 0)]!!.reasons.single())
     }
+
+    @Test
+    fun `legend explains every fill and marker of a lens`() {
+        game.setTileTerrain(HexCoord.of(0, 2), Constants.mountain)
+        val capital = game.addCity(civ, tile(-6, -6))
+        game.addCity(civ, tile(6, 6))
+        capital.religion.addPressure(game.addReligion(civ).name, 10000)
+        tile(2, 0).setTileResource(game.ruleset.tileResources["Silk"]!!)
+        exploreAll()
+        val settler = settler()
+        for (lens in listOf(MapLens.Settler, MapLens.Resources, MapLens.Religion, MapLens.Borders)) {
+            val overlay = LensModel.getOverlay(lens, civ, settler)
+            val colors = overlay.legend.mapNotNull { it.color }
+            for (lensTile in overlay.tiles.values) {
+                val color = lensTile.outline ?: lensTile.fill ?: continue
+                if (lens != MapLens.Borders) assertTrue("$lens ${lensTile.texts()}", color in colors)
+            }
+            if (overlay.tiles.values.any { it.isHighlighted }) assertTrue("$lens", overlay.legend.any { it.isMarker })
+        }
+        assertTrue(LensModel.getOverlay(MapLens.Settler, civ, settler)[tile(0, 2)]!!.isHatched)
+    }
 }

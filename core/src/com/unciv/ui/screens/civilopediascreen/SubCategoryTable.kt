@@ -2,6 +2,8 @@ package com.unciv.ui.screens.civilopediascreen
 
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.graphics.Color
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.Constants
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
@@ -20,7 +22,7 @@ internal class SubCategoryTable(subCategory: String) : Table() {
         const val lineThickness = 2f
     }
 
-    private fun getImage() = Image(ImageGetter.getWhiteDotDrawable())  // NOT an ImageWithCustomSize!!!
+    private fun getImage() = Image(ImageGetter.getWhiteDotDrawable().tint(ThemeStyles.lineColor(Color.WHITE)))  // NOT an ImageWithCustomSize!!!
     private fun addLine() = add(getImage()).minWidth(lineToTextPad).height(lineThickness).growX()
 
     init {

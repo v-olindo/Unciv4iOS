@@ -23,6 +23,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
 import com.unciv.ui.screens.pickerscreens.TechPickerScreen
@@ -52,8 +53,8 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         val scienceColor = colorFromRGB(120, 190, 205)
         val cultureColor = colorFromRGB(225, 120, 225)
         val faithColor = colorFromRGB(168, 196, 241)
-        val happinessColor = colorFromRGB(92, 194, 77)
-        val malcontentColor = colorFromRGB(239, 83, 80)
+        val happinessColor get() = ThemeStyles.goodColor(colorFromRGB(92, 194, 77))
+        val malcontentColor get() = ThemeStyles.badColor(colorFromRGB(239, 83, 80))
 
         /** Remembered for the duration of one app run */
         var isExpanded = false

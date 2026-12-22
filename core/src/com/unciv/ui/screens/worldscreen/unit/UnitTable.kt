@@ -60,7 +60,9 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     var shouldUpdate = false
 
     private var bg = Image(
-        BaseScreen.skinStrings.getUiBackground(
+        // Drawn over the background of the table itself. A skin whose image is complete can replace this second layer.
+        if (BaseScreen.skinStrings.hasOwnImage("WorldScreen/UnitTable/Inner")) BaseScreen.skinStrings.getUiBackground("WorldScreen/UnitTable/Inner")
+        else BaseScreen.skinStrings.getUiBackground(
             "WorldScreen/UnitTable",
             BaseScreen.skinStrings.roundedEdgeRectangleMidShape,
             BaseScreen.skinStrings.skinConfig.baseColor.darken(0.5f)

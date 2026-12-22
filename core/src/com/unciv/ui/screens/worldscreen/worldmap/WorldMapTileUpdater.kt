@@ -22,6 +22,8 @@ object WorldMapTileUpdater {
             tileGroup.update(civView)
         }
 
+        veilLayer?.update(civView)
+
         // Update the active lens
         lensLayer.update(lensOverlay, civView)
         for (lensTile in lensOverlay.tiles.values) {
@@ -55,8 +57,10 @@ object WorldMapTileUpdater {
         }
 
         // Same as below - randomly, tileGroups doesn't seem to contain the selected tile, and this doesn't seem reproducible
-        tileGroups[selectedTile]?.layerOverlay?.showHighlight(Color.WHITE)
-        tileGroups[worldScreen.tileInspectionCard.tileView]?.layerOverlay?.showHighlight(Color.WHITE, 0.6f)
+        // Only one tile is marked: the one the inspection card is about, or else the selected one
+        val inspectedTile = worldScreen.tileInspectionCard.tileView
+        tileGroups[inspectedTile ?: selectedTile]?.layerOverlay
+            ?.showHighlight(Color.WHITE, if (inspectedTile != null) 0.65f else 0.3f)
 
         map3d?.update(civView)
 

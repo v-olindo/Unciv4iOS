@@ -10,6 +10,16 @@ import com.unciv.ui.images.ImageGetter
 
 class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, size) {
 
+    companion object {
+        fun getLensMarkerImageName(lens: MapLens) = when (lens) {
+            MapLens.Settler -> "OtherIcons/Cities"
+            MapLens.TradeRoutes -> "OtherIcons/ExclamationMark"
+            else -> "OtherIcons/Star"
+        }
+    }
+    /** Set when the whole map has one layer for unexplored and unseen tiles, so no fog per tile is needed */
+    var fogIsDrawnByMap = false
+
     private var highlight: Image? = null // for blue and red circles/emphasis on the tile
     private var crosshair: Image? = null // for when a unit is targeted
     private var lensMarker: Image? = null
@@ -23,13 +33,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
 
     private fun getHighlight() = ImageGetter.getImage(strings.highlight).setHexagonSize()
     private fun getCrosshair() = ImageGetter.getImage(strings.crosshair).setHexagonSize()
-    private fun getLensMarker(lens: MapLens) = ImageGetter.getImage(
-        when (lens) {
-            MapLens.Settler -> "OtherIcons/Cities"
-            MapLens.TradeRoutes -> "OtherIcons/ExclamationMark"
-            else -> "OtherIcons/Star"
-        }
-    ).setHexagonSize(0.25f)
+    private fun getLensMarker(lens: MapLens) = ImageGetter.getImage(getLensMarkerImageName(lens)).setHexagonSize(0.25f)
     private fun getFog() = ImageGetter.getImage(strings.crosshatchHexagon).setHexagonSize().apply {
         color = Color.WHITE.cpy().apply { a = 0.2f }
     }
@@ -105,7 +109,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
     }
 
     fun setUnexplored(viewingCiv: CivView) {
-        val unexploredShouldBeVisible = !viewingCiv.hasExplored(tileGroup.tileView)
+        val unexploredShouldBeVisible = !fogIsDrawnByMap && !viewingCiv.hasExplored(tileGroup.tileView)
         val unexploredIsVisible = unexplored != null
         if (unexploredIsVisible && !unexploredShouldBeVisible) {
             removeOwnedActor(unexplored!!)
@@ -120,7 +124,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
     }
 
     private fun setFog(isViewable: Boolean) {
-        val fogShouldBeVisible = !isViewable
+        val fogShouldBeVisible = !fogIsDrawnByMap && !isViewable
         val fogIsVisible = fog != null
         if (fogIsVisible && !fogShouldBeVisible) {
             removeOwnedActor(fog!!)

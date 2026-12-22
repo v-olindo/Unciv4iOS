@@ -28,6 +28,7 @@ import com.unciv.ui.components.widgets.WrappableLabel
 import com.unciv.ui.images.IconCircleGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.basescreen.BaseScreen.Companion.skinStrings
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.utils.Display
@@ -67,7 +68,9 @@ class NotificationsScroll(
         /** Padding within ListItem, included in clickable area, except to the right */
         const val defaultListItemPad = 3f
         /** Same on phones, where it makes entries easier to tap */
-        const val phoneListItemPad = 8f
+        const val phoneListItemPad = 6f
+        /** Minimum height of an entry on phones, in stage units (44pt) */
+        const val phoneRowHeight = 71f
         /** Top/Bottom padding within ListItem replaces [listItemPad] for the [highlightNotification] */
         const val selectedListItemPad = 15f
         /** Extra spacing between the outer edges of the category header decoration lines and
@@ -301,6 +304,8 @@ class NotificationsScroll(
                     itemWidths.add(item.itemWidth)
                     val itemCell = notificationCategoryTable.add(item)
                     if (notification == highlightNotification) selectedCell = itemCell
+                    // 44pt tap target on phones - the bubble itself keeps its size, centered in the row
+                    if (Display.isPhoneSized()) itemCell.minHeight(phoneRowHeight * inverseScaleFactor)
                     itemCell.right().row()
                 }
             }
@@ -343,7 +348,7 @@ class NotificationsScroll(
         init {
             touchable = Touchable.enabled // stop clicks going through to map
             add().padTop(categoryTopPad).colspan(3).row()
-            leftLineCell = add(ImageGetter.getWhiteDot())
+            leftLineCell = add(ImageGetter.getDot(ThemeStyles.inkOnMap()))
                 .minHeight(2f).width(minCategoryLineWidth)
             add(Table().apply {
                 background = backgroundDrawable
@@ -356,7 +361,7 @@ class NotificationsScroll(
                     if (!enlargeHighlight || highlightNotification == null) 0f
                     else selectionExtraRightPad
                 )
-            rightLineCell = add(ImageGetter.getWhiteDot())
+            rightLineCell = add(ImageGetter.getDot(ThemeStyles.inkOnMap()))
                 .minHeight(2f).width(minCategoryLineWidth)
                 .padRight(rightPad)
         }

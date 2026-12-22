@@ -10,6 +10,7 @@ import com.unciv.Constants
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.fonts.FontRulesetIcons
 import com.unciv.ui.components.fonts.Fonts
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.basescreen.BaseScreen
 
 /** A Label allowing Gdx markup
@@ -49,7 +50,7 @@ class ColorMarkupLabel private constructor(
         textColor: Color,
         symbolColor: Color = Color.WHITE,
         fontSize: Int = Constants.defaultFontSize
-    ) : this (fontSize, prepareText(text, textColor, symbolColor))
+    ) : this (fontSize, prepareText(text, if (textColor === Color.WHITE) textColor else ThemeStyles.textColor(textColor), symbolColor))
 
     /** Only if wrap was turned on, this is the prefWidth before.
      *  Used for getMaxWidth as better estimate than the default 0. */

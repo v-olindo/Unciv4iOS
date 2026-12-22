@@ -17,6 +17,7 @@ import com.unciv.ui.components.extensions.centerY
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.setFontSize
 import com.unciv.ui.components.extensions.toLabel
+import com.unciv.utils.Display
 
 class TechButton(
     techName: String,
@@ -25,15 +26,18 @@ class TechButton(
     private val techIconsIndex: TechnologyDescriptions.TechIconsIndex? = null
 ) : Table(BaseScreen.skin) {
 
+    // Tech names are hard to read at 14 units on a phone
+    private val fontSize = if (Display.isPhoneSized()) 18 else 14
+
     internal val text = "".toLabel().apply {
         wrap = false
-        setFontSize(14)
+        setFontSize(fontSize)
         setAlignment(Align.left)
         setEllipsis(true)
     }
 
     internal val turns = "".toLabel().apply {
-        setFontSize(14)
+        setFontSize(fontSize)
         setAlignment(Align.right)
     }
 
@@ -74,7 +78,8 @@ class TechButton(
             override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
         }
 
-        rightSide.add(text).width(140f).top().left().padRight(15f)
+        val isPhone = Display.isPhoneSized()
+        rightSide.add(text).width(if (isPhone) 170f else 140f).top().left().padRight(if (isPhone) 3f else 15f)
         rightSide.add(turns).width(40f).top().left().padRight(10f).row()
 
         addTechEnabledIcons(techName, rightSide)
