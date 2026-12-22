@@ -112,6 +112,8 @@ If the world is shown in 3D, so is the city: a still picture of it and its land 
 to the flat map, "City view" back. The flat map also comes by itself while citizens are managed or a tile has to be picked, and stays while tiles
 are being bought. The picture has no units and does not move.
 
+- The camera is low and close, about as close as the world map can be zoomed, and aimed so that the town is in the middle of what the panels leave free.
+  Borders are left out: `ChunkScenery.decalIndicesWithoutBorders`.
 - `StillView` (map3d package) draws it once with `Map3DScene.draw(isBare = true)`. After that every frame only copies it.
 - **Memory:** none of its own. It borrows the buffer that the world screen fills anew for each of its frames; checked in the sim that it is
   allocated once, at the same size (1468 x 744 on the phone in landscape: 4.2 MB of colour, plus depth), also after paging through cities and going back.

@@ -62,7 +62,7 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
 
     internal fun loadDetail() = try {
         detail = PackedModel.upload(PackedModel.loadDetail(file))
-    } catch (ex: Exception) {
+    } catch (ex: Throwable) {
         Log.error("Cannot load the details of 3D model ${file.nameWithoutExtension()}", ex)
         hasDetail = false
     }
@@ -208,16 +208,18 @@ class UnitModels : Disposable {
     }
 
     private fun get(base: String, unit: ForeignMapUnitView, nation: String, replaces: String?): UnitModel? {
-        val name = names.getOrPut("$base-$nation") {
-            lookup.find(base, nation, unit.civ().getStyle(), replaces)
-        } ?: return null
-        return models.getOrPut(name) { load(name) }
+        // Both remember what is not there, too: getOrPut would look for it again every time
+        val key = "$base-$nation"
+        if (key !in names) names[key] = lookup.find(base, nation, unit.civ().getStyle(), replaces)
+        val name = names[key] ?: return null
+        if (name !in models) models[name] = load(name)
+        return models[name]
     }
 
     private fun load(name: String): UnitModel? = try {
         val file = fileOf(name)
         UnitModel(Model(PackedModel.load(file)), file)
-    } catch (ex: Exception) {
+    } catch (ex: Throwable) { // too little memory should cost one model, not the map
         Log.error("Cannot load 3D model $name", ex)
         null
     }

@@ -30,6 +30,7 @@ import com.unciv.utils.debug
 import kotlinx.coroutines.Job
 import java.io.Writer
 import java.security.MessageDigest
+import java.util.Collections
 
 const val SAVE_FILES_FOLDER = "SaveFiles"
 private const val MULTIPLAYER_FILES_FOLDER = "MultiplayerGames"
@@ -560,6 +561,8 @@ class UncivFiles(
 }
 
 class Autosaves(val files: UncivFiles) {
+    /** Ids of games that must not take the place of the player's own */
+    val neverSaved: MutableSet<String> = Collections.synchronizedSet(HashSet())
 
     /** The tail includes every previously submitted autosave, so joining it drains the queue. */
     @Volatile
@@ -594,6 +597,7 @@ class Autosaves(val files: UncivFiles) {
     }
 
     fun autoSave(gameInfo: GameInfo, nextTurn: Boolean = false): Boolean {
+        if (gameInfo.gameId in neverSaved) return true
         // get GameSettings to check the maxAutosavesStored in the autoSave function
         val settings = files.getGeneralSettings()
 

@@ -16,7 +16,14 @@ class LensController(private val worldScreen: WorldScreen) {
     var overlay = LensOverlay.Empty
         private set
 
-    val active get() = selection.active
+    /** Shows the map without any lens for a while. What is chosen comes back afterwards. */
+    var isPaused = false
+        set(value) {
+            if (field != value) worldScreen.shouldUpdate = true
+            field = value
+        }
+
+    val active get() = if (isPaused) MapLens.None else selection.active
     val isSettlerSelected get() = selection.isSettlerSelected
 
     fun choices() = MapLens.choices(viewer())

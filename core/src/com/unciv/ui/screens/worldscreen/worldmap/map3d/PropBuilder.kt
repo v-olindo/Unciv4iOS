@@ -65,17 +65,30 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
         }
     }
 
-    fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color")) }
+    fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(*attributes()) }
+
+    private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
+
+    /** For small things that change all the time: starts anew, keeping the memory */
+    fun clear() {
+        if (full.isNotEmpty()) writer = full[0]
+        full.clear()
+        writer.clear()
+    }
+
+    /** Only what fits into one mesh, see [MeshWriter.refill] */
+    fun refill(old: Mesh?): Mesh = (full.firstOrNull() ?: writer).refill(old, ::attributes)
 
     val nextVertex get() = writer.vertexCount
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
 
-    fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, paint: Paint, sway: Float = 0f): Int {
+    /** @param light Brightens or darkens the paint */
+    fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, paint: Paint, sway: Float = 0f, light: Float = 1f): Int {
         writer.put(x)
         writer.put(y)
         writer.put(z)
         writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
-        writer.put(MeshWriter.packBytes(mix(paint.r, 0.10f, charring), mix(paint.g, 0.09f, charring), mix(paint.b, 0.08f, charring), sway.coerceAtMost(1f) * 0.49f + (if (paint.isLeafy) 0.51f else 0f)))
+        writer.put(MeshWriter.packBytes(mix(paint.r * light, 0.10f, charring), mix(paint.g * light, 0.09f, charring), mix(paint.b * light, 0.08f, charring), sway.coerceAtMost(1f) * 0.49f + (if (paint.isLeafy) 0.51f else 0f)))
         return writer.vertexCount - 1
     }
 
@@ -558,8 +571,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
             val nz = uz * cos(angle) + vz * sin(angle)
             // Darker underneath
             val shade = 0.82f + 0.18f * ny
-            vertex(x0 + nx * r0, y0 + ny * r0, z0 + nz * r0, nx, ny, nz, from.shade(shade))
-            vertex(x1 + nx * r1, y1 + ny * r1, z1 + nz * r1, nx, ny, nz, to.shade(shade))
+            vertex(x0 + nx * r0, y0 + ny * r0, z0 + nz * r0, nx, ny, nz, from, light = shade)
+            vertex(x1 + nx * r1, y1 + ny * r1, z1 + nz * r1, nx, ny, nz, to, light = shade)
         }
         val start = vertex(x0 - ax * r0 * 0.5f, y0 - ay * r0 * 0.5f, z0 - az * r0 * 0.5f, -ax, -ay, -az, from)
         val end = vertex(x1 + ax * r1 * 0.5f, y1 + ay * r1 * 0.5f, z1 + az * r1 * 0.5f, ax, ay, az, to)
@@ -599,6 +612,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
 internal class DecalBuilder(private val field: TerrainField, private val grid: HexGrid3D) {
     private val writer = MeshWriter(4)
     private val sample = TerrainField.Sample()
+    val indexCount get() = writer.indexCount
 
     fun toMesh(): Mesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
 
@@ -690,13 +704,12 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
 /** Arrows arching over the land from tile to tile */
 internal class ArrowBuilder(private val field: TerrainField, private val grid: HexGrid3D) : Disposable {
     private val sample = TerrainField.Sample()
-    private var writer = MeshWriter(4)
-    var mesh: Mesh? = null
-        private set
+    private val writer = MeshWriter(4)
+    private var reused: Mesh? = null
+    /** `null` if there is nothing to draw */
+    val mesh get() = reused?.takeIf { writer.indexCount > 0 }
 
-    fun begin() {
-        writer = MeshWriter(4)
-    }
+    fun begin() = writer.clear()
 
     /** @param referenceX Draw the copy of the world nearest to this */
     fun add(from: Int, to: Int, color: Color, referenceX: Float) {
@@ -759,13 +772,12 @@ internal class ArrowBuilder(private val field: TerrainField, private val grid: H
     }
 
     fun finish() {
-        mesh?.dispose()
-        mesh = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
+        if (writer.indexCount > 0) reused = writer.refill(reused) { arrayOf(MeshWriter.position(), MeshWriter.bytes("a_color")) }
     }
 
     override fun dispose() {
-        mesh?.dispose()
-        mesh = null
+        reused?.dispose()
+        reused = null
     }
 
     companion object {
