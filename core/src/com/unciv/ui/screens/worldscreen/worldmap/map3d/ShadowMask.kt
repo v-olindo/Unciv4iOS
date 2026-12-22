@@ -61,6 +61,9 @@ internal class ShadowCasters {
  *  ground and no second pass over the scene, unlike a real shadow map.
  */
 internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
+    /** With a [ShadowMap], this holds only the darkness around the foot of things. Everything must be entered again after a change. */
+    var isContactOnly = false
+
     private val worldWidth = if (grid.wrapWidth > 0f) grid.wrapWidth else grid.maxX - grid.minX
     private val worldHeight = grid.maxZ - grid.minZ
     private val width = sizeFor(worldWidth)
@@ -126,6 +129,7 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
         val endZ = z + ShadowCasters.DIRECTION_Z * length
         val outer = radius * 1.12f + SOFTNESS
         val inner = radius * 0.75f
+        // The foot alone
         val fromColumn = max(left, column(min(x - CONTACT, endX) - outer))
         val toColumn = min(right, column(max(x + CONTACT, endX) + outer) + 1)
         val fromRow = max(top, row(min(z - CONTACT, endZ) - outer))
@@ -140,11 +144,10 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
                 val distance = sqrt(dx * dx + dz * dz)
                 val footDistance = sqrt((px - x) * (px - x) + (pz - z) * (pz - z))
                 // Little light from the sky gets to the foot of things, on every side
-                val value = max(
+                val contact = smoothStep(outer + CONTACT, inner, footDistance)
+                val value = if (isContactOnly) contact
                     // Lighter towards the tip, where it would blur
-                    smoothStep(outer, inner, distance) * (1 - 0.40f * along / (length + 0.01f)),
-                    smoothStep(outer + CONTACT, inner, footDistance) * 0.55f
-                )
+                    else max(smoothStep(outer, inner, distance) * (1 - 0.40f * along / (length + 0.01f)), contact * 0.55f)
                 if (value <= 0f) continue
                 val at = rowIndex * width + columnIndex.mod(width)
                 val byte = (value * 255).toInt()
@@ -155,6 +158,14 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
                 if (byte > pixels.get(at).toInt() and 0xFF) pixels.put(at, byte.toByte())
             }
         }
+    }
+
+    /** How little of the sky a place near the ground sees because of what stands around it, 0 to 1. For [isContactOnly]. */
+    fun crowdingAt(worldX: Float, above: Float, worldZ: Float): Float {
+        val y = row(worldZ)
+        val x = if (grid.wrapWidth > 0f) column(worldX).mod(width) else column(worldX)
+        if (y < 0 || y >= height || x < 0 || x >= width) return 0f
+        return smoothStep(0.26f, 0f, above) * (pixels.get(y * width + x).toInt() and 0xFF) / 255f
     }
 
     /** How much a place some way above the ground lies in the shadow of something else, 0 to 1 */
@@ -178,7 +189,7 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
     companion object {
         const val SOFTNESS = 0.06f
         /** How much wider than a thing the dark ground around its foot is */
-        const val CONTACT = 0.05f
+        const val CONTACT = 0.10f
         private const val REACH_STEPS = 100f
         private const val TEXELS_PER_UNIT = 14
         private fun sizeFor(length: Float) = MathUtils.nextPowerOfTwo((length * TEXELS_PER_UNIT / 1.4f).toInt()).coerceIn(64, 2048)

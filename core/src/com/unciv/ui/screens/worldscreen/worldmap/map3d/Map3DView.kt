@@ -543,7 +543,7 @@ internal class Map3DView(
 
         val start = System.nanoTime()
         batch.end()
-        val isUnfinished = drawScene(batch)
+        val isUnfinished = drawScene(batch, isAnimating)
 
         if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
         else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps)
@@ -552,16 +552,16 @@ internal class Map3DView(
     }
 
     /** Leaves the batch begun. @return whether another frame is needed to finish building the scene */
-    private fun drawScene(batch: Batch): Boolean {
+    private fun drawScene(batch: Batch, isAnimating: Boolean): Boolean {
         val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM && closeUp == null
         val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
-        val isUnfinished: Boolean
+        val isUnfinished = scene.prepare(camera, isCoarse, isAnimating) { drawModels(it, isShadow = true) }
         if (settings.map3dQuality == GameSettings.Map3DQuality.Full) {
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
-            isUnfinished = scene.draw(
+            scene.draw(
                 camera, HdpiUtils.toBackBufferX(area.x.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.y.toInt()).toFloat(),
-                HdpiUtils.toBackBufferX(area.width.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.height.toInt()).toFloat(), time, isCoarse, ::drawModels
+                HdpiUtils.toBackBufferX(area.width.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.height.toInt()).toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }
             )
             HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
             batch.begin()
@@ -574,7 +574,7 @@ internal class Map3DView(
             (HdpiUtils.toBackBufferY(area.height.toInt()) * ECONOMY_RENDER_SCALE).toInt()
         )
         small.begin()
-        isUnfinished = scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, ::drawModels)
+        scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) })
         small.end()
         HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
         batch.begin()
@@ -917,18 +917,19 @@ internal class Map3DView(
         return heading.coerceIn(-MAX_REST_HEADING, MAX_REST_HEADING)
     }
 
-    private fun drawModels(shader: ShaderProgram) {
+    private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
         for (figure in figures) {
             val model = figure.model ?: continue
             if (figure.alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
-            UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+            if (isShadow && figure.alpha < 0.7f) continue
+            if (!isShadow) UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
             val heading = headingOf(figure)
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
             shader.set("u_alpha", figure.alpha)
             // Not all black in a wood, some of which has made way
             var shade = 0f
-            for (step in 1..3) shade += scene.shadeAt(figure.x, step * 0.17f * unitScale, figure.z) / 3
+            if (!scene.hasShadowMap && !isShadow) for (step in 1..3) shade += scene.shadeAt(figure.x, step * 0.17f * unitScale, figure.z) / 3
             shader.set("u_sunlit", if (figure.isAircraft) 1f else 1f - 0.75f * shade)
             if (figure.alpha < 1f) Gdx.gl.glEnable(GL20.GL_BLEND)
             for ((i, slot) in figure.formation.withIndex()) {

@@ -19,9 +19,14 @@ import kotlin.math.sqrt
 
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
-internal class ChunkScenery(val props: List<Mesh>, val details: List<Mesh>, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>) {
+internal class ChunkScenery(
+    val props: List<Mesh>, val details: List<Mesh>,
+    /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
+    val buildings: List<Mesh>, val buildingsFar: List<Mesh>,
+    val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
+) {
     fun dispose() {
-        for (mesh in props + details) mesh.dispose()
+        for (mesh in props + details + buildings + buildingsFar) mesh.dispose()
         decals?.dispose()
         sprites.dispose()
     }
@@ -109,7 +114,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows, herds)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), emptyList(), emptyList(), decals.toMesh(), sprites, props.shadows, herds)
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {

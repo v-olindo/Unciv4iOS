@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture.TextureFilter
 import com.badlogic.gdx.graphics.g2d.TextureRegion
@@ -56,17 +57,25 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     val sprites = BillboardBatch()
     val shadows = BillboardBatch()
     private val fauna = Fauna(grid, field)
+    val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
     private val groundBuilder = TerrainChunkBuilder(grid, field)
     private val decorator = TileDecorator(grid, field)
-    private var shaders = Map3DShaders(isEconomical())
+    private var shadowMap: ShadowMap? = if (isEconomical()) null else ShadowMap.createOrNull()
+    private var shaders = Map3DShaders(isEconomical(), shadowMap != null)
     private val fog = FogTexture(grid)
     val paint = TilePaintTexture(grid)
-    private val shadowMask = ShadowMask(grid)
+    private val shadowMask = ShadowMask(grid).apply { isContactOnly = shadowMap != null }
     /** Movement and attack arrows; refilled by the view */
     val arrows = ArrowBuilder(field, grid)
     private val detail = GeneratedTextures.createDetail()
+    private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
+        Texture(it, true).apply {
+            setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+            setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
+        }
+    }
     /** For shadows and dust */
     val softDot = GeneratedTextures.createSoftDot()
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
@@ -212,24 +221,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
      *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
-     *  @return whether chunks are left to build, so another frame is needed
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
-        stats.drawCalls = 0
-        stats.triangles = 0
-        stats.vertices = 0
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
         this.viewHeight = viewHeight
-        if (shaders.isEconomical != isEconomical()) {
-            shaders.dispose()
-            shaders = Map3DShaders(isEconomical())
-        }
-        paint.uploadIfChanged()
-        collectVisible(camera)
-        val isUnfinished = buildVisible(camera)
-
         val gl = Gdx.gl
         gl.glDepthMask(true)
         gl.glClearDepthf(1f)
@@ -238,6 +235,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthFunc(GL20.GL_LEQUAL)
         gl.glDisable(GL20.GL_CULL_FACE)
         gl.glDisable(GL20.GL_BLEND)
+        shadowMap?.texture?.bind(6)
         shadowMask.texture.bind(4)
         paint.texture.bind(3)
         detail.bind(2)
@@ -274,7 +272,6 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
         props.set("u_detail", 2)
-        props.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
@@ -284,7 +281,19 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         updateFauna(time, isCoarse)
         fauna.mesh?.let {
             props.set("u_offsetX", 0f)
+            props.set("u_shadowShift", 0f)
             render(it, props, 0, it.numIndices)
+        }
+
+        buildingAtlas?.let { atlas ->
+            atlas.bind(5)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            val buildings = begin(shaders.building, camera, time)
+            buildings.set("u_atlas", 5)
+            forEachVisible(buildings) { chunk ->
+                val scenery = chunk.scenery ?: return@forEachVisible
+                for (mesh in if (isCoarse) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
+            }
         }
 
         gl.glEnable(GL20.GL_BLEND)
@@ -293,6 +302,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             decals.bind()
             decals.set("u_shading", 0f)
             decals.set("u_offsetX", 0f)
+            decals.set("u_shadowShift", 0f)
             render(it, decals, 0, it.numIndices)
         }
 
@@ -320,7 +330,66 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_DEPTH_TEST)
         gl.glActiveTexture(GL20.GL_TEXTURE0)
+    }
+
+    /**
+     *  Everything that must happen before [draw], and before its viewport is set
+     *  @param isMoving Whether anything that casts a shadow has moved since the last frame
+     *  @return whether chunks are left to build, so another frame is needed
+     */
+    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, drawModels: (ShaderProgram) -> Unit): Boolean {
+        stats.drawCalls = 0
+        stats.triangles = 0
+        stats.vertices = 0
+        if (shaders.isEconomical != isEconomical()) changeQuality()
+        paint.uploadIfChanged()
+        if (isMoving) shadowMap?.invalidate()
+        collectVisible(camera)
+        val before = stats.staleChunks
+        val isUnfinished = buildVisible(camera)
+        if (before > 0 || stats.staleChunks > 0) shadowMap?.invalidate()
+        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, drawModels) }
         return isUnfinished
+    }
+
+    private fun changeQuality() {
+        shaders.dispose()
+        shadowMap?.dispose()
+        shadowMap = if (isEconomical()) null else ShadowMap.createOrNull()
+        shaders = Map3DShaders(isEconomical(), shadowMap != null)
+        // Scenery has some of the shadows in its colours
+        shadowMask.isContactOnly = shadowMap != null
+        for (chunk in chunks) chunk.isSceneryStale = true
+    }
+
+    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
+        map.begin()
+        paint.texture.bind(3)
+        fog.texture.bind(1)
+        Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        fun begin(shader: ShaderProgram): ShaderProgram {
+            shader.bind()
+            shader.setUniformMatrix("u_projView", map.view)
+            shader.set("u_fog", 1)
+            shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
+            setTileUniforms(shader)
+            return shader
+        }
+        val grounds = begin(shaders.groundDepth!!)
+        forEachVisible(grounds) { chunk ->
+            val mesh = chunk.ground ?: return@forEachVisible
+            val fine = mesh.numVertices / TerrainChunkBuilder.VERTICES_PER_TILE * TerrainChunkBuilder.INDICES_PER_TILE
+            render(mesh, grounds, fine, fine / 4)
+        }
+        val props = begin(shaders.propDepth!!)
+        forEachVisible(props) { chunk ->
+            val scenery = chunk.scenery ?: return@forEachVisible
+            for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
+            if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+            for (mesh in if (isCoarse) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
+        }
+        drawModels(begin(shaders.modelDepth!!))
+        map.end()
     }
 
     private fun begin(shader: ShaderProgram, camera: Map3DCamera, time: Float): ShaderProgram {
@@ -330,6 +399,13 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
         shader.set("u_shadow", 4)
         shader.set("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
+        shader.set("u_shadowShift", 0f)
+        shader.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
+        shadowMap?.let {
+            shader.set("u_shadowMap", 6)
+            if (shader.hasUniform("u_shadowView")) shader.setUniformMatrix("u_shadowView", it.view)
+            shader.set("u_shadowSize", it.width, it.height)
+        }
         shader.set("u_view", viewX, viewY, 1f / viewWidth, 1f / viewHeight)
         shader.set("u_time", time)
         return shader
@@ -345,6 +421,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private inline fun forEachVisible(shader: ShaderProgram, action: (Chunk) -> Unit) {
         for (i in visibleChunks.indices) {
             shader.set("u_offsetX", visibleOffsets[i])
+            shader.set("u_shadowShift", visibleOffsets[i])
             action(visibleChunks[i])
         }
     }
@@ -426,7 +503,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
         }
-        for (disposable in listOf(models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop)) disposable.dispose()
+        for (disposable in listOfNotNull(shadowMap, buildingAtlas, models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop)) disposable.dispose()
     }
 
     companion object {
