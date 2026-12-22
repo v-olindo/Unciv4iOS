@@ -1,0 +1,280 @@
+"""Tanks and other tracked vehicles. Sizes in metres next to the stylised people, about half of the real length: a medium tank is 2.4 long."""
+from math import cos, pi, sin
+import guns
+from armour import DARK_STEEL
+from figure import NATION1, NATION2, PLAIN, WHOLE, Figure
+from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
+from guns import GUNMETAL, IRON
+from kit import WHITE, WOOD
+from rigs import tracked
+
+OLIVE, FIELD_GREY, SAND, RUSSIAN, BRONZE_GREEN = (0.36, 0.40, 0.24), (0.42, 0.44, 0.45), (0.74, 0.65, 0.45), (0.30, 0.38, 0.24), (0.27, 0.33, 0.24)
+RUBBER, TRACK = (0.13, 0.13, 0.14), (0.25, 0.24, 0.24)
+
+
+class Tank:
+    """[half]: distance from the middle to the centre of a track; [r]: road wheel radius; [front], [back]: ends of the track; [top]: height of its upper run"""
+    def __init__(self, axles, r=0.17, half=0.42, track=0.20, front=1.05, back=-1.05, top=0.44, color=OLIVE, size=0.86, muzzle=(0, 0.88, 1.5), turret=(0, 0.72, 0.05), **rig):
+        self.axles, self.r, self.half, self.track, self.front, self.back, self.top, self.color, self.muzzle, self.turret = axles, r, half, track, front, back, top, color, muzzle, turret
+        self.f = Figure(tracked(axles, r + 0.03, muzzle, turret, top=top, **rig), size)
+        self.f.broadside = True
+        self._tracks()
+
+    def _tracks(self):
+        f, r, w = self.f, self.r, self.track / 2
+        end = self.top / 2
+        # The band: along the ground, round the sprocket, back along the top
+        path = [(self.back + end * 1.2, 0.0), (self.front - end * 1.2, 0.0)] + [(self.front - end * 0.62 + end * 0.62 * sin(a), end - end * 0.98 * cos(a)) for a in (0.6, 1.25, 1.9, 2.5)] \
+            + [(self.front - end, self.top), (self.back + end, self.top)] + [(self.back + end * 0.62 - end * 0.62 * sin(a), end + end * 0.98 * cos(a)) for a in (0.64, 1.25, 1.9, 2.5)]
+        for s in (-1, 1):
+            x = s * self.half
+            rows = [[(x + dx, y, z) for z, y in path + path[:1]] for dx in (-w, w)]
+            f.put('hull', skin([list(p) for p in zip(*rows)], close=False, caps=False), TRACK)
+            for i, z in enumerate(self.axles):
+                f.put(f'axle{i}', tube((x - s * w * 0.6, r + 0.03, z), (x + s * w * 1.04, r + 0.03, z), r, r, 9), RUBBER)
+                f.put(f'axle{i}', tube((x + s * w * 1.0, r + 0.03, z), (x + s * w * 1.10, r + 0.03, z), r * 0.66, r * 0.60, 8), self.color)
+                f.put(f'axle{i}', box((x + s * w * 1.13, r + 0.03, z), 0.012, r * 1.1, r * 0.24), scale(self.color, 0.6))
+            for z in (self.front - end * 1.02, self.back + end * 1.02): f.put('hull', tube((x - s * w * 0.6, end + 0.01, z), (x + s * w * 1.02, end + 0.01, z), end * 0.80, end * 0.80, 9), scale(self.color, 0.72))
+            pitch = 0.12
+            for bone, y, z0, z1 in (('upper', self.top + 0.012, self.back + end, self.front - end - pitch), ('lower', 0.006, self.back + end * 1.2 + pitch, self.front - end * 1.2)):
+                z = z0
+                while z < z1:
+                    p = [(x - w * 1.02, y, z), (x + w * 1.02, y, z), (x + w * 1.02, y, z + pitch * 0.5), (x - w * 1.02, y, z + pitch * 0.5)]
+                    if bone == 'upper': f.put(bone, [flat(p[0], p[2], p[1]), flat(p[0], p[3], p[2])], scale(TRACK, 1.5))
+                    z += pitch
+        return self
+
+    def put(self, *a, bone='hull', **k): self.f.put(bone, *a, **k)
+
+    def body(self, profile, half=None, color=None, team=PLAIN, bone='hull'):
+        """Extrudes a side view, points (z, y) going round, across the width"""
+        half = half or self.half - self.track / 2 + 0.01
+        rows = [[(-half, y, z), (half, y, z)] for z, y in profile + profile[:1]]
+        self.f.put(bone, skin(rows, close=False, caps=False), color or self.color, team)
+        cy, cz = sum(p[1] for p in profile) / len(profile), sum(p[0] for p in profile) / len(profile)
+        for s in (-1, 1):
+            for (z0, y0), (z1, y1) in zip(profile, profile[1:] + profile[:1]):
+                a, b, c = (s * half, cy, cz), (s * half, y0, z0), (s * half, y1, z1)
+                f0 = flat(a, b, c)
+                normal = (s, 0, 0)
+                self.f.put(bone, [tuple((p, normal) for p, _ in f0)], color or self.color, team)
+
+    def turret_shell(self, plan, low, high, taper=0.86, color=None, forward=0.0):
+        """Faceted turret from a plan view, points (x, z)"""
+        rows = [[(x, low, z) for x, z in plan], [(x * taper, high, z * taper + self.turret[2] * (1 - taper) + forward) for x, z in plan]]
+        self.f.put('turret', skin(rows, caps=False), color or self.color)
+        cx, cz = 0, sum(z for _, z in plan) / len(plan) * taper + self.turret[2] * (1 - taper) + forward
+        ring = rows[1]
+        self.f.put('turret', [tuple((p, (0, 1, 0)) for p in (((cx, high, cz)), a, b)) for a, b in zip(ring, ring[1:] + ring[:1])], scale(color or self.color, 1.12))
+
+    def round_turret(self, r, low, high, z=0.0, stretch=1.15, top=0.80, color=None):
+        self.turret_shell([(r * cos(2 * pi * i / 10), z + self.turret[2] + r * stretch * sin(2 * pi * i / 10)) for i in range(10)], low, high, top, color)
+
+    def gun(self, start, radius=0.045, brake=None, sleeve=None, mantlet=(0.30, 0.20, 0.14)):
+        x, y, z = self.muzzle
+        self.f.put('barrel', tube((x, y, start), (x, y, z), radius * 1.15, radius, 8), scale(self.color, 0.9))
+        self.f.put('barrel', tube((x, y, z - 0.004), (x, y, z + 0.004), radius * 0.7, radius * 0.7, 6), (0.05, 0.05, 0.05))
+        if brake: self.f.put('barrel', tube((x, y, z - 0.15), (x, y, z - 0.01), radius * brake, radius * brake, 8), scale(self.color, 0.75))
+        if sleeve: self.f.put('barrel', tube((x, y, start + sleeve), (x, y, start + sleeve + 0.16), radius * 1.55, radius * 1.55, 8), scale(self.color, 0.8))
+        if mantlet: self.f.put('barrel', box((x, y, start), *mantlet), scale(self.color, 0.86))
+        guns.muzzle_flash(self.f, (x, y, z), 1.0)
+
+    def cupola(self, x, y, z, r=0.10, h=0.08):
+        self.f.put('turret', tube((x, y, z), (x, y + h, z), r, r * 0.9, 8), scale(self.color, 0.85))
+
+    def machine_gun(self, x, y, z):
+        self.f.put('turret', tube((x, y, z), (x, y + 0.12, z), 0.016, 0.016, 4), GUNMETAL)
+        self.f.put('turret', tube((x, y + 0.13, z - 0.10), (x, y + 0.14, z + 0.34), 0.020, 0.012, 5), GUNMETAL)
+        self.f.put('turret', box((x, y + 0.13, z - 0.06), 0.05, 0.07, 0.16), GUNMETAL)
+
+    def marks(self, z, y, size=0.11, at=None, bone='turret'):
+        """The nation's roundel on both sides"""
+        for s in (-1, 1):
+            where = multiply(translation((s * (at or self.half * 0.8), y, z)), rotation(0, 90 * s, 0))
+            self.f.put(bone, moved(plate(ring_points(size, size, 8), 0.016), where), WHITE, NATION1)
+            self.f.put(bone, moved(plate(ring_points(size * 0.55, size * 0.55, 6), 0.024), where), WHITE, NATION2)
+
+    def panel(self, x, y, z, w, h, d, bone='hull', team=NATION1): self.f.put(bone, box((x, y, z), w, h, d), WHITE, team)
+
+    def finish(self):
+        y = self.turret[1]
+        for dx, dy, dz, r in ((0.0, 0.10, 0.0, 0.20), (0.10, 0.36, -0.10, 0.24), (-0.08, 0.66, -0.22, 0.28)): self.f.put('smoke', ball((dx, y + dy, dz), r, r, r, 6, 4), (0.17, 0.16, 0.16))
+        return self.f, WHOLE
+
+
+def fenders(t, y, thickness=0.03, color=None):
+    for s in (-1, 1): t.put(box((s * t.half, y, (t.front + t.back) / 2), t.track * 1.25, thickness, t.front - t.back - 0.10), color or t.color)
+
+
+def stowage(t, z, y, team=NATION1):
+    """Tarpaulin roll and boxes behind the turret, in the nation's colour"""
+    t.put(tube((-0.30, y + 0.07, z), (0.30, y + 0.07, z), 0.075, 0.075, 7), WHITE, team)
+    for s in (-0.18, 0.18): t.put(tube((s - 0.015, y + 0.07, z), (s + 0.015, y + 0.07, z), 0.080, 0.080, 7, caps=False), (0.30, 0.22, 0.14))
+
+
+# --- Great War
+
+def rhomboid():
+    """British Mark IV or V: tracks round the whole hull, guns in sponsons at the sides"""
+    color = (0.44, 0.40, 0.28)
+    f = Figure(tracked([0.0], 0.24, (0.62, 0.46, 0.44), (0, 0.8, 0.2), recoil=0.10), 0.84)
+    f.broadside = True
+    outline = [(-1.05, 0.14), (-0.70, 0.0), (0.45, 0.0), (0.90, 0.22), (1.22, 0.62), (1.16, 0.86), (0.86, 0.92), (-0.30, 0.76), (-1.02, 0.46), (-1.15, 0.28)]
+    for s in (-1, 1):
+        x = s * 0.40
+        rows = [[(x - 0.12, y, z), (x + 0.12, y, z)] for z, y in outline + outline[:1]]
+        f.put('hull', skin(rows, close=False, caps=False), TRACK)
+        cz, cy = sum(p[0] for p in outline) / 10, sum(p[1] for p in outline) / 10
+        for (z0, y0), (z1, y1) in zip(outline, outline[1:] + outline[:1]):
+            k = 0.94
+            tri = [(x + s * 0.125, cy, cz), (x + s * 0.125, cy + (y0 - cy) * k, cz + (z0 - cz) * k), (x + s * 0.125, cy + (y1 - cy) * k, cz + (z1 - cz) * k)]
+            f.put('hull', [tuple((p, (s, 0, 0)) for p in tri)], color)
+            length = ((z1 - z0) ** 2 + (y1 - y0) ** 2) ** 0.5
+            n = max(1, round(length / 0.17))
+            for i in range(n):
+                q = (i + 0.25) / n
+                z, y = z0 + (z1 - z0) * q, y0 + (y1 - y0) * q
+                uz, uy = (z1 - z0) / length, (y1 - y0) / length
+                out = (uy * 0.016, -uz * 0.016)
+                p = [(x + dx, y + out[1] + uy * d, z + out[0] + uz * d) for dx, d in ((-0.125, 0), (0.125, 0), (0.125, 0.075), (-0.125, 0.075))]
+                f.put('hull', [flat(p[0], p[1], p[2]), flat(p[0], p[2], p[3])], scale(TRACK, 1.5))
+        # Sponson with its six-pounder
+        f.put('hull', box((s * 0.60, 0.46, 0.08), 0.20, 0.34, 0.48), color)
+        gun = 'barrel' if s > 0 else 'hull'
+        f.put(gun, tube((s * 0.62, 0.46, 0.26), (s * 0.62, 0.46, 0.62), 0.042, 0.032, 7), GUNMETAL)
+        f.put('hull', box((s * 0.71, 0.46, 0.08), 0.012, 0.20, 0.30), WHITE, NATION1)
+        for z in (-0.62, 0.70):
+            f.put('hull', box((s * 0.53, 0.42 if z < 0 else 0.60, z), 0.014, 0.17, 0.13), WHITE, NATION2)
+    f.put('hull', box((0, 0.42, 0.0), 0.58, 0.56, 1.46), color)
+    f.put('hull', box((0, 0.80, 0.62), 0.42, 0.26, 0.34), color)
+    f.put('hull', box((0, 0.84, 0.795), 0.30, 0.050, 0.012), (0.06, 0.06, 0.06))
+    f.put('hull', tube((0.0, 0.70, -0.16), (0.0, 0.86, -0.16), 0.045, 0.045, 6), IRON)
+    guns.muzzle_flash(f, (0.62, 0.46, 0.62), 0.8)
+    for dx, dy, dz, r in ((0.0, 0.10, 0.0, 0.20), (0.10, 0.36, -0.10, 0.24), (-0.08, 0.66, -0.22, 0.28)): f.put('smoke', ball((dx, 0.8 + dy, dz), r, r, r, 6, 4), (0.17, 0.16, 0.16))
+    return f, WHOLE
+
+
+def renault_ft():
+    """French light tank, the first with a turret on top"""
+    t = Tank([-0.40, -0.20, 0.0, 0.20, 0.40], 0.095, 0.34, 0.17, 0.86, -0.80, 0.52, (0.46, 0.46, 0.30), 0.98, (0, 0.98, 0.78), (0, 0.84, 0.14))
+    t.body([(-0.72, 0.24), (0.60, 0.20), (0.84, 0.44), (0.50, 0.56), (0.40, 0.82), (-0.18, 0.82), (-0.72, 0.60)])
+    t.put(moved(box((0, 0, 0), 0.40, 0.05, 0.34), multiply(translation((0, 0.22, -0.96)), rotation(24, 0, 0))), t.color)
+    t.round_turret(0.235, 0.82, 1.08, stretch=1.0, top=0.90)
+    t.f.put('turret', ball((0, 1.09, 0.14), 0.11, 0.075, 0.11, 7, 3), t.color)
+    t.gun(0.36, 0.030, mantlet=(0.15, 0.15, 0.08))
+    t.marks(0.14, 0.95, 0.085, 0.236)
+    stowage(t, -0.50, 0.68)
+    return t.finish()
+
+
+def a7v():
+    """German box on tracks, guns all round"""
+    t = Tank([-0.66, -0.40, -0.13, 0.13, 0.40, 0.66], 0.10, 0.36, 0.20, 0.98, -0.98, 0.34, FIELD_GREY, 0.88, (0, 0.52, 1.52), (0, 1.0, 0.0), recoil=0.10)
+    t.body([(-1.02, 0.22), (1.02, 0.22), (1.18, 0.52), (1.00, 0.92), (-1.00, 0.92), (-1.18, 0.52)], 0.50)
+    t.f.put('turret', box((0, 1.02, 0.0), 0.50, 0.22, 0.50), t.color)
+    t.f.put('turret', box((0, 1.03, 0.255), 0.34, 0.045, 0.012), (0.06, 0.06, 0.06))
+    t.gun(1.10, 0.034, mantlet=(0.18, 0.18, 0.06))
+    for s in (-1, 1):
+        for z in (-0.50, 0.50): t.put(tube((s * 0.50, 0.60, z), (s * 0.68, 0.60, z), 0.034, 0.022, 6), GUNMETAL)
+        t.panel(s * 0.505, 0.60, 0.0, 0.014, 0.26, 0.26)
+        t.panel(s * 0.512, 0.60, 0.0, 0.014, 0.13, 0.13, team=NATION2)
+    return t.finish()
+
+
+# --- Second World War
+
+def sherman():
+    """American M4: tall rounded hull, cast turret, three bogies a side"""
+    t = Tank([-0.72, -0.48, -0.14, 0.10, 0.44, 0.68], 0.12, 0.43, 0.20, 1.10, -1.06, 0.46, OLIVE, 0.86, (0, 0.95, 1.42), (0, 0.82, 0.04))
+    t.body([(-1.06, 0.40), (-0.96, 0.24), (0.86, 0.20), (1.10, 0.38), (1.08, 0.50), (0.68, 0.80), (-0.86, 0.80), (-1.08, 0.66)], 0.36)
+    for s in (-1, 1): t.put(box((s * 0.42, 0.64, -0.12), 0.22, 0.30, 1.60), t.color)
+    t.round_turret(0.34, 0.80, 1.10, -0.02, 1.22, 0.80)
+    t.f.put('turret', box((0, 0.98, -0.42), 0.36, 0.20, 0.22), t.color)
+    t.gun(0.42, 0.042, mantlet=(0.36, 0.22, 0.12))
+    t.cupola(0.13, 1.09, -0.08); t.machine_gun(0.13, 1.16, -0.02)
+    # White star, as on every Allied tank, over a disc in the nation's colour
+    for s in (-1, 1):
+        where = multiply(translation((s * 0.535, 0.65, 0.02)), rotation(0, 90 * s, 0))
+        t.put(moved(plate(ring_points(0.125, 0.125, 9), 0.012), where), WHITE, NATION1)
+        star = [(0.10 * cos(pi / 2 + pi * i / 5) * (1 if i % 2 == 0 else 0.42), 0.10 * sin(pi / 2 + pi * i / 5) * (1 if i % 2 == 0 else 0.42)) for i in range(10)]
+        t.put(moved(plate(star, 0.020), where), (0.95, 0.95, 0.93))
+    stowage(t, -0.94, 0.80)
+    return t.finish()
+
+
+def t34():
+    """Soviet T-34/85: sloped on all sides, five large wheels, spare fuel drums"""
+    t = Tank([-0.76, -0.38, 0.0, 0.38, 0.76], 0.185, 0.42, 0.22, 1.12, -1.14, 0.46, RUSSIAN, 0.86, (0, 0.88, 1.62), (0, 0.74, 0.24))
+    t.body([(-1.14, 0.46), (-0.90, 0.22), (0.86, 0.22), (1.14, 0.44), (0.62, 0.74), (-0.72, 0.74)], 0.32)
+    for s in (-1, 1): t.put(skin([[(s * 0.54, 0.47, z), (s * 0.34, 0.74, z * 0.86)] for z in (-1.0, 0.86)], close=False, caps=False), t.color)
+    t.turret_shell([(-0.17, 0.74), (0.17, 0.74), (0.32, 0.44), (0.32, 0.02), (0.20, -0.34), (-0.20, -0.34), (-0.32, 0.02), (-0.32, 0.44)], 0.74, 1.02, 0.82)
+    t.gun(0.66, 0.045, mantlet=(0.26, 0.20, 0.16))
+    t.cupola(-0.11, 1.01, 0.02)
+    t.marks(0.20, 0.88, 0.085, 0.315)
+    for z in (-0.28, -0.72): t.put(tube((-0.47, 0.64, z - 0.16), (-0.47, 0.64, z + 0.16), 0.085, 0.085, 8), scale(t.color, 0.85))
+    stowage(t, -0.86, 0.72)
+    return t.finish()
+
+
+def panther():
+    """German Panther: long gun, sloped glacis, interleaved wheels, side skirts, dark yellow with green stripes"""
+    t = Tank([-0.80, -0.52, -0.24, 0.04, 0.32, 0.60, 0.88], 0.185, 0.46, 0.24, 1.22, -1.22, 0.46, SAND, 0.86, (0, 0.95, 1.98), (0, 0.80, 0.02), recoil=0.18)
+    t.body([(-1.22, 0.74), (-1.02, 0.24), (0.94, 0.22), (1.22, 0.42), (0.70, 0.80), (-1.10, 0.80)], 0.36)
+    for s in (-1, 1):
+        t.put(skin([[(s * 0.60, 0.50, z), (s * 0.40, 0.80, z * 0.94)] for z in (-1.14, 0.90)], close=False, caps=False), t.color)
+        for i in range(5): t.put(box((s * 0.590, 0.43, -0.80 + 0.40 * i), 0.016, 0.17, 0.37), scale(t.color, 0.92 if i % 2 else 0.80))
+        for z in (-0.90, -0.40, 0.10, 0.60): t.put([flat((s * 0.605, 0.51, z), (s * 0.605, 0.51, z + 0.16), (s * 0.408, 0.80, z + 0.06))], (0.34, 0.40, 0.24))
+    t.turret_shell([(-0.20, 0.44), (0.20, 0.44), (0.32, 0.18), (0.32, -0.34), (0.22, -0.50), (-0.22, -0.50), (-0.32, -0.34), (-0.32, 0.18)], 0.80, 1.08, 0.80)
+    t.gun(0.48, 0.040, brake=1.75, mantlet=(0.40, 0.20, 0.14))
+    t.cupola(-0.12, 1.07, -0.16, 0.10, 0.10)
+    # Balkenkreuz in the nation's colours
+    for s in (-1, 1):
+        for w, h, team, x in ((0.21, 0.075, NATION1, 0.318), (0.075, 0.21, NATION1, 0.318), (0.17, 0.035, NATION2, 0.326), (0.035, 0.17, NATION2, 0.326)): t.f.put('turret', box((s * x, 0.93, -0.10), 0.014, h, w), WHITE, team)
+    for x in (-0.18, 0.18): t.put(tube((x, 0.56, -1.24), (x, 0.80, -1.28), 0.040, 0.040, 6), IRON)
+    stowage(t, -0.86, 0.80)
+    return t.finish()
+
+
+def churchill():
+    """British infantry tank: long, low, tracks right round, many little wheels"""
+    t = Tank([-0.80, -0.60, -0.40, -0.20, 0.0, 0.20, 0.40, 0.60, 0.80], 0.080, 0.44, 0.20, 1.22, -1.20, 0.56, BRONZE_GREEN, 0.86, (0, 0.94, 1.36), (0, 0.76, 0.12))
+    t.body([(-1.06, 0.24), (1.00, 0.24), (1.08, 0.50), (0.84, 0.56), (0.80, 0.76), (-0.62, 0.76), (-1.10, 0.62)], 0.34)
+    for s in (-1, 1): t.put(box((s * 0.545, 0.36, 0.0), 0.014, 0.18, 1.70), t.color)
+    t.turret_shell([(-0.28, 0.50), (0.28, 0.50), (0.35, 0.36), (0.35, -0.16), (0.27, -0.28), (-0.27, -0.28), (-0.35, -0.16), (-0.35, 0.36)], 0.76, 1.10, 0.94)
+    t.gun(0.46, 0.040, brake=1.6, mantlet=(0.26, 0.26, 0.08))
+    t.cupola(0.14, 1.10, 0.02)
+    t.marks(0.12, 0.93, 0.095, 0.352)
+    stowage(t, -0.80, 0.70)
+    return t.finish()
+
+
+def chi_ha():
+    """Japanese Type 97: small, riveted, hoop aerial round the turret, bands of camouflage"""
+    t = Tank([-0.66, -0.38, -0.12, 0.14, 0.40, 0.66], 0.135, 0.38, 0.18, 1.02, -1.00, 0.44, (0.56, 0.50, 0.30), 0.92, (0.04, 0.90, 0.98), (0.04, 0.76, 0.10))
+    t.body([(-1.00, 0.40), (-0.86, 0.22), (0.84, 0.22), (1.00, 0.42), (0.62, 0.54), (0.46, 0.76), (-0.52, 0.76), (-0.96, 0.62)], 0.32)
+    for s in (-1, 1): t.put(box((s * 0.36, 0.60, -0.08), 0.14, 0.22, 1.0), t.color)
+    for z, c in ((-0.40, (0.34, 0.38, 0.22)), (0.18, (0.44, 0.28, 0.17))):
+        for s in (-1, 1): t.put(box((s * 0.434, 0.60, z), 0.012, 0.20, 0.20), c)
+    t.round_turret(0.29, 0.76, 1.02, stretch=1.05, top=0.88)
+    t.gun(0.40, 0.036, mantlet=(0.20, 0.17, 0.10))
+    for i in range(10):
+        a, b = 2 * pi * i / 10, 2 * pi * (i + 1) / 10
+        t.f.put('turret', tube((0.04 + 0.33 * cos(a), 1.10, 0.10 + 0.34 * sin(a)), (0.04 + 0.33 * cos(b), 1.10, 0.10 + 0.34 * sin(b)), 0.014, 0.014, 4, caps=False), GUNMETAL)
+    t.marks(0.10, 0.90, 0.090, 0.318)
+    stowage(t, -0.72, 0.70)
+    return t.finish()
+
+
+def char_b1():
+    """French Char B1 bis: great tracks, a small turret and a howitzer in the hull"""
+    t = Tank([-0.76, -0.54, -0.32, -0.10, 0.12, 0.34, 0.56, 0.78], 0.095, 0.42, 0.20, 1.18, -1.14, 0.64, (0.40, 0.46, 0.34), 0.86, (0, 1.14, 0.96), (0, 0.92, 0.18))
+    t.body([(-1.04, 0.26), (0.96, 0.24), (1.14, 0.46), (0.96, 0.66), (0.56, 0.92), (-0.38, 0.92), (-1.06, 0.72)], 0.33)
+    for s in (-1, 1): t.put(box((s * 0.528, 0.38, 0.0), 0.014, 0.30, 1.76), scale(t.color, 0.9))
+    t.put(tube((0.16, 0.52, 0.92), (0.16, 0.54, 1.34), 0.050, 0.042, 7), GUNMETAL)
+    t.round_turret(0.25, 0.92, 1.20, stretch=1.1, top=0.84)
+    t.cupola(0, 1.19, 0.12, 0.10, 0.09)
+    t.gun(0.44, 0.032, mantlet=(0.18, 0.16, 0.10))
+    t.marks(0.18, 1.06, 0.080, 0.245)
+    t.put(box((-0.535, 0.40, 0.45), 0.012, 0.22, 0.30), (0.52, 0.36, 0.20))
+    stowage(t, -0.80, 0.82)
+    return t.finish()

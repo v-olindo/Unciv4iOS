@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.models
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.VertexAttributes
 import com.badlogic.gdx.graphics.g3d.Model
 import com.badlogic.gdx.graphics.g3d.ModelInstance
 import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader
@@ -14,6 +15,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.math.collision.BoundingBox
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.JsonReader
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
@@ -54,7 +56,7 @@ class UnitModel(private val model: Model) : Disposable {
     /** Long models, such as ships and chariots, rest with their side to the player */
     val isBroadside = instance.getNode("broadside") != null
 
-    private val bounds = part.meshPart.mesh.calculateBoundingBox()
+    private val bounds = measure()
     val height get() = bounds.max.y
 
     init {
@@ -79,6 +81,20 @@ class UnitModel(private val model: Model) : Disposable {
         part.meshPart.mesh.render(shader, GL20.GL_TRIANGLES, part.meshPart.offset, part.meshPart.size)
     }
 
+    /** Size at rest, without what only appears for a moment: flashes, smoke and shots */
+    private fun measure(): BoundingBox {
+        val hidden = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
+        val mesh = part.meshPart.mesh
+        val stride = mesh.vertexSize / 4
+        val boneAt = mesh.getVertexAttribute(VertexAttributes.Usage.BoneWeight).offset / 4
+        val vertices = FloatArray(mesh.numVertices * stride)
+        mesh.getVertices(vertices)
+        val out = BoundingBox().inf()
+        for (at in vertices.indices step stride)
+            if (vertices[at + boneAt].toInt() !in hidden) out.ext(vertices[at], vertices[at + 1], vertices[at + 2])
+        return out
+    }
+
     /** Width and depth on the map when turned by [heading] degrees */
     fun footprint(heading: Float, out: Vector2): Vector2 {
         val sin = abs(MathUtils.sinDeg(heading))
@@ -89,6 +105,8 @@ class UnitModel(private val model: Model) : Disposable {
     override fun dispose() = model.dispose()
 
     companion object {
+        private val PASSING = setOf("flash", "smoke", "shot")
+
         private fun findPart(node: Node): NodePart? = node.parts.firstOrNull() ?: node.children.firstNotNullOfOrNull { findPart(it) }
     }
 }
@@ -110,7 +128,6 @@ class UnitModels : Disposable {
     }
 
     fun find(unit: ForeignMapUnitView): UnitModel? {
-        if (unit.isAirUnit()) return null
         val nation = unit.civName
         if (unit.isEmbarked()) {
             // Sprites have a ship for each age; the models are for the age of oars

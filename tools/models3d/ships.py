@@ -207,3 +207,61 @@ def broadside(f, stations, x_at, y, size=0.62):
     import guns
     for s in (-1, 1):
         for z in stations: guns.muzzle_flash(f, (s * (x_at(z) + 0.05), y, z), size * 0.5, toward=(s, 0, 0))
+
+
+# --- Steel warships
+
+SEA_GREY, DECK = (0.56, 0.60, 0.64), (0.62, 0.50, 0.36)
+
+
+def steel_hull(f, st, color=SEA_GREY, deck=DECK, band=True):
+    hull(f, st, color, WHITE if band else color, NATION1 if band else PLAIN, (0.44, 0.15, 0.13), deck, deck_drop=0.02, band_height=0.035)
+
+
+def gun_turret(f, z, y, facing=1, barrels=3, size=1.0, color=SEA_GREY, flash=True, bone='hull'):
+    """Armoured gun house with its barrels, and the flash in front of them"""
+    import guns
+    w, l, h = 0.155 * size, 0.25 * size, 0.105 * size
+    f.put(bone, tube((0, y - 0.05, z), (0, y + 0.01, z), w * 1.05, w * 1.05, 9), scale(color, 0.85))
+    plan = [(-w * 0.72, l * 0.62), (w * 0.72, l * 0.62), (w, l * 0.10), (w * 0.86, -l * 0.62), (-w * 0.86, -l * 0.62), (-w, l * 0.10)]
+    rows = [[(x, y, z + facing * dz) for x, dz in plan], [(x * 0.9, y + h, z + facing * (dz * 0.88 - 0.01)) for x, dz in plan]]
+    f.put(bone, skin(rows, caps=False), color)
+    top = rows[1]
+    f.put(bone, [tuple((p, (0, 1, 0)) for p in ((0, y + h, z), a, b)) for a, b in zip(top, top[1:] + top[:1])], scale(color, 1.12))
+    for i in range(barrels):
+        x = (i - (barrels - 1) / 2) * 0.080 * size
+        f.put(bone, tube((x, y + h * 0.5, z + facing * l * 0.5), (x, y + h * 0.85, z + facing * (l * 0.5 + 0.34 * size)), 0.021 * size, 0.016 * size, 5), scale(color, 0.72))
+    if flash: guns.muzzle_flash(f, (0, y + h * 0.9, z + facing * (l * 0.5 + 0.36 * size)), 0.75 * size, toward=(0, 0.1, facing))
+
+
+def funnel(f, z, y, h, r=0.075, rake=-0.04, color=SEA_GREY, smoke=True):
+    f.put('hull', tube((0, y, z), (0, y + h, z + rake), r * 1.15, r, 9), color)
+    f.put('hull', tube((0, y + h * 0.80, z + rake * 0.8), (0, y + h + 0.012, z + rake), r * 1.07, r * 1.05, 9), (0.13, 0.13, 0.14))
+    if smoke:
+        for i, (dy, dz, k) in enumerate(((0.07, -0.05, 0.8), (0.16, -0.16, 1.0), (0.25, -0.32, 1.25))): f.put('sail', ball((0.02 * i, y + h + dy, z + rake + dz), r * k, r * k * 0.8, r * k, 6, 4), (0.44, 0.43, 0.44))
+
+
+def blocks(f, items, color=SEA_GREY):
+    """Superstructure: (z, y, width, height, length)"""
+    for z, y, w, h, l in items: f.put('hull', box((0, y + h / 2, z), w, h, l), color)
+
+
+def windows(f, z, y, w, facing=1): f.put('hull', box((0, y, z), w, 0.022, 0.010), (0.10, 0.13, 0.17))
+
+
+def lattice_mast(f, z, y, top, arms=0.16, radar=False, color=SEA_GREY):
+    f.put('hull', tube((0, y, z), (0, top, z - 0.03), 0.018, 0.010, 5), color)
+    f.put('hull', tube((-arms, y + (top - y) * 0.70, z - 0.02), (arms, y + (top - y) * 0.70, z - 0.02), 0.008, 0.008, 3), color)
+    if radar: f.put('hull', box((0, top - 0.02, z - 0.02), 0.19, 0.065, 0.018), scale(color, 0.75))
+
+
+def lifeboats(f, zs, x, y):
+    for s in (-1, 1):
+        for z in zs: f.put('hull', ball((s * x, y, z), 0.028, 0.026, 0.080, 6, 3), (0.90, 0.88, 0.82))
+
+
+def secondary(f, zs, x, y, color=SEA_GREY):
+    for s in (-1, 1):
+        for z in zs:
+            f.put('hull', ball((s * x, y, z), 0.045, 0.040, 0.050, 6, 3), color)
+            f.put('hull', tube((s * x, y + 0.01, z), (s * (x + 0.10), y + 0.04, z + 0.02), 0.009, 0.007, 4), scale(color, 0.7))

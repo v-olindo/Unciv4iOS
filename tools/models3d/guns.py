@@ -261,3 +261,140 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
     up = tuple(sum(v) for v in zip((0, 0.66, 0.40), (0, 0.03 + sin(-tilt * pi / 180) * length, cos(tilt * pi / 180) * length)))
     muzzle_flash(f, up, 1.0, toward=(0, sin(-tilt * pi / 180), cos(tilt * pi / 180)))
     for i in range(3): f.put('frame', tube((0.34 + 0.08 * i, 0.0, -0.32), (0.34 + 0.08 * i, 0.22, -0.32), 0.034, 0.030, 6), BRONZE)
+
+
+# --- 20th century infantry
+
+def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None):
+    """Drab uniform; the nation shows in broad armbands and the blanket roll on the pack"""
+    tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or color, collar_team=PLAIN, length=length, buttons=False, pack=False)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, tube((s * 0.222, 1.37, 0), (s * 0.231, 1.26, 0), 0.087, 0.082, 7, caps=False), WHITE, NATION1)
+        f.put('torso', box((s * 0.085, 1.30, 0.145), 0.030, 0.34, 0.030), webbing)
+        f.put('hips', box((s * 0.125, 0.965, 0.150), 0.10, 0.080, 0.050), webbing)
+    if pack:
+        f.put('torso', box((0, 1.26, -0.215), 0.27, 0.27, 0.13), scale(webbing, 0.85))
+        f.put('torso', tube((-0.19, 1.43, -0.215), (0.19, 1.43, -0.215), 0.062, 0.062, 7), WHITE, NATION1)
+        f.put('hips', ball((-0.16, 0.92, -0.13), 0.060, 0.070, 0.045, 6, 3), webbing)
+
+
+def _helmet_band(f, y=1.690, r=0.126, team=NATION2): f.put('head', tube((0, y, 0.0), (0, y + 0.026, -0.002), r, r * 0.985, 9, 1.06, caps=False), WHITE, team)
+
+
+def brodie(f, color=(0.40, 0.40, 0.30)):
+    """British: a shallow soup plate"""
+    f.put('head', ball((0, 1.715, 0), 0.118, 0.085, 0.124, 9, 4), color)
+    f.put('head', tube((0, 1.690, 0), (0, 1.722, 0), 0.190, 0.120, 10), color)
+    _helmet_band(f, 1.722, 0.119)
+
+
+def stahlhelm(f, color=(0.38, 0.41, 0.39)):
+    """German: deep over ears and neck"""
+    f.put('head', ball((0, 1.715, -0.006), 0.124, 0.108, 0.132, 9, 4), color)
+    f.put('head', tube((0, 1.600, -0.030), (0, 1.720, -0.006), 0.156, 0.124, 9, 1.0, caps=False), color)
+    f.put('head', moved(plate([(-0.115, 0), (0.115, 0), (0.085, 0.060), (-0.085, 0.060)], 0.012), multiply(translation((0, 1.690, 0.112)), rotation(74, 0, 0))), color)
+    _helmet_band(f, 1.728, 0.124)
+
+
+def adrian(f, color=(0.42, 0.48, 0.58)):
+    """French: bowl with a crest and a brim"""
+    f.put('head', ball((0, 1.712, -0.004), 0.116, 0.108, 0.124, 9, 4), color)
+    f.put('head', tube((0, 1.682, 0.0), (0, 1.712, 0.0), 0.158, 0.120, 9, 1.08), color)
+    f.put('head', box((0, 1.815, -0.012), 0.022, 0.030, 0.19), color)
+    f.put('head', ball((0, 1.755, 0.108), 0.034, 0.034, 0.012, 6, 3), GOLD)
+    _helmet_band(f, 1.706, 0.121)
+
+
+def m1_helmet(f, color=(0.36, 0.40, 0.25), net=False):
+    """American, and most armies after 1945"""
+    f.put('head', ball((0, 1.712, -0.002), 0.126, 0.118, 0.136, 9, 4), color)
+    f.put('head', tube((0, 1.664, 0.004), (0, 1.700, 0.0), 0.142, 0.128, 9, 1.08), color)
+    _helmet_band(f, 1.700, 0.130)
+
+
+def ssh_helmet(f, color=(0.34, 0.40, 0.26)):
+    """Soviet: rounder, with a flared skirt"""
+    f.put('head', ball((0, 1.722, -0.002), 0.124, 0.118, 0.130, 9, 4), color)
+    f.put('head', tube((0, 1.655, 0.0), (0, 1.715, 0.0), 0.150, 0.124, 9, 1.06, caps=False), color)
+    f.put('head', moved(plate([(0.040 * cos(pi / 2 + pi * i / 5) * (1 if i % 2 == 0 else 0.42), 0.040 * sin(pi / 2 + pi * i / 5) * (1 if i % 2 == 0 else 0.42)) for i in range(10)], 0.012), multiply(translation((0, 1.755, 0.122)), rotation(-12, 0, 0))), WHITE, NATION1)
+    _helmet_band(f, 1.700, 0.128)
+
+
+def type90(f, color=(0.56, 0.50, 0.32)):
+    """Japanese: helmet over a field cap with neck flaps"""
+    f.put('head', ball((0, 1.722, -0.002), 0.120, 0.112, 0.126, 9, 4), color)
+    f.put('head', tube((0, 1.672, 0.0), (0, 1.705, 0.0), 0.140, 0.122, 9, 1.05), color)
+    for x in (-0.085, 0.0, 0.085): f.put('head', moved(plate([(-0.036, -0.18), (0.036, -0.18), (0.040, 0.0), (-0.040, 0.0)], 0.010), multiply(translation((x, 1.67, -0.110 + abs(x) * 0.3)), rotation(8, -x * 200, 0))), (0.72, 0.64, 0.42))
+    _helmet_band(f, 1.704, 0.124)
+
+
+def smg(f, drum=False, wood=(0.44, 0.28, 0.16)):
+    at = _level()
+    f.hold('foreR', tube((0, 0.012, -0.06), (0, 0.012, 0.40), 0.022, 0.020, 7), GUNMETAL, at=at)
+    f.hold('foreR', tube((0, 0.012, 0.38), (0, 0.012, 0.50), 0.014, 0.014, 5), GUNMETAL, at=at)
+    f.hold('foreR', moved(box((0, 0, 0), 0.034, 0.080, 0.24), multiply(translation((0, -0.036, -0.18)), rotation(-12, 0, 0))), wood, at=at)
+    f.hold('foreR', tube((-0.022, -0.075, 0.16), (0.022, -0.075, 0.16), 0.070, 0.070, 8) if drum else box((0, -0.085, 0.16), 0.024, 0.15, 0.045), GUNMETAL, at=at)
+    _flash(f, at, 0.50, 0.7, False)
+
+
+def assault_rifle(f, kind='western'):
+    at = _level()
+    furniture = (0.16, 0.17, 0.17) if kind == 'western' else (0.52, 0.32, 0.16)
+    f.hold('foreR', box((0, 0.010, 0.06), 0.034, 0.060, 0.30), GUNMETAL, at=at)
+    f.hold('foreR', box((0, 0.006, 0.30), 0.036, 0.050, 0.20), furniture, at=at)
+    f.hold('foreR', tube((0, 0.012, 0.38), (0, 0.012, 0.58), 0.013, 0.012, 5), GUNMETAL, at=at)
+    f.hold('foreR', moved(box((0, 0, 0), 0.032, 0.080, 0.20), multiply(translation((0, -0.022, -0.17)), rotation(-8, 0, 0))), furniture, at=at)
+    f.hold('foreR', moved(box((0, 0, 0), 0.024, 0.16, 0.048), multiply(translation((0, -0.090, 0.13)), rotation(18 if kind != 'western' else 8, 0, 0))), GUNMETAL, at=at)
+    if kind == 'western': f.hold('foreR', box((0, 0.062, 0.04), 0.020, 0.030, 0.13), GUNMETAL, at=at)
+    else: f.hold('foreR', tube((0, 0.050, 0.20), (0, 0.040, 0.40), 0.010, 0.010, 4), GUNMETAL, at=at)
+    _flash(f, at, 0.58, 0.7, False)
+
+
+def machine_gun_post(f, water_cooled=True, color=(0.36, 0.38, 0.30)):
+    """Heavy machine gun on a tripod behind sandbags"""
+    y = 0.62
+    f.put('barrel', tube((0, y, 0.02), (0, y, 0.62), 0.062 if water_cooled else 0.030, 0.062 if water_cooled else 0.024, 8), color)
+    f.put('barrel', tube((0, y, 0.60), (0, y, 0.74), 0.024, 0.030, 6), GUNMETAL)
+    f.put('barrel', box((0, y, -0.12), 0.10, 0.13, 0.30), GUNMETAL)
+    f.put('barrel', box((0.17, y - 0.02, -0.06), 0.24, 0.018, 0.075), GOLD)
+    f.put('barrel', box((0.28, y - 0.10, -0.06), 0.13, 0.13, 0.17), WHITE, NATION1)
+    for x, z in ((-0.30, 0.34), (0.30, 0.34), (0.0, -0.46)): f.put('frame', tube((0, y - 0.05, 0.05), (x, 0.0, z), 0.026, 0.022, 5), color)
+    sand = (0.74, 0.66, 0.48)
+    for row, n in ((0, 5), (1, 4)):
+        for i in range(n):
+            a = (i - (n - 1) / 2) * 0.42
+            x, z = 0.78 * sin(a), 0.72 * cos(a) - 0.12
+            f.put('frame', moved(ball((0, 0, 0), 0.155, 0.075, 0.095, 6, 3), multiply(translation((x, 0.07 + 0.125 * row, z)), rotation(0, a * 57, 0))), sand if (i + row) % 2 else scale(sand, 0.9))
+    f.put('axleF', tube((-0.03, 0.10, 0.44), (0.03, 0.10, 0.44), 0.01, 0.01, 3), GUNMETAL)
+    f.put('axleB', tube((-0.03, 0.10, -0.44), (0.03, 0.10, -0.44), 0.01, 0.01, 3), GUNMETAL)
+    muzzle_flash(f, (0, y, 0.74), 0.6)
+
+
+def flak(f, color=(0.40, 0.43, 0.34), twin=True):
+    """Automatic anti-aircraft gun on a cross mount, barrels to the sky"""
+    lay = lambda solid: moved(solid, multiply(translation((0, 0.74, 0.0)), rotation(-48, 0, 0)))
+    for a in (45, 135, 225, 315):
+        x, z = 0.72 * cos(a * pi / 180), 0.62 * sin(a * pi / 180)
+        f.put('frame', tube((0, 0.16, 0), (x, 0.05, z), 0.050, 0.040, 5), color)
+        f.put('frame', tube((x, 0.0, z), (x, 0.05, z), 0.095, 0.080, 7), color)
+    f.put('frame', tube((0, 0.10, 0), (0, 0.42, 0), 0.24, 0.17, 9), color)
+    for s in (-1, 1): f.put('frame', box((s * 0.19, 0.60, 0.0), 0.055, 0.46, 0.24), color)
+    for x in ((-0.075, 0.075) if twin else (0,)):
+        f.put('barrel', lay(tube((x, 0, 0.10), (x, 0, 1.00), 0.036, 0.024, 7)), GUNMETAL)
+        f.put('barrel', lay(tube((x, 0, 0.99), (x, 0, 1.10), 0.034, 0.044, 7)), GUNMETAL)
+        f.put('barrel', lay(box((x, 0.10, -0.02), 0.05, 0.14, 0.11)), GOLD)
+    f.put('barrel', lay(box((0, 0, -0.10), 0.27, 0.17, 0.42)), color)
+    f.put('frame', skin([[(-0.44, 0.46, 0.22), (0.44, 0.46, 0.22)], [(-0.40, 0.98, 0.14), (0.40, 0.98, 0.14)]], close=False, caps=False), color)
+    for s in (-1, 1): f.put('frame', box((s * 0.29, 0.74, 0.20), 0.18, 0.18, 0.02), WHITE, NATION1)
+    f.put('axleF', tube((-0.03, 0.10, 0.44), (0.03, 0.10, 0.44), 0.01, 0.01, 3), GUNMETAL)
+    f.put('axleB', tube((-0.03, 0.10, -0.44), (0.03, 0.10, -0.44), 0.01, 0.01, 3), GUNMETAL)
+    c, s_ = cos(48 * pi / 180), sin(48 * pi / 180)
+    muzzle_flash(f, (0, 0.74 + 1.10 * s_, 1.10 * c), 0.7, toward=(0, s_, c))
+
+
+def anti_tank_gun(f, color=(0.40, 0.43, 0.34)):
+    """Low, long-barrelled gun behind a wide sloped shield"""
+    howitzer(f, color, length=1.05, radius=0.27, shield=False, bore=0.040, tilt=-3)
+    f.put('barrel', tube((0, 0.735, 1.42), (0, 0.742, 1.56), 0.075, 0.075, 8), scale(color, 0.7))
+    f.put('frame', skin([[(-0.56, 0.24, 0.66), (0.56, 0.24, 0.66)], [(-0.50, 0.90, 0.40), (0.50, 0.90, 0.40)]], close=False, caps=False), color)
+    for s in (-1, 1): f.put('frame', skin([[(s * 0.20, 0.46, 0.59), (s * 0.44, 0.46, 0.59)], [(s * 0.20, 0.70, 0.495), (s * 0.44, 0.70, 0.495)]], close=False, caps=False), WHITE, NATION1)
