@@ -27,7 +27,13 @@ import kotlin.math.sqrt
  *
  *  A new WorldScreen is created every turn. The scene is kept across them through [obtain], so only what changed is rebuilt.
  */
-internal class Map3DScene private constructor(private val key: String, gameInfo: GameInfo) : Disposable {
+internal class Map3DScene private constructor(
+    private val key: String, gameInfo: GameInfo,
+    /** Everything on the GPU that lives as long as the scene. Given from outside so that it can be freed if the constructor fails halfway. */
+    private val owned: ArrayList<Disposable>
+) : Disposable {
+    private fun <T : Disposable> own(resource: T): T = resource.also { owned.add(it) }
+
 
     private class Chunk(val tiles: IntArray, val centerX: Float, val centerZ: Float, val halfWidth: Float, val halfDepth: Float) {
         var ground: Mesh? = null
@@ -54,11 +60,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     val grid = HexGrid3D(gameInfo.tileMap)
     val field = TerrainField(grid)
     val stats = Stats()
-    val models = UnitModels()
+    val models = own(UnitModels())
     /** Units and markers; refilled by the view */
-    val sprites = BillboardBatch()
-    val shadows = BillboardBatch()
-    private val fauna = Fauna(grid, field)
+    val sprites = own(BillboardBatch())
+    val shadows = own(BillboardBatch())
+    private val fauna = own(Fauna(grid, field))
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
@@ -66,30 +72,30 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
     private val decorator = TileDecorator(grid, field)
     private var quality = UncivGame.Current.settings.map3dQuality
-    private var shadowMap: ShadowMap? = if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null
-    private var shaders = Map3DShaders(isEconomical(), shadowMap != null)
-    private val fog = FogTexture(grid)
-    val paint = TilePaintTexture(grid)
-    private val shadowMask = ShadowMask(grid).apply { isContactOnly = shadowMap != null }
+    private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
+    private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
+    private val fog = own(FogTexture(grid))
+    val paint = own(TilePaintTexture(grid))
+    private val shadowMask = own(ShadowMask(grid)).apply { isContactOnly = shadowMap != null }
     /** Movement and attack arrows; refilled by the view */
-    val arrows = ArrowBuilder(field, grid)
-    private val detail = GeneratedTextures.createDetail()
+    val arrows = own(ArrowBuilder(field, grid))
+    private val detail = own(GeneratedTextures.createDetail())
     /** Made by tools/terrain3d. Not needed in Economy quality. */
     private var groundTextures: List<Texture> = emptyList()
     private fun loadGround() = listOf("Ground", "Water").map { name ->
-        Texture(Gdx.files.internal("Terrain3D/$name.png"), true).apply {
+        own(Texture(Gdx.files.internal("Terrain3D/$name.png"), true)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
         }
     }
     private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
-        Texture(it, true).apply {
+        own(Texture(it, true)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
         }
     }
     /** For shadows and dust */
-    val softDot = GeneratedTextures.createSoftDot()
+    val softDot = own(GeneratedTextures.createSoftDot())
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */
@@ -98,12 +104,15 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Which way each unit faces, by unit id, in degrees */
     val headings = HashMap<Int, Float>()
 
+    private var lastViewer: String? = null
+    private var lastTurn = 0
+
     private val chunks = ArrayList<Chunk>()
     private val chunkOfTile = IntArray(grid.size)
     private val scenerySignatures = IntArray(grid.size)
-    private val backdrop = Mesh(false, 4, 6, MeshWriter.position()).apply { setIndices(shortArrayOf(0, 1, 2, 0, 2, 3)) }
+    private val backdrop = own(Mesh(false, 4, 6, MeshWriter.position())).apply { setIndices(shortArrayOf(0, 1, 2, 0, 2, 3)) }
     private val backdropVertices = FloatArray(12)
-    private val screen = Mesh(true, 4, 6, MeshWriter.position()).apply {
+    private val screen = own(Mesh(true, 4, 6, MeshWriter.position())).apply {
         setVertices(floatArrayOf(-1f, -1f, 0f, 1f, -1f, 0f, 1f, 1f, 0f, -1f, 1f, 0f))
         setIndices(shortArrayOf(0, 1, 2, 0, 2, 3))
     }
@@ -146,6 +155,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         this.civView = civView
         this.strings = strings
         grid.tileMap = gameInfo.tileMap
+        // Seen by someone else, or in an older save of the same game: then nobody has walked from where they were before
+        val viewer = civView.getCiv().civID
+        if (viewer != lastViewer || gameInfo.turns !in lastTurn..lastTurn + 1) {
+            unitTiles.clear()
+            headings.clear()
+        }
+        lastViewer = viewer
+        lastTurn = gameInfo.turns
 
         field.refresh(gameInfo.tileMap.tileList) { tile ->
             // The change also reaches into the neighbours
@@ -241,10 +258,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Buffer to draw the scene into at reduced resolution */
     fun obtainSmallBuffer(width: Int, height: Int): FrameBuffer {
         smallBuffer?.let { if (it.width == width && it.height == height) return it }
-        smallBuffer?.dispose()
-        return FrameBuffer(Pixmap.Format.RGBA8888, width, height, true).also {
+        val old = smallBuffer
+        // If this fails, the old one is still there and freed with the scene
+        return FrameBuffer(Pixmap.Format.RGBA8888, max(1, width), max(1, height), true).also {
             it.colorBufferTexture.setFilter(TextureFilter.Linear, TextureFilter.Linear)
             smallBuffer = it
+            old?.dispose()
         }
     }
 
@@ -442,7 +461,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         return isUnfinished
     }
 
-    private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
+    private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / camera.detailDepth < DETAILED_PIXELS_PER_UNIT
 
     private var wasBare = false
     private var isShadowDue = false
@@ -450,10 +469,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     private fun changeQuality() {
         quality = UncivGame.Current.settings.map3dQuality
-        shaders.dispose()
-        shadowMap?.dispose()
-        shadowMap = if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null
-        shaders = Map3DShaders(isEconomical(), shadowMap != null)
+        // First the new, then away with the old: if one cannot be made, the scene is still whole and can be freed
+        val newShadowMap = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
+        val newShaders = own(Map3DShaders(isEconomical(), newShadowMap != null))
+        val old = listOfNotNull(shadowMap, shaders)
+        shadowMap = newShadowMap
+        shaders = newShaders
+        owned.removeAll(old)
+        for (resource in old) resource.dispose()
         // Scenery has some of the shadows in its colours
         shadowMask.isContactOnly = shadowMap != null
         groundBuilder = createGroundBuilder()
@@ -468,6 +491,14 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
         map.begin()
+        try {
+            drawCasters(map, isCoarse, isFar, drawModels)
+        } finally {
+            map.end() // Or all that follows would be drawn into it
+        }
+    }
+
+    private fun drawCasters(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
         (if (wasBare) noPaint else paint.texture).bind(3)
         fog.texture.bind(1)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
@@ -493,7 +524,6 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
         }
         drawModels(begin(shaders.modelDepth!!))
-        map.end()
     }
 
     private fun begin(shader: ShaderProgram, camera: Map3DCamera, time: Float): ShaderProgram {
@@ -601,15 +631,15 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         private set
 
     override fun dispose() {
+        if (isDisposed) return
         isDisposed = true
-        smallBuffer?.dispose()
-        if (isNoPaintUsed) noPaint.dispose()
-        for (texture in groundTextures) texture.dispose()
+        if (isNoPaintUsed) owned.add(noPaint)
+        smallBuffer?.let { owned.add(it) }
         for (chunk in chunks) {
-            chunk.ground?.dispose()
-            chunk.scenery?.dispose()
+            chunk.ground?.let { owned.add(it) }
+            chunk.scenery?.let { owned.add(Disposable { it.dispose() }) }
         }
-        for (disposable in listOfNotNull(shadowMap, buildingAtlas, models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop, screen)) disposable.dispose()
+        disposeAll(owned)
     }
 
     companion object {
@@ -629,18 +659,35 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             current?.let { if (it.key == key) return it }
             release()
             val start = System.nanoTime()
-            return Map3DScene(key, gameInfo).also {
-                current = it
-                Log.debug("3D map scene created in %s ms", (System.nanoTime() - start) / 1_000_000)
+            val owned = ArrayList<Disposable>()
+            return try {
+                Map3DScene(key, gameInfo, owned).also {
+                    current = it
+                    Log.debug("3D map scene created in %s ms", (System.nanoTime() - start) / 1_000_000)
+                }
+            } catch (ex: Throwable) {
+                disposeAll(owned)
+                throw ex
             }
+        }
+
+        /** Goes on if one of them fails, as may happen when the graphics context is in trouble */
+        private fun disposeAll(resources: MutableList<Disposable>) {
+            for (resource in resources) try {
+                resource.dispose()
+            } catch (ex: Throwable) {
+                Log.error("Cannot free a part of the 3D map", ex)
+            }
+            resources.clear()
         }
 
         /** The scene of this game if there is one, without making it */
         fun peek(gameInfo: GameInfo): Map3DScene? = current?.takeIf { it.grid.tileMap === gameInfo.tileMap }
 
         fun release() {
-            current?.dispose()
+            val old = current
             current = null
+            old?.dispose()
         }
     }
 }

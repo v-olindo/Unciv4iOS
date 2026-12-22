@@ -33,6 +33,8 @@ object DebugUtils {
 
     /** Make the 3D map's shaders fail to compile, to test falling back to the 2D map */
     var BREAK_3D_MAP: Boolean = false
+    /** Make the 3D map fail in the middle of a frame */
+    var BREAK_3D_MAP_WHILE_RUNNING: Boolean = false
 
     /** Simulate until this turn on the first "Next turn" button press.
      *  Does not update World View changes until finished.

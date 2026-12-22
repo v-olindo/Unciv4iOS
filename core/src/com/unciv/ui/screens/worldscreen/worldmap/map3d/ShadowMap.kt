@@ -135,7 +135,7 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
                 colorBufferTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
                 colorBufferTexture.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge)
             })
-        } catch (ex: IllegalStateException) {
+        } catch (ex: Throwable) { // also when memory runs out
             Log.error("No shadow map on this device", ex)
             null
         }

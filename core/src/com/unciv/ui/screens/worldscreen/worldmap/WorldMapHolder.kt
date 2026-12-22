@@ -40,6 +40,7 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.cancelBattleAnimation
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.prepareBattleAnimation
+import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.worldscreen.lens.LensMapLayer
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.ui.theme.PaperVeil
@@ -128,7 +129,35 @@ class WorldMapHolder(
         if (UncivGame.Current.settings.map3d) map3d = Map3DView.createOrNull(this, tileGroupMap)
         else Map3DView.releaseScene()
         addClickListener()
+        if (Map3DView.takeUntoldFailure()) Concurrency.runOnGLThread {
+            ToastPopup("The 3D map does not work here. The flat map is shown instead.", worldScreen, 5000)
+        }
     }
+
+    /** Makes the map anew, in 2D. Everything else on the screen stays as it is. */
+    internal fun replaceFailed3DMap(failed: Map3DView) {
+        // Not while it is being drawn or updated
+        Concurrency.runOnGLThread {
+            if (map3d !== failed || stage == null) return@runOnGLThread
+            map3d = null
+            clickListener?.let { removeListener(it) }
+            removeUnitActionOverlay()
+            val oldScrollX = scrollX
+            val oldScrollY = scrollY
+            tileGroups.clear()
+            addTiles()
+            reloadMaxZoom()
+            sizeChanged() // It has not, but the new map needs to be fitted in
+            validate()
+            scrollX = oldScrollX
+            scrollY = oldScrollY
+            updateVisualScroll()
+            updateCulling()
+            worldScreen.shouldUpdate = true
+        }
+    }
+
+    private var clickListener: UncivActorGestureListener? = null
 
     /** What a touch on the map landed on: a tile, or a city's button */
     private class MapTarget(val tileView: TileView, val isCityButton: Boolean)
@@ -181,6 +210,7 @@ class WorldMapHolder(
             }
         }
 
+        clickListener = listener
         if (map3d == null) tileGroupMap.addListener(listener) else addListener(listener)
     }
 
