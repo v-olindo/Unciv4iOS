@@ -13,7 +13,11 @@ import com.unciv.utils.DebugUtils
  *  @param hasShadowMap Take shadows from a [ShadowMap] instead of the baked [ShadowMask]
  */
 class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Disposable {
-    val terrain = compile("terrain", TERRAIN_VERTEX, TERRAIN_FRAGMENT)
+    /** Ground without water, with both, and open water: each reads only the textures it needs. By [TerrainField.Ground]. */
+    val terrain = TerrainField.Ground.entries.map { ground ->
+        val parts = (if (ground != TerrainField.Ground.Water) "#define HAS_LAND\n" else "") + (if (ground != TerrainField.Ground.Land) "#define HAS_WATER\n" else "")
+        compile("terrain $ground", TERRAIN_VERTEX, parts + TERRAIN_FRAGMENT)
+    }
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
     val decal = compile("decal", DECAL_VERTEX, DECAL_FRAGMENT)
@@ -26,7 +30,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
-        for (shader in listOfNotNull(terrain, backdrop, prop, decal, billboard, model, building, groundDepth, propDepth, modelDepth)) shader.dispose()
+        for (shader in terrain + listOfNotNull(backdrop, prop, decal, billboard, model, building, groundDepth, propDepth, modelDepth)) shader.dispose()
     }
 
     /** Also for shaders kept elsewhere: they can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
@@ -120,16 +124,13 @@ float isLit(vec2 texel, float depth) { return step(depth, dot(texture2D(u_shadow
 float sunlitAt(vec3 world, vec3 normal) {
     vec3 at = (u_shadowView * vec4(world + vec3(u_shadowShift, 0.0, 0.0) + normal * 0.022 + SUN * 0.012, 1.0)).xyz * 0.5 + 0.5;
     vec2 place = at.xy * u_shadowSize;
-    vec2 middle = floor(place) + 0.5;
-    vec2 b = place - middle + 0.5;
-    vec2 a = 1.0 - b;
-    // Nine readings, weighted so that the edge moves smoothly
-    float sum = isLit(middle, at.z)
-        + isLit(middle + vec2(-1.0, 0.0), at.z) * a.x + isLit(middle + vec2(1.0, 0.0), at.z) * b.x
-        + isLit(middle + vec2(0.0, -1.0), at.z) * a.y + isLit(middle + vec2(0.0, 1.0), at.z) * b.y
-        + isLit(middle + vec2(-1.0, -1.0), at.z) * a.x * a.y + isLit(middle + vec2(1.0, -1.0), at.z) * b.x * a.y
-        + isLit(middle + vec2(-1.0, 1.0), at.z) * a.x * b.y + isLit(middle + vec2(1.0, 1.0), at.z) * b.x * b.y;
-    return sum * 0.25;
+    // Four readings, weighted so that the edge moves smoothly
+    vec2 corner = floor(place - 0.5) + 0.5;
+    vec2 b = place - corner;
+    return mix(
+        mix(isLit(corner, at.z), isLit(corner + vec2(1.0, 0.0), at.z), b.x),
+        mix(isLit(corner + vec2(0.0, 1.0), at.z), isLit(corner + vec2(1.0, 1.0), at.z), b.x), b.y
+    );
 }
 float groundSunlitAt(vec3 world, vec3 normal) { return sunlitAt(world, normal); }
 float openSkyAt(vec3 world) { return 1.0 - 0.62 * bakedAt(world); }
@@ -144,9 +145,9 @@ float openSkyAt(vec3 world) { return 1.0; }
 vec3 lit(vec3 albedo, vec3 normal, float sunlit, float ao, float gloss, vec3 toEye) {
     float sun = max(dot(normal, SUN), 0.0) * sunlit * mix(1.0, ao, 0.3);
     // Blue from above, warm from the ground; a weak light from the player's side keeps faces and housefronts from going dark
-    vec3 sky = mix(vec3(0.21, 0.18, 0.13), vec3(0.40, 0.52, 0.74), normal.y * 0.5 + 0.5);
+    vec3 sky = mix(vec3(0.34, 0.31, 0.27), vec3(0.62, 0.78, 1.02), normal.y * 0.5 + 0.5);
     float fill = max(dot(normal, vec3(0.20, 0.30, 0.93)), 0.0);
-    vec3 light = vec3(2.70, 2.28, 1.66) * sun + (sky + vec3(0.24, 0.22, 0.20) * fill) * ao;
+    vec3 light = vec3(2.45, 2.16, 1.66) * sun + (sky + vec3(0.24, 0.22, 0.20) * fill) * ao;
     vec3 color = albedo * albedo * light;
 #ifndef ECONOMY
     float shine = max(dot(normal, normalize(SUN + toEye)), 0.0);
@@ -159,8 +160,10 @@ vec3 lit(vec3 albedo, vec3 normal, float sunlit, float ao, float gloss, vec3 toE
 
 // From amounts of light to colours. Bright things lose colour gently instead of being cut off.
 vec3 toned(vec3 light) {
-    vec3 x = light * 0.44;
-    return sqrt(clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0));
+    vec3 x = light * 0.56;
+    vec3 color = sqrt(clamp(x * (2.51 * x + 0.03) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0));
+    // The curve takes some of the colour away; this is a map to be read outdoors
+    return clamp(mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))), color, 1.07), 0.0, 1.0);
 }
 """
 
@@ -242,6 +245,7 @@ void main() {
     float drift = u_time * 0.010;
     float waveA = texture2D(u_detail, at * 0.75 + (broad.ra - 0.5) * 0.22 + vec2(drift, drift * 0.6)).a;
 #else
+#ifdef HAS_LAND
     // The height here and a step to either side: from that, how the surface leans
     const float STEP = 1.5 / 1024.0;
     vec4 height = texture2D(u_ground, at);
@@ -249,13 +253,22 @@ void main() {
     vec4 leanZ = height - texture2D(u_ground, at + vec2(0.0, STEP));
     // The same rock seen from the side, for cliffs
     float cliff = texture2D(u_ground, vec2(at.x + at.y, v_world.w * 0.42)).a;
+#endif
+#ifdef HAS_WATER
     vec2 bend = (broad.ra - 0.5) * 0.10;
     float drift = u_time * 0.012;
     vec4 waveA = texture2D(u_water, at + bend + vec2(drift, drift * 0.6));
     vec4 waveB = texture2D(u_water, at * 1.75 - bend + vec2(-drift * 0.8, drift * 1.1) + 0.37);
 #endif
+#endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
 
+    vec3 ground = vec3(v_world.x, max(v_world.y, 0.0), v_world.z);
+#ifndef HAS_LAND
+    vec3 land = v_color.rgb;
+    vec3 landLight = vec3(0.0);
+    float sunlit = groundSunlitAt(ground, vec3(0.0, 1.0, 0.0));
+#else
     // Land
     vec3 normal = vec3(v_shape.x, sqrt(max(0.0, 1.0 - dot(v_shape.xy, v_shape.xy))), v_shape.y);
     float steep = smoothstep(0.80, 0.55, normal.y);
@@ -276,16 +289,16 @@ void main() {
     material /= max(0.001, dot(material, vec4(1.0)));
     // Drier, lusher and mossy patches, several tiles across and smaller
     // Real meadows are far less green than one thinks
-    vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.70);
+    vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.84);
     green *= mix(vec3(0.84, 0.92, 0.80), vec3(1.08, 0.99, 0.84), smoothstep(0.20, 0.85, broad.r * 0.55 + broad.a * 0.45));
     green *= 0.70 + 0.46 * height.r + 0.16 * (broad.a - 0.5);
     vec3 earth = vec3(0.44, 0.36, 0.26) * (0.58 + 0.66 * height.g);
     // Earth shows where the grass is thin, in woods and where the slope is too steep for it. It lies lower, so grass covers its edges.
-    float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.55 + mask * 0.75 + smoothstep(0.93, 0.80, normal.y) * 0.8;
+    float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.75 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.90, 0.74, normal.y) * 0.8;
     green = mix(green, earth, smoothstep(0.35, 0.65, bare + (height.g - height.r) * 0.55));
     vec3 dune = land * (0.72 + 0.42 * height.b);
     vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.42 + 0.95 * height.a);
-    vec3 white = land * (0.92 + 0.12 * height.b);
+    vec3 white = land * (1.04 + 0.12 * height.b);
     // Cliffs: blocks in layers, bent and broken
     float strata = sin(v_world.w * 31.0 + broad.a * 6.0 + cliff * 2.4) * 0.5 + sin(v_world.w * 77.0 + broad.r * 5.0) * 0.25;
     vec3 wall = mix(vec3(0.50, 0.46, 0.41), land, 0.25) * (0.40 + 0.92 * cliff + 0.16 * strata);
@@ -298,7 +311,7 @@ void main() {
 #endif
     // Snow settles on high ground, less on cliffs
     float snow = smoothstep(0.96, 1.18, v_world.w + (fine.b - 0.5) * 0.40 + (broad.a - 0.5) * 0.25 - smoothstep(0.75, 0.45, normal.y) * 0.34);
-    land = mix(land, vec3(0.80, 0.83, 0.89), snow);
+    land = mix(land, vec3(0.90, 0.93, 0.98), snow);
     // Beach, but not around marsh pools or river banks
     float beach = smoothstep(0.075, 0.015, v_world.w + (fine.a - 0.5) * 0.05) * step(0.99, v_shape.z);
     land = mix(land, vec3(0.82, 0.75, 0.58) * (0.9 + 0.2 * fine.g), beach * (1.0 - material.w) * 0.85);
@@ -309,9 +322,9 @@ void main() {
     land = mix(land, land * vec3(0.72, 0.80, 0.62), bank * 0.7);
     // Mud at the water's edge
     land = mix(land, vec3(0.42, 0.35, 0.25), smoothstep(0.50, 0.42, v_shape.z + (fine.a - 0.5) * 0.10) * 0.55);
-    vec3 ground = vec3(v_world.x, max(v_world.y, 0.0), v_world.z);
     float sunlit = groundSunlitAt(ground, normal);
     vec3 landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), snow * 0.22 + wetSand * 0.35, u_toEye);
+#endif
 
     // Water
     float depth = max(-v_world.w, 0.0);
@@ -319,6 +332,7 @@ void main() {
     float wet = max(smoothstep(0.0, 0.012, depth), river);
     vec3 color = landLight;
     vec3 memory = drawing(land);
+#ifdef HAS_WATER
     if (wet > 0.0) {
         float deep = smoothstep(0.12, 0.66, depth);
 #ifdef ECONOMY
@@ -351,12 +365,12 @@ void main() {
         sea = mix(sea, mix(vec3(0.62, 0.74, 0.86), vec3(0.22, 0.42, 0.76), surface.y * surface.y), clamp(mirror * 1.6, 0.0, 0.7));
         vec3 half_ = normalize(SUN + u_toEye);
         vec3 crest = normalize(vec3(slope.x * 1.5, 1.0, slope.y * 1.5));
-        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 90.0) * 1.5 * sunlit * wind;
+        sea += vec3(1.0, 0.94, 0.82) * pow(max(dot(crest, half_), 0.0), 60.0) * 1.9 * sunlit * wind;
         // Lines of foam roll in and break up into lace; a little on the open sea where the wind is strong
         float roll = sin(depth * 60.0 + u_time * 0.9 + broad.a * 9.0);
         float shore = smoothstep(0.13, 0.0, depth) * smoothstep(-0.2, 1.0, roll) + smoothstep(0.030, 0.0, depth);
         float foam = smoothstep(0.55, 1.05, shore * 0.95 + waveA.b * 0.62) * (1.0 - river);
-        foam += smoothstep(0.93, 1.05, v_color.a * 0.55 + waveA.b * waveB.b * 0.75) * smoothstep(0.1, 0.3, depth) * 0.35 * u_near;
+        foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam, 0.0, 0.9)), wet);
 #endif
         // On the drawn map, a wash of ink that darkens out to sea
@@ -364,6 +378,7 @@ void main() {
         wash = mix(wash, vec3(0.38, 0.38, 0.33), smoothstep(0.030, 0.006, depth) * 0.45);
         memory = mix(memory, wash, wet);
     }
+#endif
 
     color = mix(memory, toned(color), smoothstep(0.30, 0.70, fog.g));
 

@@ -180,6 +180,31 @@ class TerrainField(private val grid: HexGrid3D) {
         return Look(color.r * 0.85f, color.g * 0.85f, color.b * 0.85f, grass = 0.5f, sand = 0.3f)
     }
 
+    enum class Ground { Land, Shore, Water }
+
+    /** What can be seen between the corners of a tile, whatever its neighbours do to it */
+    fun groundOf(tile: Int): Ground {
+        val isOpenWater = isDeep(tile)
+        for (k in 0 until 6) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor >= 0 && isDeep(neighbor) != isOpenWater) return Ground.Shore
+            if (neighbor >= 0 && !isOpenWater && isWet(neighbor)) return Ground.Shore
+        }
+        return if (isOpenWater) Ground.Water else if (isWet(tile)) Ground.Shore else Ground.Land
+    }
+
+    /** Under water all over */
+    private fun isDeep(tile: Int) = when (reliefs[tile]) {
+        Relief.Coast, Relief.Ocean, Relief.Lake -> true
+        else -> false
+    }
+
+    /** Partly under water, or crossed by a river */
+    private fun isWet(tile: Int) = rivers[tile] != 0 || when (reliefs[tile]) {
+        Relief.Ice, Relief.Atoll, Relief.Island, Relief.Marsh, Relief.Oasis -> true
+        else -> false
+    }
+
     fun isMountain(tile: Int) = reliefs[tile] == Relief.Mountain
     fun isHill(tile: Int) = reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 

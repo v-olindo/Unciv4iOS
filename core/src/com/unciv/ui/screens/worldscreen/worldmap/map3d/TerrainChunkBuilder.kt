@@ -22,18 +22,28 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
     private val sample = TerrainField.Sample()
     private val slope = TerrainField.Sample()
 
-    fun build(tiles: IntArray): Mesh {
+    /** @param hexagons How many there are of each kind of [TerrainField.Ground], in this order */
+    class Result(val mesh: Mesh, val hexagons: IntArray)
+
+    fun build(tiles: IntArray): Result {
         val writer = MeshWriter(FLOATS_PER_VERTEX)
-        for (tile in tiles) writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
-        for (tile in tiles) for (k in grid.aprons[tile] ?: continue)
-            writeTile(writer, tile, grid.x[tile] + HexGrid3D.NEIGHBOR_X[k], grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k], isBeyond = true)
+        val hexagons = IntArray(TerrainField.Ground.entries.size)
+        for (ground in TerrainField.Ground.entries) {
+            val before = writer.vertexCount
+            for (tile in tiles) if (field.groundOf(tile) == ground) writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
+            // What lies beyond the map's edge can be anything
+            if (ground == TerrainField.Ground.Shore) for (tile in tiles) for (k in grid.aprons[tile] ?: continue)
+                writeTile(writer, tile, grid.x[tile] + HexGrid3D.NEIGHBOR_X[k], grid.z[tile] + HexGrid3D.NEIGHBOR_Z[k], isBeyond = true)
+            hexagons[ground.ordinal] = (writer.vertexCount - before) / verticesPerTile
+        }
         val count = writer.vertexCount / verticesPerTile
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)
-        return writer.toMesh(
+        val mesh = writer.toMesh(
             MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
             VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
         )!!
+        return Result(mesh, hexagons)
     }
 
     /** @param isBeyond This is not the tile itself but a hexagon next to it, beyond the map's edge */

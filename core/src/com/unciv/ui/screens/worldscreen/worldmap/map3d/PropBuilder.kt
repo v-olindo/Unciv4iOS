@@ -419,7 +419,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
         val first = writer.vertexCount
         val under = paint.shade(0.50f)
         val middle = paint.shade(0.86f)
-        val upper = paint.shade(1.12f)
+        val upper = paint.shade(1.20f)
         for (i in 0 until sides) {
             val angle = turn + 2 * PI.toFloat() * i / sides
             val nx = cos(angle)
@@ -430,7 +430,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
             vertex(x + nx * bulge, y + height * 0.40f + sag, z + nz * bulge, nx * 0.97f, 0.22f, nz * 0.97f, middle, paint.sway * 0.5f)
             vertex(x + nx * bulge * 0.66f, y + height * 0.82f + sag, z + nz * bulge * 0.66f, nx * 0.6f, 0.8f, nz * 0.6f, upper, paint.sway * 0.9f)
         }
-        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.20f), paint.sway)
+        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.32f), paint.sway)
         for (i in 0 until sides) {
             val a = first + i * 3
             val b = first + (i + 1) % sides * 3

@@ -34,8 +34,18 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
     /** Something in it looks different now */
     fun invalidate() { isDrawn = false }
 
-    /** Covers the ground in view, and what stands on it. @return whether it has to be drawn again */
+    // What the map covers, in the light's coordinates
+    private var left = 0f
+    private var right = 0f
+    private var bottom = 0f
+    private var top = 0f
+
+    /**
+     *  Makes sure it covers the ground in view, and what stands on it. It takes in a little more than that, so that scrolling does not change it all the time.
+     *  @return whether it has to be drawn again
+     */
     fun fit(eye: Map3DCamera): Boolean {
+        val previous = floatArrayOf(left, right, bottom, top)
         camera.direction.set(-ShadowCasters.SUN_X, -ShadowCasters.SUN_Y, -ShadowCasters.SUN_Z).nor()
         camera.up.set(0f, 0f, -1f)
         camera.normalizeUp()
@@ -46,10 +56,10 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
         camera.far = 1f
         camera.update()
 
-        var left = Float.MAX_VALUE
-        var right = -Float.MAX_VALUE
-        var bottom = Float.MAX_VALUE
-        var top = -Float.MAX_VALUE
+        left = Float.MAX_VALUE
+        right = -Float.MAX_VALUE
+        bottom = Float.MAX_VALUE
+        top = -Float.MAX_VALUE
         for (isFar in booleanArrayOf(false, true)) for (side in intArrayOf(-1, 1)) for (y in floatArrayOf(0f, Map3DCamera.MAX_TERRAIN_HEIGHT)) {
             val halfWidth = if (isFar) eye.groundHalfWidthFar else eye.groundHalfWidthNear
             point.set(eye.targetX + side * halfWidth, y, if (isFar) eye.targetZ - eye.groundFar else eye.targetZ + eye.groundNear).mul(camera.view)
@@ -58,6 +68,20 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
             bottom = min(bottom, point.y)
             top = max(top, point.y)
         }
+        val width = right - left
+        val height = top - bottom
+        if (isDrawn && left >= previous[0] && right <= previous[1] && bottom >= previous[2] && top <= previous[3] && width > (previous[1] - previous[0]) * 0.72f) {
+            left = previous[0]
+            right = previous[1]
+            bottom = previous[2]
+            top = previous[3]
+            camera.combined.set(lastDrawn)
+            return false
+        }
+        left -= width * MARGIN
+        right += width * MARGIN
+        bottom -= height * MARGIN
+        top += height * MARGIN
         // Whole steps in size, and the centre on whole texels: otherwise the edges of shadows would crawl while scrolling
         camera.viewportWidth = ceil((right - left) + 0.5f)
         camera.viewportHeight = ceil((top - bottom) + 0.5f)
@@ -70,12 +94,12 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
         camera.position.set(across).scl(centreX).mulAdd(camera.up, centreY)
         // The visible part of that plane through the origin may be far from the ground along the light
         val depth = camera.direction.x * eye.targetX + camera.direction.z * eye.targetZ
-        val reach = max(eye.groundHalfWidthFar, eye.groundFar) + 4f
+        val reach = max(eye.groundHalfWidthFar, eye.groundFar) * (1 + 2 * MARGIN) + 5f
         camera.position.mulAdd(camera.direction, depth - reach)
         camera.near = 0f
         camera.far = 2 * reach
         camera.update()
-        return !isDrawn || !lastDrawn.`val`.contentEquals(camera.combined.`val`)
+        return true
     }
 
     /** Between this and [end], draw with a shader that packs the depth */
@@ -101,6 +125,7 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
     override fun dispose() = buffer.dispose()
 
     companion object {
+        private const val MARGIN = 0.09f
         private const val WIDTH = 2048
         private const val HEIGHT = 1536
 
