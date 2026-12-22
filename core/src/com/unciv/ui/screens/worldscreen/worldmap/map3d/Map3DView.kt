@@ -529,11 +529,12 @@ internal class Map3DView(
         if (scene.isDisposed) return
         // Frames may be far apart when rendering on demand; animations should not jump
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
+        val isInCloseUp = advanceCloseUp(delta)
         updateCamera()
         val isMarching = advanceMarches(delta)
         val isFighting = advanceFight(delta) or advanceStagedFights(delta)
         placeFigures()
-        val isAnimating = partWoods(delta) || isFighting || isMarching
+        val isAnimating = partWoods(delta) || isFighting || isMarching || isInCloseUp
         val isAmbient = isAmbientActive()
         if (isAmbient || isAnimating) time += delta
         updateTileColors()
@@ -552,7 +553,7 @@ internal class Map3DView(
 
     /** Leaves the batch begun. @return whether another frame is needed to finish building the scene */
     private fun drawScene(batch: Batch): Boolean {
-        val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
+        val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM && closeUp == null
         val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
         val isUnfinished: Boolean
@@ -612,6 +613,51 @@ internal class Map3DView(
             && System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS
             && worldScreen.activePopup == null
 
+    /** The camera going close to something worth a look, see [startCloseUp] */
+    private class CloseUp(
+        val x: Float, val z: Float,
+        /** World units from the lower to the upper edge of the view */
+        val height: Float
+    ) {
+        /** How far it has got there, 0 to 1 */
+        var amount = 0f
+        var isLeaving = false
+        var seconds = 0f
+        val yaw get() = smoothStep(0f, 1f, amount) * mix(-0.42f, 0.22f, smoothStep(0f, ORBIT_SECONDS, seconds))
+    }
+    private var closeUp: CloseUp? = null
+
+    /**
+     *  Goes near a tile and slowly part of the way around it, until [endCloseUp]. It is shown left of the middle, to leave room for a card on the right.
+     *  @param wonder Look at this one in particular, if the tile is a city that has it
+     */
+    fun startCloseUp(tileView: TileView, wonder: String? = null) {
+        val tile = grid.indexOf(tileView)
+        val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
+        closeUp = CloseUp(
+            grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot] * 0.8f), grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot] - 0.15f),
+            if (slot < 0) 3.0f else 2.2f
+        )
+        overlay.isVisible = false
+        Gdx.graphics.requestRendering()
+    }
+
+    fun endCloseUp() {
+        closeUp?.isLeaving = true
+        overlay.isVisible = true
+        Gdx.graphics.requestRendering()
+    }
+
+    /** @return whether the camera is still moving by itself */
+    private fun advanceCloseUp(delta: Float): Boolean {
+        val closeUp = closeUp ?: return false
+        closeUp.seconds += delta
+        closeUp.amount = (closeUp.amount + delta / (if (closeUp.isLeaving) -0.45f else 1.2f)).coerceIn(0f, 1f)
+        if (closeUp.isLeaving && closeUp.amount == 0f) this.closeUp = null
+        areSpritesStale = true
+        return closeUp.isLeaving || closeUp.seconds < ORBIT_SECONDS
+    }
+
     private fun updateCamera() {
         val scrollX = mapHolder.visualScrollX
         val scrollY = mapHolder.visualScrollY
@@ -633,6 +679,21 @@ internal class Map3DView(
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
+        }
+        closeUp?.let {
+            val amount = smoothStep(0f, 1f, it.amount)
+            val viewHeight = mapHolder.height * zoom
+            val usualUnits = MAP_UNITS_PER_WORLD_UNIT * zoom
+            val units = mix(usualUnits, max(usualUnits, viewHeight / it.height), amount)
+            val scrolledX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT
+            val scrolledZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT
+            val aside = if (mapHolder.width > mapHolder.height) mapHolder.width * zoom / units * 0.20f else 0f
+            camera.update(
+                targetX = mix(scrolledX, grid.wrapNear(it.x, scrolledX) + MathUtils.cos(it.yaw) * aside, amount),
+                targetZ = mix(scrolledZ, it.z - MathUtils.sin(it.yaw) * aside, amount),
+                viewWidth = mapHolder.width * zoom, viewHeight = viewHeight, unitsToView = units, closeUp = amount, yaw = it.yaw
+            )
+            return
         }
         camera.update(
             targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
@@ -1166,6 +1227,7 @@ internal class Map3DView(
         private const val MAX_AIRCRAFT_SHOWN = 2
         /** Of other players' fights per turn, at about a second each */
         private const val MAX_STAGED = 8
+        private const val ORBIT_SECONDS = 9f
         private const val STILL_BEFORE_FIGHT = 0.3f
         private const val MAX_MARCH_SECONDS = 1.2f
         private const val ANYWHERE = 1e6f

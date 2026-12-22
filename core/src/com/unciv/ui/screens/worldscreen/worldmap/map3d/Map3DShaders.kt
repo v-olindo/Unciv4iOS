@@ -101,6 +101,11 @@ float vignette() {
     vec2 at = (gl_FragCoord.xy - u_view.xy) * u_view.zw - 0.5;
     return 1.0 - 0.45 * dot(at, at) * dot(at, at) * 2.0;
 }
+// The air between here and the far edge of the view, which is always at the top
+vec3 aired(vec3 color) {
+    float far = smoothstep(0.50, 1.05, (gl_FragCoord.y - u_view.y) * u_view.w);
+    return mix(color * vignette(), vec3(0.70, 0.77, 0.83), far * 0.24);
+}
 """
 
         private const val TERRAIN_VERTEX = """
@@ -183,6 +188,9 @@ void main() {
     vec3 land = v_color.rgb;
     land = mix(land, vec3(0.44, 0.41, 0.36), steep * (1.0 - material.w) * 0.75);
     material.z = max(material.z, steep);
+    // Layers of rock, bent and broken
+    float strata = sin(v_world.w * 34.0 + broad.a * 7.0 + fine.b * 2.2) * 0.5 + sin(v_world.w * 81.0 + broad.r * 5.0) * 0.28;
+    land *= 1.0 + strata * steep * (1.0 - material.w) * 0.17;
     float pattern = material.x * (fine.r - 0.5) * 0.26
                   + material.y * (fine.g - 0.5) * 0.20
                   + material.z * (fine.b - 0.5) * 0.60
@@ -190,14 +198,20 @@ void main() {
     land *= 1.0 + pattern + (broad.a - 0.5) * 0.18;
     // Drier and lusher patches in the grass
     land = mix(land, land * vec3(1.12, 1.03, 0.86), material.x * smoothstep(0.45, 0.85, broad.r) * 0.6);
+    // Bare earth shows through where the grass is thin
+    land = mix(land, vec3(0.47, 0.38, 0.25) * (0.85 + 0.3 * fine.r), material.x * smoothstep(0.62, 0.95, broad.g * 0.5 + broad.a * 0.5 + (fine.r - 0.5) * 0.45) * 0.30);
     // Snow settles on high ground, less on cliffs
     float snow = smoothstep(0.92, 1.12, v_world.w + (fine.b - 0.5) * 0.45 - steep * 0.12);
     land = mix(land, vec3(0.80, 0.83, 0.89), snow);
     // Beach, but not around marsh pools or river banks
     float beach = smoothstep(0.075, 0.015, v_world.w + (fine.a - 0.5) * 0.05) * step(0.99, v_shape.z);
     land = mix(land, vec3(0.82, 0.75, 0.58) * (0.9 + 0.2 * fine.g), beach * (1.0 - material.w) * 0.85);
+    // Where the last wave has been
+    land *= 1.0 - 0.30 * smoothstep(0.022, 0.006, v_world.w + (fine.a - 0.5) * 0.02) * step(0.99, v_shape.z) * (1.0 - material.w);
     float bank = smoothstep(0.75, 0.35, v_shape.z);
     land = mix(land, land * vec3(0.72, 0.80, 0.62), bank * 0.7);
+    // Mud at the water's edge
+    land = mix(land, vec3(0.42, 0.35, 0.25), smoothstep(0.50, 0.42, v_shape.z + (fine.a - 0.5) * 0.10) * 0.55);
     land *= lightOn(normal, v_color.a * (1.0 - 0.92 * shadow));
 
     // Water
@@ -272,7 +286,7 @@ void main() {
         // Tiles only guessed at can still be selected
         color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
     }
-    gl_FragColor = vec4(color * vignette(), 1.0);
+    gl_FragColor = vec4(aired(color), 1.0);
 }
 """
 
@@ -292,14 +306,14 @@ uniform vec2 u_detailScale;
 varying vec2 v_at;
 void main() {
     vec2 at = v_at * u_detailScale;
-    gl_FragColor = vec4(paper(fineDetail(at, u_detail), broadDetail(at, u_detail)) * vignette(), 1.0);
+    gl_FragColor = vec4(aired(paper(fineDetail(at, u_detail), broadDetail(at, u_detail))), 1.0);
 }
 """
 
         private const val PROP_VERTEX = """
 attribute vec3 a_position;
 attribute vec4 a_normal;
-attribute vec4 a_color;      // a: how much it bends in the wind
+attribute vec4 a_color;      // a: how much it bends in the wind, from 0 to 0.49, or from 0.51 to 1 if it has leaves
 uniform mat4 u_projView;
 uniform float u_offsetX;
 uniform float u_time;
@@ -309,6 +323,8 @@ uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
+varying float v_rim;         // of leafy things: how much the surface turns away from the viewer. Negative for everything else.
+uniform vec3 u_toEye;
 
 // How far the wood around here has made way for a unit
 float parting() {
@@ -326,10 +342,13 @@ void main() {
     vec3 at = a_position;
     // a_normal.w: height above the ground of what can make way, 0 for everything else
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
-    // Slanted, so that upright walls get some of the pattern too
-    v_grain = vec2(a_position.x + a_position.y * 0.7, a_position.z - a_position.y * 0.9) * 1.1;
+    float leafy = step(0.505, a_color.a);
+    float sway = (a_color.a - leafy * 0.51) * 2.04;
+    // Slanted, so that upright walls get some of the pattern too. Leaves are finer.
+    v_grain = vec2(a_position.x + a_position.y * 0.7, a_position.z - a_position.y * 0.9) * (1.1 + leafy * 1.7);
+    v_rim = leafy > 0.5 ? 1.0 - dot(normalize(a_normal.xyz * 2.0 - 1.0), u_toEye) : -8.0;
     at.y *= risen(v_fog.r);
-    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * a_color.a;
+    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway;
     v_color = a_color.rgb * lightOn(a_normal.xyz * 2.0 - 1.0, 1.0);
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
 }
@@ -339,15 +358,20 @@ uniform sampler2D u_detail;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
+varying float v_rim;
 void main() {
     vec3 color = v_color;
 #ifndef ECONOMY
     // Weathering: without it, scenery looks like plastic
     vec4 grain = texture2D(u_detail, v_grain);
-    color *= 1.0 + (grain.b - 0.46) * 0.38 + (grain.r - 0.5) * 0.20;
+    float leaves = grain.b * 0.75 + grain.r * 0.25;
+    // Twigs stick out and the sky shows between them. From afar the pattern averages out and the outline is smooth again.
+    if (leaves < (v_rim - 0.40) * 1.35) discard;
+    float leafy = step(-1.0, v_rim);
+    color *= 1.0 + mix((grain.b - 0.55) * 0.24 + (grain.r - 0.5) * 0.24, (leaves - 0.60) * 1.25, leafy);
 #endif
     if (v_fog.r < 0.62) discard;
-    gl_FragColor = vec4(remembered(graded(color), v_fog.g) * vignette(), 1.0);
+    gl_FragColor = vec4(aired(remembered(graded(color), v_fog.g)), 1.0);
 }
 """
 
@@ -381,7 +405,7 @@ varying vec2 v_shadow;
 void main() {
     float shadow = texture2D(u_shadow, v_shadow).a * u_shading;
     if (v_fog.r < 0.60) discard;
-    gl_FragColor = vec4(remembered(graded(v_color.rgb * mix(vec3(1.0), vec3(0.50, 0.54, 0.62), shadow)), v_fog.g) * vignette(), v_color.a);
+    gl_FragColor = vec4(aired(remembered(graded(v_color.rgb * mix(vec3(1.0), vec3(0.50, 0.54, 0.62), shadow)), v_fog.g)), v_color.a);
 }
 """
 
@@ -445,7 +469,7 @@ void main() {
 uniform vec4 u_tint;
 uniform float u_alpha;
 varying vec3 v_color;
-void main() { gl_FragColor = vec4(graded(mix(v_color, u_tint.rgb, u_tint.a)) * vignette(), u_alpha); }
+void main() { gl_FragColor = vec4(aired(graded(mix(v_color, u_tint.rgb, u_tint.a))), u_alpha); }
 """
     }
 }

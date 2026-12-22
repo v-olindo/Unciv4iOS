@@ -8,16 +8,17 @@ import com.badlogic.gdx.utils.NumberUtils
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** Colour of a prop surface; [sway] is how much it bends in the wind */
-internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float = 0f) {
+/** Colour of a prop surface; [sway] is how much it bends in the wind. What [isLeafy] gets a ragged outline and a pattern of leaves. */
+internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float = 0f, val isLeafy: Boolean = false) {
     constructor(color: Color) : this(color.r, color.g, color.b)
-    fun shade(factor: Float) = Paint(r * factor, g * factor, b * factor, sway)
-    fun towards(other: Paint, amount: Float) = Paint(mix(r, other.r, amount), mix(g, other.g, amount), mix(b, other.b, amount), sway)
+    fun shade(factor: Float) = Paint(r * factor, g * factor, b * factor, sway, isLeafy)
+    fun towards(other: Paint, amount: Float) = Paint(mix(r, other.r, amount), mix(g, other.g, amount), mix(b, other.b, amount), sway, isLeafy)
 }
 
 /** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
@@ -73,12 +74,12 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
         writer.put(y)
         writer.put(z)
         writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
-        writer.put(MeshWriter.packBytes(mix(paint.r, 0.10f, charring), mix(paint.g, 0.09f, charring), mix(paint.b, 0.08f, charring), sway))
+        writer.put(MeshWriter.packBytes(mix(paint.r, 0.10f, charring), mix(paint.g, 0.09f, charring), mix(paint.b, 0.08f, charring), sway.coerceAtMost(1f) * 0.49f + (if (paint.isLeafy) 0.51f else 0f)))
         return writer.vertexCount - 1
     }
 
     /** Tapering column with smooth sides: a cone when [topRadius] is 0. Tilting outward normals by [lift] makes foliage look soft. */
-    fun cone(x: Float, y: Float, z: Float, radius: Float, topRadius: Float, height: Float, sides: Int, paint: Paint, lift: Float = 0.3f, turn: Float = 0f) {
+    fun cone(x: Float, y: Float, z: Float, radius: Float, topRadius: Float, height: Float, sides: Int, paint: Paint, lift: Float = 0.3f, turn: Float = 0f, isCapped: Boolean = topRadius > 0f) {
         reserve(sides * 2 + 1)
         val first = writer.vertexCount
         val length = sqrt(1 + lift * lift)
@@ -95,7 +96,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
             writer.triangle(a, a + 1, b)
             if (topRadius > 0f) writer.triangle(b, a + 1, b + 1)
         }
-        if (topRadius > 0f) {
+        if (isCapped) {
             val top = vertex(x, y + height, z, 0f, 1f, 0f, paint, paint.sway)
             for (i in 0 until sides) writer.triangle(top, first + (i + 1) % sides * 2 + 1, first + i * 2 + 1)
         }
@@ -368,8 +369,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
         cast(x, z, size * 0.24f, size * 0.75f)
         val upper = if (snow > 0f) paint.towards(SNOW, snow) else paint.shade(1.08f)
         val lower = if (snow > 0f) paint.towards(SNOW, snow * 0.55f) else paint
-        tier(x, y + size * 0.08f, z, size * 0.32f, size * 0.52f, 6, lower, turn)
-        tier(x, y + size * 0.36f, z, size * 0.24f, size * 0.46f, 6, upper, turn + 0.5f)
+        tier(x, y + size * 0.08f, z, size * 0.32f, size * 0.52f, 5, lower, turn)
+        tier(x, y + size * 0.36f, z, size * 0.24f, size * 0.46f, 5, upper, turn + 0.5f)
         tier(x, y + size * 0.62f, z, size * 0.15f, size * 0.40f, 5, upper.shade(1.08f), turn + 1f)
     }
 
@@ -391,23 +392,23 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
     /** @param trunk Height of the bare trunk as a fraction of the size */
     fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random, trunk: Float = 0.16f) {
         cast(x, z, size * 0.34f, size * 0.7f)
-        cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK)
-        crown(x, y + size * trunk, z, size * 0.36f, size * 0.62f, 6, paint, turn, random)
+        cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK, isCapped = false)
+        crown(x, y + size * trunk, z, size * 0.36f, size * 0.62f, 5, paint, turn, random)
         // A second, smaller bulge makes each one different
         if (size < 0.33f) return
         val side = turn * 3f
-        crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.25f, size * 0.42f, 5, paint.shade(1.08f), turn, random)
+        crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.25f, size * 0.42f, 4, paint.shade(1.08f), turn, random)
     }
 
     /** Flat crown on a bare trunk, for dry country */
     fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)
-        cone(x, y - 0.02f, z, size * 0.055f, size * 0.04f, size * 0.60f, 3, TRUNK)
-        crown(x, y + size * 0.50f, z, size * 0.42f, size * 0.34f, 7, paint, turn, random)
+        cone(x, y - 0.02f, z, size * 0.055f, size * 0.04f, size * 0.60f, 3, TRUNK, isCapped = false)
+        crown(x, y + size * 0.50f, z, size * 0.42f, size * 0.34f, 6, paint, turn, random)
     }
 
     fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) =
-        crown(x, y - size * 0.3f, z, size, size * 1.5f, 5, paint, random.nextFloat() * 6f, random)
+        crown(x, y - size * 0.3f, z, size, size * 1.5f, 4, paint, random.nextFloat() * 6f, random)
 
     /** Leafy lump, uneven all around, lit from above */
     private fun crown(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float, random: Random) {
@@ -595,6 +596,26 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
                 writer.triangle(a + ring, a + ring + 1, b + ring)
                 writer.triangle(b + ring, a + ring + 1, b + ring + 1)
             }
+        }
+    }
+
+    /** Band along a line, between two distances to its left (negative) or right, each side with its own packed colour */
+    fun path(tile: Int, xs: FloatArray, zs: FloatArray, from: Float, to: Float, colorFrom: Float, colorTo: Float) {
+        if (!writer.hasRoomFor(xs.size * 2)) return
+        val first = writer.vertexCount
+        for (i in xs.indices) {
+            val before = max(0, i - 1)
+            val after = min(xs.size - 1, i + 1)
+            val dx = xs[after] - xs[before]
+            val dz = zs[after] - zs[before]
+            val length = sqrt(dx * dx + dz * dz).coerceAtLeast(0.0001f)
+            vertex(tile, xs[i] - dz / length * from, zs[i] + dx / length * from, colorFrom)
+            vertex(tile, xs[i] - dz / length * to, zs[i] + dx / length * to, colorTo)
+        }
+        for (i in 0 until xs.size - 1) {
+            val a = first + i * 2
+            writer.triangle(a, a + 1, a + 2)
+            writer.triangle(a + 1, a + 3, a + 2)
         }
     }
 
