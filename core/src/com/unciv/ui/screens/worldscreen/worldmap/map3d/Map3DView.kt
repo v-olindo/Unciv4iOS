@@ -127,6 +127,7 @@ internal class Map3DView(
     private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome)
     private val stagedFights = ArrayDeque<Staged>()
     private var stillSeconds = 0f
+    private var blast: Blast3D? = null
     /** Shows damage numbers at a place on the stage */
     private var showDamage: (damage: Int, stagePosition: Vector2) -> Unit = { _, _ -> }
 
@@ -213,6 +214,8 @@ internal class Map3DView(
     /** Call after the tile groups have been updated */
     fun update(civView: CivView) {
         if (scene.isDisposed) return
+        // Nothing is destroyed before the bomb is there. It asks for an update then.
+        if (blast?.hasGoneOff == false) return
         val views = tileGroups.map { it.tileView }
         scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings)
 
@@ -260,6 +263,7 @@ internal class Map3DView(
                 if (fighters.none { it.unit.id == fighter.unit.id }) fighters.add(fighter)
                 else if (staged !== fight) fighter.heldFlag?.remove() // its turn comes later
             }
+        blast?.weapon?.let { newFigures.add(it) }
         for (fighter in fighters) {
             newFigures.add(fighter)
             // Its flag has just been replaced by one that tells the outcome
@@ -359,7 +363,34 @@ internal class Map3DView(
         Gdx.graphics.requestRendering()
     }
 
-    private fun isInFight(unitId: Int) = fight?.isFighting(unitId) == true || stagedFights.any { it.fight.isFighting(unitId) }
+    /** Call before the strike is carried out in the game. @param radius In tiles */
+    fun showNuke(weapon: ForeignMapUnitView, target: TileView, radius: Int) {
+        dropStagedFights()
+        endFight()
+        val from = grid.indexOf(weapon.getTile())
+        val to = grid.indexOf(target)
+        val toX = grid.wrapNear(grid.x[to], camera.targetX)
+        val figure = scene.models.find(weapon)?.let { Figure(weapon, from, 0f, 0f, it) }
+        figure?.formation = GARRISON
+        blast = Blast3D(
+            figure, grid.wrapNear(grid.x[from], toX), grid.z[from], toX, grid.z[to], scene.groundHeight(to, sample), (radius + 0.6f) * 2 * HexGrid3D.HALF_ROW
+        )
+        collectFigures()
+        Gdx.graphics.requestRendering()
+    }
+
+    /** @return whether a strike is being shown */
+    private fun advanceBlast(delta: Float): Boolean {
+        val blast = blast ?: return false
+        val wasFlying = !blast.hasGoneOff
+        if (!blast.advance(delta)) this.blast = null
+        if (wasFlying && blast.hasGoneOff) worldScreen.shouldUpdate = true
+        if (this.blast == null) collectFigures()
+        areSpritesStale = true
+        return true
+    }
+
+    private fun isInFight(unitId: Int) = blast?.weapon?.unit?.id == unitId ||  fight?.isFighting(unitId) == true || stagedFights.any { it.fight.isFighting(unitId) }
 
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks() {
@@ -535,7 +566,7 @@ internal class Map3DView(
         val isInCloseUp = advanceCloseUp(delta)
         updateCamera()
         val isMarching = advanceMarches(delta)
-        val isFighting = advanceFight(delta) or advanceStagedFights(delta)
+        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta)
         placeFigures()
         val isAnimating = partWoods(delta) || isFighting || isMarching || isInCloseUp
         val isAmbient = isAmbientActive()
@@ -736,8 +767,9 @@ internal class Map3DView(
     private fun placeFigures() {
         val fight = fight
         for (figure in figures) {
-            if (figure !== fight?.attacker && figure !== fight?.defender) placeFigure(figure)
+            if (figure !== fight?.attacker && figure !== fight?.defender && figure !== blast?.weapon) placeFigure(figure)
         }
+        blast?.placeWeapon()
         if (fight?.outcome == null) {
             // Nothing has begun yet, or there is no fight
             for (fighter in listOfNotNull(fight?.attacker, fight?.defender)) placeFigure(fighter)
@@ -875,6 +907,7 @@ internal class Map3DView(
         scene.arrows.begin()
         for (arrow in arrows) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
         fight?.let(::addShotAndDust)
+        blast?.draw(sprites, scene.shadows, TextureRegion(scene.softDot), settings.map3dQuality == GameSettings.Map3DQuality.Economy)
         scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()

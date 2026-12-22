@@ -130,6 +130,8 @@ Aircraft fly to the target, strike, turn and fly home; missiles do not return. U
 
 Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
+The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D, and strikes by others are not shown.
+
 A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lands.
 
 2D is unchanged. Clips used: `attack` (blow lands at 0.42 s, arrow leaves at 0.5 s), `hit`, `die`. Fights of other players during their turn are not shown, and a city's health bar still drops at once.
@@ -273,7 +275,7 @@ World wonders are in `Wonders` (list), `WondersOld` and `WondersNew` (models). `
 - No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
-- Aircraft over their base cannot be tapped, only their city or carrier. Nuclear strikes show the 2D map's white circle and no missile.
+- Aircraft over their base cannot be tapped, only their city or carrier.
 - World wonders: all have a model except the Great Firewall and the Hubble Space Telescope. A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.

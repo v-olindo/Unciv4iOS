@@ -448,26 +448,30 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
         if (nukeReason == null) {
             attackButton.onClick(attacker.getAttackSound()) {
+                val map3d = worldScreen.mapHolder.map3d
+                map3d?.showNuke(attacker.getUnitView(), targetTileView, blastRadius)
                 attackerView.tryNuke(targetTileView)
 
-                val nukeCircle = ImageGetter.getCircle()
-                nukeCircle.setSize(10f)
-                nukeCircle.setOrigin(Align.center)
-                nukeCircle.addAction(Actions.sequence(
-                    Actions.fadeOut(0f),
-                    Actions.parallel(
-                        Actions.fadeIn(1f, Interpolation.pow2In),
-                        Actions.scaleTo(200f, 200f, 1f, Interpolation.linear),
-                    ),
-                    Actions.delay(1f),
-                    Actions.fadeOut(1f, Interpolation.pow2Out),
-                    Actions.removeActor()
+                if (map3d == null) {
+                    val nukeCircle = ImageGetter.getCircle()
+                    nukeCircle.setSize(10f)
+                    nukeCircle.setOrigin(Align.center)
+                    nukeCircle.addAction(Actions.sequence(
+                        Actions.fadeOut(0f),
+                        Actions.parallel(
+                            Actions.fadeIn(1f, Interpolation.pow2In),
+                            Actions.scaleTo(200f, 200f, 1f, Interpolation.linear),
+                        ),
+                        Actions.delay(1f),
+                        Actions.fadeOut(1f, Interpolation.pow2Out),
+                        Actions.removeActor()
+                        )
                     )
-                )
-                val targetTileGroup = worldScreen.mapHolder.tileGroups[targetTileView]!!
-                nukeCircle.x = targetTileGroup.x
-                nukeCircle.y = targetTileGroup.y
-                worldScreen.mapHolder.addActorToTileGroupMap(nukeCircle)
+                    val targetTileGroup = worldScreen.mapHolder.tileGroups[targetTileView]!!
+                    nukeCircle.x = targetTileGroup.x
+                    nukeCircle.y = targetTileGroup.y
+                    worldScreen.mapHolder.addActorToTileGroupMap(nukeCircle)
+                }
 
                 worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
                 worldScreen.shouldUpdate = true
