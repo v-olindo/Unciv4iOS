@@ -74,10 +74,10 @@ vec3 drawing(vec3 color) {
 vec3 remembered(vec3 color, float inView) { return mix(drawing(color), color, smoothstep(0.30, 0.70, inView)); }
 
 // Texture coordinates may only be scaled by multiples of 1/4: that keeps the pattern unbroken where the world wraps around
-vec3 paper(vec2 at, sampler2D detail) {
-    float stains = texture2D(detail, at * 0.25).a;
-    float grain = texture2D(detail, at).r;
-    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), stains) * (0.93 + 0.10 * grain);
+vec4 fineDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 2.0); }
+vec4 broadDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 0.5 + 0.37); }
+vec3 paper(vec4 fine, vec4 broad) {
+    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), broad.a) * (0.93 + 0.10 * fine.r);
 }
 """
 
@@ -129,8 +129,21 @@ float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 
 
 void main() {
     vec2 at = v_world.xz * u_detailScale;
-    vec4 fine = texture2D(u_detail, at * 2.0);
-    vec4 broad = texture2D(u_detail, at * 0.5 + 0.37);
+    // Mipmapped textures must be read outside of every branch: the mip level comes from the neighbouring pixels,
+    // and is undefined (in GLSL ES and in Metal) where those take another path. u_fog and u_tiles have no mipmaps.
+    vec4 fine = fineDetail(at, u_detail);
+    vec4 broad = broadDetail(at, u_detail);
+    float drift = u_time * 0.012;
+    float waveA = texture2D(u_detail, at * 1.5 + vec2(drift, drift * 0.7)).a;
+#ifdef ECONOMY
+    float ripple = waveA - 0.5;
+    float glint = 0.0;
+#else
+    float waveB = texture2D(u_detail, at * 2.0 + vec2(-drift * 0.8, drift * 0.5) + 0.5).a;
+    float ripple = waveA - waveB;
+    // The sun catches only the crests of the smallest waves
+    float glint = texture2D(u_detail, at * 4.0 + vec2(drift * 1.6, -drift)).a * texture2D(u_detail, at * 3.0 - vec2(drift, drift * 1.3)).a;
+#endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
 
     // Land
@@ -165,17 +178,6 @@ void main() {
     vec3 color = land;
     vec3 memory = drawing(land);
     if (wet > 0.0) {
-        float drift = u_time * 0.012;
-        float waveA = texture2D(u_detail, at * 1.5 + vec2(drift, drift * 0.7)).a;
-#ifdef ECONOMY
-        float ripple = waveA - 0.5;
-        float glint = 0.0;
-#else
-        float waveB = texture2D(u_detail, at * 2.0 + vec2(-drift * 0.8, drift * 0.5) + 0.5).a;
-        float ripple = waveA - waveB;
-        // The sun catches only the crests of the smallest waves
-        float glint = texture2D(u_detail, at * 4.0 + vec2(drift * 1.6, -drift)).a * texture2D(u_detail, at * 3.0 - vec2(drift, drift * 1.3)).a;
-#endif
         float deep = smoothstep(0.08, 0.55, depth);
         vec3 water = mix(vec3(0.24, 0.60, 0.62), vec3(0.09, 0.30, 0.47), deep);
         water = mix(water, v_color.rgb * vec3(0.55, 0.80, 0.78), (1.0 - smoothstep(0.0, 0.17, depth)) * 0.45 * (1.0 - river));
@@ -223,7 +225,7 @@ void main() {
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
     if (known < 0.66) {
-        vec3 blank = paper(at, u_detail) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
+        vec3 blank = paper(fine, broad) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
         color = mix(blank, color, smoothstep(0.56, 0.66, known));
         // Tiles only guessed at can still be selected
         color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
@@ -246,7 +248,10 @@ void main() {
 uniform sampler2D u_detail;
 uniform vec2 u_detailScale;
 varying vec2 v_at;
-void main() { gl_FragColor = vec4(paper(v_at * u_detailScale, u_detail), 1.0); }
+void main() {
+    vec2 at = v_at * u_detailScale;
+    gl_FragColor = vec4(paper(fineDetail(at, u_detail), broadDetail(at, u_detail)), 1.0);
+}
 """
 
         private const val PROP_VERTEX = """

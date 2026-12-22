@@ -65,10 +65,10 @@ but only the last stretch that lies in view. Units that walk out of sight just d
 
 **World wrap** works: noise and textures are periodic, and chunks are drawn again at an offset near the edge.
 
-**Quality** (Options > Display > "3D map quality"). *Full* reads the ground pattern about 2 times per pixel on land and 6 on water, plus fog and tile paint.
+**Quality** (Options > Display > "3D map quality"). *Full* reads the ground pattern 6 times per pixel, *Economy* 3 times, plus fog and tile paint.
 *Economy* drops the second wave, the sun glints and the rolling foam, and draws the scene at 0.75 of the resolution (56% of the pixels) into a frame buffer that is then
 enlarged. Text, flags and buttons are drawn afterwards at native resolution. It can be switched while playing. In both, tiles with nothing painted on them skip
-the lens, grid and outline work, and the paper pattern is read only near the edge of the known world.
+the lens, grid and outline work. The pattern is mipmapped, so it is never read inside an `if`: the mip level would be undefined on Metal. Parchment reuses the reads made for the ground.
 
 **On-demand rendering** is preserved. The view asks for another frame only while a unit moves, chunks are still being built, or ambient
 animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0 turns it off), and pause under popups and after a period without input.
@@ -136,6 +136,7 @@ Without any option, `PerformanceReport` logs one line per session and quality le
 `[3D map] quality Full: 56.9 ms between frames on average, ...`
 
 Full against Economy in the sim, same view of a later save (not comparable to the table above): 33 / 25 ms at zoom 2.0, 57 / 40 ms at 1.0, 56 / 43 ms at 0.5.
+That was with water reads inside an `if`. Reading them for every pixel, as is now done for Metal's sake, gives 70 / 51 ms at 1.0 in the sim, where the CPU does the shading.
 
 ## First device run: checklist
 
