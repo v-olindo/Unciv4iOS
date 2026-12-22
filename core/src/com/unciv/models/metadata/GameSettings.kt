@@ -114,7 +114,7 @@ class GameSettings {
         /** Simpler water and ground, drawn at three quarters of the resolution. Text and buttons stay sharp. */
         Economy
     }
-    var map3dQuality = Map3DQuality.Full
+    var map3dQuality = Map3DQuality.Balanced
 
     //endregion
 

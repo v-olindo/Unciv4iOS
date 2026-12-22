@@ -74,7 +74,9 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh.
 
-**Quality:** *Full*. *Balanced*: the same without shadow map, with the baked shadows. *Economy*: below.
+**Quality:** *Full*. *Balanced* (default until a device has been measured): the same without shadow map, with the baked shadows. *Economy*: below.
+
+**Smooth edges.** Full and Balanced draw into a buffer of the size of the map view, and `present` copies it to the screen with a shader that blurs along edges only (`SMOOTHING_FRAGMENT`). It needs no multisampling from the system. The buffer takes 8 bytes per pixel with its depth, about 24 MB on an iPhone 16. Labels are drawn afterwards and stay sharp.
 
 **Texture units:** 0 sprites, 1 fog, 2 detail, 3 tile paint, 4 shadow mask, 5 buildings (water while the ground is drawn), 6 shadow map, 7 ground. GLES guarantees no more.
 
@@ -134,7 +136,7 @@ Aircraft fly to the target, strike, turn and fly home; missiles do not return. U
 
 Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
-The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D, and strikes by others are not shown.
+The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
 
 A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lands.
 
@@ -216,13 +218,13 @@ Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw
   Full 71 -> 70, 94 -> 94, 90 -> 90 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 44, 63 -> 62, 58 -> 61 ms. Triangles 358,000 -> 349,000 at zoom 1.0: trees have fewer sides, which the ragged outline hides.
 - Light, shadow map and ground textures, on the hero scene (`docs/ios-port/screenshots/3d-world/hero-*`), median of 7 x 10 frames, wall clock with `glFinish`, two runs of each build taken in turns. Older figures here were taken without `glFinish` and are not comparable.
 
-  | zoom | Full before | Full at rest | Economy before | Economy |
-  |---|---|---|---|---|
-  | 2.0 | 80 | 107 | 48 | 47 |
-  | 1.0 | 106 | 130 | 69 | 60 |
-  | 0.5 | 80 | 105 | 50 | 45 |
+  | zoom | Full before | Full | Balanced | Economy before | Economy |
+  |---|---|---|---|---|---|
+  | 2.0 | 72 | 100 | 92 | 42 | 37 |
+  | 1.0 | 91 | 114 | 107 | 57 | 48 |
+  | 0.5 | 68 | 94 | 89 | 42 | 37 |
 
-  Taken earlier, on their own: Balanced 89 / 117 / 92, and Full in frames that redraw the shadow map 133 / 162. This is a software renderer, where every pixel costs far more than on a GPU. A device has to tell what it means there. Building the ground of a chunk takes 12.3 ms instead of 8.
+  At rest; includes the smoothing pass. Frames that redraw the shadow map cost more, 133 / 162 at zoom 2.0 / 1.0 in an earlier run. This is a software renderer, where every pixel costs far more than on a GPU. A device has to tell what it means there. Building the ground of a chunk takes 12.3 ms instead of 8.
 - Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
@@ -276,7 +278,6 @@ World wonders are in `Wonders` (list), `WondersOld` and `WondersNew` (models). `
 
 - **Not run on a device or the iOS simulator.** Only the static RoboVM gate was run. First things to check there: shader compilation under MetalANGLE, vertex
   texture reads, depth precision (16 bit), pinch and drag feel, frame time.
-- No anti-aliasing. `IOSApplicationConfiguration.multisample` would enable it for the whole app; try it on the device first.
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.

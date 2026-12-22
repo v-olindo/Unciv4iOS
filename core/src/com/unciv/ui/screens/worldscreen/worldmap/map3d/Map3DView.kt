@@ -22,6 +22,7 @@ import com.unciv.models.metadata.GameSettings
 import com.unciv.logic.lens.MapLens
 import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.toHexCoord
+import com.unciv.logic.battle.AttackLog
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.ui.components.MapArrowType
 import com.unciv.ui.components.MiscArrowTypes
@@ -126,8 +127,10 @@ internal class Map3DView(
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
     private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome)
     private val stagedFights = ArrayDeque<Staged>()
+    private val stagedStrikes = ArrayDeque<AttackLog.Strike>()
     private var stillSeconds = 0f
     private var blast: Blast3D? = null
+    private var hadShadowMap = false
     /** Shows damage numbers at a place on the stage */
     private var showDamage: (damage: Int, stagePosition: Vector2) -> Unit = { _, _ -> }
 
@@ -367,8 +370,10 @@ internal class Map3DView(
     fun showNuke(weapon: ForeignMapUnitView, target: TileView, radius: Int) {
         dropStagedFights()
         endFight()
-        val from = grid.indexOf(weapon.getTile())
-        val to = grid.indexOf(target)
+        showBlast(weapon, grid.indexOf(weapon.getTile()), grid.indexOf(target), radius)
+    }
+
+    private fun showBlast(weapon: ForeignMapUnitView, from: Int, to: Int, radius: Int) {
         val toX = grid.wrapNear(grid.x[to], camera.targetX)
         val figure = scene.models.find(weapon)?.let { Figure(weapon, from, 0f, 0f, it) }
         figure?.formation = GARRISON
@@ -395,6 +400,7 @@ internal class Map3DView(
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks() {
         val civ = civView.getCiv()
+        stagedStrikes.addAll(worldScreen.gameInfo.attackLog.takeStrikes(civ))
         val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 }
         if (attacks.isEmpty()) return
         val tiles = worldScreen.gameInfo.tileMap
@@ -435,12 +441,21 @@ internal class Map3DView(
 
     /** Begins the next fight when the last is over and the player can see it. @return whether there is something to wait for */
     private fun advanceStagedFights(delta: Float): Boolean {
-        if (stagedFights.isEmpty() || fight != null) return false
+        if (stagedFights.isEmpty() && stagedStrikes.isEmpty() || fight != null || blast != null) return false
         // Closing a popup draws a new frame by itself
         if (worldScreen.activePopup != null) return false
         // The view moves to the first unit when a turn begins
         stillSeconds = if (isCameraMoving) 0f else stillSeconds + delta
         if (stillSeconds < STILL_BEFORE_FIGHT) return true
+        while (stagedStrikes.isNotEmpty()) {
+            val strike = stagedStrikes.removeFirst()
+            val gameView = worldScreen.selectedGameView
+            val tiles = worldScreen.gameInfo.tileMap
+            val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
+            if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) continue
+            showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
+            return true
+        }
         while (stagedFights.isNotEmpty()) {
             val next = stagedFights.removeFirst()
             val target = next.fight.target
@@ -449,7 +464,7 @@ internal class Map3DView(
                 continue
             }
             fight = next.fight
-            begin(next.fight, next.outcome) { damage, position -> BattleTableHelpers.createDamageLabel(damage, mapHolder.stage, position) }
+            begin(next.fight, next.outcome) { damage, position -> BattleTableHelpers.createDamageLabel(damage, mapHolder.stage, position, BattleTableHelpers.DAMAGE_RISE_3D) }
             break
         }
         holdCityHealth()
@@ -460,6 +475,7 @@ internal class Map3DView(
 
     /** The player is doing something, which matters more */
     private fun dropStagedFights() {
+        stagedStrikes.clear()
         if (stagedFights.isEmpty()) return
         for (staged in stagedFights) listOfNotNull(staged.fight.attacker, staged.fight.defender).forEach(::releaseFlag)
         stagedFights.clear()
@@ -552,7 +568,7 @@ internal class Map3DView(
         if (damage == 0) return
         // Beside a city, whose name is above it
         val x = figure?.x ?: (grid.wrapNear(grid.x[tile], camera.targetX) + 0.75f)
-        val y = (figure?.y ?: scene.groundHeight(tile, sample)) + (if (figure == null) 0.1f else 0.75f)
+        val y = (figure?.y ?: scene.groundHeight(tile, sample)) + (if (figure == null) 0f else if (fight?.cityHealth != null) 0.2f else 0.75f)
         camera.project(x + 0.35f, y, figure?.z ?: grid.z[tile], tmp2)
         showDamage(damage, mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY)))
     }
@@ -570,6 +586,9 @@ internal class Map3DView(
         val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta)
         placeFigures()
         val isAnimating = partWoods(delta) || isFighting || isMarching || isInCloseUp
+        // Then units have other shadows
+        if (hadShadowMap != scene.hasShadowMap) areSpritesStale = true
+        hadShadowMap = scene.hasShadowMap
         val isAmbient = isAmbientActive()
         if (isAmbient || isAnimating) time += delta
         updateTileColors()
@@ -592,25 +611,24 @@ internal class Map3DView(
         val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
         val isUnfinished = scene.prepare(camera, isCoarse, isAnimating) { drawModels(it, isShadow = true) }
-        if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) {
-            HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
-            scene.draw(
-                camera, HdpiUtils.toBackBufferX(area.x.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.y.toInt()).toFloat(),
-                HdpiUtils.toBackBufferX(area.width.toInt()).toFloat(), HdpiUtils.toBackBufferY(area.height.toInt()).toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }
-            )
-            HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
-            batch.begin()
-            return isUnfinished
-        }
+        val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
+        val scale = if (isEconomical) ECONOMY_RENDER_SCALE else 1f
 
-        // Draw small, then enlarge
+        // Economy draws small, then enlarges. The others smooth the edges on the way to the screen.
         val small = scene.obtainSmallBuffer(
-            (HdpiUtils.toBackBufferX(area.width.toInt()) * ECONOMY_RENDER_SCALE).toInt(),
-            (HdpiUtils.toBackBufferY(area.height.toInt()) * ECONOMY_RENDER_SCALE).toInt()
+            (HdpiUtils.toBackBufferX(area.width.toInt()) * scale).toInt(),
+            (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
         )
         small.begin()
         scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) })
         small.end()
+        if (!isEconomical) {
+            HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
+            scene.present(small)
+            HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
+            batch.begin()
+            return isUnfinished
+        }
         HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
         batch.begin()
         batch.disableBlending()
@@ -875,7 +893,7 @@ internal class Map3DView(
                     val unitScale = unitScale * figure.size
                     // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
-                        shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.42f) * figure.alpha)
+                        shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * figure.alpha)
                     )
                     // The shadow map has the long one
                     if (scene.hasShadowMap) continue
@@ -883,7 +901,7 @@ internal class Map3DView(
                     val length = figure.model.height * 0.75f + width * 0.5f
                     scene.shadows.addFlat(
                         shadowRegion, x + ShadowCasters.DIRECTION_X * length * 0.36f * unitScale, figure.y + 0.02f, z + ShadowCasters.DIRECTION_Z * length * 0.36f * unitScale,
-                        length * unitScale, width * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.38f * figure.alpha), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z
+                        length * unitScale, width * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.45f * figure.alpha), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z
                     )
                 }
                 continue

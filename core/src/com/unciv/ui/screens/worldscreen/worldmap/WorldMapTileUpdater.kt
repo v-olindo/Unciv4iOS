@@ -63,7 +63,7 @@ object WorldMapTileUpdater {
             ?.showHighlight(Color.WHITE, if (inspectedTile != null) 0.65f else 0.3f)
 
         map3d?.update(civView)
-            ?: worldScreen.gameInfo.attackLog.take(civView.getCiv()) // only news at the start of a turn
+            ?: worldScreen.gameInfo.attackLog.run { take(civView.getCiv()); takeStrikes(civView.getCiv()) } // only news at the start of a turn
 
         zoom(scaleX) // zoom to current scale, to set the size of the city buttons after "next turn"
     }
