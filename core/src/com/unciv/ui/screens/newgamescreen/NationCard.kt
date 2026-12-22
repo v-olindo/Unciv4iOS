@@ -140,7 +140,7 @@ internal class NationCard(
         header.background = ImageGetter.getWhiteDotDrawable().tint(outer)
         header.pad(inner)
         val art = leaderArt()
-        header.add(art).size(art.width, art.height).row()
+        header.add(art).size(art.width, art.height).padBottom(6f).row()
         val title = if (nation == null) Constants.random.tr() else nation.leaderName.tr(hideIcons = true)
         header.add(title.toLabel(textColor, 26, Align.center, true).apply { wrap = true }).width(textWidth).row()
         if (nation != null)

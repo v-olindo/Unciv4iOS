@@ -8,7 +8,8 @@ git clone --depth 1 https://github.com/makehumancommunity/makehuman      # base 
 python3 -m venv venv && venv/bin/pip install bpy pillow numpy scipy numba       # bpy 5.x is Blender without a window
 export MAKEHUMAN=$PWD/makehuman
 venv/bin/python build.py --draft --out renders Sejong                     # 600 px, about 40 s with four cores
-venv/bin/python build.py --shots bust,medal --out renders                 # everyone, 800 px, about 1 min each
+venv/bin/python build.py --out renders                                   # everyone, 900 px, 1 to 2 min each. Add --shots bust,medal for the relief
+venv/bin/python present.py renders                                       # paints them and writes the images of the game, about 4 min
 ```
 
 | File | What |
