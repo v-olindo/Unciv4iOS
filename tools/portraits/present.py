@@ -212,9 +212,10 @@ def grade(c, a):
     return np.clip(c * (1 + np.array([.03, .0, -.05]) * lum + np.array([.05, .0, -.02]) * (1 - lum)), 0, 1)
 
 
-def scene(path, backdrop, seed=1, strokes=True):
+def scene(path, backdrop, seed=1, strokes=True, region=None):
+    """`path` may be (premultiplied colour, alpha) instead of a file. `region`: see brushwork.repaint"""
     from brushwork import repaint
-    c, a = load(path)
+    c, a = load(path) if isinstance(path, str) else path
     c = grade(c, a)
     ground = backdrop(len(a))
     # The sitter throws a little shade on the air behind, and the corners fall away
@@ -228,7 +229,7 @@ def scene(path, backdrop, seed=1, strokes=True):
     inside = gaussian_filter(a, len(a) * .004)
     face = np.exp(-((x / .19) ** 2 + ((y + .09) / .21) ** 2) ** 2)
     detail = np.clip(.05 + .42 * inside + .75 * face * inside, 0, 1)
-    paint = repaint(out, detail, seed=seed)
+    paint = repaint(out, detail, seed=seed, region=region)
     # Eyes and mouth stay as drawn; elsewhere the strokes rule
     # Crisp where form turns sharply, loose elsewhere
     k = len(a) / 1000

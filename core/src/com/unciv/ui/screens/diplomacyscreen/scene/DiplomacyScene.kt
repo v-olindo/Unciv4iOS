@@ -54,6 +54,9 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
         private set
     /** What they said last, instead of a greeting */
     private var words: String? = null
+    /** Stays while we talk to the same one, so that their face changes before our eyes when the relation does */
+    private var figure: LeaderFigure? = null
+    private var figureOf: Civilization? = null
 
     /** Room for the desk's contents */
     val deskWidth get() = deskArea.width - desk.padLeft - desk.padRight
@@ -231,9 +234,16 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
         paper.validate()
     }
 
-    private fun getFigure(civ: Civilization, size: Float) = LeaderFigure(civ.nation, size).apply {
-        touchable = Touchable.enabled
-        onClick { screen.openCivilopedia(civ.nation.makeLink()) }
+    private fun getFigure(civ: Civilization, size: Float): LeaderFigure {
+        val kept = figure?.takeIf { figureOf == civ && it.prefWidth == size }
+        val result = kept ?: LeaderFigure(civ.nation, size).apply {
+            touchable = Touchable.enabled
+            onClick { screen.openCivilopedia(civ.nation.makeLink()) }
+        }
+        result.mood = LeaderMoods.of(civ, viewer)
+        figure = result
+        figureOf = civ
+        return result
     }
 
     private fun addTexts(table: Table, civ: Civilization, spoken: String, width: Float, align: Int) {

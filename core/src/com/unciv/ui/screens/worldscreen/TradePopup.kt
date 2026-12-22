@@ -20,8 +20,10 @@ import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.diplomacyscreen.DiplomacyScreen
 import com.unciv.ui.screens.diplomacyscreen.LeaderIntroTable
+import com.unciv.ui.screens.diplomacyscreen.scene.LeaderMoods
 import com.unciv.ui.screens.diplomacyscreen.scene.LeaderStrip
 import com.unciv.ui.screens.diplomacyscreen.scene.TradeDesk
+import com.unciv.ui.theme.LeaderMood
 import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.theme.ThemeStyles
 import kotlin.math.max
@@ -51,7 +53,7 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
         val trade = tradeRequest.trade
 
 
-        val strip = LeaderStrip.create(worldScreen, requestingCiv, maxWidth = 860f)
+        val strip = LeaderStrip.create(worldScreen, requestingCiv, maxWidth = 860f, mood = LeaderMoods.of(requestingCiv, viewingCiv))
         if (strip == null) addClassicContent(requestingCiv)
         else {
             strip.say(nation.tradeRequest)
@@ -169,7 +171,7 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
 
     class TradeThanksPopup(civ: Civilization, worldScreen: WorldScreen) : Popup(worldScreen) {
         init {
-            val strip = LeaderStrip.create(worldScreen, civ)
+            val strip = LeaderStrip.create(worldScreen, civ, mood = LeaderMood.Pleased)
             if (strip != null) {
                 strip.say("Excellent!")
                 add(strip).width(strip.stripWidth).padBottom(8f).row()

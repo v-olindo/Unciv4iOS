@@ -855,6 +855,10 @@ All images in `Images.Skin/Skins/Cartographer` and `android/assets/Theme` are or
 The paintings in `android/assets/ExtraImages/LeaderIcons` and `LeaderFaces` are original, rendered by the scripts in `tools/portraits`. The sitters' heads start from the base mesh and
 shape targets of [MakeHuman](https://github.com/makehumancommunity/makehuman) by the MakeHuman community and Data Collection AB (CC0). Historical pictures that were only looked at are listed in `tools/portraits/REFERENCES.md`.
 
+The moving parts in `android/assets/ExtraImages/LeaderAnim` (moods, blinks, and how each painting moves) are rendered and measured from the same sitters by `tools/portraits/anim.py`.
+Likeness was measured with the [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) by Google (Apache 2.0), which compared our heads with the historical pictures; neither it nor any picture is part of the game.
+The small faces were made smaller with [pngquant](https://pngquant.org) (GPL v3 / BSD, a tool only).
+
 ## Sound credits
 
 With some exceptions, most sounds are from FreeSound.org. The sounds are either licensed CC0/Public Domain, CC BY 3.0 or CC BY 4.0:

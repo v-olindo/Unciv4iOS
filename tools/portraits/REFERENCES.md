@@ -2,6 +2,7 @@
 
 Looked at to learn what each person looked like and wore. Nothing was copied into the repository. All are articles of en.wikipedia.org and the pictures in them, seen in December 2026.
 "Reconstruction": no likeness made from life is known, so the face follows later tradition or people of that time and place.
+"Measured": a face detector compared our bare head with these pictures in the same pose; the numbers are the distance between the two sets of 478 points, in hundredths of the width between the outer corners of the eyes, before and after fitting. For scale: our Washington is 2.8 from Stuart's Washington and 4.1 to 4.4 from portraits of Napoleon.
 
 | Leader | Article | What was used |
 | --- | --- | --- |
@@ -16,7 +17,7 @@ Looked at to learn what each person looked like and wore. Nothing was copied int
 | Elizabeth | Elizabeth I | Darnley portrait, Hilliard's Phoenix/Pelican type: red curls, jewelled caul, ruff, slashed sleeves |
 | Gandhi | Mahatma Gandhi | Studio photograph of 1931 |
 | Genghis Khan | Genghis Khan | Yuan court album portrait: white hat with neck flaps, looped braids, long thin beard, white robe |
-| George Washington | George Washington | Gilbert Stuart's Williamstown and Gibbs-Channing-Avery portraits |
+| George Washington | George Washington; George Washington (Houdon) | Gilbert Stuart's Williamstown and Gibbs-Channing-Avery portraits, and Houdon's plaster bust of 1786, made from a mask of his face. Proportions measured from all three (`likeness.py`): 3.65 before, 3.32 after. Broad jaw, long broad nose, heavy lids, thin closed mouth, age 64 |
 | Gustavus Adolphus | Gustavus Adolphus | Portrait attributed to Hoefnagel: receding fair hair, pointed beard, lace collar over armour, blue sash |
 | Haile Selassie | Haile Selassie | Photograph in full dress |
 | Harald Bluetooth | Harald Bluetooth | Curmsun disc for his piety. Reconstruction: beard, fur-lined cloak, ring brooch and cross of a 10th century Danish king |
@@ -25,8 +26,8 @@ Looked at to learn what each person looked like and wore. Nothing was copied int
 | Isabella | Isabella I of Castile | Anonymous portrait of about 1490, Juan de Flandes: auburn hair, white veil, cross pendant, square neckline |
 | Kamehameha I | Kamehameha I | Louis Choris' portrait of 1816 for the face; feather helmet and cloak shown in the article |
 | Maria Theresa | Maria Theresa | Van Meytens: powdered hair with a diadem, blue dress, red mantle with ermine |
-| Montezuma I | Moctezuma I | Codex Mendoza and a second codex picture shown there: pointed turquoise diadem with a red knot, nose ornament, knotted cloak, thin chin beard. Reconstruction |
-| Napoleon | Napoleon | David's study portrait, Ingres' First Consul: short brown hair, blue coat with white facings, epaulettes, orders; hat worn sideways |
+| Montezuma I | Moctezuma I | No likeness exists: the codices draw every ruler alike. Codex Mendoza and a second codex picture shown there for the pointed turquoise diadem with a red knot, nose ornament, knotted cloak, thin chin beard. Reconstruction: a Nahua man of about fifty, broad cheekbones, strong curved nose |
+| Napoleon | Napoleon | David's study portrait (1812), Ingres' First Consul: short brown hair, blue coat with white facings, epaulettes, orders; hat worn sideways. Proportions measured from both: 3.34 before, 2.58 after. The full cheeks and chin of the man of 42 in David's picture are set by eye: the measure cannot see fat |
 | Nebuchadnezzar II | Nebuchadnezzar II | Tower of Babel stele and Ishtar Gate: conical royal cap, dressed beard. Reconstruction |
 | Oda Nobunaga | Oda Nobunaga | Portrait at the top of the article: shaven crown and topknot, thin moustache, green sleeveless coat with the quince crest |
 | Otto von Bismarck | Otto von Bismarck | Photograph of 1885 |
@@ -38,6 +39,6 @@ Looked at to learn what each person looked like and wore. Nothing was copied int
 | Suleiman I | Suleiman the Magnificent | Portrait from Titian's circle and an Ottoman miniature: towering turban, thin face, hooked nose |
 | Theodora | Theodora (wife of Justinian I) | San Vitale mosaic: jewelled crown with hanging pearls, great collar, purple cloak |
 | William of Orange | William the Silent | Portrait by Adriaen Thomasz. Key: skullcap, ruff, short beard, dark doublet with gold |
-| Wu Zetian | Wu Zetian | Later paintings and a statue shown there. Reconstruction: high Tang hairdress, painted flower on the brow |
+| Wu Zetian | Wu Zetian | No picture from life. Later paintings and a statue shown there, and the Vairocana of Longmen, by tradition carved with her features: broad forehead, full cheeks, long eyes, small mouth. Reconstruction: a court lady of about fifty, powdered and rouged, high Tang hairdress, painted flower on the brow. Measuring from the statue was tried and dropped: seen from below, it gave a pinched face |
 
 Checked against general knowledge rather than a picture: details of dress without a source in the last column.

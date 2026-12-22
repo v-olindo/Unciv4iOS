@@ -91,6 +91,8 @@ class GameSettings {
     var useClassicCityScreen = false
     /** Same for the one in `ui/screens/diplomacyscreen/scene` */
     var useClassicDiplomacyScreen = false
+    /** Leaders blink, breathe and change their expression where their painting has the files for it, see docs/ios-port/Leader-animation.md */
+    var animatedLeaderPortraits = true
     var showWorkedTiles = false
     var showResourcesAndImprovements = true
     var showPixelImprovements = true
