@@ -33,11 +33,14 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         const val announced = 2
         const val secondsAnnounced = 6f
         const val swipeDistance = 25f
+
+        val memory = NotificationMemory()
     }
 
     private fun identitySet(): MutableSet<Notification> = Collections.newSetFromMap(IdentityHashMap())
-    private val dismissed = identitySet()
-    private val seen = identitySet()
+    private var keys = IdentityHashMap<Notification, NotificationMemory.Key>()
+    /** Reopened from the history in the overview, may be from an earlier turn */
+    private var reopened: Notification? = null
     /** Showing their text for a few seconds because they are new */
     private val announcing = identitySet()
     /** Showing its text because the player tapped it */
@@ -55,18 +58,24 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     fun update(notifications: List<Notification>, right: Float, bottom: Float, top: Float, roomForText: Boolean) {
         // An entry reopened from the history in the overview
         worldScreen.notificationsScroll.oneTimeNotification?.let {
-            dismissed.remove(it)
+            reopened = it
             opened = it
             worldScreen.notificationsScroll.oneTimeNotification = null
         }
 
-        val visible = notifications.filter { it !in dismissed }
+        val gameInfo = worldScreen.gameInfo
+        memory.startTurn("${gameInfo.gameId}/${gameInfo.turns}/${gameInfo.currentPlayer}")
+        keys = memory.keysOf(notifications)
+        if (opened !== reopened) reopened = null // closed again
+        keys[reopened]?.let { memory.dismissed.remove(it) }
+        val visible = notifications.filter { keys[it] !in memory.dismissed } +
+            listOfNotNull(reopened?.takeIf { it !in keys })
         if (roomForText) {
-            val new = visible.filter { it !in seen }
+            val new = visible.filter { it in keys && keys[it] !in memory.seen }
             for (notification in new.takeLast(announced)) announce(notification)
-            seen.addAll(new)
+            for (notification in new) memory.seen.add(keys[notification]!!)
         } else {
-            seen.removeAll(announcing)
+            for (notification in announcing) keys[notification]?.let { memory.seen.remove(it) }
             announcing.clear()
         }
 
@@ -164,7 +173,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             }
             override fun touchUp(event: InputEvent?, x: Float, y: Float, pointer: Int, button: Int) {
                 if (kotlin.math.abs(dragged) < swipeDistance) return
-                dismissed.add(notification)
+                keys[notification]?.let { memory.dismissed.add(it) }
+                if (reopened === notification) reopened = null
                 collapse(notification)
                 worldScreen.shouldUpdate = true
             }
