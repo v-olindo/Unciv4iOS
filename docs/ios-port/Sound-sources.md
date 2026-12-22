@@ -29,24 +29,47 @@ Not used: "Victory" by celestialghost8 and "Victory!" by jkfite01 (8-bit), "Fanf
 
 **Founding a city** also plays `chimes`, from the unit action, just before. If that is too much, make `MomentCityFounded` silent.
 
-## Music: candidates only
+## Music in the game
 
-`MusicController` has the moods (`Peace`, `War`, `Golden`, `Wonder`, `Victory`, `Defeat`, `Ambient`, ...), but it only looks into the player's own
-`music/` folder and into mods. Nothing inside the app is played, so shipping tracks needs new code. Until then they work without
-any code as a mod: `mods/<name>/music/<title> - <Mood>.mp3`.
+**Nobody has listened to these either.** Chosen by title, description, loudness over time and stereo picture. Whether they sound right, are
+calm enough for an hour, or resemble some other game's music is for an ear to decide.
 
-Licences read on each page on 2026-12-22, nothing downloaded or heard:
+All from OpenGameArt.org, licences read on each page on 2026-12-22.
 
-| Mood | Track | Licence |
-|---|---|---|
-| Peace, Ambient | [Medieval: Harvest Season](https://opengameart.org/content/medieval-harvest-season), RandomMind | CC0 |
-| Peace, Ambient | [Medieval: The Bard's Tale](https://opengameart.org/content/medieval-the-bards-tale), RandomMind | CC0 |
-| Peace, Ambient | [Nimueh's Gift](https://opengameart.org/content/medieval-fantasy-ambient-music-nimuehs-gift), Elyvilon, four tracks | CC BY 4.0 |
-| Golden, Wonder | [Medieval: King's Feast](https://opengameart.org/content/medieval-kings-feast), RandomMind | CC0 |
-| Golden, Victory | [Medieval: Rejoicing](https://opengameart.org/content/medieval-rejoicing), RandomMind | CC0 |
-| War | [War Theme](https://opengameart.org/content/war-theme), Spring Spring | CC0 |
-| War | [Battle Theme A](https://opengameart.org/content/battle-theme-a), cynicmusic | CC0 |
-| War | [Battle March](https://opengameart.org/content/battle-march-epic-orchestral-music-loop), PlayOnLoop | CC BY 3.0 |
-| Defeat | [Laments of the War](https://opengameart.org/content/laments-of-the-war), Cethiel | CC0 |
+| File `bundledMusic/` | Author, licence | Length | Plays | Why |
+|---|---|---|---|---|
+| Fantasy Orchestral Theme - Menu | [Joth](https://opengameart.org/content/fantasy-orchestral-theme), CC0 | 3:06 | start of the app | made as an opening theme; quiet start, grows, ends quietly |
+| Harvest Season - Ambient | [RandomMind](https://opengameart.org/content/medieval-harvest-season), CC0 | 3:30 | peace, and after any track | long, soft start. Then even and dense, so check that it is calm enough |
+| The Bard's Tale - Ambient | [RandomMind](https://opengameart.org/content/medieval-the-bards-tale), CC0 | 2:33 | same | the most dynamic one, with quiet stretches |
+| Quarry of the Menhir Carver - Peace | [Elyvilon](https://opengameart.org/content/medieval-fantasy-ambient-music-nimuehs-gift), CC BY 4.0 | 3:34 | same | from an album described as ambient; few note onsets, even |
+| War Theme - War | [Spring Spring](https://opengameart.org/content/war-theme), CC0 | 2:23 | war | "an orchestral war theme"; very even. First half, ends in the quiet bridge |
+| King's Feast - Golden | [RandomMind](https://opengameart.org/content/medieval-kings-feast), CC0 | 2:07 | golden age begins | same hand as the peace tracks, livelier |
+| Rejoicing - Victory | [RandomMind](https://opengameart.org/content/medieval-rejoicing), CC0 | 1:40 | victory screen | title, and it builds up |
+| Laments of the War - Defeat | [Cethiel](https://opengameart.org/content/laments-of-the-war), CC0 | 1:39 | defeat, also of others | title; slowest of all. First part of 3:48 |
 
-RandomMind's set is from one hand and all CC0: the best start for peace. Ogg files need converting, as this iOS build plays none by default.
+mp3, 44.1 kHz stereo, 96 kbit/s, 14.8 MB together; the test allows 15. Mp3 because this iOS build plays no Ogg by default.
+Each track is turned down to -21.5 LUFS and not compressed. The game plays music at 60 % of its slider and sounds at 100 %, so with equal
+sliders the loudest quarter second is at least 1.8 dB below that of the moment sounds, and the average well below. In mono they lose
+0.3 to 2.6 dB (most: War Theme), so nothing cancels out.
+
+**Swapping one:** replace the file in `android/assets/bundledMusic`, named `Title - Mood.mp3`. Nothing else refers to the names. More files
+per mood are fine. `tools/build_bundled_music.sh` has one line per track and repeats the cuts and levels from the original downloads.
+
+**Rules** (`ui/audio/BundledMusic.kt`, called from `MusicController.chooseTrack`):
+- The player's `music/` folder and mods come first; these play only when neither has a match. A player who once used "Download music" has
+  *Thatched Villagers - Ambient* there, which then plays instead of the calm tracks. Delete that file to hear them.
+- They belong to a mood, never to a nation or wonder. Ambient and Peace are the same. The track heard longest ago comes next.
+- The game asks for Peace or War every ten turns. That changes nothing if the current track fits, or if it is the golden age one.
+- Great wonders, technologies and nation themes have no track, the music just goes on.
+- Tracks are streamed, one at a time. At volume 0 none is loaded.
+- Packaged desktop builds (one jar) can't list the folder and stay silent. Seen working when run from the project; iOS and Android are not tried yet.
+
+**In reserve**, licence read, not in the game:
+- Calm: [The Old Tower Inn](https://opengameart.org/content/medieval-the-old-tower-inn), RandomMind, CC0, 1:45;
+  [calm theme](https://opengameart.org/content/calm-theme), pebonius, CC0, 1:57;
+  [Calming RPG Town Theme](https://opengameart.org/content/calming-rpg-town-theme), Destin715, CC0, 1:28, softest of all.
+- War: [Battle Theme A](https://opengameart.org/content/battle-theme-a), cynicmusic, CC0, 1:36, dense and loud throughout;
+  [Battle March](https://opengameart.org/content/battle-march-epic-orchestral-music-loop), PlayOnLoop, CC BY 3.0.
+- Golden: *Noonday Feast of the Jolly Friar*, from the same album as the quarry, 1:19.
+
+Not taken: [Orchestral Adventure](https://opengameart.org/content/orchestral-adventure), which its author likens to a well-known game's music.

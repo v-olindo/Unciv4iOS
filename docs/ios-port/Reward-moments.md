@@ -71,8 +71,8 @@ TODO for claude/3d-world: a closer, slower orbit around the city would suit wond
 
 ## Audio
 
-Which file is whose, how they were made, and music candidates: `Sound-sources.md`.
-Music moods (`Golden`, `War`, `Wonder`, `Researched`) are requested as before, but only play with a music mod: the repo ships no such tracks.
+Which file is whose, how they were made, and the built-in music: `Sound-sources.md`.
+Music moods are requested as before. The app has tracks for `Golden`, `War`, `Victory` and `Defeat`; `Wonder` and `Researched` need a music mod.
 
 ## Checked
 

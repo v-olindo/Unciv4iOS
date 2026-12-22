@@ -127,7 +127,7 @@ class MusicController internal constructor(
     data class MusicTrackInfo(val mod: String, val track: String, val type: String) {
         /** Used for display, not only debugging */
         override fun toString() = if (track.isEmpty()) "—Paused—"  // using em-dash U+2014
-            else if (mod.isEmpty()) track else "$mod: $track"
+            else if (mod.isEmpty() || mod == BundledMusic.folderName) track else "$mod: $track"
 
         companion object {
             /** Parse a path - must be relative to `UncivGame.Current.files.getLocalFile` */
@@ -137,6 +137,8 @@ class MusicController internal constructor(
                 val fileNameParts = fileName.split('/')
                 val modName = if (fileNameParts.size > 1 && fileNameParts[0] == modPath)
                     fileNameParts[1] else ""
+                if (BundledMusic.isBundled(fileName))
+                    return MusicTrackInfo(BundledMusic.folderName, fileNameParts.last().substringBeforeLast('.'), fileName.substringAfterLast('.'))
                 var trackName = fileNameParts[
                         if (fileNameParts.size > 3 && fileNameParts[2] == musicPath) 3 else 1
                     ]
@@ -164,6 +166,9 @@ class MusicController internal constructor(
         (settings.pauseBetweenTracks * ticksPerSecond).roundToInt()
 
     private var mods = HashSet<String>()
+
+    /** Used when neither mods nor the music folder have a matching track */
+    var bundledMusic = BundledMusic()
 
     private var state = ControllerState.Idle
 
@@ -262,7 +267,7 @@ class MusicController internal constructor(
     /**
      * Determines whether any music tracks are available for the options menu
      */
-    fun isMusicAvailable() = getAllMusicFiles().any()
+    fun isMusicAvailable() = getAllMusicFiles().any() || bundledMusic.getFiles().any()
 
     /** @return `true` if there's a current music track and if it's actively playing */
     fun isPlaying(): Boolean = readState { current?.isPlaying() == true }
@@ -271,7 +276,7 @@ class MusicController internal constructor(
     fun getHistory() = readState { musicHistory.toList() }.asSequence().map { MusicTrackInfo.parse(it) }
 
     /** @return Sequence of all available and enabled music tracks */
-    fun getAllMusicFileInfo() = getAllMusicFiles().map {
+    fun getAllMusicFileInfo() = (getAllMusicFiles() + bundledMusic.getFiles()).map {
         MusicTrackInfo.parse(it.path())
     }
 
@@ -696,6 +701,7 @@ class MusicController internal constructor(
         if (readState { baseVolume == 0f || terminating }) return false
 
         val musicFile = chooseFile(prefix, suffix, flags)
+            ?: bundledMusic.choose(suffix, flags, readState { musicHistory.toList() })
 
         if (musicFile == null) {
             // MustMatch flags at work or Music folder empty
@@ -830,6 +836,8 @@ class MusicController internal constructor(
     /** Initiate playback of a _specific_ track by a [MusicTrackInfo] instance */
     fun startTrack(trackInfo: MusicTrackInfo): Boolean {
         if (trackInfo.track.isEmpty()) return false
+        if (trackInfo.mod == BundledMusic.folderName)
+            return startTrack(bundledMusic.getFiles().firstOrNull { it.nameWithoutExtension() == trackInfo.track } ?: return false)
         val path = trackInfo.run {
             if (mod.isEmpty()) "$musicPath/$track.$type"
             else "mods/$mod/$musicPath/$track.$type"

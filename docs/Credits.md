@@ -916,6 +916,14 @@ With some exceptions, most sounds are from FreeSound.org. The sounds are either 
 
 ## Music
 
+Built-in music, from OpenGameArt.org, shortened, levelled and converted with `tools/build_bundled_music.sh`:
+
+- [Fantasy Orchestral Theme](https://opengameart.org/content/fantasy-orchestral-theme) by Joth (CC0)
+- [Medieval: Harvest Season](https://opengameart.org/content/medieval-harvest-season), [Medieval: The Bard's Tale](https://opengameart.org/content/medieval-the-bards-tale), [Medieval: King's Feast](https://opengameart.org/content/medieval-kings-feast) and [Medieval: Rejoicing](https://opengameart.org/content/medieval-rejoicing) by RandomMind (CC0)
+- "Quarry of the Menhir Carver" from [Medieval Fantasy Ambient Music (Nimueh's Gift)](https://opengameart.org/content/medieval-fantasy-ambient-music-nimuehs-gift) by Elyvilon ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- [War Theme](https://opengameart.org/content/war-theme) by Spring Spring (CC0)
+- [Laments of the War](https://opengameart.org/content/laments-of-the-war) by Cethiel (CC0)
+
 The following music is from https://filmmusic.io:
 
 - "[Thatched Villagers](https://incompetech.filmmusic.io/song/4481-thatched-villagers)" by Kevin MacLeod (https://incompetech.com) (CC BY 4.0)
