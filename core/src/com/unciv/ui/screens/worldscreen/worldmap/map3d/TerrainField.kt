@@ -212,6 +212,7 @@ class TerrainField(private val grid: HexGrid3D) {
         else -> false
     }
 
+    fun hasRiver(tile: Int) = rivers[tile] != 0
     fun isMountain(tile: Int) = reliefs[tile] == Relief.Mountain
     fun isHill(tile: Int) = reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 
@@ -294,7 +295,9 @@ class TerrainField(private val grid: HexGrid3D) {
         // Rivers meander more than borders do, and are nowhere the same width
         val river = if (rivers[tile] == 0) 1f else riverDistance(
             tile, localX, localZ,
-            (hillNoise(x, z, 15) - 0.5f) * MEANDER + warpX * 0.3f, (hillNoise(x, z, 16) - 0.5f) * MEANDER + warpZ * 0.3f
+            (hillNoise(x, z, 15) - 0.5f) * MEANDER + warpX * 0.3f, (hillNoise(x, z, 16) - 0.5f) * MEANDER + warpZ * 0.3f,
+            // Pools and narrows, and wide where it comes to the sea
+            width = mix(0.70f, 1.12f, smoothStep(0.3f, 0.7f, hillNoise(x, z, 17))) + 0.38f * smoothStep(0.10f, 0.0f, height)
         )
         out.river = river
         if (river < 1f && height > 0f) height = mix(min(height, 0.025f), height, smoothStep(0.36f, 0.78f, river))
@@ -353,7 +356,8 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
-        Relief.Flat -> 0.13f + 0.05f * hillNoise(x, z, 21)
+        // Rolling land: a dead level plain catches no light and looks like a table top
+        Relief.Flat -> 0.09f + 0.19f * smoothStep(0.22f, 0.85f, hillNoise(x, z, 21))
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
         Relief.Mountain -> 0.2f
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
@@ -369,12 +373,13 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     /** Distance to the nearest river as a fraction of [RIVER_REACH], capped at 1 */
-    private fun riverDistance(tile: Int, localX: Float, localZ: Float, wobbleX: Float, wobbleZ: Float): Float {
+    private fun riverDistance(tile: Int, localX: Float, localZ: Float, wobbleX: Float, wobbleZ: Float, width: Float): Float {
         val bits = rivers[tile]
         if (bits == 0) return 1f
         val px = localX + wobbleX
         val pz = localZ + wobbleZ
-        var best = RIVER_REACH * RIVER_REACH
+        val reach = RIVER_REACH * width
+        var best = reach * reach
         for (k in 0 until 6) {
             val cornerX = CORNER_X[k]
             val cornerZ = CORNER_Z[k]
@@ -383,7 +388,7 @@ class TerrainField(private val grid: HexGrid3D) {
             if (bits and (64 shl k) != 0)
                 best = min(best, segmentDistance2(px, pz, cornerX, cornerZ, cornerX * 2, cornerZ * 2))
         }
-        return min(1f, sqrt(best) / RIVER_REACH)
+        return min(1f, sqrt(best) / reach)
     }
 
     private fun segmentDistance2(px: Float, pz: Float, ax: Float, az: Float, bx: Float, bz: Float): Float {

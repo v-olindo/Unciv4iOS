@@ -90,7 +90,7 @@ precision mediump sampler2D;
         private const val SCENE = """
 uniform sampler2D u_fog;     // r: explored, g: in view now
 uniform vec4 u_fogRect;      // world x and z of the texture's origin, texture widths per world unit
-const vec3 SUN = vec3(-0.580, 0.807, -0.105); // same as in ShadowCasters
+const vec3 SUN = vec3(-0.735, 0.640, -0.224); // same as in ShadowCasters
 
 vec2 fogCoord(vec3 world) { return (world.xz - u_fogRect.xy) * u_fogRect.zw; }
 
@@ -138,6 +138,20 @@ uniform sampler2D u_shadow;     // baked: with a shadow map only the darkness ar
 uniform vec4 u_shadowRect;
 float bakedAt(vec3 world) { return texture2D(u_shadow, (world.xz - u_shadowRect.xy) * u_shadowRect.zw).a; }
 
+// Shadows of clouds drifting over the land, several tiles wide. They give it scale. Whole multiples of the first number keep them
+// unbroken where the world wraps around.
+#ifdef ECONOMY
+float clouds(vec3 world) { return 1.0; }
+#else
+uniform vec2 u_clouds;       // radians per world unit, how far they have drifted in radians
+float clouds(vec3 world) {
+    float x = world.x * u_clouds.x + u_clouds.y;
+    float z = world.z * 0.43;
+    float cover = sin(x + 1.4 * sin(z * 1.3)) * 0.6 + sin(z + 1.1 * sin(x * 2.0) + 1.0) * 0.5;
+    return 1.0 - 0.40 * smoothstep(0.18, 0.72, cover);
+}
+#endif
+
 // How much of the sun reaches a place, 0 to 1. world: before it is moved to another copy of the world
 #ifdef SHADOW_MAP
 uniform EXACT sampler2D u_shadowMap;    // a distance in several colours would lose its finer parts in mediump
@@ -145,12 +159,13 @@ uniform mat4 u_shadowView;
 uniform vec2 u_shadowSize;
 float isLit(vec2 texel, float depth) { return step(depth, dot(texture2D(u_shadowMap, texel / u_shadowSize), vec4(1.0, 1.0 / 255.0, 1.0 / 65025.0, 0.0))); }
 float sunlitAt(vec3 world, vec3 normal) {
+    float cloudy = clouds(world);
     vec3 at = (u_shadowView * vec4(world + vec3(u_shadowShift, 0.0, 0.0) + normal * 0.022 + SUN * 0.012, 1.0)).xyz * 0.5 + 0.5;
     vec2 place = at.xy * u_shadowSize;
     // Four readings, weighted so that the edge moves smoothly
     vec2 corner = floor(place - 0.5) + 0.5;
     vec2 b = place - corner;
-    return mix(
+    return cloudy * mix(
         mix(isLit(corner, at.z), isLit(corner + vec2(1.0, 0.0), at.z), b.x),
         mix(isLit(corner + vec2(0.0, 1.0), at.z), isLit(corner + vec2(1.0, 1.0), at.z), b.x), b.y
     );
@@ -159,8 +174,8 @@ float groundSunlitAt(vec3 world, vec3 normal) { return sunlitAt(world, normal); 
 float openSkyAt(vec3 world) { return 1.0 - 0.62 * bakedAt(world); }
 #else
 // Scenery has its shadows in its colours then
-float sunlitAt(vec3 world, vec3 normal) { return 1.0; }
-float groundSunlitAt(vec3 world, vec3 normal) { return 1.0 - 0.92 * bakedAt(world); }
+float sunlitAt(vec3 world, vec3 normal) { return clouds(world); }
+float groundSunlitAt(vec3 world, vec3 normal) { return clouds(world) * (1.0 - 0.92 * bakedAt(world)); }
 float openSkyAt(vec3 world) { return 1.0; }
 #endif
 
@@ -168,9 +183,9 @@ float openSkyAt(vec3 world) { return 1.0; }
 vec3 lit(vec3 albedo, vec3 normal, float sunlit, float ao, float gloss, vec3 toEye) {
     float sun = max(dot(normal, SUN), 0.0) * sunlit * mix(1.0, ao, 0.3);
     // Blue from above, warm from the ground; a weak light from the player's side keeps faces and housefronts from going dark
-    vec3 sky = mix(vec3(0.34, 0.31, 0.27), vec3(0.62, 0.78, 1.02), normal.y * 0.5 + 0.5);
+    vec3 sky = mix(vec3(0.30, 0.27, 0.24), vec3(0.50, 0.66, 0.94), normal.y * 0.5 + 0.5);
     float fill = max(dot(normal, vec3(0.20, 0.30, 0.93)), 0.0);
-    vec3 light = vec3(2.28, 2.00, 1.54) * sun + (sky + vec3(0.24, 0.22, 0.20) * fill) * ao;
+    vec3 light = vec3(3.02, 2.48, 1.74) * sun + (sky + vec3(0.24, 0.22, 0.20) * fill) * ao;
     vec3 color = albedo * albedo * light;
 #ifndef ECONOMY
     float shine = max(dot(normal, normalize(SUN + toEye)), 0.0);
