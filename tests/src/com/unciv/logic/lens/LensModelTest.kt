@@ -102,7 +102,7 @@ class LensModelTest {
         assertTrue(here.hasReason("Fresh water", LensReason.Impact.Positive))
         assertTrue(here.hasReason("Coastal", LensReason.Impact.Positive))
         assertTrue(here.hasReason("New luxury: [Silk]", LensReason.Impact.Positive))
-        assertTrue(here.hasReason("Distance from the settler: [1] tiles", LensReason.Impact.Negative))
+        assertTrue(here.hasReason("Distance from the settler: [1] tile", LensReason.Impact.Negative))
         assertTrue("${here.texts()}", here.hasReason("Shares [", LensReason.Impact.Negative) && here.texts().any { city.name in it })
         assertTrue(overlay[tile(-4, -4)].hasReason("No fresh water", LensReason.Impact.Negative))
         assertFalse(overlay[tile(-1, -1)].hasReason("Distance from the settler"))

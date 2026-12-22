@@ -77,6 +77,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | General/Button/ | Down | null | |
 | General/Button/ | Over | null | |
 | General/PickerPane/ | BottomTable | null | |
+| General/ | TutorialCard | roundedEdgeRectangle | |
 | General/Popup/ | Background | null | |
 | General/Popup/ | InnerTable | null | |
 | LanguagePickerScreen/ | LanguageTable | null | |

@@ -60,21 +60,32 @@ object ThemeStyles {
     private fun applyButtons(skin: Skin, strings: SkinStrings) {
         val text = strings.getNamedColor("text", Color.WHITE)
 
-        fun Button.ButtonStyle.setImages(kind: String) {
-            up = strings.getUiBackground("General/Button/${kind}Up")
-            down = strings.getUiBackground("General/Button/${kind}Down")
-            over = strings.getUiBackground("General/Button/${kind}Over")
+        fun Button.ButtonStyle.setImages(up: Drawable, down: Drawable, over: Drawable) {
+            this.up = up
+            this.down = down
+            this.over = over
         }
-        fun textButton(name: String, kind: String) = skin.get(name, TextButton.TextButtonStyle::class.java).apply {
-            setImages(kind)
-            fontColor = strings.getUIFontColor("General/Button/${kind}Up") ?: text
-            downFontColor = fontColor
-            overFontColor = fontColor
-        }
-        skin.get(Button.ButtonStyle::class.java).setImages("")
-        textButton("default", "")
-        textButton("positive", "Positive")
-        textButton("negative", "Negative")
+        fun textButton(name: String, textColor: Color?, up: Drawable, down: Drawable, over: Drawable) =
+            skin.get(name, TextButton.TextButtonStyle::class.java).apply {
+                setImages(up, down, over)
+                fontColor = textColor ?: text
+                downFontColor = fontColor
+                overFontColor = fontColor
+            }
+        // UiElementDocsWriter reads the source, so these paths are written out
+        val up = strings.getUiBackground("General/Button/Up")
+        val down = strings.getUiBackground("General/Button/Down")
+        val over = strings.getUiBackground("General/Button/Over")
+        skin.get(Button.ButtonStyle::class.java).setImages(up, down, over)
+        textButton("default", strings.getUIFontColor("General/Button/Up"), up, down, over)
+        textButton("positive", strings.getUIFontColor("General/Button/PositiveUp"),
+            strings.getUiBackground("General/Button/PositiveUp"),
+            strings.getUiBackground("General/Button/PositiveDown"),
+            strings.getUiBackground("General/Button/PositiveOver"))
+        textButton("negative", strings.getUIFontColor("General/Button/NegativeUp"),
+            strings.getUiBackground("General/Button/NegativeUp"),
+            strings.getUiBackground("General/Button/NegativeDown"),
+            strings.getUiBackground("General/Button/NegativeOver"))
         skin.get("disabled", TextButton.TextButtonStyle::class.java).apply {
             up = strings.getUiBackground("General/Button/Disabled")
             down = up

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen
 
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -317,16 +318,7 @@ class CityScreen(
             }
             if (!canChangeState) annexCityButton.disable()
             razeCityButtonHolder.add(annexCityButton) //.colspan(cityPickerTable.columns)
-        } else if (!cityView.isBeingRazed()) {
-            val razeCityButton = "Raze city".toTextButton()
-            razeCityButton.labelCell.pad(10f)
-            razeCityButton.onClick { cityView.trySetRazing(true); updateAsync() }
-            if (!canChangeState || !cityView.canBeDestroyed() || !canAnnex) {
-                razeCityButton.disable()
-            }
-
-            razeCityButtonHolder.add(razeCityButton) //.colspan(cityPickerTable.columns)
-        } else {
+        } else if (cityView.isBeingRazed()) {
             val stopRazingCityButton = "Stop razing city".toTextButton()
             stopRazingCityButton.labelCell.pad(10f)
             stopRazingCityButton.onClick { cityView.trySetRazing(false); updateAsync() }
@@ -360,6 +352,22 @@ class CityScreen(
             razeCityButtonHolder.setPosition(centerX, stage.height - 20f, Align.top)
         }
         stage.addActor(razeCityButtonHolder)
+    }
+
+    /** The "Raze city" entry for the city info table, or `null` if razing can't be started now */
+    internal fun getRazeCityButton(): Actor? {
+        val canAnnex = !cityView.viewingCiv().hasUnique(UniqueType.MayNotAnnexCities)
+        if (!canChangeState || !canAnnex || cityView.isPuppet() || cityView.isBeingRazed() || !cityView.canBeDestroyed())
+            return null
+        val button = "Raze city".toTextButton()
+        button.labelCell.pad(10f)
+        button.onClick {
+            ConfirmPopup(this, "Do you want to start razing [${cityView.name}]? It will lose population every turn until it is destroyed.", "Raze city") {
+                cityView.trySetRazing(true)
+                updateAsync()
+            }.open()
+        }
+        return button
     }
 
     private fun addTiles() {

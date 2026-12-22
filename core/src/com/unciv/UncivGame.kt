@@ -80,6 +80,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         @Readonly get() = onlineMultiplayerInstance
 
     var isTutorialTaskCollapsed = false
+    var lastReadTutorialTask = ""
 
     var worldScreen: WorldScreen? = null
         private set

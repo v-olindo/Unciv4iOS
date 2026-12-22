@@ -458,6 +458,15 @@
         "a": 1
       }
     },
+    "General/TutorialCard": {
+      "image": "PanelLarge",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
     "General/Popup/InnerTable": {
       "image": "PanelLarge",
       "tint": {

@@ -52,6 +52,10 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
     private val listOfHiddenUnitMarkers: MutableList<Actor> = mutableListOf()
     private var isButtonMoved = false
+
+    /** On touch devices the button stays put, so that a second tap in the same place opens the city.
+     *  [isButtonMoved] then only records that it was tapped once. */
+    private val isShiftedDown get() = isButtonMoved && !GUI.isTouchPlatform
     private var isViewable = true
 
     val viewingPlayer = foreignCityView.getViewingCiv()
@@ -117,13 +121,13 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         if (!isCityViewable) return
 
         // detect civilian in the city center
-        if (!isButtonMoved && (tileGroup.tileView.civilianUnit != null))
+        if (!isShiftedDown && (tileGroup.tileView.civilianUnit != null))
             insertHiddenUnitMarker(HiddenUnitMarkerPosition.Center)
 
         for (neighbor in tileGroup.tileView.getVisibleNeighbors()) {
             val direction = tileGroup.tileView.position().minus(neighbor.position())
 
-            if (isButtonMoved) {
+            if (isShiftedDown) {
                 when {
                     // detect civilian left-below the city
                     (neighbor.civilianUnit != null) && direction.x == 0 && direction.eq(0, 1) ->
@@ -156,7 +160,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
             color = foreignCityView.getCivInnerColor()
             setSize(12f, 8f)
             setOrigin(Align.center)
-            if (!isButtonMoved) {
+            if (!isShiftedDown) {
                 rotation = 180f
                 setPosition(positionX - width / 2, -height)
             } else
@@ -185,6 +189,15 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         }
 
         onClick {
+            // Touch: our own city opens when tapped while selected. This runs before the map selects it,
+            // and the unit picker over the tile gives access to units there.
+            if (GUI.isTouchPlatform && belongsToViewingCiv()) {
+                val cityView = foreignCityView.tryGetCityView()
+                if (unitTable.selectedCity == foreignCityView && cityView != null)
+                    GUI.pushScreen{ CityScreen(cityView) }
+                else moveButtonDown()
+                return@onClick
+            }
             // clicking swings the button a little down to allow selection of units there.
             // this also allows to target selected units to move to the city tile from elsewhere.
             if (isButtonMoved) {
@@ -205,6 +218,10 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonDown() {
         if (isButtonMoved)
             return
+        if (GUI.isTouchPlatform) {
+            isButtonMoved = true
+            return
+        }
         val moveButtonAction = Actions.sequence(
             Actions.moveTo(tileGroup.x, tileGroup.y - height, 0.4f, Interpolation.swingOut),
             Actions.run {
@@ -218,6 +235,10 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     fun moveButtonUp() {
         if (!isButtonMoved)
             return
+        if (GUI.isTouchPlatform) {
+            isButtonMoved = false
+            return
+        }
         val moveButtonAction = Actions.sequence(
             Actions.moveTo(tileGroup.x, tileGroup.y, 0.4f, Interpolation.sine),
             Actions.run {

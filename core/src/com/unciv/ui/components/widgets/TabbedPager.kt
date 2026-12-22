@@ -151,6 +151,7 @@ open class TabbedPager(
                     iconCell.size(iconSize)
                 iconCell.padRight(pager.headerPadding * 0.5f)
             }
+            ThemeStyles.setSelected(this, false, pager.highlightColor)
         }
         var buttonX = 0f
         var buttonW = 0f

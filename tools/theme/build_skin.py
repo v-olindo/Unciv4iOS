@@ -341,7 +341,7 @@ def config():
     use("Panel", "WorldScreen/TopBar/LeftAttachment", "WorldScreen/TopBar/RightAttachment", "WorldScreen/UnitTable",
         "WorldScreen/TutorialTaskTable", "WorldScreen/BattleTable", "WorldScreen/AirUnitTable")
     use("PanelQuiet", "WorldScreen/TileInfoTable")
-    use("PanelLarge", "WorldScreen/TileInspectionCard", "General/Popup/InnerTable", "General/AnimatedMenu", "PlayerReadyScreen/Background")
+    use("PanelLarge", "WorldScreen/TileInspectionCard", "General/TutorialCard", "General/Popup/InnerTable", "General/AnimatedMenu", "PlayerReadyScreen/Background")
     use("Clear", "WorldScreen/UnitTable/Inner")
     use("ButtonMain", "WorldScreen/NextTurn/Button")
     use("Button", "WorldScreen/PickTechButton")

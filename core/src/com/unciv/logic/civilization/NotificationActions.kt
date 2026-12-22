@@ -143,7 +143,7 @@ class MayaLongCountAction : NotificationAction {
  */
 class MapUnitAction(
     private val location: HexCoord = HexCoord.Zero,
-    private val id: Int = Constants.NO_ID
+    val id: Int = Constants.NO_ID
 ) : NotificationAction {
     constructor(unit: MapUnit) : this(unit.currentTile.position.toHexCoord(), unit.id)
     override fun execute(worldScreen: WorldScreen) {
