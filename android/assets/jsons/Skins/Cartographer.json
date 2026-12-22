@@ -872,6 +872,12 @@
         "g": 0.3647,
         "b": 0.1686,
         "a": 1.0
+      },
+      "foregroundColor": {
+        "r": 0.9686,
+        "g": 0.9412,
+        "b": 0.8706,
+        "a": 1.0
       }
     },
     "TechPickerScreen/ResearchedFutureTechColor": {
@@ -911,6 +917,110 @@
         "r": 0.1961,
         "g": 0.4392,
         "b": 0.4353,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonBGPickable": {
+      "tint": {
+        "r": 0.1529,
+        "g": 0.3333,
+        "b": 0.3529,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonBGPickableSelected": {
+      "tint": {
+        "r": 0.1961,
+        "g": 0.4392,
+        "b": 0.4353,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonBGNotPickable": {
+      "tint": {
+        "r": 0.0706,
+        "g": 0.1294,
+        "b": 0.1216,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonBGNotPickableSelected": {
+      "tint": {
+        "r": 0.1373,
+        "g": 0.2549,
+        "b": 0.2706,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonBGAdopted": {
+      "tint": {
+        "r": 0.2902,
+        "g": 0.2078,
+        "b": 0.0902,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonBGAdoptedSelected": {
+      "tint": {
+        "r": 0.4196,
+        "g": 0.3059,
+        "b": 0.1333,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/BranchBGCompleted": {
+      "tint": {
+        "r": 0.498,
+        "g": 0.3647,
+        "b": 0.1686,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/BranchBGNotAdopted": {
+      "tint": {
+        "r": 0.0784,
+        "g": 0.149,
+        "b": 0.1647,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/BranchBGAdopted": {
+      "tint": {
+        "r": 0.2275,
+        "g": 0.1804,
+        "b": 0.0941,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/BranchHeaderBG": {
+      "tint": {
+        "r": 0.1529,
+        "g": 0.3333,
+        "b": 0.3529,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonIconAdopted": {
+      "tint": {
+        "r": 0.9451,
+        "g": 0.8588,
+        "b": 0.6431,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/ButtonIconAdoptedSelected": {
+      "tint": {
+        "r": 0.9451,
+        "g": 0.8588,
+        "b": 0.6431,
+        "a": 1.0
+      }
+    },
+    "PolicyScreen/Colors/BranchLabelAdopted": {
+      "tint": {
+        "r": 0.8392,
+        "g": 0.6824,
+        "b": 0.3843,
         "a": 1.0
       }
     }

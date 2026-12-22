@@ -35,6 +35,9 @@ object ThemeStyles {
     /** Borders and separators are white unless they have a meaning. A skin may prefer another neutral color. */
     fun lineColor(color: Color): Color = if (color === Color.WHITE) strings.getNamedColor("line", color) else color
 
+    /** Thin lines directly on the map, which a skin may have made light */
+    fun inkOnMap(): Color = strings.getNamedColor("text-on-paper", Color.WHITE)
+
     /** Maps the generic [Color] constants to the skin's versions of them. Other colors carry a meaning of their own. */
     fun textColor(color: Color, isHeading: Boolean = false): Color = when {
         color === Color.WHITE -> if (isHeading) headingColor else strings.getNamedColor("text", color)
@@ -169,7 +172,7 @@ object ThemeStyles {
      *  @param tint For skins without images for this */
     fun setPrimary(button: TextButton, tint: Color? = null) {
         if (strings.hasOwnImage("General/Button/PositiveUp"))
-            button.style = BaseScreen.skin.get("positive", TextButton.TextButtonStyle::class.java)
+            button.style = TextButton.TextButtonStyle(BaseScreen.skin.get("positive", TextButton.TextButtonStyle::class.java))
         else if (tint != null) button.color = tint
     }
 

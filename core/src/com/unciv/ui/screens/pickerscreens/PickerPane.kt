@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.SplitPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.ui.VerticalGroup
 import com.unciv.Constants
 import com.unciv.GUI
@@ -12,6 +13,7 @@ import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.TrueIconTextButton
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.enable
 import com.unciv.ui.components.extensions.isEnabled
@@ -30,7 +32,7 @@ class PickerPane(
     /** A wrapper containing [rightSideButton]. You can add buttons, they will be arranged vertically */
     val rightSideGroup = VerticalGroup()
     /** A button on the lower right of [bottomTable] you can use for a "OK"-type action, starts disabled */
-    val rightSideButton = "".toTextButton()
+    val rightSideButton: TextButton = TrueIconTextButton()
 
     private val screenSplit = 0.85f
     private val minScreenSplit = 0.75f          // how far a long description may push the split up

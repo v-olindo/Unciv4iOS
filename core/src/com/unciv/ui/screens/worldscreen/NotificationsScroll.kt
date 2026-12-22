@@ -28,6 +28,7 @@ import com.unciv.ui.components.widgets.WrappableLabel
 import com.unciv.ui.images.IconCircleGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.basescreen.BaseScreen.Companion.skinStrings
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.utils.Display
@@ -343,7 +344,7 @@ class NotificationsScroll(
         init {
             touchable = Touchable.enabled // stop clicks going through to map
             add().padTop(categoryTopPad).colspan(3).row()
-            leftLineCell = add(ImageGetter.getWhiteDot())
+            leftLineCell = add(ImageGetter.getDot(ThemeStyles.inkOnMap()))
                 .minHeight(2f).width(minCategoryLineWidth)
             add(Table().apply {
                 background = backgroundDrawable
@@ -356,7 +357,7 @@ class NotificationsScroll(
                     if (!enlargeHighlight || highlightNotification == null) 0f
                     else selectionExtraRightPad
                 )
-            rightLineCell = add(ImageGetter.getWhiteDot())
+            rightLineCell = add(ImageGetter.getDot(ThemeStyles.inkOnMap()))
                 .minHeight(2f).width(minCategoryLineWidth)
                 .padRight(rightPad)
         }

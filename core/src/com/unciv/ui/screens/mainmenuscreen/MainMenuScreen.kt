@@ -102,6 +102,9 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         private const val menuButtonPad = 5f
         private const val menuIconSize = 32f
         private const val screenPad = 16f
+        private const val titleMaxWidth = 480f
+        /** The image is squeezed to a power of two */
+        private const val titleAspect = 0.33f
         /** Of the background map, when it is part of the chart */
         private const val mapZoom = 0.7f
     }
@@ -220,7 +223,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         }
         menu.pack()
 
-        val title = getTitle(menu.width)
+        val title = getTitle(menu.width.coerceAtMost(titleMaxWidth))
         val menuPane = AutoScrollPane(menu)
         menuPane.setOverscroll(false, false)
         val menuHeight = menu.height.coerceAtMost(stage.height - title.height - 2 * screenPad - buttonsPosFromEdge - buttonsSize)
@@ -329,7 +332,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         val ink = if (PaperVeil.isAvailable()) ThemeStyles.textColorOn("MainMenuScreen/Version") else Color.WHITE
         return Image(texture).apply {
             color = ink
-            setSize(width, width * texture.height / texture.width)
+            setSize(width, width * titleAspect)
             touchable = Touchable.disabled
         }
     }

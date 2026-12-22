@@ -237,7 +237,7 @@ class TechPickerScreen(
             })
 
             if (isResearched && techName != Constants.futureTech) {
-                techButton.text.color = colorFromRGB(154, 98, 16)
+                techButton.text.color = skinStrings.getUIFontColor("TechPickerScreen/ResearchedTechColor") ?: colorFromRGB(154, 98, 16)
             }
 
             if (!isResearched || techName == Constants.futureTech) {

@@ -372,11 +372,18 @@ def config():
 
     # States of technologies: done is brass, available is verdigris, the current goal is the bright one
     tint("7F5D2B", "TechPickerScreen/ResearchedTechColor")
+    variants["TechPickerScreen/ResearchedTechColor"]["foregroundColor"] = hex_color("text")
     tint("8A4A33", "TechPickerScreen/ResearchedFutureTechColor")
     tint("2C7A74", "TechPickerScreen/ResearchableTechColor")
     tint("3E7FA3", "TechPickerScreen/CurrentTechColor")
     tint("28566F", "TechPickerScreen/QueuedTechColor")
     tint("teal-500", "WorldScreen/NextTurn/ProgressColor")
+    for name, color in {"ButtonBGPickable": "teal-600", "ButtonBGPickableSelected": "teal-500", "ButtonBGNotPickable": "ink-900",
+                        "ButtonBGNotPickableSelected": "ink-700", "ButtonBGAdopted": "4A3517", "ButtonBGAdoptedSelected": "6B4E22",
+                        "BranchBGCompleted": "7F5D2B", "BranchBGNotAdopted": "ink-850", "BranchBGAdopted": "3A2E18",
+                        "BranchHeaderBG": "teal-600", "ButtonIconAdopted": "brass-200", "ButtonIconAdoptedSelected": "brass-200",
+                        "BranchLabelAdopted": "brass-400"}.items():
+        tint(color, "PolicyScreen/Colors/" + name)
 
     colors = {name: hex_color(name) for name in TOKENS}
     # Names from Skin.json that the game looks up

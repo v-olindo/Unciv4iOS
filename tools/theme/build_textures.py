@@ -67,7 +67,7 @@ def save_jpeg(name, color, quality):
     Image.fromarray(np.clip(color, 0, 255).round().astype(np.uint8)).save(os.path.join(OUT, name), quality=quality, subsampling=0)
 
 
-def compass(size=640, over=3):
+def compass(size=512, over=3):
     """Compass rose in ink, for the corner of the menu's map"""
     n = size * over
     image = Image.new("L", (n, n), 0)
@@ -137,7 +137,10 @@ def title():
     # Worn ink: thinner in places, like a print from a copper plate
     wear = noise(21, 1.0, low=6)[:height, :]
     wear = np.tile(wear, (1, 2))[:, :width] if wear.shape[1] < width else wear[:, :width]
-    save_ink("Title.png", mask * np.clip(.93 + .05 * wear, .74, 1))
+    mask *= np.clip(.93 + .05 * wear, .74, 1)
+    # Powers of two only, or GLES 2 can't mipmap it. The game draws it with the original proportions.
+    squeezed = Image.fromarray(mask.round().clip(0, 255).astype(np.uint8)).resize((1024, 256), Image.LANCZOS)
+    save_ink("Title.png", np.asarray(squeezed).astype(float))
 
 
 def save_ink(name, mask):
