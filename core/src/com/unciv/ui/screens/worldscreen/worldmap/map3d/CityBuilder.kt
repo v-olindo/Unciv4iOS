@@ -246,7 +246,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                 lane.add(floatArrayOf(x, z))
                 for (face in intArrayOf(-1, 1)) {
                     // Thins out
-                    if (random.nextFloat() < smoothStep(0.95f, suburbReach(city) + 0.1f, distance) * 0.75f + 0.14f) continue
+                    if (random.nextFloat() < smoothStep(0.90f, suburbReach(city) + 0.05f, distance) * 0.80f + 0.14f) continue
                     val house = houses.random(random)
                     val scale = HOUSE_SCALE * site.between(0.86f, 0.98f)
                     val out = (0.036f + house.depth * scale / 2) * face
@@ -435,7 +435,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         /** On how many of the tiles around it houses of the city stand */
         fun suburbCount(city: ForeignCityView) = kotlin.math.ceil(sprawl(city) * 6).toInt()
-        private fun suburbReach(city: ForeignCityView) = 1.12f + 0.24f * sprawl(city)
+        private fun suburbReach(city: ForeignCityView) = 1.26f + 0.14f * sprawl(city)
         /** Whether a place, relative to a city, is among its suburbs */
         fun isSuburban(city: ForeignCityView, x: Float, z: Float) = hypot(x, z) < suburbReach(city)
 

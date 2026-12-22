@@ -103,6 +103,23 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     private val scenerySignatures = IntArray(grid.size)
     private val backdrop = Mesh(false, 4, 6, MeshWriter.position()).apply { setIndices(shortArrayOf(0, 1, 2, 0, 2, 3)) }
     private val backdropVertices = FloatArray(12)
+    private val screen = Mesh(true, 4, 6, MeshWriter.position()).apply {
+        setVertices(floatArrayOf(-1f, -1f, 0f, 1f, -1f, 0f, 1f, 1f, 0f, -1f, 1f, 0f))
+        setIndices(shortArrayOf(0, 1, 2, 0, 2, 3))
+    }
+
+    /** Fills the current viewport with what was drawn into a buffer of the same size, smoothing its edges */
+    fun present(image: FrameBuffer) {
+        val gl = Gdx.gl
+        gl.glDisable(GL20.GL_BLEND)
+        gl.glDisable(GL20.GL_DEPTH_TEST)
+        image.colorBufferTexture.bind(0)
+        val shader = shaders.smoothing
+        shader.bind()
+        shader.set("u_texture", 0)
+        shader.set("u_pixel", 1f / image.width, 1f / image.height)
+        render(screen, shader, 0, 6)
+    }
 
     private lateinit var tileViews: List<TileView>
     private lateinit var civView: CivView
@@ -327,7 +344,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val buildings = begin(shaders.building, camera, time)
             buildings.set("u_atlas", 5)
             // Columns and battlements smaller than a pixel would only flicker
-            val isFar = viewHeight / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
+            val isFar = isFar(camera, viewHeight)
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
@@ -392,9 +409,11 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         val before = stats.staleChunks
         val isUnfinished = buildVisible(camera)
         if (before > 0 || stats.staleChunks > 0) shadowMap?.invalidate()
-        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, drawModels) }
+        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), drawModels) }
         return isUnfinished
     }
+
+    private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / (camera.groundFar + camera.groundNear) < DETAILED_PIXELS_PER_UNIT
 
     private var isShadowDue = false
     private var wasMoving = false
@@ -417,7 +436,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         }
     }
 
-    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, drawModels: (ShaderProgram) -> Unit) {
         map.begin()
         paint.texture.bind(3)
         fog.texture.bind(1)
@@ -441,7 +460,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             val scenery = chunk.scenery ?: return@forEachVisible
             for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
             if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
-            for (mesh in if (isCoarse) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
+            for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
         }
         drawModels(begin(shaders.modelDepth!!))
         map.end()
@@ -559,7 +578,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
         }
-        for (disposable in listOfNotNull(shadowMap, buildingAtlas, models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop)) disposable.dispose()
+        for (disposable in listOfNotNull(shadowMap, buildingAtlas, models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop, screen)) disposable.dispose()
     }
 
     companion object {

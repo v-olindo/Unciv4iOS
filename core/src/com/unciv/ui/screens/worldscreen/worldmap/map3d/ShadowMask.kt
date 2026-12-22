@@ -43,9 +43,9 @@ internal class ShadowCasters {
 
     companion object {
         /** Where the light comes from: the side and slightly behind, so that shadows fall where the player can see them. The shaders have the same numbers. */
-        const val SUN_X = -0.68f
-        const val SUN_Y = 0.72f
-        const val SUN_Z = -0.12f
+        const val SUN_X = -0.58f
+        const val SUN_Y = 0.807f
+        const val SUN_Z = -0.105f
         private val HORIZONTAL = sqrt(SUN_X * SUN_X + SUN_Z * SUN_Z)
         /** Length of the shadow of something one unit high, and the direction it falls */
         val LENGTH = HORIZONTAL / SUN_Y

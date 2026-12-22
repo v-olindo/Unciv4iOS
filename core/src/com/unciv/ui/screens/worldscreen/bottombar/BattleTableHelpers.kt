@@ -45,6 +45,7 @@ object BattleTableHelpers {
     private const val damageLabelFontSize = 40
     /** Total distance a damage number label is displaced upwards during that time in world coords */
     private const val damageLabelDisplacement = 90f
+    internal const val DAMAGE_RISE_3D = 26f
     /** Renaissance */
     private const val FIRST_ERA_OF_GUNS = 3
 
@@ -121,7 +122,7 @@ object BattleTableHelpers {
 
 
     /** The animation for the Damage labels */
-    private class DamageLabelAnimation(actor: WidgetGroup) : TemporalAction(damageLabelDuration) {
+    private class DamageLabelAnimation(actor: WidgetGroup, private val rise: Float) : TemporalAction(damageLabelDuration) {
         val startX = actor.x
         val startY = actor.y
 
@@ -144,7 +145,7 @@ object BattleTableHelpers {
 
         override fun update(percent: Float) {
             actor.color.a = Interpolation.fade.apply(1f - percent)
-            actor.setPosition(startX, startY + percent * damageLabelDisplacement)
+            actor.setPosition(startX, startY + percent * rise)
         }
         override fun end() {
             actor.remove()
@@ -201,7 +202,7 @@ object BattleTableHelpers {
                 isGunpowder = eraOf(attacker) >= FIRST_ERA_OF_GUNS,
                 isExpended = attacker is MapUnitCombatantView && attacker.hasUnique(UniqueType.SelfDestructs)
             )
-        ) { damage, stagePosition -> createDamageLabel(damage, stage, stagePosition) }
+        ) { damage, stagePosition -> createDamageLabel(damage, stage, stagePosition, DAMAGE_RISE_3D) }
 
         fun getMapActorsForCombatant(combatant: CombatantView): Sequence<Actor> =
             sequence {
@@ -267,12 +268,13 @@ object BattleTableHelpers {
         createDamageLabel(damage, target.stage, target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) })
     }
 
-    internal fun createDamageLabel(damage: Int, stage: Stage, position: Vector2) {
+    /** @param rise How far it floats up. On the 3D map not far: there it would cross the name of the city. */
+    internal fun createDamageLabel(damage: Int, stage: Stage, position: Vector2, rise: Float = damageLabelDisplacement) {
         val container = ShadowedLabel((-damage).tr(), damageLabelFontSize, Color.RED)
         container.setPosition(position.x, position.y, Align.center)
         stage.addActor(container)
 
-        container.addAction(DamageLabelAnimation(container))
+        container.addAction(DamageLabelAnimation(container, rise))
     }
 
     fun getHealthBar(maxHealth: Int, currentHealth: Int, maxRemainingHealth: Int, minRemainingHealth: Int, forDefender: Boolean = false): Table {

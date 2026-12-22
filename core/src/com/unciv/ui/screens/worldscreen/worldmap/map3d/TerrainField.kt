@@ -310,8 +310,8 @@ class TerrainField(private val grid: HexGrid3D) {
         // Nothing in nature is straight
         val px = dx + (hillNoise(x, z, 34) - 0.5f) * 0.62f + (fineNoise(x, z, 35) - 0.5f) * 0.22f
         val pz = dz + (hillNoise(x, z, 36) - 0.5f) * 0.62f + (fineNoise(x, z, 37) - 0.5f) * 0.22f
-        val peak = 1.12f + 0.46f * Noise3D.value(grid.column[tile] * 0.73f, grid.row[tile] * 0.61f, 38)
-        var best = max(0f, 1 - sqrt(px * px + pz * pz) / 1.16f) * peak
+        val peak = 1.50f + 0.45f * Noise3D.value(grid.column[tile] * 0.73f, grid.row[tile] * 0.61f, 38)
+        var best = max(0f, 1 - sqrt(px * px + pz * pz) / 1.22f) * peak
         for (k in 0 until 6) {
             val neighbor = grid.neighbors[tile * 6 + k]
             if (neighbor < 0 || reliefs[neighbor] != Relief.Mountain) continue
@@ -320,18 +320,29 @@ class TerrainField(private val grid: HexGrid3D) {
             val along = ((px * ridgeX + pz * ridgeZ) / (ridgeX * ridgeX + ridgeZ * ridgeZ)).coerceIn(0f, 1f)
             val offX = px - ridgeX * along
             val offZ = pz - ridgeZ * along
-            best = max(best, max(0f, 1 - sqrt(offX * offX + offZ * offZ) / 1.02f) * peak * (1 - 0.42f * along * along))
+            best = max(best, max(0f, 1 - sqrt(offX * offX + offZ * offZ) / 1.10f) * peak * (1 - 0.36f * along * along))
         }
         val spur = 1 - abs(2 * fineNoise(x, z, 25) - 1)
         val gully = 1 - abs(2 * gullyNoise(x, z, 39) - 1)
-        val slope = (best * (1.5f - best)).coerceIn(0f, 0.56f)
+        val slope = (best * (peak - best)).coerceIn(0f, 0.62f)
         // The other tiles' share in the blend would flatten it
-        return 0.17f + weight.pow(0.35f) * (best * 1.12f + slope * (0.62f * (spur - 0.45f) + 0.34f * (gully - 0.5f)))
+        return min(MAX_PEAK, 0.17f + weight.pow(0.35f) * (best * 1.10f + slope * (0.85f * (spur - 0.45f) + 0.46f * (gully - 0.5f))))
     }
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
         if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz, weight)
-        return reliefHeight(tile, x, z, sqrt(dx * dx + dz * dz))
+        val height = reliefHeight(tile, x, z, sqrt(dx * dx + dz * dz))
+        if (reliefs[tile] != Relief.Flat && reliefs[tile] != Relief.Hill) return height
+        // Foothills on the side of a mountain
+        var nearness = 0f
+        for (k in 0 until 6) {
+            val neighbor = grid.neighbors[tile * 6 + k]
+            if (neighbor < 0 || reliefs[neighbor] != Relief.Mountain) continue
+            val awayX = dx - NEIGHBOR_X[k]
+            val awayZ = dz - NEIGHBOR_Z[k]
+            nearness = max(nearness, smoothStep(1.75f, 1.0f, sqrt(awayX * awayX + awayZ * awayZ)))
+        }
+        return height + nearness * (0.10f + 0.34f * smoothStep(0.35f, 0.85f, fineNoise(x, z, 43)))
     }
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
@@ -381,6 +392,8 @@ class TerrainField(private val grid: HexGrid3D) {
         /** How far from its centre a tile influences the land */
         const val REACH = 1.6f
         private const val WARP = 0.34f
+        /** The camera and the search for what a finger points at rely on nothing being higher */
+        private const val MAX_PEAK = Map3DCamera.MAX_TERRAIN_HEIGHT - 0.22f
 
         // Base ruleset names that have no entry in Constants
         const val LAKES = "Lakes"
