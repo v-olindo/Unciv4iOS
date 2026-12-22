@@ -255,6 +255,8 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
 
     // Lazily created — only allocated when an overlay color is applied to this tile.
     private var terrainOverlay: Image? = null
+    /** For the 3D map, which draws it its own way */
+    internal val terrainOverlayColor: Color? get() = terrainOverlay?.color
 
     /** Array list of all arrows to draw from this tile on the next update. */
     private val arrowsToDraw = ArrayList<MapArrow>()

@@ -1,0 +1,127 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d.models
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.g3d.Model
+import com.badlogic.gdx.graphics.g3d.ModelInstance
+import com.badlogic.gdx.graphics.g3d.loader.G3dModelLoader
+import com.badlogic.gdx.graphics.g3d.model.Node
+import com.badlogic.gdx.graphics.g3d.model.NodePart
+import com.badlogic.gdx.graphics.g3d.utils.AnimationController
+import com.badlogic.gdx.graphics.glutils.ShaderProgram
+import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.utils.Disposable
+import com.badlogic.gdx.utils.JsonReader
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
+import com.unciv.utils.Log
+import com.unciv.view.ForeignMapUnitView
+
+/**
+ *  Decides which model file stands for a unit. The 3D counterpart of
+ *  [TileSetStrings.getUnitImageLocation][com.unciv.ui.components.tilegroups.TileSetStrings.getUnitImageLocation]:
+ *  the nation's own version first, then its culture's, then the generic one, then the same for the unit it replaces.
+ */
+class UnitModelLookup(private val exists: (String) -> Boolean, private val cultureOf: (String) -> String?) {
+    /**
+     *  @param style The nation's style from the ruleset, which wins over the built-in culture groups. May be empty.
+     *  @return Name of a model, or `null` if the unit has none and needs its sprite
+     */
+    fun find(unit: String, nation: String, style: String, replaces: String?): String? {
+        val culture = style.ifEmpty { cultureOf(nation) }
+        for (name in listOfNotNull(unit, replaces)) {
+            val candidates = listOfNotNull("$name-$nation", culture?.let { "$name-$it" }, name)
+            candidates.firstOrNull(exists)?.let { return it }
+        }
+        return null
+    }
+}
+
+/** One loaded model, shared by every unit using it */
+class UnitModel(private val model: Model) : Disposable {
+    private val instance = ModelInstance(model)
+    private val controller = AnimationController(instance)
+    private val part: NodePart = instance.nodes.firstNotNullOf { findPart(it) }
+    private val boneValues = FloatArray(part.bones.size * 16)
+
+    /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
+    val formation: List<Vector3> = instance.nodes.filter { it.id.startsWith("slot") }.map { it.translation }.ifEmpty { listOf(Vector3()) }
+
+    init {
+        require(part.bones.size <= Map3DShaders.MAX_BONES) { "Model has ${part.bones.size} bones, the shader takes ${Map3DShaders.MAX_BONES}" }
+    }
+
+    val triangles get() = part.meshPart.size / 3
+    val vertices get() = part.meshPart.mesh.numVertices
+
+    /** Poses the figure. Models without this animation keep their pose. */
+    fun pose(animation: String, time: Float) {
+        val found = instance.getAnimation(animation) ?: return
+        if (controller.current?.animation !== found) controller.setAnimation(animation, -1)
+        controller.current.time = time.mod(found.duration)
+        controller.update(0f)
+        for ((i, bone) in part.bones.withIndex()) System.arraycopy(bone.`val`, 0, boneValues, i * 16, 16)
+    }
+
+    fun draw(shader: ShaderProgram, world: Matrix4) {
+        shader.setUniformMatrix("u_world", world)
+        shader.setUniformMatrix4fv("u_bones[0]", boneValues, 0, boneValues.size)
+        part.meshPart.mesh.render(shader, GL20.GL_TRIANGLES, part.meshPart.offset, part.meshPart.size)
+    }
+
+    override fun dispose() = model.dispose()
+
+    companion object {
+        private fun findPart(node: Node): NodePart? = node.parts.firstOrNull() ?: node.children.firstNotNullOfOrNull { findPart(it) }
+    }
+}
+
+/** Loads unit models on first use. A model that cannot be read is reported once and its unit falls back to the sprite. */
+class UnitModels : Disposable {
+    // JsonReader and G3dModelLoader parse by hand; nothing here relies on reflection
+    private val loader = G3dModelLoader(JsonReader())
+    private val cultures = HashMap<String, String>()
+    private val lookup = UnitModelLookup({ file(it).exists() }, cultures::get)
+    private val names = HashMap<String, String?>()
+    private val models = HashMap<String, UnitModel?>()
+
+    init {
+        val cultureFile = Gdx.files.internal("$FOLDER/Cultures.json")
+        if (cultureFile.exists())
+            for (culture in JsonReader().parse(cultureFile))
+                for (nation in culture) cultures[nation.asString()] = culture.name
+    }
+
+    fun find(unit: ForeignMapUnitView): UnitModel? {
+        if (unit.isEmbarked() || unit.isAirUnit()) return null
+        val nation = unit.civName
+        val name = names.getOrPut("${unit.name}-$nation") {
+            lookup.find(unit.name, nation, unit.civ().getStyle(), unit.getBaseUnit().replaces)
+        } ?: return null
+        return models.getOrPut(name) { load(name) }
+    }
+
+    private fun load(name: String): UnitModel? = try {
+        UnitModel(loader.loadModel(file(name)))
+    } catch (ex: Exception) {
+        Log.error("Cannot load 3D model $name", ex)
+        null
+    }
+
+    private fun file(name: String) = Gdx.files.internal("$FOLDER/Units/$name.g3dj")
+
+    override fun dispose() {
+        for (model in models.values) model?.dispose()
+        models.clear()
+    }
+
+    companion object {
+        const val FOLDER = "Models3D"
+
+        fun setNationColors(shader: ShaderProgram, outer: Color, inner: Color) {
+            shader.setUniformf("u_nation1", outer.r, outer.g, outer.b)
+            shader.setUniformf("u_nation2", inner.r, inner.g, inner.b)
+        }
+    }
+}

@@ -1,0 +1,241 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.badlogic.gdx.graphics.Mesh
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.random.Random
+
+/** Colour of a prop surface; [sway] is how much it bends in the wind */
+internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float = 0f) {
+    fun shade(factor: Float) = Paint(r * factor, g * factor, b * factor, sway)
+}
+
+/** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
+internal class PropBuilder {
+    private val writer = MeshWriter(FLOATS_PER_VERTEX)
+
+    fun toMesh(): Mesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
+
+    private fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, paint: Paint, sway: Float = 0f): Int {
+        writer.put(x)
+        writer.put(y)
+        writer.put(z)
+        writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, 0f))
+        writer.put(MeshWriter.packBytes(paint.r, paint.g, paint.b, sway))
+        return writer.vertexCount - 1
+    }
+
+    /** Tapering column with smooth sides: a cone when [topRadius] is 0. Tilting outward normals by [lift] makes foliage look soft. */
+    fun cone(x: Float, y: Float, z: Float, radius: Float, topRadius: Float, height: Float, sides: Int, paint: Paint, lift: Float = 0.3f, turn: Float = 0f) {
+        if (!writer.hasRoomFor(sides * 2 + 1)) return
+        val first = writer.vertexCount
+        val length = sqrt(1 + lift * lift)
+        for (i in 0 until sides) {
+            val angle = turn + 2 * PI.toFloat() * i / sides
+            val nx = cos(angle)
+            val nz = sin(angle)
+            vertex(x + nx * radius, y, z + nz * radius, nx / length, lift / length, nz / length, paint)
+            vertex(x + nx * topRadius, y + height, z + nz * topRadius, nx / length, lift / length, nz / length, paint, paint.sway)
+        }
+        for (i in 0 until sides) {
+            val a = first + i * 2
+            val b = first + (i + 1) % sides * 2
+            writer.triangle(a, a + 1, b)
+            if (topRadius > 0f) writer.triangle(b, a + 1, b + 1)
+        }
+        if (topRadius > 0f) {
+            val top = vertex(x, y + height, z, 0f, 1f, 0f, paint, paint.sway)
+            for (i in 0 until sides) writer.triangle(top, first + (i + 1) % sides * 2 + 1, first + i * 2 + 1)
+        }
+    }
+
+    /** Rounded lump: tree crowns, bushes, boulders */
+    fun blob(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float = 0f, dark: Float = 0.72f) {
+        if (!writer.hasRoomFor(sides * 2 + 1)) return
+        val first = writer.vertexCount
+        val shadowed = paint.shade(dark)
+        for (i in 0 until sides) {
+            val angle = turn + 2 * PI.toFloat() * i / sides
+            val nx = cos(angle)
+            val nz = sin(angle)
+            vertex(x + nx * radius * 0.8f, y, z + nz * radius * 0.8f, nx * 0.9f, -0.43f, nz * 0.9f, shadowed)
+            vertex(x + nx * radius, y + height * 0.5f, z + nz * radius, nx * 0.87f, 0.5f, nz * 0.87f, paint, paint.sway * 0.6f)
+        }
+        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.12f), paint.sway)
+        for (i in 0 until sides) {
+            val a = first + i * 2
+            val b = first + (i + 1) % sides * 2
+            writer.triangle(a, a + 1, b)
+            writer.triangle(b, a + 1, b + 1)
+            writer.triangle(a + 1, top, b + 1)
+        }
+    }
+
+    private fun quad(points: FloatArray, a: Int, b: Int, c: Int, d: Int, nx: Float, ny: Float, nz: Float, paint: Paint) {
+        fun add(p: Int) = vertex(points[p * 3], points[p * 3 + 1], points[p * 3 + 2], nx, ny, nz, paint)
+        val first = add(a)
+        add(b)
+        add(c)
+        add(d)
+        writer.triangle(first, first + 1, first + 2)
+        writer.triangle(first, first + 2, first + 3)
+    }
+
+    private val corners = FloatArray(10 * 3)
+    private fun corner(index: Int, x: Float, y: Float, z: Float, localX: Float, localZ: Float, c: Float, s: Float, height: Float) {
+        corners[index * 3] = x + localX * c + localZ * s
+        corners[index * 3 + 1] = y + height
+        corners[index * 3 + 2] = z - localX * s + localZ * c
+    }
+
+    /** Box standing on y, turned around its middle. Its bottom is left open. */
+    fun box(x: Float, y: Float, z: Float, width: Float, height: Float, depth: Float, turn: Float, paint: Paint, roof: Paint = paint) {
+        if (!writer.hasRoomFor(20)) return
+        val c = cos(turn)
+        val s = sin(turn)
+        val w = width / 2
+        val d = depth / 2
+        for (level in 0..1) {
+            corner(level * 4, x, y, z, -w, d, c, s, level * height)
+            corner(level * 4 + 1, x, y, z, w, d, c, s, level * height)
+            corner(level * 4 + 2, x, y, z, w, -d, c, s, level * height)
+            corner(level * 4 + 3, x, y, z, -w, -d, c, s, level * height)
+        }
+        quad(corners, 0, 1, 5, 4, s, 0f, c, paint)
+        quad(corners, 1, 2, 6, 5, c, 0f, -s, paint)
+        quad(corners, 2, 3, 7, 6, -s, 0f, -c, paint)
+        quad(corners, 3, 0, 4, 7, -c, 0f, s, paint)
+        quad(corners, 4, 5, 6, 7, 0f, 1f, 0f, roof)
+    }
+
+    /** Pitched roof whose ridge runs along the width. With [paint] on the gables it also serves as a tent. */
+    fun gable(x: Float, y: Float, z: Float, width: Float, height: Float, depth: Float, turn: Float, roof: Paint, paint: Paint) {
+        if (!writer.hasRoomFor(16)) return
+        val c = cos(turn)
+        val s = sin(turn)
+        val w = width / 2
+        val d = depth / 2
+        corner(0, x, y, z, -w, d, c, s, 0f)
+        corner(1, x, y, z, w, d, c, s, 0f)
+        corner(2, x, y, z, w, -d, c, s, 0f)
+        corner(3, x, y, z, -w, -d, c, s, 0f)
+        corner(4, x, y, z, -w, 0f, c, s, height)
+        corner(5, x, y, z, w, 0f, c, s, height)
+        val slope = sqrt(height * height + d * d)
+        val up = d / slope
+        val out = height / slope
+        quad(corners, 0, 1, 5, 4, s * out, up, c * out, roof)
+        quad(corners, 2, 3, 4, 5, -s * out, up, -c * out, roof)
+        quad(corners, 1, 2, 5, 5, c, 0f, -s, paint)
+        quad(corners, 3, 0, 4, 4, -c, 0f, s, paint)
+    }
+
+    fun house(x: Float, y: Float, z: Float, size: Float, turn: Float, walls: Paint, roof: Paint) {
+        box(x, y - 0.03f, z, size, size * 0.55f + 0.03f, size * 0.72f, turn, walls)
+        gable(x, y + size * 0.55f, z, size * 1.12f, size * 0.42f, size * 0.9f, turn, roof, walls)
+    }
+
+    fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float) {
+        cone(x, y + size * 0.10f, z, size * 0.34f, size * 0.10f, size * 0.55f, 5, paint.shade(0.82f), 0.5f, turn)
+        cone(x, y + size * 0.45f, z, size * 0.25f, 0f, size * 0.62f, 5, paint, 0.6f, turn + 0.6f)
+    }
+
+    fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float) {
+        cone(x, y - 0.02f, z, size * 0.07f, size * 0.05f, size * 0.40f, 4, TRUNK)
+        blob(x, y + size * 0.24f, z, size * 0.36f, size * 0.68f, 6, paint, turn)
+    }
+
+    fun palm(x: Float, y: Float, z: Float, size: Float, turn: Float) {
+        cone(x, y - 0.02f, z, size * 0.055f, size * 0.035f, size * 0.85f, 4, Paint(0.52f, 0.42f, 0.28f))
+        if (!writer.hasRoomFor(6 * 3)) return
+        // Drooping fronds
+        for (i in 0 until 6) {
+            val angle = turn + i * PI.toFloat() / 3
+            val dx = cos(angle)
+            val dz = sin(angle)
+            val top = y + size * 0.84f
+            val reach = size * 0.46f
+            val half = size * 0.10f
+            val first = vertex(x, top + size * 0.05f, z, dx * 0.3f, 0.95f, dz * 0.3f, PALM, 0.5f)
+            vertex(x + dx * reach * 0.6f - dz * half, top + size * 0.04f, z + dz * reach * 0.6f + dx * half, dx * 0.4f, 0.9f, dz * 0.4f, PALM, 0.8f)
+            vertex(x + dx * reach * 0.6f + dz * half, top + size * 0.04f, z + dz * reach * 0.6f - dx * half, dx * 0.4f, 0.9f, dz * 0.4f, PALM, 0.8f)
+            vertex(x + dx * reach, top - size * 0.18f, z + dz * reach, dx * 0.7f, 0.7f, dz * 0.7f, PALM.shade(0.8f), 1f)
+            writer.triangle(first, first + 1, first + 2)
+            writer.triangle(first + 1, first + 3, first + 2)
+        }
+    }
+
+    /** Four-legged animal seen from afar */
+    fun animal(x: Float, y: Float, z: Float, size: Float, turn: Float, coat: Paint, head: Paint = coat) {
+        val dx = cos(turn)
+        val dz = -sin(turn)
+        box(x, y + size * 0.38f, z, size, size * 0.42f, size * 0.42f, turn, coat)
+        box(x + dx * size * 0.62f, y + size * 0.58f, z + dz * size * 0.62f, size * 0.34f, size * 0.32f, size * 0.26f, turn, head)
+        for (side in intArrayOf(-1, 1))
+            box(x + dx * size * 0.36f * side, y - 0.01f, z + dz * size * 0.36f * side, size * 0.12f, size * 0.42f, size * 0.36f, turn, coat.shade(0.7f))
+    }
+
+    fun boulder(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) =
+        blob(x, y - size * 0.15f, z, size * 0.6f, size * 0.85f, 5, paint, random.nextFloat() * 6f, 0.6f)
+
+    fun boat(x: Float, y: Float, z: Float, size: Float, turn: Float) {
+        box(x, y - size * 0.05f, z, size, size * 0.2f, size * 0.34f, turn, Paint(0.45f, 0.30f, 0.18f), Paint(0.60f, 0.44f, 0.28f))
+        gable(x, y + size * 0.15f, z, size * 0.06f, size * 0.85f, size * 0.62f, turn + 0.3f, Paint(0.93f, 0.89f, 0.78f), Paint(0.93f, 0.89f, 0.78f))
+    }
+
+    companion object {
+        private const val FLOATS_PER_VERTEX = 5
+        val TRUNK = Paint(0.36f, 0.26f, 0.17f)
+        val PALM = Paint(0.36f, 0.56f, 0.20f)
+    }
+}
+
+/** Ribbons that follow the relief: borders, roads, ploughed fields */
+internal class DecalBuilder(private val field: TerrainField, private val grid: HexGrid3D) {
+    private val writer = MeshWriter(4)
+    private val sample = TerrainField.Sample()
+
+    fun toMesh(): Mesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
+
+    private fun vertex(tile: Int, localX: Float, localZ: Float, color: Float) {
+        val x = grid.x[tile] + localX
+        val z = grid.z[tile] + localZ
+        writer.put(x)
+        writer.put(field.surfaceHeight(tile, x, z, sample) + 0.012f)
+        writer.put(z)
+        writer.put(color)
+    }
+
+    /**
+     *  Ribbon between two edges, each given by its start and end relative to the tile's centre
+     *  @param colorA Packed colour along the first edge
+     */
+    fun ribbon(
+        tile: Int, steps: Int, colorA: Float, colorB: Float,
+        ax0: Float, az0: Float, ax1: Float, az1: Float,
+        bx0: Float, bz0: Float, bx1: Float, bz1: Float
+    ) {
+        if (!writer.hasRoomFor((steps + 1) * 2)) return
+        val first = writer.vertexCount
+        for (i in 0..steps) {
+            val t = i / steps.toFloat()
+            vertex(tile, mix(ax0, ax1, t), mix(az0, az1, t), colorA)
+            vertex(tile, mix(bx0, bx1, t), mix(bz0, bz1, t), colorB)
+        }
+        for (i in 0 until steps) {
+            val a = first + i * 2
+            writer.triangle(a, a + 1, a + 2)
+            writer.triangle(a + 1, a + 3, a + 2)
+        }
+    }
+
+    /** Straight strip of constant width */
+    fun strip(tile: Int, x0: Float, z0: Float, x1: Float, z1: Float, width: Float, color: Float, steps: Int) {
+        val length = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0))
+        val sideX = -(z1 - z0) / length * width / 2
+        val sideZ = (x1 - x0) / length * width / 2
+        ribbon(tile, steps, color, color, x0 - sideX, z0 - sideZ, x1 - sideX, z1 - sideZ, x0 + sideX, z0 + sideZ, x1 + sideX, z1 + sideZ)
+    }
+}

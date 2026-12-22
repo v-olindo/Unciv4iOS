@@ -1,0 +1,478 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.badlogic.gdx.graphics.glutils.HdpiUtils
+import com.badlogic.gdx.graphics.glutils.ShaderProgram
+import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Matrix4
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.math.Vector3
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.utils.Timer
+import com.unciv.UncivGame
+import com.unciv.logic.map.HexMath
+import com.unciv.ui.components.tilegroups.TileGroupMap
+import com.unciv.ui.components.tilegroups.WorldTileGroup
+import com.unciv.ui.components.tilegroups.citybutton.CityButton
+import com.unciv.ui.components.tilegroups.layers.TileLayer
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.popups.activePopup
+import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
+import com.unciv.utils.DebugUtils
+import com.unciv.view.CivView
+import com.unciv.view.ForeignMapUnitView
+import com.unciv.view.TileView
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
+
+/**
+ *  Shows the world of a [WorldMapHolder] in 3D.
+ *
+ *  The holder keeps scroll position, zoom, selection and all game actions. This class turns them into a camera, draws the scene, places the
+ *  2D labels (flags, city buttons, icons) over it, and finds the tile under a finger. See docs/ios-port/3D-architecture.md.
+ */
+internal class Map3DView(
+    private val mapHolder: WorldMapHolder,
+    private val tileGroupMap: TileGroupMap<WorldTileGroup>
+) {
+    private val worldScreen = mapHolder.worldScreen
+    private val settings = UncivGame.Current.settings
+    private val scene = Map3DScene.obtain(worldScreen.gameInfo)
+    private val grid = scene.grid
+    private val camera = Map3DCamera()
+    private val sample = TerrainField.Sample()
+
+    private val tileGroups: Array<WorldTileGroup>
+    /** Position of the world's origin in the 2D map's coordinates */
+    private val mapOriginX: Float
+    private val mapOriginY: Float
+
+    /** Holds the 2D labels, in units of [labelScale] view units, with the origin at the view's lower left */
+    private val overlay = Overlay()
+    private var labelScale = 1f
+    /** Extra actors attached to a tile, such as the "move here" button */
+    private class Attached(val actor: Actor, val group: WorldTileGroup, var lastX: Float, var lastY: Float)
+    private val attached = ArrayList<Attached>()
+
+    private class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val model: UnitModel?) {
+        var x = 0f
+        var y = 0f
+        var z = 0f
+        var isMoving = false
+    }
+    private var figures: List<Figure> = emptyList()
+    private class March(val unitId: Int, val xs: FloatArray, val zs: FloatArray, val tiles: IntArray) { var progress = 0f }
+    private val marches = ArrayList<March>()
+
+    private var time = 0f
+    private var lastActivityNanos = System.nanoTime()
+    private var areSpritesStale = true
+    private var lastScrollX = 0f
+    private var lastScrollY = 0f
+    private var lastZoom = 0f
+
+    private val ambientFrame = object : Timer.Task() {
+        override fun run() = Gdx.graphics.requestRendering()
+    }
+
+    private val tmp2 = Vector2()
+    private val tmp3 = Vector3()
+    private val world = Matrix4()
+
+    init {
+        val groups = arrayOfNulls<WorldTileGroup>(grid.size)
+        for ((view, group) in mapHolder.tileGroups) groups[grid.indexOf(view)] = group
+        tileGroups = groups.requireNoNulls()
+
+        val first = tileGroups[0]
+        mapOriginX = first.x + first.width / 2 - grid.x[0] * MAP_UNITS_PER_WORLD_UNIT
+        mapOriginY = first.y + first.height / 2 + grid.z[0] * MAP_UNITS_PER_WORLD_UNIT
+
+        // Take over the layers that remain 2D, and the tile groups themselves since other code asks them where they are on screen
+        val tileGroupParent = first.parent
+        val labelLayers = labelLayersOf(first).map { it.parentMapLayer!! }
+        overlay.addActor(tileGroupParent)
+        for (layer in labelLayers) {
+            layer.cullingArea = overlay.visibleArea
+            overlay.addActor(layer)
+        }
+        tileGroupMap.isVisible = false
+        tileGroupMap.parent.addActor(overlay)
+    }
+
+    private inner class Overlay : Group() {
+        val visibleArea = Rectangle()
+
+        override fun draw(batch: Batch, parentAlpha: Float) {
+            follow()
+            super.draw(batch, parentAlpha)
+        }
+
+        /** Stay fixed to the view while the scroll pane moves its content */
+        fun follow() {
+            setPosition(-parent.x, -parent.y)
+            setScale(labelScale / mapHolder.scaleX)
+            setSize(mapHolder.width, mapHolder.height)
+        }
+    }
+
+    private fun labelLayersOf(group: WorldTileGroup): List<TileLayer> =
+        listOf(group.layerResource, group.layerImprovement, group.layerYield, group.layerUnitFlag, group.layerCityButton)
+
+    //region Game state
+
+    /** Call after the tile groups have been updated */
+    fun update(civView: CivView) {
+        val views = tileGroups.map { it.tileView }
+        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings)
+
+        val newFigures = ArrayList<Figure>()
+        for ((tile, view) in views.withIndex()) {
+            if (!scene.isExplored(tile) || !tileGroups[tile].isViewable(civView)) continue
+            val military = view.militaryUnit
+            val civilian = view.civilianUnit
+            // Side by side when both are there; in front of the houses in a city
+            val side = if (military != null && civilian != null) 0.36f else 0f
+            if (civilian != null) newFigures.add(Figure(civilian, tile, -side, scene.models.find(civilian)))
+            if (military != null) newFigures.add(Figure(military, tile, side, scene.models.find(military)))
+        }
+        figures = newFigures.sortedBy { grid.z[it.tile] }
+        areSpritesStale = true
+        lastActivityNanos = System.nanoTime()
+    }
+
+    /** Lets a unit walk along a path it has already taken in the game */
+    fun animateMovement(unit: ForeignMapUnitView, from: TileView, path: List<TileView>) {
+        val tiles = (listOf(from) + path).map(grid::indexOf).toIntArray()
+        if (tiles.size < 2) return
+        val xs = FloatArray(tiles.size)
+        for (i in tiles.indices) xs[i] = if (i == 0) grid.x[tiles[0]] else grid.wrapNear(grid.x[tiles[i]], xs[i - 1])
+        marches.removeAll { it.unitId == unit.id }
+        marches.add(March(unit.id, xs, FloatArray(tiles.size) { grid.z[tiles[it]] }, tiles))
+        Gdx.graphics.requestRendering()
+    }
+
+    //endregion
+    //region Drawing
+
+    fun draw(batch: Batch) {
+        // Frames may be far apart when rendering on demand; animations should not jump
+        val delta = min(Gdx.graphics.deltaTime, 0.05f)
+        updateCamera()
+        val isAnimating = advanceMarches(delta)
+        val isAmbient = isAmbientActive()
+        if (isAmbient || isAnimating) time += delta
+        placeFigures()
+        updateTileColors()
+        if (areSpritesStale || isAnimating) rebuildSprites()
+        placeLabels()
+
+        batch.end()
+        applyViewport()
+        val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM
+        val isUnfinished = scene.draw(camera, time, showGrid(), isCoarse, ::drawModels)
+        mapHolder.stage.viewport.let { HdpiUtils.glViewport(it.screenX, it.screenY, it.screenWidth, it.screenHeight) }
+        batch.begin()
+
+        if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
+        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps)
+        if (DebugUtils.SHOW_FPS) logStats()
+    }
+
+    private var framesSinceLog = 0
+    private fun logStats() {
+        if (++framesSinceLog < 60) return
+        framesSinceLog = 0
+        com.unciv.utils.Log.debug("3D map: %s", scene.stats)
+    }
+
+    /** Waves and trees stand still when nobody is looking, to save the battery */
+    private fun isAmbientActive() = settings.map3dAmbientFps > 0
+            && System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS
+            && worldScreen.activePopup == null
+
+    private fun showGrid() = worldScreen.bottomUnitTable.selectedUnit != null
+
+    private fun updateCamera() {
+        val scrollX = mapHolder.visualScrollX
+        val scrollY = mapHolder.visualScrollY
+        val zoom = mapHolder.scaleX
+        if (scrollX != lastScrollX || scrollY != lastScrollY || zoom != lastZoom || Gdx.input.isTouched) {
+            lastScrollX = scrollX
+            lastScrollY = scrollY
+            lastZoom = zoom
+            lastActivityNanos = System.nanoTime()
+        }
+        camera.update(
+            targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
+            targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
+            viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
+            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom
+        )
+    }
+
+    /** Restricts drawing to the part of the window covered by the map */
+    private fun applyViewport() {
+        val viewport = mapHolder.stage.viewport
+        tmp2.set(mapHolder.x, mapHolder.y)
+        viewport.project(tmp2)
+        val left = tmp2.x
+        val bottom = tmp2.y
+        tmp2.set(mapHolder.x + mapHolder.width * mapHolder.scaleX, mapHolder.y + mapHolder.height * mapHolder.scaleY)
+        viewport.project(tmp2)
+        HdpiUtils.glViewport(MathUtils.round(left), MathUtils.round(bottom), MathUtils.round(tmp2.x - left), MathUtils.round(tmp2.y - bottom))
+    }
+
+    private fun updateTileColors() {
+        val highlight = Color()
+        for (i in tileGroups.indices) {
+            val group = tileGroups[i]
+            val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
+            if (color == null) scene.setTileColor(i, null)
+            // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
+            else scene.setTileColor(i, highlight.set(color.r, color.g, color.b, min(1f, color.a * 1.7f)))
+        }
+    }
+
+    private fun placeFigures() {
+        for (figure in figures) {
+            val march = marches.firstOrNull { it.unitId == figure.unit.id }
+            figure.isMoving = march != null
+            var tile = figure.tile
+            if (march == null) {
+                figure.x = grid.wrapNear(grid.x[tile], camera.targetX) + figure.offsetX
+                figure.z = grid.z[tile] + if (figure.model != null && tileGroups[tile].tileView.isCityCenter()) 0.62f else 0f
+            } else {
+                val leg = min(march.progress.toInt(), march.tiles.size - 2)
+                val t = march.progress - leg
+                tile = march.tiles[if (t < 0.5f) leg else leg + 1]
+                val x = mix(march.xs[leg], march.xs[leg + 1], t)
+                figure.x = grid.wrapNear(x, camera.targetX)
+                figure.z = mix(march.zs[leg], march.zs[leg + 1], t)
+                scene.headings[figure.unit.id] = MathUtils.atan2(march.xs[leg + 1] - march.xs[leg], march.zs[leg + 1] - march.zs[leg]) * MathUtils.radiansToDegrees
+            }
+            figure.y = groundAt(tile, figure.x, figure.z)
+        }
+    }
+
+    private fun groundAt(tile: Int, x: Float, z: Float) =
+        if (scene.isExplored(tile)) scene.field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, sample) else 0f
+
+    /** @return whether anything is still moving */
+    private fun advanceMarches(delta: Float): Boolean {
+        if (marches.isEmpty()) return false
+        for (march in marches) {
+            val legs = march.tiles.size - 1
+            march.progress += delta / min(SECONDS_PER_TILE, MAX_MARCH_SECONDS / legs)
+        }
+        // The frame after the last step still counts, to draw everyone at rest
+        marches.removeAll { it.progress >= it.tiles.size - 1 }
+        areSpritesStale = true
+        return true
+    }
+
+    private fun rebuildSprites() {
+        areSpritesStale = false
+        val strings = mapHolder.currentTileSetStrings
+        val shadowRegion = TextureRegion(scene.shadow)
+        val sprites = scene.sprites
+        scene.shadows.begin()
+        sprites.begin()
+        for (figure in figures) {
+            if (figure.model != null) {
+                for (slot in figure.model.formation)
+                    scene.shadows.addFlat(shadowRegion, figure.x + slot.x + 0.05f, figure.y + 0.02f, figure.z + slot.z - 0.02f, 0.42f, 0.30f, SHADOW)
+                continue
+            }
+            if (!settings.showPixelUnits) continue
+            val civ = figure.unit.civ()
+            sprites.addTileImage(
+                strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE,
+                up = 0.30f, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
+            )
+        }
+        for ((i, group) in tileGroups.withIndex()) {
+            val overlay = group.layerOverlay
+            if (!overlay.hasCrosshair && !overlay.hasGoodCityLocationIndicator) continue
+            val x = grid.wrapNear(grid.x[i], camera.targetX)
+            val y = scene.groundHeight(i, sample)
+            if (overlay.hasCrosshair) sprites.addTileImage(strings.crosshair, x, y, grid.z[i], 1f, up = 0.1f, towardsEye = 2f)
+            if (overlay.hasGoodCityLocationIndicator) {
+                val region = ImageGetter.getDrawable("OtherIcons/Cities").region
+                sprites.add(region, x, y, grid.z[i], 0.5f, 0.5f, 0f, 0.45f, 2f, Color.WHITE)
+            }
+        }
+        scene.shadows.finish()
+        sprites.finish()
+    }
+
+    private fun drawModels(shader: ShaderProgram) {
+        for (figure in figures) {
+            val model = figure.model ?: continue
+            if (!camera.isVisible(figure.x, figure.z, 1f)) continue
+            val civ = figure.unit.civ()
+            UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+            val heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
+            for ((i, slot) in model.formation.withIndex()) {
+                val x = figure.x + slot.x
+                val z = figure.z + slot.z
+                // Not in lockstep
+                val phase = (figure.unit.id * 0.37f + i * 0.61f)
+                model.pose(if (figure.isMoving) "walk" else "idle", time + phase)
+                world.setToTranslation(x, groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z), z)
+                    .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
+                model.draw(shader, world)
+                scene.countDraw(model.triangles, model.vertices)
+            }
+        }
+    }
+
+    //endregion
+    //region 2D labels
+
+    private fun placeLabels() {
+        labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
+        overlay.follow()
+        overlay.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / labelScale + 300f, camera.gdxCamera.viewportHeight / labelScale + 200f)
+
+        for (i in tileGroups.indices) {
+            val group = tileGroups[i]
+            val x = grid.wrapNear(grid.x[i], camera.targetX)
+            var labelX = OFF_SCREEN
+            var labelY = OFF_SCREEN
+            if (camera.isVisible(x, grid.z[i], 1.5f)) {
+                val isCity = group.layerCityButton.hasButton()
+                camera.project(x, scene.groundHeight(i, sample) + (if (isCity) CITY_LABEL_HEIGHT else 0f), grid.z[i], tmp2)
+                labelX = tmp2.x / labelScale - group.width / 2
+                labelY = tmp2.y / labelScale - group.height / 2
+            } else if (group.x == OFF_SCREEN) continue
+            group.setPosition(labelX, labelY)
+            shift(group.layerResource, labelX, labelY)
+            shift(group.layerImprovement, labelX, labelY)
+            shift(group.layerYield, labelX, labelY)
+            shift(group.layerCityButton, labelX, labelY)
+            if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
+        }
+
+        for (figure in figures) placeFlag(figure)
+
+        attached.removeAll { it.actor.parent == null }
+        for (item in attached) {
+            item.actor.moveBy(item.group.x - item.lastX, item.group.y - item.lastY)
+            item.lastX = item.group.x
+            item.lastY = item.group.y
+        }
+    }
+
+    private fun shift(layer: TileLayer, x: Float, y: Float) {
+        val dx = x - layer.tileX
+        val dy = y - layer.tileY
+        layer.tileX = x
+        layer.tileY = y
+        layer.forEachOwnedActor { it.moveBy(dx, dy) }
+    }
+
+    /** Flags hover over their unit. In a city they line up below its name instead. */
+    private fun placeFlag(figure: Figure) {
+        val group = tileGroups[figure.tile]
+        val flag = group.layerUnitFlag.getIcon(figure.unit) ?: return
+        if (group.x == OFF_SCREEN && !figure.isMoving) return
+        // Sprites stand to one side of their tile, so that both kinds of unit fit
+        val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE else SPRITE_ASIDE
+        val isInCity = group.layerCityButton.hasButton()
+        camera.project(figure.x + aside, figure.y + (if (isInCity) 0.1f else FLAG_HEIGHT), figure.z, tmp2)
+        flag.setPosition(tmp2.x / labelScale - flag.width / 2, tmp2.y / labelScale)
+    }
+
+    /** Adds an actor that was positioned relative to [group] and keeps it there while the camera moves */
+    fun attach(actor: Actor, group: WorldTileGroup) {
+        attached.add(Attached(actor, group, group.x, group.y))
+        overlay.addActor(actor)
+    }
+
+    //endregion
+    //region Input
+
+    /** 2D label under a point given in the holder's coordinates, if it reacts to touch */
+    fun hitLabel(x: Float, y: Float): Actor? {
+        if (!overlay.hasParent()) return null
+        overlay.follow()
+        val local = overlay.stageToLocalCoordinates(mapHolder.localToStageCoordinates(Vector2(x, y)))
+        val hit = overlay.hit(local.x, local.y, true)
+        // Tile groups are found through the terrain
+        return if (hit is WorldTileGroup) null else hit
+    }
+
+    fun cityButtonOf(actor: Actor?): CityButton? = generateSequence(actor) { it.parent }.filterIsInstance<CityButton>().firstOrNull()
+
+    /** Tile whose ground is seen at a point given in the holder's coordinates */
+    fun pickTile(x: Float, y: Float): TileView? {
+        val point = camera.pick(x * mapHolder.scaleX, y * mapHolder.scaleY, tmp3) { worldX, worldZ ->
+            val tile = grid.tileAt(worldX, worldZ)
+            if (tile < 0) 0f else groundAt(tile, worldX, worldZ)
+        }
+        val tile = grid.tileAt(point.x, point.z)
+        return if (tile < 0) null else tileGroups[tile].tileView
+    }
+
+    /**
+     *  Corrects a finger movement for perspective, so that the ground stays under the finger.
+     *  Movements that do not come from a finger are left alone.
+     */
+    fun correctDragX(deltaX: Float) = if (Gdx.input.isTouched) deltaX * groundPerViewUnit().x else deltaX
+    fun correctDragY(deltaY: Float) = if (Gdx.input.isTouched) deltaY * groundPerViewUnit().y else deltaY
+
+    private val dragRatio = Vector2()
+    private fun groundPerViewUnit(): Vector2 {
+        val stagePoint = mapHolder.stage.screenToStageCoordinates(Vector2(Gdx.input.x.toFloat(), Gdx.input.y.toFloat()))
+        val viewX = stagePoint.x - mapHolder.x
+        // Near the top a small step covers a lot of ground; keep it controllable
+        val viewY = min(stagePoint.y - mapHolder.y, camera.gdxCamera.viewportHeight * 0.85f)
+        val scale = MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX
+        camera.pointAtHeight(viewX, viewY, 0f, tmp3)
+        val x = tmp3.x
+        val z = tmp3.z
+        camera.pointAtHeight(viewX + 1f, viewY, 0f, tmp3)
+        dragRatio.x = (tmp3.x - x) * scale
+        camera.pointAtHeight(viewX, viewY + 1f, 0f, tmp3)
+        dragRatio.y = (z - tmp3.z) * scale
+        return dragRatio
+    }
+
+    //endregion
+
+    /** Position of a tile's centre in the 2D map's coordinates, which scrolling still uses */
+    fun mapPosition(tileView: TileView): Vector2 {
+        val position = HexMath.hex2WorldCoords(tileView.position())
+        return Vector2(mapOriginX + position.x * MAP_UNITS_PER_WORLD_UNIT, mapOriginY + position.y * MAP_UNITS_PER_WORLD_UNIT)
+    }
+
+    fun dispose() {
+        ambientFrame.cancel()
+    }
+
+    companion object {
+        /** See the scale in [TileGroupMap]'s init */
+        const val MAP_UNITS_PER_WORLD_UNIT = TileGroupMap.groupSize * 0.8f
+        /** At this zoom a tile is small enough for half the detail */
+        private const val COARSE_BELOW_ZOOM = 0.75f
+        private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
+        private const val SECONDS_PER_TILE = 0.35f
+        private const val MAX_MARCH_SECONDS = 1.2f
+        private const val OFF_SCREEN = -5000f
+        private const val CITY_LABEL_HEIGHT = 1.0f
+        private const val FLAG_HEIGHT = 0.80f
+        private const val UNIT_SPRITE_SCALE = 1.25f
+        private const val SPRITE_ASIDE = 0.35f
+        private const val DEFAULT_HEADING = -25f
+        private val SHADOW = Color(0f, 0f, 0f, 0.45f)
+    }
+}

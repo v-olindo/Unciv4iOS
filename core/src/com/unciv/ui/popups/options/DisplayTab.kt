@@ -17,6 +17,7 @@ import com.unciv.ui.components.widgets.WrappableLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DScene
 import com.unciv.utils.Display
 import com.unciv.utils.ScreenMode
 import com.unciv.utils.ScreenOrientation
@@ -110,6 +111,13 @@ internal class DisplayTab(
 
         addCheckbox("Animate Unit movement button", settings::unitMovementButtonAnimation)
         addCheckbox("Animate Unit actions menu", settings::unitActionsTableAnimation)
+        addCheckbox("3D map", settings::map3d) {
+            if (!it) Map3DScene.release()
+            reloadWorldAndOptions()
+        }
+        addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
+            settings.map3dAmbientFps = if (it) 15 else 0
+        }
 
         super.lateInitialize()
     }

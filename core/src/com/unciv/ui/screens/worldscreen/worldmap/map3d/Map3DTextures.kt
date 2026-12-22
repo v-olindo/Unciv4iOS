@@ -1,0 +1,221 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.Pixmap
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.Texture.TextureFilter
+import com.badlogic.gdx.graphics.Texture.TextureWrap
+import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.utils.Disposable
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.round
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+// Sizes are powers of two throughout: GLES 2 cannot repeat or mipmap anything else
+
+/** A texture whose pixels are kept in memory and uploaded again when they change */
+internal abstract class LiveTexture(protected val width: Int, protected val height: Int, filter: TextureFilter, wrapU: TextureWrap) : Disposable {
+    private val pixmap = Pixmap(width, height, Pixmap.Format.RGBA8888)
+    protected val pixels: java.nio.ByteBuffer = pixmap.pixels
+    val texture = Texture(pixmap).apply {
+        setFilter(filter, filter)
+        setWrap(wrapU, TextureWrap.ClampToEdge)
+    }
+
+    protected fun upload() {
+        pixels.position(0)
+        texture.draw(pixmap, 0, 0)
+    }
+
+    override fun dispose() {
+        texture.dispose()
+        pixmap.dispose()
+    }
+}
+
+/** What the player knows about each place, blurred across tile borders. Red: explored, green: in view now. */
+internal class FogTexture private constructor(private val grid: HexGrid3D, width: Int, height: Int) :
+    LiveTexture(width, height, TextureFilter.Linear, if (grid.wrapWidth > 0f) TextureWrap.Repeat else TextureWrap.ClampToEdge) {
+
+    val originX: Float
+    val originZ: Float
+    val scaleX: Float
+    val scaleZ: Float
+
+    // Each texel mixes the tiles around it: up to four of them, as index and weight
+    private val sources = IntArray(width * height * SOURCES)
+    private val weights = ByteArray(width * height * SOURCES)
+    private val explored = BooleanArray(grid.size)
+    private val visible = BooleanArray(grid.size)
+    private var isEmpty = true
+
+    constructor(grid: HexGrid3D) : this(grid, sizeFor(grid.maxX - grid.minX), sizeFor(grid.maxZ - grid.minZ))
+
+    init {
+        val worldWidth: Float
+        if (grid.wrapWidth > 0f) {
+            worldWidth = grid.wrapWidth
+            originX = grid.minX
+        } else {
+            worldWidth = grid.maxX - grid.minX + 2 * MARGIN
+            originX = grid.minX - MARGIN
+        }
+        val worldHeight = grid.maxZ - grid.minZ + 2 * MARGIN
+        originZ = grid.minZ - MARGIN
+        scaleX = 1 / worldWidth
+        scaleZ = 1 / worldHeight
+
+        val candidate = FloatArray(7)
+        for (row in 0 until height) for (column in 0 until width) {
+            val x = originX + (column + 0.5f) / width * worldWidth
+            val z = originZ + (row + 0.5f) / height * worldHeight
+            val texel = (row * width + column) * SOURCES
+            val tile = grid.tileAt(x, z)
+            if (tile < 0) {
+                for (i in 0 until SOURCES) sources[texel + i] = -1
+                continue
+            }
+            val localX = grid.wrapNear(x, grid.x[tile]) - grid.x[tile]
+            val localZ = z - grid.z[tile]
+            var sum = 0f
+            for (k in 0..6) {
+                val dx = localX - (if (k == 6) 0f else HexGrid3D.NEIGHBOR_X[k])
+                val dz = localZ - (if (k == 6) 0f else HexGrid3D.NEIGHBOR_Z[k])
+                val falloff = max(0f, 1 - (dx * dx + dz * dz) / (TerrainField.REACH * TerrainField.REACH))
+                candidate[k] = falloff * falloff
+                sum += candidate[k]
+            }
+            // Missing neighbours count as unexplored, which fades the map out at its edges
+            for (i in 0 until SOURCES) {
+                var best = 0
+                for (k in 1..6) if (candidate[k] > candidate[best]) best = k
+                sources[texel + i] = if (best == 6) tile else grid.neighbors[tile * 6 + best]
+                weights[texel + i] = (candidate[best] / sum * 255).toInt().toByte()
+                candidate[best] = 0f
+            }
+        }
+    }
+
+    /** @return whether anything changed */
+    fun update(isExplored: (Int) -> Boolean, isVisible: (Int) -> Boolean): Boolean {
+        var changed = isEmpty
+        for (i in 0 until grid.size) {
+            val nowExplored = isExplored(i)
+            val nowVisible = nowExplored && isVisible(i)
+            if (nowExplored == explored[i] && nowVisible == visible[i]) continue
+            explored[i] = nowExplored
+            visible[i] = nowVisible
+            changed = true
+        }
+        if (!changed) return false
+        isEmpty = false
+        for (texel in 0 until width * height) {
+            var red = 0
+            var green = 0
+            for (i in texel * SOURCES until (texel + 1) * SOURCES) {
+                val tile = sources[i]
+                if (tile < 0) continue
+                val weight = weights[i].toInt() and 0xFF
+                if (explored[tile]) red += weight
+                if (visible[tile]) green += weight
+            }
+            pixels.put(texel * 4, red.toByte())
+            pixels.put(texel * 4 + 1, green.toByte())
+            pixels.put(texel * 4 + 3, -1)
+        }
+        upload()
+        return true
+    }
+
+    fun isExplored(tile: Int) = explored[tile]
+
+    companion object {
+        private const val SOURCES = 4
+        private const val MARGIN = 1f
+        private const val TEXELS_PER_UNIT = 4
+        private fun sizeFor(length: Float) = MathUtils.nextPowerOfTwo((length * TEXELS_PER_UNIT / 1.4f).toInt()).coerceIn(64, 1024)
+    }
+}
+
+/** One texel per tile holding its highlight colour */
+internal class TileColorTexture(private val grid: HexGrid3D) : LiveTexture(
+    MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows), TextureFilter.Nearest, TextureWrap.ClampToEdge
+) {
+    private val current = IntArray(grid.size)
+    val sizeX get() = width.toFloat()
+    val sizeY get() = height.toFloat()
+    private var changed = true
+
+    fun set(tile: Int, color: Color?) {
+        val rgba = if (color == null) 0 else Color.rgba8888(color)
+        if (current[tile] == rgba) return
+        current[tile] = rgba
+        val offset = (grid.row[tile] * width + grid.column[tile]) * 4
+        pixels.put(offset, (rgba ushr 24).toByte())
+        pixels.put(offset + 1, (rgba ushr 16).toByte())
+        pixels.put(offset + 2, (rgba ushr 8).toByte())
+        pixels.put(offset + 3, rgba.toByte())
+        changed = true
+    }
+
+    fun uploadIfChanged() {
+        if (!changed) return
+        changed = false
+        upload()
+    }
+}
+
+internal object GeneratedTextures {
+    private const val DETAIL_SIZE = 256
+
+    /** Tiling patterns for the ground. Red: grass, green: sand ripples, blue: rock cracks, alpha: soft clouds. */
+    fun createDetail(): Texture {
+        val pixmap = Pixmap(DETAIL_SIZE, DETAIL_SIZE, Pixmap.Format.RGBA8888)
+        pixmap.blending = Pixmap.Blending.None
+        for (row in 0 until DETAIL_SIZE) for (column in 0 until DETAIL_SIZE) {
+            val x = column / DETAIL_SIZE.toFloat()
+            val y = row / DETAIL_SIZE.toFloat()
+            val grass = 0.55f * Noise3D.fractal(x * 24, y * 24, 41, 3, 24, 24) + 0.45f * Noise3D.fractal(x * 6, y * 6, 44, 2, 6, 6)
+            val bend = Noise3D.fractal(x * 4, y * 4, 51, 3, 4, 4)
+            val sand = 0.5f + 0.35f * sin(2 * PI.toFloat() * (y * 14 + x * 3 + bend * 3f)) * bend + 0.15f * (Noise3D.value(x * 64, y * 64, 54, 64, 64) - 0.5f)
+            val cracks = 1 - abs(2 * Noise3D.fractal(x * 9, y * 9, 61, 4, 9, 9) - 1)
+            val rock = 1 - cracks * cracks * cracks
+            val clouds = Noise3D.fractal(x * 5, y * 5, 71, 4, 5, 5)
+            pixmap.drawPixel(column, row, Color.rgba8888(stretch(grass), sand.coerceIn(0f, 1f), rock, stretch(clouds)))
+        }
+        val texture = Texture(pixmap, true)
+        texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+        texture.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
+        pixmap.dispose()
+        return texture
+    }
+
+    /** Averaged noise bunches up around the middle; spread it out again */
+    private fun stretch(value: Float) = ((value - 0.5f) * 1.7f + 0.5f).coerceIn(0f, 1f)
+
+    /** Soft round shadow to put under units */
+    fun createShadow(): Texture {
+        val size = 64
+        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
+        pixmap.blending = Pixmap.Blending.None
+        for (row in 0 until size) for (column in 0 until size) {
+            val dx = (column + 0.5f) / size * 2 - 1
+            val dy = (row + 0.5f) / size * 2 - 1
+            pixmap.drawPixel(column, row, Color.rgba8888(0f, 0f, 0f, smoothStep(1f, 0.15f, sqrt(dx * dx + dy * dy))))
+        }
+        val texture = Texture(pixmap)
+        texture.setFilter(TextureFilter.Linear, TextureFilter.Linear)
+        pixmap.dispose()
+        return texture
+    }
+
+    /** Detail repeats per world unit along x, adjusted so the pattern closes on itself around a wrapping world */
+    fun detailScaleX(wrapWidth: Float): Float {
+        if (wrapWidth == 0f) return DETAIL_SCALE
+        return max(1f, round(wrapWidth * DETAIL_SCALE / 4)) * 4 / wrapWidth
+    }
+    const val DETAIL_SCALE = 0.3f
+}

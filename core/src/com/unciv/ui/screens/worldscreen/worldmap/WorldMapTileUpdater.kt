@@ -48,6 +48,8 @@ object WorldMapTileUpdater {
         // Same as below - randomly, tileGroups doesn't seem to contain the selected tile, and this doesn't seem reproducible
         tileGroups[selectedTile]?.layerOverlay?.showHighlight(Color.WHITE)
 
+        map3d?.update(civView)
+
         zoom(scaleX) // zoom to current scale, to set the size of the city buttons after "next turn"
     }
 

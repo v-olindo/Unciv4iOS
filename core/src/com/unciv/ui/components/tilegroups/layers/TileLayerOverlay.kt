@@ -14,6 +14,11 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
     private var fog: Image? = null
     private var unexplored: Image? = null
 
+    // For the 3D map, which draws these its own way
+    internal val highlightColor: Color? get() = highlight?.color
+    internal val hasCrosshair get() = crosshair != null
+    internal val hasGoodCityLocationIndicator get() = goodCityLocationIndicator != null
+
     private fun getHighlight() = ImageGetter.getImage(strings.highlight).setHexagonSize()
     private fun getCrosshair() = ImageGetter.getImage(strings.crosshair).setHexagonSize()
     private fun getGoodCityLocationIndicator() = ImageGetter.getImage("OtherIcons/Cities").setHexagonSize(0.25f)

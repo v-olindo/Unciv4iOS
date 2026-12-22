@@ -1,0 +1,136 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.badlogic.gdx.graphics.PerspectiveCamera
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.math.Vector3
+import kotlin.math.abs
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.sin
+import kotlin.math.tan
+
+/**
+ *  Perspective camera looking north and down at a point on the ground.
+ *
+ *  Screen positions are in "view units": the pixels of the [WorldMapHolder][com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder]
+ *  in stage coordinates, with the origin at its lower left. At the centre of the view one world unit covers exactly as many view units as
+ *  it would in the 2D map at the same zoom, so zoom levels and scroll positions mean the same in both.
+ */
+class Map3DCamera {
+    val gdxCamera = PerspectiveCamera()
+    var targetX = 0f
+        private set
+    var targetZ = 0f
+        private set
+    private var viewWidth = 1f
+    private var viewHeight = 1f
+    /** Angle below the horizon, in radians */
+    var pitch = 0f
+        private set
+
+    /** Corners of the visible ground, as extents around the target */
+    var groundNear = 0f
+        private set
+    var groundFar = 0f
+        private set
+    var groundHalfWidthNear = 0f
+        private set
+    var groundHalfWidthFar = 0f
+        private set
+
+    private val tmp = Vector3()
+
+    /** @param unitsToView View units per world unit at the centre of the view */
+    fun update(targetX: Float, targetZ: Float, viewWidth: Float, viewHeight: Float, unitsToView: Float) {
+        this.targetX = targetX
+        this.targetZ = targetZ
+        this.viewWidth = viewWidth
+        this.viewHeight = viewHeight
+
+        // Closer in, look more along the ground; further out, look down for an overview
+        val visibleHeight = viewHeight / unitsToView
+        pitch = Math.toRadians(mix(44f, 62f, smoothStep(6f, 30f, visibleHeight)).toDouble()).toFloat()
+
+        val halfFov = Math.toRadians(FIELD_OF_VIEW / 2.0).toFloat()
+        val distance = visibleHeight / 2 / tan(halfFov)
+        val down = sin(pitch)
+        val forward = cos(pitch)
+
+        // Where the lower and upper view edges meet the ground
+        val height = distance * down
+        groundNear = distance * forward - height / tan(pitch + halfFov)
+        groundFar = height / tan(pitch - halfFov) - distance * forward
+        val halfWidthAtTarget = viewWidth / unitsToView / 2
+        groundHalfWidthNear = halfWidthAtTarget * depthAt(-groundNear, distance, forward) / distance
+        groundHalfWidthFar = halfWidthAtTarget * depthAt(groundFar, distance, forward) / distance
+
+        gdxCamera.apply {
+            viewportWidth = viewWidth
+            viewportHeight = viewHeight
+            fieldOfView = FIELD_OF_VIEW
+            // Tight planes: iOS gives us a 16 bit depth buffer
+            near = max(0.5f, depthAt(-groundNear, distance, forward) - MAX_TERRAIN_HEIGHT)
+            far = depthAt(groundFar, distance, forward) + 1f
+            position.set(targetX, height, targetZ + distance * forward)
+            direction.set(0f, -down, -forward)
+            up.set(0f, forward, -down)
+            update()
+        }
+    }
+
+    /** Distance along the view axis of the ground point [north] of the target */
+    private fun depthAt(north: Float, distance: Float, forward: Float) = distance + north * forward
+
+    /** World position to view units. Points behind the camera do not occur for anything on the visible ground. */
+    fun project(x: Float, y: Float, z: Float, out: Vector2): Vector2 {
+        tmp.set(x, y, z).prj(gdxCamera.combined)
+        return out.set((tmp.x + 1) / 2 * viewWidth, (tmp.y + 1) / 2 * viewHeight)
+    }
+
+    private val rayStart = Vector3()
+    private val rayEnd = Vector3()
+
+    /** First point where the ray through a view position meets the land given by [heightAt] (world x, world z) */
+    inline fun pick(viewX: Float, viewY: Float, out: Vector3, heightAt: (Float, Float) -> Float): Vector3 {
+        pointAtHeight(viewX, viewY, MAX_TERRAIN_HEIGHT, out)
+        val topX = out.x
+        val topZ = out.z
+        pointAtHeight(viewX, viewY, 0f, out)
+        val bottomX = out.x
+        val bottomZ = out.z
+        for (step in 0..PICK_STEPS) {
+            val t = step / PICK_STEPS.toFloat()
+            val height = MAX_TERRAIN_HEIGHT * (1 - t)
+            out.set(topX + (bottomX - topX) * t, height, topZ + (bottomZ - topZ) * t)
+            if (heightAt(out.x, out.z) >= height) break
+        }
+        return out
+    }
+
+    /** Where the ray through a view position crosses the horizontal plane at [height] */
+    fun pointAtHeight(viewX: Float, viewY: Float, height: Float, out: Vector3): Vector3 {
+        val ndcX = viewX / viewWidth * 2 - 1
+        val ndcY = viewY / viewHeight * 2 - 1
+        rayStart.set(ndcX, ndcY, -1f).prj(gdxCamera.invProjectionView)
+        rayEnd.set(ndcX, ndcY, 1f).prj(gdxCamera.invProjectionView)
+        val t = (height - rayStart.y) / (rayEnd.y - rayStart.y)
+        return out.set(rayStart).lerp(rayEnd, t)
+    }
+
+    /** Whether a circle on the ground can be seen */
+    fun isVisible(x: Float, z: Float, radius: Float): Boolean {
+        val north = targetZ - z
+        if (north < -groundNear - radius - MAX_TERRAIN_HEIGHT || north > groundFar + radius) return false
+        val t = ((north + groundNear) / (groundNear + groundFar)).coerceIn(0f, 1f)
+        val halfWidth = mix(groundHalfWidthNear, groundHalfWidthFar, t)
+        // The view is wider at the circle's far side than at its centre
+        val slack = radius * (1 + max(0f, groundHalfWidthFar - groundHalfWidthNear) / (groundNear + groundFar))
+        return abs(x - targetX) <= halfWidth + slack
+    }
+
+    companion object {
+        const val FIELD_OF_VIEW = 32f
+        const val MAX_TERRAIN_HEIGHT = 2.2f
+        const val PICK_STEPS = 48
+    }
+}
