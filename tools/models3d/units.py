@@ -5,6 +5,7 @@ import classical
 import industrial
 import information
 import kit
+import life  # noqa: adds clips to the rigs
 import medieval
 import modern
 import mounts

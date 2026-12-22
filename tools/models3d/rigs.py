@@ -490,7 +490,11 @@ def ship(rowlock=(0.30, 0.20), crew_at=(0, 0.3, 0.5), crew_size=0.42, clips=None
             (1.8, _merge(rest, hull=(-1, 0, -2), steer=(0, 5, 0)), 0), (2.7, _merge(rest, hull=(0, 0, 0), sail=(0, -3, 0), oarsR=(0, 0, -2), oarsL=(0, 0, -2)), -0.012), (3.6, _merge(rest, hull=(1, 0, 2)), 0)]
     attack = [(0.0, _merge(rest, hull=(1, 0, 2)), 0), (0.3, _merge(rest, hull=(-3, 0, 0), oarsR=(0, 0, 10, 0, 0, -stroke), oarsL=(0, 0, -10, 0, 0, -stroke)), 0.02),
               (0.55, _merge(rest, hull=(3, 0, 0)), -0.01), (0.9, _merge(rest, hull=(1, 0, 2)), 0)]
-    crew = _crew(dict(clips or HUMANOID.clips, walk=[(0.0, STAND, 0), (0.45, _merge(STAND, torso=(3, 5, 0)), 0), (0.9, STAND, 0)]), UPPER)
+    clips = clips or HUMANOID.clips
+    at_ease = clips['idle'][0][1]
+    clips = {clip: clips[clip] for clip in ('walk', 'attack', 'hit', 'die')}
+    clips['idle'] = [(0.0, at_ease, 0), (1.2, _merge(at_ease, torso=(-1.5, -6, 0), head=(-2, 22, 0)), 0), (2.4, _merge(at_ease, torso=(0, 4, 0), head=(0, -14, 0)), 0), (3.6, at_ease, 0)]
+    crew = _crew(dict(clips, walk=[(0.0, STAND, 0), (0.45, _merge(STAND, torso=(3, 5, 0)), 0), (0.9, STAND, 0)]), UPPER)
     hit = [(0.0, calm[0][1], 0), (0.12, _merge(rest, hull=(-3, 0, -8)), -0.03), (0.5, calm[0][1], 0)]
     # Heels over and goes down by the stern
     die = [(0.0, calm[0][1], 0), (0.4, _merge(rest, hull=(-8, 0, 16)), -0.08), (1.2, _merge(rest, hull=(-34, 0, 30)), -1.15)]

@@ -99,7 +99,7 @@ def _thinned(figure, count, smallest):
     # Light falls on it as on the original: normals from the nearest place there that faces the same way
     tree = BVHTree.FromPolygons(points.tolist(), joined.tolist())
     smooth = rows[triangles][:, :, 3:6].mean(axis=1)
-    out, index, indices = [], {}, []
+    out, index, indices, met = [], {}, [], {}
     for corners, loops, (team, material) in faces:
         a, b, c = (at[i] for i in corners)
         own = np.cross(b - a, c - a)
@@ -111,13 +111,18 @@ def _thinned(figure, count, smallest):
             near = [n for n in near if n @ own > 0.35]
             n = np.mean(near, axis=0) if near else own
             n /= max(np.linalg.norm(n), 1e-9)
+            # One vertex does for all the triangles around it that bend gently and share a surface
+            known = met.setdefault((i, team, material), [])
+            again = next((k for m, k in known if m @ n > 0.55), None)
+            if again is not None:
+                indices.append(again)
+                continue
             bone0, bone1, w = weights[i]
             vertex = tuple(round(k * figure.metre, 4) for k in at[i].tolist()) + tuple(round(k, 2) for k in n.tolist()) + tuple(round(min(1.0, max(0.0, k)), 2) for k in colors[loop].tolist()) \
                 + (team, bone0, bone1, round(w, 2), int(material), 3, 0)
-            if vertex not in index:
-                index[vertex] = len(out)
-                out.append(vertex)
-            indices.append(index[vertex])
+            known.append((n, len(out)))
+            indices.append(len(out))
+            out.append(vertex)
     for i in as_is.reshape(-1).tolist():
         vertex = tuple(v[i][:14]) + (3, 0)
         if vertex not in index:

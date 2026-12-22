@@ -611,12 +611,12 @@ def round_shield(f, radius=0.30):
     radius = radius * 0.98
     def dome(r): return 0.034 * (1 - (r / radius) ** 2)
     def rings(rows, count=30): return [[(r * cos(2 * pi * i / count), r * sin(2 * pi * i / count), z) for i in range(count)] for r, z in rows]
-    f.hold('foreL', smooth(skin(rings([(radius * k, dome(radius * k) + 0.008) for k in (0.99, 0.80, 0.55, 0.30)]))), scale(kit.WHITE, 0.84), NATION1, at)
+    f.hold('foreL', smooth(skin(rings([(radius * k, dome(radius * k) + 0.008) for k in (0.97, 0.80, 0.55, 0.30)]))), scale(kit.WHITE, 0.84), NATION1, at)
     f.hold('foreL', _facing(skin(rings([(radius * 0.98, -0.008), (radius * 0.4, 0.016), (radius * 0.05, 0.018)]), caps=False), (0, 0, 5)), kit.WOOD, at=at)
-    f.hold('foreL', _rim(rings([(radius * 0.950, 0.010), (radius * 0.985, 0.017), (radius * 1.015, 0.008), (radius * 1.015, -0.006), (radius * 0.97, -0.014)])), scale(kit.LEATHER, 0.95), at=at)
+    f.hold('foreL', _rim(rings([(radius * 0.940, 0.020), (radius * 0.975, 0.023), (radius * 1.015, 0.008), (radius * 1.015, -0.006), (radius * 0.97, -0.014)])), scale(kit.LEATHER, 0.95), at=at)
     for i in range(26):
         a = 2 * pi * i / 26
-        f.hold('foreL', moved(box((radius * 0.962, 0, 0.016), 0.020, 0.007, 0.006), rotation(0, 0, 360 * i / 26)), (0.80, 0.72, 0.56), at=at)
+        f.hold('foreL', moved(box((radius * 0.962, 0, 0.023), 0.020, 0.007, 0.006), rotation(0, 0, 360 * i / 26)), (0.80, 0.72, 0.56), at=at)
     # Painted whirl
     paint = scale(kit.WHITE, 0.92)
     for i in range(3):

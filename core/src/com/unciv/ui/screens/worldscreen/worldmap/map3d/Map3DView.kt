@@ -34,6 +34,7 @@ import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.popups.activePopup
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.DebugUtils
@@ -53,7 +54,17 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var z = 0f
     /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
     var formation: List<Vector3> = emptyList()
+    /** One for each place of the model's formation */
+    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it) }
+    /** The model's formation, not quite in line. Archers and scouts keep more room than those who fight side by side. */
+    val looseFormation: List<Vector3> = if (model == null || people.size < 2) model?.formation ?: emptyList() else {
+        val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f
+        model.formation.mapIndexed { i, at -> Vector3(at.x + people[i].asideX * room, at.y, at.z + people[i].asideZ * room) }
+    }
     val isAircraft = unit.isAirUnit()
+    /** Known of the player's own units only */
+    val isAsleep = unit.tryGetMapUnitView()?.isSleeping() == true
+    val isDugIn = unit.isFortified() || unit.isGuarding()
     /** Guards of a city are drawn smaller, not to dwarf it */
     val size = if (offsetZ != 0f) 0.78f else 1f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
@@ -602,7 +613,7 @@ internal class Map3DView(
         val isUnfinished = drawScene(batch, isAnimating)
 
         if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
-        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / settings.map3dAmbientFps)
+        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / ambientFps())
         if (DebugUtils.SHOW_FPS) logStats(start)
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
@@ -663,7 +674,11 @@ internal class Map3DView(
         measuredNanos = 0
     }
 
-    /** Waves and trees stand still when nobody is looking, to save the battery */
+    /** Slower once the player has been looking on for a while: enough for people shifting their weight */
+    private fun ambientFps() =
+        if (System.nanoTime() - lastActivityNanos < LIVELY_NANOS) settings.map3dAmbientFps else min(settings.map3dAmbientFps, CALM_FPS)
+
+    /** Waves, trees and waiting units stand still when nobody is looking, to save the battery */
     private fun isAmbientActive() = settings.map3dAmbientFps > 0
             && System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS
             && worldScreen.activePopup == null
@@ -801,7 +816,7 @@ internal class Map3DView(
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
             fighter.y = if (fighter.isAircraft) 0.2f else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
-            fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.model?.formation ?: emptyList()
+            fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.looseFormation
         }
     }
 
@@ -855,9 +870,8 @@ internal class Map3DView(
         }
         figure.y = groundAt(tile, figure.x, figure.z)
         figure.formation = when {
-            figure.model == null -> emptyList()
-            march == null && figure.offsetZ != 0f -> GARRISON
-            else -> figure.model.formation
+            march == null && figure.model != null && figure.offsetZ != 0f -> GARRISON
+            else -> figure.looseFormation
         }
     }
 
@@ -994,7 +1008,8 @@ internal class Map3DView(
         }
         scene.models.startFrame()
         if (!isClose || triangles == 0) return
-        var left = triangles
+        // The closer, the less land there is to draw
+        var left = (triangles * mapHolder.scaleX.coerceIn(1f, 2.5f)).toInt()
         fun distance(figure: Figure) = abs(figure.x - camera.targetX) + abs(figure.z - camera.targetZ)
         for (figure in figures.filter { it.model != null && it.alpha > 0f && camera.isVisible(it.x, it.z, 1f) }.sortedBy(::distance)) {
             if (!scene.models.obtainDetail(figure.model!!)) continue
@@ -1009,6 +1024,8 @@ internal class Map3DView(
             chooseDetailed()
             scene.models.bindSurface(shader)
         }
+        // In different poses all the same
+        val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         for (figure in figures) {
             val model = figure.model ?: continue
             if (isInTheWay(figure)) continue
@@ -1027,19 +1044,21 @@ internal class Map3DView(
             for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
-                // Not in lockstep
-                val phase = (figure.unit.id * 0.37f + i * 0.61f)
-                model.pose(figure.clip, when {
+                val person = figure.people[i]
+                model.pose(person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
                     figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
-                    figure.clip == "idle" || figure.clip == "walk" -> time + phase
+                    figure.clip == "walk" -> person.loopTime(time)
+                    figure.clip == "idle" -> person.loopTime(if (isStill) 0f else time)
+                    figure.clip == "attack" -> person.strikeTime(figure.clipTime)
                     else -> figure.clipTime
                 })
+                if (!isShadow) person.setLooks(shader)
                 val ground = if (figure.isAircraft) figure.y else groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z)
                 world.setToTranslation(x, ground, z)
-                    .rotate(Vector3.Y, heading + (i * 47 % 17) - 8f)
+                    .rotate(Vector3.Y, heading + person.turn)
                 if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
                 val scale = unitScale * figure.size
-                world.scale(scale, scale, scale)
+                world.scale(scale * person.girth, scale * person.height, scale * person.girth)
                 model.draw(shader, world, figure.isDetailed && !isShadow)
                 scene.countDraw(model.triangles, model.vertices)
             }
@@ -1318,6 +1337,8 @@ internal class Map3DView(
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val AMBIENT_TIMEOUT_NANOS = 60_000_000_000L
+        private const val LIVELY_NANOS = 15_000_000_000L
+        private const val CALM_FPS = 8
         private const val SECONDS_PER_TILE = 0.35f
         private const val MAX_AIRCRAFT_SHOWN = 2
         /** Of other players' fights per turn, at about a second each */

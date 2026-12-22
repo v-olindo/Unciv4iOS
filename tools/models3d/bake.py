@@ -14,7 +14,7 @@ for i in range(RAYS):
     _DIRECTIONS.append((r * cos(a), r * sin(a), sqrt(1 - r * r)))
 
 
-def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attack', 0.25), ('attack', 0.45), ('die', 1.2)), rays=14):
+def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attack', 0.25), ('attack', 0.45), ('die', 1.2), ('guard', 0.0), ('rest', 0.0), ('idle2', 0.0)), rays=14):
     """Drops triangles that no light reaches in any of these moments: skin under clothes, cloth under armour"""
     import bpy  # noqa
     import numpy as np
@@ -56,6 +56,25 @@ def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attac
     figure.indices = number[kept].reshape(-1).tolist()
     figure.index = {}
     return before - len(kept)
+
+
+def _bulge(points, normals, triangles):
+    """How much the surface bends outwards (above 0) or inwards at each point"""
+    places, around, count = {}, {}, {}
+    keys = [tuple(round(c, 4) for c in p) for p in points]
+    for triangle in triangles:
+        for i in triangle:
+            for j in triangle:
+                away = geometry.sub(points[i], points[j])
+                length = geometry.dot(away, away) ** 0.5
+                if length < 1e-5: continue
+                around[keys[i]] = around.get(keys[i], 0.0) + geometry.dot(normals[i], away) / length
+                count[keys[i]] = count.get(keys[i], 0) + 1
+    return [around.get(k, 0.0) / count.get(k, 1) for k in keys]
+
+
+# How much light and wear there is on ridges, by material: cloth, skin, leather and wood, metal, fur
+_WEAR = (0.55, 0.22, 0.60, 0.75, 0.40)
 
 
 def bake(figure, strength=0.62):
@@ -105,13 +124,16 @@ def bake(figure, strength=0.62):
                 if keys[i] in buried and keys[j] is not None and keys[j] not in buried: next_to.setdefault(keys[i], set()).add(keys[j])
     for key in buried: shade[key] = sum(shade[k] for k in next_to[key]) / len(next_to[key]) if key in next_to else max(shade[key], 0.8)
     out = []
-    for v, key in zip(figure.vertices, keys):
+    bulge = _bulge(points, normals, triangles)
+    for v, key, p, b in zip(figure.vertices, keys, points, bulge):
         if key is None:
             out.append(v)
             continue
-        k = shade[key]
+        k = shade[key] * (1 + _WEAR[v[13]] * max(-0.5, min(0.5, b)))
+        # Dust of the road up to the knees
+        dust = 0.55 * max(0.0, 1 - (p[1] - ground) / 0.42) ** 1.5
         # Shadows keep some warmth
         warm = (1.0, 1.0) if v[13] == 3 else (1.12, 1.18)  # but not on metal
-        out.append(v[:6] + (v[6] * k, v[7] * k ** warm[0], v[8] * k ** warm[1]) + v[9:])
+        out.append(v[:6] + tuple(min(1.0, c * k ** w * (1 - dust * (1 - d))) for c, w, d in zip(v[6:9], (1.0, *warm), (0.86, 0.76, 0.62))) + v[9:])
     figure.vertices = out
     return figure

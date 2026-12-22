@@ -207,7 +207,9 @@ class Map3DTests {
                 assertTrue(file.name(), detail.vertices.none { it.isNaN() })
             }
             assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.all { it.bones.size <= Map3DShaders.MAX_BONES })
-            assertEquals(file.name(), setOf("idle", "walk", "attack", "hit", "die"), data.animations.map { it.id }.toSet())
+            val clips = data.animations.map { it.id }.toSet()
+            assertEquals(file.name(), emptySet<String>(), setOf("idle", "walk", "attack", "hit", "die") - clips)
+            assertEquals(file.name(), emptySet<String>(), clips - setOf("idle", "walk", "attack", "hit", "die", "idle2", "idle3", "guard", "rest"))
         }
 
         val modelled = models.map { it.nameWithoutExtension() }

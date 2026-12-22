@@ -602,9 +602,15 @@ uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
 uniform vec3 u_nation1;
 uniform vec3 u_nation2;
+uniform vec3 u_skin;         // what sets this person apart, see Individual
+uniform vec3 u_hair;
+uniform float u_cloth;
 varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
+
+// Dyed wool and paint are never as pure as a colour on a screen
+vec3 dyed(vec3 color) { return mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))), color, 0.66) * 0.86 + 0.045; }
 #ifndef ECONOMY
 varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
 #endif
@@ -615,7 +621,9 @@ void main() {
     vec3 turned = mix((u_bones[second] * vec4(a_normal, 0.0)).xyz, (u_bones[first] * vec4(a_normal, 0.0)).xyz, a_boneWeight0.z);
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
-    v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * nation;
+    v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
+    float material = a_boneWeight0.w * 255.0;
+    v_color *= material < 0.5 ? vec3(u_cloth) : material < 1.5 ? u_skin : material > 3.5 ? u_hair : vec3(1.0);
     v_normal = normal;
 #ifndef ECONOMY
     v_surface = vec3(a_texCoord0 * 128.0, a_boneWeight0.w * 255.0);
@@ -640,6 +648,8 @@ uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b 
 varying vec3 v_surface;
 void main() {
     vec4 patterns = texture2D(u_surface, v_surface.xy);
+    // The same, magnified: stains, worn patches, uneven dye
+    vec4 patches = texture2D(u_surface, v_surface.xy * 0.21 + 0.37);
     vec4 is = clamp(1.0 - abs(v_surface.z - vec4(0.0, 2.0, 3.0, 4.0)), 0.0, 1.0);
     float isSkin = clamp(1.0 - abs(v_surface.z - 1.0), 0.0, 1.0);
     float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
@@ -649,8 +659,13 @@ void main() {
 #else
     float sunlit = u_sunlit;
 #endif
-    vec3 base = v_color * (1.0 + grain * dot(is, vec4(0.34, 0.50, 0.24, 0.70)));
-    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.05, 0.20, 0.30, 0.04)) + isSkin * 0.12, u_toEye);
+    vec3 base = v_color * (1.0 + grain * dot(is, vec4(0.22, 0.50, 0.26, 0.70)) + dot(is, (patches - 0.5) * vec4(0.26, 0.55, 0.40, 0.50)));
+    // Tanned with bark and oiled: browner and darker than fresh hide
+    base = mix(base, vec3(dot(base, vec3(0.30, 0.59, 0.11))), is.y * 0.22 + isSkin * 0.12) * (1.0 - 0.14 * is.y);
+    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.02, 0.22, 0.30, 0.04)) + isSkin * 0.14, u_toEye);
+    // Light goes a little way into skin: soft and reddish where it turns away from the sun
+    float toSun = dot(normal, SUN);
+    light += isSkin * base * base * vec3(0.80, 0.42, 0.30) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
     // Metal mirrors a bright sky above dark ground, and the sun
     float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.5;
     float flash_ = pow(max(dot(normal, normalize(SUN + u_toEye)), 0.0), 42.0) * sunlit;
@@ -659,6 +674,8 @@ void main() {
     // Light from behind picks figures out from the ground
     float rim = 1.0 - clamp(dot(normal, u_toEye), 0.0, 1.0);
     light += (base * base * 0.8 + 0.05) * rim * rim * rim * (0.5 + 0.5 * normal.y);
+    // Fibres on cloth and fur catch it all along the edge
+    light += (is.x + is.w * 1.6) * (base * 0.10 + 0.012) * rim * rim;
     gl_FragColor = finished(light);
 }
 #endif

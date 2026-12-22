@@ -91,6 +91,8 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     var vertices = 0
         private set
 
+    fun hasClip(name: String) = instance.getAnimation(name) != null
+
     /** Poses the figure. Models without this animation keep their pose. */
     fun pose(animation: String, time: Float) {
         val found = instance.getAnimation(animation) ?: return

@@ -22,6 +22,29 @@ RIDERS = [(-0.28, 0, 0.17), (0.28, 0, -0.17)]
 WHOLE = [(0.0, 0, 0.0)]  # vehicles, elephants and ships fill the tile on their own
 
 
+def _sparse(keys):
+    """Leaves out moments that the ones around them already tell"""
+    def between(a, b, t):
+        k = (t - a[0]) / (b[0] - a[0])
+        sign = 1 if sum(x * y for x, y in zip(a[1], b[1])) >= 0 else -1
+        q = [x + (sign * y - x) * k for x, y in zip(a[1], b[1])]
+        length = sum(x * x for x in q) ** 0.5
+        return [x / length for x in q], a[2] and [x + (y - x) * k for x, y in zip(a[2], b[2])]
+    kept, i = [keys[0]], 0
+    while i < len(keys) - 1:
+        j = i + 1
+        while j + 1 < len(keys):
+            fits = True
+            for t, turn, lift in keys[i + 1:j + 1]:
+                q, at = between(keys[i], keys[j + 1], t)
+                if abs(sum(x * y for x, y in zip(q, turn))) < 0.999994 or (lift and max(abs(x - y) for x, y in zip(at, lift)) > 0.002): fits = False
+            if not fits: break
+            j += 1
+        kept.append(keys[j])
+        i = j
+    return kept
+
+
 class Figure:
     def __init__(self, rig, size=1.0):
         """[size] scales the finished model, for things too large to stand on a tile at the size of people"""
@@ -180,7 +203,7 @@ class Figure:
             text(clip)
             tracks = keyframes(rig, clip)
             for bone in self.bones:
-                keys = tracks[bone]
+                keys = _sparse(tracks[bone])
                 slides = keys[0][2] is not None
                 pack('B?', len(keys), slides)
                 for seconds, turn, lift in keys:
