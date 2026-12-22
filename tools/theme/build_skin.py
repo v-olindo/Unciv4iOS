@@ -434,6 +434,7 @@ def config():
         "pressed": hex_color("teal-600"), "disabled": hex_color("ink-800"), "positive": hex_color("teal-500"),
         "negative": hex_color("oxblood-500"), "negative-highlight": hex_color("B24642"), "negative-selected": hex_color("oxblood-700"),
     })
+    colors.update({"promotion-selected": hex_color("3E7FA3"), "promotion-path": hex_color("28566F")})
     return {
         "baseColor": hex_color("teal-600"),
         "clearColor": hex_color("ink-900"),

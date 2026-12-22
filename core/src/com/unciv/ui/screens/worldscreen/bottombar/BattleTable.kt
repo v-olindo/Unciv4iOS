@@ -29,6 +29,7 @@ import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.clearUndoCheckpoin
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.getHealthBar
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.view.AttackableTileView
 import com.unciv.view.CityCombatantView
 import com.unciv.view.CombatantView
@@ -102,7 +103,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             validate()
         }
 
-        addBorderAllowOpacity(2f, Color.WHITE)
+        addBorderAllowOpacity(2f, ThemeStyles.lineColor(Color.WHITE))
         addRoundCloseButton(this) {
             isVisible = false
         }

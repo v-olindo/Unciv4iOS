@@ -117,6 +117,19 @@ Seen with no change needed: pantheon picker, victory screen, world menu.
 Not covered: enhance-religion variant, diplomatic vote and other end-game popups. Policy and promotion trees scroll
 in both directions on phones; that is expected.
 
+## Playtest 3 findings
+
+| Finding | Fix |
+|---|---|
+| Closing "Advanced" dropped to the main menu and lost the choices | "Advanced" opens on top of the setup step; Back returns with the choices, including changes made there |
+| Tapping the chosen civilization again skipped ahead, and a double tap on "Next" started a game | tap-again shortcut removed; "Start game!" ignores taps for 0.6s after it appears |
+| Promotion picker in black and green | theme colours (`ThemeStyles.applyInputs`, two new named colours in the Cartographer skin) |
+| Neon green victory tile | the theme's selected/unselected button images |
+| Pantheon description cut off | the bottom bar now grows with whatever the description pane holds |
+| Plain white battle panel border | theme line colour (not screenshotted) |
+
+Known limit: "Reset to defaults" inside "Advanced" creates a new setup, so Back shows the choices from before the reset.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and
