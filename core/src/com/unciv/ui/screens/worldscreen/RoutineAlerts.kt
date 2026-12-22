@@ -173,6 +173,12 @@ class AlertToast private constructor(private val messages: List<String>) : Table
         }
     }
 
+    /** Waits, hidden and with its time stopped, while the 3D map shows a fight */
+    override fun act(delta: Float) {
+        isVisible = GUI.getWorldScreenIfActive()?.isHoldingMessages() != true
+        if (isVisible) super.act(delta)
+    }
+
     private fun close() {
         remove()
         GUI.getWorldScreenIfActive()?.shouldUpdate = true // what made room for it comes back

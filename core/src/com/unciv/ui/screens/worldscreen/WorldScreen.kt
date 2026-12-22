@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen
 
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
+import com.badlogic.gdx.utils.TimeUtils
 import com.badlogic.gdx.math.Vector2
 import com.unciv.GUI
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -1224,6 +1225,12 @@ class WorldScreen(
         super.resume()
         notificationColumn?.closeOpened()
     }
+
+    private val replayHold = ReplayHold()
+
+    /** Whether messages should wait for the 3D map to finish showing a fight */
+    internal fun isHoldingMessages() =
+        replayHold.isHolding(mapHolder.map3d?.isReplaying == true, TimeUtils.millis())
 
     /** Selects and shows our unit with [unitId], if there still is one */
     internal fun selectUnitById(unitId: Int) {
