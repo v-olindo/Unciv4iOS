@@ -22,6 +22,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
 import com.unciv.ui.screens.GameStartScreen
+import com.unciv.ui.screens.LoadingScreen
 import com.unciv.UncivGame
 import com.unciv.models.TutorialTrigger
 import com.unciv.models.metadata.BaseRuleset
@@ -75,7 +76,8 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
     // any uncaught throwable, including ones raised during early startup - so it must be excluded
     // too, or toLabel() here would throw UninitializedPropertyAccessException inside the crash
     // handler itself, turning a handled crash into a crash loop.
-    private val fpsLabel: Label? = if (this !is GameStartScreen && this !is CrashScreen) "".toLabel() else null
+    private val fpsLabel: Label? =
+        if (this !is GameStartScreen && this !is CrashScreen && this !is LoadingScreen) "".toLabel() else null
     private val fpsLabelContainer: Table? = fpsLabel?.let {
         Table().apply {
             background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0.4f, 1f))
