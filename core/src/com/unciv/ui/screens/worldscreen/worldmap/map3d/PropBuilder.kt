@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Disposable
+import com.badlogic.gdx.utils.NumberUtils
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -41,6 +42,26 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
 
     /** Lets something cast a shadow. The larger pieces below do so by themselves, single solids do not. */
     fun cast(x: Float, z: Float, radius: Float, height: Float) = shadows.add(x, z, radius, height)
+
+    /** Darkens what lies in the shadow of other things. Shadows must have been entered in the [mask]. */
+    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
+        var groundX = Float.NaN
+        var groundZ = 0f
+        var ground = 0f
+        for (part in full + writer) part.recolor(COLOR_AT) { x, y, z, first, vertices ->
+            // The ground hardly changes from one corner of a thing to the next
+            if (!(abs(x - groundX) < 0.12f && abs(z - groundZ) < 0.12f)) {
+                groundX = x
+                groundZ = z
+                ground = groundAt(x, z)
+            }
+            val normal = NumberUtils.floatToIntColor(vertices[first + NORMAL_AT])
+            fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
+            // What faces away from the sun is dark already
+            val facing = axis(0) * ShadowCasters.SUN_X + axis(8) * ShadowCasters.SUN_Y + axis(16) * ShadowCasters.SUN_Z
+            if (facing <= 0f) 0f else smoothStep(0f, 0.35f, facing) * mask.shadeAt(x, y - ground, z)
+        }
+    }
 
     fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color")) }
 
@@ -504,6 +525,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
 
     companion object {
         private const val FLOATS_PER_VERTEX = 5
+        private const val NORMAL_AT = 3
+        private const val COLOR_AT = 4
         val TRUNK = Paint(0.36f, 0.26f, 0.17f)
         val PALM = Paint(0.33f, 0.50f, 0.20f)
         private val SNOW = Paint(0.88f, 0.91f, 0.95f)

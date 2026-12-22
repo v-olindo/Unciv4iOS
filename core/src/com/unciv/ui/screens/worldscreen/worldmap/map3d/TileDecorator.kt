@@ -87,7 +87,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun ownerOf(view: TileView?) = view?.getOwner()?.civName
 
-    fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings): ChunkScenery {
+    /** @param castShadows Enters the shadows of this chunk's scenery, before it is itself darkened by them */
+    fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings, castShadows: (ShadowCasters) -> ShadowMask): ChunkScenery {
         props = PropBuilder()
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
@@ -100,6 +101,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
         sprites.finish()
+        val mask = castShadows(props.shadows)
+        fun groundAt(x: Float, z: Float): Float {
+            val tile = grid.tileAt(x, z)
+            return if (tile < 0) 0f else field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, sample)
+        }
+        props.shade(mask, ::groundAt)
+        details.shade(mask, ::groundAt)
         return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows, herds)
     }
 

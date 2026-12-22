@@ -34,7 +34,7 @@ internal class ShadowCasters {
         values[size++] = z
         values[size++] = radius
         values[size++] = height
-        val reach = height * LENGTH + radius + ShadowMask.SOFTNESS
+        val reach = height * LENGTH + radius + ShadowMask.SOFTNESS + ShadowMask.CONTACT
         minX = min(minX, x - reach)
         maxX = max(maxX, x + reach)
         minZ = min(minZ, z - reach)
@@ -68,6 +68,8 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
     private val pixmap = Pixmap(width, height, Pixmap.Format.Alpha)
     private val pixels = pixmap.pixels
     private val chunks = HashMap<Int, ShadowCasters>()
+    /** How far it is from each place to the near side of the furthest thing whose shadow falls there. Whatever is nearer than that is in it, too. */
+    private val reaches = ByteArray(width * height)
 
     val originX = grid.minX
     val originZ = grid.minZ
@@ -92,7 +94,11 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
         val top = max(0, row(area.minZ))
         val bottom = min(height - 1, row(area.maxZ) + 1)
         if (bottom < top) return
-        for (y in top..bottom) for (x in left..right) pixels.put(y * width + x.mod(width), 0)
+        for (y in top..bottom) for (x in left..right) {
+            val at = y * width + x.mod(width)
+            pixels.put(at, 0)
+            reaches[at] = 0
+        }
         // Shadows from next door reach in here too
         for (casters in chunks.values) {
             if (casters.maxZ < area.minZ || casters.minZ > area.maxZ) continue
@@ -120,10 +126,10 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
         val endZ = z + ShadowCasters.DIRECTION_Z * length
         val outer = radius * 1.12f + SOFTNESS
         val inner = radius * 0.75f
-        val fromColumn = max(left, column(min(x, endX) - outer))
-        val toColumn = min(right, column(max(x, endX) + outer) + 1)
-        val fromRow = max(top, row(min(z, endZ) - outer))
-        val toRow = min(bottom, row(max(z, endZ) + outer) + 1)
+        val fromColumn = max(left, column(min(x - CONTACT, endX) - outer))
+        val toColumn = min(right, column(max(x + CONTACT, endX) + outer) + 1)
+        val fromRow = max(top, row(min(z - CONTACT, endZ) - outer))
+        val toRow = min(bottom, row(max(z + CONTACT, endZ) + outer) + 1)
         for (rowIndex in fromRow..toRow) {
             val pz = originZ + (rowIndex + 0.5f) / height * worldHeight
             for (columnIndex in fromColumn..toColumn) {
@@ -132,14 +138,36 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
                 val dx = px - x - ShadowCasters.DIRECTION_X * along
                 val dz = pz - z - ShadowCasters.DIRECTION_Z * along
                 val distance = sqrt(dx * dx + dz * dz)
-                if (distance >= outer) continue
-                // Lighter towards the tip, where it would blur
-                val value = smoothStep(outer, inner, distance) * (1 - 0.40f * along / (length + 0.01f))
+                val footDistance = sqrt((px - x) * (px - x) + (pz - z) * (pz - z))
+                // Little light from the sky gets to the foot of things, on every side
+                val value = max(
+                    // Lighter towards the tip, where it would blur
+                    smoothStep(outer, inner, distance) * (1 - 0.40f * along / (length + 0.01f)),
+                    smoothStep(outer + CONTACT, inner, footDistance) * 0.55f
+                )
+                if (value <= 0f) continue
                 val at = rowIndex * width + columnIndex.mod(width)
                 val byte = (value * 255).toInt()
+                if (distance < outer) {
+                    val reach = ((along - radius) * REACH_STEPS).toInt().coerceIn(0, 255)
+                    if (reach > reaches[at].toInt() and 0xFF) reaches[at] = reach.toByte()
+                }
                 if (byte > pixels.get(at).toInt() and 0xFF) pixels.put(at, byte.toByte())
             }
         }
+    }
+
+    /** How much a place some way above the ground lies in the shadow of something else, 0 to 1 */
+    fun shadeAt(worldX: Float, above: Float, worldZ: Float): Float {
+        // Where the ray of the sun through it meets the ground
+        val length = max(0f, above) * ShadowCasters.LENGTH
+        val y = row(worldZ + ShadowCasters.DIRECTION_Z * length)
+        var x = column(worldX + ShadowCasters.DIRECTION_X * length)
+        if (y < 0 || y >= height) return 0f
+        if (grid.wrapWidth > 0f) x = x.mod(width) else if (x < 0 || x >= width) return 0f
+        val at = y * width + x
+        val reach = (reaches[at].toInt() and 0xFF) / REACH_STEPS
+        return smoothStep(0.02f, 0.10f, reach - length) * (pixels.get(at).toInt() and 0xFF) / 255f
     }
 
     override fun dispose() {
@@ -149,6 +177,9 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
 
     companion object {
         const val SOFTNESS = 0.06f
+        /** How much wider than a thing the dark ground around its foot is */
+        const val CONTACT = 0.05f
+        private const val REACH_STEPS = 100f
         private const val TEXELS_PER_UNIT = 14
         private fun sizeFor(length: Float) = MathUtils.nextPowerOfTwo((length * TEXELS_PER_UNIT / 1.4f).toInt()).coerceIn(64, 2048)
     }

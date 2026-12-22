@@ -427,13 +427,14 @@ uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
 uniform vec3 u_nation1;
 uniform vec3 u_nation2;
+uniform float u_sunlit;      // 0 in the shadow of scenery
 varying vec3 v_color;
 void main() {
     mat4 bone = u_world * u_bones[int(a_boneWeight0.x + 0.5)];
     vec3 normal = normalize((bone * vec4(a_normal, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     vec3 base = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * nation;
-    v_color = base * lightOn(normal, 1.0) * 1.06;
+    v_color = base * lightOn(normal, u_sunlit) * 1.06;
     gl_Position = u_projView * bone * vec4(a_position, 1.0);
 }
 """

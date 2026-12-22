@@ -72,7 +72,9 @@ The direction is written down twice: in `ShadowCasters` and in the shaders. Then
 - Scenery is entered in `ShadowMask` as posts (place, radius, height) when a chunk is built. The mask keeps the darkest shadow at each place, so a wood is not darker than a tree.
 - Relief: each vertex knows how much sun gets past the hills and mountains towards the sun (alpha of `a_color`; under water it is how ruffled the sea is).
 - Units and animals have soft spots under them, as they move: a round one at the feet and a long one away from the sun.
-- Not done: shadows falling onto other scenery or units.
+- Scenery is darkened by the shadow of other scenery when its chunk is built, in the colours of its vertices: no cost per frame. For this the mask also knows, on the CPU only, how far the thing that casts each shadow is away (`shadeAt`). Units are looked up in the same way each frame.
+- The foot of everything has a dark rim on all sides, for the light of the sky that does not get there.
+- Limits: a chunk built later does not darken its neighbours' scenery, only their ground. Units cast shadows on the ground but not on scenery.
 
 **Grain.** The prop shader reads the ground pattern once per pixel, along a slanted plane, to weather walls, rock and roofs. Without it scenery looks like plastic.
 
@@ -113,6 +115,10 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 3. `endFight` hands over to the units as the game has them now.
 
 Aircraft fly to the target, strike, turn and fly home; missiles do not return. Up to two of the aircraft based in a city or on a carrier circle over it.
+
+Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
+
+A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lands.
 
 2D is unchanged. Clips used: `attack` (blow lands at 0.42 s, arrow leaves at 0.5 s), `hit`, `die`. Fights of other players during their turn are not shown, and a city's health bar still drops at once.
 
@@ -188,7 +194,7 @@ Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw
 
 - Later additions (grain on scenery, denser cities, finer landmarks, 358,000 triangles at zoom 1.0) measured against the build just before them, two runs each:
   Full 69 -> 74, 93 -> 101 and 88 -> 93 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 47, 61 -> 63 and 61 -> 59 ms. The machine was faster that day, so do not compare with the table.
-- Building a chunk takes 10.5 ms on average (7 ms before): 8 for the ground, 2.5 for scenery, 0.3 for its shadows. Limited to about 12 ms per frame.
+- Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
 - Unit models: 660-960 triangles per figure, one draw call each. Three figures for soldiers, two for scouts, one for civilians.

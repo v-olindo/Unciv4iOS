@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup
 import com.badlogic.gdx.utils.Align
 import com.unciv.UncivGame
+import com.unciv.logic.battle.AttackLog
 import com.unciv.logic.map.HexMath
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
@@ -163,13 +164,25 @@ object BattleTableHelpers {
     fun WorldScreen.prepareBattleAnimation(attacker: CombatantView, tileToAttackFrom: TileView, defender: CombatantView?) {
         if (defender == null) return
         mapHolder.map3d?.prepareFight(
-            (attacker as? MapUnitCombatantView)?.getUnitView(), tileToAttackFrom, (defender as? MapUnitCombatantView)?.getUnitView(), defender.getTile()
+            (attacker as? MapUnitCombatantView)?.getUnitView(), tileToAttackFrom, (defender as? MapUnitCombatantView)?.getUnitView(), defender.getTile(),
+            cityHealth = if (defender.isCity()) defender.getHealth() else null
         )
     }
 
     private fun WorldScreen.eraOf(combatant: CombatantView): Int = when (combatant) {
         is MapUnitCombatantView -> combatant.getUnitView().getBaseUnit().era(gameInfo.ruleset)?.eraNumber ?: 0
         else -> combatant.getCivInfo().getEraNumber()
+    }
+
+    /** How the 3D map is to show an attack made by another player */
+    internal fun WorldScreen.outcomeOf(attack: AttackLog.Entry): Fight3D.Outcome {
+        val attacker = attack.attacker
+        val era = if (attacker != null) attacker.baseUnit.era(gameInfo.ruleset)?.eraNumber ?: 0
+            else gameInfo.tileMap[attack.from].getOwner()?.getEraNumber() ?: 0
+        return Fight3D.Outcome(
+            attack.damageToAttacker, attack.damageToDefender, attack.attackerDies, attack.defenderDies, attack.isRanged, attack.advances,
+            isGunpowder = era >= FIRST_ERA_OF_GUNS, isExpended = attacker?.hasUnique(UniqueType.SelfDestructs) == true
+        )
     }
 
     fun WorldScreen.cancelBattleAnimation() {
@@ -254,7 +267,7 @@ object BattleTableHelpers {
         createDamageLabel(damage, target.stage, target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) })
     }
 
-    private fun createDamageLabel(damage: Int, stage: Stage, position: Vector2) {
+    internal fun createDamageLabel(damage: Int, stage: Stage, position: Vector2) {
         val container = ShadowedLabel((-damage).tr(), damageLabelFontSize, Color.RED)
         container.setPosition(position.x, position.y, Align.center)
         stage.addActor(container)

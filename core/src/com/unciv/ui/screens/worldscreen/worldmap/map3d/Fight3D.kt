@@ -20,7 +20,11 @@ class Fight3D(
     /** `null` for a city */
     val defender: Figure?,
     val attackFrom: Int,
-    val target: Int
+    val target: Int,
+    /** Before the attack, if the target is a city */
+    val cityHealth: Int? = null,
+    /** Other players' fights are over sooner: there may be many, and the player is waiting */
+    private val speed: Float = 1f
 ) {
     class Outcome(
         val damageToAttacker: Int, val damageToDefender: Int,
@@ -118,7 +122,7 @@ class Fight3D(
             waiting += delta
             return waiting < MAX_WAIT
         }
-        time += delta
+        time += delta * speed
         return time < end
     }
 
@@ -219,6 +223,7 @@ class Fight3D(
         private const val RETURN_SECONDS = 0.45f
         /** Between the middles of two units in close combat */
         private const val CONTACT_DISTANCE = 0.95f
+        const val SPEED_OF_OTHERS = 1.5f
         private const val MAX_WAIT = 1f
 
         /** Staggers back from a blow, or falls, lies there for a moment and sinks away */
