@@ -492,6 +492,7 @@ class WorldScreen(
         }
 
         if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn) {
+            RoutineAlerts.showPending(this, viewingCiv)
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
                     UncivGame.Current.pushScreen{ DiplomaticVoteResultScreen(gameInfo.diplomaticVictoryVotesCast, viewingCiv) }
@@ -536,6 +537,10 @@ class WorldScreen(
         deferFreeGreatPersonPicker = false
         game.pushScreen { GreatPersonPickerScreen(this, viewingCiv) }
     }
+
+    /** Highest free y coordinate for an [AlertToast]: below the top bar and the tutorial banner */
+    internal fun getToastTop(): Float =
+        (if (tutorialTaskTable.isVisible) tutorialTaskTable.y else topBar.getYForTutorialTask()) - 5f
 
     private fun getCurrentTutorialTask(): Event? {
         if (!game.settings.tutorialTasksCompleted.contains("Create a trade route")) {
