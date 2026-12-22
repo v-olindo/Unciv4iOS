@@ -74,6 +74,7 @@ import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionsTable
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapTileUpdater.updateTiles
 import com.unciv.utils.Concurrency
+import com.unciv.utils.Display
 import com.unciv.utils.debug
 import com.unciv.utils.launchOnGLThread
 import com.unciv.utils.launchOnThreadPool
@@ -183,7 +184,7 @@ class WorldScreen(
         // notifications are right-aligned, they take up only as much space as necessary.
         notificationsScroll.width = stage.width / 2
 
-        minimapWrapper.x = stage.width - minimapWrapper.width
+        positionMinimap()
 
         // This is the most memory-intensive operation we have currently, most OutOfMemory errors will occur here
         mapHolder.addTiles()
@@ -437,6 +438,7 @@ class WorldScreen(
         if (uiEnabled) {
             val safeArea = safeAreaBoundsInWorld()
             bottomUnitTable.x = safeArea.x
+            bottomUnitTable.y = safeArea.y
             unitActionsTable.x = safeArea.x
 
             displayTutorialsOnUpdate()
@@ -446,13 +448,12 @@ class WorldScreen(
             bottomUnitTable.update()
 
             minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv())
-            minimapWrapper.x = stage.width - minimapWrapper.width
+            positionMinimap()
             bottomTileInfoTable.civView = getGameViewConsideringForOfWar().civView
             bottomTileInfoTable.updateTileTable(mapHolder.selectedTile)
-            bottomTileInfoTable.x = stage.width - bottomTileInfoTable.width
-            bottomTileInfoTable.y = if (game.settings.showMinimap) minimapWrapper.height + 5f else 0f
 
             battleTable.update()
+            positionTileInfo()
 
             displayTutorialTaskOnUpdate()
         }
@@ -482,7 +483,7 @@ class WorldScreen(
 
         if (uiEnabled) {
             // UnitActionsTable measures geometry (its own y, techPolicyAndDiplomacy and fogOfWarButton), so call update this late
-            unitActionsTable.y = bottomUnitTable.height
+            unitActionsTable.y = bottomUnitTable.y + bottomUnitTable.height
             unitActionsTable.update(bottomUnitTable.selectedUnit?.getUnit())
         }
 
@@ -516,17 +517,40 @@ class WorldScreen(
         updateGameplayButtons()
 
         val coveredNotificationsTop = stage.height - statusButtons.y
-        val coveredNotificationsBottom = (bottomTileInfoTable.height + bottomTileInfoTable.y)
-//                (if (game.settings.showMinimap) minimapWrapper.height else 0f)
+        var coveredNotificationsBottom = bottomTileInfoTable.y + bottomTileInfoTable.height
+        if (game.settings.showMinimap && isTileInfoBesideMinimap())
+            coveredNotificationsBottom = minimapWrapper.y + minimapWrapper.height
         notificationsScroll.update(viewingCiv.notifications, coveredNotificationsTop, coveredNotificationsBottom)
 
-        val posZoomFromRight = if (game.settings.showMinimap) minimapWrapper.width
-        else bottomTileInfoTable.width
-        zoomController.setPosition(
-            stage.width - posZoomFromRight - 10f,
-            10f,
-            Align.bottomRight
-        )
+        val zoomRightEdge = when {
+            !game.settings.showMinimap -> bottomTileInfoTable.x
+            isTileInfoBesideMinimap() && bottomTileInfoTable.width > 0f -> bottomTileInfoTable.x
+            else -> minimapWrapper.x
+        }
+        zoomController.setPosition(zoomRightEdge - 10f, safeAreaBoundsInWorld().y + 10f, Align.bottomRight)
+    }
+
+    private fun positionMinimap() {
+        val safeArea = safeAreaBoundsInWorld()
+        minimapWrapper.setPosition(safeArea.x + safeArea.width - minimapWrapper.width, safeArea.y)
+    }
+
+    /** On landscape phones there is no height to stack the tile info box above the minimap */
+    private fun isTileInfoBesideMinimap() = Display.isPhoneSized() && !isNarrowerThan4to3()
+
+    private fun positionTileInfo() {
+        val safeArea = safeAreaBoundsInWorld()
+        val rightEdge = safeArea.x + safeArea.width
+        when {
+            !game.settings.showMinimap -> bottomTileInfoTable.setPosition(
+                rightEdge - bottomTileInfoTable.width, safeArea.y)
+            isTileInfoBesideMinimap() -> bottomTileInfoTable.setPosition(
+                minimapWrapper.x - bottomTileInfoTable.width - 5f, safeArea.y + 5f)
+            else -> bottomTileInfoTable.setPosition(
+                rightEdge - bottomTileInfoTable.width, safeArea.y + minimapWrapper.height + 5f)
+        }
+        // The battle table needs the bottom of a phone screen, and shows the more relevant information
+        bottomTileInfoTable.isVisible = uiEnabled && !(Display.isPhoneSized() && battleTable.isVisible)
     }
 
     @Readonly
@@ -994,11 +1018,11 @@ class WorldScreen(
 
         statusButtons.update(false)
         val safeArea = safeAreaBoundsInWorld()
-        val maxWidth = stage.width - safeArea.x - techPolicyAndDiplomacy.width - 25f
+        val maxWidth = safeArea.width - techPolicyAndDiplomacy.width - 25f
         if(statusButtons.width > maxWidth) {
             statusButtons.update(true)
         }
-        statusButtons.setPosition(stage.width - statusButtons.width - 10f,
+        statusButtons.setPosition(safeArea.x + safeArea.width - statusButtons.width - 10f,
             topBar.y - statusButtons.height - 10f)
 
         // Update chat button position to always be below techPolicyAndDiplomacy
@@ -1048,7 +1072,7 @@ class WorldScreen(
             mapHolder.reloadMaxZoom()
             mapHolder.zoom(mapHolder.scaleX)
             notificationsScroll.width = stage.width / 2
-            minimapWrapper.x = stage.width - minimapWrapper.width
+            positionMinimap()
             battleTable.width = stage.width / 3
             battleTable.x = stage.width / 3
             bottomUnitTable.shouldUpdate = true

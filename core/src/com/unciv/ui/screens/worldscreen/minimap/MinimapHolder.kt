@@ -96,7 +96,9 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
 
         pack()
         if (stage != null) {
-            x = stage.width - width
+            val safeArea = worldScreen.safeAreaBoundsInWorld()
+            x = safeArea.x + safeArea.width - width
+            y = safeArea.y
         }
 
         addListener(ResizeDragListener(civInfo))

@@ -107,7 +107,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             isVisible = false
         }
 
-        setPosition(stage.width / 2 - width / 2, 5f)
+        setPosition(stage.width / 2 - width / 2, worldScreen.safeAreaBoundsInWorld().y + 5f)
     }
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */
