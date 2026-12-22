@@ -20,12 +20,12 @@ import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
-import kotlin.random.Random
 
 /** Everything standing or lying on the ground of one chunk, except units */
-internal class ChunkScenery(val props: Mesh?, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters) {
+/** @param details Small things that can be left out when seen from afar */
+internal class ChunkScenery(val props: List<Mesh>, val details: List<Mesh>, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters) {
     fun dispose() {
-        props?.dispose()
+        for (mesh in props + details) mesh.dispose()
         decals?.dispose()
         sprites.dispose()
     }
@@ -37,11 +37,14 @@ internal class ChunkScenery(val props: Mesh?, val decals: Mesh?, val sprites: Bi
  */
 internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField) {
     private val sample = TerrainField.Sample()
+    private val site = Site(grid, field)
     private lateinit var props: PropBuilder
+    private lateinit var details: PropBuilder
+    private lateinit var flora: Flora
     private lateinit var decals: DecalBuilder
     private lateinit var sprites: BillboardBatch
-    private lateinit var random: Random
-    private var tile = 0
+    private val random get() = site.random
+    private val tile get() = site.tile
 
     /** Changes whenever the tile's scenery would look different */
     fun signature(view: TileView, civView: CivView): Int {
@@ -90,6 +93,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings): ChunkScenery {
         props = PropBuilder()
+        details = PropBuilder(props.shadows)
+        flora = Flora(site, props, details)
         decals = DecalBuilder(field, grid)
         sprites = BillboardBatch()
         sprites.begin()
@@ -97,12 +102,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
         sprites.finish()
-        return ChunkScenery(props.toMesh(), decals.toMesh(), sprites, props.shadows)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows)
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
-        tile = grid.indexOf(view)
-        random = Random(tile)
+        site.moveTo(grid.indexOf(view))
 
         addBorders(view)
         addRoads(view)
@@ -117,7 +121,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val showImprovements = UncivGame.Current.settings.showPixelImprovements
         val improvement = if (showImprovements) view.getShownImprovement() else null
         val resource = if (showImprovements) view.getViewableResource(civView)?.name else null
-        addVegetation(view, hasClearing = improvement != null || resource != null)
+        flora.plant(view, hasClearing = improvement != null || resource != null)
         if (resource != null && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
         if (improvement != null && !addImprovement(improvement, view, resource)) {
             val pillaged = if (view.improvementIsPillaged) "-Pillaged" else ""
@@ -129,76 +133,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun addSprite(location: String, scale: Float) =
         sprites.addTileImage(location, grid.x[tile], field.groundHeight(tile, sample), grid.z[tile], scale, up = 0.05f, towardsEye = 0.9f)
 
-    /** Ground height at a place relative to the tile's centre */
-    private fun ground(localX: Float, localZ: Float) = field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
-
-    /** Calls [action] with a position relative to the tile's centre and its world position, for places dry enough to stand on */
-    private inline fun at(localX: Float, localZ: Float, action: (x: Float, y: Float, z: Float) -> Unit) {
-        val x = grid.x[tile] + localX
-        val z = grid.z[tile] + localZ
-        field.sample(tile, x, z, sample, heightOnly = true)
-        if (sample.height > 0.02f && sample.river > 0.55f) action(x, sample.height, z)
-    }
-
-    private fun angle() = random.nextFloat() * 2 * PI.toFloat()
-
-    /** Evenly spread but irregular spots across the tile */
-    private inline fun scatter(count: Int, innerRadius: Float, action: (localX: Float, localZ: Float) -> Unit) {
-        val start = angle()
-        for (i in 0 until count) {
-            // Golden angle spiral, shaken
-            val radius = mix(innerRadius, 0.92f, sqrt((i + random.nextFloat()) / count))
-            val direction = start + i * 2.39996f + (random.nextFloat() - 0.5f) * 0.5f
-            action(cos(direction) * radius, sin(direction) * radius)
-        }
-    }
+    private fun ground(localX: Float, localZ: Float) = site.ground(localX, localZ)
+    private inline fun at(localX: Float, localZ: Float, action: (x: Float, y: Float, z: Float) -> Unit) = site.at(localX, localZ, action)
+    private fun angle() = site.angle()
+    private inline fun scatter(count: Int, innerRadius: Float, action: (localX: Float, localZ: Float) -> Unit) = site.scatter(count, innerRadius, action = action)
 
     //region Nature
-
-    private fun addVegetation(view: TileView, hasClearing: Boolean) {
-        val features = view.terrainFeatures
-        val clearing = if (hasClearing) 0.55f else 0.40f
-        when {
-            Constants.forest in features -> {
-                val isCold = view.baseTerrain == Constants.tundra || view.baseTerrain == Constants.snow
-                scatter(if (hasClearing) 15 else 20, clearing) { localX, localZ ->
-                    at(localX, localZ) { x, y, z ->
-                        val size = 0.40f + random.nextFloat() * 0.20f
-                        val tone = 0.85f + random.nextFloat() * 0.35f
-                        if (isCold) props.conifer(x, y, z, size, COLD_PINE.shade(tone), angle())
-                        else if (random.nextFloat() < 0.4f) props.conifer(x, y, z, size * 1.1f, PINE.shade(tone), angle())
-                        else props.broadleaf(x, y, z, size, OAK.shade(tone), angle())
-                    }
-                }
-            }
-            Constants.jungle in features -> scatter(if (hasClearing) 16 else 22, clearing) { localX, localZ ->
-                at(localX, localZ) { x, y, z ->
-                    val size = 0.44f + random.nextFloat() * 0.24f
-                    if (random.nextFloat() < 0.3f) props.palm(x, y, z, size * 1.15f, angle())
-                    else props.broadleaf(x, y, z, size, JUNGLE.shade(0.8f + random.nextFloat() * 0.4f), angle())
-                }
-            }
-            TerrainField.OASIS in features -> scatter(7, 0.42f) { localX, localZ ->
-                at(localX * 0.75f, localZ * 0.75f) { x, y, z -> props.palm(x, y, z, 0.42f + random.nextFloat() * 0.14f, angle()) }
-            }
-            TerrainField.MARSH in features -> scatter(14, 0.2f) { localX, localZ ->
-                at(localX, localZ) { x, y, z -> props.cone(x, y, z, 0.035f, 0f, 0.14f + random.nextFloat() * 0.08f, 3, REED, 1f) }
-            }
-            TerrainField.ATOLL in features -> scatter(5, 0.5f) { localX, localZ ->
-                at(localX * 0.65f, localZ * 0.65f) { x, y, z -> props.palm(x, y, z, 0.32f, angle()) }
-            }
-            // A few bushes and stones so open land is not bare
-            view.isLand && view.baseTerrain != Constants.mountain && view.naturalWonder == null -> scatter(3, 0.55f) { localX, localZ ->
-                at(localX, localZ) { x, y, z ->
-                    when (view.baseTerrain) {
-                        Constants.grassland, Constants.plains ->
-                            if (random.nextFloat() < 0.55f) props.blob(x, y - 0.02f, z, 0.06f + random.nextFloat() * 0.04f, 0.11f, 5, OAK.shade(1.15f), angle())
-                        else -> if (random.nextFloat() < 0.5f) props.boulder(x, y, z, 0.07f + random.nextFloat() * 0.06f, STONE, random)
-                    }
-                }
-            }
-        }
-    }
 
     /** @return false if there is no low-poly version */
     private fun addResource(name: String): Boolean {
@@ -209,7 +149,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             "Deer" -> herd(3, 0.15f, Paint(0.62f, 0.42f, 0.24f))
             "Bison" -> herd(3, 0.20f, Paint(0.30f, 0.20f, 0.13f))
             "Ivory" -> herd(2, 0.27f, Paint(0.55f, 0.53f, 0.52f))
-            "Stone" -> boulders(6, STONE)
+            "Stone" -> boulders(6, Flora.STONE)
             "Marble" -> boulders(5, Paint(0.94f, 0.93f, 0.90f))
             "Iron" -> boulders(5, Paint(0.55f, 0.32f, 0.24f))
             "Coal" -> boulders(6, Paint(0.17f, 0.17f, 0.18f))
@@ -229,7 +169,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             "Bananas", "Citrus" -> scatter(6, 0.5f) { localX, localZ ->
                 at(localX, localZ) { x, y, z ->
                     if (name == "Bananas") props.palm(x, y, z, 0.36f, angle())
-                    else props.broadleaf(x, y, z, 0.34f, Paint(0.86f, 0.62f, 0.16f, 0.5f), angle())
+                    else props.broadleaf(x, y, z, 0.30f, Paint(0.80f, 0.56f, 0.16f, 0.5f), angle(), random)
                 }
             }
             "Fish" -> afloat(5) { x, z -> fish(x, z, 0.11f, Paint(0.60f, 0.70f, 0.74f)) }
@@ -264,8 +204,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun crops(paint: Paint, count: Int) = scatter(count, 0.4f) { localX, localZ ->
         at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
             // Tufts, with a little green at the foot of each
-            props.blob(x, y - 0.02f, z, 0.075f, 0.08f, 5, OAK.shade(1.1f), angle())
-            for (i in 0 until 3) props.cone(x + (random.nextFloat() - 0.5f) * 0.10f, y, z + (random.nextFloat() - 0.5f) * 0.10f, 0.012f, 0.030f, 0.13f, 4, paint, 0.8f)
+            details.bush(x, y, z, 0.05f, Flora.OAK, random)
+            for (i in 0 until 3) details.cone(x + (random.nextFloat() - 0.5f) * 0.10f, y, z + (random.nextFloat() - 0.5f) * 0.10f, 0.012f, 0.030f, 0.13f, 4, paint, 0.8f)
         }
     }
 
@@ -282,7 +222,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             improvement.isAncientRuinsEquivalent() -> ruins()
             name == "Farm" -> farm(view.baseTerrain == Constants.desert)
             name == "Mine" -> at(-0.05f, -0.48f) { x, y, z ->
-                props.blob(x - 0.05f, y - 0.08f, z - 0.10f, 0.38f, 0.42f, 7, STONE.shade(0.85f), 0.3f)
+                props.blob(x - 0.05f, y - 0.08f, z - 0.10f, 0.38f, 0.42f, 7, Flora.STONE.shade(0.85f), 0.3f)
                 props.box(x, y - 0.02f, z + 0.24f, 0.24f, 0.24f, 0.10f, 0f, Paint(0.10f, 0.08f, 0.07f))
                 for (side in intArrayOf(-1, 1)) props.box(x + 0.13f * side, y - 0.02f, z + 0.27f, 0.05f, 0.28f, 0.08f, 0f, TIMBER)
                 props.box(x, y + 0.23f, z + 0.27f, 0.36f, 0.05f, 0.09f, 0f, TIMBER)
@@ -309,7 +249,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 // Rows of bushes; the resource's own plants stand among them
                 if (resource == null || resource == "Silk" || resource == "Incense")
                     for (row in -2..2) for (column in -3..3) at(column * 0.2f, row * 0.26f - 0.05f) { x, y, z ->
-                        if (row != 0 || column !in -1..1) props.blob(x, y - 0.01f, z, 0.06f, 0.12f, 5, OAK.shade(1.2f), 0f)
+                        if (row != 0 || column !in -1..1) props.blob(x, y - 0.01f, z, 0.06f, 0.12f, 5, Flora.OAK.shade(1.2f), 0f)
                     }
                 at(0.38f, -0.46f) { x, y, z -> props.house(x, y, z, 0.24f, -0.4f, PLASTER, TILE_ROOF) }
             }
@@ -324,7 +264,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 at(0.05f, -0.52f) { x, y, z -> props.house(x, y, z, 0.26f, -0.1f, PLASTER, THATCH) }
                 at(0.42f, -0.28f) { x, y, z -> tent(x, y, z, 0.20f, -0.5f, Paint(0.72f, 0.24f, 0.18f)) }
             }
-            name == "Fort" || name == "Citadel" -> palisade(0.62f, STONE, 0.24f)
+            name == "Fort" || name == "Citadel" -> palisade(0.62f, Flora.STONE, 0.24f)
             name == "Fishing Boats" -> {
                 props.boat(grid.x[tile] - 0.35f, 0f, grid.z[tile] - 0.2f, 0.30f, 0.5f)
                 props.boat(grid.x[tile] + 0.40f, 0f, grid.z[tile] + 0.15f, 0.26f, 2.4f)
@@ -446,7 +386,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             }
         }
         if (hasWalls(city))
-            palisade(0.88f, STONE, 0.16f)
+            palisade(0.88f, Flora.STONE, 0.16f)
     }
 
     //endregion
@@ -510,12 +450,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
-        private val PINE = Paint(0.17f, 0.30f, 0.17f, 0.8f)
-        private val COLD_PINE = Paint(0.22f, 0.33f, 0.28f, 0.7f)
-        private val OAK = Paint(0.31f, 0.41f, 0.17f, 0.8f)
-        private val JUNGLE = Paint(0.18f, 0.37f, 0.14f, 0.8f)
-        private val REED = Paint(0.48f, 0.55f, 0.24f, 1f)
-        private val STONE = Paint(0.58f, 0.56f, 0.52f)
         private val TIMBER = Paint(0.42f, 0.29f, 0.17f)
         private val HIDE = Paint(0.72f, 0.58f, 0.40f)
         private val THATCH = Paint(0.66f, 0.52f, 0.27f)

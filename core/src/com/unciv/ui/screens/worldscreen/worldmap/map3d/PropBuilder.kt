@@ -13,30 +13,44 @@ import kotlin.random.Random
 /** Colour of a prop surface; [sway] is how much it bends in the wind */
 internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float = 0f) {
     fun shade(factor: Float) = Paint(r * factor, g * factor, b * factor, sway)
+    fun towards(other: Paint, amount: Float) = Paint(mix(r, other.r, amount), mix(g, other.g, amount), mix(b, other.b, amount), sway)
 }
 
 /** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
-internal class PropBuilder {
-    private val writer = MeshWriter(FLOATS_PER_VERTEX)
-    val shadows = ShadowCasters()
+internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
+    private var writer = MeshWriter(FLOATS_PER_VERTEX)
+    private val full = ArrayList<MeshWriter>()
+
+    /** Begins another mesh if this one cannot take as many more vertices: indices are 16 bit */
+    private fun reserve(vertices: Int) {
+        if (writer.hasRoomFor(vertices)) return
+        full.add(writer)
+        writer = MeshWriter(FLOATS_PER_VERTEX)
+    }
+    private var partingFrom = Float.NaN
+
+    /** While [isParting], whatever is added sinks into the ground at [y] when a unit comes to stand there */
+    fun partFrom(y: Float, isParting: Boolean) {
+        partingFrom = if (isParting) y else Float.NaN
+    }
 
     /** Lets something cast a shadow. The larger pieces below do so by themselves, single solids do not. */
     fun cast(x: Float, z: Float, radius: Float, height: Float) = shadows.add(x, z, radius, height)
 
-    fun toMesh(): Mesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
+    fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color")) }
 
     private fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, paint: Paint, sway: Float = 0f): Int {
         writer.put(x)
         writer.put(y)
         writer.put(z)
-        writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, 0f))
+        writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
         writer.put(MeshWriter.packBytes(paint.r, paint.g, paint.b, sway))
         return writer.vertexCount - 1
     }
 
     /** Tapering column with smooth sides: a cone when [topRadius] is 0. Tilting outward normals by [lift] makes foliage look soft. */
     fun cone(x: Float, y: Float, z: Float, radius: Float, topRadius: Float, height: Float, sides: Int, paint: Paint, lift: Float = 0.3f, turn: Float = 0f) {
-        if (!writer.hasRoomFor(sides * 2 + 1)) return
+        reserve(sides * 2 + 1)
         val first = writer.vertexCount
         val length = sqrt(1 + lift * lift)
         for (i in 0 until sides) {
@@ -60,7 +74,7 @@ internal class PropBuilder {
 
     /** Rounded lump: tree crowns, bushes, boulders */
     fun blob(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float = 0f, dark: Float = 0.72f) {
-        if (!writer.hasRoomFor(sides * 2 + 1)) return
+        reserve(sides * 2 + 1)
         val first = writer.vertexCount
         val shadowed = paint.shade(dark)
         for (i in 0 until sides) {
@@ -99,7 +113,7 @@ internal class PropBuilder {
 
     /** Box standing on y, turned around its middle. Its bottom is left open. */
     fun box(x: Float, y: Float, z: Float, width: Float, height: Float, depth: Float, turn: Float, paint: Paint, roof: Paint = paint) {
-        if (!writer.hasRoomFor(20)) return
+        reserve(20)
         val c = cos(turn)
         val s = sin(turn)
         val w = width / 2
@@ -119,7 +133,7 @@ internal class PropBuilder {
 
     /** Pitched roof whose ridge runs along the width. With [paint] on the gables it also serves as a tent. */
     fun gable(x: Float, y: Float, z: Float, width: Float, height: Float, depth: Float, turn: Float, roof: Paint, paint: Paint) {
-        if (!writer.hasRoomFor(16)) return
+        reserve(16)
         val c = cos(turn)
         val s = sin(turn)
         val w = width / 2
@@ -145,22 +159,84 @@ internal class PropBuilder {
         gable(x, y + size * 0.55f, z, size * 1.12f, size * 0.42f, size * 0.9f, turn, roof, walls)
     }
 
-    fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float) {
-        cast(x, z, size * 0.24f, size * 0.7f)
-        cone(x, y + size * 0.10f, z, size * 0.34f, size * 0.10f, size * 0.55f, 5, paint.shade(0.82f), 0.5f, turn)
-        cone(x, y + size * 0.45f, z, size * 0.25f, 0f, size * 0.62f, 5, paint, 0.6f, turn + 0.6f)
+    /** @param snow How much of it is white, from the top */
+    fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, snow: Float = 0f) {
+        cast(x, z, size * 0.24f, size * 0.75f)
+        val upper = if (snow > 0f) paint.towards(SNOW, snow) else paint.shade(1.08f)
+        val lower = if (snow > 0f) paint.towards(SNOW, snow * 0.55f) else paint
+        tier(x, y + size * 0.08f, z, size * 0.32f, size * 0.52f, 6, lower, turn)
+        tier(x, y + size * 0.36f, z, size * 0.24f, size * 0.46f, 6, upper, turn + 0.5f)
+        tier(x, y + size * 0.62f, z, size * 0.15f, size * 0.40f, 5, upper.shade(1.08f), turn + 1f)
     }
 
-    fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float) {
-        cast(x, z, size * 0.32f, size * 0.7f)
-        cone(x, y - 0.02f, z, size * 0.07f, size * 0.05f, size * 0.40f, 4, TRUNK)
-        blob(x, y + size * 0.24f, z, size * 0.36f, size * 0.68f, 6, paint, turn)
+    /** One skirt of branches: dark at the rim's underside, lighter towards the top */
+    private fun tier(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float) {
+        reserve(sides + 1)
+        val first = writer.vertexCount
+        val dark = paint.shade(0.62f)
+        for (i in 0 until sides) {
+            val angle = turn + 2 * PI.toFloat() * i / sides
+            val nx = cos(angle)
+            val nz = sin(angle)
+            vertex(x + nx * radius, y, z + nz * radius, nx * 0.86f, 0.5f, nz * 0.86f, dark, paint.sway * 0.4f)
+        }
+        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.1f), paint.sway)
+        for (i in 0 until sides) writer.triangle(first + i, top, first + (i + 1) % sides)
+    }
+
+    /** @param trunk Height of the bare trunk as a fraction of the size */
+    fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random, trunk: Float = 0.16f) {
+        cast(x, z, size * 0.34f, size * 0.7f)
+        cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK)
+        crown(x, y + size * trunk, z, size * 0.36f, size * 0.62f, 6, paint, turn, random)
+        // A second, smaller bulge makes each one different
+        if (size < 0.33f) return
+        val side = turn * 3f
+        crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.25f, size * 0.42f, 5, paint.shade(1.08f), turn, random)
+    }
+
+    /** Flat crown on a bare trunk, for dry country */
+    fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
+        cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)
+        cone(x, y - 0.02f, z, size * 0.055f, size * 0.04f, size * 0.60f, 3, TRUNK)
+        crown(x, y + size * 0.50f, z, size * 0.42f, size * 0.34f, 7, paint, turn, random)
+    }
+
+    fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) =
+        crown(x, y - size * 0.3f, z, size, size * 1.5f, 5, paint, random.nextFloat() * 6f, random)
+
+    /** Leafy lump, uneven all around, lit from above */
+    private fun crown(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float, random: Random) {
+        reserve(sides * 3 + 1)
+        val first = writer.vertexCount
+        val under = paint.shade(0.50f)
+        val middle = paint.shade(0.86f)
+        val upper = paint.shade(1.12f)
+        for (i in 0 until sides) {
+            val angle = turn + 2 * PI.toFloat() * i / sides
+            val nx = cos(angle)
+            val nz = sin(angle)
+            val bulge = radius * (0.86f + random.nextFloat() * 0.26f)
+            vertex(x + nx * bulge * 0.62f, y, z + nz * bulge * 0.62f, nx * 0.8f, -0.6f, nz * 0.8f, under)
+            vertex(x + nx * bulge, y + height * 0.40f, z + nz * bulge, nx * 0.97f, 0.22f, nz * 0.97f, middle, paint.sway * 0.5f)
+            vertex(x + nx * bulge * 0.66f, y + height * 0.82f, z + nz * bulge * 0.66f, nx * 0.6f, 0.8f, nz * 0.6f, upper, paint.sway * 0.9f)
+        }
+        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.20f), paint.sway)
+        for (i in 0 until sides) {
+            val a = first + i * 3
+            val b = first + (i + 1) % sides * 3
+            for (ring in 0..1) {
+                writer.triangle(a + ring, a + ring + 1, b + ring)
+                writer.triangle(b + ring, a + ring + 1, b + ring + 1)
+            }
+            writer.triangle(a + 2, top, b + 2)
+        }
     }
 
     fun palm(x: Float, y: Float, z: Float, size: Float, turn: Float) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.6f, z + ShadowCasters.DIRECTION_Z * size * 0.6f, size * 0.24f, size * 0.2f)
         cone(x, y - 0.02f, z, size * 0.055f, size * 0.035f, size * 0.85f, 4, Paint(0.52f, 0.42f, 0.28f))
-        if (!writer.hasRoomFor(6 * 3)) return
+        reserve(6 * 3)
         // Drooping fronds
         for (i in 0 until 6) {
             val angle = turn + i * PI.toFloat() / 3
@@ -202,7 +278,10 @@ internal class PropBuilder {
     companion object {
         private const val FLOATS_PER_VERTEX = 5
         val TRUNK = Paint(0.36f, 0.26f, 0.17f)
-        val PALM = Paint(0.36f, 0.56f, 0.20f)
+        val PALM = Paint(0.33f, 0.50f, 0.20f)
+        private val SNOW = Paint(0.88f, 0.91f, 0.95f)
+        /** Also in the shader */
+        private const val MAX_PLANT_HEIGHT = 1.275f
     }
 }
 

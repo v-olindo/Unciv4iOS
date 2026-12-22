@@ -1,0 +1,146 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+import com.unciv.Constants
+import com.unciv.view.TileView
+import kotlin.math.sqrt
+
+/**
+ *  Trees and other plants of a tile. What grows depends on terrain and latitude.
+ *
+ *  Woods cover the whole tile. Trees near its middle are marked as "parting": they sink out of the way while a unit stands there.
+ *  @param props Trees, drawn at every zoom
+ *  @param details Undergrowth, drawn only when near
+ */
+internal class Flora(private val site: Site, private val props: PropBuilder, private val details: PropBuilder) {
+    private val random get() = site.random
+
+    /** @param hasClearing Something is on the tile that needs the space in its middle for good */
+    fun plant(view: TileView, hasClearing: Boolean) {
+        val features = view.terrainFeatures
+        when {
+            Constants.forest in features -> wood(view, hasClearing)
+            Constants.jungle in features -> jungle(hasClearing)
+            TerrainField.OASIS in features -> site.scatter(9, 0.40f) { localX, localZ ->
+                site.at(localX * 0.75f, localZ * 0.75f) { x, y, z ->
+                    if (site.chance(0.7f)) props.palm(x, y, z, site.between(0.38f, 0.56f), site.angle())
+                    else details.bush(x, y, z, 0.07f, OAK, random)
+                }
+            }
+            TerrainField.MARSH in features -> marsh()
+            TerrainField.ATOLL in features -> site.scatter(6, 0.5f) { localX, localZ ->
+                site.at(localX * 0.65f, localZ * 0.65f) { x, y, z -> props.palm(x, y, z, site.between(0.26f, 0.38f), site.angle()) }
+            }
+            view.isLand && view.baseTerrain != Constants.mountain && view.naturalWonder == null -> openLand(view, hasClearing)
+        }
+    }
+
+    private fun wood(view: TileView, hasClearing: Boolean) {
+        val isCold = view.baseTerrain == Constants.tundra || view.baseTerrain == Constants.snow
+        val isDry = !isCold && (view.baseTerrain != Constants.grassland || site.latitude < 0.22f)
+        // Conifers take over towards the poles
+        val conifers = if (isCold) 0.94f else if (isDry) 0.12f else 0.10f + 0.65f * smoothStep(0.40f, 0.80f, site.latitude)
+        val snow = if (view.baseTerrain == Constants.snow) 0.75f else if (isCold) 0.30f * smoothStep(0.6f, 0.9f, site.latitude) else 0f
+        trees(if (hasClearing) 25 else 36, hasClearing) { x, y, z, vigour ->
+            val turn = site.angle()
+            val size = site.between(0.25f, 0.36f) + 0.12f * vigour
+            when {
+                site.chance(conifers) -> props.conifer(
+                    x, y, z, size * 1.18f, (if (isCold) COLD_PINE else PINE).shade(site.between(0.85f, 1.2f)), turn, snow
+                )
+                isDry && site.chance(0.40f) -> props.umbrellaPine(x, y, z, size * 1.10f, OLIVE.shade(site.between(0.9f, 1.15f)), turn, random)
+                else -> {
+                    val leaves = when {
+                        isDry -> OLIVE
+                        site.chance(0.05f) -> RUSSET
+                        site.chance(0.30f) -> LIME
+                        else -> OAK
+                    }
+                    props.broadleaf(x, y, z, size, leaves.shade(site.between(0.82f, 1.16f)), turn, random)
+                }
+            }
+        }
+        undergrowth(if (isCold) COLD_PINE else if (isDry) OLIVE else OAK)
+    }
+
+    private fun jungle(hasClearing: Boolean) {
+        trees(if (hasClearing) 26 else 38, hasClearing) { x, y, z, vigour ->
+            val turn = site.angle()
+            when {
+                site.chance(0.28f) -> props.palm(x, y, z, site.between(0.36f, 0.56f), turn)
+                // Giants above the canopy
+                site.chance(0.10f) -> props.broadleaf(x, y, z, 0.62f, JUNGLE.shade(1.2f), turn, random, trunk = 0.45f)
+                else -> props.broadleaf(x, y, z, site.between(0.27f, 0.40f) + 0.10f * vigour, (if (site.chance(0.3f)) JUNGLE_LIGHT else JUNGLE).shade(site.between(0.8f, 1.2f)), turn, random)
+            }
+        }
+        undergrowth(JUNGLE)
+    }
+
+    /** Woods grow in clumps: taller and denser in some places, thin in others */
+    private inline fun trees(count: Int, hasClearing: Boolean, plant: (x: Float, y: Float, z: Float, vigour: Float) -> Unit) =
+        site.scatter(count, if (hasClearing) 0.50f else 0f, 1.0f) { localX, localZ ->
+            val vigour = Noise3D.value((site.x + localX) * 1.9f, (site.z + localZ) * 1.9f, 91)
+            if (vigour > 0.22f) site.at(localX, localZ) { x, y, z ->
+                props.partFrom(y, sqrt(localX * localX + localZ * localZ) < PARTING_RADIUS)
+                plant(x, y, z, vigour)
+                props.partFrom(y, false)
+            }
+        }
+
+    private fun undergrowth(paint: Paint) = site.scatter(12, 0.55f, 1.08f) { localX, localZ ->
+        site.at(localX, localZ) { x, y, z -> details.bush(x, y, z, site.between(0.05f, 0.085f), paint.shade(site.between(0.9f, 1.25f)), random) }
+    }
+
+    private fun marsh() {
+        site.scatter(20, 0.12f) { localX, localZ ->
+            site.at(localX, localZ) { x, y, z ->
+                val paint = REED.shade(site.between(0.8f, 1.2f))
+                for (i in 0 until 3)
+                    details.cone(x + site.between(-0.05f, 0.05f), y - 0.01f, z + site.between(-0.05f, 0.05f), 0.016f, 0f, site.between(0.12f, 0.22f), 3, paint, 1f)
+            }
+        }
+        site.scatter(4, 0.5f) { localX, localZ ->
+            site.at(localX, localZ) { x, y, z -> props.broadleaf(x, y, z, site.between(0.22f, 0.32f), OLIVE.shade(0.85f), site.angle(), random) }
+        }
+    }
+
+    /** A few bushes and stones so open land is not bare, and here and there a tree standing alone */
+    private fun openLand(view: TileView, hasClearing: Boolean) {
+        val isGreen = view.baseTerrain == Constants.grassland || view.baseTerrain == Constants.plains
+        val isDry = view.baseTerrain == Constants.plains
+        site.scatter(6, 0.50f) { localX, localZ ->
+            site.at(localX, localZ) { x, y, z ->
+                val roll = random.nextFloat()
+                when {
+                    isGreen && roll < 0.62f -> details.bush(x, y, z, site.between(0.035f, 0.075f), (if (isDry) OLIVE else OAK).shade(1.12f), random)
+                    view.baseTerrain == Constants.desert && roll < 0.22f -> details.bush(x, y, z, 0.045f, OLIVE.shade(1.1f), random)
+                    roll > (if (isGreen) 0.86f else 0.66f) -> details.boulder(x, y, z, site.between(0.05f, 0.11f), STONE, random)
+                }
+            }
+        }
+        if (!isGreen || hasClearing || !site.chance(0.38f)) return
+        site.scatter(random.nextInt(1, 4), 0.62f, 0.86f) { localX, localZ ->
+            site.at(localX, localZ) { x, y, z ->
+                val size = site.between(0.24f, 0.36f)
+                if (site.latitude > 0.62f) props.conifer(x, y, z, size * 1.2f, PINE, site.angle(), 0f)
+                else if (isDry) props.umbrellaPine(x, y, z, size * 1.1f, OLIVE, site.angle(), random)
+                else props.broadleaf(x, y, z, size, OAK, site.angle(), random)
+            }
+        }
+    }
+
+    companion object {
+        /** Reaches past the feet of three soldiers */
+        const val PARTING_RADIUS = 0.68f
+
+        val PINE = Paint(0.16f, 0.30f, 0.17f, 0.6f)
+        val COLD_PINE = Paint(0.20f, 0.32f, 0.27f, 0.5f)
+        val OAK = Paint(0.29f, 0.41f, 0.16f, 0.8f)
+        val LIME = Paint(0.38f, 0.48f, 0.18f, 0.8f)
+        val RUSSET = Paint(0.58f, 0.36f, 0.15f, 0.8f)
+        val OLIVE = Paint(0.38f, 0.42f, 0.20f, 0.7f)
+        val JUNGLE = Paint(0.15f, 0.35f, 0.13f, 0.8f)
+        val JUNGLE_LIGHT = Paint(0.28f, 0.47f, 0.15f, 0.8f)
+        val REED = Paint(0.48f, 0.53f, 0.26f, 1f)
+        val STONE = Paint(0.56f, 0.55f, 0.52f)
+    }
+}

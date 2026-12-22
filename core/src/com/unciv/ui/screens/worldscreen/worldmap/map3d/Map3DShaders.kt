@@ -282,11 +282,27 @@ attribute vec4 a_color;      // a: how much it bends in the wind
 uniform mat4 u_projView;
 uniform float u_offsetX;
 uniform float u_time;
+uniform sampler2D u_tiles;
+uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
+
+// How far the wood around here has made way for a unit
+float parting() {
+    float column = floor((a_position.x - u_tilesOrigin.x) / 1.5 + 0.5);
+    float first = u_tilesOrigin.y + mod(column + u_tilesOrigin.z, 2.0);
+    float row = floor((-a_position.z / 0.8660254 - first) * 0.5 + 0.5);
+    vec2 middle = vec2(u_tilesOrigin.x + 1.5 * column, -0.8660254 * (first + 2.0 * row));
+    float level = texture2D(u_tiles, (vec2(column, row) + 0.5) / u_tilesSize + vec2(0.0, 0.75)).r;
+    return level * smoothstep(0.80, 0.62, distance(a_position.xz, middle));
+}
+
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     vec3 at = a_position;
+    // a_normal.w: height above the ground of what can make way, 0 for everything else
+    if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     at.y *= risen(v_fog.r);
     at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * a_color.a;
     v_color = a_color.rgb * lightOn(a_normal.xyz * 2.0 - 1.0, 1.0);

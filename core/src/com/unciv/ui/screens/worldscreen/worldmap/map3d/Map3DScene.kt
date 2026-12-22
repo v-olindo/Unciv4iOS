@@ -138,6 +138,22 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Height of the visible ground at a tile's centre. Unexplored land is flat. */
     fun groundHeight(tile: Int, sample: TerrainField.Sample) = if (fog.isExplored(tile)) field.groundHeight(tile, sample) else 0f
 
+    private val partings = FloatArray(grid.size)
+    /** Lets woods make way where units stand, and close again behind them.
+     *  @param step How much of the change to make now, 1 for all of it
+     *  @return whether there is more to do */
+    fun partWoods(isOccupied: BooleanArray, step: Float): Boolean {
+        var isMoving = false
+        for (i in partings.indices) {
+            val wanted = if (isOccupied[i]) 1f else 0f
+            if (partings[i] == wanted) continue
+            partings[i] = if (wanted > partings[i]) minOf(wanted, partings[i] + step) else maxOf(wanted, partings[i] - step)
+            if (partings[i] != wanted) isMoving = true
+            paint.setParting(i, partings[i])
+        }
+        return isMoving
+    }
+
     /** How high whatever stands on a tile reaches at this place, for finding out what a finger points at */
     fun sceneryHeight(tile: Int, worldX: Float, worldZ: Float): Float {
         if (!fog.isExplored(tile)) return 0f
@@ -217,10 +233,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
         val grounds = begin(shaders.terrain, camera, time)
         grounds.setUniformi("u_detail", 2)
-        grounds.setUniformi("u_tiles", 3)
+        setTileUniforms(grounds)
         grounds.setUniformf("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
-        grounds.setUniformf("u_tilesSize", paint.sizeX, paint.sizeY)
-        grounds.setUniformf("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
         grounds.setUniformf("u_grid", 0.28f)
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
@@ -243,7 +257,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
         val props = begin(shaders.prop, camera, time)
-        forEachVisible(props) { chunk -> chunk.scenery?.props?.let { render(it, props, 0, it.numIndices) } }
+        setTileUniforms(props)
+        forEachVisible(props) { chunk ->
+            val scenery = chunk.scenery ?: return@forEachVisible
+            for (mesh in scenery.props) render(mesh, props, 0, mesh.numIndices)
+            if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
+        }
 
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
@@ -295,6 +314,13 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         if (shader.hasUniform("u_view")) shader.setUniformf("u_view", viewX, viewY, 1f / viewWidth, 1f / viewHeight)
         if (shader.hasUniform("u_time")) shader.setUniformf("u_time", time)
         return shader
+    }
+
+    /** For shaders that look things up by tile */
+    private fun setTileUniforms(shader: ShaderProgram) {
+        shader.setUniformi("u_tiles", 3)
+        shader.setUniformf("u_tilesSize", paint.sizeX, paint.sizeY)
+        shader.setUniformf("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
     }
 
     private inline fun forEachVisible(shader: ShaderProgram, action: (Chunk) -> Unit) {

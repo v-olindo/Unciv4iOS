@@ -147,7 +147,7 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
  *     outline instead of one per tile. Green: the hex grid is shown here. Blue: outer edges of the movement range, like red.
  *     Alpha: whether there is anything at all to paint on this tile, so that the shader can skip the rest.
  *  2. Tint from the active lens
- *  3. Unused
+ *  3. Red: how far woods on the tile have made way for a unit
  */
 internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
     MathUtils.nextPowerOfTwo(grid.columns), MathUtils.nextPowerOfTwo(grid.rows) * PARTS, TextureFilter.Nearest, TextureWrap.ClampToEdge
@@ -156,9 +156,18 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
     private val tints = IntArray(grid.size)
     private val inGrid = BooleanArray(grid.size)
     private val inRange = BooleanArray(grid.size)
+    private val partings = IntArray(grid.size)
     val sizeX get() = width.toFloat()
     val sizeY get() = height.toFloat()
     private var changed = true
+
+    /** @param level 0 to 1 */
+    fun setParting(tile: Int, level: Float) {
+        val value = (level * 255).toInt() shl 24
+        if (partings[tile] == value) return
+        partings[tile] = value
+        changed = true
+    }
 
     fun setHighlight(tile: Int, color: Color?) = set(highlights, tile, color)
     fun setTint(tile: Int, color: Color?) = set(tints, tile, color)
@@ -199,6 +208,7 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
             val isPainted = highlight != 0 || tints[tile] != 0 || inGrid[tile] || inRange[tile]
             put(1, tile, (outline shl 24) or (if (inGrid[tile]) 0xFF0000 else 0) or (range shl 8) or (if (isPainted) 0xFF else 0))
             put(2, tile, tints[tile])
+            put(3, tile, partings[tile])
         }
         upload()
     }

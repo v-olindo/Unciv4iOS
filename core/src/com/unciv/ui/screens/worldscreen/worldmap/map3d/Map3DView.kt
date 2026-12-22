@@ -398,10 +398,11 @@ internal class Map3DView(
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         updateCamera()
         val isMarching = advanceMarches(delta)
-        val isAnimating = advanceFight(delta) || isMarching
+        val isFighting = advanceFight(delta)
+        placeFigures()
+        val isAnimating = partWoods(delta) || isFighting || isMarching
         val isAmbient = isAmbientActive()
         if (isAmbient || isAnimating) time += delta
-        placeFigures()
         updateTileColors()
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
@@ -551,6 +552,20 @@ internal class Map3DView(
             fighter.y = groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
             fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.model?.formation ?: emptyList()
         }
+    }
+
+    private val isOccupied = BooleanArray(grid.size)
+    private var arePartingsSet = false
+    private fun partWoods(delta: Float): Boolean {
+        isOccupied.fill(false)
+        for (figure in figures) {
+            val tile = grid.tileAt(figure.x, figure.z)
+            if (tile >= 0) isOccupied[tile] = true
+        }
+        // Units that have stood there since before do not make an entrance
+        val step = if (arePartingsSet) delta * 5f else 1f
+        arePartingsSet = true
+        return scene.partWoods(isOccupied, step)
     }
 
     private fun placeFigure(figure: Figure) {
