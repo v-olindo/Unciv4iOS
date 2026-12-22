@@ -4,6 +4,8 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.Constants
@@ -385,6 +387,7 @@ class WorldScreen(
      *  @return `false` if there is nothing to show, because [tileView] is unexplored */
     fun inspectTile(tileView: TileView): Boolean {
         if (!uiEnabled || !(tileView.isForceVisible() || tileView.isExplored())) return false
+        minimapWrapper.lensBar.collapse()
         tileInspectionCard.showFull(tileView)
         shouldUpdate = true
         return true
@@ -485,11 +488,10 @@ class WorldScreen(
             bottomTileInfoTable.updateTileTable(mapHolder.selectedTile)
 
             battleTable.update()
-            positionTileInfo()
-
             displayTutorialTaskOnUpdate()
 
             tileInspectionCard.update()
+            positionTileInfo()
         }
 
         mapHolder.resetArrows()
@@ -588,6 +590,33 @@ class WorldScreen(
         }
         // The battle table needs the bottom of a phone screen, and shows the more relevant information
         bottomTileInfoTable.isVisible = uiEnabled && !(Display.isPhoneSized() && battleTable.isVisible)
+            && !tileInspectionCard.isShowingFull // Says the same and more, possibly about another tile
+    }
+
+    /** Free areas for a non-modal card of [cardWidth], clear of the HUD's buttons and panels.
+     *  Landscape: right and left edge. Portrait: bottom and top. */
+    internal fun getCardDocks(cardWidth: Float): List<Rectangle> {
+        val margin = 5f
+        val safeArea = safeAreaBoundsInWorld()
+        fun Actor.topIfVisible() = if (isVisible) y + height else safeArea.y
+        fun dock(x: Float, bottom: Float, top: Float) = Rectangle(x, bottom, cardWidth, (top - bottom).coerceAtLeast(cardWidth / 2))
+
+        val rightX = safeArea.x + safeArea.width - cardWidth - margin
+        val aboveMinimap = minimapWrapper.topIfVisible() + margin
+        val belowStatusButtons = statusButtons.y - margin
+        if (stage.height > stage.width) {
+            val middle = (aboveMinimap + belowStatusButtons) / 2
+            return listOf(
+                dock(rightX, aboveMinimap, middle - margin / 2),
+                dock(rightX, middle + margin / 2, belowStatusButtons)
+            )
+        }
+        val leftX = maxOf(bottomUnitTable.x + bottomUnitTable.width, unitActionsTable.x + unitActionsTable.prefWidth) + 3 * margin
+        val leftBottom = if (minimapWrapper.x < leftX + cardWidth) aboveMinimap else safeArea.y + margin
+        return listOf(
+            dock(rightX, aboveMinimap, belowStatusButtons),
+            dock(leftX, leftBottom, minOf(techPolicyAndDiplomacy.y, topBar.y) - margin)
+        )
     }
 
     @Readonly

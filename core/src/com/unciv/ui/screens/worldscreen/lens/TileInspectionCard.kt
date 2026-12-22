@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.lens
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -33,11 +34,13 @@ import com.unciv.view.TileView
  */
 class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScreen.skin) {
     private companion object {
-        const val columnWidth = 290f
+        const val columnWidth = 270f
         const val margin = 8f
         const val closeButtonSize = 44f
         const val linkPadding = 6f
-        const val maxHeightFraction = 0.68f
+        const val cardWidth = columnWidth + 2 * margin + closeButtonSize
+        /** The visible hexagon is this much larger than its TileGroup on all sides */
+        const val tilePadding = 15f
         val positiveColor: Color = Color.valueOf("7BE3A8")
         val negativeColor: Color = Color.valueOf("FF9C7D")
     }
@@ -46,6 +49,7 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
     var tileView: TileView? = null
         private set
     private var isFull = false
+    val isShowingFull get() = isVisible && isFull
 
     init {
         isVisible = false
@@ -88,27 +92,19 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         if (!(tileView.isForceVisible() || civView.hasExplored(tileView)) || !isFull && lensTile == null) return hide()
 
         clearChildren()
-        val content = Table().apply { defaults().top().left() }
-        val isWide = worldScreen.stage.width > worldScreen.stage.height
-        fun addColumn(column: Table) {
-            content.add(column).width(columnWidth).pad(margin)
-            if (!isWide) content.row()
+        // One narrow column, so the card fits beside the tile it is about
+        val content = Table().apply { defaults().top().left().width(columnWidth).pad(margin) }
+        if (isFull) {
+            content.add(getYieldColumn(tileView)).row()
+            content.add(getDescriptionColumn(tileView)).row()
         }
-        if (isFull && lensTile != null) {
-            // Three columns would cover too much of the map
-            val column = Table().apply { defaults().left() }
-            column.add(getYieldColumn(tileView)).growX().padBottom(margin).row()
-            column.add(getDescriptionColumn(tileView))
-            addColumn(column)
-        } else if (isFull) {
-            addColumn(getYieldColumn(tileView))
-            addColumn(getDescriptionColumn(tileView))
-        }
-        if (lensTile != null) addColumn(getLensColumn(lensTile))
+        if (lensTile != null) content.add(getLensColumn(lensTile)).row()
+        content.pack()
 
+        val dock = chooseDock(tileView, content.prefHeight + 2 * margin)
         val scrollPane = AutoScrollPane(content)
         scrollPane.setOverscroll(false, false)
-        add(scrollPane).maxHeight(worldScreen.stage.height * maxHeightFraction)
+        add(scrollPane).maxHeight(dock.height - 2 * margin)
         val closeButton = Table().apply {
             touchable = Touchable.enabled
             add(ImageGetter.getImage("OtherIcons/Close")).size(16f)
@@ -119,31 +115,26 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         add(closeButton).size(closeButtonSize).top()
         pack()
         isVisible = true
-        updatePosition(tileView)
+        setPosition(dock.x, dock.y)
     }
 
-    /** Bottom edge of the free space between unit panel and minimap - or the top, if the tile itself is down there */
-    private fun updatePosition(tileView: TileView) {
-        val stage = worldScreen.stage
-        val safeArea = worldScreen.safeAreaBoundsInWorld()
-        val minimap = worldScreen.minimapWrapper
-        val left = worldScreen.bottomUnitTable.run { if (isVisible) x + width else safeArea.x }
-        val right = if (minimap.isVisible) minimap.x else safeArea.x + safeArea.width
-        val fitsBetween = right - left >= width + 2 * margin
-        val centerX = if (fitsBetween) (left + right) / 2 else safeArea.x + safeArea.width / 2
-        val bottomY = if (fitsBetween) margin
-            else maxOf(worldScreen.bottomUnitTable.run { if (isVisible) top else 0f }, minimap.run { if (isVisible) top else 0f }) + margin
+    /** @return the area for a card of [wantedHeight]: on the side away from [tileView], and never covering it */
+    private fun chooseDock(tileView: TileView, wantedHeight: Float): Rectangle {
+        val tileArea = getStageArea(tileView)
+        val tileCenter = tileArea.getCenter(Vector2())
+        val docks = worldScreen.getCardDocks(cardWidth).map { it.fit(wantedHeight) }
+        fun Rectangle.distanceToTile() = getCenter(Vector2()).dst2(tileCenter)
+        return docks.filterNot { it.overlaps(tileArea) }.maxByOrNull { it.distanceToTile() }
+            ?: docks.maxByOrNull { it.distanceToTile() }!!
+    }
 
-        val tileGroup = worldScreen.mapHolder.tileGroups[tileView]
-        val tileOnStage = tileGroup?.parent?.localToStageCoordinates(Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y))
-        val hidesTile = tileOnStage != null && tileOnStage.y < bottomY + height
-            && tileOnStage.x in (centerX - width / 2)..(centerX + width / 2)
-        val topY = worldScreen.topBar.y - margin - height
-        val y = if (hidesTile) topY else bottomY.coerceAtMost(maxOf(topY, margin))
-        setPosition(
-            (centerX - width / 2).coerceIn(safeArea.x, maxOf(safeArea.x, stage.width - width)),
-            y.coerceAtLeast(margin)
-        )
+    private fun Rectangle.fit(wantedHeight: Float) = Rectangle(x, y, width, wantedHeight.coerceAtMost(height))
+
+    private fun getStageArea(tileView: TileView): Rectangle {
+        val tileGroup = worldScreen.mapHolder.tileGroups[tileView] ?: return Rectangle()
+        val bottomLeft = tileGroup.localToStageCoordinates(Vector2(-tilePadding, -tilePadding))
+        val topRight = tileGroup.localToStageCoordinates(Vector2(tileGroup.width + tilePadding, tileGroup.height + tilePadding))
+        return Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
     }
 
     private fun getYieldColumn(tileView: TileView): Table {
