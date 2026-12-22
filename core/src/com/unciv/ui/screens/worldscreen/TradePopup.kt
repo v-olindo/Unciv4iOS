@@ -1,8 +1,11 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
 import com.unciv.UncivGame
+import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.NotificationCategory
 import com.unciv.logic.civilization.NotificationIcon
 import com.unciv.logic.trade.TradeLogic
@@ -12,13 +15,18 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.pad
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.input.KeyCharAndCode
+import com.unciv.ui.components.widgets.AutoScrollPane as ScrollPane
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.diplomacyscreen.DiplomacyScreen
 import com.unciv.ui.screens.diplomacyscreen.LeaderIntroTable
-import yairm210.purity.annotations.Readonly
+import com.unciv.ui.screens.diplomacyscreen.scene.LeaderStrip
+import com.unciv.ui.screens.diplomacyscreen.scene.TradeDesk
+import com.unciv.ui.theme.PanelStyle
+import com.unciv.ui.theme.ThemeStyles
 import kotlin.math.max
 import kotlin.math.min
-import com.unciv.ui.components.widgets.AutoScrollPane as ScrollPane
+import yairm210.purity.annotations.Readonly
 
 /* TODO:
     different Notification wording for peace treaties?
@@ -43,10 +51,81 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
         val trade = tradeRequest.trade
 
 
+        val strip = LeaderStrip.create(worldScreen, requestingCiv, maxWidth = 860f)
+        if (strip == null) addClassicContent(requestingCiv)
+        else {
+            strip.say(nation.tradeRequest)
+            add(strip).width(strip.stripWidth).padBottom(8f).row()
+            addOffers(requestingCiv, strip.stripWidth)
+        }
+        bottomTable.defaults().minHeight(PanelStyle.minTouchSize).growX()
+        // Next to each other if there is room, which leaves more height for the offers
+        val isOneRow = strip != null && !worldScreen.isPortrait()
+        fun Cell<*>.endButton() { if (!isOneRow) row() }
+
+        // Starting playback here assumes the TradePopup is shown immediately
+        UncivGame.Current.musicController.playVoice("${requestingCiv.civName}.tradeRequest")
+
+        addButton("Sounds good!", 'y', if (strip == null) null else BaseScreen.skin.get("positive", TextButtonStyle::class.java)) {
+            val tradeLogic = TradeLogic(viewingCiv, requestingCiv)
+            tradeLogic.currentTrade.set(trade)
+            tradeLogic.acceptTrade()
+            close()
+            TradeThanksPopup(requestingCiv, worldScreen)
+            requestingCiv.addNotification("[${viewingCiv.civName}] has accepted your trade request", NotificationCategory.Trade, viewingCiv.civName, NotificationIcon.Trade)
+        }.endButton()
+
+        addButton("Not this time.", 'n') {
+            tradeRequest.decline(viewingCiv)
+            close()
+            requestingCiv.addNotification("[${viewingCiv.civName}] has denied your trade request", NotificationCategory.Trade, viewingCiv.civName, NotificationIcon.Trade)
+            worldScreen.shouldUpdate = true
+        }.endButton()
+
+        addButton("How about something else...", 'e') {
+            close()
+            worldScreen.game.pushScreen {
+                DiplomacyScreen(
+                    worldScreen.selectedGameView.civView,
+                    worldScreen.selectedGameView.getForeignCivView(requestingCiv),
+                    trade
+                )
+            }
+            worldScreen.shouldUpdate = true
+        }.endButton()
+    }
+
+    private fun getResourceNote(offer: TradeOffer): String {
+        if (offer.type != TradeOfferType.Luxury_Resource && offer.type != TradeOfferType.Strategic_Resource) return ""
+        return "Owned by you: [${viewingCiv.getCivResourcesByName()[offer.name]}]".tr()
+    }
+
+    /** Two columns with the same rows as on the trade table */
+    private fun addOffers(requestingCiv: Civilization, width: Float) {
+        val style = PanelStyle(stageToShowOn.width < stageToShowOn.height)
+        val columns = Table()
+        fun addColumn(title: String, offers: List<TradeOffer>) {
+            val column = Table()
+            column.add(style.text(title, style.small, ThemeStyles.headingColor, hideIcons = true)).padTop(6f).padBottom(4f).row()
+            for (offer in offers) {
+                val lines = offer.getOfferText().split("\n") + getResourceNote(offer)
+                val details = lines.drop(1).filter { it.isNotEmpty() }.joinToString("  ")
+                column.add(TradeDesk.getOfferRow(offer, style, false, lines.first(), details)).growX().height(style.touch * 0.85f).row()
+            }
+            columns.add(column).width(width / 2 - 8f).pad(0f, 4f, 0f, 4f).top()
+        }
+        addColumn("[${requestingCiv.civName}]'s trade offer", tradeRequest.trade.theirOffers)
+        addColumn("Our trade offer", tradeRequest.trade.ourOffers)
+        columns.pack()
+        add(style.scroll(columns)).width(width).height(min(columns.height, stageToShowOn.height * 0.4f)).padBottom(8f).row()
+    }
+
+    private fun addClassicContent(requestingCiv: Civilization) {
+        val nation = requestingCiv.nation
+        val trade = tradeRequest.trade
         val ourResources = viewingCiv.getCivResourcesByName()
 
-        val leaderIntroTable = LeaderIntroTable(requestingCiv)
-        add(leaderIntroTable)
+        add(LeaderIntroTable(requestingCiv))
         addSeparator()
 
         val tradeOffersTable = Table().apply { defaults().pad(10f) }
@@ -75,42 +154,12 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
         }
         tradeOffersTable.pack()
 
-        val scrollHeight = min(tradeOffersTable.height, worldScreen.stage.height/2)
+        val scrollHeight = min(tradeOffersTable.height, stageToShowOn.height/2)
         add(ScrollPane(tradeOffersTable)).height(scrollHeight).row()
 
         addSeparator(Color.DARK_GRAY, height = 1f)
 
-        // Starting playback here assumes the TradePopup is shown immediately
-        UncivGame.Current.musicController.playVoice("${requestingCiv.civName}.tradeRequest")
         addGoodSizedLabel(nation.tradeRequest).pad(15f).row()
-
-        addButton("Sounds good!", 'y') {
-            val tradeLogic = TradeLogic(viewingCiv, requestingCiv)
-            tradeLogic.currentTrade.set(trade)
-            tradeLogic.acceptTrade()
-            close()
-            TradeThanksPopup(leaderIntroTable, worldScreen)
-            requestingCiv.addNotification("[${viewingCiv.civName}] has accepted your trade request", NotificationCategory.Trade, viewingCiv.civName, NotificationIcon.Trade)
-        }.row()
-
-        addButton("Not this time.", 'n') {
-            tradeRequest.decline(viewingCiv)
-            close()
-            requestingCiv.addNotification("[${viewingCiv.civName}] has denied your trade request", NotificationCategory.Trade, viewingCiv.civName, NotificationIcon.Trade)
-            worldScreen.shouldUpdate = true
-        }.row()
-
-        addButton("How about something else...", 'e') {
-            close()
-            worldScreen.game.pushScreen {
-                DiplomacyScreen(
-                    worldScreen.selectedGameView.civView,
-                    worldScreen.selectedGameView.getForeignCivView(requestingCiv),
-                    trade
-                )
-            }
-            worldScreen.shouldUpdate = true
-        }.row()
     }
 
     override fun close() {
@@ -118,11 +167,18 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
         super.close()
     }
 
-    class TradeThanksPopup(leaderIntroTable: LeaderIntroTable, worldScreen: WorldScreen) : Popup(worldScreen) {
+    class TradeThanksPopup(civ: Civilization, worldScreen: WorldScreen) : Popup(worldScreen) {
         init {
-            add(leaderIntroTable)
-            addSeparator().padBottom(15f)
-            addGoodSizedLabel("Excellent!").row()
+            val strip = LeaderStrip.create(worldScreen, civ)
+            if (strip != null) {
+                strip.say("Excellent!")
+                add(strip).width(strip.stripWidth).padBottom(8f).row()
+            } else {
+                add(LeaderIntroTable(civ))
+                addSeparator().padBottom(15f)
+                addGoodSizedLabel("Excellent!").row()
+            }
+            bottomTable.defaults().minHeight(PanelStyle.minTouchSize)
             addCloseButton("Farewell.", KeyCharAndCode.SPACE) {
                 worldScreen.shouldUpdate = true
                 // in all cases, worldScreen.shouldUpdate should be set to true when we remove the last of the popups

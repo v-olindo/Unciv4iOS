@@ -25,10 +25,11 @@ name, their words, and how they feel about you. Your half is the desk: what you 
 
 ```
 +--------------------------------+
-| (o) (o) (o) (o) (o) ...      X |
+| (o) (o) (o) (o) (o) ...        |
 | ( coin ) Nebuchadnezzar II     |
 | (      ) "What do YOU want?"   |
 | [-------|--*------] Enemy -47  |
+| Relations                    X |
 | facts, scrolling               |
 | actions, two columns           |
 +--------------------------------+
@@ -56,6 +57,7 @@ benefits are cards in the facts area, the benefits you have now are lit.
 ## Rules
 
 - Everything that costs something or can't be undone asks first: war, denouncing, gifts, tribute, marriage, protection.
+- A luxury they would like, or have for us, can be tapped: that opens the trade table with it already on it.
 - An action that is not possible stays in its place, dimmed, and says why.
 - Popups from other leaders use the same paper strip with the figure. Which of them may interrupt is decided in `RoutineAlerts`.
 
@@ -63,9 +65,18 @@ benefits are cards in the facts area, the benefits you have now are lit.
 
 Looked up in this order, mods included:
 1. `LeaderIcons/<leader name>` (the existing upstream slot): shown inside the coin.
+   A bust from the 3D renderer can use the same slot, best as a square with a transparent background.
 2. The struck figure from `tools/theme/build_scene.py`: `Theme/Leader*.png`, for city-states `Theme/City*.png`.
 
 ## Code
 
 Upstream's tables are untouched and still available: Options > Display > "Classic diplomacy screen".
 New code is in `diplomacyscreen/scene/`. The parts without UI (`RelationshipSummary`, `DealMood`, `InfluenceScale`) are unit tested.
+
+| File | What |
+| --- | --- |
+| `DiplomacyScene` | Layout, the row of civilizations, the paper, and what the desk shows |
+| `LeaderFigure` | The coin, the scale, and `LeaderStrip` for the popups in `AlertPopup` and `TradePopup` |
+| `MajorCivDesk`, `CityStateDesk`, `TradeDesk` | Facts and actions |
+
+Mods can replace the paper with the skin element `DiplomacyScreen/Scene`, and the panels with `General/Panels/*`.

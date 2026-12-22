@@ -4,12 +4,15 @@
     pip install pillow numpy
     python3 tools/theme/build_scene.py
 
-Outputs android/assets/Theme/{Leader,City}{Fill,Ink}.png. Fill is the silhouette, Ink the engraved lines on it.
+Outputs android/assets/Theme/{Leader,City}{Fill,Ink}.png and CoinRim.png,
+and the crossed swords android/Images.Icons/OtherIcons/War.png. Fill is the silhouette, Ink the engraved lines on it.
 Both are white with alpha, so the game can strike them in the colours of a nation. Everything is computed here.
 """
+import os
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
-from build_textures import save_ink, smooth
+from build_textures import OUT, save_ink, smooth
 
 SIZE, OVER = 512, 2
 N = SIZE * OVER
@@ -73,7 +76,7 @@ def leader():
             (45, 80), (39, 87), (45, 93.5), (56, 96), (69, 94), (78, 88), (74, 80), (71, 71), (71.5, 62), (74, 52), (74.5, 40), (70, 27),
             (61, 18.5), (49, 15.5)]
     head = mask(lambda d: d.polygon(curve(face), fill=255))
-    hair_line = [(38, 20), (40, 27), (44.5, 32), (47, 38), (49, 45), (53, 47), (56, 53), (56, 61), (61, 68), (71, 71), (74, 55), (75, 38), (69, 25), (58, 17), (47, 15)]
+    hair_line = [(38, 20), (40, 27), (44.5, 32), (47, 38), (49, 45), (53, 47), (57, 52), (60, 57), (66, 63), (72, 68), (74, 55), (75, 38), (69, 25), (58, 17), (47, 15)]
     hair = mask(lambda d: d.polygon(curve(hair_line), fill=255))
     hair_f = np.asarray(hair) / 255. * (np.asarray(head) / 255.)
 
@@ -199,6 +202,51 @@ def city():
     finish("City", np.maximum(fill, np.asarray(details) / 255.), ink)
 
 
+def rim():
+    """The raised edge of the coin with a row of beads, in grey: the game multiplies it with its brass"""
+    y, x = (np.mgrid[0:N, 0:N].astype(float) + .5 - N / 2) / (N / 2)
+    r, angle = np.hypot(x, y), np.arctan2(y, x)
+    height = np.zeros_like(r)
+    # A rounded band, then beads inside it
+    band = np.clip(1 - ((r - .955) / .032) ** 2, 0, 1)
+    height += np.sqrt(band) * 13
+    count = 96
+    step = 2 * np.pi / count
+    along = (np.mod(angle, step) - step / 2) * .895
+    bead = np.clip(1 - (along ** 2 + (r - .895) ** 2) / .0195 ** 2, 0, 1)
+    height += np.sqrt(bead) * 9
+    shade = light(height * OVER)
+    grey = np.clip(.38 + .72 * shade, 0, 1) * 255
+    alpha = np.maximum(smooth(0, .12, band), smooth(0, .25, bead))
+    edge = smooth(-.004, .004, .994 - r) * smooth(-.004, .004, r - .916)  # Dark ground for the band
+    grey = np.where(alpha < .5, 40, grey)
+    alpha = np.maximum(alpha, edge) * 255
+    pixels = np.dstack([grey, grey, grey, alpha]).round().astype(np.uint8)
+    Image.fromarray(pixels).resize((SIZE, SIZE), Image.LANCZOS).save(os.path.join(OUT, "CoinRim.png"), optimize=True)
+
+
+def swords():
+    """Icon in white for war. Drawn upright and turned both ways."""
+    image = Image.new("L", (800, 800), 0)
+    d = ImageDraw.Draw(image)
+    d.polygon([(400, 10), (437, 80), (437, 560), (363, 560), (363, 80)], fill=255)  # Blade
+    d.rectangle((394, 110, 406, 540), fill=0)  # Fuller
+    d.rounded_rectangle((270, 560, 530, 612), 24, fill=255)
+    d.rectangle((375, 612, 425, 720), fill=255)
+    d.ellipse((352, 700, 448, 796), fill=255)
+    one = image.rotate(45, Image.BICUBIC)
+    other = image.rotate(-45, Image.BICUBIC)
+    # A gap where one passes over the other
+    halo = np.asarray(other.filter(ImageFilter.MaxFilter(41))).astype(int)
+    alpha = np.maximum(np.clip(np.asarray(one).astype(int) - halo, 0, 255), np.asarray(other)).astype(np.uint8)
+    white = np.full(alpha.shape + (4,), 255, np.uint8)
+    white[..., 3] = alpha
+    target = os.path.join(OUT, "..", "..", "Images.Icons", "OtherIcons", "War.png")
+    Image.fromarray(white).crop((60, 60, 740, 740)).resize((100, 100), Image.LANCZOS).save(target, optimize=True)
+
+
 if __name__ == "__main__":
+    swords()
+    rim()
     leader()
     city()
