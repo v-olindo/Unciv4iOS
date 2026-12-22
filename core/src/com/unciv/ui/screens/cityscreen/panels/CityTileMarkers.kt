@@ -33,12 +33,12 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
         const val chipIconSize = 15f
     }
 
-    private val strings = BaseScreen.skinStrings
-    private val ink = strings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
-    private val working = strings.getNamedColor("good", Color(0.5f, 0.9f, 0.55f, 1f))
-    private val locked = strings.getNamedColor("brass-400", Color(0.95f, 0.75f, 0.3f, 1f))
-    private val ring = strings.getNamedColor("brass-200", Color.WHITE)
-    private val muted = strings.getNamedColor("text-muted", Color.LIGHT_GRAY)
+    private val skinStrings = BaseScreen.skinStrings
+    private val ink = skinStrings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
+    private val working = skinStrings.getNamedColor("good", Color(0.5f, 0.9f, 0.55f, 1f))
+    private val locked = skinStrings.getNamedColor("brass-400", Color(0.95f, 0.75f, 0.3f, 1f))
+    private val ring = skinStrings.getNamedColor("brass-200", Color.WHITE)
+    private val muted = skinStrings.getNamedColor("text-muted", Color.LIGHT_GRAY)
 
     /** Called after [CityTileGroup.tileState] was set */
     fun getMarker(tileGroup: CityTileGroup): Actor? {
@@ -47,7 +47,7 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
             tile.isCityCenter() && tile.owningCity() == cityView ->
                 citizen("OtherIcons/Star", locked, ink)
             tileGroup.tileState == CityTileState.BLOCKADED ->
-                citizen("OtherIcons/Blockade", strings.getNamedColor("oxblood-500", Color.FIREBRICK), Color.WHITE)
+                citizen("OtherIcons/Blockade", skinStrings.getNamedColor("oxblood-500", Color.FIREBRICK), Color.WHITE)
             tileGroup.tileState == CityTileState.WORKABLE -> when {
                 tile.isLocked() -> citizen("OtherIcons/LockSmall", locked, ink)
                 tile.isWorked() -> citizen("StatIcons/Specialist", working, ink)
@@ -86,8 +86,8 @@ class CityTileMarkers(private val cityView: CityView, private val nextTile: Tile
 
     private fun chip(stat: String, text: String, isActive: Boolean): Table {
         val chip = Table()
-        chip.background = strings.getUiBackground("CityScreen/Panels/TileChip",
-            strings.roundedEdgeRectangleSmallShape, if (isActive) ink else ink.cpy().apply { a = 0.7f })
+        chip.background = skinStrings.getUiBackground("CityScreen/Panels/TileChip",
+            skinStrings.roundedEdgeRectangleSmallShape, if (isActive) ink else ink.cpy().apply { a = 0.7f })
         val icon = ImageGetter.getStatIcon(stat)
         if (!isActive) icon.color.a = 0.45f
         chip.pad(0f, 5f, 0f, 6f)

@@ -55,6 +55,13 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | CityScreen/CityStatsTable/ | InnerTable | null | |
 | CityScreen/ConstructionInfoTable/ | Background | null | |
 | CityScreen/ConstructionInfoTable/ | SelectedConstructionTable | null | |
+| CityScreen/Panels/ | Card | roundedEdgeRectangleMid | |
+| CityScreen/Panels/ | Chip | roundedEdgeRectangleSmall | |
+| CityScreen/Panels/ | Panel | roundedEdgeRectangleMid | |
+| CityScreen/Panels/ | Row | null | |
+| CityScreen/Panels/ | RowSelected | null | |
+| CityScreen/Panels/ | Section | null | |
+| CityScreen/Panels/ | TileChip | roundedEdgeRectangleSmall | |
 | CivilopediaScreen/ | EntryButton | null | |
 | DiplomacyScreen/ | LeftSide | null | |
 | DiplomacyScreen/ | RightSide | null | |

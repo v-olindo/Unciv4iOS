@@ -84,6 +84,7 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
     - Lenses are the most-modded part of the Civ VI UI ("More Lenses", CQUI). [civ]
 
 12. **City screen. [seen]**
+    - **Done:** see `City-screen.md`.
     - A large "Raze city" button sits top-centre on your own capital.
     - Picking a build takes two steps: tap the row, then tap "+". Tapping the row only highlights it.
     - Tile-purchase prices are tiny red "34"s on the hexes.

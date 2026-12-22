@@ -45,24 +45,24 @@ class CityStyle(val isPortrait: Boolean) {
     /** For icons that stand in a line of [body] text */
     val inline = if (isPhone) 24f else 20f
 
-    private val strings get() = BaseScreen.skinStrings
-    private val base get() = strings.skinConfig.baseColor
-    val muted: Color get() = strings.getNamedColor("text-muted", Color.LIGHT_GRAY)
-    val accent: Color get() = strings.getNamedColor("brass-400", Color.GOLD)
+    private val skinStrings get() = BaseScreen.skinStrings
+    private val base get() = skinStrings.skinConfig.baseColor
+    val muted: Color get() = skinStrings.getNamedColor("text-muted", Color.LIGHT_GRAY)
+    val accent: Color get() = skinStrings.getNamedColor("brass-400", Color.GOLD)
     val good: Color get() = ThemeStyles.goodColor(Color(0.55f, 0.9f, 0.55f, 1f))
     val bad: Color get() = ThemeStyles.badColor(Color(1f, 0.5f, 0.45f, 1f))
-    private val groove: Color get() = strings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
+    private val groove: Color get() = skinStrings.getNamedColor("ink-950", ImageGetter.CHARCOAL)
 
     //region Backgrounds
-    fun panel(): Drawable = strings.getUiBackground("CityScreen/Panels/Panel",
-        strings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.96f })
-    fun card(): Drawable = strings.getUiBackground("CityScreen/Panels/Card",
-        strings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.98f })
-    fun chip(): Drawable = strings.getUiBackground("CityScreen/Panels/Chip",
-        strings.roundedEdgeRectangleSmallShape, base.darken(0.6f).apply { a = 0.95f })
-    fun row(): Drawable = strings.getUiBackground("CityScreen/Panels/Row", tintColor = base.darken(0.5f))
-    fun rowSelected(): Drawable = strings.getUiBackground("CityScreen/Panels/RowSelected", tintColor = base)
-    fun section(): Drawable = strings.getUiBackground("CityScreen/Panels/Section", tintColor = base.darken(0.3f))
+    fun panel(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Panel",
+        skinStrings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.96f })
+    fun card(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Card",
+        skinStrings.roundedEdgeRectangleMidShape, base.darken(0.65f).apply { a = 0.98f })
+    fun chip(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Chip",
+        skinStrings.roundedEdgeRectangleSmallShape, base.darken(0.6f).apply { a = 0.95f })
+    fun row(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Row", tintColor = base.darken(0.5f))
+    fun rowSelected(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/RowSelected", tintColor = base)
+    fun section(): Drawable = skinStrings.getUiBackground("CityScreen/Panels/Section", tintColor = base.darken(0.3f))
     //endregion
 
     fun text(text: String, size: Int = body, color: Color = Color.WHITE, hideIcons: Boolean = false): Label =
@@ -133,7 +133,7 @@ class CityStyle(val isPortrait: Boolean) {
         val button = Button(BaseScreen.skin)
         button.clearChildren()
         button.add(content)
-        if (strings.hasOwnImage("General/Button/Selected")) ThemeStyles.setSelected(button, isSelected, base)
+        if (skinStrings.hasOwnImage("General/Button/Selected")) ThemeStyles.setSelected(button, isSelected, base)
         // Tints only darken, so other skins get the unselected ones darkened
         else if (!isSelected) button.color = Color(0.45f, 0.45f, 0.5f, 1f)
         button.pad(0f)

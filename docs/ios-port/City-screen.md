@@ -49,8 +49,8 @@ decision comes up as one card between them. Panels have a fixed size. Only their
 | Know what it does first | Tap **i**, or long-press the row: the card shows the change in this city's yields, upkeep, turns, what it unlocks |
 | Reorder, remove | Tap the queue strip: the list below becomes the queue, each row with up, down and remove |
 | Buy | On the card: "Buy" with price and currency, grey if unaffordable, always confirmed |
-| Bulk actions (all cities, top of queue, disable) | "More" on the card. It is the same menu as before |
-| Work or free a tile | Tap its citizen marker. Double tap locks |
+| Bulk actions (all cities, top of queue, disable) | **...** on the card. It is the same menu as before |
+| Work or free a tile | Tap its citizen marker, or anywhere on the tile while the Citizens tab is open. Double tap locks |
 | Buy a tile | Tap its price chip (confirmed), or select it and use the card |
 | Steer citizens | Tap a yield to favour it; all focus modes are in the Citizens tab |
 | Rename, raze, annex, statistics | **...** in the corner. Raze and annex ask first |
@@ -58,7 +58,9 @@ decision comes up as one card between them. Panels have a fixed size. Only their
 
 Rules:
 - Palace is a building, not a wonder. World and national wonders have their own headings.
-- Rows show the building's own yields. The card shows the *simulated* difference, including percentages and maintenance.
+- Rows and card show the *simulated* change of this city's yields, including percentages and maintenance. Not in it: effects on
+  other cities, free gifts on completion, and citizens moving afterwards.
+- A queued building keeps its row (with a tick), so rows don't move under a tapping finger.
 - Touch targets are 72 units (44 pt) on phones, 48 on iPad and desktop.
 - Colours and shapes come from the skin; other skins get plain fallbacks.
 
@@ -72,8 +74,26 @@ merges simple. `CityScreen` keeps the map, selection and actions; if the classic
 |---|---|
 | `CityPanels` | Creates and places everything, decides orientation, tells the map which area is free |
 | `ProductionPanel`, `CityInfoPanel` | The two panels |
-| `CityHeader`, `YieldsBar`, `StatusChips` | Name and paging, yields and focus, puppet/resistance/king day/demand |
+| `CityHeader.kt` (also `CityCornerButtons`, `CityActionsPopup`, `StatusChips`), `YieldsBar` | Name and paging, yields and focus, puppet/resistance/king day/demand |
 | `CityCard` | The card for a construction or a tile |
-| `CityActionsMenu` | The rare actions |
-| `ProductionCatalog`, `ConstructionPreview` | Logic without UI: grouping, and the simulated effect of a building. Unit tested |
+| `CityTileMarkers` | Citizens, prices and the next border tile on the map |
+| `ProductionCatalog`, `ConstructionPreview`, `CityNumbers` | Logic without UI: grouping, and the simulated effect of a building. Unit tested |
 | `CityStyle` | Sizes and small building blocks |
+
+## Where things went
+
+| Before | Now |
+|---|---|
+| Garrison icon next to the name | City > Growth > Units, with every other unit in the city including aircraft |
+| Unassigned population, reset, avoid growth, focus, specialists, great people | City > Citizens |
+| Resistance, king day, demanded and city-wide resources | City > Growth; the urgent ones also as chips on the map |
+| Religion | City > Religion, only if there is any |
+| Buy buttons above the list | On the card |
+| "Exit city" | X in the corner, or Back / Esc (which first closes an open card) |
+
+## Limits
+
+- At the default zoom a citizen marker's own target is about 62 x 38 units, below 44 pt. The full tile (about 80 x 69) is the target
+  while the Citizens tab is open, and the card has large "Work this tile" and "Lock" buttons.
+- Confirmation popups keep the shared popup buttons, which are about 50 units high.
+- New texts are only in English until translated.
