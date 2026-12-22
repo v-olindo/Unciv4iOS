@@ -88,6 +88,12 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Memory** of what this added in Full: shadow map 12.6 MB and its depth buffer 6 to 12 MB, `Ground.png` 5.6 MB, `Water.png` 1.4 MB with mipmaps. About 26 to 32 MB. Nothing in Economy.
 
+**Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
+
+**No garbage per frame.** Units' shadows, markers, arrows and animals change in nearly every frame. Their arrays and meshes are kept and filled again (`MeshWriter.refill`, `BillboardBatch(isRefilled = true)`). An ambient frame with animals in view made 1,246 KB of garbage before and 6 KB now; with all sprites renewed 1,370 and 19. Keep it that way: nothing in the drawing path may allocate per unit or animal.
+
+**When the game changes,** only tiles in view are compared with what is shown; other chunks are marked `isUnchecked` and compared when they come into view. The fog texture is mixed anew only around changed tiles. On the 128 x 80 map an update takes 10 ms instead of 17 in the sim, or about 3 once the JVM has warmed up.
+
 **Baked shadows** cost one texture read per pixel of ground and no second pass:
 
 - Scenery is entered in `ShadowMask` as posts (place, radius, height) when a chunk is built. The mask keeps the darkest shadow at each place, so a wood is not darker than a tree.
@@ -277,9 +283,18 @@ Options > Display > "Run benchmark", about a minute. [Results in the sim](screen
 - A real `WorldScreen` is drawn, user interface included, in Economy, Balanced and Full: close, default, zoomed out, panning, a fight, a wonder close-up. Each view is first drawn until all is built, then measured for 3 seconds (at least 40 frames, at most 6 seconds).
 - A frame's time runs from its start to after `glFinish`. Without that, a phone's GPU would still be busy when the clock stops. Processor and GPU cannot overlap then, so the times are slightly pessimistic.
 - A quality is recommended if in every view the usual frame takes at most 25 ms and 95% take at most 33 ms: a warm phone runs slower.
-- "Copy results" gives a text with draw calls, triangles, texture memory (computed, 3D map only) and the device.
+- "Copy results" gives a text with draw calls, triangles, memory (computed, 3D map only, with libGDX's copy of the meshes), the device, its GL version and limits. If a quality fails, the others are still shown, and the text says why.
 - The player's game stays in memory and comes back afterwards, with zoom and place. The benchmark's game is never saved (`Autosaves.neverSaved`), does not count for achievements, and leaves settings, tutorial progress and the last new game setup alone.
 - Going to the background repeats the current view. Turning the device ends the run.
+
+## When something fails
+
+Whatever is thrown while the 3D map is made, updated or drawn (`Throwable`, so also a lack of memory) ends in `Map3DView.fail`: the reason is logged, everything on the GPU is freed, `WorldMapHolder.replaceFailed3DMap` makes the map anew in 2D in the same place, and the player is told once. It is tried again after a restart of the game, or when the setting is switched off and on.
+Frame buffers are always left with `finally`. New GPU objects are made before old ones are freed. `Map3DScene.owned` lists what to free, also if the constructor fails halfway.
+
+Automation (AutoPlay) changes the game on a thread of its own. Meanwhile the map keeps its last state (`isUpdateDue`), and an exception from reading while something changes is tried again up to 30 times.
+
+To test: Options > Debug > "Break the 3D map" (shaders do not compile, also when the quality changes) and "Break the 3D map while it runs" (in the middle of a frame).
 
 ## First device run: checklist
 

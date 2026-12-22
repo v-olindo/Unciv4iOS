@@ -36,6 +36,7 @@ internal class DebugTab(
         addCheckbox("Show tile image locations", DebugUtils::SHOW_TILE_IMAGE_LOCATIONS, updateWorld = true)
         addCheckbox("Show FPS", DebugUtils::SHOW_FPS, updateWorld = true)
         addCheckbox("Break the 3D map (tests falling back to 2D)", DebugUtils::BREAK_3D_MAP)
+        addCheckbox("Break the 3D map while it runs", DebugUtils::BREAK_3D_MAP_WHILE_RUNNING)
 
         val curGameInfo = game.gameInfo
         if (curGameInfo != null) {

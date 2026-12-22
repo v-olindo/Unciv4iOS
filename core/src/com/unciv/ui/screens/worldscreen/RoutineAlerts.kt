@@ -14,6 +14,8 @@ import com.unciv.logic.civilization.NotificationIcon
 import com.unciv.logic.civilization.PopupAlert
 import com.unciv.logic.civilization.diplomacy.Demand
 import com.unciv.models.translations.tr
+import com.unciv.ui.popups.ToastPopup
+import com.unciv.ui.popups.Popup
 import com.unciv.ui.audio.MusicMood
 import com.unciv.ui.audio.MusicTrackChooserFlags
 import com.unciv.ui.components.extensions.toLabel
@@ -170,6 +172,26 @@ class AlertToast private constructor(private val messages: List<String>) : Table
             toast.setPosition((stage.width - toast.width) / 2, worldScreen.getToastTop() - toast.height)
             stage.addActor(toast)
             worldScreen.shouldUpdate = true // notification texts make room
+        }
+    }
+
+    private var hiddenForReplay = false
+
+    /** Its time does not run while it is hidden: by a reward moment, or while the 3D map shows a fight */
+    override fun act(delta: Float) {
+        holdDuringReplay()
+        if (isVisible) super.act(delta)
+    }
+
+    /** Only shows again what it hid itself, a reward moment hides it by the same flag */
+    private fun holdDuringReplay() {
+        val worldScreen = GUI.getWorldScreenIfActive() ?: return
+        if (worldScreen.isHoldingMessages()) {
+            if (isVisible) hiddenForReplay = true
+            if (hiddenForReplay) isVisible = false
+        } else if (hiddenForReplay && stage.actors.none { it is Popup && it !is ToastPopup }) {
+            hiddenForReplay = false
+            isVisible = true
         }
     }
 

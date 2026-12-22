@@ -49,6 +49,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     /** Showing its text because the player tapped it */
     private var opened: Notification? = null
     private var shownState: List<Any> = emptyList()
+    /** New texts are hidden while the 3D map shows a fight */
+    private var holding = false
     /** Texts an alert toast already showed, they need no bubble of their own */
     private val toasted = HashSet<String>()
 
@@ -100,7 +102,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
 
         val rows = ((top - bottom) / rowHeight).toInt().coerceAtLeast(1)
         val state = listOf(visible.map { System.identityHashCode(it) }, announcing.map { System.identityHashCode(it) }.sorted(),
-            System.identityHashCode(opened), rows)
+            System.identityHashCode(opened), rows, holding)
         if (state != shownState) {
             shownState = state
             rebuild(visible, rows)
@@ -126,12 +128,18 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     }
 
     /** By a popup or moment card, or by another screen. Short messages at the top don't count. */
-    private fun isCovered() = worldScreen.game.screen !== worldScreen
+    private fun isCovered() = holding || worldScreen.game.screen !== worldScreen
         || worldScreen.stage.actors.any { it is Popup && it !is ToastPopup }
 
     /** Runs on the frames that show a popup coming and going */
     override fun act(delta: Float) {
         super.act(delta)
+        // The map draws frames for as long as it has something to show
+        val isHolding = worldScreen.isHoldingMessages()
+        if (isHolding != holding) {
+            holding = isHolding
+            worldScreen.shouldUpdate = true
+        }
         clock.observe(isCovered(), TimeUtils.millis())
     }
 
@@ -139,7 +147,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         if (announcing.remove(notification)) worldScreen.shouldUpdate = true
     }
 
-    private fun isExpanded(notification: Notification) = notification === opened || notification in announcing
+    private fun isExpanded(notification: Notification) =
+        notification === opened || (notification in announcing && !holding)
 
     /** Closes all texts - the player went on to do something else */
     fun collapseAll() {

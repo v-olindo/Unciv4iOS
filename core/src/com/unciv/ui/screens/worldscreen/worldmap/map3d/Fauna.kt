@@ -50,10 +50,11 @@ internal enum class Species(
  */
 internal class Fauna(private val grid: HexGrid3D, private val field: TerrainField) : Disposable {
     private val sample = TerrainField.Sample()
-    private var builder = PropBuilder()
-    var mesh: Mesh? = null
-        private set
-    val shadows = BillboardBatch()
+    private val builder = PropBuilder()
+    private var reused: Mesh? = null
+    private var isEmpty = true
+    val mesh get() = if (isEmpty) null else reused
+    val shadows = BillboardBatch(isRefilled = true)
     private var shownTime = Float.NaN
     private var shownHerds = 0
 
@@ -70,7 +71,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         shownTime = moment
         shownHerds = signature
 
-        builder = PropBuilder()
+        builder.clear()
         shadows.begin()
         var animals = 0
         for ((herd, offset) in herds) for (i in 0 until herd.count) {
@@ -78,8 +79,8 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
             place(herd, i, moment, offset, shadowRegion)
         }
         shadows.finish()
-        mesh?.dispose()
-        mesh = builder.toMeshes().firstOrNull()
+        isEmpty = builder.nextVertex == 0
+        if (!isEmpty) reused = builder.refill(reused)
     }
 
     /** Where an animal of a herd goes on one of its walks */
@@ -132,15 +133,32 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         val graze = (1 - smoothStep(GRAZING - 0.10f, GRAZING - 0.02f, part)) * smoothStep(0f, 0.06f, part) * (1 - alert)
         val nibble = graze * 0.05f * sin(time * 5f + animal * 2f)
         val size = species.size * (0.88f + 0.24f * Noise3D.hash(tile, animal, 600))
-        draw(species, grid.x[tile] + x + offset, y, grid.z[tile] + z, size, heading, stride, graze + nibble, 0.82f + 0.36f * Noise3D.hash(tile, animal, 700))
+        draw(species, grid.x[tile] + x + offset, y, grid.z[tile] + z, size, heading, stride, graze + nibble, coatOf(species, (Noise3D.hash(tile, animal, 700) * SHADES).toInt().coerceIn(0, SHADES - 1)))
         shadows.addFlat(
             shadowRegion, grid.x[tile] + x + offset + ShadowCasters.DIRECTION_X * size * 0.2f, y + 0.015f, grid.z[tile] + z + ShadowCasters.DIRECTION_Z * size * 0.2f,
             size * 1.7f, size * 1.0f, SHADOW, cos(heading), sin(heading)
         )
     }
 
+    /** The colours of one animal. No two are quite alike, but there are only so many shades. */
+    private class Coat(species: Species, val tone: Float) {
+        val body = species.coat.shade(tone)
+        val leg = if (species.feature == Species.Feature.Wool) species.face else body.shade(0.74f)
+        val hoof = leg.shade(0.7f)
+        val neck = if (species.feature == Species.Feature.Wool) body else body.shade(0.95f)
+        val face = species.face.shade(tone)
+        val ear = if (species.feature == Species.Feature.Trunk) body.shade(0.92f) else species.face.shade(tone * 0.9f)
+        val hump = body.shade(0.86f)
+        val tail = if (species.feature == Species.Feature.Mane) MANE else body.shade(0.85f)
+    }
+    private val coats = arrayOfNulls<Coat>(Species.entries.size * SHADES)
+    private fun coatOf(species: Species, shade: Int): Coat {
+        val at = species.ordinal * SHADES + shade
+        return coats[at] ?: Coat(species, 0.82f + 0.36f * (shade + 0.5f) / SHADES).also { coats[at] = it }
+    }
+
     /** @param graze How far its head is down, 0 to 1 */
-    private fun draw(species: Species, x: Float, y: Float, z: Float, size: Float, heading: Float, stride: Float, graze: Float, tone: Float) {
+    private fun draw(species: Species, x: Float, y: Float, z: Float, size: Float, heading: Float, stride: Float, graze: Float, colors: Coat) {
         val c = cos(heading)
         val s = sin(heading)
         // Forward, up and sideways in fractions of the body's length
@@ -151,7 +169,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
             x + (f1 * c - s1 * s) * size, y + u1 * size, z + (f1 * s + s1 * c) * size, r1 * size, sides, paint, end
         )
 
-        val coat = species.coat.shade(tone)
+        val coat = colors.body
         val legs = species.legs
         val girth = species.girth
         val back = legs + girth * 0.8f
@@ -162,12 +180,12 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         part(-0.44f, back - 0.01f, 0f, rump * 0.72f, 0.02f, back, 0f, girth, if (isWoolly) 7 else 6, coat)
         part(0.02f, back, 0f, girth, 0.42f, back + (chest - girth), 0f, chest * 0.74f, if (isWoolly) 7 else 6, coat)
 
-        for (side in intArrayOf(-1, 1)) {
+        for (side in -1..1 step 2) {
             val swing = stride * side
-            val leg = if (isWoolly) species.face else coat.shade(0.74f)
+            val leg = colors.leg
             val thick = if (species.feature == Species.Feature.Trunk) 0.095f else 0.048f
-            part(0.30f, legs + girth * 0.25f, side * girth * 0.52f, thick * 1.25f, 0.30f + swing * legs * 0.7f, 0f, side * girth * 0.52f, thick * 0.8f, 4, leg, leg.shade(0.7f))
-            part(-0.32f, legs + girth * 0.25f, side * girth * 0.52f, thick * 1.35f, -0.32f - swing * legs * 0.7f, 0f, side * girth * 0.52f, thick * 0.8f, 4, leg, leg.shade(0.7f))
+            part(0.30f, legs + girth * 0.25f, side * girth * 0.52f, thick * 1.25f, 0.30f + swing * legs * 0.7f, 0f, side * girth * 0.52f, thick * 0.8f, 4, leg, colors.hoof)
+            part(-0.32f, legs + girth * 0.25f, side * girth * 0.52f, thick * 1.35f, -0.32f - swing * legs * 0.7f, 0f, side * girth * 0.52f, thick * 0.8f, 4, leg, colors.hoof)
         }
 
         // The neck swings down until the muzzle meets the grass
@@ -175,23 +193,23 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         val shoulderU = back + chest * 0.20f
         val pollF = shoulderF + mix(species.neck * 0.62f, species.neck * 0.95f, graze)
         val pollU = shoulderU + mix(species.neckRise, -(shoulderU - species.head * 1.25f) * 0.80f, graze)
-        part(shoulderF, shoulderU, 0f, girth * 0.56f, pollF, pollU, 0f, species.head * 0.60f, 5, if (isWoolly) coat else coat.shade(0.95f))
+        part(shoulderF, shoulderU, 0f, girth * 0.56f, pollF, pollU, 0f, species.head * 0.60f, 5, colors.neck)
         val head = species.head
         val noseF = pollF + head * mix(1.55f, 0.80f, graze)
         val noseU = pollU - head * mix(0.55f, 1.25f, graze)
-        part(pollF - head * 0.25f, pollU + head * 0.10f, 0f, head * 0.66f, noseF, noseU, 0f, head * 0.38f, 5, species.face.shade(tone))
-        for (side in intArrayOf(-1, 1)) when (species.feature) {
+        part(pollF - head * 0.25f, pollU + head * 0.10f, 0f, head * 0.66f, noseF, noseU, 0f, head * 0.38f, 5, colors.face)
+        for (side in -1..1 step 2) when (species.feature) {
             Species.Feature.Trunk -> { // ears and tusks
-                part(pollF - head * 0.1f, pollU + head * 0.45f, side * head * 0.6f, 0.02f, pollF - head * 0.35f, pollU - head * 0.35f, side * head * 1.35f, head * 0.42f, 4, coat.shade(0.92f))
+                part(pollF - head * 0.1f, pollU + head * 0.45f, side * head * 0.6f, 0.02f, pollF - head * 0.35f, pollU - head * 0.35f, side * head * 1.35f, head * 0.42f, 4, colors.ear)
                 part(noseF - head * 0.3f, noseU, side * head * 0.32f, 0.035f, noseF + head * 0.6f, noseU - head * 0.35f, side * head * 0.38f, 0.008f, 4, TUSK)
             }
             Species.Feature.Horns, Species.Feature.Hump ->
                 part(pollF, pollU + head * 0.45f, side * head * 0.35f, 0.028f, pollF + head * 0.15f, pollU + head * 0.95f, side * head * 1.05f, 0.006f, 3, TUSK)
-            Species.Feature.Antlers -> if (tone > 0.98f) { // stags
+            Species.Feature.Antlers -> if (colors.tone > 0.98f) { // stags
                 part(pollF, pollU + head * 0.45f, side * head * 0.25f, 0.022f, pollF - head * 0.5f, pollU + head * 2.1f, side * head * 1.2f, 0.010f, 3, ANTLER)
                 part(pollF - head * 0.22f, pollU + head * 1.2f, side * head * 0.7f, 0.016f, pollF + head * 0.5f, pollU + head * 2.0f, side * head * 1.0f, 0.006f, 3, ANTLER)
             }
-            else -> part(pollF - head * 0.1f, pollU + head * 0.40f, side * head * 0.30f, 0.030f, pollF - head * 0.25f, pollU + head * 0.95f, side * head * 0.55f, 0.008f, 3, species.face.shade(tone * 0.9f))
+            else -> part(pollF - head * 0.1f, pollU + head * 0.40f, side * head * 0.30f, 0.030f, pollF - head * 0.25f, pollU + head * 0.95f, side * head * 0.55f, 0.008f, 3, colors.ear)
         }
         when (species.feature) {
             Species.Feature.Trunk -> {
@@ -199,21 +217,22 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
                 part(noseF + head * 0.35f, noseU * 0.45f, 0f, head * 0.18f, noseF + head * 0.75f, noseU * 0.25f, 0f, head * 0.09f, 5, coat)
             }
             Species.Feature.Mane -> part(shoulderF - 0.05f, shoulderU + girth * 0.55f, 0f, 0.030f, pollF - head * 0.2f, pollU + head * 0.75f, 0f, 0.045f, 4, MANE)
-            Species.Feature.Hump -> part(0.02f, back + girth * 0.55f, 0f, girth * 0.30f, 0.30f, back + chest * 0.75f, 0f, girth * 0.55f, 5, coat.shade(0.86f))
+            Species.Feature.Hump -> part(0.02f, back + girth * 0.55f, 0f, girth * 0.30f, 0.30f, back + chest * 0.75f, 0f, girth * 0.55f, 5, colors.hump)
             Species.Feature.Brush -> part(-0.42f, back, 0f, 0.05f, -0.95f, back * 0.72f, 0f, 0.13f, 5, coat, species.belly)
             else -> {}
         }
         if (species.feature != Species.Feature.Brush)
-            part(-0.44f, back + rump * 0.35f, 0f, 0.030f, -0.56f - abs(stride) * 0.1f, min(back * 0.62f, legs), 0f, 0.022f, 3, if (species.feature == Species.Feature.Mane) MANE else coat.shade(0.85f))
+            part(-0.44f, back + rump * 0.35f, 0f, 0.030f, -0.56f - abs(stride) * 0.1f, min(back * 0.62f, legs), 0f, 0.022f, 3, colors.tail)
     }
 
     override fun dispose() {
-        mesh?.dispose()
+        reused?.dispose()
         shadows.dispose()
     }
 
     companion object {
         private const val MAX_ANIMALS = 90
+        private const val SHADES = 9
         private const val ROUND_SECONDS = 11f
         /** Share of the time spent in one place */
         private const val GRAZING = 0.68f

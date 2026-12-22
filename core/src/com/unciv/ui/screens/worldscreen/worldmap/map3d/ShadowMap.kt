@@ -21,7 +21,7 @@ import kotlin.math.min
  *  Distances are packed into the colour of an ordinary RGBA texture, which works without depth textures. The map is only drawn again when something
  *  in it changed, so a resting view costs nothing extra.
  */
-internal class ShadowMap private constructor(private val buffer: FrameBuffer) : Disposable {
+internal class ShadowMap private constructor(private var buffer: FrameBuffer) : Disposable {
     private val camera = OrthographicCamera()
     private val point = Vector3()
     private val lastDrawn = Matrix4()
@@ -33,6 +33,15 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
 
     /** Something in it looks different now */
     fun invalidate() { isDrawn = false }
+
+    var isFreed = false
+        private set
+    /** Gives up its memory until it is drawn the next time */
+    fun free() {
+        if (!isFreed) buffer.dispose()
+        isFreed = true
+        isDrawn = false
+    }
 
     // What the map covers, in the light's coordinates
     private var left = 0f
@@ -104,6 +113,8 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
 
     /** Between this and [end], draw with a shader that packs the depth */
     fun begin() {
+        if (isFreed) buffer = createBuffer()
+        isFreed = false
         buffer.begin()
         val gl = Gdx.gl
         gl.glDisable(GL20.GL_BLEND)
@@ -122,20 +133,22 @@ internal class ShadowMap private constructor(private val buffer: FrameBuffer) : 
         isDrawn = true
     }
 
-    override fun dispose() = buffer.dispose()
+    override fun dispose() = free()
 
     companion object {
         private const val MARGIN = 0.09f
         private const val WIDTH = 2048
         private const val HEIGHT = 1536
 
+        private fun createBuffer() = FrameBuffer(Pixmap.Format.RGBA8888, WIDTH, HEIGHT, true).apply {
+            colorBufferTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
+            colorBufferTexture.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge)
+        }
+
         /** `null` where the device cannot make one; the baked [ShadowMask] is used then */
         fun createOrNull(): ShadowMap? = try {
-            ShadowMap(FrameBuffer(Pixmap.Format.RGBA8888, WIDTH, HEIGHT, true).apply {
-                colorBufferTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest)
-                colorBufferTexture.setWrap(Texture.TextureWrap.ClampToEdge, Texture.TextureWrap.ClampToEdge)
-            })
-        } catch (ex: IllegalStateException) {
+            ShadowMap(createBuffer())
+        } catch (ex: Throwable) { // also when memory runs out
             Log.error("No shadow map on this device", ex)
             null
         }

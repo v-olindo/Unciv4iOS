@@ -66,7 +66,7 @@ class NewGameScreen(
     private var mapOptionsTableInitialized = false
 
     init {
-        val isPortrait = isNarrowerThan4to3()
+        val isPortrait = isStacked()
 
         // The mods loaded here may come from the last-started game (see GameSetupInfo.fromSettings) -
         // if that combination is now broken (e.g. a mod was updated/removed), silently fall back to
@@ -242,8 +242,11 @@ class NewGameScreen(
 
     /** Subtables may need an upper limit to their width - they can ask this function. */
     // In sync with isPortrait in init, here so UI details need not know about 3-column vs 1-column layout
+    /** One column below the other: in portrait, and where three would be clipped, like on a 4:3 iPad */
+    private fun isStacked() = isNarrowerThan4to3() || stage.width < 900f
+
     internal fun getColumnWidth() = floor(
-        if (isNarrowerThan4to3()) stage.width
+        if (isStacked()) stage.width
         else (stage.width - 2f) / 3f
     )
 

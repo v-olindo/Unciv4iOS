@@ -293,7 +293,7 @@ class CivilopediaScreen(
         descriptionTable.add(flavourTable).padTop(7f).padBottom(5f).row()  // 2f of that 7f is used up by Portrait painting e.g. a Nation's outer border *outside its bounds*
         val entrySplitPane = SplitPane(entrySelectScroll, ScrollPane(descriptionTable), false, skin)
         entrySplitPane.splitAmount = when {  // long entry names
-            !Display.isPhoneSized() -> 0.3f
+            !Display.isPhoneSized() -> if (isNarrowerThan4to3()) 0.38f else 0.3f  // tablets in portrait
             isNarrowerThan4to3() -> 0.48f
             else -> 0.35f
         }
