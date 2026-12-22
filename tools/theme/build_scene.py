@@ -4,7 +4,7 @@
     pip install pillow numpy
     python3 tools/theme/build_scene.py
 
-Outputs android/assets/Theme/{Leader,City}{Fill,Ink}.png and CoinRim.png,
+Outputs android/assets/Theme/{Leader,City,City<type>}{Fill,Ink}.png and CoinRim.png,
 and the crossed swords android/Images.Icons/OtherIcons/War.png. Fill is the silhouette, Ink the engraved lines on it.
 Both are white with alpha, so the game can strike them in the colours of a nation. Everything is computed here.
 """
@@ -140,7 +140,8 @@ def leader():
     finish("Leader", fill, np.maximum(ink, outline * .95))
 
 
-def city():
+def city(kind=""):
+    """Walls, and behind them what the kind of city-state is known for"""
     def box(d, x, y, w, h):
         d.rectangle([q * N / 100 for q in (x, y, x + w, y + h)], fill=255)
 
@@ -173,33 +174,107 @@ def city():
             box(d, x, 55, 10, 33)
             crown(d, x - .8, 55, 11.6, 3)
 
-    layers = [mask(f) for f in (keep, houses, wall, towers)]
+    def round_top(d, cx, base, r, tall=1.0):
+        d.pieslice([q * N / 100 for q in (cx - r, base - r * tall, cx + r, base + r * tall)], 180, 360, fill=255)
+
+    # Each is (back, middle) and its windows and other lines
+    def temple(d):  # Cultured: columns under a gable
+        poly(d, (17, 34), (83, 34), (50, 15))
+        box(d, 20, 33, 60, 5)
+        for i in range(7):
+            box(d, 22 + i * 8.6, 38, 4.4, 24)
+        box(d, 17, 60, 66, 8)
+
+    def lighthouse(d):  # Maritime
+        poly(d, (41, 70), (59, 70), (55.5, 24), (44.5, 24))
+        box(d, 42, 21.5, 16, 3.4)
+        box(d, 46, 13, 8, 9)
+        round_top(d, 50, 13.4, 5.6)
+
+    def sails(d):
+        for cx, h in ((23, 30), (78, 24)):
+            poly(d, (cx, 60 - h), (cx, 58), (cx - 11, 57))
+            poly(d, (cx + 1.6, 63 - h), (cx + 1.6, 58), (cx + 9, 57))
+            poly(d, (cx - 13, 60), (cx + 12, 60), (cx + 8, 66), (cx - 9, 66))
+
+    def market(d):  # Mercantile: a domed hall
+        box(d, 30, 38, 40, 32)
+        round_top(d, 50, 39, 17, 1.05)
+        box(d, 48.6, 14, 2.8, 8)
+        for cx in (25, 75):
+            box(d, cx - 5, 34, 10, 34)
+            round_top(d, cx, 34.4, 6.4, 1.3)
+
+    def stalls(d):
+        for x in (4, 25.5, 54, 75.5):
+            poly(d, (x, 60), (x + 20.5, 60), (x + 15, 49), (x + 5.5, 49))
+
+    def fortress(d):  # Militaristic: much more tower
+        box(d, 36, 17, 28, 60)
+        crown(d, 34.5, 17, 31, 4)
+        for x in (18, 66):
+            box(d, x, 32, 16, 40)
+            crown(d, x - 1.2, 32, 18.4, 3)
+
+    def spires(d):  # Religious
+        box(d, 38, 38, 24, 32)
+        poly(d, (35, 39), (65, 39), (50, 24))
+        for cx in (30, 70):
+            box(d, cx - 5, 34, 10, 40)
+            poly(d, (cx - 6.4, 34.5), (cx + 6.4, 34.5), (cx, 9))
+
+    def nothing(d):
+        pass
+
+    back, middle, windows = {
+        "": (keep, houses, ((48.6, 34), (48.6, 43), (26.5, 52), (71, 50))),
+        "Cultured": (temple, nothing, ()),
+        "Maritime": (lighthouse, sails, ((48.7, 32), (48.7, 42), (48.7, 52))),
+        "Mercantile": (market, stalls, ((37, 42), (44, 42), (53.4, 42), (60.4, 42), (23.7, 40), (73.7, 40))),
+        "Militaristic": (fortress, nothing, ((41, 26), (48.6, 26), (56.4, 26), (24.6, 41), (72.6, 41), (48.6, 40))),
+        "Religious": (spires, nothing, ((28.7, 40), (68.7, 40), (28.7, 50), (68.7, 50))),
+    }[kind]
+    layers = [mask(f) for f in (back, middle, wall, towers)]
     gate = mask(lambda d: (box(d, 46.6, 72, 6.8, 16), d.ellipse([q * N / 100 for q in (46.6, 68.4, 53.4, 75.6)], fill=255)))
     fill = np.zeros((N, N))
     ink = np.zeros((N, N))
     y, x = np.mgrid[0:N, 0:N] / OVER
-    for tone, layer in zip((.52, .42, .30, .20), layers):
+    for tone, layer in zip((.38 if kind else .52, .42, .30, .20), layers):
         inside = np.asarray(layer) / 255.
         fill = np.maximum(fill, inside)
         # Round towers: darker to the right of each shape
-        shadow = np.clip((blur(layer, 1) - np.roll(blur(layer, 13), -14 * OVER, 1)) * 1.3, 0, .5)
+        shadow = np.clip((blur(layer, 1) - np.roll(blur(layer, 13), -14 * OVER, 1)) * (.45 if kind and layer in layers[:2] else 1.3), 0, .5)
         lines = np.abs((y + .32 * x) / 5.4 - np.round((y + .32 * x) / 5.4)) * 2
         hatch = smooth(-.12, .12, tone + shadow - lines)
         rim = np.clip(np.hypot(*np.gradient(blur(layer, .9))) * 5, 0, 1)
         ink = np.maximum(ink * (1 - inside), np.maximum(hatch * inside, rim))
     details = Image.new("L", (N, N), 0)
     d = ImageDraw.Draw(details)
-    for wx, wy in ((48.6, 34), (48.6, 43), (26.5, 52), (71, 50), (13.6, 58), (83.6, 58), (39.8, 62), (57.8, 62)):
+    for wx, wy in windows + ((13.6, 58), (83.6, 58), (39.8, 62), (57.8, 62)):
         d.rectangle([q * N / 100 for q in (wx, wy, wx + 2.6, wy + 4.6)], fill=255)
     for row in range(3):  # courses of stone
         for column in range(9):
             sx, sy = 24 + column * 7 + (row % 2) * 3, 68 + row * 6
             if not 35 < sx < 65:
                 d.line([q * N / 100 for q in (sx, sy, sx + 3.6, sy)], fill=230, width=round(1.4 * OVER))
-    d.line([50 * N / 100, 13 * N / 100, 50 * N / 100, 4 * N / 100], fill=255, width=2 * OVER)
-    d.polygon([(q[0] * N / 100, q[1] * N / 100) for q in ((50, 4), (59, 6.4), (50, 8.8))], fill=255)
+    # Flags where the roofs end
+    for fx, fy in {"": ((50, 13),), "Militaristic": ((50, 14), (26, 29), (74, 29)), "Mercantile": ((50, 14),)}.get(kind, ()):
+        d.line([q * N / 100 for q in (fx, fy, fx, fy - 9)], fill=255, width=2 * OVER)
+        d.polygon([(q * N / 100, w * N / 100) for q, w in ((fx, fy - 9), (fx + 9, fy - 6.6), (fx, fy - 4.2))], fill=255)
+    if kind == "Cultured":
+        d.ellipse([q * N / 100 for q in (46.4, 23.5, 53.6, 30.7)], fill=255)
+    if kind == "Religious":  # A round window
+        d.ellipse([q * N / 100 for q in (45.4, 42, 54.6, 51.2)], fill=255)
+    if kind == "Maritime":  # Its light
+        for tilt in (-5, 0, 5):
+            for side in (-1, 1):
+                d.line([q * N / 100 for q in (50 + side * 8, 16.5 + tilt * .3, 50 + side * 27, 16.5 + tilt)], fill=255, width=round(1.6 * OVER))
+    if kind == "Mercantile":  # Striped awnings
+        for x in (4, 25.5, 54, 75.5):
+            for i in range(1, 4):
+                d.line([q * N / 100 for q in (x + i * 5.1, 60, x + 5.5 + i * 2.4, 49)], fill=255, width=round(2 * OVER))
     ink = np.maximum(ink, np.maximum(np.asarray(details) / 255., np.asarray(gate) / 255.))
-    finish("City", np.maximum(fill, np.asarray(details) / 255.), ink)
+    finish("City" + kind, np.maximum(fill, np.asarray(details) / 255.), ink)
 
 
 def rim():
@@ -249,4 +324,5 @@ if __name__ == "__main__":
     swords()
     rim()
     leader()
-    city()
+    for kind in ("", "Cultured", "Maritime", "Mercantile", "Militaristic", "Religious"):
+        city(kind)

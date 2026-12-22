@@ -26,7 +26,9 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
     private val portrait = "LeaderIcons/${nation.leaderName}"
         .takeIf { nation.leaderName.isNotEmpty() && ImageGetter.imageExists(it) }?.let { ImageGetter.getDrawable(it) }
     private val circle = ImageGetter.getCircleDrawable()
-    private val file = if (nation.isCityState) "City" else "Leader"
+    // Each type of city-state is known for something. Types from mods get plain walls.
+    private val file = if (!nation.isCityState) "Leader"
+        else "City${nation.cityStateType}".takeIf { ThemeTextures.get("Theme/${it}Fill.png") != null } ?: "City"
     private val fillTexture = ThemeTextures.get("Theme/${file}Fill.png")
     private val inkTexture = ThemeTextures.get("Theme/${file}Ink.png")
 

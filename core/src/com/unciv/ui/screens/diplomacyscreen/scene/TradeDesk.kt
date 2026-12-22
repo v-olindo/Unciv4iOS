@@ -13,7 +13,6 @@ import com.unciv.logic.trade.TradeOfferType
 import com.unciv.logic.trade.TradeOffersList
 import com.unciv.models.ruleset.tile.ResourceSupplyList
 import com.unciv.models.translations.tr
-import com.unciv.ui.components.extensions.isEnabled
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.input.onClick
@@ -22,6 +21,8 @@ import com.unciv.ui.popups.AskNumberPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.dimWithReason
+import com.unciv.ui.theme.disableWithReason
 import com.unciv.view.ForeignCivView
 import kotlin.math.min
 
@@ -145,7 +146,11 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
         if (canTap && scene.canAct) {
             row.touchable = Touchable.enabled
             row.onClick { action() }
-        } else if (!isStaged) row.color.a = 0.45f
+        } else if (!isStaged) row.dimWithReason(when {
+            !scene.canAct -> notYourTurn
+            offer.name == Constants.researchAgreement && offer.isTradable() -> "Together you don't have enough gold for this."
+            else -> "There is none left to trade."
+        }, 0.45f)
         return row
     }
     //endregion
@@ -221,7 +226,8 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
 
         val button = style.textButton(if (isPending) "Retract offer" else "Offer trade", isPrimary = !isPending)
         button.onClick { if (isPending) onChange() else send() }
-        if (!scene.canAct || isEmpty) button.isEnabled = false
+        if (!scene.canAct) button.disableWithReason(notYourTurn)
+        else if (isEmpty) button.disableWithReason("Tap what you want to give or get.")
         footer.add(button).width(buttonWidth).height(style.touch - 4f).pad(2f)
     }
 
