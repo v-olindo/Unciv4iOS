@@ -1,0 +1,104 @@
+# 3D world map: architecture
+
+Status: phase 1 (foundation). Setting: Options > Display > "3D map (experimental)", off by default.
+
+## Principle
+
+The 3D map is an alternative *view* of the world screen, not a second game UI.
+`WorldMapHolder` stays the owner of scroll, zoom, selection, move/attack logic and overlay buttons. When the setting is on,
+it creates a `Map3DView`, hides its Scene2D tile tree, and asks the view to draw and to answer "what is under this finger?".
+
+| Concern | 2D (default) | 3D |
+|---|---|---|
+| Camera position and zoom | `ZoomableScrollPane` scrollX/scrollY/scaleX | **same values**, converted to a perspective camera each frame |
+| Pan, pinch, wheel, keyboard, minimap, "next unit" centring, state restore | `ZoomableScrollPane` | same code; finger deltas are corrected for the tilt |
+| Tile under the finger | `TileGroupMap.hit` | ray against the terrain, then the **same** `onTileClicked` |
+| Selection, move, attack, swap, roads, spies | `WorldMapHolder` | unchanged |
+| Which tiles are highlighted, and why | `WorldMapTileUpdater` writes to `TileLayerOverlay` / `TileLayerMisc` | unchanged; 3D reads the resulting colours |
+| Unit flags, city buttons, resource/improvement icons, yields | Scene2D tile layers | **the same actors**, moved each frame to the projected tile position |
+| Terrain, water, fog, borders, trees, roads, unit art | tileset sprites | `map3d` package |
+
+What this buys: one set of game rules, no fork of the overlay logic, mods and the 2D renderer untouched.
+What it costs: the hidden `TileGroup`s still exist and still update, so 3D mode uses the 2D mode's memory plus its own.
+Making `TileGroup` art lazy is the obvious later saving.
+
+## Files
+
+All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
+
+| File | Job |
+|---|---|
+| `Map3DView` | Per-`WorldScreen` glue: camera sync, projected Scene2D overlay, picking, unit animation, ambient redraw timer |
+| `Map3DScene` | GPU resources that outlive a `WorldScreen` (a new one is built every turn): chunks, fog and highlight textures, shaders |
+| `Map3DCamera` | Scroll/zoom to camera, projection, picking ray. Pure maths, unit tested |
+| `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
+| `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
+| `TerrainChunkBuilder`, `PropBuilder` | CPU mesh building for terrain; trees, houses, fields, borders, roads |
+| `Map3DShaders` | All GLSL |
+| `BillboardBatch` | Sprites from the existing atlases as camera-facing quads |
+| `models/UnitModels` | Model lookup, loading, rigid-skinned drawing |
+
+Coordinates: x right, y up, z towards the viewer. One unit is a hex's corner radius, i.e. `HexMath.hex2WorldCoords` with y negated into z.
+
+## Rendering
+
+**Terrain.** Each tile is a hexagonal patch of a triangular lattice. Heights and colours come from one continuous function of world position:
+a smooth, noise-warped blend of the tile and its six neighbours. Two tiles therefore compute identical values on their shared
+edge, so there are no cracks, no outlines and no edge art. Tiles are grouped in 8x8 chunks: one mesh, one draw call each, culled to the view.
+A coarser index buffer over the same vertices is used when zoomed out.
+
+**Water** is part of the terrain mesh. Vertices below sea level are drawn flat at sea level and keep their depth, which the fragment
+shader turns into colour, ripples and shoreline foam. No second pass and no blending. Rivers use the same path: each vertex carries its distance to the nearest river edge.
+
+**Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
+Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
+
+**Highlights** (move range, selection, attack) are a one-texel-per-tile texture. They follow the relief and cost no draw calls.
+The hex grid is one uniform, shown only while a unit is selected.
+
+**On-demand rendering** is preserved. The view asks for another frame only while a unit moves, chunks are still being built, or ambient
+animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0 turns it off), and pause under popups and after a period without input.
+
+**iOS rules.** Shaders are GLSL ES 1.00 with no extensions, valid on GLES 2 and 3 and on desktop GL. No reflection, no post-Java-8 APIs.
+
+## Unit models
+
+### Lookup
+
+Same idea as `TileSetStrings.getUnitImageLocation`. For unit `U` of nation `N`:
+
+1. `Models3D/Units/U-N` (nation)
+2. `Models3D/Units/U-S` (culture style: `Nation.style` when the ruleset or mod sets it, otherwise the group in `Models3D/Cultures.json`)
+3. `Models3D/Units/U` (generic)
+4. Steps 1-3 for the unit it replaces
+5. No model: the 2D sprite as a billboard
+
+So every unit is playable from day one, and each model added is a pure asset drop. The base rulesets leave `style` empty, hence `Cultures.json`.
+
+### Format
+
+libGDX **G3DJ** (JSON), loaded by `G3dModelLoader`. It ships in gdx core and parses by hand (no reflection), so it is safe under RoboVM. `G3DB` is the binary form
+of the same data and can replace it with no code change beyond the extension. glTF was rejected: libGDX core has no loader, so it needs a third-party library for no gain here.
+
+Rules for every model:
+
+- One mesh, one draw call per figure. Vertex colours, no textures.
+- Rigid skinning: each vertex belongs to one bone. At most 16 bones.
+- Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
+- Budget: about 1,000 triangles per figure.
+- Shared rigs. All infantry use the `humanoid` rig and its clips (`idle`, `walk`, `attack`), so ~130 units need a handful of rigs (humanoid, rider, wheeled, tracked, ship, aircraft), not 130 animation sets.
+
+### Authoring
+
+Models are generated by Python scripts in `tools/models3d/` (standard library only), so they are original, diffable and reproducible.
+A unit is a short description: a rig, a body, and a list of kit pieces. A national variant swaps kit pieces.
+
+`python3 tools/models3d/build.py` writes every model. Hand-made models can be dropped in beside them if they follow the rules above.
+
+## Phases
+
+1. **Terrain** (this phase): terrain, water, fog, camera, picking, sprites and flags so the game is playable.
+2. **Billboards to props**: replace the remaining sprite improvements, resources and natural wonders with low-poly props.
+3. **Models**: early units first (Warrior, Settler, Scout, Worker, Archer), then by era.
+4. **Animation**: attack, death, idle variety, animals, smoke.
+5. **Lighting polish**: cheap shadows, colour grading, clouds.
