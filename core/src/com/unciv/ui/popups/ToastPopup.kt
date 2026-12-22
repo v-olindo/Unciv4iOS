@@ -2,6 +2,7 @@ package com.unciv.ui.popups
 
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.addRoundCloseButton
 import com.unciv.ui.components.input.ActivationTypes
@@ -46,7 +47,9 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
 
         // move it to the top so its not in the middle of the screen
         // has to be done after open() because open() centers the popup
-        y = stageToShowOn.height - (height + 20f)
+        // On a touch world screen it goes below the chip row instead of covering it
+        val worldScreen = if (GUI.isTouchPlatform) GUI.getWorldScreenIfActive()?.takeIf { it.stage === stageToShowOn } else null
+        y = if (worldScreen != null) worldScreen.getToastTop() - height else stageToShowOn.height - (height + 20f)
     }
 
     private fun startTimer() {

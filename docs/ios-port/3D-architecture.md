@@ -136,12 +136,15 @@ animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0
 Cities, wonders, improvements, roads and fields are textured. They have a vertex format and a shader (`BuildingShader`) of their own; light and shadows are the shared ones.
 
 - **Models** are copied into one mesh per chunk, so a city costs one draw call, and one more for the ground under it. 24 bytes per vertex: position, normal, texture coordinates, tint with ambient occlusion in alpha.
-- **Two levels of detail.** The simpler one is used below 62 pixels per world unit, which includes the default zoom of the sim: columns and battlements smaller than a pixel only flicker.
+- **Two levels of detail.** The simpler one is used below 62 pixels per world unit, which includes the default zoom of the sim, and then also in the shadow map: columns and battlements smaller than a pixel only flicker.
 - **One atlas**, 512 x 2048 (5.6 MB with mipmaps), on texture unit 5. Strips repeat sideways and never downwards, so no fract() and no seams.
 - **`Buildings.bin`** holds each model compressed by itself; it is unpacked when first shown.
 - **Names** are `culture/what@era`. Lookup: this culture from this era back to 1, then everybody (`common/`), then the plain name, then the Mediterranean.
-- **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Walls are the convex outline of all of it.
-- **Economy:** the same models without shadows between buildings and without gloss.
+- **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Everybody wants to live near the centre and near water, and nobody on a steep slope (`costOfLiving`). Walls, if the city has any, are the convex outline of all of it.
+- **Without walls** a town frays: lanes run out into the country with a few houses and gardens. The paving follows the houses, trodden earth outside and stones in the middle.
+- **Suburbs:** from era 4 and 13 people on, houses also stand on tiles next to the city that it owns, improved ones first (`TileDecorator.suburbOf`). Fields keep out of their way. This goes by what the viewer can see, not by which tiles are worked, which would give away another player's plans.
+- **Economy:** the same models without gloss. There and in Balanced, shadows between buildings are baked into their colours (`BuildingBatch.shade`).
+- **Zoom:** the 3D map goes up to 3.5 (`Map3DView.MAX_ZOOM`), the 2D map stays at its limit.
 
 ## Fights
 

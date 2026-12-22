@@ -2,7 +2,7 @@
 
 Audit item 14. Look and tokens: `Design-system.md`. Screenshots: `screenshots/diplomacy/`.
 
-**Idea:** you stand before someone. Their half of the screen is paper: a figure struck like a coin in their colours, their
+**Idea:** you stand before someone. Their half of the screen is paper: their portrait, their
 name, their words, and how they feel about you. Your half is the desk: what you know and what you can do.
 
 ## Landscape (phone: 1184 x 600 units, 1 unit = 0.62 pt)
@@ -51,7 +51,7 @@ name, their words, and how they feel about you. Your half is the desk: what you 
 
 ## City-states
 
-The figure is a walled city. The scale is influence, with marks at 30 (friend), 60 (ally) and the ally's own score. Quests and
+The figure is a painting of the city, one for each type. The scale is influence, with marks at 30 (friend), 60 (ally) and the ally's own score. Quests and
 benefits are cards in the facts area, the benefits you have now are lit.
 
 ## Rules
@@ -64,11 +64,16 @@ benefits are cards in the facts area, the benefits you have now are lit.
 
 ## Art slots
 
-Looked up in this order, mods included:
-1. `LeaderIcons/<leader name>` (the existing upstream slot): shown inside the coin.
-   A bust from the 3D renderer can use the same slot, best as a square with a transparent background.
-2. The struck figure from `tools/theme/build_scene.py`: `Theme/Leader*.png`, for city-states `Theme/City<type>*.png`
-   (temple, lighthouse, market hall, fortress, spires), or `Theme/City*.png` for types a mod adds.
+How a leader is shown, first match wins, mods included:
+1. `LeaderIcons/<leader name>` in an atlas, upstream's slot for mods: inside a coin in the nation's colours.
+2. `ExtraImages/LeaderIcons/<leader name>.jpg`: a painting, 640 x 640, in a frame. All leaders of the base rulesets have one. Upstream's Civilopedia looks in the same place.
+   Below 110 units: `ExtraImages/LeaderFaces/<leader name>.png`, 192 x 192, round, in a ring of the nation's colour.
+3. `Envoy`, the same two files: a hooded messenger painted in greys and tinted with the nation's colour, for leaders of mods.
+4. City-states: `ExtraImages/LeaderIcons/City-<type>.jpg`, a painting of the place for each of the five types. Below 110 units, the coin in the city's colours from
+   `tools/theme/build_scene.py`: `Theme/City<type>*.png` (temple, lighthouse, market hall, fortress, spires), or `Theme/City*.png` for types a mod adds.
+
+The paintings are made by `tools/portraits/`. `LeaderPortraits` keeps the last three loaded (2.2 MB of texture memory each); the faces stay loaded (0.2 MB each).
+Textures must be loaded in `act()` or a constructor, not in `draw()`: the batch of the UI keeps several textures bound and would show the wrong one.
 
 ## Code
 
@@ -78,7 +83,7 @@ New code is in `diplomacyscreen/scene/`. The parts without UI (`RelationshipSumm
 | File | What |
 | --- | --- |
 | `DiplomacyScene` | Layout, the row of civilizations, the paper, and what the desk shows |
-| `LeaderFigure` | The coin, the scale, and `LeaderStrip` for the popups in `AlertPopup` and `TradePopup` |
+| `LeaderFigure` | The painting, the coin for city-states, the scale, and `LeaderStrip` for the popups in `AlertPopup` and `TradePopup` |
 | `MajorCivDesk`, `CityStateDesk`, `TradeDesk` | Facts and actions |
 
 Mods can replace the paper with the skin element `DiplomacyScreen/Scene`, and the panels with `General/Panels/*`.

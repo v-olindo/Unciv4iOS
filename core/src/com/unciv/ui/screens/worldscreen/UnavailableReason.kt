@@ -1,6 +1,5 @@
 package com.unciv.ui.screens.worldscreen
 
-import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.unciv.logic.battle.Battle
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.battle.MapUnitCombatant
@@ -12,19 +11,11 @@ import com.unciv.models.UnitAction
 import com.unciv.models.UnitActionType
 import com.unciv.models.UpgradeUnitAction
 import com.unciv.models.ruleset.unique.UniqueType
-import com.unciv.ui.components.input.onActivation
-import com.unciv.ui.popups.ToastPopup
-import com.unciv.ui.screens.basescreen.BaseScreen
 import yairm210.purity.annotations.Readonly
 
-/** No disabled button without a reason: says why something on the world screen can't be done */
+/** No disabled button without a reason: says why something on the world screen can't be done.
+ *  Buttons show it with [dimWithReason][com.unciv.ui.theme.dimWithReason]. */
 object UnavailableReason {
-    /** Looks unavailable, but a tap says why */
-    fun Button.explain(reason: String, screen: BaseScreen) {
-        color.a = 0.45f
-        onActivation { ToastPopup(reason, screen) }
-    }
-
     /** Why [unit] has no attack on [target] */
     @Readonly
     fun forAttack(unit: MapUnit, target: Tile): String {
@@ -80,6 +71,9 @@ object UnavailableReason {
             UnitActionType.Sleep, UnitActionType.SleepUntilHealed -> "Already sleeping"
             UnitActionType.Pillage -> "Nothing to pillage here"
             UnitActionType.SetUp -> "Already set up"
+            UnitActionType.HurryBuilding, UnitActionType.HurryWonder -> "Only possible in one of your cities that can use it"
+            UnitActionType.ConductTradeMission -> "Only possible in city-state territory, while at peace"
+            UnitActionType.CreateImprovement -> "Cannot be built on this tile"
             else -> "Not possible here right now"
         }
     }

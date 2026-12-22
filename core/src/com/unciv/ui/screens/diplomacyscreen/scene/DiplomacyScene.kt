@@ -110,7 +110,7 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
                 button.background = style.rowSelected()
                 selectedCell = button
             }
-            val portrait = getPortrait(civ, iconSize - 6f)
+            val portrait = getPortrait(civ, iconSize)
             getStatusMark(civ)?.let {
                 portrait.addActor(it)
                 it.setPosition(portrait.width, 0f, Align.bottomRight)
@@ -133,8 +133,11 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
         }
     }
 
-    /** City-states show what they are good at. Their nation icons are all the same. */
-    private fun getPortrait(civ: Civilization, size: Float): Group {
+    /** Leaders show their face. City-states show what they are good at: their nation icons are all the same. */
+    private fun getPortrait(civ: Civilization, iconSize: Float): Group {
+        if (LeaderFigure.hasFace(civ.nation))
+            return Group().apply { setSize(iconSize, iconSize); addActor(LeaderFigure(civ.nation, iconSize)) }
+        val size = iconSize - 6f
         val icon = "CityStateIcons/${civ.nation.cityStateType}"
         if (!civ.isCityState || !ImageGetter.imageExists(icon)) return ImageGetter.getNationPortrait(civ.nation, size)
         return ImageGetter.getImage(icon).apply { color = civ.nation.getInnerColor() }
@@ -209,7 +212,7 @@ class DiplomacyScene(internal val screen: DiplomacyScreen, selected: Civilizatio
             paper.add(texts).width(width)
         } else {
             val width = paper.width - 40f
-            val figureSize = (paper.height * 0.5f).coerceAtMost(width)
+            val figureSize = (paper.height * 0.58f).coerceAtMost(width)
             paper.add(getFigure(civ, figureSize)).size(figureSize).padBottom(8f).row()
             val texts = Table()
             addTexts(texts, civ, spoken, width, Align.center)
