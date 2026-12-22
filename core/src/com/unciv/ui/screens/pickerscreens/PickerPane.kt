@@ -5,12 +5,15 @@ import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.SplitPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.ui.VerticalGroup
 import com.unciv.Constants
 import com.unciv.GUI
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.TrueIconTextButton
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.enable
 import com.unciv.ui.components.extensions.isEnabled
@@ -29,7 +32,7 @@ class PickerPane(
     /** A wrapper containing [rightSideButton]. You can add buttons, they will be arranged vertically */
     val rightSideGroup = VerticalGroup()
     /** A button on the lower right of [bottomTable] you can use for a "OK"-type action, starts disabled */
-    val rightSideButton = "".toTextButton()
+    val rightSideButton: TextButton = TrueIconTextButton()
 
     private val screenSplit = 0.85f
     private val minScreenSplit = 0.75f          // how far a long description may push the split up
@@ -48,6 +51,9 @@ class PickerPane(
     val splitPane = SplitPane(scrollPane, bottomTable, true, BaseScreen.skin)
 
     init {
+        val skinStrings = BaseScreen.skinStrings
+        if (skinStrings.hasOwnImage("General/PickerPane/BottomTable"))
+            bottomTable.background = skinStrings.getUiBackground("General/PickerPane/BottomTable")
         bottomTable.add(closeButton).pad(10f)
 
         descriptionLabel.wrap = true
@@ -56,6 +62,7 @@ class PickerPane(
         descriptionScroll = AutoScrollPane(descriptionWithPad, BaseScreen.skin)
         bottomTable.add(descriptionScroll).grow()
 
+        ThemeStyles.setPrimary(rightSideButton)
         rightSideButton.disable()
         rightSideGroup.addActor(rightSideButton)
 

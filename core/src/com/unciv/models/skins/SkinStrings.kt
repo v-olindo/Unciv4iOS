@@ -1,6 +1,7 @@
 package com.unciv.models.skins
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.NinePatch
 import com.badlogic.gdx.scenes.scene2d.utils.NinePatchDrawable
 import com.unciv.UncivGame
 import com.unciv.ui.images.ImageGetter
@@ -10,6 +11,7 @@ class SkinStrings(skin: String = UncivGame.Current.settings.skin) {
     val skinConfig = SkinCache[skin] ?: SkinConfig()
     private val fallbackSkinLocation = if (skinConfig.fallbackSkin != null) "Skins/${skinConfig.fallbackSkin}/" else null
     private val fallbackSkinConfig = SkinCache[skinConfig.fallbackSkin]
+    private val scaledNinePatches = HashMap<String, NinePatchDrawable>()
 
     // Default shapes must always end with "Shape" so the UiElementDocsWriter can identify them
     val roundedEdgeRectangleSmallShape = "roundedEdgeRectangle-small"
@@ -69,7 +71,7 @@ class SkinStrings(skin: String = UncivGame.Current.settings.skin) {
         }
         
         if (location != null) {
-            return ImageGetter.getNinePatch(location, tint)
+            return getScaledNinePatch(location, tint)
         }
 
         val fallbackLocationForDefault = fallbackSkinLocation + default
@@ -96,6 +98,25 @@ class SkinStrings(skin: String = UncivGame.Current.settings.skin) {
         }
         return ImageGetter.getNinePatch(fallbackLocation, fallbackTint)
     }
+
+    private fun getScaledNinePatch(location: String, tint: Color?): NinePatchDrawable {
+        if (skinConfig.imageScale == 1f) return ImageGetter.getNinePatch(location, tint)
+        val scaled = scaledNinePatches.getOrPut(location) {
+            val patch = NinePatch(ImageGetter.getNinePatch(location).patch)
+            patch.scale(skinConfig.imageScale, skinConfig.imageScale)
+            NinePatchDrawable(patch)
+        }
+        return if (tint == null) scaled else scaled.tint(tint)
+    }
+
+    /** Whether the skin itself, not its fallback, brings an image for [path] */
+    fun hasOwnImage(path: String): Boolean {
+        val image = skinConfig.skinVariants[path]?.image ?: path
+        return ImageGetter.ninePatchImageExists(skinLocation + image)
+    }
+
+    /** @return the color a skin defines under [name] in its `colors`, or [default] */
+    fun getNamedColor(name: String, default: Color): Color = skinConfig.colors[name] ?: default
 
     fun getUIColor(path: String, default: Color? = null) =
             skinConfig.skinVariants[path]?.tint

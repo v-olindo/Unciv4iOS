@@ -294,6 +294,7 @@ class WorldScreen(
         events.stopReceiving()
         statusButtons.dispose()
         mapHolder.map3d?.dispose()
+        mapHolder.veilLayer?.dispose()
         super.dispose()
     }
 

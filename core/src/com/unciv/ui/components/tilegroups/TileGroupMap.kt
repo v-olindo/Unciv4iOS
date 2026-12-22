@@ -19,6 +19,7 @@ import kotlin.math.min
  * @param T [TileGroup] or a subclass ([WorldTileGroup], [CityTileGroup])
  * @param tileGroups Source of [TileGroup]s to include, will be **iterated several times**.
  * @param tileGroupsToUnwrap For these, coordinates will be unwrapped using [TileMap.getUnwrappedPosition]
+ * @param fogLayer Optional layer drawn above terrain and borders but below everything the player has to read. Has to handle world wrap by itself.
  * @param terrainOverlayLayer Optional layer drawn above terrain, borders and improvements but below yields and units. Has to follow the positions of [tileGroups] by itself.
  */
 class TileGroupMap<T: TileGroup>(
@@ -26,7 +27,8 @@ class TileGroupMap<T: TileGroup>(
     tileGroups: Iterable<T>,
     val worldWrap: Boolean = false,
     tileGroupsToUnwrap: Set<T>? = null,
-    terrainOverlayLayer: Group? = null
+    terrainOverlayLayer: Group? = null,
+    fogLayer: Group? = null
 ): Group() {
 
     companion object {
@@ -168,6 +170,7 @@ class TileGroupMap<T: TileGroup>(
             terrainMapLayer,
             featureMapLayer,
             borderMapLayer,
+            fogLayer,
             resourceMapLayer,
             improvementMapLayer,
             terrainOverlayLayer,

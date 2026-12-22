@@ -40,6 +40,7 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
 import com.unciv.ui.screens.worldscreen.lens.LensMapLayer
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
+import com.unciv.ui.theme.PaperVeil
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
 import com.unciv.utils.launchOnGLThread
@@ -63,6 +64,10 @@ class WorldMapHolder(
     private lateinit var tileGroupMap: TileGroupMap<WorldTileGroup>
 
     internal lateinit var lensLayer: LensMapLayer
+        private set
+
+    /** Draws unexplored and unseen tiles as paper, if the UI skin has any */
+    internal var veilLayer: MapVeilLayer? = null
         private set
 
     lateinit var currentTileSetStrings: TileSetStrings
@@ -107,8 +112,9 @@ class WorldMapHolder(
         currentTileSetStrings = tileSetStrings
         val tileMapView = worldScreen.selectedGameView.tileMapView
         val tileGroupsNew = tileMap.values.map { WorldTileGroup(tileMapView.getTile(it), tileSetStrings) }
+        veilLayer = if (PaperVeil.isAvailable()) MapVeilLayer(tileGroupsNew, continuousScrollingX) else null
         lensLayer = LensMapLayer(tileGroupsNew, tileMap, tileSetStrings)
-        tileGroupMap = TileGroupMap(this, tileGroupsNew, continuousScrollingX, terrainOverlayLayer = lensLayer)
+        tileGroupMap = TileGroupMap(this, tileGroupsNew, continuousScrollingX, terrainOverlayLayer = lensLayer, fogLayer = veilLayer)
 
         for (tileGroup in tileGroupsNew) tileGroups[tileGroup.tileView] = tileGroup
 

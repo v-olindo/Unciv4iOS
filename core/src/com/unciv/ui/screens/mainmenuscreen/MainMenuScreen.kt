@@ -2,8 +2,13 @@
 
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
+import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.badlogic.gdx.scenes.scene2d.ui.Button.ButtonStyle
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Stack
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -60,6 +65,9 @@ import com.unciv.ui.screens.savescreens.QuickSave
 import com.unciv.ui.screens.worldscreen.BackgroundActor
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.mainmenu.WorldScreenMenuPopup
+import com.unciv.ui.theme.PaperVeil
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.ThemeTextures
 import com.unciv.utils.Concurrency
 import com.unciv.utils.ONLINE_MULTIPLAYER_UNAVAILABLE
 import com.unciv.utils.launchOnGLThread
@@ -70,7 +78,9 @@ import kotlin.math.ceil
 
 class MainMenuScreen: BaseScreen(), RecreateOnResize {
     private val backgroundStack = Stack()
-    private val singleColumn = isCrampedPortrait()
+    /** Portrait: title above, menu below. Otherwise both on the left, with the map to their right. */
+    private val isStacked = isNarrowerThan4to3()
+    private val chart = MenuChart()
 
     private val backgroundMapRuleset: Ruleset
     private var easterEggRuleset: Ruleset? = null  // Cache it so the next 'egg' can be found in Civilopedia
@@ -83,41 +93,53 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         const val mapFirstFadeTime = 0.3f
         const val mapReplaceDelay = 20f
         /** Inner size of the Civilopedia+Discord+Github buttons (effective size adds 2f for the thin circle) */
-        const val buttonsSize = 60f
+        const val buttonsSize = 54f
         /** Distance of the Civilopedia and Discord+Github buttons from the stage edges */
-        const val buttonsPosFromEdge = 30f
+        const val buttonsPosFromEdge = 16f
+        /** 44pt on an iPhone in landscape */
+        private const val menuButtonHeight = 72f
+        private const val menuButtonMinWidth = 226f
+        private const val menuButtonPad = 5f
+        private const val menuIconSize = 32f
+        private const val screenPad = 16f
+        private const val titleMaxWidth = 480f
+        /** The image is squeezed to a power of two */
+        private const val titleAspect = 0.33f
+        /** Of the background map, when it is part of the chart */
+        private const val mapZoom = 0.7f
     }
 
     /** Create one **Main Menu Button** including onClick/key binding
      *  @param text      The text to display on the button
      *  @param icon      The path of the icon to display on the button
      *  @param binding   keyboard binding
+     *  @param isPrimary The one action to stand out
      *  @param function  Action to invoke when the button is activated
      */
     private fun getMenuButton(
         text: String,
         icon: String,
         binding: KeyboardBinding = KeyboardBinding.None,
+        isPrimary: Boolean = false,
         function: () -> Unit
-    ): Table {
-        val table = Table().pad(15f, 30f, 15f, 30f)
-        table.background = skinStrings.getUiBackground(
-            "MainMenuScreen/MenuButton",
-            skinStrings.roundedEdgeRectangleShape,
-            skinStrings.skinConfig.baseColor
-        )
-        table.add(ImageGetter.getImage(icon)).size(50f).padRight(20f)
-        table.add(text.toLabel(fontSize = 30, alignment = Align.left)).expand().left().minWidth(200f)
-            .padTopDescent()
+    ): Button {
+        val path = "MainMenuScreen/MenuButton" + if (isPrimary) "Primary" else ""
+        val button = Button(ButtonStyle().apply {
+            up = skinStrings.getUiBackground(path, skinStrings.roundedEdgeRectangleShape, skinStrings.skinConfig.baseColor)
+        })
+        ThemeStyles.setBackground(button, path)
+        button.pad(0f, 16f, 0f, 14f)
 
-        table.touchable = Touchable.enabled
-        table.onActivation(binding = binding) {
+        val color = skinStrings.getUIFontColor(path) ?: ThemeStyles.headingColor
+        button.add(ImageGetter.getImage(icon, color)).size(menuIconSize).padRight(12f)
+        val label = text.toLabel(color, Constants.headingFontSize)
+        button.add(label).expandX().left().padTopDescent()
+
+        button.onActivation(binding = binding) {
             stopBackgroundMapGeneration()
             function()
         }
-
-        table.pack()
-        return table
+        return button
     }
 
     init {
@@ -128,6 +150,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         stage.addActor(backgroundStack)
         backgroundStack.setFillParent(false)
         updateBackgroundBounds()
+        if (PaperVeil.isAvailable()) stage.addActor(chart)
 
         // If we were in a mod, some of the resource images for the background map we're creating
         // will not exist unless we reset the ruleset and images
@@ -144,36 +167,26 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         }
         backgroundMapRuleset = easterEggRuleset ?: baseRuleset
 
-        // This is an extreme safeguard - should an invalid settings.tileSet ever make it past the
-        // guard in UncivGame.create, simply omit the background so the user can at least get to options
-        // (let him crash when loading a game but avoid locking him out entirely)
-        if (game.settings.tileSet in TileSetCache)
-            startBackgroundMapGeneration()
+        val buttons = ArrayList<Button>()
 
-        val column1 = Table().apply { defaults().pad(10f).fillX() }
-        val column2 = if (singleColumn) column1 else Table().apply { defaults().pad(10f).fillX() }
-
-        if (game.files.autosaves.autosaveExists()) {
-            val resumeTable = getMenuButton("Resume","OtherIcons/Resume", KeyboardBinding.Resume)
+        val canResume = game.files.autosaves.autosaveExists()
+        if (canResume) {
+            buttons += getMenuButton("Resume","OtherIcons/Resume", KeyboardBinding.Resume, isPrimary = true)
                 { resumeGame() }
-            column1.add(resumeTable).row()
         }
 
-        val quickstartTable = getMenuButton("Quickstart", "OtherIcons/Quickstart", KeyboardBinding.Quickstart)
+        buttons += getMenuButton("Quickstart", "OtherIcons/Quickstart", KeyboardBinding.Quickstart, isPrimary = !canResume)
             { quickstartNewGame() }
-        column1.add(quickstartTable).row()
 
-        val newGameButton = getMenuButton("Start new game", "OtherIcons/New", KeyboardBinding.StartNewGame) {
+        buttons += getMenuButton("Start new game", "OtherIcons/New", KeyboardBinding.StartNewGame) {
             game.pushScreen{ NewGameScreen() } 
         }
-        column1.add(newGameButton).row()
 
-        val loadGameTable = getMenuButton("Load game", "OtherIcons/Load", KeyboardBinding.MainMenuLoad) {
+        buttons += getMenuButton("Load game", "OtherIcons/Load", KeyboardBinding.MainMenuLoad) {
             game.pushScreen{ LoadGameScreen() }
         }
-        column1.add(loadGameTable).row()
 
-        val multiplayerTable = getMenuButton("Multiplayer", "OtherIcons/Multiplayer", KeyboardBinding.Multiplayer) {
+        buttons += getMenuButton("Multiplayer", "OtherIcons/Multiplayer", KeyboardBinding.Multiplayer) {
             if (game.platformCapabilities.onlineMultiplayer) {
                 game.pushScreen { MultiplayerScreen() }
             } else {
@@ -184,34 +197,62 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
                 }
             }
         }
-        column2.add(multiplayerTable).row()
 
-        val mapEditorScreenTable = getMenuButton("Map editor", "OtherIcons/MapEditor", KeyboardBinding.MapEditor) {
+        buttons += getMenuButton("Map editor", "OtherIcons/MapEditor", KeyboardBinding.MapEditor) {
             game.pushScreen{ MapEditorScreen() }
         }
-        column2.add(mapEditorScreenTable).row()
 
         if (game.platformCapabilities.onlineModManagement) {
-            val modsTable = getMenuButton("Mods", "OtherIcons/Mods", KeyboardBinding.ModManager) {
+            buttons += getMenuButton("Mods", "OtherIcons/Mods", KeyboardBinding.ModManager) {
                 game.pushScreen{ ModManagementScreen() }
             }
-            column2.add(modsTable).row()
         }
 
         val optionsTable = getMenuButton("Options", "OtherIcons/Options", KeyboardBinding.MainMenuOptions)
             { openOptionsPopup() }
         optionsTable.onLongPress { openOptionsPopup(withDebug = true) }
-        column2.add(optionsTable).row()
+        buttons += optionsTable
 
-        val table = Table().apply { defaults().pad(10f) }
-        table.add(column1)
-        if (!singleColumn) table.add(column2)
-        table.pack()
+        val menu = Table().apply { defaults().pad(menuButtonPad).height(menuButtonHeight).minWidth(menuButtonMinWidth).uniformX().fillX() }
+        // Down the first column, then the second
+        val rows = (buttons.size + 1) / 2
+        for (row in 0 until rows) {
+            menu.add(buttons[row])
+            buttons.getOrNull(row + rows)?.let { menu.add(it) }
+            menu.row()
+        }
+        menu.pack()
 
-        val scrollPane = AutoScrollPane(table)
-        scrollPane.setFillParent(true)
-        stage.addActor(scrollPane)
-        table.center(scrollPane)
+        val title = getTitle(menu.width.coerceAtMost(titleMaxWidth))
+        val menuPane = AutoScrollPane(menu)
+        menuPane.setOverscroll(false, false)
+        val menuHeight = menu.height.coerceAtMost(stage.height - title.height - 2 * screenPad - buttonsPosFromEdge - buttonsSize)
+        menuPane.setSize(menu.width, menuHeight)
+        if (isStacked) {
+            title.setPosition(stage.width / 2, stage.height - screenPad, Align.top)
+            menuPane.setPosition(stage.width / 2, buttonsPosFromEdge + buttonsSize + screenPad, Align.bottom)
+            chart.placeMap(stage.width / 2, (title.y + menuPane.top) / 2, stage.width * 0.88f, (title.y - menuPane.top) * 0.86f)
+            chart.compassX = stage.width - 120f
+            chart.compassY = menuPane.top + 70f
+        } else {
+            // Centered as one block in the height above the version line
+            val blockHeight = title.height + menuHeight + 12f
+            val top = (stage.height + buttonsPosFromEdge + buttonsSize + blockHeight) / 2
+            title.setPosition(screenPad + menu.width / 2, top, Align.top)
+            menuPane.setPosition(screenPad, top - blockHeight)
+            val left = menuPane.right
+            chart.placeMap(left + (stage.width - left) * 0.52f, stage.height * 0.57f, (stage.width - left) * 0.80f, stage.height * 0.76f)
+            chart.compassX = stage.width - 120f
+            chart.compassY = 105f
+        }
+        stage.addActor(title)
+        stage.addActor(menuPane)
+
+        // This is an extreme safeguard - should an invalid settings.tileSet ever make it past the
+        // guard in UncivGame.create, simply omit the background so the user can at least get to options
+        // (let him crash when loading a game but avoid locking him out entirely)
+        if (game.settings.tileSet in TileSetCache)
+            startBackgroundMapGeneration()
 
         globalShortcuts.add(KeyboardBinding.QuitMainMenu) {
             if (hasOpenPopups()) {
@@ -225,25 +266,24 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
             .apply { setAlignment(Align.center) }
             .surroundWithCircle(buttonsSize, color = skinStrings.skinConfig.baseColor)
             .apply { actor.y -= Fonts.getDescenderHeight(48) / 2 } // compensate font baseline
-            .surroundWithThinCircle(Color.WHITE)
+            .surroundWithThinCircle(ThemeStyles.lineColor(Color.WHITE))
         civilopediaButton.touchable = Touchable.enabled
         // Passing the binding directly to onActivation gives you a size 26 tooltip...
         civilopediaButton.onActivation { openCivilopedia() }
         civilopediaButton.keyShortcuts.add(KeyboardBinding.Civilopedia)
         civilopediaButton.addTooltip(KeyboardBinding.Civilopedia, 30f)
-        civilopediaButton.setPosition(buttonsPosFromEdge, buttonsPosFromEdge)
-        stage.addActor(civilopediaButton)
 
         val rightSideButtons = Table().apply { defaults().space(10f) }
+        rightSideButtons.add(civilopediaButton)
         val discordButton = ImageGetter.getImage("OtherIcons/Discord")
             .surroundWithCircle(buttonsSize, color = skinStrings.skinConfig.baseColor)
-            .surroundWithThinCircle(Color.WHITE)
+            .surroundWithThinCircle(ThemeStyles.lineColor(Color.WHITE))
             .onActivation { Gdx.net.openURI("https://discord.gg/GGGAn4SGT") }
         rightSideButtons.add(discordButton)
 
         val githubButton = ImageGetter.getImage("OtherIcons/Github")
             .surroundWithCircle(buttonsSize, color = skinStrings.skinConfig.baseColor)
-            .surroundWithThinCircle(Color.WHITE)
+            .surroundWithThinCircle(ThemeStyles.lineColor(Color.WHITE))
             .onActivation { Gdx.net.openURI(Constants.uncivRepoURL) }
         rightSideButtons.add(githubButton)
 
@@ -259,20 +299,22 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         }
 
         rightSideButtons.pack()
-        rightSideButtons.setPosition(stage.width - buttonsPosFromEdge, buttonsPosFromEdge, Align.bottomRight)
+        if (isStacked) rightSideButtons.setPosition(stage.width / 2, buttonsPosFromEdge, Align.bottom)
+        else rightSideButtons.setPosition(screenPad + menuButtonPad, buttonsPosFromEdge, Align.bottomLeft)
         stage.addActor(rightSideButtons)
 
         val displayVersion = game.displayBuildNumber
             ?.let { "{Version} ${UncivGame.VERSION.text} ($it)" }
             ?: "{Version} ${UncivGame.VERSION.text}"
-        val versionLabel = displayVersion.toLabel()
+        val versionLabel = displayVersion.toLabel(ThemeStyles.textColorOn("MainMenuScreen/Version"), 14)
         versionLabel.setAlignment(Align.center)
         val versionTable = Table()
         versionTable.background = skinStrings.getUiBackground("MainMenuScreen/Version",
             skinStrings.roundedEdgeRectangleShape, Color.DARK_GRAY.cpy().apply { a = 0.7f })
         versionTable.add(versionLabel)
         versionTable.pack()
-        versionTable.setPosition(stage.width / 2, 10f, Align.bottom)
+        if (isStacked) versionTable.setPosition(stage.width / 2, 0f, Align.bottom)
+        else versionTable.setPosition(rightSideButtons.right + 8f, buttonsPosFromEdge + buttonsSize / 2, Align.left)
         versionTable.touchable = Touchable.enabled
         versionTable.onClick {
             val popup = Popup(stage)
@@ -283,12 +325,26 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         stage.addActor(versionTable)
     }
 
+    /** The game's name, inked on the paper. Skins without paper get it in white over the map. */
+    private fun getTitle(width: Float): Actor {
+        val texture = ThemeTextures.get("Theme/Title.png")
+            ?: return "Unciv".toLabel(fontSize = 90)
+        val ink = if (PaperVeil.isAvailable()) ThemeStyles.textColorOn("MainMenuScreen/Version") else Color.WHITE
+        return Image(texture).apply {
+            color = ink
+            setSize(width, width * titleAspect)
+            touchable = Touchable.disabled
+        }
+    }
+
     private fun startBackgroundMapGeneration() {
         stopBackgroundMapGeneration()  // shouldn't be necessary as resize re-instantiates this class
         backgroundMapGenerationJob = Concurrency.run("ShowMapBackground") {
             // MapSize.Small has easily enough tiles to fill the entire background - unless the user sized their window to some extreme aspect ratio
-            val mapWidth = stage.width / TileGroupMap.groupHorizontalAdvance
-            val mapHeight = stage.height / TileGroupMap.groupSize
+            val visibleWidth = if (PaperVeil.isAvailable()) chart.mapBounds.width * 1.3f / mapZoom else stage.width
+            val visibleHeight = if (PaperVeil.isAvailable()) chart.mapBounds.height * 1.3f / mapZoom else stage.height
+            val mapWidth = visibleWidth / TileGroupMap.groupHorizontalAdvance
+            val mapHeight = visibleHeight / TileGroupMap.groupSize
             @Pure fun Float.scaleCoord(scale: Float) = ceil(this * scale).toInt().coerceAtLeast(6)
             // These scale values are chosen so that a common 4:3 screen minus taskbar gives the same as MapSize.Small
             val backgroundMapSize = MapSize(mapWidth.scaleCoord(.77f), mapHeight.scaleCoord(1f))
@@ -311,7 +367,12 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
                 ) {}
                 mapHolder.color = mapHolder.color.cpy()
                 mapHolder.color.a = 0f
-                backgroundStack.add(mapHolder)
+                if (PaperVeil.isAvailable()) {
+                    // The stack resizes its children without regard to their scale, so the zoomed map needs a parent in between
+                    mapHolder.setBounds(0f, 0f, backgroundStack.width, backgroundStack.height)
+                    mapHolder.zoom(mapZoom)
+                    backgroundStack.add(Group().apply { addActor(mapHolder) })
+                } else backgroundStack.add(mapHolder)
 
                 if (backgroundMapExists) {
                     mapHolder.addAction(Actions.sequence(
@@ -321,6 +382,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
                 } else {
                     backgroundMapExists = true
                     mapHolder.addAction(Actions.fadeIn(mapFirstFadeTime))
+                    chart.reveal()
                 }
             }
         }.apply {
@@ -420,8 +482,13 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         openCivilopedia(ruleset, link = link)
     }
 
+    override fun dispose() {
+        chart.dispose()
+        super.dispose()
+    }
+
     private fun updateBackgroundBounds() {
-        val bounds = (stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds
+        val bounds = if (PaperVeil.isAvailable()) chart.mapBounds else (stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds
         backgroundStack.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
     }
 

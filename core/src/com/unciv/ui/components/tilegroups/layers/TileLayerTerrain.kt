@@ -9,6 +9,7 @@ import com.unciv.logic.map.NeighborDirection
 import com.unciv.ui.components.tilegroups.TileGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.PaperVeil
 import yairm210.purity.annotations.Readonly
 import kotlin.random.Random
 
@@ -237,22 +238,24 @@ class TileLayerTerrain(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
         val tileView = tileGroup.tileView
         val colorPillagedTile = isViewable && tileView.isPillaged() && !usePillagedImprovementImage(tileView)
 
+        val fogColor = if (tileGroup.layerOverlay.fogIsDrawnByMap) PaperVeil.memoryTint else strings.tileSetConfig.fogOfWarColor
+
         val baseTerrainColor = when {
             colorPillagedTile && strings.tileSetConfig.useColorAsBaseTerrain -> tileView.getBaseTerrain()
                 .getColor().lerp(Color.BROWN, 0.6f)
             colorPillagedTile -> Color.WHITE.cpy().lerp(Color.BROWN, 0.6f)
             strings.tileSetConfig.useColorAsBaseTerrain && !isViewable -> tileView.getBaseTerrain()
-                .getColor().lerp(strings.tileSetConfig.fogOfWarColor, 0.6f)
+                .getColor().lerp(fogColor, 0.6f)
             strings.tileSetConfig.useColorAsBaseTerrain -> tileView.getBaseTerrain()
                 .getColor()
-            !isViewable -> Color.WHITE.cpy().lerp(strings.tileSetConfig.fogOfWarColor, 0.6f)
+            !isViewable -> Color.WHITE.cpy().lerp(fogColor, 0.6f)
             else -> Color.WHITE.cpy()
         }
 
         val color = when {
             colorPillagedTile -> Color.WHITE.cpy().lerp(Color.RED.cpy(), 0.5f)
             !isViewable -> Color.WHITE.cpy()
-                .lerp(strings.tileSetConfig.fogOfWarColor, 0.6f)
+                .lerp(fogColor, 0.6f)
             else -> Color.WHITE.cpy()
         }
 

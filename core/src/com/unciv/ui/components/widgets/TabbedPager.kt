@@ -30,6 +30,7 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 
 //TODO If keys are assigned, the widget is in a popup not filling stage width, and a button is
 // partially visible on the right end, the key tooltip will show outside the parent.
@@ -150,6 +151,7 @@ open class TabbedPager(
                     iconCell.size(iconSize)
                 iconCell.padRight(pager.headerPadding * 0.5f)
             }
+            ThemeStyles.setSelected(this, false, pager.highlightColor)
         }
         var buttonX = 0f
         var buttonW = 0f
@@ -387,7 +389,7 @@ open class TabbedPager(
         if (activePage != -1) {
             val page = pages[activePage]
             (page.content as? IPageExtensions)?.deactivated(activePage, page.caption, this)
-            page.button.color = Color.WHITE
+            ThemeStyles.setSelected(page.button, false, highlightColor)
             fixedContentScroll.actor = null
             page.scrollX = contentScroll.scrollX
             page.scrollY = contentScroll.scrollY
@@ -398,7 +400,7 @@ open class TabbedPager(
 
         if (index != -1) {
             val page = pages[index]
-            page.button.color = highlightColor
+            ThemeStyles.setSelected(page.button, true, highlightColor)
 
             if (page.scrollAlign != 0) {
                 if (Align.isCenterHorizontal(page.scrollAlign))

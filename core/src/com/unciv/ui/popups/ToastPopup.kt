@@ -2,12 +2,14 @@ package com.unciv.ui.popups
 
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.addRoundCloseButton
 import com.unciv.ui.components.input.ActivationTypes
 import com.unciv.ui.components.input.clearActivationActions
 import com.unciv.ui.components.widgets.ColorMarkupLabel
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.utils.Concurrency
 import com.unciv.utils.launchOnGLThread
 import kotlinx.coroutines.Job
@@ -32,7 +34,10 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
         setFillParent(false)
         onClick(::stayVisible) // or `touchable = Touchable.disabled` so you can operate what's behind
 
-        add(ColorMarkupLabel(message).apply {
+        val skinStrings = BaseScreen.skinStrings
+        innerTable.background = skinStrings.getUiBackground("General/ToastPopup", tintColor = skinStrings.skinConfig.baseColor.darken(0.5f))
+
+        add(ColorMarkupLabel(message, ThemeStyles.textColorOn("General/ToastPopup")).apply {
             wrap = true
             setAlignment(Align.center)
         }).width(stageToShowOn.width / 2)

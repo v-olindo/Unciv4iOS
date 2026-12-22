@@ -10,6 +10,8 @@ import android.graphics.fonts.FontStyle
 import android.graphics.fonts.SystemFonts
 import android.os.Build
 import androidx.annotation.RequiresApi
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.backends.android.AndroidApplicationBase
 import com.badlogic.gdx.graphics.Pixmap
 import com.unciv.UncivGame
 import com.unciv.ui.components.fonts.FontFamilyData
@@ -71,6 +73,15 @@ class AndroidFont : FontImplementation {
                     .setSystemFallback(name).build()
         }
         return Typeface.create(name, Typeface.NORMAL)
+    }
+
+    override fun createFromAsset(path: String, size: Int): FontImplementation {
+        val assets = (Gdx.app as AndroidApplicationBase).context.assets
+        return AndroidFont().also {
+            it.paint.textSize = size.toFloat()
+            it.paint.typeface = Typeface.createFromAsset(assets, path)
+            it.currentFontFamily = path
+        }
     }
 
     private fun createTypefaceCustom(path: String): Typeface {

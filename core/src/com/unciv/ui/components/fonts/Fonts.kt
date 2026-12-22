@@ -3,13 +3,16 @@ package com.unciv.ui.components.fonts
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.TextureRegion
+import com.unciv.Constants
 import com.unciv.GUI
 import com.unciv.UncivGame
+import com.unciv.models.skins.SkinConfig
 import com.unciv.ui.components.MayaCalendar
 import com.unciv.ui.components.extensions.getReadonlyPixmap
 import com.unciv.ui.components.fonts.Fonts.extractPixmapFromTextureRegion
 import com.unciv.ui.components.fonts.Fonts.font
 import com.unciv.ui.components.fonts.Fonts.fontImplementation
+import com.unciv.utils.Log
 import kotlin.math.ceil
 
 /**
@@ -38,19 +41,59 @@ object Fonts {
      * AND it means that our 'custom' emojis only need to be once size (50px) and they'll be rescaled for what's needed. */
     const val ORIGINAL_FONT_SIZE = 100f
     const val DEFAULT_FONT_FAMILY = ""
+    private const val themeLineSpacing = 1.12f
 
     lateinit var fontImplementation: FontImplementation
     lateinit var font: BitmapFont
-    
+
+    /** What [font] draws with: the skin's own font, or [fontImplementation] */
+    private var themeImplementation: FontImplementation? = null
+    val activeImplementation: FontImplementation get() = themeImplementation ?: fontImplementation
+
+    private var displayImplementation: FontImplementation? = null
+    private var displayFontOrNull: BitmapFont? = null
+    /** For headings and large numerals. The same as [font] unless the skin has a separate one. Only takes up memory once used. */
+    val displayFont: BitmapFont get() {
+        val implementation = displayImplementation ?: return font
+        return displayFontOrNull ?: implementation.getBitmapFont().also {
+            it.data.markupEnabled = true
+            it.data.down *= themeLineSpacing
+            displayFontOrNull = it
+        }
+    }
+
+    /** The font for text of a given size */
+    fun forSize(fontSize: Int) = if (fontSize >= Constants.headingFontSize) displayFont else font
+
+    private val assetFonts = HashMap<Pair<String, Int>, FontImplementation?>()
 
     /** This resets all cached font data in object Fonts.
      *  Do not call from normal code - reset the Skin instead: `BaseScreen.setSkin()`
      */
-    fun resetFont() {
+    fun resetFont(skinConfig: SkinConfig) {
         val settings = GUI.getSettings()
         fontImplementation.setFontFamily(settings.fontFamilyData, settings.getFontSize())
-        font = fontImplementation.getBitmapFont()
+        // A font the user chose beats the skin's
+        val useSkinFonts = settings.fontFamilyData == FontFamilyData.default
+        themeImplementation = if (useSkinFonts) getAssetFont(skinConfig.textFont, settings.getFontSize()) else null
+        displayImplementation = if (useSkinFonts) getAssetFont(skinConfig.displayFont, settings.getFontSize()) else null
+        displayFontOrNull = null
+        font = activeImplementation.getBitmapFont()
+        // Only moves the second and further lines apart, single lines stay as they are
+        if (themeImplementation != null) font.data.down *= themeLineSpacing
         font.data.markupEnabled = true
+    }
+
+    private fun getAssetFont(path: String?, size: Int): FontImplementation? {
+        if (path == null) return null
+        return assetFonts.getOrPut(path to size) {
+            try {
+                fontImplementation.createFromAsset(path, size)
+            } catch (ex: Exception) {
+                Log.error("Cannot load font $path, using the system font", ex)
+                null
+            }
+        }
     }
 
     /** Reduce the font list returned by platform-specific code to font families (plain variant if possible) */
@@ -68,7 +111,7 @@ object Fonts {
      * correct amount to shift the text element.
      */
     fun getDescenderHeight(fontSize: Int): Float {
-        val ratio = fontImplementation.getMetrics().run {
+        val ratio = activeImplementation.getMetrics().run {
             descent / height }
         // For whatever reason, undershooting the adjustment slightly
         // causes rounding to work better
@@ -84,7 +127,7 @@ object Fonts {
      */
     // From https://stackoverflow.com/questions/29451787/libgdx-textureregion-to-pixmap
     fun extractPixmapFromTextureRegion(textureRegion: TextureRegion): Pixmap {
-        val metrics = fontImplementation.getMetrics()
+        val metrics = activeImplementation.getMetrics()
         val boxHeight = ceil(metrics.height).toInt()
         val boxWidth = ceil(metrics.ascent * textureRegion.regionWidth / textureRegion.regionHeight).toInt()
         // In case the region's aspect isn't 1:1, scale the rounded-up width back to a height with unrounded aspect ratio

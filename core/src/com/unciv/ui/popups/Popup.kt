@@ -34,6 +34,7 @@ import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.WholeWindow
 import com.unciv.ui.screens.basescreen.UncivStage
 
 /**
@@ -223,13 +224,20 @@ open class Popup(
     }
 
     override fun drawBackground(batch: com.badlogic.gdx.graphics.g2d.Batch, parentAlpha: Float, x: Float, y: Float) {
-        val bounds = (stageToShowOn.viewport as? com.unciv.ui.screens.basescreen.SafeAreaViewport)?.drawingBounds
-        if (bounds == null || (bounds.x == 0f && bounds.y == 0f && bounds.width == stageToShowOn.width && bounds.height == stageToShowOn.height)) {
+        val background = background ?: return
+        if (width != stageToShowOn.width || height != stageToShowOn.height) {
             super.drawBackground(batch, parentAlpha, x, y)
             return
         }
-        batch.setColor(color.r, color.g, color.b, color.a * parentAlpha)
-        background?.draw(batch, x + bounds.x, y + bounds.y, bounds.width, bounds.height)
+        // Darken the unsafe areas of the screen too
+        val window = WholeWindow(stageToShowOn.viewport)
+        val projection = batch.projectionMatrix.cpy()
+        batch.projectionMatrix = window.projection // flushes
+        window.draw {
+            batch.setColor(color.r, color.g, color.b, color.a * parentAlpha)
+            window.bounds.run { background.draw(batch, x + this.x, y + this.y, width, height) }
+            batch.projectionMatrix = projection
+        }
     }
 
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {

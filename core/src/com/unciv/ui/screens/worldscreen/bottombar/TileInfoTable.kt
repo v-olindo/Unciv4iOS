@@ -50,7 +50,8 @@ class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.ski
             setSize(0f, 0f)
             return
         }
-        pad(5f)
+        // A framed background needs more room for the frame
+        pad(if (BaseScreen.skinStrings.hasOwnImage("WorldScreen/TileInfoTable")) 9f else 5f)
 
         add(getStatsTable(tileView)).left().row()
         val lines = TileDescription.toMarkup(tileView)
@@ -70,7 +71,7 @@ class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.ski
         }
 
         pack()
-        addBorderAllowOpacity(1f, Color.WHITE)
+        if (!BaseScreen.skinStrings.hasOwnImage("WorldScreen/TileInfoTable")) addBorderAllowOpacity(1f, Color.WHITE)
     }
 
     /** Lays the description out as wrapping rows of " · " separated entries instead of one entry per line */
@@ -124,5 +125,8 @@ class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.ski
         return table
     }
 
-    override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
+    override fun draw(batch: Batch?, parentAlpha: Float) {
+        // An image has a minimum size and would show even when this table has none
+        if (hasChildren()) super.draw(batch, parentAlpha)
+    }
 }

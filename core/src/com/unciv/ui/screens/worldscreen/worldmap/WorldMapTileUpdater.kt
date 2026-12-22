@@ -22,6 +22,8 @@ object WorldMapTileUpdater {
             tileGroup.update(civView)
         }
 
+        veilLayer?.update(civView)
+
         // Update the active lens
         lensLayer.update(lensOverlay, civView)
         for (lensTile in lensOverlay.tiles.values) {

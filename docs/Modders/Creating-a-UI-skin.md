@@ -6,7 +6,7 @@ In order to add a UI skin mod (yes, UI skins are just another type of mod), all 
 
 The game will then recognize the skin, and allow you to pick it in the options menu.
 
-Just like [tilesets](Creating-a-custom-tileset.md), UI skins can be used to alter the appearance of Unciv. Please note that UI skins do not support custom icons and fonts and not every UI element can be customized yet too.
+Just like [tilesets](Creating-a-custom-tileset.md), UI skins can be used to alter the appearance of Unciv. Please note that UI skins do not support custom icons and not every UI element can be customized yet too.
 
 We use so called 9.png (or Ninepatch) files for every skin image because UI elements need a way to be resized based on game window size and resolution. Ninepatch files can be created manually by adding black pixels around your custom images in a specific manner or by using [Android Studio's Draw 9-patch tool](https://developer.android.com/studio/write/draw9patch) or [this tool by romannurik](https://romannurik.github.io/AndroidAssetStudio/nine-patches.html) for example. You may also check if your favorite image creation tool supports nine patches itself to generate them more easily.
 
@@ -36,6 +36,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 <!--- DO NOT REMOVE OR MODIFY THIS LINE UI_ELEMENT_TABLE_REGION -->
 | Directory | Name | Default shape | Image |
 |---|:---:|:---:|---|
+| AnimatedMenu/ | Button | null | |
 | AnimatedMenu/ | Button | roundedEdgeRectangleMid | |
 | CityScreen/ | CityPickerTable | roundedEdgeRectangle | |
 | CityScreen/CitizenManagementTable/ | AvoidCell | null | |
@@ -64,9 +65,23 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | General/ | ExpanderTab | null | |
 | General/ | HealthBar | null | |
 | General/ | KeyCapturingButton | roundedEdgeRectangleSmall | |
+| General/ | List | null | |
 | General/ | TabbedPager | null | |
+| General/ | TextField | null | |
+| General/ | ToastPopup | null | |
 | General/ | Tooltip | roundedEdgeRectangle | |
 | General/ | TutorialCard | roundedEdgeRectangle | |
+| General/Button/ | Disabled | null | |
+| General/Button/ | Down | null | |
+| General/Button/ | NegativeDown | null | |
+| General/Button/ | NegativeOver | null | |
+| General/Button/ | NegativeUp | null | |
+| General/Button/ | Over | null | |
+| General/Button/ | PositiveDown | null | |
+| General/Button/ | PositiveOver | null | |
+| General/Button/ | PositiveUp | null | |
+| General/Button/ | Up | null | |
+| General/PickerPane/ | BottomTable | null | |
 | General/Popup/ | Background | null | |
 | General/Popup/ | InnerTable | null | |
 | LanguagePickerScreen/ | LanguageTable | null | |
@@ -76,7 +91,6 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | LoadGameScreen/ | Header | roundedEdgeRectangleSmall | |
 | LoadGameScreen/ | SavesPanel | roundedEdgeRectangleSmall | |
 | MainMenuScreen/ | Background | null | |
-| MainMenuScreen/ | MenuButton | roundedEdgeRectangle | |
 | MainMenuScreen/ | Version | roundedEdgeRectangle | |
 | MapEditor/MapEditorToolsDrawer/ | Handle | null | |
 | ModManagementScreen/ | Control | roundedEdgeRectangleSmall | |
@@ -173,6 +187,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/TopBar/ | ResourceTable | null | |
 | WorldScreen/TopBar/ | RightAttachment | roundedEdgeRectangle | |
 | WorldScreen/TopBar/ | StatsTable | null | |
+| WorldScreen/UnitTable/ | Inner | null | |
 | WorldScreenMusicPopup/TrackList/ | Down | null | |
 | WorldScreenMusicPopup/TrackList/ | Over | null | |
 | WorldScreenMusicPopup/TrackList/ | Up | null | |
@@ -235,6 +250,31 @@ A color defined with normalized RGBA values. Default value: null
 The tint all skinVariants should use if not explicitly specified in a skinVariant.
 If you mostly use colored images set this to white (`{"r": 1, "g": 1, "b": 1, "a": 1}`) to get
 the correct colors.
+
+### imageScale
+
+A float value. Default value: 1
+
+Size of the skin's images on screen. Use 0.5 for images drawn at twice the resolution, which look sharper on phones.
+
+### textFont, displayFont
+
+Paths of font files (ttf) that are part of the game's assets. Default value: null, meaning the system font.
+
+`displayFont` is for headings and large numbers. A font the player selects in the options replaces both. Fonts from mods are not supported here.
+
+### backdrop, mapPaper
+
+Paths of images, relative to the mod or to the game's assets. Default value: null
+
+`backdrop` is tiled behind every screen. `mapPaper` is tiled over unexplored parts of the map and also gives explored but unseen parts the look of a drawing.
+Use images that tile seamlessly with a width and height that are powers of two.
+
+### colors
+
+Colors by name. Default value: empty
+
+Replaces the colors of the same name from `Skin.json`, and those that the game's default skin defines, for example `text`, `line`, `good`, `bad` or `brass-200` (headings).
 
 ### skinVariants
 
