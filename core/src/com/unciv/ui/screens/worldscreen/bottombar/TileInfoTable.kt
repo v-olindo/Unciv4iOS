@@ -55,7 +55,10 @@ class TileInfoTable(private val worldScreen: WorldScreen) : Table(BaseScreen.ski
         add(getStatsTable(tileView)).left().row()
         val lines = TileDescription.toMarkup(tileView)
         val details =
-            if (Display.isPhoneSized()) renderCompact(lines)
+            // Phones: terrain only. City, production and units are on the map and in the long-press card
+            if (Display.isPhoneSized()) renderCompact(
+                TileDescription.toMarkup(tileView, hideUnits = true).dropWhile { !it.link.startsWith("Terrain/") }
+            )
             else MarkupRenderer.render(lines, padding = 0f, iconDisplay = IconDisplay.None) {
                 worldScreen.openCivilopedia(it)
             }

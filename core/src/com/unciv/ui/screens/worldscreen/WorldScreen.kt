@@ -111,6 +111,13 @@ class WorldScreen(
     private val viewingCiv: Civilization,
     restoreState: RestoreState? = null
 ) : BaseScreen(useFullScreenLayout = true) {
+    private companion object {
+        /** Height of the next turn button when it has a second line */
+        const val twoLineStatusHeight = 95f
+        /** Share of the stage width the notification column may take */
+        const val notificationWidthOfStage = 0.34f
+    }
+
     /** When set, causes the screen to update in the next [render][render] event */
     var shouldUpdate = false
 
@@ -553,7 +560,12 @@ class WorldScreen(
 
         updateGameplayButtons()
 
-        val coveredNotificationsTop = stage.height - statusButtons.y
+        // The next turn button may grow to two lines before it is next positioned, so keep that space free
+        var coveredNotificationsTop = stage.height -
+            minOf(statusButtons.y, statusButtons.y + statusButtons.height - twoLineStatusHeight)
+        // An expanded tutorial banner can reach into the notification column
+        if (tutorialTaskTable.isVisible && tutorialTaskTable.right > stage.width * (1f - notificationWidthOfStage))
+            coveredNotificationsTop = maxOf(coveredNotificationsTop, stage.height - tutorialTaskTable.y)
         var coveredNotificationsBottom = bottomTileInfoTable.y + bottomTileInfoTable.height
         if (game.settings.showMinimap && isTileInfoBesideMinimap())
             coveredNotificationsBottom = minimapWrapper.y + minimapWrapper.height
@@ -587,7 +599,9 @@ class WorldScreen(
                 rightEdge - bottomTileInfoTable.width, safeArea.y + minimapWrapper.height + 5f)
         }
         // The battle table needs the bottom of a phone screen, and shows the more relevant information
-        bottomTileInfoTable.isVisible = uiEnabled && !(Display.isPhoneSized() && battleTable.isVisible)
+        // (an empty box must be hidden, its background would still draw as a tiny square)
+        bottomTileInfoTable.isVisible = uiEnabled && bottomTileInfoTable.hasChildren() &&
+            !(Display.isPhoneSized() && battleTable.isVisible)
     }
 
     @Readonly
