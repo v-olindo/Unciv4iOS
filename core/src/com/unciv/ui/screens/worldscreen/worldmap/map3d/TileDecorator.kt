@@ -18,7 +18,7 @@ import kotlin.math.sin
 
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
-internal class ChunkScenery(val props: List<Mesh>, val details: List<Mesh>, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters) {
+internal class ChunkScenery(val props: List<Mesh>, val details: List<Mesh>, val decals: Mesh?, val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>) {
     fun dispose() {
         for (mesh in props + details) mesh.dispose()
         decals?.dispose()
@@ -36,8 +36,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private lateinit var props: PropBuilder
     private lateinit var details: PropBuilder
     private lateinit var flora: Flora
+    private lateinit var improvements: Improvements
     private lateinit var decals: DecalBuilder
     private lateinit var sprites: BillboardBatch
+    private lateinit var herds: ArrayList<Herd>
     private val random get() = site.random
     private val tile get() = site.tile
 
@@ -78,6 +80,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** Typical height of the trees or houses on a tile */
     fun canopyHeight(view: TileView) = when {
         view.isCityCenter() -> 0.35f
+        view.naturalWonder != null && view.isLand -> 0.45f
         Constants.forest in view.terrainFeatures || Constants.jungle in view.terrainFeatures -> 0.45f
         else -> 0f
     }
@@ -86,16 +89,18 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings): ChunkScenery {
         props = PropBuilder()
+        decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
         flora = Flora(site, props, details)
-        decals = DecalBuilder(field, grid)
+        improvements = Improvements(site, props, details, decals)
         sprites = BillboardBatch()
+        herds = ArrayList()
         sprites.begin()
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
         sprites.finish()
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), decals.toMesh(), sprites, props.shadows, herds)
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
@@ -108,7 +113,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             CityBuilder(site, props, details, decals).build(view.owningCity()!!)
             return
         }
-        if (view.naturalWonder != null && !field.shapesWonder(view.naturalWonder!!))
+        if (view.naturalWonder != null && !NaturalWonders(site, props, details).build(view.naturalWonder!!))
             addSprite(strings.orFallback { getTile(view.naturalWonder!!) }, scale = 1f)
 
         val showImprovements = UncivGame.Current.settings.showPixelImprovements
@@ -135,13 +140,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** @return false if there is no low-poly version */
     private fun addResource(name: String): Boolean {
+        Species.of(name)?.let {
+            herds.add(Herd(tile, it))
+            return true
+        }
         when (name) {
-            "Cattle" -> herd(3, 0.17f, Paint(0.50f, 0.31f, 0.18f), Paint(0.80f, 0.72f, 0.60f))
-            "Horses" -> herd(3, 0.18f, Paint(0.42f, 0.24f, 0.13f))
-            "Sheep" -> herd(4, 0.13f, Paint(0.93f, 0.91f, 0.85f), Paint(0.25f, 0.22f, 0.20f))
-            "Deer" -> herd(3, 0.15f, Paint(0.62f, 0.42f, 0.24f))
-            "Bison" -> herd(3, 0.20f, Paint(0.30f, 0.20f, 0.13f))
-            "Ivory" -> herd(2, 0.27f, Paint(0.55f, 0.53f, 0.52f))
             "Stone" -> boulders(6, Flora.STONE)
             "Marble" -> boulders(5, Paint(0.94f, 0.93f, 0.90f))
             "Iron" -> boulders(5, Paint(0.55f, 0.32f, 0.24f))
@@ -169,6 +172,27 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             "Crab" -> afloat(4) { x, z -> props.blob(x, -0.03f, z, 0.055f, 0.07f, 6, Paint(0.80f, 0.32f, 0.18f)) }
             "Whales" -> afloat(2) { x, z -> fish(x, z, 0.32f, Paint(0.22f, 0.29f, 0.36f)) }
             "Pearls" -> afloat(5) { x, z -> props.blob(x, -0.02f, z, 0.045f, 0.06f, 6, Paint(0.96f, 0.93f, 0.92f)) }
+            "Cocoa" -> scatter(7, 0.5f) { localX, localZ ->
+                at(localX, localZ) { x, y, z ->
+                    props.broadleaf(x, y, z, 0.28f, Flora.JUNGLE_LIGHT, angle(), random)
+                    for (i in 0..2) details.blob(x + cos(i * 2.1f) * 0.06f, y + 0.07f, z + 0.03f + sin(i * 2.1f) * 0.05f, 0.016f, 0.045f, 5, Paint(0.66f, 0.34f, 0.14f))
+                }
+            }
+            "Oil" -> {
+                val slick = MeshWriter.packBytes(0.06f, 0.05f, 0.06f, 0.92f)
+                scatter(4, 0.40f) { localX, localZ ->
+                    decals.disc(tile, localX * 0.8f, localZ * 0.8f, site.between(0.09f, 0.17f), slick, MeshWriter.packBytes(0.10f, 0.08f, 0.09f, 0f))
+                    if (!field.isWater(tile)) at(localX * 0.8f, localZ * 0.8f) { x, y, z -> details.blob(x, y - 0.01f, z, 0.035f, 0.03f, 7, Paint(0.12f, 0.11f, 0.12f)) }
+                }
+            }
+            "Uranium" -> {
+                boulders(4, Paint(0.36f, 0.38f, 0.34f))
+                scatter(7, 0.42f) { localX, localZ ->
+                    at(localX * 0.85f, localZ * 0.85f) { x, y, z ->
+                        for (i in 0..1) props.cone(x + i * 0.04f, y - 0.01f, z, 0.026f, 0.006f, site.between(0.08f, 0.15f), 5, Paint(0.52f, 0.92f, 0.28f), 0.3f, i.toFloat())
+                    }
+                }
+            }
             else -> return false
         }
         return true
@@ -184,10 +208,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.blob(x, -size * 0.25f, z, size * 0.42f, size * 0.55f, 6, paint)
         props.blob(x - cos(turn) * size * 0.45f, -size * 0.25f, z + sin(turn) * size * 0.45f, size * 0.24f, size * 0.42f, 5, paint.shade(0.95f))
         props.cone(x - cos(turn) * size * 0.95f, -0.01f, z + sin(turn) * size * 0.95f, size * 0.05f, size * 0.17f, size * 0.36f, 3, paint.shade(0.85f), 0.3f, turn)
-    }
-
-    private fun herd(count: Int, size: Float, coat: Paint, head: Paint = coat) = scatter(count, 0.45f) { localX, localZ ->
-        at(localX * 0.8f, localZ * 0.8f) { x, y, z -> props.animal(x, y, z, size, angle(), coat, head) }
     }
 
     private fun boulders(count: Int, paint: Paint) = scatter(count, 0.42f) { localX, localZ ->
@@ -207,13 +227,26 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** @return false if there is no low-poly version */
     private fun addImprovement(name: String, view: TileView, resource: String?): Boolean {
-        // Pillaged improvements keep their sprite, which shows the damage
-        if (view.improvementIsPillaged) return false
+        if (view.improvementIsPillaged) {
+            // The same, but burnt, and still smoking
+            props.charring = 0.72f
+            details.charring = 0.72f
+            val isBuilt = buildImprovement(name, view, resource)
+            props.charring = 0f
+            details.charring = 0f
+            if (isBuilt) for (i in 0..1) at(-0.25f + i * 0.52f, -0.34f + i * 0.12f) { x, y, z -> improvements.smoke(x, y + 0.05f, z, 5, Paint(0.30f, 0.28f, 0.27f)) }
+            return isBuilt
+        }
+        return buildImprovement(name, view, resource)
+    }
+
+    private fun buildImprovement(name: String, view: TileView, resource: String?): Boolean {
         val improvement = view.getRuleset().tileImprovements[name] ?: return false
         when {
             improvement.isBarbarianCampEquivalent() -> encampment()
             improvement.isAncientRuinsEquivalent() -> ruins()
-            name == "Farm" -> farm(view.baseTerrain == Constants.desert)
+            improvements.build(name) -> {}
+            name == "Farm" -> farm(view.baseTerrain == Constants.desert, view.improvementIsPillaged)
             name == "Mine" -> at(-0.05f, -0.48f) { x, y, z ->
                 props.blob(x - 0.05f, y - 0.08f, z - 0.10f, 0.38f, 0.42f, 7, Flora.STONE.shade(0.85f), 0.3f)
                 props.box(x, y - 0.02f, z + 0.24f, 0.24f, 0.24f, 0.10f, 0f, Paint(0.10f, 0.08f, 0.07f))
@@ -273,7 +306,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             gable(x, y - 0.01f, z, size, size * 0.8f, size * 0.9f, turn, paint, paint.shade(0.55f))
         }
 
-    private fun farm(isIrrigated: Boolean) {
+    private fun farm(isIrrigated: Boolean, isBurnt: Boolean) {
         // Fields of furrows lying in different directions around the centre
         for (i in 0 until 5) {
             val direction = i * 2 * PI.toFloat() / 5 + 0.35f
@@ -284,7 +317,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val alongZ = sin(furrow)
             val ripe = random.nextFloat()
             for (row in -2..2) {
-                val shade = if (row % 2 == 0) 1f else 0.80f
+                val shade = (if (row % 2 == 0) 1f else 0.80f) * (if (isBurnt) 0.36f else 1f)
                 val color = MeshWriter.packBytes(
                     mix(0.44f, 0.80f, ripe) * shade, mix(0.58f, 0.66f, ripe) * shade, mix(0.20f, 0.27f, ripe) * shade, if (isIrrigated) 1f else 0.92f
                 )

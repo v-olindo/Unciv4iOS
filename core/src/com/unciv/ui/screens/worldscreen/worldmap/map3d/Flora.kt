@@ -107,8 +107,9 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
     private fun openLand(view: TileView, hasClearing: Boolean) {
         val isGreen = view.baseTerrain == Constants.grassland || view.baseTerrain == Constants.plains
         val isDry = view.baseTerrain == Constants.plains
-        site.scatter(6, 0.50f) { localX, localZ ->
-            site.at(localX, localZ) { x, y, z ->
+        site.scatter(11, 0.42f, 1.02f) { localX, localZ ->
+            // In drifts, with bare ground between them
+            if (Noise3D.fractal((site.x + localX) * 0.8f, (site.z + localZ) * 0.8f, 92, 2) > 0.50f) site.at(localX, localZ) { x, y, z ->
                 val roll = random.nextFloat()
                 when {
                     isGreen && roll < 0.62f -> details.bush(x, y, z, site.between(0.035f, 0.075f), (if (isDry) OLIVE else OAK).shade(1.12f), random)
@@ -117,8 +118,9 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
                 }
             }
         }
-        if (!isGreen || hasClearing || !site.chance(0.38f)) return
-        site.scatter(random.nextInt(1, 4), 0.62f, 0.86f) { localX, localZ ->
+        val lushness = Noise3D.value(site.x * 0.45f, site.z * 0.45f, 93)
+        if (!isGreen || hasClearing || lushness < 0.60f) return
+        site.scatter(1 + ((lushness - 0.6f) * 10).toInt(), 0.58f, 0.96f) { localX, localZ ->
             site.at(localX, localZ) { x, y, z ->
                 val size = site.between(0.24f, 0.36f)
                 if (site.latitude > 0.62f) props.conifer(x, y, z, size * 1.2f, PINE, site.angle(), 0f)

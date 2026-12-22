@@ -43,7 +43,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val grass: Float = 0f, val sand: Float = 0f, val rock: Float = 0f, val snow: Float = 0f,
     )
 
-    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Mesa, Crater }
+    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Crater, Island, Plinth }
 
     private val looks = arrayOfNulls<Look>(grid.size)
     private val reliefs = Array(grid.size) { Relief.Flat }
@@ -125,14 +125,13 @@ class TerrainField(private val grid: HexGrid3D) {
         return when {
             Constants.ice in features -> Relief.Ice
             ATOLL in features -> Relief.Atoll
-            tile.naturalWonder in PEAKS -> Relief.Mountain
-            tile.naturalWonder in MESAS -> Relief.Mesa
-            tile.naturalWonder in CRATERS -> Relief.Crater
-            tile.naturalWonder in WONDER_LAKES -> Relief.Lake
+            tile.naturalWonder == "Barringer Crater" -> Relief.Crater
+            tile.naturalWonder == "Lake Victoria" -> Relief.Lake
+            tile.naturalWonder == "Krakatoa" -> Relief.Island
             tile.baseTerrain == Constants.ocean -> Relief.Ocean
             tile.baseTerrain == LAKES -> Relief.Lake
             tile.isWater -> Relief.Coast
-            tile.naturalWonder != null -> Relief.Flat // drawn as a sprite standing on the tile
+            tile.naturalWonder != null -> Relief.Plinth // for a model or sprite to stand on
             tile.baseTerrain == Constants.mountain -> Relief.Mountain
             Constants.hill in features -> Relief.Hill
             OASIS in features -> Relief.Oasis
@@ -148,8 +147,9 @@ class TerrainField(private val grid: HexGrid3D) {
             Relief.Ocean -> DEEP
             Relief.Lake -> LAKE
             Relief.Mountain -> MOUNTAIN
-            Relief.Mesa -> RED_ROCK
             Relief.Crater -> CRATER
+            Relief.Island -> SHALLOWS
+            Relief.Plinth -> WONDER_GROUNDS[tile.naturalWonder] ?: LOOKS[tile.baseTerrain] ?: moddedLook(tile)
             else -> LOOKS[tile.baseTerrain] ?: moddedLook(tile)
         }
         val features = tile.terrainFeatures
@@ -178,12 +178,9 @@ class TerrainField(private val grid: HexGrid3D) {
         return Look(color.r * 0.85f, color.g * 0.85f, color.b * 0.85f, grass = 0.5f, sand = 0.3f)
     }
 
-    /** Whether the land itself shows this natural wonder. The others need their sprite. */
-    fun shapesWonder(name: String) = name in PEAKS || name in MESAS || name in CRATERS || name in WONDER_LAKES
-
     /** Whether it throws a shadow worth looking for */
     fun isHigh(tile: Int) = when (reliefs[tile]) {
-        Relief.Mountain, Relief.Mesa, Relief.Hill, Relief.Crater -> true
+        Relief.Mountain, Relief.Hill, Relief.Crater -> true
         else -> false
     }
 
@@ -275,7 +272,8 @@ class TerrainField(private val grid: HexGrid3D) {
             val detail = 1 - abs(2 * fineNoise(x, z, 25) - 1)
             0.2f + weight * (0.45f + 0.65f * ridge + 0.30f * detail + 0.55f * max(0f, 1 - distance))
         }
-        Relief.Mesa -> 0.14f + 0.62f * smoothStep(0.74f, 0.52f, distance + 0.35f * (hillNoise(x, z, 31) - 0.5f)) + 0.05f * fineNoise(x, z, 32)
+        Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
+        Relief.Plinth -> 0.14f
         Relief.Crater -> 0.14f + 0.42f * smoothStep(0.34f, 0.04f, abs(distance - 0.52f)) - 0.09f * smoothStep(0.5f, 0.1f, distance) + 0.06f * fineNoise(x, z, 33)
         Relief.Coast -> -0.16f - 0.04f * hillNoise(x, z, 26)
         Relief.Ocean -> -0.62f
@@ -329,15 +327,6 @@ class TerrainField(private val grid: HexGrid3D) {
         /** Distance at which a river stops shaping its banks */
         const val RIVER_REACH = 0.42f
 
-        private val PEAKS = hashSetOf(
-            "Mount Fuji", "Krakatoa", "Mount Kilimanjaro", "Mount Kailash", "Mount Sinai", "Sri Pada", "Cerro de Potosi",
-            "Rock of Gibraltar", "King Solomon's Mines"
-        )
-        private val MESAS = hashSetOf("Grand Mesa", "Uluru")
-        private val CRATERS = hashSetOf("Barringer Crater")
-        private val WONDER_LAKES = hashSetOf("Lake Victoria")
-
-        private val RED_ROCK = Look(0.72f, 0.38f, 0.22f, rock = 0.8f)
         private val CRATER = Look(0.60f, 0.48f, 0.34f, rock = 0.7f)
         private val SHALLOWS = Look(0.74f, 0.68f, 0.48f, sand = 1f)
         private val DEEP = Look(0.30f, 0.34f, 0.36f, sand = 0.4f)
@@ -351,5 +340,17 @@ class TerrainField(private val grid: HexGrid3D) {
             Constants.tundra to Look(0.47f, 0.465f, 0.39f, grass = 0.5f, rock = 0.3f, snow = 0.12f),
             Constants.snow to Look(0.76f, 0.80f, 0.86f, snow = 1f),
         )
+
+        /** Natural wonders turn into mountains or plains in the ruleset, whatever land they lie in */
+        private val WONDER_GROUNDS = LOOKS.let { looks ->
+            val grass = looks[Constants.grassland]!!
+            val plains = looks[Constants.plains]!!
+            val desert = looks[Constants.desert]!!
+            hashMapOf(
+                "Mount Fuji" to grass, "Mount Kilimanjaro" to plains, "Mount Kailash" to looks[Constants.tundra]!!, "Mount Sinai" to desert, "Sri Pada" to grass,
+                "Cerro de Potosi" to plains, "Rock of Gibraltar" to grass, "Grand Mesa" to plains, "Uluru" to Look(0.70f, 0.42f, 0.26f, sand = 0.9f),
+                "Old Faithful" to Look(0.66f, 0.62f, 0.50f, sand = 0.4f, rock = 0.2f), "King Solomon's Mines" to plains, "El Dorado" to grass, "Fountain of Youth" to grass
+            )
+        }
     }
 }

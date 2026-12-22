@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture.TextureFilter
+import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
@@ -54,6 +55,8 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
     /** Units and markers; refilled by the view */
     val sprites = BillboardBatch()
     val shadows = BillboardBatch()
+    private val fauna = Fauna(grid, field)
+    private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
     private val groundBuilder = TerrainChunkBuilder(grid, field)
     private val decorator = TileDecorator(grid, field)
@@ -137,6 +140,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
 
     /** Height of the visible ground at a tile's centre. Unexplored land is flat. */
     fun groundHeight(tile: Int, sample: TerrainField.Sample) = if (fog.isExplored(tile)) field.groundHeight(tile, sample) else 0f
+
+    private fun updateFauna(time: Float, isCoarse: Boolean) {
+        visibleHerds.clear()
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
+        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, TextureRegion(softDot))
+    }
 
     private val partings = FloatArray(grid.size)
     /** Lets woods make way where units stand, and close again behind them.
@@ -264,6 +273,12 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             if (!isCoarse) for (mesh in scenery.details) render(mesh, props, 0, mesh.numIndices)
         }
 
+        updateFauna(time, isCoarse)
+        fauna.mesh?.let {
+            props.setUniformf("u_offsetX", 0f)
+            render(it, props, 0, it.numIndices)
+        }
+
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
         arrows.mesh?.let {
@@ -279,6 +294,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
         images.setUniformf("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         images.setUniformf("u_offsetX", 0f)
         stats.drawCalls += shadows.draw(images)
+        stats.drawCalls += fauna.shadows.draw(images)
         forEachVisible(images) { chunk -> chunk.scenery?.let { stats.drawCalls += it.sprites.draw(images) } }
 
         gl.glDepthMask(true)
@@ -407,7 +423,7 @@ internal class Map3DScene private constructor(private val key: String, gameInfo:
             chunk.ground?.dispose()
             chunk.scenery?.dispose()
         }
-        for (disposable in listOf(models, sprites, shadows, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop)) disposable.dispose()
+        for (disposable in listOf(models, sprites, shadows, fauna, shaders, fog, paint, shadowMask, arrows, detail, softDot, backdrop)) disposable.dispose()
     }
 
     companion object {
