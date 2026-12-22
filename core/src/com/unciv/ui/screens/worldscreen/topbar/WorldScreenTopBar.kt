@@ -26,6 +26,7 @@ import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.worldscreen.BackgroundActor
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.mainmenu.WorldScreenMenuPopup
+import com.unciv.utils.Display
 import kotlin.math.max
 
 
@@ -70,6 +71,9 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
     private val overviewButton = OverviewAndSupplyTable(worldScreen)
     private val leftFiller: BackgroundActor
     private val rightFiller: BackgroundActor
+    private val topInsetFiller: BackgroundActor
+    /** Replaces all of the above on phone-sized screens */
+    private val compact = if (Display.isPhoneSized()) WorldScreenTopBarCompact(worldScreen) else null
     private var baseHeight = 0f
 
     companion object {
@@ -92,10 +96,16 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
         leftFiller = BackgroundActor(leftFillerBG, Align.topLeft)
         val rightFillerBG = BaseScreen.skinStrings.getUiBackground("WorldScreen/TopBar/RightAttachment", BaseScreen.skinStrings.roundedEdgeRectangleShape, backColor)
         rightFiller = BackgroundActor(rightFillerBG, Align.topRight)
+        topInsetFiller = BackgroundActor(statsTable.background!!, Align.topLeft)
     }
 
     internal fun update(civInfo: Civilization) {
         setLayoutEnabled(false)
+        if (compact != null) {
+            updateCompact(compact, civInfo)
+            setLayoutEnabled(true)
+            return
+        }
         statsTable.update(civInfo)
         resourceTable.update(civInfo)
         selectedCivTable.update(worldScreen)
@@ -106,9 +116,29 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
 
     internal fun getYForTutorialTask(): Float = y + height - baseHeight
 
+    private fun updateCompact(compact: WorldScreenTopBarCompact, civInfo: Civilization) {
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        compact.update(
+            civInfo,
+            insetLeft = safeArea.x,
+            insetTop = stage.height - safeArea.y - safeArea.height,
+            insetRight = stage.width - safeArea.x - safeArea.width
+        )
+        clear()
+        add(compact).width(stage.width)
+        setSize(stage.width, prefHeight)
+        setPosition(0f, stage.height - prefHeight)
+        baseHeight = height
+    }
+
     /** Performs the layout tricks mentioned in the class Kdoc */
     private fun updateLayout() {
         val targetWidth = stage.width
+        // With "Extend to fullscreen", the bar spans the screen but its content stays in the safe area
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        val leftInset = safeArea.x
+        val rightInset = stage.width - safeArea.x - safeArea.width
+        val topInset = stage.height - safeArea.y - safeArea.height
         val statsWidth = statsTable.prefWidth
         val resourceWidth = resourceTable.prefWidth
         val overviewWidth = overviewButton.minWidth
@@ -116,24 +146,26 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
         val selectedCivWidth = selectedCivTable.minWidth
         val selectedCivHeight = selectedCivTable.minHeight
         // Since stats/resource lines are centered, the max decides when to snap the overlaid elements down
-        val leftRightNeeded = max(selectedCivWidth, overviewWidth)
+        val leftRightNeeded = max(selectedCivWidth + leftInset, overviewWidth + rightInset)
         // Height of the two "overlay" elements should be equal, but just in case:
         val overlayHeight = max(overviewHeight, selectedCivHeight)
 
         clear()
+        if (topInset > 0f) add(topInsetFiller).colspan(3).size(targetWidth, topInset + gapFillingExtraHeight).row()
         // Without the explicit cell width, a 'stats' line wider than the stage can force the Table to
         // misbehave and place the filler actors out of bounds, even if Table.width is correct.
         add(statsTable).colspan(3).growX().width(targetWidth).row()
         // Probability of a too-wide resources line is low in Vanilla, but mods may have lots more...
         add(resourceTable).colspan(3).growX().width(targetWidth).row()
         layout()  // force rowHeight calculation - validate is not enough - Table quirks
-        val statsRowHeight = getRowHeight(0)
-        baseHeight = statsRowHeight + getRowHeight(1)
+        val firstRow = if (topInset > 0f) 1 else 0
+        val statsRowHeight = getRowHeight(firstRow)
+        baseHeight = statsRowHeight + getRowHeight(firstRow + 1)
 
         fun addFillers(fillerHeight: Float) {
-            add(leftFiller).size(selectedCivWidth, fillerHeight + gapFillingExtraHeight)
+            add(leftFiller).size(selectedCivWidth + leftInset, fillerHeight + gapFillingExtraHeight)
             add().growX()
-            add(rightFiller).size(overviewWidth, fillerHeight + gapFillingExtraHeight)
+            add(rightFiller).size(overviewWidth + rightInset, fillerHeight + gapFillingExtraHeight)
         }
 
         // Check whether it gets cramped on narrow aspect ratios
@@ -158,8 +190,8 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
         setSize(targetWidth, prefHeight)  // sizing to prefHeight is half a pack()
         setPosition(0f, stage.height - prefHeight)
 
-        selectedCivTable.setPosition(0f, (centerButtonsToHeight - selectedCivHeight) / 2f)
-        overviewButton.setPosition(targetWidth - overviewWidth, (centerButtonsToHeight - overviewHeight) / 2f)
+        selectedCivTable.setPosition(leftInset, (centerButtonsToHeight - selectedCivHeight) / 2f)
+        overviewButton.setPosition(targetWidth - overviewWidth - rightInset, (centerButtonsToHeight - overviewHeight) / 2f)
         addActor(selectedCivTable) // needs to be after size
         addActor(overviewButton)
     }
