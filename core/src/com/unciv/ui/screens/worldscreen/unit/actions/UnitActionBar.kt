@@ -81,7 +81,10 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
 
     private fun getButton(icon: Actor, text: String, isPrimary: Boolean): Button {
         val button = Button(BaseScreen.skin)
-        if (isPrimary) ThemeStyles.setBackground(button, "MainMenuScreen/MenuButtonPrimary")
+        if (isPrimary) {
+            ThemeStyles.setBackground(button, "MainMenuScreen/MenuButtonPrimary")
+            ThemeStyles.removeHover(button)
+        }
         val textColor = if (isPrimary) BaseScreen.skinStrings.getNamedColor("text-on-brass", Color.WHITE)
             else Color.WHITE
         // Action portraits are groups that don't follow their cell's size, so scale them

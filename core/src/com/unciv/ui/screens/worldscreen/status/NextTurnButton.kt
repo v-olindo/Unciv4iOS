@@ -41,6 +41,7 @@ class NextTurnButton(
     init {
         // The one button of the touch layout is the primary, brass, button
         ThemeStyles.setBackground(this, if (isTouch) "MainMenuScreen/MenuButtonPrimary" else "WorldScreen/NextTurn/Button")
+        if (isTouch) ThemeStyles.removeHover(this)
         pad(15f)
         onActivation { nextTurnAction.action(worldScreen) }
         addContextMenu { NextTurnMenu(stage, this, worldScreen) }

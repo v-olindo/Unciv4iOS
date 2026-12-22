@@ -65,6 +65,8 @@ class TutorialCard(
             override fun act(delta: Float): Boolean {
                 // A tile card the player asked for uses the same corner
                 isVisible = !(screen is WorldScreen && screen.tileInspectionCard.isVisible)
+                // The action bar comes and goes with the selection
+                if (screen is WorldScreen) screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
                 if (screen.hasOpenPopups() || !isVisible) return false // don't run out while hidden
                 seconds += delta
                 if (seconds < secondsShown) return false
