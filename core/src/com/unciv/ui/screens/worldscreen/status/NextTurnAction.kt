@@ -1,5 +1,10 @@
 package com.unciv.ui.screens.worldscreen.status
 
+import com.unciv.view.MapUnitView
+import com.unciv.ui.screens.worldscreen.TradePopup
+import com.unciv.ui.screens.pickerscreens.PromotionPickerScreen
+import com.unciv.UncivGame
+import com.unciv.GUI
 import com.badlogic.gdx.graphics.Color
 import com.unciv.Constants
 import com.unciv.models.Counter
@@ -57,6 +62,8 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             worldScreen.openGreatPersonPicker()
     },
     PickConstruction("Pick construction", Color.CORAL) {
+        override fun getSubText(worldScreen: WorldScreen): String? =
+            if (GUI.isTouchPlatform) getCityWithNoProductionSet(worldScreen)?.name else null
         override fun isChoice(worldScreen: WorldScreen) =
             getCityWithNoProductionSet(worldScreen) != null
         override fun action(worldScreen: WorldScreen) {
@@ -125,12 +132,33 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             worldScreen.game.pushScreen { DiplomaticVotePickerScreen(worldScreen.selectedGameView.civView.getCiv()) }.let {  }
     },
     NextUnit("Next unit", Color.WHITE) {
+        override fun getText(worldScreen: WorldScreen) = if (GUI.isTouchPlatform) "Unit needs orders" else text
         override fun isChoice(worldScreen: WorldScreen) =
             worldScreen.game.settings.checkForDueUnits && worldScreen.selectedGameView.civView.dueUnitsCount() > 0
         override fun action(worldScreen: WorldScreen) =
             worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
         override fun getSubText(worldScreen: WorldScreen): String? =
             getIdleUnitsText(worldScreen)
+    },
+    PickPromotion("Choose a promotion", Color.GOLD) {
+        override val icon = "UnitActionIcons/Promote"
+        override fun isChoice(worldScreen: WorldScreen) =
+            GUI.isTouchPlatform && getUnitToPromote(worldScreen) != null
+        override fun action(worldScreen: WorldScreen) {
+            val unit = getUnitToPromote(worldScreen) ?: return
+            UncivGame.Current.offeredPromotions.add(promotionKey(unit))
+            worldScreen.selectUnit(unit)
+            worldScreen.game.pushScreen { PromotionPickerScreen(unit.getUnit()) }
+        }
+        override fun getSubText(worldScreen: WorldScreen): String? = getUnitToPromote(worldScreen)?.getUnit()?.displayName()
+    },
+    AnswerTrade("Answer trade offer", Color.WHITE) {
+        override val icon = "OtherIcons/DiplomacyW"
+        override fun isChoice(worldScreen: WorldScreen) = GUI.isTouchPlatform
+            && worldScreen.selectedGameView.civView.getCiv().tradeRequests.isNotEmpty()
+        override fun action(worldScreen: WorldScreen) {
+            TradePopup(worldScreen).open()
+        }
     },
     MoveAutomatedUnits("Move automated units", Color.WHITE) {
         override fun isChoice(worldScreen: WorldScreen) =
@@ -156,6 +184,19 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
 
     companion object {
         // Readability helpers to allow concise enum instances
+        /** A promotion can be saved for later, so each one is only asked about once */
+        @Readonly
+        private fun promotionKey(unit: MapUnitView) =
+            "${unit.getUnit().id}/${unit.getUnit().promotions.numberOfPromotions}"
+
+        @Readonly
+        private fun getUnitToPromote(worldScreen: WorldScreen): MapUnitView? =
+            worldScreen.selectedGameView.civView.getUnits().firstOrNull {
+                val unit = it.getUnit()
+                unit.promotions.canBePromoted() && unit.hasMovement() && unit.attacksThisTurn == 0
+                    && promotionKey(it) !in UncivGame.Current.offeredPromotions
+            }
+
         @Readonly
         private fun getCityWithNoProductionSet(worldScreen: WorldScreen) =
             worldScreen.selectedGameView.civView.cities()

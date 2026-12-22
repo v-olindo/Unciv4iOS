@@ -81,6 +81,10 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
 
     var isTutorialTaskCollapsed = false
     var lastReadTutorialTask = ""
+    /** Unit promotions the turn button has already asked about, see NextTurnAction.PickPromotion */
+    val offeredPromotions = HashSet<String>()
+    /** Game and turn for which the world screen has already jumped to the first unit needing orders */
+    var lastUnitSelectionTurn = ""
 
     var worldScreen: WorldScreen? = null
         private set

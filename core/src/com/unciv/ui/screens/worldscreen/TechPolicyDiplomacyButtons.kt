@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.unciv.GUI
 import com.unciv.models.UncivSound
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.colorFromRGB
@@ -142,7 +143,8 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         } else {
             val canResearch = viewingCiv.canResearchTech()
             if (canResearch || viewingCiv.hasResearchedAnyTech()) {
-                val text = if (canResearch) "{Pick a tech}!" else "Technologies"
+                // On touch devices the turn button prompts, this one is only navigation
+                val text = if (canResearch && !GUI.isTouchPlatform) "{Pick a tech}!" else "Technologies"
                 pickTechLabel.setText(text.tr())
                 techButtonHolder.actor = pickTechButton
             }
