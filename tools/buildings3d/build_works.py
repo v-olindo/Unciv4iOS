@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 import build
 import land          # noqa: F401: adds its models to those of works.py
 import textures
+import trades        # noqa: F401: likewise
 import works
 
 build.MODELS.update(works.MODELS)

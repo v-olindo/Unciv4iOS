@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Mesh
 import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.map.tile.RoadStatus
+import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
@@ -218,6 +219,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val works = Works(site, buildings, ground, country)
         works.improvementOf = { viewOf(it)?.getShownImprovement() }
         works.isOpen = { index -> viewOf(index)?.let { it.isLand && !it.isCityCenter() && it.naturalWonder == null && it.baseTerrain != Constants.mountain && (it.getShownImprovement() ?: "Farm") in FIELDS } == true }
+        works.isSparing = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
         works.roads = roadsThrough(view)
         works.wayOut = wayOut(view)
         if (suburbSide != null) {

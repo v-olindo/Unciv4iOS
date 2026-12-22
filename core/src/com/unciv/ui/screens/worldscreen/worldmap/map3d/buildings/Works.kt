@@ -47,55 +47,29 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         when (name) {
             "Farm" -> Fields(site, this, ground, country).farm(resource, isDesert, isPillaged)
             "Pasture" -> Fields(site, this, ground, country).pasture(resource, isDesert, isPillaged)
-            "Plantation" -> plantation(resource)
+            "Plantation" -> Fields(site, this, ground, country).plantation(resource, isDesert, isPillaged)
             "Mine" -> mine(resource)
-            "Quarry" -> {
-                yard(0f, 0.02f, 0.46f, "dirt", Paint(1.15f, 1.12f, 1.02f))
-                val stone = if (resource == "Marble") Paint(1.12f, 1.10f, 1.06f) else Paint(1f, 0.94f, 0.82f)
-                put("quarry", 0f, -0.16f, 1.55f, own = Tints(stone, WHITE, WHITE, WHITE))
-            }
-            "Lumber mill" -> {
-                yard(0f, -0.10f, 0.40f, "dirt", DUST)
-                put("sawmill", -0.12f, -0.34f, 1.7f, 0.1f)
-                put("logs", 0.34f, -0.16f, 1.5f, 0.3f)
-                put("logs", -0.46f, -0.02f, 1.3f, -0.5f)
-                put("planks", 0.16f, -0.06f, 1.6f, 0.2f)
-                put("stumps", 0.42f, 0.18f, 1.5f)
-                put("stumps", -0.30f, 0.26f, 1.4f, 1f)
-            }
-            "Camp" -> {
-                val tent = if (culture == "NorthAmerica" || culture == "Steppe") "tipi" else "tent"
-                yard(0f, -0.16f, 0.30f, "dirt", DUST)
-                put(tent, -0.32f, -0.30f, 1.7f, 0.5f)
-                put(tent, 0.28f, -0.40f, 1.55f, -0.5f)
-                put("racks", 0.02f, -0.12f, 1.6f)
-                put("logs", 0.44f, -0.10f, 0.8f, 0.8f)
-            }
-            "Trading post" -> {
-                yard(0f, -0.14f, 0.52f, if (era < 2) "dirt" else "cobbles", if (era < 2) DUST else Paint(1f, 0.96f, 0.88f))
-                house("courtyard", -0.34f, -0.36f, 0.3f)
-                house("house", 0.10f, -0.50f, -0.1f)
-                house("row", 0.44f, -0.30f, -0.6f)
-                put("stalls", 0.02f, -0.12f, 1.35f, 0.05f)
-                put("wagon", 0.42f, 0.04f, 1.7f, 0.6f)
-                put("well", -0.44f, 0.02f, 1.6f)
-            }
+            "Quarry" -> quarry(resource)
+            "Lumber mill" -> lumberMill()
+            "Camp" -> camp()
+            "Trading post" -> tradingPost()
             "Fort" -> put("fort", 0f, -0.06f, 1.75f)
-            "Citadel" -> put("citadel", 0f, -0.06f, 1.75f)
+            "Citadel" -> put("citadel", 0f, -0.06f, 1.9f)
             "Fishing Boats" -> {
-                float("fisher", -0.34f, -0.18f, 1.6f, 2.2f)
-                float("fisher", 0.36f, 0.10f, 1.45f, -0.7f)
-                float("buoys", 0.02f, -0.36f, 1.5f, 0f)
+                float("fisher", -0.36f, -0.16f, 1.9f, site.between(1.8f, 2.6f))
+                float("fisher", 0.38f, 0.12f, 1.75f, site.between(-1.1f, -0.4f))
+                float("catch", 0.04f, -0.40f, 1.6f, site.between(-0.4f, 0.4f))
             }
-            "Academy" -> put("academy", 0f, -0.22f, 1.75f)
-            "Landmark" -> put("landmark", 0f, -0.20f, 1.75f)
-            "Manufactory" -> put("manufactory", 0f, -0.22f, 1.75f)
-            "Customs house" -> put("customs", 0f, -0.22f, 1.75f)
-            "Holy site" -> put("holy", 0f, -0.20f, 1.75f)
+            "Academy" -> greatWork("academy", 1.75f, isPaved = era in 1..3)
+            "Landmark" -> greatWork("landmark", 1.75f, isPaved = false)
+            "Manufactory" -> greatWork("manufactory", 1.75f, isPaved = false)
+            "Customs house" -> greatWork("customs", 1.75f, isPaved = false)
+            "Holy site" -> holySite()
             "Moai" -> put("moai", 0f, -0.30f, 1.9f)
             "Oil well" -> {
-                yard(0f, -0.14f, 0.46f, "dirt", Paint(0.74f, 0.70f, 0.64f))
-                put("oil", 0f, -0.16f, 1.9f)
+                yard(0f, -0.08f, 0.52f, "spoil", if (era >= 6) Paint(1.10f, 1.02f, 0.88f) else Paint(0.62f, 0.58f, 0.54f))
+                put("oil", 0f, -0.14f, 1.75f, site.between(-0.15f, 0.15f))
+                track(0f, 0.10f)
             }
             "Offshore Platform" -> float("rig", 0f, -0.16f, 1.75f, 0f)
             "Terrace farm" -> terraces()
@@ -148,6 +122,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (tile < 0 || tile != site.tile && !isOpen(tile)) return false
         return ground(localX, localZ) > 0.03f && site.sample.river > 0.62f && !isKeptOut(localX, localZ)
     }
+    /** Draw less where it is hardly missed: Economy quality */
+    var isSparing = false
     /** Whether fields may reach a little into another tile */
     var isOpen: (tile: Int) -> Boolean = { true }
 
@@ -281,28 +257,74 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         track(0f, 0.24f)
     }
 
-    private fun plantation(resource: String?) {
-        val turn = site.between(-0.25f, 0.25f)
-        val c = cos(turn)
-        val s = sin(turn)
-        val (row, colour) = PLANTS[resource] ?: ("bushes" to Paint(0.96f, 0.80f, 0.46f))
-        val own = Tints(WHITE, colour, WHITE, WHITE)
-        // Two blocks of rows with a cart track between them
-        val spacing = if (row == "orchard") 0.24f else 0.135f
-        val count = (1.02f / spacing).toInt()
-        for (i in 0 until count) for (block in intArrayOf(-1, 1)) {
-            val v = -0.36f + i * spacing
-            val reach = if (abs(v) > 0.45f) 0.80f else 1f
-            val u = block * (0.36f * reach + 0.03f)
-            if (block == 1 && v < -0.18f) continue // the house
-            val x = u * c + v * s
-            val z = -u * s + v * c
-            if (row != "orchard") field(x, z, turn, 0.62f * reach, spacing, "dirt", Paint(0.80f, 0.70f, 0.56f))
-            put(row, x, z, 1.2f * reach, turn, own)
+    /** A row of plants or a tunnel, made half a unit long */
+    fun row(name: String, localX: Float, localZ: Float, turn: Float, length: Float, scale: Float, own: Tints, isSmall: Boolean = false) {
+        if (!isFree(localX, localZ) || isOnRoad(localX, localZ)) return
+        buildings.add(model(name), site.x + localX, ground(localX, localZ), site.z + localZ, turn, own, length / 0.5f, scale, scale, isSmall)
+    }
+
+    private fun quarry(resource: String?) {
+        val stone = if (resource == "Marble") Paint(1.10f, 1.08f, 1.05f) else Paint(0.90f, 0.82f, 0.70f)
+        yard(0f, 0.02f, 0.62f, "spoil", stone.shade(1.06f))
+        put("quarry", 0f, -0.18f, 1.75f, site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
+        track(0f, 0.24f)
+    }
+
+    /** A clearing in the wood */
+    private fun lumberMill() {
+        yard(0f, -0.10f, 0.40f, "dirt", DUST.shade(0.86f))
+        val side = if (site.chance(0.5f)) 1f else -1f
+        put("sawmill", -0.12f * side, -0.32f, 1.7f, 0.1f * side)
+        put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
+        put("harvester", -0.36f * side, 0.06f, 1.4f, if (side > 0) -0.4f else 2.8f)
+        if (era in 1..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
+        site.scatter(5, 0.34f, 0.62f) { x, z -> if (taken.none { it.touches(x, z, 0.06f) }) put("stumps", x, z, 1.35f, site.angle(), isSmall = true) }
+        track(0f, -0.02f)
+    }
+
+    private fun camp() {
+        yard(0f, -0.16f, 0.32f, "dirt", DUST.shade(0.90f))
+        if (model("lodge").name.contains('@')) put("lodge", -0.12f, -0.32f, 1.7f, 0.2f)
+        else {
+            put("lodge", -0.32f, -0.28f, 1.4f, 0.5f)
+            put("lodge", 0.00f, -0.42f, 1.5f, 0f)
+            put("lodge", 0.30f, -0.30f, 1.3f, -0.5f)
         }
-        house("villa", 0.40f, -0.44f, -0.25f, 1.5f)
-        put("wagon", 0.10f, -0.40f, 1.5f, 0.4f, isSmall = true)
-        put("well", 0.62f, -0.24f, 1.4f, isSmall = true)
+        if (era < 6) put("racks", 0.04f, -0.10f, 1.6f)
+        put("logs", 0.40f, -0.10f, 0.9f, 0.8f, isSmall = true)
+        track(0f, -0.06f)
+    }
+
+    private fun tradingPost() {
+        val side = if (site.chance(0.5f)) 1f else -1f
+        yard(0f, -0.14f, 0.44f, "dirt", DUST.shade(0.92f))
+        put("post", 0.06f * side, -0.22f, 1.6f, site.between(-0.12f, 0.12f))
+        if (era in 1..5) {
+            house(if (era < 3) "house" else "row", -0.44f * side, -0.26f, 0.35f * side, 1.35f)
+            house("house", 0.48f * side, -0.20f, -0.4f * side, 1.3f)
+        }
+        if (era < 5) {
+            put("wagon", 0.36f * side, 0.06f, 1.6f, 0.6f * side, isSmall = true)
+            put("well", -0.40f * side, 0.04f, 1.4f, isSmall = true)
+        }
+        track(0f, 0.02f)
+    }
+
+    private fun greatWork(name: String, scale: Float, isPaved: Boolean) {
+        if (isPaved || era == 0) yard(0f, -0.14f, 0.44f, if (isPaved) "paving" else "dirt", if (isPaved) WHITE else DUST.shade(0.92f))
+        put(name, 0f, -0.22f, scale)
+        track(0f, 0.04f)
+    }
+
+    /** The shrine of whoever lives here, in a grove, with a paved way to it */
+    private fun holySite() {
+        yard(0f, -0.20f, 0.36f, "paving", Paint(1f, 0.96f, 0.88f))
+        if (culture == "SouthAsia") put("holy", 0f, -0.20f, 1.75f) else place(CulturalModels(culture, era)["temple"]!!, 0f, -0.26f, 1.9f, 0f, tints)
+        track(0f, 0f)
+        for (i in 0..8) {
+            val angle = PI.toFloat() * (0.92f + 1.16f * i / 8)
+            tree(cos(angle) * 0.56f, sin(angle) * 0.50f - 0.06f, site.between(0.17f, 0.24f))
+        }
     }
 
     private fun terraces() {
@@ -322,8 +344,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                     if ((ring + i / 3) % 3 == 0) "wheat" else "crops", WHITE)
             }
         }
-        house("cottage", 0.10f, -0.08f, 0.2f, 1.4f)
-        house("cottage", -0.16f, -0.02f, -0.3f, 1.2f)
+        house("cottage", 0.12f, -0.08f, 0.2f, 1.3f)
+        put("barn", -0.18f, -0.04f, 1.1f, -0.2f)
     }
 
     private fun polder(plantTree: (Float, Float, Float, Float) -> Unit) {
@@ -340,9 +362,20 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             field(x, 0f, PI.toFloat() / 2, reach * 2, 0.165f, material, paint)
             field(x + 0.107f, 0f, PI.toFloat() / 2, reach * 2, 0.045f, "pool", Paint(0.90f, 0.95f, 1f))
         }
-        put("windmill", 0.34f, -0.44f, 2.2f, -0.2f)
-        put("windmill", -0.52f, -0.28f, 1.8f, 0.2f)
-        house("cottage", -0.20f, -0.54f, 0.1f, 1.4f)
+        // Kept dry by wind, then by steam, and now the wind makes power
+        when {
+            era < 4 -> {
+                put("windmill", 0.34f, -0.44f, 1.9f, -0.2f)
+                put("windmill", -0.52f, -0.28f, 1.7f, 0.2f)
+            }
+            era < 6 -> {
+                put("station", 0.34f, -0.44f, 1.6f, -0.1f)
+                put("windmill", -0.52f, -0.28f, 1.7f, 0.2f)
+            }
+            else -> for ((x, z) in arrayOf(0.44f to -0.46f, -0.10f to -0.52f, -0.58f to -0.30f)) put("tower", x, z, 1.9f, 0f)
+        }
+        house("cottage", -0.24f, -0.54f, 0.1f, 1.3f)
+        put("barn", 0.08f, -0.56f, 1.1f)
         for (i in 0..2) site.at(-0.02f + i * 0.09f, -0.66f) { x, y, z -> plantTree(x, y, z, 0.17f) }
     }
 
@@ -362,10 +395,10 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         private val DUST = Paint(0.98f, 0.92f, 0.80f)
 
         /** Rows of what, and the colour of flower or fruit */
-        private val PLANTS = mapOf(
+        val PLANTS = mapOf(
             "Wine" to ("vines" to Paint(0.44f, 0.26f, 0.56f)), "Cotton" to ("bushes" to Paint(1.10f, 1.10f, 1.08f)), "Dyes" to ("bushes" to Paint(0.62f, 0.36f, 0.86f)),
             "Spices" to ("bushes" to Paint(1.0f, 0.44f, 0.22f)), "Silk" to ("orchard" to Paint(1.0f, 0.98f, 0.88f)), "Incense" to ("bushes" to Paint(1.0f, 0.90f, 0.56f)),
-            "Sugar" to ("canes" to WHITE), "Citrus" to ("orchard" to Paint(1.10f, 0.64f, 0.18f)), "Bananas" to ("orchard" to Paint(1.10f, 0.92f, 0.28f)), "Cocoa" to ("orchard" to Paint(0.76f, 0.38f, 0.22f)),
+            "Sugar" to ("canes" to WHITE), "Citrus" to ("orchard" to Paint(1.10f, 0.64f, 0.18f)), "Bananas" to ("palms" to Paint(1.10f, 0.92f, 0.28f)), "Cocoa" to ("orchard" to Paint(0.76f, 0.38f, 0.22f)),
         )
         private val ORE = mapOf(
             "Iron" to Paint(0.80f, 0.46f, 0.36f), "Coal" to Paint(0.26f, 0.26f, 0.28f), "Copper" to Paint(0.62f, 0.86f, 0.70f), "Gold Ore" to Paint(1.15f, 0.90f, 0.36f), "Silver" to Paint(1.06f, 1.08f, 1.14f),

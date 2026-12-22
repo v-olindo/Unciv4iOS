@@ -231,7 +231,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     }
 
     companion object {
-        private const val MAX_ANIMALS = 90
+        private const val MAX_ANIMALS = 130
         private const val SHADES = 9
         private const val ROUND_SECONDS = 11f
         /** Share of the time spent in one place */

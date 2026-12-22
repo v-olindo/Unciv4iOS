@@ -627,7 +627,8 @@ def rail_pen(m):
     m.cover(m.ring(0.150, 0.110), 0.004, EARTH.shade(0.9))
     for x, z, n, t in ((0, -0.055, 0.150, 0), (-0.075, 0, 0.110, math.pi / 2), (0.075, 0, 0.110, math.pi / 2), (-0.045, 0.055, 0.060, 0), (0.045, 0.055, 0.060, 0), (0, 0, 0.110, math.pi / 2)):
         with m.at(x, z, 0, t):
-            for y in (0.010, 0.020, 0.030) if m.fine else (0.014, 0.028): m.box(n, 0.0038, 0.0028, WOOD, 0, y, 0)
+            if m.far: m.box(n, 0.026, 0.003, WOOD.shade(0.8)); continue
+            for y in (0.010, 0.020, 0.030): m.box(n, 0.0038, 0.0028, WOOD, 0, y, 0)
             for i in range(4 if m.fine else 2): m.box(0.0058, 0.038, 0.0058, WOOD.shade(0.8), (i / (3 if m.fine else 1) - 0.5) * n, 0, 0, foot=-0.03)
 
 
@@ -637,7 +638,8 @@ def steel_pen(m):
     pipe = Paint("steel", (0.74, 0.80, 0.84))
     for x, z, n, t in ((0, -0.055, 0.160, 0), (-0.080, 0, 0.110, math.pi / 2), (0.080, 0, 0.110, math.pi / 2), (-0.050, 0.055, 0.060, 0), (0.050, 0.055, 0.060, 0)):
         with m.at(x, z, 0, t):
-            for y in (0.010, 0.018, 0.026, 0.034) if m.fine else (0.024,): m.box(n, 0.0018, 0.0018, pipe, 0, y, 0)
+            if m.far: m.box(n, 0.004, 0.003, pipe, 0, 0.024, 0); continue
+            for y in (0.010, 0.018, 0.026, 0.034): m.box(n, 0.0018, 0.0018, pipe, 0, y, 0)
             for i in range(4 if m.fine else 2): m.box(0.0034, 0.037, 0.0034, pipe, (i / (3 if m.fine else 1) - 0.5) * n, 0, 0, foot=-0.03)
     # Ring feeder
     m.lathe([(0.016, 0.0), (0.016, 0.014)], 9, pipe, 0.02, 0, 0)
@@ -716,7 +718,7 @@ def free_stalls(m):
     m.box(0.196, 0.012, 0.100, CONCRETE.shade(0.9), foot=FOOT, top=EARTH)
     m.gable(0.200, 0.104, 0.034, 0.020, skin, SHEET, 0.006)
     m.box(0.034, 0.0015, 0.010, Paint("curtain", (1.2, 1.25, 1.3)), 0, 0.0555, 0)
-    for i in range(4 if m.fine else 2): beast(m, 0.040, Paint("felt", (0.95, 0.93, 0.90) if i % 2 else (0.20, 0.19, 0.19)), "cow", -0.066 + i * 0.042, 0.040, 0.1)
+    for i in range(4 if m.fine else 0): beast(m, 0.040, Paint("felt", (0.95, 0.93, 0.90) if i % 2 else (0.20, 0.19, 0.19)), "cow", -0.066 + i * 0.042, 0.040, 0.1)
     m.lathe([(0.030, FOOT), (0.030, 0.026), (0.027, 0.026), (0.027, 0.018), (0, 0.018)], 14, Paint("steel", (0.36, 0.52, 0.46)), 0.150, 0, -0.030, smooth=False)
     m.bar((0.116, 0.008, 0.044), (0.180, 0.008, 0.044), 0.0125, Paint("sheet", (1.05, 1.05, 1.05)), 0.0125, 7)
     for z in (-0.030, 0.006):
@@ -819,7 +821,7 @@ def haystack(m):
 @work("haystack@6")
 def wrapped_bales(m):
     """Silage bales in white and green film, stacked"""
-    for i, (x, y, z) in enumerate(((-0.030, 0, 0), (0.0, 0, 0), (0.030, 0, 0), (-0.015, 0.024, 0), (0.015, 0.024, 0))):
+    for i, (x, y, z) in enumerate(((-0.030, 0, 0), (0.0, 0, 0), (0.030, 0, 0), (-0.015, 0.024, 0), (0.015, 0.024, 0))[2 if m.far else 0:]):
         m.lathe([(0.0135, y - (0.01 if y == 0 else 0)), (0.0145, y + 0.004), (0.0145, y + 0.020), (0.012, y + 0.024), (0, y + 0.024)], 9, Paint("metal", (0.92, 0.94, 0.94) if i % 2 else (0.56, 0.74, 0.62)), x, 0, z)
 
 

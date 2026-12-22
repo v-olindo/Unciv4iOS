@@ -103,7 +103,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
             if (crop.material == "soil" && !isPloughed || era >= 5 && !isPloughed && crop.stand != null && country.chance(plot, 40) < 0.3f) {
                 isPloughed = true
                 works.put("plough", x + site.between(-0.06f, 0.06f), z, SCALE, turn + if (site.chance(0.5f)) PI.toFloat() else 0f, isSmall = era < 5)
-            } else if (crop.stand != null && stands < 2 && country.chance(plot, 41) < 0.45f) {
+            } else if (crop.stand != null && stands < (if (works.isSparing) 1 else 2) && country.chance(plot, 41) < 0.45f) {
                 stands++
                 for (row in intArrayOf(-1, 1)) works.put(crop.stand, x, z + row * 0.10f, SCALE, turn, isSmall = true)
             } else if (era >= 6 && isDesert && country.chance(plot, 42) < 0.4f) works.put("lateral", x, z, 1f, turn, isSmall = true)
@@ -162,7 +162,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
                 paddocks.add(fit)
                 val lush = country.chance(plot, 5)
                 // Grazed short, grown long, or mown for hay
-                if (!isDesert) when {
+                if (!isDesert && !(works.isSparing && lush <= 0.82f)) when {
                     era in 2..7 && lush > 0.82f && culture != "Steppe" -> patch(fit, 0f, 1f, 0f, 1f, lush > 0.91f, "crops", Paint(1.02f, 1.04f, 0.86f), 0.03f, 0.60f)
                     else -> patch(fit, 0f, 1f, 0f, 1f, false, "garden", (if (lush < 0.4f) Paint(0.94f, 0.92f, 0.74f) else Paint(0.74f, 0.84f, 0.66f)).shade(if (isPillaged) 0.5f else 1f), 0.03f, 0.50f)
                 }
@@ -189,7 +189,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val isFlock = kind == "sheep" || kind == "goat" || kind == "pig"
         // Those of the usual kinds also walk about, see TileDecorator
         val isMoving = kind == "cow" && era < 6 || resource == "Sheep" && kind == "sheep" || kind == "horse"
-        var left = if (isMoving) (if (isFlock) 9 else 5) else if (isFlock) 14 else 9
+        var left = if (works.isSparing) 5 else if (isMoving) (if (isFlock) 9 else 5) else if (isFlock) 14 else 9
         for (paddock in paddocks.sortedBy { country.chance(it, 6) }) {
             // They keep together, in some of the paddocks
             val count = min(left, (if (isFlock) 5 else 3) + (country.chance(paddock, 7) * 3).toInt())
@@ -232,6 +232,47 @@ internal class Fields(private val site: Site, private val works: Works, private 
     }
 
     //endregion
+    //region Plantations
+
+    /** Rows of the plant on tilled soil, and what is needed to press, boil, dye or dry it */
+    fun plantation(resource: String?, isDesert: Boolean, isPillaged: Boolean) {
+        val plots = country.plotsOf(tile)
+        val yard = yardOf(plots)
+        val (plant, colour) = Works.PLANTS[resource] ?: ("bushes" to Paint(0.96f, 0.80f, 0.46f))
+        val own = Tints(colour, colour, colour, colour)
+        val spacing = if (plant == "orchard" || plant == "palms") 0.20f else 0.135f
+        val border = if (culture in STONY) "drystone" else if (culture == "NorthEurope" && era in 3..5) "hedge" else null
+        for (plot in plots) {
+            if (plot === yard) continue
+            val fit = fitting(plot) ?: continue
+            val turn = turnOf(fit)
+            patch(fit, 0f, 1f, 0f, 1f, false, "dirt", (if (isDesert) SANDY else Paint(0.74f, 0.64f, 0.52f)).shade(if (isPillaged) 0.5f else 1f), 0.05f, if (plant == "orchard" || plant == "palms") 0.55f else 0.9f)
+            val rows = max(1, (fit.depth / spacing).toInt())
+            val isCovered = era >= 6 && country.chance(plot, 60) < 0.30f && !isPillaged
+            for (i in 0 until rows) {
+                if (isPillaged && country.chance(plot, 61 + i) < 0.5f) continue
+                if (isCovered && i % 2 == 1) continue
+                val t = (i + 0.5f) / rows
+                works.row(if (isCovered) "tunnel" else plant, localX(fit.xAt(0.5f, t)), localZ(fit.zAt(0.5f, t)), turn, fit.width * 0.90f, 1.35f, own)
+            }
+            if (border != null && !isPillaged) borders(plot, border, 0.7f, "Plantation")
+        }
+        if (yard == null) return
+        val turn = turnOf(yard)
+        val x = localX(yard.middleX)
+        val z = localZ(yard.middleZ)
+        fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
+        fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        works.yard(x, z, 0.28f, "dirt", if (isDesert) SANDY else TRODDEN)
+        val side = if (site.chance(0.5f)) 1f else -1f
+        works.house(if (era in 1..5) "villa" else "cottage", u(-0.13f * side, -0.07f), v(-0.13f * side, -0.07f), turn, 1.2f)
+        works.put(if (era >= 6) "press" else WORKSHOPS[resource] ?: "press", u(0.12f * side, -0.05f), v(0.12f * side, -0.05f), 1.3f, turn, own)
+        if (era < 6) works.put("wagon", u(0.02f * side, 0.12f), v(0.02f * side, 0.12f), 1.4f, turn + 0.4f, isSmall = true)
+        works.track(x, z)
+        for (plot in plots) if (country.chance(plot, 50) < 0.12f) works.tree(localX(plot.x[0]), localZ(plot.z[0]), 0.16f)
+    }
+
+    //endregion
     //region Plots
 
     private fun localX(x: Float) = site.grid.wrapNear(x, site.x) - site.x
@@ -266,7 +307,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
     private fun borders(plot: Countryside.Plot, border: String, share: Float, improvement: String) {
         for (side in 0 until 4) {
             val beside = country.tileBeside(plot, side, tile)
-            val isShared = beside >= 0 && works.improvementOf(beside).let { it == "Farm" || it == "Pasture" }
+            val isShared = beside >= 0 && works.improvementOf(beside).let { it == "Farm" || it == "Pasture" || it == "Plantation" }
             if (isShared && side in 1..2) continue // drawn by the other, as its left or back
             val isOutside = beside < 0 || works.improvementOf(beside) != improvement
             // Several plots make one paddock
@@ -387,6 +428,9 @@ internal class Fields(private val site: Site, private val works: Works, private 
         private val MILLET = Crop("wheat", Paint(0.96f, 0.80f, 0.66f), "stooks")
         /** Flooded, planted, green, ripening */
         private val RICE = listOf(Crop("paddy", Paint(1f, 1f, 1f)), Crop("paddy", Paint(0.92f, 1.0f, 0.90f)), Crop("crops", Paint(0.80f, 0.96f, 0.72f)), Crop("crops", Paint(0.92f, 1.02f, 0.72f)), Crop("wheat", Paint(0.94f, 0.98f, 0.76f), "stooks"))
+
+        /** Where the harvest is worked up, until everything goes into steel tanks */
+        private val WORKSHOPS = mapOf("Sugar" to "sugar", "Dyes" to "dyes", "Cotton" to "dyes", "Silk" to "drying", "Spices" to "drying", "Incense" to "drying", "Cocoa" to "drying")
 
         private val COWS = listOf(Paint(0.62f, 0.40f, 0.26f), Paint(0.46f, 0.30f, 0.21f), Paint(0.86f, 0.76f, 0.62f), Paint(0.28f, 0.23f, 0.21f))
         private val DAIRY = listOf(Paint(0.96f, 0.95f, 0.92f), Paint(0.20f, 0.19f, 0.19f), Paint(0.90f, 0.88f, 0.86f), Paint(0.60f, 0.36f, 0.24f))

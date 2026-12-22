@@ -13,7 +13,7 @@ import kotlin.math.round
  *
  *  A lattice bent by slow noise, so that its lines turn this way and that. A pure function of the place; it closes where the world wraps around.
  */
-internal class Countryside(private val grid: HexGrid3D) {
+class Countryside(private val grid: HexGrid3D) {
     private val columns = if (grid.wrapWidth > 0f) max(1, round(grid.wrapWidth / WIDTH).toInt()) else 0
     private val width = if (columns > 0) grid.wrapWidth / columns else WIDTH
     private val period = if (columns > 0) max(1, round(grid.wrapWidth * BEND_FREQUENCY).toInt()) else 0

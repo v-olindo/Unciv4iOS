@@ -9,7 +9,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
  *
  *  @param isKnown Whether there is a model of this name
  */
-internal class WorkModels(private val isKnown: (String) -> Boolean) {
+class WorkModels(private val isKnown: (String) -> Boolean) {
     fun find(what: String, culture: String, era: Int): String? {
         val own = latest("works/$culture/$what", era)
         val common = latest("works/$what", era)
