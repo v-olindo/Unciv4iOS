@@ -6,6 +6,7 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.Widget
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.ruleset.nation.Nation
@@ -14,18 +15,25 @@ import com.unciv.ui.components.extensions.getRelativeLuminance
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.LeaderPortraits
 import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.theme.ThemeTextures
 
 /**
- *  A coin with the leader of a [nation], or with the walls of a city-state.
+ *  The leader of a [nation]: a framed painting, or below [paintingSize] the face in a ring of the nation's color.
+ *  City-states are a painting of the place, and a coin with walls where that would be too small.
+ *  A leader for whom a mod has `LeaderIcons/<leader>` in an atlas is a coin with that image inside.
  *
- *  Shows `LeaderIcons/<leader>` if a mod or later version has it, else the engraved figure in the nation's two colors.
+ *  See [LeaderPortraits] for where the paintings come from.
  */
 class LeaderFigure(private val nation: Nation, private val size: Float) : Widget() {
     private val portrait = "LeaderIcons/${nation.leaderName}"
         .takeIf { nation.leaderName.isNotEmpty() && ImageGetter.imageExists(it) }?.let { ImageGetter.getDrawable(it) }
     private val circle = ImageGetter.getCircleDrawable()
+    private val dot = ImageGetter.getWhiteDotDrawable()
+    private val painting = if (portrait == null) LeaderPortraits.getName(nation) else null
+    private val isSmall = size < paintingSize
+    private val face = if (painting != null && isSmall) LeaderPortraits.getFace(painting) else null
     // Each type of city-state is known for something. Types from mods get plain walls.
     private val file = if (!nation.isCityState) "Leader"
         else "City${nation.cityStateType}".takeIf { ThemeTextures.get("Theme/${it}Fill.png") != null } ?: "City"
@@ -55,9 +63,41 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
     override fun getPrefWidth() = size
     override fun getPrefHeight() = size
 
+    override fun act(delta: Float) {
+        super.act(delta)
+        if (painting != null && !isSmall) LeaderPortraits.load(painting)
+    }
+
+    /** @return `false` if there is none, or it is not loaded */
+    private fun drawPainting(batch: Batch, alpha: Float): Boolean {
+        if (painting == null) return false
+        val texture = face ?: LeaderPortraits.peek(painting)?.takeUnless { isSmall } ?: return false
+        fun set(color: Color) = batch.setColor(color.r, color.g, color.b, alpha)
+        fun layer(shape: Drawable, color: Color, inset: Float) {
+            set(color)
+            shape.draw(batch, x + inset, y + inset, width - 2 * inset, height - 2 * inset)
+        }
+        val inset: Float
+        if (face != null) {
+            layer(circle, nation.getOuterColor(), 0f)
+            layer(circle, metal, width * 0.05f)
+            inset = width * 0.075f
+        } else {
+            layer(dot, PaperInk.text, 0f)
+            layer(dot, metal, 2f)
+            layer(dot, if (nation.isCityState) nation.getInnerColor() else PaperInk.text, 7f)
+            inset = if (nation.isCityState) 11f else 9f  // Cities of one type share a painting: their color tells them apart
+        }
+        set(LeaderPortraits.getTint(painting, nation))
+        batch.draw(texture, x + inset, y + inset, width - 2 * inset, height - 2 * inset)
+        batch.setColor(Color.WHITE)
+        return true
+    }
+
     override fun draw(batch: Batch, parentAlpha: Float) {
         validate()
         val alpha = parentAlpha * color.a
+        if (drawPainting(batch, alpha)) return
         fun disc(color: Color, inset: Float) {
             batch.setColor(color.r, color.g, color.b, alpha)
             circle.draw(batch, x + inset, y + inset, width - 2 * inset, height - 2 * inset)
@@ -88,7 +128,15 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
         }
         batch.setColor(Color.WHITE)
     }
+
+    companion object {
+        /** Whether there is a face to show in lists instead of the nation's emblem */
+        fun hasFace(nation: Nation) = LeaderPortraits.getName(nation)?.let { LeaderPortraits.getFace(it) } != null
+    }
 }
+
+/** From this size up a leader is shown as a painting. The faces for less are 192 pixels, enough for a 3x screen. */
+private const val paintingSize = 110f
 
 /** The colors for text on the paper of the scene */
 internal object PaperInk {
