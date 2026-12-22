@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
@@ -547,6 +548,13 @@ class WorldScreen(
             if (viewingCiv.cache.citiesConnectedToCapitalToMediums.any { it.key.civ == viewingCiv })
                 game.settings.addCompletedTutorialTask("Create a trade route")
         }
+        // Tapping a destination already counts, this also covers moves by Explore, Automate, Swap, etc.
+        if (!game.settings.tutorialTasksCompleted.contains("Move unit")) {
+            val hasMovedAUnit = viewingCiv.units.getCivUnits().any { unit ->
+                unit.movementMemories.any { it.position != unit.currentTile.position }
+            }
+            if (hasMovedAUnit) game.settings.addCompletedTutorialTask("Move unit")
+        }
         val stateForConditionals = viewingCiv.state
         return gameInfo.ruleset.events.values.firstOrNull {
             it.presentation == Event.Presentation.Floating &&
@@ -598,17 +606,25 @@ class WorldScreen(
                 }
                 if (!renderEvent.isValid) return setInvisible()
                 tutorialTaskTable.clear()
+                // Tapping anywhere on the banner collapses it, this chevron says so.
+                // It goes on the left: the right edge can end up under the "Cycle" button.
+                val collapseHint = ImageGetter.getImage("OtherIcons/ArrowRight")
+                collapseHint.setSize(24f, 24f)
+                collapseHint.setOrigin(Align.center)
+                collapseHint.rotation = 90f
+                tutorialTaskTable.add(collapseHint).size(24f).padLeft(12f)
                 tutorialTaskTable.add(renderEvent).pad(10f)
                 tutorialTaskTableHash = hash
             }
         } else {
             tutorialTaskTable.clear()
-            tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask").apply { setSize(30f,30f) }).pad(5f)
+            tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask")).size(36f).pad(10f) // big enough to tap
             tutorialTaskTableHash = 0
         }
         tutorialTaskTable.pack()
         tutorialTaskTable.centerX(stage)
         tutorialTaskTable.y = topBar.getYForTutorialTask() - tutorialTaskTable.height
+        tutorialTaskTable.touchable = Touchable.enabled // or taps between the lines reach the map behind it
         tutorialTaskTable.onClick {
             UncivGame.Current.isTutorialTaskCollapsed = !UncivGame.Current.isTutorialTaskCollapsed
             displayTutorialTaskOnUpdate()
