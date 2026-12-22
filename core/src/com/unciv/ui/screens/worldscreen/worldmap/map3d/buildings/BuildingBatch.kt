@@ -39,10 +39,12 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
      *  @param turn Counterclockwise from above, in radians
      *  @param scaleX,scaleY,scaleZ Along the building's own width, height and depth
      *  @param isSmall Not worth drawing from afar
+     *  @param standIn Drawn from afar instead, in the same size
      */
-    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true) {
+    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null) {
         near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ)
-        if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ)
+        if (standIn != null) far.copy(standIn.far, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth)
+        else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ)
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
 
@@ -165,10 +167,25 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         return writer.vertexCount - 1
     }
 
+    /** The same for a place that may lie on another tile. It cannot be seen over water. */
+    fun vertexAnywhere(tile: Int, localX: Float, localZ: Float, strip: Prefabs.Strip, u: Float, v: Float, paint: Paint, alpha: Float, lift: Float = 0f): Int {
+        val x = grid.x[tile] + localX
+        val z = grid.z[tile] + localZ
+        val there = grid.tileAt(x, z)
+        val height = if (there < 0) 0f else field.surfaceHeight(there, grid.wrapNear(x, grid.x[there]), z, sample)
+        writer.put(x)
+        writer.put(height + 0.010f + lift)
+        writer.put(z)
+        writer.put(UP)
+        writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
+        writer.put(MeshWriter.packBytes(paint.r / BuildingBatch.COLOR_RANGE, paint.g / BuildingBatch.COLOR_RANGE, paint.b / BuildingBatch.COLOR_RANGE, alpha * smoothStep(0.015f, 0.07f, height)))
+        return writer.vertexCount - 1
+    }
+
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
 
     /** A lane along some points of a tile, fading out at its ends */
-    fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float) {
+    fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float, lift: Float = 0f) {
         if (points.size < 2 || !hasRoomFor(points.size * 4)) return
         var u = 0f
         val first = writer.vertexCount
@@ -182,7 +199,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
             val alpha = if (i == 0) alphaFrom else if (i == points.size - 1) alphaTo else 1f
             for (across in LANE_ACROSS) {
                 val side = (across - 0.5f) * 2 * halfWidth
-                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (across == 0f || across == 1f) 0f else alpha, 0.003f)
+                vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (across == 0f || across == 1f) 0f else alpha, 0.003f + lift)
             }
         }
         for (i in 0 until points.size - 1) for (c in 0 until 3) {

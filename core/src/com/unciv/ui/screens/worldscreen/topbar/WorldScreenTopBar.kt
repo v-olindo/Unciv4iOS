@@ -116,6 +116,9 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
 
     internal fun getYForTutorialTask(): Float = y + height - baseHeight
 
+    /** Lower edge of the overview button, which can hang below the bar */
+    internal fun getOverviewBottom(): Float = y + overviewButton.y
+
     private fun updateCompact(compact: WorldScreenTopBarCompact, civInfo: Civilization) {
         val safeArea = worldScreen.safeAreaBoundsInWorld()
         compact.update(

@@ -18,9 +18,21 @@ POOL = Paint("pool", (1, 1, 1))
 LIMESTONE = Paint("ashlar", (1.0, 0.90, 0.70))
 
 
-def wonder(name):
+def stretched(make, x, y, z):
+    """The same model, scaled differently along each axis to match the real one's proportions"""
+    def stretch(m):
+        make(m)
+        m.pos = [(a * x, b * y, c * z) for a, b, c in m.pos]
+        for i, (a, b, c) in enumerate(m.nor):
+            a, b, c = a / x, b / y, c / z
+            k = math.sqrt(a * a + b * b + c * c) or 1.0
+            m.nor[i] = (a / k, b / k, c / k)
+    return stretch
+
+
+def wonder(name, stretch=None):
     def register(make):
-        MODELS["wonder/" + name] = make
+        MODELS["wonder/" + name] = stretched(make, *stretch) if stretch else make
         return make
     return register
 
@@ -324,25 +336,25 @@ def mausoleum(m):
 def zeus(m):
     """The temple at Olympia, its roof partly taken away to show the god of gold and ivory"""
     stone = Paint("marble", (1.02, 0.97, 0.86))
-    w, d = 0.200, 0.310
+    w, d = 0.160, 0.330      # 28 by 64 m
     m.box(0.290, 0.008, 0.380, Paint("dirt", (1.1, 1.05, 0.9)), foot=FOOT)
     m.steps(w + 0.044, d + 0.040, 3, 0.009, 0.010, stone, 0, 0, 0.008)
-    y, h, r = 0.035, 0.092, 0.0092
+    y, h, r = 0.035, 0.070, 0.0072
     for s in (-1, 1):
         m.colonnade(-w / 2, s * d / 2, w / 2, s * d / 2, 6, y, h, r, FLUTED, 9)
         m.colonnade(s * w / 2, d / 2, s * w / 2, -d / 2, 13, y, h, r, FLUTED, 8, ends=False)
-        m.box(0.008, h, d * 0.66, stone.shade(0.92), s * 0.062, y, -0.020)
+        m.box(0.008, h, d * 0.66, stone.shade(0.92), s * 0.050, y, -0.020)
         m.box(0.024, 0.020, d + 0.024, stone, s * w / 2, y + h, 0, bottom=True)
         m.box(w, 0.020, 0.024, stone, 0, y + h, s * d / 2, bottom=True)
-    m.box(0.124, h, 0.008, stone.shade(0.92), 0, y, -0.020 - d * 0.33)
-    m.cover(m.ring(0.116, d * 0.64, 0, -0.020), y + 0.003, Paint("paving", (0.42, 0.42, 0.46)))
+    m.box(0.100, h, 0.008, stone.shade(0.92), 0, y, -0.020 - d * 0.33)
+    m.cover(m.ring(0.092, d * 0.64, 0, -0.020), y + 0.003, Paint("paving", (0.42, 0.42, 0.46)))
     m.box(0.050, 0.002, 0.060, POOL.shade(0.5), 0, y + 0.004, 0.030)
     # Roof over the back only
     with m.at(0, -0.098, 0):
         m.gable(0.110, w + 0.024, y + h + 0.020, 0.040, TERRACOTTA, stone, 0.004, turn=math.pi / 2, thick=0.006)
     with m.at(0, d / 2 - 0.004, 0): m.gable(0.022, w + 0.024, y + h + 0.020, 0.040, TERRACOTTA, stone, 0.004, turn=math.pi / 2, thick=0.006)
     ivory, gold = Paint("marble", (1.10, 0.98, 0.84)), Paint("metal", (1.0, 0.76, 0.30))
-    with m.at(0, 0.004, y + 0.004, 0, 1.12):
+    with m.at(0, 0.004, y + 0.004, 0, 0.86):      # larger than its 12 m, or it could not be made out
         m.box(0.062, 0.018, 0.060, BRONZE.shade(0.7), 0, 0, 0)
         m.box(0.052, 0.034, 0.030, gold, 0, 0.018, -0.012)
         m.box(0.054, 0.056, 0.006, gold.shade(0.9), 0, 0.050, -0.026)
@@ -583,7 +595,7 @@ def hagia_sophia(m):
             m.lathe([(r * 1.05, y + 0.175), (0, y + 0.212)], 10, lead, x, 0, z)
 
 
-MODELS["wonder/Great Mosque of Djenne"] = lambda m: _fit(m, sahel_mosque, 1.0)
+MODELS["wonder/Great Mosque of Djenne"] = stretched(sahel_mosque, 1, 0.65, 1)
 
 
 def _fit(m, make, scale, z=0.0):
@@ -673,7 +685,7 @@ def machu_picchu(m):
                 for a in (-0.006, 0.006): m.bar((a, 0, 0), (a, 0.009, 0), 0.0018, WHITE.on("felt"), sides=3)
 
 
-@wonder("Angkor Wat")
+@wonder("Angkor Wat", (1, 0.66, 1))
 def angkor_wat(m):
     stone = Paint("ashlar", (0.80, 0.76, 0.66))
     m.box(0.400, 0.004, 0.400, POOL, foot=FOOT)
@@ -742,14 +754,18 @@ def alhambra(m):
     for x, z in ((-0.060, 0.020), (-0.085, 0.000), (-0.045, 0.045), (-0.100, 0.100), (0.040, 0.105), (0.080, 0.120), (0.165, 0.020), (-0.020, 0.120)): m.tree(x, z, 0.075, y - 0.006 if z < 0.09 else 0.020, kind="cypress")
 
 
-MODELS["wonder/Notre Dame"] = lambda m: notre_dame(m)
+def _moved(m, make, z):
+    with m.at(0, z): make(m)
+
+
+MODELS["wonder/Notre Dame"] = stretched(lambda m: _moved(m, notre_dame, 0.014), 0.95, 1.04, 1.15)      # 128 by 48 m, towers 69 m
 
 
 def notre_dame(m):
     """Square towers, rose, gallery of kings, flèche, flying buttresses"""
     stone = Paint("ashlar", (0.98, 0.94, 0.85))
     lancets = Paint("gothic", (1.02, 0.98, 0.90))
-    m.box(0.300, 0.008, 0.390, Paint("cobbles", (1, 0.99, 0.96)), foot=FOOT)
+    m.box(0.300, 0.008, 0.344, Paint("cobbles", (1, 0.99, 0.96)), 0, 0, -0.014, foot=FOOT)
     y = 0.008
     front, back = 0.105, -0.140
     nw, nh, rise = 0.058, 0.104, 0.040
@@ -873,7 +889,7 @@ def forbidden_palace(m):
         y += 0.012
         with m.at(0, -0.010): balustrade(m, a, b, y)
     m.stairs(0.044, 0, 0.008, y, 0.102, 0.062, MARBLE, 9)
-    hall(m, 0.152, 0.070, 0.036, 0.044, IMPERIAL, 0, 0.004, y, bays=11, double=True, over=0.013)
+    hall(m, 0.152, 0.082, 0.030, 0.038, IMPERIAL, 0, 0.004, y, bays=11, double=True, over=0.013)
     hall(m, 0.050, 0.044, 0.024, 0.024, IMPERIAL, 0, -0.068, y, bays=3, over=0.009)
     hall(m, 0.120, 0.048, 0.030, 0.034, IMPERIAL, 0, -0.128, 0.008, bays=9, double=True, over=0.010)
     for s in (-1, 1):
@@ -888,9 +904,9 @@ def forbidden_palace(m):
 def pisa(m):
     stone = Paint("marble", (1.06, 1.04, 0.99))
     m.lathe([(0.180, FOOT), (0.176, 0.004), (0, 0.004)], 18, LAWN, smooth=False)
-    lean = math.radians(5.5)
+    lean = math.radians(4.0)
     first = len(m.pos)
-    r = 0.044
+    r = 0.041
     x0 = -0.030
     m.lathe([(r * 1.10, -0.02), (r * 1.10, 0.010), (r, 0.012), (r, 0.052)], 24, stone, x0)
     if m.fine:
@@ -945,7 +961,7 @@ def himeji(m):
         y += base
         for i in range(floors):
             k = 1 - i * 0.60 / floors
-            a, b, h = w * k, d * k, 0.022
+            a, b, h = w * k, d * k, 0.019
             m.walls(m.ring(a, b, x, z), y, y + h, plaster)
             if m.fine:
                 for q in range(4):
@@ -962,7 +978,7 @@ def himeji(m):
                             with m.at(0, 0, 0, q * math.pi / 2): m.gable(0.024, a * 0.42, y + 0.001, 0.020, tile, plaster, 0.004, 0, b / 2 + 0.002, math.pi / 2)
                     y += 0.008
                 else: swept(m, None, a, b, y, 0.030, 0.012, roof_paint=tile, ends=plaster)
-    keep(0.020, -0.040, 0.120, 0.096, 5, 0.034, 0.036)
+    keep(0.020, -0.040, 0.120, 0.096, 5, 0.056, 0.036)
     keep(-0.090, -0.070, 0.050, 0.046, 3, 0.022, 0.036)
     keep(-0.085, 0.035, 0.044, 0.042, 2, 0.020, 0.036)
     for x, z, le, turn in ((0.0, 0.092, 0.250, 0), (-0.122, 0.0, 0.170, math.pi / 2), (0.128, -0.010, 0.190, math.pi / 2)):
@@ -977,16 +993,16 @@ def himeji(m):
         m.crown(x, 0.018, z, 0.022, 0.034, pink, 7)
 
 
-@wonder("Taj Mahal")
+@wonder("Taj Mahal", (1, 0.88, 1))
 def taj_mahal(m):
     white = Paint("marble", (1.12, 1.10, 1.07))
     plain = Paint("plaster", (1.10, 1.08, 1.05))
     red = Paint("ashlar", (0.98, 0.58, 0.44))
     m.box(0.390, 0.006, 0.390, LAWN, foot=FOOT)
-    m.box(0.360, 0.010, 0.230, red, 0, 0.004, -0.075, top=Paint("paving", (1.0, 0.82, 0.70)))
-    m.box(0.200, 0.018, 0.200, white, 0, 0.014, -0.075, top=Paint("paving", (1.10, 1.08, 1.04)))
+    m.box(0.390, 0.010, 0.246, red, 0, 0.004, -0.075, top=Paint("paving", (1.0, 0.82, 0.70)))
+    m.box(0.232, 0.018, 0.232, white, 0, 0.014, -0.075, top=Paint("paving", (1.10, 1.08, 1.04)))
     y, z0 = 0.032, -0.075
-    s, c = 0.112, 0.024      # chamfered square
+    s, c = 0.134, 0.028      # chamfered square
     o = [(-s / 2 + c, s / 2), (s / 2 - c, s / 2), (s / 2, s / 2 - c), (s / 2, -s / 2 + c), (s / 2 - c, -s / 2), (-s / 2 + c, -s / 2), (-s / 2, -s / 2 + c), (-s / 2, s / 2 - c)]
     o = [(a, b + z0) for a, b in o]
     h = 0.070
@@ -998,28 +1014,28 @@ def taj_mahal(m):
             opening(m, 0, y, y + 0.066, s / 2 + 0.0046, 0.0165, plain.shade(0.62), True, 8)
             opening(m, 0, y, y + 0.030, s / 2 + 0.0054, 0.006, DARK)
             for t in (-1, 1):
-                for yy in (0.004, 0.036): opening(m, t * 0.0285, y + yy, y + yy + 0.026, s / 2 + 0.0010, 0.0056, plain.shade(0.60))
+                for yy in (0.004, 0.036): opening(m, t * 0.036, y + yy, y + yy + 0.026, s / 2 + 0.0010, 0.0056, plain.shade(0.60))
         with m.at(0, z0, 0, k * math.pi / 2 + math.pi / 4):
             for yy in (0.004, 0.036): opening(m, 0, y + yy, y + yy + 0.026, (s - c) / math.sqrt(2) + 0.0008, 0.0085, plain.shade(0.60))
     top = y + h
-    m.lathe([(0.034, top), (0.034, top + 0.020), (0.036, top + 0.022)], 20, white, 0, 0, z0)
-    m.lathe([(0.034, top + 0.021), (0.0395, top + 0.034), (0.0385, top + 0.050), (0.029, top + 0.070), (0.013, top + 0.083), (0.004, top + 0.090)], 22, plain, 0, 0, z0, fit=True, repeat=0.4)
+    m.lathe([(0.038, top), (0.038, top + 0.020), (0.040, top + 0.022)], 20, white, 0, 0, z0)
+    m.lathe([(0.038, top + 0.021), (0.0440, top + 0.034), (0.0430, top + 0.050), (0.032, top + 0.070), (0.014, top + 0.083), (0.004, top + 0.090)], 22, plain, 0, 0, z0, fit=True, repeat=0.4)
     m.lathe([(0.005, top + 0.088), (0.007, top + 0.092), (0.002, top + 0.098), (0.003, top + 0.104), (0, top + 0.118)], 7, GOLD, 0, 0, z0)
     for a in (-1, 1):
         for b in (-1, 1):
-            x, z = a * 0.036, z0 + b * 0.036
+            x, z = a * 0.042, z0 + b * 0.042
             for i in range(6 if m.fine else 0): m.bar((x + math.sin(i * 1.047) * 0.0095, top, z + math.cos(i * 1.047) * 0.0095), (x + math.sin(i * 1.047) * 0.0095, top + 0.014, z + math.cos(i * 1.047) * 0.0095), 0.0012, white, sides=3)
             m.lathe([(0.013, top + 0.013), (0.013, top + 0.0155), (0.0105, top + 0.016)], 10, white, x, 0, z)
             m.dome(0.0105, 0.013, top + 0.016, plain, 10, x, z, 4, 0.006)
             # Minarets at the corners of the plinth
-            mx, mz = a * 0.092, z0 + b * 0.092
-            m.lathe([(0.0088, y - 0.004), (0.0064, y + 0.108)], 10, plain, mx, 0, mz)
-            for yy in (0.036, 0.072, 0.107): m.lathe([(0.0072, y + yy - 0.004), (0.0112, y + yy), (0.0112, y + yy + 0.002), (0.006, y + yy + 0.0025)], 10, white, mx, 0, mz)
-            for i in range(4 if m.fine else 0): m.bar((mx + math.sin(i * 1.57) * 0.005, y + 0.109, mz + math.cos(i * 1.57) * 0.005), (mx + math.sin(i * 1.57) * 0.005, y + 0.119, mz + math.cos(i * 1.57) * 0.005), 0.0010, white, sides=3)
-            m.dome(0.0072, 0.010, y + 0.119, plain, 9, mx, mz, 3, 0.005)
+            mx, mz = a * 0.108, z0 + b * 0.108
+            m.lathe([(0.0088, y - 0.004), (0.0064, y + 0.088)], 10, plain, mx, 0, mz)
+            for yy in (0.029, 0.058, 0.087): m.lathe([(0.0072, y + yy - 0.004), (0.0112, y + yy), (0.0112, y + yy + 0.002), (0.006, y + yy + 0.0025)], 10, white, mx, 0, mz)
+            for i in range(4 if m.fine else 0): m.bar((mx + math.sin(i * 1.57) * 0.005, y + 0.089, mz + math.cos(i * 1.57) * 0.005), (mx + math.sin(i * 1.57) * 0.005, y + 0.099, mz + math.cos(i * 1.57) * 0.005), 0.0010, white, sides=3)
+            m.dome(0.0072, 0.010, y + 0.099, plain, 9, mx, mz, 3, 0.005)
     # Mosque and guest house in red stone
     for s2 in (-1, 1):
-        with m.at(s2 * 0.152, z0, 0.014, -s2 * math.pi / 2):
+        with m.at(s2 * 0.166, z0, 0.014, -s2 * math.pi / 2):
             m.walls(m.ring(0.100, 0.038), 0, 0.036, Paint("stucco_ground", (1.0, 0.62, 0.48)), 0.9)
             m.cover(m.ring(0.100, 0.038), 0.036, red)
             for x, r in ((-0.032, 0.013), (0, 0.016), (0.032, 0.013)): m.dome(r, r * 1.1, 0.038, plain, 10, x, 0, 4, 0.005)
@@ -1031,13 +1047,13 @@ def taj_mahal(m):
         for i in range(3): m.tree(s2 * (0.080 + i * 0.035), 0.160, 0.055, 0.004)
 
 
-@wonder("Porcelain Tower")
+@wonder("Porcelain Tower", (1, 0.90, 1))
 def porcelain_tower(m):
     white = Paint("stucco_ground", (1.12, 1.14, 1.12))
     green = Paint("glazed", (0.36, 0.72, 0.52))
     m.box(0.300, 0.008, 0.300, Paint("paving", (0.96, 0.95, 0.90)), foot=FOOT)
-    m.lathe([(0.090, 0.008), (0.090, 0.018), (0.082, 0.018), (0.082, 0.028), (0, 0.028)], 8, MARBLE, smooth=False, turn=math.pi / 8)
-    y, r = 0.028, 0.052
+    m.lathe([(0.098, 0.008), (0.098, 0.018), (0.090, 0.018), (0.090, 0.028), (0, 0.028)], 8, MARBLE, smooth=False, turn=math.pi / 8)
+    y, r = 0.028, 0.060
     for i in range(9):
         h = 0.030 - i * 0.0008
         m.lathe([(r, y), (r * 0.985, y + h)], 8, white, turn=math.pi / 8, repeat=8, smooth=False)
@@ -1051,7 +1067,7 @@ def porcelain_tower(m):
         r *= 0.935
     m.lathe([(r * 1.30, y - 0.002), (r * 0.5, y + 0.014), (0.004, y + 0.022)], 8, green, turn=math.pi / 8)
     m.lathe([(0.004, y + 0.018), (0.009, y + 0.028), (0.003, y + 0.034), (0.007, y + 0.040), (0.0025, y + 0.046), (0.005, y + 0.051), (0, y + 0.070)], 8, GOLD)
-    with m.at(0, 0.110, 0.008): hall(m, 0.080, 0.034, 0.024, 0.022, GREYTILE, bays=5, over=0.009)
+    with m.at(0, 0.124, 0.008): hall(m, 0.080, 0.034, 0.024, 0.022, GREYTILE, bays=5, over=0.009)
     for x, z in ((-0.115, 0.090), (0.115, 0.095), (-0.120, -0.090), (0.118, -0.100)): m.tree(x, z, 0.085, 0.006, kind="pine")
 
 
@@ -1167,7 +1183,7 @@ def louvre(m):
     for s in (-1, 1): m.tree(s * 0.080, 0.140, 0.05, 0.004)
 
 
-@wonder("Big Ben")
+@wonder("Big Ben", (1, 0.85, 1))
 def big_ben(m):
     stone, gothic = Paint("ashlar", (1.02, 0.86, 0.60)), Paint("gothic", (1.04, 0.88, 0.62))
     slate = Paint("slates", (0.50, 0.54, 0.58))
@@ -1183,12 +1199,12 @@ def big_ben(m):
             for s in (-1, 1): m.lathe([(0.0034, 0.010), (0.0034, 0.078), (0, 0.092)], 4, stone, -0.114 + i * 0.018, 0, z0 + s * 0.037)
     spire(m, 0.050, z0, 0.016, 0.090, 0.085, slate, 8)
     # Victoria Tower
-    m.box(0.050, 0.150, 0.050, stone, 0.160, 0.010, z0)
+    m.box(0.050, 0.225, 0.050, stone, 0.160, 0.010, z0)
     for k in range(4):
-        with m.at(0.160, z0, 0, k * math.pi / 2): m.storey(-0.025, 0.0256, 0.025, 0.0256, 0.050, 0.150, gothic, 0.25)
+        with m.at(0.160, z0, 0, k * math.pi / 2): m.storey(-0.025, 0.0256, 0.025, 0.0256, 0.050, 0.225, gothic, 0.25)
     for a in (-1, 1):
-        for b in (-1, 1): m.lathe([(0.0055, 0.010), (0.0055, 0.170), (0.007, 0.171), (0, 0.192)], 8, stone, 0.160 + a * 0.025, 0, z0 + b * 0.025)
-    m.flag(0.160, 0.158, z0, 0.045, 0.034)
+        for b in (-1, 1): m.lathe([(0.0055, 0.010), (0.0055, 0.245), (0.007, 0.246), (0, 0.270)], 8, stone, 0.160 + a * 0.025, 0, z0 + b * 0.025)
+    m.flag(0.160, 0.233, z0, 0.045, 0.034)
     # The clock tower
     x, z, w = -0.130, 0.000, 0.040
     m.box(w, 0.200, w, stone, x, 0.010, z, foot=FOOT)
@@ -1218,7 +1234,7 @@ def big_ben(m):
     m.box(0.380, 0.003, 0.050, Paint("ashlar", (0.8, 0.78, 0.7)), 0, 0.008, 0.120, top=Paint("pool", (0.8, 0.9, 0.9)))
 
 
-@wonder("Brandenburg Gate")
+@wonder("Brandenburg Gate", (1, 0.80, 1))
 def brandenburg(m):
     stone = Paint("marble", (1.0, 0.92, 0.76))
     m.box(0.360, 0.006, 0.300, Paint("cobbles", (0.98, 0.95, 0.92)), foot=FOOT)
@@ -1328,14 +1344,14 @@ def liberty(m):
     m.walls(star, 0.004, 0.030, stone.shade(0.9))
     m.cover(star, 0.030, LAWN)
     m.box(0.100, 0.012, 0.100, stone, 0, 0.030, 0, top=PAVING)
-    tapered(m, 0.070, 0.070, 0.054, 0.054, 0.042, 0.140, stone)
+    tapered(m, 0.070, 0.070, 0.054, 0.054, 0.042, 0.165, stone)
     for k in range(4):
         with turned(m, k * math.pi / 2):
-            m.box(0.040, 0.034, 0.004, stone.shade(1.06), 0, 0.088, 0.0275)
-            for i in range(4): m.box(0.005, 0.030, 0.003, stone.shade(1.12), (i - 1.5) * 0.010, 0.090, 0.0300)
+            m.box(0.040, 0.034, 0.004, stone.shade(1.06), 0, 0.110, 0.0275)
+            for i in range(4): m.box(0.005, 0.030, 0.003, stone.shade(1.12), (i - 1.5) * 0.010, 0.112, 0.0300)
             opening(m, 0, 0.042, 0.062, 0.0352, 0.006, DARK, False)
-    m.box(0.060, 0.008, 0.060, stone.shade(1.05), 0, 0.140, 0, bottom=True)
-    y, h = 0.148, 0.185
+    m.box(0.060, 0.008, 0.060, stone.shade(1.05), 0, 0.165, 0, bottom=True)
+    y, h = 0.173, 0.160      # 46 m on a base of 47
     with m.at(0, 0, y, 0.0, h):
         # Folds of the robe
         sides = 18
@@ -1416,8 +1432,8 @@ def cristo(m):
     if m.fine:
         for i in range(16): m.box(0.002, 0.006, 0.002, WHITE, math.sin(i * math.pi / 8) * 0.054, 0.202, math.cos(i * math.pi / 8) * 0.054)
     m.stairs(0.018, 0, 0.140, 0.202, 0.112, 0.052, PAVING, 10)
-    m.box(0.030, 0.034, 0.030, Paint("marble", (0.40, 0.42, 0.44)), 0, 0.202, 0)
-    y, h = 0.236, 0.150
+    m.box(0.030, 0.040, 0.030, Paint("marble", (0.40, 0.42, 0.44)), 0, 0.202, 0)
+    y, h = 0.242, 0.150      # 30 m on 8, arms 28 m wide
     with m.at(0, 0, y, 0, h):
         sides = 14
         rings = []
@@ -1435,14 +1451,14 @@ def cristo(m):
         for s in (-1, 1):
             # Wide sleeves hanging from outstretched arms
             for t in (1, -1):
-                q = [(s * 0.10, 0.60, t * 0.042), (s * 0.40, 0.670, t * 0.026), (s * 0.42, 0.775, t * 0.026), (s * 0.10, 0.790, t * 0.050)]
+                q = [(s * 0.10, 0.60, t * 0.042), (s * 0.35, 0.670, t * 0.026), (s * 0.37, 0.775, t * 0.026), (s * 0.10, 0.790, t * 0.050)]
                 if (s > 0) != (t > 0): q = q[::-1]
                 m.face(q, [(0, 0), (.1, 0), (.1, 1), (0, 1)], soap)
-            q = [(s * 0.10, 0.790, 0.050), (s * 0.42, 0.775, 0.026), (s * 0.42, 0.775, -0.026), (s * 0.10, 0.790, -0.050)]
+            q = [(s * 0.10, 0.790, 0.050), (s * 0.37, 0.775, 0.026), (s * 0.37, 0.775, -0.026), (s * 0.10, 0.790, -0.050)]
             m.face(q if s > 0 else q[::-1], [(0, 0), (.1, 0), (.1, 1), (0, 1)], soap.shade(1.05))
-            q = [(s * 0.10, 0.60, -0.042), (s * 0.40, 0.670, -0.026), (s * 0.40, 0.670, 0.026), (s * 0.10, 0.60, 0.042)]
+            q = [(s * 0.10, 0.60, -0.042), (s * 0.35, 0.670, -0.026), (s * 0.35, 0.670, 0.026), (s * 0.10, 0.60, 0.042)]
             m.face(q if s > 0 else q[::-1], [(0, 0), (.1, 0), (.1, 1), (0, 1)], soap.shade(0.8))
-            m.bar((s * 0.40, 0.735, 0), (s * 0.545, 0.735, 0.0), 0.026, soap, 0.016, 6)
+            m.bar((s * 0.35, 0.735, 0), (s * 0.470, 0.735, 0.0), 0.026, soap, 0.016, 6)
     rng = np.random.default_rng(9)
     for i in range(22 if m.fine else 8):
         a, t = rng.uniform(0, 6.28), rng.uniform(0, 1)
@@ -1455,8 +1471,8 @@ def pentagon(m):
     wall = Paint("ribbon", (1.02, 0.98, 0.88))
     m.lathe([(0.205, FOOT), (0.200, 0.005), (0, 0.005)], 20, LAWN, smooth=False)
     def ring(r): return [(math.sin(i * 2 * math.pi / 5 + math.pi) * r, math.cos(i * 2 * math.pi / 5 + math.pi) * r) for i in range(5)]
-    h = 0.030
-    radii = [0.180, 0.162, 0.150, 0.133, 0.121, 0.104, 0.092, 0.075, 0.063, 0.046]
+    h = 0.024
+    radii = [0.180, 0.164, 0.156, 0.140, 0.132, 0.116, 0.108, 0.092, 0.084, 0.070]
     for a, b in zip(radii[::2], radii[1::2]):       # five rings
         outer, inner = ring(a), ring(b)
         m.walls(outer, 0.004, 0.004 + h / 2, wall, 1.3, below=0.05)
@@ -1471,22 +1487,22 @@ def pentagon(m):
                 m.sheet((p[i][0], lo, p[i][1]), (p[j][0], lo, p[j][1]), (q[j][0], hi, q[j][1]), (q[i][0], hi, q[i][1]), Paint("slates", (0.74, 0.76, 0.76)))
     for i in range(10):     # corridors like spokes
         a = i * math.pi / 5 + math.pi / 2
-        r0, r1 = 0.044, 0.168 * (1.0 if i % 2 == 0 else 0.86)
+        r0, r1 = 0.068, 0.168 * (1.0 if i % 2 == 0 else 0.86)
         with m.at(math.sin(a) * (r0 + r1) / 2, math.cos(a) * (r0 + r1) / 2, 0.004, a - math.pi / 2):
             m.box(r1 - r0, h + 0.002, 0.009, wall.on("concrete").shade(0.98))
             m.gable(r1 - r0, 0.009, h + 0.002, 0.004, Paint("slates", (0.74, 0.76, 0.76)), wall.on("concrete"), 0.001, ridge=False)
-    m.cover(ring(0.045), 0.006, LAWN)
-    for i in range(5): m.tree(math.sin(i * 1.257) * 0.026, math.cos(i * 1.257) * 0.026, 0.035, 0.005)
+    m.cover(ring(0.069), 0.006, LAWN)
+    for i in range(5): m.tree(math.sin(i * 1.257) * 0.040, math.cos(i * 1.257) * 0.040, 0.035, 0.005)
     m.box(0.014, 0.012, 0.014, WHITE, 0, 0.005, 0)
     with m.at(0, 0.1475, 0.004):
-        m.colonnade(-0.030, 0.006, 0.030, 0.006, 8, 0, 0.030, 0.003, MARBLE, 5, capital=False)
-        m.box(0.070, 0.005, 0.014, MARBLE, 0, 0.030, 0.002, bottom=True)
+        m.colonnade(-0.030, 0.006, 0.030, 0.006, 8, 0, 0.024, 0.003, MARBLE, 5, capital=False)
+        m.box(0.070, 0.005, 0.014, MARBLE, 0, 0.024, 0.002, bottom=True)
         m.stairs(0.070, 0, 0, 0.004, 0.026, 0.010, MARBLE, 3)
     m.flag(0.060, 0.004, 0.172, 0.075, 0.045)
     for i in range(12 if m.fine else 0): m.box(0.006, 0.003, 0.003, Paint("metal", [(0.8, 0.2, 0.2), (0.85, 0.85, 0.88), (0.25, 0.35, 0.6)][i % 3]), -0.120 + (i % 6) * 0.010, 0.005, 0.160 + (i // 6) * 0.010)
 
 
-@wonder("Sydney Opera House")
+@wonder("Sydney Opera House", (0.86, 0.76, 1))
 def opera_house(m):
     shell = Paint("glazed", (1.22, 1.20, 1.14))
     granite = Paint("ashlar", (0.98, 0.78, 0.66))
@@ -1578,7 +1594,7 @@ def united_nations(m):
     m.box(0.370, 0.008, 0.330, Paint("paving", (0.98, 0.97, 0.94)), foot=FOOT)
     m.box(0.180, 0.010, 0.120, LAWN, 0.080, 0, 0.090)
     # Secretariat: a thin slab, glass to front and back, marble at the ends
-    w, d, h = 0.150, 0.036, 0.340
+    w, d, h = 0.150, 0.036, 0.272      # 87 by 22 by 154 m
     n = 4
     glass = Paint("curtain", (0.62, 0.92, 0.92))
     with m.at(-0.070, -0.070, 0.008):
@@ -1587,7 +1603,7 @@ def united_nations(m):
                 with turned(m, s): m.storey(-w / 2, d / 2, w / 2, d / 2, h * i / n, h * (i + 1) / n, glass, 0.36)
         for s in (-1, 1): m.box(0.007, h + 0.008, d + 0.004, marble, s * w / 2, 0, 0)
         m.box(w, 0.008, d, marble, 0, h, 0)
-        for y in (0.104, 0.210, 0.322): m.box(w, 0.008, d + 0.002, Paint("concrete", (0.70, 0.76, 0.76)), 0, y, 0)
+        for y in (0.083, 0.168, 0.257): m.box(w, 0.008, d + 0.002, Paint("concrete", (0.70, 0.76, 0.76)), 0, y, 0)
     # General Assembly with its swept roof and dome
     n = 10 if m.fine else 4
     pts = []
