@@ -14,7 +14,7 @@ import com.unciv.ui.screens.pickerscreens.DiplomaticVotePickerScreen
 import com.unciv.ui.screens.pickerscreens.PantheonPickerScreen
 import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
 import com.unciv.ui.screens.pickerscreens.ReligiousBeliefsPickerScreen
-import com.unciv.ui.screens.pickerscreens.TechPickerScreen
+import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.utils.Concurrency
 import com.unciv.utils.launchOnGLThread
@@ -69,7 +69,7 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             worldScreen.selectedGameView.civView.shouldOpenTechPicker()
         override fun action(worldScreen: WorldScreen) =
             worldScreen.game.pushScreen{
-                TechPickerScreen(worldScreen.selectedGameView.civView.getCiv(), null)
+                TechTreeScreen.create(worldScreen.selectedGameView.civView.getCiv(), null)
             }.let {  }
     },
     PickPolicy("Pick a policy", Color.VIOLET) {

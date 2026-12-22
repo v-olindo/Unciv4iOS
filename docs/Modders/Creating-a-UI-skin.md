@@ -153,13 +153,21 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | SaveGameScreen/ | Header | roundedEdgeRectangleSmall | |
 | SaveGameScreen/ | SavesPanel | roundedEdgeRectangleSmall | |
 | TechPickerScreen/ | Background | null | |
+| TechPickerScreen/ | Banner | roundedEdgeRectangleSmall | |
 | TechPickerScreen/ | BottomTable | null | |
 | TechPickerScreen/ | CurrentTechColor | 72, 147, 175 | |
+| TechPickerScreen/ | DetailPanel | roundedEdgeRectangle | |
 | TechPickerScreen/ | QueuedTechColor | 7*2, 46*2, 43*2 | |
 | TechPickerScreen/ | ResearchableTechColor | 28, 170, 0 | |
 | TechPickerScreen/ | ResearchedFutureTechColor | 127, 50, 0 | |
 | TechPickerScreen/ | ResearchedTechColor | 255, 215, 0 | |
 | TechPickerScreen/ | TechButtonIconsOutline | roundedEdgeRectangleSmall | |
+| TechPickerScreen/Card/ | Available | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Locked | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Queued | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Researched | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Researching | strings.roundedEdgeRectangleMid | |
+| TechPickerScreen/Card/ | Selected | strings.roundedEdgeRectangleMidBorder | |
 | VictoryScreen/ | CivGroup | roundedEdgeRectangle | |
 | WorldScreen/ | AirUnitTable | null | |
 | WorldScreen/ | AlertToast | roundedEdgeRectangle | |
@@ -179,7 +187,6 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/CityButton/ | InfluenceBar | null | |
 | WorldScreen/Minimap/ | Background | null | |
 | WorldScreen/Minimap/ | Border | null | |
-| WorldScreen/Minimap/ | LensChip | roundedEdgeRectangleSmall | |
 | WorldScreen/Minimap/ | LensLegend | roundedEdgeRectangleSmall | |
 | WorldScreen/NextTurn/ | ProgressBar | null | |
 | WorldScreen/NextTurn/ | ProgressColor | FOREST | |

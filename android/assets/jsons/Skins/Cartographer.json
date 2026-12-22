@@ -893,6 +893,138 @@
         "a": 1
       }
     },
+    "TechPickerScreen/Card/Researched": {
+      "image": "CardDone",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Adopted": {
+      "image": "CardDone",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Available": {
+      "image": "CardAvailable",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Adoptable": {
+      "image": "CardAvailable",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Researching": {
+      "image": "CardCurrent",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Queued": {
+      "image": "CardQueued",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Locked": {
+      "image": "CardLocked",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Locked": {
+      "image": "CardLocked",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Card/Selected": {
+      "image": "CardSelected",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/Node/Selected": {
+      "image": "CardSelected",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/DetailPanel": {
+      "image": "Panel",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/DetailPanel": {
+      "image": "Panel",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "PolicyScreen/BranchCard": {
+      "image": "PanelQuiet",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      }
+    },
+    "TechPickerScreen/Banner": {
+      "image": "PaperCard",
+      "tint": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "foregroundColor": {
+        "r": 0.1686,
+        "g": 0.1255,
+        "b": 0.0745,
+        "a": 1.0
+      }
+    },
     "TechPickerScreen/ResearchedTechColor": {
       "tint": {
         "r": 0.498,

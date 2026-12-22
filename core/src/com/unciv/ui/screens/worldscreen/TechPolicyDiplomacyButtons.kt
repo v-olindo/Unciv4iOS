@@ -23,7 +23,7 @@ import com.unciv.ui.screens.diplomacyscreen.DiplomacyScreen
 import com.unciv.ui.screens.overviewscreen.EspionageOverviewScreen
 import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
 import com.unciv.ui.screens.pickerscreens.TechButton
-import com.unciv.ui.screens.pickerscreens.TechPickerScreen
+import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.canUndo
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.restoreUndoCheckpoint
 
@@ -71,7 +71,7 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         pickTechButton.defaults().pad(20f)
         pickTechButton.add(pickTechLabel)
         techButtonHolder.onActivation(UncivSound.Paper, KeyboardBinding.TechnologyTree) {
-            game.pushScreen{ TechPickerScreen(viewingCiv.getCiv()) }
+            game.pushScreen{ TechTreeScreen.create(viewingCiv.getCiv()) }
         }
 
         undoButton.add(ImageGetter.getImage("OtherIcons/Undo")).size(30f).pad(15f)
