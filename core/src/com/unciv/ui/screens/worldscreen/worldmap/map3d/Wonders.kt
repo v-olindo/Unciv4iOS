@@ -10,9 +10,9 @@ import kotlin.random.Random
  *  World wonders standing in the city that built them.
  *
  *  To add one, write a function that builds it within about 0.42 units each way around a point on the ground, front towards the viewer (+z),
- *  and list it in [MODELS] under its name in the ruleset. A city has room for [MAX_PER_CITY]; the ones built last are shown.
+ *  here, in [WondersOld] or in [WondersNew], and list it in [MODELS] under its name in the ruleset. A city has room for [MAX_PER_CITY]; the ones built last are shown.
  */
-internal object Wonders {
+object Wonders {
     private const val MAX_PER_CITY = 4
 
     private val MODELS = linkedMapOf<String, PropBuilder.(x: Float, y: Float, z: Float, random: Random) -> Unit>(
@@ -23,12 +23,49 @@ internal object Wonders {
         "Colossus" to { x, y, z, _ -> colossus(x, y, z) },
         "Hanging Gardens" to { x, y, z, random -> hangingGardens(x, y, z, random) },
         "Temple of Artemis" to { x, y, z, _ -> templeOfArtemis(x, y, z) },
+        "Mausoleum of Halicarnassus" to { x, y, z, _ -> with(WondersOld) { mausoleum(x, y, z) } },
+        "Statue of Zeus" to { x, y, z, _ -> with(WondersOld) { statueOfZeus(x, y, z) } },
+        "Terracotta Army" to { x, y, z, _ -> with(WondersOld) { terracottaArmy(x, y, z) } },
+        "The Oracle" to { x, y, z, random -> with(WondersOld) { oracle(x, y, z, random) } },
+        "Petra" to { x, y, z, random -> with(WondersOld) { petra(x, y, z, random) } },
+        "Great Wall" to { x, y, z, _ -> with(WondersOld) { greatWall(x, y, z) } },
+        "Hagia Sophia" to { x, y, z, _ -> with(WondersOld) { hagiaSophia(x, y, z) } },
+        "Great Mosque of Djenne" to { x, y, z, _ -> with(WondersOld) { djenne(x, y, z) } },
+        "Chichen Itza" to { x, y, z, _ -> with(WondersOld) { chichenItza(x, y, z) } },
+        "Machu Picchu" to { x, y, z, random -> with(WondersOld) { machuPicchu(x, y, z, random) } },
+        "Angkor Wat" to { x, y, z, _ -> with(WondersOld) { angkorWat(x, y, z) } },
+        "Alhambra" to { x, y, z, random -> with(WondersOld) { alhambra(x, y, z, random) } },
+        "Notre Dame" to { x, y, z, _ -> with(WondersOld) { notreDame(x, y, z) } },
+        "Sistine Chapel" to { x, y, z, _ -> with(WondersOld) { sistineChapel(x, y, z) } },
+        "Forbidden Palace" to { x, y, z, _ -> with(WondersOld) { forbiddenPalace(x, y, z) } },
+        "Leaning Tower of Pisa" to { x, y, z, _ -> with(WondersOld) { leaningTower(x, y, z) } },
+        "Himeji Castle" to { x, y, z, random -> with(WondersOld) { himejiCastle(x, y, z, random) } },
+        "Taj Mahal" to { x, y, z, _ -> with(WondersOld) { tajMahal(x, y, z) } },
+        "Porcelain Tower" to { x, y, z, _ -> with(WondersOld) { porcelainTower(x, y, z) } },
+        "Kremlin" to { x, y, z, _ -> with(WondersOld) { kremlin(x, y, z) } },
+        "The Louvre" to { x, y, z, _ -> with(WondersNew) { louvre(x, y, z) } },
+        "Big Ben" to { x, y, z, _ -> with(WondersNew) { bigBen(x, y, z) } },
+        "Brandenburg Gate" to { x, y, z, _ -> with(WondersNew) { brandenburgGate(x, y, z) } },
+        "Eiffel Tower" to { x, y, z, _ -> with(WondersNew) { eiffelTower(x, y, z) } },
+        "Statue of Liberty" to { x, y, z, _ -> with(WondersNew) { statueOfLiberty(x, y, z) } },
+        "Neuschwanstein" to { x, y, z, random -> with(WondersNew) { neuschwanstein(x, y, z, random) } },
+        "Cristo Redentor" to { x, y, z, random -> with(WondersNew) { cristoRedentor(x, y, z, random) } },
+        "Pentagon" to { x, y, z, _ -> with(WondersNew) { pentagon(x, y, z) } },
+        "Sydney Opera House" to { x, y, z, _ -> with(WondersNew) { sydneyOperaHouse(x, y, z) } },
+        "CN Tower" to { x, y, z, _ -> with(WondersNew) { cnTower(x, y, z) } },
+        "United Nations" to { x, y, z, _ -> with(WondersNew) { unitedNations(x, y, z) } },
     )
+
+    /** Those that can be shown */
+    val names: Set<String> get() = MODELS.keys
+
+    /** Of its model */
+    fun vertexCount(name: String) = PropBuilder().also { build(name, it, 0f, 0f, 0f, Random(1)) }.nextVertex
 
     fun of(city: ForeignCityView): List<String> =
         city.getCity().cityConstructions.getBuiltBuildings().filter { it.isWonder && it.name in MODELS }.map { it.name }.toList().takeLast(MAX_PER_CITY)
 
-    fun build(name: String, props: PropBuilder, x: Float, y: Float, z: Float, random: Random) = MODELS.getValue(name)(props, x, y, z, random)
+    internal fun build(name: String, props: PropBuilder, x: Float, y: Float, z: Float, random: Random) = MODELS.getValue(name)(props, x, y, z, random)
 
     private fun PropBuilder.pyramids(x: Float, y: Float, z: Float) {
         val stone = Paint(0.86f, 0.74f, 0.52f)

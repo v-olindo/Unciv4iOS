@@ -77,6 +77,9 @@ The direction is written down twice: in `ShadowCasters` and in the shaders. Then
 - Limits: a chunk built later does not darken its neighbours' scenery, only their ground. Units cast shadows on the ground but not on scenery.
 
 **Grain.** The prop shader reads the ground pattern once per pixel, along a slanted plane, to weather walls, rock and roofs. Without it scenery looks like plastic.
+A `Paint` marked `isLeafy` gets a finer pattern instead, and pixels near its outline are left out where the pattern is dark. That turns a crown of 45 triangles into foliage. The mark is the upper half of the byte for the wind (`a_color.a`). *Economy* has neither.
+
+**Air.** `aired` in the shaders mixes a little sky into the upper half of the view, which is always the far one. It replaces plain `vignette()` in every shader.
 
 **Woods part for units.** Plants near a tile's middle carry their height above ground (`a_normal.w`). While a unit stands there, the vertex shader sinks them, by a value per tile in `TilePaintTexture`.
 
@@ -194,6 +197,8 @@ Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw
 
 - Later additions (grain on scenery, denser cities, finer landmarks, 358,000 triangles at zoom 1.0) measured against the build just before them, two runs each:
   Full 69 -> 74, 93 -> 101 and 88 -> 93 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 47, 61 -> 63 and 61 -> 59 ms. The machine was faster that day, so do not compare with the table.
+- Foliage, haze, fields, roads, rock layers and hedges, against the build before shadows on scenery, two runs each, taken in turns:
+  Full 71 -> 70, 94 -> 94, 90 -> 90 ms at zoom 2.0, 1.0 and 0.5; Economy 41 -> 44, 63 -> 62, 58 -> 61 ms. Triangles 358,000 -> 349,000 at zoom 1.0: trees have fewer sides, which the ragged outline hides.
 - Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
 - With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
@@ -235,6 +240,14 @@ Before: build with the setting off, start or load a game, then switch on Options
 
 To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map", then 3D on. The map must stay 2D and playable.
 
+## Close-ups
+
+`Map3DView.startCloseUp` takes the camera low and near to a tile, or to one wonder in a city, and slowly part of the way around it for 9 seconds; `endCloseUp` brings it back.
+The reward cards for wonders, natural wonders and new or captured cities use it on screens wider than high, with the card at the right. Labels are hidden meanwhile.
+Only then does the camera turn (`yaw`). Picking and dragging assume it does not, so a popup must be in front.
+
+World wonders are in `Wonders` (list), `WondersOld` and `WondersNew` (models). `Map3DTests` checks that the list is complete.
+
 ## Known gaps
 
 - **Not run on a device or the iOS simulator.** Only the static RoboVM gate was run. First things to check there: shader compilation under MetalANGLE, vertex
@@ -243,7 +256,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier. Nuclear strikes show the 2D map's white circle and no missile.
-- Only seven world wonders have a model. The others are not shown.
+- World wonders: all have a model except the Great Firewall and the Hubble Space Telescope. A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.
 - After Android loses its GL context, generated textures would be blank until the world is reloaded. iOS keeps its context.

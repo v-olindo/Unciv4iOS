@@ -36,6 +36,7 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.theme.withTrueIcons
 import com.unciv.utils.Haptics
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -44,9 +45,11 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     private companion object {
         /** Taps right after the card appears were meant for what was there before */
         const val ignoreTapsMillis = 250L
+        val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured)
     }
 
     private var shownAt = 0L
+    private val dimming = background
 
     init {
         innerTable.background = null
@@ -61,7 +64,10 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         for (key in arrayOf(KeyCharAndCode.BACK, KeyCharAndCode.RETURN)) keyShortcuts.add(key)
         keyShortcuts.add(KeyboardBinding.NextTurnAlternate)
         // Nothing may be left behind when the screen's other popups had to wait
-        closeListeners.add { worldScreen.shouldUpdate = true }
+        closeListeners.add {
+            worldScreen.shouldUpdate = true
+            worldScreen.mapHolder.map3d?.endCloseUp()
+        }
         showCurrent()
         open()
     }
@@ -106,7 +112,21 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         val music = UncivGame.Current.musicController
         content.music?.let { (prefix, moods) -> music.chooseTrack(prefix, moods, MusicTrackChooserFlags.setSpecific) }
         content.voice?.let { music.playVoice(it) }
-        if (worldScreen.game.settings.map3d) moment.location?.let { worldScreen.mapHolder.setCenterPosition(it, selectUnit = false) }
+        showOnMap(moment)
+    }
+
+    /** On the 3D map the camera goes to where it happened, and close to what can be seen there, with the card to the side */
+    private fun showOnMap(moment: Moment) {
+        val mapHolder = worldScreen.mapHolder
+        val map3d = mapHolder.map3d ?: return
+        moment.location?.let { mapHolder.setCenterPosition(it, selectUnit = false) }
+        val tile = moment.location?.let { location -> mapHolder.tileGroups.keys.firstOrNull { it.position() == location } }
+        val isCloseUp = tile != null && moment.kind in closeUpKinds && worldScreen.stage.width > worldScreen.stage.height
+        if (isCloseUp) map3d.startCloseUp(tile!!, wonder = moment.subject) else map3d.endCloseUp()
+        // Do not dim what the camera is showing
+        background = if (isCloseUp) null else dimming
+        if (isCloseUp) right().padRight(max(24f, worldScreen.stage.width * 0.05f)) else center().padRight(0f)
+        invalidate()
     }
 }
 

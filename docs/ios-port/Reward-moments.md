@@ -85,3 +85,5 @@ screen the world screen redraws all the time, with or without moments; that was 
 The iOS launcher caps rendering at 30 frames per second (`preferredFramesPerSecond`), so moments run at 30 there, not 60.
 
 Nothing has run on a device: haptics, sound level and frame rate are open. New strings have no translations yet.
+
+On the 3D map, cards for wonders, natural wonders and new or captured cities stand at the right while the camera goes close to the place (`MomentPopup.showOnMap`, see "Close-ups" in 3D-architecture.md). In portrait the camera only centres on it.
