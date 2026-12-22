@@ -819,6 +819,8 @@ class WorldMapHolder(
         }
         else
             super.reloadMaxZoom()
+        // Models have more to show up close than tile images
+        if (map3d != null) maxZoom = max(maxZoom, Map3DView.MAX_ZOOM)
     }
 
     override fun restrictX(deltaX: Float): Float {

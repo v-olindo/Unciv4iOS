@@ -71,9 +71,9 @@ def person(m, x, y, z, h, paint, robe=True, arms=None):
 def pyramids(m):
     sand = Paint("dirt", (1.30, 1.18, 0.96))
     m.lathe([(0.205, FOOT), (0.20, 0.006), (0, 0.006)], 16, sand, smooth=False)
-    def pyramid(x, z, w, casing=0.0, turn=0.0):
+    def pyramid(x, z, w, casing=0.0, turn=0.0, slope=0.636):
         steps = 14 if m.fine else 1
-        h = w * 0.636
+        h = w * slope
         with m.at(x, z, 0.004, turn):
             top = 0.86 if casing else 0.97
             if steps == 1: tapered(m, w, w, 0.0001, 0.0001, 0, h, LIMESTONE.sized(0.8))
@@ -90,7 +90,7 @@ def pyramids(m):
                 k = w * (1 - top) * (1.12 if casing else 1)
                 tapered(m, k, k, 0.0001, 0.0001, h * top - (0.004 if casing else 0), h, Paint("plaster", (1.02, 0.95, 0.80)), cover=False)
     pyramid(-0.040, -0.080, 0.190)
-    pyramid(0.092, 0.000, 0.176, casing=1)
+    pyramid(0.092, 0.000, 0.177, casing=1, slope=0.667)      # Khafre's is steeper
     pyramid(-0.110, 0.080, 0.090)
     for i in range(3): pyramid(-0.176 + i * 0.030, 0.146, 0.026)
     # Causeway, temple and the Sphinx
@@ -108,7 +108,7 @@ def pyramids(m):
 def stonehenge(m):
     stone = Paint("ashlar", (0.74, 0.74, 0.72), scale=3)
     m.lathe([(0.20, FOOT), (0.196, 0.004), (0.180, 0.010), (0.168, 0.004), (0, 0.004)], 22, LAWN, smooth=False)
-    count, r, h = 30, 0.120, 0.052
+    count, r, h = 30, 0.120, 0.040      # 30 m across, 4.1 m high, here a fifth higher
     missing = {4, 5, 9, 14, 17, 18, 19}
     def slab(x, z, turn, w, d, h, y=0.0, k=0):
         with m.at(x, z, y, turn):
@@ -127,7 +127,7 @@ def stonehenge(m):
     for i, a in enumerate((-2.4, -2.9, math.pi, 2.9, 2.4)):       # horseshoe, open to the front
         a = a * (1.0 if i != 2 else 1)
         a = [-1.75, -2.45, math.pi, 2.45, 1.75][i]
-        k = (1.0, 1.12, 1.28, 1.12, 1.0)[i]
+        k = (0.82, 0.90, 1.02, 0.90, 0.82)[i]
         with m.at(math.sin(a) * 0.062, math.cos(a) * 0.062, 0, a):
             for s in (-1, 1):
                 if i == 4 and s > 0: continue
@@ -181,40 +181,40 @@ def pharos(m):
     m.box(0.200, 0.030, 0.200, stone.shade(0.96), 0, 0.010, 0, top=PAVING)
     if m.fine: roman.merlons(m, 0.200, 0.200, 0.040, stone, 12, 12, 0.008, 0.007)
     m.stairs(0.034, 0, 0.010, 0.040, 0.132, 0.100, stone, 5)
-    tapered(m, 0.088, 0.088, 0.070, 0.070, 0.040, 0.250, stone)
+    tapered(m, 0.096, 0.096, 0.076, 0.076, 0.040, 0.225, stone)      # tiers of 56, 27 and 7 m
     for k in range(4):
         with turned(m, k * math.pi / 2):
             for i in range(6 if m.fine else 0):
-                y = 0.075 + i * 0.029
-                z = 0.044 - 0.009 * (y - 0.040) / 0.210 + 0.0008
+                y = 0.072 + i * 0.025
+                z = 0.048 - 0.010 * (y - 0.040) / 0.185 + 0.0008
                 for x in (-0.017, 0, 0.017): m.sheet((x - 0.0026, y, z), (x + 0.0026, y, z), (x + 0.0026, y + 0.011, z - 0.0004), (x - 0.0026, y + 0.011, z - 0.0004), DARK, fit=True)
-    opening(m, 0, 0.040, 0.066, 0.0446, 0.008)
-    m.box(0.082, 0.008, 0.082, stone.shade(1.06), 0, 0.250, 0, bottom=True)
+    opening(m, 0, 0.040, 0.066, 0.0486, 0.008)
+    m.box(0.088, 0.008, 0.088, stone.shade(1.06), 0, 0.225, 0, bottom=True)
     for a in (-1, 1):
-        for b in (-1, 1): figure(m, a * 0.036, b * 0.036, 0.258, 0.020, BRONZE)
-    m.lathe([(0.0285, 0.258), (0.0245, 0.345)], 8, stone, turn=math.pi / 8)
-    m.lathe([(0.029, 0.345), (0.029, 0.351), (0.017, 0.352), (0.016, 0.385), (0.021, 0.386), (0.021, 0.390)], 8, stone.shade(1.06), smooth=False)
-    for i in range(6): m.bar((math.sin(i * math.pi / 3) * 0.015, 0.390, math.cos(i * math.pi / 3) * 0.015), (math.sin(i * math.pi / 3) * 0.015, 0.412, math.cos(i * math.pi / 3) * 0.015), 0.0022, stone, sides=4)
-    m.lathe([(0.009, 0.390), (0.011, 0.396), (0, 0.410)], 6, Paint("metal", (1.0, 0.62, 0.18)))
-    m.lathe([(0.020, 0.411), (0.020, 0.414), (0.012, 0.424), (0, 0.428)], 10, stone.on("marble"))
-    person(m, 0, 0.426, 0, 0.036, BRONZE.shade(1.3), arms=((-0.10, 0.96, 0.06), (0.24, 0.50, 0.05)))
+        for b in (-1, 1): figure(m, a * 0.039, b * 0.039, 0.233, 0.020, BRONZE)
+    m.lathe([(0.0310, 0.233), (0.0260, 0.325)], 8, stone, turn=math.pi / 8)
+    m.lathe([(0.029, 0.325), (0.029, 0.331), (0.017, 0.332), (0.016, 0.365), (0.021, 0.366), (0.021, 0.370)], 8, stone.shade(1.06), smooth=False)
+    for i in range(6): m.bar((math.sin(i * math.pi / 3) * 0.015, 0.370, math.cos(i * math.pi / 3) * 0.015), (math.sin(i * math.pi / 3) * 0.015, 0.392, math.cos(i * math.pi / 3) * 0.015), 0.0022, stone, sides=4)
+    m.lathe([(0.009, 0.370), (0.011, 0.376), (0, 0.390)], 6, Paint("metal", (1.0, 0.62, 0.18)))
+    m.lathe([(0.020, 0.391), (0.020, 0.394), (0.012, 0.404), (0, 0.408)], 10, stone.on("marble"))
+    person(m, 0, 0.406, 0, 0.036, BRONZE.shade(1.3), arms=((-0.10, 0.96, 0.06), (0.24, 0.50, 0.05)))
 
 
 @wonder("Colossus")
 def colossus(m):
     bronze = Paint("metal", (0.62, 0.47, 0.28))
     m.lathe([(0.120, -0.12), (0.115, 0.008), (0, 0.008)], 12, Paint("rubble", (0.84, 0.80, 0.72)), smooth=False)
-    m.lathe([(0.076, 0.008), (0.076, 0.020), (0.066, 0.020), (0.066, 0.034), (0.056, 0.034), (0.056, 0.064), (0.060, 0.064), (0.060, 0.070), (0, 0.070)], 14, MARBLE, smooth=False)
-    h = 0.330
-    person(m, 0, 0.070, 0, h, bronze, robe=False, arms=((-0.13, 1.06, 0.06), (0.21, 0.50, 0.02)))
+    m.lathe([(0.080, 0.008), (0.080, 0.036), (0.069, 0.036), (0.069, 0.066), (0.057, 0.066), (0.057, 0.100), (0.061, 0.100), (0.061, 0.106), (0, 0.106)], 14, MARBLE, smooth=False)
+    h = 0.295      # 33 m on a base of 15
+    person(m, 0, 0.106, 0, h, bronze, robe=False, arms=((-0.13, 1.06, 0.06), (0.21, 0.50, 0.02)))
     # Torch, crown of rays, cloak over the arm
-    m.lathe([(0.006, 0.070 + h * 1.05), (0.013, 0.070 + h * 1.10), (0.013, 0.070 + h * 1.115)], 8, bronze, -0.13 * h, 0, 0.06 * h)
-    m.lathe([(0.010, 0.070 + h * 1.11), (0.012, 0.070 + h * 1.14), (0, 0.070 + h * 1.22)], 6, Paint("metal", (1.0, 0.62, 0.18)), -0.13 * h, 0, 0.06 * h)
+    m.lathe([(0.006, 0.106 + h * 1.05), (0.013, 0.106 + h * 1.10), (0.013, 0.106 + h * 1.115)], 8, bronze, -0.13 * h, 0, 0.06 * h)
+    m.lathe([(0.010, 0.106 + h * 1.11), (0.012, 0.106 + h * 1.14), (0, 0.106 + h * 1.22)], 6, Paint("metal", (1.0, 0.62, 0.18)), -0.13 * h, 0, 0.06 * h)
     for i in range(-3, 4):
         a = i * 0.45
-        m.bar((math.sin(a) * 0.017, 0.070 + h * 0.955 + math.cos(a) * 0.006, 0), (math.sin(a) * 0.036, 0.070 + h * 0.965 + math.cos(a) * 0.024, 0), 0.0024, GOLD, 0.0006, 4)
+        m.bar((math.sin(a) * 0.017, 0.106 + h * 0.955 + math.cos(a) * 0.006, 0), (math.sin(a) * 0.036, 0.106 + h * 0.965 + math.cos(a) * 0.024, 0), 0.0024, GOLD, 0.0006, 4)
     for s in (1, -1):
-        q = [(0.040, 0.070 + h * 0.15, -0.010), (0.074, 0.070 + h * 0.17, 0.004), (0.074, 0.070 + h * 0.60, 0.006), (0.052, 0.070 + h * 0.72, -0.004)]
+        q = [(0.040, 0.106 + h * 0.15, -0.010), (0.074, 0.106 + h * 0.17, 0.004), (0.074, 0.106 + h * 0.60, 0.006), (0.052, 0.106 + h * 0.72, -0.004)]
         m.face(q if s > 0 else q[::-1], [(0, 0), (.06, 0), (.06, 1), (0, 1)], bronze.on("cloth"))
 
 
@@ -259,28 +259,28 @@ def hanging_gardens(m):
 def artemision(m):
     stone = Paint("marble", (1.04, 1.02, 0.96))
     m.box(0.300, 0.008, 0.380, PAVING, foot=FOOT)
-    w, d = 0.190, 0.310
+    w, d = 0.160, 0.310      # 55 by 110 m
     m.steps(w + 0.070, d + 0.050, 5, 0.006, 0.0065, stone.shade(0.97), 0, -0.010, 0.008)
-    y, h, r = 0.038, 0.100, 0.0072
+    y, h, r = 0.038, 0.066, 0.0056      # 18 m, a third more here
     z = -0.010
     for row in (0, 1):      # two rows of columns all round
-        a, b = w / 2 - row * 0.024, d / 2 - row * 0.024
+        a, b = w / 2 - row * 0.020, d / 2 - row * 0.020
         for s in (-1, 1):
             m.colonnade(-a, z + s * b, a, z + s * b, 8 - 2 * row, y, h, r, FLUTED, 8 if row == 0 else 4, capital=row == 0)
-            if row == 0 or m.fine: m.colonnade(s * a, z + b, s * a, z - b, 15 - 2 * row, y, h, r, FLUTED, 7 if row == 0 else 4, ends=False, capital=row == 0)
+            if row == 0 or m.fine: m.colonnade(s * a, z + b, s * a, z - b, 20 - 2 * row, y, h, r, FLUTED, 7 if row == 0 else 4, ends=False, capital=row == 0)
     if m.fine:      # carved drums
-        for i in range(8): m.lathe([(r * 1.22, y + 0.004), (r * 1.18, y + 0.024)], 8, GOLD.shade(0.9), -w / 2 + i * w / 7, 0, z + d / 2)
-    m.box(w - 0.090, h, d - 0.110, stone.shade(0.88), 0, y, z - 0.010)
-    opening(m, 0, y, y + 0.070, z - 0.010 + (d - 0.110) / 2 + 0.001, 0.013, BRONZE.shade(0.5), False)
+        for i in range(8): m.lathe([(r * 1.22, y + 0.004), (r * 1.18, y + 0.018)], 8, GOLD.shade(0.9), -w / 2 + i * w / 7, 0, z + d / 2)
+    m.box(w - 0.076, h, d - 0.110, stone.shade(0.88), 0, y, z - 0.010)
+    opening(m, 0, y, y + 0.050, z - 0.010 + (d - 0.110) / 2 + 0.001, 0.013, BRONZE.shade(0.5), False)
     top = y + h
     m.box(w + 0.018, 0.010, d + 0.018, stone, 0, top, z, bottom=True)
     m.box(w + 0.014, 0.012, d + 0.014, BLUE.on("plaster"), 0, top + 0.010, z)
     m.box(w + 0.024, 0.006, d + 0.024, stone, 0, top + 0.022, z, bottom=True)
-    with m.at(0, z): m.gable(d + 0.022, w + 0.022, top + 0.028, 0.042, Paint("glazed", (0.94, 0.62, 0.42)), stone, 0.004, turn=math.pi / 2, thick=0.007)
+    with m.at(0, z): m.gable(d + 0.022, w + 0.022, top + 0.028, 0.034, Paint("glazed", (0.94, 0.62, 0.42)), stone, 0.004, turn=math.pi / 2, thick=0.007)
     if m.fine:
         f = z + d / 2 + 0.0125
-        for i in range(-4, 5): figure(m, i * 0.018, f, top + 0.030, 0.030 * (1 - abs(i) / 5.5), stone.shade(1.05))
-        for x in (-w / 2 - 0.008, 0, w / 2 + 0.008): m.lathe([(0.006, top + (0.070 if x == 0 else 0.030)), (0.009, top + (0.080 if x == 0 else 0.040)), (0, top + (0.094 if x == 0 else 0.054))], 6, GOLD, x, 0, f - 0.006)
+        for i in range(-4, 5): figure(m, i * 0.015, f, top + 0.030, 0.024 * (1 - abs(i) / 5.5), stone.shade(1.05))
+        for x in (-w / 2 - 0.008, 0, w / 2 + 0.008): m.lathe([(0.006, top + (0.062 if x == 0 else 0.030)), (0.009, top + (0.072 if x == 0 else 0.040)), (0, top + (0.086 if x == 0 else 0.054))], 6, GOLD, x, 0, f - 0.006)
 
 
 @wonder("Mausoleum of Halicarnassus")
@@ -288,23 +288,23 @@ def mausoleum(m):
     stone = Paint("marble", (1.04, 1.01, 0.94))
     m.box(0.300, 0.010, 0.280, PAVING, foot=FOOT)
     m.steps(0.230, 0.200, 3, 0.008, 0.010, stone, 0, 0, 0.010)
-    m.box(0.180, 0.100, 0.150, Paint("ashlar", (1.02, 0.98, 0.90)), 0, 0.034, 0)
+    m.box(0.180, 0.078, 0.150, Paint("ashlar", (1.02, 0.98, 0.90)), 0, 0.034, 0)
     if m.fine:
-        for y, p in ((0.128, BLUE.on("plaster")), (0.072, Paint("plaster", (0.80, 0.42, 0.32)))):
+        for y, p in ((0.106, BLUE.on("plaster")), (0.070, Paint("plaster", (0.80, 0.42, 0.32)))):
             m.box(0.183, 0.008, 0.153, p, 0, y, 0)
         for s in (-1, 1):
             for i in range(5): figure(m, (i - 2) * 0.034, s * 0.083, 0.034, 0.032, stone)
             for i in range(4): figure(m, s * 0.098, (i - 1.5) * 0.034, 0.034, 0.032, stone)
-    y = 0.138
+    y = 0.116
     m.box(0.190, 0.006, 0.160, stone, 0, y - 0.004, 0, bottom=True)
-    h = 0.072
+    h = 0.064
     m.box(0.120, h, 0.092, stone.shade(0.88), 0, y, 0)
     for s in (-1, 1):
-        m.colonnade(-0.082, s * 0.067, 0.082, s * 0.067, 9, y, h, 0.0052, FLUTED, 7)
-        m.colonnade(s * 0.082, 0.067, s * 0.082, -0.067, 8, y, h, 0.0052, FLUTED, 7, ends=False)
+        m.colonnade(-0.082, s * 0.067, 0.082, s * 0.067, 11, y, h, 0.0046, FLUTED, 7)
+        m.colonnade(s * 0.082, 0.067, s * 0.082, -0.067, 9, y, h, 0.0046, FLUTED, 7, ends=False)
     m.box(0.182, 0.012, 0.152, stone, 0, y + h, 0, bottom=True)
     y += h + 0.012
-    n = 12 if m.fine else 4
+    n = 24 if m.fine else 4
     for i in range(n):
         k = 1 - i / n * 0.80
         m.box(0.178 * k, 0.052 / n, 0.148 * k, stone.shade(0.96 + 0.05 * (i % 2)), 0, y + i * 0.052 / n, 0)
@@ -397,11 +397,11 @@ def oracle(m):
     m.box(0.360, 0.022, 0.330, Paint("ashlar", (0.88, 0.82, 0.70), scale=1.3), 0, 0, 0.005, foot=FOOT, top=Paint("dirt", (1.1, 1.05, 0.88)))
     m.box(0.330, 0.044, 0.150, Paint("ashlar", (0.90, 0.84, 0.72), scale=1.3), 0, 0.022, -0.080, top=Paint("dirt", (1.1, 1.05, 0.88)))
     with m.at(-0.020, -0.070, 0.066, math.pi / 2 * 0 + 0.0):
-        w, d, h = 0.210, 0.084, 0.056
+        w, d, h = 0.210, 0.083, 0.048      # 60 by 24 m, 6 by 15 columns
         m.steps(w + 0.024, d + 0.024, 3, 0.004, 0.005, stone)
         for s in (-1, 1):
-            m.colonnade(-w / 2, s * d / 2, w / 2, s * d / 2, 13, 0.012, h, 0.0054, FLUTED, 7)
-            m.colonnade(s * w / 2, d / 2, s * w / 2, -d / 2, 6, 0.012, h, 0.0054, FLUTED, 7, ends=False)
+            m.colonnade(-w / 2, s * d / 2, w / 2, s * d / 2, 15, 0.012, h, 0.0050, FLUTED, 7)
+            m.colonnade(s * w / 2, d / 2, s * w / 2, -d / 2, 6, 0.012, h, 0.0050, FLUTED, 7, ends=False)
         m.box(w - 0.036, h, d - 0.030, stone.shade(0.88), 0, 0.012, 0)
         m.box(w + 0.012, 0.012, d + 0.012, stone, 0, 0.012 + h, 0, bottom=True)
         m.gable(w + 0.014, d + 0.014, 0.024 + h, 0.022, TERRACOTTA, stone, 0.004, thick=0.005)
@@ -579,8 +579,8 @@ def hagia_sophia(m):
             x, z = a * 0.142, b * 0.126 - (0.010 if b < 0 else 0)
             r = 0.0100 if b < 0 else 0.0085
             m.box(0.028, 0.046, 0.028, plain if a < 0 and b < 0 else MARBLE, x, y, z)
-            m.lathe([(r, y + 0.046), (r * 0.92, y + 0.180), (r * 1.6, y + 0.186), (r * 1.6, y + 0.191), (r * 0.8, y + 0.191), (r * 0.78, y + 0.226)], 10, MARBLE.on("plaster"), x, 0, z)
-            m.lathe([(r * 1.05, y + 0.225), (0, y + 0.272)], 10, lead, x, 0, z)
+            m.lathe([(r, y + 0.046), (r * 0.92, y + 0.142), (r * 1.6, y + 0.148), (r * 1.6, y + 0.153), (r * 0.8, y + 0.153), (r * 0.78, y + 0.176)], 10, MARBLE.on("plaster"), x, 0, z)
+            m.lathe([(r * 1.05, y + 0.175), (0, y + 0.212)], 10, lead, x, 0, z)
 
 
 MODELS["wonder/Great Mosque of Djenne"] = lambda m: _fit(m, sahel_mosque, 1.0)
@@ -594,7 +594,7 @@ def _fit(m, make, scale, z=0.0):
 def castillo(m):
     stone = Paint("ashlar", (0.98, 0.95, 0.86))
     m.box(0.360, 0.006, 0.360, LAWN, foot=FOOT)
-    w, y, step = 0.270, 0.006, 0.0165
+    w, y, step = 0.270, 0.006, 0.0132      # 55 m wide, 24 high without the temple
     n = 9
     for i in range(n):
         k, k2 = w - i * 0.0225, w - i * 0.0225 - 0.012
@@ -605,7 +605,7 @@ def castillo(m):
                     for s in (-1, 1):
                         for c in range(max(1, (9 - i) // 3 + 1)):
                             x = s * (0.040 + c * 0.020)
-                            if abs(x) < k2 / 2 - 0.010: m.sheet((x - 0.006, y + 0.004, k / 2 - 0.0008), (x + 0.006, y + 0.004, k / 2 - 0.0008), (x + 0.006, y + 0.012, k / 2 - 0.0036), (x - 0.006, y + 0.012, k / 2 - 0.0036), stone.shade(0.72), fit=True)
+                            if abs(x) < k2 / 2 - 0.010: m.sheet((x - 0.006, y + 0.004, k / 2 - 0.0008), (x + 0.006, y + 0.004, k / 2 - 0.0008), (x + 0.006, y + 0.010, k / 2 - 0.0036), (x - 0.006, y + 0.010, k / 2 - 0.0036), stone.shade(0.72), fit=True)
         y += step
     top = w - (n - 1) * 0.0225 - 0.012
     for q in range(4):
