@@ -153,6 +153,8 @@ class GameOptionsTable(
                 it.add(statsTable).left()
             }
         }
+        // ExpanderTab locks its header to the initially measured content width - too wide for narrow columns
+        expander.getCell(expander.header).minWidth(0f)
         add(expander).pad(10f).row()
 
         if (!isPortrait)
