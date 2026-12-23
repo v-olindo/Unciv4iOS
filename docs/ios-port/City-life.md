@@ -9,7 +9,7 @@ after); the films are beside it.
 | Banners in the wind on the square and at the gate | always | all |
 | People, ox carts, coaches or cars in the streets, a boat at sea | close by; nobody is out during riots, fires or heavy damage | all |
 | Scaffold, crane and a building that grows in four steps | something is being built and work has begun; wonders and public buildings at their final place, others at a house | the owner, a spy in the city, spectators |
-| Burnt and ruined houses, breached walls | from 35, 55 and 75% of lost health, like the smoke of `Hit.smolder`, which rises from the burnt houses; heals with the city | as last seen |
+| Blackened houses, then ruins and breached walls | from 25, 45 and 75% of lost health, like the smoke of `Hit.smolder`, which rises from the burnt houses; heals with the city | as last seen |
 | Barricades and fires | resistance | all |
 | The founder's colours below the ruler's | puppet | all |
 | Many burnt houses, fires | being razed | all |

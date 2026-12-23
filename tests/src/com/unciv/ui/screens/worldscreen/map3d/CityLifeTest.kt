@@ -64,7 +64,7 @@ class CityLifeTest {
     @Test
     fun `damage shows in steps and heals`() {
         val most = CityCombatant(city).getMaxHealth()
-        val steps = listOf(1f, 0.7f, 0.6f, 0.4f, 0.1f, 1f).map { share ->
+        val steps = listOf(1f, 0.8f, 0.6f, 0.5f, 0.1f, 1f).map { share ->
             city.health = (most * share).toInt()
             conditionFor(other).damage
         }
