@@ -403,9 +403,11 @@ internal class Map3DScene private constructor(
     private var isWorkFar = false
 
     /** What was built for a closer look is good enough from afar too. If there is no room for it, see [makeRoom]. */
-    private fun isGroundWanted(chunk: Chunk, isFarAway: Boolean) = chunk.isGroundStale || !isFarAway && chunk.isGroundFar
+    private fun isGroundWanted(chunk: Chunk, isFarAway: Boolean) = chunk.isGroundStale || (if (isFarAway) isCrowded && !chunk.isGroundFar else chunk.isGroundFar)
+    /** Then the ground of those built for a closer look is made simpler too */
+    private var isCrowded = false
     private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) =
-        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || !isFarAway && chunk.isFar
+        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk, isFarAway) || !isFarAway && chunk.isFar
 
     /** What this chunk needs next */
     private fun jobFor(chunk: Chunk, isFarAway: Boolean): BuildQueue.Job {
@@ -491,6 +493,7 @@ internal class Map3DScene private constructor(
         // All that is left is in view: a large map from high above. From there nobody sees details.
         if (total > MESH_BUDGET_BYTES && isSeenFromAfar) for (chunk in chunks) chunk.scenery?.let {
             it.giveUpDetails()
+            if (isFarAway) it.giveUpUndergrowth()
             chunk.bytes = (chunk.ground?.bytes ?: 0L) + it.bytes
         }
     }
@@ -670,6 +673,7 @@ internal class Map3DScene private constructor(
             stats.part = Part.Plants
             scenery.props.forEachPart { part -> render(part.mesh, props, part.first(areDetailsLost), part.count(areDetailsLost)) }
             stats.part = Part.Details
+            if (!areDetailsLost && scenery.isUndergrowthGone) chunk.isSceneryStale = true
             if (!areDetailsLost) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
         }
 
@@ -993,6 +997,8 @@ internal class Map3DScene private constructor(
         fun distance(i: Int) = hypot(visibleChunks[i].centerX + visibleOffsets[i] - camera.targetX, visibleChunks[i].centerZ - camera.targetZ)
         val start = System.nanoTime()
         hasNewLook = false
+        // With some room to spare, or a chunk more or less would start it all over
+        isCrowded = isFarAway && meshBytes > MESH_BUDGET_BYTES * (if (isCrowded) 9 else 10) / 10
         // Too coarse by now. The other way round it may well be finished.
         if (isWorkFar && !isFarAway) works.abandon()
         // First the bare land of all that is in view, as simple as from afar. That takes a moment only, and names and units have something to stand on.

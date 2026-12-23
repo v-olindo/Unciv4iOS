@@ -145,7 +145,7 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Memory** of what this added in Full: shadow map 12.6 MB and its depth buffer 6 to 12 MB, `Ground.png` 5.6 MB, `Water.png` 1.4 MB with mipmaps. About 26 to 32 MB. Nothing in Economy.
 
-**Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. Zoomed out below 0.6, chunks are built **for the view from afar** (`isFar`): a quarter of the ground's points, only the simple buildings, no undergrowth, nothing that moves; none of that would be drawn from there anyway. They take about 0.7 MB instead of 2.1 on a crowded map. Coming closer, they are replaced one after the other, nearest first. Chunks built in full stay on the way out as long as there is room.
+**Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. Zoomed out below 0.6, chunks are built **for the view from afar** (`isFar`): a quarter of the ground's points, only the simple buildings, no undergrowth, nothing that moves; none of that would be drawn from there anyway. They take about 0.7 MB instead of 2.1 on a crowded map. Coming closer, they are replaced one after the other, nearest first. Chunks built in full stay on the way out as long as there is room. Beyond the budget they first lose their detailed buildings and undergrowth, then their ground is made anew as simple as that of the others.
 
 **Building in small steps.** All building goes through one queue, `Map3DScene.works` (`BuildQueue`): comparing a chunk with the game, its ground, its scenery. Each is a job of small steps, with 8 ms per frame for all of them; what is drawn stays until its successor is complete. `TerrainChunkBuilder.work`, `TileDecorator.work`, `CityBuilder.build` and `ShadowMask.set` stop often (`yield`), a large city about ten times. Whatever is nearest to the middle of the view comes first; while the map moves and all in view is there, the chunk ahead is built before it is needed (`nextAhead`), if there is room. A change in the game abandons what is half done. While the others play (`isBuildingPaused`) only what is still blank is built. All of it runs on the render thread, as it reads the live game. New steps longer than 2 or 3 ms need a `yield` of their own.
 
@@ -551,13 +551,14 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 | zoom 1 | 245 -> 208 | 187 -> 187 | 1,000,000 -> 980,000 | |
 | zoom 0.5 | 300 -> 226 | 357 -> 152 | 1,220,000 -> 678,000 | 61 -> 47 MB |
 | zoom 0.33 (before only with "Max zoom out" 3) | 435 -> 254 | 562 -> 245 | 1,930,000 -> 1,087,000 | 103 MB -> not measured |
-| zoom 0.25 ("Max zoom out" 4) | 599 -> 332 | 764 -> 342 | 2,630,000 -> 1,495,000 | 137 -> 66 MB |
+| zoom 0.25 ("Max zoom out" 4) | 599 -> 332 | 764 -> 342 | 2,630,000 -> 1,495,000 | 137 -> 66, later 42 MB |
 | zoom 0.17 ("Max zoom out" 6), now ends at 0.25 | 757 | 1117 | 3,780,000 | 161 MB |
 
 - The differences at zoom 1 and 2.5 are within the noise. What broke first was the view from afar: everything in view has to be kept, whatever the budget says, and libGDX holds a second copy.
 - Dragging across the whole map, one tile per frame, second pass, median / 95% / worst: zoom 1 167 / 394 / 660 ms -> 144 / 313 / 365. First pass at zoom 0.5: 201 / 605 / 1413 -> 124 / 249 / 1213. The frames above a second are not the map: the first banner with new letters makes the software renderer wait in the interface's text. Whether a phone does that is not known.
 - Nothing piles up: after crossing the whole map twice the Java heap was at 130 MB (126 before) and chunks at 47 MB (47 before).
-- Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. Loading to the first 3D frame takes 5 to 8 seconds here, before and after.
+- Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. 
+- **Opening this map**, cold / warm: the screen is there after 1.1 / 0.5 s; first picture with names and units 7.0 / 4.1 to 4.7 s -> 2.7 / 1.4 to 1.5 s; all built 7.3 / 4.5 to 5.1 -> 7.3 / 5.3 to 5.4 s. The first frame only lays the land in view, as simple as from afar (`isOpening`). Everything else follows, nearest first, in as much time per frame as drawing takes (`isSettling`).
 
 - **While the computer plays** (Next Turn on this save, four turns in a row, two runs, seconds): 14.0 / 7.9 / 6.3 / 6.4 -> 10.4 / 7.6 / 6.0 / 5.9. The progress bar asks for a frame per city; each redrew the whole scene. Now such frames show the last picture again when nothing on the map has changed (`isSame` in `Map3DView.drawFrame`), waves stand still, and nothing is rebuilt except land the player moves into view (`isBuildingPaused`). Replays of fights not yet seen are dropped when the turn is ended.
 - **After a turn** the ground of 0 to 3 chunks is built again instead of 10 or 11 of 15 to 18: roads in the hills used to follow every change of land anywhere in the world, now only those within two tiles (`TerrainField.versionAt`).
@@ -565,6 +566,23 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 - Very wide maps: the shadows of things on the ground get softer beyond 137 columns (`ShadowMask` ends at 2048 pixels: 15.7 per world unit on a huge map, 10.7 at 128 columns, less than 10 from there on), the edge of the fog only beyond 239 (`FogTexture` ends at 1024). `BillboardBatch` starts another mesh when one is full; what else could run out of room says so in the log (`MeshWriter.noteDropped`).
 
 [Before and after](screenshots/3d-world/far-view-before-after.jpg), [on the way out](screenshots/3d-world/far-view.gif), [the minimap](screenshots/3d-world/minimap-huge-before-after.png).
+
+### Budgets for each part
+
+For the most crowded views of a huge map late in the game, Balanced, in thousands of triangles. Proposed by the renderer; the measured numbers are those of the save above in the middle of the continent, before the third level of buildings and fields came in. Debug option "Show FPS" and `Map3DScene.Stats.describe` tell them for any view.
+
+| Part | zoom 1: budget (measured) | zoom 0.6 | zoom 0.33 | Who |
+| --- | --- | --- | --- | --- |
+| ground | 200 (202) | 150 (157) | 190 (186) | renderer |
+| trees, wonders, small things | 210 (212) | 65 (65) | 80 (109) | renderer |
+| animals | 25 (25) | 25 (25 above 0.6, none below) | 0 | renderer |
+| roads, fields, borders | 220 (233) | 200 (318) | 130 (498) | improvements |
+| buildings, improvements | 250 (265) | 200 (317) | 150 (460) | buildings, improvements |
+| units | 300 (477) | 300 (691) | 0 (0) | units |
+| **all** | **1,200 (1,414)** | **940 (1,548)** | **550 (1,253)** | |
+| draw calls | 250 (281) | 250 (381) | 150 (197) | |
+
+Meshes on the GPU: 48 MB at any zoom.
 
 ## Benchmark
 

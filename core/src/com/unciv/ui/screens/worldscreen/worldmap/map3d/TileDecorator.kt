@@ -31,7 +31,7 @@ import kotlin.math.sqrt
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
 internal class ChunkScenery(
-    val props: List<PropMesh>, val details: List<PropMesh>,
+    val props: List<PropMesh>, details: List<PropMesh>,
     /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
     buildings: List<Mesh>, val buildingsFar: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
@@ -53,6 +53,11 @@ internal class ChunkScenery(
         private set
     var buildings = buildings
         private set
+    var details = details
+        private set
+    /** Whether [details] have been given up */
+    var isUndergrowthGone = false
+        private set
     /** Its [buildings] have been given up. [buildingsFar] stand in for them until it is built again. */
     var areDetailsGone = false
         private set
@@ -64,6 +69,15 @@ internal class ChunkScenery(
         bytes -= buildings.sumOf { it.bytes }
         for (mesh in buildings) mesh.dispose()
         buildings = emptyList()
+    }
+
+    /** Grass and other small things, not drawn from afar */
+    fun giveUpUndergrowth() {
+        if (isUndergrowthGone || details.isEmpty()) return
+        isUndergrowthGone = true
+        bytes -= details.sumOf { it.mesh.bytes }
+        for (part in details) part.mesh.dispose()
+        details = emptyList()
     }
 
     fun dispose() {
