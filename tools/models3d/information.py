@@ -133,7 +133,7 @@ UNITS = {
     'Modern Armor': vehicles.abrams, 'Modern Armor-America': vehicles.abrams, 'Modern Armor-Germany': vehicles.leopard, 'Modern Armor-NorthEurope': vehicles.leopard, 'Modern Armor-Mediterranean': vehicles.leopard,
     'Modern Armor-England': vehicles.challenger, 'Modern Armor-France': vehicles.leclerc, 'Modern Armor-Russia': vehicles.t90, 'Modern Armor-China': vehicles.type99, 'Modern Armor-SouthAsia': vehicles.t90, 'Modern Armor-Steppe': vehicles.t90,
     'Jet Fighter': planes.f16, 'Jet Fighter-America': planes.f22, 'Jet Fighter-Russia': planes.su27, 'Jet Fighter-China': planes.j10, 'Jet Fighter-SouthAsia': planes.tejas, 'Jet Fighter-France': planes.rafale,
-    'Jet Fighter-England': planes.typhoon, 'Jet Fighter-Germany': planes.typhoon, 'Jet Fighter-Austria': planes.typhoon, 'Jet Fighter-Spain': planes.typhoon, 'Jet Fighter-Sweden': planes.gripen,
+    'Jet Fighter-England': planes.typhoon, 'Jet Fighter-Germany': planes.tornado, 'Jet Fighter-Austria': planes.typhoon, 'Jet Fighter-Spain': planes.typhoon, 'Jet Fighter-Sweden': planes.gripen,
     'Stealth Bomber': planes.stealth_bomber,
     'SS Booster': lambda: vehicles.transporter('booster'), 'SS Engine': lambda: vehicles.transporter('engine'), 'SS Cockpit': lambda: vehicles.transporter('cockpit'), 'SS Stasis Chamber': lambda: vehicles.transporter('stasis'),
 }

@@ -389,8 +389,8 @@ def heinkel():
 
 # --- Jets
 
-def _jet(color, body, wing, tail, canopy=(0.085, 0.42, 0.055, 0.065, 0.17), fins=((0.0, 0.0),), fin=((-0.44, -0.84), (-0.70, -0.88), 0.28), under=None, intakes=None, engines=((0, 0),), missiles=((0.42, 0.10),), size=1.02, guns_at=((0.10, 0.0, 0.66),), canards=None, roundel=(0.40, 0.0), side_z=0.24):
-    p = Plane(color, (), size, under, muzzle=(0, -0.05, 0.5), moments=((0.28, 0.40), (0.48, 0.60)))
+def _jet(color, body, wing, tail, canopy=(0.085, 0.42, 0.055, 0.065, 0.17), fins=((0.0, 0.0),), fin=((-0.44, -0.84), (-0.70, -0.88), 0.28), under=None, intakes=None, engines=((0, 0),), missiles=((0.42, 0.10),), size=1.02, guns_at=((0.10, 0.0, 0.66),), canards=None, roundel=(0.40, 0.0), side_z=0.24, camo=()):
+    p = Plane(color, (), size, under, muzzle=(0, -0.05, 0.5), camo=camo, moments=((0.28, 0.40), (0.48, 0.60)))
     p.body(body)
     p.wing(**wing)
     if tail: p.wing(**tail)
@@ -474,6 +474,18 @@ def rafale(): return _delta((0.52, 0.56, 0.62), True, ((0.095, -0.045, 0.26, 0.0
 def typhoon(): return _delta((0.62, 0.66, 0.70), True, ((0, -0.110, 0.24, 0.19, 0.070, 0.40),), 0.48).finish()
 
 
+def tornado():
+    """Panavia Tornado: wings that swing, shown half swept, two seats in a row, square intakes, one very tall fin, tail planes as large as wings; grey-green patches"""
+    p = _jet((0.40, 0.45, 0.42), [(-0.015, 1.00, 0.004, 0.004), (0.0, 0.74, 0.052, 0.054), (0.008, 0.42, 0.082, 0.090), (0.0, 0.05, 0.128, 0.088), (0.0, -0.40, 0.125, 0.082), (0.0, -0.80, 0.100, 0.060)], dict(y=0.045, root=(0.36, -0.30), tip=(-0.205, -0.375), span=0.74, thick=0.028, points=[(0.20, 0.13, -0.28)]),
+             dict(y=-0.005, root=(-0.52, -0.88), tip=(-0.84, -0.98), span=0.44, thick=0.020), canopy=(0.090, 0.40, 0.050, 0.068, 0.24), fin=((-0.28, -0.84), (-0.66, -0.90), 0.44), under=(0.55, 0.60, 0.62), engines=((0.056, -0.005),),
+             intakes=((0.128, 0.005, 0.24, 0.072, 0.120, 0.32),), missiles=((0.40, -0.05), (0.27, 0.02)), roundel=(0.46, -0.16), side_z=0.30, camo=(((0.29, 0.33, 0.30), ((0.10, 0.36), (0.50, 0.70))),))
+    if geometry.LEVEL:
+        # Drop tanks under the belly
+        for s in (-1, 1):
+            p.put(moved(smooth(loft([(-0.115, 0.40, 0.006, 0.006), (-0.115, 0.26, 0.034, 0.034), (-0.115, -0.16, 0.034, 0.034), (-0.115, -0.34, 0.006, 0.006)], 12)), translation((s * 0.075, 0, 0))), (0.50, 0.55, 0.56))
+    return p.finish()
+
+
 def gripen(): return _delta((0.58, 0.63, 0.66), False, ((0.100, 0.0, 0.26, 0.050, 0.095, 0.30),), 0.46).finish()
 
 
@@ -495,6 +507,9 @@ def tejas():
 
 def stealth_bomber():
     """Northrop B-2: a flying wing with a saw-toothed trailing edge"""
+    if geometry.LEVEL:
+        import real_air
+        return real_air.spirit()
     dark = (0.24, 0.26, 0.30)
     p = Plane(dark, (), 1.05, scale(dark, 0.8), muzzle=(0, -0.3, 0.1), dive=2)
     p.wing(0.0, (0.52, -0.46), (-0.38, -0.46), 1.16, 0.10, points=[(0.22, 0.34, -0.26), (0.46, 0.15, -0.46), (0.70, -0.04, -0.24)])
@@ -560,6 +575,9 @@ def gunship(east=False):
 
 def missile(nuclear=False):
     """Cruise missile; or a ballistic one on its launch table"""
+    if geometry.LEVEL:
+        import real_air
+        return real_air.ballistic_missile() if nuclear else real_air.cruise_missile()
     f = Figure(MISSILE, 1.0)
     f.broadside = f.painted = True
     at = translation((0, 0.75, 0))
