@@ -138,10 +138,16 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         if (kind(tile) != WayKind.City && links(tile) != 0) strands(tile)
         else remember(tile) { if (kind(tile) == WayKind.City) (0 until 6).filter { isRail(tile, it) || isRoad(tile, it) }.flatMap { intoCity(tile, it, CITY_EDGE) } else strands(tile) }
 
-    private fun remember(tile: Int, find: () -> List<Strand>): List<Strand> {
+    /** Different whenever the ways of a tile would be, and much quicker to find */
+    fun keyOf(tile: Int): Long {
         var key = links(tile).toLong() * 4 + kind(tile).ordinal
         for (side in 0 until 6) key = key * 4 + kind(beside(tile, side)).ordinal
         if (links(tile) == 0) key = key * 31 + beginning(tile).toRawBits()
+        return key
+    }
+
+    private fun remember(tile: Int, find: () -> List<Strand>): List<Strand> {
+        val key = keyOf(tile)
         val last = known[tile]
         if (last != null && last.key == key && last.version == field.version) return last.strands
         return find().also { known[tile] = Known(key, field.version, it) }
@@ -345,7 +351,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             val x = strand.x(i)
             val z = strand.z(i)
             val land = ground(tile, x, z)
-            var y = evenGround(tile, x, z)
+            // As low as in the hills, or they would not meet
+            var y = max(evenGround(tile, x, z), if (strand.isRail) RAIL_FOOT else ROAD_FOOT)
             var isBridged = false
             for ((side, bridge) in bridges) {
                 val awayX = NEIGHBOR_X[side] / 2 - x
@@ -375,8 +382,29 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return max(land, (land * 2 + ground(tile, x + BED, z) + ground(tile, x - BED, z) + ground(tile, x, z + BED) + ground(tile, x, z - BED)) / 6)
     }
 
+    private val edges = HashMap<Int, Float>()
+    private var edgesOf = -1
+
     /** Height of a way in the middle of an edge, the same from both tiles: through a ridge, not over it */
-    private fun edgeHeight(tile: Int, side: Int) = evenGround(tile, NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2).coerceIn(LOWEST, if (isRail(tile, side)) RAIL_CREST else ROAD_CREST)
+    private fun edgeHeight(tile: Int, side: Int): Float {
+        val there = beside(tile, side)
+        if (there in 0 until tile) return edgeHeight(there, (side + 3) % 6)
+        if (edgesOf != field.version) edges.clear()
+        edgesOf = field.version
+        val isRail = isRail(tile, side)
+        return edges.getOrPut(tile * 12 + side * 2 + if (isRail) 1 else 0) {
+            val x = NEIGHBOR_X[side] / 2
+            val z = NEIGHBOR_Z[side] / 2
+            var height = evenGround(tile, x, z)
+            if (isHilly(tile) || isHilly(there)) {
+                // Clearly below a top that is right beside it
+                var top = height
+                for (i in 0 until 8) top = max(top, ground(tile, x + cos(i * PI.toFloat() / 4) * 0.28f, z + sin(i * PI.toFloat() / 4) * 0.28f))
+                height = min(height, top - UNDER_TOP)
+            }
+            if (isRail) height.coerceIn(RAIL_FOOT, RAIL_CREST) else height.coerceIn(ROAD_FOOT, ROAD_CREST)
+        }
+    }
 
     //region Hills
 
@@ -430,18 +458,23 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         for (isRail in booleanArrayOf(true, false)) {
             val routes = routes(if (isRail) rails else roads)
             if (routes.isEmpty()) continue
-            val (x, z) = bestPlace(tile, relief, routes, isRail, found.toList())
+            val lines = bestLines(tile, relief, routes, isRail, found.toList())
+            val x = lines[0].x
+            val z = lines[0].z
             // All of them are equally high where they meet, and a road where it crosses the rails
-            var height = max(relief.height(x, z), LOWEST)
+            var low = LOWEST
+            var high = 1f
             for ((from, to) in routes) for (side in intArrayOf(from, to)) if (side >= 0) {
                 val end = bridge(tile, side)?.near ?: edgeHeight(tile, side)
                 val rise = max(0.1f, hypot(NEIGHBOR_X[side] / 2 - x, NEIGHBOR_Z[side] / 2 - z) - if (field.hasRiverOn(tile, side)) BRIDGE else 0f) * if (isRail) RAIL_SLOPE else ROAD_SLOPE
-                height = min(max(height, end - rise), end + rise)
+                low = max(low, end - rise * 0.9f)
+                high = min(high, end + rise * 0.9f)
             }
+            val height = if (low > high) (low + high) / 2 else relief.height(x, z).coerceIn(low, high)
             val crossed = found.toList()
-            for ((from, to) in routes) found.add(Strand(tile, from, to, isRail, trace(tile, from, to, x, z, HALF_STEPS)).also { strand ->
+            for ((n, route) in routes.withIndex()) found.add(Strand(tile, route.first, route.second, isRail, trace(tile, route.first, route.second, x, z, HALF_STEPS, lines[n].turn)).also { strand ->
                 val pins = ArrayList<Pair<Int, Float>>()
-                if (from >= 0) pins.add(HALF_STEPS to height)
+                if (routes.size > 1) pins.add(HALF_STEPS to height)
                 for (other in crossed) nearest(strand, other)?.let { pins.add(it) }
                 grade(strand, pins)
             })
@@ -462,16 +495,18 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return if (at < 0) null else at to height
     }
 
-    /** Points from the middle of an edge to a place on the tile, where it goes in the direction given, and on to the next edge. From -1: it begins at that place. */
-    private fun trace(tile: Int, from: Int, to: Int, x: Float, z: Float, steps: Int): FloatArray {
+    /** Points from the middle of an edge to a place on the tile, and on to the next edge. There it goes in the direction of the next edge, or by [turn] beside that. From -1: it begins at that place. */
+    private fun trace(tile: Int, from: Int, to: Int, x: Float, z: Float, steps: Int, turn: Float = 0f): FloatArray {
         val endX = NEIGHBOR_X[to] / 2
         val endZ = NEIGHBOR_Z[to] / 2
         val startX = if (from < 0) x else NEIGHBOR_X[from] / 2
         val startZ = if (from < 0) z else NEIGHBOR_Z[from] / 2
         val points = FloatArray((if (from < 0) steps + 1 else 2 * steps + 1) * STRIDE)
         val span = hypot(endX - startX, endZ - startZ).coerceAtLeast(0.01f)
-        val turnX = (endX - startX) / span
-        val turnZ = (endZ - startZ) / span
+        val aheadX = (endX - startX) / span
+        val aheadZ = (endZ - startZ) / span
+        val turnX = aheadX * cos(turn) - aheadZ * sin(turn)
+        val turnZ = aheadX * sin(turn) + aheadZ * cos(turn)
         if (from >= 0) half(tile, from, x, z, -turnX, -turnZ, steps) { i, px, pz, dx, dz -> put(points, i, px, pz, -dx, -dz) }
         half(tile, to, x, z, turnX, turnZ, steps) { i, px, pz, dx, dz -> put(points, points.size / STRIDE - 1 - i, px, pz, dx, dz) }
         return points
@@ -504,52 +539,68 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         }
     }
 
-    /** Where on the tile the ways should pass so that there is the least to dig, none comes near the summit, and none turns sharply */
-    private fun bestPlace(tile: Int, relief: Relief, routes: List<Pair<Int, Int>>, isRail: Boolean, others: List<Strand>): Pair<Float, Float> {
-        var best = 0f to 0f
-        var least = Float.MAX_VALUE
-        val ends = FloatArray(6) { side -> if (routes.any { it.first == side || it.second == side }) edgeHeight(tile, side) else 0f }
-        fun tryPlace(x: Float, z: Float) {
-            var worst = 0f
-            for ((from, to) in routes) {
-                val points = trace(tile, from, to, x, z, 6)
-                val size = points.size / STRIDE
-                var length = 0f
-                var digging = 0f
-                var fault = 0f
-                for (i in 0 until size) {
-                    val px = points[i * STRIDE]
-                    val pz = points[i * STRIDE + 1]
-                    if (i > 0) {
-                        length += hypot(px - points[(i - 1) * STRIDE], pz - points[(i - 1) * STRIDE + 1])
-                        val straightness = points[i * STRIDE + 2] * points[(i - 1) * STRIDE + 2] + points[i * STRIDE + 3] * points[(i - 1) * STRIDE + 3]
-                        fault += max(0f, 0.90f - straightness) * if (isRail) 12f else 8f
-                    }
-                    // What it would be with an even slope
-                    val line = if (from < 0) ends[to] else mix(ends[from], ends[to], i / (size - 1f))
-                    val land = relief.height(px, pz)
-                    val depth = land - line
-                    // The end of a river may reach into the tile
-                    if (!(from >= 0 && field.hasRiverOn(tile, from) && i * 2 < size || field.hasRiverOn(tile, to) && i * 2 > size)) fault += max(0f, 0.11f - land) * 12f
-                    digging += if (depth > 0f) depth * 2 + depth * depth * 6 else -depth
-                    fault += max(0f, SUMMIT + 0.05f - relief.summitDistance(px, pz)) * 24f
-                    // Its cuts and banks have to end on this tile, but where it crosses an edge
-                    for (side in 0 until 6) if (side != from && side != to) {
-                        val room = HexGrid3D.HALF_ROW - (px * NEIGHBOR_X[side] + pz * NEIGHBOR_Z[side]) / HexGrid3D.SQRT3
-                        fault += max(0f, (if (field.hasRiverOn(tile, side)) 0.46f else 0.22f) - room) * 10f
-                    }
-                    for (other in others) for (k in 0 until other.size step 2) fault += max(0f, 0.24f - hypot(other.x(k) - px, other.z(k) - pz)) * 1.5f
-                }
-                worst += digging / size * 6 + fault + length * 0.6f
+    private class Line(val x: Float, val z: Float, val turn: Float, val worth: Float)
+
+    /**
+     *  How bad a line through a tile would be: how much there is to dig, how near it comes to the top, how sharply it turns, how steep it has to be
+     *  @param ends Heights in the middle of the edges
+     */
+    private fun judge(tile: Int, relief: Relief, from: Int, to: Int, x: Float, z: Float, turn: Float, isRail: Boolean, ends: FloatArray, others: List<Strand>): Float {
+        val points = trace(tile, from, to, x, z, 6, turn)
+        val size = points.size / STRIDE
+        var length = 0f
+        var digging = 0f
+        var fault = 0f
+        for (i in 0 until size) {
+            val px = points[i * STRIDE]
+            val pz = points[i * STRIDE + 1]
+            if (i > 0) {
+                length += hypot(px - points[(i - 1) * STRIDE], pz - points[(i - 1) * STRIDE + 1])
+                val straightness = points[i * STRIDE + 2] * points[(i - 1) * STRIDE + 2] + points[i * STRIDE + 3] * points[(i - 1) * STRIDE + 3]
+                fault += max(0f, (if (isRail) 0.90f else 0.86f) - straightness) * 12f + max(0f, 0.70f - straightness) * 60f
             }
-            if (from0(routes)) worst += 0.3f * abs(hypot(x, z) - 0.42f)
-            if (worst < least) { least = worst; best = x to z }
+            // What it would be with an even slope
+            val line = if (from < 0) ends[to] else mix(ends[from], ends[to], i / (size - 1f))
+            val land = relief.height(px, pz)
+            val depth = land - line
+            // The end of a river may reach into the tile
+            if (!(from >= 0 && field.hasRiverOn(tile, from) && i * 2 < size || field.hasRiverOn(tile, to) && i * 2 > size)) fault += max(0f, 0.11f - land) * 12f
+            digging += if (depth > 0f) depth * 2 + depth * depth * 6 else -depth
+            fault += max(0f, SUMMIT + 0.05f - relief.summitDistance(px, pz)) * 30f
+            // Its cuts and banks have to end on this tile, but where it crosses an edge
+            for (side in 0 until 6) if (side != from && side != to) {
+                val room = HexGrid3D.HALF_ROW - (px * NEIGHBOR_X[side] + pz * NEIGHBOR_Z[side]) / HexGrid3D.SQRT3
+                fault += max(0f, (if (field.hasRiverOn(tile, side)) 0.42f else 0.22f) - room) * 10f
+            }
+            for (other in others) for (k in 0 until other.size step 2) fault += max(0f, 0.24f - hypot(other.x(k) - px, other.z(k) - pz)) * 1.5f
         }
+        if (from >= 0) {
+            // Bridges are level, the climb is on the rest
+            for (side in intArrayOf(from, to)) if (field.hasRiverOn(tile, side)) length -= BRIDGE
+            val slope = abs(ends[from] - ends[to]) / max(length, 0.1f)
+            fault += max(0f, slope - 0.93f * if (isRail) RAIL_SLOPE else ROAD_SLOPE) * 60f
+        } else fault += 0.3f * abs(hypot(x, z) - 0.42f)
+        return digging / size * 6 + fault + length * 0.6f
+    }
+
+    /** Where on the tile the ways should pass so that the worst of them is as good as possible, and in which direction each of them */
+    private fun bestLines(tile: Int, relief: Relief, routes: List<Pair<Int, Int>>, isRail: Boolean, others: List<Strand>): List<Line> {
+        val ends = FloatArray(6) { side -> if (routes.any { it.first == side || it.second == side }) (bridge(tile, side)?.near ?: edgeHeight(tile, side)) else 0f }
+        val tried = ArrayList<Line>()
+        fun tryPlace(x: Float, z: Float) = tried.add(Line(x, z, 0f, routes.maxOf { (from, to) -> judge(tile, relief, from, to, x, z, 0f, isRail, ends, others) }))
         for ((from, to) in routes) if (from >= 0) tryPlace((NEIGHBOR_X[from] + NEIGHBOR_X[to]) / 8, (NEIGHBOR_Z[from] + NEIGHBOR_Z[to]) / 8)
-        for (ring in 0..6) for (i in 0 until if (ring == 0) 1 else 16) (ring * 0.115f).let { tryPlace(cos(i * PI.toFloat() / 8) * it, sin(i * PI.toFloat() / 8) * it) }
+        for (ring in 0..6) for (i in 0 until if (ring == 0) 1 else 14) (ring * 0.115f).let { tryPlace(cos(i * PI.toFloat() / 7) * it, sin(i * PI.toFloat() / 7) * it) }
+        tried.sortBy { it.worth }
+        // On hard ground a closer look at the most promising: it may lie across the direct way
+        var best = routes.map { tried[0] }
+        var least = tried[0].worth
+        if (least > EASY && routes[0].first >= 0) for (place in tried.subList(0, min(PROMISING, tried.size))) {
+            val lines = routes.map { (from, to) -> TURNS.map { Line(place.x, place.z, it, judge(tile, relief, from, to, place.x, place.z, it, isRail, ends, others)) }.minByOrNull { it.worth }!! }
+            val worth = lines.maxOf { it.worth }
+            if (worth < least) { least = worth; best = lines }
+        }
         return best
     }
-    private fun from0(routes: List<Pair<Int, Int>>) = routes.size == 1 && routes[0].first < 0
 
     /** A way without neighbours: along the contour, where it is low */
     private fun besideSummit(tile: Int, relief: Relief): Strand {
@@ -608,9 +659,19 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             if (!endHeight.isNaN()) fixed.add(last to endHeight)
             // As gentle as can be: steeper only if two of them lie too far apart
             var steepest = if (strand.isRail) RAIL_SLOPE else ROAD_SLOPE
-            for ((a, b) in fixed.zipWithNext()) steepest = max(steepest, abs(a.second - b.second) / max(lengths[b.first] - lengths[a.first], 0.05f) * 1.02f)
+            fun needed() = fixed.zipWithNext().maxOfOrNull { (a, b) -> abs(a.second - b.second) / max(lengths[b.first] - lengths[a.first], 0.05f) * 1.02f } ?: 0f
+            // Better a little step where ways meet than one that is too steep
+            if (needed() > steepest * 1.03f) fixed.removeAll(pins)
+            steepest = max(steepest, needed())
             for (i in first..last) {
                 heights[i] = max(heights[i], LOWEST)
+                // Who has to dig anyway does not climb first
+                val before = fixed.lastOrNull { it.first <= i } ?: fixed.firstOrNull()
+                val after = fixed.firstOrNull { it.first >= i } ?: before
+                if (before != null && after != null) {
+                    val line = if (after.first == before.first) before.second else mix(before.second, after.second, (lengths[i] - lengths[before.first]) / (lengths[after.first] - lengths[before.first]))
+                    if (heights[i] > line + CLIMB) heights[i] = line + CLIMB
+                }
                 for ((at, height) in fixed) abs(lengths[i] - lengths[at]).let { heights[i] = heights[i].coerceIn(height - steepest * it, height + steepest * it) }
             }
             for (i in first + 1..last) heights[i] = min(heights[i], heights[i - 1] + steepest * (lengths[i] - lengths[i - 1]))
@@ -640,7 +701,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         // From a ridge on as far as it is well covered
         for (isStart in booleanArrayOf(true, false)) if (if (isStart) fromStart else fromEnd) {
             val order = if (isStart) 0 until size else size - 1 downTo 0
-            for (k in order) if (!strand.isOnBridge(k) && natural[k] - strand.y(k) > 0.15f) strand.points[k * STRIDE + 5] = TUNNELLED else break
+            for (k in order) if (!strand.isOnBridge(k) && natural[k] - strand.y(k) > 0.19f) strand.points[k * STRIDE + 5] = TUNNELLED else break
         }
         for (k in 0 until size) if (fromStart && lengths[k] < 0.20f || fromEnd && lengths.last() - lengths[k] < 0.20f) strand.points[k * STRIDE + 5] = TUNNELLED
         // Up to the edge only if it goes on there
@@ -661,11 +722,12 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val x = NEIGHBOR_X[side] / 2
         val z = NEIGHBOR_Z[side] / 2
         // Not from a hilltop: the way comes along the foot of the hill, through a cut
-        val crest = if (isRail(tile, side)) 0.26f else 0.34f
+        val crest = if (isRail(tile, side)) RAIL_CREST else ROAD_CREST
+        val lowest = if (isRail(tile, side)) RAIL_FOOT else ROAD_FOOT
         /** @param along -1 at the near end, 1 at the far one */
         fun bank(along: Float) = ground(tile, x * (1 + along * BRIDGE / HexGrid3D.HALF_ROW), z * (1 + along * BRIDGE / HexGrid3D.HALF_ROW))
-        var near = max(bank(-1f), bank(-1.14f) - 0.03f).coerceIn(0.06f, crest)
-        var far = max(bank(1f), bank(1.14f) - 0.03f).coerceIn(0.06f, crest)
+        var near = max(bank(-1f), bank(-1.14f) - 0.03f).coerceIn(lowest, crest)
+        var far = max(bank(1f), bank(1.14f) - 0.03f).coerceIn(lowest, crest)
         near = max(near, far - STEEPEST * 2 * BRIDGE)
         far = max(far, near - STEEPEST * 2 * BRIDGE)
         // A shallow between them
@@ -683,14 +745,24 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         const val RAIL_SLOPE = 0.16f
         const val ROAD_SLOPE = 0.30f
         /** The highest a way crosses a ridge; how deep under it a railway rather takes a tunnel, and how deep elsewhere */
-        private const val RAIL_CREST = 0.26f
-        private const val ROAD_CREST = 0.46f
-        private const val DEEP_UNDER_RIDGE = 0.17f
+        private const val RAIL_CREST = 0.20f
+        private const val ROAD_CREST = 0.33f
+        /** The lowest where it leaves a tile, so that the ends never lie too far apart for its slope */
+        /** Above an even slope */
+        private const val CLIMB = 0.07f
+        private const val UNDER_TOP = 0.16f
+        private const val RAIL_FOOT = 0.11f
+        private const val ROAD_FOOT = 0.08f
+        private const val DEEP_UNDER_RIDGE = 0.20f
         private const val DEEPEST_CUT = 0.32f
         private const val LOWEST = 0.05f
         /** From the middle of a city: farther in, the land is not changed */
         private const val CITY_EDGE = 0.45f
         private const val HALF_STEPS = 12
+        /** Below this nothing better is looked for */
+        private const val EASY = 1.7f
+        private const val PROMISING = 10
+        private val TURNS = floatArrayOf(0f, 0.45f, -0.45f, 0.9f, -0.9f, 1.4f, -1.4f)
         private const val CELL = 0.125f
         private const val GRID = 17
         private const val STEPS = 16

@@ -16,13 +16,16 @@ internal class Traffic(private val grid: HexGrid3D) {
     /** Whose city it is */
     class Town(val culture: String, val era: Int)
 
-    private val vehicles = ArrayList<Walker>()
-    private val engines = ArrayList<Walker>()
+    private var vehicles = ArrayList<Walker>()
+    private var engines = ArrayList<Walker>()
+    /** Those of before, until all of the new ones are known */
+    private var shownVehicles = vehicles
+    private var shownEngines = engines
     private val driven = HashSet<Long>()
     private var known = 0
 
-    val engineCount get() = engines.size
-    val all: List<Walker> get() = vehicles
+    val engineCount get() = shownEngines.size
+    val all: List<Walker> get() = shownVehicles
 
     /** To be called when anything may have changed */
     fun update(ways: Ways, townAt: (Int) -> Town?) {
@@ -37,12 +40,33 @@ internal class Traffic(private val grid: HexGrid3D) {
         }
         if (signature == known) return
         known = signature
-        vehicles.clear()
-        engines.clear()
+        vehicles = ArrayList()
+        engines = ArrayList()
         driven.clear()
-        for (tile in towns.indices) if (towns[tile] != null) for (route in routesFrom(tile, ways)) {
-            if (vehicles.size >= MOST) return
-            send(route, ways, towns)
+        this.ways = ways
+        this.towns = towns
+        waiting = 0
+    }
+
+    private var ways: Ways? = null
+    private var towns = arrayOfNulls<Town>(0)
+    /** The next city whose ways have to be looked at */
+    private var waiting = 0
+    val isComplete get() = waiting >= towns.size || vehicles.size >= MOST
+
+    /** Finds the routes of some more cities, as many as fit into this time. All at once would take too long on a large map. */
+    fun advance(milliseconds: Int) {
+        if (shownVehicles === vehicles && isComplete) return
+        val ways = ways ?: return
+        val end = System.nanoTime() + milliseconds * 1000000L
+        while (!isComplete && System.nanoTime() < end) {
+            val tile = waiting++
+            if (towns[tile] == null) continue
+            for (route in routesFrom(tile, ways)) if (vehicles.size < MOST) send(route, ways, towns)
+        }
+        if (isComplete || shownVehicles.isEmpty()) {
+            shownVehicles = vehicles
+            shownEngines = engines
         }
     }
 
@@ -176,8 +200,8 @@ internal class Traffic(private val grid: HexGrid3D) {
     /** Enters those in view with [movers], each at the copy of the world that is seen */
     fun show(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float) -> Boolean) {
         inSight.clear()
-        for (i in vehicles.indices) {
-            val vehicle = vehicles[i]
+        for (i in shownVehicles.indices) {
+            val vehicle = shownVehicles[i]
             vehicle.find(vehicle.distance(time))
             val near = grid.wrapNear(vehicle.foundX, targetX)
             if (!isVisible(near, vehicle.foundZ)) continue
@@ -193,7 +217,7 @@ internal class Traffic(private val grid: HexGrid3D) {
 
     /** Those of the last [show] that burn coal */
     fun eachEngine(time: Float, action: (Walker, Float) -> Unit) {
-        for (i in inSight.indices) if (inSight[i] in engines && !inSight[i].isHidden(time)) action(inSight[i], sightOffsets[i])
+        for (i in inSight.indices) if (inSight[i] in shownEngines && !inSight[i].isHidden(time)) action(inSight[i], sightOffsets[i])
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
+import com.unciv.Constants
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
@@ -53,6 +54,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val columns = across.size
         if (!ground.hasRoomFor(strand.size * columns)) return
         val strip = Prefabs.strip(if (strand.isRail) "rails" else "road")
+        // Beaten sand is darker than what the wind has blown there
+        val paint = if (!strand.isRail && grid.tileMap.tileList[strand.tile].baseTerrain == Constants.desert) ON_SAND else PAINT
         val repeats = GroundBatch.repeatsPerUnit(if (strand.isRail) 0.15f else RoadPaths.HALF_WIDTH * 2)
         var length = 0f
         for (i in 1 until strand.size) length += hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1))
@@ -72,7 +75,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 val isVerge = c == 0 || c == columns - 1
                 val land = ground.height(strand.tile, x, z)
                 val lift = if (isVerge) max(0f, strand.y(i) - land - 0.03f) else max(strand.y(i), land) - land
-                val id = ground.vertex(strand.tile, x, z, strip, u, across[c], PAINT, if (isVerge || isFaded) 0f else 1f, lift + if (strand.isRail) 0.008f else 0.004f)
+                val id = ground.vertex(strand.tile, x, z, strip, u, across[c], paint, if (isVerge || isFaded) 0f else 1f, lift + if (strand.isRail) 0.008f else 0.004f)
                 if (i == 0 && c == 0) first = id
             }
         }
@@ -192,6 +195,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private val RAIL_ACROSS = floatArrayOf(0f, 0.16f, 0.29f, 0.705f, 0.84f, 1f)
         private val RAIL_PLACES = floatArrayOf(-0.085f, -0.058f, -0.030f, 0.030f, 0.058f, 0.085f)
         private val PAINT = Paint(1f, 1f, 1f)
+        private val ON_SAND = Paint(0.74f, 0.66f, 0.58f)
         private val EARTH = Paint(0.74f, 0.74f, 0.52f)
         private val CHURNED = Paint(0.56f, 0.47f, 0.38f)
         /** Less than this above the land needs no bank */

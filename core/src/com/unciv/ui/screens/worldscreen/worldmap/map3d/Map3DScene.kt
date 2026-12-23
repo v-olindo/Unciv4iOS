@@ -257,7 +257,7 @@ internal class Map3DScene private constructor(
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
         ways.refresh()
-        earthworks.update(ways, ::markStaleAround)
+        earthworks.update(ways, field.version, ::markStaleAround)
         updateTraffic()
     }
 
@@ -332,6 +332,7 @@ internal class Map3DScene private constructor(
         val isCalm = isCoarse || shaders.isEconomical
         movers.begin()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
+        traffic.advance(milliseconds = 3)
         if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z -> camera.isVisible(x, z, 0.3f) }
         movers.finish(time, isCalm, isFar, fog)
     }
