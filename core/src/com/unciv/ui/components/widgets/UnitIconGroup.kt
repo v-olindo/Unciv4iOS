@@ -221,7 +221,7 @@ class UnitIconGroup(val unitView: ForeignMapUnitView, val size: Float, health: I
         flagBg.color.a = alpha
         flagSelection.color.a = opacity
 
-        if (GUI.getSettings().continuousRendering) {
+        if (GUI.getSettings().isContinuousRenderingNow) {
             flagSelection.color.a = opacity
             flagSelection.addAction(
                 Actions.repeat(

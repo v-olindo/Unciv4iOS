@@ -175,6 +175,19 @@ class Map3DTests {
     }
 
     @Test
+    fun `workers and generals dress for their time`() {
+        val files = hashSetOf("Worker", "Worker-EastAsia", "Worker-Steppe", "Worker-Industrial", "Worker-Industrial-EastAsia", "Worker-Modern", "Great General", "Great General-Modern", "Great General-Modern-China", "Khan")
+        val lookup = UnitModelLookup(files::contains, hashMapOf("China" to "EastAsia", "Mongolia" to "Steppe")::get)
+        assertEquals("Worker-EastAsia", lookup.find("Worker", "China", "", null, era = 3))
+        assertEquals("Worker-Industrial-EastAsia", lookup.find("Worker", "China", "", null, era = 5))
+        assertEquals("The nearest there is", "Worker-Industrial-EastAsia", lookup.find("Worker", "Mongolia", "", null, era = 4))
+        assertEquals("Worker-Modern", lookup.find("Worker", "China", "", null, era = 8))
+        assertEquals("No model for that time yet", "Great General", lookup.find("Great General", "Rome", "", null, era = 3))
+        assertEquals("Great General-Modern-China", lookup.find("Great General", "China", "", null, era = 5))
+        assertEquals("Khan", lookup.find("Khan", "Mongolia", "", "Great General", era = 6))
+    }
+
+    @Test
     fun `speed is reported once per quality, from consecutive frames only`() {
         val lines = ArrayList<String>()
         val report = PerformanceReport { lines.add(it) }
@@ -347,6 +360,16 @@ class Map3DTests {
         }
         assertTrue(MinimapViewFrame.clip(trapezoid, 80f, 100f, 0f, 50f).isEmpty())
         assertEquals(trapezoid, MinimapViewFrame.clip(trapezoid, -100f, 100f, 0f, 100f))
+    }
+
+    @Test
+    fun `every national wonder can be seen`() {
+        RulesetCache.loadRulesets(noMods = true)
+        for (ruleset in listOf(BaseRuleset.Civ_V_GnK, BaseRuleset.Civ_V_Vanilla)) {
+            val national = RulesetCache[ruleset.fullName]!!.buildings.values.filter { it.isNationalWonder }.map { it.name }
+            // The palace is the middle of a capital, the project ends the game
+            assertEquals(emptyList<String>(), national.filterNot { it == "Palace" || it == "Utopia Project" || Wonders.isShownInCity(it) })
+        }
     }
 
     @Test

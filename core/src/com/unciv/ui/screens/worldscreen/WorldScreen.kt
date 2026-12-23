@@ -749,13 +749,25 @@ class WorldScreen(
             && !isTouch // Long press asks for it
     }
 
+    /** Where the tutorial banner lies while it is open, else `null` */
+    internal fun openTutorialBanner(): Rectangle? =
+        if (!tutorialTaskTable.isVisible || game.isTutorialTaskCollapsed) null
+        else tutorialTaskTable.run { Rectangle(x, y, width, height) }
+
     /** Free areas for a non-modal card of [cardWidth], clear of the HUD's buttons and panels.
      *  Landscape: right and left edge. Portrait: bottom and top. */
     internal fun getCardDocks(cardWidth: Float): List<Rectangle> {
         val margin = 5f
         val safeArea = safeAreaBoundsInWorld()
         fun Actor.topIfVisible() = if (isVisible) y + height else safeArea.y
-        fun dock(x: Float, bottom: Float, top: Float) = Rectangle(x, bottom, cardWidth, (top - bottom).coerceAtLeast(cardWidth / 2))
+        fun dock(x: Float, bottom: Float, top: Float): Rectangle {
+            // An open tutorial banner is not to be covered either: a card there ends below it
+            val banner = openTutorialBanner()
+            val isUnderBanner = banner != null && x < banner.x + banner.width && x + cardWidth > banner.x
+            val end = if (isUnderBanner) minOf(top, banner!!.y - margin) else top
+            // Lower than usual there, it scrolls
+            return Rectangle(x, bottom, cardWidth, (end - bottom).coerceAtLeast(cardWidth / if (isUnderBanner) 4 else 2))
+        }
 
         val rightX = safeArea.x + safeArea.width - cardWidth - margin
         val aboveMinimap = maxOf(minimapWrapper.topIfVisible(),

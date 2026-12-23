@@ -24,6 +24,7 @@
 # against a fixed virtual height, so the layout is the same at any scale; only sharpness changes.
 # Safe-area insets are emulated (see DesktopDisplay), so layout around the notch and home bar can be checked.
 # Touch-specific behaviour (multi-touch, pinch, long-press timing) is not emulated.
+# UI_SIM_LOW_POWER=1 behaves like iOS in Low Power Mode: nothing on screen moves by itself.
 # UI_SIM_MOBILE (default 1) makes the app behave like on iOS/Android where the code asks GUI.isTouchPlatform:
 # no keyboard-shortcut badges, "tap" instead of "click" in tutorial tasks. Use UI_SIM_MOBILE=0 for desktop behaviour.
 set -euo pipefail
@@ -67,7 +68,7 @@ EOF
     Xvfb "$DISPLAY_NUM" -screen 0 "${width}x${height}x24" >"$STATE/xvfb.log" 2>&1 &
     echo $! >"$STATE/xvfb.pid"
     sleep 1
-    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsimId="$SIM_ID" -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet" -PrecordOrder="$STATE/record") >"$STATE/app.log" 2>&1 &
+    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsimId="$SIM_ID" -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet" -PlowPowerMode="$([ "${UI_SIM_LOW_POWER:-0}" = 1 ] && echo true || echo false)" -PrecordOrder="$STATE/record") >"$STATE/app.log" 2>&1 &
     echo $! >"$STATE/app.pid"
 
     echo "Waiting for the Unciv window (log: $STATE/app.log)..."

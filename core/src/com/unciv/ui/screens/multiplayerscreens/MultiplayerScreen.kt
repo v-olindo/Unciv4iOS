@@ -329,10 +329,18 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
                 .maxWidth(this@MultiplayerScreen.stage.width * 0.34f)
         }
         val activity = Table().apply {
-            add(serverStateLabel).growX().minWidth(0f).left()
-                .maxWidth(this@MultiplayerScreen.stage.width * if (isNarrowerThan4to3()) 0.34f else 0.20f)
-            add(lastRefreshLabel).growX().minWidth(0f).left().padLeft(10f)
-                .maxWidth(this@MultiplayerScreen.stage.width * if (isNarrowerThan4to3()) 0.34f else 0.18f)
+            if (isNarrowerThan4to3()) {
+                // Both are cut off side by side beside the button, one above the other they are whole
+                add(Table().apply {
+                    add(serverStateLabel).minWidth(0f).left().row()
+                    add(lastRefreshLabel).minWidth(0f).left()
+                }).growX().minWidth(0f).left()
+            } else {
+                add(serverStateLabel).growX().minWidth(0f).left()
+                    .maxWidth(this@MultiplayerScreen.stage.width * 0.2f)
+                add(lastRefreshLabel).growX().minWidth(0f).left().padLeft(10f)
+                    .maxWidth(this@MultiplayerScreen.stage.width * 0.3f)
+            }
             add(refreshButton).height(touchHeight).padLeft(8f)
         }
         val singleRow = fitsInOneRow(

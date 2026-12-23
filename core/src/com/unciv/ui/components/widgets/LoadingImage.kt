@@ -48,7 +48,7 @@ class LoadingImage(
     private val circle: Image?
     private val idleIcon: Image?
     private val loadingIcon: Image
-    var animated = GUI.getSettings().continuousRendering
+    var animated = GUI.getSettings().isContinuousRenderingNow
     private var loadingStarted: TimeMark? = null
     //endregion
 

@@ -41,6 +41,8 @@ checked. The rocket launcher of Russia and China is the BM-21 Grad: forty tubes 
 (article "BM-21 Grad"). Infantry of 1939-45: American canvas leggings over russet shoes (article "United States Army uniforms in World War II"); lengths of the M1, Karabiner 98k, MAS-36 and Arisaka from
 their articles. Which rifle, pouches and pack go with which nation is from general knowledge, as are the Mosin-Nagant's and Lee-Enfield's lengths. Laced boots with canvas anklets for British and Commonwealth infantry of the Second World War are from general knowledge.
 
+Workers, settlers and generals from the Renaissance on (`later_life.py`) follow general knowledge of working clothes, travelling dress and officers' uniforms, and have NOT been checked against photos.
+
 ## Not checked
 
 Everything else of the Ancient and Classical eras follows general knowledge of the period and has NOT been checked against photos. The ones most worth checking:

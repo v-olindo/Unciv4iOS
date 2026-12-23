@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -30,6 +31,39 @@ class WonderOverviewTab(
     override fun getFixedContent() = fixedContent
 
     init {
+        if (Display.isPhoneSized()) createPhoneTable()
+        else createLayout()
+    }
+
+    private fun createPhoneTable() {
+        val shown = wonders.filter { it.status != WonderInfo.WonderStatus.Hidden }
+        fun locate(wonder: WonderInfo.WonderInfo) {
+            val worldScreen = UncivGame.Current.resetToWorldScreen()
+            worldScreen.mapHolder.setCenterPosition(wonder.location!!.position)
+        }
+        val name = PhoneColumn<WonderInfo.WonderInfo>("Name", { it.getNameColumn().tr(hideIcons = true) }, Align.left) { wonder ->
+            Table().apply {
+                // The pictures keep the size they were made with
+                wonder.getImage()?.let { add(it).size(it.width, it.height).padRight(8f) }
+                add(wonder.getNameColumn().toLabel(hideIcons = true))
+            }
+        }
+        val columns = listOf(name,
+            // Era by era for world wonders, as the rows come, then the natural ones
+            PhoneColumn("Era", { -shown.indexOf(it) }) { it.groupName.toLabel(it.groupColor) },
+            PhoneColumn("Status", { it.getStatusColumn().tr(hideIcons = true) }) { it.getStatusColumn().toLabel() },
+            PhoneColumn("Location", { it.getLocationColumn().tr(hideIcons = true) }) { wonder ->
+                val text = wonder.getLocationColumn()
+                if (text.isEmpty()) null else text.toLabel(hideIcons = true).apply {
+                    if (wonder.location != null) onClick { locate(wonder) }
+                }
+            })
+        add(PhoneSortableTable(columns, shown, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
+            overviewScreen.stage.width - 8f, overviewScreen.centerAreaHeight - 20f
+        ) { overviewScreen.openCivilopedia(it.makeLink()) })
+    }
+
+    private fun createLayout() {
         fixedContent.apply {
             defaults().pad(10f).align(Align.center)
             add()

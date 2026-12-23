@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -115,8 +116,8 @@ class ResourcesOverviewTab(
         return extraDrilldown.getOrZero(resource, ExtraInfoOrigin.DemandingWLTK.name) > 0
     }
 
-    private fun getResourceImage(name: String) =
-        ImageGetter.getResourcePortrait(name, iconSize).apply {
+    private fun getResourceImage(name: String, size: Float = iconSize) =
+        ImageGetter.getResourcePortrait(name, size).apply {
             onClick { overviewScreen.showOneTimeNotification(
                 gameInfo.getExploredResourcesNotification(viewingPlayer.getCiv(), name)
             ) }
@@ -153,7 +154,7 @@ class ResourcesOverviewTab(
     private val fixedContent = Table()
 
     init {
-        defaults().pad(defaultPad)
+        defaults().pad(if (Display.isPhoneSized()) 0f else defaultPad)
         top()
         fixedContent.defaults().pad(defaultPad)
 
@@ -174,8 +175,35 @@ class ResourcesOverviewTab(
     private fun update() {
         clear()
         fixedContent.clear()
-        if (persistableData.vertical) updateVertical()
+        if (Display.isPhoneSized()) createPhoneTable()
+        else if (persistableData.vertical) updateVertical()
         else updateHorizontal()
+    }
+
+    /** One row per resource, as the desktop's vertical layout, with the names and headers staying put */
+    private fun createPhoneTable() {
+        fun sum(list: ResourceSupplyList, resource: TileResource, origins: List<String>) =
+            origins.sumOf { list.get(resource, it)?.amount ?: 0 }
+        val name = PhoneColumn<TileResource>("Resource", { it.name.tr(hideIcons = true) }, Align.left) { resource ->
+            Table().apply {
+                // A portrait keeps the size it was made with, whatever its cell says
+                add(getResourceImage(resource.name, 40f)).padRight(8f)
+                add(resource.getLabel())
+            }
+        }
+        val columns = mutableListOf(name,
+            PhoneColumn(total, { resourceDrilldown.sumBy(it) }) { resourceDrilldown.getTotalLabel(it) })
+        for ((caption, grouped) in origins.groupBy { it.removeSuffix("+") })
+            columns += PhoneColumn(caption, { sum(resourceDrilldown, it, grouped) }) { resource ->
+                Table().apply { for (origin in grouped) add(resourceDrilldown.getLabel(resource, origin)).pad(0f, 4f, 0f, 4f) }
+            }
+        for (origin in extraOrigins)
+            columns += PhoneColumn(origin.verticalCaption, { sum(extraDrilldown, it, listOf(origin.name)) }) {
+                extraDrilldown.getLabel(it, origin.name)
+            }
+        add(PhoneSortableTable(columns, resources, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
+            overviewScreen.stage.width - 8f, overviewScreen.centerAreaHeight - 20f
+        ) { overviewScreen.openCivilopedia(it.makeLink()) })
     }
 
     private fun updateHorizontal() {

@@ -138,7 +138,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         setAsRootScreen(GameStartScreen())  // NOT dependent on any atlas or skin
         InputDisabling.disableInput() // We just set the game start screen, avoid ANRs until we actually load the main menu
 
-        Gdx.graphics.isContinuousRendering = settings.continuousRendering
+        Gdx.graphics.isContinuousRendering = settings.isContinuousRenderingNow
 
         musicController = MusicController()  // early, but at this point does only copy volume from settings
         installAudioHooks()
@@ -467,10 +467,17 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
     }
 
     // This is ALWAYS called after create() on Android - google "Android life cycle"
+    /** Low Power Mode is switched outside of the game, so it is looked at again on each return to the foreground */
+    private fun applyPowerMode() {
+        Gdx.graphics.isContinuousRendering = settings.isContinuousRenderingNow
+        Gdx.graphics.requestRendering()
+    }
+
     override fun resume() {
         super.resume()
         appIsForeground = true
         if (!isInitialized) return // The stuff from Create() is still happening, so the main screen will load eventually
+        applyPowerMode()
         musicController.resumeFromShutdown()
         worldScreen?.resumeMultiplayerUploadState()
         onlineMultiplayerOrNull?.resume()

@@ -28,7 +28,7 @@ abstract class ParticleEffectAnimation : Disposable {
         const val defaultAtlasName = "ConstructionIcons"
 
         fun isEnabled(game: UncivGame, atlasName: String = defaultAtlasName) =
-            game.settings.continuousRendering && ImageGetter.getSpecificAtlas(atlasName) != null
+            game.settings.isContinuousRenderingNow && ImageGetter.getSpecificAtlas(atlasName) != null
 
         private val halfPoint = Vector2(0.5f, 0.5f)
     }

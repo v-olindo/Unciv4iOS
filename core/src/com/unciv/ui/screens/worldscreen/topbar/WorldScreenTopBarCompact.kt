@@ -226,6 +226,10 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
             else worldScreen.game.pushScreen { VictoryScreen(worldScreen) }
         }
 
+        result += entry(detail(civInfo.tech.era.name)) {
+            worldScreen.game.pushScreen { TechTreeScreen.create(worldScreen.selectedCiv) }
+        }
+
         if (gameInfo.isReligionEnabled())
             result += entry(
                 ImageGetter.getStatIcon("Faith"),

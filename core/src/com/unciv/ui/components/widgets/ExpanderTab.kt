@@ -142,7 +142,7 @@ class ExpanderTab(
     private fun update(noAnimation: Boolean = false) {
         if (persistenceID != null)
             persistedStates[persistenceID] = isOpen
-        if (noAnimation || !UncivGame.Current.settings.continuousRendering) {
+        if (noAnimation || !UncivGame.Current.settings.isContinuousRenderingNow) {
             contentWrapper.clear()
             if (isOpen) contentWrapper.add(innerTable)
             headerIcon.rotation = if (isOpen) 90f else 0f
