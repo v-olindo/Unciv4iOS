@@ -47,7 +47,7 @@ A camp by the sea has its boat on the beach. Camps and ruins never take anything
 
 **Boundaries** are quieter than what grows between them. Dry stone walls are low, dark and broken; they follow groups of plots, and inside those there is mostly only a change of crop or a footpath. Rail fences and hedges on farms do the same to a lesser degree. Pastures stay enclosed. [Before and after](screenshots/3d-improvements/boundaries-before-after.jpg)
 
-**Canals** (`buildings/Irrigation.kt`), before the Modern era in Egypt, the Near East and deserts: from about one in ten inland tiles the shortest way to the next river or coast, up to six tiles long, straight where possible. Ways that meet go on as one, so there are few, and all lead to water. Only farms dig their part; crops make room.
+**Canals** (`buildings/Irrigation.kt`), before the Modern era in Egypt, the Near East and deserts: from about one in ten inland tiles the way to the next river or coast, up to six tiles long. They follow the edges of plots, turn at right angles, and go from one block to the next along the balk between them. Ways that meet go on as one. The mouth widens into the river; inland, and wherever farms stop, a canal ends in a pond. Crops make room, fences leave a gap. [Before, after and from close by](screenshots/3d-improvements/canals-before-after.jpg)
 
 **Hamlets** (`Fields.hamlet`): tiles are grouped in threes around a shared corner, and farms, pastures and plantations of a group put their buildings there. Of the farms, one has the large yard, the others a cottage or barn. Each still stands inside its own tile. On steep or wet corners, or at a road, a farm stands alone.
 

@@ -514,12 +514,13 @@ internal class Fields(private val site: Site, private val works: Works, private 
                 if (there < 0 || k >= 0 && works.improvementOf(there) != "Farm") continue
                 val x = if (k < 0) 0f else HexGrid3D.NEIGHBOR_X[k]
                 val z = if (k < 0) 0f else HexGrid3D.NEIGHBOR_Z[k]
-                for (it in irrigation.ditches(there)) found.add(Irrigation.Ditch(x + it.x0, z + it.z0, x + it.x1, z + it.z1, it.half))
+                for (it in irrigation.ditches(there, ::isFarm)) found.add(it.moved(x, z))
             }
         }
         found
     }
     private var isWatered = false
+    private fun isFarm(tile: Int) = tile >= 0 && works.improvementOf(tile) == "Farm"
 
     private fun distanceToDitch(x: Float, z: Float) = ditches.minOfOrNull {
         val dx = it.x1 - it.x0
@@ -528,17 +529,58 @@ internal class Fields(private val site: Site, private val works: Works, private 
         hypot(x - it.x0 - t * dx, z - it.z0 - t * dz)
     } ?: Float.MAX_VALUE
 
-    /** Dark water between low banks, as far as the land is dry and level */
+    /** Water between pale banks, nowhere quite as wide as before */
     private fun dig() {
-        val own = country.irrigation?.ditches(tile) ?: return
+        val own = country.irrigation?.ditches(tile, ::isFarm) ?: return
+        // Beside the river it may go on where nothing else can be built
+        val isAtShore = own.any { it.kind == Irrigation.Kind.Mouth }
         for (isWater in booleanArrayOf(false, true)) for (it in own) {
-            val pieces = max(1, (hypot(it.x1 - it.x0, it.z1 - it.z0) / 0.16f + 0.5f).toInt())
-            for (i in 0 until pieces) {
-                val from = i / pieces.toFloat()
-                val to = (i + 1f) / pieces
-                bank(site.x + mix(it.x0, it.x1, from), site.z + mix(it.z0, it.z1, from), site.x + mix(it.x0, it.x1, to), site.z + mix(it.z0, it.z1, to),
-                    if (isWater) it.half else it.half + 0.013f, if (isWater) "pool" else "dirt", if (isWater) Paint(0.40f, 0.52f, 0.48f) else Paint(0.78f, 0.72f, 0.54f))
+            val material = if (isWater) "pool" else "dirt"
+            val paint = if (isWater) Paint(0.50f, 0.68f, 0.68f) else Paint(1.20f, 1.08f, 0.82f)
+            if (it.kind == Irrigation.Kind.Pond) {
+                pond((it.x0 + it.x1) / 2, it.z0, if (isWater) it.half else it.half + 0.024f, material, paint)
+                continue
             }
+            val isMouth = it.kind == Irrigation.Kind.Mouth
+            val length = hypot(it.x1 - it.x0, it.z1 - it.z0)
+            val pieces = max(1, (length / 0.13f + 0.5f).toInt())
+            val dx = (it.x1 - it.x0) / length
+            val dz = (it.z1 - it.z0) / length
+            // A little further at both ends, or there would be a notch where it turns
+            fun at(i: Int) = if (i == 0) -it.half else if (i == pieces) length + it.half else length * i / pieces
+            fun half(i: Int): Float {
+                val a = at(i)
+                val size = it.half * (0.80f + 0.45f * Noise3D.hash(((site.x + it.x0 + a * dx) * 16).toInt(), ((site.z + it.z0 + a * dz) * 16).toInt(), 288))
+                // Its mouth is wide
+                return (if (isMouth) size * (1 + 0.9f * i / pieces) else size) + if (isWater) 0f else 0.024f
+            }
+            for (i in 0 until pieces) {
+                val x0 = it.x0 + at(i) * dx
+                val z0 = it.z0 + at(i) * dz
+                val x1 = it.x0 + at(i + 1) * dx
+                val z1 = it.z0 + at(i + 1) * dz
+                val isAllowed = isAtShore || works.isFree(x0, z0) && works.isFree(x1, z1)
+                if (!isAllowed || !isMouth && !isPassable(site.x + x0, site.z + z0, site.x + x1, site.z + z1)) continue
+                val from = half(i)
+                val to = half(i + 1)
+                val piece = Countryside.Plot(0, 0, floatArrayOf(site.x + x0 + dz * from, site.x + x1 + dz * to, site.x + x1 - dz * to, site.x + x0 - dz * from), floatArrayOf(site.z + z0 - dx * from, site.z + z1 - dx * to, site.z + z1 + dx * to, site.z + z0 + dx * from))
+                patch(piece, 0f, 1f, 0f, 1f, false, material, paint, 0f)
+            }
+        }
+    }
+
+    /** Eight-sided, in line with the fields: three strips */
+    private fun pond(x: Float, z: Float, radius: Float, material: String, paint: Paint) {
+        if (!works.isFree(x, z)) return
+        val turn = country.turnAt(site.x + x, site.z + z)
+        val c = kotlin.math.cos(turn) * radius
+        val s = kotlin.math.sin(turn) * radius
+        val rows = floatArrayOf(-0.95f, -0.42f, 0.38f, 1f)
+        val widths = floatArrayOf(0.50f, 1.15f, 1.05f, 0.42f)
+        for (i in 0 until 3) {
+            val xs = floatArrayOf(-widths[i], widths[i], widths[i + 1], -widths[i + 1])
+            val zs = floatArrayOf(rows[i], rows[i], rows[i + 1], rows[i + 1])
+            patch(Countryside.Plot(0, 0, FloatArray(4) { site.x + x + xs[it] * c + zs[it] * s }, FloatArray(4) { site.z + z - xs[it] * s + zs[it] * c }), 0f, 1f, 0f, 1f, false, material, paint, 0f)
         }
     }
 
@@ -559,15 +601,15 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val tFrom = t(ditch.x0, ditch.z0)
         val ds = s(ditch.x1, ditch.z1) - sFrom
         val dt = t(ditch.x1, ditch.z1) - tFrom
-        // Does it get inside at all?
+        val marginS = (ditch.half + 0.02f) / plot.width
+        val marginT = (ditch.half + 0.02f) / plot.depth
+        // Does it get inside at all, or do its banks?
         var isCrossed = false
         for (i in 0..12) {
             val a = i / 12f
-            if (sFrom + a * ds in 0.02f..0.98f && tFrom + a * dt in 0.02f..0.98f) isCrossed = true
+            if (sFrom + a * ds > 0.02f - marginS && sFrom + a * ds < 0.98f + marginS && tFrom + a * dt > 0.02f - marginT && tFrom + a * dt < 0.98f + marginT) isCrossed = true
         }
         if (!isCrossed) return plot
-        val marginS = (ditch.half + 0.02f) / plot.width
-        val marginT = (ditch.half + 0.02f) / plot.depth
         var best: Countryside.Plot? = null
         var most = 0.28f
         fun offer(size: Float, part: () -> Countryside.Plot) {

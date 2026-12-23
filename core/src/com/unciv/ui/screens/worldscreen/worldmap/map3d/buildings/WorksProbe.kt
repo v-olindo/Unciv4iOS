@@ -60,10 +60,15 @@ object WorksProbe {
         return country.plotsOf(tile).mapNotNull { fields.fitting(it) }.map { plot -> (0 until 8).map { if (it % 2 == 0) plot.x[it / 2] else plot.z[it / 2] } }
     }
 
-    /** Canals through a tile, each as x and z of both ends, relative to its middle; feeders are left out */
-    fun canals(grid: HexGrid3D, field: TerrainField): List<List<List<Float>>> {
-        val irrigation = Irrigation(grid, field)
-        return (0 until grid.size).map { tile -> irrigation.ditches(tile).filter { it.isMain }.map { listOf(it.x0, it.z0, it.x1, it.z1) } }
+    class Canal(val wayOut: Int, val ends: List<List<Float>>)
+
+    /** Canals through all tiles where [isFarm]: the side they lead to, or -1, and x and z of both ends of all parts, relative to the middle of the tile; feeders and ponds are left out */
+    fun canals(grid: HexGrid3D, field: TerrainField, isFarm: (Int) -> Boolean): List<Canal> {
+        val irrigation = Countryside(grid, field).irrigation!!
+        return (0 until grid.size).map { tile ->
+            val ditches = irrigation.ditches(tile, isFarm).filter { it.kind == Irrigation.Kind.Canal || it.kind == Irrigation.Kind.Mouth }
+            Canal(irrigation.wayOut(tile), ditches.map { listOf(it.x0, it.z0, it.x1, it.z1) })
+        }
     }
 
     /** Where the buildings of an improvement stand, from the middle of its tile, x and z in turn; null if there is no model for it */

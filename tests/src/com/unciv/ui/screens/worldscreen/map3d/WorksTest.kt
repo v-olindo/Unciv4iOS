@@ -209,19 +209,20 @@ class WorksTest {
     fun `canals are few, and all of them lead to water`() {
         for (grid in listOf(map(), roughMap())) {
             val field = TerrainField(grid)
-            val canals = WorksProbe.canals(grid, field)
-            val count = canals.count { it.isNotEmpty() }
+            val canals = WorksProbe.canals(grid, field) { true }
+            val count = canals.count { it.wayOut >= 0 }
             assertTrue("$count of ${grid.size}", count <= grid.size / 3)
-            for (start in canals.indices) if (canals[start].isNotEmpty()) {
+            for (start in canals.indices) if (canals[start].wayOut >= 0) {
                 var tile = start
                 var steps = 0
                 while (true) {
-                    // The first is the way out
-                    val (_, _, x, z) = canals[tile].first()
-                    val side = (0 until 6).first { abs(HexGrid3D.NEIGHBOR_X[it] / 2 - x) < 0.01f && abs(HexGrid3D.NEIGHBOR_Z[it] / 2 - z) < 0.01f }
+                    val side = canals[tile].wayOut
                     val next = grid.neighbors[tile * 6 + side]
                     if (field.hasRiverOn(tile, side) || next >= 0 && field.isWater(next)) break
-                    assertTrue("Ends in tile $tile", next >= 0 && canals[next].isNotEmpty())
+                    assertTrue("Ends in tile $tile", next >= 0 && canals[next].wayOut >= 0)
+                    // Somewhere the one goes over into the other. Parts that are nearly nothing are left out.
+                    fun ends(of: Int) = canals[of].ends.flatMap { (x0, z0, x1, z1) -> listOf(x0 + grid.x[of] to z0 + grid.z[of], x1 + grid.x[of] to z1 + grid.z[of]) }
+                    assertTrue("A gap between $tile and $next", ends(tile).any { (x, z) -> ends(next).any { abs(it.first - x) < 0.03f && abs(it.second - z) < 0.03f } })
                     tile = next
                     assertTrue("Runs in a circle", ++steps < 20)
                 }

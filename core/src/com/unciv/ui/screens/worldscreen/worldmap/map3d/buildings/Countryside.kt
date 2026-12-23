@@ -34,6 +34,8 @@ class Countryside(private val grid: HexGrid3D, private val field: TerrainField? 
         val width = WIDTH * (0.88f + 0.24f * Noise3D.hash(key, row, 214))
         val depth = DEPTH * (0.88f + 0.24f * Noise3D.hash(key, row, 215))
 
+        fun u(x: Float, z: Float) = (x - this.x) * cos - (z - this.z) * sin
+        fun v(x: Float, z: Float) = (x - this.x) * sin + (z - this.z) * cos
         fun worldX(u: Float, v: Float) = x + u * cos + v * sin
         fun worldZ(u: Float, v: Float) = z - u * sin + v * cos
     }
@@ -186,7 +188,7 @@ class Countryside(private val grid: HexGrid3D, private val field: TerrainField? 
     }
 
     /** Null where nobody knows the land */
-    internal val irrigation by lazy(LazyThreadSafetyMode.NONE) { field?.let { Irrigation(grid, it) } }
+    internal val irrigation by lazy(LazyThreadSafetyMode.NONE) { field?.let { Irrigation(grid, it, this) } }
 
     companion object {
         private const val WIDTH = 0.54f
