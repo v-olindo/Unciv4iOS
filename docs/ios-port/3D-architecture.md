@@ -249,7 +249,7 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 
 Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 
-Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there unless the city is well inside it ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)). Its banner is hidden until the city has fallen, as it has its new owner's colours already. Then the card about it comes, and only after that the view goes on to the next unit ([a capital falls](screenshots/3d/life/capital-falls.jpg)). Cards and messages wait for as long as there is a new fight at least every 30 or 10 seconds (`ReplayHold`), however slow the device. Any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
+Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Where a button or a panel lies over one of the two, the view goes there first (`isCovered`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there unless the city is well inside it ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)). Its banner is hidden until the city has fallen, as it has its new owner's colours already. Then the card about it comes, and only after that the view goes on to the next unit ([a capital falls](screenshots/3d/life/capital-falls.jpg)). Cards and messages wait for as long as there is a new fight at least every 30 or 10 seconds (`ReplayHold`), however slow the device. Any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
 The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
 
@@ -343,10 +343,10 @@ Rules for every model:
 
 ### Realistic units
 
-All 564 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
+All 687 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
 (`real*.py`, `planes.py`). The twelve battle tanks (`real_tanks.py`) are volumes between planes with rounded edges, to the scale of the real ones,
 and build a simple version of their own for afar, as thinning out the detailed one tore tracks and guns apart. Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
-`screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
+`screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/`. How they are made: `tools/models3d/README.md`.
 
 **Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
@@ -360,12 +360,12 @@ at most 25 times a second. From about zoom 0.6 on there are badges instead. 80 u
 
 | Zoom | Draw calls before / now | Triangles before / now |
 |---|---|---|
-| 1 | 148 / 6 | 347,000 / 212,000 |
-| 0.82 | 148 / 3 | 314,000 / 177,000 |
-| 0.67 | 148 / 3 | 314,000 / 177,000 |
+| 1 | 148 / 6 | 347,000 / 207,000 |
+| 0.82 | 148 / 3 | 314,000 / 174,000 |
+| 0.67 | 148 / 3 | 314,000 / 174,000 |
 | 0.55 and farther, to 0.33 | 0 (badges) | 0 |
 
-In Full, a frame that renews the shadow map draws all of them twice: 296 calls and 628,000 triangles before (measured), 6 and 354,000 now (twice the above, not measured by itself).
+In Full, a frame that renews the shadow map draws all of them twice: 296 calls and 628,000 triangles before (measured), 6 and 347,000 now (twice the above, not measured by itself). Posing the crowd took 6 ms of the machine used, each time; not known for a phone.
 
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.

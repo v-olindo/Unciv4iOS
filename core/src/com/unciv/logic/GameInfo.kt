@@ -246,9 +246,9 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
 
     /** ***Only*** for [BackwardCompatibility.ensureUnitIds] */
     fun ensureLastUnitId() {
-        if (lastUnitId != 0) return
-        lastUnitId = tileMap.values.asSequence()
-            .flatMap { it.getUnits() }.maxOfOrNull { it.id }?.coerceAtLeast(0) ?: 0
+        // Never behind the units there are: a save edited by hand would hand out ids a second time
+        lastUnitId = maxOf(lastUnitId, tileMap.values.asSequence()
+            .flatMap { it.getUnits() }.maxOfOrNull { it.id } ?: 0)
     }
 
     fun getPlayerToViewAs(): Civilization {

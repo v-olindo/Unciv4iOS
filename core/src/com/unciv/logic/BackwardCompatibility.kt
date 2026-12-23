@@ -237,8 +237,11 @@ object BackwardCompatibility {
 
     fun GameInfo.ensureUnitIds() {
         ensureLastUnitId()
+        val taken = HashSet<Int>()
         for (unit in tileMap.values.flatMap { it.getUnits() }) {
-            if (unit.id == Constants.NO_ID) unit.id = getNextUnitId()
+            // Much is looked up by id alone, so one that a save gives to two units would mix them up
+            if (unit.id == Constants.NO_ID || unit.id in taken) unit.id = getNextUnitId()
+            taken.add(unit.id)
         }
     }
 }

@@ -201,8 +201,8 @@ internal class Map3DView(
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
     /** @param isLoss see [isLoss] */
     private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false) {
-        /** Whether the view still has to go there */
-        var goesThere = isLoss
+        /** Whether the view may still go there. Once is enough: at the edge of the world it may not get any closer. */
+        var mayGoThere = true
     }
     private val stagedFights = ArrayDeque<Staged>()
     private val stagedStrikes = ArrayDeque<AttackLog.Strike>()
@@ -650,7 +650,7 @@ internal class Map3DView(
             fun figureOf(unit: MapUnit?, tile: Int, health: Int): Figure? {
                 val view = gameView.getForeignMapUnitView(unit ?: return null)
                 return figureOf(view, tile, 0f, isInCity = tiles[attack.target].isCityCenter() && tile == target).also {
-                    it.heldFlag = UnitIconGroup(view, 30f, health)
+                    it.heldFlag = UnitIconGroup(view, 30f, health).apply { setPosition(OFF_SCREEN, OFF_SCREEN) } // until it has a place
                     it.health = health
                 }
             }
@@ -694,10 +694,12 @@ internal class Map3DView(
         while (stagedFights.isNotEmpty()) {
             val next = stagedFights.removeFirst()
             val target = next.fight.target
-            if (!(if (next.goesThere) isWellInView(target) else camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f))) {
-                // Nobody should learn from a list that a city is gone
-                if (next.goesThere) {
-                    next.goesThere = false
+            val isInView = camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)
+            // Nobody should learn from a list that a city is gone. Other fights are shown where they can be seen, but not behind a panel.
+            val goesThere = next.mayGoThere && if (next.isLoss) !isWellInView(target) else isInView && (isCovered(target) || isCovered(next.fight.attackFrom))
+            if (goesThere || !isInView) {
+                if (goesThere) {
+                    next.mayGoThere = false
                     stagedFights.addFirst(next)
                     stillSeconds = 0f
                     mapHolder.panTo(tileGroups[target].tileView.position(), immediately = false)
@@ -728,7 +730,22 @@ internal class Map3DView(
         val at = camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
         val width = camera.gdxCamera.viewportWidth
         val height = camera.gdxCamera.viewportHeight
-        return at.x in width * 0.25f..width * 0.75f && at.y in height * 0.30f..height * 0.72f
+        return at.x in width * 0.25f..width * 0.75f && at.y in height * 0.30f..height * 0.72f && !isCovered(tile)
+    }
+
+    /** Whether a button or a panel lies over the units on a tile */
+    private fun isCovered(tile: Int): Boolean {
+        val x = grid.wrapNear(grid.x[tile], camera.targetX)
+        val y = scene.groundHeight(tile, sample)
+        val stage = mapHolder.stage ?: return false
+        for (rise in 0..1) {
+            camera.project(x, y + rise * HEAD_HEIGHT * unitScale, grid.z[tile], tmp2)
+            mapHolder.localToStageCoordinates(tmp2.scl(1f / mapHolder.scaleX, 1f / mapHolder.scaleY))
+            if (tmp2.x < 0f || tmp2.x > stage.width || tmp2.y < 0f || tmp2.y > worldScreen.topBar.y) return true
+            val there = stage.hit(tmp2.x, tmp2.y, true) ?: continue
+            if (!there.isDescendantOf(mapHolder)) return true
+        }
+        return false
     }
 
     private var stagedFight: Fight3D? = null
@@ -2643,7 +2660,11 @@ internal class Map3DView(
     private fun placeFlag(figure: Figure) {
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
-        if (group.x == OFF_SCREEN && figure.clip == "idle") return
+        if (group.x == OFF_SCREEN && figure.clip == "idle") {
+            // The others moved away with their tile
+            figure.heldFlag?.setPosition(OFF_SCREEN, OFF_SCREEN)
+            return
+        }
         if (farness >= 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
