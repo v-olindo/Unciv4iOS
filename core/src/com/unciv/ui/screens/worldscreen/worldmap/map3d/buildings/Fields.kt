@@ -70,7 +70,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
                 continue
             }
             // Blocks of plots under one crop, once fields are as wide as the machines want them
-            val roll = if (era >= 6) country.chanceOfBlock(plot, 2) else country.chance(plot, 2)
+            // Before, some neighbours sow the same, or the land would look like a chessboard
+            val roll = if (era >= 6 || country.chance(plot, 8) < 0.45f) country.chanceOfBlock(plot, 2) else country.chance(plot, 2)
             // Neighbours flood and harvest together
             val crop = if (way.crops === RICE) way.crops[((0.25f * roll + 0.75f * country.chanceOfBlock(plot, 3)) * way.crops.size).toInt()] else way.crops[(roll * way.crops.size).toInt()]
             val isAcross = if (era >= 6) country.chanceOfBlock(plot, 4) < 0.4f else country.chance(plot, 4) < 0.4f
@@ -86,7 +87,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
             if (era >= 6) tramlines(fit, isAcross)
             worked.add(fit to crop)
             borders(plot, way, isPillaged)
-            if (isWatered && plot.row % 2 == 0) channel(fit)
+            if (isWatered) for (side in intArrayOf(0, 3)) channel(fit, side, country.canal(plot, side))
         }
         farmyard(yard, resource, isDesert)
         if (!isPillaged) work(worked, isDesert)
@@ -469,10 +470,12 @@ internal class Fields(private val site: Site, private val works: Works, private 
         return isEven(works.ground(localX(fromX), localZ(fromZ)), works.ground(localX((fromX + toX) / 2), localZ((fromZ + toZ) / 2)), works.ground(localX(toX), localZ(toZ)), step)
     }
 
-    /** Water led along the back of a row of plots */
-    private fun channel(plot: Countryside.Plot) {
-        bank(plot.x[0], plot.z[0], plot.x[1], plot.z[1], 0.034f, "dirt", Paint(0.86f, 0.80f, 0.68f))
-        bank(plot.x[0], plot.z[0], plot.x[1], plot.z[1], 0.016f, "pool", Paint(0.88f, 0.96f, 0.98f))
+    /** Water led along one side of a plot, in a ditch between low banks */
+    private fun channel(plot: Countryside.Plot, side: Int, size: Float) {
+        if (size == 0f) return
+        val next = (side + 1) % 4
+        bank(plot.x[side], plot.z[side], plot.x[next], plot.z[next], 0.036f * size, "dirt", Paint(0.80f, 0.74f, 0.58f))
+        bank(plot.x[side], plot.z[side], plot.x[next], plot.z[next], 0.018f * size, "pool", Paint(0.72f, 0.86f, 0.84f))
     }
 
     /** Wheels always take the same two lines through the crop */

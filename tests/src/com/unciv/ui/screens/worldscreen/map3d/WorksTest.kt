@@ -205,6 +205,23 @@ class WorksTest {
     }
 
     @Test
+    fun `canals are not evenly spaced, and branches hang on them`() {
+        val grid = map(isWrapping = true)
+        val country = Countryside(grid)
+        val plots = (0 until grid.size).flatMap { country.plotsOf(it) }.associateBy { it.column to it.row }
+        val columns = plots.keys.maxOf { it.first } + 1
+        fun isCanal(column: Int, row: Int) = plots[column.mod(columns) to row]?.let { country.canal(it, 0) > 0f } == true
+        val canals = plots.values.filter { country.canal(it, 0) > 0f }
+        assertTrue("${canals.size} of ${plots.size}", canals.size in plots.size / 5..plots.size / 2)
+        val spaces = canals.mapNotNull { plot -> (1..8).firstOrNull { isCanal(plot.column, plot.row + it) } }.distinct()
+        assertTrue("Distances: $spaces", spaces.size >= 3)
+        val branches = plots.values.filter { country.canal(it, 3) > 0f }
+        assertTrue("No branches", branches.isNotEmpty())
+        for (plot in branches) if (plots[plot.column to plot.row - 1] != null && plots[(plot.column - 1).mod(columns) to plot.row - 1] != null)
+            assertTrue("${plot.column}, ${plot.row} leads nowhere", (0..1).any { back -> isCanal(plot.column, plot.row - back) || isCanal(plot.column - 1, plot.row - back) })
+    }
+
+    @Test
     fun `improvements stay within what a phone can draw`() {
         val grid = map()
         val field = TerrainField(grid)
