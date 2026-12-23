@@ -215,6 +215,8 @@ internal class Map3DView(
     private val farLabels = FarLabels()
     /** 0 where people can be seen, 1 where there are only badges */
     private var farness = 0f
+    /** 0 while cities have their banners, 1 when they have plates */
+    private var nameChange = 0f
     private var areRealmsStale = true
     private var areGroupsStale = true
     private var groupReach = 0f
@@ -1316,10 +1318,16 @@ internal class Map3DView(
         if (farness != before) areSpritesStale = true
         scene.politicalStrength = farness
         scene.paint.isPolitical = farness > 0f && worldScreen.lensController.active == MapLens.None
-        farLabels.strength = smoothStep(0.5f, 1f, farness)
+        // One is gone before the other comes, however slowly the fingers move: a map may rest halfway
+        val wanted = if (farness >= 0.5f) 1f else 0f
+        if (nameChange != wanted) {
+            val step = min(Gdx.graphics.deltaTime, 0.05f) / NAME_CHANGE_SECONDS
+            nameChange = if (wanted > nameChange) min(wanted, nameChange + step) else max(wanted, nameChange - step)
+            Gdx.graphics.requestRendering()
+        }
+        farLabels.strength = smoothStep(0.5f, 1f, nameChange)
         farLabels.nationStrength = if (closeUp != null) 0f else 0.85f * smoothStep(NATIONS_FROM_ZOOM, NATIONS_FULL_ZOOM, mapHolder.scaleX)
-        // One is gone before the other comes: a map may rest halfway between them
-        cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, farness)
+        cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, nameChange)
         cityLayer.group.isVisible = farness < 0.5f
         cityLayer.group.touchable = bannerTouch(farness)
         if (farness > 0f) groupArmies()
@@ -2463,7 +2471,7 @@ internal class Map3DView(
         names.clear()
         flagLayout.clear()
         farLabels.begin()
-        val isFar = farness > 0.5f
+        val isFar = farness >= 0.5f
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
             layer.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / scale + 300f, camera.gdxCamera.viewportHeight / scale + 200f)
@@ -2634,7 +2642,7 @@ internal class Map3DView(
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
         if (group.x == OFF_SCREEN && figure.clip == "idle") return
-        if (farness > 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
+        if (farness >= 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
@@ -2707,8 +2715,10 @@ internal class Map3DView(
     fun pickTile(x: Float, y: Float): TileView? {
         val viewX = x * mapHolder.scaleX
         val viewY = y * mapHolder.scaleY
+        // Names are drawn over badges, so they come first. Beside them the nearest badge does, and what is left goes to the city.
+        if (farness >= 0.5f) farLabels.cityAt(viewX, viewY, isExact = true).let { if (it >= 0) return tileGroups[it].tileView }
         pickFlag(viewX, viewY)?.let { return tileGroups[it.tile].tileView }
-        if (farness > 0.5f) farLabels.cityAt(viewX, viewY).let { if (it >= 0) return tileGroups[it].tileView }
+        if (farness >= 0.5f) farLabels.cityAt(viewX, viewY).let { if (it >= 0) return tileGroups[it].tileView }
         pickFigure(viewX, viewY)?.let { return tileGroups[it.tile].tileView }
         val point = camera.pick(viewX, viewY, tmp3) { worldX, worldZ ->
             val tile = grid.tileAt(worldX, worldZ)
@@ -2986,6 +2996,7 @@ internal class Map3DView(
         /** On the way out people give way to badges, banners to names, and the land takes on the colours of its owners */
         private const val FAR_FROM_ZOOM = 0.62f
         private const val FAR_FULL_ZOOM = 0.56f
+        private const val NAME_CHANGE_SECONDS = 0.25f
         /** Farther out still the nations' own names appear */
         private const val NATIONS_FROM_ZOOM = 0.46f
         private const val NATIONS_FULL_ZOOM = 0.38f

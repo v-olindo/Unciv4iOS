@@ -22,7 +22,12 @@ void main() {
     // See BuildingBatch for the ranges
     v_color = vec4(a_color.rgb * 1.25, a_color.a);
     v_normal = a_normal.xyz * 2.0 - 1.0;
+#ifdef GROUND
+    v_color.a *= u_rise;
     v_world = vec3(a_position.x, a_position.y * risen(v_fog.r), a_position.z);
+#else
+    v_world = vec3(a_position.x, a_position.y * risen(v_fog.r) * u_rise, a_position.z);
+#endif
     v_texCoord = a_texCoord0 * vec2(16.0, 2.00003);
     vec4 at = vec4(v_world.x + u_offsetX, v_world.yz, 1.0);
     gl_Position = u_projView * at;

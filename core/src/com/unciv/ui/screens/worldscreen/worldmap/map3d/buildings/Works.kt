@@ -550,11 +550,16 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     /** A clearing in the wood */
     private fun lumberMill() {
-        yard(0f, -0.10f, 0.40f, "dirt", DUST.shade(0.86f))
+        yard(0f, -0.10f, if (era < 2) 0.52f else 0.40f, "dirt", DUST.shade(0.86f))
         val side = if (site.chance(0.5f)) 1f else -1f
         // The later ones have their logs in the yard
         val isWhole = era !in 2..5
-        put("sawmill", if (isWhole) 0f else -0.12f * side, if (isWhole) -0.24f else -0.32f, 1.7f, 0.1f * side)
+        put("sawmill", if (isWhole) 0f else -0.12f * side, if (isWhole) -0.24f else -0.32f, if (era < 2) 2.0f else 1.7f, 0.1f * side)
+        if (era < 2) {
+            house("house", 0.46f * side, 0.10f, -0.5f * side, 1.4f)
+            put("planks", 0.10f * side, 0.16f, 1.6f, 0.2f)
+            put("logs", -0.46f * side, 0.16f, 1.5f, 0.5f)
+        }
         if (!isWhole) put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
         put("harvester", -0.36f * side, 0.06f, 1.4f, if (side > 0) -0.4f else 2.8f)
         if (era in 2..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
@@ -563,12 +568,28 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (isBusy) walk(0.30f * side, -0.04f, -0.10f * side, -0.06f)
     }
 
+    /** Wattle around a place, open towards the viewer and where a way leads out */
+    private fun enclosure(middleX: Float, middleZ: Float, radius: Float, from: Float, to: Float) {
+        val count = ((to - from) * radius / 0.19f).toInt().coerceAtLeast(3)
+        for (i in 0 until count) {
+            val a = from + (to - from) * i / count
+            val b = from + (to - from) * (i + 1) / count
+            piece("hurdle", middleX + cos(a) * radius, middleZ + sin(a) * radius * 0.86f, middleX + cos(b) * radius, middleZ + sin(b) * radius * 0.86f, 1.5f)
+        }
+    }
+
     private fun camp() {
-        yard(0f, -0.16f, 0.32f, "dirt", DUST.shade(0.90f))
+        val isEarly = model("lodge").name == "works/lodge"
+        yard(0f, -0.16f, if (isEarly) 0.50f else 0.32f, "dirt", DUST.shade(0.90f))
         val name = model("lodge").name
         // All in one, but for the tents of some cultures and the huts and lodges of later times
         val isWhole = era >= 6 || name == "works/lodge"
-        if (isWhole) put("lodge", 0f, -0.24f, 1.7f, 0f)
+        if (isEarly) {
+            put("lodge", 0f, -0.22f, 2.1f, 0f)
+            enclosure(0f, -0.16f, 0.66f, 0.82f * PI.toFloat(), 2.18f * PI.toFloat())
+            put("racks", 0.36f, 0.12f, 1.7f, -0.5f)
+            house("house", -0.42f, 0.08f, 0.6f, 1.35f)
+        } else if (isWhole) put("lodge", 0f, -0.24f, 1.7f, 0f)
         else if (name.contains('@')) put("lodge", -0.12f, -0.32f, 1.7f, 0.2f)
         else {
             put("lodge", -0.32f, -0.28f, 1.4f, 0.5f)
@@ -603,10 +624,17 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     private fun tradingPost() {
         val side = if (site.chance(0.5f)) 1f else -1f
-        yard(0f, -0.14f, 0.44f, "dirt", DUST.shade(0.92f))
+        yard(0f, -0.14f, if (era == 0) 0.56f else 0.44f, "dirt", DUST.shade(0.92f))
         // Later there are so many of them side by side that they may not all be the same
         if (era >= 6) put(when (kind) { 0 -> "market"; 1 -> "retail"; else -> "post" }, 0.06f * side, -0.18f, 1.6f, site.between(-0.5f, 0.5f))
-        else put("post", 0.06f * side, -0.22f, 1.6f, site.between(-0.12f, 0.12f))
+        else put("post", if (era == 0) 0f else 0.06f * side, -0.22f, if (era == 0) 2.1f else 1.6f, site.between(-0.12f, 0.12f))
+        if (era == 0) {
+            house("house", -0.56f * side, -0.06f, 0.5f * side, 1.4f)
+            house("house", 0.54f * side, 0.04f, -0.5f * side, 1.3f)
+            // A pen for the beasts that have carried it all here
+            enclosure(-0.30f * side, 0.30f, 0.17f, -0.1f, 1.7f * PI.toFloat())
+            put("racks", 0.26f * side, 0.24f, 1.4f, 0.3f)
+        }
         if (era in 1..5) {
             house(if (era < 3) "house" else "row", -0.44f * side, -0.26f, 0.35f * side, 1.35f)
             house("house", 0.48f * side, -0.20f, -0.4f * side, 1.3f)

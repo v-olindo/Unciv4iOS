@@ -250,11 +250,11 @@ internal class FarLabels : Group() {
         armySize[armyCount++] = size
     }
 
-    /** Tile of the city whose name or mark is under this point, or -1 */
-    fun cityAt(x: Float, y: Float): Int {
+    /** Tile of the city whose name or mark is under this point, or -1. @param isExact Only the plate itself, without the room for the finger around it */
+    fun cityAt(x: Float, y: Float, isExact: Boolean = false): Int {
         for (i in inView.indices) {
             val city = inView[i]
-            val isHit = if (city.isShown) city.bounds.let { x > it.x - 6f && x < it.x + it.width + 6f && y > it.y - 8f && y < it.y + it.height + 8f }
+            val isHit = if (isExact) city.isShown && city.bounds.contains(x, y) else if (city.isShown) city.bounds.let { x > it.x - 6f && x < it.x + it.width + 6f && y > it.y - 8f && y < it.y + it.height + 8f }
                 else Vector2.dst2(x, y, city.at.x, city.at.y) < 15f * 15f
             if (isHit) return inViewTiles[i]
         }
