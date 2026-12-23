@@ -109,6 +109,11 @@ class GameSettings {
     var map3d = true
     /** Frame rate for waves and swaying trees on the 3D map while nothing else is happening - 0 to disable */
     var map3dAmbientFps = 10
+
+    /** [continuousRendering], unless the device is saving power */
+    val isContinuousRenderingNow get() = continuousRendering && !Display.isLowPowerMode()
+    /** [map3dAmbientFps], 0 while the device is saving power */
+    val map3dAmbientFpsNow get() = if (Display.isLowPowerMode()) 0 else map3dAmbientFps
     enum class Map3DQuality {
         Full,
         /** The same land and light, but shadows are worked out once and those of units are only hinted at */

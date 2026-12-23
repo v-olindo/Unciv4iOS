@@ -13,6 +13,7 @@
 - `vehicles.py`, `planes.py`: tanks and other tracked vehicles; aircraft and missiles
 - `cultures.py`: everyday dress, tools and arms of each culture
 - `classical.py` and so on: units of the later eras
+- `later_life.py`: workers, settlers and generals from the age of gunpowder on
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
 - `figure.py`: file writer
 - `preview.py`: contact sheet of all models without starting the game: `preview.py out.ppm [parts of names, comma separated] [clip] [seconds]`

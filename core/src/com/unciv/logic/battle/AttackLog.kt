@@ -13,8 +13,12 @@ import com.unciv.logic.map.tile.Tile
  *  It is not saved, and since every turn is played on a fresh copy of the game, it never holds more than one round.
  */
 class AttackLog {
-    /** Someone who struck at an aircraft on its way to its target. [damage] is a part of what the attack has cost the aircraft. */
-    class Interception internal constructor(val interceptor: MapUnit, val damage: Int)
+    /**
+     *  Someone who struck at an aircraft on its way to its target, or met it in an air sweep.
+     *  @property damage Is a part of what the attack has cost the aircraft
+     *  @property damageToInterceptor Only in a sweep
+     */
+    class Interception internal constructor(val interceptor: MapUnit, val damage: Int, val damageToInterceptor: Int = 0)
 
     /** Of the last attack anyone made, if there was one */
     var lastInterception: Interception? = null

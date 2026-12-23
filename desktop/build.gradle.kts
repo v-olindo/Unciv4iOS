@@ -71,6 +71,8 @@ private fun JavaExec.configureCommon() {
     project.findProperty("safeInsets")?.let { systemProperty("unciv.safeInsets", it.toString()) }
     // Only names the process, so that scripts/ui-sim.sh can stop its own
     project.findProperty("simId")?.let { systemProperty("unciv.simId", it.toString()) }
+    // Optional: -PlowPowerMode=true behaves like iOS in Low Power Mode
+    project.findProperty("lowPowerMode")?.let { systemProperty("unciv.lowPowerMode", it.toString()) }
     // Optional: -PsimulateMobile=true behaves like a touch device (no key badges, "tap" wording, see GUI.isTouchPlatform)
     project.findProperty("simulateMobile")?.let { systemProperty("unciv.simulateMobile", it.toString()) }
     // Optional: -PsimulateTablet=true lays out like an iPad despite the emulated safe area (Display.isPhoneSized)

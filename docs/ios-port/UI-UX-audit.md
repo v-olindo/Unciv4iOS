@@ -1,5 +1,7 @@
 # UI/UX audit: what keeps Unciv4iOS from feeling like "real Civ"
 
+Each item carries its status; the findings themselves are as they were seen when written.
+
 Written 2026-12-20, from:
 - a playthrough of the first turns in the iPhone-shaped desktop sim (`scripts/ui-sim.sh`, iPhone 16 landscape, safe insets on);
 - a web survey of the Civ V, VI and VII interfaces, including the iPhone and iPad versions;
@@ -19,6 +21,7 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
 ## Tier 1: mobile fundamentals
 
 1. **Modal popups interrupt constantly. [seen]**
+   - **Status: DONE** – routine events are toasts, milestones are moment cards. [Reward-moments.md](Reward-moments.md), `RoutineAlerts`.
    - Meeting two city-states on turn 2 produced two back-to-back full-screen "We have encountered…" popups, each with an "Excellent!" button. The same events were also listed in the notification column.
    - The game intro is a wall of lore text with no leader image.
    - Players complain about the same thing in Civ ("the whole game stops til I click okay"). [civ]
@@ -26,27 +29,32 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
    - *Later (leader faces):* the destruction of a major civilization is a popup again, with the leader's last words and defeated face; it had become a toast, and the defeated leader was never seen. City-states still go with a toast. `RoutineAlerts.isRoutine`.
 
 2. **The tutorial banner blocks the top-centre of the map and never goes away. [seen]**
+   - **Status: DONE** – the banner goes away when the step is done, collapses to a chip, and says "tap". [layout-sweep.md](layout-sweep.md).
    - "Move a unit!" stayed up after the warrior was moved, and was still there after several turns.
    - It says "Click on a unit → Click on a destination…" on a touch device.
    - *Fix:* dismiss it when the step is done, make it collapsible, and use touch wording ("tap") on mobile.
 
 3. **HUD panels overlap and fight for space. [seen]**
+   - **Status: DONE** – HUD panels, cards and messages keep off each other. [layout-sweep.md](layout-sweep.md) (playtests 8 and 9, audit leftovers).
    - The notification column on the right runs under the tile-info box.
    - The tile-info box is always visible and is a raw text list ("Grassland / Jungle / Settler - Arabia / +25% to unit defence / Fresh water").
    - A stray empty white square appeared where that box had been.
    - *Fix:* one layout for the right edge, with tile info shown on demand (tap or long-press a tile) instead of always.
 
 4. **Unit actions are a column of text pills, and dangerous ones sit beside routine ones. [seen]**
+   - **Status: DONE** – icon action bar, destructive actions behind "More" with a question. [Turn-flow.md](Turn-flow.md).
    - "Disband unit" (skull icon) sits right under "Automate", one tap away and no bigger or smaller.
    - "Found city (💀)" shows a skull with no explanation.
    - The unit panel's close button rendered as a grey dot for the settler.
    - *Fix:* an icon action bar (Civ VI style) with long-press labels. Destructive actions go behind "More", with a confirmation.
 
 5. **Stacked units are hard to select. [seen]**
+   - **Status: DONE** – tapping the tile again cycles through what is on it (`UnitTable.tileSelected`).
    - Tapping the tile holding the settler and the warrior kept selecting the warrior. The only way to reach the settler was the arrows in the unit panel.
    - *Fix:* tapping again cycles through the stack, or a small stack picker appears.
 
 6. **Text is clipped or overflows. [seen]**
+   - **Status: DONE** – for English, the only language in scope. [layout-sweep.md](layout-sweep.md).
    - The civ picker's "Personality:" line is cut to "ality: Hedonistic…".
    - New-game dropdowns are cut off by their column ("Generated", "Rectangular").
    - The tech description spills over the bottom bar's divider.
@@ -54,17 +62,20 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
    - *Fix:* a clipping sweep across all screens at the iPhone aspect ratio. The sim makes this cheap to repeat.
 
 7. **Small, dense type in the top bar. [seen]**
+   - **Status: DONE** – compact top bar with larger numbers on phones; year, era, faith and golden age on demand. [layout-sweep.md](layout-sweep.md).
    - Yield icons are tiny, with superscript `+4` / `±0`. Era and strategic resources are not shown.
    - Small type was the main complaint about Civ VI on iPhone, more than the controls (Macworld, AppleInsider). [civ]
    - *Fix:* larger numerals, fewer always-visible stats, tap to expand.
 
 8. **Keyboard-shortcut badges ("N", "F6") appear on buttons. [seen]**
+   - **Status: DONE** – no key badges on touch devices (`GUI.isTouchPlatform`); the sim behaves the same.
    - They are useless on a phone.
    - [unverified] whether the iOS build hides them. Check on the Mac simulator.
 
 ## Tier 2: information and flow (Civ conventions)
 
 9. **Turn prompts are scattered.** Unciv already has a Civ VI-style blocker ("Next unit / Pick construction / Pick a tech / Next turn"), but it is spread across the screen. [seen]
+   - **Status: DONE** – one turn button with badges. [Turn-flow.md](Turn-flow.md).
    - "Pick a tech!" is top-left.
    - "Pick construction" and "Next unit" share the top-right slot.
    - A separate "Cycle" button sits next to them.
@@ -72,6 +83,7 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
    - *Fix:* one primary action button, plus small badges.
 
 10. **Settler lens: shade tiles good / OK / bad for a new city, and explain why. (Your request, from Civ VII.)**
+   - **Status: DONE** – settler lens with reasons. [Lenses.md](Lenses.md).
     - The scoring already exists. [code] `CityLocationTileRanker` scores candidate tiles for the AI.
     - The display is minimal. `WorldMapTileUpdater` (the "Z-Layer 7" block) only puts a marker on the **top 3** tiles that score at least 50, within 5 tiles of the settler. The option is "Show suggested city locations…" in Display settings.
     - *Proposal:*
@@ -81,10 +93,12 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
     - *Caveat from Civ VII feedback:* players said its settler lens "masks the map too much". [civ] Keep the tint light and add a toggle.
 
 11. **General lens system.** The five green icons stacked above the minimap are map-overlay toggles, but they have no labels. [seen]
+   - **Status: DONE** – labelled lens chips. [Lenses.md](Lenses.md).
     - *Fix:* a labelled lens chip bar: Settler, Resources, Yields, Borders/Culture, Religion, Trade/Routes.
     - Lenses are the most-modded part of the Civ VI UI ("More Lenses", CQUI). [civ]
 
 12. **City screen. [seen]**
+   - **Status: DONE** – [City-screen.md](City-screen.md).
     - **Done:** see `City-screen.md`.
     - A large "Raze city" button sits top-centre on your own capital.
     - Picking a build takes two steps: tap the row, then tap "+". Tapping the row only highlights it.
@@ -99,11 +113,13 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
       - Civ VII-style previews of a building's effect before you commit. [civ]
 
 13. **Tech tree.** The structure is fine: era bands, unlock icons, turn counts. [seen]
+   - **Status: DONE** – [Tech-tree.md](Tech-tree.md); the finished tech is a moment card ([Reward-moments.md](Reward-moments.md)).
     - Choosing a tech takes two steps: tap the node, then "Research".
     - Descriptions only appear in a cramped bottom strip.
     - Finishing a tech has no reward moment. Civ VI's narrated quotes were widely praised. [civ]
 
 14. **Diplomacy. [seen]**
+   - **Status: DONE** – [Diplomacy.md](Diplomacy.md).
     - **Done:** see `Diplomacy.md`.
     - The HUD button is an unlabelled speech-bubble icon.
     - The screen opens with an empty right-hand pane until you pick someone.
@@ -111,42 +127,50 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
     - In Civ, the leader screen is the emotional centre of the game. [civ]
 
 15. **Overview screen. [seen]**
+   - **Status: DONE** – phones have an empire summary and captioned, sortable tables with fixed headers on every list tab. [layout-sweep.md](layout-sweep.md).
     - A spreadsheet whose column headers are unlabelled icons (person, apple, gear, shield, castle, hand…).
     - *Fix:* labels or header tooltips, and per-city drill-down.
 
 16. **No tile inspection gesture. [seen]**
+   - **Status: DONE** – long press shows the tile. [Lenses.md](Lenses.md).
     - Tapping a tile updates the always-on text box.
     - *Fix:* long-press for a yield breakdown, with Civilopedia links. "Can't hover a tile to see what it gives" was PC Gamer's top Civ VI complaint. [civ]
 
 ## Tier 3: art direction and feel
 
 17. **Unexplored map is a flat navy void. [seen]**
+   - **Status: DONE** – unexplored land is parchment. [3D-architecture.md](3D-architecture.md), [Design-system.md](Design-system.md).
     - The same navy fills the safe-area letterbox around the main menu and the whole background.
     - Civ VI draws explored-but-unseen land as a parchment map, and Civ V's Strategic View shows a 2D board-game look reads well. [civ]
     - *Fix:* a parchment texture or shader for fog and unexplored areas. Cheap, and it changes the first impression more than anything else on this list.
 
 18. **There is no visual identity.**
+   - **Status: DONE** – the Cartographer theme. [Design-system.md](Design-system.md).
     - Every panel is the same navy rounded rectangle. The only skin shipped is "Minimal". [code]
     - The skin system can re-colour and re-texture boxes, but it cannot change fonts or layout. That explains why there are almost no skin mods (2–3 repos, 0–8 stars each). [mods]
     - *Fix:* a designed theme (framed panels, parchment and bronze, a display serif for headings). This needs code, not just a skin JSON.
 
 19. **Main menu. [seen]**
+   - **Status: DONE** – title art and themed buttons, edge to edge; a picture of the 3D world when 3D is on. [Design-system.md](Design-system.md), [layout-sweep.md](layout-sweep.md).
     - No logo or title art.
     - Generic buttons in two offset columns over a live map.
     - Navy bars in the safe areas.
 
 20. **New-game flow. [seen]**
+   - **Status: DONE** – quick setup with civilization cards on phones. [layout-sweep.md](layout-sweep.md).
     - A dense three-column form.
     - The civ picker is a list of flat coloured bars with emblems, with no leader art and no "pick a civ" moment.
     - *Fix:* a card or carousel picker with leader art, the unique ability and the unique unit, plus a "quick start with defaults" path.
 
 21. **Juice: animation and audio.**
+   - **Status: DONE** – [Game-feel.md](Game-feel.md), [Reward-moments.md](Reward-moments.md), [Sound-sources.md](Sound-sources.md).
     - [unverified] Unit moves looked instant in the screenshots, but I didn't film it.
     - No fanfare for founding a city, no wonder splash, no era-change moment. [seen]
     - Sound effects ship in `android/assets/sounds`, including era city ambience. Music does not ship: `MusicController` offers to download one track from incompetech.com. [code]
     - Audio mods are titled things like "Kiss the silence goodbye" and "Bored of the annoying unciv base music?". [mods]
 
 22. **Terrain and unit art.** The default is the HexaRealm tileset with AbsoluteUnits sprites. [code]
+   - **Status: DONE** – the 3D world replaced the "2.5D" recommendation below. [3D-architecture.md](3D-architecture.md).
     - The most-starred Unciv mod is the 5Hex tileset (156★). Graphics mods are only about 5–12% of all mods but get a large share of stars. [mods]
     - See the licensing notes below before bundling any of them.
     - **Chosen direction (2026-12-21): seamless, blended terrain in the style of 5Hex.**
@@ -157,6 +181,7 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
       - The hex grid can still appear on demand, while moving units or with a lens on, without being part of the base look.
 
 23. **Ambient tile animation: sheep grazing, trees swaying, water shimmering.** (Owner request.)
+   - **Status: DONE** – on the 3D map (waves, trees, people, smoke), capped, stopped when idle, behind popups and in iOS Low Power Mode, with a switch. The 2D map stays still. [3D-architecture.md](3D-architecture.md), [City-life.md](City-life.md).
     - The terrain is completely static today. [code]
       - `TileGroup.act()` is empty, and the tile layers only run `act()` when flagged `actable`.
       - Rendering is on-demand by default (`continuousRendering = false`), so the screen only redraws on input. That saves battery.

@@ -25,7 +25,7 @@ internal fun performUnitAction(worldScreen: WorldScreen, unit: MapUnit, unitActi
         if (!UncivGame.Current.settings.autoUnitCycle) return
         if (unit.isDestroyed ||
             unitAction.type.isSkippingToNextUnit && (!unit.isMoving() || !unit.hasMovement()))
-            worldScreen.switchToNextUnit()
+            worldScreen.cycleUnitWhenSeen()
         else worldScreen.bottomUnitTable.shouldUpdate = true
     }
 

@@ -75,6 +75,9 @@ class MomentContent(
             MomentKind.Defeat -> "You have been defeated"
             MomentKind.WarDeclared -> "[${moment.subject}] has declared war on us!"
             MomentKind.CityCaptured -> "We have conquered the city of [${moment.subject}]!"
+            MomentKind.CityLiberated ->
+                if (moment.place.isEmpty() || moment.place == moment.subject) "We have taken back our city of [${moment.subject}]!"
+                else "We have freed [${moment.subject}] and returned it to [${moment.place}]!"
             MomentKind.WonderBuilt -> "[${moment.subject}] has been built in [${moment.place}]"
             MomentKind.CityFounded -> "[${moment.subject}] has been founded!"
             MomentKind.NaturalWonderFound -> "We have discovered [${moment.subject}]!"
@@ -124,6 +127,8 @@ class MomentContent(
                         listOf(toastText(moment, civ).tr()), quote = enemy.nation.declaringWar.tr(), sound = UncivSound.MomentWar,
                         music = enemy.civName to listOf(MusicMood.War), voice = "${enemy.civName}.declaringWar")
                 }
+                MomentKind.CityLiberated -> MomentContent("City liberated".tr(), title,
+                    image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentCityCaptured)
                 MomentKind.CityCaptured -> MomentContent("City captured".tr(), title,
                     image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentCityCaptured)
                 MomentKind.WonderBuilt -> {

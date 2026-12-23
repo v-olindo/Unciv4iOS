@@ -31,10 +31,18 @@ class MomentTracker {
     /** @return what [civ] achieved since the last call. Nothing for the first call, or if that was not in this or the last turn. */
     fun update(civ: Civilization): List<Moment> {
         val key = civ.gameInfo.gameId + civ.civID
+        val told = announced.remove(key).orEmpty()
         val now = Snapshot(civ)
-        val before = snapshots.put(key, now) ?: return emptyList()
-        if (abs(now.turn - before.turn) > 1) return emptyList()
-        return compare(civ, before, now)
+        val before = snapshots.put(key, now) ?: return told
+        if (abs(now.turn - before.turn) > 1) return told
+        return told + compare(civ, before, now)
+    }
+
+    private val announced = HashMap<String, ArrayList<Moment>>()
+
+    /** For what no comparison can tell, to be returned by the next [update] */
+    fun announce(civ: Civilization, moment: Moment) {
+        announced.getOrPut(civ.gameInfo.gameId + civ.civID) { ArrayList() }.add(moment)
     }
 
     /** @return `true` only once per game and civilization */
@@ -49,7 +57,8 @@ class MomentTracker {
             val kind = when {
                 previousOwner == null -> if (city.foundingCivObject == civ) MomentKind.CityFounded else continue
                 // City.hasJustBeenConquered is reset before the city becomes ours. What was at war with us did not sell or marry.
-                civ.isAtWarWith(previousOwner) -> MomentKind.CityCaptured
+                civ.isAtWarWith(previousOwner) ->
+                    if (city.foundingCivObject == civ) MomentKind.CityLiberated else MomentKind.CityCaptured
                 else -> continue
             }
             moments += Moment(kind, city.name, city.name, city.location, civ.cities.size)

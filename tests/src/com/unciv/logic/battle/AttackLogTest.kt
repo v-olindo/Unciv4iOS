@@ -74,4 +74,24 @@ class AttackLogTest {
         Battle.attack(MapUnitCombatant(other), MapUnitCombatant(victim))
         assertEquals(null, log.lastInterception)
     }
+
+    @Test
+    fun `an air sweep tells what it cost either side`() {
+        testGame.addCity(human, testGame.getTile(-3, 0))
+        testGame.addCity(computer, testGame.getTile(2, 0))
+        human.diplomacyFunctions.makeCivilizationsMeet(computer)
+        human.getDiplomacyManager(computer)!!.declareWar()
+        val own = testGame.addUnit("Fighter", human, testGame.getTile(-3, 0))
+        AirInterception.airSweep(MapUnitCombatant(own), testGame.getTile(0, 0))
+        assertEquals("Nobody came", null, log.lastInterception)
+
+        own.attacksThisTurn = 0
+        val other = testGame.addUnit("Fighter", computer, testGame.getTile(2, 0))
+        AirInterception.airSweep(MapUnitCombatant(own), testGame.getTile(0, 0))
+        val meeting = log.lastInterception!!
+        assertSame(other, meeting.interceptor)
+        assertEquals(100 - own.health, meeting.damage)
+        assertEquals(100 - other.health, meeting.damageToInterceptor)
+        assertTrue(meeting.damage > 0 && meeting.damageToInterceptor > 0)
+    }
 }

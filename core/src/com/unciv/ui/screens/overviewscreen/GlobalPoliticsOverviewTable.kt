@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.badlogic.gdx.utils.Align
 import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -75,6 +76,7 @@ class GlobalPoliticsOverviewTable(
 
     private fun updatePoliticsTable() {
         persistableData.showDiagram = false
+        if (Display.isPhoneSized()) return createPhoneTable()
         // Five columns need more than a portrait phone or an iPad has
         if (overviewScreen.stage.width < 900f) createStackedPoliticsTable()
         else {
@@ -82,6 +84,43 @@ class GlobalPoliticsOverviewTable(
             createGlobalPoliticsTable()
             equalizeColumns(fixedContent, this)
         }
+    }
+
+    private fun createPhoneTable() {
+        fixedContent.clear()
+        clear()
+        add("Show diagram".toTextButton().onClick(::updateDiagram)).pad(6f).row()
+        val us = viewingPlayer.getCiv()
+        val civs = ((if (viewingPlayer.isSpectator()) emptySequence() else sequenceOf(us))
+            + us.diplomacyFunctions.getKnownCivsSorted(includeCityStates = false)).toList()
+        val wonders = WonderInfo().collectInfo(us).filter { it.civ != null }.groupBy { it.civ }
+        // Built once, the cells and the order of rows both ask for them
+        val policies = civs.associateWith { getPoliciesTable(it) }
+        val relations = civs.associateWith { getPoliticsOfCivTable(it) }
+
+        val name = PhoneColumn<Civilization>("Civilization", { it.civName.tr(hideIcons = true) }, Align.left) { civ ->
+            Table().apply {
+                add(ImageGetter.getNationPortrait(civ.nation, 40f)).padRight(8f)
+                add(Table().apply {
+                    add(civ.civName.toLabel(hideIcons = true)).left().row()
+                    add(civ.nation.leaderName.toLabel(fontSize = 16, hideIcons = true)).left()
+                })
+            }
+        }
+        val columns = listOf(name,
+            PhoneColumn("Era", { it.getEraNumber() }) { it.tech.era.name.toLabel() },
+            PhoneColumn("Score", { it.calculateTotalScore().toInt() }) { it.calculateTotalScore().toInt().toLabel() },
+            PhoneColumn("Social policies", { civ -> civ.policies.getAdoptedPolicies().size }) { policies[it] },
+            PhoneColumn("Wonders", { wonders[it]?.size ?: 0 }) { civ ->
+                Table().apply { for (wonder in wonders[civ].orEmpty()) add(wonder.name.toLabel()).left().row() }
+            },
+            PhoneColumn("Relations", { civ -> us.getKnownCivs().count { civ.isAtWarWith(it) } }) { relations[it] })
+        add(PhoneSortableTable(columns, civs, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
+            overviewScreen.stage.width - 8f, overviewScreen.centerAreaHeight - 100f
+        ) { civ ->
+            if (civ != us && !civ.isDefeated() && !viewingPlayer.isSpectator())
+                UncivGame.Current.pushScreen { DiplomacyScreen(viewingPlayer, viewingPlayer.gameView.getForeignCivView(civ)) }
+        })
     }
 
     /** For narrow screens: one block per civilization */

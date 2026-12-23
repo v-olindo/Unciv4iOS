@@ -148,6 +148,9 @@ class DesktopDisplay : PlatformDisplay {
 
     override fun getSafeInsets() = emulatedSafeInsets
 
+    /** Development aid: `-Dunciv.lowPowerMode=true` behaves like iOS in Low Power Mode */
+    override fun isLowPowerMode() = System.getProperty("unciv.lowPowerMode").toBoolean()
+
     // Emulating insets means emulating a phone, including the iOS "Extend to fullscreen" setting
     override fun isPhoneSized() = emulatedSafeInsets != SafeInsets()
         && !System.getProperty("unciv.simulateTablet").toBoolean()

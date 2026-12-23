@@ -8,6 +8,8 @@ enum class MomentKind {
     Defeat,
     WarDeclared,
     CityCaptured,
+    /** Won back, or freed for its founder: [Moment.place] then names who it was returned to */
+    CityLiberated,
     WonderBuilt,
     CityFounded,
     NaturalWonderFound,

@@ -93,7 +93,7 @@ return it from `NationCard.leaderArt()`. New strings are in `template.properties
 - Other tabs keep their old layout. iPad, Android and desktop are unchanged apart from the sort-state fix:
   the last tab is now remembered by name, and an empty tab is no longer opened as a blank page.
 
-Not done: the other tabs' tables (Politics, Resources, Wonders, Trades) have no sticky header or sorting.
+The other list tabs followed later, see "Audit leftovers".
 
 ## Items 6-7: secondary screens under the theme
 
@@ -295,6 +295,20 @@ Phone, 3D map, both orientations. Before: the playtest frames in `screenshots/pl
 - "Error reading settings file": an autosave read the file while it was being rewritten. It is now replaced
   atomically and read under the same lock.
 
+## Audit leftovers
+
+Phone, 3D map, both orientations. Screenshots: `screenshots/audit-leftovers/`.
+
+- **Low Power Mode (audit 23):** `PlatformDisplay.isLowPowerMode()` (iOS reads `NSProcessInfo`; the sim has
+  `UI_SIM_LOW_POWER=1`). While it is on there is no ambient 3D motion, leaders are still paintings and continuous
+  rendering is off; the player's settings are kept. It is looked at again on each return to the foreground.
+- **Overview (audit 15):** Resources, Politics, Trades and Wonders are `PhoneSortableTable`s on phones
+  (`PhoneColumn`). The sort order is not remembered between visits, unlike Cities and Units.
+- **Tile card (audit 3):** keeps clear of an open tutorial banner, scrolling if the space below it is small.
+- **Top bar (audit 7):** the expanded row shows the current era.
+- **Clipping (audit 6):** "Last refreshed" in multiplayer is whole (stacked with the state in portrait). Seen with
+  nothing to fix: diplomatic vote and its result, enhance religion, city-state, unit upgrade, defeat speech.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and
@@ -309,9 +323,9 @@ options (other tabs); load and save; victory rankings and charts; world menu; mo
 
 ## Not covered
 
-- Defeat, golden age and Event popups; unit upgrade and city-state quest dialogs.
+- Event popups (the game's own ruleset only has the floating tutorial ones) and the "game has been won" popup.
 - Spectator overview; multiplayer with real games (the server is not reachable from the sim).
-- German beyond the screens listed above; other languages; other UI scales; a real iPad.
+- Other languages than English (out of scope), other UI scales, a real iPad.
 
 ## Seen and left
 
@@ -321,4 +335,3 @@ options (other tabs); load and save; victory rankings and charts; world menu; mo
 - Victory, nation and espionage lists use small text (theme pass).
 - City screen: tile prices are tiny, "Raze city" shows on the capital (item 12).
 - Overview, ranking, demographics, map editor and tab headers scroll sideways; that is by design upstream.
-- "Last refreshed ..." on the multiplayer screen is still truncated.

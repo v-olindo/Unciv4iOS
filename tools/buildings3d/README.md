@@ -15,7 +15,7 @@ Output is the same every time. Everything is original: textures are computed, mo
 - `mesh.py`: solids with texture coordinates, and ambient occlusion by ray casting.
 - `houses.py`: plans of dwellings (cottage, house, row, tenement, courtyard, villa), built in any `Style`.
 - `roman.py`: public buildings and walls of the Mediterranean; harbour. `cultures.py`: styles, landmarks, temples and walls of the 13 others.
-- `modern.py`: industry and later, for everybody. `wonders.py`: world wonders. `citylife.py`: what goes on in cities: scaffolding, cranes, banners, people, rubble. `land.py`, `trades.py`, `ruins.py`, `life.py`: improvements of the land by era and culture, camps and ruins, with helpers and older models in `works.py`; `build_works.py` writes them to `Works.bin`. See `docs/ios-port/3D-improvements.md`.
+- `modern.py`: industry and later, for everybody. `wonders.py`: world wonders. `palaces.py`: seats of government by culture. `national.py`: national wonders. `citylife.py`: what goes on in cities: scaffolding, cranes, banners, people, rubble. `land.py`, `trades.py`, `ruins.py`, `life.py`: improvements of the land by era and culture, camps and ruins, with helpers and older models in `works.py`; `build_works.py` writes them to `Works.bin`. See `docs/ios-port/3D-improvements.md`.
 - `build.py`: list of models and file writer. `preview.py`: ray-traced pictures without the game. Magenta means a face is inside out.
 
 Names are `culture/what`, with `@N` for "from era N on" (`@0`: only in era 0). What a culture lacks is taken from `common/`, then `Mediterranean/`.
@@ -24,7 +24,7 @@ Whatever is inside `if m.fine:` is left out of the version for far away.
 
 ## How true the wonders are
 
-No photographs were used. 30 of the 38 had their proportions compared with published dimensions (December 2026, secondary sources found by web search, which differ by a few per cent among themselves). Where a model is off by more than about 15%, it says so:
+No photographs were used. 31 of the 40 had their proportions compared with published dimensions (December 2026, secondary sources found by web search, which differ by a few per cent among themselves). Where a model is off by more than about 15%, it says so:
 
 | Wonder | Dimensions used | In the model |
 |---|---|---|
@@ -58,5 +58,38 @@ No photographs were used. 30 of the 38 had their proportions compared with publi
 | Sydney Opera House | 183 by 120 m, 67 m high | |
 | CN Tower | 553 m, pods at 346 and 447 m | |
 | United Nations | 87 by 22 by 154 m | |
+| Hubble Space Telescope | shuttle 56 m on end, tank 46.9 by 8.4 m, boosters 45.5 by 3.7 m, orbiter 37.2 m, wings 23.8 m; telescope 13.2 by 4.2 m, wings 12 by 2.5 m | the launch pad, freely arranged, with a copy of the telescope at nearly twice the shuttle's scale |
 
-Composed freely, not to be measured: Terracotta Army, Great Wall, Machu Picchu, Alhambra, Kremlin, Neuschwanstein. Nothing certain is known about the Hanging Gardens and the Great Library.
+Composed freely, not to be measured: Great Firewall (it has no building; a wall of server cabinets before an exchange), Terracotta Army, Great Wall, Machu Picchu, Alhambra, Kremlin, Neuschwanstein. Nothing certain is known about the Hanging Gardens and the Great Library.
+
+## Palaces and national wonders
+
+Capitals have `culture/palace@N`; where a culture lacks one, its `centre` is a seat of power already (throne hall of East Asia, the khan's ger, the council's longhouse, the mead hall of northern and eastern Europe before the Middle Ages). Counterparts, with dimensions from Wikipedia through web search where given:
+
+| Palace | After |
+|---|---|
+| Mediterranean, `@3` | Domitian's palace on the Palatine (freely); Palazzo Vecchio in Florence |
+| NearEast, `@2` | Apadana of Persepolis (columns of 19 to 24 m; the model has fewer); Ali Qapu in Isfahan (48 m, six floors, porch of 18 columns, 18 in the model) |
+| Egypt, `@4` | a royal house of the New Kingdom with its window of appearance (freely); Abdeen Palace in Cairo (freely) |
+| NorthEurope `@2`, `@4` | Hampton Court (freely); Buckingham Palace (front 108 m, 24 m high) |
+| EastEurope `@2`, `@4` | wooden palace of Kolomenskoye (freely); Grand Kremlin Palace (freely) |
+| SouthAsia | City Palace of Udaipur (front 244 m by 30 m, much shortened) |
+| SubSaharan | Gidan Rumfa in Kano (freely) |
+| America `@0`, `@4` | Governor's Palace of Williamsburg (freely); the Capitol |
+| Mesoamerica | palace of Palenque (97 by 73 m, tower of four storeys) |
+| Andes, Oceania | court of an Inca ruler, house of a high chief (both freely); Oceania `@4`: Iolani Palace (43 by 30 m, six towers) |
+
+| National wonder | After |
+|---|---|
+| Circus Maximus | the one in Rome (621 by 118 m), shortened to less than half its length |
+| National College | Stoa of Attalos and the Academy in Athens (freely) |
+| National Epic | Monument of Lysicrates in Athens |
+| Heroic Epic | Trophy of Trajan at Adamclisi (40 m wide; its height is estimated) |
+| Grand Temple | the culture's own great temple, church or mosque (its `centre`); else the Pantheon in Rome (43 m inside) |
+| National Treasury | Torre del Oro in Seville, with chests |
+| Oxford University | Radcliffe Camera in a college court |
+| Ironworks | blast furnaces like those of Voelklingen (freely) |
+| Hermitage | Winter Palace (215 by 30 m, a third higher here), Alexander Column |
+| National Intelligence Agency | The Doughnut in Cheltenham (180 to 200 m wide, 21 m high, twice as high here), radomes |
+| Manhattan Project | tower of the Trinity test (30 m), bunkers |
+| Apollo Program | Saturn V (111 m), its tower, the Vehicle Assembly Building at half the scale (160 by 218 by 158 m) |
