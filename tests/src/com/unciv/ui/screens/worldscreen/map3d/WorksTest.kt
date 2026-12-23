@@ -423,6 +423,35 @@ class WorksTest {
     }
 
     @Test
+    fun `dug up land has no cracks and does not turn into water`() {
+        val here = TerrainField.Sample()
+        val there = TerrainField.Sample()
+        for (seed in 0 until 20) for (isWrapping in listOf(false, true)) network(isWrapping, seed, hills = 2) { grid, field, cities, roads, rails ->
+            WorksProbe.pieces(grid, field, cities, roads, rails)
+            for (tile in 0 until grid.size) for (side in 0 until 3) {
+                val beside = grid.neighbors[tile * 6 + side]
+                if (beside < 0) continue
+                for (step in 0..8) {
+                    val along = (step / 8f - 0.5f) / HexGrid3D.SQRT3
+                    val x = grid.x[tile] + HexGrid3D.NEIGHBOR_X[side] / 2 - HexGrid3D.NEIGHBOR_Z[side] * along
+                    val z = grid.z[tile] + HexGrid3D.NEIGHBOR_Z[side] / 2 + HexGrid3D.NEIGHBOR_X[side] * along
+                    field.sample(tile, x, z, here, heightOnly = true)
+                    field.sample(beside, grid.wrapNear(x, grid.x[beside]), z, there, heightOnly = true)
+                    val height = here.height
+                    val other = there.height
+                    // At the corners of the map a river may end without that
+                    if (abs(field.naturalHeight(tile, x, z, here) - field.naturalHeight(beside, grid.wrapNear(x, grid.x[beside]), z, there)) < 0.001f)
+                        assertEquals("Seed $seed: a crack between $tile and $beside", height, other, 0.004f)
+                    field.sample(tile, x, z, there)
+                    assertEquals("Seed $seed: another height with colours", height, there.height, 0f)
+                    val natural = field.naturalHeight(tile, x, z, there)
+                    assertTrue("Seed $seed: $height at the edge of $tile, once $natural", height >= minOf(natural, 0.03f) - 0.001f)
+                }
+            }
+        }
+    }
+
+    @Test
     fun `nobody gets over a road that is torn up`() {
         val grid = map()
         val field = TerrainField(grid)

@@ -19,7 +19,7 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
     /** What was there at the last [update] */
     private val beds = HashMap<Int, List<Ways.Strand>>()
     /** By tile, the pieces of way on it and just beyond its edges, [STRIDE] numbers each, relative to its middle: both ends as x, z and height, then whether it is a bridge, and the portal nearby as x, z and the direction into the hill, or 0 */
-    private val pieces = HashMap<Int, FloatArray>()
+    private val pieces = arrayOfNulls<FloatArray>(grid.size)
 
     /** Calls [onChanged] for each tile whose own way has changed. The ground is then different on those next to it too. */
     fun update(ways: Ways, onChanged: (Int) -> Unit) {
@@ -62,12 +62,12 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
                 found.add(if (portal == null) 0f else strand.dz(portal) * inwards)
             }
         }
-        if (found.isEmpty()) pieces.remove(tile) else pieces[tile] = found.toFloatArray()
+        pieces[tile] = if (found.isEmpty()) null else found.toFloatArray()
     }
 
     private fun isNear(x: Float, z: Float) = x * x + z * z < 1.45f * 1.45f
 
-    override fun isNear(tile: Int) = pieces.containsKey(tile)
+    override fun isNear(tile: Int) = pieces[tile] != null
 
     override fun shape(tile: Int, localX: Float, localZ: Float, out: TerrainField.Sample, heightOnly: Boolean) {
         val lines = pieces[tile] ?: return
@@ -108,7 +108,9 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
             }
             i += STRIDE
         }
-        val height = min(under, if (lowest > highest) bed else natural.coerceIn(lowest, highest))
+        var height = min(under, if (lowest > highest) bed else natural.coerceIn(lowest, highest))
+        // At the level of the sea it would be drawn as water
+        if (height < DRY) height = min(natural, DRY)
         if (height == natural) return
         out.height = height
         if (heightOnly) return
@@ -132,6 +134,7 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
         /** How steep a cut and a bank are */
         const val CUT = 2.2f
         const val FILL = 1.0f
+        private const val DRY = 0.035f
         /** Farther away nothing changes */
         private const val REACH = 0.75f
     }
