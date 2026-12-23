@@ -47,6 +47,27 @@ object WorksProbe {
         }
     }
 
+    /**
+     *  Fields of a tile, as far as the land allows them.
+     *  @return Corners of all plots in use, x and z in turn, in world coordinates close to the tile
+     */
+    fun plots(grid: HexGrid3D, field: TerrainField, tile: Int, improvementOf: (Int) -> String?): List<List<Float>> {
+        val country = Countryside(grid)
+        val ground = GroundBatch(field, grid)
+        val works = Works(Site(grid, field).apply { moveTo(tile) }, BuildingBatch(ShadowCasters()), ground, country)
+        works.improvementOf = improvementOf
+        val fields = Fields(Site(grid, field).apply { moveTo(tile) }, works, ground, country)
+        return country.plotsOf(tile).mapNotNull { fields.fitting(it) }.map { plot -> (0 until 8).map { if (it % 2 == 0) plot.x[it / 2] else plot.z[it / 2] } }
+    }
+
+    /** Where the buildings of an improvement stand, from the middle of its tile, x and z in turn; null if there is no model for it */
+    fun buildingsOf(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, culture: String, era: Int): List<Pair<Float, Float>>? {
+        val works = Works(Site(grid, field).apply { moveTo(tile) }, BuildingBatch(ShadowCasters()), GroundBatch(field, grid), Countryside(grid))
+        works.improvementOf = { improvement }
+        if (!works.build(improvement, null, culture, era, Tints.PLAIN, isDesert = false, isPillaged = false) { _, _, _, _ -> }) return null
+        return works.taken.map { it.x to it.z }
+    }
+
     /** @return null if there is no model for it */
     fun build(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, resource: String?, culture: String, era: Int, isDesert: Boolean = false, isPillaged: Boolean = false): Built? {
         val site = Site(grid, field).apply { moveTo(tile) }

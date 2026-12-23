@@ -178,10 +178,14 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     /** Whether the land is dry, and nobody else's: not a street, a mountain or another kind of works */
-    fun isFree(localX: Float, localZ: Float): Boolean {
+    fun isFree(localX: Float, localZ: Float) = !heightIfFree(localX, localZ).isNaN()
+
+    /** Height of the ground, or NaN where it is not [free][isFree] */
+    fun heightIfFree(localX: Float, localZ: Float): Float {
         val tile = country.tileAt(site.x + localX, site.z + localZ)
-        if (tile < 0 || tile != site.tile && !isOpen(tile)) return false
-        return ground(localX, localZ) > 0.03f && site.sample.river > 0.62f && !isKeptOut(localX, localZ)
+        if (tile < 0 || tile != site.tile && !isOpen(tile)) return Float.NaN
+        val height = ground(localX, localZ)
+        return if (height > 0.03f && site.sample.river > 0.62f && !isKeptOut(localX, localZ)) height else Float.NaN
     }
     /** Draw less where it is hardly missed: Economy quality */
     var isSparing = false
@@ -206,7 +210,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             val t = it / 6f
             val sway = 4 * t * (1 - t) * bend
             floatArrayOf(mix(fromX, end[0], t) - (end[1] - fromZ) / length * sway, mix(fromZ, end[1], t) + (end[0] - fromX) / length * sway)
-        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (roads.isEmpty()) 0f else 0.9f)
+        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (roads.isEmpty()) 0f else 0.9f, isBeaten = true)
     }
 
     /** @param isPlaced Others keep away from it */

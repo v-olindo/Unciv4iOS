@@ -173,25 +173,34 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         return writer.vertexCount - 1
     }
 
-    /** The same for a place that may lie on another tile. It cannot be seen over water. */
-    fun vertexAnywhere(tile: Int, localX: Float, localZ: Float, strip: Prefabs.Strip, u: Float, v: Float, paint: Paint, alpha: Float, lift: Float = 0f): Int {
+    /** The same for a place that may lie on another tile. It cannot be seen over water, nor on cliffs. @param isLevel Known not to be one */
+    fun vertexAnywhere(tile: Int, localX: Float, localZ: Float, strip: Prefabs.Strip, u: Float, v: Float, paint: Paint, alpha: Float, lift: Float = 0f, isLevel: Boolean = false): Int {
         val x = grid.x[tile] + localX
         val z = grid.z[tile] + localZ
         val there = grid.tileAt(x, z)
         val height = if (there < 0) 0f else field.surfaceHeight(there, grid.wrapNear(x, grid.x[there]), z, sample)
+        val visible = alpha * smoothStep(0.015f, 0.07f, height) * if (there < 0 || isLevel) 1f else levelness(there, grid.wrapNear(x, grid.x[there]), z, height)
         writer.put(x)
         writer.put(height + 0.010f + lift)
         writer.put(z)
         writer.put(UP)
         writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
-        writer.put(MeshWriter.packBytes(paint.r / BuildingBatch.COLOR_RANGE, paint.g / BuildingBatch.COLOR_RANGE, paint.b / BuildingBatch.COLOR_RANGE, alpha * smoothStep(0.015f, 0.07f, height)))
+        writer.put(MeshWriter.packBytes(paint.r / BuildingBatch.COLOR_RANGE, paint.g / BuildingBatch.COLOR_RANGE, paint.b / BuildingBatch.COLOR_RANGE, visible))
         return writer.vertexCount - 1
+    }
+
+    /** 1 where people walk and dig, 0 on a cliff. Tracks and ditches end softly before it. */
+    private fun levelness(tile: Int, x: Float, z: Float, height: Float): Float {
+        if (!field.isHill(tile) && !field.hasRiver(tile)) return 1f
+        val slope = max(abs(field.surfaceHeight(tile, x + 0.06f, z, sample) - height), abs(field.surfaceHeight(tile, x, z + 0.06f, sample) - height)) / 0.06f
+        return smoothStep(1.30f, 0.90f, slope)
     }
 
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
 
-    /** A lane along some points of a tile, fading out at its ends */
-    fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float, lift: Float = 0f, isSoft: Boolean = true) {
+    /** A lane along some points of a tile, fading out at its ends.
+     *  @param isBeaten Only a track, that is lost where it gets steep */
+    fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float, lift: Float = 0f, isSoft: Boolean = true, isBeaten: Boolean = false) {
         if (points.size < 2 || !hasRoomFor(points.size * 4)) return
         var u = 0f
         val first = writer.vertexCount
@@ -202,7 +211,12 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
             val dz = after[1] - before[1]
             val length = hypot(dx, dz).coerceAtLeast(0.0001f)
             if (i > 0) u += hypot(point[0] - before[0], point[1] - before[1]) * repeatsPerUnit(halfWidth * 2)
-            val alpha = if (i == 0) alphaFrom else if (i == points.size - 1) alphaTo else 1f
+            var alpha = if (i == 0) alphaFrom else if (i == points.size - 1) alphaTo else 1f
+            if (isBeaten) {
+                val x = grid.x[tile] + point[0]
+                val z = grid.z[tile] + point[1]
+                alpha *= levelness(tile, x, z, field.surfaceHeight(tile, x, z, sample))
+            }
             for (across in LANE_ACROSS) {
                 val side = (across - 0.5f) * 2 * halfWidth
                 vertex(tile, point[0] - dz / length * side, point[1] + dx / length * side, strip, u, across, paint, if (isSoft && (across == 0f || across == 1f)) 0f else alpha, 0.003f + lift)
