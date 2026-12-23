@@ -293,7 +293,7 @@ def trousers(f, color, low=0.105):
 
 
 def belt(f, color, team=PLAIN, out=0.0):
-    f.later(1, lambda: _belt(f, color, team, out + (0.022 if f.armoured else 0.0)))
+    f.later(1, lambda: _belt(f, color, team, out + getattr(f, 'belt_out', 0.022 if f.armoured else 0.0)))
 
 
 def _belt(f, color, team, out):

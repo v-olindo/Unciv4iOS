@@ -23,6 +23,7 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.ArrayMap
 import java.io.BufferedInputStream
+import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.util.zip.GZIPInputStream
 import kotlin.math.abs
@@ -33,14 +34,18 @@ import kotlin.math.roundToInt
  *
  *  A file has two parts that are read separately: what every unit in sight needs (skeleton, animations and the mesh seen from afar),
  *  and the detailed mesh, which takes ten times the memory and is only wanted up close.
+ *
+ *  Most models are stored as what sets them apart from another one of their family, their base (see share.py): reading one of those means reading two files.
  */
 object PackedModel {
     const val EXTENSION = "u3d"
-    private const val MAGIC = 0x55334435 // "U3D5"
-    private const val HEADER_BYTES = 8
+    private const val MAGIC = 0x55334436 // "U3D6"
     private const val FLOATS_PER_VERTEX = 7
     /** Against broken files, which could ask for gigabytes */
     private const val MAX_TRIANGLES = 100_000
+    private const val MAX_BLOCK = 16_000_000
+    /** Without the name of the base */
+    private const val HEADER_BYTES = 10
     // As in pack.py
     private const val LOOKS = 11
     private const val NORMAL_STEPS = 40f
@@ -61,19 +66,62 @@ object PackedModel {
     )
 
     /** Everything but the detailed mesh */
-    fun load(file: FileHandle): ModelData = open(file).use { raw ->
-        require(raw.readInt() == MAGIC) { "Not a packed model" }
-        raw.readInt()
-        unpacked(raw).let(::read)
+    fun load(file: FileHandle): ModelData = read(DataInputStream(ByteArrayInputStream(block(file, isDetail = false))))
+
+    fun hasDetail(file: FileHandle) = open(file).use {
+        val name = readBase(it, file)
+        HEADER_BYTES + name.length + it.readInt() < file.length()
     }
 
-    fun hasDetail(file: FileHandle) = open(file).use { it.readInt() == MAGIC && HEADER_BYTES + it.readInt() < file.length() }
+    fun loadDetail(file: FileHandle): ModelMesh = readMesh(DataInputStream(ByteArrayInputStream(block(file, isDetail = true))), "detail")
 
-    fun loadDetail(file: FileHandle): ModelMesh = open(file).use { raw ->
-        require(raw.readInt() == MAGIC) { "Not a packed model" }
+    private fun readBase(raw: DataInputStream, file: FileHandle): String {
+        require(raw.readInt() == MAGIC) { "${file.name()} is not a packed model" }
+        return raw.readUTF()
+    }
+
+    private fun block(file: FileHandle, isDetail: Boolean, mayHaveBase: Boolean = true): ByteArray = open(file).use { raw ->
+        val base = readBase(raw, file)
+        require(base.isEmpty() || mayHaveBase) { "${file.name()} is a base and has one itself" }
         var left = raw.readInt()
-        while (left > 0) left -= raw.skipBytes(left).also { require(it > 0) { "Cut short" } }
-        readMesh(unpacked(raw), "detail")
+        if (isDetail) while (left > 0) left -= raw.skipBytes(left).also { require(it > 0) { "Cut short" } }
+        val unpacked = GZIPInputStream(raw, 8192)
+        if (base.isEmpty()) unpacked.readBytes()
+        else restored(DataInputStream(BufferedInputStream(unpacked, 8192)), block(file.sibling("$base.$EXTENSION"), isDetail, mayHaveBase = false))
+    }
+
+    /** Undoes `difference` in tools/models3d/share.py: stretches of new bytes and of bytes copied from the base take turns */
+    private fun restored(input: DataInputStream, base: ByteArray): ByteArray {
+        val size = input.readInt()
+        val copiesLength = input.readInt()
+        require(size in 0..MAX_BLOCK && copiesLength in 0..MAX_BLOCK) { "Broken" }
+        val copies = ByteArray(copiesLength).also(input::readFully)
+        val out = ByteArray(size)
+        var at = 0
+        fun number(): Int {
+            var value = 0
+            var shift = 0
+            while (true) {
+                val byte = copies[at++].toInt()
+                value = value or ((byte and 127) shl shift)
+                if (byte >= 0) return value
+                shift += 7
+            }
+        }
+        var written = 0
+        var source = 0
+        while (at < copiesLength) {
+            val before = number()
+            val count = number()
+            input.readFully(out, written, before)
+            written += before
+            source += before + number().signed()
+            System.arraycopy(base, source, out, written, count)
+            written += count
+            source += count
+        }
+        input.readFully(out, written, size - written)
+        return out
     }
 
     fun upload(mesh: ModelMesh): Mesh {
@@ -88,7 +136,6 @@ object PackedModel {
     fun boneOf(vertices: FloatArray, at: Int) = java.lang.Float.floatToRawIntBits(vertices[at + BONES_AT]) and 0xFF
 
     private fun open(file: FileHandle) = DataInputStream(BufferedInputStream(file.read(), 16384))
-    private fun unpacked(raw: DataInputStream) = DataInputStream(BufferedInputStream(GZIPInputStream(raw, 8192), 16384))
 
     private fun read(input: DataInputStream): ModelData {
         val data = ModelData()

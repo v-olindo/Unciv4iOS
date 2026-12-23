@@ -1,8 +1,8 @@
 """Collects coloured solids on bones and writes them as a packed model."""
-import gzip
 import struct
 import geometry
 import pack
+import share
 from geometry import IDENTITY, inverse, moved, multiply, rotation, translation, unit
 from rigs import HUMANOID, REALISTIC, STAND, keyframes
 
@@ -190,7 +190,7 @@ class Figure:
     def write(self, path, slots, near=None):
         """
         Packed file, big-endian, read by PackedModel.kt. [slots]: where the unit's figures stand, in world units. [near]: the same figure in more detail.
-        "U3D5", the length of the first block, then one or two blocks compressed with gzip: skeleton, clips and the mesh seen from afar; and the detailed mesh.
+        Two blocks, see share.py for how they are stored: skeleton, clips and the mesh seen from afar; and the detailed mesh.
         """
         rig = self.rig.stylised()
         out = bytearray()
@@ -224,9 +224,9 @@ class Figure:
                 for seconds, turn, lift in keys:
                     pack('H4h', round(seconds * 1000), *(round(c * 32767) for c in turn))
                     if slides: sized(lift)
-        blocks = [gzip.compress(bytes(out) + self._packed_mesh(), 9, mtime=0)]
-        if near: blocks.append(gzip.compress(near._packed_mesh(), 9, mtime=0))
-        with open(path, 'wb') as file: file.write(b'U3D5' + struct.pack('>I', len(blocks[0])) + b''.join(blocks))
+        blocks = [bytes(out) + self._packed_mesh()]
+        if near: blocks.append(near._packed_mesh())
+        with open(path, 'wb') as file: file.write(share.container('', blocks))
         return len(self.indices) // 3, len(self.vertices)
 
     def _packed_mesh(self):

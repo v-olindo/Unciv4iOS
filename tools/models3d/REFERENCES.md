@@ -41,7 +41,18 @@ checked. The rocket launcher of Russia and China is the BM-21 Grad: forty tubes 
 (article "BM-21 Grad"). Infantry of 1939-45: American canvas leggings over russet shoes (article "United States Army uniforms in World War II"); lengths of the M1, Karabiner 98k, MAS-36 and Arisaka from
 their articles. Which rifle, pouches and pack go with which nation is from general knowledge, as are the Mosin-Nagant's and Lee-Enfield's lengths. Laced boots with canvas anklets for British and Commonwealth infantry of the Second World War are from general knowledge.
 
-Workers, settlers and generals from the Renaissance on (`later_life.py`), and great people, clergy and fishing boats from the Industrial era on (`later_people.py`), follow general knowledge of working clothes, travelling dress, officers' uniforms, steam drifters and stern trawlers, and have NOT been checked against photos.
+Civilians, generals, admirals and fishing boats of the later eras (`later_life.py`, `later_people.py`, 104 models), checked in December 2026 against short summaries of web pages. Wikimedia refused all requests for photos at
+that time, so NO photo was looked at: shapes and colours are from general knowledge unless listed here.
+
+| Model | Source | Result |
+|---|---|---|
+| Industrial scientist, merchant: frock coat | [Fashion Institute of Technology](https://fashionhistory.fitnyc.edu/frock-coat/), [V&A O78903](https://collections.vam.ac.uk/item/O78903/frock-coat-unknown/), Wikipedia "Frock coat" | Skirt to just above the knee, seam at the waist, single- or double-breasted, light trousers and waistcoat: agrees. That a top hat went with it was not confirmed |
+| Industrial missionary, inquisitor: cassock and broad hat | Wikipedia "Clerical clothing" | Black, buttoned, down to the floor: corrected, it ended at the knee (now at mid-shin, so that the legs can walk). The hat was not confirmed |
+| Industrial Work Boats: steam drifter | [Royal Museums Greenwich, model 67335](https://www.rmg.co.uk/collections/objects/rmgc-object-67335) and [67119](https://rmg.co.uk/collections/objects/rmgc-object-67119) | Two masts, tall upright black funnel on a dark casing, small mizzen sail: agrees; ours has a coloured band on the funnel. Whether the wheelhouse stood before or behind the funnel was not found |
+| Modern Work Boats: stern trawler | [FAO report ad961e](https://fao.org/docrep/pdf/007/ad961e/ad961e00.pdf), Wikipedia "Fishing trawler", [Baird Maritime](https://www.bairdmaritime.com/fishing-boat-world/trawling/vessel-review-endeavour-v-whitehills-fishermans-newest-stern-trawler-is-built-for-the-north-atlantic/) | Wheelhouse forward, working deck, net drum and gantries aft: agrees; ours has no ramp in the stern |
+| Modern worker and engineer: hard hat | [Smithsonian Magazine](https://www.smithsonianmag.com/innovation/history-hard-hat-180974238/) | Sold from 1919, on building sites in the 1930s, three ribs in the 1940s: agrees with the Modern era. Since when safety vests were worn was not found |
+
+Not checked at all: smock and beret, laboratory coat, dungarees, flat cap and bowler, settlers' dress, uniforms and hats of generals, the ship of the line, ironclad and battleship of admirals, portable telephone.
 
 ## Not checked
 

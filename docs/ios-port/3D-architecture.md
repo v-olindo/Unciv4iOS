@@ -235,6 +235,15 @@ A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lan
 | Balanced, portrait | 113 / 117 | 475,000 / 491,000 | 1.2 ms |
 | Economy, landscape | 105 / 113 | 249,000 / 275,000 | 1.3 ms |
 
+A world war on the same map, eight nations, 80 units in view, 67 to 71 in the fights:
+
+| | Draw calls at rest / most in fights | Triangles at rest / most in fights | Moving, colours, sprites, labels together (sum of the medians in fights) |
+|---|---|---|---|
+| Balanced, landscape | 221 / 193 | 712,000 / 659,000 | 1.8 ms |
+| Economy, landscape | 208 / 184 | 472,000 / 420,000 | 1.8 ms |
+
+Flags stay readable and the cap on puffs is reached. The first battle measured again after the merge: 118 / 124 draw calls, 486,000 / 512,000 triangles, 1.6 ms. The machine was slower at the time, drawing took about a fifth longer even at rest.
+
 Only one fight is shown at a time, with at most 8 a turn (the player's own first), 90 puffs and 160 traces; at most 15 effects were alive at once. Single steps of the work above peaked at 4 to 8 ms, rarely. What suffers first is not the frame rate but the player's patience: the replay took 14 s before `speedOfOthers`, 8 s now. Next, the view goes to the next idle unit while it runs, so some fights happen at the edge or behind the panels. [In motion](screenshots/3d/life/gif/big-battles/big-battle.gif), [sweep by another player](screenshots/3d/life/gif/big-battles/sweep-by-others.gif).
 
 ## Adding scenery
@@ -282,7 +291,7 @@ People are made for six groups of cultures (the prophet and the inquisitor for o
 ### Format
 
 Generated models use **`.u3d`**, a small packed file written by `tools/models3d/figure.py` and read by `PackedModel.kt` into libGDX's `ModelData` (no reflection, so safe
-under RoboVM). A file is two gzip blocks (skeleton, clips and plain mesh; detailed mesh) of delta-coded columns, about a third of the size of plain binary. On the GPU a vertex takes 28 bytes. A model is
+under RoboVM). A file is two gzip blocks (skeleton, clips and plain mesh; detailed mesh) of delta-coded columns, about a third of the size of plain binary. Most are stored as what sets them apart from a base of their family (see Files below). On the GPU a vertex takes 28 bytes. A model is
 loaded when its unit first comes into view. glTF was rejected: libGDX core has no loader, so it needs a third-party library for no gain here.
 
 Rules for every model:
@@ -431,7 +440,12 @@ Measured again later with refined machines and details in Economy, on a containe
 Triangles count the outfits that are stored but not shown. Before outfits and the stronger materials the same scene took 148, 123 and 67 ms at zoom 1.0. `idle-strip.jpg` shows the
 waiting group second by second: it moves for 20 seconds after the last touch.
 
-**Files.** `U3D5`, written by `figure.py` and `pack.py`, read by `PackedModel`. Clips are only 3% of a file, so there is nothing to gain from sharing them. What counted were vertices:
+**Files.** `U3D6`, written by `figure.py`, `pack.py` and `share.py`, read by `PackedModel`. The soldiers of all nations and the people of all cultures share bodies, gear, skeletons and clips. So `share.py` keeps
+one to six models of each family whole, as bases, and stores each of the others as stretches copied from one of those and the bytes that are new. This is lossless, which `share.py` checks for each file it writes. The
+687 models take 30.7 MB instead of 46.6 MB, `Models3D` 35.9 MB instead of 51.8 MB. It costs reading a second file: on the machine used, a model takes 1.9 ms instead of 0.7 ms, its details 2.6 ms instead of 2.2 ms, once each.
+Models are read when first seen and stay: 193 more of them, about what 20 civilizations field, took 16 MB of heap, 16 MB of vertices and 0.5 s in all. Only details are freed, beyond 48 MB.
+
+What counted before that were vertices:
 places are now stored once however many looks they have, triangles follow each other like a strip, and each corner is stored as the difference from a guess. That halved the files
 without any visible loss. All 564 models with their outfits take 36 MB.
 
