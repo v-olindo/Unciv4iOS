@@ -81,13 +81,16 @@ internal class Fields(private val site: Site, private val works: Works, private 
             for (i in 0 until way.parts) {
                 // In strips every owner decides for himself
                 val own = if (way.parts < 3 || way.crops === RICE || country.chance(plot, 10 + i) < 0.55f) crop else way.crops[(country.chance(plot, 20 + i) * way.crops.size).toInt()]
-                val shade = (0.84f + 0.16f * country.chance(plot, 30 + i)) * if (isPillaged) 0.36f else 1f
+                val shade = 0.84f + 0.16f * country.chance(plot, 30 + i)
                 val from = i / way.parts.toFloat()
                 val to = (i + 1f) / way.parts
-                val paint = own.paint.shade(shade)
-                if (isAcross) patch(fit, from, to, 0f, 1f, true, own.material, paint, way.gap) else patch(fit, 0f, 1f, from, to, false, own.material, paint, way.gap)
+                // Burnt over in patches, trampled elsewhere: never one black square
+                val isBurnt = isPillaged && country.chance(plot, 40 + i) < 0.55f
+                val paint = if (isPillaged) (if (isBurnt) SCORCHED else TRAMPLED).shade(shade) else own.paint.shade(shade)
+                val material = if (isPillaged) (if (isBurnt) "soil" else "garden") else own.material
+                if (isAcross) patch(fit, from, to, 0f, 1f, true, material, paint, way.gap) else patch(fit, 0f, 1f, from, to, false, material, paint, way.gap)
             }
-            if (era >= 6) tramlines(fit, isAcross)
+            if (era >= 6 && !isPillaged) tramlines(fit, isAcross)
             worked.add(fit to crop)
             if (works.progress > 0.6f) borders(plot, way, isPillaged)
         }
@@ -768,7 +771,9 @@ internal class Fields(private val site: Site, private val works: Works, private 
         private val SOIL = Crop("soil", Paint(1f, 1f, 1f))
         private val BEANS = Crop("garden", Paint(0.82f, 0.92f, 0.76f))
         private val ROOTS = Crop("crops", Paint(0.86f, 0.98f, 1.04f))
-        private val RAPE = Crop("wheat", Paint(1.04f, 1.12f, 0.62f))
+        private val RAPE = Crop("wheat", Paint(1.0f, 1.05f, 0.88f))
+        private val SCORCHED = Paint(0.52f, 0.50f, 0.50f)
+        private val TRAMPLED = Paint(0.80f, 0.68f, 0.52f)
         private val TULIPS = Crop("crops", Paint(1.22f, 0.62f, 0.72f))
         private val WHITE_TULIPS = Crop("crops", Paint(1.22f, 1.12f, 0.80f))
         private val MAIZE = Crop("crops", Paint(1.18f, 1.18f, 0.80f))

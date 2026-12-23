@@ -130,7 +130,47 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     /** All ways through a tile that is no city. The same list as long as nothing around it changes. */
     fun strands(tile: Int): List<Strand> {
         if (links(tile) == 0) return findStrands(tile)
-        return remember(tile) { findStrands(tile) }
+        return remember(tile) { if (isHilly(tile)) join(tile, planned(tile)) else findStrands(tile) }
+    }
+
+    private val plans = HashMap<Int, Known>()
+
+    /** Before anybody has looked at the next tile */
+    private fun planned(tile: Int) = if (isHilly(tile)) remember(tile, plans) { findStrands(tile) } else emptyList()
+
+    /** Two tunnels that end shortly before and begin again shortly behind the edge of a tile are one */
+    private fun join(tile: Int, planned: List<Strand>) = planned.map { strand ->
+        var points = strand.points
+        for (side in intArrayOf(strand.from, strand.to)) {
+            val there = if (side < 0 || field.hasRiverOn(tile, side)) -1 else beside(tile, side)
+            if (there < 0 || kind(there) == WayKind.None || kind(there) == WayKind.City) continue
+            // At a junction all of them, or the cut for one would open the tunnel of another
+            fun longest(of: List<Strand>, end: Int): Float {
+                var longest = -1f
+                for (it in of) if (it.from == end || it.to == end) longest = max(longest, (gap(it, end) ?: return Float.MAX_VALUE).second)
+                return if (longest < 0f) Float.MAX_VALUE else longest
+            }
+            val own = gap(strand, side) ?: continue
+            if (longest(planned, side) + longest(planned(there), (side + 3) % 6) > SHORTEST_GAP) continue
+            if (points === strand.points) points = points.copyOf()
+            for (i in own.first) points[i * STRIDE + 5] = TUNNELLED
+        }
+        if (points === strand.points) strand else Strand(strand.tile, strand.from, strand.to, strand.isRail, points)
+    }
+
+    /** What lies in the open between the edge of the tile and a tunnel, and how long that is; null if there is none, or the land is too low there */
+    private fun gap(strand: Strand, side: Int): Pair<IntProgression, Float>? {
+        val order = if (strand.from == side) 0 until strand.size else strand.size - 1 downTo 0
+        if (strand.isInTunnel(order.first)) return null
+        var length = 0f
+        var last = order.first
+        for (i in order) {
+            length += hypot(strand.x(i) - strand.x(last), strand.z(i) - strand.z(last))
+            last = i
+            if (strand.isInTunnel(i)) return IntProgression.fromClosedRange(order.first, i, order.step) to length
+            if (length > SHORTEST_GAP || strand.isOnBridge(i) || evenGround(strand.tile, strand.x(i), strand.z(i)) - strand.y(i) < COVERED) return null
+        }
+        return null
     }
 
     /** All that the ground has to be made ready for, in cities too */
@@ -142,11 +182,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     fun keyOf(tile: Int): Long {
         var key = links(tile).toLong() * 4 + kind(tile).ordinal
         for (side in 0 until 6) key = key * 4 + kind(beside(tile, side)).ordinal
+        // How those beside it go on, for tunnels
+        if (isHilly(tile)) for (side in 0 until 6) beside(tile, side).let { key = key * 4099 + if (isHilly(it)) links(it) else 0 }
         if (links(tile) == 0) key = key * 31 + beginning(tile).toRawBits()
         return key
     }
 
-    private fun remember(tile: Int, find: () -> List<Strand>): List<Strand> {
+    private fun remember(tile: Int, known: HashMap<Int, Known> = this.known, find: () -> List<Strand>): List<Strand> {
         val key = keyOf(tile)
         val last = known[tile]
         if (last != null && last.key == key && last.version == field.versionAt(tile)) return last.strands
@@ -686,7 +728,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         fun isDeep(i: Int) = !strand.isOnBridge(i) && natural[i] - strand.y(i) > deepest
         val size = strand.size
         // Both tiles agree about their edge
-        fun isThrough(side: Int) = side >= 0 && !field.hasRiverOn(strand.tile, side) && kind(beside(strand.tile, side)) != WayKind.City && isHilly(beside(strand.tile, side)) &&
+        fun isThrough(side: Int) = side >= 0 && !field.hasRiverOn(strand.tile, side) && kind(beside(strand.tile, side)) != WayKind.City && (isHilly(strand.tile) || isHilly(beside(strand.tile, side))) &&
             evenGround(strand.tile, NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2) - edgeHeight(strand.tile, side) > if (strand.isRail) DEEP_UNDER_RIDGE else deepest
         val fromStart = isThrough(strand.from)
         val fromEnd = isThrough(strand.to)
@@ -704,6 +746,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             for (k in order) if (!strand.isOnBridge(k) && natural[k] - strand.y(k) > 0.19f) strand.points[k * STRIDE + 5] = TUNNELLED else break
         }
         for (k in 0 until size) if (fromStart && lengths[k] < 0.20f || fromEnd && lengths.last() - lengths[k] < 0.20f) strand.points[k * STRIDE + 5] = TUNNELLED
+        // Not out into the light for a moment and in again
+        fun isDug(k: Int) = strand.points[k * STRIDE + 5] == TUNNELLED
+        var last = -1
+        for (k in 0 until size) if (isDug(k)) {
+            if (last in 0 until k - 1 && lengths[k] - lengths[last] < SHORTEST_GAP && (last + 1 until k).none { strand.isOnBridge(it) || natural[it] - strand.y(it) < 0.17f }) for (between in last + 1 until k) strand.points[between * STRIDE + 5] = TUNNELLED
+            last = k
+        }
         // Up to the edge only if it goes on there
         if (!fromStart && strand.from >= 0) strand.points[5].let { if (it == TUNNELLED) strand.points[5] = 0f }
         if (!fromEnd && strand.to >= 0) strand.points[(size - 1) * STRIDE + 5].let { if (it == TUNNELLED) strand.points[(size - 1) * STRIDE + 5] = 0f }
@@ -758,6 +807,10 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         private const val LOWEST = 0.05f
         /** From the middle of a city: farther in, the land is not changed */
         private const val CITY_EDGE = 0.45f
+        /** Between two tunnels */
+        private const val SHORTEST_GAP = 0.6f
+        /** Deep enough for a train not to be seen */
+        private const val COVERED = 0.12f
         private const val HALF_STEPS = 12
         /** Below this nothing better is looked for */
         private const val EASY = 1.7f
