@@ -20,11 +20,11 @@ internal abstract class Moving(shape: Prefab.Shape, scale: Float, tints: Tints, 
     /** Has it gone somewhere out of sight? */
     open fun isHidden(time: Float) = false
 
-    private val uv = shape.uv
-    private val indices = shape.indices
+    protected val uv = shape.uv
+    protected val indices = shape.indices
     /** x, y, z and the normal of each corner around its own origin, in world size */
-    private val corners = FloatArray(shape.x.size * 6)
-    private val colors = FloatArray(shape.x.size)
+    protected val corners = FloatArray(shape.x.size * 6)
+    protected val colors = FloatArray(shape.x.size)
     val vertexCount get() = colors.size
 
     init {
@@ -254,7 +254,7 @@ internal class Movers : Disposable {
             if (isFar && mover.isSmall || !writer.hasRoomFor(mover.vertexCount)) continue
             val isInView = fog.isInView(mover.tile)
             // Who has gone out of sight of our people is not known
-            if (mover is Walker && !isInView || mover.isHidden(moment)) continue
+            if ((mover is Walker || mover is Traveller) && !isInView || mover.isHidden(moment)) continue
             mover.write(writer, if (isInView) moment else 0f, offsets[i])
         }
         isEmpty = writer.vertexCount == 0

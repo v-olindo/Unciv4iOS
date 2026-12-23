@@ -114,7 +114,11 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         shownSubject = subject
     }
 
+    /** Why buttons of the card are greyed out, written above them */
+    private val rejections = LinkedHashSet<String>()
+
     private fun fillDetailed(construction: IConstruction?, tile: TileView?, width: Float, maxHeight: Float) {
+        rejections.clear()
         val body = Table().apply { defaults().left().growX().padBottom(6f) }
         val buttons = ArrayList<Actor>()
         if (bought != null) body.add(style.text("Bought", style.body, style.good)).row()
@@ -131,14 +135,19 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         head.add(yields).right()
         val canLock = cityScreen.canCityBeChanged() && cityScreen.canToggleWorked(tile) && !tile.isLocked() && cityScreen.getWorkRejection(tile) == null
         val note = listOfNotNull(getSubtitle(tile), "Double tap to lock".tr().takeIf { canLock }).joinToString("  ·  ")
-        val noteLabel = if (bought != null) style.text("Bought", style.small, style.good) else style.fitted(note, style.small, contentWidth - 8f, style.muted)
+        val buttons = ArrayList<Actor>()
+        rejections.clear()
+        addTileButtons(tile, Table(), buttons)
+        // Why a button is greyed out matters more than the note, if it can be said in one line
+        val reason = rejections.firstOrNull()?.let { style.text(it, style.small, Color.ORANGE) }
+            ?.takeIf { it.prefWidth <= contentWidth - 8f }
+        val noteLabel = if (bought != null) style.text("Bought", style.small, style.good)
+            else reason ?: style.fitted(note, style.small, contentWidth - 8f, style.muted)
         val text = Table()
         text.add(head).growX().row()
         text.add(noteLabel).minWidth(0f).growX().left()
         add(text).width(contentWidth - 8f).height(compactTextHeight).row()
 
-        val buttons = ArrayList<Actor>()
-        addTileButtons(tile, Table(), buttons)
         val actions = Table()
         for (button in buttons) {
             val cell = actions.add(button).height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
@@ -192,6 +201,13 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val paneCell = add(pane).width(contentWidth - 8f)
         row()
         val footer = Table()
+        for (reason in rejections) {
+            val label = style.wrapped(reason, style.small, Color.ORANGE)
+            label.width = contentWidth - 8f
+            label.setAlignment(Align.center)
+            label.validate()
+            footer.add(label).width(contentWidth - 8f).padBottom(2f).row()
+        }
         fun getMinWidth(button: Actor) =
             (if (button !is TextButton) style.touch else button.prefWidth.coerceAtLeast(style.touch * 1.4f)) + 6f
         // Slightly smaller text is better than a second row for the last button
@@ -232,6 +248,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val button = style.textButton(text, isPrimary && rejection == null, styleName)
         if (rejection == null) button.onActivation(binding = binding) { action() } else button.disableWithReason(rejection)
         add(button)
+        if (rejection != null) rejections += rejection
         return button
     }
 
@@ -344,6 +361,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
             style.fitText(button)
             buttons += button
         }
+        rejections += buyButtonFactory.rejections
         // Say what is there to spend when the answer to "why can't I" may be the price
         if (construction is INonPerpetualConstruction)
             for (stat in Stat.statsUsableToBuy.filter { cityView.canBePurchasedWithStat(construction, it) })

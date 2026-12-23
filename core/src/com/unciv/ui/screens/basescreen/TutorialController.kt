@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.basescreen
 
+import com.unciv.ui.screens.worldscreen.TouchWording
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.Constants
 import com.unciv.GUI
@@ -58,7 +59,8 @@ class TutorialController(private val screen: BaseScreen) {
             allTutorialsShowedCallback?.invoke()
         } else if (!isTutorialShowing) {
             isTutorialShowing = true
-            val texts = getTutorial(tutorial)
+            val steps = getTutorial(tutorial)
+            val texts = if (GUI.isTouchPlatform) steps.map { TouchWording.reword(it) } else steps
             tutorialRender.showTutorial(TutorialForRender(tutorial, texts)) {
                 removeTutorial(tutorial)
             }

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.basescreen.TutorialController
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnRibbon
@@ -233,6 +234,14 @@ class WorldScreen(
         // Collapsed it is one more chip of that row
         if (isTouch && UncivGame.Current.isTutorialTaskCollapsed && techPolicyAndDiplomacy.height > 0f)
             tutorialTaskTable.y = techPolicyAndDiplomacy.y
+        // Upright, the row may be full, e.g. with "Undo": then it goes below it
+        if (isTouch && UncivGame.Current.isTutorialTaskCollapsed) {
+            val safeArea = safeAreaBoundsInWorld()
+            if (tutorialTaskTable.x + tutorialTaskTable.width > safeArea.x + safeArea.width) {
+                tutorialTaskTable.x = techPolicyAndDiplomacy.x
+                tutorialTaskTable.y = techPolicyAndDiplomacy.y - tutorialTaskTable.height - 4f
+            }
+        }
         // Upright, an open banner can reach down to the minimap. It can be closed, so it goes on top
         if (isTouch && !UncivGame.Current.isTutorialTaskCollapsed && tutorialTaskTable.stage != null
                 && tutorialTaskTable.y < minimapWrapper.y + minimapWrapper.height
@@ -342,7 +351,9 @@ class WorldScreen(
         }
 
         if (restoreState != null) restore(restoreState)
-        if (isTouch) selectFirstDueUnit()
+        val isViewRestored = restoreState == null && restoreLastView()
+        if (isViewRestored) UncivGame.Current.lastUnitSelectionTurn = "${gameInfo.gameId}/${gameInfo.turns}/${viewingCiv.civID}"
+        else if (isTouch) selectFirstDueUnit()
 
         // don't run update() directly, because the UncivGame.worldScreen should be set so that the city buttons and tile groups
         //  know what the viewing civ is.
@@ -387,6 +398,7 @@ class WorldScreen(
     fun openSaveGameScreen() {
         // See #10353 - we don't support locally saving an online multiplayer game
         if (gameInfo.gameParameters.isOnlineMultiplayer) return
+        rememberView()
         game.pushScreen{ SaveGameScreen(gameInfo) }
     }
 
@@ -616,7 +628,10 @@ class WorldScreen(
 
         // The fight that led to it is seen first
         val isFightShown = mapHolder.map3d?.isShowingFight == true
-        if (!hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
+        val canShowAlerts = !hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn
+        val unmetEnemy = if (canShowAlerts) RoutineAlerts.contactBeforeWar(viewingCiv) else null
+        if (unmetEnemy != null) AlertPopup(this, unmetEnemy)
+        else if (canShowAlerts && !Moments.showPending(this, viewingCiv)) {
             val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
@@ -772,6 +787,70 @@ class WorldScreen(
     /** Top of the unit panel and its actions, bottom left */
     internal fun getBottomLeftTop() = maxOf(bottomUnitTable.y + bottomUnitTable.height,
         if (isTouch) unitActionBar.y + unitActionBar.height else 0f)
+
+    /** What the HUD covers of the map, in stage coordinates */
+    internal fun getHudRects(except: Actor? = null): List<Rectangle> {
+        val rects = ArrayList<Rectangle>()
+        fun add(actor: Actor) {
+            if (actor === except || !actor.isVisible || actor.stage == null) return
+            // Where only the children take taps, the gaps between them belong to the map
+            if (actor is Group && actor.touchable == Touchable.childrenOnly) {
+                actor.children.forEach { add(it) }
+                return
+            }
+            if (actor.width <= 0f || actor.height <= 0f) return
+            val corner = actor.localToStageCoordinates(Vector2(0f, 0f))
+            rects.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
+        }
+        for (actor in listOfNotNull(topBar, techPolicyAndDiplomacy, tutorialTaskTable, statusButtons, notificationColumn,
+            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper, bottomTileInfoTable, battleTable))
+            add(actor)
+        return rects
+    }
+
+    /** City banners on the map, in stage coordinates. Messages should not cover them. */
+    internal fun getCityBannerRects(): List<Rectangle> {
+        val rects = ArrayList<Rectangle>()
+        for (tileGroup in mapHolder.tileGroups.values) {
+            val banner = tileGroup.layerCityButton.banner ?: continue
+            val bottomLeft = banner.localToStageCoordinates(Vector2(0f, 0f))
+            val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
+            rects.add(Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y))
+        }
+        return rects
+    }
+
+    /** Where a message of this size goes on a phone: centered below the top bar, moved aside
+     *  or further down only as far as needed to keep city banners readable */
+    internal fun getToastPosition(width: Float, height: Float): Vector2 {
+        val safeArea = safeAreaBoundsInWorld()
+        val centeredX = (stage.width - width) / 2
+        val topY = getToastTop() - height
+        if (!Display.isPhoneSized()) return Vector2(centeredX, topY)
+        val banners = getCityBannerRects()
+        val hud = getHudRects()
+        val area = Rectangle(0f, 0f, width, height)
+        val common = Rectangle()
+        fun overlap(others: List<Rectangle>) = others.sumOf {
+            if (com.badlogic.gdx.math.Intersector.intersectRectangles(area, it, common)) (common.width * common.height).toDouble() else 0.0
+        }.toFloat()
+        val xs = listOf(centeredX, safeArea.x + 5f, safeArea.x + safeArea.width - width - 5f)
+        var best = Vector2(centeredX, topY)
+        var bestScore = Float.MAX_VALUE
+        var y = topY
+        while (y >= safeArea.y) {
+            for (x in xs) {
+                area.setPosition(x, y)
+                val score = 100f * overlap(banners) + 10f * overlap(hud) + 2f * (topY - y) + kotlin.math.abs(x - centeredX)
+                if (score < bestScore) {
+                    bestScore = score
+                    best = Vector2(x, y)
+                }
+            }
+            y -= 20f
+        }
+        return best
+    }
 
     /** Whether the tutorial banner lies over part of [actor] */
     internal fun isUnderTutorialBanner(actor: Actor) = tutorialTaskTable.isVisible
@@ -946,6 +1025,23 @@ class WorldScreen(
             setSelectedCiv(gameInfo.getCivilization(restoreState.selectedCivName))
             fogOfWar = restoreState.fogOfWar
         }
+    }
+
+    /** Notes where the player looks, so that loading this game goes on there and not at the capital */
+    fun rememberView() {
+        gameInfo.lastViewCivID = viewingCiv.civID
+        gameInfo.lastViewPosition = mapHolder.getCenterPosition()
+        gameInfo.lastViewUnitID = bottomUnitTable.selectedUnit?.getUnit()?.id ?: -1
+    }
+
+    /** @return `true` if there was a remembered view of the current player */
+    private fun restoreLastView(): Boolean {
+        val position = gameInfo.lastViewPosition ?: return false
+        if (gameInfo.lastViewCivID != viewingCiv.civID || viewingCiv.isSpectator()) return false
+        val unit = viewingCiv.units.getUnitById(gameInfo.lastViewUnitID)
+        // Selecting centers on the unit, so the camera goes last
+        if (unit != null) selectUnitById(unit.id)
+        return mapHolder.setCenterPosition(position, immediately = true, selectUnit = false)
     }
 
     private suspend fun requestMultiplayerAuthentication(

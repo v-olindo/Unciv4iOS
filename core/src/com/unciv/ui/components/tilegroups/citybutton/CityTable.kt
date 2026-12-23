@@ -8,6 +8,7 @@ import com.unciv.GUI
 import com.unciv.models.ruleset.INonPerpetualConstruction
 import com.unciv.models.ruleset.PerpetualConstruction
 import com.unciv.models.translations.tr
+import com.unciv.ui.components.extensions.getContrastRatio
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.toGroup
 import com.unciv.ui.components.extensions.toLabel
@@ -18,6 +19,9 @@ import com.unciv.ui.images.padTopDescent
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.view.CityView
 import com.unciv.view.ForeignCityView
+
+/** WCAG minimum for text of this size */
+private const val MIN_CONTRAST = 4.5
 
 /**
  *  This is the main "button" inside [CityButton], the one with a rounded edge look,
@@ -84,7 +88,7 @@ internal class CityTable(
     }
 
     private fun addCityPopNumber(city: ForeignCityView) {
-        val textColor = city.getCivInnerColor()
+        val textColor = readableTextColor(city)
         val popLabel = city.getPopulationCount().tr()
             .toLabel(fontColor = textColor, fontSize = 18, alignment = Align.center)
         add(popLabel).minWidth(26f)
@@ -120,7 +124,7 @@ internal class CityTable(
             }
             else -> "-"
         }
-        val textColor = city.getCivInnerColor()
+        val textColor = readableTextColor(city)
         val turnLabel = turnLabelText.toLabel(fontColor = textColor, fontSize = 13)
 
         table.add(growthBar).padRight(2f)
@@ -129,7 +133,7 @@ internal class CityTable(
     }
 
     private fun addCityText(city: ForeignCityView, forPopup: Boolean) {
-        val textColor = city.getCivInnerColor()
+        val textColor = readableTextColor(city)
         val table = Table().apply { isTransform = false }
 
         if (city.isCapital()) {
@@ -162,7 +166,7 @@ internal class CityTable(
     }
 
     private fun addCityConstruction(city: CityView) {
-        val textColor = city.getCivInnerColor()
+        val textColor = readableTextColor(city)
 
         val cityConstructions = city.constructions
         val cityCurrentConstruction = cityConstructions.getCurrentConstruction()
@@ -211,8 +215,21 @@ internal class CityTable(
             city.isMajorCiv() -> ImageGetter.getNationIcon(city.getNationName())
             else -> ImageGetter.getImage("CityStateIcons/" + city.getCityStateTypeName())
         }
-        icon.color = city.getCivInnerColor()
+        icon.color = readableTextColor(city)
 
         add(icon.toGroup(20f)).minWidth(26f)
     }
+
+    /** The nation's inner color, lightened or darkened only as far as needed to be read on its outer color */
+    private fun readableTextColor(city: ForeignCityView): Color {
+        val background = city.getNationOuterColor()
+        val color = city.getCivInnerColor().cpy()
+        val towards = if (getContrastRatio(Color.WHITE, background) >= getContrastRatio(Color.BLACK, background))
+            Color.WHITE else Color.BLACK
+        var steps = 0
+        while (getContrastRatio(color, background) < MIN_CONTRAST && steps++ < 20)
+            color.lerp(towards, 0.15f)
+        return color
+    }
+
 }

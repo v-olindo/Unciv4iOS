@@ -13,6 +13,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.utils.Align
 import com.unciv.Constants
+import com.unciv.GUI
 import com.unciv.UncivGame
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
@@ -81,6 +82,8 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
 
         closeButton.isVisible = true
         closeButton.onActivation {
+            // Spies recalled here were put in the hideout on purpose
+            if (GUI.isTouchPlatform && worldScreen.canChangeState) manager.leaveIdleSpies()
             civInfo.cache.updateViewableTiles()
             game.popScreen()
         }
@@ -88,6 +91,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         rightSideButton.isVisible = false
 
         globalShortcuts.add(KeyboardBinding.Civilopedia) { openCivilopedia("Tutorial/Espionage") }
+        selectNextIdleSpy()
     }
 
     override fun recreate(): BaseScreen = EspionageOverviewScreen(civInfo, worldScreen)
@@ -118,7 +122,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         add(heading("Rank"))
         add() // icon column
         add(heading("Location")).left()
-        add(heading("Action"))
+        if (!isStacked) add(heading("Action"))
         // button column: No header cell
         row()
     }
@@ -155,12 +159,24 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         val spyLocation = spy.getCityOrNull()
         spySelectionTable.add(spyLocation.getIcon()).padRight(5f)
         // "Location" column
-        spySelectionTable.add(spy.getLocationName().toLabel(hideIcons = true)).left()
+        val location = spy.getLocationName().toLabel(hideIcons = true)
         // "Action" column
         val actionString = if (spy.action.showTurns)
             "[${spy.action.displayString}] ${spy.turnsRemainingForAction}${Fonts.turn}"
         else spy.action.displayString
-        spySelectionTable.add(actionString.toLabel())
+        if (!isStacked) {
+            spySelectionTable.add(location).left()
+            spySelectionTable.add(actionString.toLabel())
+        } else {
+            // A portrait phone has no width for both beside the button: one below the other, wrapped
+            val texts = Table()
+            val width = stage.width * 0.3f
+            for (label in listOf(location, actionString.toLabel(ThemeStyles.textColor(Color.LIGHT_GRAY)))) {
+                label.wrap = true
+                texts.add(label).width(width).left().row()
+            }
+            spySelectionTable.add(texts).left()
+        }
         // Move button column
         val moveSpyButton = "Move".toTextButton()
         moveSpyButton.onClick {
@@ -298,6 +314,13 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
     //endregion
 
     //region Interaction helpers
+    /** On touch, a spy waiting in the hideout is selected already, so placing it takes a single tap on a city */
+    private fun selectNextIdleSpy() {
+        if (!GUI.isTouchPlatform || !worldScreen.canChangeState || civInfo.isDefeated()) return
+        val spy = manager.getIdleSpies().firstOrNull { it.isAlive() } ?: return
+        onSpyClicked(moveSpyButtons[spy] ?: return, spy)
+    }
+
     private fun onSpyClicked(moveSpyButton: TextButton, spy: Spy) {
         if (selectedSpyButton == moveSpyButton) {
             resetSelection()
@@ -360,6 +383,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
             selectedSpy!!.moveTo(location)
             resetSelection()
             update()
+            if (location != null) selectNextIdleSpy()
         }
 
         override fun clickHandler() {

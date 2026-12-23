@@ -71,7 +71,9 @@ class CityScreenTileTable(private val cityScreen: CityScreen) : Table() {
                 cityScreen.askToBuyTile(tileView)
             }
             buyTileButton.addContextMenu { TileBuyMenu(cityScreen, buyTileButton) }
-            buyTileButton.isEnabled = cityScreen.canChangeState && cityView.viewingCiv().hasStatToBuy(Stat.Gold, goldCostOfTile)
+            if (!cityScreen.canChangeState) buyTileButton.disableWithReason("You can only do this on your turn.")
+            else if (!cityView.viewingCiv().hasStatToBuy(Stat.Gold, goldCostOfTile))
+                buyTileButton.disableWithReason("You need [${goldCostOfTile - cityView.viewingCiv().gold}] more [Gold]")
             innerTable.add(buyTileButton).padTop(5f).row()
         }
 

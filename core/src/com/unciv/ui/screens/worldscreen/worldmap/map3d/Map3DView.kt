@@ -321,7 +321,7 @@ internal class Map3DView(
         // Nothing is destroyed before the bomb is there. It asks for an update then.
         if (blast?.hasGoneOff == false) return
         val views = tileGroups.map { it.tileView }
-        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings)
+        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth)
 
         this.civView = civView
         stageAttacks()
@@ -655,7 +655,11 @@ internal class Map3DView(
         for (tile in citiesHeld + held.keys) tileGroups[tile].layerCityButton.heldHealth = held[tile]
         citiesHeld.clear()
         citiesHeld.addAll(held.keys)
+        // Now the walls break
+        if (hasBeenUpdated) scene.refreshCities(::heldHealth)
     }
+
+    private fun heldHealth(tile: Int) = tileGroups[tile].layerCityButton.heldHealth
 
     /** Tiles from [start] to [end], if the unit went that way this turn */
     private fun wayFrom(memories: List<MapUnit.UnitMovementMemory>, start: Int, end: Int): List<Int>? {
@@ -795,6 +799,41 @@ internal class Map3DView(
             clearHeight = if (fight.cityHealth != null) heightOfBanner(fight.target) else 0f))
     }
 
+    /** Not behind a window, unless it is the card for which the camera goes there */
+    private fun isNewsDue() = scene.news.isNotEmpty() && (worldScreen.activePopup == null || closeUp != null)
+
+    /** Shows what the player's cities have achieved, once it stands on the map. What happens out of sight is not made up for later. */
+    private fun celebrate() {
+        if (!isNewsDue() || !isBuilt) return
+        for (event in scene.news.toList()) {
+            val x = grid.wrapNear(grid.x[event.cityTile], camera.targetX)
+            val z = grid.z[event.cityTile]
+            if (!camera.isVisible(x, z, 1f) || mapHolder.scaleX < COARSE_BELOW_ZOOM) {
+                scene.news.remove(event)
+                continue
+            }
+            val life = scene.cityLifeAt(event.cityTile) ?: continue // comes with the next frames
+            scene.news.remove(event)
+            val y = scene.groundHeight(event.cityTile, sample)
+            // Two things at a time would be a muddle
+            var delay = 0.15f
+            if (event.building != null) {
+                val place = life.places[event.building]
+                // The camera goes there first, see MomentPopup
+                if (event.isWonder) delay = 1.4f
+                val atX = if (place == null) x else grid.wrapNear(place[0], camera.targetX)
+                hits.add(Unveiling(atX, place?.get(1) ?: (y + 0.22f), place?.get(2) ?: (z + 0.12f), if (place == null) y else groundAt(event.cityTile, atX, place[2]), event.isWonder, civView.getCiv().nation.getOuterColor(), delay))
+                delay += if (event.isWonder) 3f else 0.9f
+            }
+            if (event.hasGrown) {
+                hits.add(Growth(x, y, z, delay))
+                delay += 0.6f
+            }
+            for ((i, tile) in event.newTiles.take(MOST_CLAIMS).withIndex())
+                hits.add(Claim(grid.wrapNear(grid.x[tile], camera.targetX), scene.groundHeight(tile, sample), grid.z[tile], civView.getCiv().nation.getOuterColor(), delay + i * 0.12f))
+        }
+    }
+
     /** @return whether there is still something to be seen of one */
     private fun advanceHits(delta: Float): Boolean {
         if (hits.isEmpty()) return false
@@ -836,6 +875,7 @@ internal class Map3DView(
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         val isInCloseUp = advanceCloseUp(delta)
         updateCamera()
+        celebrate()
         val isMarching = advanceMarches(delta)
         val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceCheers(delta)
         val isRingGrowing = advanceRing(delta)
@@ -856,9 +896,12 @@ internal class Map3DView(
         val start = System.nanoTime()
         batch.end()
         val isUnfinished = drawScene(batch, isAnimating)
+        // Then there is smoke from more chimneys
+        val isNew = !isBuilt || isUnfinished || scene.isViewNew || isNewsDue()
+        if (isNew) areSpritesStale = true
         isBuilt = !isUnfinished
 
-        if (isUnfinished || isAnimating) Gdx.graphics.requestRendering()
+        if (isNew || isAnimating) Gdx.graphics.requestRendering()
         else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / ambientFps())
         if (DebugUtils.SHOW_FPS) logStats(start)
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
@@ -1397,6 +1440,7 @@ internal class Map3DView(
         fight?.let(::addShotAndDust)
         val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         addCitySmoke(isEconomical)
+        addCityLife(isEconomical)
         if (!areUnitsHidden) {
             addSignsOfLife(isEconomical)
             addTraces()
@@ -1408,6 +1452,20 @@ internal class Map3DView(
         scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()
+    }
+
+    /** Smoke from chimneys, fires in the streets, festivals. Moves with the waves like [addCitySmoke]; in Economy quality there are only the fires. */
+    private fun addCityLife(isEconomical: Boolean) {
+        val nearness = if (isEconomical) 0f else if (closeUp != null) 1f else smoothStep(LIFE_FROM_ZOOM, LIFE_FROM_ZOOM * 1.35f, mapHolder.scaleX)
+        scene.forEachCityInView { life, offsetX ->
+            if (life.isEmpty || !scene.isInView(life.tile)) return@forEachCityInView
+            if (!isEconomical) isSmokeInSight = true
+            life.drawSmoke(scene.sprites, scene.puff, offsetX, if (isEconomical) 0f else time, nearness)
+        }
+        scene.forEachCityInView { life, offsetX ->
+            if (!life.isEmpty && scene.isInView(life.tile))
+                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness)
+        }
     }
 
     //endregion
@@ -1788,7 +1846,7 @@ internal class Map3DView(
             // In Economy quality the plume stands still, like the people
             if (!isEconomical) isSmokeInSight = true
             Hit.smolder(scene.sprites, scene.softSpot, scene.puff, x, scene.groundHeight(i, sample), grid.z[i], if (isEconomical) 0f else time, damage, i, isEconomical, effectScale,
-                height = max(1.25f * effectScale, heightOfBanner(i) + 2.1f))
+                height = max(1.25f * effectScale, heightOfBanner(i) + 2.1f), burnt = scene.burntHousesAt(i))
             // Soot on the town and its fields, and the glow of its fires, which are seen past its name
             val soot = smoothStep(SMOKE_FROM_DAMAGE, 0.9f, damage)
             scene.shadows.addFlat(scene.softSpot, x, scene.groundHeight(i, sample) + 0.03f, grid.z[i], 2.9f, 2.6f, tone.set(0.05f, 0.04f, 0.03f, 0.25f + 0.40f * soot))
@@ -2415,6 +2473,9 @@ internal class Map3DView(
         private const val EFFECTS_IN_SCALE_ZOOM = 3.2f
         private const val MAX_SMOKE_HEIGHT = 4.5f
         private const val MAX_EFFECT_SCALE = 2.1f
+        private const val LIFE_FROM_ZOOM = 0.80f
+        /** Of the tiles that join a city in one turn */
+        private const val MOST_CLAIMS = 6
         /** Between the guns of a ship */
         private const val SALVO_SECONDS = 0.07f
         /** Of a machine gun */

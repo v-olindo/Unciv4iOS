@@ -26,10 +26,14 @@ class EspionageManager : IsPartOfGameInfoSerialization {
     @Transient
     var dismissedShouldMoveSpies = false
 
+    /** Names of spies the player was asked about and left in the hideout, so that isn't asked again every turn */
+    val spiesLeftIdle = HashSet<String>()
+
     fun clone(): EspionageManager {
         val toReturn = EspionageManager()
         spyList.mapTo(toReturn.spyList) { it.clone() }
         toReturn.erasSpyEarnedFor.addAll(erasSpyEarnedFor)
+        toReturn.spiesLeftIdle.addAll(spiesLeftIdle)
         return toReturn
     }
 
@@ -97,8 +101,13 @@ class EspionageManager : IsPartOfGameInfoSerialization {
      * Determines whether the NextTurnAction MoveSpies should be shown or not
      * @return true if there are spies waiting to be moved
      */
-    @Readonly fun shouldShowMoveSpies(): Boolean = !dismissedShouldMoveSpies && spyList.any { it.isIdle() }
+    @Readonly fun shouldShowMoveSpies(): Boolean = !dismissedShouldMoveSpies && spyList.any { it.isIdle() && it.name !in spiesLeftIdle }
             && civInfo.gameInfo.getCities().any { civInfo.hasExplored(it.getCenterTile()) && getSpyAssignedToCity(it) == null }
+
+    /** The player has seen the idle spies and leaves them where they are */
+    fun leaveIdleSpies() {
+        for (spy in getIdleSpies()) spiesLeftIdle.add(spy.name)
+    }
 
     @Readonly fun getIdleSpies(): List<Spy> = spyList.filter { it.isIdle() }
 

@@ -37,7 +37,11 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
 
     fun hasBuyButtons(construction: IConstruction?): Boolean = getBuyButtons(construction).isNotEmpty()
 
+    /** Why the buttons of the last [getBuyButtons] that are greyed out are so, for layouts that write it below them */
+    val rejections = LinkedHashSet<String>()
+
     fun getBuyButtons(construction: IConstruction?): List<TextButton> {
+        rejections.clear()
         val selection = cityScreen.selectedConstruction!=null || cityScreen.selectedQueueEntry >= 0
         if (selection && construction != null && construction !is PerpetualConstruction)
             return Stat.statsUsableToBuy.mapNotNull {
@@ -60,7 +64,7 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
             if (stat != Stat.Gold || cityView.canBePurchasedWithAnyStat(construction))
                 return null
             button.setText("Buy".tr())
-            button.disableWithReason("[${construction.name}] can't be bought, only built.")
+            reject(button, "[${construction.name}] can't be bought, only built.")
         } else {
             val constructionBuyCost = cityView.constructions.getStatBuyCost(construction, stat)!!
             button.setText("Buy".tr() + " " + constructionBuyCost.tr() + stat.character)
@@ -70,7 +74,7 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
                 buyButtonOnClick(construction, stat)
             }
             // allow puppets, since isConstructionPurchaseAllowed handles that and exceptions to that rule
-            getRejection(construction, stat, constructionBuyCost)?.let { button.disableWithReason(it) }
+            getRejection(construction, stat, constructionBuyCost)?.let { reject(button, it) }
             preferredBuyStat = stat  // Not very intelligent, but the least common currency "wins"
             if (cityView.constructions.isConstructionPurchaseBlockedByUnit(construction)) {
                 button.addTooltip("Move unit out of city first", 26f, false)
@@ -80,6 +84,11 @@ class BuyButtonFactory(val cityScreen: CityScreen) {
         button.labelCell.pad(5f)
 
         return button
+    }
+
+    private fun reject(button: TextButton, reason: String) {
+        button.disableWithReason(reason)
+        rejections += reason
     }
 
     /** Why this can't be bought now, or `null` if it can. In the order of what decides in

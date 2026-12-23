@@ -421,6 +421,7 @@ class WorldMapHolder(
 
                     if (selectedUnitView.isExploring() || selectedUnitView.isMoving())
                         selectedUnitView.tryResetAction() // remove explore on manual move
+                    selectedUnitView.tryStopAutomation()
                     SoundPlayer.play(UncivSound.Whoosh)
                     Haptics.light()
                     if (selectedUnitView.getTile() != targetTileView)
@@ -633,7 +634,7 @@ class WorldMapHolder(
     }
 
     private fun addTileOverlays(tileView: TileView, buttonDto: OverlayButtonData? = null) {
-        val table = Table().apply { defaults().pad(10f) }
+        val table = HudClearTable(worldScreen).apply { defaults().pad(10f) }
         if (buttonDto != null && worldScreen.canChangeState)
             table.add(buttonDto.createButton(this))
 
@@ -785,6 +786,18 @@ class WorldMapHolder(
 
         worldScreen.shouldUpdate = true
         return true
+    }
+
+    /** The tile in the middle of the screen */
+    fun getCenterPosition(): HexCoord? {
+        // Inverse of what setCenterPosition does
+        val x = scrollX
+        val y = maxY - scrollY
+        return tileGroups.values.minByOrNull { tileGroup ->
+            val center = map3d?.mapPosition(tileGroup.tileView)
+                ?: Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y + tileGroup.width / 2)
+            center.dst2(x, y)
+        }?.tileView?.position()
     }
 
     override fun zoom(zoomScale: Float) {

@@ -7,10 +7,15 @@ import com.unciv.models.UnitActionType
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
+/** Orders for where a unit is or goes, which automation would override at the end of the turn */
+private val standingOrders = setOf(UnitActionType.Fortify, UnitActionType.FortifyUntilHealed, UnitActionType.Guard,
+    UnitActionType.Sleep, UnitActionType.SleepUntilHealed, UnitActionType.Explore, UnitActionType.ConnectRoad)
+
 /** Runs an enabled [UnitAction] the player picked, then updates the selection */
 internal fun performUnitAction(worldScreen: WorldScreen, unit: MapUnit, unitAction: UnitAction) {
     fun perform() {
         worldScreen.collapseLensBar()
+        if (unitAction.type in standingOrders) unit.automated = false
         unitAction.action!!.invoke()
         worldScreen.shouldUpdate = true
         // We keep the unit action/selection overlay from the previous unit open even when already selecting another unit

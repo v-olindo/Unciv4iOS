@@ -38,7 +38,7 @@ class GameSettings {
     var screenSize: ScreenSize = ScreenSize.Small
     /** Orientation for mobile platforms */
     var displayOrientation = ScreenOrientation.Landscape
-    var iosUseDisplayCutout = false
+    var iosUseDisplayCutout = true
     var screenMode = 0
     /** Allows panning the map by moving the pointer to the screen edges */
     var mapAutoScroll = false

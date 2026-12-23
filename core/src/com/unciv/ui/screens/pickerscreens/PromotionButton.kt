@@ -14,7 +14,9 @@ internal class PromotionButton(
     val node: PromotionTree.PromotionNode,
     val isPickable: Boolean,
     private val adoptedLabelStyle: Label.LabelStyle,
-    maxWidth: Float
+    maxWidth: Float,
+    /** Icon above the name, which wraps */
+    isStacked: Boolean = false
 ) : BorderedTable(
     path="PromotionScreen/PromotionButton",
     defaultBgShape = BaseScreen.skinStrings.roundedEdgeRectangleMidShape,
@@ -38,9 +40,18 @@ internal class PromotionButton(
 
         pad(5f)
         align(Align.left)
-        add(ImageGetter.getPromotionPortrait(node.promotion.name)).padRight(10f)
-        label.setEllipsis(true)
-        add(label).left().maxWidth(maxWidth)
+        if (isStacked) {
+            align(Align.center)
+            add(ImageGetter.getPromotionPortrait(node.promotion.name)).row()
+            label.wrap = true
+            label.setAlignment(Align.center)
+            label.setFontScale(label.fontScaleX * 0.85f)
+            add(label).width(maxWidth)
+        } else {
+            add(ImageGetter.getPromotionPortrait(node.promotion.name)).padRight(10f)
+            label.setEllipsis(true)
+            add(label).left().maxWidth(maxWidth)
+        }
 
         updateColor(false, emptySet(), emptySet())
     }
