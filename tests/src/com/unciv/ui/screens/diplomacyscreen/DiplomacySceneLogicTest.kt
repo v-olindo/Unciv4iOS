@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.diplomacyscreen
 
+import com.unciv.json.json
 import com.unciv.logic.trade.TradeRequest
 import com.unciv.logic.automation.civilization.TradeAutomation
 import com.unciv.Constants
@@ -154,7 +155,14 @@ class DiplomacySceneLogicTest {
         them.tradeRequests.add(TradeRequest(us.civID, trade.reverse()))
         TradeAutomation.respondToTradeRequests(them, true)
 
-        val counter = us.tradeRequests.single().trade
+        val request = us.tradeRequests.single()
+        val counter = request.trade
+        // Marked as an answer to what we sent, with what was added to it told apart
+        val added = counter.ourOffers.single { it.type == TradeOfferType.Gold_Per_Turn }
+        assertEquals(0, request.proposedAmount(added, isOurs = true))
+        assertEquals(value, request.proposedAmount(counter.theirOffers.single(), isOurs = false))
+        val saved = json().fromJson(TradeRequest::class.java, json().toJson(request))
+        assertEquals(value, saved.counterofferTo!!.theirOffers.single().amount)
         assertEquals(value, counter.theirOffers.single().amount)
         assertEquals(1, counter.ourOffers.single { it.type == TradeOfferType.Gold_Per_Turn }.amount)
     }

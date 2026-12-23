@@ -65,6 +65,8 @@ class TradePopup(private val worldScreen: WorldScreen, index: Int = 0) : Popup(w
         else {
             strip.say(nation.tradeRequest)
             add(strip).width(strip.stripWidth).padBottom(8f).row()
+            if (tradeRequest.counterofferTo != null)
+                addGoodSizedLabel("Counteroffer: they ask for more").apply { actor.color = Color.ORANGE }.row()
             addOffers(requestingCiv, strip.stripWidth)
         }
         bottomTable.defaults().minHeight(PanelStyle.minTouchSize).growX()
@@ -139,22 +141,33 @@ class TradePopup(private val worldScreen: WorldScreen, index: Int = 0) : Popup(w
         return "Owned by you: [${viewingCiv.getCivResourcesByName()[offer.name]}]".tr()
     }
 
+    /** On a counteroffer, what is different from what we proposed; `null` if nothing is */
+    @Readonly private fun getCounterofferNote(offer: TradeOffer, isOurs: Boolean): String? {
+        if (tradeRequest.counterofferTo == null) return null
+        val proposed = tradeRequest.proposedAmount(offer, isOurs)
+        if (proposed == offer.amount) return null
+        return if (proposed == 0) "Added".tr() else "Was [$proposed]".tr()
+    }
+
     /** Two columns with the same rows as on the trade table */
     private fun addOffers(requestingCiv: Civilization, width: Float) {
         val style = PanelStyle(stageToShowOn.width < stageToShowOn.height)
         val columns = Table()
-        fun addColumn(title: String, offers: List<TradeOffer>) {
+        fun addColumn(title: String, offers: List<TradeOffer>, isOurs: Boolean) {
             val column = Table()
             column.add(style.text(title, style.small, ThemeStyles.headingColor, hideIcons = true)).padTop(6f).padBottom(4f).row()
             for (offer in offers) {
                 val lines = offer.getOfferText().split("\n") + getResourceNote(offer)
-                val details = lines.drop(1).filter { it.isNotEmpty() }.joinToString("  ")
-                column.add(TradeDesk.getOfferRow(offer, style, width / 2 - 8f, false, lines.first(), details)).growX().minHeight(style.touch * 0.85f).row()
+                val change = getCounterofferNote(offer, isOurs)
+                val details = (listOfNotNull(change) + lines.drop(1).filter { it.isNotEmpty() }).joinToString("  ")
+                val color = if (change == null) style.muted else style.accent
+                column.add(TradeDesk.getOfferRow(offer, style, width / 2 - 8f, change != null, lines.first(), details, color))
+                    .growX().minHeight(style.touch * 0.85f).row()
             }
             columns.add(column).width(width / 2 - 8f).pad(0f, 4f, 0f, 4f).top()
         }
-        addColumn("[${requestingCiv.civName}]'s trade offer", tradeRequest.trade.theirOffers)
-        addColumn("Our trade offer", tradeRequest.trade.ourOffers)
+        addColumn("[${requestingCiv.civName}]'s trade offer", tradeRequest.trade.theirOffers, false)
+        addColumn("Our trade offer", tradeRequest.trade.ourOffers, true)
         columns.pack()
         add(style.scroll(columns)).width(width).height(min(columns.height, stageToShowOn.height * 0.4f)).padBottom(8f).row()
     }
@@ -166,6 +179,7 @@ class TradePopup(private val worldScreen: WorldScreen, index: Int = 0) : Popup(w
 
         add(LeaderIntroTable(requestingCiv))
         addSeparator()
+        if (tradeRequest.counterofferTo != null) addGoodSizedLabel("Counteroffer: they ask for more").row()
 
         val tradeOffersTable = Table().apply { defaults().pad(10f) }
         tradeOffersTable.add("[${nation.name}]'s trade offer".toLabel())
@@ -178,6 +192,7 @@ class TradePopup(private val worldScreen: WorldScreen, index: Int = 0) : Popup(w
         @Readonly
         fun getOfferText(offer:TradeOffer): String {
             var tradeText = offer.getOfferText()
+            getCounterofferNote(offer, offer in trade.ourOffers)?.let { tradeText += "\n" + it }
             if (offer.type == TradeOfferType.Luxury_Resource || offer.type == TradeOfferType.Strategic_Resource)
                 tradeText += "\n" + "Owned by you: [${ourResources[offer.name]}]".tr()
             return tradeText

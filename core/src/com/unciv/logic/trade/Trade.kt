@@ -86,6 +86,17 @@ class TradeRequest : IsPartOfGameInfoSerialization {
     /** Their offers are what they offer us, and our offers are what they want in return */
     lateinit var trade: Trade
 
+    /** Set on a counteroffer: what had been proposed, seen from the same side as [trade] */
+    var counterofferTo: Trade? = null
+
+    /** On a counteroffer, how much of [offer] had been proposed on its side; 0 if it is new. */
+    @Readonly
+    fun proposedAmount(offer: TradeOffer, isOurs: Boolean): Int {
+        val proposed = counterofferTo ?: return 0
+        val side = if (isOurs) proposed.ourOffers else proposed.theirOffers
+        return side.firstOrNull { it.type == offer.type && it.name == offer.name }?.amount ?: 0
+    }
+
     constructor()  // for json serialization
 
     constructor(requestingCiv: String, trade: Trade) {
