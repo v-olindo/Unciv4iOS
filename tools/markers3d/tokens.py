@@ -136,6 +136,12 @@ def main():
         halo = '<circle cx="54" cy="56" r="50" fill="#0b0f16" opacity="0.13"/><circle cx="54" cy="56" r="43" fill="#0b0f16" opacity="0.18"/>'
         add(f"Yield {name}", lambda a: (halo + placed(picture(a), 54, 54, 0.98), 108, 108, 0.5))
 
+    # For amounts of any size, put together from digits. Outlined, so that they need nothing behind them.
+    for digit in "0123456789":
+        text = f'<text x="30" y="64" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="62" stroke-linejoin="round" paint-order="stroke"'
+        shadow_of = "".join(f'{text} fill="none" stroke="#0b0f16" stroke-opacity="0.10" stroke-width="{w}">{digit}</text>' for w in (24, 20, 16))
+        add(f"Digit {digit}", lambda a: (shadow_of + f'{text} fill="#fff8e4" stroke="{INK}" stroke-width="12">{digit}</text>', 60, 84, 0.6))
+
     with tempfile.TemporaryDirectory() as work:
         (Path(work) / "list.json").write_text(json.dumps(pictures))
         script = """

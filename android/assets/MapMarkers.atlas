@@ -256,6 +256,76 @@ MapMarkers/Deer
   orig: 108, 134
   offset: 0, 0
   index: -1
+MapMarkers/Digit 0
+  rotate: false
+  xy: 1574, 150
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 1
+  rotate: false
+  xy: 1690, 292
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 2
+  rotate: false
+  xy: 1072, 8
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 3
+  rotate: false
+  xy: 1574, 92
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 4
+  rotate: false
+  xy: 1690, 234
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 5
+  rotate: false
+  xy: 1116, 8
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 6
+  rotate: false
+  xy: 1160, 8
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 7
+  rotate: false
+  xy: 1204, 8
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 8
+  rotate: false
+  xy: 1248, 8
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
+MapMarkers/Digit 9
+  rotate: false
+  xy: 1292, 8
+  size: 36, 50
+  orig: 36, 50
+  offset: 0, 0
+  index: -1
 MapMarkers/Dyes
   rotate: false
   xy: 468, 66

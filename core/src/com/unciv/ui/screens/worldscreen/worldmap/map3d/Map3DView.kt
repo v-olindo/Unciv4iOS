@@ -1109,7 +1109,7 @@ internal class Map3DView(
         }
         // Out of proportion on the map, to be seen. On the way in they grow more slowly than the world around them, to come nearer to fitting it:
         // beside a city seen from close by, soldiers must not be as tall as its houses are high.
-        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(if (zoom < 1f) -0.35f else -0.65f)
+        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(if (zoom < 1f) -0.35f else -0.95f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             effectScale = (EFFECTS_IN_SCALE_ZOOM / zoom.coerceAtLeast(0.3f)).pow(0.7f).coerceIn(1f, MAX_EFFECT_SCALE)
@@ -1468,7 +1468,9 @@ internal class Map3DView(
             val y = scene.groundHeight(i, sample)
             if (hasCrosshair) {
                 sprites.tone.a = overlay.crosshairAlpha
-                sprites.addTileImage(strings.crosshair, x, y, grid.z[i], 1f, up = 0.1f, towardsEye = 2f)
+                // Around a city, or about as large as those who stand there
+                val size = if (group.layerCityButton.hasButton()) 1f else min(1f, unitScale * CROSSHAIR_SIZE)
+                sprites.addTileImage(strings.crosshair, x, y, grid.z[i], size, up = 0.1f * size, towardsEye = 2f)
                 sprites.tone.set(Color.WHITE)
             }
             if (lensMarker != null) {
@@ -2445,6 +2447,8 @@ internal class Map3DView(
         private const val GIANT_HEIGHT = 1.9f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val USUAL_UNIT_SCALE = 0.80f
+        /** Of the mark on a target, compared with the scale of units */
+        private const val CROSSHAIR_SIZE = 1.8f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f

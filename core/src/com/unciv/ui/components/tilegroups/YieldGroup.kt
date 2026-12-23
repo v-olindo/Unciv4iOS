@@ -9,7 +9,6 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.models.stats.Stats
 import com.unciv.models.translations.tr
 import com.unciv.ui.images.ImageGetter
-import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.components.extensions.addToCenter
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.extensions.toLabel
@@ -42,17 +41,32 @@ class YieldGroup : HorizontalGroup() {
             val (stat, amount) = statAndAmount
             if (index > 0 && index % 2 == 0) table.row()
             val cell = Table()
-            cell.add(getPicture(stat.name, 24f) ?: ImageGetter.getStatIcon(stat.name).surroundWithCircle(19f, circleImageLocation = "StatIcons/Circle")
+            val picture = getPicture(stat.name, 26f)
+            if (picture != null) {
+                cell.add(picture)
+                cell.add(getNumber(amount.toInt(), 21f)).padLeft(-4f)
+                table.add(cell).pad(0f, 1f, 0f, 1f)
+                continue
+            }
+            cell.add(ImageGetter.getStatIcon(stat.name).surroundWithCircle(19f, circleImageLocation = "StatIcons/Circle")
                 .apply { circle.color = ImageGetter.CHARCOAL })
             cell.add(amount.toInt().tr().toLabel(Color.WHITE, 20)).padLeft(1f)
-            if (isOn3DMap) {
-                cell.background = BaseScreen.skinStrings.getUiBackground("WorldScreen/MapYields", BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, PILL)
-                cell.pad(0f, 1f, 0f, 5f)
-            } else cell.background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0f, 0.35f))
+            cell.background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0f, 0.35f))
             table.add(cell).pad(1f)
         }
         table.pack()
         return table
+    }
+
+    /** Digits with an outline of their own, which can be read on any land without a plate behind them */
+    private fun getNumber(amount: Int, height: Float) = Group().apply {
+        val digits = amount.toString()
+        val width = height * DIGIT_SHAPE
+        // Their outlines overlap
+        val advance = width * 0.66f
+        for ((i, digit) in digits.withIndex())
+            addActor(ImageGetter.getImage("MapMarkers/Digit $digit").apply { setBounds(i * advance, 0f, width, height) })
+        setSize(width + (digits.length - 1) * advance, height)
     }
 
     private fun getPicture(statName: String, size: Float): Group? {
@@ -116,7 +130,8 @@ class YieldGroup : HorizontalGroup() {
     }
 
     private companion object {
-        val PILL = Color(0.05f, 0.09f, 0.11f, 0.50f)
+        /** Width of a digit's picture in heights */
+        const val DIGIT_SHAPE = 60f / 84f
     }
 
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
