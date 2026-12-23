@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen
 
 import com.unciv.ui.screens.basescreen.TutorialController
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
+import com.unciv.ui.screens.worldscreen.status.TurnRibbon
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.badlogic.gdx.utils.TimeUtils
 import com.badlogic.gdx.math.Vector2
@@ -790,6 +791,7 @@ class WorldScreen(
         val turn = "${gameInfo.gameId}/${gameInfo.turns}/${viewingCiv.civID}"
         if (!canChangeState || UncivGame.Current.lastUnitSelectionTurn == turn) return
         UncivGame.Current.lastUnitSelectionTurn = turn
+        if (isTouch && gameInfo.turns > 0) TurnRibbon.show(this)
         if (viewingCiv.units.getDueUnits().any()) switchToNextUnit(resetDue = false)
     }
 

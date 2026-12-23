@@ -21,6 +21,8 @@ import kotlin.system.exitProcess
  *      bare                          (from now on without the panels around the map)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
  *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
+ *      turns 3 2 4                   (left for what is being built there, 0: finished)
+ *      pillage 3 2                   (now, so that it still burns)
  *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
@@ -67,6 +69,19 @@ object MapCamera {
                     ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
                 }
                 "ambient" -> onGlThread { UncivGame.Current.settings.map3dAmbientFps = words[1].toInt() }
+                "turns" -> onGlThread {
+                    val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[1].toInt() && it.getRow() == words[2].toInt() }
+                    val name = tile.improvementInProgress!!
+                    tile.stopWorkingOnImprovement()
+                    if (words[3] == "0") tile.setImprovement(name) else tile.queueImprovement(name, words[3].toInt())
+                    world().shouldUpdate = true
+                    Gdx.graphics.requestRendering()
+                }
+                "pillage" -> onGlThread {
+                    world().gameInfo.tileMap.values.first { it.getColumn() == words[1].toInt() && it.getRow() == words[2].toInt() }.improvementIsPillaged = true
+                    world().shouldUpdate = true
+                    Gdx.graphics.requestRendering()
+                }
                 "again" -> {
                     // A touch wakes the scenery up, and it needs a moment to move
                     for (i in 0 until 12) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(60) }

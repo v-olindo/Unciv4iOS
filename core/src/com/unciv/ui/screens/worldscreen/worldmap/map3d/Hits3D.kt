@@ -12,8 +12,58 @@ import kotlin.math.sin
 /** What strikes the target, which decides what is seen there */
 enum class Weapon { Blade, Arrow, Stone, Bullet, Shell, Bomb }
 
+internal interface Effect {
+    /** @return whether there is more to show */
+    fun advance(delta: Float): Boolean
+    fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean)
+}
+
+/** Fire from the mouth of a big gun and the cloud that rolls out behind it, in the direction ([alongX], [alongZ]). [delay]: seconds until it goes off. */
+internal class MuzzleBlast(
+    private val x: Float, private val y: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val size: Float, private val delay: Float
+) : Effect {
+    private var time = 0f
+    private val color = Color()
+
+    override fun advance(delta: Float): Boolean {
+        time += delta
+        return time < delay + SECONDS
+    }
+
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+        val t = time - delay
+        if (t < 0f) return
+        val fade = smoothStep(SECONDS, SECONDS * 0.2f, t)
+        val spread = 1 - exp(-4f * t)
+        val puffs = if (isEconomical) 3 else 6
+        for (i in 0 until puffs) {
+            val share = i / (puffs - 1f)
+            val out = size * (0.08f + 0.75f * spread * share)
+            val aside = size * 0.12f * MathUtils.sin(i * 2.7f) * spread
+            val wide = size * (0.18f + 0.38f * spread * (1.1f - 0.4f * share) + 0.10f * t)
+            sprites.add(
+                puff, x + alongX * out - alongZ * aside, y + size * (0.05f * i * spread + 0.16f * t), z + alongZ * out + alongX * aside, wide, wide, 0f, 0f, 1.6f,
+                color.set(0.96f, 0.94f, 0.90f, 0.75f * fade)
+            )
+        }
+        val heat = 1 - t / 0.16f
+        if (heat > 0f) {
+            for (i in 0..2) {
+                val out = size * (0.10f + 0.16f * i)
+                val wide = size * (0.42f - 0.09f * i)
+                sprites.add(dot, x + alongX * out, y, z + alongZ * out, wide, wide, 0f, 0f, 2.2f, color.set(1f, 0.80f - 0.12f * i, 0.36f, heat))
+            }
+            sprites.add(dot, x, y, z, size * 1.3f, size * 1.3f, 0f, 0f, 2.3f, color.set(1f, 0.93f, 0.70f, heat * 0.8f))
+        }
+    }
+
+    private companion object {
+        const val SECONDS = 1.7f
+    }
+}
+
 /** What a blow leaves for a moment: sparks, dust, flying rubble, fire and smoke. Everything is a function of [time], so frames can be dropped. */
-internal class Hit(private val weapon: Weapon, private val x: Float, private val y: Float, private val z: Float, private val isCity: Boolean) {
+internal class Hit(private val weapon: Weapon, private val x: Float, private val y: Float, private val z: Float, private val isCity: Boolean) : Effect {
     private var time = 0f
     private val bursts = when {
         !isCity -> 1
@@ -23,13 +73,12 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         else -> 5
     }
 
-    /** @return whether there is more to show */
-    fun advance(delta: Float): Boolean {
+    override fun advance(delta: Float): Boolean {
         time += delta
         return time < SECONDS + bursts * DELAY
     }
 
-    fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
         for (i in 0 until bursts) {
             val since = time - i * DELAY
             if (since < 0f || since > SECONDS) continue

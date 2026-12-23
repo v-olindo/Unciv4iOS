@@ -9,6 +9,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.components.feel.Appear
+import com.unciv.utils.Haptics
 import com.unciv.GUI
 import com.unciv.models.UncivSound
 import com.unciv.models.ruleset.unique.UniqueType
@@ -121,6 +123,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             simulateBattle(attacker, defender, attacker.getTile())
         }
 
+        val isNew = !isVisible
         isVisible = true
         worldScreen.collapseLensBar() // an attack is being weighed up
         pack()
@@ -153,6 +156,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 .coerceAtMost(safeArea.y + safeArea.height - height - 5f)
         }
         setPosition(x, y)
+        if (isNew) Appear.play(this)
     }
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */
@@ -396,6 +400,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             is MapUnitCombatantView -> attacker.getUnitView().tryGetMapUnitView()!!.attackOrNuke(attackableTileView)
             is CityCombatantView -> attacker.getCityView().tryGetCityView()!!.tryBombard(attackableTileView)
         }
+
+        if (defender.getHealth() <= 0) Haptics.heavy() else Haptics.medium()
 
         worldScreen.battleAnimationDeferred(attacker, damageToAttacker, defender, damageToDefender)
         finishedFight = fighterOf(attacker) to attackableTileView.getTileToAttack()

@@ -32,7 +32,17 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
     val paddocks = ArrayList<FloatArray>()
     /** Parts that turn go here instead of into the buildings */
-    var movers: MutableList<Mover> = ArrayList()
+    var movers: MutableList<Moving> = ArrayList()
+    /** What smokes */
+    var fumes: MutableList<Fume> = ArrayList()
+    /** Whether people of the city work here, as far as the player knows. Nobody else does, and half of the land lies fallow. */
+    var isWorked = true
+    /** How much of it has been built, 0 to 1. Until it is finished nobody lives here. */
+    var progress = 1f
+    private val isFinished get() = progress >= 1f
+    private var isPillaged = false
+    /** Somebody is at work and can be seen */
+    val isBusy get() = isWorked && isFinished && !isPillaged
     enum class Land { Mild, Desert, Cold, Jungle }
     private var plantTree: (Float, Float, Float, Float) -> Unit = { _, _, _, _ -> }
     /** What has been built, for others to keep their distance */
@@ -48,6 +58,20 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         this.era = era
         this.tints = tints
         this.plantTree = plantTree
+        this.isPillaged = isPillaged
+        val isLand = name == "Farm" || name == "Pasture" || name == "Plantation"
+        if (progress < BEGUN && !isLand && (MODELS.find(MAIN[name] ?: name, culture, era) != null || name in MAIN)) {
+            stakeOut()
+            return true
+        }
+        if (!isFinished) buildings.rise = 0.25f + 0.62f * progress
+        val isKnown = construct(name, resource, isDesert, isPillaged)
+        buildings.rise = 1f
+        if (isKnown && !isFinished && !isLand) supply(0.42f, 0.16f)
+        return isKnown
+    }
+
+    private fun construct(name: String, resource: String?, isDesert: Boolean, isPillaged: Boolean): Boolean {
         when (name) {
             "Farm" -> Fields(site, this, ground, country).farm(resource, isDesert, isPillaged)
             "Pasture" -> Fields(site, this, ground, country).pasture(resource, isDesert, isPillaged)
@@ -60,8 +84,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             "Fort" -> stronghold("fort", 1.75f)
             "Citadel" -> stronghold("citadel", 1.9f)
             "Fishing Boats" -> {
-                float("fisher", -0.36f, -0.16f, 1.9f, site.between(1.8f, 2.6f))
-                float("fisher", 0.38f, 0.12f, 1.75f, site.between(-1.1f, -0.4f))
+                boat(-0.36f, -0.16f, 1.9f)
+                boat(0.38f, 0.12f, 1.75f)
                 float("catch", 0.04f, -0.40f, 1.6f, site.between(-0.4f, 0.4f))
             }
             "Academy" -> greatWork("academy", 1.75f, isPaved = era in 1..3)
@@ -115,6 +139,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             put(tent, cos(angle) * 0.40f, sin(angle) * 0.34f, site.between(1.35f, 1.75f) * if (i == 2) 1.2f else 1f, atan2(-cos(angle), -sin(angle)) * 0.7f)
         }
         put("warfire", site.between(-0.05f, 0.05f), -0.02f, 1.5f, site.angle())
+        at(0f, -0.02f, 0.05f) { x, y, z -> fumes.add(Fume(site.tile, x, y, z, 0.075f, Fume.Kind.Wood)) }
         put("trophies", -0.26f, 0.30f, 1.5f, 0.35f)
         put("loot", 0.30f, 0.16f, 1.35f, site.between(-0.5f, 0.3f))
         if (land != Land.Desert) put("lookout", 0.24f, 0.52f, 1.4f)
@@ -228,15 +253,96 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         }
         if (low < 0.005f && high < 0.03f) return
         if (isPlaced) taken.add(CityPlan.Box(localX, localZ, turn, prefab.width * scale / 2, prefab.depth * scale / 2))
-        MOVING[prefab.name]?.let { parts ->
-            val y = max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f)
+        val y = max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f)
+        if (isFinished && !isPillaged) CHIMNEYS[prefab.name]?.let { places ->
+            for (it in places) fumes.add(Fume(site.tile, site.x + localX + (it.x * cos(turn) + it.z * sin(turn)) * scale, y + it.y * scale, site.z + localZ + (-it.x * sin(turn) + it.z * cos(turn)) * scale, it.size, it.kind))
+        }
+        if (!isFinished) {
+            if (isSmall) return
+            // Poles around what is large enough
+            if (prefab.width * prefab.depth * scale * scale > 0.05f && prefab.height > 0.05f) MODELS.find("scaffold", culture, era)?.let {
+                val middleX = (prefab.minX + prefab.maxX) / 2 * scale
+                val middleZ = (prefab.minZ + prefab.maxZ) / 2 * scale
+                val rise = buildings.rise
+                buildings.rise = 1f
+                buildings.add(Prefabs[it]!!, site.x + localX + middleX * cos(turn) + middleZ * sin(turn), y, site.z + localZ - middleX * sin(turn) + middleZ * cos(turn), turn, Tints.PLAIN,
+                    min(prefab.width * scale, 0.34f) * 10, min(prefab.height * scale * (rise + 0.2f), 0.26f) * 9, min(prefab.depth * scale, 0.28f) * 10, isCasting = false)
+                buildings.rise = rise
+            }
+        }
+        if (isFinished) MOVING[prefab.name]?.let { parts ->
             for (part in parts) movers.add(Mover(
                 Prefabs[part.name]!!, site.x + localX + (part.x * cos(turn) + part.z * sin(turn)) * scale, y + part.y * scale, site.z + localZ + (-part.x * sin(turn) + part.z * cos(turn)) * scale,
                 turn + part.turn, scale, part.motion, site.angle(), isBroken = buildings.charring > 0f
             ))
         }
         // From afar small things are gone, and a baked shadow would stay behind as a stain
-        buildings.add(prefab, site.x + localX, max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f), site.z + localZ, turn, own, scale, isSmall = isSmall, isCasting = !isSmall)
+        buildings.add(prefab, site.x + localX, y, site.z + localZ, turn, own, scale, isSmall = isSmall, isCasting = !isSmall)
+    }
+
+    /** The first things on a new site: pegs and cords, timber and stone, and those who dig */
+    private fun stakeOut() {
+        yard(0f, -0.10f, 0.34f, "dirt", DUST.shade(0.86f))
+        val turn = site.between(-0.2f, 0.2f)
+        put("stakes", 0f, -0.24f, 2.1f, turn)
+        put("stakes", -0.34f, 0.10f, 1.2f, turn + 0.2f)
+        supply(0.36f, 0.10f)
+    }
+
+    private fun supply(localX: Float, localZ: Float) {
+        put("material", localX, localZ, 1.5f, site.between(-0.5f, 0.5f), isSmall = false)
+        put("hoist", localX - 0.14f, localZ - 0.30f, if (era < 5) 1.7f else 1.6f, site.angle(), isSmall = false)
+        walk(localX - 0.06f, localZ, -0.06f, -0.06f)
+        walk(-localX, localZ + 0.04f, -0.08f, -0.10f)
+    }
+
+    /** Somebody who goes to and fro between two places on the land, with a rest at each end */
+    fun walk(fromX: Float, fromZ: Float, toX: Float, toZ: Float) {
+        if (isSparing || !isFree(fromX, fromZ) || !isFree(toX, toZ)) return
+        val points = 4
+        val way = FloatArray(points * 2 * 3)
+        for (i in 0 until points * 2) {
+            val t = if (i < points) i / (points - 1f) else (2 * points - 1 - i) / (points - 1f)
+            val x = mix(fromX, toX, t)
+            val z = mix(fromZ, toZ, t)
+            way[i * 3] = site.x + x
+            way[i * 3 + 1] = ground(x, z) + 0.004f
+            way[i * 3 + 2] = site.z + z
+        }
+        movers.add(Walker(model("hand"), Tints.PLAIN, 1.9f, way, 0.065f, site.random.nextFloat() * 2f, rest = 0.95f))
+    }
+
+    /** A team that goes up and down a field, given as a place by the share of its width and depth */
+    fun team(name: String, scale: Float, at: (s: Float, t: Float) -> FloatArray) {
+        val places = arrayOf(0.14f to 0.20f, 0.86f to 0.20f, 0.86f to 0.41f, 0.14f to 0.41f, 0.14f to 0.62f, 0.86f to 0.62f, 0.86f to 0.82f, 0.14f to 0.82f)
+        val way = FloatArray(places.size * 2 * 3)
+        // With a place half way, as the land is not quite level
+        for (i in 0 until places.size * 2) {
+            val from = places[i / 2]
+            val to = places[(i / 2 + 1) % places.size]
+            val place = if (i % 2 == 0) at(from.first, from.second) else at((from.first + to.first) / 2, (from.second + to.second) / 2)
+            way[i * 3] = site.x + place[0]
+            way[i * 3 + 1] = ground(place[0], place[1]) + 0.004f
+            way[i * 3 + 2] = site.z + place[1]
+        }
+        movers.add(Walker(model(name), Tints.PLAIN, scale, way, if (era < 5) 0.045f else 0.075f, site.random.nextFloat() * 3f))
+    }
+
+    /** Goes around its net */
+    private fun boat(localX: Float, localZ: Float, scale: Float) {
+        if (isPillaged || !isFinished) return float("fisher", localX, localZ, scale, site.angle())
+        val turn = site.angle()
+        val points = 14
+        val way = FloatArray(points * 3)
+        for (i in 0 until points) {
+            val a = i * 2 * PI.toFloat() / points
+            val x = cos(a) * 0.185f
+            val z = sin(a) * 0.135f
+            way[i * 3] = site.x + localX + x * cos(turn) + z * sin(turn)
+            way[i * 3 + 2] = site.z + localZ - x * sin(turn) + z * cos(turn)
+        }
+        if (MODELS.find("net", culture, era) != null) float("net", localX, localZ, 1.15f, turn)
+        movers.add(Walker(model("fisher"), tints, scale, way, 0.022f, site.random.nextFloat() * 3f, sway = 0.10f, isSmall = false))
     }
 
     private fun float(name: String, localX: Float, localZ: Float, scale: Float, turn: Float) =
@@ -341,12 +447,21 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (era < 5) for (side in intArrayOf(-1, 1)) put("stumps", side * site.between(0.56f, 0.70f), site.between(-0.10f, 0.34f), 1.3f, site.angle(), isSmall = true)
         if (era in 1..4) put("logs", site.between(-0.50f, -0.40f), 0.34f, 1.0f, site.between(-0.5f, 0.5f), isSmall = true)
         track(0f, 0.24f)
+        if (isBusy && era < 6) {
+            walk(-0.04f, 0.06f, 0.30f, 0.20f)
+            walk(0.05f, 0.10f, -0.32f, 0.22f)
+        }
     }
 
     /** A row of plants or a tunnel, made half a unit long */
     fun row(name: String, localX: Float, localZ: Float, turn: Float, length: Float, scale: Float, own: Tints, isSmall: Boolean = false) {
         if (!isFree(localX, localZ) || isOnRoad(localX, localZ)) return
-        buildings.add(model(name), site.x + localX, ground(localX, localZ), site.z + localZ, turn, own, length / 0.5f, scale, scale, isSmall)
+        if (progress < BEGUN) return
+        // Planted young
+        val rise = buildings.rise
+        buildings.rise = 1f
+        buildings.add(model(name), site.x + localX, ground(localX, localZ), site.z + localZ, turn, own, length / 0.5f, scale * min(1f, 0.2f + 0.8f * progress * progress), scale, isSmall)
+        buildings.rise = rise
     }
 
     private fun quarry(resource: String?) {
@@ -354,6 +469,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         yard(0f, 0f, 0.56f, "spoil", stone.shade(1.12f))
         put("quarry", 0f, -0.18f, 1.75f, site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
         track(0f, 0.24f)
+        if (isBusy) walk(-0.16f, 0.12f, 0.26f, 0.20f)
     }
 
     /** A clearing in the wood */
@@ -366,6 +482,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (era in 1..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
         site.scatter(5, 0.34f, 0.62f) { x, z -> if (taken.none { it.touches(x, z, 0.06f) }) put("stumps", x, z, 1.35f, site.angle(), isSmall = true) }
         track(0f, -0.02f)
+        if (isBusy) walk(0.30f * side, -0.04f, -0.10f * side, -0.06f)
     }
 
     private fun camp() {
@@ -379,6 +496,26 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (era < 6) put("racks", 0.04f, -0.10f, 1.6f)
         put("logs", 0.40f, -0.10f, 0.9f, 0.8f, isSmall = true)
         track(0f, -0.06f)
+        if (isBusy) walk(0.20f, -0.02f, -0.20f, -0.04f)
+        // Over the fire
+        if (isBusy && era < 4) at(0.16f, -0.16f, 0.02f) { x, y, z -> fumes.add(Fume(site.tile, x, y, z, 0.055f, Fume.Kind.Wood)) }
+    }
+
+    private inline fun at(localX: Float, localZ: Float, above: Float, action: (Float, Float, Float) -> Unit) = action(site.x + localX, ground(localX, localZ) + above, site.z + localZ)
+
+    /** What the enemy has left: [isFresh] while it still burns */
+    fun smolder(isFresh: Boolean) {
+        for (i in 0..1) at(-0.25f + i * 0.52f, -0.34f + i * 0.12f, 0.05f) { x, y, z ->
+            fumes.add(Fume(site.tile, x, y, z, if (isFresh) 0.17f else 0.11f, if (isFresh) Fume.Kind.Blaze else Fume.Kind.Embers))
+        }
+    }
+
+    /** Along the line where a road will be */
+    fun roadworks() {
+        val end = wayOut ?: floatArrayOf(0.5f, 0.3f)
+        for (i in 0..2) put("material", end[0] * (0.1f + 0.35f * i), end[1] * (0.1f + 0.35f * i), 1.1f, site.angle())
+        put("stakes", end[0] * 0.4f, end[1] * 0.4f, 1.0f, atan2(-end[1], end[0]))
+        walk(0f, 0f, end[0] * 0.8f, end[1] * 0.8f)
     }
 
     private fun tradingPost() {
@@ -395,6 +532,10 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             put("well", -0.40f * side, 0.04f, 1.4f, isSmall = true)
         }
         track(0f, 0.02f)
+        if (isBusy) {
+            walk(0.22f * side, -0.02f, -0.24f * side, 0.00f)
+            walk(-0.10f * side, 0.12f, 0.30f * side, 0.04f)
+        }
         site.scatter(4, 0.56f, 0.86f) { x, z -> if (taken.none { it.touches(x, z, 0.10f) }) tree(x, z, site.between(0.15f, 0.22f)) }
     }
 
@@ -545,12 +686,41 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         private val MOVING = mapOf(
             "works/windmill-body" to listOf(Part("works/part-sails", 0f, 0.119f, 0.036f, Mover.Motion.Sails)),
             "works/sugar@3" to listOf(Part("works/part-canesails", -0.05f, 0.092f, 0.027f, Mover.Motion.Sails)),
+            "works/sawmill@2" to listOf(Part("works/part-waterwheel", -0.06f, 0.030f, -0.063f, Mover.Motion.Water)),
+            "works/mine@3" to listOf(Part("works/part-waterwheel", -0.128f, 0.036f, 0.028f, Mover.Motion.Water)),
+            "works/mine@4" to listOf(Part("works/part-headwheel", 0.006f, 0.104f, -0.010f, Mover.Motion.Wind)),
+            "works/mine@5" to listOf(Part("works/part-headwheel", 0.014f, 0.196f, -0.040f, Mover.Motion.Wind)),
+            "works/manufactory@2" to listOf(Part("works/part-waterwheel", 0.112f, 0.032f, -0.066f, Mover.Motion.Water, PI.toFloat() / 2), Part("works/part-waterwheel", 0.112f, 0.032f, 0f, Mover.Motion.Water, PI.toFloat() / 2)),
             "works/tower" to listOf(Part("works/part-rotor", 0f, 0.200f, 0.013f, Mover.Motion.Rotor)),
             "works/trough@4" to listOf(Part("works/part-vanes", 0f, 0.122f, 0.010f, Mover.Motion.Vanes)),
             "works/oil@5" to listOf(Part("works/part-beam", 0.052f, 0.046f, 0.040f, Mover.Motion.Nod, 0.2f), Part("works/part-beam", -0.052f, 0.046f, 0.073f, Mover.Motion.Nod, 2.8f)),
             "works/oil@6" to listOf(
                 Part("works/part-beam-blue", -0.086f, 0.046f, 0.040f, Mover.Motion.Nod), Part("works/part-beam-red", 0.002f, 0.046f, 0.040f, Mover.Motion.Nod), Part("works/part-beam-blue", 0.090f, 0.046f, 0.040f, Mover.Motion.Nod)
             ),
+        )
+        /** A place on a model from which smoke comes */
+        private class Chimney(val x: Float, val y: Float, val z: Float, val kind: Fume.Kind, val size: Float)
+        private val CHIMNEYS = mapOf(
+            "works/mine@1" to listOf(Chimney(-0.064f, 0.050f, 0.074f, Fume.Kind.Wood, 0.07f)),
+            "works/mine@2" to listOf(Chimney(0.081f, 0.040f, 0.0f, Fume.Kind.Wood, 0.07f)),
+            "works/mine@4" to listOf(Chimney(-0.106f, 0.160f, -0.044f, Fume.Kind.Coal, 0.10f)),
+            "works/mine@5" to listOf(Chimney(0.172f, 0.150f, -0.066f, Fume.Kind.Coal, 0.12f)),
+            "works/barn@4" to listOf(Chimney(0.104f, 0.120f, -0.040f, Fume.Kind.Coal, 0.06f)),
+            "works/press@4" to listOf(Chimney(0.086f, 0.110f, -0.036f, Fume.Kind.Coal, 0.07f)),
+            "works/sugar@3" to listOf(Chimney(0.094f, 0.070f, -0.012f, Fume.Kind.Wood, 0.07f)),
+            "works/sawmill@4" to listOf(Chimney(-0.070f, 0.134f, 0.062f, Fume.Kind.Coal, 0.09f)),
+            "works/quarry@4" to listOf(Chimney(0.054f, 0.080f, 0.104f, Fume.Kind.Coal, 0.06f)),
+            "works/station" to listOf(Chimney(0.064f, 0.130f, -0.012f, Fume.Kind.Coal, 0.08f)),
+            "works/manufactory" to listOf(Chimney(-0.060f, 0.060f, -0.050f, Fume.Kind.Wood, 0.07f), Chimney(0.010f, 0.068f, -0.070f, Fume.Kind.Wood, 0.08f)),
+            "works/manufactory@2" to listOf(Chimney(0.036f, 0.112f, -0.092f, Fume.Kind.Wood, 0.09f)),
+            "works/manufactory@4" to listOf(Chimney(0.140f, 0.262f, -0.090f, Fume.Kind.Coal, 0.14f)),
+        )
+        /** Below this, a site is only marked out */
+        const val BEGUN = 0.34f
+        /** Improvements that are built as one, with the model in their middle */
+        private val MAIN = mapOf(
+            "Mine" to "mine", "Quarry" to "quarry", "Lumber mill" to "sawmill", "Camp" to "lodge", "Trading post" to "post", "Fort" to "fort", "Citadel" to "citadel", "Academy" to "academy", "Landmark" to "landmark",
+            "Manufactory" to "manufactory", "Customs house" to "customs", "Holy site" to "holy", "Moai" to "moai", "Oil well" to "oil", "Terrace farm" to "drystone", "Polder" to "windmill-body"
         )
         val MODELS = WorkModels { Prefabs[it] != null }
         /** Length of the models that [piece] stretches */

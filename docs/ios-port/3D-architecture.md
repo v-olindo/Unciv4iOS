@@ -82,7 +82,7 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **City banners** rest on the roofs. Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
 
-**Wild crops** (resources without an improvement) are ears on stems, canes with hanging leaves, and bushes with flowers, bolls or berries (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
+**Wild crops** (resources without an improvement) are dense clumps of ears on stems, thickets of canes, and bushes with flowers, bolls or berries, fewer of them in Economy. Corn and canes sink out of the way of units, like trees (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
 
 **Trees and ores** differ in size, girth, lean and colour, and trees of a kind stand together (`Flora.wood`). Minerals are broken rock with flat faces and veins (`PropBuilder.rock`), gems are clusters of crystals. [Before and after](screenshots/3d-world/trees-and-ores-before-after.jpg).
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
@@ -275,7 +275,8 @@ Missing clips fall back to `idle`.
 **Riflemen** (`drill.py`). The rifle has a bone of its own and both arms reach for it, so hands stay on it in every pose. Each man of a group has his own stance, face and creases in his
 uniform. Field guns, anti-tank and anti-aircraft guns and machine guns (`real_guns.py`) have a gunner and a loader who serve them.
 
-**Ships** (`real_navy.py`: Iowa, Bismarck, Yamato, King George V, Fletcher, Essex, Type VII, Burke, Ohio). Length and beam follow the real ones, with the beam a fifth and heights half as
+**Ships** (`real_navy.py`: Iowa, Bismarck, Yamato, King George V, Fletcher, Essex, Type VII, Burke, Ohio; destroyers also Type 1936A, Akizuki, Tribal, Gnevny and Le Fantasque, carriers Shokaku and
+Illustrious, submarines Gato, B1, T class and the Soviet S class). Length and beam follow the real ones, with the beam a fifth and heights half as
 much again. Wires, railings and halyards thinner than a pixel come out as a row of dots, so railings are covered with canvas and the rest is left out. Material 5 is smooth paint, because the
 stains of tanks would be as large as a gun turret here. Foam lies round every ship and a wake behind her when she is under way (`addFoam`). `warships-in-game.jpg`, `machines-in-game.jpg`.
 
@@ -289,6 +290,17 @@ arrows raise dust. A city that has lost more than 35% of its health smokes, with
 (`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage; the player's own losses are red. When the attacker moves in, the dead are
 gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles out and well above the roofs, leave for a raid from there and rejoin the circle; what a raid cost them is told on the way
 home. Before and after, side by side: `gif/fights/`.
+Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires three of them in a ripple; a machine gun fires eight rounds. Numbers for a city stand above its banner, clear of the smoke.
+
+**What a burning city costs.** It asks for no frames of its own. Smoke moves with the waves and people (at most 10 frames a second) and stops with them after 20 seconds without input; in Economy the
+plume stands still. Measured in the sim, a city at 40 of 200 health in view, seconds 4 to 19 after the last touch, then 25 to 40:
+
+| | Frames per second | Sprites rebuilt | After 20 s |
+|---|---|---|---|
+| Balanced, healthy city | 7.7 | never | 0 |
+| Balanced, burning | 7.3 before, 8.5 after | every frame, 0.2 ms | 0 |
+| Economy, burning, before | 5.7 | every frame, 0.3 ms | 0 |
+| Economy, burning, now | 5.8 | never | 0 |
 
 **What twelve units cost.** Balanced, all in view, software renderer of the sim, unit triangles only. The budget for detail (see above) is what keeps machines in line, so nothing had to be trimmed.
 

@@ -16,6 +16,7 @@ import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toStringSigned
 import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.components.feel.StatMemory
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onActivation
@@ -58,6 +59,8 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
 
         /** Remembered for the duration of one app run */
         var isExpanded = false
+
+        val statMemory = StatMemory()
     }
 
     init {
@@ -160,24 +163,24 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         val nextTurn = civInfo.stats.statsForNextTurn
         val happiness = civInfo.getHappiness()
         val happinessIcon = if (happiness < 0) "Malcontent" else "Happiness"
+        statMemory.startGame("${civInfo.gameInfo.gameId}/${civInfo.civID}")
+        fun stat(name: String, iconName: String, amount: Int, color: Color, format: (Int) -> String,
+                 vararg more: Actor, action: () -> Unit): Actor {
+            val icon = ImageGetter.getStatIcon(iconName)
+            val label = value(format(amount), color)
+            statMemory.show(name, amount, label, icon, format)
+            return entry(icon, label, *more, action = action)
+        }
         return listOf(
-            entry(
-                ImageGetter.getStatIcon("Gold"), value(civInfo.gold.tr(), goldColor),
-                detail(rate(nextTurn.gold), goldColor),
-                action = openOverview(EmpireOverviewCategories.Stats)
-            ),
-            entry(ImageGetter.getStatIcon("Science"), value(rate(nextTurn.science), scienceColor)) {
+            stat("Gold", "Gold", civInfo.gold, goldColor, { it.tr() }, detail(rate(nextTurn.gold), goldColor),
+                action = openOverview(EmpireOverviewCategories.Stats)),
+            stat("Science", "Science", nextTurn.science.roundToInt(), scienceColor, { rate(it.toFloat()) }) {
                 worldScreen.game.pushScreen { TechTreeScreen.create(worldScreen.selectedCiv) }
             },
-            entry(
-                ImageGetter.getStatIcon(happinessIcon),
-                value(happiness.tr(), if (happiness < 0) malcontentColor else happinessColor),
-                action = openOverview(EmpireOverviewCategories.Resources)
-            ),
-            entry(
-                ImageGetter.getStatIcon("Culture"), value(rate(nextTurn.culture), cultureColor),
-                action = ::openPolicies
-            ),
+            stat("Happiness", happinessIcon, happiness, if (happiness < 0) malcontentColor else happinessColor,
+                { it.tr() }, action = openOverview(EmpireOverviewCategories.Resources)),
+            stat("Culture", "Culture", nextTurn.culture.roundToInt(), cultureColor, { rate(it.toFloat()) },
+                action = ::openPolicies),
         )
     }
 

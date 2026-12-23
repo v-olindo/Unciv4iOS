@@ -490,6 +490,85 @@ def fletcher():
     return s.finish()
 
 
+def _tubes(s, z, y, n, turn, size=1.0):
+    """Bank of torpedo tubes"""
+    m = multiply(translation((0, y, z)), rotation(0, turn, 0))
+    for i in range(n):
+        x = (i - (n - 1) / 2) * 0.0175 * size
+        s.put(moved(tube((x, 0.004, -0.095 * size), (x, 0.004, 0.105 * size), 0.0078 * size, 0.0078 * size, 5 if s.far else 9), m), scale(s.color, 0.85)); s.fine(moved(tube((x, 0.004, 0.1052 * size), (x, 0.004, 0.1065 * size), 0.006 * size, 0.006 * size, 8), m), DARK)
+    s.fine(moved(box((0.0, 0.020, 0.0), 0.030 + 0.006 * n, 0.024, 0.036), m), scale(s.color, 0.8)); s.put(tube((0, y - 0.045, z), (0, y, z), 0.026, 0.026, 6 if s.far else 12), scale(s.color, 0.85))
+
+
+def _escort(color, deck, size, half, step, low, high, bow, seed, guns_, houses, funnels, tubes, mast, camouflage=None, rake=(0.14, 0.02), boats=(), flak=(), bridge=None):
+    """
+    Destroyer whose deck drops behind the bridge, at [step]. [half]: half its length, [low], [high], [bow]: heights of the decks.
+    [guns_]: (z, height or None for the deck, facing, barrels, size), [houses]: (z0, z1, height, half width), [funnels]: (z, height, half width, half length, rake), [tubes]: (z, y, how many, turn)
+    """
+    st = [(-half, 0.066, 0.078, 0.04, low), (-half * 0.82, 0.104, 0.112, -0.03, low - 0.003), (-0.40, 0.132, 0.134, -0.08, low), (step - 0.10, 0.134, 0.136, -0.08, low + 0.004), (step - 0.03, 0.132, 0.135, -0.08, low + 0.004), (step + 0.005, 0.130, 0.136, -0.08, high),
+          (step + 0.06, 0.126, 0.134, -0.08, high), (half * 0.52, 0.090, 0.112, -0.08, high + 0.016), (half * 0.80, 0.042, 0.070, -0.06, bow - 0.018), (half, 0.005, 0.016, -0.02, bow)]
+    s = Ship(st, color, deck, size, rake, seed=seed, camouflage=camouflage)
+    for i, (z, y, d, n, k) in enumerate(guns_):
+        y = y or s.deck(z)
+        s.mount(0, z, y + 0.004, d, n, k, 0.115)
+        if i == 0: guns.muzzle_flash(s.f, (0, y + 0.075, z + 0.16), 0.40, toward=(0, 0.2, 1))
+    for z0, z1, h, w in houses:
+        y = s.deck((z0 + z1) / 2) - 0.008
+        s.level(z0, z1, y, y + h, w, w * 0.62, 0.2)
+    z0, z1, w = bridge
+    y = high - 0.006
+    s.level(z0, z1, y, y + 0.070, w, w * 0.62, 0.25); s.level(z0 + 0.03, z1 - 0.02, y + 0.070, y + 0.125, w * 0.80, w * 0.55, 0.3); s.level(z0 + 0.05, z1 - 0.03, y + 0.125, y + 0.175, w * 0.68, w * 0.50, 0.35, windows=True)
+    s.director(z0 + 0.09, y + 0.175, 0.080)
+    for z, h, w, l, lean in funnels:
+        s.funnel(z, s.deck(z) - 0.004, h, w, l, lean)
+    for z, y, n, turn in tubes: _tubes(s, z, y, n, turn, 1.1)
+    z, foot, top, legs = mast
+    s.mast(z, foot, top, ((0.60, 0.17), (0.82, 0.09)), None if legs else 0.07, 0.0065, 0.036 if legs else 0.020, back=-0.02, flags=True)
+    for x in (-1, 1):
+        for z, d in boats: s.boat(x * d, z, s.deck(z) + 0.034, 0.100); s.line([(x * (d - 0.02), s.deck(z), z + 0.035), (x * (d - 0.012), s.deck(z) + 0.075, z + 0.035), (x * (d + 0.012), s.deck(z) + 0.078, z + 0.035)], 0.003); s.line([(x * (d - 0.02), s.deck(z), z - 0.035), (x * (d - 0.012), s.deck(z) + 0.075, z - 0.035), (x * (d + 0.012), s.deck(z) + 0.078, z - 0.035)], 0.003)
+        for z, y, d, n in flak: s.flak(x * d, z, y, x * 85, n, 0.022, 0.07)
+        for i in range(3): s.put(tube((x * 0.044 - 0.012, low + 0.016, -half + 0.12 - 0.030 * i), (x * 0.044 + 0.012, low + 0.016, -half + 0.12 - 0.030 * i), 0.0115, 0.0115, 5 if s.far else 10), (0.22, 0.25, 0.28))
+        for z in (-0.52, -0.64): s.fine(tube((x * 0.092, low, z), (x * 0.108, low + 0.026, z), 0.010, 0.011, 8), (0.24, 0.27, 0.30))
+        p = [s.at(x, z, t, 0.002) for z, t in ((half * 0.64, 0.36), (half * 0.64 + 0.085, 0.36), (half * 0.64 + 0.085, 0.70), (half * 0.64, 0.70))]
+        s.put(outward([flat(p[0], p[1], p[2]), flat(p[0], p[2], p[3])], (0, p[0][1], p[0][2])), WHITE, NATION1)
+    s.ensign(-half + 0.01, high=0.17, w=0.13, h=0.075); s.hands([(0.02, half * 0.80), (0.07, -0.46), (-0.07, 0.02), (0.08, -0.20), (-0.07, -half * 0.8), (0.05, -half * 0.86), (0.02, z1 - 0.05, high + 0.169), (-0.02, z1 - 0.045, high + 0.169)])
+    return s
+
+
+def zerstorer():
+    """Type 1936A: a twin turret on the forecastle, three single guns aft, two raked funnels with tall caps, eight torpedo tubes"""
+    s = _escort((0.52, 0.56, 0.58), (0.30, 0.32, 0.33), 1.08, 1.26, 0.22, 0.168, 0.232, 0.282, 11.0, [(-0.60, 0.250, 180, 1, 1.85), (-0.78, None, 180, 1, 1.85), (-0.98, None, 180, 1, 1.85)], [(-0.70, -0.44, 0.080, 0.060)],
+                [(0.135, 0.225, 0.036, 0.060, -0.030), (-0.185, 0.205, 0.034, 0.056, -0.030)], [(-0.035, 0.215, 4, 18), (-0.350, 0.215, 4, -16)], (0.215, 0.300, 0.740, False), camouflage=((0.36, 0.40, 0.44), 1.1), boats=((0.06, 0.112),), flak=((-0.26, 0.245, 0.076, 2),), bridge=(0.25, 0.47, 0.082))
+    s.turret(0.66, s.deck(0.66) + 0.012, 1, 2, 0.125, 0.046, 0.125, 0.044, 0.0066, 0.030, foot=0.02, ears=False)
+    return s.finish()
+
+
+def akizuki():
+    """Akizuki: eight long guns in four closed turrets, one trunked funnel, one bank of torpedo tubes"""
+    s = _escort((0.36, 0.40, 0.43), (0.46, 0.30, 0.22), 1.10, 1.32, 0.30, 0.170, 0.235, 0.300, 12.0, [], [(-0.88, -0.52, 0.085, 0.060)], [(0.075, 0.205, 0.040, 0.092, -0.055)], [(-0.205, 0.215, 4, 14)], (0.235, 0.300, 0.720, True), rake=(0.20, 0.03),
+                boats=((0.08, 0.112), (-0.09, 0.112)), flak=((-0.02, 0.255, 0.086, 3), (-0.36, 0.245, 0.076, 3)), bridge=(0.27, 0.47, 0.078))
+    for z, y, d, flash in ((0.80, s.deck(0.80) + 0.010, 1, True), (0.60, s.deck(0.60) + 0.066, 1, False), (-0.66, 0.262, -1, False), (-0.98, s.deck(-0.98) + 0.012, -1, True)): s.turret(z, y, d, 2, 0.115, 0.042, 0.105, 0.044, 0.0052, 0.028, foot=0.07, flash=flash, angle=12, ears=False)
+    s.mast(-0.44, 0.170, 0.520, ((0.75, 0.11),), None, 0.005, 0.024)
+    return s.finish()
+
+
+def tribal():
+    """Tribal class: four twin mounts behind open shields, a tall clipper bow, two funnels of different width, tripod mast"""
+    return _escort((0.55, 0.59, 0.62), (0.26, 0.29, 0.31), 1.08, 1.24, 0.12, 0.168, 0.235, 0.290, 13.0, [(0.78, None, 0, 2, 1.95), (0.58, 0.312, 0, 2, 1.95), (-0.60, 0.258, 180, 2, 1.95), (-0.88, None, 180, 2, 1.95)], [(0.46, 0.66, 0.072, 0.056), (-0.72, -0.46, 0.088, 0.060)],
+                   [(0.060, 0.215, 0.034, 0.062, -0.022), (-0.140, 0.180, 0.030, 0.042, -0.020)], [(-0.270, 0.215, 4, 12)], (0.190, 0.300, 0.720, True), camouflage=((0.33, 0.42, 0.50), 1.3), boats=((0.0, 0.112), (-0.06, 0.112)), flak=((-0.40, 0.245, 0.074, 4),), bridge=(0.24, 0.44, 0.078), rake=(0.17, 0.02)).finish()
+
+
+def gnevny():
+    """Gnevny class: four single guns behind shields, two thick funnels, six torpedo tubes, a short clear stern"""
+    return _escort((0.40, 0.46, 0.48), (0.34, 0.24, 0.20), 1.04, 1.18, 0.14, 0.166, 0.232, 0.280, 14.0, [(0.72, None, 0, 1, 2.0), (0.53, 0.302, 0, 1, 2.0), (-0.58, 0.252, 180, 1, 2.0), (-0.80, None, 180, 1, 2.0)], [(0.42, 0.60, 0.066, 0.054), (-0.70, -0.44, 0.084, 0.058)],
+                   [(0.085, 0.200, 0.040, 0.062, -0.020), (-0.170, 0.180, 0.038, 0.056, -0.020)], [(-0.045, 0.215, 3, 14), (-0.330, 0.215, 3, -14)], (0.165, 0.300, 0.680, True), boats=((0.0, 0.110),), flak=((-0.42, 0.240, 0.072, 1),), bridge=(0.21, 0.40, 0.074)).finish()
+
+
+def fantasque():
+    """Le Fantasque: the fastest of all, five single guns, two funnels far apart, nine torpedo tubes"""
+    return _escort((0.60, 0.63, 0.65), (0.33, 0.34, 0.34), 1.10, 1.31, 0.28, 0.168, 0.234, 0.284, 15.0, [(0.84, None, 0, 1, 2.0), (0.64, 0.306, 0, 1, 2.0), (-0.38, 0.262, 180, 1, 2.0), (-0.66, 0.262, 180, 1, 2.0), (-0.92, None, 180, 1, 2.0)], [(0.53, 0.71, 0.066, 0.054), (-0.76, -0.32, 0.094, 0.058)],
+                   [(0.205, 0.210, 0.036, 0.066, -0.026), (-0.215, 0.200, 0.036, 0.066, -0.026)], [(0.060, 0.215, 3, 16), (-0.085, 0.215, 3, -16)], (0.300, 0.300, 0.700, True), boats=((0.13, 0.112), (-0.14, 0.112)), flak=((-0.26, 0.240, 0.074, 2),), bridge=(0.33, 0.52, 0.076)).finish()
+
+
 def burke():
     """Guided-missile ship: steep faces with radar panels in the corners of the deckhouse, a raked mast, missile cells fore and aft, flight deck"""
     st = [(-1.30, 0.148, 0.160, 0.02, 0.180), (-1.00, 0.172, 0.180, -0.06, 0.180), (-0.40, 0.190, 0.198, -0.10, 0.182), (0.20, 0.180, 0.200, -0.10, 0.232), (0.60, 0.118, 0.166, -0.10, 0.252), (0.95, 0.055, 0.112, -0.08, 0.285), (1.14, 0.006, 0.030, -0.03, 0.312)]
@@ -549,10 +628,11 @@ def burke():
 
 # --- Carrier
 
-def essex():
-    """Fleet carrier: wooden flight deck over an open hangar, island with its funnel to starboard, guns in galleries along the edges, the air group ranged aft"""
+def essex(kind=''):
+    """Fleet carrier. Essex; Shokaku for Japan: pale deck that ends short of the bow, funnels bent down over the side, small bridge; Illustrious for England: closed sides, grey armoured deck with round ends, one large island. Wooden flight deck over an open hangar, island with its funnel to starboard, guns in galleries along the edges, the air group ranged aft"""
     st = [(-1.30, 0.085, 0.120, 0.03, 0.230), (-1.05, 0.128, 0.145, -0.05, 0.230), (-0.50, 0.158, 0.160, -0.10, 0.230), (0.20, 0.158, 0.162, -0.10, 0.230), (0.70, 0.098, 0.128, -0.10, 0.236), (1.02, 0.042, 0.086, -0.07, 0.250), (1.24, 0.006, 0.040, -0.03, 0.262)]
-    blue = (0.40, 0.46, 0.53)
+    japan, england = kind == 'japan', kind == 'england'
+    blue = (0.42, 0.46, 0.48) if japan else (0.52, 0.56, 0.59) if england else (0.40, 0.46, 0.53)
     s = Ship(st, blue, (0.25, 0.30, 0.36), 1.12, (0.12, 0.05), seed=7.0, guns_at=((0.30, 0.45),))
     y0, y1 = 0.312, 0.328
     # Hangar: walls with great openings, in which the shutters and struts are seen
@@ -560,18 +640,27 @@ def essex():
     for x in (-1, 1):
         for i in range(12):
             z = -1.02 + 0.165 * i
-            shut = i % 3 == 1
+            shut = i % 3 == 1 or england or japan and i % 3
             s.put(box((x * 0.140, 0.270, z), 0.016, 0.082, 0.150 if shut else 0.030)); s.fine(box((x * 0.1485, 0.270, z), 0.004, 0.070, 0.004), scale(blue, 0.7))
-    s.put(outward(skin([[(x * 0.08, 0.236, 1.12), (x * 0.115, 0.312, 1.18)] for x in (-1, 1)], None, False), (0, 0.27, 0)))
-    edge = [(-0.205, -1.32), (0.205, -1.32), (0.225, -1.20), (0.225, 0.95), (0.185, 1.30), (-0.185, 1.30), (-0.225, 0.95), (-0.225, -1.20)]
+    tip = 1.12 if japan else 1.30
+    if japan:
+        # The deck stands on pillars before the hangar
+        for x in (-1, 1): s.put(tube((x * 0.10, 0.236, 1.06), (x * 0.14, 0.314, 1.06), 0.007, 0.007, 7))
+    else: s.put(outward(skin([[(x * 0.08, 0.236, 1.12), (x * 0.115, 0.312, 1.18)] for x in (-1, 1)], None, False), (0, 0.27, 0)))
+    edge = [(-0.205, -1.32), (0.205, -1.32), (0.225, -1.20), (0.225, 0.95 if not japan else 0.80), (0.185 if not japan else 0.160, tip), (-0.185 if not japan else -0.160, tip), (-0.225, 0.95 if not japan else 0.80), (-0.225, -1.20)]
+    if england: edge = [(-0.120, -1.34), (0.120, -1.34), (0.200, -1.24), (0.225, -1.10), (0.225, 0.95), (0.170, 1.24), (0.090, 1.33), (-0.090, 1.33), (-0.170, 1.24), (-0.225, 0.95), (-0.225, -1.10), (-0.200, -1.24)]
     s.put(outward(skin([[(x * 0.97, y0, z) for x, z in edge], [(x, y1 - 0.004, z) for x, z in edge], [(x * 0.995, y1, z * 0.999) for x, z in edge]], caps=False), (0, 0.32, 0)))
     s.put([tuple((p, (0, -1, 0)) for p in ((0, y0, 0), b, a)) for a, b in zip([(x * 0.97, y0, z) for x, z in edge], [(x * 0.97, y0, z) for x, z in edge[1:] + edge[:1]])], scale(blue, 0.5))
     # Planks run across, stained blue and worn pale where the wheels run
-    wood, n = (0.27, 0.32, 0.37), 1 if s.far else 44
-    half = lambda z: float(np.interp(z, (-1.32, -1.20, 0.95, 1.30), (0.205, 0.225, 0.225, 0.185))) * 0.995
+    wood, n = (0.62, 0.52, 0.36) if japan else (0.38, 0.41, 0.42) if england else (0.27, 0.32, 0.37), 1 if s.far else 44
+    side = sorted((z, x) for x, z in edge if x > 0)
+    half = lambda z: float(np.interp(z, [p[0] for p in side], [p[1] for p in side])) * 0.995
+    back, length = side[0][0] + 0.001, side[-1][0] - side[0][0] - 0.002
+    ends = sorted({back, back + length, *(z for z, _ in side if back < z < back + length)}) if s.far else [back + length * i / n for i in range(n + 1)]
+    n = len(ends) - 1
     for i in range(n):
-        a, b = -1.319 + 2.618 * i / n, -1.319 + 2.618 * (i + 1) / n
-        k = (0.94, 1.04, 0.98, 1.07, 1.0)[i * 7 % 5]
+        a, b = ends[i], ends[i + 1]
+        k = (0.94, 1.04, 0.98, 1.07, 1.0)[i * 7 % 5] if not england else 1.0 + 0.02 * (i % 2)
         cuts = (-1, 1) if s.far else (-1, -0.34, 0.34, 1)
         for c0, c1 in zip(cuts, cuts[1:]):
             tone = scale(wood, k * (1.16 if c0 == -0.34 else 1.0))
@@ -579,13 +668,18 @@ def essex():
             s.put(outward([flat(p[0], p[1], p[2]), flat(p[0], p[2], p[3])], (0, -9, 0)), tone)
     mark = lambda x, z, w, l, c=(0.84, 0.85, 0.83), team=PLAIN, h=0.0012: s.put(box((x, y1 + h / 2, z), w, h, l), c, team)
     for i in range(5 if s.far else 13): mark(0, -1.18 + (2.36 / (5 if s.far else 13)) * (i + 0.5), 0.012, 1.2 / (5 if s.far else 13))
-    for x in (-0.155, 0.155): mark(x, -0.05, 0.0085, 2.30)
-    for z in (1.21, -1.24): mark(0, z, 0.34, 0.085, WHITE, NATION1, 0.0020)
+    for x in (-0.155, 0.155) if not england else (): mark(x, (back + tip) / 2 - 0.02, 0.0085, length * 0.88)
+    if japan:
+        # The sun on the bow, broad stripes astern
+        s.put(tube((0, y1, 0.95), (0, y1 + 0.0022, 0.95), 0.118, 0.118, 14 if s.far else 30), WHITE); s.put(tube((0, y1, 0.95), (0, y1 + 0.0030, 0.95), 0.102, 0.102, 14 if s.far else 30), WHITE, NATION1)
+        for i in range(7): mark((i - 3) * 0.056, -1.21, 0.026, 0.16, WHITE if i % 2 else (0.86, 0.86, 0.84), NATION1 if i % 2 else PLAIN, 0.0020)
+    else:
+        for z in (1.21, -1.24): mark(0, z, 0.34 if not england else 0.26, 0.085, WHITE, NATION1, 0.0020)
     for z in (0.58, -0.36):
         for d in (-0.070, 0.070): mark(0, z + d, 0.145, 0.0035, (0.12, 0.13, 0.14)); mark(d, z, 0.0035, 0.145, (0.12, 0.13, 0.14))
     for i in range(0 if s.far else 9): mark(0, -1.12 + 0.060 * i, 0.38, 0.0022, (0.10, 0.10, 0.11), h=0.0026)
     # Elevator over the port edge
-    s.put(box((0.265, y1 - 0.007, 0.06), 0.080, 0.012, 0.150), wood); s.fine(box((0.265, y1 - 0.040, 0.06), 0.004, 0.060, 0.150), scale(blue, 0.7))
+    if not japan and not england: s.put(box((0.265, y1 - 0.007, 0.06), 0.080, 0.012, 0.150), wood); s.fine(box((0.265, y1 - 0.040, 0.06), 0.004, 0.060, 0.150), scale(blue, 0.7))
     # Galleries
     for x in (-1, 1):
         for z, l in ((0.50, 0.42), (-0.50, 0.70), (-1.05, 0.24)):
@@ -598,15 +692,31 @@ def essex():
     s.flak(0.0, -1.29, 0.246, 180, 4, 0.028)
     # Island
     x = -0.185
-    for z, d in ((0.40, 0), (0.31, 0), (-0.17, 180), (-0.26, 180)): s.mount(x, z, y1 + (0.0 if z in (0.40, -0.26) else 0.036), d, 2, 1.0); s.put(tube((x, y1, z), (x, y1 + (0.002 if z in (0.40, -0.26) else 0.036), z), 0.022, 0.022, 8 if s.far else 12))
-    s.level(-0.10, 0.25, y1, 0.396, 0.036, 0.022, 0.2, x=x); s.level(-0.06, 0.23, 0.396, 0.446, 0.034, 0.022, 0.25, x=x, windows=True); s.level(0.08, 0.215, 0.446, 0.494, 0.034, 0.024, 0.35, x=x, windows=True)
-    s.funnel(-0.005, 0.440, 0.125, 0.026, 0.056, -0.010, x=x); s.director(0.170, 0.494, 0.060, x); s.director(-0.085, 0.396, 0.060, x, facing=-1)
-    for z, y in ((0.262, 0.420), (0.225, 0.462)): s.flak(x, z, y, 0, 4, 0.024, 0.03)
-    s.mast(0.075, 0.490, 0.790, ((0.45, 0.13), (0.72, 0.09)), 0.080, 0.0065, 0.022, x=x, flags=True); s.put(box((x + 0.0355, 0.372, 0.09), 0.003, 0.036, 0.060), WHITE, NATION1)
+    if japan:
+        s.level(0.30, 0.46, y1, 0.392, 0.032, 0.022, 0.25, x=x - 0.010, windows=True); s.level(0.32, 0.44, 0.392, 0.442, 0.028, 0.020, 0.3, x=x - 0.010, windows=True); s.director(0.375, 0.442, 0.055, x - 0.010, dish=False)
+        s.mast(0.300, 0.392, 0.640, ((0.55, 0.12), (0.80, 0.08)), None, 0.0060, 0.020, x=x - 0.010, flags=True); s.put(box((x + 0.0235, 0.368, 0.375), 0.003, 0.034, 0.050), WHITE, NATION1)
+        # Two funnels that blow downwards over the side
+        for z in (-0.02, 0.13):
+            path = [(-0.200, 0.270, z), (-0.262, 0.285, z), (-0.312, 0.262, z - 0.02), (-0.330, 0.205, z - 0.04)]
+            for a, b in zip(path, path[1:]): s.put(smooth(tube(a, b, 0.036, 0.036, 8 if s.far else 16)), blue)
+            s.put(tube(path[-1], (-0.331, 0.200, z - 0.041), 0.030, 0.030, 8 if s.far else 14), (0.03, 0.03, 0.03)); s.fine(tube((-0.326, 0.232, z - 0.03), (-0.330, 0.208, z - 0.039), 0.0375, 0.0375, 16, caps=False), BLACK)
+        for z in (0.62, -0.60, -0.78): s.mount(-0.262, z, 0.285, -70, 2, 1.0)
+    elif england:
+        s.level(-0.20, 0.33, y1, 0.392, 0.036, 0.022, 0.15, x=x); s.level(-0.05, 0.31, 0.392, 0.440, 0.034, 0.022, 0.2, x=x, windows=True); s.level(0.15, 0.29, 0.440, 0.488, 0.034, 0.024, 0.35, x=x, windows=True)
+        s.funnel(-0.030, 0.436, 0.135, 0.028, 0.070, 0.0, x=x); s.director(0.240, 0.488, 0.062, x); s.mast(0.110, 0.440, 0.780, ((0.45, 0.14), (0.70, 0.09)), 0.060, 0.0065, 0.026, x=x, flags=True); s.put(box((x + 0.0355, 0.368, 0.16), 0.003, 0.036, 0.060), WHITE, NATION1)
+        for z in (0.52, 0.62, -0.62, -0.72): s.mount(-0.246, z, 0.300, -80 if z > 0 else -100, 2, 1.1); s.mount(0.246, z, 0.300, 80 if z > 0 else 100, 2, 1.1)
+        for z in (0.40, -0.27): s.flak(x, z, y1 + 0.030, 0 if z > 0 else 180, 8 if not s.far else 2, 0.028, 0.03)
+    else:
+        for z, d in ((0.40, 0), (0.31, 0), (-0.17, 180), (-0.26, 180)): s.mount(x, z, y1 + (0.0 if z in (0.40, -0.26) else 0.036), d, 2, 1.0); s.put(tube((x, y1, z), (x, y1 + (0.002 if z in (0.40, -0.26) else 0.036), z), 0.022, 0.022, 8 if s.far else 12))
+        s.level(-0.10, 0.25, y1, 0.396, 0.036, 0.022, 0.2, x=x); s.level(-0.06, 0.23, 0.396, 0.446, 0.034, 0.022, 0.25, x=x, windows=True); s.level(0.08, 0.215, 0.446, 0.494, 0.034, 0.024, 0.35, x=x, windows=True)
+        s.funnel(-0.005, 0.440, 0.125, 0.026, 0.056, -0.010, x=x); s.director(0.170, 0.494, 0.060, x); s.director(-0.085, 0.396, 0.060, x, facing=-1)
+        for z, y in ((0.262, 0.420), (0.225, 0.462)): s.flak(x, z, y, 0, 4, 0.024, 0.03)
+        s.mast(0.075, 0.490, 0.790, ((0.45, 0.13), (0.72, 0.09)), 0.080, 0.0065, 0.022, x=x, flags=True); s.put(box((x + 0.0355, 0.372, 0.09), 0.003, 0.036, 0.060), WHITE, NATION1)
     # Air group: wings folded aft, two ready to go
     spots = [(-0.105, -1.10), (0.0, -1.13), (0.105, -1.10), (-0.105, -0.93), (0.0, -0.96), (0.105, -0.93), (-0.105, -0.76), (0.0, -0.79), (0.105, -0.76), (0.055, -0.60)]
-    for i, (px, pz) in enumerate(spots if not s.far else spots[::2]): s.aircraft(px, pz, y1, (-6, 0, 6)[i % 3], True, size=1.05)
-    for px, pz in ((0.045, -0.38), (-0.060, -0.22), (0.02, 0.62)): s.aircraft(px, pz, y1, 0, size=1.10)
+    paint = (0.24, 0.34, 0.24) if japan else (0.32, 0.36, 0.38) if england else (0.16, 0.22, 0.32)
+    for i, (px, pz) in enumerate(spots if not s.far else spots[::2]): s.aircraft(px, pz, y1, (-6, 0, 6)[i % 3], True, size=1.05, color=paint)
+    for px, pz in ((0.045, -0.38), (-0.060, -0.22), (0.02, 0.62)): s.aircraft(px, pz, y1, 0, size=1.10, color=paint)
     s.hands([(0.12, -0.45, y1), (-0.09, -0.40, y1), (0.12, -0.18, y1), (0.10, 0.60, y1), (-0.09, 0.66, y1), (0.14, 0.40, y1), (0.12, 0.95, y1), (-0.06, -0.62, y1)], ((0.16, 0.22, 0.34), (0.80, 0.66, 0.16), (0.24, 0.40, 0.22), (0.56, 0.16, 0.14)))
     s.ensign(-1.30, 0.23, high=0.15, w=0.12, h=0.07); guns.muzzle_flash(s.f, (0.30, 0.34, 0.80), 0.32, toward=(1, 0.35, 0))
     return s.finish()
@@ -624,6 +734,12 @@ def _boat(size, guns_at):
 def _volume(s, field, low, high, triangles, paint, step=0.010): s.f.sculpt(mesh(field, low, high, triangles // 4 if s.far else triangles, step), paint, bones='hull', material=PAINT)
 
 
+def _raked(z, rows):
+    """The stem leans forward"""
+    end = rows[-1][0]
+    return z - 0.16 * max(0.0, (z - end + 0.45) / 0.45) ** 2
+
+
 def type_vii():
     """Pressure hull with saddle tanks, slatted deck with rows of flood holes, 8.8 cm gun, tower with its open bridge and gun platform, wires from bow to stern"""
     grey, dark = (0.42, 0.46, 0.48), (0.20, 0.22, 0.24)
@@ -632,12 +748,12 @@ def type_vii():
     def paint(p, n):
         out, low = s.coat(p, n), np.clip((WATER + 0.030 - p[:, 1]) / 0.012, 0, 1)[:, None]
         return out * (1 - low) + np.array(dark) * low
-    body = melt(0.03, chain([(0, 0.030, -1.12, 0.020, 0.040), (0, 0.020, -0.85, 0.060, 0.070), (0, 0.010, -0.40, 0.092, 0.095), (0, 0.010, 0.35, 0.092, 0.095), (0, 0.025, 0.80, 0.062, 0.080), (0, 0.055, 1.10, 0.020, 0.075)]), *(ell((k * 0.082, 0.010, -0.02), 0.048, 0.062, 0.60) for k in (-1, 1)))
+    body = melt(0.03, chain([(0, 0.030, -1.12, 0.020, 0.040), (0, 0.020, -0.85, 0.060, 0.070), (0, 0.010, -0.40, 0.092, 0.095), (0, 0.010, 0.35, 0.092, 0.095), (0, 0.025, 0.80, 0.062, 0.080), (0, 0.050, 0.98, 0.020, 0.070)]), *(ell((k * 0.082, 0.010, -0.02), 0.048, 0.062, 0.60) for k in (-1, 1)))
     _volume(s, body, (-0.16, -0.11, -1.20), (0.16, 0.16, 1.20), 3400, paint, 0.0085)
     # Casing with the net cutter at the stem
     deck = [(-1.12, 0.010, 0.118), (-0.80, 0.040, 0.128), (-0.35, 0.052, 0.134), (0.35, 0.054, 0.140), (0.80, 0.040, 0.152), (1.12, 0.014, 0.170), (1.20, 0.004, 0.176)]
     rows = deck if s.far else _dense(deck)
-    s.put(outward(skin([[(-w, 0.05, z), (-w, y, z), (w, y, z), (w, 0.05, z)] for z, w, y in rows], close=False, caps=False), (0, 0.05, 0)), scale(grey, 0.92))
+    s.put(outward(skin([[(-w, 0.05, _raked(z, rows)), (-w, y, z), (w, y, z), (w, 0.05, _raked(z, rows))] for z, w, y in rows], close=False, caps=False), (0, 0.05, 0)), scale(grey, 0.92))
     s.put(outward(skin([[(-w * 0.86, y + 0.0015, z) for z, w, y in rows], [(w * 0.86, y + 0.0015, z) for z, w, y in rows]], None, False), (0, -9, 0)), (0.24, 0.22, 0.20))
     zs = [r[0] for r in rows]; at = lambda z, i: float(np.interp(z, zs, [r[i] for r in rows]))
     if not s.far:
@@ -669,6 +785,85 @@ def type_vii():
     s.ensign(-0.205, 0.238, high=0.12, w=0.095, h=0.055)
     s.hands([(0.022, 0.115, 0.250), (-0.024, 0.090, 0.250), (0.0, 0.140, 0.250), (0.016, -0.180, 0.241), (0.024, 0.36, at(0.36, 2)), (-0.026, 0.38, at(0.38, 2)), (0.0, 0.33, at(0.33, 2))], ((0.20, 0.22, 0.22), (0.30, 0.33, 0.32)))
     return s.finish()
+
+
+def _patrol(grey, half, beam, deck_y, tower, tower_h, gun, seed, dark=(0.18, 0.20, 0.22), saddle=0.8, extra=None, flat_=1.0, rear=True):
+    """Submarine of the 1940s. [half]: half its length, [tower]: (back, front) of the bridge, [gun]: z of the deck gun or None"""
+    s = _boat(1.10, ((0.30, 0.45),))
+    s.color, s.coat = grey, painted(grey, seed, 0.9)
+    def paint(p, n):
+        out, low = s.coat(p, n), np.clip((WATER + 0.026 - p[:, 1]) / 0.012, 0, 1)[:, None]
+        return out * (1 - low) + np.array(dark) * low
+    body = melt(0.03, chain([(0, 0.030, -half, 0.018, 0.036), (0, 0.020, -half * 0.76, 0.055, 0.066), (0, 0.010, -half * 0.36, beam, 0.095), (0, 0.010, half * 0.30, beam, 0.095), (0, 0.025, half * 0.70, beam * 0.70, 0.082), (0, 0.050, half * 0.86, 0.018, 0.066)]),
+                *(ell((k * beam * 0.86, 0.010, -0.02), beam * 0.5 * saddle, 0.060 * saddle, half * 0.52) for k in (-1, 1)))
+    _volume(s, body, (-0.17, -0.11, -half - 0.08), (0.17, 0.16, half + 0.08), 2600, paint, 0.0090)
+    deck = [(-half, 0.012, deck_y - 0.024), (-half * 0.70, 0.044 * flat_, deck_y - 0.010), (-0.30, 0.056 * flat_, deck_y), (0.35, 0.058 * flat_, deck_y + 0.004), (half * 0.72, 0.042 * flat_, deck_y + 0.016), (half, 0.014, deck_y + 0.034), (half + 0.07, 0.004, deck_y + 0.040)]
+    rows = deck if s.far else _dense(deck)
+    s.put(outward(skin([[(-w, 0.05, _raked(z, rows)), (-w, y, z), (w, y, z), (w, 0.05, _raked(z, rows))] for z, w, y in rows], close=False, caps=False), (0, 0.05, 0)), scale(grey, 0.93)); s.put(outward(skin([[(-w * 0.88, y + 0.0015, z) for z, w, y in rows], [(w * 0.88, y + 0.0015, z) for z, w, y in rows]], None, False), (0, -9, 0)), scale(dark, 1.15))
+    zs = [r[0] for r in rows]; at = lambda z, i: float(np.interp(z, zs, [r[i] for r in rows]))
+    if not s.far:
+        for i in range(44): z = -half * 0.88 + half * 1.76 * i / 43; s.put(box((0, at(z, 2) + 0.0022, z), at(z, 1) * 1.66, 0.0016, 0.013), scale(dark, 1.5))
+        for k in (-1, 1):
+            for i in range(34): z = -half * 0.84 + half * 1.66 * i / 33; s.put(box((k * (at(z, 1) + 0.0004), at(z, 2) - 0.017, z), 0.003, 0.007, 0.022), DARK)
+    y0, a, b = deck_y - 0.01, *tower
+    plan = [(-0.030, a), (0.030, a), (0.046, a + 0.05), (0.046, b - 0.07), (0.026, b - 0.010), (-0.026, b - 0.010), (-0.046, b - 0.07), (-0.046, a + 0.05)]
+    s.shape(plan, [(x * 0.92, (a + b) / 2 + (z - (a + b) / 2) * 0.97) for x, z in plan], y0, y0 + tower_h, roof=scale(dark, 1.3))
+    top = y0 + tower_h
+    rim = [(x * 0.95, top, z) for x, z in (plan[2:] if rear else plan[3:7])]
+    s.rail(rim, 0.026, scale(grey, 0.95))
+    for z, h, r_ in ((b - 0.13, 0.155, 0.0055), (b - 0.17, 0.125, 0.0065)): s.put(tube((0, top, z), (0, top + h, z), r_, r_ * 0.8, 5 if s.far else 8), (0.30, 0.31, 0.32)); s.fine(ball((0, top + h, z), r_ * 1.1, r_ * 1.2, r_ * 1.1, 7, 4), GLASS)
+    for k in (-1, 1):
+        s.put(box((k * 0.0465, y0 + tower_h * 0.62, (a + b) / 2), 0.004, 0.042, 0.062), WHITE, NATION1); s.put(box((k * 0.0475, y0 + tower_h * 0.62, (a + b) / 2), 0.004, 0.020, 0.028), WHITE, NATION2)
+        s.put(box((k * 0.075, 0.020, -half * 0.92), 0.13, 0.008, 0.070), dark); s.put(box((k * 0.085, 0.015, half * 0.86), 0.12, 0.008, 0.060), dark)
+    s.put(box((0, 0.02, -half - 0.01), 0.008, 0.13, 0.075), dark)
+    if gun is not None:
+        d = 1 if gun > b else -1
+        y = at(gun, 2)
+        s.put(tube((0, y, gun), (0, y + 0.042, gun), 0.020, 0.012, 7 if s.far else 12), GUNMETAL); s.put(box((0, y + 0.052, gun), 0.026, 0.020, 0.052), GUNMETAL); s.put(tube((0, y + 0.056, gun + d * 0.02), (0, y + 0.070, gun + d * 0.205), 0.0080, 0.0055, 5 if s.far else 9), GUNMETAL); guns.muzzle_flash(s.f, (0, y + 0.072, gun + d * 0.21), 0.34, toward=(0, 0.1, d))
+    for p, q in (((0, top + 0.03, b), (0, at(half, 2) + 0.012, half)), ((0, top + 0.03, a + 0.02), (0.0, at(-half, 2) + 0.012, -half + 0.03))): s.line([p, q], 0.0022, (0.20, 0.20, 0.21))
+    s.ensign(a + 0.005, top, high=0.11, w=0.095, h=0.055)
+    s.hands([(0.020, b - 0.05, top), (-0.020, b - 0.07, top), (0.0, b - 0.035, top)] + ([(0.024, gun - 0.05, at(gun, 2)), (-0.026, gun - 0.03, at(gun, 2))] if gun is not None else []), ((0.20, 0.22, 0.22), (0.30, 0.33, 0.32)))
+    if extra: extra(s, at, top)
+    return s.finish()
+
+
+def gato():
+    """Gato class: a long flat deck from end to end, periscope shears over an open bridge with guns before and behind"""
+    def shears(s, at, top):
+        for z in (0.035, 0.085): s.put(tube((0, top, z), (0, top + 0.075, z), 0.013, 0.010, 7 if s.far else 12), s.color); s.put(tube((0, top + 0.07, z), (0, top + 0.150, z), 0.0050, 0.0040, 6), (0.30, 0.31, 0.32))
+        s.fine(box((0, top + 0.055, 0.06), 0.018, 0.010, 0.070)); s.flak(0, -0.105, top - 0.028, 180, 1, 0.034, 0.05); s.flak(0, 0.205, top - 0.028, 0, 1, 0.030, 0.05)
+        m = multiply(translation((0, top + 0.115, -0.01)), rotation(0, 30, 0)); s.fine(moved(plate(ring_points(0.026, 0.013, 12), 0.003), m), scale(s.color, 0.8))
+    return _patrol((0.34, 0.38, 0.42), 1.24, 0.088, 0.150, (-0.07, 0.17), 0.092, -0.34, 21.0, flat_=1.12, extra=shears)
+
+
+def b1():
+    """Type B1: the largest of them, a round hangar runs forward from the tower to a catapult with a floatplane, gun behind the tower"""
+    def hangar(s, at, top):
+        y = at(0.3, 2)
+        s.put(smooth(tube((0, y + 0.030, 0.12), (0, y + 0.030, 0.36), 0.040, 0.038, 9 if s.far else 18)), s.color); s.put(ball((0, y + 0.030, 0.36), 0.038, 0.038, 0.020, 9 if s.far else 16, 5), scale(s.color, 0.92))
+        for x in (-0.014, 0.014): s.put(box((x, at(0.66, 2) + 0.006, 0.66), 0.005, 0.010, 0.46), scale(s.color, 0.75))
+        s.aircraft(0, 0.62, at(0.62, 2) + 0.030, 0, floats=True, color=(0.26, 0.34, 0.25), size=0.95)
+        s.line([(0.040, y, 0.50), (0.048, y + 0.085, 0.58), (0.0, y + 0.105, 0.66)], 0.0040)
+    return _patrol((0.27, 0.30, 0.32), 1.30, 0.092, 0.146, (-0.13, 0.15), 0.110, -0.36, 22.0, flat_=1.05, extra=hangar)
+
+
+def t_class():
+    """T class: bulging bow with tubes outside the hull, gun in a raised breastwork before the bridge"""
+    def bow(s, at, top):
+        s.put(smooth(outward(skin([[(w * cos(2 * pi * i / 12), y + h * sin(2 * pi * i / 12), z) for i in range(12)] for z, y, w, h in ((0.70, 0.120, 0.040, 0.030), (0.90, 0.135, 0.056, 0.048), (1.06, 0.142, 0.046, 0.044), (1.12, 0.142, 0.018, 0.020))]), (0, 0.135, 0.93))), s.color)
+        for x in (-0.022, 0.022): s.fine(tube((x, 0.140, 1.080), (x, 0.140, 1.098), 0.012, 0.012, 9), DARK)
+        y = at(0.26, 2)
+        s.put(tube((0, y, 0.255), (0, y + 0.050, 0.255), 0.052, 0.048, 9 if s.far else 18), s.color); s.put(tube((0, y + 0.050, 0.255), (0, y + 0.082, 0.255), 0.014, 0.010, 8), GUNMETAL); s.put(box((0, y + 0.092, 0.255), 0.040, 0.030, 0.044), scale(s.color, 0.85)); s.put(tube((0, y + 0.094, 0.27), (0, y + 0.106, 0.43), 0.0078, 0.0055, 8), GUNMETAL)
+        guns.muzzle_flash(s.f, (0, y + 0.108, 0.44), 0.34)
+    return _patrol((0.30, 0.37, 0.40), 1.10, 0.096, 0.136, (-0.10, 0.16), 0.125, None, 23.0, extra=bow)
+
+
+def stalinets():
+    """Soviet S class: high rounded tower with a small gun on its step, 100 mm gun close before it, net cutter"""
+    def step(s, at, top):
+        s.flak(0, -0.135, top - 0.040, 180, 1, 0.036, 0.09); y = at(1.0, 2)
+        for i in range(4): s.fine(box((0, y + 0.022 + 0.007 * i, 1.12 - 0.020 * i), 0.004, 0.009, 0.012), (0.2, 0.2, 0.2))
+    return _patrol((0.33, 0.40, 0.40), 1.14, 0.090, 0.136, (-0.08, 0.16), 0.128, 0.32, 24.0, dark=(0.24, 0.14, 0.12), extra=step)
 
 
 def ohio():

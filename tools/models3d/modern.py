@@ -189,10 +189,10 @@ def battleship(kind=''):
     return f, WHOLE
 
 
-def destroyer():
+def destroyer(kind=''):
     if geometry.LEVEL:
         import real_navy
-        return real_navy.real('fletcher')
+        return real_navy.real({'-Germany': 'zerstorer', '-Japan': 'akizuki', '-England': 'tribal', '-Russia': 'gnevny', '-France': 'fantasque'}.get(kind, 'fletcher'))
     f = _warship(1.08)
     st = [(-1.14, 0.07, 0.02, 0.23), (-0.90, 0.15, -0.05, 0.22), (-0.36, 0.185, -0.09, 0.22), (0.30, 0.175, -0.09, 0.24), (0.36, 0.170, -0.09, 0.34), (0.80, 0.105, -0.06, 0.37), (1.16, 0.015, 0.06, 0.42)]
     ships.steel_hull(f, st, SEA_GREY, (0.40, 0.42, 0.42))
@@ -221,11 +221,11 @@ def _submarine(color, st, size=1.06):
     return f
 
 
-def submarine():
+def submarine(kind=''):
     """Type VII or Gato: slim casing, conning tower, deck gun"""
     if geometry.LEVEL:
         import real_navy
-        return real_navy.real('type_vii')
+        return real_navy.real({'-America': 'gato', '-Japan': 'b1', '-England': 't_class', '-Russia': 'stalinets'}.get(kind, 'type_vii'))
     f = Figure(ship(rowlock=(0.2, 0.1), crew_at=(0, 0.33, 0.06), crew_size=0.17, sail_at=(0, 0.3, 0), guns=[(0.30, 0.45)]), 1.06)
     f.broadside = f.painted = True
     grey = (0.38, 0.42, 0.45)
@@ -249,11 +249,11 @@ def submarine():
     return f, WHOLE
 
 
-def carrier():
+def carrier(kind=''):
     """Fleet carrier: flight deck from end to end, island to starboard, aircraft ranged aft"""
     if geometry.LEVEL:
         import real_navy
-        return real_navy.real('essex')
+        return real_navy.real('essex', {'-Japan': 'japan', '-England': 'england'}.get(kind, ''))
     f = _warship(1.16, (0.16, 0.42, 0.5))
     st = [(-1.26, 0.13, 0.02, 0.30), (-0.98, 0.21, -0.06, 0.30), (-0.40, 0.26, -0.12, 0.30), (0.36, 0.25, -0.12, 0.30), (0.88, 0.15, -0.08, 0.31), (1.22, 0.03, 0.06, 0.33)]
     ships.steel_hull(f, st)
@@ -320,5 +320,8 @@ UNITS = {
     'Submarine': submarine, 'Carrier': carrier, 'Destroyer': destroyer,
 }
 for _key in ('', '-America', '-Germany', '-Japan', '-England'): UNITS['Battleship' + _key] = lambda key=_key: battleship(key)
+for _key in ('-America', '-Germany', '-Japan', '-England', '-Russia', '-France'): UNITS['Destroyer' + _key] = lambda key=_key: destroyer(key)
+for _key in ('-America', '-Japan', '-England', '-Russia'): UNITS['Submarine' + _key] = lambda key=_key: submarine(key)
+for _key in ('-Japan', '-England'): UNITS['Carrier' + _key] = lambda key=_key: carrier(key)
 for _key in GREAT_WAR: UNITS['Great War Infantry' + _key] = lambda key=_key: great_war_infantry(key)
 for _key in SECOND_WAR: UNITS['Infantry' + _key] = lambda key=_key: infantry(key)
