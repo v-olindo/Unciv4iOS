@@ -744,6 +744,7 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
                 else -> 0f
             }
             addModifier(modifierType, modifierValue)
+            AggressiveWorld.limit(this, modifierType)
         }
     }
 
@@ -796,6 +797,7 @@ class DiplomacyManager() : IsPartOfGameInfoSerialization {
                 else -> 0f
             }
             addModifier(modifierType, modifierValue)
+            AggressiveWorld.limit(this, modifierType)
         }
     }
 

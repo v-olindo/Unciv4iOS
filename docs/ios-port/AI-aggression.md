@@ -1,6 +1,6 @@
 # Why the AI world is so peaceful on big maps
 
-Investigation only (playtest 11, item 8). **No AI behaviour was changed.** The diplomacy and war code involved
+Playtest 11, item 8. **By default no AI behaviour is changed**; option 1 below exists as a game option that is off. The diplomacy and war code involved
 is upstream Unciv's: the fork has no commits in it.
 
 ## What the playtest save shows (turn 281, Huge, 20 majors, 30 city-states, Quick, Prince)
@@ -49,10 +49,23 @@ The unchanged numbers match the playtest (0-2 wars at each check).
 The option would be a new field in `GameParameters` (older saves read it as off), and the two places above and
 `MotivationToAttackAutomation` would read it.
 
+## The "Aggressive World" game option (help text source)
+
+Under New game → Advanced settings, **off** unless chosen; saved with the game, so it cannot change mid-game.
+In short: *The computer players go to war far more often.*
+
+It does exactly the third row of the table above, and no more:
+the opinion bonus for "declared friendship with our allies" stops at 15, the one for "signed a defensive pact
+with our ally" at 10, and war against another major civ gets +20 motivation (the human included).
+Expect: first wars before turn 100, about four times the wars in the mid game, more than twice the cities
+changing hands late, some civs wiped out, and longer replays at turn start. Code:
+`logic/civilization/diplomacy/AggressiveWorld.kt`.
+
 ## Crash found while measuring (unchanged game logic)
 
 Seed 23, between turns 200 and 225, in `GameInfo.nextTurn`:
 `IllegalStateException: Unit Companion Cavalry of Greece ... (Ocean; Settler, Catapult) can't be put in tile,
 reason: TileIsNotEmpty`, from `NextTurnAutomation.automateSettlerEscorting` →
 `UnitMovement.swapMoveToTile`. The unit being swapped with does not leave the tile, and putting the escort
-there throws. In a real game this would interrupt Next Turn. Upstream code. Seen once in 10 games.
+there throws. In a real game this would interrupt Next Turn. Upstream code. Seen once in 10 games. **Fixed since**: the swap is called off, and a failure in one unit's
+automation no longer ends the turn.
