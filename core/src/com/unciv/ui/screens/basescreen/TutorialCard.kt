@@ -3,7 +3,6 @@ package com.unciv.ui.screens.basescreen
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.utils.Timer
 import com.badlogic.gdx.utils.Align
 import com.unciv.Constants
 import com.unciv.models.translations.tr
@@ -77,23 +76,31 @@ class TutorialCard(
 
     // Not an Action: a waiting action makes the screen redraw all the time, and rendering is on demand.
     // A Timer costs no frames until it fires.
-    private val countdown = object : Timer.Task() {
-        override fun run() {
+    private val countdown = ScreenTimer({ screen.game.screen === screen }) {
+        when {
+            screen.game.screen !== screen -> null // left behind: see act
             // Don't run out while hidden, try again later
-            if (screen.hasOpenPopups() || !isVisible) Timer.schedule(this, secondsShown)
-            else dismiss()
+            screen.hasOpenPopups() || !isVisible -> secondsShown
+            else -> {
+                dismiss()
+                null
+            }
         }
     }
+
+    /** The screen was replaced */
+    fun dispose() = countdown.dispose()
 
     override fun setStage(stage: Stage?) {
         super.setStage(stage)
         countdown.cancel()
-        if (stage != null) Timer.schedule(countdown, secondsShown)
+        if (stage != null) countdown.schedule(secondsShown)
     }
 
     /** Follows what's around it, on whatever frames are drawn anyway */
     override fun act(delta: Float) {
         super.act(delta)
+        countdown.schedule(secondsShown) // back from another screen
         if (screen !is WorldScreen) return seen()
         // The action bar comes and goes with the selection
         screen.getTutorialCardPosition(width).let { setPosition(it.x, it.y) }

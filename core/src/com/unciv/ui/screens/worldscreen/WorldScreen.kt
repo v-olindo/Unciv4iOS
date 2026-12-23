@@ -62,6 +62,7 @@ import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.popups.hasOpenPopups
 import com.unciv.ui.popups.options.OptionsPopupPages
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.TutorialCard
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.devconsole.DevConsolePopup
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
@@ -369,6 +370,8 @@ class WorldScreen(
 
     override fun dispose() {
         resizeDeferTimer?.cancel()
+        notificationColumn?.dispose()
+        for (card in stage.actors.filterIsInstance<TutorialCard>()) card.dispose()
         events.stopReceiving()
         statusButtons.dispose()
         mapHolder.map3d?.dispose()

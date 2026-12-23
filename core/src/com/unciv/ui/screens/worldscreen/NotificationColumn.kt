@@ -12,7 +12,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.TimeUtils
-import com.badlogic.gdx.utils.Timer
 import com.unciv.ui.components.feel.Appear
 import com.unciv.logic.civilization.Notification
 import com.unciv.models.translations.tr
@@ -23,6 +22,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.ScreenTimer
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -74,6 +74,9 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         worldScreen.shouldUpdate = true
     }
     private val iconButtons = HashSet<Actor>()
+    private val announcedAt = IdentityHashMap<Notification, Long>()
+    // A Timer, not an Action: actions would keep the screen rendering while they wait
+    private val countdown = ScreenTimer({ worldScreen.game.screen === worldScreen }, ::countDown)
     private val clock = AnnouncementClock((secondsAnnounced * 1000).toLong())
 
     init {
@@ -123,18 +126,28 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
 
     private fun announce(notification: Notification) {
         announcing.add(notification)
-        val announcedAt = TimeUtils.millis()
-        // A Timer, not an Action: actions would keep the screen rendering while they wait
-        Timer.schedule(object : Timer.Task() {
-            override fun run() {
-                if (notification !in announcing) return
-                val now = TimeUtils.millis()
-                clock.observe(isCovered(), now)
-                val left = clock.millisLeft(announcedAt, now)
-                if (left <= 0) collapse(notification)
-                else Timer.schedule(this, left / 1000f)
-            }
-        }, secondsAnnounced)
+        announcedAt[notification] = TimeUtils.millis()
+        countdown.schedule(secondsAnnounced)
+    }
+
+    /** Closes the texts whose time is up. @return seconds until the next one is due */
+    private fun countDown(): Float? {
+        val now = TimeUtils.millis()
+        clock.observe(isCovered(), now)
+        for (notification in announcing.toList())
+            if (clock.millisLeft(announcedAt[notification] ?: 0L, now) <= 0) collapse(notification)
+        return nextDue(now)
+    }
+
+    private fun nextDue(now: Long): Float? =
+        announcing.minOfOrNull { clock.millisLeft(announcedAt[it] ?: 0L, now) }
+            ?.let { it.coerceAtLeast(100L) / 1000f }
+
+    /** The screen was replaced */
+    fun dispose() {
+        countdown.dispose()
+        announcing.clear()
+        announcedAt.clear()
     }
 
     /** Icons that sit on a city's banner turn translucent, so the banner can be read */
@@ -162,7 +175,10 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             holding = isHolding
             worldScreen.shouldUpdate = true
         }
-        clock.observe(isCovered(), TimeUtils.millis())
+        val now = TimeUtils.millis()
+        clock.observe(isCovered(), now)
+        // Back from another screen, where the wait ended
+        if (!countdown.isScheduled) nextDue(now)?.let { countdown.schedule(it) }
     }
 
     private fun collapse(notification: Notification) {
