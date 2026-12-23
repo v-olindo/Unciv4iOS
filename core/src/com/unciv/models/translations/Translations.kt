@@ -438,9 +438,16 @@ private fun String.translatePlaceholders(language: String, hideIcons: Boolean): 
             termsInMessage[i].tr(hideIcons)
         )
     }
+    // "a [8]-turn Golden Age" is said "an 8-turn"
+    if (language == Constants.english) return languageSpecificPlaceholder.fixEnglishArticle()
     return languageSpecificPlaceholder      // every component is already translated
 }
 
+
+private val aBeforeVowelNumber = Regex("\\b([Aa]) (?=(8[0-9]*|11|18)(?![0-9]))")
+
+@Pure
+fun String.fixEnglishArticle() = aBeforeVowelNumber.replace(this, "$1n ")
 
 /** No brackets of any kind, just a single word */
 @Readonly

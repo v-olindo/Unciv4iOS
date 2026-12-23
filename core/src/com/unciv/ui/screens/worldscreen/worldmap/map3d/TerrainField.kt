@@ -48,7 +48,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val seed = 200 + ((r * 97 + g * 193 + b * 389).toInt() and 63)
     }
 
-    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Crater, Island, Plinth, Reef }
+    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Crater, Island, Plinth, Reef, Blast }
 
     private val looks = arrayOfNulls<Look>(grid.size)
     private val reliefs = Array(grid.size) { Relief.Flat }
@@ -59,6 +59,12 @@ class TerrainField(private val grid: HexGrid3D) {
     private val isLevel = BooleanArray(grid.size)
     /** Whether any neighbour looks different */
     private val isMixed = BooleanArray(grid.size)
+
+    /** Cuts and banks. Whoever sets or changes it says which tiles have to be built again. */
+    var groundworks: Groundworks? = null
+    /** Goes up with every change of the land itself */
+    var version = 0
+        private set
 
     // Frequencies are nudged so that a whole number of noise cells fits around a wrapping world
     private val warpNoise = PeriodicNoise(0.9f)
@@ -92,14 +98,38 @@ class TerrainField(private val grid: HexGrid3D) {
             any = true
             onChanged(i)
         }
-        if (any) for (i in 0 until grid.size) readSurroundings(i)
+        if (any) {
+            for (i in 0 until grid.size) readSurroundings(i)
+            version++
+        }
     }
 
     private fun signature(tile: Tile, isFarmed: Boolean): Int {
         var hash = tile.baseTerrain.hashCode()
         for (feature in tile.terrainFeatures) hash = hash * 31 + feature.hashCode()
         hash = hash * 31 + tile.naturalWonder.hashCode()
+        if (hasFallout(tile) || tile.isCityCenter()) hash = hash * 31 + (if (isGroundZero(tile)) 2 else 0) + (if (isBesideFallout(tile)) 1 else 0)
         return hash * 16 + (if (isFarmed) 8 else 0) + (if (tile.hasBottomLeftRiver) 1 else 0) + (if (tile.hasBottomRiver) 2 else 0) + (if (tile.hasBottomRightRiver) 4 else 0)
+    }
+
+    private fun hasFallout(tile: Tile) = FALLOUT in tile.terrainFeatures
+    private fun falloutAround(tile: Tile) = tile.neighbors.count { hasFallout(it) }
+    /** A city that was hit, going by the land around it. It has no fallout itself. */
+    fun isBesideFallout(tile: Tile) = falloutAround(tile) >= 2
+
+    fun isBesideFallout(tile: Int) = isBesideFallout(grid.tileMap.tileList[tile])
+    fun isGroundZero(tile: Int) = isGroundZero(grid.tileMap.tileList[tile])
+
+    /** Where the bomb came down. Nobody keeps a record of that, so it is the tile with the most fallout around it, if it is not a city. */
+    fun isGroundZero(tile: Tile): Boolean {
+        if (!hasFallout(tile)) return false
+        val here = falloutAround(tile)
+        if (here < 2) return false
+        return tile.neighbors.none { other ->
+            if (!hasFallout(other) && !other.isCityCenter()) return@none false
+            val there = falloutAround(other)
+            there > here || there == here && (other.isCityCenter() || other.zeroBasedIndex < tile.zeroBasedIndex)
+        }
     }
 
     private fun readTile(tile: Tile, isFarmed: Boolean) {
@@ -149,6 +179,7 @@ class TerrainField(private val grid: HexGrid3D) {
             tile.isWater -> Relief.Coast
             tile.naturalWonder != null -> Relief.Plinth // for a model or sprite to stand on
             tile.baseTerrain == Constants.mountain -> Relief.Mountain
+            isGroundZero(tile) && !tile.isAdjacentToRiver() -> Relief.Blast
             Constants.hill in features -> Relief.Hill
             OASIS in features -> Relief.Oasis
             MARSH in features -> Relief.Marsh
@@ -171,16 +202,23 @@ class TerrainField(private val grid: HexGrid3D) {
         }
         val features = tile.terrainFeatures
         return when {
+            FALLOUT in features -> burnt(base, 0.94f)
+            tile.isCityCenter() && isBesideFallout(tile) -> burnt(base, 0.70f)
             Constants.jungle in features -> tint(base, 0.15f, 0.30f, 0.10f, 0.75f)
             Constants.forest in features && base !== LOOKS[Constants.tundra] -> tint(base, 0.20f, 0.32f, 0.13f, 0.60f)
             Constants.forest in features -> tint(base, 0.27f, 0.32f, 0.22f, 0.50f)
             MARSH in features -> tint(base, 0.25f, 0.32f, 0.16f, 0.65f)
             FLOOD_PLAINS in features -> tint(base, 0.42f, 0.55f, 0.20f, 0.75f)
             OASIS in features -> tint(base, 0.36f, 0.56f, 0.20f, 0.55f)
-            "Fallout" in features -> tint(base, 0.40f, 0.42f, 0.22f, 0.60f)
             else -> base
         }
     }
+
+    /** Ash and bare, scorched soil */
+    private fun burnt(look: Look, amount: Float) = Look(
+        mix(look.r, 0.235f, amount), mix(look.g, 0.215f, amount), mix(look.b, 0.185f, amount),
+        look.grass * (1 - amount), mix(look.sand, 0.45f, amount), mix(look.rock, 0.30f, amount), look.snow * (1 - amount)
+    )
 
     private fun tint(look: Look, r: Float, g: Float, b: Float, amount: Float) = Look(
         mix(look.r, r, amount), mix(look.g, g, amount), mix(look.b, b, amount),
@@ -219,7 +257,7 @@ class TerrainField(private val grid: HexGrid3D) {
         else -> false
     }
 
-    private fun isRocky(tile: Int) = reliefs[tile] == Relief.Mountain || reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
+    private fun isRocky(tile: Int) = reliefs[tile] == Relief.Mountain || reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater || reliefs[tile] == Relief.Blast
 
     /** Partly under water, or crossed by a river */
     private fun isWet(tile: Int) = rivers[tile] != 0 || when (reliefs[tile]) {
@@ -228,7 +266,7 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     /** Whether its ground has shapes that the gentle pattern of [TerrainChunkBuilder] would lose even at the usual distance */
-    fun needsAllPoints(tile: Int) = isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
+    fun needsAllPoints(tile: Int) = groundworks?.isNear(tile) == true || isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
 
     /** Water with no land next to it */
     fun isOpenSea(tile: Int) = isWater(tile) && (0 until 6).all { k -> grid.neighbors[tile * 6 + k].let { it < 0 || isWater(it) } }
@@ -256,6 +294,12 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Height of whatever is visible here: land, or the water surface */
     fun surfaceHeight(tile: Int, x: Float, z: Float, sample: Sample): Float {
         sample(tile, x, z, sample, heightOnly = true)
+        return max(0f, sample.height)
+    }
+
+    /** Height of the land, or of the water, before anybody has dug there */
+    fun naturalHeight(tile: Int, x: Float, z: Float, sample: Sample): Float {
+        sampleNature(tile, x, z, sample, heightOnly = true)
         return max(0f, sample.height)
     }
 
@@ -287,6 +331,12 @@ class TerrainField(private val grid: HexGrid3D) {
      *  @param x In the same wrap period as the tile's own position
      */
     fun sample(tile: Int, x: Float, z: Float, out: Sample, heightOnly: Boolean = false) {
+        sampleNature(tile, x, z, out, heightOnly)
+        val works = groundworks ?: return
+        if (works.isNear(tile)) works.shape(tile, x - grid.x[tile], z - grid.z[tile], out, heightOnly)
+    }
+
+    private fun sampleNature(tile: Int, x: Float, z: Float, out: Sample, heightOnly: Boolean) {
         val localX = x - grid.x[tile]
         val localZ = z - grid.z[tile]
 
@@ -425,6 +475,8 @@ class TerrainField(private val grid: HexGrid3D) {
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
         Relief.Plinth -> 0.14f
         Relief.Crater -> 0.14f + 0.40f * smoothStep(if (distance < 0.66f) 0.50f else 0.28f, 0.03f, abs(distance - 0.66f)) - 0.08f * smoothStep(0.5f, 0.2f, distance) + 0.05f * fineNoise(x, z, 33)
+        // A bowl with a rim of what was thrown out of it. Not below the sea, or it would be a pond.
+        Relief.Blast -> mix(0.05f, 0.20f, smoothStep(0.14f, 0.50f, distance)) + 0.22f * smoothStep(0.24f, 0.02f, abs(distance + 0.14f * (fineNoise(x, z, 56) - 0.5f) - 0.58f)) + 0.03f * gullyNoise(x, z, 57)
         // Sandbanks and deeper channels
         Relief.Coast -> -0.09f - 0.15f * smoothStep(0.25f, 0.75f, hillNoise(x, z, 26)) - 0.17f * smoothStep(0.40f, 0.80f, warpNoise(x, z, 27))
         Relief.Ocean -> -0.50f - 0.20f * hillNoise(x, z, 40)
@@ -475,6 +527,7 @@ class TerrainField(private val grid: HexGrid3D) {
         const val ATOLL = "Atoll"
         const val OASIS = "Oasis"
         const val MARSH = "Marsh"
+        const val FALLOUT = "Fallout"
         const val FLOOD_PLAINS = "Flood plains"
 
         private const val MEANDER = 0.55f

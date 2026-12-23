@@ -21,6 +21,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
 import com.unciv.ui.screens.worldscreen.moments.MomentSetting
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkScreen
 import com.unciv.utils.Display
 import com.unciv.utils.ScreenMode
@@ -31,6 +32,26 @@ internal class DisplayTab(
 ): OptionsPopupTab(optionsPopup) {
     override fun lateInitialize() {
         defaults().pad(2.5f)
+
+        // First on the tab: the choice that changes the most
+        addHeader("3D map")
+
+        addCheckbox("3D map", settings::map3d) { reloadWorldAndOptions() }
+        if (settings.map3d && Map3DView.isGivenUp) {
+            addRowLabel("3D is off for now, as something went wrong")
+            val button = "Try 3D again".toTextButton()
+            button.onClick {
+                button.disable()
+                Map3DView.tryAgain()
+                reloadWorldAndOptions()
+            }
+            add(button).pad(10f).row()
+        }
+        addSelectBox("3D map quality", settings::map3dQuality, GameSettings.Map3DQuality.entries)
+        addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
+            settings.map3dAmbientFps = if (it) 10 else 0
+        }
+        addBenchmarkButton()
 
         addHeader("Screen")
 
@@ -120,12 +141,6 @@ internal class DisplayTab(
 
         addCheckbox("Animate Unit movement button", settings::unitMovementButtonAnimation)
         addCheckbox("Animate Unit actions menu", settings::unitActionsTableAnimation)
-        addCheckbox("3D map", settings::map3d) { reloadWorldAndOptions() }
-        addSelectBox("3D map quality", settings::map3dQuality, GameSettings.Map3DQuality.entries)
-        addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
-            settings.map3dAmbientFps = if (it) 10 else 0
-        }
-        addBenchmarkButton()
 
         super.lateInitialize()
     }

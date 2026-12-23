@@ -208,6 +208,7 @@ class AlertToast private constructor(private val messages: List<String>) : Table
             toast.pack()
             toast.place(worldScreen)
             stage.addActor(toast)
+            toast.moveJustBelow(worldScreen.battleTable) // Cards and their buttons stay on top
             worldScreen.shouldUpdate = true // notification texts make room
         }
     }

@@ -44,8 +44,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
     }
 
     init {
-        // Don't let taps between the slots reach the map
-        touchable = Touchable.enabled
+        // An empty slot is nothing to see, so the map there stays tappable
+        touchable = Touchable.childrenOnly
         defaults().size(slotWidth, slotHeight).pad(slotPad)
     }
 
@@ -76,9 +76,13 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         pack()
     }
 
-    private fun getEmptySlot() = Table().apply {
-        background = BaseScreen.skinStrings.getUiBackground("WorldScreen/UnitTable", tintColor = Color.DARK_GRAY)
-        color.a = 0.35f
+    /** Holds the place, so the other buttons don't move from one unit to the next */
+    private fun getEmptySlot() = Table()
+
+    /** Solid like its neighbours, so it doesn't melt into the map: only what is on it is faded */
+    private fun dim(button: Button, reason: String) {
+        button.dimWithReason(reason, alpha = 1f)
+        for (child in button.children) child.color.a = 0.4f
     }
 
     private fun getButton(icon: Actor, text: String, isPrimary: Boolean): Button {
@@ -109,7 +113,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         val reason = UnavailableReason.forAction(unit, action)
         // The highlight says "you can do this now", and its dark text is unreadable when dimmed
         val button = getButton(action.getIcon(), shortTitle(action), isSignature && reason == null)
-        if (reason != null) button.dimWithReason(reason)
+        if (reason != null) dim(button, reason)
         else button.onActivation(action.uncivSound) { performUnitAction(worldScreen, unit, action) }
         if (reason == null) keyShortcuts.add(action.type.binding) { performUnitAction(worldScreen, unit, action) }
         return button
@@ -133,7 +137,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
 
     private fun getMoreButton(unit: MapUnit, slots: ActionSlots): Button {
         val button = getButton(ImageGetter.getImage("OtherIcons/ArrowRight"), "More", false)
-        if (slots.more.isEmpty() && slots.destructive.isEmpty()) button.dimWithReason("No other actions")
+        if (slots.more.isEmpty() && slots.destructive.isEmpty()) dim(button, "No other actions")
         else button.onActivation { openSheet(unit, slots) }
         return button
     }

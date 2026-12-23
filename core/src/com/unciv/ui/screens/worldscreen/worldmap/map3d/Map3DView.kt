@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
@@ -917,6 +918,8 @@ internal class Map3DView(
     }
 
     private fun drawFrame(batch: Batch) {
+        // By now the first complete picture has been shown, and the driver has survived it
+        if (isBuilt && !scene.isOpening) guard.running()
         // Frames may be far apart when rendering on demand; animations should not jump
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         val isInCloseUp = advanceCloseUp(delta)
@@ -1232,8 +1235,7 @@ internal class Map3DView(
     }
 
     /** Until the next update, which begins with [clearRanges] */
-    fun addBlastRange(tileView: TileView) = scene.ranges.add(RangeRings.Kind.Blast, grid.indexOf(tileView))
-    fun addRange(tileView: TileView, isStrike: Boolean) = scene.ranges.add(if (isStrike) RangeRings.Kind.Strike else RangeRings.Kind.Rebase, grid.indexOf(tileView))
+    fun addRange(tileView: TileView, kind: RangeRings.Kind) = scene.ranges.add(kind, grid.indexOf(tileView))
     fun clearRanges() = scene.ranges.clear()
 
     private fun updateTileColors() {
@@ -1565,7 +1567,7 @@ internal class Map3DView(
         }
         scene.forEachCityInView { life, offsetX ->
             if (!life.isEmpty && scene.isInView(life.tile))
-                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness)
+                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness, effectScale)
         }
     }
 
@@ -2545,9 +2547,63 @@ internal class Map3DView(
         private const val ECONOMY_DETAIL_ZOOM = 1.8f
         private const val ECONOMY_RENDER_SCALE = 0.75f
 
+        private const val GUARD_FILE = "Map3DStart.txt"
+        /** On a computer games are ended all the time while they are being worked on, so there only on demand: `-Dunciv.guard3D=true` */
+        private val hasGuard by lazy {
+            Gdx.app.type == Application.ApplicationType.iOS || Gdx.app.type == Application.ApplicationType.Android || System.getProperty("unciv.guard3D").toBoolean()
+        }
+        internal val guard = StartGuard(
+            read = {
+                try {
+                    UncivGame.Current.files.getLocalFile(GUARD_FILE).takeIf { hasGuard && it.exists() }?.readString() ?: ""
+                } catch (ex: Throwable) {
+                    Log.error("Cannot read how the 3D map ended", ex)
+                    ""
+                }
+            },
+            write = { note ->
+                if (hasGuard) try {
+                    UncivGame.Current.files.getLocalFile(GUARD_FILE).writeString(note, false)
+                } catch (ex: Throwable) { // A full disk must not end the game
+                    Log.error("Cannot note how the 3D map is doing", ex)
+                }
+            }
+        )
+
+        /** Whether it is wanted, but the flat map is shown because something went wrong */
+        val isGivenUp get() = hasFailed || guard.isBlocked
+
+        /** The player wants to see whether it works now */
+        fun tryAgain() {
+            hasFailed = false
+            guard.tryAgain()
+        }
+
+        /** How the session before ended decides whether to begin at all. @return whether to go on */
+        private fun mayStart(): Boolean {
+            if (guard.isSuspended) return true
+            val settings = UncivGame.Current.settings
+            when (guard.judge(isEconomy = settings.map3dQuality == GameSettings.Map3DQuality.Economy)) {
+                StartGuard.Advice.None -> {}
+                StartGuard.Advice.Economy -> {
+                    Log.debug("The game ended twice in 3D, going on in Economy quality")
+                    settings.map3dQuality = GameSettings.Map3DQuality.Economy
+                    settings.save()
+                    untold = "{The game closed by itself twice. The 3D map is now simpler, so that it needs less memory.}\n{This can be changed in Options, under Display.}"
+                }
+                StartGuard.Advice.Flat -> {
+                    Log.debug("The game ended in 3D, going on with the flat map")
+                    lastFailure = "The game ended without a trace"
+                    untold = "{The game closed by itself in 3D. The flat map is shown instead.}\n{You can try 3D again in Options, under Display.}"
+                }
+            }
+            return !guard.isBlocked
+        }
+
         /** Frees what the 3D map keeps between world screens, for when it is switched off */
         fun releaseScene() {
             hasFailed = false
+            if (guard.isBlocked) guard.tryAgain() else guard.stopped()
             Map3DScene.release()
         }
 
@@ -2558,7 +2614,8 @@ internal class Map3DView(
         private var hasFailed = false
 
         /** `null` if this device cannot show it, in which case the 2D map carries on */
-        fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = if (hasFailed) null else try {
+        fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = if (hasFailed || !mayStart()) null else try {
+            guard.starting()
             Map3DView(mapHolder, tileGroupMap)
         } catch (ex: Throwable) {
             rememberFailure("Cannot start the 3D map, falling back to 2D", ex)
@@ -2568,21 +2625,20 @@ internal class Map3DView(
         private fun rememberFailure(message: String, ex: Throwable) {
             Log.error(message, ex)
             hasFailed = true
-            isFailureUntold = true
             lastFailure = ex.toString()
+            val reason = lastFailure?.takeIf { it.startsWith(UnsupportedOperationException::class.java.name) }?.substringAfter(": ")
+            untold = "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
+            guard.stopped()
             Map3DScene.release()
         }
 
-        private var isFailureUntold = false
+        private var untold: String? = null
         /** What went wrong the last time, for the benchmark's report */
         internal var lastFailure: String? = null
             private set
         /** What the player has to be told, once for each time that it stopped working, else `null` */
         fun takeUntoldFailure(): String? {
-            if (!isFailureUntold) return null
-            isFailureUntold = false
-            val reason = lastFailure?.takeIf { it.startsWith(UnsupportedOperationException::class.java.name) }?.substringAfter(": ")
-            return "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
+            return untold.also { untold = null }
         }
 
         /** See the scale in [TileGroupMap]'s init */

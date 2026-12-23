@@ -12,10 +12,10 @@ import kotlin.math.sqrt
 
 /** Something that goes on at a tile without anybody's doing */
 internal class Stirring(val tile: Int, val kind: Kind) {
-    enum class Kind { Mist, HighMist, Snow, DustDevil, Gulls, Songbirds, Fish, Whale, Reef, Geyser, Volcano, Spring;
+    enum class Kind { Mist, HighMist, Snow, DustDevil, Gulls, Songbirds, Fish, Whale, Reef, Geyser, Volcano, Spring, Fallout, GroundZero;
 
         /** A picture without it would be incomplete, so it is there in any case, if need be standing still */
-        val isLasting get() = this == Geyser || this == Volcano || this == Spring
+        val isLasting get() = this == Geyser || this == Volcano || this == Spring || this == Fallout || this == GroundZero
     }
 }
 
@@ -84,6 +84,8 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
                 Stirring.Kind.Geyser -> geyser()
                 Stirring.Kind.Volcano -> volcano()
                 Stirring.Kind.Spring -> spring()
+                Stirring.Kind.Fallout -> fallout()
+                Stirring.Kind.GroundZero -> smolder()
             }
         }
         soft.finish()
@@ -121,6 +123,33 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
             val localX = cos(turn) * 0.52f + sin(time * 0.11f + i * 2f) * 0.20f
             val localZ = sin(turn) * 0.45f + 0.1f
             puff(localX, ground(localX, localZ) + height + 0.04f * i, localZ, 1.30f, 0.44f, 0.90f, 0.95f, 0.97f, 0.27f + 0.11f * sin(time * 0.23f + i * 1.9f + tile))
+        }
+    }
+
+    /** A sickly haze that creeps over the ground, and ash that keeps coming down */
+    private fun fallout() {
+        for (i in 0 until 5) {
+            val turn = i * 1.26f + chance(60) * 6f
+            val localX = cos(turn) * 0.55f + sin(time * 0.17f + i * 2f) * 0.26f
+            val localZ = sin(turn) * 0.48f + 0.08f
+            val pulse = 0.5f + 0.5f * sin(time * 0.5f + i * 1.7f + tile)
+            puff(localX, ground(localX, localZ) + 0.12f + 0.04f * i, localZ, 1.25f, 0.42f, mix(0.55f, 0.70f, pulse), mix(0.56f, 0.72f, pulse), mix(0.44f, 0.38f, pulse), 0.30f + 0.12f * pulse)
+        }
+        for (i in 0 until 9) {
+            val fall = part(time * (0.10f + 0.05f * chance(61, i)) + chance(62, i))
+            val localX = (chance(63, i) - 0.5f) * 1.5f + 0.10f * sin(time * 0.9f + i * 2.3f)
+            val localZ = (chance(64, i) - 0.5f) * 1.3f
+            puff(localX, ground(localX, localZ) + 0.75f * (1 - fall), localZ, 0.030f, 0.026f, 0.72f, 0.72f, 0.68f, 0.85f * fade(fall, 0.15f))
+        }
+    }
+
+    /** The crater can be seen, so there is no haze in it, only thin smoke rising from its bottom */
+    private fun smolder() {
+        val y = ground(0f, 0f)
+        for (i in 0 until 10) {
+            val t = part(time * 0.10f + i * 0.1f)
+            val side = chance(65, i) - 0.5f
+            puff(0.30f * side + 0.22f * t * t, y + 0.03f + 0.75f * t, 0.16f * (chance(66, i) - 0.5f), 0.10f + 0.24f * t, 0.12f + 0.22f * t, 0.30f, 0.30f, 0.27f, 0.42f * fade(t, 0.25f))
         }
     }
 
@@ -302,10 +331,15 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
     private fun splash(localX: Float, localZ: Float, since: Float, strength: Float) {
         val t = since / SPLASH_SECONDS
         if (t < 0f || t >= 1f) return
-        spot(x + localX, 0f, z + localZ, 0.12f + 0.42f * t, 1f, strength * 0.75f * (1 - t))
-        for (i in 0 until 5) {
-            val aside = (i - 2) * 0.055f * (0.4f + t)
-            puff(localX + aside, 0.03f + strength * (0.16f - 0.02f * (i - 2) * (i - 2)) * 4f * t * (1 - t), localZ, 0.05f, 0.05f, 1f, 1f, 1f, strength * 0.9f * (1 - t))
+        // Foam spreading out flat, and one ragged spray that leans. Drops in a neat row would look like the toes of a paw.
+        spot(x + localX, 0f, z + localZ, 0.16f + 0.40f * t, 1f, strength * 0.60f * (1 - t) * (1 - t))
+        val rise = strength * 0.17f * 4f * t * (1 - t)
+        val lean = 0.10f * (chance(26, (localX * 50).toInt()) - 0.5f)
+        puff(localX + lean * t, rise * 0.5f, localZ, 0.07f + 0.05f * t, 0.05f + rise, 1f, 1f, 1f, strength * 0.80f * (1 - t))
+        for (i in 0 until 4) {
+            val side = chance(27, i) * 2f - 1f
+            val high = 0.6f + 0.8f * chance(28, i)
+            puff(localX + (side * 0.13f + lean) * t, rise * high + 0.01f, localZ + 0.05f * (chance(29, i) - 0.5f), 0.022f, 0.030f, 1f, 1f, 1f, strength * 0.9f * (1 - t))
         }
     }
 

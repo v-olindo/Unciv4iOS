@@ -504,10 +504,11 @@ class CityScreen(
         getWorkRejection(tileView)?.let { return mapScrollPane.showReason(it) }
         if (!tileView.providesYield() && cityView.getFreePopulation() > 0) {
             cityView.tryWorkTile(tileView)
-            game.settings.addCompletedTutorialTask("Reassign worked tiles")
         } else {
             cityView.tryStopWorkingTile(tileView)
         }
+        // Freeing a citizen counts too: the game sends an idle one back to work by the next turn
+        game.settings.addCompletedTutorialTask("Reassign worked tiles")
         cityView.updateCityStats()
         updateAsync()
     }

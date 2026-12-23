@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.unciv.models.ruleset.Building
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BillboardBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Hit
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
@@ -86,10 +87,14 @@ internal class CityLife(val tile: Int) {
         for ((i, fire) in fires.withIndex()) burn(sprites, puff, dot, flames, fire[0] + offsetX, fire[1], fire[2], time, i)
     }
 
-    /** What has another texture than the smoke. To be called for all cities after the smoke of all, or each would take draw calls of its own. */
-    fun drawGlow(sprites: BillboardBatch, dot: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float) {
+    /** @param far Grows with the distance of the camera.
+     *  What has another texture than the smoke. To be called for all cities after the smoke of all, or each would take draw calls of its own. */
+    fun drawGlow(sprites: BillboardBatch, dot: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float, far: Float) {
         for (fire in fires) sprites.add(dot, fire[0] + offsetX, fire[1] + 0.02f, fire[2], 0.30f, 0.24f, 0f, 0f, 0.26f, color.set(1f, 0.52f, 0.14f, 0.42f))
-        if (isFestive) confetti(sprites, dot, centreX + offsetX, y, centreZ, time, nearness)
+        if (isFestive) {
+            confetti(sprites, dot, centreX + offsetX, y, centreZ, time, nearness)
+            fireworks(sprites, dot, centreX + offsetX, y, centreZ, time, far, isSparing = nearness == 0f)
+        }
     }
 
     private fun smoke(sprites: BillboardBatch, puff: TextureRegion, from: Chimney, offsetX: Float, time: Float, seed: Int, nearness: Float) {
@@ -128,19 +133,49 @@ internal class CityLife(val tile: Int) {
     /** Falls slowly over the town */
     private fun confetti(sprites: BillboardBatch, dot: TextureRegion, x: Float, y: Float, z: Float, time: Float, nearness: Float) {
         if (nearness <= 0f) return
-        for (i in 0 until 44) {
+        for (i in 0 until 56) {
             val age = (time * (0.10f + 0.012f * (i % 5)) + i * 0.618f) % 1f
             val angle = i * 2.39996f
-            val out = 0.06f + 0.46f * ((i * 0.377f) % 1f)
+            val out = 0.06f + 0.58f * ((i * 0.377f) % 1f)
             val sway = 0.03f * MathUtils.sin(time * 1.7f + i)
             FESTIVE[i % FESTIVE.size].let { color.set(it.r, it.g, it.b, smoothStep(0f, 0.12f, age) * smoothStep(1f, 0.8f, age) * nearness) }
             // Flutters: seen from the edge half of the time
-            val wide = 0.062f * (0.35f + 0.65f * kotlin.math.abs(MathUtils.sin(time * 3f + i * 1.3f)))
-            sprites.add(dot, x + MathUtils.cos(angle) * out + sway, y + 0.04f + 0.60f * (1 - age), z + MathUtils.sin(angle) * out, wide, 0.074f, 0f, 0f, 0.3f, color)
+            val wide = 0.080f * (0.35f + 0.65f * kotlin.math.abs(MathUtils.sin(time * 3f + i * 1.3f)))
+            sprites.add(dot, x + MathUtils.cos(angle) * out + sway, y + 0.04f + 0.60f * (1 - age), z + MathUtils.sin(angle) * out, wide, 0.092f, 0f, 0f, 0.3f, color)
+        }
+    }
+
+    /** One after the other to both sides of the city's name, beyond the plate with its name, which is wider than the city from the usual height, and large enough to be seen from there. If time stands still, so do they. */
+    private fun fireworks(sprites: BillboardBatch, dot: TextureRegion, x: Float, y: Float, z: Float, time: Float, far: Float, isSparing: Boolean) {
+        for (slot in 0 until 3) {
+            val turns = time / 3.6f + slot / 3f + 0.12f
+            val age = turns % 1f * 3.6f
+            val round = turns.toInt() * 3 + slot
+            val atX = x + (if (round % 2 == 0) -1 else 1) * (1.12f + 0.12f * (round * 7 % 4)) * far
+            val top = y + (0.70f + 0.14f * (round * 5 % 4)) * far
+            if (age < RISE) {
+                sprites.add(dot, atX, mix(y + 0.10f, top, age / RISE), z, 0.06f * far, 0.22f * far, 0f, 0f, 1.2f, color.set(1f, 0.88f, 0.60f, 0.9f))
+                continue
+            }
+            val since = age - RISE
+            val fade = smoothStep(1.9f, 0.7f, since)
+            if (fade <= 0f) continue
+            val out = 0.68f * far * (1 - kotlin.math.exp(-3.4f * since))
+            val paint = FESTIVE[round % FESTIVE.size]
+            sprites.add(dot, atX, top, z, out * 2.6f + 0.3f * far, out * 2.6f + 0.3f * far, 0f, 0f, 1.2f, color.set(paint.r, paint.g, paint.b, 0.55f * smoothStep(0.9f, 0f, since)))
+            val count = if (isSparing) 14 else 30
+            for (i in 0 until count) {
+                val angle = i * 2.39996f
+                val height = 1 - 2 * (i + 0.5f) / count
+                val around = kotlin.math.sqrt(1 - height * height)
+                sprites.add(dot, atX + MathUtils.cos(angle) * around * out, top + height * out - 0.10f * since * since, z + MathUtils.sin(angle) * around * out, 0.14f * far, 0.14f * far, 0f, 0f, 1.2f, (if (i % 4 == 0) FESTIVE[(round + 1) % FESTIVE.size] else paint).let { color.set(it.r, it.g, it.b, fade) })
+            }
         }
     }
 
     companion object {
+        /** Seconds until a rocket bursts */
+        private const val RISE = 0.45f
         private val color = Color()
         val FESTIVE = listOf(Color(1f, 0.82f, 0.25f, 1f), Color(0.95f, 0.34f, 0.32f, 1f), Color(0.98f, 0.96f, 0.90f, 1f), Color(0.36f, 0.66f, 0.94f, 1f), Color(0.98f, 0.56f, 0.72f, 1f))
     }

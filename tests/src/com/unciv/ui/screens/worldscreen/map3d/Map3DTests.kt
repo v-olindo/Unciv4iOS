@@ -369,6 +369,16 @@ class Map3DTests {
     }
 
     @Test
+    fun `every national wonder can be seen`() {
+        RulesetCache.loadRulesets(noMods = true)
+        for (ruleset in listOf(BaseRuleset.Civ_V_GnK, BaseRuleset.Civ_V_Vanilla)) {
+            val national = RulesetCache[ruleset.fullName]!!.buildings.values.filter { it.isNationalWonder }.map { it.name }
+            // The palace is the middle of a capital, the project ends the game
+            assertEquals(emptyList<String>(), national.filterNot { it == "Palace" || it == "Utopia Project" || Wonders.isShownInCity(it) })
+        }
+    }
+
+    @Test
     fun `every world wonder has a model`() {
         RulesetCache.loadRulesets(noMods = true)
         val wonders = RulesetCache[BaseRuleset.Civ_V_GnK.fullName]!!.buildings.values.filter { it.isWonder }.map { it.name }.toSet()

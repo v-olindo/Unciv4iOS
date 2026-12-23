@@ -24,8 +24,8 @@ internal class RangeRings(private val grid: HexGrid3D, private val field: Terrai
         Rebase(Color(0.62f, 0.93f, 1.0f, 1f), Color(0.62f, 0.93f, 1.0f, 1f), 0.72f),
         /** Where it can strike */
         Strike(Color(1.0f, 0.27f, 0.08f, 1f), Color(1f, 0.95f, 0.82f, 1f), 1f),
-        /** What a nuclear weapon aimed at the chosen tile would hit */
-        Blast(Color(1.0f, 0.80f, 0.10f, 1f), Color(0.10f, 0.08f, 0.05f, 1f), 1.35f)
+        /** What a bomb would destroy */
+        Blast(Color(1.0f, 0.84f, 0.10f, 1f), Color(1.0f, 0.84f, 0.10f, 1f), 0.9f)
     }
 
     private val tiles = Kind.entries.map { BooleanArray(grid.size) }

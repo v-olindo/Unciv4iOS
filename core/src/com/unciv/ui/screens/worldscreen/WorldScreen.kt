@@ -769,7 +769,9 @@ class WorldScreen(
             return Rectangle(x, bottom, cardWidth, (end - bottom).coerceAtLeast(cardWidth / if (isUnderBanner) 4 else 2))
         }
 
-        val rightX = safeArea.x + safeArea.width - cardWidth - margin
+        // Beside the notification icons, not on top of them
+        val icons = if (notificationColumn?.isVisible == true && notificationColumn.hasChildren()) NotificationColumn.rowHeight else 0f
+        val rightX = safeArea.x + safeArea.width - cardWidth - margin - icons
         val aboveMinimap = maxOf(minimapWrapper.topIfVisible(),
             if (isTouch) turnCluster.topIfVisible() else safeArea.y) + margin
         val belowStatusButtons = statusButtons.y - margin

@@ -5,10 +5,12 @@ import com.unciv.UncivGame
 import com.unciv.logic.battle.TargetHelper
 import com.unciv.logic.city.City
 import com.unciv.ui.components.extensions.colorFromRGB
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.RangeRings
 import com.unciv.view.AttackableTileView
 import com.unciv.view.CivView
 import com.unciv.view.MapUnitView
 import com.unciv.view.SpyView
+import com.unciv.view.TileView
 
 object WorldMapTileUpdater {
 
@@ -134,12 +136,6 @@ object WorldMapTileUpdater {
         val nukeBlastRadius = if (unitView.isNuclearWeapon() && selectedTile != null && selectedTile != unitView.getTile())
             unitView.getNukeBlastRadius() else -1
 
-        if (nukeBlastRadius >= 0 && map3d != null)
-            for (tileView in tileGroups.keys) if (tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius) {
-                map3d!!.addBlastRange(tileView)
-                tileGroups[tileView]!!.layerMisc.overlayTerrain(Color.FIREBRICK, 0.6f)
-            }
-
         // Z-Layer: 1
         // Highlight tiles within movement range
         if (lensLayer.usesFills() && tilesInMoveRange.isNotEmpty())
@@ -150,14 +146,19 @@ object WorldMapTileUpdater {
 
             // Air-units have additional highlights
             if (isAirUnit && !unitView.isPreparingAirSweep()) {
-                if (map3d == null && nukeBlastRadius >= 0 && tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius) {
+                val isInBlast = nukeBlastRadius >= 0 && tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius
+                if (isInBlast && map3d != null) map3d!!.addRange(tileView, RangeRings.Kind.Blast)
+                if (nukeBlastRadius >= 0 && tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius) {
                     // The tile is within the nuke blast radius
                     group.layerMisc.overlayTerrain(Color.FIREBRICK, 0.6f)
-                } else if (map3d != null) {
+                }
+                if (map3d != null) {
                     // Lines around them instead of thousands of coloured tiles
                     val distance = tileView.aerialDistanceTo(unitView.getTile())
-                    if (distance <= unitView.getRange()) map3d!!.addRange(tileView, isStrike = true)
-                    if (distance <= unitView.getRange() * 2) map3d!!.addRange(tileView, isStrike = false)
+                    if (distance <= unitView.getRange()) map3d!!.addRange(tileView, RangeRings.Kind.Strike)
+                    if (distance <= unitView.getRange() * 2) map3d!!.addRange(tileView, RangeRings.Kind.Rebase)
+                } else if (isInBlast) {
+                    // Has its colour already
                 } else if (tileView.aerialDistanceTo(unitView.getTile()) <= unitView.getRange()) {
                     // The tile is within attack range
                     group.layerMisc.overlayTerrain(Color.RED)
@@ -188,7 +189,10 @@ object WorldMapTileUpdater {
 
         // Z-Layer: 2
         // Add back in the red markers for Air Unit Attack range since they can't move, but can still attack
-        if (unitView.cannotMove() && isAirUnit && !unitView.isPreparingAirSweep()) {
+        if (map3d != null && isAirUnit && (unitView.cannotMove() || unitView.isPreparingAirSweep())) {
+            map3d!!.addRange(unitView.getTile(), RangeRings.Kind.Strike)
+            for (tileView in unitView.getTilesInAttackRange()) map3d!!.addRange(tileView, RangeRings.Kind.Strike)
+        } else if (unitView.cannotMove() && isAirUnit && !unitView.isPreparingAirSweep()) {
             for (tileView in unitView.getTilesInAttackRange()) {
                 // The tile is within attack range
                 tileGroups[tileView]!!.layerOverlay.showHighlight(Color.RED, 0.3f)
@@ -229,10 +233,10 @@ object WorldMapTileUpdater {
                     .filter { unitView.isNuclearWeapon() || it.getTileToAttack().isVisible() }
                     .distinctBy { it.getTileToAttack() }
 
-            // A nuclear weapon may hit any tile in reach. The line around them says so in 3D, and marks on all would hide the blast.
-            val marksOnlyTargets = map3d != null && unitView.isNuclearWeapon()
+            // These can be sent to any tile, so the line around their reach says it all. Marked is what is worth it.
+            val canGoAnywhere = map3d != null && (unitView.isNuclearWeapon() || unitView.isPreparingAirSweep())
             for (attackableTile in attackableTiles) {
-                if (marksOnlyTargets && attackableTile.getTileToAttack() != selectedTile && !attackableTile.isSeenEnemy()) continue
+                if (canGoAnywhere && attackableTile.getTileToAttack() != selectedTile && !isWorthStriking(attackableTile.getTileToAttack(), unitView)) continue
                 val tileGroupToAttack = tileGroups[attackableTile.getTileToAttack()]!!
                 tileGroupToAttack.layerOverlay.showHighlight(colorFromRGB(237, 41, 57))
                 tileGroupToAttack.layerOverlay.showCrosshair(
@@ -245,6 +249,15 @@ object WorldMapTileUpdater {
                     tileGroups[attackableTile.getTileToAttackFrom()]!!.layerOverlay.showHighlight(Color.SKY, 0.7f)
             }
         }
+    }
+
+    /** Whether there are enemies on a tile, as far as the player can see */
+    private fun isWorthStriking(tileView: TileView, unitView: MapUnitView): Boolean {
+        val civ = unitView.civ()
+        val city = if (tileView.isCityCenter()) tileView.owningCity() else null
+        if (city != null) return city.isAtWarWith(civ.getCiv())
+        if (unitView.isPreparingAirSweep()) return false // It is after what flies, and that cannot be seen
+        return tileView.isVisible() && tileView.getVisibleUnits().any { civ.isAtWarWith(it.civ()) }
     }
 
     private fun WorldMapHolder.updateTilesForSelectedSpy(spyView: SpyView) {

@@ -33,9 +33,14 @@ internal enum class Species(
     Horses(6, 0.125f, Paint(0.55f, 0.38f, 0.25f), Paint(0.44f, 0.30f, 0.20f), Paint(0.50f, 0.34f, 0.22f), 0.20f, 0.56f, 0.44f, 0.50f, 0.15f, Feature.Mane, 1.4f),
     Ivory(3, 0.20f, Paint(0.52f, 0.50f, 0.50f), Paint(0.46f, 0.44f, 0.44f), Paint(0.54f, 0.52f, 0.52f), 0.34f, 0.44f, 0.12f, 0.14f, 0.24f, Feature.Trunk, 0.6f),
     Furs(6, 0.075f, Paint(0.74f, 0.38f, 0.17f), Paint(0.90f, 0.86f, 0.80f), Paint(0.80f, 0.44f, 0.20f), 0.17f, 0.34f, 0.18f, 0.22f, 0.15f, Feature.Brush, 1.5f),
-    Truffles(6, 0.085f, Paint(0.84f, 0.60f, 0.54f), Paint(0.78f, 0.53f, 0.48f), Paint(0.86f, 0.62f, 0.56f), 0.29f, 0.26f, 0.10f, 0.02f, 0.19f, Feature.None, 0.9f);
+    Truffles(6, 0.085f, Paint(0.84f, 0.60f, 0.54f), Paint(0.78f, 0.53f, 0.48f), Paint(0.86f, 0.62f, 0.56f), 0.29f, 0.26f, 0.10f, 0.02f, 0.19f, Feature.None, 0.9f),
+    // Not resources: these just live there
+    Reindeer(5, 0.115f, Paint(0.47f, 0.41f, 0.36f), Paint(0.80f, 0.78f, 0.74f), Paint(0.40f, 0.34f, 0.30f), 0.22f, 0.52f, 0.36f, 0.34f, 0.14f, Feature.Antlers, 1.1f),
+    // In its summer coat, or nobody would see it on the snow
+    ArcticFox(2, 0.075f, Paint(0.50f, 0.45f, 0.41f), Paint(0.88f, 0.87f, 0.85f), Paint(0.42f, 0.37f, 0.34f), 0.18f, 0.32f, 0.18f, 0.22f, 0.15f, Feature.Brush, 1.6f),
+    Seals(5, 0.105f, Paint(0.37f, 0.37f, 0.40f), Paint(0.62f, 0.61f, 0.60f), Paint(0.33f, 0.33f, 0.36f), 0.18f, 0f, 0.14f, 0.12f, 0.13f, Feature.Flippers, 0.25f);
 
-    enum class Feature { None, Horns, Wool, Antlers, Hump, Mane, Trunk, Brush }
+    enum class Feature { None, Horns, Wool, Antlers, Hump, Mane, Trunk, Brush, Flippers }
 
     companion object {
         fun of(resource: String) = entries.firstOrNull { it.name == resource }
@@ -171,6 +176,20 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         )
 
         val coat = colors.body
+        if (species.feature == Species.Feature.Flippers) {
+            // On its belly, with its head up when it looks around and its tail in the air
+            val girth = species.girth
+            val lift = (1 - graze) * 0.20f
+            part(0.30f, girth * 0.95f, 0f, girth * 0.86f, -0.18f, girth * 0.80f, 0f, girth * 0.78f, 6, coat)
+            part(-0.18f, girth * 0.80f, 0f, girth * 0.78f, -0.62f, 0.07f, 0f, 0.05f, 6, coat)
+            part(0.26f, girth * 0.95f, 0f, girth * 0.84f, 0.56f, girth * 1.05f + lift, 0f, 0.105f, 6, coat, colors.face)
+            part(0.52f, girth * 1.05f + lift, 0f, 0.115f, 0.72f, girth * 0.95f + lift, 0f, 0.055f, 5, colors.face)
+            for (side in -1..1 step 2) {
+                part(0.20f, girth * 0.5f, side * girth * 0.7f, 0.05f, 0.06f, 0.015f, side * girth * 1.9f, 0.018f, 3, colors.leg)
+                part(-0.60f, 0.07f, 0f, 0.045f, -0.84f, 0.10f + abs(stride) * 0.1f, side * 0.12f, 0.014f, 3, colors.leg)
+            }
+            return
+        }
         val legs = species.legs
         val girth = species.girth
         val back = legs + girth * 0.8f
@@ -206,9 +225,10 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
             }
             Species.Feature.Horns, Species.Feature.Hump ->
                 part(pollF, pollU + head * 0.45f, side * head * 0.35f, 0.028f, pollF + head * 0.15f, pollU + head * 0.95f, side * head * 1.05f, 0.006f, 3, TUSK)
-            Species.Feature.Antlers -> if (colors.tone > 0.98f) { // stags
-                part(pollF, pollU + head * 0.45f, side * head * 0.25f, 0.022f, pollF - head * 0.5f, pollU + head * 2.1f, side * head * 1.2f, 0.010f, 3, ANTLER)
-                part(pollF - head * 0.22f, pollU + head * 1.2f, side * head * 0.7f, 0.016f, pollF + head * 0.5f, pollU + head * 2.0f, side * head * 1.0f, 0.006f, 3, ANTLER)
+            Species.Feature.Antlers -> if (colors.tone > 0.98f || species == Species.Reindeer) { // stags, and all reindeer
+                val thick = if (species == Species.Reindeer) 1.9f else 1f
+                part(pollF, pollU + head * 0.45f, side * head * 0.25f, 0.022f * thick, pollF - head * 0.5f, pollU + head * 2.1f, side * head * 1.2f, 0.010f * thick, 3, ANTLER)
+                part(pollF - head * 0.22f, pollU + head * 1.2f, side * head * 0.7f, 0.016f * thick, pollF + head * 0.5f, pollU + head * 2.0f, side * head * 1.0f, 0.006f * thick, 3, ANTLER)
             }
             else -> part(pollF - head * 0.1f, pollU + head * 0.40f, side * head * 0.30f, 0.030f, pollF - head * 0.25f, pollU + head * 0.95f, side * head * 0.55f, 0.008f, 3, colors.ear)
         }
