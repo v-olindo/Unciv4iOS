@@ -70,25 +70,56 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
     }
 }
 
-/** One loaded model, shared by every unit using it. The detailed mesh is loaded and dropped by [UnitModels] as needed. */
-class UnitModel(private val model: Model, private val file: FileHandle) : Disposable {
-    private val instance = ModelInstance(model)
-    private val controller = AnimationController(instance)
-    private val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
-    private val boneValues = FloatArray(part.bones.size * 16)
-    private val passing = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
-    /** Those of them that wait under the ground. Shots do fly far. */
-    private val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
+/**
+ *  One model, shared by every unit using it. Its size, formation and the names of its clips are known for good. Its mesh and clips ([Body]) take far more memory: [UnitModels] frees them
+ *  when many others have been seen since, and they are read again when it is next posed. The detailed mesh is loaded and dropped by [UnitModels] as needed.
+ */
+class UnitModel internal constructor(private val file: FileHandle, private val clock: Clock) : Disposable {
+    /** Frames since the map was opened. Shared with [UnitModels]. */
+    internal class Clock { var frame = 0 }
+
+    private class Body(file: FileHandle) : Disposable {
+        private val model = Model(PackedModel.load(file))
+        val instance = ModelInstance(model)
+        val controller = AnimationController(instance)
+        val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
+        val boneValues = FloatArray(part.bones.size * 16)
+        val passing = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
+        /** Those of them that wait under the ground. Shots do fly far. */
+        val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
+        val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }
+
+        override fun dispose() = model.dispose()
+    }
+
+    private var body: Body? = Body(file)
     private val place = Vector3()
+
+    /** Reads it again if it has been freed */
+    private fun body(): Body? {
+        lastUsed = clock.frame
+        if (body == null && canRead) body = try {
+            Body(file)
+        } catch (ex: Throwable) { // too little memory should cost one model, not the map
+            Log.error("Cannot load 3D model ${file.nameWithoutExtension()} again", ex)
+            canRead = false
+            null
+        }
+        return body
+    }
+    private var canRead = true
 
     private var hasDetail = PackedModel.hasDetail(file)
     private var detail: Mesh? = null
-    /** Frame of [UnitModels] in which it was last drawn */
+    /** Frame of [UnitModels] in which it was last drawn in detail, and at all */
     internal var lastDrawn = 0
+    internal var lastUsed = clock.frame
+        private set
     val detailTriangles get() = (detail?.numIndices ?: 0) / 3
     val detailVertices get() = detail?.numVertices ?: 0
     internal val wantsDetail get() = hasDetail && detail == null
     internal val detailBytes get() = detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0
+    internal val bodyBytes get() = body?.bytes ?: 0
 
     internal fun loadDetail() = try {
         detail = PackedModel.upload(PackedModel.loadDetail(file))
@@ -102,20 +133,27 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
         detail = null
     }
 
+    internal fun dropBody() {
+        body?.dispose()
+        body = null
+    }
+
     /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
-    val formation: List<Vector3> = instance.nodes.filter { it.id.startsWith("slot") }.map { it.translation }.ifEmpty { listOf(Vector3()) }
+    val formation: List<Vector3> = body!!.instance.nodes.filter { it.id.startsWith("slot") }.map { Vector3(it.translation) }.ifEmpty { listOf(Vector3()) }
 
     /** Long models, such as ships and chariots, rest with their side to the player */
-    val isBroadside = instance.getNode("broadside") != null
+    val isBroadside = body!!.instance.getNode("broadside") != null
 
     /** Runs on tracks: it has a row of wheels */
-    val isTracked = part.invBoneBindTransforms.keys().count { it.id.startsWith("axle") } >= 4
+    val isTracked = body!!.part.invBoneBindTransforms.keys().count { it.id.startsWith("axle") } >= 4
 
-    private val bounds = measure()
+    private val clips = body!!.instance.animations.mapTo(HashSet()) { it.id }
+    private val bounds = measure(body!!)
     val height get() = bounds.max.y
 
     init {
-        require(part.bones.size <= Map3DShaders.MAX_BONES) { "Model has ${part.bones.size} bones, the shader takes ${Map3DShaders.MAX_BONES}" }
+        val bones = body!!.part.bones.size
+        require(bones <= Map3DShaders.MAX_BONES) { "Model has $bones bones, the shader takes ${Map3DShaders.MAX_BONES}" }
     }
 
     /** What the last call to [draw] drew */
@@ -124,18 +162,20 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     var vertices = 0
         private set
 
-    fun hasClip(name: String) = instance.getAnimation(name) != null
+    fun hasClip(name: String) = name in clips
 
     /** Poses the figure. Models without this animation keep their pose. */
     fun pose(animation: String, time: Float) {
-        val found = instance.getAnimation(animation) ?: return
-        if (controller.current?.animation !== found) controller.setAnimation(animation, -1)
-        controller.current.time = time.mod(found.duration)
-        controller.update(0f)
-        for ((i, bone) in part.bones.withIndex()) System.arraycopy(bone.`val`, 0, boneValues, i * 16, 16)
+        val body = body() ?: return
+        val found = body.instance.getAnimation(animation) ?: return
+        if (body.controller.current?.animation !== found) body.controller.setAnimation(animation, -1)
+        body.controller.current.time = time.mod(found.duration)
+        body.controller.update(0f)
+        val boneValues = body.boneValues
+        for ((i, bone) in body.part.bones.withIndex()) System.arraycopy(bone.`val`, 0, boneValues, i * 16, 16)
         // What waits for its moment does so far below. That is not deep enough for what flies, is drawn small or rolls over: it has no size then.
-        for (i in waiting) {
-            val node = part.invBoneBindTransforms.getKeyAt(i)
+        for (i in body.waiting) {
+            val node = body.part.invBoneBindTransforms.getKeyAt(i)
             if (node.localTransform.getTranslation(place).dst2(node.translation) < BURIED * BURIED) continue
             boneValues.fill(0f, i * 16, i * 16 + 15)
             boneValues[i * 16 + 15] = 1f
@@ -143,21 +183,25 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     }
 
     fun draw(shader: ShaderProgram, world: Matrix4, inDetail: Boolean) {
+        triangles = 0
+        vertices = 0
+        val body = body() ?: return
         shader.setUniformMatrix("u_world", world)
-        shader.setUniformMatrix4fv("u_bones[0]", boneValues, 0, boneValues.size)
+        shader.setUniformMatrix4fv("u_bones[0]", body.boneValues, 0, body.boneValues.size)
         val near = if (inDetail) detail else null
-        val mesh = near ?: part.meshPart.mesh
-        val offset = if (near == null) part.meshPart.offset else 0
-        val size = near?.numIndices ?: part.meshPart.size
+        val part = body.part.meshPart
+        val mesh = near ?: part.mesh
+        val offset = if (near == null) part.offset else 0
+        val size = near?.numIndices ?: part.size
         mesh.render(shader, GL20.GL_TRIANGLES, offset, size)
         triangles = size / 3
-        vertices = near?.numVertices ?: part.meshPart.mesh.numVertices
+        vertices = mesh.numVertices
     }
 
     /** Size at rest, without what only appears for a moment: flashes, smoke and shots */
-    private fun measure(): BoundingBox {
-        val hidden = passing
-        val mesh = part.meshPart.mesh
+    private fun measure(body: Body): BoundingBox {
+        val hidden = body.passing
+        val mesh = body.part.meshPart.mesh
         val stride = mesh.vertexSize / 4
         val vertices = FloatArray(mesh.numVertices * stride)
         mesh.getVertices(vertices)
@@ -179,7 +223,7 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
 
     override fun dispose() {
         dropDetail()
-        model.dispose()
+        dropBody()
     }
 
     private companion object {
@@ -193,7 +237,7 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
  *  Loads unit models on first use. A model that cannot be read is reported once and its unit falls back to the sprite.
  *
  *  Up close, units change to their detailed mesh. Those are loaded a few at a time so that no frame takes long (until then the simple mesh is shown),
- *  and the ones not in view go first when they take more than [DETAIL_MEMORY].
+ *  and the ones not in view go first when they take more than [DETAIL_MEMORY]. The same goes for the plain meshes and [BODY_MEMORY].
  */
 class UnitModels : Disposable {
     private val cultures = HashMap<String, String>()
@@ -202,32 +246,27 @@ class UnitModels : Disposable {
     private val models = HashMap<String, UnitModel?>()
     private val surface = Texture(Gdx.files.internal("$FOLDER/Surface.png"), true)
 
-    private var frame = 0
+    private val clock = UnitModel.Clock()
     /** Nanoseconds spent loading details in this frame */
     private var loading = 0L
-    private var detailBytes = 0L
 
     /** To be called once per frame, before drawing */
     fun startFrame() {
-        frame++
+        val frame = ++clock.frame
         loading = 0L
-        if (detailBytes <= DETAIL_MEMORY) return
-        for (model in models.values.filterNotNull().filter { it.detailBytes > 0 && it.lastDrawn < frame - 1 }.sortedBy { it.lastDrawn }) {
-            detailBytes -= model.detailBytes
-            model.dropDetail()
-            if (detailBytes <= DETAIL_MEMORY) break
-        }
+        val loaded = models.values.filterNotNull()
+        leastRecent(loaded, frame, DETAIL_MEMORY, { it.detailBytes }, { it.lastDrawn }).forEach { it.dropDetail() }
+        leastRecent(loaded, frame, BODY_MEMORY, { it.bodyBytes }, { it.lastUsed }).forEach { it.dropBody() }
     }
 
     /** Whether the detailed mesh of a model about to be drawn is there. If not, it may take a few frames. */
     fun obtainDetail(model: UnitModel): Boolean {
-        model.lastDrawn = frame
+        model.lastDrawn = clock.frame
         if (model.wantsDetail) {
             if (loading < LOADING_NANOS) {
                 val start = System.nanoTime()
                 model.loadDetail()
                 loading += System.nanoTime() - start
-                detailBytes += model.detailBytes
             } else Gdx.graphics.requestRendering() // the others come in the next frames
         }
         return model.detailTriangles > 0
@@ -263,8 +302,7 @@ class UnitModels : Disposable {
     }
 
     private fun load(name: String): UnitModel? = try {
-        val file = fileOf(name)
-        UnitModel(Model(PackedModel.load(file)), file)
+        UnitModel(fileOf(name), clock)
     } catch (ex: Throwable) { // too little memory should cost one model, not the map
         Log.error("Cannot load 3D model $name", ex)
         null
@@ -295,6 +333,23 @@ class UnitModels : Disposable {
         private const val LOADING_NANOS = 6_000_000L
         /** Of the GPU, for details. More than one screen of different units takes, as those in view are never dropped. */
         private const val DETAIL_MEMORY = 48_000_000L
+
+        /** Of the GPU, for the plain meshes: some 250 models. libGDX keeps a copy of its own, and their clips take about as much again. */
+        private const val BODY_MEMORY = 24_000_000L
+
+        /** Those to be freed so that the rest fits into [budget], longest unused first. What was in the last frame stays, whatever it takes. */
+        fun <T> leastRecent(all: Collection<T>, frame: Int, budget: Long, bytesOf: (T) -> Int, lastUseOf: (T) -> Int): List<T> {
+            var bytes = 0L
+            for (one in all) bytes += bytesOf(one)
+            if (bytes <= budget) return emptyList()
+            val out = ArrayList<T>()
+            for (one in all.filter { bytesOf(it) > 0 && lastUseOf(it) < frame - 1 }.sortedBy(lastUseOf)) {
+                bytes -= bytesOf(one)
+                out.add(one)
+                if (bytes <= budget) break
+            }
+            return out
+        }
 
         /** Out of the way of the textures the map uses */
         private const val SURFACE_UNIT = 5

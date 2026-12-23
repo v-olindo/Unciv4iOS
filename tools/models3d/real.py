@@ -216,7 +216,8 @@ def _gathers(p):
     """Loose cloth over the chest: folds run from the shoulders to the belt, bunch above it, and sag across"""
     a = np.arctan2(p[:, 0], p[:, 2])
     down = np.clip((1.42 - p[:, 1]) / 0.36, 0, 1)
-    return 0.0085 * down ** 1.4 * np.sin(a * 11 + 1.6 * np.sin(2.3 * a + 6 * p[:, 1])) + 0.005 * np.sin(p[:, 1] * 42 + 5 * np.cos(a * 1.5) + 2 * np.sin(a * 3)) * (0.4 + down)
+    turn, more = 2 * pi * geometry.wear(1), 9 + geometry.WEAR % 4
+    return 0.0085 * down ** 1.4 * np.sin(a * more + turn + (1.0 + geometry.wear(2)) * np.sin(2 * a + turn + 6 * p[:, 1])) + 0.0042 * np.sin(p[:, 1] * (34 + 12 * geometry.wear(3)) + 5 * np.cos(a + turn) + 2 * np.sin(a * 3)) * (0.4 + down)
 
 
 def _bust(thick, low=0.98, collar=1.485, rough=0.006):
@@ -232,7 +233,8 @@ def _hanging(top, low, waist, hem, depth, folds, squash=0.80, forward=0.0):
         x, z = p[:, 0], (p[:, 2] - forward * t) / squash
         a = np.arctan2(x, z)
         r = waist + (hem - waist) * t ** 0.85
-        wave = np.cos(a * folds + 1.1 * np.sin(2 * a + 0.7) + 0.8 * np.sin(5 * a))
+        turn = 2 * pi * geometry.wear(6)
+        wave = np.cos(a * folds + turn + 1.1 * np.sin(2 * a + 0.7 + turn) + 0.8 * np.sin(5 * a + turn))
         r = r * (1 + depth * (0.18 + 0.82 * t) * (wave - 0.35))
         return np.maximum((np.hypot(x, z) / r - 1) * r * 0.72, np.maximum(p[:, 1] - top, low + 0.010 * wave * t - p[:, 1]))
     return f
@@ -242,7 +244,7 @@ def _sleeve(s, low, wide, seed=0.0):
     rows = [(s * 0.194, 1.415, 0, 0.066, 0.068), (s * 0.214, 1.34, 0, wide * 0.96, wide * 1.03), (s * 0.228, low, 0, wide, wide * 1.04)]
     if low < 1.1: rows = [(s * 0.196, 1.415, 0, 0.062, 0.064), (s * 0.214, 1.34, 0, wide, wide * 1.02), (s * 0.240, 1.14, 0, wide * 0.82, wide * 0.86), (s * 0.249, low, 0.006, wide * 0.66, wide * 0.72)]
     volume = chain(rows)
-    return cut(grow(volume, lambda p: 0.0045 * np.sin(p[:, 1] * 62 + 9 * np.sin(p[:, 2] * 24 + seed) + p[:, 0] * 30) + 0.003 * waves(p * 1.5, seed)), low=low)
+    return cut(grow(volume, lambda p: 0.0045 * np.sin(p[:, 1] * (50 + 20 * geometry.wear(4)) + 9 * np.sin(p[:, 2] * 24 + seed + 6 * geometry.wear(5)) + p[:, 0] * 30) + 0.003 * waves(p * 1.5, seed)), low=low)
 
 
 def _skirt_mesh(f, color, team, top, length, waist, hem, folds, depth, triangles, squash=0.80, border=None):
@@ -259,7 +261,7 @@ def _skirt_mesh(f, color, team, top, length, waist, hem, folds, depth, triangles
 
 def outside(f):
     """How far from the skin the next thing over the trunk lies"""
-    return (0.048 if f.armoured else 0.040 if f.dressed else 0.008) + (0.018 if f.wrapped else 0)
+    return (0.048 if f.armoured else 0.040 if f.dressed else 0.008) + (0.029 if f.wrapped else 0)
 
 
 def upper(f, color, team=PLAIN):
