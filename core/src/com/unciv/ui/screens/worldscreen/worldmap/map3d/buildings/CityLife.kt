@@ -67,6 +67,8 @@ internal class CityLife(val tile: Int) {
     private val fires = ArrayList<FloatArray>()
     /** World position of the roof of each building that has a model of its own, for celebrating when it is finished */
     val places = HashMap<String, FloatArray>()
+    /** From the middle of the city, x and z of the houses that have burnt down, or are charred. A damaged city smokes from there. */
+    val burnt = ArrayList<FloatArray>()
     var isFestive = false
     val parts = ArrayList<Moving>()
 

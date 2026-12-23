@@ -18,6 +18,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fume
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Moving
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.RoadPaths
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.view.CivView
@@ -102,8 +104,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Only what decides the shape of the borders: owner here and around
         val owner = view.getOwner()
         add(owner?.civName)
-        // Farms and mines look different in later times
-        if (owner != null && view.getShownImprovement() != null) add(owner.getEraNumber())
+        // Farms and mines, bridges and stations look different in later times
+        if (owner != null && (view.getShownImprovement() != null || view.roadStatus != RoadStatus.None)) add(owner.getEraNumber())
         // Fields run on into the neighbour's, tracks lead to it
         if (settings.showPixelImprovements && view.getShownImprovement() != null) for (k in 0 until 6) neighborView(view, k)?.let {
             add(it.getShownImprovement())
@@ -115,7 +117,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             add(borders.signature(grid.indexOf(view)))
         }
         add(view.roadStatus)
-        if (view.roadStatus != RoadStatus.None) for (k in 0 until 6) add(neighborView(view, k)?.roadStatus)
+        if (view.roadStatus != RoadStatus.None || view.isCityCenter()) for (k in 0 until 6) neighborView(view, k).let { add(it?.roadStatus); add(it?.isCityCenter()) }
         if (view.isCityCenter()) {
             add(CityBuilder.signature(view.owningCity()!!))
             add(conditionOf(grid.indexOf(view)))
@@ -194,8 +196,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** Places on the roads of a tile, relative to its middle */
     private fun roadsThrough(view: TileView): List<FloatArray> {
-        if (!isRoad(view)) return emptyList()
-        return RoadPaths.paths((0 until 6).filter { isRoad(neighborView(view, it)) }, null).flatten()
+        val index = grid.indexOf(view)
+        val station = ways.station(index)?.let { s -> listOf(-0.12f, 0f, 0.12f).map { floatArrayOf(s.x + cos(s.turn) * it, s.z - sin(s.turn) * it) } } ?: emptyList()
+        return lanesThrough(index).flatten() + station
     }
 
     /** Towards the city if it is next to us, or else a road, or else others who work the land */
@@ -263,15 +266,15 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (view.isCityCenter()) {
             val life = CityLife(tile)
             val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile))
-            city.build(view.owningCity()!!, (0 until 6).filter { k -> isRoad(view) && isRoad(neighborView(view, k)) })
+            city.build(view.owningCity()!!, (0 until 6).filter { k -> ways.isRoad(tile, k) || ways.isRail(tile, k) })
             for (part in life.parts) part.tile = tile
             movers.addAll(life.parts)
             cities.add(life)
             val from = city.roadsFrom
-            roadworks.add { addRoads(view, from) }
+            roadworks.add { roads(view).addToCity(grid.indexOf(view), from) }
             return
         }
-        roadworks.add { addRoads(view) }
+        if (isRoad(view)) roadworks.add { roads(view).add(grid.indexOf(view)) }
         if (view.naturalWonder != null && !NaturalWonders(site, props, details).build(view.naturalWonder!!))
             addSprite(strings.orFallback { getTile(view.naturalWonder!!) }, scale = 1f)
 
@@ -292,6 +295,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val city = neighborView(view, suburbSide)!!.owningCity()!!
             works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
         }
+        // A little beyond the edge too, as trees stand there
+        if (isRoad(view)) site.ways = works.roads + (0 until 6).filter { ways.isRoad(tile, it) || ways.isRail(tile, it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[it] * 0.56f, HexGrid3D.NEIGHBOR_Z[it] * 0.56f) }
         // Nothing grows wild between crops
         if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (resource != null && !Works.drawsResource(improvement, resource) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
@@ -308,7 +313,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val citySide = suburbSide ?: if (improvement == null && resource == null) cityBeside(view) else null
         if (citySide == null) return
         val city = neighborView(view, citySide)!!.owningCity()!!
-        val roads = if (isRoad(view)) RoadPaths.paths((0 until 6).filter { isRoad(neighborView(view, it)) }, null) else emptyList()
+        val roads = lanesThrough(grid.indexOf(view))
         fun isFree(x: Float, z: Float, distance: Float) = works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + distance }
         val builder = CityBuilder(site, props, buildings, ground)
         if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
@@ -596,15 +601,17 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun isRoad(view: TileView?) = view != null && view.roadStatus != RoadStatus.None
 
-    private fun addRoads(view: TileView, startAt: ((Float) -> Float)? = null) {
-        if (view.roadStatus == RoadStatus.None) return
-        for (isRailroad in booleanArrayOf(false, true)) {
-            val sides = (0 until 6).filter { k ->
-                val other = neighborView(view, k)?.roadStatus ?: RoadStatus.None
-                other != RoadStatus.None && isRailroad == (other == RoadStatus.Railroad && view.roadStatus == RoadStatus.Railroad)
-            }
-            if (sides.isNotEmpty()) Roads(ground).add(grid.indexOf(view), sides, isRailroad, startAt)
-        }
+    /** What the player knows about roads. Uses the views of the tiles in hand, so only while [anyView] is one of them. */
+    private val ways = Ways(grid, field) { index -> kindOf(viewOf(index)) }
+
+    /** The middle of each road and track on a tile */
+    private fun lanesThrough(index: Int): List<List<FloatArray>> = ways.strands(index).map { strand -> List(strand.size) { floatArrayOf(strand.x(it), strand.z(it)) } }
+
+    private fun roads(view: TileView): Roads {
+        anyView = view
+        // As good as those who own the land could build it
+        val owner = view.getOwner()
+        return Roads(ground, buildings, grid, ways, owner?.getEraNumber() ?: 4, CityBuilder.cultureOf(owner?.civName))
     }
 
     private fun addBorders(view: TileView) {
@@ -615,6 +622,15 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
+        /** Null: nobody has been there */
+        fun kindOf(view: TileView?) = when {
+            view == null || !view.isExplored() && !view.isForceVisible() -> WayKind.None
+            view.isCityCenter() -> WayKind.City
+            view.roadStatus == RoadStatus.Railroad -> WayKind.Rail
+            view.roadStatus == RoadStatus.Road -> WayKind.Road
+            else -> WayKind.None
+        }
+
         /** In which a building site is seen to grow */
         private const val STEPS = 6
         private val WILD_FOOT = Paint(0.52f, 0.54f, 0.24f)

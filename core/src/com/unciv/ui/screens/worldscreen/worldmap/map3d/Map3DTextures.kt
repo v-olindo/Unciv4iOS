@@ -7,13 +7,16 @@ import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.Texture.TextureFilter
 import com.badlogic.gdx.graphics.Texture.TextureWrap
+import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.IntArray as IntList
 import com.unciv.logic.map.MapShape
 import kotlin.math.PI
 import kotlin.math.abs
+import kotlin.math.atan2
 import kotlin.math.ceil
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -341,11 +344,65 @@ internal object GeneratedTextures {
     /** Averaged noise bunches up around the middle; spread it out again */
     private fun stretch(value: Float) = ((value - 0.5f) * 1.7f + 0.5f).coerceIn(0f, 1f)
 
-    /** A billow of smoke: lumpy, lit from above, dense in the middle and torn at its edge. Tinted, it is dust and fire too. */
-    fun createPuff(): Texture {
-        val size = 128
-        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
+    /** What sprites on the map are made of, in one texture, as changing from one to the next costs a draw call */
+    class Effects(val texture: Texture) : Disposable {
+        private fun region(x: Int, y: Int, size: Int) = TextureRegion(texture, x, y, size, size)
+        val ring = region(0, 0, RING)
+        val puff = region(RING + GAP, 0, PUFF)
+        val dot = region(RING + GAP, PUFF + GAP, DOT)
+        val tread = region(RING + GAP + DOT + GAP, PUFF + GAP, DOT)
+        override fun dispose() = texture.dispose()
+
+        companion object {
+            const val RING = 256
+            const val PUFF = 128
+            const val DOT = 64
+            /** Keeps neighbours apart in smaller copies of the texture too */
+            const val GAP = 16
+        }
+    }
+
+    fun createEffects(): Effects {
+        val pixmap = Pixmap(512, 256, Pixmap.Format.RGBA8888)
         pixmap.blending = Pixmap.Blending.None
+        val right = Effects.RING + Effects.GAP
+        val below = Effects.PUFF + Effects.GAP
+        drawRing(pixmap)
+        drawPuff(pixmap, right, 0)
+        stencil(pixmap, right, below, Effects.DOT) { x, y -> smoothStep(1f, 0.15f, sqrt(x * x + y * y)) }
+        drawTread(pixmap, right + Effects.DOT + Effects.GAP, below)
+        val texture = Texture(pixmap, true)
+        texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+        pixmap.dispose()
+        return Effects(texture)
+    }
+
+    /** Drawn with a formula, as white of varying strength: [alphaAt] gets places from -1 to 1 */
+    private inline fun stencil(pixmap: Pixmap, left: Int, top: Int, size: Int, alphaAt: (x: Float, y: Float) -> Float) {
+        for (row in 0 until size) for (column in 0 until size)
+            pixmap.drawPixel(left + column, top + row, Color.rgba8888(1f, 1f, 1f, alphaAt((column + 0.5f) / size * 2 - 1, (row + 0.5f) / size * 2 - 1).coerceIn(0f, 1f)))
+    }
+
+    /** Ring around the chosen unit: a fine line with a soft glow inside, open in four places */
+    private fun drawRing(pixmap: Pixmap) = stencil(pixmap, 0, 0, Effects.RING) { x, y ->
+        val far = sqrt(x * x + y * y)
+        val line = smoothStep(0.045f, 0.018f, abs(far - 0.88f))
+        val glow = smoothStep(0.45f, 0.88f, far) * (if (far < 0.88f) 0.42f else 0f)
+        val along = abs(atan2(y, x).mod(PI.toFloat() / 2) - PI.toFloat() / 4) // 0 in the middle of each quarter
+        val open = smoothStep(PI.toFloat() / 4 - 0.05f, PI.toFloat() / 4 - 0.12f, along)
+        max(line * open, glow * 0.75f)
+    }
+
+    /** Two tracks of a tank: cross bars pressed into the ground, over their full width and length */
+    private fun drawTread(pixmap: Pixmap, left: Int, top: Int) = stencil(pixmap, left, top, Effects.DOT) { x, y ->
+        val side = abs(y)
+        val belt = smoothStep(0.50f, 0.56f, side) * smoothStep(0.98f, 0.92f, side)
+        belt * (0.55f + 0.45f * cos(x * PI.toFloat() * 4))
+    }
+
+    /** A billow of smoke: lumpy, lit from above, dense in the middle and torn at its edge. Tinted, it is dust and fire too. */
+    private fun drawPuff(pixmap: Pixmap, left: Int, top: Int) {
+        val size = Effects.PUFF
         // Balls that overlap: x, y, radius
         val balls = arrayOf(
             floatArrayOf(0f, 0.05f, 0.52f), floatArrayOf(-0.36f, 0.18f, 0.34f), floatArrayOf(0.36f, 0.12f, 0.36f), floatArrayOf(-0.16f, -0.34f, 0.36f), floatArrayOf(0.24f, -0.32f, 0.34f),
@@ -370,28 +427,8 @@ internal object GeneratedTextures {
             }
             val shade = (if (weight > 0f) light / weight else 0.7f).coerceIn(0f, 1f)
             pixmap.setColor(shade, shade, shade, 1 - clear)
-            pixmap.drawPixel(px, py)
+            pixmap.drawPixel(left + px, top + py)
         }
-        val texture = Texture(pixmap, true)
-        texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
-        pixmap.dispose()
-        return texture
-    }
-
-    /** Soft round white spot */
-    fun createSoftDot(): Texture {
-        val size = 64
-        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
-        pixmap.blending = Pixmap.Blending.None
-        for (row in 0 until size) for (column in 0 until size) {
-            val dx = (column + 0.5f) / size * 2 - 1
-            val dy = (row + 0.5f) / size * 2 - 1
-            pixmap.drawPixel(column, row, Color.rgba8888(1f, 1f, 1f, smoothStep(1f, 0.15f, sqrt(dx * dx + dy * dy))))
-        }
-        val texture = Texture(pixmap)
-        texture.setFilter(TextureFilter.Linear, TextureFilter.Linear)
-        pixmap.dispose()
-        return texture
     }
 
     /** Detail repeats per world unit along x, adjusted so the pattern closes on itself around a wrapping world */

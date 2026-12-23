@@ -146,6 +146,9 @@ class Fight3D(
         }
         if (isAirRaid && !outcome.attackerDies && !outcome.isExpended) end = 2 * flight + TURN_SECONDS
         if (outcome.defenderDies && defender != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
+        // Those who fall are seen to the end
+        if (defender?.wouldLose(outcome.damageToDefender) == true) end = max(end, impact + DEATH_DELAY + QUICK_DEATH_SECONDS)
+        if (attacker?.wouldLose(outcome.damageToAttacker) == true) end = max(end, answerImpact + DEATH_DELAY + QUICK_DEATH_SECONDS)
         if (outcome.advances && garrison != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
         if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + DEATH_SECONDS)
     }
@@ -207,7 +210,10 @@ class Fight3D(
         }
         figure.x = wayX.last() + towards.x * reach
         figure.z = wayZ.last() + towards.y * reach
-        if (hasAttackerBeenHit) figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y, DEATH_SECONDS)
+        if (hasAttackerBeenHit) {
+            figure.lose(outcome.damageToAttacker, time - answerImpact)
+            figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y, DEATH_SECONDS)
+        }
     }
 
     /** Where an aircraft would be now without the fight. It sets off from there and returns to it. */
@@ -250,7 +256,10 @@ class Fight3D(
             figure.clip = "attack"
             figure.clipTime = time - answerStart
         }
-        if (hasDefenderBeenHit && outcome.damageToDefender > 0) figure.react(time - impact, outcome.defenderDies, towards.x, towards.y, deathSeconds)
+        if (hasDefenderBeenHit && outcome.damageToDefender > 0) {
+            figure.lose(outcome.damageToDefender, time - impact)
+            figure.react(time - impact, outcome.defenderDies, towards.x, towards.y, deathSeconds)
+        }
     }
 
     /** Runs to the side of the town that is attacked, strikes back and returns. Archers do so from where they are. */
@@ -289,7 +298,7 @@ class Fight3D(
         /** Of the `die` clip, whose last moment is held, and with the time to lie there and sink away */
         const val DIE_CLIP_SECONDS = 1.2f
         const val DEATH_SECONDS = 1.9f
-        private const val QUICK_DEATH_SECONDS = 1.35f
+        const val QUICK_DEATH_SECONDS = 1.35f
         private const val HIT_CLIP_SECONDS = 0.5f
         private const val DEATH_DELAY = 0.1f
         /** Of an aircraft, over its target */

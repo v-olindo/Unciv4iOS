@@ -157,6 +157,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             // Fire takes some and leaves others. Always the same ones, so that a wound can heal.
             val luck = kotlin.random.Random((lot.z * 700).toInt() * 31 + (lot.x * 700).toInt()).nextFloat()
             val worst = if (condition.isRazed) RAZED else HARM[condition.damage]
+            if (luck < worst) life?.burnt?.add(floatArrayOf(lot.x, lot.z))
             if (luck < worst * 0.45f && !isTower) {
                 put(Prefabs["life/ruin"]!!, lot.x, lot.z, lot.turn, tints, model.width * HOUSE_SCALE * lot.scaleX / 0.13f, HOUSE_SCALE, model.depth * HOUSE_SCALE * lot.scaleZ / 0.10f)
                 if (condition.isRazed && luck < 0.12f) details?.fire(lot.x, lot.z, 0.02f)

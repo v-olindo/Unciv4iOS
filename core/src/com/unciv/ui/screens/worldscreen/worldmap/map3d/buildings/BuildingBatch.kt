@@ -162,6 +162,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
 
     fun toMesh(): Mesh? = writer.toMesh(*BuildingBatch.attributes())
     fun hasRoomFor(vertices: Int) = writer.hasRoomFor(vertices)
+    fun height(tile: Int, localX: Float, localZ: Float) = field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
     fun measure() = intArrayOf(writer.indexCount / 3, writer.fingerprint())
 
     /** @param v 0 to 1 across the strip

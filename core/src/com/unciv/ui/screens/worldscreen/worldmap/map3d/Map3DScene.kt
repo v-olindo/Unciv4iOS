@@ -12,7 +12,6 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
-import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
@@ -20,6 +19,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
@@ -99,9 +100,11 @@ internal class Map3DScene private constructor(
     val sprites = own(BillboardBatch(isRefilled = true))
     val shadows = own(BillboardBatch(isRefilled = true))
     private val fauna = own(Fauna(grid, field))
+    val fieldWorks = own(FieldWorks(grid, field))
     private val movers = own(Movers())
     private val fumes = own(Fumes())
-    private val traffic = Traffic(grid, field)
+    private val ways = Ways(grid, field) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
@@ -133,10 +136,12 @@ internal class Map3DScene private constructor(
         }
     }
     /** For shadows and dust */
-    val softDot = own(GeneratedTextures.createSoftDot())
-    val softSpot = TextureRegion(softDot)
+    private val effects = own(GeneratedTextures.createEffects())
+    val softSpot = effects.dot
     /** For smoke, fire and the dust of explosions */
-    val puff = TextureRegion(own(GeneratedTextures.createPuff()))
+    val puff = effects.puff
+    val ring = effects.ring
+    val tread = effects.tread
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */
@@ -147,6 +152,11 @@ internal class Map3DScene private constructor(
     /** Where each unit looks at the moment, and how much white water is behind each ship */
     val facings = HashMap<Int, Float>()
     val wakes = HashMap<Int, Float>()
+    /** How often each unit in view had been promoted when last seen, and which tiles had a city */
+    val promotions = HashMap<Int, Int>()
+    val cityTiles = HashSet<Int>()
+    /** Left on the ground by fights and marches, oldest first */
+    val traces = ArrayDeque<Trace>()
 
     private var lastViewer: String? = null
     private var lastTurn = 0
@@ -210,6 +220,9 @@ internal class Map3DScene private constructor(
             facings.clear()
             wakes.clear()
             chronicle.forget()
+            promotions.clear()
+            cityTiles.clear()
+            traces.clear()
         }
         val before = lastViewer
         lastViewer = viewer
@@ -233,7 +246,7 @@ internal class Map3DScene private constructor(
         if (isFogChanged) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
-        updateTraffic(gameInfo)
+        updateTraffic()
     }
 
     private val conditions = HashMap<Int, CityCondition>()
@@ -262,6 +275,9 @@ internal class Map3DScene private constructor(
 
     /** Null if it has not been built yet */
     fun cityLifeAt(tile: Int) = chunks[chunkOfTile[tile]].takeUnless { it.isUnchecked || it.isSceneryStale }?.scenery?.cities?.firstOrNull { it.tile == tile }
+
+    /** Also while the city is being rebuilt, or its smoke would jump */
+    fun burntHousesAt(tile: Int): List<FloatArray> = chunks[chunkOfTile[tile]].scenery?.cities?.firstOrNull { it.tile == tile }?.burnt ?: emptyList()
 
     fun isInView(tile: Int) = fog.isInView(tile)
 
@@ -307,14 +323,9 @@ internal class Map3DScene private constructor(
         fumes.finish(time, isCoarse || shaders.isEconomical, isFar, fog, puff, softSpot, traffic)
     }
 
-    private fun updateTraffic(gameInfo: GameInfo) = traffic.update { tile ->
-        val view = tileViews[tile]
-        val isCity = view.isCityCenter()
-        if (!isCity && view.roadStatus == RoadStatus.None || !fog.isExplored(tile)) null
-        else {
-            val owner = if (isCity) view.getOwner() else null
-            Traffic.Stop(isCity, view.roadStatus != RoadStatus.None, view.roadStatus == RoadStatus.Railroad, if (isCity) CityBuilder.cultureOf(owner?.civName) else "", owner?.getEraNumber() ?: 0)
-        }
+    private fun updateTraffic() = traffic.update(ways) { tile ->
+        val owner = tileViews[tile].getOwner()
+        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0)
     }
 
     private val partings = FloatArray(grid.size)
@@ -414,7 +425,7 @@ internal class Map3DScene private constructor(
     val textureBytes: Long get() {
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
-        return listOf(fog.texture, paint.texture, shadowMask.texture, softDot).sumOf { it.bytes(false) } +
+        return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
             (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
@@ -534,6 +545,12 @@ internal class Map3DScene private constructor(
         stats.part = Part.Animals
         updateFauna(time, isCoarse)
         fauna.mesh?.let {
+            props.set("u_offsetX", 0f)
+            props.set("u_shadowShift", 0f)
+            render(it, props, 0, it.numIndices)
+        }
+        stats.part = Part.Units
+        if (!isBare) fieldWorks.mesh?.let {
             props.set("u_offsetX", 0f)
             props.set("u_shadowShift", 0f)
             render(it, props, 0, it.numIndices)

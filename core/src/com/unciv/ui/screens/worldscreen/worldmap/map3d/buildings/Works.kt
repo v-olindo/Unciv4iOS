@@ -242,7 +242,45 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     fun put(name: String, localX: Float, localZ: Float, scale: Float, turn: Float = 0f, own: Tints = tints, isSmall: Boolean = false, isPlaced: Boolean = true) =
         place(model(name), localX, localZ, scale, turn, own, isSmall, isPlaced)
 
-    private fun place(prefab: Prefab, localX: Float, localZ: Float, scale: Float, turn: Float, own: Tints, isSmall: Boolean = false, isPlaced: Boolean = true) {
+    /** What a model covers. Its own middle need not be that of its place. */
+    private fun boxOf(prefab: Prefab, localX: Float, localZ: Float, scale: Float, turn: Float): CityPlan.Box {
+        val middleX = (prefab.minX + prefab.maxX) / 2 * scale
+        val middleZ = (prefab.minZ + prefab.maxZ) / 2 * scale
+        return CityPlan.Box(localX + middleX * cos(turn) + middleZ * sin(turn), localZ - middleX * sin(turn) + middleZ * cos(turn), turn, prefab.width * scale / 2, prefab.depth * scale / 2)
+    }
+
+    /** How far the last thing had to move out of the way of a road, x, z and share of its size */
+    private var aside = IN_PLACE
+
+    /** The nearest place where something does not stand on a road, for what is large perhaps not in full size. Null if there is none. */
+    private fun makeRoom(prefab: Prefab, localX: Float, localZ: Float, scale: Float, turn: Float): FloatArray? {
+        if (roads.isEmpty()) return IN_PLACE
+        for (share in SHARES) {
+            val halfWidth = prefab.width * scale * share / 2
+            val halfDepth = prefab.depth * scale * share / 2
+            if (share < 1f && min(halfWidth, halfDepth) < 0.08f) return null
+            for (step in 0..9) for (i in 0 until if (step == 0) 1 else 12) {
+                val moveX = cos(i * PI.toFloat() / 6) * step * 0.06f
+                val moveZ = sin(i * PI.toFloat() / 6) * step * 0.06f
+                val x = localX + moveX
+                val z = localZ + moveZ
+                if (step > 0 && (hypot(x, z) + min(halfWidth, halfDepth) > 0.84f || !isFree(x, z))) continue
+                val box = boxOf(prefab, x, z, scale * share, turn)
+                if (roads.any { box.touches(it[0], it[1], 0.075f) }) continue
+                // Not into each other either
+                if (step > 0 && taken.any { it.touches(x, z, min(halfWidth, halfDepth)) }) continue
+                return floatArrayOf(moveX, moveZ, share)
+            }
+        }
+        return null
+    }
+
+    private fun place(prefab: Prefab, wishX: Float, wishZ: Float, wishScale: Float, turn: Float, own: Tints, isSmall: Boolean = false, isPlaced: Boolean = true) {
+        // What belongs to something else stays with it
+        aside = if (isPlaced) makeRoom(prefab, wishX, wishZ, wishScale, turn) ?: if (min(prefab.width, prefab.depth) * wishScale < 0.30f) return else IN_PLACE else IN_PLACE
+        val localX = wishX + aside[0]
+        val localZ = wishZ + aside[1]
+        val scale = wishScale * aside[2]
         val reach = max(prefab.width, prefab.depth) * scale * 0.35f
         var low = Float.MAX_VALUE
         var high = -Float.MAX_VALUE
@@ -252,7 +290,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             high = max(high, height)
         }
         if (low < 0.005f && high < 0.03f) return
-        if (isPlaced) taken.add(CityPlan.Box(localX, localZ, turn, prefab.width * scale / 2, prefab.depth * scale / 2))
+        if (isPlaced) taken.add(boxOf(prefab, localX, localZ, scale, turn))
         val y = max(max((low + high) / 2, high - 0.07f), ground(localX, localZ) - 0.01f)
         if (isFinished && !isPillaged) CHIMNEYS[prefab.name]?.let { places ->
             for (it in places) fumes.add(Fume(site.tile, site.x + localX + (it.x * cos(turn) + it.z * sin(turn)) * scale, y + it.y * scale, site.z + localZ + (-it.x * sin(turn) + it.z * cos(turn)) * scale, it.size, it.kind))
@@ -404,7 +442,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val columns = max(2, (length / 0.12f).toInt())
         val rows = max(1, (depth / FIELD_STRIP + 0.4f).toInt())
         if (!ground.hasRoomFor((columns + 1) * (rows * 2)) || isKeptOut(localX, localZ)) return
-        taken.add(CityPlan.Box(localX, localZ, turn, length / 2, depth / 2))
+        val box = CityPlan.Box(localX, localZ, turn, length / 2, depth / 2)
+        if (roads.any { box.touches(it[0], it[1], 0.07f) }) return
+        taken.add(box)
         val strip = Prefabs.strip(material)
         val c = cos(turn)
         val s = sin(turn)
@@ -494,11 +534,12 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             put("lodge", 0.30f, -0.30f, 1.3f, -0.5f)
         }
         if (era < 6) put("racks", 0.04f, -0.10f, 1.6f)
+        val fire = aside
         put("logs", 0.40f, -0.10f, 0.9f, 0.8f, isSmall = true)
         track(0f, -0.06f)
         if (isBusy) walk(0.20f, -0.02f, -0.20f, -0.04f)
         // Over the fire
-        if (isBusy && era < 4) at(0.16f, -0.16f, 0.02f) { x, y, z -> fumes.add(Fume(site.tile, x, y, z, 0.055f, Fume.Kind.Wood)) }
+        if (isBusy && era < 4) at(0.16f + fire[0], -0.16f + fire[1], 0.02f) { x, y, z -> fumes.add(Fume(site.tile, x, y, z, 0.055f, Fume.Kind.Wood)) }
     }
 
     private inline fun at(localX: Float, localZ: Float, above: Float, action: (Float, Float, Float) -> Unit) = action(site.x + localX, ground(localX, localZ) + above, site.z + localZ)
@@ -661,9 +702,11 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         fun x(u: Float, v: Float) = u * c + v * s
         fun z(u: Float, v: Float) = -0.26f - u * s + v * c
         put("moai", x(0f, 0f), z(0f, 0f), 1.9f, turn)
+        // Whoever stands on it goes with it
+        val (moveX, moveZ, share) = aside
         val count = 4 + random.nextInt(4)
         val step = 0.70f / count
-        val base = max(ground(x(0f, 0f), z(0f, 0f)), 0f) + 0.045f
+        val base = max(ground(x(0f, 0f) + moveX, z(0f, 0f) + moveZ), 0f) + 0.045f * share
         for (i in 0 until count) {
             val u = (i - (count - 1) / 2f) * step
             if (i > 0 && site.chance(0.14f)) {
@@ -671,7 +714,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 continue
             }
             val prefab = model(if (site.chance(0.45f)) "moai-b" else "moai-a")
-            buildings.add(prefab, site.x + x(u, -0.02f), base, site.z + z(u, -0.02f), turn + site.between(-0.05f, 0.05f), tints, site.between(1.55f, 2.05f))
+            buildings.add(prefab, site.x + moveX + x(0f, 0f) + (x(u, -0.02f) - x(0f, 0f)) * share, base, site.z + moveZ + z(0f, 0f) + (z(u, -0.02f) - z(0f, 0f)) * share, turn + site.between(-0.05f, 0.05f), tints, site.between(1.55f, 2.05f) * share)
         }
         for (side in intArrayOf(-1, 1)) put("harepaenga", side * site.between(0.50f, 0.60f), site.between(0.12f, 0.30f), 1.5f, site.between(-0.4f, 0.4f))
         track(0f, 0.06f)
@@ -682,6 +725,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private class Part(val name: String, val x: Float, val y: Float, val z: Float, val motion: Mover.Motion, val turn: Float = 0f)
 
     companion object {
+        private val IN_PLACE = floatArrayOf(0f, 0f, 1f)
+        private val SHARES = floatArrayOf(1f, 0.85f, 0.72f, 0.60f, 0.50f)
         /** By the model that carries them. The numbers are those of tools/buildings3d. */
         private val MOVING = mapOf(
             "works/windmill-body" to listOf(Part("works/part-sails", 0f, 0.119f, 0.036f, Mover.Motion.Sails)),

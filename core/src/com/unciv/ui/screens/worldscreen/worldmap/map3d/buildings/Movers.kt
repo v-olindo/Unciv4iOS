@@ -8,6 +8,7 @@ import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.min
 import kotlin.math.sin
 
 /** A model that is written anew for every frame in which it moves */
@@ -46,7 +47,7 @@ internal abstract class Moving(shape: Prefab.Shape, scale: Float, tints: Tints, 
     abstract fun write(writer: MeshWriter, time: Float, offsetX: Float)
 
     /** @param turn Around the upright axis. @param roll Around its own z axis before that, @param tilt around its own x axis */
-    protected fun put(writer: MeshWriter, x: Float, y: Float, z: Float, turn: Float, roll: Float, tilt: Float) {
+    protected fun put(writer: MeshWriter, x: Float, y: Float, z: Float, turn: Float, roll: Float, tilt: Float, size: Float = 1f) {
         val c = cos(roll)
         val s = sin(roll)
         val cosTurn = cos(turn)
@@ -56,10 +57,10 @@ internal abstract class Moving(shape: Prefab.Shape, scale: Float, tints: Tints, 
         val first = writer.vertexCount
         for (i in colors.indices) {
             val at = i * 6
-            val localX = corners[at] * c - corners[at + 1] * s
+            val localX = (corners[at] * c - corners[at + 1] * s) * size
             val up = corners[at] * s + corners[at + 1] * c
-            val localY = up * cosTilt - corners[at + 2] * sinTilt
-            val localZ = up * sinTilt + corners[at + 2] * cosTilt
+            val localY = (up * cosTilt - corners[at + 2] * sinTilt) * size
+            val localZ = (up * sinTilt + corners[at + 2] * cosTilt) * size
             writer.put(x + localX * cosTurn + localZ * sinTurn)
             writer.put(y + localY)
             writer.put(z - localX * sinTurn + localZ * cosTurn)
@@ -101,19 +102,23 @@ internal class Mover(prefab: Prefab, private val x: Float, private val y: Float,
  *  @param start Where on it things begin, as a length
  *  @param rest Share of the way at whose ends it stops for a while, twice in a round: 0 for never
  *  @param sway Rolls like a boat
- *  @param hiddenFrom,hiddenTo Between these lengths it cannot be seen, for instance inside a city; [hiddenTo] may be beyond the end
+ *  @param hidden Pairs of lengths between which it cannot be seen, for instance inside a city. Before and after, it grows and shrinks.
+ *  @param shuttle If given, the way is not closed: it goes from this length to the end and back again without turning, and stops at both ends
+ *  @param lag How far behind the first one it is: the cars of a train
  */
 internal class Walker(
     prefab: Prefab, tints: Tints, scale: Float, private val way: FloatArray, private val speed: Float, private val start: Float, private val rest: Float = 0f, private val sway: Float = 0f,
-    override val isSmall: Boolean = true, private val hidden: FloatArray = NOWHERE, isFar: Boolean = false
-) : Moving(if (isFar) prefab.far else prefab.near, scale, tints, 1f) {
-    private val lengths = FloatArray(way.size / 3 + 1)
+    override val isSmall: Boolean = true, private val hidden: FloatArray = NOWHERE, private val shuttle: Float = -1f, private val lag: Float = 0f
+) : Moving(prefab.near, scale, tints, 1f) {
+    private val isOpen = shuttle >= 0f
+    val isTrain get() = isOpen
+    private val lengths = FloatArray(way.size / 3 + if (isOpen) 0 else 1)
     val length: Float
 
     init {
         for (i in 1 until lengths.size) {
             val a = (i - 1) * 3
-            val b = i % (lengths.size - 1) * 3
+            val b = i % (way.size / 3) * 3
             lengths[i] = lengths[i - 1] + hypot(way[b] - way[a], way[b + 2] - way[a + 2])
         }
         length = lengths.last().coerceAtLeast(0.001f)
@@ -129,6 +134,21 @@ internal class Walker(
 
     /** How far along it is */
     fun distance(time: Float): Float {
+        if (isOpen) {
+            // There, a stop, back, a stop
+            val run = length - shuttle
+            val travel = run / speed + EASE
+            val at = (start + time).mod(2 * (travel + STOP))
+            val isBack = at > travel + STOP
+            val t = min(if (isBack) at - travel - STOP else at, travel)
+            // Gathers speed and loses it again
+            val gone = (when {
+                t < EASE -> t * t / (2 * EASE)
+                t > travel - EASE -> travel - EASE - (travel - t) * (travel - t) / (2 * EASE)
+                else -> t - EASE / 2
+            } / (travel - EASE)).coerceIn(0f, 1f) * run
+            return (if (isBack) length - gone else shuttle + gone) - lag
+        }
         val even = start + time * speed
         // Twice in a round it slows down until it stands
         val at = if (rest == 0f) even else even - rest * length / (4 * PI.toFloat()) * sin(4 * PI.toFloat() * even / length)
@@ -136,11 +156,11 @@ internal class Walker(
     }
 
     fun find(distance: Float) {
-        val at = distance.mod(length)
+        val at = if (isOpen) distance.coerceIn(0f, length) else distance.mod(length)
         var i = 1
         while (i < lengths.size - 1 && lengths[i] < at) i++
         val a = (i - 1) * 3
-        val b = i % (lengths.size - 1) * 3
+        val b = i % (way.size / 3) * 3
         val part = ((at - lengths[i - 1]) / (lengths[i] - lengths[i - 1]).coerceAtLeast(0.0001f)).coerceIn(0f, 1f)
         foundX = way[a] + (way[b] - way[a]) * part
         foundY = way[a + 1] + (way[b + 1] - way[a + 1]) * part
@@ -154,6 +174,16 @@ internal class Walker(
         return false
     }
 
+    /** 1 in the open, less where it is about to go out of sight */
+    private fun size(at: Float): Float {
+        var size = 1f
+        for (i in hidden.indices step 2) {
+            if (at < hidden[i]) size = min(size, (hidden[i] - at) / FADE)
+            if (at > hidden[i + 1]) size = min(size, (at - hidden[i + 1]) / FADE)
+        }
+        return size
+    }
+
     override fun write(writer: MeshWriter, time: Float, offsetX: Float) {
         val at = distance(time)
         find(at - LOOK)
@@ -164,12 +194,16 @@ internal class Walker(
         val dz = foundZ - behindZ
         find(at)
         val turn = if (dx * dx + dz * dz < 1e-7f) 0f else atan2(-dz, dx)
-        put(writer, foundX + offsetX, foundY + if (sway == 0f) 0f else 0.004f * sin(time * 1.3f + start * 9f), foundZ, turn, sway * 0.5f * sin(time * 1.1f + start * 5f), sway * sin(time * 1.6f + start * 7f))
+        put(writer, foundX + offsetX, foundY + if (sway == 0f) 0f else 0.004f * sin(time * 1.3f + start * 9f), foundZ, turn, sway * 0.5f * sin(time * 1.1f + start * 5f), sway * sin(time * 1.6f + start * 7f), if (hidden.isEmpty()) 1f else size(at))
     }
 
     companion object {
         /** Turns around within this length */
         private const val LOOK = 0.03f
+        private const val FADE = 0.10f
+        /** In seconds: to gather speed, and at a station */
+        private const val EASE = 2.2f
+        private const val STOP = 5f
         private val NOWHERE = FloatArray(0)
     }
 }
