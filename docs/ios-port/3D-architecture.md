@@ -494,7 +494,13 @@ As 3D is the default, this decides whether the game can be played at all on a de
 
 Whatever is thrown while the 3D map is made, updated or drawn (`Throwable`, so also Java running out of memory) ends in `Map3DView.fail` or `createOrNull`: the reason is logged, everything on the GPU is freed, the map is made anew in 2D in the same place (`WorldMapHolder.replaceFailed3DMap`), and the player is told once: "The 3D map does not work here. The flat map is shown instead." The city screen then shows its flat map too, and the reward cards have their dark background and "Show" button (they ask `mapHolder.map3d`, not the setting). The setting stays on: 3D is tried again after a restart of the game, or when it is switched off and on. [The notice](screenshots/3d-world/fallback-notice-before-after.jpg), which was an empty box on phones with a notch until this was tried.
 
-**What this cannot catch:** a crash inside the graphics driver, or iOS ending the game because it uses too much memory. The game would then close each time a saved game is opened. The main menu does not draw the 3D scene (only a picture of it), so the setting can still be reached there. Nothing remembers yet that the last start failed in this way.
+**What cannot be caught** is a crash inside the graphics driver, or the system ending the game because it uses too much memory. `StartGuard` deals with those by writing a note (`Map3DStart.txt`) *before* anything happens and taking it back afterwards ([in the sim](screenshots/3d-world/start-guard.jpg)):
+
+- Ended between "3D is starting" and the first complete picture: the next start shows the flat map and says so. It stays flat until the player taps "Try 3D again" under Options > Display, or switches the 3D setting off and on.
+- Ended while playing in 3D, twice in a row: the quality is set to Economy, which needs less memory. Twice more in Economy: the flat map, as above.
+- A session that is left properly in between starts the count anew. Going to the background counts as that, as the system ends games there as a matter of course. The benchmark does not count.
+
+It cannot tell why the game ended: a crash elsewhere in the game's native code, an empty battery or stopping it from Xcode while it is in front count as well. Errors in the game's own code do not, they lead to the crash screen. It is active on iOS and Android; on a computer only with `-Dunciv.guard3D=true`. The rules are tested in `StartGuardTest`.
 
 Before anything is made, `DeviceNeeds` compares the device's limits with what the map needs beyond the promises of GLES 2 (vertex textures above all). If something is missing, the message names it. The benchmark's text lists each as met or not.
 Frame buffers are always left with `finally`. New GPU objects are made before old ones are freed. `Map3DScene.owned` lists what to free, also if the constructor fails halfway.
@@ -508,13 +514,13 @@ To test: Options > Debug > "Break the 3D map" before loading a game (shaders do 
 Nothing has to be switched on. Start with a small map, then a large one. Keep the device log.
 
 1. **Shaders under MetalANGLE.** If a message says that the 3D map does not work, a shader did not compile or the device lacks something. Look in the log for
-   `Cannot start the 3D map, falling back to 2D`; the shader's name and the compiler's message follow. Send that text. If the game closes instead, send the crash log, and switch 3D off in the main menu's options.
+   `Cannot start the 3D map, falling back to 2D`; the shader's name and the compiler's message follow. Send that text. If the game closes instead, send the crash log. The next start must show the flat map and say why; then try Options > Display > "Try 3D again".
 2. **Terrain:** hills and mountains stand up (vertex texture reads work). If everything is flat or all parchment, they do not.
 3. **Opening a game:** the first frame builds all that is in view, for up to 1.5 s (`OPENING_BUDGET_NANOS`), while the loading screen stands still. Time it from the end of the loading animation until the map appears, on a small and a large map. Names or units standing on blank paper mean that the time was not enough.
 4. **Frame rate:** Options > Display > "Run benchmark", then "Copy results", and send the text. iOS is set to 30 frames a second (`IOSLauncher`), so a frame may take 33 ms. All figures in this document come from a software renderer and say nothing about a phone's speed.
 5. **Edge to edge:** the map is drawn under the notch and the home bar by default ("Extend to fullscreen"), which was 10 to 35% more work per frame in the software renderer. Run the benchmark with it on and off. Nothing to be read or tapped may be under the notch or the home bar, in both orientations.
 6. **Heat and battery** after 15 minutes of play, once in Balanced and once in Economy. Untouched, the map must come to rest after about 20 seconds; a phone that stays warm then points to something that keeps drawing.
-7. **Memory:** end 20 turns on a large map, visit a few cities, go to the background and back; watch for slowdowns, restarts or a return to the flat map. Xcode's memory gauge tells more than the benchmark, whose figure is computed.
+7. **Memory:** stopping the game from Xcode twice while it is in front sets the quality to Economy (`StartGuard`), so check the quality before measuring. End 20 turns on a large map, visit a few cities, go to the background and back; watch for slowdowns, restarts or a return to the flat map. Xcode's memory gauge tells more than the benchmark, whose figure is computed.
 8. **Flicker** where borders, roads or shorelines meet the ground, mainly zoomed out: the 16 bit depth buffer is too coarse.
 9. **Touch:** the ground stays under the finger while dragging; pinch zooms smoothly; a tap picks the tile under the finger, also near the top of the screen and on hills.
 10. **Shadows and woods:** trees and houses have soft shadows to their right (an alpha-only texture works), and trees make way when a unit enters a wood.
@@ -536,7 +542,6 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 ## Known gaps
 
 - **Not run by us on a device or the iOS simulator**, although it is the default. Only the static RoboVM gate was run. See the checklist above.
-- A crash of the driver or a kill for lack of memory is not remembered, so 3D is tried again at the next start.
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.

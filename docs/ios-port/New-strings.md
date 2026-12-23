@@ -68,6 +68,12 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `3D map`
 - `Animate waves and trees on the 3D map`
 - `3D map quality`
+- `The game closed by itself twice. The 3D map is now simpler, so that it needs less memory.`
+- `This can be changed in Options, under Display.`
+- `The game closed by itself in 3D. The flat map is shown instead.`
+- `You can try 3D again in Options, under Display.`
+- `3D is off for now, as something went wrong`
+- `Try 3D again`
 - `Full`
 - `Economy`
 - `Classic city screen`

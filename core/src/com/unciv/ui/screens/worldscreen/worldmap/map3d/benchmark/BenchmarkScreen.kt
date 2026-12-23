@@ -64,6 +64,8 @@ internal class BenchmarkScreen private constructor(
 
         fun changeSettings() {
             areSettingsChanged = true
+            // It tries what may well be too much. That must not count against 3D in the player's own game.
+            Map3DView.guard.isSuspended = true
             settings.map3d = true
             settings.map3dQuality = BenchmarkResults.ORDER.first()
             settings.map3dAmbientFps = AMBIENT_FPS
@@ -76,6 +78,7 @@ internal class BenchmarkScreen private constructor(
         fun restoreSettings() {
             if (!areSettingsChanged) return
             areSettingsChanged = false
+            Map3DView.guard.isSuspended = false
             settings.map3d = map3d
             settings.map3dQuality = quality
             settings.map3dAmbientFps = ambientFps

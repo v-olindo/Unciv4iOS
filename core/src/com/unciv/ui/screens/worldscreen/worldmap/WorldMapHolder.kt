@@ -131,7 +131,7 @@ class WorldMapHolder(
         else Map3DView.releaseScene()
         addClickListener()
         Map3DView.takeUntoldFailure()?.let { message ->
-            Concurrency.runOnGLThread { ToastPopup(message, worldScreen, 5000) }
+            Concurrency.runOnGLThread { ToastPopup(message, worldScreen, 8000) }
         }
     }
 
