@@ -214,6 +214,23 @@ Screenshots: `screenshots/playtest7/`.
 | "the the production" | fixed in the key, the template and every translation file |
 | `ui-sim.sh stop` killed every sim | each sim's app is tagged `-Dunciv.simId`; state and display per `UI_SIM_DISPLAY` |
 
+## Toast time-out under on-demand rendering
+
+The alert toast ("We have encountered ...") was timed by a Scene2D action. `Stage.act()` counts at most 1/30 s per
+drawn frame, so on a slow device it stayed as long as it took to draw the frames. It is now timed by the clock, with
+a `Timer` that requests the frame where it is due. Sim timings for a 4 s toast (plus 0.4 s fade), no input:
+
+| Case | Before | After |
+|---|---|---|
+| 2D | 4.4 s, 795 frames | 4.4 s, 64 frames |
+| 3D, ambient 15 fps | 4.4 s, 191 frames | not re-timed |
+| 3D, idle | 4.4 s, 192 frames | 4.5 s, 16 frames |
+| 2D at about 3 fps | 41 s, 134 frames | 5.0 s, 3 frames |
+| 3D at about 3 fps | 44 s, 134 frames | 5.0 s, 12 frames |
+| 3D idle at about 3 fps | not timed | 5.0 s, 3 frames |
+
+"About 3 fps" is a temporary 300 ms sleep per frame.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and
