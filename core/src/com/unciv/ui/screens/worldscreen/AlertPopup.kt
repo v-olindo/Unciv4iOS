@@ -36,6 +36,7 @@ import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.diplomacyscreen.LeaderIntroTable
 import com.unciv.ui.screens.diplomacyscreen.scene.LeaderMoods
@@ -203,10 +204,12 @@ class AlertPopup(
         
         if (!player.isAtWarWith(bullyOrAttacker)) {
             addCloseButton("THIS MEANS WAR!", KeyboardBinding.Confirm) {
-            player.getDiplomacyManager(bullyOrAttacker)!!.sideWithCityState()
-            val warReason = if (popupAlert.type == AlertType.AttackedAllyMinor) WarType.AlliedCityStateWar else WarType.ProtectedCityStateWar
-            player.getDiplomacyManager(bullyOrAttacker)!!.declareWar(DeclareWarReason(warReason, cityState))
-            cityState.getDiplomacyManager(player)!!.influence += 20f // You went to war for us!!
+            ConfirmPopup(worldScreen, "Declare war on [${bullyOrAttacker.civName}]?", "Declare war") {
+                player.getDiplomacyManager(bullyOrAttacker)!!.sideWithCityState()
+                val warReason = if (popupAlert.type == AlertType.AttackedAllyMinor) WarType.AlliedCityStateWar else WarType.ProtectedCityStateWar
+                player.getDiplomacyManager(bullyOrAttacker)!!.declareWar(DeclareWarReason(warReason, cityState))
+                cityState.getDiplomacyManager(player)!!.influence += 20f // You went to war for us!!
+            }.open(force = true)
         }.row()}
 
         addCloseButton("You'll pay for this!", KeyboardBinding.Confirm) {
@@ -320,8 +323,11 @@ class AlertPopup(
         addSpeech(leaderMessage)
         val diplomacy = viewingCiv.getDiplomacyManager(denouncer)!!
         if (diplomacy.canDeclareWar()) {
+            // Buttons of popups that follow each other sit where the last one was: a quick tap must not start a war
             addCloseButton("THIS MEANS WAR! (Declare war)") {
-                diplomacy.declareWar()
+                ConfirmPopup(worldScreen, "Declare war on [${denouncer.civName}]?", "Declare war") {
+                    diplomacy.declareWar()
+                }.open(force = true)
             }.row()
         }
         addCloseButton("Very well.", KeyboardBinding.Cancel).row()

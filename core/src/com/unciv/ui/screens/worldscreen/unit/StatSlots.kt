@@ -9,8 +9,13 @@ import com.badlogic.gdx.utils.Align
  *  Nothing can be wider than [width]: the panel sits between the screen edge and the turn button.
  */
 internal class StatSlots(private val table: Table, width: Float) {
-    val columns = (width / slotWidth).toInt().coerceAtLeast(2)
+    val columns = ((width - margin) / slotWidth).toInt().coerceAtLeast(2)
     private var used = 0
+
+    init {
+        // The table is shared with the city panel, whose padding would widen the rows past the card
+        table.defaults().pad(0f).space(0f)
+    }
 
     /** @param span Number of slots, for the wider entries */
     fun add(actor: Actor, span: Int = 1) {
@@ -27,5 +32,7 @@ internal class StatSlots(private val table: Table, width: Float) {
     companion object {
         const val slotWidth = 64f
         const val rowHeight = 24f
+        /** Kept free of the card's frame */
+        private const val margin = 16f
     }
 }

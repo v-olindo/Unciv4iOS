@@ -343,6 +343,24 @@ invented history: the lines are straight and drop to the live value at the last 
 | Lots of civilizations wanted | "World density" beside the size, remembered: Crowded is 6/10, 9/14, 12/18, 16/24, 20/30 (Tiny to Huge), as far as the ruleset has nations; random civilizations fill the places |
 | A city plate under a map button | one rule for buttons and notification icons (`overBannerAlpha`): they stay and keep their taps, and turn faint where they hide more than 15% of a plate |
 
+## Playtest 11
+
+Before pictures are in `screenshots/playtest11/`, after pictures in `screenshots/playtest11-fixes/`.
+
+| Problem | Fix |
+|---|---|
+| Crash on tapping or dragging the map with an aircraft or nuke selected | the plate-tap check skips air units and never throws (`PlateTap.kt`, `PlateTapTest`) |
+| Long unit names cut | smaller, then on two lines, never cut (`fitName`, `NameFitTest`) |
+| Damaged aircraft stats over the card edge | the city card's cell padding no longer leaks into the unit card; a margin to the frame |
+| Relations panel pushed off its edge by many allies | rows of civilizations wrap |
+| Relations wheel unreadable with 20 civilizations | above 8 it shows one civilization's links (yours first); tap it again for all |
+| Victory screen under the notch, replay map cut | `TabbedPager` takes its limit from the screen it is for, the pages size themselves from it too |
+| A war declared by a quick second tap | "This means war" asks first |
+| Buttons faded to 30% most of the time on a crowded map | buttons stay solid, the name plate under them dims (`plateAlpha`) |
+| No word on Low Power Mode in Options | a line under the 3D map settings |
+| Android and mouse wording; old repository link | reworded or hidden on phones; links to this repository |
+| Pinned Politics row as tall as the screen late in a game | capped, tall cells stay empty there |
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

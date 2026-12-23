@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.unit
 
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.Gdx
+import com.unciv.ui.components.extensions.fitName
 import com.unciv.GUI
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -112,6 +113,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         promotionsTable.touchable = Touchable.enabled
 
         closeButton = addRoundCloseButton(this) {
+            worldScreen.mapHolder.clearMovementOffer()
             selectUnit()
             worldScreen.shouldUpdate = true
         }
@@ -172,7 +174,11 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     fun update() {
         closeButton.isVisible = true
 
-        if (!presenter.shouldBeShown()) presenter = summaryPresenter
+        if (!presenter.shouldBeShown()) {
+            // Whoever could have moved there is gone
+            if (presenter == unitPresenter) worldScreen.mapHolder.clearMovementOffer()
+            presenter = summaryPresenter
+        }
         presenter.update()
 
         // With no units of our own (e.g. spectators, or a civ that lost all units), the summary
@@ -206,17 +212,6 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         shouldUpdate = false
     }
 
-    /** A long name ("Great War Infantry") gets smaller print first, and is cut only if that is not enough */
-    private fun fitName(space: Float) {
-        // The font's own scale is what "normal size" means here
-        val normal = unitNameLabel.style.font.data.scaleX
-        unitNameLabel.setEllipsis(false)
-        unitNameLabel.setFontScale(normal)
-        val needed = unitNameLabel.prefWidth
-        if (needed > space) unitNameLabel.setFontScale(normal * (space / needed).coerceAtLeast(0.65f))
-        unitNameLabel.setEllipsis(true)
-    }
-
     private fun nameWidth(): Float {
         val stage = worldScreen.stage
         val room = if (stage.height > stage.width)
@@ -241,7 +236,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         headerCells[1].width(nameWidth)
         headerCells[2].width(arrowWidth)
         val space = nameWidth - 34f
-        fitName(space)
+        unitNameLabel.fitName(space)
         unitIconNameGroup.getCell(unitNameLabel).width(space).minWidth(0f)
         unitIconNameGroup.invalidateHierarchy()
     }

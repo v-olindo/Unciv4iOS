@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.newgamescreen
 
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.Application
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.CheckBox
 import com.badlogic.gdx.scenes.scene2d.ui.Label
@@ -444,7 +446,9 @@ class MapParametersTable(
     }
 
     private fun addWrappedCheckBoxes() {
-        val worldWrapWarning = "World wrap maps are very memory intensive - creating large world wrap maps on Android can lead to crashes!"
+        val worldWrapWarning = if (Gdx.app.type == Application.ApplicationType.Android)
+            "World wrap maps are very memory intensive - creating large world wrap maps on Android can lead to crashes!"
+        else "World wrap maps are very memory intensive - creating large ones can lead to crashes!"
         if (mapGeneratedMainType == MapGeneratedMainType.randomGenerated) {
             add(ExpanderTab("{Other Settings}",
                 icon = ImageGetter.getImage("OtherIcons/Settings").apply { setSize(20f, 20f) },
