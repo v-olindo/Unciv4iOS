@@ -4,23 +4,33 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGH
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Noise3D
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.round
+import kotlin.math.sin
 
 /** Draws [Ways] as textured ribbons, with what belongs to them: bridges, stations, buffer stops and level crossings */
 internal class Roads(private val ground: GroundBatch, private val buildings: BuildingBatch, private val grid: HexGrid3D, private val ways: Ways, private val era: Int, private val culture: String) {
 
     fun add(tile: Int) {
         val strands = ways.strands(tile)
+        val isBroken = ways.isBroken(tile)
+        for (strand in strands) embank(strand)
         // Rails over roads
-        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0), isEndSoft = strand.to < 0)
+        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0), isEndSoft = strand.to < 0, holes = if (isBroken) holesIn(strand) else emptyList())
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
         for (side in 0 until 6) if (ways.isRail(tile, side) || ways.isRoad(tile, side)) bridge(tile, side)
         val rails = strands.filter { it.isRail }
         for (road in strands) if (!road.isRail) for (rail in rails) cross(road, rail)
+        buildings.charring = if (isBroken) 0.7f else 0f
         ways.station(tile)?.let { put(tile, "halt", it.x, it.z, it.y, it.turn, SCALE) }
+        buildings.charring = 0f
+        if (isBroken) for (strand in strands) wreck(strand)
     }
 
     /** @param startAt How far from the middle its streets begin, by direction */
@@ -28,13 +38,14 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for (side in 0 until 6) {
             if (!ways.isRail(tile, side) && !ways.isRoad(tile, side)) continue
             val strands = ways.intoCity(tile, side, startAt(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side])))
+            for (strand in strands) embank(strand)
             for (strand in strands) ribbon(strand, isStartSoft = false, isEndSoft = false)
             for (strand in strands) if (strand.isRail) buffer(strand)
             bridge(tile, side)
         }
     }
 
-    private fun ribbon(strand: Ways.Strand, isStartSoft: Boolean, isEndSoft: Boolean) {
+    private fun ribbon(strand: Ways.Strand, isStartSoft: Boolean, isEndSoft: Boolean, holes: List<Int> = emptyList()) {
         // Where a column of points lies, and what part of the texture. The rails are drawn closer together than they are painted, as wide apart as the wheels.
         val places = if (strand.isRail) RAIL_PLACES else ROAD_PLACES
         val across = if (strand.isRail) RAIL_ACROSS else ROAD_ACROSS
@@ -51,7 +62,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         var first = 0
         for (i in 0 until strand.size) {
             if (i > 0) u += hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1)) * repeats * stretch
-            val isFaded = isStartSoft && i == 0 || isEndSoft && i == strand.size - 1
+            val isFaded = isStartSoft && i == 0 || isEndSoft && i == strand.size - 1 || holes.any { abs(it - i) <= 1 }
             for (c in 0 until columns) {
                 val side = places[c]
                 val x = strand.x(i) - strand.dz(i) * side
@@ -59,21 +70,81 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
                 // The bed is level from one side to the other, its verge runs out into the grass
                 val isVerge = c == 0 || c == columns - 1
                 val land = ground.height(strand.tile, x, z)
-                val lift = if (isVerge) max(0f, strand.y(i) - land) * 0.6f else max(strand.y(i), land) - land
+                val lift = if (isVerge) max(0f, strand.y(i) - land - 0.03f) else max(strand.y(i), land) - land
                 val id = ground.vertex(strand.tile, x, z, strip, u, across[c], PAINT, if (isVerge || isFaded) 0f else 1f, lift + if (strand.isRail) 0.008f else 0.004f)
                 if (i == 0 && c == 0) first = id
             }
         }
-        for (i in 0 until strand.size - 1) for (c in 0 until columns - 1) {
+        // Bridges have a surface of their own
+        for (i in 0 until strand.size - 1) if (!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) for (c in 0 until columns - 1) {
             val a = first + i * columns + c
             ground.triangle(a, a + 1, a + columns)
             ground.triangle(a + 1, a + columns + 1, a + columns)
         }
     }
 
-    private fun put(tile: Int, name: String, x: Float, z: Float, y: Float, turn: Float, scale: Float, scaleX: Float = scale) {
+    /** Earth heaped up on both sides where the bed lies higher than the land */
+    private fun embank(strand: Ways.Strand) {
+        val half = if (strand.isRail) 0.060f else 0.082f
+        val strip = Prefabs.strip("dirt")
+        val repeats = GroundBatch.repeatsPerUnit(0.2f)
+        for (side in intArrayOf(-1, 1)) {
+            val heights = FloatArray(strand.size) { strand.y(it) - ground.height(strand.tile, strand.x(it) - strand.dz(it) * half * side, strand.z(it) + strand.dx(it) * half * side) }
+            if (heights.none { it > HEAP } || !ground.hasRoomFor(strand.size * 2)) continue
+            var first = 0
+            for (i in 0 until strand.size) for (isToe in booleanArrayOf(false, true)) {
+                val out = side * if (isToe) half + 0.03f + max(0f, heights[i]) * 1.1f else half
+                val x = strand.x(i) - strand.dz(i) * out
+                val z = strand.z(i) + strand.dx(i) * out
+                val lift = if (isToe) 0f else max(0f, heights[i])
+                val id = ground.vertex(strand.tile, x, z, strip, i * 0.09f * repeats, if (isToe) 0.95f else 0.15f, EARTH, if (isToe || heights[i] <= 0f) 0f else 1f, lift)
+                if (i == 0 && !isToe) first = id
+            }
+            for (i in 0 until strand.size - 1) {
+                if (max(heights[i], heights[i + 1]) < HEAP || strand.isOnBridge(i) && strand.isOnBridge(i + 1)) continue
+                val a = first + i * 2
+                ground.triangle(a, a + 1, a + 2)
+                ground.triangle(a + 1, a + 3, a + 2)
+            }
+        }
+    }
+
+    /** Where something has been torn out of a way, as points along it: neither at its ends nor on a bridge */
+    private fun holesIn(strand: Ways.Strand): List<Int> {
+        val free = (2 until strand.size - 2).filter { i -> (-2..2).none { strand.isOnBridge(i + it) } }
+        if (free.isEmpty()) return emptyList()
+        val count = if (free.size > 8) 3 else if (free.size > 3) 2 else 1
+        return (0 until count).map { free[((it + 0.2f + 0.6f * Noise3D.hash(strand.tile, strand.from * 7 + strand.to, 405 + it)) / count * free.size).toInt().coerceIn(free.indices)] }
+    }
+
+    private fun wreck(strand: Ways.Strand) {
+        for ((n, i) in holesIn(strand).withIndex()) {
+            val turn = atan2(-strand.dz(i), strand.dx(i))
+            patch(strand.tile, strand.x(i), strand.z(i), strand.y(i))
+            // In turns what is left of it, and what has done it
+            if (n % 2 == 0) put(strand.tile, if (strand.isRail) "tornrails" else "tornroad", strand.x(i), strand.z(i), strand.y(i) + 0.006f, turn, SCALE)
+            else put(strand.tile, "crater", strand.x(i), strand.z(i), strand.y(i) + 0.004f, turn * 3, SCALE)
+        }
+    }
+
+    /** Churned earth */
+    private fun patch(tile: Int, x: Float, z: Float, y: Float) {
+        if (!ground.hasRoomFor(PATCH + 1)) return
+        val strip = Prefabs.strip("dirt")
+        val repeats = GroundBatch.repeatsPerUnit(0.36f)
+        fun corner(dx: Float, dz: Float, alpha: Float) = ground.vertex(tile, x + dx, z + dz, strip, (dx + 1f) * repeats, 0.5f + dz / 0.40f, CHURNED, alpha, max(0f, y - ground.height(tile, x + dx, z + dz)) + 0.009f)
+        val middle = corner(0f, 0f, 1f)
+        for (i in 0 until PATCH) {
+            val angle = i * 2 * PI.toFloat() / PATCH
+            val reach = 0.15f + 0.045f * Noise3D.hash(tile, i, (x * 100).toInt())
+            corner(cos(angle) * reach, sin(angle) * reach, 0f)
+        }
+        for (i in 0 until PATCH) ground.triangle(middle, middle + 1 + (i + 1) % PATCH, middle + 1 + i)
+    }
+
+    private fun put(tile: Int, name: String, x: Float, z: Float, y: Float, turn: Float, scale: Float, scaleX: Float = scale, slope: Float = 0f) {
         val prefab = Prefabs[Works.MODELS.find(name, culture, era) ?: return] ?: return
-        buildings.add(prefab, grid.x[tile] + x, y, grid.z[tile] + z, turn, Tints.PLAIN, scaleX, scale, scale)
+        buildings.add(prefab, grid.x[tile] + x, y, grid.z[tile] + z, turn, Tints.PLAIN, scaleX, scale, scale, slope = slope)
     }
 
     /** At the end of a track, looking along it from outside */
@@ -83,8 +154,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     private fun bridge(tile: Int, side: Int) {
         val beside = grid.neighbors[tile * 6 + side]
         if (beside < tile && ways.kind(beside) != WayKind.None) return
-        val deck = ways.bridge(tile, side) ?: return
-        put(tile, if (ways.isRail(tile, side)) "railbridge" else "bridge", NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2, deck, atan2(-NEIGHBOR_Z[side], NEIGHBOR_X[side]), 1f, Ways.BRIDGE * 2 / 0.7f)
+        val bridge = ways.bridge(tile, side) ?: return
+        put(tile, if (ways.isRail(tile, side)) "railbridge" else "bridge", NEIGHBOR_X[side] / 2, NEIGHBOR_Z[side] / 2, (bridge.near + bridge.far) / 2, atan2(-NEIGHBOR_Z[side], NEIGHBOR_X[side]), 1f, Ways.BRIDGE * 2 / 0.7f, (bridge.far - bridge.near) / (2 * Ways.BRIDGE))
     }
 
     /** Boards between the rails where a road leads over them */
@@ -109,6 +180,11 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private val RAIL_ACROSS = floatArrayOf(0f, 0.16f, 0.29f, 0.705f, 0.84f, 1f)
         private val RAIL_PLACES = floatArrayOf(-0.085f, -0.058f, -0.030f, 0.030f, 0.058f, 0.085f)
         private val PAINT = Paint(1f, 1f, 1f)
+        private val EARTH = Paint(0.74f, 0.74f, 0.52f)
+        private val CHURNED = Paint(0.56f, 0.47f, 0.38f)
+        /** Less than this above the land needs no bank */
+        private const val HEAP = 0.015f
+        private const val PATCH = 11
         /** In one repeat of the atlas */
         private const val SLEEPERS = 64f
         private const val SCALE = 1.35f

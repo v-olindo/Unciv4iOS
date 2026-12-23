@@ -350,10 +350,10 @@ class Map3DTests {
     }
 
     @Test
-    fun `every world wonder that is a building on earth has a model`() {
+    fun `every world wonder has a model`() {
         RulesetCache.loadRulesets(noMods = true)
         val wonders = RulesetCache[BaseRuleset.Civ_V_GnK.fullName]!!.buildings.values.filter { it.isWonder }.map { it.name }.toSet()
-        assertEquals(setOf("Great Firewall", "Hubble Space Telescope"), wonders - Wonders.names)
+        assertEquals(emptySet<String>(), wonders - Wonders.names)
         assertEquals(emptySet<String>(), Wonders.names - wonders)
         for (name in Wonders.names) {
             val vertices = Wonders.vertexCount(name)

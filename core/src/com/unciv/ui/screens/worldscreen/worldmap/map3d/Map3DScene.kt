@@ -113,7 +113,7 @@ internal class Map3DScene private constructor(
     private val movers = own(Movers())
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
-    private val ways = Ways(grid, field) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val ways = Ways(grid, field, { tileViews[it].roadIsPillaged }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()

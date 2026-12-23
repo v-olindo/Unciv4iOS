@@ -562,6 +562,23 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         add(button)
     }
 
+    private class NukeTarget(val name: String, val icon: Actor, val isOurs: Boolean)
+
+    /** Cities and units within the blast that the player knows about, ours first */
+    private fun getNukeTargets(targetTileView: TileView, blastRadius: Int): List<NukeTarget> {
+        val ours = worldScreen.selectedGameView.civView
+        return targetTileView.getVisibleTilesInDistance(blastRadius).flatMap { tileView ->
+            val city = if (tileView.isCityCenter()) tileView.owningCity() else null
+            listOfNotNull(
+                city?.let {
+                    NukeTarget(it.name, ImageGetter.getNationPortrait(it.owningCiv().getNation(), 25f), it.owningCiv() == ours)
+                }
+            ) + listOfNotNull(tileView.militaryUnit, tileView.civilianUnit).map {
+                NukeTarget(it.name, UnitIconGroup(it, 25f), it.civ() == ours)
+            }
+        }.sortedByDescending { it.isOurs }.toList()
+    }
+
     private fun simulateNuke(attacker: MapUnitCombatantView, targetTileView: TileView) {
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
         clearChildren() // Not clear(), which would stop the table from fading in half way
@@ -576,16 +593,23 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         val blastRadius = attackerView.getNukeBlastRadius()
 
-        val defenderNameWrapper = Table()
-        for (tileView in targetTileView.getVisibleTilesInDistance(blastRadius)) {
-            val defender = tryGetDefenderAtTile(tileView, true) ?: continue
+        row()
 
-            val defenderLabel = defender.getCombatantName().toLabel(hideIcons = true)
-            defenderNameWrapper.add(getIcon(defender)).padRight(5f)
-            defenderNameWrapper.add(defenderLabel).row()
+        add("Blast radius: [$blastRadius] tiles".toLabel(fontSize = 16)).colspan(2).row()
+        val hits = getNukeTargets(targetTileView, blastRadius)
+        val list = Table()
+        for (hit in hits) {
+            val line = Table()
+            line.add(hit.icon).padRight(5f)
+            line.add(hit.name.toLabel(if (hit.isOurs) Color.SCARLET else Color.WHITE, 16, hideIcons = true))
+            list.add(line).left().row()
         }
-        add(defenderNameWrapper).row()
-
+        if (hits.isEmpty()) list.add("Nothing you can see is within reach".toLabel(fontSize = 16))
+        add(AutoScrollPane(list, skin).apply { setScrollingDisabled(true, false) })
+            .colspan(2).maxHeight(worldScreen.stage.height * 0.25f).row()
+        if (hits.any { it.isOurs })
+            add("This will hit your own cities or units!".toLabel(Color.SCARLET, 16, Align.center).apply { wrap = true })
+                .width(columnWidth * 2).colspan(2).row()
         addSeparator().pad(0f)
         row().pad(5f)
 

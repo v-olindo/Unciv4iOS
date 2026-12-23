@@ -238,7 +238,7 @@ object UnitActions {
                         unit.civ.updateStatsForNextTurn() // less upkeep!
                         GUI.setUpdateWorldOnNextRender()
                         if (GUI.getSettings().autoUnitCycle)
-                            worldScreen.switchToNextUnit()
+                            worldScreen.cycleUnitWhenSeen()
                     }.open()
                 }
             }.takeIf { unit.hasMovement() }

@@ -8,7 +8,7 @@ from houses import DARK, STONE, TIMBER
 from land import BAY, IRON, OX, RED, WATTLE, beast, man, tyre
 from mesh import Paint, FOOT
 from wonders import STEEL
-from works import HAY, OLD_WOOD, WOOD, heap, wheel, work
+from works import ROCK, HAY, OLD_WOOD, WOOD, heap, wheel, work
 
 SACK = Paint("cloth", (0.86, 0.76, 0.58))
 LOAD = Paint("cloth", (0.92, 0.86, 0.72))
@@ -319,6 +319,57 @@ def level_crossing(m):
             m.bar(p(i / 5), p((i + 1) / 5), 0.0018, SIGNAL if i % 2 else WHITE, sides=4)
 
 
+# --- torn up by enemies: along x, the way itself has a hole there ---
+
+@work("crater")
+def crater(m):
+    """The ground cannot be dug here, so its rim is heaped up around a dark middle"""
+    earth = Paint("dirt", (0.47, 0.42, 0.37))
+    m.lathe([(0.090, -0.008), (0.060, 0.007), (0.050, 0.008), (0.030, 0.002)], 11 if m.fine else 7, earth)
+    m.disc(0.032, 0.0025, Paint("dirt", (0.22, 0.19, 0.17)), 11 if m.fine else 7)
+    for i in range(7 if m.fine else 3):
+        a, r = i * 2.4 + 0.3, 0.066 + 0.024 * (i % 3)
+        m.box(0.012 - 0.002 * (i % 3), 0.009, 0.010, ROCK.shade(0.7 + 0.1 * (i % 4)), math.cos(a) * r, -0.001, math.sin(a) * r, turn=a * 1.7)
+
+
+@work("tornrails")
+def torn_rails(m):
+    """Two rails wrenched up and bent aside, sleepers thrown about"""
+    rust = Paint("metal", (0.52, 0.36, 0.28))
+    for s, path in ((-1, ((-0.120, 0.004, 0), (-0.055, 0.012, 0.004), (-0.005, 0.040, 0.016), (0.026, 0.074, 0.034))),
+                    (1, ((0.120, 0.004, 0), (0.060, 0.010, 0.006), (0.012, 0.030, 0.026), (-0.022, 0.036, 0.062)))):
+        q = [(x, y, s * (0.020 + z)) for x, y, z in path]
+        for a, b in zip(q, q[1:]): m.bar(a, b, 0.0034, rust, sides=4)
+    for x, z, turn, y in ((-0.075, 0.058, 0.5, 0), (-0.030, -0.064, 1.1, 0), (0.020, 0.010, 0.4, 0.002), (0.050, -0.050, -0.5, 0), (0.034, 0.024, 1.3, 0.008), (0.092, 0.064, 0.1, 0), (-0.014, 0.040, 2.4, 0.004)):
+        m.box(0.012, 0.007, 0.066, TIMBER.shade(0.9 + 3 * abs(x)), x, y, z, turn=turn)
+
+
+@work("tornroad")
+def torn_road(m):
+    """Stones heaved out, a cart that did not get through"""
+    for i in range(12 if m.fine else 6):
+        a, r = i * 2.4, 0.024 + 0.0075 * i
+        m.box(0.018 - 0.003 * (i % 3), 0.010, 0.014, ROCK.shade(0.75 + 0.08 * (i % 4)), math.cos(a) * r, -0.001, math.sin(a) * r * 0.8, turn=a)
+    burnt = OLD_WOOD.shade(0.5)
+    m.bar((-0.052, 0.004, 0.018), (0.000, 0.036, 0.004), 0.0034, burnt, sides=4)
+    m.bar((-0.046, 0.003, -0.018), (0.010, 0.026, -0.014), 0.0034, burnt, sides=4)
+    m.box(0.050, 0.004, 0.030, burnt, 0.010, 0.012, -0.004, turn=0.5)
+    wheel(m, 0.036, 0.016, 0.026, 0.018, 8, burnt.shade(1.3))
+
+
+@work("tornroad@5")
+def torn_asphalt(m):
+    """Slabs on edge"""
+    slab = Paint("plaster", (0.42, 0.42, 0.43))
+    for x, z, turn, h in ((-0.050, 0.030, 0.4, 0.020), (-0.030, -0.036, 1.2, 0.028), (0.028, 0.040, -0.6, 0.024), (0.046, -0.022, 0.2, 0.016), (0.000, 0.000, 0.9, 0.011)):
+        m.box(0.044, h, 0.010, slab.shade(0.8 + 8 * h), x, -0.002, z, turn=turn)
+        m.box(0.030, 0.006, 0.034, slab, x + 0.020, -0.001, z + 0.014, turn=turn + 0.5)
+    m.bar((-0.010, 0.0, 0.012), (0.012, 0.044, 0.026), 0.0016, IRON, sides=3)
+
+
+DEEP = 0.80      # how far piers go down: the deck may join high banks
+
+
 def deck(m, half, paint, thick=0.016, length=0.70): m.box(length, thick, half * 2, paint, 0, -thick, 0, bottom=True)
 
 
@@ -326,8 +377,9 @@ def deck(m, half, paint, thick=0.016, length=0.70): m.box(length, thick, half * 
 def timber_bridge(m):
     """Piles with cross-beams, planks, a rail on each side"""
     deck(m, 0.084, WOOD.shade(0.9), 0.010)
+    for x in (-0.335, 0.335): m.box(0.030, DEEP, 0.176, STONE.shade(0.86).on("rubble"), x, -DEEP - 0.008, 0)
     for x in (-0.15, -0.05, 0.05, 0.15):
-        for s in (-1, 1): m.bar((x, -0.16, s * 0.080), (x, -0.004, s * 0.070), 0.0060, OLD_WOOD, sides=5)
+        for s in (-1, 1): m.bar((x, -DEEP, s * 0.080), (x, -0.004, s * 0.074), 0.0060, OLD_WOOD, sides=5)
         m.bar((x, -0.014, -0.088), (x, -0.014, 0.088), 0.0050, OLD_WOOD, sides=4)
     for s in (-1, 1):
         for i in range(8): m.box(0.006, 0.030, 0.006, TIMBER.shade(1.3), -0.315 + i * 0.09, -0.004, s * 0.082)
@@ -348,7 +400,7 @@ def spans(m, half, paint, piers, spring, crown):
                 q = [(x0, y(t0), s * half), (x1, y(t1), s * half), (x1, 0.0, s * half), (x0, 0.0, s * half)]
                 m.sheet(*(q if s > 0 else (q[1], q[0], q[3], q[2])), paint)
             m.sheet((x0, y(t0), half), (x0, y(t0), -half), (x1, y(t1), -half), (x1, y(t1), half), paint.shade(0.6))
-    for x in piers: m.box(w * 2, 0.16, half * 2 + 0.010, paint.shade(0.92), x, -0.16, 0)
+    for x in piers: m.box(w * 2, DEEP, half * 2 + 0.010, paint.shade(0.92), x, -DEEP, 0)
 
 
 @work("bridge@2")
@@ -359,9 +411,9 @@ def stone_bridge(m):
     spans(m, 0.090, stone, piers, -0.085, -0.016)
     m.box(0.70, 0.006, 0.180, stone, 0, -0.006, 0)
     for s in (-1, 1):
-        m.box(0.09, 0.16, 0.180, stone, s * 0.305, -0.16, 0)
+        m.box(0.09, DEEP, 0.180, stone, s * 0.305, -DEEP, 0)
         m.box(0.70, 0.022, 0.012, stone.shade(1.04), 0, 0, s * 0.090)
-        for x in (-0.09, 0.09): m.lathe([(0.018, -0.16), (0.018, -0.034), (0, -0.016)], 6, stone.shade(0.9), x, 0, s * 0.094)
+        for x in (-0.09, 0.09): m.lathe([(0.018, -DEEP), (0.018, -0.034), (0, -0.016)], 6, stone.shade(0.9), x, 0, s * 0.094)
         for x in (-0.345, 0.345): m.box(0.018, 0.034, 0.018, stone.shade(1.08), x, -0.004, s * 0.090)
 
 
@@ -371,7 +423,8 @@ def concrete_bridge(m):
     concrete = Paint("plaster", (0.80, 0.79, 0.77))
     deck(m, 0.092, concrete, 0.012)
     m.box(0.70, 0.014, 0.130, concrete.shade(0.8), 0, -0.026, 0, bottom=True)
-    for x in (-0.12, 0.12): m.box(0.022, 0.15, 0.120, concrete.shade(0.9), x, -0.17, 0)
+    for x in (-0.12, 0.12): m.box(0.022, DEEP, 0.120, concrete.shade(0.9), x, -DEEP - 0.02, 0)
+    for x in (-0.335, 0.335): m.box(0.030, DEEP, 0.176, concrete.shade(0.92), x, -DEEP - 0.010, 0)
     for s in (-1, 1):
         m.box(0.70, 0.006, 0.010, concrete.shade(1.1), 0, 0, s * 0.087)
         m.box(0.70, 0.003, 0.003, STEEL, 0, 0.022, s * 0.087)
@@ -391,7 +444,7 @@ def truss(m):
     half = 0.052
     m.box(0.70, 0.010, half * 2, iron.shade(0.8), 0, -0.010, 0, bottom=True)
     track(m)
-    for x in (-0.31, 0.31): m.box(0.075, 0.16, half * 2 + 0.030, STONE, x, -0.170, 0)
+    for x in (-0.31, 0.31): m.box(0.080, DEEP, half * 2 + 0.030, STONE, x, -DEEP - 0.010, 0)
     for s in (-1, 1):
         z = s * half
         m.bar((-0.29, 0.066, z), (0.29, 0.066, z), 0.0042, iron, sides=4)
@@ -413,7 +466,7 @@ def rail_girder(m):
     steel = Paint("metal", (0.34, 0.48, 0.50))
     m.box(0.70, 0.010, 0.110, BALLAST, 0, -0.010, 0, bottom=True)
     track(m)
-    for x in (-0.31, 0.0, 0.31): m.box(0.030, 0.16, 0.100, concrete, x, -0.180, 0)
+    for x in (-0.31, 0.0, 0.31): m.box(0.030 if x == 0 else 0.080, DEEP, 0.100 if x == 0 else 0.124, concrete, x, -DEEP - 0.020, 0)
     for s in (-1, 1):
         m.box(0.70, 0.036, 0.006, steel, 0, -0.022, s * 0.054, bottom=True)
         for i in range(12): m.box(0.004, 0.034, 0.009, steel.shade(0.85), -0.33 + i * 0.06, -0.021, s * 0.054)

@@ -43,10 +43,11 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
      */
-    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null) {
-        near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise)
+    /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
+    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f) {
+        near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (standIn != null) far.copy(standIn.far, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)
-        else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise)
+        else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
 
@@ -84,7 +85,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
         private var writer = MeshWriter(FLOATS_PER_VERTEX)
         private val full = ArrayList<MeshWriter>()
 
-        fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float, top: Float) {
+        fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float, top: Float, slope: Float = 0f) {
             if (!writer.hasRoomFor(shape.x.size)) {
                 full.add(writer)
                 writer = MeshWriter(FLOATS_PER_VERTEX)
@@ -96,7 +97,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
                 val localX = shape.x[i] * Prefab.UNIT * scaleX
                 val localZ = shape.z[i] * Prefab.UNIT * scaleZ
                 writer.put(x + localX * c + localZ * s)
-                writer.put(y + min(shape.y[i] * Prefab.UNIT, top) * scaleY)
+                writer.put(y + min(shape.y[i] * Prefab.UNIT, top) * scaleY + localX * slope)
                 writer.put(z - localX * s + localZ * c)
                 val nx = shape.normalX[i] / 254f
                 val nz = shape.normalZ[i] / 254f

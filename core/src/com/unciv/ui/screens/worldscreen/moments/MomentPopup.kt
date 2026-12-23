@@ -48,7 +48,8 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     private companion object {
         /** Taps right after the card appears were meant for what was there before */
         const val ignoreTapsMillis = 250L
-        val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured)
+        val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured,
+            MomentKind.CityLiberated)
     }
 
     private var shownAt = 0L
@@ -99,7 +100,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         innerTable.clearChildren()
         val stage = worldScreen.stage
         // In 3D the place itself is the best picture. The card moves aside, as the camera puts the place in the middle.
-        val place = if (worldScreen.game.settings.map3d) moment.location else null
+        val place = if (worldScreen.mapHolder.map3d != null) moment.location else null
         hideHud()
         background = if (place == null) scrim else null
         val isPortrait = stage.height > stage.width
@@ -130,7 +131,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         lastSound = content.sound
         SoundPlayer.play(content.sound)
         when (moment.kind) {
-            MomentKind.Victory, MomentKind.CityCaptured, MomentKind.WonderBuilt,
+            MomentKind.Victory, MomentKind.CityCaptured, MomentKind.CityLiberated, MomentKind.WonderBuilt,
             MomentKind.EraEntered, MomentKind.GoldenAgeBegun -> Haptics.celebrate()
             MomentKind.Defeat, MomentKind.WarDeclared -> Haptics.heavy()
             else -> Haptics.light()

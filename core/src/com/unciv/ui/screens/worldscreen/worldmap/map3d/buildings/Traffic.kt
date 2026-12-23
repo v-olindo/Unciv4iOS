@@ -33,7 +33,7 @@ internal class Traffic(private val grid: HexGrid3D) {
             val kind = ways.kind(tile)
             if (kind == WayKind.None) continue
             if (kind == WayKind.City) towns[tile] = townAt(tile)
-            signature = ((signature * 31 + tile) * 31 + kind.ordinal) * 31 + (towns[tile]?.let { it.culture.hashCode() * 8 + it.era } ?: 0)
+            signature = ((signature * 31 + tile) * 31 + kind.ordinal * 2 + (if (ways.isBroken(tile)) 1 else 0)) * 31 + (towns[tile]?.let { it.culture.hashCode() * 8 + it.era } ?: 0)
         }
         if (signature == known) return
         known = signature
@@ -57,7 +57,8 @@ internal class Traffic(private val grid: HexGrid3D) {
             for (tile in edge) for (k in 0 until 6) {
                 val beside = grid.neighbors[tile * 6 + k]
                 if (beside < 0 || beside in from) continue
-                if (!ways.isRail(tile, k) && !ways.isRoad(tile, k)) continue
+                // Nobody gets over what is torn up
+                if (!ways.isRail(tile, k) && !ways.isRoad(tile, k) || ways.isBroken(beside)) continue
                 val kind = ways.kind(beside)
                 from[beside] = tile
                 if (kind != WayKind.City) next.add(beside)

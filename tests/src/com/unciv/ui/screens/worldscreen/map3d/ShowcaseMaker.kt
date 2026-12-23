@@ -29,7 +29,7 @@ import java.io.File
  *      river 1 2 b                   (b, l, r: bottom, bottom left, bottom right)
  *      city 0 0 Rome 12 1 Walls, Temple, The Pyramids     (nation, or nation:name of the city, population, era 0-8, buildings)
  *      claim 0 0 2                    (all land up to this far from the city there belongs to it)
- *      land 3 2 Farm Wheat           (improvement or -, resource or -, then road, rail, pillaged; _ stands for a blank)
+ *      land 3 2 Farm Wheat           (improvement or -, resource or -, then road, rail, torn (up by enemies), pillaged; _ stands for a blank)
  *      land 3 3 Mine - building 2    (not finished yet: turns that are left; after "pillaged": in repair)
  *      unit 0 1 Rome Warrior
  *      state 0 0 health=60 resisting festive puppet razed founder=Greece work=The_Great_Library done=70    (of a city; health in percent, done in production)
@@ -102,6 +102,7 @@ class ShowcaseMaker {
             if ("road" in line) roadStatus = RoadStatus.Road
             if ("rail" in line) roadStatus = RoadStatus.Railroad
             if ("pillaged" in line) improvementIsPillaged = true
+            if ("torn" in line) roadIsPillaged = true
             // Followed by the turns that are left: "half built" things
             if ("building" in line) {
                 val name = if (improvementIsPillaged) Constants.repair else improvement!!
