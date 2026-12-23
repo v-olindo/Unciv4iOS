@@ -722,6 +722,9 @@ object Battle {
 
         attackerCiv.addNotification("We have conquered the city of [${city.name}]!", city.location, NotificationCategory.War, NotificationIcon.War)
 
+        city.civ.addNotification("[${attackerCiv.civName}] has conquered our city of [${city.name}]!", city.location,
+            NotificationCategory.War, attackerCiv.civName, NotificationIcon.War)
+
         city.hasJustBeenConquered = true
         city.getCenterTile().apply {
             if (militaryUnit != null) militaryUnit!!.destroy()

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.moments
 
+import com.unciv.logic.map.HexCoord
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.managers.ReligionState
 import com.unciv.models.ruleset.Policy
@@ -11,11 +12,15 @@ import kotlin.math.abs
  *  This keeps them out of the game logic and out of saves.
  */
 class MomentTracker {
+    private class LostCity(val name: String, val location: HexCoord, val isCapital: Boolean)
+
     private class Snapshot(civ: Civilization) {
         val turn = civ.gameInfo.turns
         val era = civ.getEra()
         val isGoldenAge = civ.goldenAges.isGoldenAge()
         val cities = civ.cities.mapTo(HashSet()) { it.id }
+        /** What would be told if one of them were lost */
+        val lostWithThem = civ.cities.associate { it.id to LostCity(it.name, it.location, it.isCapital()) }
         val completedBranches = civ.policies.getAdoptedPolicies().filterTo(HashSet()) { Policy.isBranchCompleteByName(it) }
         val religionState = civ.religionManager.religionState
         val naturalWonders = civ.naturalWonders.toHashSet()
@@ -62,6 +67,15 @@ class MomentTracker {
                 else -> continue
             }
             moments += Moment(kind, city.name, city.name, city.location, civ.cities.size)
+        }
+
+        for (id in before.cities - now.cities) {
+            val lost = before.lostWithThem[id]!!
+            val city = civ.gameInfo.getCities().firstOrNull { it.id == id }
+            // One given away or traded is no news, one gone altogether was destroyed
+            if (city != null && !civ.isAtWarWith(city.civ)) continue
+            moments += Moment(MomentKind.CityLost, lost.name, city?.civ?.civName.orEmpty(), lost.location,
+                if (lost.isCapital) 1 else 0)
         }
 
         for (name in now.naturalWonders - before.naturalWonders) {

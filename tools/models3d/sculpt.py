@@ -3,6 +3,7 @@ Organic shapes for the realistic style: volumes that melt into each other (signe
 Needs numpy and bpy, which come together: see README.md. Points are arrays of shape (n, 3), in the same metres and rest pose as kit.py.
 """
 import numpy as np
+import geometry
 
 UP = np.array((0.0, 1.0, 0.0))
 
@@ -167,9 +168,14 @@ KEEP = 1.0  # share of the triangles asked for; less for people that are tiny on
 _done = {}
 
 
+def done(name):
+    """A mesh made before under that name, if any"""
+    return _done.get((name, KEEP, geometry.WEAR))
+
+
 def mesh(field, low, high, triangles, step=0.008, name=None):
     """[triangles]: how many to keep. [name]: remember the result under it."""
-    kept = name if KEEP == 1.0 else (name, KEEP)
+    kept = (name, KEEP, geometry.WEAR)
     if name and kept in _done: return _done[kept]
     import bpy
     points, quads = _nets(field, low, high, step)

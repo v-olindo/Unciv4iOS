@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.diplomacyscreen
 
+import com.unciv.logic.civilization.diplomacy.WarForecast
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.SplitPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -353,37 +354,28 @@ class DiplomacyScreen(
         if (otherCiv.getDiplomacyManager(viewingCiv)!!.hasFlag(DiplomacyFlags.AgreedToNotAttackUs))
             messageLines += "This will break your promise to not attack them. Other leaders will view this unfavorably."
         
-        // Tell the player who all will join the other side from defensive pacts
-        val otherCivDefensivePactList = otherCiv.diplomacy.values.filter {
-            otherCivDiploManager -> otherCivDiploManager.otherCiv != viewingCiv
-            && otherCivDiploManager.diplomaticStatus == DiplomaticStatus.DefensivePact
-            && !otherCivDiploManager.otherCiv.isAtWarWith(viewingCiv) }
-            .map { it.otherCiv }
-
-        // Defensive pact chains are not allowed now
-        for (civ in otherCivDefensivePactList) {
-            messageLines += if (viewingCiv.knows(civ)) {
-                "[${civ.civName}] will also join them in the war"
-            } else {
-                "[An unknown civilization] will also join them in the war"
-            }
+        val forecast = WarForecast.of(viewingCiv, otherCiv)
+        /** All in one line: a line for each of a dozen allies would push the buttons off the screen */
+        fun list(label: String, civs: List<Civilization>) {
+            val unknown = civs.count { !viewingCiv.knows(it) }
+            val names = civs.filter { viewingCiv.knows(it) }.map { "{${it.civName}}" } +
+                listOfNotNull("{[$unknown] unknown}".takeIf { unknown > 0 })
+            if (names.isNotEmpty()) messageLines += "{$label}: " + names.joinToString(", ")
         }
+        list("Will join against you", forecast.against)
+        list("Will join on your side", forecast.withUs)
 
         // Tell the player that their defensive pacts will be canceled.
-        for (civDiploManager in viewingCiv.diplomacy.values) {
-            if (civDiploManager.otherCiv != otherCiv
-                && civDiploManager.diplomaticStatus == DiplomaticStatus.DefensivePact
-                && !otherCivDefensivePactList.contains(civDiploManager.otherCiv)) {
-                messageLines += "This will cancel your defensive pact with [${civDiploManager.otherCiv.civName}]"
-            }
-        }
+        list("Your defensive pacts that end", viewingCiv.diplomacy.values.filter {
+            it.otherCiv != otherCiv && it.diplomaticStatus == DiplomaticStatus.DefensivePact && it.otherCiv !in forecast.against
+        }.map { it.otherCiv })
 
         // Everything that is still being given in either direction ends without compensation
         for (trade in viewingCiv.getDiplomacyManager(otherCiv)!!.trades)
             for (offer in (trade.theirOffers + trade.ourOffers).distinctBy { it.name })
                 if (offer.duration > 0 && offer.name != Constants.peaceTreaty)
                     messageLines += "This will end your deal about [${offer.name}], [${offer.duration}] turns early"
-        return messageLines.distinct().joinToString("\n") { "{$it}" }
+        return messageLines.distinct().joinToString("\n") { if (it.startsWith('{')) it else "{$it}" }
     }
 
     //endregion

@@ -33,8 +33,12 @@ class NextTurnProgress(
 
         /** The computer players and city states that take a turn, in their order */
         @Readonly
-        fun thinkers(game: GameInfo): List<Civilization> =
-            game.civilizations.filter { it.isAI() && !it.isBarbarian && !it.isSpectator() && it.isAlive() }
+        fun thinkers(game: GameInfo): List<Civilization> {
+            // Turns go on from whoever just ended theirs and wrap around, and so does the count
+            val after = game.civilizations.indexOfFirst { it.civID == game.currentPlayer } + 1
+            val inTurnOrder = game.civilizations.drop(after) + game.civilizations.take(after)
+            return inTurnOrder.filter { it.isAI() && !it.isBarbarian && !it.isSpectator() && it.isAlive() }
+        }
 
         /** What to call [playing] on [viewer]'s turn button, `null` to leave the last name up */
         fun playingName(viewer: Civilization, playing: Civilization): String? = when {
