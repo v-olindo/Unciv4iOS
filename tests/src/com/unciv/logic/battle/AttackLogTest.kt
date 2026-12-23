@@ -94,4 +94,27 @@ class AttackLogTest {
         assertEquals(100 - other.health, meeting.damageToInterceptor)
         assertTrue(meeting.damage > 0 && meeting.damageToInterceptor > 0)
     }
+
+    @Test
+    fun `sweeps by computer players are told to whoever was met or can see it`() {
+        testGame.addCity(computer, testGame.getTile(-3, 0))
+        testGame.addCity(human, testGame.getTile(2, 0))
+        human.diplomacyFunctions.makeCivilizationsMeet(computer)
+        human.getDiplomacyManager(computer)!!.declareWar()
+        val sweeper = testGame.addUnit("Fighter", computer, testGame.getTile(-3, 0))
+        human.cache.updateViewableTiles()
+        AirInterception.airSweep(MapUnitCombatant(sweeper), testGame.getTile(-1, 0))
+        assertTrue("Nobody was met", log.take(human).isEmpty())
+
+        sweeper.attacksThisTurn = 0
+        val own = testGame.addUnit("Fighter", human, testGame.getTile(2, 0))
+        AirInterception.airSweep(MapUnitCombatant(sweeper), testGame.getTile(-1, 0))
+        val entry = log.take(human).single()
+        assertTrue(entry.isSweep)
+        assertSame(own, entry.interception!!.interceptor)
+        assertSame(human, entry.defenderCiv)
+        assertEquals(100 - sweeper.health, entry.damageToAttacker)
+        assertEquals(100 - own.health, entry.interception!!.damageToInterceptor)
+        assertTrue(log.take(human).isEmpty())
+    }
 }

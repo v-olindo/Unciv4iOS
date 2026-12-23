@@ -494,7 +494,9 @@ class Fight3D(
         private const val AWAY_SECONDS = 2.2f
         /** How far on its way home an aircraft is when its own damage is told */
         private const val PAST_TARGET = 4.5f
-        const val SPEED_OF_OTHERS = 1.5f
+        private const val SPEED_OF_OTHERS = 1.5f
+        /** The more there is to see in one go, the faster, so that a great battle does not keep the player waiting */
+        fun speedOfOthers(count: Int) = SPEED_OF_OTHERS * (count / 3f).coerceIn(1f, 1.8f)
         private const val MAX_WAIT = 1f
 
         /** Staggers back from a blow, or falls, lies there for a moment and sinks away */

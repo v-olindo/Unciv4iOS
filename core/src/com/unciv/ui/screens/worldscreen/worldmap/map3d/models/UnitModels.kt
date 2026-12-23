@@ -38,7 +38,7 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
     fun find(unit: String, nation: String, style: String, replaces: String?, era: Int = 0): String? {
         val culture = style.ifEmpty { cultureOf(nation) }
         for (name in listOfNotNull(unit, replaces)) {
-            // Workers, settlers and generals dress for their time. Their models are made for fewer cultures.
+            // Civilians and generals dress for their time. Their models are made for fewer cultures.
             for ((since, suffix) in LATER_DRESS[name].orEmpty()) {
                 if (era < since || !exists("$name-$suffix")) continue
                 return listOfNotNull("$name-$suffix-$nation", culture?.let { "$name-$suffix-$it" }, SIMILAR[culture]?.let { "$name-$suffix-$it" }).firstOrNull(exists) ?: "$name-$suffix"
@@ -50,11 +50,20 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
     }
 
     companion object {
-        /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/later_life.py. */
+        /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/later_life.py and later_people.py. */
         private val LATER_DRESS = mapOf(
-            "Worker" to listOf(6 to "Modern", 4 to "Industrial"),
+            "Worker" to listOf(5 to "Modern", 4 to "Industrial"),
             "Settler" to listOf(4 to "Industrial"),
-            "Great General" to listOf(5 to "Modern", 3 to "Powder")
+            "Great General" to listOf(5 to "Modern", 3 to "Powder"),
+            "Great Admiral" to listOf(5 to "Modern", 4 to "Industrial", 3 to "Powder"),
+            "Great Artist" to listOf(5 to "Modern", 4 to "Industrial"),
+            "Great Scientist" to listOf(5 to "Modern", 4 to "Industrial"),
+            "Great Merchant" to listOf(5 to "Modern", 4 to "Industrial"),
+            "Great Engineer" to listOf(5 to "Modern", 4 to "Industrial"),
+            "Great Prophet" to listOf(5 to "Modern"),
+            "Missionary" to listOf(5 to "Modern", 4 to "Industrial"),
+            "Inquisitor" to listOf(4 to "Industrial"),
+            "Work Boats" to listOf(5 to "Modern", 4 to "Industrial")
         )
         /** Where people look much the same, for models that are not made for each culture */
         private val SIMILAR = mapOf("Steppe" to "EastAsia", "Egypt" to "NearEast", "NorthAmerica" to "Andes", "Mesoamerica" to "Andes", "Oceania" to "Andes")

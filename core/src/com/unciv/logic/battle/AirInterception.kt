@@ -26,7 +26,9 @@ object AirInterception {
         AchievementTracker.beginAction(game)
         var successful = false
         try {
+            val logEntry = game.attackLog.beginSweep(attacker, attackedTile)
             resolveAirSweep(attacker, attackedTile)
+            logEntry?.let { game.attackLog.addSweep(it, attacker) }
             successful = true
         } finally {
             AchievementTracker.endAction(game, successful)
