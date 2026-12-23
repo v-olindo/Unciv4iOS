@@ -106,7 +106,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             listOfNotNull(reopened?.takeIf { it !in keys })
         if (roomForText) {
             val new = visible.filter { it in keys && keys[it] !in memory.seen }
-            for (notification in new.takeLast(announced)) announce(notification)
+            for (notification in byGravity(new).take(announced).asReversed()) announce(notification)
             for (notification in new) memory.seen.add(keys[notification]!!)
         } else {
             for (notification in announcing) keys[notification]?.let { memory.seen.remove(it) }
@@ -200,8 +200,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     private fun rebuild(notifications: List<Notification>, rows: Int) {
         clearChildren()
         iconButtons.clear()
-        // Newest first, one row is kept for "more" if they don't all fit
-        val newestFirst = notifications.asReversed()
+        // The gravest first, then the newest; one row is kept for "more" if they don't all fit
+        val newestFirst = byGravity(notifications)
         val shown = if (newestFirst.size > rows) rows - 1 else newestFirst.size
         for (notification in newestFirst.take(shown)) {
             if (isExpanded(notification)) {
@@ -275,6 +275,16 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             }
         })
         return button
+    }
+}
+
+/** A city lost before a war declared before everything else, and among equals the newest first */
+fun byGravity(notifications: List<Notification>): List<Notification> = notifications.asReversed().sortedByDescending {
+    when {
+        it.category != Notification.NotificationCategory.War && it.category != Notification.NotificationCategory.Diplomacy -> 0
+        "has conquered our city" in it.text -> 2
+        "declared war on us" in it.text || "war against us" in it.text -> 1
+        else -> 0
     }
 }
 

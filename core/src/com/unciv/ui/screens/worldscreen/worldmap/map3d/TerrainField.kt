@@ -385,7 +385,8 @@ class TerrainField(private val grid: HexGrid3D) {
             rock += colorWeight * look.rock
             snow += colorWeight * look.snow
         }
-        height /= weightSum
+        // Far from the tile nothing has a say
+        height = if (weightSum > 0f) height / weightSum else 0f
 
         // Rivers meander more than borders do, and are nowhere the same width
         val river = if (rivers[tile] == 0) 1f else riverDistance(

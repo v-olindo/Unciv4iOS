@@ -40,6 +40,12 @@ class GameFeelTest {
         game.makeHexagonalMap(3)
         for ((index, civ) in listOf(rome, cityState).withIndex()) game.addCity(civ, game.getTile(index * 2 - 1, 0))
         assertEquals("Not the player, who is waiting", listOf(rome, cityState), NextTurnProgress.thinkers(game.gameInfo))
+
+        // With the player in the middle of the order, those after go first, and the count does not start over
+        game.gameInfo.currentPlayer = rome.civID
+        val late = game.addCiv()
+        game.addCity(late, game.getTile(0, 2))
+        assertEquals(listOf(cityState, late), NextTurnProgress.thinkers(game.gameInfo).filter { it != rome })
     }
 
     @Test

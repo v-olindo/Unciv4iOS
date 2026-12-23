@@ -265,4 +265,45 @@ class MomentsTest {
         assertEquals(listOf(expected), RoutineAlerts.newlyStoppedMoves(civ))
         assertTrue(RoutineAlerts.newlyStoppedMoves(civ).isEmpty())
     }
+
+    @Test
+    fun aLostCityIsNewsAndSoIsWhoTookIt() {
+        val enemy = testGame.addCiv()
+        val outpost = testGame.addCity(civ, testGame.getTile(3, 0))
+        civ.diplomacyFunctions.makeCivilizationsMeet(enemy)
+        civ.getDiplomacyManager(enemy)!!.declareWar()
+        update()
+        outpost.moveToCiv(enemy)
+        val lost = tracker.update(civ).single()
+        assertEquals(MomentKind.CityLost to outpost.name, lost.kind to lost.subject)
+        assertEquals(enemy.civName, lost.place)
+        assertEquals("Not the capital", 0, lost.number)
+    }
+
+    @Test
+    fun aCityGivenAwayInPeaceIsNoLoss() {
+        val friend = testGame.addCiv()
+        val outpost = testGame.addCity(civ, testGame.getTile(3, 0))
+        civ.diplomacyFunctions.makeCivilizationsMeet(friend)
+        update()
+        outpost.moveToCiv(friend)
+        assertTrue(update().isEmpty())
+    }
+
+    @Test
+    fun manyDeclarationsOfWarAreOneCard() {
+        val enemies = List(3) { testGame.addCiv() }
+        for (enemy in enemies) {
+            testGame.addCity(enemy, testGame.getTile(enemies.indexOf(enemy) * 2 - 2, 2))
+            civ.popupAlerts.add(PopupAlert(AlertType.WarDeclaration, enemy.civID))
+        }
+        val wars = Moments.collect(civ, tracker).filter { it.kind == MomentKind.WarDeclared }
+        assertEquals(enemies.map { it.civID }, listOf(wars.single().subject) + wars.single().others)
+        assertTrue(civ.popupAlerts.none { it.type == AlertType.WarDeclaration })
+    }
+
+    @Test
+    fun theLossOfACityComesBeforeLesserNews() = assertEquals(
+        listOf(MomentKind.CityLost, MomentKind.WarDeclared, MomentKind.GreatPersonBorn),
+        kinds(Moment(MomentKind.GreatPersonBorn, "a"), Moment(MomentKind.WarDeclared, "b"), Moment(MomentKind.CityLost, "c")))
 }

@@ -1,4 +1,6 @@
 """Vectors, 4x4 matrices (row-major tuples) and low-poly solids. A solid is a list of triangles; a triangle is three (position, normal) pairs."""
+import math
+import zlib
 from math import cos, pi, sin, sqrt
 
 
@@ -15,6 +17,20 @@ class Fur(Paint): material = 4
 
 # 0: seen from afar. 1, 2: finer and finer. Solids below add sides, round their edges and lay cloth in folds accordingly.
 LEVEL = 0
+
+
+WEAR = 0
+"""Which of a few ways cloth falls. The same for all models of a family, so that they still have most in common (see share.py)."""
+
+
+def set_wear(name):
+    global WEAR
+    WEAR = zlib.crc32(name.split('-')[0].encode()) % 7
+
+
+def wear(k):
+    """A number from 0 to 1 that depends on [WEAR]"""
+    return (math.sin(WEAR * 12.9898 + k * 78.233) * 43758.5453) % 1.0
 
 
 def set_level(level):
