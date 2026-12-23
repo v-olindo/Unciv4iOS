@@ -39,6 +39,8 @@ class Fight3D(
     )
 
     /** `null` until the game has settled the fight */
+    /** Size of the people, which are smaller in a close view */
+    var unitScale = 1f
     var outcome: Outcome? = null
         private set
     /** Seconds since the attacker started from where it attacks. Negative while it is still on its way there. */
@@ -154,7 +156,7 @@ class Fight3D(
         // How far from its own tile towards the other's
         var reach = 0f
         if (!outcome.isRanged) {
-            val contact = distance - CONTACT_DISTANCE
+            val contact = distance - CONTACT_DISTANCE * unitScale
             reach = contact * smoothStep(0f, CHARGE_SECONDS, time)
             if (time < CHARGE_SECONDS) figure.clip = "walk"
             if (!outcome.attackerDies) {
@@ -221,8 +223,8 @@ class Fight3D(
         private const val SECONDS_PER_TILE = 0.35f
         private const val CHARGE_SECONDS = 0.34f
         private const val RETURN_SECONDS = 0.45f
-        /** Between the middles of two units in close combat */
-        private const val CONTACT_DISTANCE = 0.95f
+        /** Between the middles of two units of full size in close combat */
+        private const val CONTACT_DISTANCE = 1.15f
         const val SPEED_OF_OTHERS = 1.5f
         private const val MAX_WAIT = 1f
 

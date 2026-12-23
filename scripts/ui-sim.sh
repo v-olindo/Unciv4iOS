@@ -10,6 +10,10 @@
 #   scripts/ui-sim.sh scroll <x> <y> <up|down> [n] mouse-wheel n notches at a point
 #   scripts/ui-sim.sh type <text>                  type text into the focused field
 #   scripts/ui-sim.sh key <keysym>                 press a key, e.g. Escape, Return, BackSpace
+#   scripts/ui-sim.sh record <file.gif> <seconds> [x y w h] [width]
+#                                                  animated GIF of a part of the window, at true speed (12.5 frames a second),
+#                                                  scaled to a width (default 480). Blocks; to record a move or an attack,
+#                                                  start it with & and click while it runs. Needs ffmpeg.
 #   scripts/ui-sim.sh stop                         stop the app and the virtual display
 #
 # UI_SIM_SCALE (default 2) renders at that many pixels per iOS point, like a Retina screen. Unciv lays out
@@ -57,10 +61,11 @@ EOF
     Xvfb "$DISPLAY_NUM" -screen 0 "${width}x${height}x24" >"$STATE/xvfb.log" 2>&1 &
     echo $! >"$STATE/xvfb.pid"
     sleep 1
-    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet") >"$STATE/app.log" 2>&1 &
+    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet" -PrecordOrder="$STATE/record") >"$STATE/app.log" 2>&1 &
     echo $! >"$STATE/app.pid"
 
     echo "Waiting for the Unciv window (log: $STATE/app.log)..."
+    rm -f "$STATE/record"
     local wid
     wid="$(timeout 300 bash -c "until xdotool search --name '^Unciv$' 2>/dev/null | head -1 | grep .; do sleep 2; done")" \
         || { echo "Window did not appear; see $STATE/app.log" >&2; exit 1; }
@@ -70,6 +75,21 @@ EOF
 }
 
 shot() { import -window "$(window_id)" "${1:?file.png}"; echo "$1"; }
+
+record() {
+    local out="${1:?file.gif}" seconds="${2:-8}" size
+    size="$(xdotool getwindowgeometry --shell "$(window_id)")"
+    local x="${3:-0}" y="${4:-0}" w="${5:-$(sed -n 's/^WIDTH=//p' <<<"$size")}" h="${6:-$(sed -n 's/^HEIGHT=//p' <<<"$size")}" width="${7:-480}"
+    # The game draws 25 steps a second, every other one is kept
+    echo "$(python3 -c "print(int($seconds * 25))") 2 $x $y $w $h $STATE/record.raw" >"$STATE/record.new"
+    mv "$STATE/record.new" "$STATE/record"
+    xdotool mousemove_relative 1 0  # wakes up a game that draws on demand
+    timeout 900 bash -c "while [ -e '$STATE/record' ]; do sleep 0.3; done" || { echo "Recording did not finish; see $STATE/app.log" >&2; exit 1; }
+    ffmpeg -v error -y -f rawvideo -pix_fmt rgba -s "${w}x$h" -r 12.5 -i "$STATE/record.raw" -vf \
+        "vflip,format=rgb24,scale=$width:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=${UI_SIM_COLORS:-160}[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" "$out"
+    rm -f "$STATE/record.raw"
+    echo "$out ($(du -k "$out" | cut -f1) KB)"
+}
 
 click() { xdotool mousemove --window "$(window_id)" "$1" "$2" click 1; sleep "${UI_SIM_SETTLE:-1}"; }
 
@@ -100,11 +120,12 @@ cmd="${1:-}"; shift || true
 case "$cmd" in
     start) start "$@" ;;
     shot) shot "$@" ;;
+    record) record "$@" ;;
     click) click "$@" ;;
     drag) drag "$@" ;;
     scroll) scroll "$@" ;;
     type) xdotool type --delay 30 "$*"; sleep "${UI_SIM_SETTLE:-1}" ;;
     key) xdotool key "$@"; sleep "${UI_SIM_SETTLE:-1}" ;;
     stop) stop ;;
-    *) sed -n '2,21p' "$0"; exit 2 ;;
+    *) sed -n '2,24p' "$0"; exit 2 ;;
 esac
