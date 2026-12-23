@@ -320,9 +320,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     private fun royalColour(first: Paint, second: Paint, roofs: List<Paint>): Paint {
         fun strength(paint: Paint) = max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))
         fun contrast(paint: Paint) = roofs.minOf { kotlin.math.abs(it.r - paint.r) + kotlin.math.abs(it.g - paint.g) + kotlin.math.abs(it.b - paint.b) }
+        // Wood, clay and sand are everywhere
+        fun isEarthy(paint: Paint) = paint.r >= paint.g && paint.g >= paint.b && strength(paint) < 0.6f * paint.r
         // As bright as a painted roof in the sun
         fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.14f)
-        return listOf(first, second).map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f } ?: GILDED
+        return listOf(first, second).filter { !isEarthy(it) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f } ?: GILDED
     }
 
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */
