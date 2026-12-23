@@ -2,6 +2,7 @@ package com.unciv.ui.screens.cityscreen.panels
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -37,6 +38,8 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
         /** Smaller ones can't be read on a phone */
         const val MIN_SCALE = 1.05f
         const val MAX_SCALE = 1.7f
+        /** About how much flatter the land looks from the camera's angle */
+        const val FORESHORTENING = 0.85f
     }
 
     private class Line(val tile: Tile, val edges: List<Int>, val color: Color, val width: Float)
@@ -83,10 +86,45 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
 
     private fun skinColor(name: String, default: Color) = BaseScreen.skinStrings.getNamedColor(name, default)
 
+    /** The tile whose middle is nearest, as tiles can be smaller than a fingertip. One that can be used wins over a dimmed one
+     *  if it is about as near. A wrong guess never costs anything: a card or a question comes before every purchase. */
     private fun tappedTile(): CityTileGroup? {
-        val index = view.tileAt(tapX, tapY)
-        return groups.values.firstOrNull { it.tile().zeroBasedIndex == index }
+        val tileWidth = getTileWidth() ?: return null
+        var best: CityTileGroup? = null
+        var bestDistance = tileWidth // Beyond that is land that isn't known
+        for ((tile, group) in groups) {
+            if (!view.project(tile.zeroBasedIndex, 0f, 0f, point)) continue
+            var distance = hypot(point.x - tapX, (point.y - tapY) / FORESHORTENING)
+            if (group.tileState == CityTileState.NONE && !group.tileView.isCityCenter()) distance += tileWidth * 0.15f
+            if (distance >= bestDistance) continue
+            bestDistance = distance
+            best = group
+        }
+        return best
     }
+
+    private fun getTileWidth(): Float? {
+        val center = city.getCenterTile().zeroBasedIndex
+        if (!view.project(center, -1f, 0f, point) || !view.project(center, 1f, 0f, point2)) return null
+        return point2.x - point.x
+    }
+
+    /** Whether a button could be there without covering any of [tiles] */
+    fun isFree(area: Rectangle, tiles: List<Int>): Boolean {
+        val tileWidth = getTileWidth() ?: return false
+        return tiles.none {
+            view.project(it, 0f, 0f, point) &&
+                x + point.x + tileWidth * 0.4f > area.x && x + point.x - tileWidth * 0.4f < area.x + area.width &&
+                y + point.y + tileWidth * 0.3f > area.y && y + point.y - tileWidth * 0.3f < area.y + area.height
+        }
+    }
+
+    /** The tiles that all have to be in view: within the city's reach those it has, those it can borrow from other cities, and those it could buy.
+     *  Must not depend on who works where, or the view would jump when a citizen is moved. */
+    fun getRelevantTiles(): List<Int> = tiles.filter {
+        it == city.getCenterTile() || it in city.tilesInRange && (it.getCity() == city || city.expansion.canBuyTile(it) ||
+            it.getOwner() == city.civ && (it.getWorkingCity() == null || it.getWorkingCity() == city))
+    }.map { it.zeroBasedIndex }
 
     private fun CityTileGroup.tile() = city.civ.gameInfo.tileMap[tileView.position()]
 
@@ -133,9 +171,8 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
     private fun place() {
         isOutdated = true
         markers.clearChildren()
-        val center = city.getCenterTile().zeroBasedIndex
-        if (groups.isEmpty() || !view.project(center, -1f, 0f, point) || !view.project(center, 1f, 0f, point2)) return
-        val scale = ((point2.x - point.x) / HEXAGON_WIDTH).coerceIn(MIN_SCALE, MAX_SCALE)
+        val tileWidth = getTileWidth() ?: return
+        val scale = (tileWidth / HEXAGON_WIDTH).coerceIn(MIN_SCALE, MAX_SCALE)
         // Those nearer to the viewer above those behind them
         for ((tile, group) in groups.entries.sortedByDescending { it.key.position.x + it.key.position.y }) {
             if (!view.project(tile.zeroBasedIndex, 0f, 0f, point)) continue

@@ -244,9 +244,9 @@ class CityPanels(private val cityScreen: CityScreen) {
         if (cityScreen.selectedTile != null) isShowingTiles = true // And stay with them for the next one
         needsTiles = isShowingTiles || isManagingCitizens() || cityScreen.pickTileData != null
         if (!needsTiles) picture.centerIn(mapArea)
-        // Above the switch, which would cover a tile
-        else landPicture?.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch))
         showPicture()
+        // They would lie on tiles, and what they say is in the city panel as well
+        if (needsTiles && landPicture?.hasFailed == false) chips.isVisible = false
         cityScreen.showMap(!picture.isVisible && landPicture?.isVisible != true)
 
         pictureSwitch.clear()
@@ -259,7 +259,34 @@ class CityPanels(private val cityScreen: CityScreen) {
         pictureSwitch.touchable = Touchable.enabled
         pictureSwitch.setSize(visible.prefWidth.coerceAtLeast(style.touch), style.touch)
         pictureSwitch.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+        if (needsTiles) aimAtLand()
         pictureSwitch.onClick { switchToTiles(!needsTiles) }
+    }
+
+    private var aimedFor: Pair<Rectangle, List<Int>>? = null
+    private var switchAlign = Align.bottom
+
+    /** Makes the tiles as large as fits next to the switch. In portrait that goes into a corner if no tile is there. */
+    private fun aimAtLand() {
+        if (landPicture == null || land == null) return
+        val tiles = land.getRelevantTiles()
+        val markerHeight = 22f // They reach above the hindmost tiles
+        fun placeSwitch(align: Int) {
+            switchAlign = align
+            val x = if (align and Align.left != 0) mapArea.x else if (align and Align.right != 0) mapArea.x + mapArea.width else mapArea.x + mapArea.width / 2
+            pictureSwitch.setPosition(x, mapArea.y, align)
+        }
+        if (aimedFor == Pair(mapArea, tiles)) return placeSwitch(switchAlign)
+        aimedFor = Pair(Rectangle(mapArea), tiles)
+        if (style.isPortrait) {
+            landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - markerHeight), tiles)
+            for (align in listOf(Align.bottomRight, Align.bottomLeft)) {
+                placeSwitch(align)
+                if (land.isFree(Rectangle(pictureSwitch.x, pictureSwitch.y, pictureSwitch.width, pictureSwitch.height), tiles)) return
+            }
+        }
+        placeSwitch(Align.bottom)
+        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch - markerHeight), tiles)
     }
 
     /** While the wanted picture is being made, the other one is still in the memory they share, and stays */
