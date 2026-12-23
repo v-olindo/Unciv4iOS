@@ -38,6 +38,9 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
     /** Returns true when a CityButton is currently displayed on this tile. */
     fun hasButton(): Boolean = cityButton != null
 
+    val buttonWidth get() = cityButton?.width ?: 0f
+    val buttonHeight get() = cityButton?.height ?: 0f
+
     /** Enables or disables scene-graph transform on the city button wrapper (for scaling). */
     fun setButtonTransform(isTransform: Boolean) {
         cityButtonWrapper?.isTransform = isTransform

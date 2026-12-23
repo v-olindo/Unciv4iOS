@@ -74,12 +74,20 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
         // If any air units in the city - add number indicator
         val visibleAirUnits = tileGroup.tileView.getVisibleUnits().filter { it.isAirUnit() }
-        if (isCityViewable && visibleAirUnits.isNotEmpty()) {
-            add(AirUnitTable(foreignCityView, visibleAirUnits.size)).padBottom(5f).row()
+        val airUnits = if (isCityViewable && visibleAirUnits.isNotEmpty()) AirUnitTable(foreignCityView, visibleAirUnits.size) else null
+        val defence = DefenceTable(foreignCityView, selectedPlayer)
+        if (airUnits != null && tileGroup.layerCityButton.staysInPlace) {
+            // On the 3D map units stand right behind the button, so it should not tower up. The strength stays in the middle.
+            val badges = Table()
+            badges.add().width(airUnits.prefWidth).padRight(4f)
+            badges.add(defence).bottom()
+            badges.add(airUnits).padLeft(4f).padBottom(1f)
+            add(badges).row()
+        } else {
+            if (airUnits != null) add(airUnits).padBottom(5f).row()
+            // Add City strength table
+            add(defence).row()
         }
-
-        // Add City strength table
-        add(DefenceTable(foreignCityView, selectedPlayer)).row()
 
         // Add City main table: pop, name, religion, construction, nation icon
         cityTable = CityTable(foreignCityView)
