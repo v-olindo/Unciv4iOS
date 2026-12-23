@@ -3,12 +3,12 @@ from math import cos, pi, radians, sin
 import numpy as np
 import guns
 from figure import NATION1, NATION2, PLAIN
-from geometry import Metal, ball, box, moved, multiply, plate, ring_points, rotation, scale, smooth, translation, tube
+from geometry import Metal, ball, box, moved, multiply, outward, plate, ring_points, rotation, scale, skin, smooth, translation, tube
 from guns import GUNMETAL, IRON
 from kit import WHITE
 from planes import Plane
 from real_tanks import coat, prism, slab, tower, _finer
-from sculpt import Mesh, chain, cut, ell, melt, mesh
+from sculpt import Mesh, chain, cut, ell, melt, mesh, waves
 
 GLASS, DARK, BLADE = Metal((0.13, 0.20, 0.25)), (0.05, 0.05, 0.05), (0.14, 0.14, 0.15)
 
@@ -152,3 +152,165 @@ def hind():
     p.tail_rotor(-0.070, 0.265, -1.06, (10, 130, 250), 0.170, 0.036)
     p.rotor(0, 0.375, 0.00, 5, 0.94, 0.066, 3.0)
     return p.finish()
+
+
+# --- What all aeroplanes of planes.py are covered with
+
+PAINT = 5  # see real_navy.py
+
+
+def finish_of(plane, color, under=None, camouflage=True):
+    """Paint for a part of an aeroplane: patches with soft edges, pale below, faded, darker behind the exhausts; bare metal in plates that differ a little"""
+    seed = sum(plane.color) * 7
+    lower = np.array(under if under is not None else color, float)
+    metal = getattr(color, 'material', 0) == 3
+    def f(p, n):
+        out = np.repeat(np.array([color], float), len(p), 0)
+        for i, (other, bands) in enumerate(plane.camo if camouflage else ()):
+            level = 0.38 - 0.9 * sum(b - a for a, b in bands)
+            m = np.clip((waves(np.stack((p[:, 0] * 1.1, p[:, 1] * 0.3, p[:, 2] * 1.1), 1) * 1.25, seed + 9 * i) - level) / 0.07, 0, 1)[:, None]
+            out = out * (1 - m) + np.array(other) * m
+        below = np.clip((-n[:, 1] - 0.12) / 0.22, 0, 1)[:, None]
+        out = out * (1 - below) + lower * below
+        out *= (1 + 0.07 * waves(p * 1.6, seed) + 0.05 * waves(p * 6, seed + 3) + 0.05 * np.clip(n[:, 1], 0, 1))[:, None]
+        if metal: out *= (0.94 + 0.12 * np.modf(np.abs(np.sin(np.floor(p[:, 2] / 0.085) * 12.9 + np.floor(p[:, 0] / 0.10) * 78.2 + np.floor(p[:, 1] / 0.07) * 37.7)) * 43.7)[0])[:, None]
+        if plane.stains:
+            y, z = plane.stains
+            soot = (0.55 * np.exp(-((p[:, 1] - y) / 0.024) ** 2) * np.clip((z - p[:, 2]) / 0.05, 0, 1) * np.clip(1 - (z - p[:, 2]) / 0.55, 0, 1) * (np.abs(p[:, 0]) < 0.12))[:, None]
+            out = out * (1 - soot) + np.array((0.09, 0.08, 0.07)) * soot
+        return out
+    return f
+
+
+def grid(plane, rows, color, team=PLAIN, bone='plane', around=False, middle=None):
+    """A smooth surface through rows of points"""
+    rows = np.array(rows, float)
+    if around: rows = np.concatenate((rows, rows[:, :1]), 1)
+    n, m = rows.shape[:2]
+    across = np.gradient(rows, axis=1)
+    if around: across[:, 0] = across[:, -1] = (rows[:, 1] - rows[:, -2]) / 2
+    normals = np.cross(across, np.gradient(rows, axis=0))
+    normals /= np.maximum(np.linalg.norm(normals, axis=2, keepdims=True), 1e-9)
+    centre = rows.mean(axis=1, keepdims=True) if middle is None else np.array(middle)
+    if ((rows - centre) * normals).sum() < 0: normals = -normals
+    triangles = []
+    for i in range(n - 1):
+        for j in range(m - 1):
+            a, b, c, d = i * m + j, i * m + j + 1, (i + 1) * m + j + 1, (i + 1) * m + j
+            triangles += [(a, b, c), (a, c, d)]
+    p, q, t = rows.reshape(-1, 3), normals.reshape(-1, 3), np.array(triangles)
+    if (np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]]) * q[t[:, 0]]).sum() < 0: t = t[:, ::-1]
+    lift = np.array([row[3] for row in plane.at[:3]])
+    paint = color if callable(color) else (lambda p, n: np.repeat([color], len(p), 0))
+    plane.f.sculpt(Mesh(p + lift, q, t), lambda p, n: paint(p - lift, n), team, bones=bone, material=getattr(color, 'material', 0) or PAINT)
+
+
+def fuselage(plane, sections, color):
+    """Through all sections in one sweep"""
+    from sculpt import _dense
+    rows = sorted((z, y, w, h) for y, z, w, h in sections)
+    rows = [(z, y, max(w, 0.003), max(h, 0.003)) for z, y, w, h in (list(r) for r in _dense(rows))]
+    plane.sections = [(y, z, w, h) for z, y, w, h in rows]
+    paint = finish_of(plane, color, plane.under)
+    if getattr(color, 'material', 0): paint.material = color.material
+    grid(plane, [[(w * cos(2 * pi * i / 20), y + h * sin(2 * pi * i / 20), z) for i in range(20)] for z, y, w, h in rows], paint, around=True)
+    for z, y, w, h in (rows[0], rows[-1]):
+        d = 1 if z > 0 else -1
+        edge = [(w * cos(2 * pi * i / 20), y + h * sin(2 * pi * i / 20), z) for i in range(20)]
+        if w > 0.01: plane.put([tuple((p, (0, 0, d)) for p in ((0, y, z), a, b)[::d]) for a, b in zip(edge, edge[1:] + edge[:1])], color)
+
+
+def wing_piece(plane, s, inner, outer, color, team, section, at):
+    """Upper and lower side of a piece of wing or tail plane"""
+    n = max(2, int((outer[0] - inner[0]) / 0.07))
+    ends = [tuple(a + (b - a) * j / n for a, b in zip(inner, outer)) for j in range(n + 1)]
+    for sign, c in ((1, color), (-1, plane.under)):
+        rows = [[at(e, k, sign) for e in ends] for k in range(len(section))]
+        paint = finish_of(plane, c, c, camouflage=sign > 0 and color is plane.color)
+        if getattr(c, 'material', 0): paint.material = c.material
+        x, y, z = (np.array(rows).reshape(-1, 3).mean(axis=0)[k] for k in range(3))
+        grid(plane, rows, paint if team == PLAIN else color, team, middle=(x, y - sign * 0.05, z))
+
+
+# --- Marks that lie on the skin
+
+def beside(plane, s, y, z, out=0.0022):
+    """On the side of the fuselage"""
+    rows = sorted((q, a, w, h) for a, q, w, h in plane.sections)
+    a, w, h = (float(np.interp(z, [r[0] for r in rows], [r[i] for r in rows])) for i in (1, 2, 3))
+    k = max(-0.98, min(0.98, (y - a) / h))
+    return s * (w * (1 - k * k) ** 0.5 + out), y, z
+
+
+def above(plane, s, x, z, out=0.0022):
+    """On top of the wing"""
+    for inner, outer, section in plane.panels:
+        if inner[0] <= x <= outer[0]:
+            q = (x - inner[0]) / max(outer[0] - inner[0], 1e-6)
+            _, y, lead, trail, h = (a + (b - a) * q for a, b in zip(inner, outer))
+            c = (lead - z) / (lead - trail)
+            return s * x, y + h * float(np.interp(c, [k for k, _ in section], [t for _, t in section])) * root(x) + out, z
+    return s * x, plane.panels[-1][1][1] + out, z
+
+
+def root(x): return 1 + 1.5 * np.exp(-(x / 0.115) ** 2)
+
+
+def disc(plane, place, u, v, r, r0=0.0, team=NATION1, out=0.0022, color=WHITE, count=22):
+    """A ring or a disc on the skin. [place]: beside or above."""
+    steps = 3
+    def at(t, a):
+        k = r0 + (r - r0) * t
+        return place(u + k * cos(a), v + k * sin(a), out)
+    rows = [[at(i / steps, 2 * pi * j / count) for j in range(count + 1)] for i in range(steps + 1)]
+    solid = skin(rows, None, False)
+    middle = np.array(rows[-1]).mean(axis=0)
+    inside = middle * (0, 1, 1) if abs(np.array(rows[-1])[:, 0] - middle[0]).max() < r * 0.6 else middle - (0, 9, 0)
+    plane.put(smooth(outward([t for t in solid if len({p for p, _ in t}) == 3], tuple(inside))), color, team)
+
+
+def roundel(plane, wing, side, r):
+    for s in (-1, 1):
+        if wing:
+            place = lambda x, z, o: above(plane, s, x, z, o)
+            disc(plane, place, wing[0], wing[2], r, r * 0.52, NATION1); disc(plane, place, wing[0], wing[2], r * 0.53, 0.0, NATION2)
+        if side:
+            place, size = (lambda y, z, o: beside(plane, s, y, z, o)), min(r, 0.062)
+            disc(plane, place, side[1], side[2], size, size * 0.52, NATION1); disc(plane, place, side[1], side[2], size * 0.53, 0.0, NATION2)
+
+
+def stripe(plane, x0, x1, team, front=0.03, back=0.97):
+    """Across the wing along its chord"""
+    for s in (-1, 1):
+        rows = []
+        for x in (x0, x1):
+            edge = next(((a, b) for a, b, _ in plane.panels if a[0] <= x <= b[0]), plane.panels[-1][:2])
+            q = (x - edge[0][0]) / (edge[1][0] - edge[0][0])
+            lead, trail = (edge[0][i] + (edge[1][i] - edge[0][i]) * q for i in (2, 3))
+            rows.append([above(plane, s, x, lead + (trail - lead) * (front + (back - front) * t / 8)) for t in range(9)])
+        plane.put(smooth(outward(skin(rows, None, False), (0, -9, 0))), WHITE, team)
+
+
+def canopy(plane, y, z, w, h, long, frames, pilot=True):
+    """Steep windscreen, bubble that runs out behind, thin frames, the pilot's head as a shade in it"""
+    def ring(t, count=13, k=1.0):
+        """[t]: from the foot of the windscreen (1) to the tail (-1)"""
+        q = t * long * (0.92 if t > 0 else 1.22)
+        up = max(0.0, 1 - abs(t) ** (1.9 if t > 0 else 1.5)) ** 0.62
+        return [(w * k * (0.30 + 0.70 * up) * cos(a) * (up > 0 or 0.4), y - 0.02 + (h + 0.02) * k * up * sin(a), z + q) for a in (pi * i / (count - 1) for i in range(count))]
+    ts = (-1.0, -0.85, -0.6, -0.3, 0.0, 0.25, 0.45, 0.65, 0.82, 0.94, 1.0)
+    glass = GLASS
+    grid(plane, [ring(t) for t in ts], glass, middle=(0, y - 0.03, z))
+    bar = scale(plane.color, 0.80)
+    for t in ((-0.45, -0.05, 0.38, 0.72) if frames else (0.42,)):
+        hoop = ring(t, 13, 1.012)
+        for a, b in zip(hoop, hoop[1:]): plane.put(tube(a, b, 0.0036, 0.0036, 4, caps=False), bar)
+    if frames:
+        for i in (4, 8):
+            line = [ring(t, 13, 1.010)[i] for t in (0.38, 0.55, 0.72, 0.94)]
+            for a, b in zip(line, line[1:]): plane.put(tube(a, b, 0.0030, 0.0030, 4, caps=False), bar)
+
+
+def spinner(plane, x, y, z, r, color, team, bone):
+    rows = [[(x + r * k * cos(2 * pi * i / 14), y + r * k * sin(2 * pi * i / 14), z + d * r) for i in range(14)] for d, k in ((-0.45, 0.98), (0.1, 1.0), (0.7, 0.90), (1.3, 0.66), (1.75, 0.36), (2.0, 0.04))]
+    plane.put(smooth(outward(skin(rows), (x, y, z + r * 0.4))), color, team, bone=bone)
