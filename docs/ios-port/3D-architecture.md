@@ -80,6 +80,10 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **Steep faces** take their rock pattern from the side they lean to the most (`cliff`), blended where a slope lies askew, and its relief from a second reading a step higher (`ledge`). The pattern seen from above fades out there, or it would be drawn out into stripes. Only ground with hills or mountains near pays for all of this; flat land does not read the side view at all.
 
+**City banners** rest on the roofs. Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
+
+**Wild crops** (resources without an improvement) are ears on stems, canes with hanging leaves, and bushes with flowers, bolls or berries (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
+
 **Trees and ores** differ in size, girth, lean and colour, and trees of a kind stand together (`Flora.wood`). Minerals are broken rock with flat faces and veins (`PropBuilder.rock`), gems are clusters of crystals. [Before and after](screenshots/3d-world/trees-and-ores-before-after.jpg).
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 

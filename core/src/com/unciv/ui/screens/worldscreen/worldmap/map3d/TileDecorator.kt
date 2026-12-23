@@ -21,6 +21,7 @@ import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.cos
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
@@ -284,13 +285,14 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             "Gems" -> gems()
             "Salt" -> salt()
             "Aluminum" -> outcrop(5, Paint(0.66f, 0.42f, 0.30f), Paint(0.80f, 0.62f, 0.50f))
-            "Wheat" -> crops(Paint(0.88f, 0.73f, 0.30f, 0.6f), 26)
-            "Cotton" -> crops(Paint(0.95f, 0.95f, 0.93f, 0.4f), 16)
-            "Sugar" -> crops(Paint(0.55f, 0.72f, 0.30f, 0.6f), 22)
-            "Dyes" -> crops(Paint(0.55f, 0.25f, 0.62f, 0.4f), 16)
-            "Spices" -> crops(Paint(0.80f, 0.36f, 0.16f, 0.4f), 16)
-            "Wine" -> crops(Paint(0.42f, 0.24f, 0.45f, 0.3f), 18)
-            "Silk", "Incense" -> crops(Paint(0.60f, 0.66f, 0.38f, 0.4f), 14)
+            "Wheat" -> wildCorn()
+            "Sugar" -> canes()
+            "Cotton" -> shrubs(16, Paint(0.30f, 0.40f, 0.18f, 0.7f, isLeafy = true), Paint(0.96f, 0.95f, 0.92f), 0.019f)
+            "Dyes" -> shrubs(16, Paint(0.27f, 0.41f, 0.20f, 0.7f, isLeafy = true), Paint(0.50f, 0.22f, 0.66f), 0.016f)
+            "Spices" -> shrubs(16, Paint(0.24f, 0.40f, 0.16f, 0.7f, isLeafy = true), Paint(0.84f, 0.26f, 0.12f), 0.012f)
+            "Wine" -> shrubs(18, Paint(0.36f, 0.46f, 0.18f, 0.7f, isLeafy = true), Paint(0.36f, 0.16f, 0.38f), 0.017f)
+            "Silk" -> shrubs(12, Paint(0.40f, 0.55f, 0.22f, 0.7f, isLeafy = true), Paint(0.95f, 0.92f, 0.80f), 0.012f, size = 0.085f)
+            "Incense" -> shrubs(11, Paint(0.46f, 0.50f, 0.30f, 0.7f, isLeafy = true), Paint(0.88f, 0.66f, 0.30f), 0.010f, size = 0.085f)
             "Bananas", "Citrus" -> scatter(6, 0.5f) { localX, localZ ->
                 at(localX, localZ) { x, y, z ->
                     if (name == "Bananas") props.palm(x, y, z, 0.36f, angle())
@@ -389,7 +391,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun salt() {
         val white = Paint(0.95f, 0.94f, 0.92f)
         scatter(6, 0.36f) { localX, localZ ->
-            decals.disc(tile, localX * 0.8f, localZ * 0.8f, site.between(0.16f, 0.30f), MeshWriter.packBytes(0.93f, 0.91f, 0.88f, 0.50f), MeshWriter.packBytes(0.90f, 0.87f, 0.82f, 0f))
+// Fades out in steps, and is not round
+            val reach = site.between(0.18f, 0.30f)
+            for (share in floatArrayOf(1f, 0.72f, 0.45f)) decals.disc(
+                tile, localX * 0.8f + reach * (1 - share) * site.between(-0.6f, 0.6f), localZ * 0.8f + reach * (1 - share) * site.between(-0.6f, 0.6f), reach * share,
+                MeshWriter.packBytes(0.93f, 0.91f, 0.88f, 0.22f), MeshWriter.packBytes(0.90f, 0.87f, 0.82f, 0f)
+            )
             at(localX * 0.8f, localZ * 0.8f) { x, y, z ->
                 val radius = site.between(0.05f, 0.08f)
                 props.cast(x, z, radius, radius)
@@ -398,11 +405,54 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
     }
 
-    private fun crops(paint: Paint, count: Int) = scatter(count, 0.4f) { localX, localZ ->
+    /** Ripe ears nodding on thin stems, in clumps */
+    private fun wildCorn() = scatter(24, 0.38f) { localX, localZ ->
         at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
-            // Tufts, with a little green at the foot of each
-            details.bush(x, y, z, 0.05f, Flora.OAK, random)
-            for (i in 0 until 3) details.cone(x + (random.nextFloat() - 0.5f) * 0.10f, y, z + (random.nextFloat() - 0.5f) * 0.10f, 0.012f, 0.030f, 0.13f, 4, paint, 0.8f)
+            val gold = Paint(0.86f, 0.70f, 0.32f, 0.8f).shade(site.between(0.88f, 1.10f))
+            for (i in 0 until 9) {
+                val turn = i * 2.4f + random.nextFloat()
+                val away = 0.048f * sqrt((i + 0.5f) / 9)
+                val lean = site.between(0.012f, 0.036f)
+                details.stem(
+                    x + cos(turn) * away, y, z + sin(turn) * away, site.between(0.095f, 0.135f), 0.007f, cos(turn) * lean, sin(turn) * lean * 0.6f,
+                    WILD_FOOT, gold, gold.shade(1.05f), 0.050f, 0.024f
+                )
+            }
+        }
+    }
+
+    /** Tall jointed canes with long leaves hanging over */
+    private fun canes() = scatter(18, 0.38f) { localX, localZ ->
+        at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
+            props.cast(x, z, 0.05f, 0.16f)
+            val leaf = Paint(0.42f, 0.60f, 0.24f, 1f).shade(site.between(0.85f, 1.12f))
+            for (i in 0 until 4) {
+                val turn = i * 1.7f + random.nextFloat()
+                val atX = x + cos(turn) * 0.032f
+                val atZ = z + sin(turn) * 0.032f
+                val height = site.between(0.15f, 0.21f)
+                details.stem(atX, y, atZ, height, 0.013f, cos(turn) * 0.012f, sin(turn) * 0.012f, CANE, CANE.towards(leaf, 0.4f))
+                for (k in 0 until 4) {
+                    val side = turn + k * 1.6f + random.nextFloat() * 0.5f
+                    val from = height * (0.50f + 0.14f * k)
+                    details.stem(atX, y + from, atZ, site.between(0.050f, 0.075f), 0.013f, cos(side) * 0.075f, sin(side) * 0.055f, leaf.shade(0.7f), leaf)
+                }
+            }
+        }
+    }
+
+    /** Low bushes with flowers, bolls or berries on them */
+    private fun shrubs(count: Int, leaves: Paint, fruit: Paint, fruitSize: Float, size: Float = 0.062f) = scatter(count, 0.40f) { localX, localZ ->
+        at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
+            val radius = size * site.between(0.8f, 1.2f)
+            details.bush(x, y, z, radius, leaves.shade(site.between(0.85f, 1.15f)), random)
+            for (i in 0 until 6) {
+                // On the side of the viewer and on top, where they can be seen
+                val turn = i * 1.05f + random.nextFloat() * 0.6f
+                val up = site.between(0.35f, 0.95f)
+                val out = radius * 0.95f * sqrt(1 - up * up * 0.7f)
+                details.blob(x + cos(turn) * out, y + radius * 1.05f * up, z + sin(turn) * out, fruitSize, fruitSize * 1.8f, 4, fruit.shade(site.between(0.9f, 1.1f)), turn, 0.8f)
+            }
         }
     }
 
@@ -480,6 +530,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
+        private val WILD_FOOT = Paint(0.52f, 0.54f, 0.24f)
+        private val CANE = Paint(0.62f, 0.60f, 0.34f, 0.4f)
         /** Ruby, sapphire, emerald, amethyst */
         private val GEMS = arrayOf(Paint(0.80f, 0.14f, 0.22f), Paint(0.18f, 0.36f, 0.86f), Paint(0.12f, 0.66f, 0.36f), Paint(0.58f, 0.28f, 0.82f))
         /** Improvements on whose edges the fields of a neighbour may lie */

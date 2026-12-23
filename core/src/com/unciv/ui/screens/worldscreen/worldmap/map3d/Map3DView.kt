@@ -1433,7 +1433,26 @@ internal class Map3DView(
         shift(group.layerResource, tmp2.x / resourceScale - group.width / 2, tmp2.y / resourceScale - group.height / 2)
         camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
         val scale = labelScale * cityLayer.ratio
-        shift(group.layerCityButton, tmp2.x / scale - group.width / 2, tmp2.y / scale)
+        val middleX = tmp2.x
+        val bottomY = tmp2.y
+        val lower = coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
+        shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
+    }
+
+    /** How far a banner has to move down so that the units on the tiles behind it can be seen, in view units. Only so far that it still rests on its city. */
+    private fun coveredFeet(tile: Int, middleX: Float, bottomY: Float, halfWidth: Float, height: Float): Float {
+        var most = 0f
+        for (figure in figures) {
+            if (figure.isAircraft || figure.alpha == 0f || figure.z > grid.z[tile] - 0.3f || figure.z < grid.z[tile] - 2.2f) continue
+            camera.project(grid.wrapNear(figure.x, camera.targetX), figure.y, figure.z + FRONT_RANK * unitScale, feet)
+            val reach = halfWidth + FIGURE_HALF_WIDTH * 2 * unitScale * MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX
+            // Little by little, for those who are just passing
+            val overlap = smoothStep(reach, reach * 0.75f, abs(feet.x - middleX))
+            // Only the badges in the middle are that high
+            val top = bottomY + height * (if (abs(feet.x - middleX) < halfWidth * 0.45f) 1f else BANNER_SHARE)
+            most = max(most, (top - feet.y) * overlap)
+        }
+        return min(most, height * MOST_LOWERED)
     }
 
     private fun shift(layer: TileLayer, x: Float, y: Float) {
@@ -1689,6 +1708,12 @@ internal class Map3DView(
         private const val DETAILED_UNITS_ZOOM = 0.9f
         private const val ROOF_HEIGHT = 0.56f
         private const val CITY_BANNER_SIZE = 0.82f
+        /** How much of its height a banner moves down at most to show who stands behind it */
+        private const val MOST_LOWERED = 0.5f
+        /** Of the height of a banner with badges, the part below them */
+        private const val BANNER_SHARE = 0.66f
+        /** How far the first of a group stands in front of their middle */
+        private const val FRONT_RANK = 0.12f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f
         /** In stage units, one of which is about 0.6 pt on a phone */
