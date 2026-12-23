@@ -85,6 +85,17 @@ class StillView private constructor(
         Gdx.graphics.requestRendering()
     }
 
+    /** Whether there is a model of this building */
+    fun canShow(building: String) = Wonders.canBeShown(building) || shows(building)
+
+    /** Has a building of the city shown that is not on the picture yet. The old picture stays until the new one is ready. */
+    fun show(building: String) {
+        if (hasFailed || !scene.wish(tileIndex, building)) return
+        isOutdated = true
+        Gdx.graphics.requestRendering()
+    }
+    private var isOutdated = false
+
     /** Whether the picture is there. Until then only what lies below this actor is seen. */
     val isReady get() = picture != null
 
@@ -176,6 +187,10 @@ class StillView private constructor(
         if (scene.isDisposed || hasFailed || stage == null || !isAimed) return
         batch.end()
         try {
+            if (isOutdated && picture != null) {
+                if (scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = {}, isBare = true)) Gdx.graphics.requestRendering()
+                else picture = null
+            }
             if (picture == null) make()
             restoreViewport() // Drawing into a buffer changes it
             picture?.let { show(it, batch) }
@@ -218,6 +233,8 @@ class StillView private constructor(
                 buffer.end() // Or all that follows would be drawn into it
             }
             picture = buffer
+            isOutdated = false
+            shownIn = null
         }
         nanosNeeded += System.nanoTime() - start
         if (picture == null) Gdx.graphics.requestRendering()

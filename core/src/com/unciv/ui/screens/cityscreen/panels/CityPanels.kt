@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
+import com.unciv.models.ruleset.Building
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.ui.components.input.onClick
@@ -465,8 +466,14 @@ class CityPanels(private val cityScreen: CityScreen) {
             if (construction is BaseUnit) -1
             else constructions.constructionQueue.indexOf(construction.name)
         cityScreen.selectConstruction(construction)
+        val isToBeSeen = hasPicture && construction is Building && constructions.isBuilt(construction.name) && picture!!.canShow(construction.name)
+        if (isToBeSeen && isShowingTiles && !isManagingCitizens() && cityScreen.pickTileData == null) {
+            isShowingTiles = false
+            cityScreen.updateTileGroups()
+        }
         updateSelection()
         // Where it is on the picture, if it has been built
+        if (isToBeSeen && !needsTiles) picture!!.show(construction.name)
         tagHolder.show(construction.name)
     }
 

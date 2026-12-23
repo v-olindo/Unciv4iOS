@@ -1,5 +1,24 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+/** How long building may take in one frame, in nanoseconds */
+object BuildBudget {
+    const val USUAL = 8_000_000L
+    const val MOST = 10_000_000L
+    /** While the map is being filled for the first time, that matters more than smooth movement */
+    const val SETTLING = 40_000_000L
+    const val MOST_SETTLING = 400_000_000L
+
+    /**
+     *  As much time as drawing takes while the map fills, or a slow device would take ages. Later on a little more where drawing is slow, but never much:
+     *  the time since the last frame may have been a long rest, or the turn of the others.
+     *  @param sinceLastFrame What building took of it is [lastBuild]
+     */
+    fun of(sinceLastFrame: Long, lastBuild: Long, isSettling: Boolean): Long {
+        val drawing = sinceLastFrame - lastBuild
+        return if (isSettling) drawing.coerceIn(SETTLING, MOST_SETTLING) else (drawing / 4).coerceIn(USUAL, MOST)
+    }
+}
+
 /**
  *  Builds what the map is made of a little at a time, so that no frame has to wait for it: whatever is drawn stays until its successor is ready.
  *  All of it happens on the render thread, between frames. There is one of these for a scene, for ground and scenery alike.

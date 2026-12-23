@@ -35,7 +35,7 @@ internal class ChunkScenery(
     /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
     buildings: List<Mesh>, buildingsFar: List<Mesh>,
     /** Instead of both from high above, see [FarMeshes] */
-    val buildingsDistant: List<Mesh>,
+    buildingsDistant: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
     val pavements: PropMesh?,
     val decals: PropMesh?,
@@ -60,17 +60,33 @@ internal class ChunkScenery(
     /** Whether [details] have been given up */
     var isUndergrowthGone = false
         private set
-    var buildingsFar = buildingsFar
+    private var far = buildingsFar
+    private var distant = buildingsDistant
+    /** [buildingsFar] and [buildingsDistant] have been given up. The detailed ones stand in for them until it is built again. */
+    var areSimpleGone = false
         private set
+    val buildingsFar get() = if (areSimpleGone) buildings else far
+    val buildingsDistant get() = if (areSimpleGone) buildings else distant
+
+    /** For close views of large cities: a quarter of their meshes are only for looking from farther away */
+    fun giveUpSimpleBuildings() {
+        if (areSimpleGone || areDetailsGone || isFar || isOnlyDistant || buildings.isEmpty()) return
+        areSimpleGone = true
+        bytes -= (far + distant).sumOf { it.bytes }
+        for (mesh in far + distant) mesh.dispose()
+        far = emptyList()
+        distant = emptyList()
+    }
+
     /** Its [buildingsFar] have been given up too, and it has to be built again before it is seen from nearer than high above */
     var isOnlyDistant = false
         private set
     fun giveUpFarBuildings() {
-        if (isOnlyDistant || isFar || buildingsFar.isEmpty()) return
+        if (isOnlyDistant || isFar || areSimpleGone || far.isEmpty()) return
         isOnlyDistant = true
-        bytes -= buildingsFar.sumOf { it.bytes }
-        for (mesh in buildingsFar) mesh.dispose()
-        buildingsFar = emptyList()
+        bytes -= far.sumOf { it.bytes }
+        for (mesh in far) mesh.dispose()
+        far = emptyList()
     }
     /** Its [buildings] have been given up. [buildingsFar] stand in for them until it is built again. */
     var areDetailsGone = false
@@ -78,7 +94,7 @@ internal class ChunkScenery(
 
     /** Buildings as seen from nearby take more memory than all else in a city. Needed only when the map is seen from there. */
     fun giveUpDetails() {
-        if (areDetailsGone || buildings.isEmpty()) return
+        if (areDetailsGone || areSimpleGone || buildings.isEmpty()) return
         areDetailsGone = true
         bytes -= buildings.sumOf { it.bytes }
         for (mesh in buildings) mesh.dispose()
@@ -95,7 +111,7 @@ internal class ChunkScenery(
     }
 
     fun dispose() {
-        for (mesh in (props + details).map { it.mesh } + buildings + buildingsFar + buildingsDistant) mesh.dispose()
+        for (mesh in (props + details).map { it.mesh } + buildings + far + distant) mesh.dispose()
         decals?.mesh?.dispose()
         sprites.dispose()
         pavements?.mesh?.dispose()
@@ -124,6 +140,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private lateinit var cities: ArrayList<CityLife>
     /** How the city on a tile fares */
     var conditionOf: (tile: Int) -> CityCondition = { CityCondition.FINE }
+    /** A building that has to be among those shown in this city */
+    var wishOf: (tile: Int) -> String? = { null }
     private lateinit var buildings: BuildingBatch
     private lateinit var ground: GroundBatch
     private val random get() = site.random
@@ -361,7 +379,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
         if (view.isCityCenter()) {
             val life = CityLife(tile)
-            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile))
+            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile), wishOf(tile))
             // Among burnt land its gardens do not stay green
             val isScorched = field.isBesideFallout(tile)
             if (isScorched) {
