@@ -28,6 +28,7 @@ import java.io.File
  *      city 0 0 Rome 12 1 Walls, Temple, The Pyramids     (nation, or nation:name of the city, population, era 0-8, buildings)
  *      claim 0 0 2                    (all land up to this far from the city there belongs to it)
  *      land 3 2 Farm Wheat           (improvement or -, resource or -, then road, rail, pillaged; _ stands for a blank)
+ *      land 3 3 Mine - building 2    (not finished yet: turns that are left; after "pillaged": in repair)
  *      unit 0 1 Rome Warrior
  */
 @RunWith(GdxTestRunner::class)
@@ -83,6 +84,12 @@ class ShowcaseMaker {
             if ("road" in line) roadStatus = RoadStatus.Road
             if ("rail" in line) roadStatus = RoadStatus.Railroad
             if ("pillaged" in line) improvementIsPillaged = true
+            // Followed by the turns that are left: "half built" things
+            if ("building" in line) {
+                val name = if (improvementIsPillaged) Constants.repair else improvement!!
+                if (!improvementIsPillaged) improvement = null
+                queueImprovement(name, line[line.indexOf("building") + 1].toInt())
+            }
         }
         for (line in lines) if (line[0] == "unit") game.addUnit(line[4].replace('_', ' '), civ(line[3]), tileAt(line)!!)
         for (tile in map.values) for (civ in game.gameInfo.civilizations) tile.setExplored(civ, true)

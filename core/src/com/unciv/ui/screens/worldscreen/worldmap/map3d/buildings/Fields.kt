@@ -64,7 +64,9 @@ internal class Fields(private val site: Site, private val works: Works, private 
         for (plot in plots) {
             if (isYard(plot, yard)) continue
             val fit = fitting(plot) ?: continue
-            if (country.chance(plot, 1) < way.rest) {
+            if (works.progress < 1f && isLeftForLater(plot)) continue
+            // Nobody sent here by the city: more of it is left to the weeds
+            if (country.chance(plot, 1) < way.rest + (if (works.isWorked || era == 0) 0f else IDLE)) {
                 // Fallow: weeds, grazed
                 if (era > 0) patch(fit, 0f, 1f, 0f, 1f, false, "garden", Paint(1.0f, 0.90f, 0.76f), 0.02f, 0.50f)
                 borders(plot, way, isPillaged)
@@ -74,7 +76,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
             // Before, some neighbours sow the same, or the land would look like a chessboard
             val roll = if (era >= 6 || country.chance(plot, 8) < 0.45f) country.chanceOfBlock(plot, 2) else country.chance(plot, 2)
             // Neighbours flood and harvest together
-            val crop = if (way.crops === RICE) way.crops[((0.25f * roll + 0.75f * country.chanceOfBlock(plot, 3)) * way.crops.size).toInt()] else way.crops[(roll * way.crops.size).toInt()]
+            val crop = if (works.progress < 1f) SOIL else if (way.crops === RICE) way.crops[((0.25f * roll + 0.75f * country.chanceOfBlock(plot, 3)) * way.crops.size).toInt()] else way.crops[(roll * way.crops.size).toInt()]
             val isAcross = if (era >= 6) country.chanceOfBlock(plot, 4) < 0.4f else country.chance(plot, 4) < 0.4f
             for (i in 0 until way.parts) {
                 // In strips every owner decides for himself
@@ -87,11 +89,11 @@ internal class Fields(private val site: Site, private val works: Works, private 
             }
             if (era >= 6) tramlines(fit, isAcross)
             worked.add(fit to crop)
-            borders(plot, way, isPillaged)
+            if (works.progress > 0.6f) borders(plot, way, isPillaged)
         }
-        if (isWatered) dig()
+        if (isWatered && works.progress >= 1f) dig()
         farmyard(yard, resource, isDesert)
-        if (!isPillaged) work(worked, isDesert)
+        if (!isPillaged && works.progress >= 1f) work(worked, isDesert)
         shadeTrees(plots, way)
     }
 
@@ -100,17 +102,45 @@ internal class Fields(private val site: Site, private val works: Works, private 
         var isPloughed = false
         var stands = 0
         for ((plot, crop) in worked) {
+            if (!works.isBusy) return
             val turn = turnOf(plot)
             val x = localX(plot.middleX)
             val z = localZ(plot.middleZ)
             if (crop.material == "soil" && !isPloughed || era >= 5 && !isPloughed && crop.stand != null && country.chance(plot, 40) < 0.3f) {
                 isPloughed = true
-                works.put("plough", x + site.between(-0.06f, 0.06f), z, SCALE, turn + if (site.chance(0.5f)) PI.toFloat() else 0f, isSmall = era < 5)
+                works.team("plough", SCALE) { s, t -> floatArrayOf(localX(plot.xAt(s, t)), localZ(plot.zAt(s, t))) }
             } else if (crop.stand != null && stands < (if (works.isSparing) 1 else 2) && country.chance(plot, 41) < 0.45f) {
                 stands++
                 for (row in intArrayOf(-1, 1)) works.put(crop.stand, x, z + row * 0.10f, SCALE, turn, isSmall = true)
             } else if (era >= 6 && isDesert && country.chance(plot, 42) < 0.4f) works.put("lateral", x, z, 1f, turn, isSmall = true)
         }
+    }
+
+    /** While a farm is being laid out, one plot after the other. Those that wait are pegged out. */
+    private fun isLeftForLater(plot: Countryside.Plot): Boolean {
+        if (country.chance(plot, 90) < works.progress) return false
+        if (country.chance(plot, 91) < 0.5f) works.put("stakes", localX(plot.middleX), localZ(plot.middleZ), 1.9f, turnOf(plot), isPlaced = false, isSmall = false)
+        return true
+    }
+
+    /** The buildings of a farm that is not finished, or what they will be made of
+     *  @return whether that is all there is */
+    private fun prepare(x: Float, z: Float, turn: Float): Boolean {
+        if (works.progress >= 1f) return false
+        works.put("material", x + 0.16f, z + 0.14f, 1.4f, turn, isSmall = false)
+        works.walk(x, z + 0.10f, x + 0.24f, z + 0.20f)
+        if (works.progress >= Works.BEGUN) return false
+        works.yard(x, z, 0.24f, "dirt", TRODDEN)
+        works.put("stakes", x, z, 1.7f, turn, isSmall = false)
+        return true
+    }
+
+    /** From the yard into the fields and back */
+    private fun goToWork(x: Float, z: Float) {
+        if (!works.isBusy) return
+        val away = kotlin.math.atan2(-z, -x) + site.between(-0.5f, 0.5f)
+        works.walk(x + kotlin.math.cos(away) * 0.12f, z + kotlin.math.sin(away) * 0.12f, x + kotlin.math.cos(away) * 0.55f, z + kotlin.math.sin(away) * 0.55f)
+        if (!isOutlying) works.walk(x - 0.06f, z + 0.13f, x + kotlin.math.cos(away + 0.9f) * 0.50f, z + kotlin.math.sin(away + 0.9f) * 0.50f)
     }
 
     private fun farmyard(yard: Countryside.Plot, resource: String?, isDesert: Boolean) {
@@ -119,6 +149,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val z = localZ(yard.middleZ)
         fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
         fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        if (prepare(x, z, turn)) return
+        goToWork(x, z)
         if (isOutlying) {
             works.yard(x, z, 0.20f, "dirt", if (isDesert) SANDY else TRODDEN)
             if (site.chance(0.5f)) works.put("barn", x, z - 0.03f, 1.15f, turn + site.between(-0.1f, 0.1f))
@@ -222,9 +254,9 @@ internal class Fields(private val site: Site, private val works: Works, private 
                     else -> patch(fit, 0f, 1f, 0f, 1f, false, "garden", (if (lush < 0.4f) Paint(0.94f, 0.92f, 0.74f) else Paint(0.74f, 0.84f, 0.66f)).shade(if (isPillaged) 0.5f else 1f), 0.03f, 0.50f)
                 }
             }
-            if (border != null && !isPillaged) borders(plot, border, share, "Pasture")
+            if (border != null && !isPillaged && country.chance(plot, 90) < works.progress) borders(plot, border, share, "Pasture")
         }
-        if (!isPillaged) herd(paddocks, resource)
+        if (!isPillaged && works.progress >= 1f) herd(paddocks, resource)
         stockyard(yard, isDesert)
         for (plot in plots) if (country.chance(plot, 50) < if (culture == "Steppe") 0.03f else 0.12f) works.tree(localX(plot.x[0]), localZ(plot.z[0]), 0.17f + 0.08f * country.chance(plot, 51))
     }
@@ -270,6 +302,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val z = localZ(yard.middleZ)
         fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
         fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        if (prepare(x, z, turn)) return
         works.yard(x, z, 0.27f, "dirt", if (isDesert) SANDY else TRODDEN)
         val side = if (site.chance(0.5f)) 1f else -1f
         if (culture == "Steppe" && era < 5) {
@@ -300,6 +333,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         for (plot in plots) {
             if (isYard(plot, yard)) continue
             val fit = fitting(plot) ?: continue
+            if (works.progress < 1f && isLeftForLater(plot)) continue
             val turn = turnOf(fit)
             patch(fit, 0f, 1f, 0f, 1f, false, "dirt", (if (isDesert) SANDY else Paint(0.74f, 0.64f, 0.52f)).shade(if (isPillaged) 0.5f else 1f), 0.05f, if (plant == "orchard" || plant == "palms") 0.55f else 0.9f)
             val rows = max(1, (fit.depth / spacing).toInt())
@@ -316,6 +350,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val z = localZ(yard.middleZ)
         fun u(a: Float, b: Float) = x + a * kotlin.math.cos(turn) + b * kotlin.math.sin(turn)
         fun v(a: Float, b: Float) = z - a * kotlin.math.sin(turn) + b * kotlin.math.cos(turn)
+        if (prepare(x, z, turn)) return
+        goToWork(x, z)
         works.yard(x, z, 0.28f, "dirt", if (isDesert) SANDY else TRODDEN)
         val side = if (site.chance(0.5f)) 1f else -1f
         works.house(if (era in 1..5) "villa" else "cottage", u(-0.13f * side, -0.07f), v(-0.13f * side, -0.07f), turn, 1.2f)
@@ -694,6 +730,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
     //endregion
 
     companion object {
+        /** Share of the plots that lie fallow on top of the usual ones where nobody works */
+        private const val IDLE = 0.40f
         /** Of what is made in the size of houses */
         private const val SCALE = 1.4f
         private const val ATLAS_HEIGHT = 2048

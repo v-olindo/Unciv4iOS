@@ -13,7 +13,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
-import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Mover
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fume
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Moving
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.RoadPaths
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
@@ -36,7 +37,9 @@ internal class ChunkScenery(
     val decalIndicesWithoutBorders: Int,
     val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>,
     /** Sails and pumps, drawn by [Movers][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers] */
-    val movers: List<Mover>
+    val movers: List<Moving>,
+    /** Drawn by [Fumes][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes] */
+    val fumes: List<Fume>
 ) {
     /** Without the few sprites */
     val bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
@@ -65,7 +68,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private lateinit var decals: DecalBuilder
     private lateinit var sprites: BillboardBatch
     private lateinit var herds: ArrayList<Herd>
-    private lateinit var movers: ArrayList<Mover>
+    private lateinit var movers: ArrayList<Moving>
+    private lateinit var fumes: ArrayList<Fume>
     private lateinit var buildings: BuildingBatch
     private lateinit var ground: GroundBatch
     private val random get() = site.random
@@ -83,6 +87,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (settings.showPixelImprovements) {
             add(view.getShownImprovement())
             add(view.improvementIsPillaged)
+            if (view.improvementIsPillaged) add(isBurning(view))
+            // Built in steps, so that not every turn asks for a new look
+            add(projectOn(view)?.let { it.first to (it.second * STEPS).toInt() })
+            if (view.getShownImprovement() == "Farm") add(isWorked(view, civView))
             add(view.getViewableResource(civView)?.name)
         }
         // Only what decides the shape of the borders: owner here and around
@@ -105,6 +113,34 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (view.isCityCenter()) add(CityBuilder.signature(view.owningCity()!!))
         else (suburbOf(view) ?: cityBeside(view))?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
         return hash
+    }
+
+    /** How much longer or shorter work takes at the speed of the game */
+    var workLength = 1f
+    private var turn = -1
+    /** By tile, the turn in which we first saw it pillaged */
+    private val pillagedSince = HashMap<Int, Int>()
+
+    /** To be called before each look at the map. @param isFirstLook What is pillaged now has been so for long, as far as we know: it burns no more. */
+    fun notePillaged(views: List<TileView>, turn: Int, isFirstLook: Boolean) {
+        this.turn = turn
+        for ((i, view) in views.withIndex())
+            if (!view.improvementIsPillaged) { if (pillagedSince.isNotEmpty()) pillagedSince.remove(i) }
+            else if (i !in pillagedSince) pillagedSince[i] = if (isFirstLook) turn - 9 else turn
+    }
+
+    private fun isBurning(view: TileView) = turn - (pillagedSince[grid.indexOf(view)] ?: turn) < 2
+
+    /** Whether citizens work on a tile. Of others we do not know, and think that they do. */
+    private fun isWorked(view: TileView, civView: CivView) = view.getOwner()?.civName != civView.civName || view.isWorked()
+
+    /** What is being built on a tile and how much of it is done, 0 to 1, if we can see it */
+    private fun projectOn(view: TileView): Pair<String, Float>? {
+        val name = view.improvementInProgress ?: return null
+        if (!view.isVisible() && !view.isForceVisible()) return null
+        val improvement = view.getRuleset().tileImprovements[name] ?: return null
+        val turns = (if (improvement.turnsToBuild > 0) improvement.turnsToBuild else 3) * workLength
+        return name to (1f - view.turnsToImprovement / turns.coerceAtLeast(1f)).coerceIn(0.02f, 0.98f)
     }
 
     /** Which of its neighbours is the city whose suburbs stand on this tile, if any */
@@ -184,6 +220,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         sprites = BillboardBatch()
         herds = ArrayList()
         movers = ArrayList()
+        fumes = ArrayList()
         sprites.begin()
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
@@ -204,7 +241,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
         buildings.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, movers)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, movers, fumes)
     }
 
     private val isSparing get() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
@@ -232,6 +269,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         works.improvementOf = { viewOf(it)?.getShownImprovement() }
         works.isOpen = { index -> viewOf(index)?.let { it.isLand && !it.isCityCenter() && it.naturalWonder == null && it.baseTerrain != Constants.mountain && (it.getShownImprovement() ?: "Farm") in FIELDS } == true }
         works.movers = movers
+        works.fumes = fumes
+        works.isWorked = isWorked(view, civView)
         works.isSparing = isSparing
         works.roads = roadsThrough(view)
         works.wayOut = wayOut(view)
@@ -243,7 +282,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (resource != null && !Works.drawsResource(improvement, resource) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
         val firstMover = movers.size
-        if (improvement != null && !addImprovement(works, improvement, view, resource)) {
+        val project = if (showImprovements) projectOn(view) else null
+        if (project != null && (improvement == null || project.first == Constants.repair)) addProject(works, project.first, project.second, improvement, view, resource)
+        else if (improvement != null && !addImprovement(works, improvement, view, resource)) {
             val pillaged = if (view.improvementIsPillaged) "-Pillaged" else ""
             if (!addSprite(strings.orFallback { getTile(improvement + pillaged) }, 0.8f))
                 addSprite(strings.orFallback { getTile(improvement) }, 0.8f)
@@ -496,13 +537,29 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val owner = view.getOwner()
         val culture = CityBuilder.cultureOf(owner?.civName)
         val tints = CityBuilder.usualTints(culture, owner?.let { Paint(it.getOuterColor()) } ?: Paint(0.8f, 0.8f, 0.8f), owner?.let { Paint(it.getInnerColor()) } ?: Paint(0.5f, 0.5f, 0.5f))
-        // Burnt, and still smoking
-        if (view.improvementIsPillaged) buildings.charring = 0.80f
-        val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, view.improvementIsPillaged, plantTree(view, culture))
+        // Burnt, and still smoking. As it is repaired, less and less of that is seen.
+        val isInRepair = works.progress < 1f && view.improvementIsPillaged
+        if (view.improvementIsPillaged) buildings.charring = if (isInRepair) 0.70f * (1 - works.progress) else 0.80f
+        val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, view.improvementIsPillaged && !isInRepair, plantTree(view, culture))
         buildings.charring = 0f
-        if (works.paddocks.isNotEmpty()) Species.of(resource ?: "")?.let { herds.add(Herd(tile, it, works.paddocks)) }
-        if (isBuilt && view.improvementIsPillaged) for (i in 0..1) at(-0.25f + i * 0.52f, -0.34f + i * 0.12f) { x, y, z -> smoke(x, y + 0.05f, z, 5, Paint(0.30f, 0.28f, 0.27f)) }
+        if (works.paddocks.isNotEmpty() && works.progress >= 1f) Species.of(resource ?: "")?.let { herds.add(Herd(tile, it, works.paddocks)) }
+        if (isBuilt && view.improvementIsPillaged && !isInRepair) works.smolder(isBurning(view))
         return isBuilt
+    }
+
+    /** Something that is being built or repaired */
+    private fun addProject(works: Works, name: String, progress: Float, before: String?, view: TileView, resource: String?) {
+        works.progress = progress
+        when {
+            // What is left of it stands already
+            name == Constants.repair -> if (before != null) {
+                works.progress = 0.45f + 0.5f * progress
+                addImprovement(works, before, view, resource)
+            }
+            name == RoadStatus.Road.name || name == RoadStatus.Railroad.name -> works.roadworks()
+            name.startsWith(Constants.remove) -> return
+            else -> addImprovement(works, name, view, resource)
+        }
     }
 
     private fun plantTree(view: TileView, culture: String): (Float, Float, Float, Float) -> Unit = { x, y, z, size ->
@@ -519,15 +576,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** The side on which this tile touches the sea, or -1. The viewer's side first: a boat behind a camp would not be seen. */
     private fun shoreBeside() = intArrayOf(4, 5, 3, 0, 2, 1).firstOrNull { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && field.isWater(it) } } ?: -1
-
-    /** Smoke over what burns or works */
-    private fun smoke(x: Float, y: Float, z: Float, puffs: Int, paint: Paint) {
-        for (i in 0 until puffs) {
-            val t = i / puffs.toFloat()
-            val size = 0.030f + 0.055f * t
-            details.blob(x + t * t * 0.18f, y + t * 0.34f, z + 0.02f * sin(i * 2f), size, size * 1.6f, 6, Paint(paint.r, paint.g, paint.b, 0.4f + 2f * t).shade(1f + t * 0.4f), i.toFloat(), 0.8f)
-        }
-    }
 
     //endregion
     //region On the ground
@@ -553,6 +601,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
+        /** In which a building site is seen to grow */
+        private const val STEPS = 6
         private val WILD_FOOT = Paint(0.52f, 0.54f, 0.24f)
         private val CANE = Paint(0.62f, 0.60f, 0.34f, 0.4f)
         /** Ruby, sapphire, emerald, amethyst */
