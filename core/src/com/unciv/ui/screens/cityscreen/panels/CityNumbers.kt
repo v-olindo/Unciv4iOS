@@ -27,7 +27,7 @@ internal fun CityView.getGrowthText(): String {
     return when {
         isStarving() -> "[${getNumTurnsToStarvation()}] turns to lose population"
         current != null && current.hasUnique(UniqueType.ConvertFoodToProductionWhenConstructed) -> "Food converts to production"
-        isGrowing() -> "[${getNumTurnsToNewPopulation()}] turns to new population"
+        isGrowing() -> turnsToNewPopulation(getNumTurnsToNewPopulation())
         else -> "Stopped population growth"
     }.tr()
 }
@@ -35,5 +35,13 @@ internal fun CityView.getGrowthText(): String {
 /** Translated */
 internal fun CityView.getExpansionText(): String {
     val turns = getTurnsToNextTile() ?: return "Stopped expansion".tr()
-    return "[$turns] turns to expansion".tr()
+    return turnsToExpansion(turns)
 }
+
+/** Translated, with the singular where it is one turn */
+internal fun turnsToExpansion(turns: Int) =
+    (if (turns == 1) "1 turn to expansion" else "[$turns] turns to expansion").tr()
+
+/** Not translated */
+internal fun turnsToNewPopulation(turns: Int?) =
+    if (turns == 1) "1 turn to new population" else "[$turns] turns to new population"
