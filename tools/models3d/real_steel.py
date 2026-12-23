@@ -119,7 +119,7 @@ def funnel(f, z, y, h, r=0.075, rake=-0.04, color=ships.SEA_GREY, smoke=True):
     for t in (0.35, 0.60): wall([ring(t, 1.0), ring(t + 0.01, 1.03), ring(t + 0.03, 1.03), ring(t + 0.04, 1.0)], scale(paint, 0.86))
     for s in (-1, 1):
         for dz in (-0.4, 0.4): f.put('hull', tube((s * r * 0.98, y, z + dz * r), (s * r * 0.95, y + h * 1.03, z + rake + dz * r), 0.0075, 0.0075, 7), scale(paint, 0.9))
-    if smoke:
+    if smoke and not geometry.LEVEL:  # round clouds would hang still in the air
         for i, (dy, dz, k) in enumerate(((0.07, -0.05, 0.8), (0.16, -0.16, 1.0), (0.25, -0.32, 1.25))): f.put('sail', ball((0.02 * i, y + h + dy, z + rake + dz), r * k, r * k * 0.8, r * k, 10, 7), (0.44, 0.43, 0.44))
 
 

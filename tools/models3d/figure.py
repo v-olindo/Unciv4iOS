@@ -63,7 +63,7 @@ class Figure:
         self.bones = list(rig.bones)
         self.vertices, self.index, self.indices = [], {}, []
         self.soft = rig.shape  # people have joints that bend
-        self.painted = False  # machines: what is not said to be of another material is painted steel, not cloth
+        self.painted = False  # machines: what is not said to be of another material is painted steel, not cloth. Or the number of the material
         self.fine = False  # whether what is being added is too small to be seen from afar, see lod.py
         self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
         self.tone, self.has_hair, self.has_swapped_colors, self.is_slinging = (0.8, 0.6, 0.5), False, False, False  # see outfits.py
@@ -115,7 +115,7 @@ class Figure:
         low = min(p[1] for triangle in solid for p, _ in triangle)
         high = max(p[1] for triangle in solid for p, _ in triangle)
         depth = min(1.0, (high - low) / 0.12) * (1 if geometry.LEVEL == 0 else 0.45)  # small things stay plain
-        material = getattr(color, 'material', 0) or (2 if self.painted else 0)
+        material = getattr(color, 'material', 0) or (2 if self.painted is True else int(self.painted))
         here = self.bones.index(bone)
         for triangle in solid:
             corners = [p for p, _ in triangle]

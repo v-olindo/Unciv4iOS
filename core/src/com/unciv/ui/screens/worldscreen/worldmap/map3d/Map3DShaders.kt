@@ -732,7 +732,7 @@ vec3 dyed(vec3 color) {
     return mix(color * 0.80, vec3(0.92, 0.86, 0.74) * (light * 0.72 + 0.10), 0.46 + 0.24 * u_cloth.y) + 0.03;
 }
 #ifndef ECONOMY
-varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
+varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur, 5 paint of ships
 #endif
 void main() {
     int first = int(a_boneWeight0.x * 255.0 + 0.5);
@@ -743,7 +743,7 @@ void main() {
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
     float material = materialOf(a_boneWeight0.w);
-    v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 ? u_hair : vec3(1.0);
+    v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
 #ifndef ECONOMY
     v_surface = vec3(a_texCoord0 * 128.0, material);
@@ -774,6 +774,7 @@ void main() {
     vec4 patches = texture2D(u_surface, v_surface.xy * 0.21 + 0.37);
     vec4 is = clamp(1.0 - abs(v_surface.z - vec4(0.0, 2.0, 3.0, 4.0)), 0.0, 1.0);
     float isSkin = clamp(1.0 - abs(v_surface.z - 1.0), 0.0, 1.0);
+    float isPaint = clamp(1.0 - abs(v_surface.z - 5.0), 0.0, 1.0);
     float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
     float relief = dot(is, slopes * vec4(0.50, 1.00, 0.45, 0.80));
     vec3 normal = normalize(v_normal);
@@ -782,7 +783,7 @@ void main() {
 #else
     float sunlit = u_sunlit;
 #endif
-    float worn = dot(is, (patches - 0.5) * vec4(0.62, 0.80, 0.55, 0.60));
+    float worn = dot(is, (patches - 0.5) * vec4(0.62, 0.80, 0.55, 0.60)) + isPaint * (patches.g - 0.5) * 0.22;
     vec3 base = v_color * max(1.0 + grain * dot(is, vec4(0.20, 0.50, 0.30, 0.65)) + worn + relief, 0.15);
     // Where cloth is worn thin, its colour goes first
     float grey = dot(base, vec3(0.30, 0.59, 0.11));
@@ -790,7 +791,7 @@ void main() {
     base *= 1.0 - 0.18 * is.y;
     // Weathered: less pink than paint makes it
     base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin);
-    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16, u_toEye);
+    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
     // Light goes a little way into skin: soft and reddish where it turns away from the sun
     float toSun = dot(normal, SUN);
     light += isSkin * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);

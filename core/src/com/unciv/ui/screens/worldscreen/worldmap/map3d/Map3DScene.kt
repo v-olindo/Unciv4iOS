@@ -135,6 +135,9 @@ internal class Map3DScene private constructor(
 
     /** Which way each unit faces, by unit id, in degrees */
     val headings = HashMap<Int, Float>()
+    /** Where each unit looks at the moment, and how much white water is behind each ship */
+    val facings = HashMap<Int, Float>()
+    val wakes = HashMap<Int, Float>()
 
     private var lastViewer: String? = null
     private var lastTurn = 0
@@ -195,6 +198,8 @@ internal class Map3DScene private constructor(
         if (viewer != lastViewer || gameInfo.turns !in lastTurn..lastTurn + 1) {
             unitTiles.clear()
             headings.clear()
+            facings.clear()
+            wakes.clear()
         }
         lastViewer = viewer
         lastTurn = gameInfo.turns

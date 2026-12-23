@@ -76,6 +76,10 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var clipTime = 0f
     /** Direction in degrees if it must be exactly this, for example towards an opponent */
     var heading: Float? = null
+    /** Where it looks at the moment, on its way to the direction it should have */
+    var facing = 0f
+    /** White water behind a ship, 0 to 1 */
+    var wake = 0f
     /** How much it is reddened by a blow, 0 to 1 */
     var flash = 0f
     /** Seconds since it began to die, or negative */
@@ -698,7 +702,8 @@ internal class Map3DView(
         val isMarching = advanceMarches(delta)
         val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta)
         placeFigures()
-        val isAnimating = partWoods(delta) || isFighting || isMarching || isInCloseUp
+        val isTurning = steerFigures(delta)
+        val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isInCloseUp
         // Then units have other shadows
         if (hadShadowMap != scene.hasShadowMap) areSpritesStale = true
         hadShadowMap = scene.hasShadowMap
@@ -1043,6 +1048,34 @@ internal class Map3DView(
         figure.formation = figure.looseFormation
     }
 
+    /** Nobody turns round in an instant, least of all a ship. @return whether anything is still turning */
+    private fun steerFigures(delta: Float): Boolean {
+        var isTurning = false
+        for (figure in figures) {
+            val id = figure.unit.id
+            val wanted = headingOf(figure)
+            val before = scene.facings[id]
+            if (before == null || figure.isAircraft) figure.facing = wanted
+            else {
+                var turn = (wanted - before) % 360f
+                if (turn > 180f) turn -= 360f else if (turn < -180f) turn += 360f
+                val isShip = figure.unit.getBaseUnit().isWaterUnit
+                val most = delta * if (figure.heading != null) 900f else if (isShip) 200f else if (figure.model?.isBroadside == true) 280f else 560f
+                figure.facing = if (abs(turn) <= most) wanted else before + if (turn > 0f) most else -most
+                if (figure.facing != wanted) isTurning = true
+                if (isShip) {
+                    val last = scene.wakes[id] ?: 0f
+                    figure.wake = if (figure.clip == "walk") min(1f, last + delta * 5f) else max(0f, last - delta * 1.1f)
+                    if (figure.wake != last) isTurning = true
+                    scene.wakes[id] = figure.wake
+                }
+            }
+            scene.facings[id] = figure.facing
+        }
+        if (isTurning) areSpritesStale = true
+        return isTurning
+    }
+
     private fun groundAt(tile: Int, x: Float, z: Float) =
         if (scene.isExplored(tile)) scene.field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, sample) else 0f
 
@@ -1059,6 +1092,30 @@ internal class Map3DView(
         return true
     }
 
+    /** White water around a ship, and behind her when she is under way */
+    private fun addFoam(figure: Figure, x: Float, y: Float, z: Float, alongX: Float, alongZ: Float, scale: Float) {
+        val length = tmp2.x * scale
+        val beam = tmp2.y * scale
+        fun foam(ahead: Float, aside: Float, long: Float, wide: Float, turn: Float, alpha: Float) {
+            val cos = MathUtils.cosDeg(turn)
+            val sin = MathUtils.sinDeg(turn)
+            scene.shadows.addFlat(
+                scene.softSpot, x + alongX * ahead + alongZ * aside, y, z + alongZ * ahead - alongX * aside, long, wide,
+                tone.set(0.86f, 0.95f, 1f, alpha * figure.alpha), alongX * cos + alongZ * sin, alongZ * cos - alongX * sin
+            )
+        }
+        foam(0f, 0f, length * 1.14f, beam * 1.75f, 0f, 0.30f)
+        val wake = figure.wake
+        if (wake == 0f) return
+        // Churned up by the screws, and what the bow throws aside
+        foam(-length * 0.92f, 0f, length * 1.15f, beam * 1.15f, 0f, 0.60f * wake)
+        val spread = MathUtils.atan2(beam * 0.62f, length) * MathUtils.radiansToDegrees
+        for (side in -1..1 step 2) {
+            foam(length * 0.02f, side * beam * 0.40f, length * 1.25f, beam * 0.50f, -side * spread, 0.75f * wake)
+            foam(-length * 0.85f, side * beam * 0.95f, length * 1.20f, beam * 0.45f, -side * spread, 0.34f * wake)
+        }
+    }
+
     private fun rebuildSprites() {
         areSpritesStale = false
         val strings = mapHolder.currentTileSetStrings
@@ -1070,19 +1127,33 @@ internal class Map3DView(
             if (areUnitsHidden) break
             if (figure.model != null) {
                 // The size of the arms held out counts too, so people get a fixed one
-                if (figure.model.isBroadside) figure.model.footprint(headingOf(figure), tmp2).scl(0.95f) else tmp2.set(0.42f, 0.34f)
+                val isLong = figure.model.isBroadside
+                if (isLong) figure.model.outline(tmp2).scl(1.05f) else tmp2.set(0.42f, 0.34f)
+                // Along the hull
+                val alongX = if (isLong) MathUtils.sinDeg(figure.facing) else 1f
+                val alongZ = if (isLong) MathUtils.cosDeg(figure.facing) else 0f
                 for (slot in figure.formation) {
                     val x = figure.x + slot.x * unitScale
                     val z = figure.z + slot.z * unitScale
                     val y = if (figure.isAircraft) groundAt(grid.tileAt(x, z).let { if (it < 0) figure.tile else it }, x, z) else figure.y
                     val unitScale = unitScale * figure.size
+                    if (isLong && !figure.isAircraft && figure.unit.getBaseUnit().isWaterUnit) addFoam(figure, x, y + 0.015f, z, alongX, alongZ, unitScale)
                     // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
-                        shadowRegion, x, y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * figure.alpha)
+                        shadowRegion, x, y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * figure.alpha),
+                        alongX, alongZ
                     )
                     // The shadow map has the long one
                     if (scene.hasShadowMap) continue
-                    val width = if (figure.model.isBroadside) max(tmp2.x, tmp2.y) * 0.8f else 0.40f
+                    if (isLong) {
+                        val away = figure.model.height * 0.22f * unitScale
+                        scene.shadows.addFlat(
+                            shadowRegion, x + ShadowCasters.DIRECTION_X * away, y + 0.02f, z + ShadowCasters.DIRECTION_Z * away,
+                            tmp2.x * unitScale, (tmp2.y + figure.model.height * 0.4f) * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.45f * figure.alpha), alongX, alongZ
+                        )
+                        continue
+                    }
+                    val width = 0.40f
                     val length = figure.model.height * 0.75f + width * 0.5f
                     scene.shadows.addFlat(
                         shadowRegion, x + ShadowCasters.DIRECTION_X * length * 0.36f * unitScale, y + 0.02f, z + ShadowCasters.DIRECTION_Z * length * 0.36f * unitScale,
@@ -1215,7 +1286,7 @@ internal class Map3DView(
             val civ = figure.unit.civ()
             if (isShadow && figure.alpha < 0.7f) continue
             if (!isShadow) UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
-            val heading = headingOf(figure)
+            val heading = figure.facing
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
             shader.set("u_alpha", figure.alpha)
             // Not all black in a wood, some of which has made way
@@ -1576,7 +1647,7 @@ internal class Map3DView(
         /** Then the player is reading, thinking or away */
         private const val AMBIENT_TIMEOUT_NANOS = 20_000_000_000L
         private val NEAREST_FIRST = Comparator<Figure> { a, b -> a.distance.compareTo(b.distance) }
-        private const val SECONDS_PER_TILE = 0.35f
+        private const val SECONDS_PER_TILE = 0.5f
         private const val MAX_AIRCRAFT_SHOWN = 2
         /** Of other players' fights per turn, at about a second each */
         private const val MAX_STAGED = 8
@@ -1589,7 +1660,7 @@ internal class Map3DView(
         private const val MAX_DIRECTION = 2.6f
         private const val CLEAR_VIEW_DISTANCE = 3.6f
         private const val STILL_BEFORE_FIGHT = 0.3f
-        private const val MAX_MARCH_SECONDS = 1.2f
+        private const val MAX_MARCH_SECONDS = 1.6f
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
         /** Where the choice of units in a city opens, above its banner */

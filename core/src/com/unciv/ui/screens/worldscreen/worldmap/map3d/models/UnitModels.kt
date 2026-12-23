@@ -127,6 +127,9 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
         return out
     }
 
+    /** Length and width, whichever way it is turned */
+    fun outline(out: Vector2): Vector2 = out.set(bounds.depth, bounds.width)
+
     /** Width and depth on the map when turned by [heading] degrees */
     fun footprint(heading: Float, out: Vector2): Vector2 {
         val sin = abs(MathUtils.sinDeg(heading))
