@@ -275,7 +275,10 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     /** Whether its ground has shapes that the gentle pattern of [TerrainChunkBuilder] would lose even at the usual distance */
-    fun needsAllPoints(tile: Int) = groundworks?.isNear(tile) == true || isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
+    fun needsAllPoints(tile: Int) = groundworks?.isNear(tile) == true || isRocky(tile) || isWetOrShallow(tile)
+    /** The same when seen from afar: a hill can do with fewer, but not a peak, a river or a shore */
+    fun needsAllPointsFromAfar(tile: Int) = isMountain(tile) || isWetOrShallow(tile)
+    private fun isWetOrShallow(tile: Int) = isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
 
     /** Water with no land next to it */
     fun isOpenSea(tile: Int) = isWater(tile) && (0 until 6).all { k -> grid.neighbors[tile * 6 + k].let { it < 0 || isWater(it) } }
