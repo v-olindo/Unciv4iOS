@@ -6,6 +6,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.unciv.ui.components.extensions.toLabel
+import kotlin.math.abs
 import com.unciv.models.translations.tr
 
 /**
@@ -67,12 +68,19 @@ internal class DamageNumbers : Group() {
             camera.project(projectX(it.x), it.y, it.z, at)
             at.x < 0f || at.y < 0f || at.x > width || at.y > height
         }
-        for (number in numbers) {
+        for ((i, number) in numbers.withIndex()) {
             camera.project(projectX(number.x), number.y, number.z, at)
             // Rather a little lower than hidden behind the bar, as long as what it is about can be seen
             val usual = at.y + number.lift
             val y = if (at.y < top) minOf(usual, maxOf(top - HALF_HEIGHT - RISE, at.y)) else usual
             number.label.setPosition(at.x + number.aside, y + RISE * number.age / SECONDS)
+            // Two on top of each other on the screen, though not in the world: the later one goes where there is room
+            for (j in 0 until i) {
+                val other = numbers[j].label
+                val dy = number.label.y - other.y
+                if (abs(number.label.x - other.x) >= WIDTH || abs(dy) >= HEIGHT) continue
+                number.label.y = other.y + if (dy < 0f) -HEIGHT else HEIGHT
+            }
             number.label.isVisible = true
             // Fully there for most of the time, as there may be smoke behind it
             val fade = smoothStep(SECONDS, SECONDS * 0.7f, number.age)
@@ -90,6 +98,9 @@ internal class DamageNumbers : Group() {
         private const val RISE = 26f
         private const val FONT_SIZE = 34
         private const val HALF_HEIGHT = 20f
+        /** Of a number of two or three digits, with some room around it */
+        private const val WIDTH = 62f
+        private const val HEIGHT = 32f
         private val OUTLINE = Color(0.08f, 0.05f, 0.04f, 0.9f)
         /** One rule everywhere: red is what the player has lost, pale is what anyone else has */
         val OWN_LOSS = Color(1f, 0.30f, 0.24f, 1f)

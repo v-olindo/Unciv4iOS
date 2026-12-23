@@ -34,6 +34,7 @@ object AirInterception {
     }
 
     private fun resolveAirSweep(attacker: MapUnitCombatant, attackedTile: Tile) {
+        attacker.getCivInfo().gameInfo.attackLog.lastInterception = null
         // Air Sweep counts as an attack, even if nothing else happens
         attacker.unit.attacksThisTurn++
         // copied and modified from reduceAttackerMovementPointsAndAttacks()
@@ -91,6 +92,7 @@ object AirInterception {
 
             // Damage if Air v Air should work similar to Melee
             val damageDealt: Battle.DamageDealt = Battle.takeDamage(attacker, MapUnitCombatant(interceptor))
+            interceptor.civ.gameInfo.attackLog.lastInterception = AttackLog.Interception(interceptor, damageDealt.defenderDealt, damageDealt.attackerDealt)
             if (attacker.isDefeated() && damageDealt.defenderDealt > 0)
                 AchievementTracker.killedMilitaryUnit(interceptor, attacker.unit.id,
                     attacker.getCivInfo().isMajorCiv() && attacker.unit.isMilitary(), false)

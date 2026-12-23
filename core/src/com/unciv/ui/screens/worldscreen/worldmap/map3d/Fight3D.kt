@@ -29,6 +29,9 @@ class Fight3D(
     /** Whether it is the player's city that is attacked. Asked beforehand, as it may have fallen since. */
     val isOwnCity: Boolean = false
 ) {
+    /** Two aircraft look for each other. [damage]: of the one that was found */
+    class Sweep(val damage: Int, val dies: Boolean)
+
     class Outcome(
         val damageToAttacker: Int, val damageToDefender: Int,
         val attackerDies: Boolean, val defenderDies: Boolean,
@@ -43,7 +46,8 @@ class Fight3D(
         /** What the defender strikes back with */
         val answer: Weapon = Weapon.Blade,
         /** Of [damageToAttacker], what an aircraft suffered on the way */
-        val interceptDamage: Int = 0
+        val interceptDamage: Int = 0,
+        val sweep: Sweep? = null
     ) {
         /** What the target itself did to the attacker */
         val answeredDamage get() = damageToAttacker - interceptDamage
@@ -96,6 +100,15 @@ class Fight3D(
     var isAttackerHit = false
     var isAnswered = false
     var isIntercepted = false
+    var isInterceptorHit = false
+    private var counterAt = Float.MAX_VALUE
+    /** In a sweep the attacker hits back */
+    val hasInterceptorBeenHit get() = time >= counterAt
+    val isAttackerFiring get() = time > counterAt - BURST_BEFORE && time < counterAt
+    val counterTime get() = time - (counterAt - BURST_BEFORE)
+    /** Over the ground where they meet, above what a bomber would do. 0 to 1. */
+    var sweepHeight = 0f
+        private set
     private var interceptAt = Float.MAX_VALUE
     val hasBeenIntercepted get() = time >= interceptAt
     /** Shot down before it could do anything */
@@ -140,6 +153,7 @@ class Fight3D(
         time = -(wayX.size - 1) * SECONDS_PER_TILE
         if (attacker?.isAircraft == true) {
             flight = (distance * 0.20f).coerceIn(0.9f, 1.8f)
+            if (outcome.sweep != null) return beginSweep(outcome, outcome.sweep)
             if (outcome.interceptDamage > 0) {
                 // Time to see both of them
                 flight = max(flight * 1.4f, 2.4f)
@@ -183,6 +197,53 @@ class Fight3D(
         if (attacker?.wouldLose(outcome.damageToAttacker) == true) end = max(end, answerImpact + DEATH_DELAY + QUICK_DEATH_SECONDS)
         if (outcome.advances && garrison != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
         if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + DEATH_SECONDS)
+    }
+
+    private fun beginSweep(outcome: Outcome, sweep: Sweep) {
+        strikeStart = Float.MAX_VALUE
+        impact = Float.MAX_VALUE
+        if (interceptor?.isAircraft != true && outcome.damageToAttacker == 0) { // nobody came
+            dogfight = 0f
+            end = 2 * flight + TURN_SECONDS
+            return
+        }
+        dogfight = DOGFIGHT_SECONDS
+        // Whoever falls does so last, or the other would shoot at nothing
+        val first = flight + 0.42f * dogfight
+        val second = flight + 0.86f * dogfight
+        interceptAt = if (outcome.attackerDies) second else first
+        counterAt = if (interceptor?.isAircraft != true) Float.MAX_VALUE else if (outcome.attackerDies) first else second
+        answerImpact = if (outcome.attackerDies) interceptAt else Float.MAX_VALUE
+        end = 2 * flight + dogfight
+        if (outcome.attackerDies || sweep.dies) end = max(end, second + DEATH_DELAY + DEATH_SECONDS)
+    }
+
+    /** Seconds two aircraft circle each other */
+    private var dogfight = 0f
+    private val isSweep get() = outcome?.sweep != null && dogfight > 0f
+
+    /** Both come to where they meet, chase each other round and go home. [side]: 0 for the attacker, 1 for the other. */
+    private fun placeInSweep(time: Float, from: Vector2, side: Int, into: Vector2) {
+        val start = MathUtils.atan2(home.x - targetX, home.y - targetZ) + side * PI.toFloat()
+        val turned = ((time - flight) / dogfight).coerceIn(0f, 1f)
+        val angle = start + turned * 2.6f * PI.toFloat()
+        // Closing in on each other
+        val radius = DOGFIGHT_RADIUS * (1f - 0.25f * sin(turned * PI.toFloat() * 3f))
+        val there = smoothStep(0f, flight, time) * smoothStep(2 * flight + dogfight, flight + dogfight, time)
+        into.set(mix(from.x, targetX + MathUtils.sin(angle) * radius, there), mix(from.y, targetZ + MathUtils.cos(angle) * radius * 0.8f, there))
+    }
+
+    private fun placeSweeping(figure: Figure, from: Vector2, side: Int, dies: Boolean, hitAt: Float) {
+        // The dead go on for a little while and come down where they are
+        val moment = if (dies) min(time, hitAt + 0.5f) else time
+        placeInSweep(moment + 0.03f, from, side, ahead)
+        placeInSweep(moment - 0.03f, from, side, air)
+        figure.x = (ahead.x + air.x) / 2
+        figure.z = (ahead.y + air.y) / 2
+        if (Vector2.len(ahead.x - air.x, ahead.y - air.y) > 0.002f) figure.heading = MathUtils.atan2(ahead.x - air.x, ahead.y - air.y) * MathUtils.radiansToDegrees
+        figure.clip = "walk"
+        if (time >= hitAt) figure.react(time - hitAt, dies, 0f, 0f, DEATH_SECONDS)
+        sweepHeight = smoothStep(0f, flight, time) * smoothStep(2 * flight + dogfight, flight + dogfight, time)
     }
 
     /** @return whether there is more to show */
@@ -265,6 +326,11 @@ class Fight3D(
 
     /** There, over the target, round in a turn and home */
     private fun placeAircraft(figure: Figure, outcome: Outcome) {
+        if (isSweep) {
+            placeSweeping(figure, home, 0, outcome.attackerDies, interceptAt)
+            approach = sweepHeight
+            return
+        }
         figure.clip = "walk"
         if (!isStopped && time >= strikeStart && time < strikeStart + STRIKE_SECONDS) {
             figure.clip = "attack"
@@ -314,6 +380,13 @@ class Fight3D(
     private val ahead = Vector2()
 
     private fun placeInterceptor(figure: Figure) {
+        val sweep = outcome?.sweep
+        if (sweep != null) {
+            placeSweeping(figure, interceptorHome, 1, sweep.dies, counterAt)
+            pursuit = sweepHeight
+            dive = 0f
+            return
+        }
         figure.clip = if (isInterceptorFiring) "attack" else "walk"
         figure.clipTime = STRIKE_AT * (burstTime / BURST_BEFORE)
         placeChase(time + 0.04f, ahead)
@@ -416,6 +489,8 @@ class Fight3D(
         private const val POINT_BLANK_SECONDS = 0.30f
         /** Seconds an interceptor fires before the enemy is hit, and takes to get home afterwards */
         private const val BURST_BEFORE = 0.55f
+        private const val DOGFIGHT_SECONDS = 3.2f
+        private const val DOGFIGHT_RADIUS = 1.45f
         private const val AWAY_SECONDS = 2.2f
         /** How far on its way home an aircraft is when its own damage is told */
         private const val PAST_TARGET = 4.5f
