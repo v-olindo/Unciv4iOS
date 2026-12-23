@@ -1460,6 +1460,7 @@ class WorldScreen(
         selectUnit(selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView() ?: return)
     }
 
+    private var hadReplay = false
     private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis())
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
@@ -1612,6 +1613,12 @@ class WorldScreen(
         // Nothing else asks for an update when a replay ends
         if (!shouldUpdate && isAlertWaiting && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
+        // The turn button offers to skip a replay for as long as there is one
+        val hasReplay = mapHolder.map3d?.hasUnseenReplay == true
+        if (hasReplay != hadReplay) {
+            hadReplay = hasReplay
+            shouldUpdate = true
+        }
     }
 
 

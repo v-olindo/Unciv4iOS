@@ -26,6 +26,7 @@ import com.unciv.logic.lens.MapLens
 import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.toHexCoord
 import com.unciv.logic.battle.AttackLog
+import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.ui.components.MapArrowType
 import com.unciv.ui.components.MiscArrowTypes
@@ -196,7 +197,7 @@ internal class Map3DView(
     private val marches = ArrayList<March>()
     private var fight: Fight3D? = null
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
-    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome)
+    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, var goesThere: Boolean = false)
     private val stagedFights = ArrayDeque<Staged>()
     private val stagedStrikes = ArrayDeque<AttackLog.Strike>()
     private var stillSeconds = 0f
@@ -608,18 +609,22 @@ internal class Map3DView(
 
     private fun isInFight(unitId: Int) = blast?.weapon?.unit?.id == unitId ||  fight?.isFighting(unitId) == true || stagedFights.any { it.fight.isFighting(unitId) }
 
+    /** The player lost a city by it. The view goes there, wherever that is. */
+    private fun isLoss(attack: AttackLog.Entry, civ: Civilization) = attack.takesCity && attack.defenderCiv == civ
+
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks() {
         val civ = civView.getCiv()
         stagedStrikes.addAll(worldScreen.gameInfo.attackLog.takeStrikes(civ))
-        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep }
+        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity }
         if (attacks.isEmpty()) return
         val tiles = worldScreen.gameInfo.tileMap
         val gameView = worldScreen.selectedGameView
         val lastTiles = HashMap(scene.unitTiles)
         // What happened to the player comes before what others did to each other
         val shown = if (attacks.size <= MAX_STAGED) attacks else {
-            val own = attacks.filter { it.defenderCiv == civ }
+            val lost = attacks.filter { isLoss(it, civ) }
+            val own = lost + (attacks.filter { it.defenderCiv == civ } - lost.toSet())
             val chosen = (own + (attacks - own.toSet())).take(MAX_STAGED).toSet()
             attacks.filter { it in chosen }
         }
@@ -651,7 +656,7 @@ internal class Map3DView(
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }))
+            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, goesThere = isLoss(attack, civ)))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -678,6 +683,14 @@ internal class Map3DView(
             val next = stagedFights.removeFirst()
             val target = next.fight.target
             if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) {
+                // Nobody should learn from a list that a city is gone
+                if (next.goesThere) {
+                    next.goesThere = false
+                    stagedFights.addFirst(next)
+                    stillSeconds = 0f
+                    mapHolder.setCenterPosition(tileGroups[target].tileView.position(), selectUnit = false)
+                    return true
+                }
                 next.fight.fighters.forEach(::releaseFlag)
                 continue
             }
@@ -693,6 +706,9 @@ internal class Map3DView(
     }
 
     private var stagedFight: Fight3D? = null
+
+    /** Fights of the others that have not been shown yet, or are being shown now */
+    val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight)
 
     /** A tap while the others' fights are played back: enough. @return whether there was anything to skip */
     fun skipReplay(): Boolean {

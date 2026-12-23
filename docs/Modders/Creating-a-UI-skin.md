@@ -195,7 +195,6 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/ | TileInspectionCard | roundedEdgeRectangleMid | |
 | WorldScreen/ | TurnRibbon | roundedEdgeRectangle | |
 | WorldScreen/ | TutorialTaskTable | null | |
-| WorldScreen/ | UnitTable | null | |
 | WorldScreen/ | UnitTable | roundedEdgeRectangleMid | |
 | WorldScreen/CityButton/ | AirUnitTable | roundedEdgeRectangleSmall | |
 | WorldScreen/CityButton/ | AirUnitTableBorder | roundedEdgeRectangleSmall | |
