@@ -225,9 +225,10 @@ def hurdle(m):
 
 @work("drystone")
 def drystone(m):
-    stone = FIELD.shade(0.94)
-    if m.fine: return m.box(0.2, 0.020, 0.012, stone, foot=-0.04)
-    for s in (1, -1): m.sheet((-0.1 * s, -0.03, 0.007 * s), (0.1 * s, -0.03, 0.007 * s), (0.1 * s, 0.021, 0), (-0.1 * s, 0.021, 0), stone.shade(1.05))
+    """Low, weathered and overgrown: pale walls would lie over the fields like a net"""
+    stone = Paint(FIELD.strip, (0.50, 0.46, 0.35))
+    if m.fine: return m.box(0.2, 0.017, 0.009, stone, foot=-0.04)
+    for s in (1, -1): m.sheet((-0.1 * s, -0.03, 0.005 * s), (0.1 * s, -0.03, 0.005 * s), (0.1 * s, 0.017, 0), (-0.1 * s, 0.017, 0), stone)
 
 
 @work("wire")
@@ -246,7 +247,7 @@ def worm(m):
         a, b = (-0.1 + 0.1 * i, 0.011 * s * -1), (0.1 * i, 0.011 * s)
         for k in range(3 if m.fine else 1):
             y = 0.006 + 0.010 * k if m.fine else 0.016
-            m.bar((a[0] - 0.008, y, a[1]), (b[0] + 0.008, y + 0.003, b[1]), 0.0036 if m.fine else 0.007, OLD_WOOD.shade(0.9 + 0.1 * k), sides=4)
+            m.bar((a[0] - 0.008, y, a[1]), (b[0] + 0.008, y + 0.003, b[1]), 0.0036 if m.fine else 0.007, OLD_WOOD.shade(0.62 + 0.08 * k), sides=4)
 
 
 @work("thorn")
