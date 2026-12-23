@@ -104,8 +104,9 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
         } else {
             layer(dot, PaperInk.text, 0f)
             layer(dot, metal, 2f)
+            // Cities of one type share a painting: their color tells them apart
             layer(dot, if (nation.isCityState) nation.getInnerColor() else PaperInk.text, 7f)
-            inset = if (nation.isCityState) 11f else 9f  // Cities of one type share a painting: their color tells them apart
+            inset = 9f
         }
         val tint = LeaderPortraits.getTint(painting, nation)
         val side = width - 2 * inset
