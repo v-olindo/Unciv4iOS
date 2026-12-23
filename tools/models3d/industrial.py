@@ -89,8 +89,7 @@ def norwegian_ski_infantry():
     snow = (0.93, 0.94, 0.95)
     kit.body(f, SKIN['-NorthEurope'], snow, shoes=kit.LEATHER, covered=True)
     guns.tunic_uniform(f, snow, PLAIN, trousers=(0.46, 0.50, 0.56), boots=kit.LEATHER, length=0.36, buttons=False)
-    f.put('head', kit.ball((0, 1.72, -0.012), 0.116, 0.105, 0.120, 8, 4), kit.WHITE, NATION1)
-    f.put('head', kit.tube((0, 1.668, -0.004), (0, 1.710, -0.006), 0.124, 0.120, 8, 1.03, caps=False), kit.WHITE, NATION2)
+    kit.knitted_cap(f)
     f.put('head', kit.ball((0, 1.840, -0.012), 0.034, 0.034, 0.034, 5, 3), kit.WHITE, NATION2)
     kit.beard(f, (0.72, 0.52, 0.28))
     for side, s in (('R', -1), ('L', 1)):
@@ -127,11 +126,7 @@ def mehal_sefari():
     kit.belt(f, kit.WHITE, NATION1)
     kit.cropped_hair(f, BLACK)
     kit.beard(f, BLACK)
-    mane = (0.80, 0.56, 0.24)
-    for i in range(9):
-        a = kit.pi * (i - 4) / 7
-        x, z = kit.sin(a) * 0.115, -kit.cos(a) * 0.110
-        f.put('head', kit.tube((x * 0.9, 1.745, -z * 0.55 - 0.03), (x * 1.75, 1.865 - 0.05 * abs(a), -z * 0.55 - 0.05), 0.052, 0.010, 5), mane)
+    guns.lion_mane(f)
     kit.headband(f, kit.WHITE, NATION2)
     guns.rifle(f, length=0.80)
     at = kit.multiply(kit.translation((0.22, 0.98, -0.02)), kit.rotation(30, 90, 0))

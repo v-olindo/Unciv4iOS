@@ -270,7 +270,7 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
 
 # --- 20th century infantry
 
-def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None):
+def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None, anklets=None):
     """Drab uniform; the nation shows in broad armbands and the blanket roll on the pack"""
     tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or color, collar_team=PLAIN, length=length, buttons=False, pack=False)
     for side, s in (('R', -1), ('L', 1)):
@@ -281,6 +281,28 @@ def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42)
         f.put('torso', box((0, 1.26, -0.215), 0.27, 0.27, 0.13), scale(webbing, 0.85))
         f.put('torso', tube((-0.19, 1.43, -0.215), (0.19, 1.43, -0.215), 0.062, 0.062, 7), WHITE, NATION1)
         f.put('hips', ball((-0.16, 0.92, -0.13), 0.060, 0.070, 0.045, 6, 3), webbing)
+
+
+def rimless_helmet(f, color):
+    f.put('head', ball((0, 1.712, -0.002), 0.124, 0.116, 0.130, 9, 4), color)
+    _helmet_band(f, 1.676, 0.125)
+
+
+def cloth_cover(f): pass
+
+
+def fringed_epaulettes(f, color):
+    for side, s in (('R', -1), ('L', 1)): f.put('arm' + side, tube((s * 0.215, 1.475, 0), (s * 0.255, 1.455, 0), 0.080, 0.092, 7), color)
+
+
+def lion_mane(f, color=(0.80, 0.56, 0.24)):
+    for i in range(9):
+        a = pi * (i - 4) / 7
+        x, z = sin(a) * 0.115, -cos(a) * 0.110
+        f.put('head', tube((x * 0.9, 1.745, -z * 0.55 - 0.03), (x * 1.75, 1.865 - 0.05 * abs(a), -z * 0.55 - 0.05), 0.052, 0.010, 5), color)
+
+
+def harness(f): pass  # drawn with the coat's shape, see real_modern.py
 
 
 def _helmet_band(f, y=1.690, r=0.126, team=NATION2): f.put('head', tube((0, y, 0.0), (0, y + 0.026, -0.002), r, r * 0.985, 9, 1.06, caps=False), WHITE, team)

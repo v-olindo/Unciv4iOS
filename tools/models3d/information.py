@@ -1,4 +1,6 @@
 """Units of the Information era. See units.py."""
+import rigs
+import geometry
 import guns
 import kit
 import planes
@@ -14,6 +16,9 @@ from ships import SEA_GREY
 
 def giant_death_robot():
     """Three storeys of armour plate: gun arm, missile racks on the shoulders, one eye"""
+    if geometry.LEVEL and rigs.REALISTIC:
+        import real_steel
+        return real_steel.giant_death_robot()
     f = Figure(AUTOMATIC, 1.75)
     steel, dark, light = (0.52, 0.55, 0.60), (0.22, 0.23, 0.27), (0.68, 0.71, 0.75)
     f.put('hips', kit.box((0, 0.93, 0), 0.30, 0.16, 0.22), dark)
@@ -120,8 +125,8 @@ UNITS = {
     'Giant Death Robot': giant_death_robot, 'Missile Cruiser': missile_cruiser, 'Nuclear Submarine': nuclear_submarine, 'Guided Missile': planes.missile, 'Nuclear Missile': lambda: planes.missile(True),
     'Mechanized Infantry': vehicles.ifv, 'Mechanized Infantry-Russia': lambda: vehicles.ifv(True), 'Mechanized Infantry-China': lambda: vehicles.ifv(True), 'Mechanized Infantry-Steppe': lambda: vehicles.ifv(True),
     'Modern Armor': vehicles.abrams, 'Modern Armor-America': vehicles.abrams, 'Modern Armor-Germany': vehicles.leopard, 'Modern Armor-NorthEurope': vehicles.leopard, 'Modern Armor-Mediterranean': vehicles.leopard,
-    'Modern Armor-England': vehicles.challenger, 'Modern Armor-France': vehicles.leclerc, 'Modern Armor-Russia': vehicles.t90, 'Modern Armor-China': vehicles.t90, 'Modern Armor-SouthAsia': vehicles.t90, 'Modern Armor-Steppe': vehicles.t90,
-    'Jet Fighter': planes.f16, 'Jet Fighter-America': planes.f22, 'Jet Fighter-Russia': planes.su27, 'Jet Fighter-China': planes.su27, 'Jet Fighter-SouthAsia': planes.su27, 'Jet Fighter-France': planes.rafale,
+    'Modern Armor-England': vehicles.challenger, 'Modern Armor-France': vehicles.leclerc, 'Modern Armor-Russia': vehicles.t90, 'Modern Armor-China': vehicles.type99, 'Modern Armor-SouthAsia': vehicles.t90, 'Modern Armor-Steppe': vehicles.t90,
+    'Jet Fighter': planes.f16, 'Jet Fighter-America': planes.f22, 'Jet Fighter-Russia': planes.su27, 'Jet Fighter-China': planes.j10, 'Jet Fighter-SouthAsia': planes.tejas, 'Jet Fighter-France': planes.rafale,
     'Jet Fighter-England': planes.typhoon, 'Jet Fighter-Germany': planes.typhoon, 'Jet Fighter-Austria': planes.typhoon, 'Jet Fighter-Spain': planes.typhoon, 'Jet Fighter-Sweden': planes.gripen,
     'Stealth Bomber': planes.stealth_bomber,
     'SS Booster': lambda: vehicles.transporter('booster'), 'SS Engine': lambda: vehicles.transporter('engine'), 'SS Cockpit': lambda: vehicles.transporter('cockpit'), 'SS Stasis Chamber': lambda: vehicles.transporter('stasis'),

@@ -742,6 +742,8 @@ def _board(f, outline, at, rim, color=kit.WHITE, team=NATION1, bulge=0.03, edge=
     face = [ring(k, height(k)) for k in (0.985, 0.80, 0.55, 0.30, 0.06)]
     f.hold('foreL', smooth(_facing(skin(face), (cx, cy, -3))), scale(color, 0.90) if color is kit.WHITE else color, team, at)
     f.hold('foreL', _facing(skin([ring(0.985, -0.008), ring(0.5, bulge * 0.6 - 0.006), ring(0.05, bulge * 0.8 - 0.006)]), (cx, cy, 3)), back, at=at)
+    from real import _behind
+    if back is kit.WOOD: _behind(f, multiply(at, translation((cx, cy, 0))), max(abs(x - cx) for x, _ in outline) * 0.90, max(abs(y - cy) for _, y in outline) * 0.90, -0.009)
     border = ring(1.0, 0.0)
     for a, b in zip(border, border[1:] + border[:1]): f.hold('foreL', tube(a, b, edge, edge, 5, caps=False), rim, at=at)
     big = max(max(abs(x - cx), 1e-6) for x, _ in outline), max(abs(y - cy) for _, y in outline)

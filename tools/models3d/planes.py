@@ -12,9 +12,10 @@ GLASS, SILVER = Metal((0.24, 0.34, 0.42)), Metal((0.72, 0.74, 0.77))
 
 
 class Plane:
-    def __init__(self, color, props=(), size=0.95, under=None, muzzle=(0, 0, 0.8), **rig):
+    def __init__(self, color, props=(), size=0.95, under=None, muzzle=(0, 0, 0.8), camo=(), **rig):
         up = lambda p: (p[0], p[1] + FLIGHT, p[2])
         self.color, self.under, self.props = color, under or scale(color, 0.85), props
+        self.camo = camo if geometry.LEVEL else ()  # [(colour, [(from, to) across the wing])]
         rig = {k: up(v) if k in ('rotor', 'tail') else v for k, v in rig.items()}
         self.f = Figure(aircraft([up(p) for p in props], up(muzzle), **rig), size)
         self.f.broadside = self.f.painted = True
@@ -25,7 +26,34 @@ class Plane:
         if geometry.LEVEL and team != PLAIN and all(n[1] < -0.9 for t in solid for _, n in t): solid = geometry.outward(solid, (0, -9, 0))  # paint is on top
         self.f.put(bone, moved(solid, self.at), color, team)
 
-    def body(self, sections, sides=8, color=None): self.put(loft(sections, sides), color or self.color)
+    def body(self, sections, sides=8, color=None):
+        self.sections = sections
+        self.put(loft(sections, sides) if not geometry.LEVEL else smooth(loft(sections, 12)), color or self.color)
+
+    def _camouflage(self, s, inner, outer, color):
+        """Bands of another colour over the top of the wings, slanting back"""
+        for shade, bands in self.camo:
+            for x0, x1 in bands:
+                lo, hi = max(x0, inner[0]), min(x1, outer[0])
+                if hi - lo < 0.01 or color is not self.color: continue
+                def at(x, k):
+                    c, t = self._SECTION[k]
+                    q = min(1.0, max(0.0, (x - 0.07 * c - inner[0]) / (outer[0] - inner[0])))
+                    px, y, lead, trail, h = (a + (b - a) * q for a, b in zip(inner, outer))
+                    return s * px, y + h * t + 0.0009, lead + (trail - lead) * c
+                rows = [[at(lo + (hi - lo) * j / 3, k) for j in range(4)] for k in range(6)]
+                self.put(smooth(geometry.outward(skin(rows, close=False, caps=False), (0, -9, 0))), shade)
+
+    def around(self, z, wide=0.0045, color=None, team=PLAIN, out=0.0015):
+        """A seam or a painted band round the fuselage"""
+        s = sorted(self.sections, key=lambda e: e[1])
+        def at(z):
+            for a, b in zip(s, s[1:]):
+                if a[1] <= z <= b[1]: return [a[i] + (b[i] - a[i]) * (z - a[1]) / max(b[1] - a[1], 1e-6) for i in (0, 2, 3)]
+        a, b = at(z - wide / 2), at(z + wide / 2)
+        if not a or not b: return
+        rows = [[((w + out) * cos(2 * pi * i / 24), y + (h + out) * sin(2 * pi * i / 24), q) for i in range(24)] for (y, w, h), q in ((a, z - wide / 2), (b, z + wide / 2))]
+        self.put(geometry.outward(skin(rows, caps=False), (0, (a[0] + b[0]) / 2, z)), color or scale(self.color, 0.50), team)
 
     def wing(self, y, root, tip, span, thick=0.035, dihedral=0.0, start=0.0, color=None, team=PLAIN, points=None):
         """[root], [tip]: (leading edge z, trailing edge z). [points]: further (x, lead, trail) between them."""
@@ -57,6 +85,7 @@ class Plane:
             solid = geometry.outward(skin(rows, close=False, caps=False), (s * (inner[0] + outer[0]) / 2, (inner[1] + outer[1]) / 2, 0.7 * (inner[2] + outer[2]) / 2 + 0.3 * (inner[3] + outer[3]) / 2))
             self.put(smooth(solid), c, team)
         if is_tip: self.put(geometry.outward([flat(at(outer, 0, 1), at(outer, k, 1), at(outer, k + 1, 1)) for k in range(1, 6)] + [flat(at(outer, 0, -1), at(outer, k, -1), at(outer, k + 1, -1)) for k in range(1, 6)], (0, outer[1], 0)), color, team)
+        self._camouflage(s, inner, outer, color)
         dark = scale(color, 0.45)
         def line(a, b, wide=0.0035): self.put([tuple((p, (0, 1, 0)) for p in t) for t in (((a[0], a[1], a[2] - wide), (b[0], b[1], b[2] - wide), (b[0], b[1], b[2] + wide)), ((a[0], a[1], a[2] - wide), (b[0], b[1], b[2] + wide), (a[0], a[1], a[2] + wide)))], dark, team)
         if outer[0] - inner[0] < 0.06: return
@@ -68,6 +97,21 @@ class Plane:
             for a, b in zip(pts, pts[1:]): self.put([tuple((p, (0, 1, 0)) for p in t) for t in (((a[0] - 0.002, *a[1:]), (a[0] + 0.002, *a[1:]), (b[0] + 0.002, *b[1:])), ((a[0] - 0.002, *a[1:]), (b[0] + 0.002, *b[1:]), (b[0] - 0.002, *b[1:])))], dark, team)
 
     def fin(self, x, y, root, tip, height, lean=0.0, color=None, team=PLAIN, thick=0.022):
+        if geometry.LEVEL:
+            # A wing on its side: thickest at a third of its chord, with a rudder behind a gap
+            c = color or self.color
+            def at(up, k, side):
+                lead, trail = root[0] + (tip[0] - root[0]) * up, root[1] + (tip[1] - root[1]) * up
+                q, t = self._SECTION[k]
+                return x + lean * up + side * (thick / 2 * t * (1 - 0.5 * up) + 0.0005), y + height * up, lead + (trail - lead) * q
+            for side in (-1, 1):
+                rows = [[at(u, k, side) for u in (0, 0.5, 0.93, 1.0)] for k in range(len(self._SECTION))]
+                self.put(smooth(geometry.outward(skin(rows, close=False, caps=False), (x + lean / 2 - side * 9, y + height / 2, (root[0] + root[1]) / 2))), c, team)
+                if height > 0.16:
+                    a, b = at(0.04, 5, side), at(0.95, 5, side)
+                    self.put(tube((a[0] + side * 0.001, a[1], a[2]), (b[0] + side * 0.001, b[1], b[2]), 0.0022, 0.0022, 3, caps=False), scale(c, 0.45), team)
+            self.put([tuple((p, (0, 1, 0)) for p in (at(1, k, -1), at(1, k + 1, -1), at(1, k + 1, 1))) for k in range(6)] + [tuple((p, (0, 1, 0)) for p in (at(1, k, -1), at(1, k + 1, 1), at(1, k, 1))) for k in range(6)], c, team)
+            return
         for d in (-thick / 2, thick / 2):
             p = [(x + d, y, root[0]), (x + d, y, root[1]), (x + lean, y + height, tip[1]), (x + lean, y + height, tip[0])]
             q = [flat(p[0], p[1], p[2]), flat(p[0], p[2], p[3])]
@@ -76,13 +120,23 @@ class Plane:
     def canopy(self, y, z, w, h, length, frames=True):
         self.put(ball((0, y, z), w, h, length, 8, 4), GLASS)
         if frames:
-            for dz in (-0.35, 0.25): self.put(tube((0, y, z + dz * length - 0.006), (0, y, z + dz * length + 0.006), w * 0.98, w * 0.98, 8, h / w, caps=False), scale(self.color, 0.7))
+            for dz in (-0.35, 0.25) if not geometry.LEVEL else (): self.put(tube((0, y, z + dz * length - 0.006), (0, y, z + dz * length + 0.006), w * 0.98, w * 0.98, 8, h / w, caps=False), scale(self.color, 0.7))
+
+        if geometry.LEVEL:
+            # Hoops and a rail on each side, where the glass meets the fuselage
+            bar = scale(self.color, 0.62)
+            for dz in ((-0.55, -0.15, 0.25, 0.60) if frames else (0.30,)):
+                k = (1 - dz * dz) ** 0.5 + 0.02
+                hoop = [(w * k * cos(a), y + h * k * sin(a), z + dz * length) for a in (pi * i / 12 for i in range(13))]
+                for a, b in zip(hoop, hoop[1:]): self.put(tube(a, b, 0.0030, 0.0030, 4, caps=False), bar)
 
     def propeller(self, i, length=0.20, blades=3, spinner=0.05, disc=True, color=(0.16, 0.16, 0.17), nose=None):
         x, y, z = self.props[i]
         for k in range(blades):
             a = 2 * pi * k / blades
-            self.put(moved(plate([(-0.014, 0.0), (0.014, 0.0), (0.022, length * 0.6), (0.010, length), (-0.012, length)], 0.010), multiply(translation((x, y, z)), rotation(0, 0, 360 * k / blades))), color, bone=f'prop{i}')
+            blade = [(-0.010, 0.0), (0.010, 0.0), (0.017, length * 0.25), (0.024, length * 0.55), (0.019, length * 0.86), (0.008, length), (-0.004, length), (-0.012, length * 0.80), (-0.014, length * 0.45)] if geometry.LEVEL else [(-0.014, 0.0), (0.014, 0.0), (0.022, length * 0.6), (0.010, length), (-0.012, length)]
+            self.put(moved(plate(blade, 0.007 if geometry.LEVEL else 0.010), multiply(multiply(translation((x, y, z)), rotation(0, 0, 360 * k / blades)), rotation(0, 22 if geometry.LEVEL else 0, 0))), color, bone=f'prop{i}')
+            if geometry.LEVEL: self.put(moved(plate([(-0.012, length * 0.90), (0.017, length * 0.90), (0.008, length + 0.001), (-0.005, length + 0.001)], 0.0085), multiply(multiply(translation((x, y, z)), rotation(0, 0, 360 * k / blades)), rotation(0, 22, 0))), (0.86, 0.70, 0.16), bone=f'prop{i}')
         self.put(tube((x, y, z - 0.03), (x, y, z + spinner * 1.5), spinner, 0.004, 7), nose or WHITE, PLAIN if nose else NATION1, bone=f'prop{i}')
 
     def roundels(self, wing=None, side=None, r=0.075):
@@ -162,9 +216,9 @@ def great_war_bomber():
 
 # --- Second World War fighters
 
-def _fighter(color, nose, wing, tail_h=0.24, canopy=(0.145, -0.02, 0.062, 0.075, 0.20), under=None, radial=False, blades=3, guns_at=((0.34, 0.0, 0.34),), band=None, scoop=None, spinner=None, length=0.0):
+def _fighter(color, nose, wing, tail_h=0.24, canopy=(0.145, -0.02, 0.062, 0.075, 0.20), under=None, radial=False, blades=3, guns_at=((0.34, 0.0, 0.34),), band=None, scoop=None, spinner=None, length=0.0, camo=()):
     """Single-engined monoplane. [nose]: half width at the engine; [wing]: arguments of Plane.wing"""
-    p = Plane(color, [(0, 0, 0.84 + length)], 0.98, under, muzzle=(0, 0, 0.5))
+    p = Plane(color, [(0, 0, 0.84 + length)], 0.98, under, muzzle=(0, 0, 0.5), camo=camo)
     if radial: p.body([(0.0, 0.82 + length, nose * 0.94, nose * 0.94), (0.0, 0.76 + length, nose, nose), (0.0, 0.50, nose, nose * 1.02), (0.02, 0.05, nose * 0.80, nose * 1.02), (0.03, -0.40, nose * 0.52, nose * 0.68), (0.05, -0.88, 0.018, 0.035)])
     else: p.body([(0.0, 0.80 + length, 0.055, 0.060), (0.0, 0.58, nose, nose * 1.12), (0.0, 0.26, nose * 1.10, nose * 1.36), (0.02, -0.08, nose * 1.06, nose * 1.36), (0.03, -0.46, nose * 0.62, nose * 0.82), (0.05, -0.90, 0.018, 0.035)])
     if radial: p.put(tube((0, 0, 0.80 + length), (0, 0, 0.825 + length), nose * 0.76, nose * 0.70, 9), (0.14, 0.14, 0.15))
@@ -174,7 +228,24 @@ def _fighter(color, nose, wing, tail_h=0.24, canopy=(0.145, -0.02, 0.062, 0.075,
     p.fin(0, 0.05 + tail_h * 0.45, (-0.815, -0.928), (-0.822, -0.915), tail_h * 0.42, color=WHITE, team=NATION1, thick=0.030)
     p.canopy(*canopy)
     if band: p.put(tube((0, 0.036, -0.56), (0, 0.030, -0.44), nose * 0.60, nose * 0.70, 8, 1.28, caps=False), WHITE, NATION2)
-    if scoop: p.put(box(*scoop), scale(color, 0.8))
+    if scoop and geometry.LEVEL:
+        # A duct that swells out of the belly, with a dark mouth
+        (x, y, z), w, h, l = scoop
+        p.put(smooth(loft([(y + h * 0.55, z - l * 0.75, 0.012, 0.006), (y + h * 0.25, z - l * 0.45, w * 0.42, h * 0.38), (y, z, w * 0.52, h * 0.55), (y, z + l * 0.48, w * 0.46, h * 0.50)], 10)), scale(color, 0.94))
+        p.put(tube((0, y, z + l * 0.47), (0, y, z + l * 0.485), w * 0.38, w * 0.38, 12, h / w), (0.05, 0.05, 0.05))
+    elif scoop: p.put(box(*scoop), scale(color, 0.8))
+    if geometry.LEVEL:
+        for z in (0.50, 0.24, -0.20, -0.44, -0.64): p.around(z)
+        if radial:
+            p.around(0.50, 0.014, (0.10, 0.10, 0.10))
+            for k in range(9): p.put(tube((nose * 0.30 * cos(2 * pi * k / 9), nose * 0.30 * sin(2 * pi * k / 9), 0.822 + length), (nose * 0.66 * cos(2 * pi * k / 9), nose * 0.66 * sin(2 * pi * k / 9), 0.822 + length), 0.011, 0.013, 7), Metal((0.34, 0.34, 0.35)))
+        else:
+            for s in (-1, 1):
+                for i in range(6): p.put(tube((s * nose * 0.94, 0.034, 0.60 - 0.042 * i), (s * (nose * 0.94 + 0.020), 0.030, 0.582 - 0.042 * i), 0.0085, 0.0080, 7), Metal((0.30, 0.22, 0.17)))
+        p.put(tube((0, canopy[0] + canopy[3] * 0.5, canopy[1] - canopy[4] * 1.05), (0, canopy[0] + canopy[3] * 0.5 + 0.075, canopy[1] - canopy[4] * 1.10), 0.0045, 0.0025, 5), scale(color, 0.7))
+        p.put(tube((0, canopy[0] + canopy[3] * 0.5 + 0.073, canopy[1] - canopy[4] * 1.10), (0, 0.05 + tail_h * 0.96, -0.80), 0.0009, 0.0009, 3, caps=False), GUNMETAL)
+        p.put(tube((0, -0.035, -0.74), (0, -0.070, -0.77), 0.008, 0.007, 6), GUNMETAL)
+        p.put(tube((-0.008, -0.075, -0.775), (0.008, -0.075, -0.775), 0.020, 0.020, 10), (0.08, 0.08, 0.08))
     p.propeller(0, 0.25, blades, 0.060 if not radial else 0.045, nose=spinner)
     p.guns(guns_at)
     return p
@@ -193,8 +264,8 @@ def spitfire():
     """Supermarine Spitfire: elliptical wings, brown and green over sky"""
     green, earth = (0.28, 0.34, 0.24), (0.44, 0.35, 0.24)
     p = _fighter(green, 0.078, dict(y=-0.05, root=(0.34, -0.10), tip=(0.16, 0.08), span=0.88, dihedral=0.09, points=[(0.40, 0.335, -0.085), (0.66, 0.285, -0.02), (0.80, 0.225, 0.04)]), canopy=(0.120, -0.02, 0.055, 0.072, 0.18), under=(0.62, 0.72, 0.72),
-                 guns_at=((0.36, -0.02, 0.42),), band=True)
-    p.put([t for x0, x1 in ((0.14, 0.34), (0.50, 0.64)) for s in (-1, 1) for t in [flat((s * x0, -0.005 + 0.09 * x0, 0.30), (s * x1, -0.002 + 0.09 * x1, 0.26), (s * (x1 - 0.06), -0.004 + 0.09 * x1, -0.02))]], earth)
+                 guns_at=((0.36, -0.02, 0.42),), band=True, camo=((earth, ((0.14, 0.34), (0.52, 0.68))),))
+    if not geometry.LEVEL: p.put([t for x0, x1 in ((0.14, 0.34), (0.50, 0.64)) for s in (-1, 1) for t in [flat((s * x0, -0.005 + 0.09 * x0, 0.30), (s * x1, -0.002 + 0.09 * x1, 0.26), (s * (x1 - 0.06), -0.004 + 0.09 * x1, -0.02))]], earth)
     p.roundels((0.60, 0.032, 0.10), (0.072, 0.02, -0.34), 0.082)
     return p.finish()
 
@@ -202,9 +273,9 @@ def spitfire():
 def messerschmitt():
     """Bf 109G: narrow, square-cut canopy, grey splinter camouflage, yellow nose band replaced by the nation's colour"""
     grey, dark = (0.56, 0.60, 0.64), (0.36, 0.40, 0.44)
-    p = _fighter(grey, 0.080, dict(y=-0.06, root=(0.34, -0.04), tip=(0.24, 0.05), span=0.84, dihedral=0.10), canopy=(0.110, -0.03, 0.052, 0.068, 0.17), under=(0.66, 0.74, 0.80), guns_at=((0.0, 0.0, 0.98), (0.0, 0.10, 0.62)), band=True, spinner=(0.12, 0.13, 0.14))
+    p = _fighter(grey, 0.080, dict(y=-0.06, root=(0.34, -0.04), tip=(0.24, 0.05), span=0.84, dihedral=0.10), canopy=(0.110, -0.03, 0.052, 0.068, 0.17), under=(0.66, 0.74, 0.80), guns_at=((0.0, 0.0, 0.98), (0.0, 0.10, 0.62)), band=True, spinner=(0.12, 0.13, 0.14), camo=((dark, ((0.14, 0.36), (0.50, 0.70))),))
     p.put(tube((0, 0.0, 0.66), (0, 0.0, 0.77), 0.088, 0.070, 8, 1.1, caps=False), WHITE, NATION1)
-    p.put([t for x0, x1 in ((0.16, 0.38), (0.52, 0.70)) for s in (-1, 1) for t in [flat((s * x0, -0.012 + 0.10 * x0, 0.30), (s * x1, -0.010 + 0.10 * x1, 0.27), (s * x1, -0.016 + 0.10 * x1, 0.0)), flat((s * x0, -0.012 + 0.10 * x0, 0.30), (s * x1, -0.016 + 0.10 * x1, 0.0), (s * (x0 + 0.08), -0.014 + 0.10 * x0, -0.02))]], dark)
+    if not geometry.LEVEL: p.put([t for x0, x1 in ((0.16, 0.38), (0.52, 0.70)) for s in (-1, 1) for t in [flat((s * x0, -0.012 + 0.10 * x0, 0.30), (s * x1, -0.010 + 0.10 * x1, 0.27), (s * x1, -0.016 + 0.10 * x1, 0.0)), flat((s * x0, -0.012 + 0.10 * x0, 0.30), (s * x1, -0.016 + 0.10 * x1, 0.0), (s * (x0 + 0.08), -0.014 + 0.10 * x0, -0.02))]], dark)
     # Crosses instead of roundels
     for s in (-1, 1):
         for w, l, team, up in ((0.19, 0.065, NATION1, 0.0), (0.065, 0.19, NATION1, 0.0), (0.155, 0.030, NATION2, 0.004), (0.030, 0.155, NATION2, 0.004)):
@@ -230,21 +301,31 @@ def zero():
 
 def dewoitine():
     """D.520: French camouflage, cockpit set far back"""
-    p = _fighter((0.40, 0.44, 0.36), 0.080, dict(y=-0.05, root=(0.36, -0.06), tip=(0.20, 0.06), span=0.84, dihedral=0.09), canopy=(0.120, -0.12, 0.055, 0.072, 0.18), under=(0.60, 0.70, 0.78), guns_at=((0.32, -0.02, 0.36), (0.0, 0.0, 0.98)))
-    p.put([flat((s * 0.18, 0.0, 0.30), (s * 0.42, 0.020, 0.27), (s * 0.30, 0.004, -0.02)) for s in (-1, 1)], (0.46, 0.33, 0.22))
+    p = _fighter((0.40, 0.44, 0.36), 0.080, dict(y=-0.05, root=(0.36, -0.06), tip=(0.20, 0.06), span=0.84, dihedral=0.09), canopy=(0.120, -0.12, 0.055, 0.072, 0.18), under=(0.60, 0.70, 0.78), guns_at=((0.32, -0.02, 0.36), (0.0, 0.0, 0.98)), camo=(((0.46, 0.33, 0.22), ((0.16, 0.36), (0.62, 0.76))),))
+    if not geometry.LEVEL: p.put([flat((s * 0.18, 0.0, 0.30), (s * 0.42, 0.020, 0.27), (s * 0.30, 0.004, -0.02)) for s in (-1, 1)], (0.46, 0.33, 0.22))
     p.roundels((0.58, 0.026, 0.12), (0.076, 0.02, -0.38), 0.078)
     return p.finish()
 
 
 # --- Second World War bombers
 
-def _bomber(color, engines, span, wing, body, tail='single', under=None, turrets=(), size=1.0, prop=0.17, glass_nose=True):
-    p = Plane(color, [(s * x, y, z + 0.17) for x, y, z in engines for s in (-1, 1)], size, under, muzzle=(0, -0.3, 0.1), dive=4)
+def _bomber(color, engines, span, wing, body, tail='single', under=None, turrets=(), size=1.0, prop=0.17, glass_nose=True, camo=()):
+    p = Plane(color, [(s * x, y, z + 0.17) for x, y, z in engines for s in (-1, 1)], size, under, muzzle=(0, -0.3, 0.1), camo=camo, dive=4)
     p.body(body)
     p.wing(**wing)
     for x, y, z in engines:
         for s in (-1, 1):
             p.put(moved(loft([(0, 0.15, 0.052, 0.052), (0, 0.10, 0.068, 0.068), (0, -0.10, 0.060, 0.064), (0, -0.30, 0.012, 0.016)], 7), translation((s * x, y, z))), scale(color, 0.92))
+            if geometry.LEVEL:
+                p.put(moved(tube((0, 0, 0.142), (0, 0, 0.154), 0.045, 0.044, 14), translation((s * x, y, z))), (0.07, 0.07, 0.07))
+                for k in range(9): p.put(moved(tube((0.016 * cos(2 * pi * k / 9), 0.016 * sin(2 * pi * k / 9), 0.156), (0.040 * cos(2 * pi * k / 9), 0.040 * sin(2 * pi * k / 9), 0.156), 0.006, 0.007, 6), translation((s * x, y, z))), Metal((0.36, 0.36, 0.37)))
+                p.put(moved(tube((0, 0, 0.055), (0, 0, 0.066), 0.0685, 0.0690, 16, caps=False), translation((s * x, y, z))), scale(color, 0.45))
+                p.put(moved(tube((s * 0.055, -0.030, 0.03), (s * 0.060, -0.040, -0.10), 0.012, 0.012, 8), translation((s * x, y, z))), Metal((0.30, 0.22, 0.17)))
+    if geometry.LEVEL:
+        first, last = max(b[1] for b in body), min(b[1] for b in body)
+        for i in range(1, 8): p.around(first + (last - first) * i / 8.5)
+        for s in (-1, 1):
+            for i in range(5): p.put(box((s * (body[2][2] * 0.985), 0.035, 0.10 - 0.085 * i), 0.008, 0.022, 0.034), GLASS)
     for i in range(len(engines) * 2): p.propeller(i, prop, 3, 0.030)
     end = body[-1][1]
     if tail == 'single':
@@ -286,18 +367,18 @@ def b17():
 def lancaster():
     """Avro Lancaster: four engines, twin fins, long bomb bay, night black below"""
     p = _bomber((0.30, 0.33, 0.24), [(0.28, 0.0, 0.30), (0.58, 0.03, 0.26)], 1.1, dict(y=0.02, root=(0.34, -0.12), tip=(0.18, 0.0), span=1.12, dihedral=0.05), [(0.0, 0.94, 0.060, 0.065), (0.0, 0.80, 0.085, 0.110), (0.0, 0.10, 0.088, 0.115), (0.02, -0.50, 0.062, 0.085), (0.05, -1.04, 0.030, 0.045)], 'twin', (0.12, 0.12, 0.13),
-                [(0.10, 0.88, 0.050), (0.130, -0.30, 0.050), (0.05, -1.06, 0.050)], 1.02)
+                [(0.10, 0.88, 0.050), (0.130, -0.30, 0.050), (0.05, -1.06, 0.050)], 1.02, camo=(((0.42, 0.33, 0.22), ((0.14, 0.42), (0.68, 0.92))),))
     p.canopy(0.120, 0.58, 0.060, 0.055, 0.17)
     p.roundels((0.84, 0.080, 0.08), (0.082, 0.02, -0.34), 0.098)
-    p.put([flat((s * 0.14, 0.050, 0.30), (s * 0.42, 0.062, 0.26), (s * 0.30, 0.050, -0.08)) for s in (-1, 1)], (0.42, 0.33, 0.22))
+    if not geometry.LEVEL: p.put([flat((s * 0.14, 0.050, 0.30), (s * 0.42, 0.062, 0.26), (s * 0.30, 0.050, -0.08)) for s in (-1, 1)], (0.42, 0.33, 0.22))
     return p.finish()
 
 
 def heinkel():
     """Heinkel He 111: glazed nose, elliptical wings, splinter green"""
-    p = _bomber((0.34, 0.40, 0.32), [(0.32, -0.01, 0.28)], 1.0, dict(y=-0.03, root=(0.38, -0.14), tip=(0.14, 0.06), span=1.02, dihedral=0.05, points=[(0.60, 0.30, -0.10), (0.90, 0.20, 0.0)]), [(0.0, 0.84, 0.060, 0.060), (0.0, 0.66, 0.088, 0.095), (0.0, 0.20, 0.092, 0.105), (0.02, -0.40, 0.060, 0.075), (0.05, -0.94, 0.018, 0.030)], 'single', (0.58, 0.68, 0.76), [(0.115, -0.06, 0.055)])
+    p = _bomber((0.34, 0.40, 0.32), [(0.32, -0.01, 0.28)], 1.0, dict(y=-0.03, root=(0.38, -0.14), tip=(0.14, 0.06), span=1.02, dihedral=0.05, points=[(0.60, 0.30, -0.10), (0.90, 0.20, 0.0)]), [(0.0, 0.84, 0.060, 0.060), (0.0, 0.66, 0.088, 0.095), (0.0, 0.20, 0.092, 0.105), (0.02, -0.40, 0.060, 0.075), (0.05, -0.94, 0.018, 0.030)], 'single', (0.58, 0.68, 0.76), [(0.115, -0.06, 0.055)], camo=(((0.24, 0.29, 0.25), ((0.16, 0.44), (0.62, 0.86))),))
     p.put(ball((0, 0.02, 0.66), 0.094, 0.098, 0.17, 8, 5), GLASS)
-    p.put([t for x0, x1 in ((0.16, 0.44), (0.56, 0.82)) for s in (-1, 1) for t in [flat((s * x0, -0.002 + 0.05 * x0, 0.33), (s * x1, 0.0 + 0.05 * x1, 0.26), (s * x1, -0.006 + 0.05 * x1, -0.06))]], (0.24, 0.29, 0.25))
+    if not geometry.LEVEL: p.put([t for x0, x1 in ((0.16, 0.44), (0.56, 0.82)) for s in (-1, 1) for t in [flat((s * x0, -0.002 + 0.05 * x0, 0.33), (s * x1, 0.0 + 0.05 * x1, 0.26), (s * x1, -0.006 + 0.05 * x1, -0.06))]], (0.24, 0.29, 0.25))
     for s in (-1, 1):
         for w, l, team, up in ((0.22, 0.075, NATION1, 0.0), (0.075, 0.22, NATION1, 0.0), (0.18, 0.034, NATION2, 0.004), (0.034, 0.18, NATION2, 0.004)): p.put(box((s * 0.72, 0.028 + up, 0.09), w, 0.006, l), WHITE, team)
     return p.finish()
@@ -319,18 +400,37 @@ def _jet(color, body, wing, tail, canopy=(0.085, 0.42, 0.055, 0.065, 0.17), fins
     p.canopy(*canopy, frames=False)
     for x, y in engines:
         for s in ((-1, 1) if x else (1,)):
-            p.put(tube((s * x, y, body[-1][1] + 0.10), (s * x, y, body[-1][1] - 0.04), 0.066, 0.052, 8, caps=False), (0.20, 0.20, 0.22))
+            p.put(tube((s * x, y, body[-1][1] + 0.10), (s * x, y, body[-1][1] - 0.04), 0.066, 0.052, 8 if not geometry.LEVEL else 18, caps=False), (0.20, 0.20, 0.22))
+            if geometry.LEVEL:
+                # Petals of the nozzle
+                for k in range(14):
+                    a = 2 * pi * k / 14
+                    p.put(tube((s * x + 0.0655 * cos(a), y + 0.0655 * sin(a), body[-1][1] + 0.05), (s * x + 0.0525 * cos(a), y + 0.0525 * sin(a), body[-1][1] - 0.045), 0.0042, 0.0032, 4), Metal((0.42, 0.40, 0.38)))
             p.put(tube((s * x, y, body[-1][1] + 0.01), (s * x, y, body[-1][1] - 0.13), 0.040, 0.006, 7), (1.0, 0.66, 0.30))
     if intakes:
         for x, y, z, w, h, l in intakes:
             for s in ((-1, 1) if x else (1,)):
-                p.put(box((s * x, y, z), w, h, l), color)
+                if geometry.LEVEL:
+                    # Mouth with a sharp lip, faired into the fuselage behind
+                    rows = [[(s * x * m + w / 2 * k * a, y * m2 + h / 2 * k * b, q) for a, b in ((-1, -0.7), (-0.7, -1), (0.7, -1), (1, -0.7), (1, 0.7), (0.7, 1), (-0.7, 1), (-1, 0.7))] for q, k, m, m2 in ((z + l / 2, 1.0, 1, 1), (z + l * 0.1, 1.04, 1, 1), (z - l / 2, 0.98, 0.92, 0.9), (z - l * 0.95, 0.55, 0.6, 0.4))]
+                    p.put(smooth(geometry.outward(skin(rows, caps=False), (s * x * 0.9, y * 0.9, z - l * 0.2))), color)
+                    p.put([tuple((q, (0, 0, 1)) for q in ((s * x, y, z + l / 2 + 0.001), a, b)) for a, b in zip(rows[0], rows[0][1:] + rows[0][:1])], scale(color, 0.7))
+                else: p.put(box((s * x, y, z), w, h, l), color)
                 p.put(box((s * x, y, z + l / 2 + 0.003), w * 0.8, h * 0.8, 0.006), (0.08, 0.08, 0.09))
     for x, z in missiles:
         for s in (-1, 1):
             p.put(moved(tube((0, 0, -0.16), (0, 0, 0.15), 0.014, 0.012, 5), translation((s * x, -0.045, z))), (0.92, 0.92, 0.90))
             p.put(moved(tube((0, 0, 0.0), (0, 0, 0.34), 0.016, 0.014, 5), translation((s * x, -0.05, z + 0.62))), (0.92, 0.92, 0.90), bone='flash')
             p.put(moved(tube((0, 0, 0.0), (0, 0, -0.26), 0.022, 0.0, 5), translation((s * x, -0.05, z + 0.62))), guns.FIRE, bone='flash')
+    if geometry.LEVEL:
+        nose = body[0][1]
+        p.put(tube((0, body[0][0], nose - 0.01), (0, body[0][0], nose + 0.085), 0.0050, 0.0015, 6), (0.16, 0.16, 0.17))
+        p.around(nose - 0.24, 0.006)
+        for z in (0.36, 0.14, -0.08, -0.32, -0.56): p.around(z)
+        for x, z in missiles:
+            for s in (-1, 1):
+                p.put(box((s * x, -0.022, z), 0.010, 0.030, 0.16), scale(color, 0.8))
+                for turn in (0, 90): p.put(moved(box((0, 0, 0), 0.052, 0.0025, 0.035), multiply(translation((s * x, -0.045, z - 0.13)), rotation(0, 0, turn + 45))), (0.80, 0.80, 0.78))
     p.roundels((roundel[0], 0.022, roundel[1]), None, 0.062)
     for s in (-1, 1): p.put(_disc(0.045, multiply(translation((s * (body[2][2] + 0.006), 0.005, side_z)), rotation(0, 90 * s, 0))), WHITE, NATION1)
     return p
@@ -353,7 +453,7 @@ def su27():
     p = _jet((0.50, 0.62, 0.72), [(-0.05, 1.08, 0.004, 0.004), (0.0, 0.70, 0.060, 0.062), (0.01, 0.34, 0.080, 0.080), (0.0, -0.20, 0.120, 0.060), (0.0, -0.82, 0.040, 0.034)], dict(y=0.0, root=(0.36, -0.46), tip=(-0.20, -0.38), span=0.72, thick=0.024, points=[(0.14, 0.16, -0.46)]),
              dict(y=-0.01, root=(-0.60, -0.92), tip=(-0.82, -0.98), span=0.44, thick=0.018), fins=((0.17, 0.0),), fin=((-0.46, -0.84), (-0.68, -0.90), 0.32), engines=((0.115, -0.03),), intakes=((0.115, -0.055, -0.20, 0.105, 0.105, 0.92),), missiles=((0.73, -0.24), (0.48, -0.12)), roundel=(0.44, -0.16), side_z=0.36)
     p.put(tube((0, 0.0, -0.80), (0, 0.0, -1.02), 0.030, 0.012, 6), (0.44, 0.56, 0.66))
-    p.put([flat((s * 0.20, 0.016, 0.08), (s * 0.46, 0.014, -0.10), (s * 0.30, 0.014, -0.34)) for s in (-1, 1)], (0.32, 0.44, 0.56))
+    p.put([flat(*[(s * x, y, z) for x, y, z in ((0.20, 0.016, 0.08), (0.46, 0.014, -0.10), (0.30, 0.014, -0.34))][::s]) for s in (-1, 1)], (0.32, 0.44, 0.56))
     return p.finish()
 
 
@@ -369,6 +469,22 @@ def typhoon(): return _delta((0.62, 0.66, 0.70), True, ((0, -0.110, 0.24, 0.19, 
 
 
 def gripen(): return _delta((0.58, 0.63, 0.66), False, ((0.100, 0.0, 0.26, 0.050, 0.095, 0.30),), 0.46).finish()
+
+
+def j10():
+    """Chengdu J-10: one engine, canards, a rectangular intake standing off under the belly, tall fin"""
+    p = _delta((0.52, 0.57, 0.60), False, ((0, -0.118, 0.26, 0.115, 0.075, 0.42),), 0.46)
+    for s in (-1, 1):
+        p.put(tube((s * 0.045, -0.050, 0.36), (s * 0.045, -0.085, 0.36), 0.006, 0.006, 5), scale(p.color, 0.8))
+        p.fin(s * 0.055, -0.055, (-0.50, -0.74), (-0.62, -0.76), -0.10, lean=s * 0.045, thick=0.012)
+    return p.finish()
+
+
+def tejas():
+    """HAL Tejas: small, tailless, a cranked delta without canards, intakes under the shoulders of the wing"""
+    return _jet((0.55, 0.60, 0.64), [(-0.01, 0.88, 0.004, 0.004), (0.0, 0.62, 0.052, 0.054), (0.0, 0.30, 0.080, 0.084), (0.0, -0.28, 0.096, 0.080), (0.0, -0.70, 0.060, 0.060)],
+                dict(y=0.02, root=(0.34, -0.56), tip=(-0.40, -0.54), span=0.60, thick=0.022, points=[(0.24, 0.12, -0.56)]), None, canopy=(0.085, 0.42, 0.050, 0.062, 0.15), fin=((-0.30, -0.70), (-0.62, -0.74), 0.30),
+                intakes=((0.100, -0.030, 0.20, 0.055, 0.085, 0.28),), missiles=((0.56, -0.40), (0.34, -0.20)), roundel=(0.34, -0.30)).finish()
 
 
 def stealth_bomber():
@@ -436,7 +552,7 @@ def gunship(east=False):
 def missile(nuclear=False):
     """Cruise missile; or a ballistic one on its launch table"""
     f = Figure(MISSILE, 1.0)
-    f.broadside = True
+    f.broadside = f.painted = True
     at = translation((0, 0.75, 0))
     if nuclear:
         up = multiply(at, rotation(-90, 0, 0))
@@ -446,13 +562,13 @@ def missile(nuclear=False):
         for z in (-0.20, 0.32): put(tube((0, 0, z), (0, 0, z + 0.10), 0.154, 0.154, 10, caps=False), WHITE, NATION1)
         put(tube((0, 0, 0.54), (0, 0, 0.58), 0.154, 0.154, 10, caps=False), WHITE, NATION2)
         put(tube((0, 0, -0.62), (0, 0, -0.74), 0.09, 0.13, 9, caps=False), IRON)
-        for turn in range(4): put(moved([flat((0.14, 0, -0.30), (0.34, 0, -0.66), (0.14, 0, -0.64))], rotation(0, 0, 90 * turn)), WHITE, NATION1)
+        for turn in range(4): put(moved(plate([(0.14, -0.64), (0.34, -0.72), (0.34, -0.66), (0.14, -0.30)], 0.012), multiply(rotation(0, 0, 90 * turn), rotation(90, 0, 0))), WHITE, NATION1)
     else:
         put = lambda solid, color, team=PLAIN: f.put('plane', moved(solid, at), color, team)
         put(loft([(0, -0.62, 0.05, 0.05), (0, -0.50, 0.082, 0.082), (0, 0.46, 0.085, 0.085), (0, 0.64, 0.045, 0.045), (0, 0.72, 0.004, 0.004)], 9), (0.86, 0.87, 0.88))
         for z in (-0.18, 0.26): put(tube((0, 0, z), (0, 0, z + 0.07), 0.089, 0.089, 9, caps=False), WHITE, NATION1)
         for s in (-1, 1): put(box((s * 0.26, 0.0, 0.02), 0.40, 0.014, 0.12), (0.50, 0.53, 0.56))
-        for turn in range(4): put(moved([flat((0.06, 0, -0.38), (0.21, 0, -0.60), (0.06, 0, -0.60))], rotation(0, 0, 90 * turn + 45)), WHITE, NATION1)
+        for turn in range(4): put(moved(plate([(0.06, -0.60), (0.21, -0.60), (0.21, -0.55), (0.06, -0.38)], 0.010), multiply(rotation(0, 0, 90 * turn + 45), rotation(90, 0, 0))), WHITE, NATION1)
         put(box((0, -0.10, -0.20), 0.08, 0.06, 0.20), (0.30, 0.31, 0.33))
         put(tube((0, 0, -0.62), (0, 0, -0.84), 0.045, 0.0, 7), guns.FIRE)
     return f, WHOLE

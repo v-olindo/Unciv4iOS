@@ -16,6 +16,7 @@ from ships import SEA_GREY
 
 KHAKI, FELDGRAU, HORIZON, OLIVE, GYMNASTERKA, TAN = (0.56, 0.49, 0.33), (0.44, 0.48, 0.44), (0.50, 0.58, 0.70), (0.44, 0.46, 0.30), (0.58, 0.54, 0.36), (0.68, 0.58, 0.38)
 WEB_LEATHER = (0.42, 0.27, 0.16)
+ANKLETS = (0.64, 0.60, 0.46)
 
 # key -> (face, tunic, helmet, details). Two sets: 1914-18 and 1939-45
 GREAT_WAR = {
@@ -38,17 +39,17 @@ GREAT_WAR = {
 SECOND_WAR = {
     '': ('', OLIVE, guns.m1_helmet, {}),
     '-America': ('-America', OLIVE, guns.m1_helmet, {'trousers': (0.56, 0.50, 0.34), 'boots': WEB_LEATHER}),
-    '-England': ('-NorthEurope', (0.50, 0.43, 0.30), guns.brodie, {'length': 0.10}),
+    '-England': ('-NorthEurope', (0.50, 0.43, 0.30), guns.brodie, {'length': 0.10, 'anklets': ANKLETS}),
     '-Germany': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13)}),
     '-Austria': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13)}),
     '-France': ('-Mediterranean', (0.52, 0.47, 0.32), lambda f: guns.adrian(f, (0.46, 0.43, 0.30)), {'puttees': (0.50, 0.44, 0.30), 'length': 0.44, 'webbing': WEB_LEATHER}),
     '-Russia': ('-EastEurope', GYMNASTERKA, guns.ssh_helmet, {'length': 0.36, 'webbing': WEB_LEATHER}),
     '-Japan': ('-EastAsia', TAN, guns.type90, {'puttees': (0.60, 0.51, 0.34), 'webbing': WEB_LEATHER}),
     '-China': ('-EastAsia', (0.46, 0.52, 0.50), guns.stahlhelm, {'puttees': (0.42, 0.48, 0.46)}),
-    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {}),
-    '-NearEast': ('-NearEast', TAN, guns.brodie, {}),
-    '-Egypt': ('-Egypt', TAN, guns.brodie, {}),
-    '-SubSaharan': ('-SubSaharan', TAN, guns.brodie, {}),
+    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {'anklets': ANKLETS}),
+    '-NearEast': ('-NearEast', TAN, guns.brodie, {'anklets': ANKLETS}),
+    '-Egypt': ('-Egypt', TAN, guns.brodie, {'anklets': ANKLETS}),
+    '-SubSaharan': ('-SubSaharan', TAN, guns.brodie, {'anklets': ANKLETS}),
     '-EastAsia': ('-EastAsia', TAN, guns.m1_helmet, {'puttees': (0.60, 0.51, 0.34)}),
     '-Mesoamerica': ('-Mesoamerica', OLIVE, guns.m1_helmet, {}),
     '-Andes': ('-Andes', OLIVE, guns.m1_helmet, {}),
@@ -88,9 +89,9 @@ def foreign_legion():
     coat = (0.24, 0.29, 0.44)
     kit.body(f, SKIN['-Mediterranean'], coat, shoes=kit.BLACK, covered=True)
     guns.long_coat(f, coat, PLAIN, facing=coat, facing_team=PLAIN, crossbelts=None, breeches=(0.93, 0.90, 0.80), gaiters=(0.93, 0.90, 0.80), length=0.50)
+    guns.fringed_epaulettes(f, (0.62, 0.12, 0.10))
     f.put('hips', kit.tube((0, 0.98, 0), (0, 1.09, 0), 0.186, 0.182, 8, 0.86, caps=False), kit.WHITE, NATION1)
     for side, s in (('R', -1), ('L', 1)):
-        f.put('arm' + side, kit.tube((s * 0.215, 1.475, 0), (s * 0.255, 1.455, 0), 0.080, 0.092, 7), (0.72, 0.14, 0.12))
         f.put('torso', kit.box((s * 0.085, 1.30, 0.155), 0.030, 0.34, 0.030), WEB_LEATHER)
         f.put('hips', kit.box((s * 0.12, 0.99, 0.165), 0.10, 0.080, 0.050), WEB_LEATHER)
     f.put('torso', kit.box((0, 1.26, -0.215), 0.27, 0.27, 0.13), (0.86, 0.82, 0.70))
@@ -162,7 +163,12 @@ def battleship(kind=''):
     if kind == '-Germany':
         for s in (-1, 1):
             for z in (-0.52, 0.42):
-                for i in range(3): f.put('hull', [kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.262, 0.05, z + 0.09 * i + 0.045), (s * 0.272, 0.27, z + 0.09 * i + 0.10)), kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.272, 0.27, z + 0.09 * i + 0.10), (s * 0.272, 0.27, z + 0.09 * i + 0.055))], (0.93, 0.93, 0.92) if i % 2 else (0.13, 0.13, 0.14))
+                for i in range(3) if not geometry.LEVEL else (): f.put('hull', [kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.262, 0.05, z + 0.09 * i + 0.045), (s * 0.272, 0.27, z + 0.09 * i + 0.10)), kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.272, 0.27, z + 0.09 * i + 0.10), (s * 0.272, 0.27, z + 0.09 * i + 0.055))], (0.93, 0.93, 0.92) if i % 2 else (0.13, 0.13, 0.14))
+                for i in range(3) if geometry.LEVEL else ():
+                    import real_steel
+                    lines, a = real_steel._dense(BB), z + 0.09 * i
+                    rows = [[real_steel._on_side(lines, s, a + 0.10 * t + d, 0.075 + 0.185 * t, 0.004) for d in (0, 0.022, 0.045)] for t in (0, 0.33, 0.66, 1)]
+                    f.put('hull', geometry.outward(kit.skin(rows, close=False, caps=False), (0, 0.15, a)), (0.93, 0.93, 0.92) if i % 2 else (0.13, 0.13, 0.14))
     return f, WHOLE
 
 
@@ -246,7 +252,7 @@ def carrier():
     for i, (dx, z, turn) in enumerate(((0.10, -0.95, 0), (-0.10, -0.92, 0), (0.12, -0.66, 0), (-0.09, -0.62, 0), (0.10, -0.38, 0), (0.0, 0.62, 0))):
         place = lambda solid: kit.moved(solid, kit.translation((dx, 0.44, z)))
         f.put('hull', place(kit.loft([(0.0, 0.10, 0.018, 0.018), (0.0, 0.04, 0.026, 0.026), (0.004, -0.12, 0.006, 0.010)], 5)), (0.24, 0.32, 0.44))
-        for s in (-1, 1): f.put('hull', place([kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.035), (s * 0.135, 0.008, 0.0)), kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.0), (0, 0.0, -0.01))]), kit.WHITE, NATION1)
+        for s in (-1, 1): f.put('hull', place(geometry.outward([kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.035), (s * 0.135, 0.008, 0.0)), kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.0), (0, 0.0, -0.01))], (0, -9, 0))), kit.WHITE, NATION1)
         f.put('hull', place([kit.flat((-0.05, 0.004, -0.10), (0.05, 0.004, -0.10), (0, 0.004, -0.07)), kit.flat((0, 0.004, -0.08), (0, 0.045, -0.12), (0, 0.004, -0.12))]), (0.24, 0.32, 0.44))
     ships.secondary(f, (-0.90, -0.70, 0.66, 0.84), 0.30, 0.33)
     guns.muzzle_flash(f, (0.40, 0.38, 0.84), 0.4, toward=(1, 0.3, 0))
