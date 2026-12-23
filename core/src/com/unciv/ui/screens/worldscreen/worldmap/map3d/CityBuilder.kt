@@ -145,6 +145,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // In a small town as well at least one house has burnt
         val harm = if (condition.isRazed) RAZED else HARM[condition.damage]
         val worst = if (harm == 0f) 0f else max(harm, (plan.lots.minOfOrNull(::luckOf) ?: 0f) + 0.001f)
+        // Without walls to breach, the row of houses in front is shot open where the attackers come in
+        val opened = if (isWalled || condition.damage < 2) emptyList() else plan.lots.sortedByDescending { it.z - 0.3f * kotlin.math.abs(it.x) }.take(if (condition.damage == 2) 2 else 4)
         for (lot in plan.lots) {
             // By its place, so that a house keeps its colours when others are built
             val own = kotlin.random.Random((lot.x * 500).toInt() * 7919 + (lot.z * 500).toInt())
@@ -159,15 +161,18 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val model = Prefabs[lot.house.name]!!
             // Fire takes some and leaves others. Always the same ones, so that a wound can heal.
             val luck = luckOf(lot)
-            if (luck < worst) life?.burnt?.add(floatArrayOf(lot.x, lot.z))
+            val isOpened = lot in opened
+            if (luck < worst || isOpened) life?.burnt?.add(floatArrayOf(lot.x, lot.z))
             // At first they stand blackened, which is seen better than rubble between houses
-            if (luck < worst * 0.45f && !isTower && (condition.isRazed || condition.damage > 1)) {
+            val isBroken = luck < worst * 0.45f && (condition.isRazed || condition.damage > 1)
+            if (isOpened || isBroken && !isTower) {
                 put(Prefabs["life/ruin"]!!, lot.x, lot.z, lot.turn, tints, model.width * HOUSE_SCALE * lot.scaleX / 0.13f, HOUSE_SCALE, model.depth * HOUSE_SCALE * lot.scaleZ / 0.10f)
                 if (condition.isRazed && luck < 0.12f) details?.fire(lot.x, lot.z, 0.02f)
                 continue
             }
             buildings.charring = if (luck < worst) 0.85f else 0f
-            put(model, lot.x, lot.z, lot.turn, tints, HOUSE_SCALE * lot.scaleX, HOUSE_SCALE * height, HOUSE_SCALE * lot.scaleZ, standIn = if (isTower || lot.rank < 0.4f) null else standIn(culture))
+            put(model, lot.x, lot.z, lot.turn, tints, HOUSE_SCALE * lot.scaleX, HOUSE_SCALE * height, HOUSE_SCALE * lot.scaleZ, standIn = if (isTower || lot.rank < 0.4f) null else standIn(culture),
+                built = if (isBroken) 0.38f + luck else 1f)    // the top of a tower has come down
             if (luck >= worst && !isTower) homes.add(floatArrayOf(lot.x, lot.z, model.height * HOUSE_SCALE * height * 0.94f))
             if (lot === houseInWork) details?.buildingSite(lot.x, lot.z, lot.turn, model.width * HOUSE_SCALE * lot.scaleX, model.depth * HOUSE_SCALE * lot.scaleZ, model.height * HOUSE_SCALE * height, hasCrane = false)
             buildings.charring = 0f
