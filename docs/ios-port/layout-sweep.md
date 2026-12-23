@@ -276,6 +276,25 @@ Move button and aircraft buttons panned under the tutorial chips, and "New step"
 both fixed: the move button bounced between the two chips and stayed under them, and short unit names were cut off
 ("Perse...") because the turn button had not been placed yet when the name's width was worked out.
 
+## Playtest 9
+
+Phone, 3D map, both orientations. Before: the playtest frames in `screenshots/playtest9/`. After:
+`screenshots/playtest9/fixed-portrait.jpg`, `fixed-landscape.jpg`, `fixed-lenses-portrait.jpg`.
+
+- **Lens chips drawn again.** The minimap holder's `act()` was empty, so their fade-in never ran (`OneActorActs`).
+- Capture popup: columns are sized from the safe area (popups in general now are).
+- Unit health is its own "Health 55" in the unit panel on touch devices, not the end of a name that gets cut.
+- Overlaps: the battle table keeps a wider berth around both fighters and the close button clear of the names; the
+  tile card of the portrait city screen lies at the foot, below the sheet's tabs; messages move off the tile card
+  (and, a fault since playtest 8, are no longer pushed back to the top on every frame); the tutorial card stays above
+  the Lenses chip; top-left chips turn translucent over a city banner.
+- "Pick construction" opens the Production side of the city screen.
+- Tutorial headlines do not end at "Mt."; the research banner is centred; overview tabs are one height; phones get
+  themed improvement cards; the chip is always called "Tutorial"; "1 turn" in save names.
+- Sell already asks for confirmation.
+- "Error reading settings file": an autosave read the file while it was being rewritten. It is now replaced
+  atomically and read under the same lock.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

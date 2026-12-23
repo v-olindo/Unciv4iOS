@@ -194,14 +194,21 @@ class AlertToast private constructor(private val messages: List<String>) : Table
                 toast.add(label).width(textWidth).pad(3f).row()
             }
             toast.pack()
-            val position = worldScreen.getToastPosition(toast.width, toast.height)
-            toast.setPosition(position.x, position.y)
+            toast.place(worldScreen)
             stage.addActor(toast)
             worldScreen.shouldUpdate = true // notification texts make room
         }
     }
 
+    /** Where it covers no city banner and as little of the HUD as possible */
+    fun place(worldScreen: WorldScreen) {
+        placedBelow = worldScreen.getToastTop()
+        val position = worldScreen.getToastPosition(width, height)
+        setPosition(position.x, position.y)
+    }
+
     private var hiddenForReplay = false
+    private var placedBelow = 0f
 
     /*
      * Timed by the clock, not by an Action: the stage counts at most 1/30 s per drawn frame, so at a few
@@ -242,7 +249,8 @@ class AlertToast private constructor(private val messages: List<String>) : Table
         holdDuringReplay()
         if (!isVisible) return setCounting(false)
         // The banner or the chips may have appeared since, e.g. when a reward moment closed
-        GUI.getWorldScreenIfActive()?.let { y = it.getToastTop() - height }
+        // Only then: setting it back to the top on every frame would undo where it was moved aside to
+        GUI.getWorldScreenIfActive()?.let { if (it.getToastTop() != placedBelow) place(it) }
         // Nor while a popup covers it, e.g. the next of several trade offers
         if (stage.actors.none { it is Popup && it !is ToastPopup }) {
             super.act(delta)

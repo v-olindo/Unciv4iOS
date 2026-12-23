@@ -1,6 +1,7 @@
 package com.unciv.view
 
 import com.unciv.logic.battle.AirInterception
+import com.unciv.logic.battle.InterceptionForecast
 import com.unciv.logic.battle.Battle
 import com.unciv.logic.battle.BattleDamage
 import com.unciv.logic.battle.MapUnitCombatant
@@ -136,6 +137,12 @@ class MapUnitView internal constructor(
     fun tryMoveToTile(tileView: TileView): Boolean {
         unit.movement.moveToTile(tileView.unwrap())
         return true
+    }
+
+    /** For the forecast only, see [InterceptionForecast] */
+    @Readonly fun getPossibleInterceptDamage(defender: CombatantView): Int {
+        val target = defender.unwrap()
+        return InterceptionForecast.getPossibleDamage(MapUnitCombatant(unit), target.getTile(), target)
     }
 
     @Readonly fun getAirSweepAttackModifiers(): Map<String, Int> = BattleDamage.getAirSweepAttackModifiers(MapUnitCombatant(unit))

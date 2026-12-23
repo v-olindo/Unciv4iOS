@@ -97,7 +97,8 @@ class AlertPopup(
     private val useOptionColumns = Display.isPhoneSized()
     private val optionsAreSideBySide get() = useOptionColumns && stageWidth > stageHeight
     private val optionWidth get() =
-        if (optionsAreSideBySide) (stageWidth * 0.86f) / optionCount - 16f else stageWidth * 0.8f
+        // Side by side, the columns and the space around them have to fit into the popup
+        if (optionsAreSideBySide) (maxPopupWidth - 64f) / optionCount - 16f else maxPopupWidth * 0.86f
     private var optionCount = 1
 
     /** Who speaks, unless this is the classic look or nobody does */

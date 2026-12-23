@@ -363,11 +363,14 @@ class UncivFiles(
     fun getGeneralSettings(): GameSettings {
         val settingsFile = getGeneralSettingsFile()
         var settings: GameSettings? = null
-        if (settingsFile.exists()) {
+        // Autosaves read this on their own thread while the game may be writing it
+        SaveFileLocks.withLock(settingsFile) {
+            SaveFileWriter.recover(settingsFile)
+            if (!settingsFile.exists()) return@withLock
             try {
                 settings = json().fromJson(GameSettings::class.java, settingsFile)
-                if (settings.isMigrationNecessary()) {
-                    settings.doMigrations(JsonReader().parse(settingsFile))
+                if (settings!!.isMigrationNecessary()) {
+                    settings!!.doMigrations(JsonReader().parse(settingsFile))
                 }
             } catch (ex: Exception) {
                 // I'm not sure of the circumstances,
@@ -381,7 +384,9 @@ class UncivFiles(
     }
 
     fun setGeneralSettings(gameSettings: GameSettings) {
-        getGeneralSettingsFile().writeString(json().toJson(gameSettings), false, Charsets.UTF_8.name())
+        val text = json().toJson(gameSettings)
+        // Never written in place: a half written file reads as no settings at all
+        SaveFileWriter.write(getGeneralSettingsFile()) { it.writeString(text, false, Charsets.UTF_8.name()) }
     }
 
     //endregion

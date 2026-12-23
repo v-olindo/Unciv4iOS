@@ -213,7 +213,8 @@ class TechTreeScreen private constructor(
         val label = text.toLabel(ThemeStyles.textColorOn("TechPickerScreen/Banner", Color.BLACK), 20, Align.center, hideIcons = true)
         label.setEllipsis(true)
         // Beside the panel, whether it's open or not
-        banner.add(label).width((if (isBesideTree) stage.width - panelWidth else stage.width) - 32f).expandX().left().padLeft(16f)
+        val isPanelBeside = isBesideTree && panel.isVisible
+        banner.add(label).width((if (isPanelBeside) stage.width - panelWidth else stage.width) - 32f).expandX().left().padLeft(16f)
     }
 
     private fun queueSummary(): String {

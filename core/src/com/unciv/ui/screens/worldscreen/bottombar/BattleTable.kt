@@ -57,6 +57,7 @@ import kotlin.math.roundToInt
 
 class BattleTable(val worldScreen: WorldScreen) : Table() {
 
+
     init {
         isVisible = false
         skin = BaseScreen.skin
@@ -239,7 +240,10 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         val tileGroup = worldScreen.mapHolder.tileGroups[tileView] ?: return null
         val bottomLeft = tileGroup.localToStageCoordinates(Vector2(0f, 0f))
         val topRight = tileGroup.localToStageCoordinates(Vector2(tileGroup.width, tileGroup.height))
-        return Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
+        // What stands on the tile, its flag and the ring around a target reach well beyond that
+        val width = maxOf((topRight.x - bottomLeft.x) * 1.6f, FIGHTER_AREA)
+        val height = maxOf((topRight.y - bottomLeft.y) * 1.6f, FIGHTER_AREA)
+        return Rectangle((bottomLeft.x + topRight.x - width) / 2, (bottomLeft.y + topRight.y - height) / 2, width, height)
     }
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */
@@ -301,6 +305,9 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     }
 
     companion object {
+        /** Stage units, about 120pt: the room a fighter takes on the screen */
+        private const val FIGHTER_AREA = 200f
+
         /** Whether a fight could end either way: each side can take enough damage to fall */
         @Pure
         fun mayBothFall(attackerHealth: Int, maxDamageToAttacker: Int,
@@ -325,7 +332,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         defenderNameWrapper.add(getIcon(defender)).padRight(5f)
 
         val defenderNameCell = defenderNameWrapper.add(defenderLabel)
-        add(defenderNameWrapper).row()
+        add(defenderNameWrapper).padRight(if (isCompact) 24f else 5f).row() // The close button sits on the corner
 
         if (isCompact) for ((label, cell) in listOf(attackerLabel to attackerNameCell, defenderLabel to defenderNameCell)) {
             label.setEllipsis(true)
@@ -434,6 +441,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             if (isAttackerAtRisk) {
                 row()
                 add("You may fall first".toLabel(Color.ORANGE, 16)).colspan(2)
+            }
+            // The health bars are about the fight alone, an interception comes on top of it
+            val interception = (attacker as? MapUnitCombatantView)?.getUnitView()?.tryGetMapUnitView()
+                ?.getPossibleInterceptDamage(defender) ?: 0
+            if (interception > 0) {
+                row()
+                add("May be intercepted: up to [$interception] more damage".toLabel(Color.ORANGE, 16, Align.center)
+                    .apply { wrap = true }).width(columnWidth * 2).colspan(2)
             }
         }
 

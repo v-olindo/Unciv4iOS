@@ -37,6 +37,13 @@ class CityPanels(private val cityScreen: CityScreen) {
         var isSheetCollapsed = false
         /** In 3D mode: the player asked for the flat map with its tiles instead of the picture. Until they leave the cities. */
         var isShowingTiles = false
+
+        /** For a city screen opened to choose what to build */
+        fun showProduction() {
+            isShowingCity = false
+            isSheetCollapsed = false
+            isProductionCollapsed = false
+        }
     }
 
     private val style = PanelStyle(cityScreen.isPortrait())
@@ -385,10 +392,13 @@ class CityPanels(private val cityScreen: CityScreen) {
                 card.update(mapArea.width.coerceAtMost(560f), mapArea.height - chipsHeight)
                 card.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
             }
-            // Out of the way of the tiles, so that one can be tapped after the other: on the panel below the map, or over the city's name
+            // Out of the way of the tiles, so that one can be tapped after the other: at the foot of the screen,
+            // below the tabs of the sheet, or over the city's name
             style.isPortrait -> {
                 card.update(mapArea.width, card.compactHeight)
-                card.setPosition(mapArea.x, (mapArea.y - style.gap / 2 - card.height).coerceAtLeast(production.y), Align.bottomLeft)
+                val isSheetAway = isSheetCollapsed && hasProduction
+                val foot = if (isSheetAway) sheetTabs.y + sheetTabs.height else production.y
+                card.setPosition(mapArea.x, foot + style.gap / 2, Align.bottomLeft)
             }
             else -> {
                 card.update(headerPlate.width, card.compactHeight)

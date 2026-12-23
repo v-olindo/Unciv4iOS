@@ -232,6 +232,9 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
     }
 
     override fun act(delta: Float) = super.act(delta)
-    override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
+    override fun draw(batch: Batch?, parentAlpha: Float) {
+        if (isTouch) worldScreen.fadeOverBanners(children)
+        super.draw(batch, parentAlpha)
+    }
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? = super.hit(x, y, touchable)
 }

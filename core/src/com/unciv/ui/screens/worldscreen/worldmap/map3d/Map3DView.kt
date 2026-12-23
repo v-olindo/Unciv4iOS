@@ -259,7 +259,8 @@ internal class Map3DView(
     private inner class Overlay : Group() {
         override fun draw(batch: Batch, parentAlpha: Float) {
             follow()
-            super.draw(batch, parentAlpha)
+            // Names and flags must not stand on blank paper
+            if (!scene.isOpening) super.draw(batch, parentAlpha)
         }
 
         /** The scroll pane decides whether to draw this before it is in place. Until then, claim to be everywhere, or all labels blink
@@ -946,6 +947,7 @@ internal class Map3DView(
         val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
         val isUnfinished = scene.prepare(camera, isCoarse, isAnimating) { drawModels(it, isShadow = true) }
+        if (!isUnfinished) scene.isOpening = false
         val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         val scale = if (isEconomical) ECONOMY_RENDER_SCALE else 1f
 
@@ -956,7 +958,7 @@ internal class Map3DView(
         )
         small.begin()
         try {
-            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }, zoom = mapHolder.scaleX)
+            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }, isBare = scene.isOpening, zoom = mapHolder.scaleX)
             if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw OutOfMemoryError("broken on purpose")
         } finally {
             small.end() // Or all that follows would be drawn into it

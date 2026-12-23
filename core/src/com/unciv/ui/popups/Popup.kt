@@ -1,5 +1,6 @@
 package com.unciv.ui.popups
 
+import com.unciv.ui.screens.basescreen.SafeAreaViewport
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -68,8 +69,10 @@ open class Popup(
      */
     enum class Scrollability { None, All, WithoutButtons, DevConsole }
 
-    protected val maxPopupWidth get() = stageToShowOn.width * maxSizePercentage
-    protected val maxPopupHeight get() = stageToShowOn.height * maxSizePercentage
+    /** Where the stage reaches under a notch or the home bar, a popup is sized to what is clear of them */
+    private val usableArea get() = (stageToShowOn.viewport as? SafeAreaViewport)?.safeAreaBoundsInWorld
+    protected val maxPopupWidth get() = (usableArea?.width ?: stageToShowOn.width) * maxSizePercentage
+    protected val maxPopupHeight get() = (usableArea?.height ?: stageToShowOn.height) * maxSizePercentage
 
     /** This exists to differentiate the actual popup (this table)
      *  from the 'screen blocking' part of the popup (which covers the entire screen).

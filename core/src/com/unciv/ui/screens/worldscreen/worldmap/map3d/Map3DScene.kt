@@ -25,9 +25,11 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.TileView
+import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.sqrt
 
@@ -545,16 +547,7 @@ internal class Map3DScene private constructor(
             val count = if (!hasBorders || hidesBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
             if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
         }
-        if (!isBare && !paint.isBlank && !isRangeHidden) ranges.mesh?.let {
-            // Where the world wraps around, a second copy may be in view
-            for (copy in -1..1) {
-                val offset = copy * grid.wrapWidth
-                if (copy != 0 && (grid.wrapWidth == 0f || !camera.isAnyInView(grid.minX + offset, grid.maxX + offset))) continue
-                decals.set("u_offsetX", offset)
-                decals.set("u_shadowShift", offset)
-                render(it, decals, 0, it.numIndices)
-            }
-        }
+        if (!isBare && !paint.isBlank && !isRangeHidden) drawRanges(camera, time, zoom)
 
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
@@ -688,6 +681,8 @@ internal class Map3DScene private constructor(
 
     private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / camera.detailDepth < DETAILED_PIXELS_PER_UNIT
 
+    /** Until all that is in view has been built for the first time. The loading screen can still be seen then, so the first frame may take its time. */
+    var isOpening = true
     private var wasBare = false
     private var isShadowDue = false
     private var wasMoving = false
@@ -800,6 +795,26 @@ internal class Map3DScene private constructor(
         stats.vertices += vertices
     }
 
+    private fun drawRanges(camera: Map3DCamera, time: Float, zoom: Float) {
+        for (kind in RangeRings.Kind.entries) {
+            val mesh = ranges.mesh(kind) ?: continue
+            val shader = begin(shaders.range, camera, time)
+            // On the screen they grow more slowly than the land. From afar the dashes are about as wide as they are long, so they get fewer gaps.
+            val halfWidth = RangeRings.HALF_WIDTH * kind.width * zoom.pow(-0.75f)
+            shader.set("u_halfWidth", halfWidth)
+            val march = time * RangeRings.PACE
+            shader.set("u_dash", 0.70f, halfWidth, march - floor(march), 0.10f)
+            shader.set("u_paint", kind.color.r, kind.color.g, kind.color.b)
+            shader.set("u_rim", kind.rim.r, kind.rim.g, kind.rim.b)
+            // Where the world wraps around, a second copy may be in view
+            for (copy in -1..1) {
+                if (copy != 0 && grid.wrapWidth == 0f) continue
+                shader.set("u_offsetX", copy * grid.wrapWidth)
+                render(mesh, shader, 0, mesh.numIndices)
+            }
+        }
+    }
+
     private fun drawBackdrop(camera: Map3DCamera) {
         val shader = begin(shaders.backdrop, camera, 0f)
         shader.set("u_detail", 2)
@@ -854,7 +869,7 @@ internal class Map3DScene private constructor(
         val stale = visibleChunks.indices.filter { visibleChunks[it].isStale }
         stats.staleChunks = stale.size
         if (stale.isEmpty()) return false
-        val deadline = System.nanoTime() + BUILD_BUDGET_NANOS
+        val deadline = System.nanoTime() + (if (isOpening) OPENING_BUDGET_NANOS else BUILD_BUDGET_NANOS)
         val nearestFirst = stale.sortedBy {
             hypot(visibleChunks[it].centerX + visibleOffsets[it] - camera.targetX, visibleChunks[it].centerZ - camera.targetZ)
         }
@@ -887,18 +902,19 @@ internal class Map3DScene private constructor(
         private const val GRID_STRENGTH = 0.20f
         /** Whoever has these levels the ground for them */
         private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")
-        /** Grass and flowers cast shadows when this much of the land is in view, or less. World units. */
         /** Every frame and for every chunk, so without an iterator */
         private inline fun <T> List<T>.forEachPart(action: (T) -> Unit) {
             for (i in indices) action(this[i])
         }
 
+        /** Grass and flowers cast shadows when this much of the land is in view, or less. World units. */
         private const val DETAILED_SHADOWS_BELOW = 10f
         /** Buildings get all their details from this scale on */
         private const val DETAILED_PIXELS_PER_UNIT = 62f
         /** The most that is ever in view is about half of this */
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         private const val BUILD_BUDGET_NANOS = 12_000_000L
+        private const val OPENING_BUDGET_NANOS = 1_500_000_000L
         /** Barely below the paper drawn by the ground itself */
         private const val BACKDROP_HEIGHT = -0.02f
 

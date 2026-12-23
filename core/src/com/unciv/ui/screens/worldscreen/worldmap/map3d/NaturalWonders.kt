@@ -435,6 +435,14 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
 
     /** The reef itself is part of the sea's bed, see [TerrainField]. On it grow corals, seen through the water. */
     private fun barrierReef() {
+        // The lagoon is brighter than the open sea, as its sand is white
+        for (i in 0 until 26) {
+            val localX = site.between(-0.72f, 0.72f)
+            val localZ = site.between(-0.40f, 0.34f)
+            site.field.sample(site.tile, site.x + localX, site.z + localZ, site.sample, heightOnly = true)
+            if (-site.sample.height in 0.03f..0.14f)
+                decals.blot(site.tile, localX, localZ, site.between(0.20f, 0.32f), MeshWriter.packBytes(0.42f, 0.95f, 0.88f, 0.17f), MeshWriter.packBytes(0.42f, 0.95f, 0.88f, 0f), random)
+        }
         site.scatter(700, 0f, 1.0f) { localX, localZ ->
             site.field.sample(site.tile, site.x + localX, site.z + localZ, site.sample, heightOnly = true)
             val depth = -site.sample.height
@@ -444,7 +452,7 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
                 val paint = CORALS[(kind * CORALS.size).toInt().coerceIn(0, CORALS.size - 1)].shade(site.between(0.75f, 1.15f))
                 val alpha = 0.90f - 5f * depth
                 val radius = site.between(0.024f, 0.075f)
-                decals.blot(site.tile, localX, localZ, radius, MeshWriter.packBytes(paint.r, paint.g, paint.b, alpha), MeshWriter.packBytes(paint.r * 0.6f, paint.g * 0.6f, paint.b * 0.6f, 0f), random)
+                decals.blot(site.tile, localX, localZ, radius, MeshWriter.packBytes(paint.r, paint.g, paint.b, alpha), MeshWriter.packBytes(paint.r * 0.8f, paint.g * 0.8f, paint.b * 0.8f, 0f), random)
             }
         }
         for (i in 0..4) site.at(0.46f + cos(i * 1.7f) * 0.06f, -0.09f + sin(i * 1.7f) * 0.04f) { x, y, z -> props.palm(x, y, z, site.between(0.17f, 0.23f), i * 1.3f) }
@@ -477,7 +485,7 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
         private val LAVA = Paint(1.0f, 0.42f, 0.10f)
         private val POOL = arrayOf(Paint(0.42f, 0.44f, 0.34f), Paint(0.40f, 0.70f, 0.68f), Paint(0.18f, 0.56f, 0.62f), Paint(0.06f, 0.34f, 0.46f))
         private val CORALS = arrayOf(
-Paint(0.34f, 0.26f, 0.15f), Paint(0.50f, 0.40f, 0.20f), Paint(0.30f, 0.32f, 0.16f), Paint(0.66f, 0.50f, 0.28f), Paint(0.62f, 0.32f, 0.28f), Paint(0.28f, 0.30f, 0.20f), Paint(0.44f, 0.32f, 0.38f)
+            Paint(0.98f, 0.42f, 0.34f), Paint(0.98f, 0.66f, 0.22f), Paint(0.42f, 0.36f, 0.16f), Paint(0.94f, 0.40f, 0.62f), Paint(0.98f, 0.84f, 0.36f), Paint(0.30f, 0.46f, 0.26f), Paint(0.62f, 0.38f, 0.82f), Paint(0.96f, 0.54f, 0.26f)
         )
         private val CHERRY = Paint(0.92f, 0.62f, 0.70f, 0.8f)
     }

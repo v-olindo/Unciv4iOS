@@ -9,6 +9,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.models.stats.Stats
 import com.unciv.models.translations.tr
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.components.extensions.addToCenter
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.extensions.toLabel
@@ -44,7 +45,10 @@ class YieldGroup : HorizontalGroup() {
             cell.add(getPicture(stat.name, 24f) ?: ImageGetter.getStatIcon(stat.name).surroundWithCircle(19f, circleImageLocation = "StatIcons/Circle")
                 .apply { circle.color = ImageGetter.CHARCOAL })
             cell.add(amount.toInt().tr().toLabel(Color.WHITE, 20)).padLeft(1f)
-            cell.background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0f, 0.35f))
+            if (isOn3DMap) {
+                cell.background = BaseScreen.skinStrings.getUiBackground("WorldScreen/MapYields", BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, PILL)
+                cell.pad(0f, 1f, 0f, 5f)
+            } else cell.background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0f, 0.35f))
             table.add(cell).pad(1f)
         }
         table.pack()
@@ -109,6 +113,10 @@ class YieldGroup : HorizontalGroup() {
         }
         table.pack()
         return table
+    }
+
+    private companion object {
+        val PILL = Color(0.05f, 0.09f, 0.11f, 0.50f)
     }
 
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
