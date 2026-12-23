@@ -138,5 +138,11 @@ class MapUnitView internal constructor(
         return true
     }
 
+    /** For the forecast only, see [AirInterception.getPossibleInterceptDamage] */
+    @Readonly fun getPossibleInterceptDamage(defender: CombatantView): Int {
+        val target = defender.unwrap()
+        return AirInterception.getPossibleInterceptDamage(MapUnitCombatant(unit), target.getTile(), target)
+    }
+
     @Readonly fun getAirSweepAttackModifiers(): Map<String, Int> = BattleDamage.getAirSweepAttackModifiers(MapUnitCombatant(unit))
 }

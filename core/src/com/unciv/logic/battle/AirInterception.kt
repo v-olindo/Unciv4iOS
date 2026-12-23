@@ -9,6 +9,7 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.unique.GameContext
 import com.unciv.models.ruleset.unique.UniqueType
+import yairm210.purity.annotations.Readonly
 
 object AirInterception {
 
@@ -161,6 +162,45 @@ object AirInterception {
         )
     }
 
+    /** Who may intercept, the one that would first */
+    @Readonly
+    private fun getInterceptors(
+        attacker: MapUnitCombatant, attackedTile: Tile, interceptingCiv: Civilization, defender: ICombatant?
+    ): Sequence<MapUnit> = interceptingCiv.units.getCivUnits()
+        .filter { it.canIntercept(attackedTile) }
+        .sortedByDescending { it.interceptChance() }
+        .filter { unit ->
+            // Can't intercept if we have a unique preventing it
+            val conditionalState = GameContext(interceptingCiv, ourCombatant = MapUnitCombatant(unit), theirCombatant = attacker, combatAction = CombatAction.Intercept, attackedTile = attackedTile)
+            unit.getMatchingUniques(UniqueType.CannotInterceptUnits, conditionalState)
+                .none { attacker.matchesFilter(it.params[0]) }
+                // Defender can't intercept either
+                && unit != (defender as? MapUnitCombatant)?.unit
+        }
+
+    @Readonly
+    private fun getInterceptDamage(attacker: MapUnitCombatant, interceptor: MapUnit, baseDamage: Int): Int {
+        var damageFactor = 1f + interceptor.interceptDamagePercentBonus().toFloat() / 100f
+        damageFactor *= attacker.unit.receivedInterceptDamageFactor()
+        return (baseDamage.toFloat() * damageFactor).toInt().coerceAtMost(attacker.unit.health)
+    }
+
+    /** For forecasts, changes nothing: the most an interception can cost [attacker] on a strike at [attackedTile],
+     *  by the interceptors its owner can see. Others are not given away. 0 if there is none to expect. */
+    @Readonly
+    fun getPossibleInterceptDamage(attacker: MapUnitCombatant, attackedTile: Tile, defender: ICombatant): Int {
+        if (!attacker.unit.baseUnit.isAirUnit()) return 0
+        val attackContext = GameContext(attacker, defender, attackedTile, CombatAction.Intercept)
+        if (attacker.unit.hasUnique(UniqueType.CannotBeIntercepted, attackContext)) return 0
+        val civ = attacker.getCivInfo()
+        val interceptor = getInterceptors(attacker, attackedTile, defender.getCivInfo(), defender)
+            .firstOrNull { it.isVisibleTo(civ) }
+            ?: return 0
+        if (interceptor.interceptChance() <= 0) return 0
+        return getInterceptDamage(attacker, interceptor, BattleDamage.calculateDamageToDefender(
+            MapUnitCombatant(interceptor), attacker, randomnessFactor = 1f))
+    }
+
     internal fun tryInterceptAirAttack(
         attacker: MapUnitCombatant,
         attackedTile: Tile,
@@ -173,18 +213,7 @@ object AirInterception {
         val rng = attackContext.stateBasedRandom("AirInterception.tryInterceptAirAttack")
 
 
-        // Pick highest chance interceptor
-        val interceptor = interceptingCiv.units.getCivUnits()
-            .filter { it.canIntercept(attackedTile) }
-            .sortedByDescending { it.interceptChance() }
-            .firstOrNull { unit ->
-                // Can't intercept if we have a unique preventing it
-                val conditionalState = GameContext(interceptingCiv, ourCombatant = MapUnitCombatant(unit), theirCombatant = attacker, combatAction = CombatAction.Intercept, attackedTile = attackedTile)
-                unit.getMatchingUniques(UniqueType.CannotInterceptUnits, conditionalState)
-                    .none { attacker.matchesFilter(it.params[0]) }
-                    // Defender can't intercept either
-                    && unit != (defender as? MapUnitCombatant)?.unit
-            }
+        val interceptor = getInterceptors(attacker, attackedTile, interceptingCiv, defender).firstOrNull()
             ?: return Battle.DamageDealt.None
 
         interceptor.attacksThisTurn++  // even if you miss, you took the shot
@@ -192,15 +221,8 @@ object AirInterception {
         if (rng.nextFloat() > interceptor.interceptChance() / 100f)
             return Battle.DamageDealt.None
 
-        var damage = BattleDamage.calculateDamageToDefender(
-            MapUnitCombatant(interceptor),
-            attacker
-        )
-
-        var damageFactor = 1f + interceptor.interceptDamagePercentBonus().toFloat() / 100f
-        damageFactor *= attacker.unit.receivedInterceptDamageFactor()
-
-        damage = (damage.toFloat() * damageFactor).toInt().coerceAtMost(attacker.unit.health)
+        val damage = getInterceptDamage(attacker, interceptor,
+            BattleDamage.calculateDamageToDefender(MapUnitCombatant(interceptor), attacker))
 
         attacker.takeDamage(damage)
         if (attacker.isDefeated() && damage > 0)
