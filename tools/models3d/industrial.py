@@ -193,14 +193,18 @@ def gatling_gun():
     return f, WHOLE
 
 
-def artillery():
+def artillery(key=''):
     f = Figure(field_gun((0, 0.92, 1.27), 0.26, hands=((-0.16, 0.66, 0.08), (-0.06, 0.66, -0.06)), at=(0.32, -0.42)), 1.02)
     f.broadside = f.painted = True
     if geometry.LEVEL:
         import real_guns
-        real_guns.field_piece(f)
+        real_guns.field_piece(f, {'-Germany': (0.42, 0.45, 0.44), '-France': (0.44, 0.50, 0.52), '-Russia': (0.36, 0.41, 0.28), '-America': (0.38, 0.40, 0.26), '-EastAsia': (0.50, 0.46, 0.31)}.get(key, (0.43, 0.45, 0.35)))
     else: guns.howitzer(f)
-    _gunners(f)
+    # In use far longer than the coats and shakos of those who had it first
+    import modern
+    for i, p in enumerate(mounts.crew(f)):
+        modern.soldier(p, modern.GREAT_WAR[key], pack=False)
+        if i and geometry.LEVEL and getattr(f.rig, 'loaded', False): real_guns.loader_shell(p)
     return f, WHOLE
 
 
@@ -238,7 +242,7 @@ def ironclad():
 
 UNITS = {
     'Norwegian Ski Infantry': norwegian_ski_infantry, 'Carolean': carolean, 'Mehal Sefari': mehal_sefari, 'Cossack': cossack, 'Hussar': hussar,
-    'Gatling Gun': gatling_gun, 'Artillery': artillery, 'Ironclad': ironclad,
+    'Gatling Gun': gatling_gun, **{'Artillery' + key: lambda key=key: artillery(key) for key in ('', '-Germany', '-France', '-Russia', '-America', '-EastAsia', '-SouthAsia', '-NearEast')}, 'Ironclad': ironclad,
 }
 for _role in (rifleman, cavalry):
     for _key in UNIFORMS:
