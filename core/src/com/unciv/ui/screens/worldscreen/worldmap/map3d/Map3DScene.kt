@@ -78,7 +78,7 @@ internal class Map3DScene private constructor(
 
     /** Whose triangles are being drawn */
     enum class Part(val label: String) {
-        Ground("ground"), Plants("trees, wonders and other scenery"), Details("small things"), Animals("animals"), Roads("roads, fields and borders"),
+        Ground("ground"), Plants("trees, wonders and other scenery"), Details("small things"), Animals("animals"), Roads("roads and fields"), Borders("borders and other marks on the ground"),
         Buildings("buildings"), Units("units"), Shadows("all of these again for the shadow map")
     }
 
@@ -86,7 +86,8 @@ internal class Map3DScene private constructor(
     class Stats {
         var part = Part.Ground
         val trianglesOf = IntArray(Part.entries.size)
-        fun describe() = Part.entries.filter { trianglesOf[it.ordinal] > 0 }.joinToString { "${it.label} ${trianglesOf[it.ordinal]}" }
+        val callsOf = IntArray(Part.entries.size)
+        fun describe() = Part.entries.filter { trianglesOf[it.ordinal] > 0 }.joinToString { "${it.label} ${trianglesOf[it.ordinal]} in ${callsOf[it.ordinal]}" }
         var drawCalls = 0
         var triangles = 0
         var vertices = 0
@@ -557,6 +558,7 @@ internal class Map3DScene private constructor(
             pavements.set("u_grid", GRID_STRENGTH)
             forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it, pavements, 0, it.numIndices) } }
         }
+        stats.part = Part.Borders
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> 
@@ -686,6 +688,7 @@ internal class Map3DScene private constructor(
         stats.triangles = 0
         stats.vertices = 0
         stats.trianglesOf.fill(0)
+        stats.callsOf.fill(0)
         isTrimmed = false
         if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
         paint.uploadIfChanged()
@@ -812,6 +815,7 @@ internal class Map3DScene private constructor(
 
     fun countDraw(triangles: Int, vertices: Int) {
         stats.drawCalls++
+        stats.callsOf[stats.part.ordinal]++
         stats.triangles += triangles
         stats.trianglesOf[stats.part.ordinal] += triangles
         stats.vertices += vertices
