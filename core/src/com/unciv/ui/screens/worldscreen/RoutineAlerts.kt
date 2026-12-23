@@ -33,6 +33,10 @@ import java.util.EnumSet
  */
 object RoutineAlerts {
 
+    @Readonly
+    private fun isMajorCiv(civID: String, viewingCiv: Civilization) =
+        viewingCiv.gameInfo.civilizations.firstOrNull { it.civID == civID }?.isMajorCiv() == true
+
     /** @return `true` for alerts that need no decision and are shown as a toast instead of an [AlertPopup] */
     @Readonly
     fun isRoutine(alert: PopupAlert, viewingCiv: Civilization): Boolean = when (alert.type) {
@@ -44,8 +48,11 @@ object RoutineAlerts {
         AlertType.AttackedUsDespitePromise,
         AlertType.AcceptingDemand,
         AlertType.RejectingDemand,
-        AlertType.GoldenAge,
-        AlertType.Defeated -> true
+        AlertType.GoldenAge -> true
+
+        // The end of a great power is a rare moment: its leader says their last words, with the face of the defeated.
+        // City-states go with a toast
+        AlertType.Defeated -> !isMajorCiv(alert.value, viewingCiv)
 
         // The research that brings us into a new era keeps its popup, it is the only "new era" moment there is
         AlertType.TechResearched -> !startedNewEra(alert.value, viewingCiv)

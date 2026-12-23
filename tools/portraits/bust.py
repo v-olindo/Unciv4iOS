@@ -24,11 +24,11 @@ def both(name, weight):
 MOODS = {
     "stern": {**both("eyebrows-*-down", .45), "mouth-depression": .30, "mouth-compression": .15, **both("eye-*-opened-up", .20)},
     "fierce": {**both("eyebrows-*-down", .60), **both("eye-*-opened-up", .55), "mouth-depression": .25, "mouth-compression": .25},
-    "shrewd": {"eyebrows-left-up": .45, "eyebrows-right-down": .30, **both("eye-*-slit", .22), "mouth-compression": .25, "mouth-retraction": .15},
-    "weary": {**both("eyebrows-*-inner-up", .50), **both("eye-*-closure", .10), "mouth-depression": .35},
+    "shrewd": {"eyebrows-left-up": .45, "eyebrows-right-down": .30, **both("eye-*-slit", .08), "mouth-compression": .25, "mouth-retraction": .15},
+    "weary": {**both("eyebrows-*-inner-up", .35), **both("eye-*-closure", .03), "mouth-depression": .30},
     "proud": {**both("eyebrows-*-up", .30), **both("eye-*-opened-up", .35), "mouth-compression": .30, "mouth-depression": .22},
     "warm": {"mouth-corner-puller": .45, **both("eye-*-slit", .14), **both("eyebrows-*-inner-up", .15)},
-    "bold": {**both("eye-*-opened-up", .50), **both("eyebrows-*-down", .20), "mouth-part-later": .15},
+    "bold": {**both("eye-*-opened-up", .50), **both("eyebrows-*-down", .20), "mouth-compression": .10},
 }
 
 
@@ -71,9 +71,13 @@ class Bust:
         for unit_, weight in MOODS.get(mood, {}).items():
             said[unit_] = said.get(unit_, 0) + weight
         self.head = h = Head(expression=said, **person)
+        self.sex = person.get("sex", "male")
+        self.said = said
         self.wrinkles, self.lash = wrinkles, max(lashes, kohl)
         keep = h.body & (h.v[:, 1] > -5.2)
         verts, faces, used = h.part(keep)
+        Bust.last = self
+        self.coarse, self.used = (verts, faces), used   # anim.py moves the face with these
         coarse = st.mesh("coarse", verts, faces, levels=3, attributes={k: m[used] for k, m in h.masks.items()})
         e = coarse.evaluated_get(bpy.context.evaluated_depsgraph_get())
         fine = bpy.data.meshes.new_from_object(e)
@@ -107,7 +111,10 @@ class Bust:
         if paint:
             colour = paint(self, colour)
         self.colour = colour
-        self.object = st.mesh("head", p, polygons, st.skin(float(np.clip((person.get("age", 45) - 22) / 42, 0, 1)) if weather is None else weather), attributes={"colour": colour, "crease": crease * .5 + .5, "wet": wet})
+        # Lids and nostrils are thin: light that wanders through them would make them glow like a lantern
+        thin = np.max([gauss(np.linalg.norm(p - e, axis=1), .24) for e in h.eyes], 0) + .7 * self.m["nose"] * gauss(p[:, 1] - h.nose[1] + .05, .12)
+        self.object = st.mesh("head", p, polygons, st.skin(float(np.clip((person.get("age", 45) - 22) / 42, 0, 1)) if weather is None else weather),
+                              attributes={"colour": colour, "crease": crease * .5 + .5, "wet": wet, "deep": 1 - np.clip(thin, 0, 1)})
 
         self.tree = cKDTree(p)
         on_head = p[:, 1] > h.chin[1] - .05
@@ -159,52 +166,56 @@ class Bust:
             nonlocal c
             a = np.clip(amount, 0, 1)[:, None]
             c = c * (1 - a) + np.asarray(colour) * a
-        red = base * np.array([1.03, .62, .60])
+        red = base * np.array([1.02, .64, .57])   # Blood seen through skin is brick, not pink
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
         ex, ey = h.eyes[0][0], h.eyes[0][1]
         cheek = gauss(np.hypot((x - ex - .10) / 1.1, y - ey + .42), .26) * smooth(0, .4, z)
-        towards(red, flush * (.75 * cheek + .4 * m["nose"] * gauss(y - h.nose[1], .16) + .55 * m["ears"] + .25 * m["chin"]))
+        towards(red, flush * (1.0 * cheek + .13 * m["nose"] * gauss(y - h.nose[1], .16) + .62 * m["ears"] + .22 * m["chin"]))
         towards(np.array([.80, .28, .24]), rouge * cheek)
         # Three zones of a face: golden brow, red middle, cooler jaw
-        towards(base * np.array([1.03, 1.02, .93]), .5 * smooth(ey + .3, ey + .6, y) * (y < 1.6))
+        towards(np.minimum(1, base * np.array([1.08, 1.06, .94])), .6 * smooth(ey + .3, ey + .6, y) * (y < 1.6))   # The brow is the palest part
         jaw = (1 - smooth(h.mouth[1] - .15, h.nose[1] - .1, y)) * smooth(h.chin[1] - .35, h.chin[1] + .05, y)
-        towards(base * np.array([.80, .90, .95]), .50 * jaw)
+        towards(base * np.array([.78, .88, .94]), (.56 if self.sex == "male" else .22) * jaw)   # A shaven beard still shows
         upper_lip = gauss(np.hypot(x / 1.6, y - (h.nose[1] + h.mouth[1]) / 2 + .02), .13) * smooth(0, .4, z)
         towards(base * np.array([.84, .90, .92]), .40 * upper_lip * (1 - m["lips"]))
         # Light catches the forehead, the ridge of the nose and the cheekbones
         towards(np.minimum(1, base * np.array([1.10, 1.08, 1.04])), .22 * gauss(np.hypot(x / 1.4, y - ey - .55), .3) * smooth(0, .4, z))
         # Blood and veins are never even
         patches = np.sin(p[:, 0] * 11 + 3 * np.sin(y * 6)) * np.sin(y * 13 + 2 * np.sin(z * 7 + p[:, 0] * 5)) * np.sin(z * 9 + 1)
-        towards(red, .28 * flush * np.clip(patches, 0, 1))
+        towards(red, .38 * flush * np.clip(patches, 0, 1))
         towards(base * np.array([.90, .92, .82]), .5 * np.clip(-patches, 0, 1))
         nostril = np.abs(self.n[:, 1] + .75) < .35
         towards(np.array([.22, .10, .08]), .75 * nostril * gauss(np.hypot(x - .075, (y - h.nose[1] + .075) * .8), .045) * smooth(h.nose[2] - .32, h.nose[2] - .22, z))
         sockets = gauss(np.hypot((x - ex) / 1.35, y - ey - .02), .19) * smooth(.3, .6, z)
-        towards(base * np.array([.68, .53, .49]), .75 * sockets)
+        towards(base * np.array([.80, .68, .60]), .28 * sockets)   # The light does the rest
         # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
-        pale = 1 + .9 * smooth(.62, .82, base.mean())   # Fair skin hides form in strong light, so it needs more drawing
-        for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .55), (ex + .36, ey + .20, .12, .22, .40), (.19, h.nose[1] + .10, .06, .22, .45),
-                                  (0, h.mouth[1] - .15, .16, .04, .45), (ex - .13, ey + .05, .06, .14, .45)):
-            towards(base * np.array([.80, .66, .61]), np.minimum(.95, k * pale) * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
+        pale = 1 + .5 * smooth(.62, .82, base.mean())   # Fair skin hides form in strong light, so it needs more drawing
+        for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .42), (ex + .36, ey + .20, .12, .22, .30), (.19, h.nose[1] + .10, .06, .22, .32),
+                                  (0, h.mouth[1] - .15, .16, .04, .36), (ex - .13, ey + .05, .06, .14, .15)):
+            towards(base * np.array([.82, .69, .62]), np.minimum(.9, k * pale) * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
         if stubble:
             grey = np.array([int(stubble_colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255.
             towards(grey, stubble * self.beard_area(p, moustache=1, chin=1, jaw=1) * (1 - m["lips"]))
         edge = smooth(.25, .75, m["lips"])
         towards(lip, .62 * edge)
+        # Lips are not one colour: dark where they meet and at the corners, the upper one in its own shade, a lighter swell on the lower
+        towards(lip * .72, .32 * edge * gauss(y - self._mouth_line(), .012) + .24 * edge * smooth(.5, 1., x / h.mouth_half))
+        towards(lip * .90, .40 * edge * smooth(0, .03, y - self._mouth_line()))
+        towards(np.minimum(1, lip * 1.10 + .02), .28 * edge * gauss(x, .10) * gauss(y - self._mouth_line() + .055, .028))
         gap = gauss(y - self._mouth_line(), .010) * (x < h.mouth_half) * smooth(h.mouth[2] - .16, h.mouth[2] - .05, z)
         towards(lip * .35, .3 * gap)
         lash = np.concatenate(h.lashes)
         d = cKDTree(lash[lash[:, 2] < np.median(lash[:, 2]) + .03]).query(p)[0]
         towards(np.array([.16, .09, .08]), (.12 + .4 * self.lash + .4 * kohl) * gauss(d, .014 + .022 * kohl))
         upper = np.concatenate([self._edge(h.lashes[i]) for i in (1, 3)])   # The line under the upper lashes: what makes an eye read from afar
-        towards(np.array([.15, .09, .07]), .72 * gauss(cKDTree(upper).query(p)[0], .013) * smooth(ey - .02, ey + .03, y))
+        towards(np.array([.15, .09, .07]), .62 * gauss(cKDTree(upper).query(p)[0], .011))
         if kohl > .5:
             for s in (1, -1):
                 line = st.spline([(s * (ex + .15), ey - .01), (s * (ex + .27), ey - .015), (s * (ex + .40), ey + .01)], 40)
                 dd = cKDTree(line).query(p[:, :2])[0]
                 towards(np.array([.05, .04, .04]), kohl * gauss(dd, .017) * (z > 0))
         inner = [e + np.array([-np.sign(e[0]) * .165, -.02, .08]) for e in h.eyes]
-        towards(np.array([.70, .33, .30]), .5 * gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .03))
+        towards(np.array([.72, .44, .38]), .28 * gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .025))
         wet = np.clip(edge * .8 + .5 * m["nose"] * gauss(y - h.nose[1], .1) + gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .03), 0, 1)
         return np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4), wet
 
@@ -219,12 +230,14 @@ class Bust:
 
     def _eyes(self, iris, gaze):
         """`gaze` in degrees: to the sitter's left, up"""
+        self.gaze = gaze
         material = st.eye_material(iris)
         r = self.head.eye_radius
         for e in self.head.eyes:
             bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=32, radius=1, location=st.to_blender(e).tolist(),
                                                  rotation=(np.radians(-gaze[1]), 0, np.radians(gaze[0])))
             o = bpy.context.object
+            o.name = "eyeball"
             for q in o.data.vertices:  # The cornea stands out a little
                 d = np.hypot(q.co.x, q.co.z)
                 if q.co.y < 0:
@@ -241,7 +254,7 @@ class Bust:
             root = root[np.argsort(root[:, 0])]
             line = np.array([root[np.abs(root[:, 0] - q) < .03].mean(0) for q in np.linspace(root[2, 0], root[-3, 0], 9) if (np.abs(root[:, 0] - q) < .03).any()])
             if not upper:  # The tear film along the lower lid catches the light
-                st.tube("wet", line + (0, .004, .004), .0075, st.gem("tear", "#d8b8a8"), n=30, sides=8)
+                st.tube("wet", line + (0, .002, .003), .0042, st.gem("tear", "#b98a78"), n=30, sides=8)
             for _ in range(int((130 if upper else 40) * self.lash)):
                 k = rng.integers(0, len(root) - 1)
                 a = root[k] + (root[k + 1] - root[k]) * rng.random()
@@ -380,7 +393,7 @@ class Bust:
         q = p - self.head.centre
         return np.degrees(np.arctan2(q[:, 0], q[:, 2])), p[:, 1] / self.head.crown[1]
 
-    def hairline(self, line, soft=.05):
+    def hairline(self, line, soft=.085):
         """Scalp above the line given as [(turn, height)] for 0..180, both sides"""
         t, y = np.array(sorted(line)).T
 
@@ -430,7 +443,7 @@ class Bust:
                 t = rng.beta(1.1, 1.25)
                 i = int(t * 99)
                 w = width * (1 - .65 * t) * (.7 + .3 * min(1, t * 8))
-                across = rng.normal() * .5
+                across = rng.normal() * .62   # Loose at the edges: a brow is not a bar
                 root = line[i] + np.array([-along[i][1], along[i][0]]) * side * across * w
                 way = along[i] + np.array([0, 1.]) * (.75 * (1 - t) ** 2 - .35 * across)
                 way /= np.linalg.norm(way)
@@ -438,7 +451,7 @@ class Bust:
                 flat = root + way * s * length * rng.uniform(.6, 1.1)
                 q, normal = self.front(flat)
                 paths.append(q + normal * (.004 + .018 * np.sin(np.pi * s * .8)))
-        return st.strands("brows", np.array(paths), radius, st.hair_material(colour, second, share, name="brow"))
+        return st.strands("brows", np.array(paths), radius * .72, st.hair_material(colour, second, share, name="brow"))
 
     # ------------------------------------------------------------ clothes
 

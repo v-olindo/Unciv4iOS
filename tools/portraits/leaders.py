@@ -12,7 +12,7 @@ SITTERS = {}
 def sitter(name, **view):
     """`view`: height of the picture in dm, its centre, turn of the camera; `face`: height of the middle and size of the round crop in dm"""
     def add(f):
-        SITTERS[name] = (f, dict(dict(height=4.3, centre=(0, -.55, -.4), turn=-28.), **view))
+        SITTERS[name] = (f, dict(dict(height=4.3, centre=(0, -.55, -.4), turn=-15.), **view))   # Turned a little, so that the face is almost whole and can meet the eye
         return f
     return add
 
@@ -104,13 +104,14 @@ def sejong():
 
 @sitter("George Washington", centre=(0, -.70, -.4), height=4.6)
 def washington():
-    b = Bust(sex="male", age=60, weight=.58, muscle=.55, skin="#e6b698", lips="#bb7d70", flush=.70, under=(.06, "#141216"), eyes="#66747c", wrinkles=.26, stubble=.10, stubble_colour="#8f949c", lashes=.18,
-             shape={"head-rectangular": .7, "head-square": .55, "head-fat": .12, "nose-greek": .55, "eye-push1": -.3, "eyebrows-trans-forward": .25, "neck-scale-horiz": -.6, "eyebrows-trans": -.6, "eyebrows-angle": -.5, "head-scale-vert": .35, "forehead-scale-vert": .2, "nose-scale-vert": .75, "nose-scale-depth": .35, "nose-hump": .1, "nose-width1": .7, "nose-width2": .6,
-                    "nose-width3": .35, "nose-volume": .45, "nose-point-width": .5, "mouth-scale-horiz": .55, "mouth-upperlip-height": -.5, "mouth-lowerlip-height": -.35, "mouth-philtrum-volume": .7,
-                    "mouth-angles": -.45, "chin-height": .4, "chin-width": .5, "chin-prominent": .2, "chin-bones": .5, "cheek-volume": .2, "neck-double": .2, "eye-eyefold": -.45, "eye-bag": .5, "eye-scale": .18},
+    b = Bust(sex="male", age=60, weight=.64, muscle=.55, skin="#e9bfa5", lips="#b97a6e", flush=.90, rouge=.20, under=(.06, "#141216"), eyes="#5c6a74", wrinkles=.50, weather=.85, stubble=.10, stubble_colour="#8f949c", lashes=.18,
+             fit="George Washington", lids=(.33, .92),
+             shape={"nose-greek": .35, "eye-push1": -.35, "eyebrows-trans-forward": .3, "nose-scale-depth": .3, "nose-hump": .12, "chin-prominent": .25, "neck-double": .3, "eye-bag": .5,
+                    "mouth-philtrum-volume": .5, "nose-volume": .45, "nose-scale-vert": .55, "nose-point": -.2, "nose-width1": .5, "nose-width2": .5, "nose-point-width": .6, "nose-flaring": -.4,
+                    "head-square": .56, "head-fat": .42, "chin-width": .58, "chin-bones": .5, "cheek-volume": .25, "mouth-scale-horiz": .5, "mouth-upperlip-volume": -.2, "chin-jaw-drop": .3, "eyebrows-trans": .55, "neck-scale-horiz": -.6},
              scalp=([(0, .78), (30, .76), (50, .62), (62, .40), (72, .12), (84, -.1), (100, -.1), (140, -.4), (180, -.5)], "#cfc8bd"),
              expression={"mouth-compression": .4, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
-    b.brows("#8f7c68", points=((.10, .125), (.22, .125), (.37, .105), (.50, .04)), width=.034, count=210, second="#d8d2c8", share=.35, radius=.0020)
+    b.brows("#8d8478", points=((.10, .165), (.22, .185), (.37, .170), (.50, .10)), width=.030, count=170, second="#ddd8cf", share=.45, radius=.0019)
     white = st.hair_material("#dedad1", "#b3aca2", .22, rough=.45)
     line = [(0, .76), (18, .75), (34, .66), (46, .56), (56, .36), (64, .10), (72, -.08), (84, -.12), (100, -.1), (140, -.4), (180, -.5)]
     b.grow("scalp", b.hairline(line, .08), 34000, 1.4, lambda p, t, r: np.stack([.30 * np.sign(r[:, 0]) * (1 - 2 * t) + 0 * p[:, 0], .50 - 1.1 * t + 0 * p[:, 0], -1 + 0 * p[:, 0]], 1),
@@ -121,7 +122,7 @@ def washington():
     side = np.sign(side)
     start_turn, start_down = side * (60 + 10 * u + 12 * q), 52 + 48 * u
     ta, td = swept(start_turn, start_down, side * (146 + 18 * q), 74 + 46 * u + 6 * q, k=30)
-    bulge = lambda t, d: .04 + .30 * np.sin(np.clip((np.abs(t) - 62) / 78, 0, 1) * np.pi) ** 1.3 * np.exp(-((d - 104) / 24) ** 2)
+    bulge = lambda t, d: .05 + .38 * np.sin(np.clip((np.abs(t) - 62) / 78, 0, 1) * np.pi) ** 1.3 * np.exp(-((d - 104) / 24) ** 2)
     b.hairdo("sides", ta, td, bulge, white, locks=54, groove=.07, depth=.16, wave=.035, waves=3.2, root=2.6, frizz=.034, radius=.0036)
     # A thinner veil of hair in front, so that the mass grows out of the temple instead of ending in an edge
     m = 5200
@@ -180,7 +181,7 @@ def washington():
 
 @sitter("Montezuma I", centre=(0, -.40, -.4), height=4.4)
 def montezuma():
-    b = Bust(sex="male", age=48, ancestry={"asian": .5, "caucasian": .5}, weight=.45, muscle=.62, skin="#b0754c", lips="#93594a", flush=.45, eyes="#2e1c11", wrinkles=.42, lashes=.2,
+    b = Bust(sex="male", age=48, ancestry={"asian": .5, "caucasian": .5}, weight=.45, muscle=.62, skin="#b0754c", lips="#93594a", flush=.45, eyes="#2e1c11", wrinkles=.42, lashes=.2, lids=(.36, .86),
              shape={"head-oval": .2, "nose-hump": 1., "nose-scale-depth": .6, "head-rectangular": .5, "head-square": .2, "eye-scale": .2, "nose-scale-vert": .35, "nose-point": -.5, "nose-width2": .3, "cheek-bones": .9, "cheek-volume": -.45, "eyebrows-trans": -.4, "mouth-scale-horiz": .2, "mouth-lowerlip-volume": .3, "chin-prominent": .1},
              expression={"mouth-compression": .5, "eyebrows-left-down": .3, "eyebrows-right-down": .3}, gaze=(-20, 1))
     black = st.hair_material("#120d0b", rough=.28)
@@ -294,8 +295,7 @@ def montezuma():
 def catherine():
     b = Bust(sex="female", age=50, weight=.9, muscle=.4, skin="#ecc8b4", lips="#c56a62", flush=.6, eyes="#75868c", wrinkles=.20, rouge=.40, lashes=.35,
              scalp=([(0, .80), (30, .78), (55, .55), (75, .30), (95, .05), (130, -.4), (180, -.6)], "#8f8880"),
-             shape={"head-oval": .3, "head-square": .25, "head-fat": .55, "cheek-volume": .3, "eye-scale": .25, "nose-scale-vert": .45, "nose-width2": .2, "eyebrows-trans": -.3, "mouth-scale-vert": -.1, "nose-scale-depth": .2, "nose-hump": .15, "chin-prominent": .3, "chin-width": .2, "neck-double": .5, "forehead-scale-vert": .2,
-                    "mouth-scale-horiz": .05},
+             fit="Catherine", shape={"head-fat": .55, "cheek-volume": .3, "nose-scale-depth": .2, "chin-prominent": .3, "neck-double": .5},
              expression={"mouth-corner-puller": .35, "mouth-compression": .2}, gaze=(-20, 1))
     b.brows("#6d5a4c", points=((.10, .135), (.22, .165), (.37, .16), (.51, .095)), width=.026, count=260, radius=.0021)
     grey = st.hair_material("#b9b1a8", "#e8e2d8", .35, rough=.42)

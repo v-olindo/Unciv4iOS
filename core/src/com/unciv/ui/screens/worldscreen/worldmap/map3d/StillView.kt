@@ -28,7 +28,7 @@ import kotlin.math.min
  */
 class StillView private constructor(
     private val scene: Map3DScene, private val tileIndex: Int,
-    /** From high up at several tiles, instead of from low down at one. See [project] for how to put things on them. */
+    /** From high up at several tiles and with the borders, instead of from low down at one. See [project] for how to put things on them. */
     private val looksDown: Boolean
 ) : Actor() {
     /** The part of this actor in whose middle the tile should be, in the coordinates of its parent */
@@ -164,7 +164,7 @@ class StillView private constructor(
             )
             buffer.begin()
             try {
-                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = {}, isBare = true)
+                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = {}, isBare = true, hasBorders = looksDown)
             } finally {
                 buffer.end() // Or all that follows would be drawn into it
             }

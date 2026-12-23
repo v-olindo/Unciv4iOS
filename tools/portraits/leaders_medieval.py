@@ -95,9 +95,12 @@ def theodora():
 
 @sitter("Wu Zetian", centre=(0, -.12, -.4), height=4.85)
 def wu():
-    b = Bust(mood="shrewd", sex="female", age=56, ancestry={"asian": 1}, weight=.72, muscle=.4, skin="#e2bd9c", lips="#b3282a", flush=.15, eyes="#22140c", wrinkles=.24, rouge=.45,
-             shape={"head-round": .3, "head-oval": .3, "head-fat": .4, "cheek-volume": .3, "nose-scale-horiz": -.2, "mouth-scale-horiz": -.35, "mouth-upperlip-volume": .3, "chin-width": .1, "eye-eyefold": .1, "neck-double": .2},
-             scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#0f0b0a"), expression={"mouth-compression": .25}, gaze=(-20, 1))
+    b = Bust(sex="female", age=50, ancestry={"asian": 1}, weight=.72, muscle=.4, skin="#dbb492", lips="#b3282a", flush=.30, eyes="#22140c", wrinkles=.20, rouge=.40, weather=.35,
+             lids=(.46, .86),
+             shape={"head-round": .3, "head-oval": .3, "head-fat": .4, "cheek-volume": .3, "nose-scale-horiz": -.2, "mouth-scale-horiz": -.35, "mouth-upperlip-volume": .3, "chin-width": .2, "eye-eyefold": .1, "neck-double": .25,
+                    "forehead-temple": .4, "cheek-bones": .3, "eye-bag": .2, "nose-scale-vert": -.15, "eye-corner1": .3},
+             scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#0f0b0a"),
+             expression={"mouth-compression": .22, "mouth-corner-puller": .10, "eyebrows-left-up": .25, "eyebrows-right-down": .10}, gaze=(-20, 1))
     b.brows("#1a1210", points=((.10, .160), (.22, .197), (.38, .206), (.52, .168)), width=.050, count=620, length=.10, radius=.0025)
     # The painted flower on the brow and dots beside the mouth, as at the Tang court
     red = st.plain("vermilion", "#c0201e", rough=.6)
@@ -162,7 +165,7 @@ def wu():
 @sitter("Oda Nobunaga", centre=(0, -.50, -.4), height=4.3)
 def nobunaga():
     b = Bust(mood="stern", sex="male", age=44, ancestry={"asian": 1}, weight=.28, muscle=.5, skin="#dfb48c", lips="#a5604f", flush=.2, eyes="#20130b", wrinkles=.30,
-             shape={"head-oval": .6, "head-invertedtriangular": .4, "head-scale-vert": .2, "nose-scale-vert": .4, "nose-hump": .45, "nose-scale-depth": .3, "nose-scale-horiz": -.3, "cheek-bones": .4, "cheek-volume": -.4, "eye-scale": -.05},
+             fit=("Oda Nobunaga", .5), shape={"nose-scale-depth": .3, "cheek-volume": -.4},
              scalp=([(0, 1.3), (56, 1.2), (66, .52), (74, .20), (84, -.15), (100, -.1), (140, -.4), (180, -.5)], "#3a3230"),
              expression={"mouth-compression": .4, "eyebrows-left-down": .4, "eyebrows-right-down": .4, "eyebrows-left-extern-up": .4, "eyebrows-right-extern-up": .4}, gaze=(-20, 1))
     black = st.hair_material("#14100e", rough=.25)
@@ -211,7 +214,7 @@ def nobunaga():
 
 @sitter("Suleiman I", centre=(0, -.10, -.4), height=4.9)
 def suleiman():
-    b = Bust(mood="weary", sex="male", age=52, weight=.22, muscle=.45, skin="#cb9a76", lips="#a0604f", flush=.3, eyes="#3a2618", wrinkles=.34,
+    b = Bust(mood="weary", sex="male", age=52, weight=.22, muscle=.45, skin="#cb9a76", lips="#a0604f", flush=.3, eyes="#3a2618", wrinkles=.34, lids=(.40, .88),
              shape={"head-oval": .7, "head-scale-vert": .15, "nose-hump": .9, "nose-scale-depth": .55, "nose-scale-vert": .4, "nose-point": -.6, "nose-scale-horiz": -.2, "cheek-volume": -.4, "cheek-bones": .3, "neck-scale-vert": .3, "chin-width": -.2},
              expression={"mouth-compression": .4}, gaze=(-20, 1))
     brown = st.hair_material("#3a2417", rough=.34)
@@ -328,8 +331,7 @@ def hiawatha():
 @sitter("Kamehameha I", centre=(0, -.28, -.4), height=4.7)
 def kamehameha():
     b = Bust(mood="stern", sex="male", age=58, ancestry={"asian": .5, "african": .5}, weight=.72, muscle=.8, skin="#7a4c31", lips="#6f4034", flush=.2, eyes="#1a0f09", wrinkles=.65,
-             shape={"head-square": .6, "head-rectangular": .3, "nose-scale-horiz": .55, "nose-volume": .4, "nose-nostrils-width": .4, "mouth-lowerlip-volume": .6, "mouth-upperlip-volume": .5, "mouth-scale-horiz": .3, "cheek-bones": .5, "chin-width": .4,
-                    "eye-bag": .5, "neck-scale-horiz": .5},
+             fit="Kamehameha I", shape={"eye-bag": .5, "neck-scale-horiz": .5},
              expression={"mouth-compression": .2, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 1))
     grey = st.hair_material("#5a544e", "#b5aea4", .45, rough=.4)
     b.brows("#3a3430", points=((.08, .109), (.21, .143), (.38, .147), (.54, .084)), width=.05, count=420, second="#9a948a", share=.4)

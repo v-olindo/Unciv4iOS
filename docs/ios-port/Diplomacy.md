@@ -72,6 +72,8 @@ How a leader is shown, first match wins, mods included:
 4. City-states: `ExtraImages/LeaderIcons/City-<type>.jpg`, a painting of the place for each of the five types. Below 110 units, the coin in the city's colours from
    `tools/theme/build_scene.py`: `Theme/City<type>*.png` (temple, lighthouse, market hall, fortress, spires), or `Theme/City*.png` for types a mod adds.
 
+Leaders with `ExtraImages/LeaderAnim/<leader name>.anim` and `.jpg` blink, breathe and change expression: `Leader-animation.md`.
+
 The paintings are made by `tools/portraits/`. `LeaderPortraits` keeps the last three loaded (2.2 MB of texture memory each); the faces stay loaded (0.2 MB each).
 Textures must be loaded in `act()` or a constructor, not in `draw()`: the batch of the UI keeps several textures bound and would show the wrong one.
 
