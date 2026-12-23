@@ -126,6 +126,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val index = grid.indexOf(view)
             val links = ways.links(index)
             add(links)
+            add(view.roadIsPillaged)
             if (links == 0 && isRoad(view)) add(ways.beginning(index))
         }
         if (view.isCityCenter()) {
@@ -697,7 +698,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun isRoad(view: TileView?) = view != null && view.roadStatus != RoadStatus.None
 
     /** What the player knows about roads. Uses the views of the tiles in hand, so only while [anyView] is one of them. */
-    private val ways = Ways(grid, field) { index -> kindOf(viewOf(index)) }
+    private val ways = Ways(grid, field, { viewOf(it)?.roadIsPillaged == true }) { index -> kindOf(viewOf(index)) }
 
     /** The middle of each road and track on a tile */
     private fun lanesThrough(index: Int): List<List<FloatArray>> = ways.strands(index).map { strand -> List(strand.size) { floatArrayOf(strand.x(it), strand.z(it)) } }

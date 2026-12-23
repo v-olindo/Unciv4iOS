@@ -379,6 +379,44 @@ class WorksTest {
     }
 
     @Test
+    fun `bridges lie on both banks`() {
+        var bridges = 0
+        var raised = 0
+        for (seed in 0 until 40) for (isWrapping in listOf(false, true)) network(isWrapping, seed) { grid, field, cities, roads, rails ->
+            val crossings = WorksProbe.crossings(grid, field, cities, roads, rails)
+            for (it in crossings) {
+                val name = "Seed $seed, side ${it.side} of ${it.tile}: deck at ${it.deck}, bank at ${it.bank}"
+                bridges++
+                assertTrue("$name, it hangs too low", it.deck > it.bank)
+                assertTrue("$name, too steep: ${it.steepness}", it.steepness < 0.56f)
+                // It may only end above the bank where that is a river bed or much lower than the other one. Then earth is heaped up to it.
+                if (it.deck > it.bank + 0.05f && it.deck > 0.08f) {
+                    raised++
+                    assertEquals("$name, though it need not", 0.55f, it.steepness, 0.01f)
+                    assertTrue("$name: it ends in the air", it.deck < it.bank + 0.30f)
+                    assertTrue("$name: what leads up to it is a wall, ${it.ramp}", it.ramp < 1.3f)
+                }
+                val other = crossings.first { o -> o.tile == grid.neighbors[it.tile * 6 + it.side] && o.side == (it.side + 3) % 6 }
+                assertEquals("$name, seen from the other side", it.otherDeck, other.deck, 0.001f)
+            }
+        }
+        assertTrue("$bridges bridges, $raised of them raised", bridges > 800 && raised < bridges / 10)
+    }
+
+    @Test
+    fun `nobody gets over a road that is torn up`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val line = ArrayList<Int>().apply { add((0 until grid.size).first { abs(grid.z[it]) < 1f && grid.x[it] > grid.maxX - 3f }) }
+        while (line.size < 6) intArrayOf(3, 2).map { grid.neighbors[line.last() * 6 + it] }.filter { it >= 0 && it !in line }.minByOrNull { abs(grid.z[it]) }!!.let { line.add(it) }
+        val ends = setOf(line.first(), line.last())
+        for (rails in listOf(emptySet(), line.toSet())) {
+            assertTrue(WorksProbe.traffic(grid, field, ends, line.toSet(), rails, 5, listOf(0f)).isNotEmpty())
+            assertTrue(WorksProbe.traffic(grid, field, ends, line.toSet(), rails, 5, listOf(0f), broken = setOf(line[2])).isEmpty())
+        }
+    }
+
+    @Test
     fun `nobody builds on a road`() {
         val grid = map()
         val field = TerrainField(grid)

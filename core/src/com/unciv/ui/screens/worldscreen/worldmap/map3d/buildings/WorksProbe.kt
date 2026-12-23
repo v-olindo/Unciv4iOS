@@ -77,16 +77,37 @@ object WorksProbe {
     /** A piece of road or railway with x, z, the direction and the height of each point, in world coordinates close to its tile */
     class Piece(val tile: Int, val isRail: Boolean, val from: Int, val to: Int, val points: List<List<Float>>)
 
-    private fun ways(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>) =
-        Ways(grid, field) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
+    private fun ways(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, broken: Set<Int> = emptySet()) =
+        Ways(grid, field, broken::contains) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
 
-    fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>): List<Vehicle> {
+    fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>, broken: Set<Int> = emptySet()): List<Vehicle> {
         val traffic = Traffic(grid)
-        traffic.update(ways(grid, field, cities, roads, rails)) { Traffic.Town("NorthEurope", era) }
+        traffic.update(ways(grid, field, cities, roads, rails, broken)) { Traffic.Town("NorthEurope", era) }
         return traffic.all.map { vehicle -> Vehicle(vehicle.isTrain, times.map { time ->
             vehicle.find(vehicle.distance(time))
             if (vehicle.isHidden(time)) null else Triple(vehicle.foundX, vehicle.foundY, vehicle.foundZ)
         }) }
+    }
+
+    /** Every bridge from both of its tiles. For its end on the tile: how high it is and how high the ground there, how steep it is, and the steepest piece of what leads up to it where that is heaped up */
+    class Crossing(val tile: Int, val side: Int, val deck: Float, val bank: Float, val otherDeck: Float, val steepness: Float, val ramp: Float)
+
+    fun crossings(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>): List<Crossing> {
+        val ways = ways(grid, field, cities, roads, rails)
+        val sample = TerrainField.Sample()
+        return (0 until grid.size).flatMap { tile -> (0 until 6).filter { ways.isRail(tile, it) || ways.isRoad(tile, it) }.mapNotNull { side ->
+            val bridge = ways.bridge(tile, side) ?: return@mapNotNull null
+            val share = 0.5f - Ways.BRIDGE / HexGrid3D.SQRT3
+            val x = HexGrid3D.NEIGHBOR_X[side] * share
+            val z = HexGrid3D.NEIGHBOR_Z[side] * share
+            fun land(x: Float, z: Float) = field.surfaceHeight(tile, grid.x[tile] + x, grid.z[tile] + z, sample)
+            var ramp = 0f
+            for (strand in ways.strands(tile)) if (strand.to == side || strand.from == side) for (i in 1 until strand.size) if (!strand.isOnBridge(i) && !strand.isOnBridge(i - 1)) {
+                val isHeaped = (i - 1..i).all { strand.y(it) > land(strand.x(it), strand.z(it)) + 0.03f }
+                if (isHeaped) ramp = maxOf(ramp, kotlin.math.abs(strand.y(i) - strand.y(i - 1)) / kotlin.math.hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1)))
+            }
+            Crossing(tile, side, bridge.near, land(x, z), bridge.far, kotlin.math.abs(bridge.far - bridge.near) / (2 * Ways.BRIDGE), ramp)
+        } }
     }
 
     /** All that is drawn of roads and railways */

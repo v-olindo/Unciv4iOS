@@ -24,7 +24,7 @@ Whatever is inside `if m.fine:` is left out of the version for far away.
 
 ## How true the wonders are
 
-No photographs were used. 30 of the 38 had their proportions compared with published dimensions (December 2026, secondary sources found by web search, which differ by a few per cent among themselves). Where a model is off by more than about 15%, it says so:
+No photographs were used. 31 of the 40 had their proportions compared with published dimensions (December 2026, secondary sources found by web search, which differ by a few per cent among themselves). Where a model is off by more than about 15%, it says so:
 
 | Wonder | Dimensions used | In the model |
 |---|---|---|
@@ -58,5 +58,6 @@ No photographs were used. 30 of the 38 had their proportions compared with publi
 | Sydney Opera House | 183 by 120 m, 67 m high | |
 | CN Tower | 553 m, pods at 346 and 447 m | |
 | United Nations | 87 by 22 by 154 m | |
+| Hubble Space Telescope | shuttle 56 m on end, tank 46.9 by 8.4 m, boosters 45.5 by 3.7 m, orbiter 37.2 m, wings 23.8 m; telescope 13.2 by 4.2 m, wings 12 by 2.5 m | the launch pad, freely arranged, with a copy of the telescope at nearly twice the shuttle's scale |
 
-Composed freely, not to be measured: Terracotta Army, Great Wall, Machu Picchu, Alhambra, Kremlin, Neuschwanstein. Nothing certain is known about the Hanging Gardens and the Great Library.
+Composed freely, not to be measured: Great Firewall (it has no building; a wall of server cabinets before an exchange), Terracotta Army, Great Wall, Machu Picchu, Alhambra, Kremlin, Neuschwanstein. Nothing certain is known about the Hanging Gardens and the Great Library.
