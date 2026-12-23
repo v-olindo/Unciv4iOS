@@ -198,6 +198,8 @@ object MapCamera {
         for (name in names) {
             val x = holder.x + name.x + name.width / 2
             val y = holder.y + name.y + name.height / 2
+            // Half off the screen, no finger gets there
+            if (x < 3f || y < 3f || x > stage.width - 3f || y > stage.height - 3f) continue
             tap(x, y, "name", { _, _ -> "a city" }) { if (it?.isCityCenter() == true) "a city" else "no city but ${it?.position()}" }
         }
         println("TAPS on names of cities: $tapped right, ${wrong.size - wrongOnMap} wrong, $covered on the user interface")
