@@ -15,6 +15,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefab
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.SeaLanes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
@@ -640,13 +641,23 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
             return ids[i]
         }
+        // From high above in steps twice as large
+        for (k in 0 until columns step 2) for (i in 0 until columns step 2) {
+            val right = min(2, columns - i)
+            val a = k * size + i
+            val b = a + size * min(2, columns - k)
+            if (max(max(alphas[a], alphas[a + right]), max(alphas[b], alphas[b + right])) <= 0.02f) continue
+            if (min(min(alphas[a], alphas[a + right]), min(alphas[b], alphas[b + right])) == UNDER_STONES) continue
+            ground.farTriangle(id(a), id(b), id(a + right))
+            ground.farTriangle(id(a + right), id(b), id(b + right))
+        }
         for (k in 0 until columns) for (i in 0 until columns) {
             val a = k * size + i
             val b = a + size
             if (max(max(alphas[a], alphas[a + 1]), max(alphas[b], alphas[b + 1])) <= 0.02f) continue
             if (min(min(alphas[a], alphas[a + 1]), min(alphas[b], alphas[b + 1])) == UNDER_STONES) continue
-            ground.triangle(id(a), id(b), id(a + 1))
-            ground.triangle(id(a + 1), id(b), id(b + 1))
+            ground.nearTriangle(id(a), id(b), id(a + 1))
+            ground.nearTriangle(id(a + 1), id(b), id(b + 1))
         }
     }
 
@@ -902,9 +913,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for (row in 0..1) for (column in 0..3) {
             val a = first + row * 5 + column
-            ground.triangle(a, a + 1, a + 5)
-            ground.triangle(a + 1, a + 6, a + 5)
+            ground.nearTriangle(a, a + 1, a + 5)
+            ground.nearTriangle(a + 1, a + 6, a + 5)
         }
+        ground.farTriangle(first, first + 4, first + 10)
+        ground.farTriangle(first + 4, first + 14, first + 10)
     }
 
     /** Comes in from the country at the back */
@@ -1062,7 +1075,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private const val WALL_SCALE = 1.35f
         private const val HARBOUR_SCALE = 1.25f
         private const val LIGHTHOUSE_SCALE = 1.9f
-        private val HARBOUR_SIDES = intArrayOf(5, 3, 4, 0, 2, 1)
+        private val HARBOUR_SIDES = SeaLanes.QUAY_SIDES
         /** The corners at the front come first: a banner covers those at the back */
         val WONDER_X = floatArrayOf(0.62f, -0.62f, -0.58f, 0.58f)
         val WONDER_Z = floatArrayOf(0.22f, 0.22f, -0.34f, -0.34f)

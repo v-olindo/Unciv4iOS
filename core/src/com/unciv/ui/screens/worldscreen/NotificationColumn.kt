@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -76,6 +75,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     private val announcedAt = IdentityHashMap<Notification, Long>()
     // A Timer, not an Action: actions would keep the screen rendering while they wait
     private val countdown = ScreenTimer({ worldScreen.game.screen === worldScreen }, ::countDown)
+    /** Without the theme's transparency: a see-through icon over the map looks switched off */
+    private val solid get() = BaseScreen.skinStrings.skinConfig.baseColor.cpy().apply { a = 1f }
     private val clock = AnnouncementClock((secondsAnnounced * 1000).toLong())
 
     init {
@@ -202,7 +203,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         if (newestFirst.size > shown) {
             add()
             val more = "+${(newestFirst.size - shown).tr()}".toLabel(fontSize = 18, alignment = Align.center)
-                .surroundWithCircle(circleSize, false, BaseScreen.skinStrings.skinConfig.baseColor)
+                .surroundWithCircle(circleSize, false, solid)
             more.touchable = Touchable.enabled
             more.onClick { worldScreen.openEmpireOverview(EmpireOverviewCategories.Notifications) }
             add(more).size(rowHeight).right().row()
@@ -235,7 +236,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         // Unit icons come tinted for the light discs of the classic list, not for this dark one
         if (icon is Image && icon.color == ImageGetter.CHARCOAL) icon.color = Color.WHITE
         val button = Table()
-        button.add(icon.surroundWithCircle(circleSize, false, BaseScreen.skinStrings.skinConfig.baseColor))
+        button.add(icon.surroundWithCircle(circleSize, false, solid))
         button.touchable = Touchable.enabled
         button.addListener(object : ActorGestureListener() {
             private var dragged = 0f
@@ -280,14 +281,4 @@ fun Actor.moveJustBelow(other: Actor) {
     if (parent !== group || zIndex == other.zIndex - 1) return
     // Not addActorBefore: it leaves an actor where it is when the group already holds it
     zIndex = if (zIndex < other.zIndex) other.zIndex - 1 else other.zIndex
-}
-
-/** How much of a city's name plate is left to see, given the map's [buttons]: it dims where one hides a fair
- *  part of it. A sliver of overlap leaves it as it is. */
-fun plateAlpha(plate: Rectangle, buttons: List<Rectangle>): Float {
-    val common = Rectangle()
-    val isHidden = buttons.any {
-        Intersector.intersectRectangles(plate, it, common) && common.width * common.height > 0.15f * plate.width * plate.height
-    }
-    return if (isHidden) 0.35f else 1f
 }

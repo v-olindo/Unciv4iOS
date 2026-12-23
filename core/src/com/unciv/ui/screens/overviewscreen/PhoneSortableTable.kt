@@ -127,7 +127,9 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
             if (i == 0) corner.add(cell).size(widths[0], headerHeight)
             else header.add(cell).size(widths[i], headerHeight)
         }
+        val pinnedIndex = if (pinned == null || items.size <= fewRows) -1 else items.indexOf(pinned)
         for ((index, row) in rows.withIndex()) {
+            if (index == pinnedIndex) continue // it is on top already
             for ((i, actor) in row.withIndex()) {
                 val cell = dataCell(actor, columns[i], items[index])
                 if (i == 0) firstColumn.add(cell).size(widths[0], heights[index])
@@ -154,16 +156,15 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
         addSeparator(BaseScreen.skinStrings.getNamedColor("brass-600", Color.GRAY))
         var pinnedHeight = 0f
         // Not where it is on top anyway, or where everything fits
-        val index = if (pinned == null || items.size <= fewRows) -1 else items.indexOf(pinned)
+        val index = pinnedIndex
         if (index >= 0) {
-            // It stays on screen, so it must stay small: what is taller than that is left to the row below
-            pinnedHeight = heights[index].coerceAtMost(rowHeight * 1.5f)
+            // It stays on screen, so it must stay small
+            pinnedHeight = heights[index].coerceAtMost(rowHeight * 2.5f)
             pinnedRow.clearChildren()
             val first = Table()
             // Actors of their own: an actor can only be in one place
             for ((i, column) in columns.withIndex()) {
                 val actor = column.getEntryActor(items[index], iconSize, actionContext)
-                    ?.takeIf { heightOf(it) <= pinnedHeight }
                 val cell = dataCell(actor, column, items[index])
                 if (i == 0) first.add(cell).size(widths[0], pinnedHeight)
                 else pinnedRow.add(cell).size(widths[i], pinnedHeight)

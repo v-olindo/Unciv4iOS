@@ -1,9 +1,13 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Armies
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Armies.Member
 import org.junit.Assert.assertArrayEquals
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.bannerTouch
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,5 +34,16 @@ class FarViewTest {
     fun `groups grow on the way out, but not with every small step`() {
         assertTrue(Armies.reachAt(0.3f) > Armies.reachAt(0.5f))
         assertEquals(Armies.reachAt(0.500f), Armies.reachAt(0.501f), 0f)
+    }
+
+    @Test
+    fun `a tap on bare ground passes through the banners, near, halfway and from afar`() {
+        val banner = Actor().apply { setBounds(100f, 100f, 80f, 20f) }
+        val layer = Group().apply { setSize(800f, 400f); addActor(banner) }
+        for (farness in listOf(0f, 0.3f, 0.49f, 0.5f, 0.7f, 1f)) {
+            layer.touchable = bannerTouch(farness)
+            assertNull("bare ground at $farness", layer.hit(400f, 200f, true))
+            assertEquals("a banner at $farness", if (farness < 0.5f) banner else null, layer.hit(140f, 110f, true))
+        }
     }
 }

@@ -17,7 +17,7 @@ import kotlin.math.sqrt
  *  them ([TerrainField.needsAllPoints]), elsewhere every other point except along the edge, so that neighbours meet without gaps.
  *
  *  @param detail Must be even for the coarse indices to reach the corners
- *  @param isPlain Only has the indices for the full lattice. For chunks that are never seen from near. */
+ *  @param isPlain Only has the mixture. For chunks that are never seen from near. */
 internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val field: TerrainField, private val detail: Int, val isPlain: Boolean = false) {
     val verticesPerTile = 3 * detail * detail + 3 * detail + 1
     val indicesPerTile = 6 * detail * detail * 3
@@ -41,7 +41,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             val before = writer.vertexCount
             for (tile in tiles) if (field.groundOf(tile) == ground) {
                 writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
-                isDetailed.add(field.needsAllPoints(tile))
+                isDetailed.add(if (isPlain) field.needsAllPointsFromAfar(tile) else field.needsAllPoints(tile))
                 yield(null)
             }
             // What lies beyond the map's edge can be anything
@@ -53,13 +53,13 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         }
         yield(null)
         val count = writer.vertexCount / verticesPerTile
-        for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
+        if (!isPlain) for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
         if (!isPlain) for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)
         val mixedStart = IntArray(hexagons.size + 1)
         var next = 0
         for (kind in hexagons.indices) {
             mixedStart[kind] = writer.indexCount
-            if (!isPlain) repeat(hexagons[kind]) {
+            repeat(hexagons[kind]) {
                 if (isDetailed[next]) writeIndices(writer, next * verticesPerTile, 1) else writeGentleIndices(writer, next * verticesPerTile)
                 next++
             }

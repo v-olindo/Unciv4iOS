@@ -25,7 +25,8 @@ G
 cd "$ROOT"
 # A saved game instead of a description, for instance from LateGameMaker
 MAKE=(:tests:test --tests '*ShowcaseMaker*' --rerun)
-if [ "$(head -c 1 "$SPEC")" = "{" ]; then MAKE=(); mkdir -p android/assets/SaveFiles; cp "$SPEC" android/assets/SaveFiles/Autosave; fi
+# (compressed or not)
+if ! grep -qa "^size " "$SPEC"; then MAKE=(); mkdir -p android/assets/SaveFiles; cp "$SPEC" android/assets/SaveFiles/Autosave; fi
 SHOWCASE_SPEC="$SPEC" SHOWCASE_OUT="$ROOT/android/assets/SaveFiles/Autosave" CAMERA_CP="$WORK/cp" \
     ./gradlew -q --no-configuration-cache -I "$WORK/cp.gradle" :desktop:cameraClasspath :tests:cameraClasspath "${MAKE[@]}" >"$WORK/log" 2>&1 || { grep -v "^Picked up" "$WORK/log"; exit 1; }
 python3 - "$ROOT/android/assets/GameSettings.json" $W $H <<'P'
@@ -39,4 +40,4 @@ Xvfb "$D" -screen 0 "${W}x${H}x24" >/dev/null 2>&1 & XVFB=$!
 sleep 1
 cd android/assets
 DISPLAY="$D" timeout "${CAMERA_TIMEOUT:-300}" java -cp "$(cat "$WORK/cp-tests"):$(cat "$WORK/cp-desktop")" -Dunciv.safeInsets="$((59 * SCALE)),0,$((59 * SCALE)),$((21 * SCALE))" -Dunciv.simulateMobile=true \
-    com.unciv.ui.screens.worldscreen.map3d.MapCamera "$ORDERS" 2>&1 | grep -E "^TIME|Exception|Error|at com.unciv" || true
+    com.unciv.ui.screens.worldscreen.map3d.MapCamera "$ORDERS" 2>&1 | grep -E "^TIME|^TAPS|Exception|Error|at com.unciv" || true

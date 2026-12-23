@@ -17,4 +17,15 @@ class ReplayHoldTest {
         assertFalse(hold.isHolding(false, 12_000))
         assertTrue(hold.isHolding(true, 13_000))
     }
+
+    @Test
+    fun manyFightsMayTakeLongerThanOne() {
+        val hold = ReplayHold(10_000)
+        assertTrue(hold.isHolding(true, 0, step = 1))
+        assertTrue(hold.isHolding(true, 8_000, step = 2))
+        assertTrue(hold.isHolding(true, 16_000, step = 2))
+        assertTrue(hold.isHolding(true, 17_000, step = 3))
+        // Stuck in the third
+        assertFalse(hold.isHolding(true, 27_000, step = 3))
+    }
 }

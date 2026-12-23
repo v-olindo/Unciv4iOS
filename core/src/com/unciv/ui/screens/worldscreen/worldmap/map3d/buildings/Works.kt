@@ -27,6 +27,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     var improvementOf: (tile: Int) -> String? = { null }
     /** Places on the roads through this tile */
     var roads: List<FloatArray> = emptyList()
+    /** Places on roads that a track can lead to: not on railways, nor inside of hills */
+    var approaches: List<FloatArray> = emptyList()
     /** Where the way from here to the rest of the world leaves the tile, if there is one */
     var wayOut: FloatArray? = null
     /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
@@ -227,7 +229,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     /** Trodden path from a yard to the nearest road or neighbour */
     fun track(fromX: Float, fromZ: Float) {
-        val end = roads.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) } ?: wayOut ?: return
+        val end = approaches.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) } ?: wayOut ?: return
         val length = hypot(end[0] - fromX, end[1] - fromZ)
         if (length < 0.15f) return
         val bend = site.between(-0.16f, 0.16f) * length
@@ -235,7 +237,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             val t = it / 6f
             val sway = 4 * t * (1 - t) * bend
             floatArrayOf(mix(fromX, end[0], t) - (end[1] - fromZ) / length * sway, mix(fromZ, end[1], t) + (end[0] - fromX) / length * sway)
-        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (roads.isEmpty()) 0f else 0.9f, isBeaten = true)
+        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (approaches.isEmpty()) 0f else 0.9f, isBeaten = true)
     }
 
     /** @param isPlaced Others keep away from it */
@@ -432,8 +434,13 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         for (row in 0 until columns) for (column in 0 until columns) {
             val at = row * (columns + 1) + column
             val a = first + at
-            if (isSeen[at] || isSeen[at + columns + 1] || isSeen[at + 1]) ground.triangle(a, a + columns + 1, a + 1)
-            if (isSeen[at + 1] || isSeen[at + columns + 1] || isSeen[at + columns + 2]) ground.triangle(a + 1, a + columns + 1, a + columns + 2)
+            if (isSeen[at] || isSeen[at + columns + 1] || isSeen[at + 1]) ground.nearTriangle(a, a + columns + 1, a + 1)
+            if (isSeen[at + 1] || isSeen[at + columns + 1] || isSeen[at + columns + 2]) ground.nearTriangle(a + 1, a + columns + 1, a + columns + 2)
+            if (row % 2 != 0 || column % 2 != 0) continue
+            // From high above in steps twice as large
+            val down = 2 * (columns + 1)
+            if (isSeen[at] || isSeen[at + down] || isSeen[at + 2]) ground.farTriangle(a, a + down, a + 2)
+            if (isSeen[at + 2] || isSeen[at + down] || isSeen[at + down + 2]) ground.farTriangle(a + 2, a + down, a + down + 2)
         }
     }
 
@@ -450,6 +457,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val s = sin(turn)
         val shift = random.nextFloat()
         val repeats = GroundBatch.repeatsPerUnit(depth / rows)
+        var first = -1
         for (row in 0 until rows) {
             var before = -1
             for (column in 0..columns) {
@@ -458,12 +466,14 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 val near = corner((0.5f - row / rows.toFloat()) * depth, 0f)
                 corner((0.5f - (row + 1f) / rows) * depth, 1f)
                 if (before >= 0) {
-                    ground.triangle(before, near, before + 1)
-                    ground.triangle(near, near + 1, before + 1)
+                    ground.nearTriangle(before, near, before + 1)
+                    ground.nearTriangle(near, near + 1, before + 1)
                 }
+                if (first < 0) first = near
                 before = near
             }
         }
+        ground.farStrip(first, columns, rows, if (site.field.isHill(site.tile)) 1 else columns)
     }
 
     //endregion
@@ -476,9 +486,11 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
         // A late country has mines on every other hill. If all of them were pits, it would look like the moon.
         val wish = UNDERGROUND[resource] ?: if (resource != null) 0 else kind
-        if (era >= 6 && !isBrine) when (if (wish == 0 && isTooSteep()) 1 + (site.tile and 1) else wish) {
+        if (era >= 6 && !isBrine) when (wish) {
             1 -> return underground("colliery", 1.7f, own)
             2 -> return underground("drift", 1.75f, own)
+            // No room for a pit: an older one with a red headframe, which is still something else than those beside it
+            else -> if (isTooSteep()) return underground("headframe", 1.8f, own)
         }
         // Before, some still work as their fathers did
         val name = if (isBrine) "brine" else if (era in 4..5 && resource == null && kind == 0) "mine@${era - 1}" else "mine"
@@ -513,7 +525,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** What is dug out leaves through a shaft, and the hill keeps its grass */
     private fun underground(name: String, scale: Float, own: Tints) {
         yard(0f, -0.04f, 0.36f, "dirt", DUST.shade(0.90f))
-        put(name, 0f, -0.14f, scale, site.between(-0.4f, 0.4f), own)
+        put(name, 0f, -0.14f, scale * site.between(0.92f, 1.06f), site.between(-0.4f, 0.4f), own)
         track(0f, 0.12f)
     }
 
@@ -529,7 +541,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     private fun quarry(resource: String?) {
-        val stone = if (resource == "Marble") Paint(0.84f, 0.82f, 0.79f) else Paint(0.76f, 0.67f, 0.55f)
+        val stone = if (resource == "Marble") Paint(0.88f, 0.86f, 0.83f) else Paint(0.84f, 0.79f, 0.70f)
         yard(0f, 0f, 0.56f, "spoil", stone.shade(1.12f))
         put("quarry", 0f, -0.18f, 1.75f, site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
         track(0f, 0.24f)
@@ -541,10 +553,11 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         yard(0f, -0.10f, 0.40f, "dirt", DUST.shade(0.86f))
         val side = if (site.chance(0.5f)) 1f else -1f
         // The later ones have their logs in the yard
-        put("sawmill", if (era < 6) -0.12f * side else 0f, if (era < 6) -0.32f else -0.24f, 1.7f, 0.1f * side)
-        if (era < 6) put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
+        val isWhole = era !in 2..5
+        put("sawmill", if (isWhole) 0f else -0.12f * side, if (isWhole) -0.24f else -0.32f, 1.7f, 0.1f * side)
+        if (!isWhole) put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
         put("harvester", -0.36f * side, 0.06f, 1.4f, if (side > 0) -0.4f else 2.8f)
-        if (era in 1..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
+        if (era in 2..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
         site.scatter(5, 0.34f, 0.62f) { x, z -> if (taken.none { it.touches(x, z, 0.06f) }) put("stumps", x, z, 1.35f, site.angle(), isSmall = true) }
         track(0f, -0.02f)
         if (isBusy) walk(0.30f * side, -0.04f, -0.10f * side, -0.06f)
@@ -552,13 +565,17 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     private fun camp() {
         yard(0f, -0.16f, 0.32f, "dirt", DUST.shade(0.90f))
-        if (model("lodge").name.contains('@')) put("lodge", if (era < 6) -0.12f else 0f, if (era < 6) -0.32f else -0.24f, 1.7f, 0.2f)
+        val name = model("lodge").name
+        // All in one, but for the tents of some cultures and the huts and lodges of later times
+        val isWhole = era >= 6 || name == "works/lodge"
+        if (isWhole) put("lodge", 0f, -0.24f, 1.7f, 0f)
+        else if (name.contains('@')) put("lodge", -0.12f, -0.32f, 1.7f, 0.2f)
         else {
             put("lodge", -0.32f, -0.28f, 1.4f, 0.5f)
             put("lodge", 0.00f, -0.42f, 1.5f, 0f)
             put("lodge", 0.30f, -0.30f, 1.3f, -0.5f)
         }
-        if (era < 6) put("racks", 0.04f, -0.10f, 1.6f)
+        if (!isWhole) put("racks", 0.04f, -0.10f, 1.6f)
         val fire = aside
         put("logs", 0.40f, -0.10f, 0.9f, 0.8f, isSmall = true)
         track(0f, -0.06f)
@@ -665,7 +682,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (era < 2 && culture in CHURCHGOERS) yard(0f, -0.20f, 0.34f, "dirt", DUST) else yard(0f, -0.20f, 0.36f, "paving", Paint(1f, 0.96f, 0.88f))
         if (culture == "SouthAsia") put("holy", 0f, -0.20f, 1.75f)
         // Their temples are churches, which came later: before that a ring of stones
-        else if (era < 2 && culture in CHURCHGOERS) place(Prefabs["works/landmark"]!!, 0f, -0.22f, 1.75f, 0f, tints)
+        else if (era < 2 && culture in CHURCHGOERS) put("grove", 0f, -0.22f, 1.75f)
         // The churches of the east keep their domes until the Atomic era
         else if (culture in CHURCHGOERS && era >= (if (culture == "EastEurope") 6 else 3)) put("chapel", 0f, -0.22f, if (era >= 6) 1.75f else 1.9f)
         else place(CulturalModels(culture, era)["temple"]!!, 0f, -0.26f, 1.9f, 0f, tints)

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.ui.components.widgets.FitAndZoom
 import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -79,7 +80,11 @@ class VictoryScreenReplay(
         header.add(slider).width(sliderWidth)
         header.add(playPauseButton).minWidth(80f)
 
-        add(replayMap).pad(10f)
+        // All of it on the page, whatever the size of the map: pinch to look closer
+        // The page has no height of its own before it is shown: what the screen leaves below the tabs and the
+        // slider and above the bar, which holds more when the game is over or the screen is upright
+        val around = if (stage.height > stage.width) 470f else 310f
+        add(FitAndZoom(replayMap)).width(stage.width - 20f).height((stage.height - around).coerceAtLeast(200f)).pad(10f)
     }
 
     private fun togglePause() {

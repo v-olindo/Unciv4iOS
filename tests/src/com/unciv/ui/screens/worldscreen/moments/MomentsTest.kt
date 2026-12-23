@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.moments
 
+import com.unciv.logic.civilization.diplomacy.WarForecast
+import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
 import com.unciv.UncivGame
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.AlertType
@@ -306,4 +308,39 @@ class MomentsTest {
     fun theLossOfACityComesBeforeLesserNews() = assertEquals(
         listOf(MomentKind.CityLost, MomentKind.WarDeclared, MomentKind.GreatPersonBorn),
         kinds(Moment(MomentKind.GreatPersonBorn, "a"), Moment(MomentKind.WarDeclared, "b"), Moment(MomentKind.CityLost, "c")))
+
+    /** The card and the forecast before declaring must name the same ones: the target's pact partners send no alert */
+    @Test
+    fun theWarCardNamesEveryoneTheForecastDid() {
+        val target = testGame.addCiv()
+        val partner = testGame.addCiv()
+        val cityState = testGame.addCiv(cityStateType = "Militaristic")
+        for ((index, other) in listOf(target, partner, cityState).withIndex()) testGame.addCity(other, testGame.getTile(index * 2 - 2, 3))
+        civ.diplomacyFunctions.makeCivilizationsMeet(target)
+        target.diplomacyFunctions.makeCivilizationsMeet(partner)
+        cityState.diplomacyFunctions.makeCivilizationsMeet(target)
+        cityState.getDiplomacyManager(target)!!.setInfluence(80f)
+        target.getDiplomacyManager(partner)!!.diplomaticStatus = DiplomaticStatus.DefensivePact
+        partner.getDiplomacyManager(target)!!.diplomaticStatus = DiplomaticStatus.DefensivePact
+        Moments.collect(civ, tracker) // what was before
+
+        val forecast = WarForecast.of(civ, target)
+        civ.getDiplomacyManager(target)!!.declareWar()
+        val card = Moments.collect(civ, tracker).single { it.kind == MomentKind.WarDeclared }
+
+        val named = (listOf(card.subject) + card.others).toSet()
+        assertEquals((forecast.against + target).map { it.civID }.toSet(), named)
+        assertEquals("Partner and city-state are among them", 3, named.size)
+        assertEquals("We started it", 1, card.number)
+    }
+
+    @Test
+    fun ourOwnWarWithNobodyJoiningNeedsNoCard() {
+        val target = testGame.addCiv()
+        testGame.addCity(target, testGame.getTile(3, 0))
+        civ.diplomacyFunctions.makeCivilizationsMeet(target)
+        Moments.collect(civ, tracker)
+        civ.getDiplomacyManager(target)!!.declareWar()
+        assertTrue(Moments.collect(civ, tracker).none { it.kind == MomentKind.WarDeclared })
+    }
 }

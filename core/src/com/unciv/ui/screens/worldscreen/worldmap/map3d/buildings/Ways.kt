@@ -141,7 +141,19 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     /** Two tunnels that end shortly before and begin again shortly behind the edge of a tile are one */
     private fun join(tile: Int, planned: List<Strand>) = planned.map { strand ->
         var points = strand.points
-        for (side in intArrayOf(strand.from, strand.to)) {
+        for (side in intArrayOf(strand.from, strand.to)) if (side >= 0) {
+            // Ways that leave a tunnel over the same side share its mouth: it is where the first of them comes out
+            fun open(of: Strand): Int {
+                val order = if (of.from == side) 0 until of.size else of.size - 1 downTo 0
+                return order.indexOfFirst { of.isInTunnel(it) }
+            }
+            val open = open(strand)
+            val most = planned.filter { it !== strand && it.isRail == strand.isRail && (it.from == side || it.to == side) }.maxOfOrNull(::open) ?: -1
+            if (open in 1 until most && most - open < 7) {
+                if (points === strand.points) points = points.copyOf()
+                for (i in open until most) (if (strand.from == side) i else strand.size - 1 - i).let { if (points[it * STRIDE + 5] == TUNNELLED) points[it * STRIDE + 5] = 0f }
+                continue
+            }
             val there = if (side < 0 || field.hasRiverOn(tile, side)) -1 else beside(tile, side)
             if (there < 0 || kind(there) == WayKind.None || kind(there) == WayKind.City) continue
             // At a junction all of them, or the cut for one would open the tunnel of another
@@ -522,7 +534,22 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             })
         }
         if (found.isEmpty()) found.add(besideSummit(tile, relief))
+        // Where the only road leads to a railway that is under the ground there, it would end somewhere on the slope: it stops at the edge, and tracks go on
+        if (rails.isNotEmpty() && roads.size == 1 && !field.hasRiverOn(tile, roads[0])) found.removeAll { road ->
+            if (road.isRail) return@removeAll false
+            fun away(rail: Strand, i: Int) = hypot(rail.x(i) - road.x(0), rail.z(i) - road.z(0))
+            val tracks = found.filter { it.isRail }
+            val nearest = tracks.minByOrNull { rail -> (0 until rail.size).minOf { away(rail, it) } }!!
+            nearest.isInTunnel((0 until nearest.size).minByOrNull { away(nearest, it) }!!) && tracks.none { rail -> (0 until rail.size).any { !rail.isInTunnel(it) && away(rail, it) < REACHED } }
+        }
         return found
+    }
+
+    /** Whether a way that leaves a tile over one side is drawn on the next one too */
+    fun goesOn(tile: Int, side: Int): Boolean {
+        val there = beside(tile, side)
+        if (there < 0 || kind(there) == WayKind.City || !isHilly(there)) return true
+        return strands(there).any { it.from == (side + 3) % 6 || it.to == (side + 3) % 6 }
     }
 
     /** The point of a way that is nearest to another, and how high that is there, if they touch */
@@ -809,6 +836,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         private const val CITY_EDGE = 0.45f
         /** Between two tunnels */
         private const val SHORTEST_GAP = 0.6f
+        /** So near to a track a road has arrived at it */
+        private const val REACHED = 0.34f
         /** Deep enough for a train not to be seen */
         private const val COVERED = 0.12f
         private const val HALF_STEPS = 12

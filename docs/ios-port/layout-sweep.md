@@ -361,6 +361,22 @@ Before pictures are in `screenshots/playtest11/`, after pictures in `screenshots
 | Android and mouse wording; old repository link | reworded or hidden on phones; links to this repository |
 | Pinned Politics row as tall as the screen late in a game | capped, tall cells stay empty there |
 
+## Playtest 12
+
+Before pictures are in `screenshots/playtest12/`, after pictures in `screenshots/playtest12-fixes/`.
+
+| Problem | Fix |
+|---|---|
+| A unit on a city tile under the notification column | the row of units wraps beside the column |
+| An enlarged and shrunk minimap over the turn button | the screen places it again after a resize |
+| The war question ran off both edges | it wraps; "This means war" is set apart below "Very well" and takes no tap for 0.8 s |
+| Politics rows as tall as the screen, own row twice | phones show a count and a few icons per kind of relation; upright only civilization, score and relations, so nothing is cut; the pinned row is not repeated |
+| Replay map of a Huge map cut off | all of it fits, pinch and drag to look closer (`FitAndZoom`) |
+| Dimmed plates hard to read | on the 3D map a plate slides clear of the buttons, the unit card's close button, other plates and the top bar, with a line back towards its city (`plateShift`); with no room within reach it stays. The 2D map still dims |
+| Nuke card too large, list cut without a hint | a few lines and "n more"; it takes the unit card's place, the unit actions ride on top of it |
+| Action buttons shifting between units | fortify and sleep share one fixed place beside Skip, so only the first place is ever commonly empty |
+| Small ones | notification dropdown on its own row upright; chart lines in the lighter nation color; "X: thinking..."; Demographics and Rankings show the same figure (end of last turn, live once the game is over) |
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

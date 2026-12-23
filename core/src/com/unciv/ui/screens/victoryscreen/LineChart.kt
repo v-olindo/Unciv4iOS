@@ -303,7 +303,8 @@ class LineChart(
                     )
                 }
             }
-            var civLineColor = if (useActualColor(civ)) civ.nation.getOuterColor() else Color.DARK_GRAY
+            // The lighter of its two colors: navy lines vanish on this background
+            var civLineColor = if (useActualColor(civ)) readable(civ.nation.getOuterColor(), civ.nation.getInnerColor()) else Color.DARK_GRAY
             val isMarked = civ == selectedCiv || civ == viewingCiv
             if (isCrowded && !isMarked) civLineColor = civLineColor.cpy().apply { a = 0.55f }
             val lineWidth = if (civ == viewingCiv) chartLineWidth * 2 else chartLineWidth
@@ -352,7 +353,7 @@ class LineChart(
         linesMaxX: Float, minY: Float, maxY: Float
     ) {
         val civs = names.keys.filter { it in lineEnds }.sortedBy { lineEnds[it]!!.second }
-        val ys = spreadApart(civs.map { lineEnds[it]!!.second }, 18f, minY, maxY)
+        val ys = spreadApart(civs.map { lineEnds[it]!!.second }, 18f, minY + 12f, maxY)
         val x = linesMaxX + endLabelGap
         endLabels = civs.zip(ys)
         for ((civ, y) in endLabels) {

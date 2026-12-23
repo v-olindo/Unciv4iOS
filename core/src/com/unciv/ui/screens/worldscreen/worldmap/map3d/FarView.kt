@@ -24,6 +24,10 @@ import kotlin.math.sqrt
  *  The map seen from so far away that soldiers would be specks: who owns what, where the cities are and where armies gather.
  */
 
+/** For the layer with the banners of cities, which covers all of the map: the banners themselves can be touched while they are there, but never what is
+ *  between them, or no tap would reach the ground. @param farness 0 near, 1 from afar, where the names are found by [FarLabels.cityAt] */
+fun bannerTouch(farness: Float): Touchable = if (farness < 0.5f) Touchable.childrenOnly else Touchable.disabled
+
 /** Units of a nation close to each other, shown as one badge with their number */
 object Armies {
     /** @param rank Who speaks for the group: the highest does
@@ -246,11 +250,11 @@ internal class FarLabels : Group() {
         armySize[armyCount++] = size
     }
 
-    /** Tile of the city whose name or mark is under this point, or -1 */
-    fun cityAt(x: Float, y: Float): Int {
+    /** Tile of the city whose name or mark is under this point, or -1. @param isExact Only the plate itself, without the room for the finger around it */
+    fun cityAt(x: Float, y: Float, isExact: Boolean = false): Int {
         for (i in inView.indices) {
             val city = inView[i]
-            val isHit = if (city.isShown) city.bounds.let { x > it.x - 6f && x < it.x + it.width + 6f && y > it.y - 8f && y < it.y + it.height + 8f }
+            val isHit = if (isExact) city.isShown && city.bounds.contains(x, y) else if (city.isShown) city.bounds.let { x > it.x - 6f && x < it.x + it.width + 6f && y > it.y - 8f && y < it.y + it.height + 8f }
                 else Vector2.dst2(x, y, city.at.x, city.at.y) < 15f * 15f
             if (isHit) return inViewTiles[i]
         }

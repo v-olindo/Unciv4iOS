@@ -16,7 +16,9 @@ class ActionSlots(
     /** Irreversible actions, shown apart */
     val destructive: List<UnitAction>
 ) {
-    enum class Slot { Signature, Orders, Fortify, Sleep, Skip }
+    /** [Rest] is fortifying for those who fight and sleeping for the others: one place for both, always beside Skip.
+     *  Only the first slot is often empty, so a gap is at the far end. */
+    enum class Slot { Signature, Orders, Rest, Skip }
 
     operator fun get(slot: Slot) = slots[slot.ordinal]
 
@@ -49,8 +51,7 @@ class ActionSlots(
             val slots = listOf(
                 first(signature).firstOrNull { it.action != null } ?: first(signature).firstOrNull(),
                 first(orders).firstOrNull(),
-                preferred(fortify),
-                preferred(sleep),
+                preferred(fortify) ?: preferred(sleep),
                 first(listOf(UnitActionType.Skip)).firstOrNull()
             )
             return ActionSlots(slots, routine.filter { action -> slots.none { it === action } }, destructive)

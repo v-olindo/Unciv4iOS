@@ -12,7 +12,7 @@ What farms, mines, pastures and all other works look like on the 3D map, by era 
 - **Pastures:** up to four animals walk inside their paddocks (`Herd.paddocks`), the others are part of the scenery.
 - **Economy:** smaller patches of bare ground, half the trees, fewer animals, no tint on grazed land.
 - **Moving parts** (`Movers.kt`): sails of mills, the wheel of wind pumps and the beams of pump jacks. They turn only in frames that are drawn anyway, never ask for one, and stand still from afar, in Economy and when pillaged. [Mills](screenshots/3d-improvements/gif/mills.gif), [pump jacks](screenshots/3d-improvements/gif/pump-jacks.gif).
-- Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai), `life.py` (what moves, building sites) `trades.py` (the rest) and `late.py` (what changes again from the Atomic era on), written by `build_works.py` into `Models3D/Works.bin`.
+- Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai), `life.py` (what moves, building sites) `trades.py` (the rest) `late.py` (what changes again from the Atomic era on), `early.py` (what was too small in the first eras) and `ships.py`, written by `build_works.py` into `Models3D/Works.bin`.
 
 ## Life on the land
 
@@ -45,9 +45,19 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 - **Torn up by enemies** ([before and after](screenshots/3d-improvements/bridges-torn-before-after.jpg)): holes in the road or track with craters, bent rails and loose sleepers, or stones and a broken cart, slabs of asphalt from the Modern era. Nothing drives on a route that leads over such a tile.
 - **Hills** ([before and after](screenshots/3d-improvements/hills-before-after.jpg), [train in a tunnel](screenshots/3d-improvements/gif/train-tunnel.gif)): `Ways.detours` compares about a hundred ways through a hill tile and takes the one with the least to dig that keeps 0.32 away from the top. Roads rise at most 0.30 per unit, railways 0.16. All meet the edge in its middle; where the top is right beside it, they pass in a cut at least 0.16 below it. Ancient roads have no hairpins: a tile has room for one bend around a hill, not for two above each other. ([Refined, and in desert, snow and with cities on hills](screenshots/3d-improvements/hills-refined.jpg), [tunnel under a ridge](screenshots/3d-improvements/gif/train-ridge-tunnel.gif).)
 - **Earthworks:** the ground itself changes. `TerrainField.groundworks` is asked at the end of every sample on tiles near such a way; `Earthworks` levels the bed, cuts at 1.45 and heaps up at 1.0 per unit, and colours what is fresh. Steeper cuts would stand at the angle of the sun and get ragged shadows. `nudge` moves the points of the ground mesh sideways onto the foot and the rim of a cut, so these are clean lines without more points. A tile is planned when its ground is built, and routes of vehicles in slices of 3 ms, so large maps do not stop for it. Planning uses `naturalHeight`, the land before that.
+- **Lines** on asphalt fade out where they would be thinner than a pixel (`u_asphalt`): seen in full from 60 pixels per unit, gone at 32.
+- **Roads that meet a tunnel:** where the only road into a hill could reach nothing but a railway under the ground, it stops at the edge of the hill (`Ways.goesOn`). Tracks of improvements lead to roads only, not to rails or into a hill.
 - **Mountains** ([picture](screenshots/3d-improvements/roads-over-mountains.jpg)), where a ruleset allows it: a road goes around the foot, or through if there is no room; a railway goes through.
-- **Tunnels:** a railway goes under a ridge between two hills if it is 0.20 deep there, and through a single hill at 0.32. Roads only through what is twice as deep. The hill is left as it is in between, so trains vanish in it by themselves. Over each portal earth is heaped up as high as its front (`Earthworks.cover`), or it would stand out above a low ridge. Two tunnels less than 0.6 apart are one if the land between is 0.12 deep, across the edge of a tile too (`Ways.join`).
+- **Tunnels:** a railway goes under a ridge between two hills if it is 0.20 deep there, and through a single hill at 0.32. Roads only through what is twice as deep. The hill is left as it is in between, so trains vanish in it by themselves. Over each portal earth is heaped up as high as its front (`Earthworks.cover`), or it would stand out above a low ridge. Two tunnels less than 0.6 apart are one if the land between is 0.12 deep, across the edge of a tile too (`Ways.join`). Tracks of a junction share one mouth.
 - **Clear of everything:** trees do not grow on ways (`Site.ways`), and what an improvement puts down moves aside, or is built smaller, until it stands beside the road (`Works.makeRoom`).
+
+## Sea routes
+
+[Overview](screenshots/3d-improvements/sea-routes.jpg), [galley, cog, junk, clipper, steamer](screenshots/3d-improvements/gif/sea-routes.gif).
+
+- **Where** (`SeaLanes`): from each city with a harbour that connects cities (`ConnectTradeRoutes`) and is not blockaded to the two nearest ones of the same owner, at most 30 tiles away. That is the game's own rule for connections by sea, except that it has no such limit. Trade with other nations is not shown.
+- **How:** the shortest way over sea we know of, rather away from shores, around fishing grounds and platforms; never over land, ice, atolls or natural wonders. `WorksTest` checks lanes and ships on 40 random maps.
+- **Ships** (`tools/buildings3d/ships.py`): galley, cog (Medieval), fluyt (Renaissance), clipper (Industrial), steamer (Modern), container ship (Atomic on); dhows and junks up to the Renaissance. One on each lane, two on long ones, within the limit of 90 vehicles in a view. The lane is a stripe of 12 % white, one draw call for all, not drawn from high above.
 
 ## What each era shows
 
@@ -72,7 +82,9 @@ Great people's works change in the same way (school under a tree, stoa, college,
 
 **All of them** ([21 improvements in 8 eras](screenshots/3d-improvements/all-improvements-by-era.jpg)). The ten weakest were all of the last two eras and were made again ([before and after](screenshots/3d-improvements/late-era-before-after.jpg)): oil well, offshore platform, quarry, trading post, camp, lumber mill, academy, landmark, holy site, customs house. The ruleset has no solar or wind works; an unknown one from a mod keeps its sprite.
 
-**Many side by side** ([a Huge map after 300 turns](screenshots/3d-improvements/huge-map-before-after.jpg), [the save of playtest 11](screenshots/3d-improvements/playtest-mines-before-after.jpg)). A late country has mines on every other hill, and all as pits it looked like the moon. From the Atomic era on there are three kinds of mine and of trading post, chosen by the place of the tile so that neighbours differ (`Works.kind`). Coal has the shaft; gems, salt and uranium the hillside; other ores the pit. A pit is dug only where the ground is level enough for its rim (`isTooSteep`), otherwise there is one of the other two, and then neighbours can be alike. In the Industrial and Modern era one mine in three still works as in the era before. Pillaged fields are burnt in patches and trampled elsewhere, no longer black squares ([war zone](screenshots/3d-improvements/huge-map-war-zone.jpg)).
+The ten weakest up to the Industrial era ([before and after](screenshots/3d-improvements/early-before-after.jpg)): lumber mill, camp, trading post, academy, manufactory, customs house and holy site of the Ancient era; quarry (Medieval); academy (Renaissance); landmark (Medieval and Industrial). The last three of these are for Europe, Russia and America only, others keep what they had (`tools/buildings3d/early.py`).
+
+**Many side by side** ([a Huge map after 300 turns](screenshots/3d-improvements/huge-map-before-after.jpg), [the save of playtest 11](screenshots/3d-improvements/playtest-mines-before-after.jpg)). A late country has mines on every other hill, and all as pits it looked like the moon. From the Atomic era on there are three kinds of mine and of trading post, chosen by the place of the tile so that neighbours differ (`Works.kind`). Coal has the shaft; gems, salt and uranium the hillside; other ores the pit. A pit is dug only where the ground is level enough for its rim (`isTooSteep`); elsewhere an older mine with a red headframe, small enough for a steep top ([picture](screenshots/3d-improvements/steep-hills.jpg)). In the Industrial and Modern era one mine in three still works as in the era before. Pillaged fields are burnt in patches and trampled elsewhere, no longer black squares ([war zone](screenshots/3d-improvements/huge-map-war-zone.jpg)).
 
 **Nobody's works**, whatever the era, vary with the land instead:
 
@@ -254,7 +266,28 @@ The quieter boundaries came after that; Full measured again, two runs each: 142 
 
 Against the version before (85a9149f): 1.1 to 1.4 % more triangles, 1.5 MB more, 0 to 1 draw calls more. Three runs each in turns: 352 to 358 ms farthest out, 302 to 292 ms at the default zoom, with up to 80 ms between runs of the same build, so no difference that could be measured. The atlas `Buildings.png` now is full: another material needs a larger one, which would double its memory.
 
-There are no sea routes on the map: harbours are part of the city, and connections over sea are not drawn.
+This table is from before the far view below; the default zoom has hardly changed since.
+
+### From high above
+
+Below zoom 0.6 ([before and after](screenshots/3d-improvements/far-view-before-after.jpg)):
+
+- **Third level of models** (`Prefab.distant`): the 6 to 34 faces that make up most of what is seen from above, chosen when a model is first used. Nothing is stored for it.
+- **Fields, roads, borders, pavements:** a second index list over the same points with one or two large strips (`GroundBatch.farStrip`, `MeshWriter.farTriangle`).
+- **Blocks** (`FarMeshes`): what is drawn from there of 2 x 2 chunks is copied into meshes of its own, once all four are built. Until then, and where something changes, they are drawn one by one. Their size counts for the memory limit, and those out of view are the first to go.
+
+| Zoom 0.33 or less, Balanced | Before, 45 chunks | After | Playtest 11, turn 281, 51 chunks, after |
+|---|---|---|---|
+| Draw calls | 313 | 109 | 103 |
+| Triangles | 1,552,000 | 444,000 | 498,000 |
+| Buildings and improvements | 736,000 in 43 | 152,000 in 15 | 123,000 in 10 |
+| Fields and roads | 323,000 in 39 | 67,000 in 15 | 52,000 in 9 |
+| Borders and marks | 187,000 in 44 | 40,000 in 16 | 74,000 in 12 |
+| Ground (by the 3D world session) | 253,000 in 142 | 132,000 in 46 | 146,000 in 52 |
+| Meshes | 53.4 MB | 41.4 MB | 51.0 MB, over the limit of 48 |
+| Simulator | 355 ms | 234 ms | 230 ms |
+
+At zoom 1 it is 227 calls and 1,029,000 triangles, before 226 and 1,014,000: the lanes and ships at sea.
 
 ## Only a device can tell
 

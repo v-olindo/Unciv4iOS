@@ -22,7 +22,12 @@ void main() {
     // See BuildingBatch for the ranges
     v_color = vec4(a_color.rgb * 1.25, a_color.a);
     v_normal = a_normal.xyz * 2.0 - 1.0;
+#ifdef GROUND
+    v_color.a *= u_rise;
     v_world = vec3(a_position.x, a_position.y * risen(v_fog.r), a_position.z);
+#else
+    v_world = vec3(a_position.x, a_position.y * risen(v_fog.r) * u_rise, a_position.z);
+#endif
     v_texCoord = a_texCoord0 * vec2(16.0, 2.00003);
     vec4 at = vec4(v_world.x + u_offsetX, v_world.yz, 1.0);
     gl_Position = u_projView * at;
@@ -37,6 +42,8 @@ void main() {
     const val FRAGMENT = "#ifdef GROUND\n" + Map3DShaders.PAINT + """
 uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
+// The strip with asphalt: its middle and half its width between the verges; and how much of its lines is seen
+uniform vec3 u_asphalt;
 
 // The tile a place lies on, the marks on it and all: see HexGrid3D.tileAt
 vec3 paintedAt(vec3 color, vec2 at) {
@@ -74,6 +81,8 @@ void main() {
     if (v_fog.r < 0.62) discard;
     vec3 normal = normalize(v_normal);
 #ifdef GROUND
+    // Lines thinner than a pixel would shimmer while the map moves
+    if (abs(v_texCoord.y - u_asphalt.x) < u_asphalt.y) surface.rgb = mix(vec3(0.39, 0.40, 0.42), surface.rgb, u_asphalt.z);
     vec3 color = finished(lit(surface.rgb * v_color.rgb, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog);
     gl_FragColor = vec4(paintedAt(color, v_world.xz), v_color.a);
 #else

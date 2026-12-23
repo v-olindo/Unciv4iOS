@@ -75,7 +75,8 @@ class MomentContent(
             MomentKind.Defeat -> "You have been defeated"
             MomentKind.WarDeclared ->
                 if (moment.others.isEmpty()) "[${moment.subject}] has declared war on us!"
-                else "[${moment.others.size + 1}] civilizations have declared war on us!"
+                else if (moment.number == 1) "We are at war with [${moment.others.size + 1}] enemies!"
+                else "[${moment.others.size + 1}] enemies have declared war on us!"
             MomentKind.CityCaptured -> "We have conquered the city of [${moment.subject}]!"
             MomentKind.CityLost -> when {
                 moment.place.isEmpty() -> "Our city of [${moment.subject}] has been destroyed!"
@@ -112,7 +113,7 @@ class MomentContent(
             val lines = listOfNotNull(
                 "{Against us}: ${names(enemies)}".tr(hideIcons = true),
                 if (withUs.isEmpty()) null else "{On our side}: ${names(withUs)}".tr(hideIcons = true))
-            return MomentContent("Declaration of war".tr(), "[${enemies.size}] civilizations".tr(),
+            return MomentContent((if (moment.number == 1) "War" else "Declaration of war").tr(), "[${enemies.size}] enemies".tr(),
                 image("OtherIcons/Pillage"), lines, button = button, sound = UncivSound.MomentWar)
         }
 
@@ -124,7 +125,7 @@ class MomentContent(
             val show = moment.location?.takeIf { worldScreen.mapHolder.map3d == null }?.let { location ->
                 "Show" to {
                     closeAll()
-                    worldScreen.mapHolder.setCenterPosition(location, selectUnit = false)
+                    worldScreen.mapHolder.panTo(location, immediately = false)
                     Unit
                 }
             }
