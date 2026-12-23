@@ -329,6 +329,14 @@ def fur_hood(f, color=FUR):
 
 # --- Loads carried on the back
 
+def knitted_cap(f):
+    f.put('head', ball((0, 1.72, -0.012), 0.116, 0.105, 0.120, 8, 4), WHITE, NATION1)
+    f.put('head', tube((0, 1.668, -0.004), (0, 1.710, -0.006), 0.124, 0.120, 8, 1.03, caps=False), WHITE, NATION2)
+
+
+def neck_cloth(f, team=NATION1): f.put('torso', ball((0, 1.485, 0.02), 0.115, 0.045, 0.105, 7, 3), WHITE, team)
+
+
 def back_basket(f, color=(0.70, 0.53, 0.30)):
     f.put('torso', tube((0, 1.04, -0.25), (0, 1.40, -0.27), 0.115, 0.175, 7, 0.85), color)
     f.put('torso', ball((0, 1.42, -0.27), 0.150, 0.075, 0.125, 7, 3), (0.86, 0.78, 0.60))

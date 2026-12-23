@@ -110,7 +110,7 @@ def sun_disc(f):
     for i in range(14):
         a = 2 * pi * i / 14
         ray = [(cos(a - 0.09) * 0.20, sin(a - 0.09) * 0.20, 0), (cos(a + 0.09) * 0.20, sin(a + 0.09) * 0.20, 0), (cos(a) * (0.28 if i % 2 else 0.24), sin(a) * (0.28 if i % 2 else 0.24), 0)]
-        f.put('head', moved([flat(*ray)], at), GOLD)
+        f.put('head', moved([flat(*ray), flat(*ray[::-1])] if ray else [], at), GOLD)
 
 
 def ring_staff(f):

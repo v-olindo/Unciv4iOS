@@ -17,11 +17,16 @@ from sculpt import both, carve, chain, cut, ell, grow, melt, mesh, waves
 BLACK_LEATHER = Leather((0.13, 0.11, 0.10))
 
 
-def tunic_uniform(f, color=kit.WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48), boots=kit.BLACK, belt=kit.LEATHER, collar=kit.WHITE, collar_team=NATION2, length=0.30, stripe=None, buttons=True, pack=True, epaulettes=False):
+def tunic_uniform(f, color=kit.WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48), boots=kit.BLACK, belt=kit.LEATHER, collar=kit.WHITE, collar_team=NATION2, length=0.30, stripe=None, buttons=True, pack=True, epaulettes=False, anklets=None):
     """Buttoned wool tunic with a standing collar and shoulder straps, trousers tucked into boots, belt with pouches, knapsack with a rolled blanket"""
     cloth, trim = scale(color, 0.92) if color is kit.WHITE else color, scale(collar, 0.92) if collar is kit.WHITE else collar
-    _trousers(f, trousers, 0.33)
-    _boots(f, boots, 0.43, loose=0.016)
+    _trousers(f, trousers, 0.17 if anklets else 0.33)
+    _boots(f, boots, 0.17 if anklets else 0.43, loose=0.016)
+    if anklets:
+        # Short canvas gaiters with two straps, closing the trousers over laced boots
+        for side, s in (('R', -1), ('L', 1)):
+            f.put('shin' + side, _lathe([(0.118, 0.060, 0.064, -0.010), (0.120, 0.070, 0.074, -0.010), (0.170, 0.066, 0.070, -0.010), (0.226, 0.077, 0.081, -0.008), (0.230, 0.064, 0.068, -0.008)], 16, (s * 0.110, 0)), anklets)
+            for y, r in ((0.144, 0.0705), (0.200, 0.0745)): f.put('shin' + side, _lathe([(y - 0.007, r - 0.002, r + 0.002, -0.009), (y, r + 0.003, r + 0.007, -0.009), (y + 0.007, r - 0.002, r + 0.002, -0.009)], 14, (s * 0.110, 0)), scale(anklets, 0.62))
     f.dressed = f.armoured = True
     fold = lambda p: 0.023 + 0.0035 * np.sin(p[:, 1] * 38 + 4 * np.sin(p[:, 0] * 17)) + 0.003 * waves(p, 1.0) + 0.005 * np.exp(-((p[:, 1] - 1.10) / 0.03) ** 2)
     shell = cut(grow(melt(0.05, _TORSO, *both(lambda s: ell((s * 0.180, 1.405, 0), 0.050, 0.048, 0.060))), fold), low=0.99, high=lambda p: 1.500 - 0.022 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
@@ -75,9 +80,9 @@ def _roll(f, y, color, team, r=0.050):
     for x in (-0.10, 0.10): f.put('torso', tube((x - 0.008, y, -0.215), (x + 0.008, y, -0.215), r + 0.007, r + 0.007, 14, caps=False), BLACK_LEATHER)
 
 
-def field_dress(f, color, trousers=None, boots=kit.BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None):
+def field_dress(f, color, trousers=None, boots=kit.BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None, anklets=None):
     """Drab wool or cotton with webbing: braces, ammunition pouches, water bottle; the nation shows in armbands and the blanket roll"""
-    tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or scale(color, 0.94), collar_team=PLAIN, length=length, buttons=False, pack=False)
+    tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or scale(color, 0.94), collar_team=PLAIN, length=length, buttons=False, pack=False, anklets=anklets)
     if puttees:
         for side, s in (('R', -1), ('L', 1)):
             for i in range(9):
@@ -235,6 +240,68 @@ def _brim(f, color, inner, outer, sides=30):
     f.put('head', smooth(sheet(rows, 0.004, (0, 1.3, 0), back=True)), Leather(color))
 
 
+def rimless_helmet(f, color):
+    """Paratrooper's: no rim to catch the wind, padded leather harness with a chin cup"""
+    _steel(f, color, _dome(1.680, 1.806, 0.108, 0.126, -0.008, 2.25), 1.690)
+    leather = Leather((0.34, 0.22, 0.13))
+    for s in (-1, 1):
+        for back in (0.020, -0.050): f.put('head', _strap([(s * 0.100, 1.690, back), (s * 0.092, 1.625, 0.010), (s * 0.074, 1.575, 0.030), (s * 0.034, 1.542, 0.066), (0, 1.536, 0.074)], 0.018, (0, 1.62, 0)), leather)
+
+
+def cloth_cover(f):
+    """Camouflage cloth stretched over the helmet"""
+    base = np.array((0.40, 0.44, 0.29))
+    def spots(p, n):
+        a, b = waves(p * 2.6, 1.0), waves(p * 2.9, 4.0)
+        out = np.where((a > 0.30)[:, None], np.array((0.27, 0.21, 0.13)), base)
+        return np.where(((b > 0.38) & (a <= 0.30))[:, None], np.array((0.55, 0.50, 0.34)), out)
+    volume = cut(grow(ell((0, 1.690, -0.008), 0.113, 0.126, 0.132), lambda p: 0.0015 * np.sin(p[:, 0] * 90 + p[:, 2] * 60)), low=1.722)
+    f.sculpt(mesh(volume, (-0.14, 1.70, -0.16), (0.14, 1.84, 0.15), 520, 0.0065, 'helmet cover'), spots, bones='head')
+
+
+def fringed_epaulettes(f, color):
+    wool = Leather(color)
+    for side, s in (('R', -1), ('L', 1)):
+        f.put('arm' + side, ball((s * 0.222, 1.478, 0), 0.050, 0.014, 0.054, 14, 5), wool)
+        for i in range(15):
+            a = -1.75 + 3.5 * i / 14
+            f.put('arm' + side, tube((s * (0.222 + 0.046 * cos(a)), 1.474, 0.052 * sin(a)), (s * (0.226 + 0.053 * cos(a)), 1.432, 0.060 * sin(a)), 0.0065, 0.0075, 5), scale(wool, 0.86 + 0.14 * (i % 2)))
+
+
+def harness(f, color=(0.80, 0.77, 0.62)):
+    """Parachute harness: over the shoulders, meeting at the chest, down to the reserve"""
+    web = scale(color, 0.92)
+    for s in (-1, 1):
+        f.put('torso', _strap([_onto_front(f.shell, s * (0.112 - 0.075 * k / 7), 1.455 - 0.34 * k / 7, 0.012) for k in range(8)], 0.034, (0, 1.25, 0)), web)
+        f.put('torso', box(_onto_front(f.shell, s * 0.070, 1.27, 0.016), 0.044, 0.030, 0.010), Metal((0.50, 0.50, 0.48)))
+    f.put('torso', _strap([_onto_front(f.shell, -0.085 + 0.17 * k / 5, 1.27, 0.013) for k in range(6)], 0.030, (0, 1.25, 0)), web)
+
+
+def knitted_cap(f):
+    """Ribbed wool with a turned-up edge"""
+    a = lambda p: np.arctan2(p[:, 0], p[:, 2] + 0.012)
+    ribs = lambda p: 0.0030 * np.sin(a(p) * 34)
+    crown = cut(ell((0, 1.700, -0.012), 0.103, 0.122, 0.118), low=1.700)
+    edge = cut(ell((0, 1.700, -0.012), 0.112, 0.200, 0.127), low=1.676, high=1.722)
+    box_ = (-0.14, 1.66, -0.16), (0.14, 1.85, 0.14)
+    f.sculpt(mesh(grow(crown, ribs), *box_, 420, 0.0065, 'knit'), _dyed(CLOTH), NATION1, 'head')
+    f.sculpt(mesh(grow(edge, ribs), *box_, 360, 0.0065, 'knit edge'), _dyed(CLOTH), NATION2, 'head')
+
+
+def neck_cloth(f, team=NATION1):
+    """Silk scarf, wound twice"""
+    volume = cut(grow(_TORSO, lambda p: 0.020 + 0.007 * np.sin(p[:, 1] * 190 + 2.5 * np.sin(np.arctan2(p[:, 0], p[:, 2]) * 2 + 1))), low=1.455, high=lambda p: 1.535 - 0.020 * (p[:, 2] > 0.02))
+    f.sculpt(mesh(volume, (-0.17, 1.43, -0.14), (0.17, 1.56, 0.17), 420, 0.0065, 'scarf'), _dyed(CLOTH), team, 'torso')
+
+
+def lion_mane(f, color=(0.70, 0.46, 0.20)):
+    """A ruff of lion's mane round the brow"""
+    a = lambda p: np.arctan2(p[:, 0], p[:, 1] - 1.70)
+    tufts = lambda p: 0.012 * np.sin(a(p) * 17 + 2 * np.sin(p[:, 2] * 50)) + 0.006 * np.sin(a(p) * 41)
+    ruff = chain([(0.106 * sin(t), 1.700 + 0.122 * cos(t), -0.020 - 0.02 * abs(t), 0.034) for t in (-2.0 + 4.0 * i / 12 for i in range(13))])
+    f.sculpt(mesh(grow(ruff, tufts), (-0.20, 1.56, -0.14), (0.20, 1.92, 0.06), 700, 0.0072, 'lion mane'), lambda p, n: np.array(color) * (0.95 + 22 * tufts(p))[:, None], bones='head', material=4)
+
+
 def brodie(f, color=(0.40, 0.40, 0.30)):
     _steel(f, color, _dome(1.704, 1.790, 0.110, 0.126, -0.010, 2.2), 1.706)
     _brim(f, color, lambda a: (0.109, 0.125, 1.706), lambda a: (0.158, 0.172, 1.690 + 0.006 * cos(a) ** 2))
@@ -372,5 +439,6 @@ def sabre(f):
     f.hold('foreR', ball((0, -0.082, 0), 0.013, 0.012, 0.015, 9, 5), BRASS, at=at)
 
 
-GUNS = ('tunic_uniform', 'field_dress', 'kepi', 'shako', 'peaked_cap', 'fez', 'pickelhaube', 'pith_helmet', 'papakha', 'fur_busby', 'bearskin', 'slouch_hat', 'brodie', 'stahlhelm', 'adrian', 'm1_helmet', 'ssh_helmet', 'type90', 'rifle', 'smg', 'assault_rifle', 'sabre')
+GUNS = ('tunic_uniform', 'field_dress', 'kepi', 'shako', 'peaked_cap', 'fez', 'pickelhaube', 'pith_helmet', 'papakha', 'fur_busby', 'bearskin', 'slouch_hat', 'brodie', 'stahlhelm', 'adrian', 'm1_helmet', 'ssh_helmet', 'type90', 'rifle', 'smg', 'assault_rifle', 'sabre', 'rimless_helmet', 'cloth_cover', 'fringed_epaulettes', 'lion_mane', 'harness')
+KIT = ('neck_cloth', 'knitted_cap')
 ARMOUR = ()

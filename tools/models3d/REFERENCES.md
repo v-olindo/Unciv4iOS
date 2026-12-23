@@ -10,6 +10,32 @@ Real objects only, looked at to get form and construction right. No photo is cop
 | Jaguar | Wikipedia "Jaguar warrior": page of the Codex Magliabechiano, `Jaguar_warrior.jpg` | Suit with dense rosettes, pale belly, tail and feather plume; face in the open jaws; shield with a feather fringe |
 | Trireme | Wikipedia "Trireme": `Model_of_a_greek_trireme.jpg` (Deutsches Museum) | Curved stern, sail of sewn panels, stays; the hull is shortened to fit a tile |
 
+## Checked against text only
+
+English Wikipedia articles, read in December 2026 for countable facts: number of wheels, engines, fins and propeller blades, layout, proportions. No pictures were looked at, so
+shapes, colours and markings remain from general knowledge.
+
+| Model | Article | Result |
+|---|---|---|
+| Panzer, Austria's Tank | Panther tank | Eight overlapping road wheels a side: corrected (had seven, in line) |
+| England's Tank | Churchill tank | Eleven small bogies a side, tracks all round: corrected (had nine) |
+| Russia's, China's and the steppe's Tank | T-34 | Five large wheels, no return rollers, hexagonal turret with cupola: agrees |
+| Japan's Tank | Type 97 Chi-Ha | Six wheels, cupola on the turret: agrees |
+| America's Tank | M4 Sherman | Cast turret, bogies: agrees |
+| France's Tank | Char B1 | Cast turret, hull gun: agrees; it has sixteen small wheels a side, drawn as eight |
+| China's Modern Armor | Type 99 tank | New: six wheels, angular welded turret with modular armour (was a T-90) |
+| Germany's Modern Armor | Leopard 2 | Seven wheels, skirts, long gun of the 2A6: agrees |
+| Fighters | P-51, Spitfire, Bf 109, Yak-9, D.520, A6M Zero | Blades (four on the P-51, three on the others), elliptical wing of the Spitfire, elliptical tips of the Yak: agree |
+| Bombers | Avro Lancaster, Heinkel He 111 | Four engines and twin fins; two engines, glass nose, elliptical wing: agree |
+| Jet Fighters | F-22, Su-27, Rafale, Eurofighter Typhoon, Gripen | Engines, fins, canards: agree |
+| China's and India's Jet Fighter | Chengdu J-10, HAL Tejas | New: one engine with canards; one engine, tailless without canards (both were a Su-27) |
+
+Six wheels on the T-90, Challenger 2 and Leclerc are from general knowledge; their articles do not say. Uniforms, warships, helicopters, infantry vehicles and launchers have not been
+checked. The rocket launcher of Russia and China is the BM-21 Grad: forty tubes on a six-wheeled lorry whose cab has a long bonnet (Ural-375D), of which China's Type 81 is a copy
+(article "BM-21 Grad"). Laced boots with canvas anklets for British and Commonwealth infantry of the Second World War are from general knowledge.
+
+## Not checked
+
 Everything else of the Ancient and Classical eras follows general knowledge of the period and has NOT been checked against photos. The ones most worth checking:
 northern dress and oval shields, hoplite armour, Assyrian and Persian dress, the blue crown and nemes, scale and mail shirts, Hawaiian and Haudenosaunee headgear, chimalli,
 cataphract, howdah, siege engines.
