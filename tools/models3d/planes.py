@@ -3,12 +3,12 @@ import geometry
 from math import cos, pi, sin
 import guns
 from figure import NATION1, NATION2, PLAIN, WHOLE, Figure
-from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube
+from geometry import Metal, add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
 from guns import GUNMETAL, IRON
 from kit import WHITE
 from rigs import FLIGHT, MISSILE, aircraft
 
-GLASS, SILVER = (0.30, 0.42, 0.52), (0.72, 0.74, 0.77)
+GLASS, SILVER = Metal((0.24, 0.34, 0.42)), Metal((0.72, 0.74, 0.77))
 
 
 class Plane:
@@ -17,11 +17,13 @@ class Plane:
         self.color, self.under, self.props = color, under or scale(color, 0.85), props
         rig = {k: up(v) if k in ('rotor', 'tail') else v for k, v in rig.items()}
         self.f = Figure(aircraft([up(p) for p in props], up(muzzle), **rig), size)
-        self.f.broadside = True
+        self.f.broadside = self.f.painted = True
         self.at = translation((0, FLIGHT, 0))
         for dx, dy, dz, r in ((0.0, 0.05, -0.3, 0.13), (0.06, 0.16, -0.55, 0.17), (-0.05, 0.30, -0.85, 0.20)): self.put(ball((dx, dy, dz), r, r, r, 6, 4), (0.17, 0.16, 0.16), bone='smoke')
 
-    def put(self, solid, color, team=PLAIN, bone='plane'): self.f.put(bone, moved(solid, self.at), color, team)
+    def put(self, solid, color, team=PLAIN, bone='plane'):
+        if geometry.LEVEL and team != PLAIN and all(n[1] < -0.9 for t in solid for _, n in t): solid = geometry.outward(solid, (0, -9, 0))  # paint is on top
+        self.f.put(bone, moved(solid, self.at), color, team)
 
     def body(self, sections, sides=8, color=None): self.put(loft(sections, sides), color or self.color)
 
@@ -33,10 +35,37 @@ class Plane:
                 y0, y1 = y + dihedral * x0, y + dihedral * x1
                 h0, h1 = thick / 2 * (1 - 0.6 * x0 / span), thick / 2 * (1 - 0.6 * x1 / span)
                 m0, m1 = l0 * 0.7 + t0 * 0.3, l1 * 0.7 + t1 * 0.3
+                if geometry.LEVEL:
+                    self._panel(s, (x0, y0, l0, t0, h0), (x1, y1, l1, t1, h1), color or self.color, team, x1 == rows[-1][0])
+                    continue
                 for sign, c in ((1, color or self.color), (-1, self.under)):
                     a, b, m, n, e, d = (s * x0, y0, l0), (s * x1, y1, l1), (s * x0, y0 + sign * h0, m0), (s * x1, y1 + sign * h1, m1), (s * x0, y0, t0), (s * x1, y1, t1)
                     faces = [(a, b, n), (a, n, m), (m, n, d), (m, d, e)]
                     self.put([flat(*(q if (s > 0) == (sign > 0) else q[::-1])) for q in faces], c, team)
+
+    # Height of a wing's surface along its chord, from the leading edge back
+    _SECTION = ((0.0, 0.0), (0.03, 0.42), (0.12, 0.82), (0.30, 1.0), (0.55, 0.78), (0.76, 0.45), (1.0, 0.02))
+
+    def _panel(self, s, inner, outer, color, team, is_tip):
+        """A piece of wing with a rounded nose, a flap or aileron behind a gap, and lines where sheets of metal meet"""
+        def at(end, k, sign, lift=0.0):
+            x, y, lead, trail, h = end
+            c, t = self._SECTION[k]
+            return s * x, y + sign * (h * t + lift), lead + (trail - lead) * c
+        for sign, c in ((1, color), (-1, self.under)):
+            rows = [[at(e, k, sign) for e in (inner, outer)] for k in range(len(self._SECTION))]
+            solid = geometry.outward(skin(rows, close=False, caps=False), (s * (inner[0] + outer[0]) / 2, (inner[1] + outer[1]) / 2, 0.7 * (inner[2] + outer[2]) / 2 + 0.3 * (inner[3] + outer[3]) / 2))
+            self.put(smooth(solid), c, team)
+        if is_tip: self.put(geometry.outward([flat(at(outer, 0, 1), at(outer, k, 1), at(outer, k + 1, 1)) for k in range(1, 6)] + [flat(at(outer, 0, -1), at(outer, k, -1), at(outer, k + 1, -1)) for k in range(1, 6)], (0, outer[1], 0)), color, team)
+        dark = scale(color, 0.45)
+        def line(a, b, wide=0.0035): self.put([tuple((p, (0, 1, 0)) for p in t) for t in (((a[0], a[1], a[2] - wide), (b[0], b[1], b[2] - wide), (b[0], b[1], b[2] + wide)), ((a[0], a[1], a[2] - wide), (b[0], b[1], b[2] + wide), (a[0], a[1], a[2] + wide)))], dark, team)
+        if outer[0] - inner[0] < 0.06: return
+        line(at(inner, 5, 1, 0.0015), at(outer, 5, 1, 0.0015), 0.0045)
+        line(at(inner, 2, 1, 0.0015), at(outer, 2, 1, 0.0015), 0.0020)
+        for q in (0.35, 0.70):
+            mid = [tuple(a + (b - a) * q for a, b in zip(inner, outer))][0]
+            pts = [at(mid, k, 1, 0.0015) for k in range(1, 7)]
+            for a, b in zip(pts, pts[1:]): self.put([tuple((p, (0, 1, 0)) for p in t) for t in (((a[0] - 0.002, *a[1:]), (a[0] + 0.002, *a[1:]), (b[0] + 0.002, *b[1:])), ((a[0] - 0.002, *a[1:]), (b[0] + 0.002, *b[1:]), (b[0] - 0.002, *b[1:])))], dark, team)
 
     def fin(self, x, y, root, tip, height, lean=0.0, color=None, team=PLAIN, thick=0.022):
         for d in (-thick / 2, thick / 2):

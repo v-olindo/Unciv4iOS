@@ -1,10 +1,10 @@
 """Tanks and other tracked vehicles. Sizes in metres next to the stylised people, about half of the real length: a medium tank is 2.4 long."""
 import geometry
-from math import cos, pi, sin
+from math import atan2, cos, pi, sin
 import guns
 from armour import DARK_STEEL
 from figure import NATION1, NATION2, PLAIN, WHOLE, Figure
-from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
+from geometry import Metal, add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
 from guns import GUNMETAL, IRON
 from kit import WHITE, WOOD
 from rigs import tracked
@@ -18,8 +18,71 @@ class Tank:
     def __init__(self, axles, r=0.17, half=0.42, track=0.20, front=1.05, back=-1.05, top=0.44, color=OLIVE, size=0.86, muzzle=(0, 0.88, 1.5), turret=(0, 0.72, 0.05), **rig):
         self.axles, self.r, self.half, self.track, self.front, self.back, self.top, self.color, self.muzzle, self.turret = axles, r, half, track, front, back, top, color, muzzle, turret
         self.f = Figure(tracked(axles, r + 0.03, muzzle, turret, top=top, **rig), size)
-        self.f.broadside = True
+        self.f.broadside = self.f.painted = True
+        self.deck = None
         self._tracks()
+
+    def _links(self, path):
+        """Steel links with a raised bar and a guide horn, all the way round; road wheels with rims, hubs and bolts; toothed sprockets"""
+        f, r, w = self.f, self.r, self.track / 2
+        steel, pitch = Metal((0.26, 0.25, 0.24)), 0.078
+        for s in (-1, 1):
+            x = s * self.half
+            loop, along = path + path[:1], 0.0
+            for (z0, y0), (z1, y1) in zip(loop, loop[1:]):
+                length = ((z1 - z0) ** 2 + (y1 - y0) ** 2) ** 0.5
+                if length < 1e-6: continue
+                turn = atan2(-(y1 - y0), z1 - z0) * 180 / pi
+                d = (pitch - along) % pitch
+                while d < length:
+                    at = multiply(translation((x, y0 + (y1 - y0) * d / length, z0 + (z1 - z0) * d / length)), rotation(turn, 0, 0))
+                    # Outwards is down on the ground run, which goes forwards
+                    f.put('hull', moved(box((0, 0.004, 0), w * 2.02, 0.018, pitch * 0.86), at), steel)
+                    f.put('hull', moved(box((0, -0.010, 0), w * 1.90, 0.014, pitch * 0.30), at), scale(steel, 1.25))
+                    d += pitch
+                along = (along + length) % pitch
+            for i, z in enumerate(self.axles):
+                bone, y = f'axle{i}', r + 0.03
+                f.put(bone, tube((x - s * w * 0.6, y, z), (x + s * w * 0.98, y, z), r, r, 11), RUBBER)
+                f.put(bone, tube((x + s * w * 0.98, y, z), (x + s * w * 1.00, y, z), r * 0.82, r * 0.80, 11), self.color)
+                f.put(bone, tube((x + s * w * 1.00, y, z), (x + s * w * 1.12, y, z), r * 0.34, r * 0.26, 8), scale(self.color, 0.9))
+                for k in range(6):
+                    a = pi * k / 3
+                    f.put(bone, ball((x + s * w * 1.02, y + r * 0.56 * sin(a), z + r * 0.56 * cos(a)), r * 0.075, r * 0.10, r * 0.10, 5, 3), scale(self.color, 0.62))
+            end = self.top / 2
+            for z in (self.front - end * 1.02, self.back + end * 1.02):
+                f.put('hull', tube((x - s * w * 0.6, end + 0.01, z), (x + s * w * 0.98, end + 0.01, z), end * 0.76, end * 0.76, 12), scale(self.color, 0.72))
+                f.put('hull', tube((x + s * w * 0.98, end + 0.01, z), (x + s * w * 1.10, end + 0.01, z), end * 0.30, end * 0.24, 8), self.color)
+                for k in range(12):
+                    a = pi * k / 6
+                    f.put('hull', moved(box((0, end * 0.80, 0), 0.026, end * 0.16, end * 0.13), multiply(translation((x + s * w * 0.84, end + 0.01, z)), rotation(a * 180 / pi, 0, 0))), steel)
+
+    def fittings(self):
+        """What every tank carries on the outside: hatches, engine grilles, headlights, tow hooks, tools"""
+        if not self.deck: return
+        y, back, front, half = self.deck
+        dark, light = scale(self.color, 0.55), scale(self.color, 1.10)
+        z_t, reach = self.turret[2], 0.42
+        # Engine deck: grilles behind the turret, unless something lies there
+        room = z_t - reach - back
+        if room > 0.22:
+            for s in (-1, 1):
+                for i in range(int(room / 0.045)): self.put(box((s * half * 0.46, y + 0.006, back + 0.03 + 0.045 * i), half * 0.62, 0.012, 0.022), dark)
+        for s in (-1, 1):
+            if front - z_t > reach + 0.05:
+                self.put(tube((s * half * 0.55, y, front - 0.09), (s * half * 0.55, y + 0.022, front - 0.09), 0.085, 0.080, 12), light)
+                self.put(box((s * half * 0.55, y + 0.030, front - 0.05), 0.05, 0.026, 0.024), Metal((0.30, 0.38, 0.42)))
+            # Headlights on the fenders and hooks at the bow
+            top = self.top + 0.075
+            self.put(tube((s * self.half, top, self.front - 0.22), (s * self.half, top, self.front - 0.16), 0.034, 0.040, 10), self.color)
+            self.put(tube((s * self.half, top, self.front - 0.162), (s * self.half, top, self.front - 0.156), 0.034, 0.034, 10), Metal((0.86, 0.86, 0.80)))
+            self.put(box((s * self.half, self.top + 0.034, self.front - 0.19), 0.02, 0.05, 0.03), dark)
+        # Shovel, bar and cable along the side
+        x = self.half + self.track * 0.10
+        y0 = self.top + 0.040
+        for z0, z1, r, c in ((-0.55, 0.05, 0.011, WOOD), (-0.62, 0.45, 0.008, IRON)):
+            self.put(tube((x + 0.03 * (r > 0.01), y0, z0), (x + 0.03 * (r > 0.01), y0, z1), r, r, 6), c)
+        self.put(moved(plate([(-0.045, 0), (0.045, 0), (0.050, 0.11), (0, 0.14), (-0.050, 0.11)], 0.008), multiply(translation((x + 0.03, y0, 0.05)), rotation(90, 0, 0))), IRON)
 
     def _tracks(self):
         f, r, w = self.f, self.r, self.track / 2
@@ -27,7 +90,8 @@ class Tank:
         # The band: along the ground, round the sprocket, back along the top
         path = [(self.back + end * 1.2, 0.0), (self.front - end * 1.2, 0.0)] + [(self.front - end * 0.62 + end * 0.62 * sin(a), end - end * 0.98 * cos(a)) for a in (0.6, 1.25, 1.9, 2.5)] \
             + [(self.front - end, self.top), (self.back + end, self.top)] + [(self.back + end * 0.62 - end * 0.62 * sin(a), end + end * 0.98 * cos(a)) for a in (0.64, 1.25, 1.9, 2.5)]
-        for s in (-1, 1):
+        if geometry.LEVEL: self._links(path)
+        for s in (-1, 1) if not geometry.LEVEL else ():
             x = s * self.half
             rows = [[(x + dx, y, z) for z, y in path + path[:1]] for dx in (-w, w)]
             f.put('hull', skin([list(p) for p in zip(*rows)], close=False, caps=False), TRACK)
@@ -51,6 +115,9 @@ class Tank:
         """Extrudes a side view, points (z, y) going round, across the width"""
         half = half or self.half - self.track / 2 + 0.01
         rows = [[(-half, y, z), (half, y, z)] for z, y in profile + profile[:1]]
+        high = max(y for _, y in profile)
+        flat_top = [z for z, y in profile if y > high - 0.01]
+        if bone == 'hull' and len(flat_top) > 1 and not self.deck: self.deck = (high, min(flat_top), max(flat_top), half)
         self.f.put(bone, skin(rows, close=False, caps=False), color or self.color, team)
         cy, cz = sum(p[1] for p in profile) / len(profile), sum(p[0] for p in profile) / len(profile)
         for s in (-1, 1):
@@ -98,6 +165,7 @@ class Tank:
     def panel(self, x, y, z, w, h, d, bone='hull', team=NATION1): self.f.put(bone, box((x, y, z), w, h, d), WHITE, team)
 
     def finish(self):
+        if geometry.LEVEL: self.fittings()
         y = self.turret[1]
         for dx, dy, dz, r in ((0.0, 0.10, 0.0, 0.20), (0.10, 0.36, -0.10, 0.24), (-0.08, 0.66, -0.22, 0.28)): self.f.put('smoke', ball((dx, y + dy, dz), r, r, r, 6, 4), (0.17, 0.16, 0.16))
         return self.f, WHOLE
@@ -119,7 +187,7 @@ def rhomboid():
     """British Mark IV or V: tracks round the whole hull, guns in sponsons at the sides"""
     color = (0.44, 0.40, 0.28)
     f = Figure(tracked([0.0], 0.24, (0.62, 0.46, 0.44), (0, 0.8, 0.2), recoil=0.10), 0.84)
-    f.broadside = True
+    f.broadside = f.painted = True
     outline = [(-1.05, 0.14), (-0.70, 0.0), (0.45, 0.0), (0.90, 0.22), (1.22, 0.62), (1.16, 0.86), (0.86, 0.92), (-0.30, 0.76), (-1.02, 0.46), (-1.15, 0.28)]
     for s in (-1, 1):
         x = s * 0.40

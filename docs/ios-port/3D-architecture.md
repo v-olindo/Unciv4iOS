@@ -217,7 +217,7 @@ Rules for every model:
 - Shading is painted into the vertex colours: lighter on top, darker below.
 - Rigid skinning: each vertex belongs to one bone. At most 24 bones (96 of the 128 uniform vectors GLES 2 guarantees).
 - Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
-- Budget: 3,600 triangles per unit, all its figures together: three soldiers of up to 1,200, or one chariot.
+- Budget: 4,500 triangles per unit, all its figures together: three soldiers of up to 1,500, of which each shows about 1,200, or one chariot.
 - A node called `broadside` makes a long model (ship, chariot, horse) rest with its side to the player.
 - Shared rigs with the clips `idle`, `walk`, `attack` (0.9 s), `hit` (0.5 s, back to idle) and `die` (1.2 s, stays down: hold the last moment, do not loop). Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
   camel, battering ram, catapult, ballista, trebuchet, rocket cart, oared ship. On foot there is also a rig for weapons aimed from the shoulder.
@@ -228,8 +228,9 @@ Rules for every model:
 
 ### Realistic units
 
-Ancient and Classical units are realistic: true proportions, sculpted bodies and kit (243 models). Later eras still have the simple look. Pictures: `screenshots/3d/life/` and,
-for the three looks the owner chose from, `screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
+All 564 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People up to the 20th century are done piece by piece (`real*.py`);
+tanks, aircraft and steel ships still have simple surfaces and are to be refined. Pictures: `screenshots/3d/life/` and, for the three looks the owner chose from,
+`screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
 
 **Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
@@ -239,14 +240,17 @@ figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up 
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
 Two reads of one 256 x 256 texture (`Surface.png`, texture unit 5, about 0.35 MB on the GPU). Nation colours are toned down to dye and paint. Economy does without all this.
 
-**People.** `Individual` derives from the unit's id how each figure differs: skin, hair, cloth, height, build, place, direction, stance, pace. Neighbours never share a stance.
+**People.** `Individual` derives from the unit's id how each figure differs: skin, hair, depth and fading of the dye, height, build, place, direction, stance, pace.
+Neighbours never share a stance, and with the stance goes an outfit (`outfits.py`): as described; bareheaded with the shield in swapped colours; or with the shield slung over the back,
+no cloak and a hand free. One mesh holds all three. A triangle that belongs to some outfits only carries a mask (material byte, times 8), and the vertex shaders, also the one for
+shadows, move it out of sight unless `u_outfit` has its bit. Riders wear outfits too; single figures and machines have one.
 
 **Clips.** `idle`, `walk`, `attack`, `hit`, `die`; most also have `idle2`, `idle3` (`life.py`: other stances, each a loop of 11 to 14 s with small habits), and people on foot `guard`
 (kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). Each figure starts at another point and runs up to 10% faster or slower.
 Missing clips fall back to `idle`.
 
-**Battery.** Waiting units move only in the frames drawn for waves and trees: 15 a second for 15 s after the last touch, then 8 until 60 s, then none. That is at most 585 frames in an
-idle minute, against 900 before, and 0 after it. In Economy units hold still in their different poses.
+**Battery.** Waiting units move only in the frames drawn for waves and trees: 10 a second for 20 seconds after the last touch, then none, whatever the pose.
+In Economy units hold still in their different poses.
 
 Costs with 32 units in view, sim (the CPU draws), waiting for the GPU. Nothing has been measured on a phone.
 
@@ -255,8 +259,11 @@ Costs with 32 units in view, sim (the CPU draws), waiting for the GPU. Nothing h
 | Zoom 1.0 | 148 ms, 633,000 triangles | 123 ms, 583,000 | 67 ms, 343,000 | 111 ms, 460,000 |
 | Zoom 3.5 | 137 ms, 561,000 triangles | 123 ms, 443,000 | 44 ms, 225,000 | 86 ms, 279,000 |
 
-"No units" was measured just before the last merge of the world's changes, so the difference is approximate. Files: 243 realistic models take 24.5 MB (101 KB each), all 564 27.2 MB now.
-At the same size each the full set would come to about 57 MB.
+These were measured before outfits, the stronger materials and the new world scale. See the table in "Measured" for later numbers.
+
+**Files.** `U3D5`, written by `figure.py` and `pack.py`, read by `PackedModel`. Clips are only 3% of a file, so there is nothing to gain from sharing them. What counted were vertices:
+places are now stored once however many looks they have, triangles follow each other like a strip, and each corner is stored as the difference from a guess. That halved the files
+without any visible loss.
 
 ### Authoring
 

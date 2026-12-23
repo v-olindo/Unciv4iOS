@@ -262,7 +262,7 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
     if shield:
         for s in (-1, 1):
             f.put('frame', geometry.outward(skin([[(s * 0.09, 0.42, 0.58), (s * 0.40, 0.40, 0.52)], [(s * 0.09, 0.98, 0.50), (s * 0.38, 0.94, 0.44)]], close=False, caps=False), (0, 0.6, -9)), color)
-            f.put('frame', skin([[(s * 0.13, 0.64, 0.560), (s * 0.34, 0.63, 0.525)], [(s * 0.13, 0.78, 0.540), (s * 0.34, 0.77, 0.505)]], close=False, caps=False), WHITE, NATION1)
+            f.put('frame', geometry.outward(skin([[(s * 0.13, 0.64, 0.560), (s * 0.34, 0.63, 0.525)], [(s * 0.13, 0.78, 0.540), (s * 0.34, 0.77, 0.505)]], close=False, caps=False), (0, 0.6, -9)), WHITE, NATION1)
     up = tuple(sum(v) for v in zip((0, 0.66, 0.40), (0, 0.03 + sin(-tilt * pi / 180) * length, cos(tilt * pi / 180) * length)))
     muzzle_flash(f, up, 1.0, toward=(0, sin(-tilt * pi / 180), cos(tilt * pi / 180)))
     for i in range(3): f.put('frame', tube((0.34 + 0.08 * i, 0.0, -0.32), (0.34 + 0.08 * i, 0.22, -0.32), 0.034, 0.030, 6), BRONZE)
@@ -402,4 +402,4 @@ def anti_tank_gun(f, color=(0.40, 0.43, 0.34)):
     howitzer(f, color, length=1.05, radius=0.27, shield=False, bore=0.040, tilt=-3)
     f.put('barrel', tube((0, 0.735, 1.42), (0, 0.742, 1.56), 0.075, 0.075, 8), scale(color, 0.7))
     f.put('frame', skin([[(-0.56, 0.24, 0.66), (0.56, 0.24, 0.66)], [(-0.50, 0.90, 0.40), (0.50, 0.90, 0.40)]], close=False, caps=False), color)
-    for s in (-1, 1): f.put('frame', skin([[(s * 0.20, 0.46, 0.59), (s * 0.44, 0.46, 0.59)], [(s * 0.20, 0.70, 0.495), (s * 0.44, 0.70, 0.495)]], close=False, caps=False), WHITE, NATION1)
+    for s in (-1, 1): f.put('frame', geometry.outward(skin([[(s * 0.20, 0.46, 0.59), (s * 0.44, 0.46, 0.59)], [(s * 0.20, 0.70, 0.495), (s * 0.44, 0.70, 0.495)]], close=False, caps=False), (0, 0.6, -9)), WHITE, NATION1)
