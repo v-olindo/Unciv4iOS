@@ -24,7 +24,7 @@ import kotlin.math.min
  *  It is drawn once, into the buffer that the world screen fills anew for each of its own frames, so it needs no memory of its own.
  *  After that every frame only copies it. Nothing moves in it, and it has no units.
  */
-class StillView private constructor(private val scene: Map3DScene, private val tileIndex: Int) : Actor() {
+class StillView private constructor(private val scene: Map3DScene, private val tileIndex: Int, private val looksDown: Boolean) : Actor() {
     /** The part of this actor in whose middle the tile should be, in the coordinates of its parent */
     private val focus = Rectangle()
     private val camera = Map3DCamera()
@@ -42,6 +42,8 @@ class StillView private constructor(private val scene: Map3DScene, private val t
         if (area == focus) return
         focus.set(area)
         invalidate()
+        aim()
+        onAimed()
     }
 
     /** Draws it anew, for when the contents of the buffer may be lost */
@@ -107,24 +109,41 @@ class StillView private constructor(private val scene: Map3DScene, private val t
 
     private fun isEconomical() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
 
+    val isReady get() = picture != null
+    var onAimed: () -> Unit = {}
+    private val sample = TerrainField.Sample()
+    fun neighborOf(tile: Int, edge: Int) = scene.grid.neighbors[tile * 6 + edge]
+    fun project(tile: Int, dx: Float, dz: Float, out: Vector2): Boolean {
+        if (focus.width == 0f) return false
+        val wx = scene.grid.wrapNear(scene.grid.x[tile], scene.grid.x[tileIndex])
+        val o = scene.grid.x[tile] - wx
+        camera.project(wx + dx, if (scene.isExplored(tile)) scene.field.surfaceHeight(tile, wx + dx + o, scene.grid.z[tile] + dz, sample) else 0f, scene.grid.z[tile] + dz, out)
+        return true
+    }
+    fun tileAt(px: Float, py: Float): Int {
+        val p = Vector3()
+        camera.pointAtHeight(px, py, scene.groundHeight(tileIndex, sample), p)
+        return scene.grid.tileAt(p.x, p.z)
+    }
+
     private fun aim() {
         val tileX = scene.grid.x[tileIndex]
         val tileZ = scene.grid.z[tileIndex]
-        val units = min(focus.width / TILES_ACROSS / HexGrid3D.COLUMN_ADVANCE, focus.height / LAND_IN_DEPTH)
+        val units = if (looksDown) min(focus.width / 11.2f, focus.height / 11f) else min(focus.width / TILES_ACROSS / HexGrid3D.COLUMN_ADVANCE, focus.height / LAND_IN_DEPTH)
         val viewX = focus.x + focus.width / 2 - x
-        val viewY = focus.y + focus.height * 0.45f - y // Buildings rise above their tile
+        val viewY = focus.y + focus.height * (if (looksDown) 0.5f else 0.45f) - y // Buildings rise above their tile
         var targetX = tileX
         var targetZ = tileZ
         val ground = scene.groundHeight(tileIndex, TerrainField.Sample())
         val point = Vector3()
         // The camera only knows what to look at, and that is not in the middle of the focus. The perspective makes this a little inexact.
         repeat(4) {
-            camera.update(targetX, targetZ, width, height, units, closeUp = LOWERED)
+            camera.update(targetX, targetZ, width, height, units, closeUp = if (looksDown) 0f else LOWERED)
             camera.pointAtHeight(viewX, viewY, ground, point)
             targetX += tileX - point.x
             targetZ += tileZ - point.z
         }
-        camera.update(targetX, targetZ, width, height, units, closeUp = LOWERED)
+        camera.update(targetX, targetZ, width, height, units, closeUp = if (looksDown) 0f else LOWERED)
     }
 
     private fun show(image: FrameBuffer, batch: Batch) {
@@ -163,10 +182,10 @@ class StillView private constructor(private val scene: Map3DScene, private val t
         private const val LOWERED = 0.6f
 
         /** `null` unless the world screen below shows the same game in 3D */
-        fun createOrNull(gameInfo: GameInfo, tile: Tile): StillView? {
+        fun createOrNull(gameInfo: GameInfo, tile: Tile, looksDown: Boolean = false): StillView? {
             if (!UncivGame.Current.settings.map3d) return null
             val scene = Map3DScene.peek(gameInfo) ?: return null
-            return StillView(scene, tile.zeroBasedIndex)
+            return StillView(scene, tile.zeroBasedIndex, looksDown)
         }
     }
 }

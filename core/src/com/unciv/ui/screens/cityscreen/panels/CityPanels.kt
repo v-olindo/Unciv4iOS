@@ -4,6 +4,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.SafeAreaViewport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.StillView
 import com.unciv.ui.theme.PanelStyle
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -11,6 +12,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.ui.components.input.onClick
+import com.unciv.ui.components.tilegroups.CityTileGroup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
@@ -54,7 +56,11 @@ class CityPanels(private val cityScreen: CityScreen) {
 
     /** The city as it looks in the 3D world, in place of the map while no tiles are to be chosen */
     private val picture = StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile())
+    /** The land its citizens can work, seen from above. Both pictures share one place in memory, so only one can be shown. */
+    private val landPicture = picture?.let { StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile(), looksDown = true) }
+    private val land = landPicture?.let { CityLand(cityScreen, it, ::removeOldPicture) }
     private val pictureSwitch = Table()
+    private var needsTiles = false
 
     /** Spies don't get to see what is being built */
     private val hasProduction = !cityScreen.isSpying
@@ -71,7 +77,16 @@ class CityPanels(private val cityScreen: CityScreen) {
             picture.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
             picture.onFailure = { updatePicture() }
             picture.onClick { switchToTiles(true) }
+            picture.isVisible = false
             stage.addActor(picture)
+            if (landPicture != null && land != null) {
+                landPicture.setBounds(picture.x, picture.y, picture.width, picture.height)
+                land.setBounds(picture.x, picture.y, picture.width, picture.height)
+                landPicture.onFailure = { updatePicture() }
+                landPicture.isVisible = false
+                stage.addActor(landPicture)
+                stage.addActor(land)
+            }
             stage.addActor(pictureSwitch)
         }
         stage.addActor(headerPlate)
@@ -227,10 +242,12 @@ class CityPanels(private val cityScreen: CityScreen) {
     private fun updatePicture() {
         if (picture == null) return
         if (cityScreen.selectedTile != null) isShowingTiles = true // And stay with them for the next one
-        val needsTiles = isShowingTiles || isManagingCitizens() || cityScreen.pickTileData != null
-        picture.isVisible = !needsTiles && !picture.hasFailed
+        needsTiles = isShowingTiles || isManagingCitizens() || cityScreen.pickTileData != null
         if (!needsTiles) picture.centerIn(mapArea)
-        cityScreen.showMap(!picture.isVisible)
+        // Above the switch, which would cover a tile
+        else landPicture?.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch))
+        showPicture()
+        cityScreen.showMap(!picture.isVisible && landPicture?.isVisible != true)
 
         pictureSwitch.clear()
         pictureSwitch.isVisible = !picture.hasFailed && !card.isVisible && cityScreen.pickTileData == null
@@ -245,8 +262,38 @@ class CityPanels(private val cityScreen: CityScreen) {
         pictureSwitch.onClick { switchToTiles(!needsTiles) }
     }
 
-    /** The picture's place in memory is only borrowed */
-    fun onResume() { picture?.invalidate() }
+    /** While the wanted picture is being made, the other one is still in the memory they share, and stays */
+    private fun showPicture() {
+        val wanted = if (needsTiles) landPicture else picture
+        val other = if (needsTiles) picture else landPicture
+        if (wanted != null && !wanted.hasFailed && !wanted.isVisible) {
+            wanted.invalidate()
+            wanted.isVisible = true
+        }
+        if (wanted == null || wanted.hasFailed) {
+            wanted?.isVisible = false
+            other?.isVisible = false
+        }
+        removeOldPicture()
+    }
+
+    /** Has to be called in every frame, as nothing tells when a picture is ready */
+    private fun removeOldPicture() {
+        val wanted = if (needsTiles) landPicture else picture
+        val other = if (needsTiles) picture else landPicture
+        if (wanted?.isReady == true) other?.isVisible = false
+        if (wanted?.isReady == false && wanted.isVisible) Gdx.graphics.requestRendering() // To look again
+        land?.isVisible = needsTiles && landPicture?.isReady == true
+    }
+
+    /** Call when the state of tiles has changed */
+    fun updateLand(tileGroups: List<CityTileGroup>) { land?.update(tileGroups) }
+
+    /** The place in memory of the pictures is only borrowed */
+    fun onResume() {
+        picture?.invalidate()
+        landPicture?.invalidate()
+    }
 
     fun update() {
         header.update(headerWidth)

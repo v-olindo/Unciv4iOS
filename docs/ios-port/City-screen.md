@@ -109,10 +109,16 @@ After a purchase the card keeps showing what was bought and ignores taps for 0.7
 ## The city in 3D mode
 
 If the world is shown in 3D, so is the city: a still picture of it and its land is behind the panels. "Tiles", or a tap on the picture, switches
-to the flat map, "City view" back. The flat map also comes by itself while citizens are managed or a tile has to be picked, and stays while tiles
-are being bought. The picture has no units and does not move.
+to a second picture that looks down on the land its citizens can work, "City view" back. The tiles also come by themselves while citizens are
+managed or a tile has to be picked, and stay while tiles are being bought. The pictures have no units and do not move.
 
-- The camera is low and close, about as close as the world map can be zoomed, and aimed so that the town is in the middle of what the panels leave free.
+- `CityLand` draws everything about the tiles on top of the second picture: citizens, yields, prices, outlines, the empire's border, and it
+  dims what this city can't work. It is above the picture, so no model can hide a marker. The markers are those of the flat map (`CityTileMarkers`).
+- The `CityTileGroup`s of the flat map still exist. They decide the state of each tile and take the taps `CityLand` passes on; they are just not drawn.
+- One fixed view, without panning or zooming. Folding panels away makes the tiles larger.
+- The flat map with its hexagons remains for when 3D is off or fails, and for the classic layout.
+- Both pictures use the same memory, so only one can be shown. While the next is being built, the last one stays.
+- "City view": the camera is low and close, about as close as the world map can be zoomed, and aimed so that the town is in the middle of what the panels leave free.
   Borders are left out: `ChunkScenery.decalIndicesWithoutBorders`.
 - `StillView` (map3d package) draws it once with `Map3DScene.draw(isBare = true)`. After that every frame only copies it.
 - **Memory:** none of its own. It borrows the buffer that the world screen fills anew for each of its frames; checked in the sim that it is
