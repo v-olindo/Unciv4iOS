@@ -44,6 +44,7 @@ import com.unciv.view.MapUnitCombatantView
 import com.unciv.view.MapUnitView
 import com.unciv.view.TileView
 import com.unciv.view.View
+import yairm210.purity.annotations.Pure
 import yairm210.purity.annotations.Readonly
 import kotlin.math.max
 import kotlin.math.roundToInt
@@ -217,6 +218,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
     }
 
+    companion object {
+        /** Whether a fight could end either way: each side can take enough damage to fall */
+        @Pure
+        fun mayBothFall(attackerHealth: Int, maxDamageToAttacker: Int,
+                        defenderHealth: Int, maxDamageToDefender: Int, defenderFallsAt: Int = 0) =
+            maxDamageToAttacker >= attackerHealth && maxDamageToDefender >= defenderHealth - defenderFallsAt
+    }
+
     private fun simulateBattle(
         attacker: CombatantView, defender: CombatantView,
         tileToAttackFromView: TileView
@@ -325,6 +334,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
             if (minRemainingLifeDefender == maxRemainingLifeDefender) add("$defenderHealth → $maxRemainingLifeDefender ($avgDamageToDefender)".toLabel())
             else add("$defenderHealth → $minRemainingLifeDefender-$maxRemainingLifeDefender (~$avgDamageToDefender)".toLabel())
+
+            // Each side's forecast is by itself, but a melee ends as soon as one side falls: "enemy dies" may not happen
+            val isAttackerAtRisk = mayBothFall(attackerHealth, maxDamageToAttacker, defenderHealth, maxDamageToDefender,
+                defenderFallsAt = if (defender.isCity()) 1 else 0)
+            if (isAttackerAtRisk) {
+                row()
+                add("You may fall first".toLabel(Color.ORANGE, 16)).colspan(2)
+            }
         }
 
         row().pad(5f)

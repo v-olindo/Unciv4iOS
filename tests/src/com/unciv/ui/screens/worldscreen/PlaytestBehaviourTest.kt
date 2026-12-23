@@ -13,6 +13,7 @@ import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.TestGame
 import com.unciv.ui.screens.diplomacyscreen.StableOfferOrder
+import com.unciv.ui.screens.worldscreen.bottombar.BattleTable
 import com.unciv.ui.screens.worldscreen.status.NextTurnMenu
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -120,5 +121,13 @@ class PlaytestBehaviourTest {
         assertEquals("Rome", saved.lastViewCivID)
         assertEquals(HexCoord(2, -1), saved.lastViewPosition)
         assertEquals(7, saved.lastViewUnitID)
+    }
+
+    @Test
+    fun thePreviewWarnsOnlyWhenEitherSideCanFall() {
+        assertTrue(BattleTable.mayBothFall(20, 25, 10, 12))
+        assertFalse(BattleTable.mayBothFall(100, 25, 10, 12)) // we can't die
+        assertFalse(BattleTable.mayBothFall(20, 25, 50, 12)) // they can't
+        assertTrue(BattleTable.mayBothFall(20, 25, 11, 10, defenderFallsAt = 1)) // a city is taken at 1
     }
 }

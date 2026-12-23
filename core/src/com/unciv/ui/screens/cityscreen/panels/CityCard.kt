@@ -135,14 +135,19 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         head.add(yields).right()
         val canLock = cityScreen.canCityBeChanged() && cityScreen.canToggleWorked(tile) && !tile.isLocked() && cityScreen.getWorkRejection(tile) == null
         val note = listOfNotNull(getSubtitle(tile), "Double tap to lock".tr().takeIf { canLock }).joinToString("  ·  ")
-        val noteLabel = if (bought != null) style.text("Bought", style.small, style.good) else style.fitted(note, style.small, contentWidth - 8f, style.muted)
+        val buttons = ArrayList<Actor>()
+        rejections.clear()
+        addTileButtons(tile, Table(), buttons)
+        // Why a button is greyed out matters more than the note, if it can be said in one line
+        val reason = rejections.firstOrNull()?.let { style.text(it, style.small, Color.ORANGE) }
+            ?.takeIf { it.prefWidth <= contentWidth - 8f }
+        val noteLabel = if (bought != null) style.text("Bought", style.small, style.good)
+            else reason ?: style.fitted(note, style.small, contentWidth - 8f, style.muted)
         val text = Table()
         text.add(head).growX().row()
         text.add(noteLabel).minWidth(0f).growX().left()
         add(text).width(contentWidth - 8f).height(compactTextHeight).row()
 
-        val buttons = ArrayList<Actor>()
-        addTileButtons(tile, Table(), buttons)
         val actions = Table()
         for (button in buttons) {
             val cell = actions.add(button).height(style.touch - 4f).pad(2f, 3f, 2f, 3f)

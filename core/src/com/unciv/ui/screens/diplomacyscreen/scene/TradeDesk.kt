@@ -19,6 +19,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.AskNumberPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.diplomacyscreen.StableOfferOrder
 import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.theme.dimWithReason
@@ -45,6 +46,15 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
     private val markWidth = style.inline * 0.75f + 18f
     private val columnWidth = (scene.deskWidth - 10f) / 2
 
+    /** Rows stay where they were first listed: a second tap in the same place must mean the same thing again */
+    private class Column {
+        val order = StableOfferOrder()
+        /** What was offered already when the desk opened, listed above the rest */
+        var onTopKeys: Set<Pair<TradeOfferType, String>>? = null
+    }
+    private val ourColumn = Column()
+    private val theirColumn = Column()
+
     init {
         if (stagedTrade != null) trade.setStagedTrade(stagedTrade)
         else if (offerPeace) {
@@ -69,8 +79,8 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
     private fun update() {
         val ourScroll = ourPane.scrollY
         val theirScroll = theirPane.scrollY
-        fill(ourList, trade.ourStagedOffers(), trade.theirStagedOffers(), trade.ourAvailableOffers(), trade.theirAvailableOffers(), ourView)
-        fill(theirList, trade.theirStagedOffers(), trade.ourStagedOffers(), trade.theirAvailableOffers(), trade.ourAvailableOffers(), theirView)
+        fill(ourList, ourColumn, trade.ourStagedOffers(), trade.theirStagedOffers(), trade.ourAvailableOffers(), trade.theirAvailableOffers(), ourView)
+        fill(theirList, theirColumn, trade.theirStagedOffers(), trade.ourStagedOffers(), trade.theirAvailableOffers(), trade.ourAvailableOffers(), theirView)
         for ((pane, scroll) in listOf(ourPane to ourScroll, theirPane to theirScroll)) {
             pane.validate()
             pane.scrollY = scroll
@@ -81,38 +91,115 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
 
     //region Lists
     private fun fill(
-        list: Table, staged: TradeOffersList, counterpart: TradeOffersList,
+        list: Table, column: Column, staged: TradeOffersList, counterpart: TradeOffersList,
         available: TradeOffersList, otherSideHas: TradeOffersList, owner: ForeignCivView
     ) {
         list.clear()
-        for (offer in staged) list.add(getRow(owner, offer, true, true, false, 0) {
-            if (offer.type.numberType == TradeOfferType.TradeTypeNumberType.Gold) askForGold(offer, staged, owner)
-            else add(offer.copy(amount = -offer.amount), staged, counterpart)
-        }).growX().minHeight(style.touch).padBottom(2f).row()
+        fun TradeOffer.key() = type to name
+        val stagedByKey = staged.associateBy { it.key() }
+        val sorted = available.sortedWith(compareBy<TradeOffer>(
+            { if (UncivGame.Current.settings.orderTradeOffersByAmount) -it.amount else 0 },
+            { if (it.type == TradeOfferType.City) it.getOfferText() else it.name.tr() }
+        ))
+        val availableKeys = sorted.mapTo(HashSet()) { it.key() }
+        val rows = column.order.arrange(sorted + staged.filter { it.key() !in availableKeys }, emptyList()).map { it.offer }
+        val onTopKeys = column.onTopKeys ?: stagedByKey.keys.also { column.onTopKeys = it.toSet() }
 
         val untradable: ResourceSupplyList = owner.getPerTurnResourcesWithOriginsForTrade().removeAll(Constants.tradable)
-        val remaining = available.without(staged)
+        fun addRow(offer: TradeOffer) {
+            val row = stagedByKey[offer.key()]?.let { getStagedRow(owner, offer, it, staged, counterpart, untradable.sumBy(offer.name)) }
+                ?: getAvailableRow(owner, offer, staged, counterpart, otherSideHas, untradable.sumBy(offer.name))
+            list.add(row).growX().minHeight(style.touch).padBottom(2f).row()
+        }
+        for (offer in rows) if (offer.key() in onTopKeys) addRow(offer)
         for (type in TradeOfferType.entries) {
-            val offers = remaining.filter { it.type == type }.sortedWith(compareBy(
-                { if (UncivGame.Current.settings.orderTradeOffersByAmount) -it.amount else 0 },
-                { if (it.type == TradeOfferType.City) it.getOfferText() else it.name.tr() }
-            ))
+            val offers = rows.filter { it.type == type && it.key() !in onTopKeys }
             if (offers.isEmpty()) continue
             val title = getTitle(type)
             if (title.isNotEmpty()) list.add(style.sectionHeader(title)).growX().padTop(4f).row()
-            for (offer in offers) {
-                val isPossible = isPossible(offer) && scene.canAct
-                val isWanted = (type == TradeOfferType.Luxury_Resource || type == TradeOfferType.Strategic_Resource)
-                    && isPossible && RelationshipSummary.isMissing(offer, otherSideHas)
-                list.add(getRow(owner, offer, false, isPossible, isWanted, untradable.sumBy(offer.name)) {
-                    if (type.numberType == TradeOfferType.TradeTypeNumberType.Gold) askForGold(offer, staged, owner)
-                    else {
-                        val amount = if (type == TradeOfferType.Treaty) offer.amount else min(1, offer.amount)
-                        add(offer.copy(amount = amount), staged, counterpart)
+            for (offer in offers) addRow(offer)
+        }
+    }
+
+    /** Something that is not on the table. Tapping puts it there, one at a time. */
+    private fun getAvailableRow(
+        owner: ForeignCivView, offer: TradeOffer, staged: TradeOffersList, counterpart: TradeOffersList,
+        otherSideHas: TradeOffersList, untradable: Int
+    ): Table {
+        val type = offer.type
+        val isPossible = isPossible(offer) && scene.canAct
+        val isWanted = (type == TradeOfferType.Luxury_Resource || type == TradeOfferType.Strategic_Resource)
+            && isPossible && RelationshipSummary.isMissing(offer, otherSideHas)
+        val lines = offer.getOfferText(untradable).split("\n")
+        val details = lines.drop(1).joinToString("  ")
+        val row = if (isWanted) getOfferRow(offer, style, columnWidth - markWidth, false, lines.first(),
+                (if (owner == ourView) "New for them" else "New for us").tr() + "  " + details, style.good)
+            else getOfferRow(offer, style, columnWidth - markWidth, false, lines.first(), details)
+        val mark = ImageGetter.getImage("OtherIcons/New")
+        mark.color = style.accent
+        mark.isVisible = isPossible
+        row.add(mark).size(markWidth - 18f).pad(0f, 6f, 0f, 12f)
+        if (isPossible) {
+            row.touchable = Touchable.enabled
+            row.onClick {
+                if (type.numberType == TradeOfferType.TradeTypeNumberType.Gold) askForGold(offer, staged, owner)
+                else {
+                    val amount = if (type == TradeOfferType.Treaty) offer.amount else min(1, offer.amount)
+                    add(offer.copy(amount = amount), staged, counterpart)
+                }
+            }
+        } else row.dimWithReason(when {
+            !scene.canAct -> notYourTurn
+            offer.name == Constants.researchAgreement && offer.isTradable() -> "Together you don't have enough gold for this."
+            else -> "There is none left to trade."
+        }, 0.45f)
+        return row
+    }
+
+    /** Something on the table. Tapping adds another one of what there is several of, the X takes it back. */
+    private fun getStagedRow(
+        owner: ForeignCivView, offer: TradeOffer, onTable: TradeOffer, staged: TradeOffersList,
+        counterpart: TradeOffersList, untradable: Int
+    ): Table {
+        val isGold = onTable.type.numberType == TradeOfferType.TradeTypeNumberType.Gold
+        val isCounted = onTable.type == TradeOfferType.Luxury_Resource || onTable.type == TradeOfferType.Strategic_Resource
+            || onTable.type == TradeOfferType.Stockpiled_Resource
+        val left = if (isCounted) offer.amount - onTable.amount else 0
+        val lines = onTable.getOfferText(untradable).split("\n")
+        val details = (lines.drop(1) + listOfNotNull("[$left] more".tr().takeIf { left > 0 })).joinToString("  ")
+        val content = getOfferRow(onTable, style, columnWidth - markWidth, true, lines.first(), details)
+        content.background = null
+        val row = Table()
+        row.background = style.rowSelected()
+        row.add(content).growX().fillY().minWidth(0f)
+
+        val canRemove = scene.canAct && onTable.name != Constants.peaceTreaty
+        fun remove() {
+            if (isGold) {
+                staged.removeAll { it.type == onTable.type }
+                onChange()
+            } else add(onTable.copy(amount = -onTable.amount), staged, counterpart)
+        }
+        val mark = Table()
+        mark.add(ImageGetter.getImage("OtherIcons/Close")).size(markWidth - 18f)
+        mark.isVisible = canRemove
+        row.add(mark).width(markWidth).fillY()
+        if (canRemove) {
+            mark.touchable = Touchable.enabled
+            mark.onClick { remove() }
+            // Where there is only the one, a second tap on the same row takes it back
+            if (isGold || left > 0 || !isCounted || offer.amount == 1) {
+                content.touchable = Touchable.enabled
+                content.onClick {
+                    when {
+                        isGold -> askForGold(offer, staged, owner)
+                        left > 0 -> add(onTable.copy(amount = 1), staged, counterpart)
+                        else -> remove()
                     }
-                }).growX().minHeight(style.touch).padBottom(2f).row()
+                }
             }
         }
+        return row
     }
 
     private fun getTitle(type: TradeOfferType) = when (type) {
@@ -133,27 +220,6 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
             || ourView.gold + theirView.gold > ourView.getResearchAgreementCost(theirView) * 2
     }
 
-    private fun getRow(owner: ForeignCivView, offer: TradeOffer, isStaged: Boolean, isPossible: Boolean, isWanted: Boolean, untradable: Int, action: () -> Unit): Table {
-        val lines = offer.getOfferText(untradable).split("\n")
-        val details = lines.drop(1).joinToString("  ")
-        val row = if (isWanted) getOfferRow(offer, style, columnWidth - markWidth, isStaged, lines.first(),
-                (if (owner == ourView) "New for them" else "New for us").tr() + "  " + details, style.good)
-            else getOfferRow(offer, style, columnWidth - markWidth, isStaged, lines.first(), details)
-        val canTap = isPossible && !(isStaged && offer.name == Constants.peaceTreaty)
-        val mark = ImageGetter.getImage(if (isStaged) "OtherIcons/Close" else "OtherIcons/New")
-        mark.color = if (isStaged) Color.WHITE else style.accent
-        mark.isVisible = canTap && scene.canAct
-        row.add(mark).size(markWidth - 18f).pad(0f, 6f, 0f, 12f)
-        if (canTap && scene.canAct) {
-            row.touchable = Touchable.enabled
-            row.onClick { action() }
-        } else if (!isStaged) row.dimWithReason(when {
-            !scene.canAct -> notYourTurn
-            offer.name == Constants.researchAgreement && offer.isTradable() -> "Together you don't have enough gold for this."
-            else -> "There is none left to trade."
-        }, 0.45f)
-        return row
-    }
     //endregion
 
     //region Changes
