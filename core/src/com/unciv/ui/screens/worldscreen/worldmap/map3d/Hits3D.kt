@@ -45,9 +45,9 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
                 Weapon.Stone -> crumble(sprites, dot, puff, atX, atY, atZ, since, i, 1f)
                 Weapon.Bullet -> {
                     if (since < 0.14f) sprites.add(dot, atX, atY, atZ, 0.20f, 0.20f, 0f, 0f, 1.5f, color.set(1f, 0.88f, 0.55f, 0.95f * (1 - since / 0.14f)))
-                    crumble(sprites, dot, puff, atX, atY, atZ, since * 1.6f, i, 0.42f)
+                    crumble(sprites, dot, puff, atX, atY, atZ, since * 1.3f, i, 0.58f)
                 }
-                else -> crumble(sprites, dot, puff, atX, atY, atZ, since * 1.4f, i, 0.38f)
+                else -> crumble(sprites, dot, puff, atX, atY, atZ, since * 1.2f, i, 0.62f)
             }
         }
     }

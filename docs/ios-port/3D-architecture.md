@@ -280,6 +280,12 @@ stains of tanks would be as large as a gun turret here. Foam lies round every sh
 **Stormed cities.** Whoever attacks a city at close quarters stops at its edge. A garrison that fights hand to hand runs there from its post, strikes back and returns; one with bows or guns
 shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
 
+**Hits** (`Hits3D.kt`). `Weapon` says what strikes: blade, arrow, stone, bullet, shell or bomb. Shells and bombs burst in fire, black smoke and flying rubble, several times over a city, stones and
+arrows raise dust. A city that has lost more than 35% of its health smokes, with fires from 55%, until it recovers. All of it is camera-facing images made of one generated billow of smoke
+(`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage; the player's own losses are red. When the attacker moves in, the dead are
+gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles out and well above the roofs, leave for a raid from there and rejoin the circle; what a raid cost them is told on the way
+home. Before and after, side by side: `gif/fights/`.
+
 **What twelve units cost.** Balanced, all in view, software renderer of the sim, unit triangles only. The budget for detail (see above) is what keeps machines in line, so nothing had to be trimmed.
 
 | Twelve of | Zoom 1.0 | Zoom 3.5 | Frame |
