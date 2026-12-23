@@ -31,7 +31,8 @@ shapes, colours and markings remain from general knowledge.
 | China's and India's Jet Fighter | Chengdu J-10, HAL Tejas | New: one engine with canards; one engine, tailless without canards (both were a Su-27) |
 
 Six wheels on the T-90, Challenger 2 and Leclerc are from general knowledge; their articles do not say. Uniforms, warships, helicopters, infantry vehicles and launchers have not been
-checked. The rocket launcher of Russia and China is drawn on tracks like the American one; the best known real ones are trucks.
+checked. The rocket launcher of Russia and China is the BM-21 Grad: forty tubes on a six-wheeled lorry whose cab has a long bonnet (Ural-375D), of which China's Type 81 is a copy
+(article "BM-21 Grad"). Laced boots with canvas anklets for British and Commonwealth infantry of the Second World War are from general knowledge.
 
 ## Not checked
 

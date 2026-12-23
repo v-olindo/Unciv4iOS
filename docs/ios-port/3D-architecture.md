@@ -228,12 +228,13 @@ Rules for every model:
 
 ### Realistic units
 
-All 564 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People up to the 20th century are done piece by piece (`real*.py`);
-tanks, aircraft and steel ships still have simple surfaces and are to be refined. Pictures: `screenshots/3d/life/` and, for the three looks the owner chose from,
+All 564 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
+(`real*.py`, `vehicles.py`, `planes.py`). Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
 `screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
 
 **Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
+Economy shows it only close up, from zoom 1.8, up to 25,000 triangles times the zoom.
 `UnitModels` loads details for about 6 ms a frame and drops those out of view above 48 MB.
 
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
@@ -249,6 +250,10 @@ shadows, move it out of sight unless `u_outfit` has its bit. Riders wear outfits
 (kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). Each figure starts at another point and runs up to 10% faster or slower.
 Missing clips fall back to `idle`.
 
+**In a city.** The garrison stands before the gate, 0.82 from the middle of the tile, as a full group at 82% of its size, with its badge over its heads. Where the front is a shore or
+a river the post moves round the edge of the town (`GARRISON_POSTS` in `Map3DView`); ships look for water. A civilian stands beside it. Aircraft circle above the roofs, flatter
+towards the back, where the name of the city would hide them. `garrison.jpg`.
+
 **Battery.** Waiting units move only in the frames drawn for waves and trees: 10 a second for 20 seconds after the last touch, then none, whatever the pose.
 In Economy units hold still in their different poses.
 
@@ -259,12 +264,15 @@ Costs with 32 units in view, sim (the CPU draws), waiting for the GPU. Nothing h
 | Zoom 1.0 | 141 ms, 607,000 triangles | 121 ms, 557,000 | 62 ms, 292,000 | not measured again |
 | Zoom 3.5 | 129 ms, 570,000 triangles | 123 ms, 450,000 | 41 ms, 225,000 | not measured again |
 
+Measured again later with refined machines and details in Economy, on a container that had become about 1.8 times slower, next to the previous version on the same machine: Balanced 210 and
+209 ms against 213 and 233 before (repeated runs differ by up to 30%); Economy 127 against 116 ms at zoom 1.0, where it draws the same, and 110 against 72 ms at zoom 3.5, the price of its details.
+
 Triangles count the outfits that are stored but not shown. Before outfits and the stronger materials the same scene took 148, 123 and 67 ms at zoom 1.0. `idle-strip.jpg` shows the
 waiting group second by second: it moves for 20 seconds after the last touch.
 
 **Files.** `U3D5`, written by `figure.py` and `pack.py`, read by `PackedModel`. Clips are only 3% of a file, so there is nothing to gain from sharing them. What counted were vertices:
 places are now stored once however many looks they have, triangles follow each other like a strip, and each corner is stored as the difference from a guess. That halved the files
-without any visible loss. All 564 models with their outfits take 34 MB.
+without any visible loss. All 564 models with their outfits take 36 MB.
 
 ### Authoring
 
