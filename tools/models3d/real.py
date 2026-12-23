@@ -1142,7 +1142,7 @@ def install():
     for source, module, names in ((here, kit, _KIT), (here, armour, _ARMOUR), (here, props, _PROPS), (here, mounts, _MOUNTS),
                                   (vars(real_dress), kit, real_dress.KIT), (vars(real_dress), armour, real_dress.ARMOUR), (vars(real_dress), props, real_dress.PROPS), (vars(real_dress), mounts, real_dress.MOUNTS), (vars(real_ships), ships, real_ships.NAMES),
                                   (vars(real_medieval), armour, real_medieval.ARMOUR), (vars(real_medieval), props, real_medieval.PROPS), (vars(real_medieval), mounts, real_medieval.MOUNTS),
-                                  (vars(real_powder), armour, real_powder.ARMOUR), (vars(real_powder), guns, real_powder.GUNS), (vars(real_modern), guns, real_modern.GUNS), (vars(real_powder), ships, real_powder.SHIPS), (vars(real_steel), ships, real_steel.SHIPS)):
+                                  (vars(real_powder), armour, real_powder.ARMOUR), (vars(real_powder), guns, real_powder.GUNS), (vars(real_modern), guns, real_modern.GUNS), (vars(real_modern), kit, real_modern.KIT), (vars(real_powder), ships, real_powder.SHIPS), (vars(real_steel), ships, real_steel.SHIPS)):
         for name in names: setattr(module, name, choice(getattr(module, name), source[name]))
     import outfits
     outfits.install()

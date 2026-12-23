@@ -88,9 +88,9 @@ def foreign_legion():
     coat = (0.24, 0.29, 0.44)
     kit.body(f, SKIN['-Mediterranean'], coat, shoes=kit.BLACK, covered=True)
     guns.long_coat(f, coat, PLAIN, facing=coat, facing_team=PLAIN, crossbelts=None, breeches=(0.93, 0.90, 0.80), gaiters=(0.93, 0.90, 0.80), length=0.50)
+    guns.fringed_epaulettes(f, (0.62, 0.12, 0.10))
     f.put('hips', kit.tube((0, 0.98, 0), (0, 1.09, 0), 0.186, 0.182, 8, 0.86, caps=False), kit.WHITE, NATION1)
     for side, s in (('R', -1), ('L', 1)):
-        f.put('arm' + side, kit.tube((s * 0.215, 1.475, 0), (s * 0.255, 1.455, 0), 0.080, 0.092, 7), (0.72, 0.14, 0.12))
         f.put('torso', kit.box((s * 0.085, 1.30, 0.155), 0.030, 0.34, 0.030), WEB_LEATHER)
         f.put('hips', kit.box((s * 0.12, 0.99, 0.165), 0.10, 0.080, 0.050), WEB_LEATHER)
     f.put('torso', kit.box((0, 1.26, -0.215), 0.27, 0.27, 0.13), (0.86, 0.82, 0.70))
