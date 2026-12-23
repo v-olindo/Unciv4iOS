@@ -736,9 +736,14 @@ class UnitMovement(val unit: MapUnit) {
         // Step 5: Perform the another movement
         otherUnit.movement.moveToTile(ourOldPosition)
         // Step 6: Restore the position in the new tile after step 3
-        unit.putInTile(theirOldPosition)
+        // The other unit may not have got away, whatever was checked beforehand. Then we go back: a turn
+        // must not end in an exception. Its old place is free, as it did not get there.
+        val ourNewPosition = if (unit.movement.canMoveTo(theirOldPosition)) theirOldPosition else ourOldPosition
+        if (ourNewPosition == ourOldPosition)
+            Log.error("Swap of %s and %s at %s was called off: the other unit could not leave", unit.name, otherUnit.name, theirOldPosition)
+        unit.putInTile(ourNewPosition)
         for (payload in ourPayload) {
-            payload.putInTile(theirOldPosition)
+            payload.putInTile(ourNewPosition)
             payload.isTransported = true // restore the flag to not leave the payload in the city
         }
         // Step 6: Update states
