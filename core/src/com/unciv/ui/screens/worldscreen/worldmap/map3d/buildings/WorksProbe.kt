@@ -99,6 +99,19 @@ object WorksProbe {
             } }
     }
 
+    /** Whose harbours are open at each step, one after another on the same map. @return how many sea lanes there are after each, or null where traffic has given up */
+    fun harboursOverTime(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, steps: List<Set<Int>>, failsAt: Int = -1): List<Int?> {
+        val traffic = Traffic(grid)
+        val ways = ways(grid, field, cities, emptySet(), emptySet())
+        return steps.mapIndexed { n, open ->
+            traffic.update(ways, isSea = { if (n == failsAt) error("A test") else field.isWater(it) }) { Traffic.Town("NorthEurope", 3, if (it in open) "Us" else null) }
+            // Changes come while it is still looking
+            traffic.advance(0)
+            for (i in 0..grid.size) if (!traffic.isComplete) traffic.advance(100)
+            if (traffic.hasFailed) null else traffic.shownLanes.size
+        }
+    }
+
     fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>, broken: Set<Int> = emptySet()): List<Vehicle> {
         val traffic = Traffic(grid)
         traffic.update(ways(grid, field, cities, roads, rails, broken)) { Traffic.Town("NorthEurope", era) }
