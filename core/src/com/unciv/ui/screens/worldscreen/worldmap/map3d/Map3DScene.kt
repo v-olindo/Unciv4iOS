@@ -70,7 +70,6 @@ internal class Map3DScene private constructor(
         val isStale get() = isUnchecked || isGroundStale || isSceneryStale || isInWork
         /** Of its [ground]: made for the view from afar */
         var isGroundFar = false
-        val isFar get() = isGroundFar || scenery?.isFar == true
         /** The game has changed since it was last compared with what is shown here. That is done when it comes into view. */
         var isUnchecked = true
         /** 0 when its scenery has just been built for the first time, 1 half a second later. See u_rise in the shaders. */
@@ -424,18 +423,19 @@ internal class Map3DScene private constructor(
     val works = BuildQueue()
     private var isWorkFar = false
 
-    /** What was built for a closer look is good enough from afar too. If there is no room for it, see [makeRoom]. */
-    private fun isGroundWanted(chunk: Chunk, isFarAway: Boolean) = chunk.isGroundStale || (if (isFarAway) isCrowded && !chunk.isGroundFar else chunk.isGroundFar)
+    /** What was built for a closer look is good enough from afar too. If there is no room for it, see [makeRoom]; and the ground, of which only every
+     *  other point is drawn in a coarse view, makes way for one that has no more than those. */
+    private fun isGroundWanted(chunk: Chunk) = chunk.isGroundStale || (if (isCoarse) isCrowded && !chunk.isGroundFar else chunk.isGroundFar)
     /** Then the ground of those built for a closer look is made simpler too */
     private var isCrowded = false
     private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) =
-        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk, isFarAway) || !isFarAway && chunk.isFar
+        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk) || !isFarAway && chunk.scenery?.isFar == true
 
     /** What this chunk needs next */
     private fun jobFor(chunk: Chunk, isFarAway: Boolean): BuildQueue.Job {
         if (chunk.isUnchecked) return CheckJob(chunk)
         isWorkFar = isFarAway
-        return if (isGroundWanted(chunk, isFarAway)) GroundJob(chunk, isFarAway) else SceneryJob(chunk, isFarAway)
+        return if (isGroundWanted(chunk)) GroundJob(chunk, isFar = isFarAway || isCoarse && isCrowded) else SceneryJob(chunk, isFarAway)
     }
 
     private inner class CheckJob(private val chunk: Chunk) : BuildQueue.Job {
@@ -723,7 +723,7 @@ internal class Map3DScene private constructor(
             val asphalt = Prefabs.strip("asphalt")
             pavements.set("u_asphalt", (asphalt.top + asphalt.bottom) / 2, abs(asphalt.bottom - asphalt.top) * 0.37f, smoothStep(LINES_FROM, LINES_WHOLE, viewHeight / camera.detailDepth))
             if (isFarAway) renderFar(FarMeshes.Layer.Pavements, pavements)
-            else forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it.mesh, pavements, 0, it.count(false)) } }
+            else forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it.mesh, pavements, it.first(isCoarse), it.count(isCoarse)) } }
         }
         stats.part = Part.Borders
         val decals = begin(shaders.decal, camera, time)
@@ -732,8 +732,11 @@ internal class Map3DScene private constructor(
         if (isFarAway && areBordersShown) renderFar(FarMeshes.Layer.Decals, decals)
         else forEachVisible(decals) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            val count = if (!areBordersShown) scenery.decalIndicesWithoutBorders else scenery.decals?.count(false) ?: 0
-            if (count > 0) scenery.decals?.let { render(it.mesh, decals, 0, count) }
+            val lines = scenery.decals ?: return@forEachVisible
+            // Of chunks built for a view from afar, the far ones are all there are
+            val first = lines.first(isCoarse)
+            val count = if (areBordersShown) lines.count(isCoarse) else if (first > 0) scenery.farDecalIndicesWithoutBorders else scenery.decalIndicesWithoutBorders
+            if (count > 0) render(lines.mesh, decals, first, count)
         }
         if (!isBare && !paint.isBlank && !isRangeHidden) drawRanges(camera, time, zoom)
 
@@ -1135,7 +1138,7 @@ internal class Map3DScene private constructor(
         val start = System.nanoTime()
         hasNewLook = false
         // With some room to spare, or a chunk more or less would start it all over
-        isCrowded = isFarAway && meshBytes > MESH_BUDGET_BYTES * (if (isCrowded) 9 else 10) / 10
+        isCrowded = isCoarse && meshBytes > MESH_BUDGET_BYTES * (if (isCrowded) 9 else 10) / 10
         // Too coarse by now. The other way round it may well be finished.
         if (isWorkFar && !isFarAway) works.abandon()
         // First the bare land of all that is in view, as simple as from afar. That takes a moment only, and names and units have something to stand on.

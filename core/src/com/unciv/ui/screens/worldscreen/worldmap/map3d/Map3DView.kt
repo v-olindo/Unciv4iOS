@@ -1361,21 +1361,22 @@ internal class Map3DView(
 
     private fun updateFarness() {
         val before = farness
-        farness = if (closeUp != null) 0f else smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX)
+        val target = if (closeUp != null) 0f else smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX)
+        // Quick fingers are past all of it within a frame or two, and it should be seen to change
+        val step = min(Gdx.graphics.deltaTime, 0.05f) / FAR_CHANGE_SECONDS
+        farness = if (scene.isOpening || closeUp != null) target else target.coerceIn(farness - step, farness + step)
+        if (farness != target) Gdx.graphics.requestRendering()
         if (farness != before) areSpritesStale = true
         scene.politicalStrength = farness
         scene.paint.isPolitical = farness > 0f && worldScreen.lensController.active == MapLens.None
-        // One is gone before the other comes, however slowly the fingers move: a map may rest halfway
+        // One comes while the other goes, so there is always a name. A map may rest halfway, but not with both.
         val wanted = if (farness >= 0.5f) 1f else 0f
-        if (nameChange != wanted) {
-            val step = min(Gdx.graphics.deltaTime, 0.05f) / NAME_CHANGE_SECONDS
-            nameChange = if (wanted > nameChange) min(wanted, nameChange + step) else max(wanted, nameChange - step)
-            Gdx.graphics.requestRendering()
-        }
-        farLabels.strength = smoothStep(0.5f, 1f, nameChange)
+        nameChange = if (scene.isOpening) wanted else wanted.coerceIn(nameChange - step, nameChange + step)
+        if (nameChange != wanted) Gdx.graphics.requestRendering()
+        farLabels.strength = NameChange.plateAt(nameChange)
         farLabels.nationStrength = if (closeUp != null) 0f else 0.85f * smoothStep(NATIONS_FROM_ZOOM, NATIONS_FULL_ZOOM, mapHolder.scaleX)
-        cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, nameChange)
-        cityLayer.group.isVisible = farness < 0.5f
+        cityLayer.group.color.a = NameChange.bannerAt(nameChange)
+        cityLayer.group.isVisible = nameChange < 1f
         cityLayer.group.touchable = bannerTouch(farness)
         if (farness > 0f) groupArmies()
     }
@@ -2605,10 +2606,16 @@ internal class Map3DView(
         if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
         else if (group.layerCityButton.hasButton()) {
             if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
-            else if (farness < 0.5f) placeCityLabels(group, i, x)
-            if (farness > 0f) {
+            else if (nameChange < 1f) placeCityLabels(group, i, x)
+            if (farness > 0f || nameChange > 0f) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
-                farLabels.placeCity(i, tmp2.x, tmp2.y)
+                var bottom = tmp2.y
+                if (nameChange < 1f) {
+                    // It comes from where the banner is
+                    camera.project(x, scene.groundHeight(i, sample) + roofHeight(i), grid.z[i] - 0.25f, tmp2)
+                    bottom = mix(tmp2.y, bottom, smoothStep(0f, 1f, nameChange))
+                }
+                farLabels.placeCity(i, tmp2.x, bottom)
             }
         }
     }
@@ -3049,7 +3056,7 @@ internal class Map3DView(
         /** On the way out people give way to badges, banners to names, and the land takes on the colours of its owners */
         private const val FAR_FROM_ZOOM = 0.62f
         private const val FAR_FULL_ZOOM = 0.56f
-        private const val NAME_CHANGE_SECONDS = 0.25f
+        private const val FAR_CHANGE_SECONDS = 0.25f
         /** Farther out still the nations' own names appear */
         private const val NATIONS_FROM_ZOOM = 0.46f
         private const val NATIONS_FULL_ZOOM = 0.38f
