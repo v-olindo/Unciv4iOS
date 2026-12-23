@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Image
@@ -157,7 +158,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             if (child !in iconButtons) continue
             val corner = child.localToStageCoordinates(Vector2())
             val area = Rectangle(corner.x, corner.y, child.width, child.height)
-            child.color.a = if (banners.any { it.overlaps(area) }) 0.4f else 1f
+            child.color.a = overBannerAlpha(area, banners)
         }
         super.draw(batch, parentAlpha)
     }
@@ -283,4 +284,17 @@ fun Actor.moveJustBelow(other: Actor) {
     if (parent !== group || zIndex == other.zIndex - 1) return
     // Not addActorBefore: it leaves an actor where it is when the group already holds it
     zIndex = if (zIndex < other.zIndex) other.zIndex - 1 else other.zIndex
+}
+
+/**
+ *  The one rule for the buttons and icons that lie on the map: they stay where they are and keep their taps,
+ *  and turn faint where they hide a fair part of a city's name plate, so that the name is what is read.
+ *  A sliver of overlap leaves them as they are.
+ */
+fun overBannerAlpha(button: Rectangle, banners: List<Rectangle>): Float {
+    val common = Rectangle()
+    val isHiding = banners.any {
+        Intersector.intersectRectangles(button, it, common) && common.width * common.height > 0.15f * it.width * it.height
+    }
+    return if (isHiding) 0.3f else 1f
 }

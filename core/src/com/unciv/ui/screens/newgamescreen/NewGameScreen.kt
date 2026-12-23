@@ -230,7 +230,7 @@ class NewGameScreen(
     
     /** The map size was changed: as many players and city-states as it is made for, shown where they can be changed */
     internal fun suggestCounts(size: MapSize.Predefined) {
-        SuggestedCounts.apply(gameSetupInfo.gameParameters, size, ruleset)
+        SuggestedCounts.apply(gameSetupInfo.gameParameters, size, ruleset, game.settings.crowdedWorld)
         playerPickerTable.update()
         newGameOptionsTable.update()
     }

@@ -340,6 +340,8 @@ invented history: the lines are straight and drop to the live value at the last 
 | Own civilization lost among 20 | own entry pinned under each title in Rankings, and on top of the Politics table on phones |
 | Big maps started with 6 city-states | choosing a size sets civilizations and city-states as in Civ V (4/8, 6/12, 8/16, 10/20, 12/24); both can still be changed |
 | Custom sizes above Huge | a note about turn time and memory |
+| Lots of civilizations wanted | "World density" beside the size, remembered: Crowded is 6/10, 9/14, 12/18, 16/24, 20/30 (Tiny to Huge), as far as the ruleset has nations; random civilizations fill the places |
+| A city plate under a map button | one rule for buttons and notification icons (`overBannerAlpha`): they stay and keep their taps, and turn faint where they hide more than 15% of a plate |
 
 ## Phone detection
 

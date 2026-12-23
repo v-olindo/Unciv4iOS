@@ -106,6 +106,9 @@ class GameSettings {
     var unitMovementButtonAnimation = false
     var unitActionsTableAnimation = false
     /** Draw the world map in 3D, see docs/ios-port/3D-architecture.md */
+    /** New games get more civilizations and city-states for their map size */
+    var crowdedWorld = false
+
     var map3d = true
     /** Frame rate for waves and swaying trees on the 3D map while nothing else is happening - 0 to disable */
     var map3dAmbientFps = 10

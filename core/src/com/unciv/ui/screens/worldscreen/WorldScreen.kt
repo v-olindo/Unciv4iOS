@@ -855,7 +855,7 @@ class WorldScreen(
         for (button in buttons) {
             val corner = button.localToStageCoordinates(Vector2())
             area.set(corner.x, corner.y, button.width, button.height)
-            button.color.a = if (banners.any { it.overlaps(area) }) 0.45f else 1f
+            button.color.a = overBannerAlpha(area, banners)
         }
     }
 
