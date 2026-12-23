@@ -106,7 +106,7 @@ class GameSettings {
     var unitMovementButtonAnimation = false
     var unitActionsTableAnimation = false
     /** Draw the world map in 3D, see docs/ios-port/3D-architecture.md */
-    var map3d = false
+    var map3d = true
     /** Frame rate for waves and swaying trees on the 3D map while nothing else is happening - 0 to disable */
     var map3dAmbientFps = 10
     enum class Map3DQuality {
