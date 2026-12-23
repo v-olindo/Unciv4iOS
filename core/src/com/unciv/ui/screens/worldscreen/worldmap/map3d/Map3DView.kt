@@ -1284,7 +1284,7 @@ internal class Map3DView(
         // One is gone before the other comes: a map may rest halfway between them
         cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, farness)
         cityLayer.group.isVisible = farness < 0.5f
-        cityLayer.group.touchable = if (farness < 0.5f) Touchable.enabled else Touchable.disabled
+        cityLayer.group.touchable = if (farness < 0.5f) Touchable.childrenOnly else Touchable.disabled
         if (farness > 0f) groupArmies()
     }
 
