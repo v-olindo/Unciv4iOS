@@ -36,7 +36,8 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
-| `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself; borders as ribbons on the ground |
+| `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself |
+| `Borders` | Borders as a slim painted line on the ground |
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
@@ -64,6 +65,18 @@ A coarser index buffer over the same vertices is used when zoomed out.
 shader turns into colour, ripples and shoreline foam. No second pass and no blending. Rivers use the same path: each vertex carries its distance to the nearest river edge. The shader makes a bed of it that gets deeper towards the middle, with a muddy bottom and banks of earth and gravel; the land slopes down to it. Rivers have pools and narrows and widen towards the sea; reeds, shingle and bushes grow along them (`Flora.riverBanks`). [Before and after](screenshots/3d-world/rivers-before-after.jpg).
 
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
+
+Land explored before but not in view now is the same land in the dusk: darker and with little colour left (`dusky` in the shaders), so that relief, coasts and woods stay readable. Nothing moves there: the sea is still, trees do not sway, cloud shadows end at its edge, and animals and mills stand still. Unexplored land is blank paper. [Before and after](screenshots/3d-world/fog-of-war-before-after.jpg), which also shows the rock described below.
+
+**Borders** (`Borders`) are one slim line with a faint wash of its colour inwards. The line goes through the middles of the tiles' edges, rounds the corners between them and wanders a little with a noise that depends only on the place, so what neighbouring tiles and nations draw fits together. It strays at most about 0.19 units from the hexagon (a tile is 1.73 across). A dark line reads as a ditch, so where a nation's first colour is nearly black (most city-states) its second colour is the line and the black one a hairline outside; deep colours are brightened. Before and after: [zoom 1 and 2](screenshots/3d-world/borders-before-after.jpg), [at sea](screenshots/3d-world/borders-sea-before-after.jpg).
+
+**Flat land is flat.** Without the Hill feature it only has a swell of 0.055 units, longer than a tile (`Relief.Flat`; it was 0.19 within a tile, which read as hill country). Flood plains, and tiles where the player knows of a farm, plantation, pasture or polder, have 0.012 and lower foothills (`isLevel`). The ground goes by what the player knows, or it would give away what others build. [A farmed plain](screenshots/3d-world/level-plains-before-after.jpg), [plains and hills](screenshots/3d-world/plains-and-hills-before-after.jpg), before and after.
+
+**Marks on tiles** (highlight, movement range, grid, lens; `Map3DShaders.PAINT`) are painted on the ground and again on fields, roads and pavements, which would hide them otherwise.
+
+**Steep faces** take their rock pattern from the side they lean to the most (`cliff`), blended where a slope lies askew, and its relief from a second reading a step higher (`ledge`). The pattern seen from above fades out there, or it would be drawn out into stripes. Only ground with hills or mountains near pays for all of this; flat land does not read the side view at all.
+
+**Trees and ores** differ in size, girth, lean and colour, and trees of a kind stand together (`Flora.wood`). Minerals are broken rock with flat faces and veins (`PropBuilder.rock`), gems are clusters of crystals. [Before and after](screenshots/3d-world/trees-and-ores-before-after.jpg).
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
 **Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The sun stands 40° above the horizon, low enough to model hills and give everything a shadow about as long as it is high. Large soft shadows of clouds drift over the land (`clouds`, not in Economy), and plains roll gently so that they catch the light. [Before and after](screenshots/3d-world/light-proposal-before-after.jpg). In two paired runs this cost about 2%, the clouds alone 6 to 13% in Economy, which is why it has none. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.

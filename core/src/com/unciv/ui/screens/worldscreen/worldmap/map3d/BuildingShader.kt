@@ -34,7 +34,34 @@ void main() {
 }
 """
 
-    const val FRAGMENT = """
+    const val FRAGMENT = "#ifdef GROUND\n" + Map3DShaders.PAINT + """
+uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;
+
+// The tile a place lies on, the marks on it and all: see HexGrid3D.tileAt
+vec3 paintedAt(vec3 color, vec2 at) {
+    float longitude = (at.x - u_tilesOrigin.x) / 1.5;
+    float latitude = -at.y / 0.8660254 - u_tilesOrigin.y;
+    // Of the two columns beside it, each with the nearest tile in it, the one that is nearer
+    float left = floor(longitude);
+    vec2 best = vec2(0.0);
+    vec2 local = vec2(9.0);
+    for (int i = 0; i < 2; i++) {
+        float column = left + float(i);
+        float first = mod(column + u_tilesOrigin.z, 2.0);
+        float row = floor((latitude - first) * 0.5 + 0.5);
+        vec2 from = vec2((longitude - column) * 1.5, -(latitude - first - 2.0 * row) * 0.8660254);
+        if (dot(from, from) < dot(local, local)) {
+            local = from;
+            best = vec2(column, row);
+        }
+    }
+    vec2 side = abs(local);
+    float edge = max(side.y, side.x * 0.8660254 + side.y * 0.5) / 0.8660254;
+    vec4 mark;
+    return painted(color, (best + 0.5) / u_tilesSize, local, edge, mark);
+}
+#endif
 uniform sampler2D u_atlas;
 varying vec4 v_color;
 varying vec3 v_normal;
@@ -47,7 +74,8 @@ void main() {
     if (v_fog.r < 0.62) discard;
     vec3 normal = normalize(v_normal);
 #ifdef GROUND
-    gl_FragColor = vec4(finished(lit(surface.rgb * v_color.rgb, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog), v_color.a);
+    vec3 color = finished(lit(surface.rgb * v_color.rgb, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog);
+    gl_FragColor = vec4(paintedAt(color, v_world.xz), v_color.a);
 #else
     gl_FragColor = vec4(finished(lit(surface.rgb * v_color.rgb, normal, sunlitAt(v_world, normal), v_color.a, surface.a, u_toEye), v_fog), 1.0);
 #endif

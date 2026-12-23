@@ -192,6 +192,7 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
     }
 
     fun isExplored(tile: Int) = explored[tile]
+    fun isInView(tile: Int) = visible[tile]
 
     companion object {
         private const val SOURCES = 4
