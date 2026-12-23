@@ -1,9 +1,14 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton.TextButtonStyle
+import com.unciv.GUI
+import com.unciv.ui.components.input.onClick
+import com.unciv.ui.images.ImageGetter
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.NotificationCategory
@@ -43,15 +48,17 @@ import yairm210.purity.annotations.Readonly
  *
  * @param worldScreen The parent screen
  */
-class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
+class TradePopup(private val worldScreen: WorldScreen, index: Int = 0) : Popup(worldScreen) {
     val viewingCiv = worldScreen.selectedGameView.civView.getCiv()
-    val tradeRequest = viewingCiv.tradeRequests.first()
+    val tradeRequest = viewingCiv.tradeRequests[index]
 
     init {
         val requestingCiv = worldScreen.gameInfo.getCivilization(tradeRequest.requestingCiv)
         val nation = requestingCiv.nation
         val trade = tradeRequest.trade
 
+
+        if (viewingCiv.tradeRequests.size > 1) addPager(index)
 
         val strip = LeaderStrip.create(worldScreen, requestingCiv, maxWidth = 860f, mood = LeaderMoods.of(requestingCiv, viewingCiv))
         if (strip == null) addClassicContent(requestingCiv)
@@ -73,7 +80,11 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
             tradeLogic.currentTrade.set(trade)
             tradeLogic.acceptTrade()
             close()
-            TradeThanksPopup(requestingCiv, worldScreen)
+            // On touch a passing word of thanks, so answering takes one tap
+            if (GUI.isTouchPlatform) {
+                AlertToast.show(worldScreen, listOf("{${requestingCiv.civName}}: {Excellent!}"))
+                worldScreen.shouldUpdate = true // there may be another offer
+            } else TradeThanksPopup(requestingCiv, worldScreen)
             requestingCiv.addNotification("[${viewingCiv.civName}] has accepted your trade request", NotificationCategory.Trade, viewingCiv.civName, NotificationIcon.Trade)
         }.endButton()
 
@@ -85,6 +96,8 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
         }.endButton()
 
         addButton("How about something else...", 'e') {
+            // This answers the offer as well: without a cool-down it would be back within a turn or two
+            tradeRequest.decline(viewingCiv)
             close()
             worldScreen.game.pushScreen {
                 DiplomacyScreen(
@@ -95,6 +108,30 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
             }
             worldScreen.shouldUpdate = true
         }.endButton()
+    }
+
+    /** Several offers can be looked through before any of them is answered */
+    private fun addPager(index: Int) {
+        val count = viewingCiv.tradeRequests.size
+        fun arrow(step: Int): Table {
+            val image = ImageGetter.getImage("OtherIcons/BackArrow")
+            image.setSize(28f, 28f)
+            image.setOrigin(Align.center)
+            if (step > 0) image.rotation = 180f
+            val button = Table()
+            button.add(image).size(28f)
+            button.touchable = Touchable.enabled
+            button.onClick {
+                super.close() // not close(), that would drop the offer
+                TradePopup(worldScreen, (index + step + count) % count).open()
+            }
+            return button
+        }
+        val pager = Table()
+        pager.add(arrow(-1)).size(PanelStyle.minTouchSize)
+        pager.add("Offer [${index + 1}] of [$count]".toLabel()).pad(0f, 16f, 0f, 16f)
+        pager.add(arrow(1)).size(PanelStyle.minTouchSize)
+        add(pager).row()
     }
 
     private fun getResourceNote(offer: TradeOffer): String {

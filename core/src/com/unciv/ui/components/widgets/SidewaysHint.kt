@@ -16,8 +16,12 @@ import com.unciv.ui.images.ImageGetter
  *  They have their own strips at the sides, so they never cover the content. Each is shown while there
  *  is more in its direction, and a tap moves most of a page there.
  */
-class SidewaysHint(private val scroll: ScrollPane) : WidgetGroup() {
-    private companion object {
+class SidewaysHint(
+    private val scroll: ScrollPane,
+    /** How far a tap moves, by default most of a page */
+    private val step: Float? = null
+) : WidgetGroup() {
+    companion object {
         /** 44pt on a landscape phone */
         const val arrowWidth = 72f
     }
@@ -32,7 +36,7 @@ class SidewaysHint(private val scroll: ScrollPane) : WidgetGroup() {
             add(glyph).size(40f)
             touchable = Touchable.enabled
             onClick {
-                scroll.scrollX = (scroll.scrollX + direction * scroll.width * 0.7f).coerceIn(0f, scroll.maxX)
+                scroll.scrollX = (scroll.scrollX + direction * (step ?: (scroll.width * 0.7f))).coerceIn(0f, scroll.maxX)
             }
         }
     }

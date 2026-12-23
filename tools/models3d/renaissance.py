@@ -1,5 +1,6 @@
 """Units of the Renaissance era. See units.py."""
 import armour
+import geometry
 import guns
 import kit
 import mounts
@@ -203,9 +204,12 @@ def hakkapeliitta():
 # --- Artillery and ships
 
 def cannon():
-    f = Figure(field_gun((0, 0.77, 1.08)), 1.0)
+    f = Figure(field_gun((0, 0.77, 1.08), hands=((-0.26, 0.62, -0.02), (-0.10, 0.73, -0.12)), at=(0.32, -0.40), feed={'R': (0.46, 1.02, -0.10), 'L': (0.46, 0.80, -0.10)}, axle=(0.42, 0.44)), 1.0)
     f.broadside = True
     guns.cannon(f)
+    if geometry.LEVEL:
+        import real_guns
+        real_guns.rammer(f)
     for i, p in enumerate(mounts.crew(f)):
         kit.body(p, SKIN[''], kit.WHITE, NATION1, shoes=kit.BLACK, covered=True)
         guns.long_coat(p, crossbelts=None)

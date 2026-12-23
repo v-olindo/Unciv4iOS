@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.screens.basescreen.TutorialController
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.badlogic.gdx.utils.TimeUtils
@@ -612,7 +613,9 @@ class WorldScreen(
             autoPlay.stopAutoPlay()
         }
 
-        if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
+        // The fight that led to it is seen first
+        val isFightShown = mapHolder.map3d?.isShowingFight == true
+        if (!hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
             val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
@@ -818,6 +821,7 @@ class WorldScreen(
     private fun displayTutorialsOnUpdate() {
 
         displayTutorial(TutorialTrigger.Introduction)
+        for (tutorial in TutorialController.takeDeferred()) displayTutorial(tutorial)
 
         displayTutorial(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit) {
             viewingCiv.diplomacy.values.asSequence()

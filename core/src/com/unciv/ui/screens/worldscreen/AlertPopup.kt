@@ -1,6 +1,9 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.Constants
@@ -85,6 +88,17 @@ class AlertPopup(
     @Readonly private fun getCiv(civName: String) = gameInfo.getCivilization(civName)
     @Readonly private fun getCity(cityId: String) = gameInfo.getCities().first { it.id == cityId }
     //endregion
+
+    /** The column the option being built goes into, `null` to add it to the popup itself */
+    private var optionColumn: Table? = null
+    private val optionColumns = ArrayList<Table>()
+
+    /** A phone has no height for the choices one below the other: all have to be seen when this opens */
+    private val useOptionColumns = Display.isPhoneSized()
+    private val optionsAreSideBySide get() = useOptionColumns && stageWidth > stageHeight
+    private val optionWidth get() =
+        if (optionsAreSideBySide) (stageWidth * 0.86f) / optionCount - 16f else stageWidth * 0.8f
+    private var optionCount = 1
 
     /** Who speaks, unless this is the classic look or nobody does */
     private var leaderStrip: LeaderStrip? = null
@@ -211,32 +225,37 @@ class AlertPopup(
         addQuestionAboutTheCity(city.name)
         val conqueringCiv = gameInfo.getCurrentPlayerCivilization()
 
-        if (city.foundingCivObject != null
+        val mayLiberate = city.foundingCivObject != null
                 && city.civ != city.foundingCivObject // can't liberate if the city actually belongs to those guys
-                && conqueringCiv != city.foundingCivObject) { // or belongs originally to us
+                && conqueringCiv != city.foundingCivObject // or belongs originally to us
+        optionCount = (if (conqueringCiv.isOneCityChallenger()) 1 else 3) + (if (mayLiberate) 1 else 0)
+        if (mayLiberate) {
+            nextOption()
             addLiberateOption(city, conqueringCiv)
-            addSeparator()
         }
 
         if (conqueringCiv.isOneCityChallenger()) {
+            nextOption()
             addDestroyOption {
                 city.puppetCity(conqueringCiv)
                 city.destroyCity()
             }
         } else {
             val mayAnnex = !conqueringCiv.hasUnique(UniqueType.MayNotAnnexCities)
+            nextOption()
             addAnnexOption(city, mayAnnex = mayAnnex) {
                 city.puppetCity(conqueringCiv)
             }
-            addSeparator()
 
+            nextOption()
             addPuppetOption(city, mayAnnex = mayAnnex) {
                 city.puppetCity(conqueringCiv)
             }
-            addSeparator()
 
+            nextOption()
             addRazeOption(city, mayAnnex = mayAnnex, conqueringCiv)
         }
+        finishOptions()
     }
 
     private fun addDemandViolationNoticed(demand: Demand): Boolean {
@@ -254,8 +273,10 @@ class AlertPopup(
         val conqueringCiv = gameInfo.getCurrentPlayerCivilization()
 
         if (!conqueringCiv.isAtWarWith(city.foundingCivObject!!)) {
+            nextOption()
             addLiberateOption(city, conqueringCiv)
-            addSeparator()
+            finishOptions()
+            if (!useOptionColumns) addSeparator()
         }
         addCloseButton("Keep it").row()
     }
@@ -379,19 +400,23 @@ class AlertPopup(
         val marryingCiv = gameInfo.getCurrentPlayerCivilization()
 
         if (marryingCiv.isOneCityChallenger()) {
+            nextOption()
             addDestroyOption {
                 city.destroyCity(overrideSafeties = true)
             }
         } else {
             val mayAnnex = !marryingCiv.hasUnique(UniqueType.MayNotAnnexCities)
+            optionCount = 2
+            nextOption()
             addAnnexOption(city, mayAnnex) {}
-            addSeparator()
 
+            nextOption()
             addPuppetOption(city, mayAnnex) {
                 city.isPuppet = true
                 city.cityStats.update()
             }
         }
+        finishOptions()
     }
 
     private fun addFirstContact() {
@@ -588,13 +613,56 @@ class AlertPopup(
             Constants.headingFontSize, hideIcons = true).padBottom(20f).row()
     }
 
+    //region City options
+
+    /** Starts the next choice: a separator, or on phones a column of its own */
+    private fun nextOption() {
+        if (!useOptionColumns) {
+            if (optionColumns.isNotEmpty()) addSeparator()
+            optionColumns += Table() // only counts them here
+            return
+        }
+        optionColumn = Table().apply { top() }.also { optionColumns += it }
+    }
+
+    private fun finishOptions() {
+        if (!useOptionColumns) return
+        optionColumn = null
+        val options = Table()
+        for (column in optionColumns) {
+            options.add(column).width(optionWidth).top().pad(4f, 8f, 4f, 8f)
+            if (!optionsAreSideBySide) options.row()
+        }
+        add(options).row()
+    }
+
+    private fun addOptionButton(button: TextButton) {
+        val column = optionColumn
+        if (column == null) add(button).row()
+        else {
+            button.label.wrap = true
+            column.add(button).width(optionWidth).minHeight(PanelStyle.minTouchSize).padBottom(4f).row()
+        }
+    }
+
+    private fun addOptionText(text: String, color: Color = Color.WHITE) {
+        val column = optionColumn
+        if (column == null) {
+            addGoodSizedLabel(text, color = color).row()
+            return
+        }
+        val label = text.toLabel(color, 16, Align.center)
+        label.wrap = true
+        column.add(label).width(optionWidth).padBottom(2f).row()
+    }
+
     /** @param isPuppet `null` if the city won't be ours */
     private fun addHappinessForecast(city: City, isPuppet: Boolean?) {
         val civ = gameInfo.getCurrentPlayerCivilization()
         val now = civ.getHappiness()
         val afterwards = if (isPuppet == null) now else OccupationForecast.getHappiness(civ, city, isPuppet)
         val text = if (afterwards == now) "Your happiness will stay at [$now]." else "Your happiness will change from [$now] to [$afterwards]."
-        addGoodSizedLabel(text, color = if (afterwards < 0 && afterwards < now) LIGHTER_RED_COLOR else Color.WHITE).row()
+        addOptionText(text, if (afterwards < 0 && afterwards < now) LIGHTER_RED_COLOR else Color.WHITE)
     }
 
     private fun addDestroyOption(destroyAction: () -> Unit) {
@@ -604,8 +672,8 @@ class AlertPopup(
             close()
         }
         button.keyShortcuts.add('d')
-        add(button).row()
-        addGoodSizedLabel("Destroying the city instantly razes the city to the ground.").row()
+        addOptionButton(button)
+        addOptionText("Destroying the city instantly razes the city to the ground.")
     }
 
     private fun addAnnexOption(city: City, mayAnnex: Boolean, annexAction: () -> Unit) {
@@ -620,13 +688,13 @@ class AlertPopup(
                 button.keyShortcuts.add('a')
             }
         }
-        add(button).row()
+        addOptionButton(button)
         if (mayAnnex) {
             addHappinessForecast(city, isPuppet = false)
-            addGoodSizedLabel("Annexed cities become part of your regular empire.").row()
-            addGoodSizedLabel("Their citizens generate 2x the unhappiness, unless you build a courthouse.").row()
+            addOptionText("Annexed cities become part of your regular empire.")
+            addOptionText("Their citizens generate 2x the unhappiness, unless you build a courthouse.")
         } else {
-            addGoodSizedLabel("Your civilization may not annex this city.").row()
+            addOptionText("Your civilization may not annex this city.")
         }
 
     }
@@ -638,12 +706,12 @@ class AlertPopup(
             close()
         }
         button.keyShortcuts.add('p')
-        add(button).row()
+        addOptionButton(button)
         addHappinessForecast(city, isPuppet = true)
-        addGoodSizedLabel("Puppeted cities do not increase your tech or policy cost.").row()
-        addGoodSizedLabel("You have no control over the the production of puppeted cities.").row()
-        addGoodSizedLabel("Puppeted cities also generate 25% less Science and Culture.").row()
-        if (mayAnnex) addGoodSizedLabel("A puppeted city can be annexed at any time.").row()
+        addOptionText("Puppeted cities do not increase your tech or policy cost.")
+        addOptionText("You have no control over the production of puppeted cities.")
+        addOptionText("Puppeted cities also generate 25% less Science and Culture.")
+        if (mayAnnex) addOptionText("A puppeted city can be annexed at any time.")
     }
 
     private fun addLiberateOption(city: City, conqueringCiv: Civilization) {
@@ -653,9 +721,9 @@ class AlertPopup(
             close()
         }
         button.keyShortcuts.add('l')
-        add(button).row()
+        addOptionButton(button)
         addHappinessForecast(city, isPuppet = null)
-        addGoodSizedLabel("Liberating a city returns it to its original owner, giving you a massive relationship boost with them!")
+        addOptionText("Liberating a city returns it to its original owner, giving you a massive relationship boost with them!")
     }
 
     private fun addRazeOption(city: City, mayAnnex: Boolean, conqueringCiv: Civilization) {
@@ -673,19 +741,21 @@ class AlertPopup(
                 keyShortcuts.add('r')
             }
         }
-        add(button).row()
+        addOptionButton(button)
         if (canRaze) {
             addHappinessForecast(city, isPuppet = !mayAnnex)
             if (mayAnnex) {
-                addGoodSizedLabel("Razing the city annexes it, and starts burning the city to the ground.").row()
+                addOptionText("Razing the city annexes it, and starts burning the city to the ground.")
             } else {
-                addGoodSizedLabel("Razing the city puppets it, and starts burning the city to the ground.").row()
+                addOptionText("Razing the city puppets it, and starts burning the city to the ground.")
             }
-            addGoodSizedLabel("The population will gradually dwindle until the city is destroyed.").row()
+            addOptionText("The population will gradually dwindle until the city is destroyed.")
         } else {
-            addGoodSizedLabel("Original capitals and holy cities cannot be razed.").row()
+            addOptionText("Original capitals and holy cities cannot be razed.")
         }
     }
+
+    //endregion
 
     /** Returns if event was triggered correctly */
     private fun addEvent(): Boolean {

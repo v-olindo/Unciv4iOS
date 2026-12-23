@@ -72,20 +72,25 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         val snow = if (view.baseTerrain == Constants.snow) 0.75f else if (isCold) 0.30f * smoothStep(0.6f, 0.9f, site.latitude) else 0f
         trees((if (hasClearing) 40 else 62) * density / 100, hasClearing) { x, y, z, vigour ->
             val turn = site.angle()
-            val size = site.between(0.17f, 0.28f) + 0.10f * vigour
+            // Many young ones, few giants
+            val size = 0.15f + 0.17f * random.nextFloat() * random.nextFloat() + 0.12f * vigour
             when {
                 site.chance(conifers) -> props.conifer(
                     x, y, z, size * 1.18f, (if (isCold) COLD_PINE else PINE).shade(site.between(0.85f, 1.2f)), turn, snow
                 )
                 isDry && site.chance(0.40f) -> props.umbrellaPine(x, y, z, size * 1.10f, OLIVE.shade(site.between(0.9f, 1.15f)), turn, random)
                 else -> {
+                    // Trees of a kind stand together, and none is quite like the next
+                    val kind = Noise3D.value(x * 1.1f, z * 1.1f, 97) + site.between(-0.22f, 0.22f)
                     val leaves = when {
-                        isDry -> OLIVE
-                        site.chance(0.05f) -> RUSSET
-                        site.chance(0.30f) -> LIME
+                        isDry -> OLIVE.towards(if (kind > 0.5f) DUSTY else OAK, site.between(0f, 0.6f))
+                        site.chance(0.04f) -> RUSSET
+                        kind > 0.62f -> LIME
+                        kind < 0.36f -> BEECH
                         else -> OAK
-                    }
-                    props.broadleaf(x, y, z, size, leaves.shade(site.between(0.82f, 1.16f)), turn, random)
+                    }.towards(if (site.chance(0.5f)) LIME else BEECH, site.between(0f, 0.35f))
+                    if (!isDry && kind > 0.72f) props.poplar(x, y, z, size * 1.25f, leaves.shade(site.between(0.85f, 1.1f)), turn, random)
+                    else props.broadleaf(x, y, z, size, leaves.shade(site.between(0.76f, 1.18f)), turn, random)
                 }
             }
         }
@@ -182,6 +187,8 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         val COLD_PINE = Paint(0.29f, 0.42f, 0.35f, 0.5f, isLeafy = true)
         val OAK = Paint(0.26f, 0.42f, 0.17f, 0.8f, isLeafy = true)
         val LIME = Paint(0.33f, 0.48f, 0.19f, 0.8f, isLeafy = true)
+        private val BEECH = Paint(0.215f, 0.36f, 0.165f, 0.8f, isLeafy = true)
+        private val DUSTY = Paint(0.46f, 0.47f, 0.28f, 0.7f, isLeafy = true)
         val RUSSET = Paint(0.60f, 0.40f, 0.18f, 0.8f, isLeafy = true)
         val OLIVE = Paint(0.36f, 0.43f, 0.23f, 0.7f, isLeafy = true)
         val JUNGLE = Paint(0.21f, 0.35f, 0.15f, 0.8f, isLeafy = true)

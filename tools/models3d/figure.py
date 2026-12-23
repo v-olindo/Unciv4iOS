@@ -63,7 +63,7 @@ class Figure:
         self.bones = list(rig.bones)
         self.vertices, self.index, self.indices = [], {}, []
         self.soft = rig.shape  # people have joints that bend
-        self.painted = False  # machines: what is not said to be of another material is painted steel, not cloth
+        self.painted = False  # machines: what is not said to be of another material is painted steel, not cloth. Or the number of the material
         self.fine = False  # whether what is being added is too small to be seen from afar, see lod.py
         self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
         self.tone, self.has_hair, self.has_swapped_colors, self.is_slinging = (0.8, 0.6, 0.5), False, False, False  # see outfits.py
@@ -96,6 +96,9 @@ class Figure:
     def hold(self, bone, solid, color, team=PLAIN, at=IDENTITY):
         """Adds a solid placed by [at] in the idle pose, for things in the hands. They are enlarged around the hand."""
         if self.is_slinging: return self.put('torso', moved(moved(solid, at), ON_THE_BACK), color, team)
+        if 'gun' in self.rig.bones and bone in ('foreR', 'flash'):
+            import drill
+            return self._add('gun' if bone == 'foreR' else bone, [tuple((p, unit(n)) for p, n in triangle) for triangle in moved(solid, drill.placed(at))], color, team)
         target, bone = bone, 'foreR' if bone == 'flash' else bone
         resting = moved(moved(solid, at), inverse(self.rig.posed(bone, STAND)))
         side = -1 if bone.endswith('R') else 1
@@ -112,7 +115,7 @@ class Figure:
         low = min(p[1] for triangle in solid for p, _ in triangle)
         high = max(p[1] for triangle in solid for p, _ in triangle)
         depth = min(1.0, (high - low) / 0.12) * (1 if geometry.LEVEL == 0 else 0.45)  # small things stay plain
-        material = getattr(color, 'material', 0) or (2 if self.painted else 0)
+        material = getattr(color, 'material', 0) or (2 if self.painted is True else int(self.painted))
         here = self.bones.index(bone)
         for triangle in solid:
             corners = [p for p, _ in triangle]
@@ -246,6 +249,7 @@ def together(figures):
             if corners not in masks: order.append(corners)
             masks[corners] = masks.get(corners, 0) | 1 << k
     out = figures[0].copy_empty()
+    out.far = getattr(figures[0], 'far', None)  # builds its own version for the mesh that is seen from afar
     for corners in order:
         for v in corners:
             v = v[:15] + (masks[corners] if len(figures) > 1 else ALL,) + v[16:]
@@ -261,7 +265,7 @@ class Person(Figure):
     Somebody on a mount, vehicle or ship, dressed with the same kit as soldiers on foot.
     Bones in [live] are bones of the larger rig; all others are welded to the nearest of those, or to [on], in [pose].
     """
-    def __init__(self, whole, on, at, size, live=(), pose=None, prefix='', facing=0):
+    def __init__(self, whole, on, at, size, live=(), pose=None, prefix='', facing=0, names=None):
         super().__init__(HUMANOID)
         self.whole = whole
         self.pending = whole.pending
@@ -278,7 +282,7 @@ class Person(Figure):
             while above:
                 fixed.pop(above, None)
                 above = shape.bones[above][0]
-            self.places[bone] = (prefix + anchor if anchor else on, multiply(base, shape.posed(bone, fixed)))
+            self.places[bone] = ((names[anchor] if names else prefix + anchor) if anchor else on, multiply(base, shape.posed(bone, fixed)))
         if 'flash' in live: self.places['flash'] = (prefix + 'flash', self.places['foreR'][1])
         self.size = size
 

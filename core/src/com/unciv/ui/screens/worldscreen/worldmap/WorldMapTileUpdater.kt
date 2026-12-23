@@ -203,8 +203,8 @@ object WorldMapTileUpdater {
         }
 
         // Z-Layer: 6
-        // Highlight attackable tiles
-        if (unitView.isMilitary()) {
+        // Highlight attackable tiles, unless it has already made its attack
+        if (unitView.isMilitary() && unitView.canAttack()) {
             // For nukes, getAttackableEnemies already only returns tiles that are legal to nuke
             // (per Nuke.mayUseNuke) regardless of visible enemies on them; for everything else we still only
             // want to show tiles we can currently see.

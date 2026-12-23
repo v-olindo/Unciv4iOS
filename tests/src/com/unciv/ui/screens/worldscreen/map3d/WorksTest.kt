@@ -63,7 +63,7 @@ class WorksTest {
     }
 
     @Test
-    fun `plots cover the land without gaps, and each belongs to one tile`() {
+    fun `plots cover most of the land, and each belongs to one tile`() {
         for (isWrapping in listOf(false, true)) {
             val grid = map(isWrapping)
             val country = Countryside(grid)
@@ -76,7 +76,8 @@ class WorksTest {
                 area += size
             }
             val expected = grid.size * 1.5f * HexGrid3D.SQRT3
-            assertEquals("Land in all plots", expected, area, expected * 0.03f)
+            // The rest are balks between blocks
+            assertTrue("Land in all plots: $area of $expected", area in expected * 0.85f..expected)
         }
     }
 
@@ -202,6 +203,50 @@ class WorksTest {
                 assertTrue("$improvement on tile $tile, $culture $era: $places", places.any { (x, z) -> beyond(x, z) < 0f })
             }
         }
+    }
+
+    @Test
+    fun `canals are few, and all of them lead to water`() {
+        for (grid in listOf(map(), roughMap())) {
+            val field = TerrainField(grid)
+            val canals = WorksProbe.canals(grid, field) { true }
+            val count = canals.count { it.wayOut >= 0 }
+            assertTrue("$count of ${grid.size}", count <= grid.size / 3)
+            for (start in canals.indices) if (canals[start].wayOut >= 0) {
+                var tile = start
+                var steps = 0
+                while (true) {
+                    val side = canals[tile].wayOut
+                    val next = grid.neighbors[tile * 6 + side]
+                    if (field.hasRiverOn(tile, side) || next >= 0 && field.isWater(next)) break
+                    assertTrue("Ends in tile $tile", next >= 0 && canals[next].wayOut >= 0)
+                    // Somewhere the one goes over into the other. Parts that are nearly nothing are left out.
+                    fun ends(of: Int) = canals[of].ends.flatMap { (x0, z0, x1, z1) -> listOf(x0 + grid.x[of] to z0 + grid.z[of], x1 + grid.x[of] to z1 + grid.z[of]) }
+                    assertTrue("A gap between $tile and $next", ends(tile).any { (x, z) -> ends(next).any { abs(it.first - x) < 0.03f && abs(it.second - z) < 0.03f } })
+                    tile = next
+                    assertTrue("Runs in a circle", ++steps < 20)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `fields on level land are rectangles`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val country = Countryside(grid, field)
+        val plots = (0 until grid.size).flatMap { country.plotsOf(it) }
+        val straight = plots.count { plot ->
+            (0 until 4).all { i ->
+                val ax = plot.x[(i + 1) % 4] - plot.x[i]
+                val az = plot.z[(i + 1) % 4] - plot.z[i]
+                val bx = plot.x[(i + 3) % 4] - plot.x[i]
+                val bz = plot.z[(i + 3) % 4] - plot.z[i]
+                abs(ax * bx + az * bz) < 0.001f
+            }
+        }
+        // The others lie where two blocks meet
+        assertTrue("$straight of ${plots.size}", straight > plots.size * 0.6f)
     }
 
     @Test

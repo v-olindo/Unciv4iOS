@@ -297,7 +297,10 @@ class CityScreen(
         return canChangeState && !cityView.isPuppet()
     }
 
-    internal fun updateTileGroups() {
+    /** What to draw around a tile, if anything */
+    internal fun getOutlineColor(tileGroup: CityTileGroup): Color? {
+        if (isSpying) return null
+
         fun isExistingImprovementValuable(tileView: TileView): Boolean {
             val improvement = tileView.tileImprovement ?: return false
             val statDiffForNewImprovement = cityView.getStatDiffForImprovement(tileView, improvement)
@@ -317,6 +320,17 @@ class CityScreen(
             }
         }
 
+        return when {
+            tileGroup.tileView == nextTileToOwn -> colorFromRGB(200, 20, 220)
+            /** Support for [UniqueType.CreatesOneImprovement] */
+            tileGroup.tileView == selectedQueueEntryTargetTile -> Color.BROWN
+            pickTileData != null && cityView.isOwnedTile(tileGroup.tileView) && cityView.isInRange(tileGroup.tileView) ->
+                getPickImprovementColor(tileGroup.tileView).run { first.cpy().apply { this.a = second } }
+            else -> null
+        }
+    }
+
+    internal fun updateTileGroups() {
         for (tileGroup in tileGroups) {
             tileGroup.update(cityView.viewingCiv())
             tileGroup.layerMisc.removeHexOutline()
@@ -325,20 +339,12 @@ class CityScreen(
             if (tileGroup.tileState == CityTileState.BLOCKADED)
                 displayTutorial(TutorialTrigger.CityTileBlockade)
 
-            when {
-                tileGroup.tileView == nextTileToOwn ->
-                    tileGroup.layerMisc.addHexOutline(colorFromRGB(200, 20, 220))
-                /** Support for [UniqueType.CreatesOneImprovement] */
-                tileGroup.tileView == selectedQueueEntryTargetTile ->
-                    tileGroup.layerMisc.addHexOutline(Color.BROWN)
-                pickTileData != null && cityView.isOwnedTile(tileGroup.tileView) && cityView.isInRange(tileGroup.tileView) ->
-                    getPickImprovementColor(tileGroup.tileView).run {
-                        tileGroup.layerMisc.addHexOutline(first.cpy().apply { this.a = second }) }
-            }
+            getOutlineColor(tileGroup)?.let { tileGroup.layerMisc.addHexOutline(it) }
 
             if (fireworks != null && tileGroup.tileView.position() == cityView.location)
                 fireworks.setActorBounds(tileGroup)
         }
+        panels?.updateLand(tileGroups)
     }
 
     private fun updateAnnexAndRazeCityButton() {
@@ -439,9 +445,9 @@ class CityScreen(
             }
             tileGroup.layerMisc.onWorkedIconDoubleClick = { tileWorkedIconDoubleClick(tileGroup) }
             if (panels != null) {
-                tileGroup.onDoubleClick { if (panels.isManagingCitizens() && tileGroup.tileState == CityTileState.WORKABLE) tapWorkableTile(tileGroup) }
+                tileGroup.onDoubleClick { tileGroupOnDoubleClick(tileGroup) }
                 // Also gets to the details while a tap does something else
-                tileGroup.onRightClick { selectTile(tileGroup.tileView); updateAsync() }
+                tileGroup.onRightClick { tileGroupOnRightClick(tileGroup) }
             }
             tileGroups.add(tileGroup)
         }
@@ -574,7 +580,21 @@ class CityScreen(
         else tileWorkedIconOnClick(tileGroup)
     }
 
-    private fun tileGroupOnClick(tileGroup: CityTileGroup) {
+    /** The first tap has already done what a single one does */
+    internal fun tileGroupOnDoubleClick(tileGroup: CityTileGroup) {
+        if (panels == null || tileGroup.tileState != CityTileState.WORKABLE || pickTileData != null) return
+        if (panels.isManagingCitizens()) return tapWorkableTile(tileGroup)
+        if (!canCityBeChanged()) return
+        selectTile(tileGroup.tileView) // The first tap has put the card away if it was this tile's
+        tileWorkedIconDoubleClick(tileGroup)
+    }
+
+    internal fun tileGroupOnRightClick(tileGroup: CityTileGroup) {
+        selectTile(tileGroup.tileView)
+        updateAsync()
+    }
+
+    internal fun tileGroupOnClick(tileGroup: CityTileGroup) {
         if (cityView.isPuppet() && panels == null) return // The panels at least show what is there
         val tileInfo = tileGroup.tileView
 

@@ -16,6 +16,7 @@ import com.unciv.logic.GameInfo
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.metadata.GameSettings
 import com.unciv.utils.Log
+import kotlin.math.max
 import kotlin.math.min
 
 /**
@@ -23,8 +24,13 @@ import kotlin.math.min
  *
  *  It is drawn once, into the buffer that the world screen fills anew for each of its own frames, so it needs no memory of its own.
  *  After that every frame only copies it. Nothing moves in it, and it has no units.
+ *  All of these share that buffer: whichever becomes visible after another one needs [invalidate].
  */
-class StillView private constructor(private val scene: Map3DScene, private val tileIndex: Int) : Actor() {
+class StillView private constructor(
+    private val scene: Map3DScene, private val tileIndex: Int,
+    /** From high up at several tiles and with the borders, instead of from low down at one. See [project] for how to put things on them. */
+    private val looksDown: Boolean
+) : Actor() {
     /** The part of this actor in whose middle the tile should be, in the coordinates of its parent */
     private val focus = Rectangle()
     private val camera = Map3DCamera()
@@ -38,10 +44,36 @@ class StillView private constructor(private val scene: Map3DScene, private val t
     private var framesNeeded = 0
     private var nanosNeeded = 0L
 
-    fun centerIn(area: Rectangle) {
-        if (area == focus) return
+    /** Looking down, these have to be in the picture: all that a city can work, unless told otherwise */
+    private var shownTiles: Set<Int> = if (looksDown) tilesAround(tileIndex, 3) else emptySet()
+    /** Called when what [project] says has changed */
+    var onAimed: () -> Unit = {}
+
+    /** @param tiles For a view that looks down: as large as possible with all of these inside of the area, by index */
+    fun centerIn(area: Rectangle, tiles: Collection<Int>? = null) {
+        val wanted = tiles?.takeIf { it.isNotEmpty() }?.toSet() ?: shownTiles
+        if (area == focus && wanted == shownTiles) return
         focus.set(area)
+        shownTiles = wanted
+        aimAnew()
+    }
+
+    override fun sizeChanged() = aimAnew()
+    override fun positionChanged() = aimAnew()
+
+    private fun aimAnew() {
         invalidate()
+        if (focus.width <= 0f || focus.height <= 0f || width <= 0f || height <= 0f) return
+        if (looksDown) aimAtAll() else aim()
+        isAimed = true
+        onAimed()
+    }
+    private var isAimed = false
+
+    private fun tilesAround(tile: Int, distance: Int): Set<Int> {
+        val found = hashSetOf(tile)
+        repeat(distance) { for (from in found.toList()) for (edge in 0 until 6) neighborOf(from, edge).let { if (it >= 0) found.add(it) } }
+        return found
     }
 
     /** Draws it anew, for when the contents of the buffer may be lost */
@@ -52,8 +84,47 @@ class StillView private constructor(private val scene: Map3DScene, private val t
         Gdx.graphics.requestRendering()
     }
 
+    /** Whether the picture is there. Until then only what lies below this actor is seen. */
+    val isReady get() = picture != null
+
+    private val sample = TerrainField.Sample()
+    private val ground = Vector3()
+
+    /** The tile across an edge, numbered as in [HexGrid3D], or -1 where the map ends */
+    fun neighborOf(tile: Int, edge: Int) = scene.grid.neighbors[tile * 6 + edge]
+
+    /**
+     *  Where a place on the ground is seen, in this actor's own coordinates.
+     *  @param offsetX,offsetZ From the tile's middle in world units: x to the right, z towards the viewer. Corners are at [HexGrid3D.CORNER_X] and [HexGrid3D.CORNER_Z].
+     *  @return `false` as long as nobody has said where to look
+     */
+    fun project(tile: Int, offsetX: Float, offsetZ: Float, out: Vector2): Boolean {
+        if (!isAimed) return false
+        projectNow(tile, offsetX, offsetZ, out)
+        return true
+    }
+
+    private fun projectNow(tile: Int, offsetX: Float, offsetZ: Float, out: Vector2) {
+        val grid = scene.grid
+        val z = grid.z[tile] + offsetZ
+        val height = if (scene.isExplored(tile)) scene.field.surfaceHeight(tile, grid.x[tile] + offsetX, z, sample) else 0f
+        // The copy of the world that is next to the city
+        camera.project(grid.wrapNear(grid.x[tile], grid.x[tileIndex]) + offsetX, height, z, out)
+    }
+
+    /** The tile seen at a place in this actor's own coordinates, or -1 */
+    fun tileAt(atX: Float, atY: Float): Int {
+        if (!isAimed) return -1
+        val grid = scene.grid
+        camera.pick(atX, atY, ground) { worldX, worldZ ->
+            val tile = grid.tileAt(worldX, worldZ)
+            if (tile < 0 || !scene.isExplored(tile)) 0f else scene.field.surfaceHeight(tile, grid.wrapNear(worldX, grid.x[tile]), worldZ, sample)
+        }
+        return grid.tileAt(ground.x, ground.z)
+    }
+
     override fun draw(batch: Batch, parentAlpha: Float) {
-        if (scene.isDisposed || hasFailed || stage == null) return
+        if (scene.isDisposed || hasFailed || stage == null || !isAimed) return
         batch.end()
         try {
             if (picture == null) make()
@@ -81,7 +152,6 @@ class StillView private constructor(private val scene: Map3DScene, private val t
 
     private fun make() {
         val start = System.nanoTime()
-        aim()
         // Builds for as long as a frame can spare
         val isUnfinished = scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = {}, isBare = true)
         framesNeeded++
@@ -94,7 +164,7 @@ class StillView private constructor(private val scene: Map3DScene, private val t
             )
             buffer.begin()
             try {
-                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = {}, isBare = true)
+                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = {}, isBare = true, hasBorders = looksDown)
             } finally {
                 buffer.end() // Or all that follows would be drawn into it
             }
@@ -125,6 +195,39 @@ class StillView private constructor(private val scene: Map3DScene, private val t
             targetZ += tileZ - point.z
         }
         camera.update(targetX, targetZ, width, height, units, closeUp = LOWERED)
+    }
+
+    /** Moves nearer or farther until all of [shownTiles] just fit into the focus */
+    private fun aimAtAll() {
+        val grid = scene.grid
+        val area = min(focus.width / NEAREST_ACROSS, focus.height / NEAREST_DEPTH)
+        var units = area / 2
+        var targetX = grid.x[tileIndex]
+        var targetZ = grid.z[tileIndex]
+        val point = Vector2()
+        // Each round corrects what the perspective has made of the last one
+        for (round in 0..AIMING_ROUNDS) {
+            camera.update(targetX, targetZ, width, height, units, overview = 1f)
+            if (round == AIMING_ROUNDS) break
+            var left = Float.MAX_VALUE
+            var right = -Float.MAX_VALUE
+            var bottom = Float.MAX_VALUE
+            var top = -Float.MAX_VALUE
+            for (tile in shownTiles) for (k in 0 until 6) {
+                projectNow(tile, HexGrid3D.CORNER_X[k], HexGrid3D.CORNER_Z[k], point)
+                left = min(left, point.x)
+                right = max(right, point.x)
+                bottom = min(bottom, point.y)
+                top = max(top, point.y)
+            }
+            camera.pointAtHeight((left + right) / 2, (bottom + top) / 2, 0f, ground)
+            val middleX = ground.x
+            val middleZ = ground.z
+            camera.pointAtHeight(focus.x + focus.width / 2 - x, focus.y + focus.height / 2 - y, 0f, ground)
+            targetX += middleX - ground.x
+            targetZ += middleZ - ground.z
+            units = min(area, units * FILLED * min(focus.width / (right - left), focus.height / (top - bottom)))
+        }
     }
 
     private fun show(image: FrameBuffer, batch: Batch) {
@@ -161,12 +264,18 @@ class StillView private constructor(private val scene: Map3DScene, private val t
         private const val LAND_IN_DEPTH = 2.7f
         /** How far the camera has gone down to look along the ground, see [Map3DCamera.update] */
         private const val LOWERED = 0.6f
+        // Looking down: never nearer than four tiles, in world units
+        private const val NEAREST_ACROSS = 6.5f
+        private const val NEAREST_DEPTH = 6.2f
+        private const val AIMING_ROUNDS = 8
+        /** The rest is margin */
+        private const val FILLED = 0.96f
 
         /** `null` unless the world screen below shows the same game in 3D */
-        fun createOrNull(gameInfo: GameInfo, tile: Tile): StillView? {
+        fun createOrNull(gameInfo: GameInfo, tile: Tile, looksDown: Boolean = false): StillView? {
             if (!UncivGame.Current.settings.map3d) return null
             val scene = Map3DScene.peek(gameInfo) ?: return null
-            return StillView(scene, tile.zeroBasedIndex)
+            return StillView(scene, tile.zeroBasedIndex, looksDown)
         }
     }
 }

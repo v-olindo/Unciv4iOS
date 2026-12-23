@@ -1,5 +1,6 @@
 """Units of the Industrial era. Riflemen and cavalry wear the uniform of their nation where it was famous, else that of their culture. See units.py."""
 import armour
+import geometry
 import guns
 import kit
 import mounts
@@ -89,8 +90,7 @@ def norwegian_ski_infantry():
     snow = (0.93, 0.94, 0.95)
     kit.body(f, SKIN['-NorthEurope'], snow, shoes=kit.LEATHER, covered=True)
     guns.tunic_uniform(f, snow, PLAIN, trousers=(0.46, 0.50, 0.56), boots=kit.LEATHER, length=0.36, buttons=False)
-    f.put('head', kit.ball((0, 1.72, -0.012), 0.116, 0.105, 0.120, 8, 4), kit.WHITE, NATION1)
-    f.put('head', kit.tube((0, 1.668, -0.004), (0, 1.710, -0.006), 0.124, 0.120, 8, 1.03, caps=False), kit.WHITE, NATION2)
+    kit.knitted_cap(f)
     f.put('head', kit.ball((0, 1.840, -0.012), 0.034, 0.034, 0.034, 5, 3), kit.WHITE, NATION2)
     kit.beard(f, (0.72, 0.52, 0.28))
     for side, s in (('R', -1), ('L', 1)):
@@ -127,11 +127,7 @@ def mehal_sefari():
     kit.belt(f, kit.WHITE, NATION1)
     kit.cropped_hair(f, BLACK)
     kit.beard(f, BLACK)
-    mane = (0.80, 0.56, 0.24)
-    for i in range(9):
-        a = kit.pi * (i - 4) / 7
-        x, z = kit.sin(a) * 0.115, -kit.cos(a) * 0.110
-        f.put('head', kit.tube((x * 0.9, 1.745, -z * 0.55 - 0.03), (x * 1.75, 1.865 - 0.05 * abs(a), -z * 0.55 - 0.05), 0.052, 0.010, 5), mane)
+    guns.lion_mane(f)
     kit.headband(f, kit.WHITE, NATION2)
     guns.rifle(f, length=0.80)
     at = kit.multiply(kit.translation((0.22, 0.98, -0.02)), kit.rotation(30, 90, 0))
@@ -182,22 +178,33 @@ def hussar():
 
 
 def _gunners(f):
-    for p in mounts.crew(f): _soldier(p, '', pack=False)
+    for i, p in enumerate(mounts.crew(f)):
+        _soldier(p, '', pack=False)
+        if i and geometry.LEVEL and getattr(f.rig, 'loaded', False):
+            import real_guns
+            real_guns.loader_shell(p)
 
 
 def gatling_gun():
-    f = Figure(field_gun((0, 0.72, 1.02), 0.02, [(0.20 + 0.12 * i, 0.26 + 0.12 * i) for i in range(5)], jump=1), 0.98)
+    f = Figure(field_gun((0, 0.72, 1.02), 0.02, [(0.20 + 0.12 * i, 0.26 + 0.12 * i) for i in range(5)], jump=1, hands=((-0.19, 0.74, 0.02), (-0.02, 0.70, -0.08)), feed={'R': (0.10, 0.90, 0.10), 'L': (0.24, 0.86, 0.08)}, axle=(0.40, 0.44)), 0.98)
     f.broadside = f.painted = True
     guns.gatling(f)
     _gunners(f)
     return f, WHOLE
 
 
-def artillery():
-    f = Figure(field_gun((0, 1.0, 1.2), 0.24), 1.02)
+def artillery(key=''):
+    f = Figure(field_gun((0, 0.92, 1.27), 0.26, hands=((-0.16, 0.66, 0.08), (-0.06, 0.66, -0.06)), at=(0.32, -0.42)), 1.02)
     f.broadside = f.painted = True
-    guns.howitzer(f)
-    _gunners(f)
+    if geometry.LEVEL:
+        import real_guns
+        real_guns.field_piece(f, {'-Germany': (0.42, 0.45, 0.44), '-France': (0.44, 0.50, 0.52), '-Russia': (0.36, 0.41, 0.28), '-America': (0.38, 0.40, 0.26), '-EastAsia': (0.50, 0.46, 0.31)}.get(key, (0.43, 0.45, 0.35)))
+    else: guns.howitzer(f)
+    # In use far longer than the coats and shakos of those who had it first
+    import modern
+    for i, p in enumerate(mounts.crew(f)):
+        modern.soldier(p, modern.GREAT_WAR[key], pack=False)
+        if i and geometry.LEVEL and getattr(f.rig, 'loaded', False): real_guns.loader_shell(p)
     return f, WHOLE
 
 
@@ -235,7 +242,7 @@ def ironclad():
 
 UNITS = {
     'Norwegian Ski Infantry': norwegian_ski_infantry, 'Carolean': carolean, 'Mehal Sefari': mehal_sefari, 'Cossack': cossack, 'Hussar': hussar,
-    'Gatling Gun': gatling_gun, 'Artillery': artillery, 'Ironclad': ironclad,
+    'Gatling Gun': gatling_gun, **{'Artillery' + key: lambda key=key: artillery(key) for key in ('', '-Germany', '-France', '-Russia', '-America', '-EastAsia', '-SouthAsia', '-NearEast')}, 'Ironclad': ironclad,
 }
 for _role in (rifleman, cavalry):
     for _key in UNIFORMS:

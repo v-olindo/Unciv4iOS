@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -199,6 +201,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         val icon = icons.cells.firstOrNull()?.actor
             ?: ImageGetter.getImage("OtherIcons/Notifications").apply { setSize(iconSize, iconSize) }
         icon.setSize(iconSize, iconSize) // plain images keep their own size outside the table
+        // Unit icons come tinted for the light discs of the classic list, not for this dark one
+        if (icon is Image && icon.color == ImageGetter.CHARCOAL) icon.color = Color.WHITE
         val button = Table()
         button.add(icon.surroundWithCircle(circleSize, false, BaseScreen.skinStrings.skinConfig.baseColor))
         button.touchable = Touchable.enabled

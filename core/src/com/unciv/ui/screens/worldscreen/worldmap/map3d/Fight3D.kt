@@ -35,9 +35,18 @@ class Fight3D(
         /** Shots fly fast and straight instead of in an arc */
         val isGunpowder: Boolean,
         /** Spent in the attack, like a missile */
-        val isExpended: Boolean = false
+        val isExpended: Boolean = false,
+        val weapon: Weapon = Weapon.Blade
     )
 
+    /** Size of the people, which are smaller in a close view */
+    var unitScale = 1f
+    /** Stands before a city that is attacked. It suffers nothing in the game, but would not look on. */
+    var garrison: Figure? = null
+    /** Where the garrison meets those who storm the city, from the middle of it. `null` if it stays at its post. */
+    private var sally: Vector2? = null
+    /** How near to the middle of a city its attackers get */
+    private var cityFront = 0f
     /** `null` until the game has settled the fight */
     var outcome: Outcome? = null
         private set
@@ -65,13 +74,32 @@ class Fight3D(
     private var answerStart = Float.MAX_VALUE
     private var answerImpact = Float.MAX_VALUE
     private var returnStart = 0f
+    /** Until the dead are gone */
+    private var deathSeconds = DEATH_SECONDS
     private var end = 0f
 
     /** What the view has already announced: damage numbers and new health bars appear once each */
     var isDefenderHit = false
     var isAttackerHit = false
 
-    fun isFighting(unitId: Int) = attacker?.unit?.id == unitId || defender?.unit?.id == unitId
+    fun isFighting(unitId: Int) = attacker?.unit?.id == unitId || defender?.unit?.id == unitId || garrison?.unit?.id == unitId
+
+    /** Everyone who takes part */
+    val fighters get() = listOfNotNull(attacker, defender, garrison)
+
+    /**
+     *  Call before [begin] if a city is attacked by those who come close, with its [garrison] set.
+     *  @param edge Of the town, from its middle
+     *  @param canMeet Whether people can stand at a place, given from the middle of the city
+     */
+    fun defendCity(edge: Float, attackerX: Float, attackerZ: Float, canMeet: (x: Float, z: Float) -> Boolean) {
+        cityFront = edge
+        if (garrison?.unit?.getBaseUnit()?.isRanged() != false) return
+        val place = Vector2(attackerX, attackerZ).nor()
+        if (!canMeet(place.x * MEETING_PLACE, place.y * MEETING_PLACE)) return
+        sally = place.scl(MEETING_PLACE)
+        cityFront = MEETING_PLACE + CITY_CONTACT
+    }
 
     /**
      *  @param wayX,wayZ Path of the attacker to [attackFrom], in the same copy of the world as the target
@@ -88,12 +116,12 @@ class Fight3D(
 
         time = -(wayX.size - 1) * SECONDS_PER_TILE
         if (attacker?.isAircraft == true) {
-            flight = (distance * 0.17f).coerceIn(0.6f, 1.7f)
+            flight = (distance * 0.20f).coerceIn(0.9f, 1.8f)
             strikeStart = flight - STRIKE_AT
             impact = flight
         } else if (outcome.isRanged) {
             shotStart = if (attacker == null) 0.15f else LOOSE_AT
-            impact = shotStart + (if (outcome.isGunpowder) 0.05f else 0.12f) * distance
+            impact = shotStart + (if (outcome.weapon == Weapon.Shell) 0.16f else if (outcome.isGunpowder) 0.05f else 0.12f) * distance
         } else {
             strikeStart = CHARGE_SECONDS * 0.7f
             impact = strikeStart + STRIKE_AT
@@ -105,14 +133,19 @@ class Fight3D(
                 answerImpact = answerStart + STRIKE_AT
             }
         }
+        // Those who bring an aircraft down do so over the target. Otherwise its damage is told on the way home, not on top of that of the target.
+        if (isAirRaid && answerImpact < Float.MAX_VALUE && !outcome.attackerDies && !outcome.isExpended) answerImpact = flight + TURN_SECONDS + 0.7f * flight
         val lastBlow = if (answerImpact < Float.MAX_VALUE) answerImpact else impact
-        returnStart = lastBlow + if (outcome.advances) 0.75f else 0.5f
+        // Nobody walks over those who are still falling
+        deathSeconds = if (outcome.advances) QUICK_DEATH_SECONDS else DEATH_SECONDS
+        returnStart = if (outcome.advances) max(lastBlow + 0.4f, impact + DEATH_DELAY + deathSeconds - 0.1f) else lastBlow + 0.5f
         end = when {
             outcome.attackerDies || outcome.isRanged -> lastBlow + 0.5f
             else -> returnStart + RETURN_SECONDS
         }
         if (isAirRaid && !outcome.attackerDies && !outcome.isExpended) end = 2 * flight + TURN_SECONDS
-        if (outcome.defenderDies && defender != null) end = max(end, impact + DEATH_DELAY + DEATH_SECONDS)
+        if (outcome.defenderDies && defender != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
+        if (outcome.advances && garrison != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
         if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + DEATH_SECONDS)
     }
 
@@ -126,7 +159,9 @@ class Fight3D(
         return time < end
     }
 
-    val shotProgress get() = (time - shotStart) / (impact - shotStart)
+    val shotProgress get() = shotProgress(0f)
+    /** Of a shot fired [later] seconds after the first */
+    fun shotProgress(later: Float) = (time - shotStart - later) / (impact - shotStart)
     val hasDefenderBeenHit get() = outcome != null && time >= impact
     val hasAttackerBeenHit get() = time >= answerImpact
 
@@ -136,12 +171,13 @@ class Fight3D(
         val heading = MathUtils.atan2(towards.x, towards.y) * MathUtils.radiansToDegrees
         attacker?.let { placeAttacker(it, outcome, heading) }
         defender?.let { placeDefender(it, outcome, heading) }
+        garrison?.let { placeGarrison(it, outcome, heading) }
     }
 
     private fun placeAttacker(figure: Figure, outcome: Outcome, heading: Float) {
         figure.stand()
         figure.heading = heading
-        if (isAirRaid) return placeAircraft(figure, outcome, heading)
+        if (isAirRaid) return placeAircraft(figure, outcome)
         if (time < 0f) { // on the way
             val progress = (time / SECONDS_PER_TILE + wayX.size - 1).coerceAtLeast(0f)
             val leg = progress.toInt().coerceAtMost(wayX.size - 2)
@@ -154,7 +190,7 @@ class Fight3D(
         // How far from its own tile towards the other's
         var reach = 0f
         if (!outcome.isRanged) {
-            val contact = distance - CONTACT_DISTANCE
+            val contact = distance - if (cityFront > 0f) cityFront else if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
             reach = contact * smoothStep(0f, CHARGE_SECONDS, time)
             if (time < CHARGE_SECONDS) figure.clip = "walk"
             if (!outcome.attackerDies) {
@@ -169,27 +205,36 @@ class Fight3D(
         }
         figure.x = wayX.last() + towards.x * reach
         figure.z = wayZ.last() + towards.y * reach
-        if (hasAttackerBeenHit) figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y)
+        if (hasAttackerBeenHit) figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y, DEATH_SECONDS)
     }
 
+    /** Where an aircraft would be now without the fight. It sets off from there and returns to it. */
+    val home = Vector2()
+    /** How near an aircraft is to its target, 0 to 1 */
+    var approach = 0f
+        private set
+
     /** There, over the target, round in a turn and home */
-    private fun placeAircraft(figure: Figure, outcome: Outcome, heading: Float) {
+    private fun placeAircraft(figure: Figure, outcome: Outcome) {
         figure.clip = "walk"
         if (time >= strikeStart && time < strikeStart + STRIKE_SECONDS) {
             figure.clip = "attack"
             figure.clipTime = time - strikeStart
         }
+        val wayX = targetX - home.x
+        val wayZ = targetZ - home.y
+        val far = max(0.01f, Vector2.len(wayX, wayZ))
         val turn = smoothStep(flight + 0.1f, flight + TURN_SECONDS, time)
-        figure.heading = heading + 180f * turn
+        figure.heading = MathUtils.atan2(wayX, wayZ) * MathUtils.radiansToDegrees + 180f * turn
         val out = (time / flight).coerceIn(0f, 1f)
         val back = ((time - flight - TURN_SECONDS) / flight).coerceIn(0f, 1f)
-        val reach = distance * (out - back)
+        approach = smoothStep(0f, 1f, out - back)
         // The turn bulges out beyond the target and to one side
         val bulge = sin(turn * PI.toFloat())
-        figure.x = wayX.last() + towards.x * (reach + bulge * 0.7f) - towards.y * bulge * 0.6f
-        figure.z = wayZ.last() + towards.y * (reach + bulge * 0.7f) + towards.x * bulge * 0.6f
+        figure.x = home.x + wayX * (out - back) + (wayX * 0.7f - wayZ * 0.6f) / far * bulge
+        figure.z = home.y + wayZ * (out - back) + (wayZ * 0.7f + wayX * 0.6f) / far * bulge
         if (outcome.isExpended && time >= impact) figure.alpha = 0f
-        else if (hasAttackerBeenHit) figure.react(time - answerImpact, outcome.attackerDies, 0f, 0f)
+        else if (hasAttackerBeenHit) figure.react(time - answerImpact, outcome.attackerDies, 0f, 0f, DEATH_SECONDS)
     }
 
     private fun placeDefender(figure: Figure, outcome: Outcome, heading: Float) {
@@ -203,10 +248,38 @@ class Fight3D(
             figure.clip = "attack"
             figure.clipTime = time - answerStart
         }
-        if (hasDefenderBeenHit && outcome.damageToDefender > 0) figure.react(time - impact, outcome.defenderDies, towards.x, towards.y)
+        if (hasDefenderBeenHit && outcome.damageToDefender > 0) figure.react(time - impact, outcome.defenderDies, towards.x, towards.y, deathSeconds)
+    }
+
+    /** Runs to the side of the town that is attacked, strikes back and returns. Archers do so from where they are. */
+    private fun placeGarrison(figure: Figure, outcome: Outcome, heading: Float) {
+        figure.stand()
+        val sally = sally
+        val isCaptured = outcome.advances
+        val out = if (sally == null) 0f else smoothStep(0f, CHARGE_SECONDS, time)
+        val back = if (sally == null || isCaptured) 0f else smoothStep(returnStart, returnStart + RETURN_SECONDS, time)
+        val share = out * (1f - back)
+        figure.x = targetX + mix(figure.offsetX, sally?.x ?: 0f, share)
+        figure.z = targetZ + mix(figure.offsetZ, sally?.y ?: 0f, share)
+        if (time < 0f) return
+        if (back < 1f) figure.heading = heading + 180f
+        if (sally != null) {
+            val wayBack = MathUtils.atan2(figure.offsetX - sally.x, figure.offsetZ - sally.y) * MathUtils.radiansToDegrees
+            if (out < 1f) figure.heading = wayBack + 180f else if (back > 0f && back < 1f) figure.heading = wayBack
+            if (out < 1f || back > 0f && back < 1f) figure.clip = "walk"
+        }
+        val strike = (if (answerImpact < Float.MAX_VALUE) answerImpact else impact + 0.12f) - STRIKE_AT
+        if (time >= strike && time < strike + STRIKE_SECONDS && back == 0f) {
+            figure.clip = "attack"
+            figure.clipTime = time - strike
+        }
+        if (hasDefenderBeenHit) figure.react(time - impact, isCaptured, towards.x, towards.y, deathSeconds)
     }
 
     companion object {
+        /** From the middle of a city to where its garrison meets the attackers, and from there to them */
+        private const val MEETING_PLACE = 0.86f
+        private const val CITY_CONTACT = 0.58f
         /** When a blow lands in the models' `attack` clips, and how long these are */
         const val STRIKE_AT = 0.42f
         const val LOOSE_AT = 0.5f
@@ -214,6 +287,7 @@ class Fight3D(
         /** Of the `die` clip, whose last moment is held, and with the time to lie there and sink away */
         const val DIE_CLIP_SECONDS = 1.2f
         const val DEATH_SECONDS = 1.9f
+        private const val QUICK_DEATH_SECONDS = 1.35f
         private const val HIT_CLIP_SECONDS = 0.5f
         private const val DEATH_DELAY = 0.1f
         /** Of an aircraft, over its target */
@@ -221,18 +295,20 @@ class Fight3D(
         private const val SECONDS_PER_TILE = 0.35f
         private const val CHARGE_SECONDS = 0.34f
         private const val RETURN_SECONDS = 0.45f
-        /** Between the middles of two units in close combat */
-        private const val CONTACT_DISTANCE = 0.95f
+        /** Between the middles of two units of full size in close combat */
+        private const val CONTACT_DISTANCE = 1.15f
+        /** Those with firearms only come a little closer */
+        private const val FIRE_DISTANCE = 1.40f
         const val SPEED_OF_OTHERS = 1.5f
         private const val MAX_WAIT = 1f
 
         /** Staggers back from a blow, or falls, lies there for a moment and sinks away */
-        private fun Figure.react(since: Float, dies: Boolean, pushX: Float, pushZ: Float) {
+        private fun Figure.react(since: Float, dies: Boolean, pushX: Float, pushZ: Float, deathSeconds: Float) {
             flash = smoothStep(0.30f, 0f, since) * 0.4f
             if (dies) {
                 deathTime = max(0f, since - DEATH_DELAY)
                 clip = "die"
-                alpha = smoothStep(DEATH_SECONDS, DEATH_SECONDS - 0.45f, deathTime)
+                alpha = smoothStep(deathSeconds, deathSeconds - 0.45f, deathTime)
                 return
             }
             // Unless it is striking back already

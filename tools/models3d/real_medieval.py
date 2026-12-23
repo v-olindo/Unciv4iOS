@@ -353,6 +353,8 @@ def heater_shield(f):
     rows = _bent(half, 0.240, -0.312, bend, 11)
     f.hold('foreL', sheet(rows, 0.011, (0, 0, -5)), CLOTH, NATION1, at)
     f.hold('foreL', _facing(skin([[(x, y, z - 0.012) for x, y, z in row] for row in rows], None, False), (0, 0, 9)), kit.WOOD, at=at)
+    from real import _behind
+    _behind(f, at, 0.115, 0.20, bend(0) - 0.026)
     border = rows[0] + [row[-1] for row in rows[1:]] + [row[0] for row in reversed(rows[1:])]
     for a, b in zip(border, border[1:] + border[:1]): f.hold('foreL', tube(add(a, (0, 0, -0.005)), add(b, (0, 0, -0.005)), 0.0085, 0.0085, 5, caps=False), armour.DARK_STEEL, at=at)
     def strip(points): f.hold('foreL', sheet([[(x, y, bend(x) + 0.004) for x, y in row] for row in points], 0.005, (0, 0, -5)), CLOTH, NATION2, at)

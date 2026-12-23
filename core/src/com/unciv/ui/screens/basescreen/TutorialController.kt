@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.basescreen
 
+import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.Constants
 import com.unciv.GUI
 import com.unciv.UncivGame
@@ -11,7 +12,15 @@ import com.unciv.ui.screens.civilopediascreen.ICivilopediaText
 import yairm210.purity.annotations.Readonly
 
 
-class TutorialController(screen: BaseScreen) {
+class TutorialController(private val screen: BaseScreen) {
+
+    companion object {
+        /** Cards of other screens, waiting for the map: there they have a place that covers nothing */
+        private val deferred = LinkedHashSet<TutorialTrigger>()
+
+        /** The ones collected since the last call */
+        fun takeDeferred() = deferred.toList().also { deferred.clear() }
+    }
 
     private val tutorialQueue = mutableSetOf<TutorialTrigger>()
     private var isTutorialShowing = false
@@ -21,6 +30,11 @@ class TutorialController(screen: BaseScreen) {
     private val tutorials by screen.getCivilopediaRuleset()::tutorials
 
     fun showTutorial(tutorial: TutorialTrigger) {
+        val isCard = GUI.isTouchPlatform && tutorial != TutorialTrigger.Introduction && tutorial != TutorialTrigger.NewGame
+        if (isCard && screen !is WorldScreen) {
+            if (UncivGame.Current.settings.showTutorials) deferred.add(tutorial)
+            return
+        }
         tutorialQueue.add(tutorial)
         showTutorialIfNeeded()
     }
@@ -73,6 +87,10 @@ class TutorialRender(private val screen: BaseScreen) {
         val card = TutorialCard(screen, texts[0], onLearnMore = { showDialog(name, texts, closeAction) }, closeAction)
         card.name = Constants.tutorialPopupNamePrefix + name
         card.show()
+        // Seen once is enough, also where it goes away without being closed
+        with(UncivGame.Current.settings) {
+            if (tutorialsShown.add(name)) save()
+        }
     }
 
     private fun showDialog(tutorialName: String, texts: List<String>, closeAction: () -> Unit) {

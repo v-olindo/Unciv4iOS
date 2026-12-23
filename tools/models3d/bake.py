@@ -91,8 +91,8 @@ def _bulge(points, normals, triangles):
     return [around.get(k, 0.0) / count.get(k, 1) for k in keys]
 
 
-# How much light and wear there is on ridges, by material: cloth, skin, leather and wood, metal, fur
-_WEAR = (0.55, 0.22, 0.60, 0.75, 0.40)
+# How much light and wear there is on ridges, by material: cloth, skin, leather and wood, metal, fur, paint of ships
+_WEAR = (0.55, 0.22, 0.60, 0.75, 0.40, 0.30)
 
 
 def bake(figure, strength=0.80):
@@ -108,8 +108,8 @@ def bake(figure, strength=0.80):
             out.append(v)
             continue
         k = sum(light) / len(light) * (1 + _WEAR[v[13]] * max(-0.5, min(0.5, b)))
-        # Dust of the road up to the knees
-        dust = 0.55 * max(0.0, 1 - (p[1] - ground) / 0.42) ** 1.5
+        # Dust of the road up to the knees, not at sea
+        dust = 0.0 if v[13] == 5 else 0.55 * max(0.0, 1 - (p[1] - ground) / 0.42) ** 1.5
         # Shadows keep some warmth
         warm = (1.0, 1.0) if v[13] == 3 else (1.12, 1.18)  # but not on metal
         out.append(v[:6] + tuple(min(1.0, c * k ** w * (1 - dust * (1 - d))) for c, w, d in zip(v[6:9], (1.0, *warm), (0.86, 0.76, 0.62))) + v[9:])
