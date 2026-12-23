@@ -34,18 +34,23 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
     private val far = Output()
     /** How burnt everything added from now on looks, 0 to 1 */
     var charring = 0f
+    /** Height above which nothing has been built yet */
+    private var cutAt = Float.MAX_VALUE
 
     /**
      *  @param turn Counterclockwise from above, in radians
      *  @param scaleX,scaleY,scaleZ Along the building's own width, height and depth
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
+     *  @param built Share of its height that stands already
      */
-    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null) {
+    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, built: Float = 1f) {
+        cutAt = if (built >= 1f) Float.MAX_VALUE else prefab.height * scaleY * built
         near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ)
         if (standIn != null) far.copy(standIn.far, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth)
         else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ)
-        if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
+        if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY * built, scaleZ)
+        cutAt = Float.MAX_VALUE
     }
 
     /** As one or two posts along its longer side */
@@ -94,7 +99,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
                 val localX = shape.x[i] * Prefab.UNIT * scaleX
                 val localZ = shape.z[i] * Prefab.UNIT * scaleZ
                 writer.put(x + localX * c + localZ * s)
-                writer.put(y + shape.y[i] * Prefab.UNIT * scaleY)
+                writer.put(y + min(shape.y[i] * Prefab.UNIT * scaleY, cutAt))
                 writer.put(z - localX * s + localZ * c)
                 val nx = shape.normalX[i] / 254f
                 val nz = shape.normalZ[i] / 254f

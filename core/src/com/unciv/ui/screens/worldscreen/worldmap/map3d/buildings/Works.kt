@@ -32,7 +32,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
     val paddocks = ArrayList<FloatArray>()
     /** Parts that turn go here instead of into the buildings */
-    var movers: MutableList<Mover> = ArrayList()
+    var movers: MutableList<in Mover> = ArrayList()
     enum class Land { Mild, Desert, Cold, Jungle }
     private var plantTree: (Float, Float, Float, Float) -> Unit = { _, _, _, _ -> }
     /** What has been built, for others to keep their distance */

@@ -14,6 +14,8 @@ import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
@@ -102,7 +104,7 @@ internal class Map3DScene private constructor(
     private var quality = UncivGame.Current.settings.map3dQuality
     private var groundBuilder = createGroundBuilder()
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
-    private val decorator = TileDecorator(grid, field)
+    private val decorator = TileDecorator(grid, field).apply { conditionOf = { conditions[it] ?: CityCondition.FINE } }
     private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
     private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
     private val fog = own(FogTexture(grid))
@@ -190,7 +192,7 @@ internal class Map3DScene private constructor(
     private fun isEconomical() = quality == GameSettings.Map3DQuality.Economy
 
     /** Brings the scene up to date with the game as [civView] knows it */
-    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings) {
+    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }) {
         this.tileViews = tileViews
         this.civView = civView
         this.strings = strings
@@ -202,6 +204,7 @@ internal class Map3DScene private constructor(
             headings.clear()
             facings.clear()
             wakes.clear()
+            chronicle.forget()
         }
         lastViewer = viewer
         lastTurn = gameInfo.turns
@@ -211,6 +214,8 @@ internal class Map3DScene private constructor(
             markStale(tile)
             for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) markStale(it) }
         }
+        refreshCities(heldHealth)
+        news += chronicle.update(tileViews, civView, grid::indexOf)
         for (chunk in chunks) chunk.isUnchecked = true
         val seesEverything = civView.isSpectator()
         val isFogChanged = fog.update(
@@ -221,6 +226,35 @@ internal class Map3DScene private constructor(
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
     }
+
+    private val conditions = HashMap<Int, CityCondition>()
+    private val chronicle = CityChronicle()
+    /** What the player's cities have achieved, for the view to celebrate and remove */
+    val news = ArrayList<CityNews>()
+
+    /** How cities fare. Those out of sight stay as they were last seen. @param heldHealth That to show for now, while a blow has not landed yet */
+    fun refreshCities(heldHealth: (tile: Int) -> Int?) {
+        for ((tile, view) in tileViews.withIndex()) {
+            if (!view.isCityCenter()) {
+                if (conditions.isNotEmpty()) conditions.remove(tile)
+                continue
+            }
+            if (!civView.isSpectator() && !view.isForceVisible() && !civView.canSeeTile(view)) continue
+            val city = view.owningCity() ?: continue
+            val condition = CityCondition.of(city, heldHealth(tile) ?: city.getHealth())
+            if (conditions.put(tile, condition) != condition) chunks[chunkOfTile[tile]].isUnchecked = true
+        }
+    }
+
+    /** What goes on in the cities in view: [action] gets each with the offset of the copy of the world it is in */
+    fun forEachCityInView(action: (CityLife, Float) -> Unit) {
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.cities?.let { cities -> for (k in cities.indices) action(cities[k], visibleOffsets[i]) }
+    }
+
+    /** Null if it has not been built yet */
+    fun cityLifeAt(tile: Int) = chunks[chunkOfTile[tile]].takeUnless { it.isUnchecked || it.isSceneryStale }?.scenery?.cities?.firstOrNull { it.tile == tile }
+
+    fun isInView(tile: Int) = fog.isInView(tile)
 
     /** Finds out whether anything on its tiles looks different now */
     private fun check(chunk: Chunk) {
@@ -250,9 +284,9 @@ internal class Map3DScene private constructor(
         fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
-    private fun updateMovers(time: Float, isCoarse: Boolean) {
+    private fun updateMovers(time: Float, isCoarse: Boolean, areSmallShown: Boolean) {
         movers.begin()
-        for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i], areSmallShown) }
         movers.finish(time, isCalm = isCoarse || shaders.isEconomical, fog)
     }
 
@@ -492,7 +526,7 @@ internal class Map3DScene private constructor(
                 val scenery = chunk.scenery ?: return@forEachVisible
                 for (mesh in if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
             }
-            updateMovers(time, isCoarse)
+            updateMovers(time, isCoarse, areSmallShown = viewHeight / camera.detailDepth > PEOPLE_PIXELS_PER_UNIT * (if (isEconomical()) 0.75f else 1f))
             movers.mesh?.let {
                 buildings.set("u_offsetX", 0f)
                 buildings.set("u_shadowShift", 0f)
@@ -704,8 +738,13 @@ internal class Map3DScene private constructor(
 
     private var frame = 0L
 
+    /** Whether other parts of the map are in view than in the frame before */
+    var isViewNew = false
+        private set
+
     private fun collectVisible(camera: Map3DCamera) {
         frame++
+        val before = visibleChunks.sumOf { (it.centerX * 31 + it.centerZ).toDouble() }
         visibleChunks.clear()
         visibleOffsets.clear()
         for (chunk in chunks) {
@@ -721,6 +760,7 @@ internal class Map3DScene private constructor(
             }
         }
         stats.chunks = visibleChunks.size
+        isViewNew = visibleChunks.sumOf { (it.centerX * 31 + it.centerZ).toDouble() } != before
     }
 
     /** Builds what is in view, nearest first, but only for as long as a frame can spare */
@@ -758,6 +798,8 @@ internal class Map3DScene private constructor(
 
     companion object {
         private const val CHUNK_TILES = 8
+        /** People are three hundredths of a unit high */
+        private const val PEOPLE_PIXELS_PER_UNIT = 70f
         private const val GRID_STRENGTH = 0.20f
         /** Whoever has these levels the ground for them */
         private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")

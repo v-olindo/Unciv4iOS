@@ -9,10 +9,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Something that turns around its own z axis: the sails of a mill, the beam of a pump. Placed like the building it belongs to. */
-internal class Mover(prefab: Prefab, private val x: Float, private val y: Float, private val z: Float, turn: Float, scale: Float, private val motion: Motion, private val phase: Float, private val isBroken: Boolean) {
-    /** Where it stands */
-    var tile = 0
-
+internal class Mover(prefab: Prefab, private val x: Float, private val y: Float, private val z: Float, turn: Float, scale: Float, private val motion: Motion, private val phase: Float, private val isBroken: Boolean) : MovingPart() {
     /** [speed] in radians per second. Slow: the map is drawn about ten times a second, and faster sails would only flicker. */
     enum class Motion(val speed: Float, val swing: Float) {
         Sails(-0.9f, 0f), Rotor(-0.9f, 0f), Vanes(-0.5f, 0f), Nod(1.5f, 0.20f);
@@ -47,9 +44,9 @@ internal class Mover(prefab: Prefab, private val x: Float, private val y: Float,
         }
     }
 
-    val vertexCount get() = colors.size
+    override val vertexCount get() = colors.size
 
-    fun write(writer: MeshWriter, time: Float, offsetX: Float) {
+    override fun write(writer: MeshWriter, time: Float, offsetX: Float) {
         val angle = motion.angle(if (isBroken) 0f else time, phase)
         val c = cos(angle)
         val s = sin(angle)
@@ -84,7 +81,7 @@ internal class Movers : Disposable {
     private var isEmpty = true
     private var shownTime = Float.NaN
     private var shownParts = 0
-    private val movers = ArrayList<Mover>()
+    private val movers = ArrayList<MovingPart>()
     private var offsets = FloatArray(16)
 
     val mesh get() = if (isEmpty) null else reused
@@ -94,8 +91,10 @@ internal class Movers : Disposable {
         movers.clear()
     }
 
-    fun add(parts: List<Mover>, offsetX: Float) {
+    /** @param areSmallShown Whether people and carts are large enough to be seen */
+    fun add(parts: List<MovingPart>, offsetX: Float, areSmallShown: Boolean) {
         for (i in parts.indices) {
+            if (parts[i].isSmall && !areSmallShown) continue
             movers.add(parts[i])
             if (movers.size > offsets.size) offsets = offsets.copyOf(offsets.size * 2)
             offsets[movers.size - 1] = offsetX

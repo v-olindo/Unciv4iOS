@@ -42,7 +42,7 @@ object WorksProbe {
         val writer = MeshWriter(BuildingBatch.FLOATS_PER_VERTEX)
         return times.map { time ->
             writer.clear()
-            for (mover in works.movers) mover.write(writer, time, 0f)
+            for (mover in works.movers) (mover as MovingPart).write(writer, time, 0f)
             writer.fingerprint()
         }
     }
