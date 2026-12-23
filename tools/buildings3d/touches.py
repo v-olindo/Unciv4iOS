@@ -184,6 +184,24 @@ def castle(m):
     opening(m, 0, 0.002, 0.032, 0.0896, 0.009)
 
 
+@touch("fort")
+def fort(m):
+    """On top of a hill, outside of slate-roofed Europe: battlements, round towers, flat roofs"""
+    stone, floor = Paint("ashlar", (1.0, 0.84, 0.64)), Paint("stucco_ground", (1.02, 0.90, 0.72))
+    m.walls(m.ring(0.200, 0.150), 0, 0.056, stone, below=0.12)
+    m.walls(m.ring(0.188, 0.138)[::-1], 0.022, 0.056, stone)
+    m.cover(m.ring(0.200, 0.150), 0.024, floor)
+    if m.fine: roman.merlons(m, 0.200, 0.150, 0.056, stone, 12, 9, 0.008, 0.009)
+    for x, z, h in ((-0.100, 0.075, 0.074), (0.100, 0.075, 0.074), (-0.100, -0.075, 0.084), (0.100, -0.075, 0.084)):
+        m.lathe([(0.022, -0.10), (0.019, h), (0.022, h + 0.003), (0.022, h + 0.012), (0.018, h + 0.012), (0.018, h + 0.005), (0, h + 0.005)], 10, stone, x, 0, z, smooth=False)
+    m.box(0.076, 0.082, 0.062, stone.shade(1.05), -0.022, 0.024, -0.030, top=floor)
+    with m.at(-0.022, 0, -0.030): roman.merlons(m, 0.076, 0.062, 0.106, stone, 6, 5, 0.007, 0.009)
+    m.box(0.036, 0.116, 0.036, stone.shade(1.02), 0.036, 0.024, -0.036, top=floor)
+    with m.at(0.036, 0, -0.036): roman.merlons(m, 0.036, 0.036, 0.140, stone, 4, 4, 0.006, 0.009)
+    m.box(0.050, 0.074, 0.024, stone, 0, 0, 0.078, top=floor, foot=-0.10)
+    opening(m, 0, 0.002, 0.036, 0.0906, 0.010)
+
+
 @touch("citadel")
 def citadel(m):
     """Red walls around a palace"""

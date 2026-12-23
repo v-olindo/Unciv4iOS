@@ -157,6 +157,8 @@ class CityPlan(
     }
 
     private val centreBox = Box(0f, centreZ, turn, centre.width / 2, centre.depth / 2)
+    /** Where the avenue begins, along the city's own direction */
+    val frontOfSquare = centreZ + centre.depth / 2 - 0.05f
     /** Roads through the city, from the square in the middle to the edge of the tile */
     private val roads = if (isWalled) emptyList() else RoadPaths.paths(roadSides, ::squareEdge)
 
@@ -198,11 +200,13 @@ class CityPlan(
             fill(left, right, back, isFacingFront = false, found)
         }
         found.sortBy { it.rank }
-        val count = min(4 + (population * (if (isWalled) 1.6f else 1.45f)).toInt(), 90)
+        val isShaped = character != null && (character.arms > 0 || character.layout == CityCharacter.Layout.Strung) && population < 16
+        val count = min(4 + (population * (if (isShaped) 0.86f else 1f) * (if (isWalled) 1.6f else 1.45f)).toInt(), 90)
         val edge = found.getOrNull(count - 1)?.rank ?: found.lastOrNull()?.rank ?: 1f
         for (lot in found.take(count)) lots.add(Lot(lot.x, lot.z, lot.turn, lot.house, lot.scaleX, lot.scaleZ, lot.rank / edge))
         trace()
-        fillGaps()
+        // Filling up would make every town round
+        if (!isShaped) fillGaps()
         if (!isWalled) outskirts()
     }
 
@@ -250,7 +254,8 @@ class CityPlan(
         if (!isDry(x, z, facing, half * 2, depth)) return
         // Fills up unevenly: a quarter grows here, a field stays there
         val along = cos(2 * (atan2(z, x) - stretchAngle))
-        val rank = hypot(x, z - 0.05f) * (1 - stretch * along) + patchiness * sin(x * 5f + phase) * cos(z * 4f + phase) + chance * (if (isWalled) 0.05f else 0.12f) + dislike
+        val arms = if (character == null || character.arms == 0) 0f else character.armLength * cos(character.arms * (atan2(z, x) - stretchAngle))
+        val rank = hypot(x, z - 0.05f) * (1 - (if (arms == 0f) stretch * along else arms)) + patchiness * sin(x * 5f + phase) * cos(z * 4f + phase) + chance * (if (isWalled) 0.05f else 0.12f) + dislike
         found.add(Lot(x, z, facing, plan, scaleX, scaleZ, rank))
     }
 
@@ -259,6 +264,8 @@ class CityPlan(
         lanes.addAll(roads)
         val directions = (0 until max(1, 4 - roads.size)).map { turn + it * PI.toFloat() / 2 + (if (it == 0) 0f else random.nextFloat() * 0.7f - 0.35f) }
         for ((k, direction) in directions.withIndex()) {
+            // Not where the town itself does not reach out to
+            if (k > 0 && character != null && character.stretch > 0.7f && cos(2 * (PI.toFloat() / 2 - direction - stretchAngle)) < 0f) continue
             val alongX = sin(direction)
             val alongZ = cos(direction)
             val from = reach(atan2(alongZ, alongX)) - 0.10f
