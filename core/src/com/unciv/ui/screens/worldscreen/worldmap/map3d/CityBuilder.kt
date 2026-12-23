@@ -11,6 +11,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefab
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
@@ -591,8 +592,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     /** @param offsetX,offsetZ From the city to this tile
      *  @param reach How far from the city's middle people till the land */
     private fun plots(offsetX: Float, offsetZ: Float, reach: Float, set: CulturalModels, tints: Tints, turn: Float, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
-        val orchard = Prefabs["works/orchard"]!!
-        val fence = Prefabs["works/fence"]!!
+        // As the farms out in the country have them, by culture and era
+        fun work(name: String) = Works.MODELS.find(name, set.culture, set.era)?.let { Prefabs[it] } ?: Prefabs["works/$name"]!!
+        val orchard = work("orchard")
+        val fence = work("fence")
+        val barn = work("barn")
         val leaves = Tints(WHITE, Paint(0.92f, 0.46f, 0.26f), WHITE, WHITE)
         var orchards = 0
         var sheds = 0
@@ -626,7 +630,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                     val pz = z + (if (isLong) out * c else -out * s)
                     buildings.add(fence, site.x + px, site.ground(px, pz), site.z + pz, if (isLong) direction else direction + PI.toFloat() / 2, tints, (if (isLong) width else depth) / fence.width, 1.1f, 1.1f, isSmall = true, isCasting = false)
                 }
-                4 -> if (sheds++ < 2) put(if (site.chance(0.5f)) Prefabs["works/barn"]!! else set["cottage"]!!, x, z, direction, tints, HOUSE_SCALE * 0.85f)
+                4 -> if (sheds++ < 2) put(if (site.chance(0.5f)) barn else set["cottage"]!!, x, z, direction, tints, HOUSE_SCALE * 0.85f)
                 else -> patch(x, z, direction, width, depth, Prefabs.strip(FIELDS.random(random)), WHITE.shade(site.between(0.78f, 0.96f)))
             }
         }
