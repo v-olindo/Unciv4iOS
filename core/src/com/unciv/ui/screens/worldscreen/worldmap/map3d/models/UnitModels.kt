@@ -57,6 +57,7 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     /** Frame of [UnitModels] in which it was last drawn */
     internal var lastDrawn = 0
     val detailTriangles get() = (detail?.numIndices ?: 0) / 3
+    val detailVertices get() = detail?.numVertices ?: 0
     internal val wantsDetail get() = hasDetail && detail == null
     internal val detailBytes get() = detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0
 

@@ -352,7 +352,7 @@ internal class Map3DView(
         }
         val fighters = ArrayList<Figure>()
         for (staged in listOfNotNull(fight) + stagedFights.map { it.fight })
-            for (fighter in listOfNotNull(staged.attacker, staged.defender)) {
+            for (fighter in staged.fighters) {
                 if (fighters.none { it.unit.id == fighter.unit.id }) fighters.add(fighter)
                 else if (staged !== fight) fighter.heldFlag?.remove() // its turn comes later
             }
@@ -431,9 +431,13 @@ internal class Map3DView(
             return figure
         }
         fight = Fight3D(take(attacker), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth)
+        // If the city falls it will be gone
+        if (cityHealth != null) fight?.garrison = garrisonOf(grid.indexOf(target))
         holdCityHealth()
         Gdx.graphics.requestRendering()
     }
+
+    private fun garrisonOf(tile: Int) = figures.firstOrNull { it.tile == tile && it.isInCity && !it.isAircraft && !it.unit.isCivilian() && it.model != null }
 
     fun cancelFight() = endFight()
 
@@ -447,11 +451,25 @@ internal class Map3DView(
 
     private fun begin(fight: Fight3D, outcome: Fight3D.Outcome, showDamage: (damage: Int, stagePosition: Vector2) -> Unit) {
         this.showDamage = showDamage
-        for (fighter in listOfNotNull(fight.attacker, fight.defender)) marches.removeAll { it.unitId == fighter.unit.id }
+        for (fighter in fight.fighters) marches.removeAll { it.unitId == fighter.unit.id }
 
         val way = fight.attacker?.let { wayToAttack(it, fight.attackFrom) } ?: intArrayOf(fight.attackFrom)
         val xs = FloatArray(way.size)
         for (i in way.indices) xs[i] = grid.wrapNear(grid.x[way[i]], if (i == 0) camera.targetX else xs[i - 1])
+        val city = tileGroups[fight.target].tileView.owningCity()
+        if (fight.cityHealth != null && !outcome.isRanged && city != null) {
+            if (fight.garrison == null) fight.garrison = garrisonOf(fight.target)
+            // Those who go out to meet them need firm ground, the ships of a port stay where they are
+            val isShip = fight.garrison?.unit?.getBaseUnit()?.isWaterUnit == true
+            fight.defendCity(
+                if (CityBuilder.isWalled(city)) 1.18f else 1f,
+                xs.last() - grid.wrapNear(grid.x[fight.target], xs.last()), grid.z[way.last()] - grid.z[fight.target]
+            ) { x, z -> !isShip && isFit(fight.target, false, x, z) }
+            fight.garrison?.let { guard -> marches.removeAll { it.unitId == guard.unit.id } }
+        } else if (fight.garrison != null) {
+            fight.garrison = null
+            collectFigures()
+        }
         fight.begin(outcome, xs, FloatArray(way.size) { grid.z[way[it]] }, grid.wrapNear(grid.x[fight.target], xs.last()), grid.z[fight.target])
         Gdx.graphics.requestRendering()
     }
@@ -550,7 +568,7 @@ internal class Map3DView(
             val next = stagedFights.removeFirst()
             val target = next.fight.target
             if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) {
-                listOfNotNull(next.fight.attacker, next.fight.defender).forEach(::releaseFlag)
+                next.fight.fighters.forEach(::releaseFlag)
                 continue
             }
             fight = next.fight
@@ -567,7 +585,7 @@ internal class Map3DView(
     private fun dropStagedFights() {
         stagedStrikes.clear()
         if (stagedFights.isEmpty()) return
-        for (staged in stagedFights) listOfNotNull(staged.fight.attacker, staged.fight.defender).forEach(::releaseFlag)
+        for (staged in stagedFights) staged.fight.fighters.forEach(::releaseFlag)
         stagedFights.clear()
         endFight()
         holdCityHealth()
@@ -610,7 +628,7 @@ internal class Map3DView(
         this.fight = null
         holdCityHealth()
         val isShown = fight.outcome != null
-        for (fighter in listOfNotNull(fight.attacker, fight.defender)) {
+        for (fighter in fight.fighters) {
             releaseFlag(fighter)
             if (!isShown) continue
             // It has arrived already
@@ -623,6 +641,7 @@ internal class Map3DView(
         collectFigures()
         followMoves()
         areSpritesStale = true
+        worldScreen.shouldUpdate = true // for what was held back
     }
 
     /** From here on the unit is shown with its current flag again */
@@ -660,7 +679,7 @@ internal class Map3DView(
     private fun announce(damage: Int, figure: Figure?, tile: Int) {
         if (damage == 0) return
         // Beside a city, whose name is above it
-        val x = figure?.x ?: (grid.wrapNear(grid.x[tile], camera.targetX) + 0.75f)
+        val x = figure?.x ?: (grid.wrapNear(grid.x[tile], camera.targetX) + 0.15f)
         val y = (figure?.y ?: scene.groundHeight(tile, sample)) + (if (figure == null) 0f else if (fight?.cityHealth != null) 0.2f else 0.75f)
         camera.project(x + 0.35f, y, figure?.z ?: grid.z[tile], tmp2)
         showDamage(damage, mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY)))
@@ -786,8 +805,8 @@ internal class Map3DView(
         measuredFrames++
         measuredNanos += now - frameStart
         if (measuredFrames < 30) return
-        Gdx.app.log("3D map", String.format("%s ms per frame, %s frames per second, zoom %s: %s",
-            measuredNanos / measuredFrames / 1_000_000f, (measuredFrames - 1) * 1e9f / (now - measuringSince), mapHolder.scaleX, scene.stats))
+        Gdx.app.log("3D map", String.format("%s ms per frame, %s frames per second, zoom %s: %s; %s",
+            measuredNanos / measuredFrames / 1_000_000f, (measuredFrames - 1) * 1e9f / (now - measuringSince), mapHolder.scaleX, scene.stats, scene.stats.describe()))
         measuredFrames = 0
         measuredNanos = 0
     }
@@ -878,6 +897,8 @@ internal class Map3DView(
     }
 
     /** Whether something that happened is being shown: messages about it should wait */
+    /** A fight is on the screen or about to be. Whatever came of it is announced when it is over. */
+    val isShowingFight get() = fight != null
     val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty()
 
     fun endCloseUp() {
@@ -975,17 +996,17 @@ internal class Map3DView(
     private fun placeFigures() {
         val fight = fight
         for (figure in figures) {
-            if (figure !== fight?.attacker && figure !== fight?.defender && figure !== blast?.weapon) placeFigure(figure)
+            if (figure !== fight?.attacker && figure !== fight?.defender && figure !== fight?.garrison && figure !== blast?.weapon) placeFigure(figure)
         }
         blast?.placeWeapon()
         if (fight?.outcome == null) {
             // Nothing has begun yet, or there is no fight
-            for (fighter in listOfNotNull(fight?.attacker, fight?.defender)) placeFigure(fighter)
+            for (fighter in fight?.fighters.orEmpty()) placeFigure(fighter)
             return
         }
         fight.unitScale = unitScale
         fight.place()
-        for (fighter in listOfNotNull(fight.attacker, fight.defender)) {
+        for (fighter in fight.fighters) {
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
             fighter.y = if (fighter.isAircraft) 0.2f else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
@@ -1316,7 +1337,7 @@ internal class Map3DView(
                 val scale = unitScale * figure.size
                 world.scale(scale * person.girth, scale * person.height, scale * person.girth)
                 model.draw(shader, world, figure.isDetailed && !isShadow)
-                scene.countDraw(model.triangles, model.vertices)
+                if (figure.isDetailed && !isShadow) scene.countDraw(model.detailTriangles, model.detailVertices) else scene.countDraw(model.triangles, model.vertices)
             }
             if (figure.alpha < 1f) Gdx.gl.glDisable(GL20.GL_BLEND)
         }

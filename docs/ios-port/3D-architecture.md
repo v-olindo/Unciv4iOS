@@ -268,6 +268,29 @@ shadows, move it out of sight unless `u_outfit` has its bit. Riders wear outfits
 (kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). Each figure starts at another point and runs up to 10% faster or slower.
 Missing clips fall back to `idle`.
 
+**Riflemen** (`drill.py`). The rifle has a bone of its own and both arms reach for it, so hands stay on it in every pose. Each man of a group has his own stance, face and creases in his
+uniform. Field guns, anti-tank and anti-aircraft guns and machine guns (`real_guns.py`) have a gunner and a loader who serve them.
+
+**Ships** (`real_navy.py`: Iowa, Bismarck, Yamato, King George V, Fletcher, Essex, Type VII, Burke, Ohio). Length and beam follow the real ones, with the beam a fifth and heights half as
+much again. Wires, railings and halyards thinner than a pixel come out as a row of dots, so railings are covered with canvas and the rest is left out. Material 5 is smooth paint, because the
+stains of tanks would be as large as a gun turret here. Foam lies round every ship and a wake behind her when she is under way (`addFoam`). `warships-in-game.jpg`, `machines-in-game.jpg`.
+
+**Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
+
+**Stormed cities.** Whoever attacks a city at close quarters stops at its edge. A garrison that fights hand to hand runs there from its post, strikes back and returns; one with bows or guns
+shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
+
+**What twelve units cost.** Balanced, all in view, software renderer of the sim, unit triangles only. The budget for detail (see above) is what keeps machines in line, so nothing had to be trimmed.
+
+| Twelve of | Zoom 1.0 | Zoom 3.5 | Frame |
+|---|---|---|---|
+| Warriors, legions, elephants, horsemen | 84,000 | 177,000 | 112 / 108 ms |
+| Tanks of four nations | 100,000 (+18%) | 167,000 (-6%) | 105 / 107 ms |
+| Infantry of four nations | 91,000 (+7%) | 187,000 (+6%) | 98 / 101 ms |
+| Artillery, launchers, machine and anti-tank guns | 81,000 (-5%) | 164,000 (-8%) | 97 / 102 ms |
+
+Until December 2026 the count left out what the detailed meshes add, so earlier tables show fewer triangles than were drawn whenever units were close.
+
 **In a city.** The garrison stands before the gate, 0.82 from the middle of the tile, as a full group at 82% of its size, with its badge over its heads. Where the front is a shore or
 a river the post moves round the edge of the town (`GARRISON_POSTS` in `Map3DView`); ships look for water, and before a city wall it stands 15% further out. A civilian stands beside it, along the edge of the town. Aircraft circle above the roofs, flatter
 towards the back, where the name of the city would hide them. `garrison.jpg`.
