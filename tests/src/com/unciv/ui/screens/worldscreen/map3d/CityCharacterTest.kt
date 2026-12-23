@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
+import com.badlogic.gdx.Gdx
+import com.unciv.UncivGame
+import com.unciv.logic.files.UncivFiles
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
@@ -16,6 +19,7 @@ import kotlin.random.Random
 
 @RunWith(GdxTestRunner::class)
 class CityCharacterTest {
+    private val names by lazy { CityCharacter.modelNames() }
     private val traits by lazy { CityTraits.parse(File("Models3D/CityTraits.json").readText()) }
     private fun describe(c: CityCharacter) = listOf(c.layout, c.turn, c.bend, c.stretch, c.stretchAngle, c.patchiness, c.blocks, c.centreZ, c.mainColour, c.roofShift.toList(), c.wallShift.toList(), c.sideGates, c.centrepiece, c.everyday(12) { true })
     private val sizes = listOf(0.15f to 0.11f, 0.17f to 0.13f, 0.25f to 0.20f, 0.20f to 0.15f, 0.24f to 0.13f, 0.19f to 0.15f).map { CityPlan.Size("house", it.first, it.second) }
@@ -43,17 +47,17 @@ class CityCharacterTest {
     fun `nothing is faked where the land does not have it`() {
         for ((name, trait) in traits) for (era in 0..8) {
             val dry = CityCharacter(name, 1, trait).homage(era) { CityCharacter.isPossible(it, hasRiver = false, hasSea = false, isHill = false) }
-            assertTrue("$name: $dry", dry.none { it in listOf("bridge", "canal", "ghats", "mole", "causeway", "castle", "rock-temple", "terraces") })
+            assertTrue("$name: $dry", dry.none { it in listOf("bridge", "canal", "ghats", "mole", "causeway", "castle", "fort", "rock-temple", "terraces") })
         }
         assertEquals(listOf("bridge"), CityCharacter("London", 1, traits["London"]).homage(0) { CityCharacter.isPossible(it, hasRiver = true, hasSea = false, isHill = false) })
     }
 
     @Test
     fun `landmarks come and go with the ages`() {
-        val london = CityCharacter("London", 1, traits["London"])
-        assertTrue("clock-tower" !in london.homage(3) { true } && "clock-tower" in london.homage(5) { true })
+        val cardiff = CityCharacter("Cardiff", 1, traits["Cardiff"])
+        assertTrue("clock-tower" !in cardiff.homage(3) { true } && "clock-tower" in cardiff.homage(5) { true })
         val touch = CityTraits.parseTouch("circus@0-3")
-        assertEquals(listOf("circus", 0, 3), listOf(touch.name, touch.from, touch.to))
+        assertEquals(listOf("circus", 1, 3), listOf(touch.name, touch.from, touch.to))
     }
 
     @Test
@@ -83,5 +87,32 @@ class CityCharacterTest {
     @Test
     fun `no palms in the north`() {
         for (place in 0..60) assertTrue("palms" !in CityCharacter("Town", place, null).everyday(20) { CityCharacter.isUsual(it, "NorthEurope") })
+    }
+
+    @Test
+    fun `a mod adds cities and changes ours, and a broken file does no harm`() {
+        TestGame()
+        UncivGame.Current.files = UncivFiles(Gdx.files)
+        val good = UncivGame.Current.files.getModFolder("City traits test")
+        val broken = UncivGame.Current.files.getModFolder("City traits broken test")
+        try {
+            good.child("jsons/CityTraits.json").writeString("""{ "Atlantis": { "layout": "Radial", "touches": ["mole", "column@2"] }, "Rome": { "touches": ["pond"] } }""", false, "UTF-8")
+            broken.child("jsons/CityTraits.json").writeString("{ this is no list of cities", false, "UTF-8")
+            val all = CityTraits.load(CityTraits.filesOf(listOf("City traits test", "City traits broken test", "No such mod")))
+            assertEquals(CityCharacter.Layout.Radial, all.getValue("Atlantis").layout)
+            assertEquals(listOf("mole", "column"), all.getValue("Atlantis").touches.map { it.name })
+            assertEquals(listOf("pond"), all.getValue("Rome").touches.map { it.name })
+            assertTrue(all.getValue("Kyoto").touches.isNotEmpty())
+        } finally {
+            good.deleteDirectory()
+            broken.deleteDirectory()
+        }
+    }
+
+    @Test
+    fun `nothing stands before its age, and everything listed has a model`() {
+        assertTrue("clock-tower" !in CityCharacter("X", 1, CityTraits(null, listOf(CityTraits.parseTouch("clock-tower")))).homage(1) { true })
+        for ((name, trait) in traits) for (touch in trait.touches)
+            assertTrue("$name: ${touch.name}", touch.name in listOf("bridge", "canal", "causeway", "aqueduct") || "touch/${touch.name}" in names || "works/${touch.name}" in names)
     }
 }

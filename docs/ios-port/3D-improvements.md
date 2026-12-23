@@ -11,7 +11,8 @@ What farms, mines, pastures and all other works look like on the 3D map, by era 
 - **Scale:** a storey is 0.05 in the models and everything is put down at about 1.4 times that. A farmhouse is about 0.2 wide, a cow or horse 0.10 to 0.13 long (nearly twice what it should be), people 0.035 to 0.05. Units are pieces on a board and far larger.
 - **Pastures:** up to four animals walk inside their paddocks (`Herd.paddocks`), the others are part of the scenery.
 - **Economy:** smaller patches of bare ground, half the trees, fewer animals, no tint on grazed land.
-- Models: `tools/buildings3d/land.py` (farm, pasture, mine) and `trades.py` (the rest), written by `build_works.py` into `Models3D/Works.bin`.
+- **Moving parts** (`Movers.kt`): sails of mills, the wheel of wind pumps and the beams of pump jacks. They turn only in frames that are drawn anyway, never ask for one, and stand still from afar, in Economy and when pillaged.
+- Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai) and `trades.py` (the rest), written by `build_works.py` into `Models3D/Works.bin`.
 
 ## What each era shows
 
@@ -24,15 +25,33 @@ Eras: 0 Ancient, 1 Classical, 2 Medieval, 3 Renaissance, 4 Industrial, 5 Modern,
 | **Mine** | pits, short adit, fire at the rock face, baskets | walled adit, washing floor with basins, furnace | bell pits with windlasses, clay furnaces | horse whim, water wheel and stamps, trucks on boards | beam engine house with round stack, wooden headframe, trams | steel headframe, winding house, washery over sidings, tip | open pit with benches, haul trucks, crusher |
 | **Quarry** | rock levered loose, sledge | wedges, treadwheel crane | same | same | derricks, stone trucks on rails | same | smooth sawn benches, loader, gantry |
 | **Lumber mill** | saw pit, oxen | same | water mill | same | steam mill, stack, sawdust | same | steel mill, harvester |
-| **Camp** | tents (tipi, ger or leaf hut by culture) | same | log cabin, store on stilts | same | hunting lodge | same | ranger station, watch tower |
+| **Camp** | tents (tipi, bark lodge, ger or leaf hut by culture) | same | log cabin, store on stilts | same | hunting lodge | same | ranger station, watch tower |
 | **Plantation** | rows on stakes, treading floor | lever press, sunk jars | same | stone press house; sugar windmill | wire trellis, brick works with stack | same | film tunnels, tank hall |
 | **Trading post** | goods on mats | portico and stalls; khan, camel market or market street by culture | market hall on posts | trading company's yard | shop fronts, water tower | filling station, diner | shopping centre, car park |
 | **Fort** | bank and stockade | rectangular camp with towers | stone castle | star fort | polygonal fort | bunkers, trenches | bunkers; from 7 walls of filled baskets |
-| **Fishing boats** | dugout, weir | sail (felucca, junk or outrigger by culture) | same | smack | steam trawler | side trawler | stern trawler, fish cages |
+| **Fishing boats** | dugout, weir | sail (felucca, junk or outrigger by culture) | same | herring buss | steam trawler | side trawler | stern trawler, fish cages |
 | **Oil well** | wooden derrick up to 4 | | | | | steel derrick, pump jacks, tanks | pad with pump jacks, tanks, flare |
 | **Platform** | small deck on piles up to 5 | | | | | | steel jacket; from 7 concrete shafts |
 
-Great people's works change in the same way (school under a tree, stoa, college, campus; kilns, guild works, mill, plant; toll post, counting house, container yard; stone circle, column, arch). Moai, ancient ruins, barbarian camps and city ruins are as before. Citadels are castles in eras 2 to 4, or the culture's own fort.
+Great people's works change in the same way (school under a tree, stoa, college, campus; kilns, guild works, mill, plant; toll post, counting house, container yard; stone circle, column, arch). Citadels are castles in eras 2 to 4, or the culture's own fort.
+
+**Nobody's works**, whatever the era, vary with the land instead:
+
+| | Grassland, plains | Desert | Tundra, snow | Jungle |
+|---|---|---|---|---|
+| **Barbarian camp** | hide tents behind a stockade, watch tower | goat hair tents behind thorns | turf huts | leaf huts |
+| **Ancient ruins** | temple, stone circle or barrow | fallen colossus | stone circle or barrow | overgrown pyramid |
+| **City ruins** | burnt houses inside broken walls and a gate | the same in mud brick, no roofs | | |
+
+A camp by the sea has its boat on the beach. Camps and ruins never take anything from a culture or an era. Moai stand on a stone platform and always face the viewer, not inland; one lies fallen, some with a red topknot.
+
+**Boundaries** are quieter than what grows between them. Dry stone walls are low, dark and broken; they follow groups of plots, and inside those there is mostly only a change of crop or a footpath. Rail fences and hedges on farms do the same to a lesser degree. Pastures stay enclosed. [Before and after](screenshots/3d-improvements/boundaries-before-after.jpg)
+
+**Steep land** (`Fields.fitting`): a plot is used only as far as it is level enough for a plough: rise per length below 0.78 and no edge inside. Otherwise the largest level part of it, or nothing. Fences and ditches leave out what goes over an edge, tracks fade out before it, farmyards look for the flattest place. [Before and after](screenshots/3d-improvements/cliffs-before-after.jpg)
+
+**Whose tile it is:** fields merge, so the buildings tell. Every improved land tile has buildings of its own improvement inside its edge, however rough the land; crops reach at most 0.12 into a tile where nothing is worked. Both are tested in `WorksTest`. [Unworked tiles between farms, a farm and a pasture among farms](screenshots/3d-improvements/whose-tile.jpg)
+
+**Mines from far away** are told apart by one large thing each: rings of pale spoil (0), white washing floor (1), a row of straw cones over shafts (2), whim and wheel (3), pale engine house with its stack (4), red headframe and black tip (5), open pit (6).
 
 **By culture:** East and South Asia and Oceania grow rice or taro in flooded plots with banks unless there is wheat; Egypt, the Near East and deserts have canals with a shaduf, later an ox wheel, later a pump; Mediterranean, Near East and Andes have dry stone walls; north-western Europe has hedges; America zigzag rail fences and gambrel barns; Africa thorn fences, thorn kraals and clay granaries; the steppe gers, tethered horses and no fences. Barns and stores are also different for each of the 14 cultures except north-western Europe, which has the general ones.
 
@@ -82,7 +101,30 @@ Found by web search in December 2026. The pages themselves could not be opened f
 | Caravanserai; shopping mall 1956 | [UNESCO 1668](https://whc.unesco.org/en/list/1668), [MNopedia](https://www.mnhs.org/mnopedia/search/index/structure/southdale-center) |
 | Polygonal forts after 1859; filled wire baskets from 1989 | [Plymouth](https://www.plymouth.gov.uk/palmerston-forts), [Army Technology](https://www.army-technology.com/features/featurehesco-gabion-barrier-future-fortifications/) |
 
-**From general knowledge, no source found or looked for:** fire at the rock face, windlasses over bell pits, roofs over whims, washeries and conical tips, wheel tracks and removal of hedges, grain bins, raised stores in East Asia, Iroquois maize cribs, wattle folds, brick cow houses, tether lines, corbelled herders' huts, treadwheel and derrick cranes in quarries, weirs, smacks, everything about camps, market halls, trading companies' yards, shop fronts, filling stations, Roman camps, trellises.
+Read in full text on Wikipedia, December 2026:
+
+| What | Known from |
+|---|---|
+| Fire at the rock face, prehistory to Middle Ages | [Fire-setting](https://en.wikipedia.org/wiki/Fire-setting) |
+| Bell pits wound with a winch and bucket | [Bell pit](https://en.wikipedia.org/wiki/Bell_pit) |
+| Conical tips; washing plants beside collieries | [Spoil tip](https://en.wikipedia.org/wiki/Spoil_tip), [Coal preparation plant](https://en.wikipedia.org/wiki/Coal_preparation_plant) |
+| Hedges planted at the enclosures, removed in modern times | [Hedge](https://en.wikipedia.org/wiki/Hedge) |
+| Grain bins of corrugated iron | [Grain bin](https://en.wikipedia.org/wiki/Grain_bin) |
+| Raised stores in East Asia, from the Yangshao culture on; maize cribs of Native Americans | [Granary](https://en.wikipedia.org/wiki/Granary), [Corn crib](https://en.wikipedia.org/wiki/Corn_crib) |
+| Wattle hurdles; dry stone folds | [Hurdle](https://en.wikipedia.org/wiki/Hurdle), [Pen](https://en.wikipedia.org/wiki/Pen_(enclosure)) |
+| Herders' huts of dry stone | [Mitato](https://en.wikipedia.org/wiki/Mitato), [Dry stone hut](https://en.wikipedia.org/wiki/Dry_stone_hut) |
+| Derricks in granite quarries | [Derrick](https://en.wikipedia.org/wiki/Derrick) |
+| Weirs, V-shaped, of stakes | [Fishing weir](https://en.wikipedia.org/wiki/Fishing_weir) |
+| Herring buss, 15th to early 19th century: two or three masts, square sails, gaff on the mizzen | [Herring buss](https://en.wikipedia.org/wiki/Herring_buss) |
+| Tipis on the plains; log buildings since the Bronze Age; fire lookouts | [Tipi](https://en.wikipedia.org/wiki/Tipi), [Log cabin](https://en.wikipedia.org/wiki/Log_cabin), [Fire lookout tower](https://en.wikipedia.org/wiki/Fire_lookout_tower) |
+| Trading companies' fortified yards | [Factory](https://en.wikipedia.org/wiki/Factory_(trading_post)) |
+| False fronts, American West; filling stations, early 20th century | [Western false front architecture](https://en.wikipedia.org/wiki/Western_false_front_architecture), [Filling station](https://en.wikipedia.org/wiki/Filling_station) |
+| Roman camps: ditch, bank, palisade, later stone | [Castra](https://en.wikipedia.org/wiki/Castra) |
+| Moai: 1250 to 1500, looking inland from platforms near the coast, topknots of red scoria, toppled later | [Moai](https://en.wikipedia.org/wiki/Moai), [Pukao](https://en.wikipedia.org/wiki/Pukao) |
+
+**Changed after reading them:** the Renaissance boat was a smack, which belongs to the 19th century, and is now a herring buss; the Iroquois camped in tipis, which belong to the peoples of the plains, and now have short bark lodges.
+
+**Not confirmed, still from general knowledge:** a roof over the whim of a mine (the article shows roofed horse engines on farms), treadwheel cranes in quarries (known from Roman and medieval building sites), a market hall as early as the Middle Ages (the oldest one shown is of the 1620s), the date of washeries, wheel tracks in fields, long brick cow houses, a rope for tethering horses (tethering itself is confirmed), wire trellises, and what barbarian camps looked like: they are invented.
 
 **Known liberties:** a well is shown in the Ancient era if a mod or a scenario puts it there; tower silo and iron hay barn begin in the Modern era although the first are from the 1870s; a platform before 1947 has no model of its own; Africa shows one kind of granary for the whole continent.
 
@@ -91,27 +133,30 @@ Found by web search in December 2026. The pages themselves could not be opened f
 Triangles for one tile, lowest and highest over all cultures and eras. From `WorksTest`, which fails above 8,000 near or 2,000 far; `WORKS_TABLE=/path/out.txt` makes it write this table.
 
 ```
-Farm               near   314 to  2816, far    50 to   622, ground up to  358
-Lumber mill        near  1039 to  1496, far   332 to   469, ground up to  121
-Mine               near   852 to  1881, far   465 to   665, ground up to  256
-Trading post       near   490 to  2414, far   206 to   522, ground up to  158
-Camp               near   441 to   800, far   164 to   337, ground up to   88
-Oil well           near   522 to   693, far   308 to   377, ground up to  156
+Farm               near   314 to  2617, far    50 to   531, ground up to  358
+Lumber mill        near  1039 to  1496, far   242 to   424, ground up to  121
+Mine               near   852 to  1597, far   313 to   567, ground up to  256
+Trading post       near   490 to  2264, far   193 to   522, ground up to  158
+Camp               near   441 to   866, far   164 to   337, ground up to   88
+Oil well           near   442 to   693, far   277 to   353, ground up to  156
 Offshore Platform  near   400 to   858, far   201 to   306, ground up to    0
-Pasture            near  1597 to  5328, far   212 to   834, ground up to  133
-Plantation         near  4672 to  7098, far   566 to   702, ground up to  136
-Quarry             near   604 to  1035, far   314 to   509, ground up to  223
-Fishing Boats      near   356 to   788, far   234 to   416, ground up to    0
-Fort               near   759 to  2741, far   273 to  1084, ground up to   53
-Academy            near   568 to  2993, far   305 to  1071, ground up to  235
+Pasture            near  1587 to  5304, far   212 to   822, ground up to  133
+Plantation         near  4672 to  6748, far   566 to   674, ground up to  156
+Quarry             near   604 to  1035, far   152 to   509, ground up to  223
+Fishing Boats      near   356 to   788, far   124 to   416, ground up to    0
+Fort               near   759 to  2691, far   273 to  1084, ground up to   53
+Academy            near   568 to  2893, far   101 to  1071, ground up to  235
 Landmark           near   147 to  1683, far   135 to   792, ground up to  151
-Manufactory        near   611 to  2302, far   351 to  1141, ground up to  285
-Customs house      near   729 to  1325, far   468 to   801, ground up to  253
+Manufactory        near   611 to  2202, far   351 to  1051, ground up to  285
+Customs house      near   729 to  1325, far   348 to   801, ground up to  253
 Holy site          near    62 to  1057, far    36 to   517, ground up to  100
 Citadel            near   759 to  2956, far   273 to   819, ground up to   53
-Moai               near   682 to   682, far   642 to   642, ground up to    0
+Moai               near  2062 to  2062, far   592 to   592, ground up to    0
 Terrace farm       near   504 to   914, far   210 to   525, ground up to  160
-Polder             near   428 to   872, far   282 to   600, ground up to  325
+Polder             near   332 to   802, far   186 to   552, ground up to  325
+Barbarian camp     near  3359 to  4393, far   900 to  1286, ground up to  218
+Ancient ruins      near   239 to  1857, far    93 to   513, ground up to  189
+City ruins         near  1606 to  1809, far   917 to  1333, ground up to  470
 ```
 
 Before, a plantation took 11,300 near.
@@ -127,8 +172,27 @@ A view full of improvements (six cities of eras 0 to 7, `scripts/map3d-camera.sh
 | Economy, 0.6 | 80 ms | 81 ms | 336,000 | 346,000 | 89, 89 |
 | Economy, 1.0 | 86 ms | 87 ms | 381,000 | 390,000 | 80, 80 |
 
+The version with camps, ruins, moving parts and new mines against the one before it (c40eb604), same scene, mean of three runs each taken in turns. Runs of the same build differ by up to 20 ms, so nothing here is a real difference:
+
+| Quality, zoom | Before | After | Triangles before | after |
+|---|---|---|---|---|
+| Full, 0.6 | 149 ms | 146 ms | 365,000 | 351,000 |
+| Full, 1.0 | 167 ms | 166 ms | 598,000 | 584,000 |
+| Full, 2.0 | 166 ms | 160 ms | 978,000 | 977,000 |
+| Full, 3.5 | 130 ms | 128 ms | 644,000 | 643,000 |
+| Balanced, 0.6 | 140 ms | 137 ms | 365,000 | 351,000 |
+| Balanced, 1.0 | 151 ms | 156 ms | 598,000 | 584,000 |
+| Balanced, 2.0 | 152 ms | 155 ms | 978,000 | 977,000 |
+| Balanced, 3.5 | 117 ms | 123 ms | 644,000 | 643,000 |
+| Economy, 0.6 | 77 ms | 77 ms | 307,000 | 293,000 |
+| Economy, 1.0 | 78 ms | 79 ms | 333,000 | 319,000 |
+| Economy, 2.0 | 68 ms | 68 ms | 363,000 | 352,000 |
+
+The quieter boundaries came after that; Full measured again, two runs each: 142 to 140, 152 to 153, 155 to 149 and 122 to 113 ms.
+
+- **Moving parts:** one draw call for all of them, 2 to 4 microseconds of processor time for each tile that has some (on this machine), and no frame that would not have been drawn.
 - **Texture memory:** unchanged. Two materials (flooded field, broken rock) went into free rows of `Buildings.png`.
-- **Download:** 0.7 MB more: `Works.bin` is 0.86 MB, `Buildings.bin` lost the 0.23 MB of the old improvements, `Buildings.png` grew by 0.07 MB.
+- **Download:** 0.7 MB more: `Works.bin` is 0.89 MB, `Buildings.bin` lost the 0.23 MB of the old improvements, `Buildings.png` grew by 0.07 MB.
 - **Blended ground is what costs**, not triangles: keep bare patches small and do not stack them.
 
 ## Only a device can tell

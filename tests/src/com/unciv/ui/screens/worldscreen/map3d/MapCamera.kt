@@ -20,7 +20,10 @@ import kotlin.system.exitProcess
  *      quality Full
  *      bare                          (from now on without the panels around the map)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
+ *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
+ *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
+ *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
  */
 object MapCamera {
     @JvmStatic
@@ -55,7 +58,13 @@ object MapCamera {
                 }
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
-                    goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat())
+                    goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat(), "marked" in words)
+                    ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                }
+                "ambient" -> onGlThread { UncivGame.Current.settings.map3dAmbientFps = words[1].toInt() }
+                "again" -> {
+                    // A touch wakes the scenery up, and it needs a moment to move
+                    for (i in 0 until 12) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(60) }
                     ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
                 }
                 "time" -> {
@@ -84,7 +93,7 @@ object MapCamera {
         return onGlThread { scene.javaClass.getMethod("getStats").invoke(scene).toString() }
     }
 
-    private fun goTo(column: Int, row: Int, zoom: Float) {
+    private fun goTo(column: Int, row: Int, zoom: Float, isMarked: Boolean = false) {
         onGlThread {
             val holder = world().mapHolder
             val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
@@ -101,6 +110,15 @@ object MapCamera {
         Thread.sleep(900)
         onGlThread { Gdx.graphics.requestRendering() }
         if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) actor.isVisible = false; Gdx.graphics.requestRendering() }
+        if (isMarked) {
+            val position = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }.position
+            // Once the blinking is over
+            Thread.sleep(900)
+            onGlThread {
+                world().mapHolder.tileGroups.values.first { it.tileView.position() == position }.layerOverlay.showHighlight(com.badlogic.gdx.graphics.Color.WHITE, 1f)
+                Gdx.graphics.requestRendering()
+            }
+        }
         Thread.sleep(250)
     }
 

@@ -96,7 +96,7 @@ def missile_cruiser():
 def nuclear_submarine():
     """Teardrop hull almost awash, tall sail with planes, a row of missile hatches"""
     f = Figure(ship(rowlock=(0.2, 0.1), crew_at=(0, 0.52, 0.36), crew_size=0.15, sail_at=(0, 0.3, 0), guns=[(0.30, 0.55)]), 1.10)
-    f.broadside = True
+    f.broadside = f.painted = True
     black = (0.20, 0.22, 0.25)
     f.put('hull', loft([(0.02, -1.26, 0.012, 0.012), (0.02, -1.00, 0.085, 0.085), (0.02, -0.55, 0.175, 0.165), (0.02, 0.60, 0.185, 0.175), (0.02, 0.98, 0.135, 0.130), (0.02, 1.18, 0.030, 0.030)], 10), black)
     f.put('hull', loft([(0.32, 0.14, 0.018, 0.16), (0.32, 0.24, 0.052, 0.17), (0.32, 0.44, 0.048, 0.17), (0.32, 0.54, 0.012, 0.16)], 8), black)

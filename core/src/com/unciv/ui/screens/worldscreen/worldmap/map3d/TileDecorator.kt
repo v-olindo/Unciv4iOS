@@ -13,6 +13,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Mover
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.RoadPaths
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
@@ -32,7 +33,9 @@ internal class ChunkScenery(
     val decals: Mesh?,
     /** The borders come last in [decals], so that they can be left out */
     val decalIndicesWithoutBorders: Int,
-    val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
+    val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>,
+    /** Sails and pumps, drawn by [Movers][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers] */
+    val movers: List<Mover>
 ) {
     /** Without the few sprites */
     val bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
@@ -61,6 +64,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private lateinit var decals: DecalBuilder
     private lateinit var sprites: BillboardBatch
     private lateinit var herds: ArrayList<Herd>
+    private lateinit var movers: ArrayList<Mover>
     private lateinit var buildings: BuildingBatch
     private lateinit var ground: GroundBatch
     private val random get() = site.random
@@ -174,6 +178,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         ground = GroundBatch(field, grid)
         sprites = BillboardBatch()
         herds = ArrayList()
+        movers = ArrayList()
         sprites.begin()
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
@@ -194,7 +199,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
         buildings.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, movers)
     }
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
@@ -219,6 +224,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val works = Works(site, buildings, ground, country)
         works.improvementOf = { viewOf(it)?.getShownImprovement() }
         works.isOpen = { index -> viewOf(index)?.let { it.isLand && !it.isCityCenter() && it.naturalWonder == null && it.baseTerrain != Constants.mountain && (it.getShownImprovement() ?: "Farm") in FIELDS } == true }
+        works.movers = movers
         works.isSparing = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
         works.roads = roadsThrough(view)
         works.wayOut = wayOut(view)
@@ -346,11 +352,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun addImprovement(works: Works, name: String, view: TileView, resource: String?): Boolean {
         val improvement = view.getRuleset().tileImprovements[name] ?: return false
         if (improvement.isBarbarianCampEquivalent()) {
-            works.encampment()
+            works.encampment(landOf(view), shoreBeside())
             return true
         }
         if (improvement.isAncientRuinsEquivalent()) {
-            works.ancientRuins()
+            works.ancientRuins(landOf(view), plantTree(view, ""))
             return true
         }
         val owner = view.getOwner()
@@ -358,15 +364,27 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val tints = CityBuilder.usualTints(culture, owner?.let { Paint(it.getOuterColor()) } ?: Paint(0.8f, 0.8f, 0.8f), owner?.let { Paint(it.getInnerColor()) } ?: Paint(0.5f, 0.5f, 0.5f))
         // Burnt, and still smoking
         if (view.improvementIsPillaged) buildings.charring = 0.80f
-        val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, view.improvementIsPillaged) { x, y, z, size ->
-            if (view.baseTerrain == Constants.desert || culture in PALM_COUNTRIES) props.palm(x, y, z, size * 1.3f, angle())
-            else props.broadleaf(x, y, z, size, if (culture == "Mediterranean") Flora.OLIVE else Flora.OAK, angle(), random)
-        }
+        val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, view.improvementIsPillaged, plantTree(view, culture))
         buildings.charring = 0f
         if (works.paddocks.isNotEmpty()) Species.of(resource ?: "")?.let { herds.add(Herd(tile, it, works.paddocks)) }
         if (isBuilt && view.improvementIsPillaged) for (i in 0..1) at(-0.25f + i * 0.52f, -0.34f + i * 0.12f) { x, y, z -> smoke(x, y + 0.05f, z, 5, Paint(0.30f, 0.28f, 0.27f)) }
         return isBuilt
     }
+
+    private fun plantTree(view: TileView, culture: String): (Float, Float, Float, Float) -> Unit = { x, y, z, size ->
+        if (view.baseTerrain == Constants.desert || culture in PALM_COUNTRIES || Constants.jungle in view.terrainFeatures) props.palm(x, y, z, size * 1.3f, angle())
+        else props.broadleaf(x, y, z, size, if (culture == "Mediterranean") Flora.OLIVE else Flora.OAK, angle(), random)
+    }
+
+    private fun landOf(view: TileView) = when {
+        view.baseTerrain == Constants.desert -> Works.Land.Desert
+        view.baseTerrain == Constants.tundra || view.baseTerrain == Constants.snow -> Works.Land.Cold
+        Constants.jungle in view.terrainFeatures -> Works.Land.Jungle
+        else -> Works.Land.Mild
+    }
+
+    /** The side on which this tile touches the sea, or -1. The viewer's side first: a boat behind a camp would not be seen. */
+    private fun shoreBeside() = intArrayOf(4, 5, 3, 0, 2, 1).firstOrNull { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && field.isWater(it) } } ?: -1
 
     /** Smoke over what burns or works */
     private fun smoke(x: Float, y: Float, z: Float, puffs: Int, paint: Paint) {

@@ -3,7 +3,7 @@ import math
 import numpy as np
 import works
 import roman
-from cultures import BRICK, FIELD, GREY, GREYTILE, MUD, SAND, SHINGLE, SLATE, THATCH, WHITE, JADE, ger, hut
+from cultures import BRICK, FIELD, GREY, GREYTILE, MUD, SAND, SHINGLE, SLATE, THATCH, WHITE, JADE, ger, hut, longhouse
 from houses import DARK, TIMBER, Style, block, roof, swept
 from land import (BAY, CLIFF, COAT, EARTH, IRON, ORE, OX, RED, SPOIL, WATTLE, bank, basket, beast, frame, loft, man, pit, portal, rails, shed, sweep, truck, tub, tyre)
 from mesh import Paint, FOOT, WALL, ROOF, NATION1, NATION2
@@ -184,15 +184,19 @@ def sugar_windmill(m):
     stone = Paint("rubble", (0.96, 0.90, 0.80))
     m.lathe([(0.030, FOOT), (0.028, 0.012), (0.019, 0.088)], 11, stone, -0.05)
     m.lathe([(0.023, 0.086), (0.014, 0.104), (0, 0.112)], 10, SHINGLE, -0.05)
+    shed(m, 0.100, 0.044, 0.034, stone, SHINGLE, 0.020, 0.044, 0)
+    chimney(m, 0.094, -0.012, 0.070, 0.0065, Paint("rubble", (0.90, 0.84, 0.74)))
+
+
+@work("part-canesails")
+def part_canesails(m):
     for i in range(4):
         a = i * math.pi / 2 + 0.6
         dx, dy = math.cos(a), math.sin(a)
-        m.bar((-0.05, 0.092, 0.026), (-0.05 + dx * 0.074, 0.092 + dy * 0.074, 0.026), 0.0018, TIMBER, sides=3)
-        q = [(-0.05 + dx * t - dy * w, 0.092 + dy * t + dx * w, 0.027) for t, w in ((0.014, 0), (0.072, 0), (0.072, 0.016), (0.014, 0.016))]
+        m.bar((0, 0, 0), (dx * 0.074, dy * 0.074, 0), 0.0018, TIMBER, sides=3)
+        q = [(dx * t - dy * w, dy * t + dx * w, 0.001) for t, w in ((0.014, 0), (0.072, 0), (0.072, 0.016), (0.014, 0.016))]
         m.face(q, [(0, 0), (.1, 0), (.1, 1), (0, 1)], Paint("cloth", (0.96, 0.93, 0.84)))
         m.face(q[::-1], [(0, 1), (.1, 1), (.1, 0), (0, 0)], Paint("cloth", (0.78, 0.75, 0.68)))
-    shed(m, 0.100, 0.044, 0.034, stone, SHINGLE, 0.020, 0.044, 0)
-    chimney(m, 0.094, -0.012, 0.070, 0.0065, Paint("rubble", (0.90, 0.84, 0.74)))
 
 
 @work("sugar@4")
@@ -411,8 +415,14 @@ def hunters(m):
 def ger_camp(m): ger(m)
 
 
-@work("NorthAmerica/lodge", "America/lodge")
+@work("America/lodge")
 def tipi(m): works.tipi(m)
+
+
+@work("NorthAmerica/lodge")
+def bark_lodge(m):
+    """The Iroquois were no people of the plains: a short house of bark over bent poles instead of a tipi"""
+    longhouse(m, 0.080, 0.056)
 
 
 @work("Oceania/lodge", "SubSaharan/lodge", "SouthAsia/lodge", "Mesoamerica/lodge")
@@ -943,15 +953,22 @@ def junk(m):
 
 
 @work("fisher@3")
-def smack(m):
-    """Cutter with a gaff mainsail, jib and tan sails"""
-    hull(m, 0.130, 0.036, 0.024, Paint("planks", (0.30, 0.26, 0.25)), sheer=0.4)
-    tan = Paint("cloth", (0.70, 0.36, 0.24))
-    m.bar((0.016, 0, 0), (0.016, 0.130, 0), 0.0020, TIMBER, sides=4)
-    m.bar((0.056, 0.026, 0), (0.090, 0.032, 0), 0.0014, TIMBER, sides=3)
-    sail(m, (0.012, 0.034, 0.001), (-0.056, 0.032, 0.004), (-0.036, 0.108, 0.004), (0.012, 0.092, 0.001), tan)
-    sail(m, (0.088, 0.034, 0.0), (0.020, 0.038, 0.004), (0.017, 0.108, 0.0), (0.017, 0.108, 0.0), tan.shade(1.12))
-    fisherman(m, -0.044, 0, 0.018); m.box(0.016, 0.006, 0.014, WOOD, -0.014, 0.018, 0)
+def buss(m):
+    """Herring buss: round bow, high stern, square sails on the main mast, a gaff sail on the mizzen, a long bowsprit with a jib, barrels on a broad deck"""
+    hull(m, 0.130, 0.040, 0.026, Paint("planks", (0.46, 0.33, 0.24)), sheer=0.55, stern=0.75)
+    m.box(0.022, 0.018, 0.026, Paint("planks", (0.62, 0.42, 0.27)), -0.052, 0.026, 0)
+    cloth = Paint("cloth", (0.94, 0.88, 0.74))
+    m.bar((0.008, 0, 0), (0.008, 0.136, 0), 0.0021, TIMBER, sides=4)
+    m.bar((-0.042, 0.02, 0), (-0.042, 0.092, 0), 0.0016, TIMBER, sides=3)
+    m.bar((0.052, 0.030, 0), (0.096, 0.044, 0), 0.0014, TIMBER, sides=3)
+    for low, high, w0, w1 in ((0.044, 0.090, 0.036, 0.034), (0.096, 0.126, 0.028, 0.020)):
+        sail(m, (0.014, low, w0), (0.014, low, -w0), (0.011, high, -w1), (0.011, high, w1), cloth)
+        m.bar((0.010, high, -w1 - 0.004), (0.010, high, w1 + 0.004), 0.0014, TIMBER, sides=3)
+    sail(m, (-0.044, 0.050, 0.001), (-0.080, 0.050, 0.004), (-0.066, 0.092, 0.004), (-0.044, 0.080, 0.001), cloth.shade(0.94))
+    sail(m, (0.094, 0.046, 0.0), (0.024, 0.048, 0.003), (0.012, 0.112, 0.0), (0.012, 0.112, 0.0), cloth.shade(1.05))
+    if m.fine:
+        for x, z in ((0.026, 0.008), (0.026, -0.006), (-0.014, 0.008), (-0.022, -0.006)): m.lathe([(0.0050, 0.020), (0.0050, 0.032), (0, 0.032)], 6, WOOD.shade(1.2), x, 0, z)
+        fisherman(m, -0.030, 0.004, 0.020)
 
 
 @work("fisher@4")
@@ -1041,12 +1058,27 @@ def pump_jack(m, x, z, turn, paint, tilt=0.12):
     with m.at(x, z, 0, turn):
         m.box(0.076, 0.004, 0.020, CONCRETE, 0, 0, 0, foot=-0.03)
         for s in (-1, 1): m.bar((-0.010, 0.0, s * 0.008), (0.002, 0.046, 0), 0.0022, paint, sides=4); m.bar((0.014, 0.0, s * 0.008), (0.002, 0.046, 0), 0.0022, paint, sides=4)
-        dy = math.sin(tilt) * 0.036
-        m.bar((-0.032, 0.048 - dy, 0), (0.034, 0.048 + dy, 0), 0.0032, paint, sides=4)
-        m.box(0.007, 0.022, 0.007, paint.shade(0.9), 0.036, 0.036 + dy, 0, bottom=True)          # horse head
-        m.bar((0.039, 0.040 + dy, 0), (0.039, 0.0, 0), 0.0008, IRON, sides=3)
         m.box(0.013, 0.013, 0.012, IRON, -0.030, 0.006, 0)
-        for s in (-1, 1): m.bar((-0.030, 0.020, s * 0.007), (-0.030, 0.046 - dy, s * 0.004), 0.0014, paint, sides=3)
+
+
+def pump_beam(m, paint):
+    """Turns around the top of its frame"""
+    m.bar((-0.034, 0.002, 0), (0.032, 0.002, 0), 0.0032, paint, sides=4)
+    m.box(0.007, 0.022, 0.007, paint.shade(0.9), 0.034, -0.010, 0, bottom=True)          # horse head
+    m.bar((0.037, -0.006, 0), (0.037, -0.036, 0), 0.0008, IRON, sides=3)
+    for s in (-1, 1): m.bar((-0.032, 0.0, s * 0.004), (-0.031, -0.028, s * 0.007), 0.0014, paint, sides=3)
+
+
+@work("part-beam")
+def part_beam(m): pump_beam(m, Paint("metal", (0.24, 0.40, 0.32)))
+
+
+@work("part-beam-blue")
+def part_beam_blue(m): pump_beam(m, Paint("metal", (0.16, 0.34, 0.60)))
+
+
+@work("part-beam-red")
+def part_beam_red(m): pump_beam(m, Paint("metal", (0.80, 0.26, 0.18)))
 
 
 @work("oil@5")
@@ -1073,7 +1105,7 @@ def oil_field(m):
 @work("oil@6")
 def oil_pad(m):
     """Levelled pad: pump jacks in a row, wellheads, separators, white tanks behind a bund, a flare"""
-    for i, x in enumerate((-0.088, 0.000, 0.088) if m.fine else (-0.060, 0.060)): pump_jack(m, x, 0.040, 0.0, Paint("metal", ((0.16, 0.34, 0.60), (0.80, 0.26, 0.18), (0.16, 0.34, 0.60))[i]), (0.14, -0.16, 0.02)[i])
+    for i, x in enumerate((-0.088, 0.000, 0.088)): pump_jack(m, x, 0.040, 0.0, Paint("metal", ((0.16, 0.34, 0.60), (0.80, 0.26, 0.18), (0.16, 0.34, 0.60))[i]), (0.14, -0.16, 0.02)[i])
     for i in range(4): m.lathe([(0.021, 0), (0.021, 0.044), (0, 0.050)], 12, Paint("steel", (0.98, 0.98, 0.96)), -0.100 + i * 0.047, 0, -0.050)
     for a, b, c, d in ((-0.030, -0.080, 0.200, 0.005), (-0.030, -0.018, 0.200, 0.005)): m.box(c, 0.012, d, CONCRETE, a, 0.003, b)
     for z in (-0.060, -0.036): m.bar((0.088, 0.016, z), (0.124, 0.016, z), 0.0085, Paint("steel", (0.80, 0.86, 0.90)), sides=7)
@@ -1359,9 +1391,13 @@ def wind_turbine(m):
     """For the polders of our time"""
     m.lathe([(0.0056, FOOT), (0.0030, 0.200), (0, 0.202)], 8, WHITE)
     m.box(0.010, 0.007, 0.018, WHITE, 0, 0.197, 0.002)
+
+
+@work("part-rotor")
+def part_rotor(m):
     for i in range(3):
         a = i * 2 * math.pi / 3 + 0.5
-        q = [(0, 0.200, 0.013), (math.cos(a - 0.10) * 0.034, 0.200 + math.sin(a - 0.10) * 0.034, 0.013), (math.cos(a) * 0.098, 0.200 + math.sin(a) * 0.098, 0.013), (math.cos(a + 0.05) * 0.034, 0.200 + math.sin(a + 0.05) * 0.034, 0.013)]
+        q = [(0, 0, 0.0), (math.cos(a - 0.10) * 0.034, math.sin(a - 0.10) * 0.034, 0.0), (math.cos(a) * 0.098, math.sin(a) * 0.098, 0.0), (math.cos(a + 0.05) * 0.034, math.sin(a + 0.05) * 0.034, 0.0)]
         m.face(q, [(0, 0), (.02, 0), (.05, 1), (.02, 1)], WHITE, (0, 0, 1)); m.face(q[::-1], [(0, 0), (.02, 0), (.05, 1), (.02, 1)], WHITE.shade(0.8), (0, 0, -1))
 
 

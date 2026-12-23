@@ -8,11 +8,19 @@ from concurrent.futures import ProcessPoolExecutor
 
 import build
 import land          # noqa: F401: adds its models to those of works.py
+import ruins         # noqa: F401: likewise
 import textures
 import trades        # noqa: F401: likewise
 import works
 
 build.MODELS.update(works.MODELS)
+
+
+def _one(name):
+    name, near, far = build._one(name)
+    if name.startswith("works/part-"):      # they turn, so no side of them is always in the shade
+        for a in (near, far): a["ao"][:] = 0.95
+    return name, near, far
 
 
 def main():
@@ -23,7 +31,7 @@ def main():
         top += heights[name]
     height = 2048
     names = sorted(works.MODELS)
-    with ProcessPoolExecutor(4) as pool: results = list(pool.map(build._one, names, chunksize=2))
+    with ProcessPoolExecutor(4) as pool: results = list(pool.map(_one, names, chunksize=2))
     def text(s): return struct.pack(">H", len(s.encode())) + s.encode()
     body = [struct.pack(">HH", len(places), len(results))]
     for name, (y, h) in places.items(): body.append(text(name) + struct.pack(">ff", (y + 0.75) / height, (y + h - 0.75) / height))

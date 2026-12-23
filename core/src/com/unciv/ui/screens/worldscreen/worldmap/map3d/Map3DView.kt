@@ -62,6 +62,8 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
         val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f
         model.formation.mapIndexed { i, at -> Vector3(at.x + people[i].asideX * room, at.y, at.z + people[i].asideZ * room) }
     }
+    /** Whatever fills a tile on its own shows its best side; riders side by side would run into each other */
+    val turnShare = if (people.size < 2) 0f else if (model!!.isBroadside) 0.35f else 1f
     val isAircraft = unit.isAirUnit()
     /** Known of the player's own units only */
     val isAsleep = unit.tryGetMapUnitView()?.isSleeping() == true
@@ -1187,10 +1189,11 @@ internal class Map3DView(
                     figure.clip == "attack" -> person.strikeTime(figure.clipTime)
                     else -> figure.clipTime
                 })
+                person.setOutfit(shader)
                 if (!isShadow) person.setLooks(shader)
                 val ground = if (figure.isAircraft) figure.y else groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z)
                 world.setToTranslation(x, ground, z)
-                    .rotate(Vector3.Y, heading + person.turn)
+                    .rotate(Vector3.Y, heading + person.turn * figure.turnShare)
                 if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
                 val scale = unitScale * figure.size
                 world.scale(scale * person.girth, scale * person.height, scale * person.girth)

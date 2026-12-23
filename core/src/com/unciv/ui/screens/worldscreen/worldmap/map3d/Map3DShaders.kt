@@ -664,11 +664,20 @@ void main() {
 }
 """
 
+        /** The people of a group are drawn from one mesh, in which some triangles belong to some of them only */
+        private const val OUTFIT = """
+uniform float u_outfit;      // 1, 2 or 4
+float materialOf(float packed_) { return mod(floor(packed_ * 255.0 + 0.5), 8.0); }
+bool isWorn(float packed_) {
+    float mask = floor((packed_ * 255.0 + 0.5) / 8.0);
+    return mask < 0.5 || mod(floor(mask / u_outfit + 0.01), 2.0) > 0.5;
+}
+"""
         private const val MODEL_VERTEX = """
 attribute vec3 a_position;
 attribute vec3 a_normal;
 attribute vec4 a_color;       // a: 1 plain, 0.5 first nation colour, 0 second nation colour
-attribute vec4 a_boneWeight0; // two bones and the material, all / 255; z: weight of the first bone. See PackedModel.
+attribute vec4 a_boneWeight0; // two bones, and the material + 8 * outfits, all / 255; z: weight of the first bone. See PackedModel.
 attribute vec2 a_texCoord0;   // / 128
 uniform mat4 u_projView;
 uniform mat4 u_world;
@@ -677,13 +686,16 @@ uniform vec3 u_nation1;
 uniform vec3 u_nation2;
 uniform vec3 u_skin;         // what sets this person apart, see Individual
 uniform vec3 u_hair;
-uniform float u_cloth;
-varying vec3 v_color;
+uniform vec2 u_cloth;         // depth of the dye, how much of it has faded: 0 to 1
+${OUTFIT}varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
 
 // Dyed wool and paint are never as pure as a colour on a screen
-vec3 dyed(vec3 color) { return mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))), color, 0.66) * 0.86 + 0.045; }
+vec3 dyed(vec3 color) {
+    float light = dot(color, vec3(0.30, 0.59, 0.11));
+    return mix(color * 0.80, vec3(0.92, 0.86, 0.74) * (light * 0.72 + 0.10), 0.46 + 0.24 * u_cloth.y) + 0.03;
+}
 #ifndef ECONOMY
 varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
 #endif
@@ -695,15 +707,15 @@ void main() {
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
-    float material = a_boneWeight0.w * 255.0;
-    v_color *= material < 0.5 ? vec3(u_cloth) : material < 1.5 ? u_skin : material > 3.5 ? u_hair : vec3(1.0);
+    float material = materialOf(a_boneWeight0.w);
+    v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 ? u_hair : vec3(1.0);
     v_normal = normal;
 #ifndef ECONOMY
-    v_surface = vec3(a_texCoord0 * 128.0, a_boneWeight0.w * 255.0);
+    v_surface = vec3(a_texCoord0 * 128.0, material);
 #endif
     vec4 placed = u_world * vec4(at, 1.0);
     v_world = placed.xyz;
-    gl_Position = u_projView * placed;
+    gl_Position = isWorn(a_boneWeight0.w) ? u_projView * placed : vec4(2.0, 2.0, 2.0, 1.0);
 }
 """
         private const val MODEL_FRAGMENT = """
@@ -721,29 +733,38 @@ uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b 
 varying vec3 v_surface;
 void main() {
     vec4 patterns = texture2D(u_surface, v_surface.xy);
+    // Towards the light: what is higher here than there is lit, the rest lies in its shade
+    vec4 slopes = patterns - texture2D(u_surface, v_surface.xy + vec2(0.012, 0.009));
     // The same, magnified: stains, worn patches, uneven dye
     vec4 patches = texture2D(u_surface, v_surface.xy * 0.21 + 0.37);
     vec4 is = clamp(1.0 - abs(v_surface.z - vec4(0.0, 2.0, 3.0, 4.0)), 0.0, 1.0);
     float isSkin = clamp(1.0 - abs(v_surface.z - 1.0), 0.0, 1.0);
     float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
+    float relief = dot(is, slopes * vec4(0.50, 1.00, 0.45, 0.80));
     vec3 normal = normalize(v_normal);
 #ifdef SHADOW_MAP
     float sunlit = sunlitAt(v_world, normal);
 #else
     float sunlit = u_sunlit;
 #endif
-    vec3 base = v_color * (1.0 + grain * dot(is, vec4(0.22, 0.50, 0.26, 0.70)) + dot(is, (patches - 0.5) * vec4(0.26, 0.55, 0.40, 0.50)));
-    // Tanned with bark and oiled: browner and darker than fresh hide
-    base = mix(base, vec3(dot(base, vec3(0.30, 0.59, 0.11))), is.y * 0.22 + isSkin * 0.12) * (1.0 - 0.14 * is.y);
-    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.02, 0.22, 0.30, 0.04)) + isSkin * 0.14, u_toEye);
+    float worn = dot(is, (patches - 0.5) * vec4(0.62, 0.80, 0.55, 0.60));
+    vec3 base = v_color * max(1.0 + grain * dot(is, vec4(0.20, 0.50, 0.30, 0.65)) + worn + relief, 0.15);
+    // Where cloth is worn thin, its colour goes first
+    float grey = dot(base, vec3(0.30, 0.59, 0.11));
+    base = mix(base, vec3(1.06, 1.00, 0.90) * grey, clamp(is.x * worn * 1.1, 0.0, 0.5) + is.y * 0.22);
+    base *= 1.0 - 0.18 * is.y;
+    // Weathered: less pink than paint makes it
+    base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin);
+    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16, u_toEye);
     // Light goes a little way into skin: soft and reddish where it turns away from the sun
     float toSun = dot(normal, SUN);
-    light += isSkin * base * base * vec3(0.80, 0.42, 0.30) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
-    // Metal mirrors a bright sky above dark ground, and the sun
-    float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.5;
-    float flash_ = pow(max(dot(normal, normalize(SUN + u_toEye)), 0.0), 42.0) * sunlit;
-    vec3 mirror = base * base * (mix(vec3(0.42, 0.38, 0.32), vec3(1.75, 1.85, 2.00), smoothstep(-0.45, 0.95, sky)) + vec3(5.2, 4.7, 3.8) * flash_);
-    light = mix(light, mirror, is.z * 0.75);
+    light += isSkin * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
+    // Metal mirrors a bright sky above dark ground, and the sun: a broad sheen and a glint in it
+    float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.7 + relief;
+    float facing = max(dot(normal, normalize(SUN + u_toEye)), 0.0);
+    vec3 glint = vec3(1.0, 0.92, 0.76) * (1.6 * pow(facing, 12.0) + 9.0 * pow(facing, 70.0)) * sunlit;
+    vec3 mirror = base * base * (mix(vec3(0.20, 0.17, 0.13), vec3(1.90, 2.05, 2.25), smoothstep(-0.30, 1.05, sky)) + glint);
+    light = mix(light, mirror, is.z * 0.85);
     // Light from behind picks figures out from the ground
     float rim = 1.0 - clamp(dot(normal, u_toEye), 0.0, 1.0);
     light += (base * base * 0.8 + 0.05) * rim * rim * rim * (0.5 + 0.5 * normal.y);
@@ -828,9 +849,9 @@ attribute vec4 a_boneWeight0;
 uniform mat4 u_projView;
 uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
-varying float v_depth;
+${OUTFIT}varying float v_depth;
 void main() {
-    gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x * 255.0 + 0.5)] * vec4(a_position, 1.0);
+    gl_Position = !isWorn(a_boneWeight0.w) ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * u_world * u_bones[int(a_boneWeight0.x * 255.0 + 0.5)] * vec4(a_position, 1.0);
     v_depth = gl_Position.z * 0.5 + 0.5;
 }
 """

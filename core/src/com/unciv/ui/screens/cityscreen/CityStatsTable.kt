@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.cityscreen
 
+import com.unciv.ui.screens.cityscreen.panels.turnsToNewPopulation
+import com.unciv.ui.screens.cityscreen.panels.turnsToExpansion
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
@@ -137,7 +139,7 @@ class CityStatsTable(private val cityScreen: CityScreen) : Table() {
                     val remainingCulture = cityView.getCultureToNextTile() - cityView.getCultureStored()
                     var turnsToExpansion = ceil(remainingCulture / cityView.getCurrentCityStats().culture).toInt()
                     if (turnsToExpansion < 1) turnsToExpansion = 1
-                    "[$turnsToExpansion] turns to expansion".tr()
+                    turnsToExpansion(turnsToExpansion)
                 } else "Stopped expansion".tr()
         if (cityView.hasChoosableTiles())
             turnsToExpansionString +=
@@ -149,7 +151,7 @@ class CityStatsTable(private val cityScreen: CityScreen) : Table() {
                     cityView.getRuleset().units[cityView.currentConstructionName()]
                         .let { it != null && it.hasUnique(UniqueType.ConvertFoodToProductionWhenConstructed) }
                     -> "Food converts to production"
-                    cityView.isGrowing() -> "[${cityView.getNumTurnsToNewPopulation()}] turns to new population"
+                    cityView.isGrowing() -> turnsToNewPopulation(cityView.getNumTurnsToNewPopulation())
                     else -> "Stopped population growth"
                 }.tr()
         turnsToPopString += " (${cityView.getFoodStored()}${Fonts.food}/${cityView.getFoodToNextPopulation()}${Fonts.food})"
