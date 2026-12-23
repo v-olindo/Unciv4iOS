@@ -31,7 +31,7 @@ def musketman(culture):
         _european(f, culture, guns.wide_hat, crossbelts=None, gaiters=kit.LEATHER, breeches=(0.42, 0.34, 0.26))
         kit.belt(f, kit.LEATHER)
         armour.moustache(f, BROWN)
-        f.put('torso', kit.moved(kit.box((0, 0, 0), 0.040, 0.48, 0.022), kit.multiply(kit.translation((0, 1.24, 0.165)), kit.rotation(0, 0, -28))), kit.LEATHER)
+        armour.bandolier(f, kit.LEATHER, wide=0.040)
         for i in range(4): f.put('torso', kit.tube((-0.09 + 0.055 * i, 1.38 - 0.10 * i, 0.180), (-0.09 + 0.055 * i, 1.32 - 0.10 * i, 0.185), 0.014, 0.014, 4), (0.78, 0.62, 0.36))
     elif culture in ('-NorthEurope', '-America'):
         _european(f, culture, guns.tricorn)
@@ -80,11 +80,8 @@ def lancer(culture):
         kit.body(p, SKIN[culture], STEEL, shoes=kit.LEATHER, covered=True)
         armour.plate_limbs(p)
         armour.plate_cuirass(p, tassets=False)
-        p.put('torso', kit.moved(kit.box((0, 0, 0), 0.10, 0.50, 0.030), kit.multiply(kit.translation((0, 1.24, 0.168)), kit.rotation(0, 0, -34))), kit.WHITE, NATION1)
-        # Closed helmet with a plume streaming back
-        p.put('head', kit.ball((0, 1.665, 0.0), 0.120, 0.135, 0.130, 8, 5), STEEL)
-        p.put('head', kit.box((0, 1.665, 0.124), 0.16, 0.018, 0.022), (0.05, 0.05, 0.06))
-        for i, (y, z) in enumerate(((1.84, -0.05), (1.82, -0.15), (1.74, -0.23))): p.put('head', kit.ball((0, y, z), 0.040, 0.050, 0.070, 5, 3), kit.WHITE, NATION2 if i % 2 else NATION1)
+        armour.bandolier(p, kit.WHITE, NATION1, wide=0.10)
+        armour.closed_helmet(p)
     else:
         CULTURES[culture].dress(p)
         MEDIEVAL_ARMS[culture][0](p)
@@ -131,20 +128,16 @@ def janissary():
 def minuteman():
     """American militia: hunting shirt or homespun, waistcoat, tricorn, powder horn"""
     f = Figure(GUNNER)
-    kit.body(f, SKIN['-America'], kit.LINEN, shoes=kit.LEATHER)
-    kit.trousers(f, (0.86, 0.80, 0.66))
-    for side, s in (('R', -1), ('L', 1)):
-        f.put('shin' + side, kit.tube((s * 0.11, 0.50, 0), (s * 0.11, 0.08, -0.01), 0.078, 0.060, 6, caps=False), (0.94, 0.92, 0.86))
-        f.put('arm' + side, kit.tube((s * 0.205, 1.46, 0), (s * 0.24, 1.12, 0), 0.084, 0.064, 6, caps=False), kit.LINEN)
-        f.put('fore' + side, kit.tube((s * 0.24, 1.17, 0), (s * 0.25, 1.02, 0.01), 0.066, 0.058, 6, caps=False), kit.LINEN)
-    f.put('torso', kit.tube((0, 0.98, 0), (0, 1.27, 0.01), 0.164, 0.202, 8, 0.76, caps=False) + kit.tube((0, 1.27, 0.01), (0, 1.47, 0), 0.202, 0.120, 8, 0.72), kit.WHITE, NATION1)
-    f.put('hips', kit.tube((0, 1.03, 0), (0, 0.84, 0), 0.166, 0.196, 8, 0.86, caps=False), kit.WHITE, NATION1)
-    for y in (1.08, 1.18, 1.28): f.put('torso', kit.ball((0, y, 0.158), 0.013, 0.013, 0.010, 5, 3), armour.GOLD)
+    # Homespun shirt, a long waistcoat over it, stockings
+    kit.body(f, SKIN['-America'], kit.LINEN, shoes=kit.LEATHER, covered=True)
+    kit.trousers(f, (0.62, 0.52, 0.38))
+    guns.boots(f, (0.90, 0.87, 0.80), 0.50, loose=0.040)
+    armour.waistcoat(f)
     kit.bobbed_hair(f, BROWN)
     guns.tricorn(f, (0.30, 0.22, 0.16), kit.LEATHER, PLAIN)
     f.put('hips', kit.tube((0.20, 0.98, 0.08), (0.22, 0.90, -0.02), 0.030, 0.042, 6), (0.88, 0.80, 0.62))
     f.put('hips', kit.tube((0.20, 0.98, 0.08), (0.18, 1.06, 0.13), 0.030, 0.008, 6), (0.30, 0.22, 0.15))
-    f.put('torso', kit.moved(kit.box((0, 0, 0), 0.026, 0.52, 0.018), kit.multiply(kit.translation((0, 1.22, 0.168)), kit.rotation(0, 0, 30))), kit.LEATHER)
+    armour.bandolier(f, kit.LEATHER, wide=0.026)
     guns.musket(f, bayonet=False, wood=(0.56, 0.36, 0.18), length=0.96)
     return f, SQUAD
 
@@ -153,10 +146,7 @@ def tercio():
     """Spanish pike and shot: pikemen in morion and half armour"""
     f = Figure(SPEARMAN)
     kit.body(f, SKIN['-Mediterranean'], kit.WHITE, NATION1, shoes=kit.LEATHER, covered=True)
-    for side, s in (('R', -1), ('L', 1)):
-        for y, r, bone, x, team in ((1.36, 0.098, 'arm', 0.215, NATION1), (1.22, 0.088, 'arm', 0.232, NATION2), (1.07, 0.070, 'fore', 0.244, NATION1)): f.put(bone + side, kit.ball((s * x, y, 0), r, 0.075, r, 7, 3), kit.WHITE, team)
-        for y, r, team in ((0.82, 0.130, NATION1), (0.66, 0.112, NATION2)): f.put('leg' + side, kit.ball((s * 0.105, y, 0), r, 0.10, r, 7, 3), kit.WHITE, team)
-        f.put('shin' + side, kit.tube((s * 0.11, 0.56, 0), (s * 0.11, 0.08, -0.01), 0.068, 0.046, 6, caps=False), (0.90, 0.86, 0.76))
+    armour.slashed_clothes(f, (0.90, 0.86, 0.76))
     armour.plate_cuirass(f)
     f.put('torso', kit.ball((0, 1.490, 0.004), 0.140, 0.032, 0.120, 9, 3), (0.97, 0.96, 0.93))
     kit.beard(f, (0.18, 0.11, 0.07))
@@ -198,7 +188,7 @@ def hakkapeliitta():
     buff = (0.84, 0.70, 0.42)
     kit.body(p, SKIN['-NorthEurope'], buff, shoes=kit.LEATHER, covered=True)
     guns.long_coat(p, buff, PLAIN, facing=buff, facing_team=PLAIN, crossbelts=None, breeches=(0.46, 0.38, 0.30), gaiters=kit.LEATHER, length=0.32)
-    p.put('torso', kit.moved(kit.box((0, 0, 0), 0.085, 0.52, 0.030), kit.multiply(kit.translation((0, 1.24, 0.162)), kit.rotation(0, 0, -32))), kit.WHITE, NATION1)
+    armour.bandolier(p, kit.WHITE, NATION1, wide=0.085)
     armour.wild_hair(p, (0.80, 0.58, 0.30))
     armour.moustache(p, (0.80, 0.58, 0.30))
     # Lobster-tailed pot
@@ -266,7 +256,7 @@ def turtle_ship():
     ships.broadside(f, (-0.34, 0.10, 0.54), x_at, 0.30)
     roof = [(-0.98, 0.25, 0.46, 0.60), (-0.60, 0.42, 0.42, 0.74), (0.0, 0.46, 0.40, 0.79), (0.60, 0.43, 0.42, 0.74), (0.96, 0.29, 0.44, 0.60)]
     rows = [[(w * kit.cos(a), y + (top - y) * kit.sin(a), z) for a in (kit.pi * i / 6 for i in range(7))] for z, w, y, top in roof]
-    f.put('hull', kit.skin([row[::-1] for row in rows], close=False, caps=False), (0.36, 0.40, 0.38))
+    f.put('hull', kit.skin(rows, close=False, caps=False), (0.36, 0.40, 0.38))
     for k, (za, zb) in enumerate(((-0.80, 0.80),)):
         for i in range(9):
             z = za + (zb - za) * i / 8

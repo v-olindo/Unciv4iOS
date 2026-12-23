@@ -132,7 +132,7 @@ def caftan(f, color=kit.WHITE, team=NATION1, trim=kit.FUR):
     """Riding coat closed over the left breast, edged with fur, skirts split for the saddle"""
     upper(f, color, team)
     _skirt_mesh(f, color, team, 1.045, 0.36, 0.174, 0.245, 8, 0.055, 620, 0.86)
-    _long_sleeves(f, color, team, 0.945, 0.060, 'coat sleeve')
+    _long_sleeves(f, color, team, 0.945, 0.071, 'coat sleeve')
     f.put('torso', _front(0.030, 1.440, 1.055, 0.16, 0.32), trim)
     edge = melt(0.01, *[chain([(0.082 * sin(a), 1.480 - 0.022 * cos(a), -0.012 + 0.072 * cos(a), 0.020) for a in (2 * pi * i / 10 for i in range(11))])])
     f.sculpt(mesh(grow(edge, lambda p: 0.003 * np.sin(p[:, 0] * 160) * np.sin(p[:, 2] * 150)), (-0.13, 1.42, -0.13), (0.13, 1.53, 0.12), 260, 0.0075, 'fur collar'), trim, bones='torso', material=4)
@@ -669,15 +669,15 @@ def linen_corslet(f, color=(0.92, 0.89, 0.80), trim=kit.WHITE, team=NATION1):
     _flaps(f, color, PLAIN, 1.030, 0.170, 15, edge=None)
 
 
-def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=kit.WHITE, team=NATION1):
+def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=kit.WHITE, team=NATION1, cloth_team=PLAIN):
     """Ichcahuipilli: cotton quilted in lozenges, thick as a finger"""
     f.armoured = True
     quilt = lambda p: 0.0055 * np.minimum(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 + p[:, 1] * 34)), np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 - p[:, 1] * 34)))
     volume = cut(grow(_TORSO, lambda p: 0.026 + quilt(p)), low=0.98, high=lambda p: 1.480 - 0.050 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
     c = np.array(color)
     shade = lambda p, n: c * np.clip(0.74 + quilt(p) * 70, 0.6, 1.02)[:, None]
-    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 1300, 0.0085, 'quilt'), shade, bones=_trunk)
-    f.put('hips', _lathe([(1.045, 0.194, 0.158), (0.93, 0.214, 0.180), (0.80, 0.238, 0.202)], 24), scale(color, 0.92))
+    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 1300, 0.0085, 'quilt'), shade, cloth_team, _trunk)
+    f.put('hips', _lathe([(1.045, 0.194, 0.158), (0.93, 0.214, 0.180), (0.80, 0.238, 0.202)], 24), scale(color, 0.92), cloth_team)
     f.put('hips', _lathe([(0.835, 0.234, 0.198), (0.836, 0.239, 0.203), (0.792, 0.244, 0.208), (0.790, 0.234, 0.198)], 24), scale(trim, 0.92), team)
 
 
@@ -1025,7 +1025,7 @@ def _body_meshes():
     yield _done['torso'], _trunk, 0
     for side, s in (('R', -1), ('L', 1)):
         if ('arm', side, True) in _done: yield _done['arm', side, True], _arm(side), s
-        if 'leg' + side in _done: yield _done['leg' + side], _leg(side), s
+        if ('leg', side, True) in _done: yield _done['leg', side, True], _leg(side), s
 
 
 def warpaint(f, color=(0.13, 0.30, 0.55)):

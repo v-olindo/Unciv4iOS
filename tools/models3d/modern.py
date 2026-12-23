@@ -1,4 +1,5 @@
 """Units of the Modern era, from the trenches to the Second World War. Vehicles, ships and uniforms are those of the nation where it built its own. See units.py."""
+import geometry
 import armour
 import guns
 import kit
@@ -102,7 +103,7 @@ def foreign_legion():
 
 def _crewed(rig, make, spec, size=0.96):
     f = Figure(rig, size)
-    f.broadside = True
+    f.broadside = f.painted = True
     make(f)
     for p in mounts.crew(f): soldier(p, spec, pack=False)
     return f, WHOLE
@@ -120,7 +121,7 @@ def _warship(size, crew_at=(0, 0.4, 0.9)): return _broad(Figure(ship(rowlock=(0.
 
 
 def _broad(f):
-    f.broadside = True
+    f.broadside = f.painted = True
     return f
 
 
@@ -197,11 +198,11 @@ def _submarine(color, st, size=1.06):
 def submarine():
     """Type VII or Gato: slim casing, conning tower, deck gun"""
     f = Figure(ship(rowlock=(0.2, 0.1), crew_at=(0, 0.33, 0.06), crew_size=0.17, sail_at=(0, 0.3, 0), guns=[(0.30, 0.45)]), 1.06)
-    f.broadside = True
+    f.broadside = f.painted = True
     grey = (0.38, 0.42, 0.45)
     f.put('hull', kit.loft([(0.04, -1.18, 0.015, 0.03), (0.02, -0.92, 0.075, 0.09), (0.0, -0.40, 0.125, 0.13), (0.0, 0.36, 0.125, 0.13), (0.02, 0.86, 0.085, 0.10), (0.06, 1.18, 0.012, 0.06)], 9), grey)
     st = [(-1.10, 0.015, 0.02, 0.13), (-0.70, 0.055, 0.02, 0.15), (0.0, 0.070, 0.02, 0.16), (0.70, 0.055, 0.02, 0.17), (1.20, 0.010, 0.04, 0.20)]
-    f.put('hull', kit.skin([[(-w, y0, z), (-w, y1, z), (w, y1, z), (w, y0, z)] for z, w, y0, y1 in st], close=False, caps=False), kit.scale(grey, 0.82))
+    f.put('hull', geometry.outward(kit.skin([[(-w, y0, z), (-w, y1, z), (w, y1, z), (w, y0, z)] for z, w, y0, y1 in st], close=False, caps=False), (0, -0.2, 0)), kit.scale(grey, 0.82))
     f.put('hull', kit.loft([(0.23, -0.18, 0.030, 0.12), (0.23, -0.06, 0.065, 0.13), (0.23, 0.12, 0.062, 0.13), (0.22, 0.22, 0.020, 0.11)], 8), grey)
     f.put('hull', kit.box((0, 0.34, 0.03), 0.10, 0.03, 0.24), grey)
     for s in (-1, 1):
@@ -226,7 +227,7 @@ def carrier():
     ships.steel_hull(f, st)
     outline = [(-0.27, -1.28), (0.27, -1.28), (0.33, -0.60), (0.33, 0.60), (0.24, 1.26), (-0.24, 1.26), (-0.33, 0.60), (-0.33, -0.60)]
     rows = [[(x, 0.36, z) for x, z in outline], [(x, 0.40, z) for x, z in outline]]
-    f.put('hull', kit.skin(rows, caps=False), SEA_GREY)
+    f.put('hull', geometry.outward(kit.skin(rows, caps=False), (0, 0.38, 0)), SEA_GREY)
     deck = rows[1]
     f.put('hull', [tuple((p, (0, 1, 0)) for p in ((0, 0.40, 0), a, b)) for a, b in zip(deck, deck[1:] + deck[:1])], (0.52, 0.46, 0.38))
     for z in [-1.10 + 0.27 * i for i in range(9)]: f.put('hull', kit.box((0, 0.404, z), 0.018, 0.004, 0.14), (0.95, 0.94, 0.90))
