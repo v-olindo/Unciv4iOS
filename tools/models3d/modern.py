@@ -162,7 +162,12 @@ def battleship(kind=''):
     if kind == '-Germany':
         for s in (-1, 1):
             for z in (-0.52, 0.42):
-                for i in range(3): f.put('hull', [kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.262, 0.05, z + 0.09 * i + 0.045), (s * 0.272, 0.27, z + 0.09 * i + 0.10)), kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.272, 0.27, z + 0.09 * i + 0.10), (s * 0.272, 0.27, z + 0.09 * i + 0.055))], (0.93, 0.93, 0.92) if i % 2 else (0.13, 0.13, 0.14))
+                for i in range(3) if not geometry.LEVEL else (): f.put('hull', [kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.262, 0.05, z + 0.09 * i + 0.045), (s * 0.272, 0.27, z + 0.09 * i + 0.10)), kit.flat((s * 0.262, 0.05, z + 0.09 * i), (s * 0.272, 0.27, z + 0.09 * i + 0.10), (s * 0.272, 0.27, z + 0.09 * i + 0.055))], (0.93, 0.93, 0.92) if i % 2 else (0.13, 0.13, 0.14))
+                for i in range(3) if geometry.LEVEL else ():
+                    import real_steel
+                    lines, a = real_steel._dense(BB), z + 0.09 * i
+                    rows = [[real_steel._on_side(lines, s, a + 0.10 * t + d, 0.075 + 0.185 * t, 0.004) for d in (0, 0.022, 0.045)] for t in (0, 0.33, 0.66, 1)]
+                    f.put('hull', geometry.outward(kit.skin(rows, close=False, caps=False), (0, 0.15, a)), (0.93, 0.93, 0.92) if i % 2 else (0.13, 0.13, 0.14))
     return f, WHOLE
 
 
@@ -246,7 +251,7 @@ def carrier():
     for i, (dx, z, turn) in enumerate(((0.10, -0.95, 0), (-0.10, -0.92, 0), (0.12, -0.66, 0), (-0.09, -0.62, 0), (0.10, -0.38, 0), (0.0, 0.62, 0))):
         place = lambda solid: kit.moved(solid, kit.translation((dx, 0.44, z)))
         f.put('hull', place(kit.loft([(0.0, 0.10, 0.018, 0.018), (0.0, 0.04, 0.026, 0.026), (0.004, -0.12, 0.006, 0.010)], 5)), (0.24, 0.32, 0.44))
-        for s in (-1, 1): f.put('hull', place([kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.035), (s * 0.135, 0.008, 0.0)), kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.0), (0, 0.0, -0.01))]), kit.WHITE, NATION1)
+        for s in (-1, 1): f.put('hull', place(geometry.outward([kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.035), (s * 0.135, 0.008, 0.0)), kit.flat((0, 0.0, 0.05), (s * 0.135, 0.008, 0.0), (0, 0.0, -0.01))], (0, -9, 0))), kit.WHITE, NATION1)
         f.put('hull', place([kit.flat((-0.05, 0.004, -0.10), (0.05, 0.004, -0.10), (0, 0.004, -0.07)), kit.flat((0, 0.004, -0.08), (0, 0.045, -0.12), (0, 0.004, -0.12))]), (0.24, 0.32, 0.44))
     ships.secondary(f, (-0.90, -0.70, 0.66, 0.84), 0.30, 0.33)
     guns.muzzle_flash(f, (0.40, 0.38, 0.84), 0.4, toward=(1, 0.3, 0))

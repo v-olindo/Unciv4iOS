@@ -50,7 +50,7 @@ UNITS = {
     'Tank': vehicles.sherman, 'Tank-America': vehicles.sherman, 'Tank-Russia': vehicles.t34, 'Tank-China': vehicles.t34, 'Tank-Steppe': vehicles.t34, 'Tank-England': vehicles.churchill,
     'Tank-Japan': vehicles.chi_ha, 'Tank-France': vehicles.char_b1, 'Tank-Austria': vehicles.panther, 'Panzer': vehicles.panther,
     'Anti-Tank Gun': anti_tank_gun, 'Rocket Artillery': vehicles.rocket_launcher, 'Rocket Artillery-Russia': lambda: vehicles.rocket_launcher(True), 'Rocket Artillery-China': lambda: vehicles.rocket_launcher(True),
-    'Mobile SAM': vehicles.sam_launcher, 'Helicopter Gunship': planes.gunship, 'Helicopter Gunship-Russia': lambda: planes.gunship(True), 'Helicopter Gunship-China': lambda: planes.gunship(True),
+    'Mobile SAM': vehicles.sam_launcher, 'Helicopter Gunship': planes.gunship, 'Helicopter Gunship-Russia': lambda: planes.gunship(True), 'Helicopter Gunship-China': planes.gunship,
 }
 for _role in (marine, paratrooper):
     for _key in ELITE: UNITS[_role.__name__.title() + _key] = lambda role=_role, key=_key: role(key)

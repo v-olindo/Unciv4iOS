@@ -1135,7 +1135,8 @@ internal class Map3DView(
         val triangles = when (settings.map3dQuality) {
             GameSettings.Map3DQuality.Full -> 120_000
             GameSettings.Map3DQuality.Balanced -> 60_000
-            GameSettings.Map3DQuality.Economy -> 0
+            // Only when so few are in view that their simple shapes would be seen for what they are
+            GameSettings.Map3DQuality.Economy -> if (mapHolder.scaleX >= ECONOMY_DETAIL_ZOOM) 25_000 else 0
         }
         scene.models.startFrame()
         if (!isClose || triangles == 0) return
@@ -1470,6 +1471,7 @@ internal class Map3DView(
 
     companion object {
         private val report = PerformanceReport()
+        private const val ECONOMY_DETAIL_ZOOM = 1.8f
         private const val ECONOMY_RENDER_SCALE = 0.75f
 
         /** Frees what the 3D map keeps between world screens, for when it is switched off */

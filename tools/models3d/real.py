@@ -550,6 +550,7 @@ def scutum(f):
     xs, ys = [wide * (i / 10 * 2 - 1) for i in range(11)], [high * (j / 6 * 2 - 1) for j in range(7)]
     f.hold('foreL', sheet([[(x, y, bend(x, y)) for x in xs] for y in ys], 0.010, (0, 0, -5)), scale(kit.WHITE, 0.86), NATION1, at)
     f.hold('foreL', _facing(skin([[(x, y, bend(x, y) - 0.012) for x in xs] for y in (ys[0], ys[-1])], None, False), (0, 0, 5)), kit.WOOD, at=at)
+    _behind(f, at, wide * 0.55, high, bend(0, 0) - 0.030)
     border = [(x, ys[0]) for x in xs] + [(xs[-1], y) for y in ys[1:]] + [(x, ys[-1]) for x in xs[-2::-1]] + [(xs[0], y) for y in ys[-2:0:-1]]
     for a, b in zip(border, border[1:] + border[:1]): f.hold('foreL', tube((*a, bend(*a) - 0.004), (*b, bend(*b) - 0.004), 0.0095, 0.0095, 5, caps=False), BRASS, at=at)
     paint = scale(kit.WHITE, 0.92)
@@ -613,6 +614,18 @@ def _rim(rows):
     return smooth(out)
 
 
+def _behind(f, at, wide, high, z):
+    """What the bearer sees of a shield: seams between planks, battens, a grip and an arm strap"""
+    dark = scale(kit.WOOD, 0.62)
+    for i in range(1, 6):
+        x = wide * (i / 3 - 1)
+        reach = high * max(0.0, 1 - (x / wide) ** 2 * 0.9) ** 0.5 * 0.80
+        f.hold('foreL', box((x, 0, z), 0.0035, reach * 2, 0.003), dark, at=at)
+    f.hold('foreL', box((0, 0, z - 0.008), wide * 1.70, 0.032, 0.012), scale(kit.WOOD, 0.82), at=at)
+    for y in (-0.085, 0.085): f.hold('foreL', box((-wide * 0.10, y, z - 0.012), wide * 0.95, 0.024, 0.006), kit.LEATHER, at=at)
+    for x in (-wide * 0.62, wide * 0.62): f.hold('foreL', ball((x, 0, z - 0.016), 0.009, 0.009, 0.005, 7, 3), armour.DARK_STEEL, at=at)
+
+
 def round_shield(f, radius=0.30):
     """Planks under painted hide, stitched rawhide rim, iron boss over the grip"""
     at = kit._on_left_arm(0.0)
@@ -620,7 +633,8 @@ def round_shield(f, radius=0.30):
     def dome(r): return 0.034 * (1 - (r / radius) ** 2)
     def rings(rows, count=30): return [[(r * cos(2 * pi * i / count), r * sin(2 * pi * i / count), z) for i in range(count)] for r, z in rows]
     f.hold('foreL', smooth(skin(rings([(radius * k, dome(radius * k) + 0.008) for k in (0.97, 0.80, 0.55, 0.30)]))), scale(kit.WHITE, 0.84), NATION1, at)
-    f.hold('foreL', _facing(skin(rings([(radius * 0.98, -0.008), (radius * 0.4, 0.016), (radius * 0.05, 0.018)]), caps=False), (0, 0, 5)), kit.WOOD, at=at)
+    f.hold('foreL', _facing(skin(rings([(radius * 0.98, -0.008), (radius * 0.4, 0.002), (radius * 0.05, 0.003)]), caps=False), (0, 0, 5)), kit.WOOD, at=at)
+    _behind(f, at, radius * 0.92, radius * 0.92, -0.006)
     f.hold('foreL', _rim(rings([(radius * 0.940, 0.020), (radius * 0.975, 0.023), (radius * 1.015, 0.008), (radius * 1.015, -0.006), (radius * 0.97, -0.014)])), scale(kit.LEATHER, 0.95), at=at)
     for i in range(26):
         a = 2 * pi * i / 26
@@ -1122,12 +1136,13 @@ def install():
     import real_modern
     import real_powder
     import real_ships
+    import real_steel
     import ships
     here = globals()
     for source, module, names in ((here, kit, _KIT), (here, armour, _ARMOUR), (here, props, _PROPS), (here, mounts, _MOUNTS),
                                   (vars(real_dress), kit, real_dress.KIT), (vars(real_dress), armour, real_dress.ARMOUR), (vars(real_dress), props, real_dress.PROPS), (vars(real_dress), mounts, real_dress.MOUNTS), (vars(real_ships), ships, real_ships.NAMES),
                                   (vars(real_medieval), armour, real_medieval.ARMOUR), (vars(real_medieval), props, real_medieval.PROPS), (vars(real_medieval), mounts, real_medieval.MOUNTS),
-                                  (vars(real_powder), armour, real_powder.ARMOUR), (vars(real_powder), guns, real_powder.GUNS), (vars(real_modern), guns, real_modern.GUNS), (vars(real_powder), ships, real_powder.SHIPS)):
+                                  (vars(real_powder), armour, real_powder.ARMOUR), (vars(real_powder), guns, real_powder.GUNS), (vars(real_modern), guns, real_modern.GUNS), (vars(real_powder), ships, real_powder.SHIPS), (vars(real_steel), ships, real_steel.SHIPS)):
         for name in names: setattr(module, name, choice(getattr(module, name), source[name]))
     import outfits
     outfits.install()
