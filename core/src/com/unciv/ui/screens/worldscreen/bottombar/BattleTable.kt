@@ -2,6 +2,10 @@ package com.unciv.ui.screens.worldscreen.bottombar
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Label
@@ -28,6 +32,7 @@ import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.utils.Display
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.clearUndoCheckpoints
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnimationDeferred
@@ -46,6 +51,7 @@ import com.unciv.view.TileView
 import com.unciv.view.View
 import yairm210.purity.annotations.Readonly
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 class BattleTable(val worldScreen: WorldScreen) : Table() {
@@ -62,6 +68,11 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         pad(5f)
         touchable = Touchable.enabled
     }
+
+    /** A phone has little map to spare: names and outcome only, the modifiers on request */
+    private val isCompact get() = Display.isPhoneSized()
+    private var showModifiers = false
+    private val columnWidth get() = if (isCompact) 140f else quarterScreen
 
     /** The fight just had, until something else is tapped. Its forecast would only cover the fight, with a button that no longer works. */
     private var finishedFight: Pair<View<*>, TileView>? = null
@@ -137,8 +148,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
 
         addBorderAllowOpacity(2f, ThemeStyles.lineColor(Color.WHITE))
-        addRoundCloseButton(this) {
+        val close = addRoundCloseButton(this) {
             isVisible = false
+        }
+        if (isCompact) {
+            enlargeTouchArea(close)
+            dockClearOf(attackerUnitView?.getTile() ?: attackerCityView!!.asCombatant().getTile(), isNew)
+            if (isNew) Appear.play(this)
+            return
         }
 
         // Centered, but shifted right off the unit panel where there's room
@@ -157,6 +174,71 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
         setPosition(x, y)
         if (isNew) Appear.play(this)
+    }
+
+    /** The round button is drawn small, a finger needs 44pt around it */
+    private fun enlargeTouchArea(close: Group) {
+        val target = Actor()
+        val size = 72f
+        target.setBounds(close.x + close.width / 2 - size / 2, close.y + close.height / 2 - size / 2, size, size)
+        target.onClick { isVisible = false }
+        addActor(target)
+        close.toFront()
+    }
+
+    /** Where this covers neither the fighters nor, as far as possible, the HUD. Low is preferred, within reach of a thumb. */
+    private fun dockClearOf(attackerTile: TileView, isNew: Boolean) {
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        val margin = 8f
+        val fighters = listOfNotNull(attackerTile, worldScreen.mapHolder.selectedTile).mapNotNull { getStageArea(it) }
+        val turnCluster = worldScreen.turnCluster.run { Rectangle(x, y, width, height) }
+        val hud = worldScreen.getHudRects(except = this)
+        val banners = worldScreen.getCityBannerRects()
+        fun overlap(a: Rectangle, b: Rectangle) =
+            (min(a.x + a.width, b.x + b.width) - max(a.x, b.x)).coerceAtLeast(0f) *
+                (min(a.y + a.height, b.y + b.height) - max(a.y, b.y)).coerceAtLeast(0f)
+
+        val minX = safeArea.x + margin
+        val minY = safeArea.y + margin
+        val rangeX = (safeArea.width - width - 2 * margin).coerceAtLeast(0f)
+        val rangeY = (safeArea.height - height - 2 * margin - 15f).coerceAtLeast(0f) // The close button sticks out on top
+        fun score(x: Float, y: Float): Float {
+            val area = Rectangle(x, y, width, height)
+            var score = 0f
+            for (tile in fighters) score += 100f * overlap(area, tile)
+            score += 100f * overlap(area, turnCluster) // Must always stay reachable
+            for (rect in hud) score += overlap(area, rect)
+            for (banner in banners) score += 10f * overlap(area, banner)
+            return score + 2f * (y - minY)
+        }
+        val steps = 12
+        var bestX = minX
+        var bestY = minY
+        var best = Float.MAX_VALUE
+        for (i in 0..steps) for (j in 0..steps) {
+            val x = minX + rangeX * i / steps
+            val y = minY + rangeY * j / steps
+            val candidate = score(x, y)
+            if (candidate < best) {
+                best = candidate
+                bestX = x
+                bestY = y
+            }
+        }
+        // Don't jump about for a small gain
+        val keep = !isNew && lastPosition != null
+            && score(lastPosition!!.x, lastPosition!!.y) <= best + width * height * 0.05f
+        if (keep) setPosition(lastPosition!!.x, lastPosition!!.y) else setPosition(bestX, bestY)
+        lastPosition = Vector2(x, y)
+    }
+
+    private var lastPosition: Vector2? = null
+
+    private fun getStageArea(tileView: TileView): Rectangle? {
+        val tileGroup = worldScreen.mapHolder.tileGroups[tileView] ?: return null
+        val bottomLeft = tileGroup.localToStageCoordinates(Vector2(0f, 0f))
+        val topRight = tileGroup.localToStageCoordinates(Vector2(tileGroup.width, tileGroup.height))
+        return Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
     }
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */
@@ -200,7 +282,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         add(upOrDownLabel)
         val modifierLabel = "$percentage $description".toLabel(fontSize = 14).apply { wrap = true }
-        add(modifierLabel).width(quarterScreen - upOrDownLabel.minWidth)
+        add(modifierLabel).width(columnWidth - upOrDownLabel.minWidth)
     }
 
     private fun createModifiersScroll(modifiers: Iterable<Table>): ScrollPane {
@@ -221,20 +303,25 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         attacker: CombatantView, defender: CombatantView,
         tileToAttackFromView: TileView
     ) {
-        clear()
+        clearChildren() // Not clear(), which would stop the table from fading in half way
 
         val attackerNameWrapper = Table()
         val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true)
         attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
-        attackerNameWrapper.add(attackerLabel)
+        val attackerNameCell = attackerNameWrapper.add(attackerLabel)
         add(attackerNameWrapper)
 
         val defenderNameWrapper = Table()
         val defenderLabel = Label(defender.getCombatantName().tr(hideIcons = true), skin)
         defenderNameWrapper.add(getIcon(defender)).padRight(5f)
 
-        defenderNameWrapper.add(defenderLabel)
+        val defenderNameCell = defenderNameWrapper.add(defenderLabel)
         add(defenderNameWrapper).row()
+
+        if (isCompact) for ((label, cell) in listOf(attackerLabel to attackerNameCell, defenderLabel to defenderNameCell)) {
+            label.setEllipsis(true)
+            cell.width(min(label.prefWidth, columnWidth - 30f))
+        }
 
         addSeparator().pad(0f)
 
@@ -243,8 +330,11 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             if (attacker.isRanged() && defender.isRanged() && !defender.isCity() && !(defender is MapUnitCombatantView && defender.getUnitView().isEmbarked()))
                 Fonts.rangedStrength
             else Fonts.strength // use strength icon if attacker is melee, defender is melee, defender is a city, or defender is embarked
-        add(attacker.getAttackingStrength(defender).tr() + attackIcon)
-        add(defender.getDefendingStrength(attacker).tr() + defenceIcon).row()
+        val showDetails = !isCompact || showModifiers
+        if (showDetails) {
+            add(attacker.getAttackingStrength(defender).tr() + attackIcon)
+            add(defender.getDefendingStrength(attacker).tr() + defenceIcon).row()
+        }
 
         val attackerModifiers =
                 attacker.getAttackModifiers(defender, tileToAttackFromView).map {
@@ -257,11 +347,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                     }
                 else listOf()
 
-        add(createModifiersScroll(attackerModifiers)).pad(0f).uniformX().fillY()
-        add(createModifiersScroll(defenderModifiers)).pad(0f).uniformX().fillY().row()
+        val hasModifiers = attackerModifiers.any() || defenderModifiers.any()
+        if (showDetails) {
+            add(createModifiersScroll(attackerModifiers)).pad(0f).uniformX().fillY()
+            add(createModifiersScroll(defenderModifiers)).pad(0f).uniformX().fillY().row()
+        }
 
-        if (attackerModifiers.any() || defenderModifiers.any()) {
-            addSeparator()
+        if (hasModifiers || !showDetails) {
+            if (showDetails) addSeparator()
             val attackerStrength = attacker.getFinalAttackingStrength(defender, tileToAttackFromView).roundToInt()
             val defenderStrength = defender.getFinalDefendingStrength(attacker, tileToAttackFromView).roundToInt()
             add(attackerStrength.tr() + attackIcon)
@@ -270,7 +363,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         // from Battle.addXp(), check for can't gain more XP from Barbarians
         if (attacker is MapUnitCombatantView && attacker.getUnitView().hasReachedMaxXPFromBarbarians() && defender.getCivInfo().isBarbarian()) {
-            add("Cannot gain more XP from Barbarians".toLabel(fontSize = 16).apply { wrap = true }).width(quarterScreen)
+            add("Cannot gain more XP from Barbarians".toLabel(fontSize = 16).apply { wrap = true }).width(columnWidth)
             row()
         }
 
@@ -292,7 +385,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             val minDamageToAttacker = attacker.calculateDamageToAttacker(defender, tileToAttackFromView, 0f)
 
             if (!defender.isCity() && attacker is MapUnitCombatantView && attacker.hasUnique(UniqueType.ExtraRangedAttack)) {
-                add("Will perform an extra ranged attack".toLabel(fontSize = 16).apply { wrap = true }).width(quarterScreen)
+                add("Will perform an extra ranged attack".toLabel(fontSize = 16).apply { wrap = true }).width(columnWidth)
                 row()
 
                 val (maxExtraDamageToDefender, minExtraDamageToDefender) = attacker.getExtraRangedAttackBonusDamage(defender, tileToAttackFromView)
@@ -329,7 +422,17 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         row().pad(5f)
 
-        if (worldScreen.canChangeState) {
+        val detailsButton = if (!isCompact || !hasModifiers) null
+            else (if (showModifiers) "Less" else "Details").toTextButton().apply {
+                onClick {
+                    showModifiers = !showModifiers
+                    update()
+                }
+            }
+
+        if (!worldScreen.canChangeState) {
+            if (detailsButton != null) add(detailsButton).colspan(2)
+        } else {
             val attackText: String = if (attacker.isCity()) "Bombard" else "Attack"
             val attackButton = attackText.toTextButton().apply { color = Color.RED }
 
@@ -360,7 +463,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             if (!worldScreen.isPlayersTurn || attackableTileView == null) {
                 val tileMap = worldScreen.gameInfo.tileMap
                 val target = tileMap[defender.getTile().position()]
-                addUnavailableButton(attackButton,
+                addUnavailableButton(attackButton, detailsButton,
                     if (!worldScreen.isPlayersTurn) "It is not your turn" else when (attacker) {
                         is MapUnitCombatantView -> UnavailableReason.forAttack(
                             attacker.getUnitView().tryGetMapUnitView()!!.getUnit(), target)
@@ -371,7 +474,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 attackButton.onClick(UncivSound.Silent) {  // onAttackButtonClicked will do the sound
                     onAttackButtonClicked(attacker, defender, attackableTileView)
                 }
-                add(attackButton).colspan(2)
+                addButtons(attackButton, detailsButton)
             }
         }
     }
@@ -410,16 +513,26 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
 
     /** A button that can't be used says why, below it and on tap */
-    private fun addUnavailableButton(button: TextButton, reason: String) {
+    private fun addUnavailableButton(button: TextButton, detailsButton: TextButton?, reason: String) {
         button.label.color = Color.GRAY
         button.dimWithReason(reason)
-        add(button).colspan(2).row()
+        addButtons(button, detailsButton)
+        row()
         add(reason.toLabel(Color.ORANGE, 16, Align.center)).colspan(2).padTop(4f)
+    }
+
+    private fun addButtons(button: TextButton, detailsButton: TextButton?) {
+        if (detailsButton == null) {
+            add(button).colspan(2)
+            return
+        }
+        add(detailsButton)
+        add(button)
     }
 
     private fun simulateNuke(attacker: MapUnitCombatantView, targetTileView: TileView) {
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
-        clear()
+        clearChildren() // Not clear(), which would stop the table from fading in half way
 
         val attackerNameWrapper = Table()
         val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true)
@@ -483,12 +596,12 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 worldScreen.shouldUpdate = true
             }
             add(attackButton).colspan(2)
-        } else addUnavailableButton(attackButton, nukeReason)
+        } else addUnavailableButton(attackButton, null, nukeReason)
     }
 
     private fun simulateAirsweep(attacker: MapUnitCombatantView, targetTileView: TileView) {
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
-        clear()
+        clearChildren() // Not clear(), which would stop the table from fading in half way
 
         val attackerNameWrapper = Table()
         val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true)
@@ -536,6 +649,6 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 worldScreen.shouldUpdate = true
             }
             add(attackButton).colspan(2)
-        } else addUnavailableButton(attackButton, sweepReason)
+        } else addUnavailableButton(attackButton, null, sweepReason)
     }
 }

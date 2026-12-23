@@ -783,10 +783,10 @@ class WorldScreen(
         if (isTouch) unitActionBar.y + unitActionBar.height else 0f)
 
     /** What the HUD covers of the map, in stage coordinates */
-    internal fun getHudRects(): List<Rectangle> {
+    internal fun getHudRects(except: Actor? = null): List<Rectangle> {
         val rects = ArrayList<Rectangle>()
         fun add(actor: Actor) {
-            if (!actor.isVisible || actor.stage == null) return
+            if (actor === except || !actor.isVisible || actor.stage == null) return
             // Where only the children take taps, the gaps between them belong to the map
             if (actor is Group && actor.touchable == Touchable.childrenOnly) {
                 actor.children.forEach { add(it) }
@@ -800,6 +800,50 @@ class WorldScreen(
             bottomUnitTable, unitActionBar, turnCluster, minimapWrapper, bottomTileInfoTable, battleTable))
             add(actor)
         return rects
+    }
+
+    /** City banners on the map, in stage coordinates. Messages should not cover them. */
+    internal fun getCityBannerRects(): List<Rectangle> {
+        val rects = ArrayList<Rectangle>()
+        for (tileGroup in mapHolder.tileGroups.values) {
+            val banner = tileGroup.layerCityButton.banner ?: continue
+            val bottomLeft = banner.localToStageCoordinates(Vector2(0f, 0f))
+            val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
+            rects.add(Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y))
+        }
+        return rects
+    }
+
+    /** Where a message of this size goes on a phone: centered below the top bar, moved aside
+     *  or further down only as far as needed to keep city banners readable */
+    internal fun getToastPosition(width: Float, height: Float): Vector2 {
+        val safeArea = safeAreaBoundsInWorld()
+        val centeredX = (stage.width - width) / 2
+        val topY = getToastTop() - height
+        if (!Display.isPhoneSized()) return Vector2(centeredX, topY)
+        val banners = getCityBannerRects()
+        val hud = getHudRects()
+        val area = Rectangle(0f, 0f, width, height)
+        val common = Rectangle()
+        fun overlap(others: List<Rectangle>) = others.sumOf {
+            if (com.badlogic.gdx.math.Intersector.intersectRectangles(area, it, common)) (common.width * common.height).toDouble() else 0.0
+        }.toFloat()
+        val xs = listOf(centeredX, safeArea.x + 5f, safeArea.x + safeArea.width - width - 5f)
+        var best = Vector2(centeredX, topY)
+        var bestScore = Float.MAX_VALUE
+        var y = topY
+        while (y >= safeArea.y) {
+            for (x in xs) {
+                area.setPosition(x, y)
+                val score = 100f * overlap(banners) + 10f * overlap(hud) + 2f * (topY - y) + kotlin.math.abs(x - centeredX)
+                if (score < bestScore) {
+                    bestScore = score
+                    best = Vector2(x, y)
+                }
+            }
+            y -= 20f
+        }
+        return best
     }
 
     /** Whether the tutorial banner lies over part of [actor] */

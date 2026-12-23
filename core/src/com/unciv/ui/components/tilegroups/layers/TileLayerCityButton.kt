@@ -1,5 +1,6 @@
 package com.unciv.ui.components.tilegroups.layers
 
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.unciv.view.CivView
@@ -37,6 +38,9 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
 
     /** Returns true when a CityButton is currently displayed on this tile. */
     fun hasButton(): Boolean = cityButton != null
+
+    /** The city's banner, if this tile shows one */
+    internal val banner: Actor? get() = cityButton
 
     val buttonWidth get() = cityButton?.width ?: 0f
     val buttonHeight get() = cityButton?.height ?: 0f

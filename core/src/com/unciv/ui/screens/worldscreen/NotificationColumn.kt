@@ -1,6 +1,9 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
@@ -70,6 +73,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         opened = null
         worldScreen.shouldUpdate = true
     }
+    private val iconButtons = HashSet<Actor>()
     private val clock = AnnouncementClock((secondsAnnounced * 1000).toLong())
 
     init {
@@ -132,6 +136,18 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         }, secondsAnnounced)
     }
 
+    /** Icons that sit on a city's banner turn translucent, so the banner can be read */
+    override fun draw(batch: Batch, parentAlpha: Float) {
+        val banners = worldScreen.getCityBannerRects()
+        for (child in children) {
+            if (child !in iconButtons) continue
+            val corner = child.localToStageCoordinates(Vector2())
+            val area = Rectangle(corner.x, corner.y, child.width, child.height)
+            child.color.a = if (banners.any { it.overlaps(area) }) 0.4f else 1f
+        }
+        super.draw(batch, parentAlpha)
+    }
+
     /** By a popup or moment card, or by another screen. Short messages at the top don't count. */
     private fun isCovered() = holding || worldScreen.game.screen !== worldScreen
         || worldScreen.stage.actors.any { it is Popup && it !is ToastPopup }
@@ -165,6 +181,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
 
     private fun rebuild(notifications: List<Notification>, rows: Int) {
         clearChildren()
+        iconButtons.clear()
         // Newest first, one row is kept for "more" if they don't all fit
         val newestFirst = notifications.asReversed()
         val shown = if (newestFirst.size > rows) rows - 1 else newestFirst.size
@@ -174,7 +191,9 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
                 add(text).right().padRight(6f)
                 if (notification !in withText) Appear.play(text)
             } else add()
-            add(getIconButton(notification)).size(rowHeight).right().row()
+            val button = getIconButton(notification)
+            iconButtons.add(button)
+            add(button).size(rowHeight).right().row()
         }
         if (newestFirst.size > shown) {
             add()
