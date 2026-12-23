@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.basescreen.TutorialController
@@ -686,6 +687,8 @@ class WorldScreen(
         updateGameplayButtons()
         // A message placed before a card opened moves out of its way
         stage.actors.filterIsInstance<AlertToast>().forEach { it.place(this) }
+        if (uiEnabled && isTouch) arrangeNukePreview()
+
         // Placed again, now that the turn cluster and action bar have their current size
         if (uiEnabled && isTouch) {
             positionMinimap()
@@ -869,39 +872,69 @@ class WorldScreen(
     }
 
     /**
+     *  There is no room for the nuke preview beside the unit card and its actions: it takes the card's place,
+     *  and the actions ride on top of it.
+     */
+    private fun arrangeNukePreview() {
+        if (!battleTable.isVisible || !battleTable.isNukePreview) return
+        val safeArea = safeAreaBoundsInWorld()
+        bottomUnitTable.isVisible = false
+        battleTable.setPosition(safeArea.x + 4f, safeArea.y + 4f)
+        unitActionBar.y = battleTable.y + battleTable.height + 4f
+    }
+
+    /**
      *  Buttons on the map stay solid and where they are: a city's name plate under one slides clear of it.
      *  On the 2D map, where plates move by themselves, it dims instead. Call once a frame, after the map was drawn.
      */
     private fun placePlates() {
         if (!GUI.isTouchPlatform) return
         // Under the top bar a plate is simply off the map
-        val buttons = getHudRects(except = topBar)
+        val buttons = getHudRects(except = topBar).toMutableList()
+        // It sticks out of the unit card, so the card's own bounds miss it
+        bottomUnitTable.closeButton.let {
+            if (bottomUnitTable.isVisible && it.isVisible) {
+                val corner = it.localToStageCoordinates(Vector2())
+                buttons.add(Rectangle(corner.x, corner.y, it.width, it.height))
+            }
+        }
         val canSlide = mapHolder.map3d != null
+        val bar = topBar.localToStageCoordinates(Vector2()).let { listOf(Rectangle(it.x, it.y, topBar.width, topBar.height)) }
         var isChanged = false
         val origin = Vector2()
         val unit = Vector2()
+        /** A plate where its city is, with the stage units in one of its parent's */
+        class Plate(val banner: CityButton, val area: Rectangle, val scale: Float)
+        val plates = ArrayList<Plate>()
         for (tileGroup in mapHolder.tileGroups.values) {
             val banner = tileGroup.layerCityButton.banner ?: continue
             val parent = banner.parent ?: continue
             val bottomLeft = banner.localToStageCoordinates(Vector2())
             val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
-            val plate = Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
+            val area = Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
             if (!canSlide) {
-                val alpha = if (isPlateHidden(plate, buttons)) 0.35f else 1f
+                val alpha = if (isPlateHidden(area, buttons)) 0.35f else 1f
                 if (banner.color.a == alpha) continue
                 banner.color.a = alpha
                 isChanged = true
                 continue
             }
-            // Stage units in one of the parent's, to work with where the plate would be if it had not moved
             parent.localToStageCoordinates(origin.setZero())
             val scale = parent.localToStageCoordinates(unit.set(1f, 0f)).x - origin.x
             if (scale <= 0f) continue
-            plate.x -= banner.slid.x * scale
-            plate.y -= banner.slid.y * scale
-            val isOnScreen = plate.x < stage.width && plate.y < stage.height && plate.x + plate.width > 0f && plate.y + plate.height > 0f
-            val shift = if (isOnScreen) plateShift(plate, buttons, plateReach) else null
-            if (banner.slideTo((shift?.x ?: 0f) / scale, (shift?.y ?: 0f) / scale)) isChanged = true
+            // Where it would be if it had not moved
+            area.x -= banner.slid.x * scale
+            area.y -= banner.slid.y * scale
+            plates.add(Plate(banner, area, scale))
+        }
+        // Where each plate is going to be, so that one which moves does not land on another
+        val taken = plates.associateTo(HashMap()) { it to it.area }
+        for (plate in plates) {
+            val area = plate.area
+            val isOnScreen = area.x < stage.width && area.y < stage.height && area.x + area.width > 0f && area.y + area.height > 0f
+            val shift = if (isOnScreen) plateShift(area, buttons, plateReach, notInto = bar + taken.filterKeys { it !== plate }.values) else null
+            if (shift != null) taken[plate] = Rectangle(area.x + shift.x, area.y + shift.y, area.width, area.height)
+            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale)) isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
     }

@@ -58,6 +58,7 @@ class GlobalPoliticsOverviewTable(
     // Reusable sequences for the Civilizations to display
     private var undefeatedCivs = listOf<Civilization>()
     private var defeatedCivs = listOf<Civilization>()
+    private val uprightColumns = listOf("Score", "Relations")
     private val mostIcons = 4
     private val mostLines = 4
 
@@ -121,7 +122,10 @@ class GlobalPoliticsOverviewTable(
                 }
             },
             PhoneColumn("Relations", { civ -> us.getKnownCivs().count { civ.isAtWarWith(it) } }) { relations[it] })
-        add(PhoneSortableTable(columns, civs, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
+        // Upright, what does not fit is left out rather than cut off at the edge: it has its own tabs
+        val shownColumns = if (overviewScreen.isPortrait()) columns.filter { it === name || it.headerTip in uprightColumns }
+            else columns
+        add(PhoneSortableTable(shownColumns, civs, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
             overviewScreen.stage.width - 8f, overviewScreen.centerAreaHeight - 100f,
             pinned = us.takeIf { !viewingPlayer.isSpectator() }
         ) { civ ->
