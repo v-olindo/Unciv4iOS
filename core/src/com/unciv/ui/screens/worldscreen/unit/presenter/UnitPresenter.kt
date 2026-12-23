@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.unit.presenter
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.GUI
 import com.badlogic.gdx.utils.Align
@@ -16,6 +17,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.pickerscreens.PromotionPickerScreen
 import com.unciv.ui.screens.pickerscreens.UnitRenamePopup
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.unit.StatSlots
 import com.unciv.ui.screens.worldscreen.unit.UnitTable
 import com.unciv.view.MapUnitView
 import yairm210.purity.annotations.Readonly
@@ -83,46 +85,7 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
             else unitNameLabel.onClick { rename() }
 
             descriptionTable.clear()
-            descriptionTable.defaults().pad(2f)
-            if (unit.unitHealth < 100 && GUI.isTouchPlatform) {
-                val color = if (unit.unitHealth > 66) Color.GREEN else if (unit.unitHealth > 33) Color.ORANGE else Color.RED
-                descriptionTable.add("{Health} ${unit.unitHealth.tr()}".toLabel(color)).padRight(10f)
-            }
-            descriptionTable.add(Fonts.movement + unit.getMovementString()).padRight(10f)
-
-            val baseUnit = unit.getBaseUnit()
-            if (!unit.isCivilian())
-                descriptionTable.add(Fonts.strength + baseUnit.strength.tr()).padRight(10f)
-
-            if (baseUnit.rangedStrength != 0)
-                descriptionTable.add(Fonts.rangedStrength + baseUnit.rangedStrength.tr())
-                    .padRight(10f)
-
-            if (baseUnit.isRanged())
-                descriptionTable.add(Fonts.range + unit.getRange().tr()).padRight(10f)
-
-            val interceptionRange = unit.getInterceptionRange()
-            if (interceptionRange > 0) {
-                descriptionTable.add(ImageGetter.getStatIcon("InterceptRange")).size(20f)
-                descriptionTable.add(interceptionRange.tr()).padRight(10f)
-            }
-
-            if (!unit.isCivilian()) {
-                descriptionTable.add("XP".toLabel().apply {
-                    onClick {
-                        if (selectedUnit == null) return@onClick
-                        worldScreen.game.pushScreen{ PromotionPickerScreen(unit.getUnit()) }
-                    }
-                })
-                descriptionTable.add(
-                    unit.getPromotions().XP.tr() + "/" + unit.getPromotions().xpForNextPromotion().tr()
-                )
-            }
-
-            if (baseUnit.religiousStrength > 0) {
-                descriptionTable.add(ImageGetter.getStatIcon("ReligiousStrength")).size(20f)
-                descriptionTable.add((baseUnit.religiousStrength - unit.religiousStrengthLost).tr())
-            }
+            fillStats(unit)
 
             if (unit.getPromotions().promotions.size != promotionsTable.children.size) // The unit has been promoted! Reload promotions!
                 shouldUpdate = true
@@ -130,6 +93,47 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
             nameLabelText = ""
             descriptionTable.clear()
         }
+    }
+
+    private fun UnitTable.fillStats(unit: MapUnitView) {
+        // On a phone the panel has to fit beside the turn button, a desktop has room for one line
+        val slots = StatSlots(descriptionTable, if (GUI.isTouchPlatform) statsWidth() else Float.MAX_VALUE)
+        val baseUnit = unit.getBaseUnit()
+
+        fun stat(text: String) = slots.add(text.toLabel())
+        fun iconStat(icon: String, value: String) = slots.add(Table().apply {
+            add(ImageGetter.getStatIcon(icon)).size(20f).padRight(2f)
+            add(value.toLabel())
+        })
+
+        if (unit.unitHealth < 100 && GUI.isTouchPlatform) {
+            val color = if (unit.unitHealth > 66) Color.GREEN else if (unit.unitHealth > 33) Color.ORANGE else Color.RED
+            slots.add(Table().apply {
+                add(ImageGetter.getHealthBar(unit.unitHealth.toFloat(), 100f, 64f, 10f)).padRight(8f)
+                add(unit.unitHealth.tr().toLabel(color))
+            }, 2)
+        }
+        stat(Fonts.movement + unit.getMovementString())
+
+        if (!unit.isCivilian()) stat(Fonts.strength + baseUnit.strength.tr())
+        if (baseUnit.rangedStrength != 0) stat(Fonts.rangedStrength + baseUnit.rangedStrength.tr())
+        if (baseUnit.isRanged()) stat(Fonts.range + unit.getRange().tr())
+
+        val interceptionRange = unit.getInterceptionRange()
+        if (interceptionRange > 0) iconStat("InterceptRange", interceptionRange.tr())
+
+        if (!unit.isCivilian()) {
+            val xp = unit.getPromotions().XP.tr() + "/" + unit.getPromotions().xpForNextPromotion().tr()
+            slots.add("{XP} $xp".toLabel().apply {
+                onClick {
+                    if (selectedUnit == null) return@onClick
+                    worldScreen.game.pushScreen{ PromotionPickerScreen(unit.getUnit()) }
+                }
+            }, 2)
+        }
+
+        if (baseUnit.religiousStrength > 0)
+            iconStat("ReligiousStrength", (baseUnit.religiousStrength - unit.religiousStrengthLost).tr())
     }
 
     override fun updateWhenNeeded() {

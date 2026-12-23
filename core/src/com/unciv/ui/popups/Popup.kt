@@ -266,6 +266,7 @@ open class Popup(
         else fitContentIntoVisibleArea(visibleArea)
 
     private fun fitContentIntoVisibleArea(visibleArea: Rectangle) {
+        if (!fillsScreen) return centerContentIntoVisibleArea(visibleArea)
         // The content, when centered, has this margin around, padded by 5f
         val xMargin = (stageToShowOn.width - innerTable.prefWidth) / 2f - 5f
         val yMargin = (stageToShowOn.height - innerTable.prefHeight) / 2f - 5f
@@ -282,11 +283,20 @@ open class Popup(
     }
 
     private fun centerContentIntoVisibleArea(visibleArea: Rectangle) {
-        padLeft(visibleArea.x)
-        padBottom(visibleArea.y)
-        padRight(stageToShowOn.width - visibleArea.right)
-        padTop(stageToShowOn.height - visibleArea.top)
+        val pad = safeAreaPadding(fillsScreen, visibleArea, stageToShowOn.width, stageToShowOn.height)
+        padLeft(pad.x)
+        padBottom(pad.y)
+        padRight(pad.width)
+        padTop(pad.height)
         invalidate()
+    }
+
+    /** Whether this covers the screen with its content in the middle, the usual case */
+    private var fillsScreen = true
+
+    override fun setFillParent(fillParent: Boolean) {
+        fillsScreen = fillParent
+        super.setFillParent(fillParent)
     }
 
     /** Subroutine for [open] handles only visibility */
@@ -483,6 +493,20 @@ open class Popup(
 
     /** Gets the ScrollPane the content is wrapped in (only if Popup was instantiated with scrollable=true) */
     fun getScrollPane() = topTable.parent as? ScrollPane
+
+    companion object {
+        /**
+         *  The padding that keeps a popup's content clear of notches and the home bar: left, bottom,
+         *  right and top, as x, y, width and height.
+         *
+         *  Only a popup that fills the screen may have any. Another one is as large as its content,
+         *  which padding would push out of its box.
+         */
+        fun safeAreaPadding(fillsScreen: Boolean, visibleArea: Rectangle, stageWidth: Float, stageHeight: Float) =
+            if (!fillsScreen) Rectangle()
+            else Rectangle(visibleArea.x, visibleArea.y,
+                stageWidth - visibleArea.x - visibleArea.width, stageHeight - visibleArea.y - visibleArea.height)
+    }
 }
 
 

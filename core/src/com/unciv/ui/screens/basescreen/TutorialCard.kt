@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Timer
 import com.badlogic.gdx.utils.Align
+import com.unciv.Constants
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addRoundCloseButton
 import com.unciv.ui.components.extensions.toLabel
@@ -23,12 +24,14 @@ class TutorialCard(
     private val screen: BaseScreen,
     firstStep: String,
     onLearnMore: () -> Unit,
-    private val onDismiss: () -> Unit
+    private val onDismiss: () -> Unit,
+    /** Called once, on the first frame the card is really there to be read */
+    private var onSeen: (() -> Unit)? = null
 ) : Table(BaseScreen.skin) {
     companion object {
         private const val secondsShown = 15f
-        /** Only a tutorial without sentence breaks is ever cut */
-        private const val maxHeadlineLength = 200
+        /** Longer than this gets smaller print and a wider card: a sentence is never cut */
+        const val longHeadline = 150
 
         /** Up to the first full stop that ends a sentence, not one after "Mt" or the like */
         fun firstSentence(text: String) = sentenceEnd.find(text)?.let { text.substring(0, it.range.last + 1) } ?: text
@@ -46,16 +49,15 @@ class TutorialCard(
         pad(10f)
 
         // The first sentence as a whole, the card grows to hold it
-        var headline = firstStep.tr().substringBefore('\n')
-        headline = firstSentence(headline)
-        if (headline.length > maxHeadlineLength)
-            headline = headline.take(maxHeadlineLength).substringBeforeLast(' ') + "..."
-        val label = headline.toLabel()
+        val headline = firstSentence(firstStep.tr().substringBefore('\n'))
+        val isLong = headline.length > longHeadline
+        val label = headline.toLabel(fontSize = if (isLong) 16 else Constants.defaultFontSize)
         label.wrap = true
         label.setAlignment(Align.center)
         // Clear of the close button in the top right corner
         val isPortrait = screen.stage.height > screen.stage.width
-        add(label).width(screen.stage.width * if (isPortrait) 0.6f else 0.28f).pad(8f, 16f, 0f, 16f).row()
+        val widthShare = if (isPortrait) 0.6f else if (isLong) 0.38f else 0.28f
+        add(label).width(screen.stage.width * widthShare).pad(8f, 16f, 0f, 16f).row()
 
         val learnMore = "Learn more".toTextButton()
         learnMore.onClick {
@@ -92,12 +94,19 @@ class TutorialCard(
     /** Follows what's around it, on whatever frames are drawn anyway */
     override fun act(delta: Float) {
         super.act(delta)
-        if (screen !is WorldScreen) return
+        if (screen !is WorldScreen) return seen()
         // The action bar comes and goes with the selection
         screen.getTutorialCardPosition(width).let { setPosition(it.x, it.y) }
         // It gives way to what the player asked for in the same corner, and to the banner on small screens
         isVisible = !screen.tileInspectionCard.isVisible && !screen.battleTable.isVisible
             && !screen.isUnderTutorialBanner(this)
+        seen()
+    }
+
+    private fun seen() {
+        if (!isVisible || screen.hasOpenPopups()) return
+        onSeen?.invoke()
+        onSeen = null
     }
 
     private fun dismiss() {

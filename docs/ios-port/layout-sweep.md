@@ -212,7 +212,7 @@ Screenshots: `screenshots/playtest7/`.
 | Black icons on dark discs | unit icons in the notification column are white; "Choose a promotion" gets a light disc (its art is black) |
 | Espionage: bare table, 33pt arrows | themed panels and headings, 44pt Move, arrow and coup buttons |
 | "the the production" | fixed in the key, the template and every translation file |
-| `ui-sim.sh stop` killed every sim | each sim's app is tagged `-Dunciv.simId`; state and display per `UI_SIM_DISPLAY` |
+| `ui-sim.sh stop` killed every sim | each sim's app is tagged `-Dunciv.simId`; each checkout takes its own free display (`UI_SIM_ID` to split further) |
 
 ## Toast time-out under on-demand rendering
 
@@ -308,6 +308,25 @@ Phone, 3D map, both orientations. Screenshots: `screenshots/audit-leftovers/`.
 - **Top bar (audit 7):** the expanded row shows the current era.
 - **Clipping (audit 6):** "Last refreshed" in multiplayer is whole (stacked with the state in portrait). Seen with
   nothing to fix: diplomatic vote and its result, enhance religion, city-state, unit upgrade, defeat speech.
+
+## Playtest 10
+
+Before pictures are in `screenshots/playtest10/`, after pictures in `screenshots/playtest10-layout/`.
+
+| Problem | Fix |
+|---|---|
+| Notification column drawn over the tile and settler cards, X dead | the column only moves to just below the battle table (`moveJustBelow`); side cards dock beside it; X is 44pt. `CardHitOrderTest` |
+| Toasts were empty boxes (3D world's fix) | a popup that does not fill the screen gets no safe area padding. `PopupSafeAreaTest` |
+| Unit stats cut off or running under the turn button | fixed slots that wrap (`StatSlots`), health as bar and number; long names shrink before they are cut |
+| Tech banner centred over the tree | centred on the screen when its text fits beside the panel |
+| Nuke table X on the name | name row keeps clear of the corner |
+| Tutorial sentence cut at 200 characters, card counted as seen unseen | never cut (smaller, wider when long); seen once it was on screen with no popup over it |
+| "Reassign worked tiles" never completed | freeing a tile counts too |
+| Empty action slots and faint disabled buttons | empty slots invisible (and tappable through), disabled buttons solid with faded content |
+| "a 8-turn" | "an" before 8, 11, 18, 8x in English |
+| 3D map under "Experimental" at the bottom | first section of Display |
+| Taps near a city hit its name plate | with a unit that can reach the tile under the plate this turn, the tap goes to the tile |
+| Two sims on `:99` | `ui-sim.sh` takes a free display, refuses one in use |
 
 ## Phone detection
 
