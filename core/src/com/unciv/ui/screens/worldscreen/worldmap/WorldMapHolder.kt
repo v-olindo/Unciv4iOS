@@ -106,6 +106,7 @@ class WorldMapHolder(
         }
 
         onPanStartListener = { setActHit() }
+        onPanStartListener = { worldScreen.cancelPendingUnitCycle() }
         onPanStopListener = { setActHit() }
         onZoomStartListener = { setActHit() }
         onZoomStopListener = { setActHit() }
@@ -845,11 +846,11 @@ class WorldMapHolder(
     }
 
     /** For minimap drags: only scrolls, unlike [setCenterPosition] nothing is selected or highlighted */
-    fun panTo(position: HexCoord) {
+    fun panTo(position: HexCoord, immediately: Boolean = true) {
         val tileGroup = tileGroups.values.firstOrNull { it.tileView.position() == position } ?: return
         val center = map3d?.mapPosition(tileGroup.tileView)
             ?: Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y + tileGroup.width / 2)
-        scrollTo(center.x, maxY - center.y, true)
+        scrollTo(center.x, maxY - center.y, immediately)
     }
 
     fun removeUnitActionOverlay() {

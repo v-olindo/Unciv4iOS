@@ -688,7 +688,7 @@ internal class Map3DView(
                     next.goesThere = false
                     stagedFights.addFirst(next)
                     stillSeconds = 0f
-                    mapHolder.setCenterPosition(tileGroups[target].tileView.position(), selectUnit = false)
+                    mapHolder.panTo(tileGroups[target].tileView.position(), immediately = false)
                     return true
                 }
                 next.fight.fighters.forEach(::releaseFlag)
@@ -706,6 +706,9 @@ internal class Map3DView(
     }
 
     private var stagedFight: Fight3D? = null
+
+    /** Changes whenever the replay gets on */
+    val replayStep get() = (stagedFights.size + stagedStrikes.size) * 4 + (if (fight != null) 1 else 0) + (if (blast != null) 2 else 0)
 
     /** Fights of the others that have not been shown yet, or are being shown now */
     val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight)
