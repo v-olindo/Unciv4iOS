@@ -55,4 +55,4 @@ Seed 23, between turns 200 and 225, in `GameInfo.nextTurn`:
 `IllegalStateException: Unit Companion Cavalry of Greece ... (Ocean; Settler, Catapult) can't be put in tile,
 reason: TileIsNotEmpty`, from `NextTurnAutomation.automateSettlerEscorting` →
 `UnitMovement.swapMoveToTile`. The unit being swapped with does not leave the tile, and putting the escort
-there throws. In a real game this would interrupt Next Turn. Upstream code. Seen once in 7 games.
+there throws. In a real game this would interrupt Next Turn. Upstream code. Seen once in 10 games.
