@@ -253,15 +253,56 @@ void main() {
 }
 """
 
-        private const val TERRAIN_FRAGMENT = """
+        /** What is painted on tiles: lens tint, hex grid, highlights. The ground has it, and what is laid on the ground, or fields would hide it. */
+        const val PAINT = """
+uniform sampler2D u_tiles;   // see TilePaintTexture. No mipmaps, so it may be read inside of branches.
+uniform float u_grid;
+
+// Which of the tile's six sides a point is nearest to
+float sideOf(vec2 local) { return mod(floor(atan(-local.y, local.x) / 1.0471976 + 6.0), 6.0); }
+// Whether bit number [side] is set in a byte
+float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 0.5) / exp2(side) + 0.001), 2.0); }
+
+// tile: its place in u_tiles. local: relative to its middle. edge: 0 in its middle, 1 along its edge. mark: colour and strength of the highlight
+vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
+    mark = vec4(0.0);
+    vec4 marks = texture2D(u_tiles, tile + vec2(0.0, 0.25));
+    // Most tiles have none of it
+    if (marks.a < 0.5) return color;
+    vec4 lens = texture2D(u_tiles, tile + vec2(0.0, 0.5));
+    vec4 highlight = texture2D(u_tiles, tile);
+    color = mix(color, lens.rgb, lens.a * 0.9);
+    vec4 lensLine = texture2D(u_tiles, tile + vec2(0.0, 0.75));  // a: edges to draw, hatching
+    if (lensLine.a > 0.0) {
+        // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
+        float across = abs(fract(dot(local, vec2(0.8660254, 0.5)) / 0.4330127) - 0.5);
+        float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75;
+        float border = smoothstep(0.900, 0.920, edge) * smoothstep(0.975, 0.955, edge);
+        line = max(line, border * hasEdge(lensLine.a, sideOf(local)));
+        color = mix(color, lensLine.rgb, line);
+    }
+    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
+    float rim = smoothstep(0.925, 0.955, edge);
+    float outline = 0.0;
+    float range = 0.0;
+    if (rim > 0.0) {
+        float side = sideOf(local);
+        outline = hasEdge(marks.r, side);
+        range = hasEdge(marks.b, side);
+    }
+    mark = vec4(highlight.rgb, highlight.a * (0.24 + 0.50 * rim * outline));
+    color = mix(color, mark.rgb, mark.a);
+    return mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
+}
+"""
+
+        private const val TERRAIN_FRAGMENT = PAINT + """
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
 uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock
 uniform sampler2D u_water;   // r, g: slope of waves, b: foam, a: light on the bottom
-uniform sampler2D u_tiles;   // see TilePaintTexture
 varying vec2 v_local;
 uniform vec2 u_detailScale;
 uniform float u_time;
-uniform float u_grid;
 uniform vec2 u_latitude;     // z of the equator, 1 / distance to the poles
 uniform float u_near;        // 1 near, 0 from afar, where fine detail turns into noise
 varying vec4 v_world;
@@ -269,11 +310,6 @@ varying vec4 v_shape;
 varying vec4 v_color;
 varying vec4 v_material;
 varying vec4 v_coords;
-
-// Which of the tile's six sides a point is nearest to
-float sideOf(vec2 local) { return mod(floor(atan(-local.y, local.x) / 1.0471976 + 6.0), 6.0); }
-// Whether bit number [side] is set in a byte
-float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 0.5) / exp2(side) + 0.001), 2.0); }
 
 void main() {
     vec2 at = v_world.xz * u_detailScale;
@@ -482,37 +518,8 @@ void main() {
         color = mix(memory, color, smoothstep(0.30, 0.70, fog.g));
     }
 
-    // Everything painted on the ground: lens tint, hex grid, highlights. Most tiles have none of it.
-    vec4 marks = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.25));
-    vec4 highlight = vec4(0.0);
-    float cover = 0.0;
-    if (marks.a > 0.5) {
-        vec4 lens = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5));
-        highlight = texture2D(u_tiles, v_coords.zw);
-        color = mix(color, lens.rgb, lens.a * 0.9);
-        float edge = v_shape.w;
-        vec4 lensLine = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.75));  // a: edges to draw, hatching
-        if (lensLine.a > 0.0) {
-            // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
-            float across = abs(fract(dot(v_local, vec2(0.8660254, 0.5)) / 0.4330127) - 0.5);
-            float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75;
-            float border = smoothstep(0.900, 0.920, edge) * smoothstep(0.975, 0.955, edge);
-            line = max(line, border * hasEdge(lensLine.a, sideOf(v_local)));
-            color = mix(color, lensLine.rgb, line);
-        }
-        color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
-        float rim = smoothstep(0.925, 0.955, edge);
-        float outline = 0.0;
-        float range = 0.0;
-        if (rim > 0.0) {
-            float side = sideOf(v_local);
-            outline = hasEdge(marks.r, side);
-            range = hasEdge(marks.b, side);
-        }
-        cover = highlight.a * (0.24 + 0.50 * rim * outline);
-        color = mix(color, highlight.rgb, cover);
-        color = mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
-    }
+    vec4 mark;
+    color = painted(color, v_coords.zw, v_local, v_shape.w, mark);
 
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
@@ -520,7 +527,7 @@ void main() {
         vec3 blank = paper(fine, broad) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
         color = mix(blank, color, smoothstep(0.56, 0.66, known));
         // Tiles only guessed at can still be selected
-        color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
+        color = mix(color, mark.rgb, mark.a * smoothstep(0.62, 0.52, known));
     }
     gl_FragColor = vec4(aired(color), 1.0);
 }
