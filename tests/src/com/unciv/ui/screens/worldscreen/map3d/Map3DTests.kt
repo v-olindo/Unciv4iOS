@@ -32,6 +32,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import java.io.File
+import org.junit.Assume.assumeTrue
+import com.unciv.UncivGame
+import com.unciv.logic.files.UncivFiles
+import com.unciv.models.metadata.GameSettings
+import com.unciv.logic.map.tile.Tile
+import com.unciv.logic.map.tile.RoadStatus
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WorksProbe
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.sin
@@ -192,6 +200,33 @@ class Map3DTests {
         assertEquals("Work Boats-Modern", lookup.find("Work Boats", "Rome", "", null, era = 7))
         assertEquals("Great Prophet", lookup.find("Great Prophet", "Rome", "", null, era = 4))
         assertEquals("Inquisitor-Industrial", lookup.find("Inquisitor", "Rome", "", null, era = 8))
+    }
+
+    /** In playtest 11 one unit without a height took the flags of all others and the names of cities with it */
+    @Test
+    fun `there is ground everywhere on the map of a long game, with its roads and railways`() {
+        val save = listOf("", "../", "../../").map { File("${it}docs/ios-port/screenshots/playtest11/America-281-turns.save") }.firstOrNull { it.exists() }
+        assumeTrue("The save is not there", save != null)
+        UncivGame.Current = UncivGame()
+        UncivGame.Current.settings = GameSettings()
+        val tileMap = UncivFiles.gameInfoFromString(save!!.readText()).tileMap
+        val grid = HexGrid3D(tileMap)
+        val field = TerrainField(grid)
+        val tiles = tileMap.tileList
+        fun where(isSo: (Tile) -> Boolean) = tiles.filter(isSo).mapTo(HashSet()) { it.zeroBasedIndex }
+        val cities = where { it.isCityCenter() }
+        WorksProbe.crossings(grid, field, cities, where { it.roadStatus == RoadStatus.Road } - cities, where { it.roadStatus == RoadStatus.Railroad } - cities) // digs, too
+        val sample = TerrainField.Sample()
+        for (tile in 0 until grid.size) for (ring in 0..6) for (step in 0 until 12) {
+            val angle = step * PI.toFloat() / 6
+            val x = grid.x[tile] + cos(angle) * ring * 0.2f
+            val z = grid.z[tile] + sin(angle) * ring * 0.2f
+            assertTrue("Tile ${tiles[tile].position}, $ring rings out", field.surfaceHeight(tile, x, z, sample).isFinite())
+            assertTrue(field.sampleBeyond(x, z, sample, heightOnly = true) && sample.height.isFinite())
+        }
+        // By rail in one go: asked from the tile it left, long after it has left it
+        val start = tiles.first { it.position.x == -9 && it.position.y == 12 }.zeroBasedIndex
+        for (step in 0..40) assertTrue(field.surfaceHeight(start, grid.x[start] - step * 0.4f, grid.z[start] - step * 0.3f, sample).isFinite())
     }
 
     @Test

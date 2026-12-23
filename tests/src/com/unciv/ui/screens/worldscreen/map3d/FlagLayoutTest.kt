@@ -61,4 +61,23 @@ class FlagLayoutTest {
         assertEquals(50f, layout.x[0], 0f)
         assertTrue(layout.x[1] - layout.x[0] > size * 0.9f)
     }
+
+    @Test
+    fun `one flag that is nowhere does not take the others along`() {
+        val random = Random(5)
+        val plates = city(100f, 100f)
+        for (nowhere in listOf(Float.NaN to 50f, 50f to Float.NaN, Float.POSITIVE_INFINITY to 50f, Float.NaN to Float.NaN)) for (isChosen in listOf(false, true)) {
+            val flags = List(40) { if (it == 17) nowhere else random.nextFloat() * 320f + 40f to random.nextFloat() * 200f + 20f }
+            val layout = solve(plates, flags, fixed = if (isChosen) 17 else 3)
+            for (i in flags.indices) if (i != 17) assertTrue("Flag $i", layout.x[i].isFinite() && layout.y[i].isFinite())
+        }
+        val layout = FlagLayout().apply {
+            clear()
+            addPlate(Float.NaN, 100f, 130f, 26f)
+            addPlate(100f, 100f, Float.NaN, 26f)
+            addFlag(110f, 105f, size, size, false)
+            solve()
+        }
+        assertEquals("A plate that is nowhere is in nobody's way", 110f, layout.x[0], 0f)
+    }
 }
