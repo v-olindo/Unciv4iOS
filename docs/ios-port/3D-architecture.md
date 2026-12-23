@@ -212,12 +212,12 @@ Below zoom 0.62 (`farness` 0 to 1, complete at 0.56) the map is about nations an
 
 - **People and machines** dissolve (`Figure.presence`). Only who marches, fights or cheers is still drawn. On a huge map they were 40 to 45% of all triangles, each a few points tall.
 - **Badges for armies.** `Armies.leaders` puts units of one nation near each other into a group; the strongest shows its badge with their number. Groups go by places on the map, not on the screen, and by steps of the zoom, so they do not change while the map moves. The chosen unit has its own. Workers of others are left out. A disc behind each badge keeps it visible on land of its own colour.
-- **Names of cities** on small plates replace the banners. None covers another: capitals come first, then the player's own cities, then large ones; the rest are dots. Hurt cities show their health. A tap on a name or dot finds the city.
+- **Names of cities** on small plates replace the banners, one after the other within a quarter of a second (`nameChange`), so that a map resting halfway always has one of them. None covers another: capitals come first, then the player's own cities, then large ones; the rest are dots. Hurt cities show their health. A tap on a name finds the city even where a badge lies below it, as names are drawn over badges; beside them the nearest badge comes first, then a dot.
 - **Colours of nations** lie over their land as a glaze (`TilePaintTexture.isPolitical`), brightness kept, so hills and woods show through. A lens takes precedence.
 - **Names of nations** are written across the largest piece of their land from zoom 0.46 outwards (`Realm.find`).
 - Large and huge maps can be seen from as far as zoom 1/3 whatever "Max zoom out" says. Beyond 1/4 the whole world would be in view more than once, so that is the end in 3D.
 
-**Layers of the flat map** that the 3D map does not show (terrain, roads, borders, resources, improvements, yields, unit pictures) are no longer updated while it is on (`TileGroup.isLandDrawnElsewhere`). When it fails, the flat map is made anew with all of them.
+**Layers of the flat map** that the 3D map does not show (terrain, roads, borders, resources, improvements, yields, unit pictures) are no longer updated while it is on (`TileGroup.isLandDrawnElsewhere`). When it fails, the flat map is made anew with all of them. Checked on a huge save: after switching 3D off in the options every tile, unit, improvement, road and border has its picture, as many as in a game that never was in 3D, and a farm removed while 3D was on is gone; the same after the startup guard has gone from Balanced to Economy and to the flat map, with the game really killed four times ([pictures](screenshots/3d-world/flat-map-after-3d.jpg): switched off, never in 3D; Economy; flat).
 
 **Minimap** (`MinimapPicture`, used with the flat map too): one picture with the pixels of the screen instead of an image for every tile, border and city. A tile of a huge map is little more than a point wide, and thousands of hexagons that small left seams that hid the colours. It is painted anew only when an owner, a city or what is explored has changed.
 
@@ -558,7 +558,7 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 - Dragging across the whole map, one tile per frame, second pass, median / 95% / worst: zoom 1 167 / 394 / 660 ms -> 144 / 313 / 365. First pass at zoom 0.5: 201 / 605 / 1413 -> 124 / 249 / 1213. The frames above a second are not the map: the first banner with new letters makes the software renderer wait in the interface's text. Whether a phone does that is not known.
 - Nothing piles up: after crossing the whole map twice the Java heap was at 130 MB (126 before) and chunks at 47 MB (47 before).
 - Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. 
-- **Opening this map**, cold / warm: the screen is there after 1.1 / 0.5 s; first picture with names and units 7.0 / 4.1 to 4.7 s -> 2.7 / 1.4 to 1.5 s; all built 7.3 / 4.5 to 5.1 -> 7.3 / 5.3 to 5.4 s. The first frame only lays the land in view, as simple as from afar (`isOpening`). Everything else follows, nearest first, in as much time per frame as drawing takes (`isSettling`).
+- **Opening this map**, cold / warm: the screen is there after 1.1 / 0.5 s; first picture with names and units 7.0 / 4.1 to 4.7 s -> 2.7 / 1.4 to 1.5 s; all built 7.3 / 4.5 to 5.1 -> 7.3 / 5.3 to 5.4 s. The first frame only lays the land in view, as simple as from afar (`isOpening`). Everything else follows, nearest first, in as much time per frame as drawing takes (`isSettling`, until the view has come to rest). What is seen for the first time grows out of the ground within half a second (`Chunk.rise`, `u_rise`) instead of popping up. [Opening it](screenshots/3d-world/gif/opening-huge.gif), in the time it takes here. The whole way from the save on the disk, cold: reading it 1.7 to 2.0 s, first picture after 4.9 to 5.5 s, all built after 12.7 to 13.4 s; that includes moving on to the first unit without orders, which is a second view to build.
 
 - **While the computer plays** (Next Turn on this save, four turns in a row, two runs, seconds): 14.0 / 7.9 / 6.3 / 6.4 -> 10.4 / 7.6 / 6.0 / 5.9. The progress bar asks for a frame per city; each redrew the whole scene. Now such frames show the last picture again when nothing on the map has changed (`isSame` in `Map3DView.drawFrame`), waves stand still, and nothing is rebuilt except land the player moves into view (`isBuildingPaused`). Replays of fights not yet seen are dropped when the turn is ended.
 - **After a turn** the ground of 0 to 3 chunks is built again instead of 10 or 11 of 15 to 18: roads in the hills used to follow every change of land anywhere in the world, now only those within two tiles (`TerrainField.versionAt`).
@@ -583,6 +583,10 @@ For the most crowded views of a huge map late in the game, Balanced, in thousand
 | draw calls | 250 (281) | 250 (381) | 150 (197) | |
 
 Meshes on the GPU: 48 MB at any zoom.
+
+## Checking touches
+
+`scripts/map3d-camera.sh <save or showcase> <orders>` with an order like `taps 0 -10 0.59` (column, row, zoom) opens the real game, touches the map at 63 places and the name of every city in view, and prints which tile was selected where it was not the right one. The touches go through the stage as those of a player do. That matters: asking `pickTile` directly missed that a layer of names took every touch. `CAMERA_WIDTH=393 CAMERA_HEIGHT=852` for portrait, `CAMERA_SCALE=1` to be quicker. Last run, on a huge save, landscape and portrait, zoom 1.4, 0.6, 0.59 and 0.33: all right.
 
 ## Benchmark
 

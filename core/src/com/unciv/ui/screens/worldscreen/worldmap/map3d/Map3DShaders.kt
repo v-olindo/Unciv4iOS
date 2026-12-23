@@ -102,6 +102,8 @@ vec2 fogCoord(vec3 world) { return (world.xz - u_fogRect.xy) * u_fogRect.zw; }
 
 // Unexplored land lies flat, so no mountain gives itself away
 float risen(float explored) { return smoothstep(0.42, 0.75, explored); }
+// While a part of the map is new: from 0 to 1 all that stands on it comes out of the ground, and what lies on it appears
+uniform float u_rise;
 
 // Warm sun, cool sky. sunlit: 0 in the shadow of something
 vec3 lightOn(vec3 normal, float sunlit) {
@@ -629,7 +631,7 @@ void main() {
     v_leafy = leafy;
     v_normal = a_normal.xyz * 2.0 - 1.0;
     v_world = at;
-    at.y *= risen(v_fog.r);
+    at.y *= risen(v_fog.r) * u_rise;
 #ifdef ECONOMY
     float blown = 0.3;
 #else
@@ -681,7 +683,7 @@ varying vec3 v_world;
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     v_world = a_position;
-    v_color = a_color;
+    v_color = vec4(a_color.rgb, a_color.a * u_rise);
     vec4 at = vec4(a_position.x + u_offsetX, a_position.y * risen(v_fog.r), a_position.z, 1.0);
     gl_Position = u_projView * at;
     // Nudge towards the eye so the ground's coarser triangles do not poke through
@@ -949,7 +951,7 @@ void main() {
     vec3 at = a_position;
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float explored = texture2D(u_fog, fogCoord(a_position)).r;
-    at.y = at.y * risen(explored) - (explored < 0.62 ? 5.0 : 0.0);
+    at.y = at.y * risen(explored) * u_rise - (explored < 0.62 ? 5.0 : 0.0);
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
     v_depth = gl_Position.z * 0.5 + 0.5;
 }
