@@ -151,7 +151,8 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         content.voice?.let { music.playVoice(it) }
         // On the 3D map the camera goes low and close to what can be seen there (landscape only)
         val map3d = worldScreen.mapHolder.map3d
-        if (place != null) worldScreen.mapHolder.setCenterPosition(place, selectUnit = false)
+        // Only the view moves: a tile selected by it would make a battle forecast from whatever unit is selected
+        if (place != null) worldScreen.mapHolder.panTo(place, immediately = false)
         val tile = place?.let { location -> worldScreen.mapHolder.tileGroups.keys.firstOrNull { it.position() == location } }
         if (map3d != null && tile != null && moment.kind in closeUpKinds && !isPortrait) map3d.startCloseUp(tile, wonder = moment.subject)
         else map3d?.endCloseUp()

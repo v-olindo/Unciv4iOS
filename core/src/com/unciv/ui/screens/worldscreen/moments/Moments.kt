@@ -34,6 +34,23 @@ object Moments {
         return false
     }
 
+    /**
+     *  A war can draw in a dozen at once, which is one piece of news. Those who declared war on us have sent an
+     *  alert, told apart here from everybody we are newly at war with, which the tracker reports.
+     */
+    private fun mergeWars(civ: Civilization, moments: ArrayList<Moment>, fromState: List<String>) {
+        val fromAlerts = moments.filter { it.kind == MomentKind.WarDeclared }
+        if (fromAlerts.isEmpty() && fromState.isEmpty()) return
+        moments.removeAll(fromAlerts)
+        fun idOf(subject: String) = civ.gameInfo.civilizations.firstOrNull { it.civID == subject || it.civName == subject }?.civID ?: subject
+        val declared = fromAlerts.map { idOf(it.subject) }.distinct()
+        val all = (declared + fromState).distinct()
+        // Our own declaration with nobody joining is no news to us
+        if (declared.isEmpty() && all.size < 2) return
+        val isOurDoing = all.any { it !in declared }
+        moments += Moment(MomentKind.WarDeclared, all.first(), number = if (isOurDoing) 1 else 0, others = all.drop(1))
+    }
+
     /** Takes the alerts that became moments from [civ], and adds what changed since the last call */
     fun collect(civ: Civilization, tracker: MomentTracker = this.tracker): List<Moment> {
         val moments = ArrayList<Moment>()
@@ -47,7 +64,8 @@ object Moments {
                     Moment(MomentKind.WonderBuilt, alert.value, city?.name.orEmpty(), city?.location)
                 }
                 AlertType.WarDeclaration ->
-                    if (gameInfo.getCivilization(alert.value).isDefeated()) null else Moment(MomentKind.WarDeclared, alert.value)
+                    if (gameInfo.getCivilization(alert.value).isDefeated()) null
+                    else Moment(MomentKind.WarDeclared, alert.value)
                 else -> continue
             } ?: run {
                 civ.popupAlerts.remove(alert)
@@ -55,13 +73,8 @@ object Moments {
             }
             civ.popupAlerts.remove(alert)
         }
-        // A war can draw in a dozen at once, which is one piece of news
-        val wars = moments.filter { it.kind == MomentKind.WarDeclared }
-        if (wars.size > 1) {
-            moments.removeAll(wars)
-            moments += Moment(MomentKind.WarDeclared, wars.first().subject, others = wars.drop(1).map { it.subject })
-        }
         moments += tracker.update(civ)
+        mergeWars(civ, moments, tracker.newEnemies)
         if (!gameInfo.oneMoreTurnMode && (civ.isDefeated() || gameInfo.checkForVictory()) && tracker.isFirstEnd(civ))
             moments += Moment(if (gameInfo.victoryData?.winningCiv == civ.civID) MomentKind.Victory else MomentKind.Defeat,
                 location = civ.getCapital()?.location)

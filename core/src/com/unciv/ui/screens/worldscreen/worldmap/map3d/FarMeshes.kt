@@ -78,6 +78,12 @@ internal class FarMeshes {
         return false
     }
 
+    /** Gives up all blocks that are not in view, for want of memory */
+    fun freeUnseen() {
+        val gone = blocks.entries.filter { it.value !in visibleBlocks }.map { it.key }
+        for (key in gone) blocks.remove(key)?.dispose()
+    }
+
     fun clear() {
         for (block in blocks.values) block.dispose()
         blocks.clear()

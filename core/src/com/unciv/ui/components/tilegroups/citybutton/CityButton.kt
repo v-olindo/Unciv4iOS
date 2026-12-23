@@ -1,5 +1,6 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Interpolation
@@ -236,6 +237,26 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         // when deselected, move city button to its original position
         if (unitTable.selectedCity != foreignCityView && unitTable.selectedUnit?.getTile() != foreignCityView.getCenterTile() && unitTable.selectedSpy == null)
             moveButtonUp()
+    }
+
+    /** How far the button stands from its city's spot, in its parent's units, see [slideTo] */
+    val slid = Vector2()
+    private var leader: Actor? = null
+
+    /** Stands aside from its city, clear of a fixed button, with a line leading back to where it belongs */
+    fun slideTo(x: Float, y: Float): Boolean {
+        if (slid.epsilonEquals(x, y, 0.5f)) return false
+        moveBy(x - slid.x, y - slid.y)
+        slid.set(x, y)
+        leader?.remove()
+        leader = null
+        if (slid.isZero) return true
+        val line = ImageGetter.getLine(width / 2, height / 2, width / 2 - x / scaleX, height / 2 - y / scaleY, 3f)
+        line.color = Color.WHITE
+        line.touchable = Touchable.disabled
+        addActorAt(0, line)
+        leader = line
+        return true
     }
 
     fun moveButtonDown() {
