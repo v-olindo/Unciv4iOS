@@ -524,8 +524,9 @@ class CityPlan(
             return best
         }
 
-        /** Where the garrison stands before the gate (GARRISON_POSTS of the units): nothing tall is to hide it, fields are welcome */
-        fun isMuster(x: Float, z: Float, radius: Float) = z + radius > 0.72f && z - radius < 0.95f && x + radius > -0.75f && x - radius < 0.60f
+        /** Where the garrison stands before the gate (GARRISON_POSTS of the units): nothing tall is to hide it, fields are welcome. Reaches onto the next
+         *  tile, for before walls they stand further out. From the middle of the city. */
+        fun isMuster(x: Float, z: Float, radius: Float) = z + radius > 0.72f && z - radius < 1.15f && x + radius > -0.75f && x - radius < 0.60f
 
         /** Clear of the tile's edges, the nearest of which are 0.87 away */
         fun isOnTile(x: Float, z: Float, reach: Float = MAX_REACH) = max(abs(z), abs(x) * HexGrid3D.HALF_ROW + abs(z) / 2) < reach

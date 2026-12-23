@@ -470,7 +470,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                     val houseX = x + out * s
                     val houseZ = z + out * c
                     val radius = house.depth * scale / 2
-                    if (!CityPlan.isOnTile(houseX, houseZ) || hypot(houseX, houseZ) < 0.32f || !isLand(houseX, houseZ) || !isFree(houseX, houseZ, radius)) continue
+                    if (!CityPlan.isOnTile(houseX, houseZ) || hypot(houseX, houseZ) < 0.32f || CityPlan.isMuster(houseX + offsetX, houseZ + offsetZ, radius) || !isLand(houseX, houseZ) || !isFree(houseX, houseZ, radius)) continue
                     val walls = if (era in 4..8 && style.brick.isNotEmpty()) style.brick else style.walls
                     put(house, houseX, houseZ, (if (face > 0) turn + PI.toFloat() else turn) + site.between(-0.07f, 0.07f), Tints(walls.random(random).shade(site.between(0.9f, 1.08f)), (if (site.chance(0.72f)) mainRoof else style.roofs.random(random)).shade(site.between(0.88f, 1.06f)), tints.first, tints.second), scale * min(1f, width / (house.width * scale)), scale, scale, standIn(culture))
                     reserve(CityPlan.Box(houseX, houseZ, turn, house.width * scale / 2, house.depth * scale / 2))
@@ -619,8 +619,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
             reserve(CityPlan.Box(x, z, direction, width / 2, depth / 2))
             val kind = random.nextInt(10)
-            // Offset 0: the city's own tile
-            val isClear = offsetX == 0f && offsetZ == 0f && CityPlan.isMuster(x, z, depth / 2)
+            val isClear = CityPlan.isMuster(x + offsetX, z + offsetZ, depth / 2)
             when (if (isClear && kind in 0..4) 9 else kind) {
                 0, 1 -> if (orchards++ < 3) {
                     patch(x, z, direction, width, depth, Prefabs.strip("garden"), Paint(0.92f, 0.92f, 0.86f))
