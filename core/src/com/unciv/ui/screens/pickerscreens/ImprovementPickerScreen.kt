@@ -442,9 +442,10 @@ class ImprovementPickerScreen(
                 if (!link.isNullOrEmpty()) label.onClick { openCivilopedia(link) }
                 val cell = add(label).padBottom(5f)
                 if (cards != null) {
+                    val oneLine = label.prefWidth // A wrapping label no longer says how wide its text is
                     label.wrap = true
                     label.setAlignment(Align.center)
-                    cell.width(minOf(label.prefWidth, safeAreaBoundsInWorld().width * 0.3f, 220f))
+                    cell.width(minOf(oneLine, safeAreaBoundsInWorld().width * 0.3f, 220f))
                 }
                 cell.row()
             }

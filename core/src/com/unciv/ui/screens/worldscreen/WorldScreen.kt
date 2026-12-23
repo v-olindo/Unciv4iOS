@@ -664,6 +664,8 @@ class WorldScreen(
         }
 
         updateGameplayButtons()
+        // A message placed before a card opened moves out of its way
+        stage.actors.filterIsInstance<AlertToast>().forEach { it.place(this) }
         // Placed again, now that the turn cluster and action bar have their current size
         if (uiEnabled && isTouch) {
             positionMinimap()
