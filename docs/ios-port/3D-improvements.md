@@ -25,10 +25,22 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 | **Wheels** | `Mover`: water wheels of saw mills, stamp mills and guild works turn, winding gear goes up and down with a rest | |
 | **People at work** | `Walker`: an ox team, tractor or combine goes up and down a field, people walk between yard and field, shaft and heap. Only on tiles that citizens work; on farms where none do, 40 % more of the plots lie fallow. Tiles of others always count as worked, as the player cannot know | [farm](screenshots/3d-improvements/gif/farm-at-work.gif) |
 | **Fishing boats** | Go around a ring of floats and roll a little | [boats](screenshots/3d-improvements/gif/fishing.gif) |
-| **Traffic** | `Traffic`: between cities that follow each other on a road, up to 14 tiles apart. Ox carts, waggons from the Renaissance, lorries from the Modern era; camels in the Near East, Egypt and on the steppe, llamas in the Andes, porters where there were no draught animals. A train with three cars where all of the way is railway. Only decoration: it means nothing in the game | [carts](screenshots/3d-improvements/gif/carts.gif), [train](screenshots/3d-improvements/gif/train-and-mines.gif) |
+| **Traffic** | `Traffic`: between cities that follow each other on a road or railway, up to 14 tiles apart. Ox carts, waggons from the Renaissance, lorries from the Modern era; camels in the Near East, Egypt and on the steppe, llamas in the Andes, porters where there were no draught animals. Trains go to and fro between the ends of the rails, slow down, stand five seconds at the platform and are pushed back; where rails end half way, carts take over. See below | [train, before and after](screenshots/3d-improvements/gif/train-before-after.gif), [arrival](screenshots/3d-improvements/gif/train-arrives.gif), [carts](screenshots/3d-improvements/gif/carts.gif) |
 | **Pillaged** | Burns for two turns after we saw it happen, then smoulders. In repair it loses its soot step by step, between poles | [fire](screenshots/3d-improvements/gif/pillaged.gif) |
 
 [Before and after](screenshots/3d-improvements/life-before-after.jpg). Cost: one more draw call for smoke; everything that moves shares the one for mills. Smoke is limited to 60 plumes in a view, vehicles to 90 on the map.
+
+## Roads and railways
+
+`Ways` describes every road and track once: its curve, its height, where it ends. `Roads` draws that and `Traffic` drives on it, so nothing drives where nothing is drawn. Two tests hold them to it on 60 random networks with hills, rivers and the seam of the world.
+
+![Junction with a station, level crossing, railway bridge, rail that ends where a road begins, terminus, timber and stone bridges](screenshots/3d-improvements/ways.jpg)
+
+- **Curves:** every way crosses the edge of a tile straight and in its middle, so parts meet without a bend. At a junction each side is joined by a curve with all that lie across from it. Rails count a whole number of sleepers per tile, and are as wide apart as the wheels.
+- **Ends:** rails lead up to every city and end there at a buffer stop. The last tile before a city has a station (`Ways.station`: the place with most room), and so has a track that ends in the open or is met by a road, which then leads to its forecourt. Brick with an awning; a tiled hall in East Asia; concrete and glass from the Atomic era.
+- **Crossings:** boards and gates where a road leads over rails. Over a river: piles and planks, stone arches from the Medieval era, concrete from the Modern era; an iron truss or steel girders for rails. The river itself is unchanged.
+- **Heights:** hollows are filled, nothing cuts into the land. Steep hills stay steep: there are no cuttings, tunnels or serpentines.
+- **Clear of everything:** trees do not grow on ways (`Site.ways`), and what an improvement puts down moves aside, or is built smaller, until it stands beside the road (`Works.makeRoom`).
 
 ## What each era shows
 

@@ -72,14 +72,29 @@ object WorksProbe {
         }
     }
 
-    /** Carts and trains between cities. @return for each of them x and z at each of [times], or null where it is hidden */
-    fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>): List<List<Pair<Float, Float>?>> {
-        val traffic = Traffic(grid, field)
-        traffic.update { tile -> if (tile in cities || tile in roads || tile in rails) Traffic.Stop(tile in cities, true, tile in rails, if (tile in cities) "NorthEurope" else "", if (tile in cities) era else 0) else null }
-        return traffic.all.map { vehicle -> times.map { time ->
+    /** Something on a road or a railway. [places]: x, y and z of its middle at each moment asked for, null while it is hidden. */
+    class Vehicle(val isTrain: Boolean, val places: List<Triple<Float, Float, Float>?>)
+    /** A piece of road or railway with x, z, the direction and the height of each point, in world coordinates close to its tile */
+    class Piece(val tile: Int, val isRail: Boolean, val from: Int, val to: Int, val points: List<List<Float>>)
+
+    private fun ways(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>) =
+        Ways(grid, field) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
+
+    fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>): List<Vehicle> {
+        val traffic = Traffic(grid)
+        traffic.update(ways(grid, field, cities, roads, rails)) { Traffic.Town("NorthEurope", era) }
+        return traffic.all.map { vehicle -> Vehicle(vehicle.isTrain, times.map { time ->
             vehicle.find(vehicle.distance(time))
-            if (vehicle.isHidden(time)) null else vehicle.foundX to vehicle.foundZ
-        } }
+            if (vehicle.isHidden(time)) null else Triple(vehicle.foundX, vehicle.foundY, vehicle.foundZ)
+        }) }
+    }
+
+    /** All that is drawn of roads and railways */
+    fun pieces(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>): List<Piece> {
+        val ways = ways(grid, field, cities, roads, rails)
+        return (0 until grid.size).flatMap { tile ->
+            if (tile in cities) (0 until 6).filter { ways.isRail(tile, it) || ways.isRoad(tile, it) }.flatMap { ways.intoCity(tile, it, 0.45f) } else ways.strands(tile)
+        }.map { strand -> Piece(strand.tile, strand.isRail, strand.from, strand.to, List(strand.size) { listOf(grid.x[strand.tile] + strand.x(it), grid.z[strand.tile] + strand.z(it), strand.dx(it), strand.dz(it), strand.y(it)) }) }
     }
 
     /** Where the buildings of an improvement stand, from the middle of its tile, x and z in turn; null if there is no model for it */
@@ -88,6 +103,16 @@ object WorksProbe {
         works.improvementOf = { improvement }
         if (!works.build(improvement, null, culture, era, Tints.PLAIN, isDesert = false, isPillaged = false) { _, _, _, _ -> }) return null
         return works.taken.map { it.x to it.z }
+    }
+
+    /** How many of the things on a tile stand on a road through it, and how many there are; null if there is no model for it */
+    fun onRoad(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, culture: String, era: Int, roads: Set<Int>): Pair<Int, Int>? {
+        val ways = ways(grid, field, emptySet(), roads, emptySet())
+        val works = Works(Site(grid, field).apply { moveTo(tile) }, BuildingBatch(ShadowCasters()), GroundBatch(field, grid), Countryside(grid, field))
+        works.improvementOf = { improvement }
+        works.roads = ways.strands(tile).flatMap { strand -> List(strand.size) { floatArrayOf(strand.x(it), strand.z(it)) } }
+        if (!works.build(improvement, null, culture, era, Tints.PLAIN, isDesert = false, isPillaged = false) { _, _, _, _ -> }) return null
+        return works.taken.count { box -> works.roads.any { box.touches(it[0], it[1], 0.05f) } } to works.taken.size
     }
 
     /** @return null if there is no model for it */

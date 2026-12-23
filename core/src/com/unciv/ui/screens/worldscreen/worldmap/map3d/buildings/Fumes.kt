@@ -51,10 +51,11 @@ internal class Fumes : Disposable {
         val puffs = if (isFar) 5 else 9
         for (i in fumes.indices) if (fog.isInView(fumes[i].tile)) plume(fumes[i], offsets[i], moment, puffs, puff, glow)
         trains.eachEngine(moment) { engine, offsetX ->
-            // It leaves its smoke behind, but only along the way it has come
+            // It leaves its smoke behind where it was a moment ago
             for (i in 0 until puffs) {
                 val age = (moment * 0.45f + i / puffs.toFloat()) % 1f
-                engine.find(engine.distance(moment) + 0.085f - age * 0.42f)
+                // The stack is in front of the middle
+                engine.find(engine.distance(moment - age * 1.3f) + 0.099f)
                 val wide = 0.05f + 0.12f * age
                 val shade = 0.52f + 0.34f * age
                 batch.add(puff, engine.foundX + offsetX + 0.05f * age, engine.foundY + 0.11f + 0.16f * age, engine.foundZ, wide, wide, 0f, 0f, 0.3f, color.set(shade, shade, shade, 0.62f * fade(age)))

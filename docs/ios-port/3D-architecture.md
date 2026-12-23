@@ -41,7 +41,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
-| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Ways`: where roads and rails run; `Roads` draws them, `Traffic` drives on them. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
 | `NaturalWonders` | Landmarks |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |

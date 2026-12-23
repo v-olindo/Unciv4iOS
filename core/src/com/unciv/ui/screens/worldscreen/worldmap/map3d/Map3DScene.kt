@@ -12,12 +12,13 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
-import com.unciv.logic.map.tile.RoadStatus
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
@@ -99,7 +100,8 @@ internal class Map3DScene private constructor(
     private val fauna = own(Fauna(grid, field))
     private val movers = own(Movers())
     private val fumes = own(Fumes())
-    private val traffic = Traffic(grid, field)
+    private val ways = Ways(grid, field) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
@@ -228,7 +230,7 @@ internal class Map3DScene private constructor(
         if (isFogChanged) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
-        updateTraffic(gameInfo)
+        updateTraffic()
     }
 
     /** Finds out whether anything on its tiles looks different now */
@@ -273,14 +275,9 @@ internal class Map3DScene private constructor(
         fumes.finish(time, isCoarse || shaders.isEconomical, isFar, fog, puff, softSpot, traffic)
     }
 
-    private fun updateTraffic(gameInfo: GameInfo) = traffic.update { tile ->
-        val view = tileViews[tile]
-        val isCity = view.isCityCenter()
-        if (!isCity && view.roadStatus == RoadStatus.None || !fog.isExplored(tile)) null
-        else {
-            val owner = if (isCity) view.getOwner() else null
-            Traffic.Stop(isCity, view.roadStatus != RoadStatus.None, view.roadStatus == RoadStatus.Railroad, if (isCity) CityBuilder.cultureOf(owner?.civName) else "", owner?.getEraNumber() ?: 0)
-        }
+    private fun updateTraffic() = traffic.update(ways) { tile ->
+        val owner = tileViews[tile].getOwner()
+        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0)
     }
 
     private val partings = FloatArray(grid.size)

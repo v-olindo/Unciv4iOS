@@ -3,47 +3,50 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.FogTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
-import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Noise3D
-import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
 import kotlin.math.hypot
+import kotlin.math.max
 
 /**
- *  Carts on the roads and trains on the railways between cities that lie next to each other on them. They go to and fro along ways that depend only on the map,
- *  so a place always looks the same at the same time. Nothing of this means anything in the game: it shows which cities are connected.
+ *  Carts on the roads and trains on the railways between cities that lie next to each other on them. They go to and fro along [Ways], where these are drawn and nowhere else:
+ *  a train from station to station as far as the rails reach, a cart as far as the road does. Where they are depends only on the map and the time.
+ *  Nothing of this means anything in the game: it shows which cities are connected.
  */
-internal class Traffic(private val grid: HexGrid3D, private val field: TerrainField) {
-    /** What the player knows of a tile. [rail]: also has a railway. [culture] and [era] of whose road it is, for cities. */
-    class Stop(val isCity: Boolean, val isRoad: Boolean, val isRail: Boolean, val culture: String, val era: Int)
+internal class Traffic(private val grid: HexGrid3D) {
+    /** Whose city it is */
+    class Town(val culture: String, val era: Int)
 
     private val vehicles = ArrayList<Walker>()
     private val engines = ArrayList<Walker>()
+    private val driven = HashSet<Long>()
     private var known = 0
-    private val sample = TerrainField.Sample()
 
     val engineCount get() = engines.size
     val all: List<Walker> get() = vehicles
 
-    /** To be called when anything may have changed. [stopAt]: null where there is no road, or nobody has been. */
-    fun update(stopAt: (Int) -> Stop?) {
-        val stops = arrayOfNulls<Stop>(grid.size)
+    /** To be called when anything may have changed */
+    fun update(ways: Ways, townAt: (Int) -> Town?) {
+        val towns = arrayOfNulls<Town>(grid.size)
         var signature = 1
-        for (tile in 0 until grid.size) stopAt(tile)?.let {
-            stops[tile] = it
-            signature = (signature * 31 + tile) * 31 + (if (it.isCity) 1 + it.culture.hashCode() * 8 + it.era * 131 else 0) + (if (it.isRail) 4 else 0) + (if (it.isRoad) 2 else 0)
+        for (tile in 0 until grid.size) {
+            val kind = ways.kind(tile)
+            if (kind == WayKind.None) continue
+            if (kind == WayKind.City) towns[tile] = townAt(tile)
+            signature = ((signature * 31 + tile) * 31 + kind.ordinal) * 31 + (towns[tile]?.let { it.culture.hashCode() * 8 + it.era } ?: 0)
         }
         if (signature == known) return
         known = signature
         vehicles.clear()
         engines.clear()
-        for (tile in stops.indices) if (stops[tile]?.isCity == true) for (route in routesFrom(tile, stops)) {
+        driven.clear()
+        for (tile in towns.indices) if (towns[tile] != null) for (route in routesFrom(tile, ways)) {
             if (vehicles.size >= MOST) return
-            send(route, stops)
+            send(route, ways, towns)
         }
     }
 
     /** The shortest way to each city that is reached before any other, as tiles from one to the other. Only to those counted later, or each would be found twice. */
-    private fun routesFrom(start: Int, stops: Array<Stop?>): List<IntArray> {
+    private fun routesFrom(start: Int, ways: Ways): List<IntArray> {
         val from = HashMap<Int, Int>()
         from[start] = -1
         var edge = listOf(start)
@@ -53,9 +56,10 @@ internal class Traffic(private val grid: HexGrid3D, private val field: TerrainFi
             for (tile in edge) for (k in 0 until 6) {
                 val beside = grid.neighbors[tile * 6 + k]
                 if (beside < 0 || beside in from) continue
-                val stop = stops[beside] ?: continue
+                val kind = ways.kind(beside)
+                if (kind == WayKind.None) continue
                 from[beside] = tile
-                if (!stop.isCity) next.add(beside)
+                if (kind != WayKind.City) next.add(beside)
                 else if (beside > start && step > 1) {
                     val route = ArrayList<Int>()
                     var at = beside
@@ -68,74 +72,94 @@ internal class Traffic(private val grid: HexGrid3D, private val field: TerrainFi
         return routes
     }
 
-    private fun send(route: IntArray, stops: Array<Stop?>) {
-        val isRail = route.all { stops[it]!!.isRail || stops[it]!!.isCity } && route.any { stops[it]!!.isRail }
-        val xs = ArrayList<Float>()
-        val zs = ArrayList<Float>()
-        val tiles = ArrayList<Int>()
+    /** Goes by rail as far as there are rails, and by road where there is one: each stretch has its own vehicles */
+    private fun send(route: IntArray, ways: Ways, towns: Array<Town?>) {
+        val sides = IntArray(route.size - 1) { i -> (0 until 6).first { grid.neighbors[route[i] * 6 + it] == route[i + 1] } }
+        val home = towns[route[0]]!!
+        val era = max(home.era, towns[route.last()]!!.era)
+        var first = 0
+        while (first < sides.size) {
+            val isRail = ways.isRail(route[first], sides[first])
+            var last = first
+            while (last + 1 < sides.size && ways.isRail(route[last + 1], sides[last + 1]) == isRail) last++
+            // From the tile where it begins to the one where it ends
+            if (last > first && driven.add((route[first].toLong() shl 32) or (route[last + 1].toLong() shl 1) or (if (isRail) 1L else 0L)))
+                lay(route, sides, first, last + 1, isRail, ways)?.let { if (isRail) runTrain(it, home, era, route[first]) else runCarts(it, home, era, route, first, last + 1, ways) }
+            first = last + 1
+        }
+    }
+
+    /** x, y, z and the direction, five numbers for each point from tile [first] to tile [last] of a route; null if some turn is not possible */
+    private fun lay(route: IntArray, sides: IntArray, first: Int, last: Int, isRail: Boolean, ways: Ways): FloatArray? {
+        val line = ArrayList<Float>()
         // Copies of the world lie side by side: go on from the last tile
-        var centerX = grid.x[route[0]]
-        val sides = IntArray(route.size) { -1 }
-        for (i in 0 until route.size - 1) sides[i] = (0 until 6).first { grid.neighbors[route[i] * 6 + it] == route[i + 1] }
-        fun add(tile: Int, x: Float, z: Float) { xs.add(centerX + x); zs.add(grid.z[tile] + z); tiles.add(tile) }
-        for (i in route.indices) {
+        var centerX = grid.x[route[first]]
+        for (i in first..last) {
             val tile = route[i]
-            val out = sides[i]
-            val back = if (i == 0) -1 else (sides[i - 1] + 3) % 6
-            if (i == 0) for (step in 1..3) add(tile, NEIGHBOR_X[out] / 2 * step / 3, NEIGHBOR_Z[out] / 2 * step / 3)
-            else if (i == route.size - 1) for (step in 2 downTo 1) add(tile, NEIGHBOR_X[back] / 2 * step / 3, NEIGHBOR_Z[back] / 2 * step / 3)
+            val back = if (i == first) -1 else (sides[i - 1] + 3) % 6
+            val out = if (i == last) -1 else sides[i]
+            val strand = if (back >= 0 && out >= 0) ways.through(tile, back, out, isRail) ?: return null
             else {
-                // As the road is drawn: in a curve if it only passes through, else by way of the middle
-                val roads = (0 until 6).filter { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && stops[it] != null && (!isRail || stops[it]!!.isRail || stops[it]!!.isCity) } }
-                if (roads.size == 2) RoadPaths.paths(listOf(back, out), null)[0].let { path -> for (step in 2 until path.size step 2) add(tile, path[step][0], path[step][1]) }
-                else {
-                    for (step in 2 downTo 0) add(tile, NEIGHBOR_X[back] / 2 * step / 3, NEIGHBOR_Z[back] / 2 * step / 3)
-                    for (step in 1..3) add(tile, NEIGHBOR_X[out] / 2 * step / 3, NEIGHBOR_Z[out] / 2 * step / 3)
-                }
+                val side = max(back, out)
+                if (ways.kind(tile) == WayKind.City) ways.intoCity(tile, side, 0.45f).firstOrNull { it.isRail == isRail && it.to == side }
+                else ways.strands(tile).firstOrNull { it.isRail == isRail && it.from < 0 && it.to == side }
+            } ?: return null
+            // Those that end on a tile are laid outwards
+            val isReversed = out < 0
+            for (n in (if (i == first) 0 else 1) until strand.size) {
+                val at = if (isReversed) strand.size - 1 - n else n
+                val way = if (isReversed) -1f else 1f
+                line.add(centerX + strand.x(at)); line.add(strand.y(at)); line.add(grid.z[tile] + strand.z(at)); line.add(strand.dx(at) * way); line.add(strand.dz(at) * way)
             }
             if (out >= 0) centerX += NEIGHBOR_X[out]
         }
+        return line.toFloatArray()
+    }
+
+    private fun model(name: String, home: Town, era: Int) = Prefabs[Works.MODELS.find(name, home.culture, era)!!]!!
+
+    /** An engine and up to three cars, as many as the stretch has room for */
+    private fun runTrain(line: FloatArray, home: Town, era: Int, seed: Int) {
+        val way = FloatArray(line.size / 5 * 3) { line[it / 3 * 5 + it % 3] + if (it % 3 == 1) 0.012f else 0f }
+        val length = lengthOf(way, 0, way.size / 3)
+        val cars = ((length - 1.0f) / CAR).toInt().coerceIn(0, 3)
+        if (length < 1.2f) return
+        val chance = Noise3D.hash(seed, way.size, 401)
+        // Between the buffers, with the last car at one end and the engine at the other
+        val rear = 0.145f + if (cars > 0) 0.012f + cars * CAR else 0f
+        val front = way.copyOf()
+        fun add(name: String, lag: Float) = Walker(model(name, home, era), Tints.PLAIN, Roads.GAUGE, front, 0.36f, 8f + 12f * chance, isSmall = false, shuttle = rear, lag = lag + 0.135f).also { vehicles.add(it) }
+        val engine = add("engine", 0f)
+        if (era < 6) engines.add(engine)
+        for (i in 1..cars) add(if (chance < 0.5f) "car" else "truckload", 0.012f + i * CAR)
+    }
+
+    private fun runCarts(line: FloatArray, home: Town, era: Int, route: IntArray, first: Int, last: Int, ways: Ways) {
+        val count = line.size / 5
         // There on one side of the road and back on the other
-        val count = xs.size
         val way = FloatArray(count * 6)
-        val lane = if (isRail) 0f else 0.030f
-        for (i in 0 until count) {
-            val a = maxOf(0, i - 1)
-            val b = minOf(count - 1, i + 1)
-            val dx = xs[b] - xs[a]
-            val dz = zs[b] - zs[a]
-            val length = hypot(dx, dz).coerceAtLeast(0.0001f)
-            for (isBack in booleanArrayOf(false, true)) {
-                val side = if (isBack) -lane else lane
-                val x = xs[i] - dz / length * side
-                val z = zs[i] + dx / length * side
-                val at = (if (isBack) 2 * count - 1 - i else i) * 3
-                way[at] = x
-                way[at + 1] = field.surfaceHeight(tiles[i], grid.wrapNear(x, grid.x[tiles[i]]), z, sample) + 0.014f
-                way[at + 2] = z
-            }
+        for (i in 0 until count) for (isBack in booleanArrayOf(false, true)) {
+            val side = if (isBack) -LANE else LANE
+            val at = (if (isBack) 2 * count - 1 - i else i) * 3
+            way[at] = line[i * 5] - line[i * 5 + 4] * side
+            way[at + 1] = line[i * 5 + 1] + 0.010f
+            way[at + 2] = line[i * 5 + 2] + line[i * 5 + 3] * side
         }
-        val home = stops[route[0]]!!
-        val era = maxOf(home.era, stops[route.last()]!!.era)
         val half = lengthOf(way, 0, count)
-        // Not among the houses, and no train where there are no rails
-        fun gate(stop: Stop) = if (isRail && !stop.isRail) HexGrid3D.HALF_ROW else 0.62f
-        val fromGate = gate(home)
-        val toGate = gate(stops[route.last()]!!)
-        fun drive(name: String, start: Float, scale: Float, speed: Float, isSmall: Boolean): Walker {
-            val prefab = Prefabs[Works.MODELS.find(name, home.culture, era)!!]!!
-            val turnAround = lengthOf(way, count, count + 1)
-            val hidden = floatArrayOf(0f, fromGate, half - toGate, half + turnAround + toGate, 2 * half + turnAround - fromGate, 2 * half + 2 * turnAround + 1f)
-            return Walker(prefab, Tints.PLAIN, scale, way, speed, start, isSmall = isSmall, hidden = hidden).also { vehicles.add(it) }
-        }
-        val chance = Noise3D.hash(route[0], route.last(), 401)
-        if (isRail) {
-            // At first all are on their way, not all in town
-            val start = (0.15f + 0.22f * chance) * 2 * half
-            val engine = drive("engine", start, 1.35f, 0.34f, false)
-            if (era < 6) engines.add(engine)
-            for (i in 1..3) drive(if (chance < 0.5f) "car" else "truckload", start - 0.012f - i * 0.182f, 1.35f, 0.34f, false)
-        } else for (i in 0..minOf(2, route.size / 4)) drive("cart", (0.10f + 0.12f * chance + i * 0.29f) * 2 * half, 1.35f, if (era >= 5) 0.20f else 0.09f, true)
+        val turn = 2 * LANE
+        val whole = half + turn + lengthOf(way, count, 2 * count) + turn
+        // Not among the houses
+        fun gate(tile: Int) = if (ways.kind(tile) == WayKind.City) 0.27f else 0f
+        val from = gate(route[first])
+        val to = gate(route[last])
+        val hidden = ArrayList<Float>()
+        if (from > 0f) { hidden.add(-1f); hidden.add(from) }
+        if (to > 0f) { hidden.add(half - to); hidden.add(half + turn + to) }
+        if (from > 0f) { hidden.add(whole - turn - from); hidden.add(whole + 1f) }
+        val chance = Noise3D.hash(route[first], route[last], 402)
+        for (i in 0..minOf(2, (last - first) / 4)) vehicles.add(Walker(
+            model("cart", home, era), Tints.PLAIN, SCALE, way, if (era >= 5) 0.20f else 0.09f, (0.10f + 0.12f * chance + i * 0.29f) * whole, hidden = hidden.toFloatArray()
+        ))
     }
 
     private fun lengthOf(way: FloatArray, from: Int, to: Int): Float {
@@ -175,5 +199,9 @@ internal class Traffic(private val grid: HexGrid3D, private val field: TerrainFi
         private const val MOST = 90
         /** In tiles */
         private const val LONGEST = 14
+        private const val SCALE = 1.35f
+        /** From one car to the next */
+        private const val CAR = 0.216f
+        private const val LANE = 0.030f
     }
 }
