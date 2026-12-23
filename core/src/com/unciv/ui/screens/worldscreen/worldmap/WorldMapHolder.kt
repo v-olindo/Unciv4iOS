@@ -435,7 +435,7 @@ class WorldMapHolder(
                         if (selectedUnitView.isEscorting()) {
                             animateMovement(previousTileView, selectedUnitView.getOtherEscortUnit()!!, tileToMoveToView, pathToTileViews)
                         }
-                    }
+                    } else if (selectedUnitView.isAirUnit()) map3d?.animateMovement(selectedUnitView, previousTileView, listOf(selectedUnitView.getTile()))
 
                     if (selectedUnits.size > 1) { // We have more tiles to move
                         moveUnitToTargetTile(selectedUnits.subList(1, selectedUnits.size), targetTileView)
@@ -634,7 +634,7 @@ class WorldMapHolder(
     }
 
     private fun addTileOverlays(tileView: TileView, buttonDto: OverlayButtonData? = null) {
-        val table = Table().apply { defaults().pad(10f) }
+        val table = HudClearTable(worldScreen).apply { defaults().pad(10f) }
         if (buttonDto != null && worldScreen.canChangeState)
             table.add(buttonDto.createButton(this))
 

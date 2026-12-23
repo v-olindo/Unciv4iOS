@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.unit.presenter
 
+import com.unciv.ui.components.input.onRightClick
+import com.unciv.GUI
 import com.badlogic.gdx.utils.Align
 import com.unciv.logic.map.HexCoord
 import com.unciv.models.ruleset.unique.UniqueType
@@ -64,8 +66,8 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
             separator.isVisible = true
             nameLabelText = buildNameLabelText(unit)
             unitNameLabel.clearListeners()
-            unitNameLabel.onClick {
-                if (!worldScreen.canChangeState) return@onClick
+            fun rename() {
+                if (!worldScreen.canChangeState) return
                 UnitRenamePopup(
                     screen = worldScreen,
                     unit = unit.getUnit(),
@@ -75,6 +77,9 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
                     }
                 )
             }
+            // A finger that meant an arrow must not open the keyboard: hold the name to rename
+            if (GUI.isTouchPlatform) unitNameLabel.onRightClick { rename() }
+            else unitNameLabel.onClick { rename() }
 
             descriptionTable.clear()
             descriptionTable.defaults().pad(2f)

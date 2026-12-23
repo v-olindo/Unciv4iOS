@@ -269,3 +269,8 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `Nothing can be built on this tile yet`
 - `Espionage`
 - `Undo`
+- `Tapping 'Unit needs orders' goes to the next idle unit in the queue (as listed in Overview -> Units). After issuing an order to an unit, if 'Auto Unit Cycle' in Options -> Gameplay is enabled, you will automatically select the next idle unit.`
+- `If you don't want to move a unit this turn, tap 'Skip'.`
+- `If you don't want to be asked for orders at all, you can turn off Options -> Gameplay -> Check for idle units.`
+- `If you'd rather cycle through the units without marking them as done, you can change it in the Options -> Gameplay menu.`
+- `You can also cycle through the idle units using the left and right triangles on the unit panel in the lower left of the screen.`

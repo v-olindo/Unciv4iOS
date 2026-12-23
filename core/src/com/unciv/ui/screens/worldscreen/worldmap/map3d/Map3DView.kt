@@ -164,13 +164,18 @@ internal class Map3DView(
     private lateinit var cityLayer: LabelLayer
     /** Units grow a little when seen from afar, to stay recognisable */
     private var unitScale = 1f
+    /** So do explosions, shots and smoke, more than they do: these last only a moment, and a whole town burns behind its name */
+    private var effectScale = 1f
+    /** The view is on its way to somewhere else by itself */
+    private var isViewLeaving = false
     /** Extra actors attached to a tile, such as the "move here" button */
     private class Attached(val actor: Actor, val group: WorldTileGroup, var lastX: Float, var lastY: Float)
     private val attached = ArrayList<Attached>()
 
     private var figures: List<Figure> = emptyList()
     private lateinit var civView: CivView
-    private class March(val unitId: Int, val xs: FloatArray, val zs: FloatArray, val tiles: IntArray) {
+    private class March(val unitId: Int, val xs: FloatArray, val zs: FloatArray, val tiles: IntArray, val isFlight: Boolean) {
+        val length get() = Vector2.len(xs.last() - xs.first(), zs.last() - zs.first())
         var progress = 0f
         /** Distance until it stirs up the next cloud and leaves the next piece of track */
         var untilPuff = 0f
@@ -189,7 +194,7 @@ internal class Map3DView(
     private var blast: Blast3D? = null
     private var hadShadowMap = false
     /** Shows damage numbers at a place on the stage */
-    private var showDamage: (damage: Int, isOwnLoss: Boolean, stagePosition: Vector2) -> Actor? = { _, _, _ -> null }
+    private val damageNumbers = DamageNumbers()
 
     private var time = 0f
     private var lastActivityNanos = System.nanoTime()
@@ -238,6 +243,7 @@ internal class Map3DView(
             if (layer.group !== first.layerCityButton.parentMapLayer) layer.group.touchable = Touchable.disabled
             overlay.addActor(layer.group)
         }
+        overlay.addActor(damageNumbers)
         for (group in tileGroups) {
             group.layerCityButton.staysInPlace = true
             // Flags are renewed all the time, and those of units out of view are not placed. They must not turn up where the 2D map had them.
@@ -385,7 +391,7 @@ internal class Map3DView(
             if (civilian != null) add(civilian, -side * 2f)
             if (military != null) add(military, side)
             // A few of the aircraft based here. Their number is on the banner or the carrier's flag.
-            view.getVisibleUnits().filter { it.isAirUnit() }.take(MAX_AIRCRAFT_SHOWN).forEach { if (scene.models.find(it) != null) add(it, 0f) }
+            view.getVisibleUnits().filter { it.isAirUnit() }.sortedByDescending { plane -> marches.any { it.unitId == plane.id } }.take(MAX_AIRCRAFT_SHOWN).forEach { if (scene.models.find(it) != null) add(it, 0f) }
         }
         val fighters = ArrayList<Figure>()
         for (staged in listOfNotNull(fight) + stagedFights.map { it.fight })
@@ -409,9 +415,15 @@ internal class Map3DView(
         // Everyone is new right after loading a game
         val isFirstLook = scene.unitTiles.isEmpty()
         for (figure in figures) {
-            if (figure.isAircraft || isInFight(figure.unit.id)) continue
+            if (isInFight(figure.unit.id)) continue
             val lastSeen = scene.unitTiles.put(figure.unit.id, figure.tile)
             if (isFirstLook || lastSeen == figure.tile || marches.any { it.unitId == figure.unit.id }) continue
+            if (figure.isAircraft) {
+                // From one base to another, if both are in sight
+                val base = tileGroups[lastSeen ?: continue].tileView
+                if (civView.canSeeTile(base) && civView.canSeeTile(tileGroups[figure.tile].tileView)) march(figure.unit, base, listOf(tileGroups[figure.tile].tileView))
+                continue
+            }
             // Show only the end of the way that lies in view. How the unit got there is not ours to know.
             val way = (figure.unit.getMovementMemories().map { it.position.toHexCoord() } + figure.unit.getTile().position())
                 .map { tileMapView.getTile(it) }
@@ -444,6 +456,8 @@ internal class Map3DView(
     fun animateMovement(unit: ForeignMapUnitView, from: TileView, path: List<TileView>) {
         dropStagedFights()
         march(unit, from, path)
+        // Only some of those at a base are shown, those in the air always
+        if (unit.isAirUnit()) collectFigures()
     }
 
     private fun march(unit: ForeignMapUnitView, from: TileView, path: List<TileView>) {
@@ -452,7 +466,7 @@ internal class Map3DView(
         val xs = FloatArray(tiles.size)
         for (i in tiles.indices) xs[i] = if (i == 0) grid.x[tiles[0]] else grid.wrapNear(grid.x[tiles[i]], xs[i - 1])
         marches.removeAll { it.unitId == unit.id }
-        marches.add(March(unit.id, xs, FloatArray(tiles.size) { grid.z[tiles[it]] }, tiles))
+        marches.add(March(unit.id, xs, FloatArray(tiles.size) { grid.z[tiles[it]] }, tiles, unit.isAirUnit()))
         Gdx.graphics.requestRendering()
     }
 
@@ -468,7 +482,8 @@ internal class Map3DView(
             figure.heldFlag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)
             return figure
         }
-        fight = Fight3D(take(attacker), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth)
+        fight = Fight3D(take(attacker), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth,
+            isOwnCity = cityHealth != null && target.owningCity()?.owningCiv()?.getCiv() == civView.getCiv())
         // If the city falls it will be gone
         if (cityHealth != null) fight?.garrison = garrisonOf(grid.indexOf(target))
         holdCityHealth()
@@ -479,16 +494,14 @@ internal class Map3DView(
 
     fun cancelFight() = endFight()
 
-    /** @param showDamage Called when each blow lands */
-    fun showFight(outcome: Fight3D.Outcome, showDamage: (damage: Int, isOwnLoss: Boolean, stagePosition: Vector2) -> Actor?) {
+    fun showFight(outcome: Fight3D.Outcome) {
         val fight = fight ?: return
         // Taken prisoner or got away
         if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0) return endFight()
-        begin(fight, outcome, showDamage)
+        begin(fight, outcome)
     }
 
-    private fun begin(fight: Fight3D, outcome: Fight3D.Outcome, showDamage: (damage: Int, isOwnLoss: Boolean, stagePosition: Vector2) -> Actor?) {
-        this.showDamage = showDamage
+    private fun begin(fight: Fight3D, outcome: Fight3D.Outcome) {
         for (fighter in fight.fighters) marches.removeAll { it.unitId == fighter.unit.id }
 
         val way = fight.attacker?.let { wayToAttack(it, fight.attackFrom) } ?: intArrayOf(fight.attackFrom)
@@ -554,7 +567,7 @@ internal class Map3DView(
         val lastTiles = HashMap(scene.unitTiles)
         // What happened to the player comes before what others did to each other
         val shown = if (attacks.size <= MAX_STAGED) attacks else {
-            val own = attacks.filter { (it.defender?.civ ?: tiles[it.target].getOwner()) == civ }
+            val own = attacks.filter { it.defenderCiv == civ }
             val chosen = (own + (attacks - own.toSet())).take(MAX_STAGED).toSet()
             attacks.filter { it in chosen }
         }
@@ -577,7 +590,8 @@ internal class Map3DView(
             }
             val fight = Fight3D(
                 figureOf(attack.attacker, start, attack.attackerHealth), figureOf(attack.defender, target, attack.defenderHealth), from, target,
-                if (attack.defender == null) attack.defenderHealth else null, Fight3D.SPEED_OF_OTHERS
+                if (attack.defender == null) attack.defenderHealth else null, Fight3D.SPEED_OF_OTHERS,
+                isOwnCity = attack.defender == null && attack.defenderCiv == civ
             )
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
             stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }))
@@ -611,7 +625,7 @@ internal class Map3DView(
                 continue
             }
             fight = next.fight
-            begin(next.fight, next.outcome) { damage, isOwnLoss, position -> BattleTableHelpers.createDamageLabel3D(damage, isOwnLoss, mapHolder.stage, position) }
+            begin(next.fight, next.outcome)
             break
         }
         holdCityHealth()
@@ -718,7 +732,11 @@ internal class Map3DView(
         val outcome = fight.outcome ?: return true
         if (fight.hasFired && !fight.isFired) {
             fight.isFired = true
-            addMuzzleBlast(fight)
+            if (outcome.weapon == Weapon.Shell) fight.attacker?.let { addMuzzleBlast(it, fight.defender?.x ?: grid.x[fight.target], fight.defender?.z ?: grid.z[fight.target]) }
+        }
+        if (!fight.isAnswered && fight.isAnswering && fight.answerProgress(0f) >= 0f) {
+            fight.isAnswered = true
+            fight.attacker?.let { attacker -> fight.defender?.let { addMuzzleBlast(it, attacker.x, attacker.z) } }
         }
         if (fight.hasDefenderBeenHit && !fight.isDefenderHit) {
             fight.isDefenderHit = true
@@ -734,6 +752,7 @@ internal class Map3DView(
             fight.isAttackerHit = true
             if (outcome.attackerDies) fight.attacker?.let(::dropFlag) else fight.attacker?.let(::releaseFlag)
             if (!outcome.isRanged) addPowderSmoke(fight.defender, fight)
+            if (fight.isAnswering) fight.attacker?.let { hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
             announce(outcome.damageToAttacker, fight.attacker, fight.attackFrom)
         }
         return true
@@ -742,43 +761,23 @@ internal class Map3DView(
     /** Tells the damage over the unit or city that took it */
     private fun announce(damage: Int, figure: Figure?, tile: Int) {
         if (damage == 0) return
-        val weapon = fight?.outcome?.weapon
-        if (figure == null) {
-            // Above its banner, clear of the smoke
-            camera.project(grid.wrapNear(grid.x[tile], camera.targetX), scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
-            // Not behind the bar at the top of the screen
-            tmp2.y = min(tmp2.y + BANNER_HEIGHT * labelScale * cityLayer.ratio, camera.gdxCamera.viewportHeight * 0.82f)
-        } else {
-            val isBurst = figure !== fight?.attacker && (weapon == Weapon.Shell || weapon == Weapon.Bomb)
-            camera.project(figure.x, figure.y + (flagHeight(figure) + if (isBurst) 0.75f else 0.42f) * unitScale * figure.size, figure.z, tmp2)
-        }
-        val isOwn = if (figure != null) figure.unit.tryGetMapUnitView() != null else tileGroups[tile].tileView.owningCity()?.tryGetCityView() != null
-        val position = mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY))
-        val label = showDamage(damage, isOwn, position) ?: return
-        if (figure?.isAircraft == true) riding.add(Riding(label, figure, position))
-    }
-
-    /** A number that travels with an aircraft */
-    private class Riding(val label: Actor, val figure: Figure, var last: Vector2)
-    private val riding = ArrayList<Riding>()
-
-    private fun moveRiding() {
-        riding.removeAll { it.label.stage == null || fight?.attacker !== it.figure }
-        for (rider in riding) {
-            val figure = rider.figure
-            camera.project(figure.x, figure.y + (flagHeight(figure) + 0.42f) * unitScale * figure.size, figure.z, tmp2)
-            val position = mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY))
-            rider.label.moveBy(position.x - rider.last.x, position.y - rider.last.y)
-            rider.last = position
-        }
+        val fight = fight ?: return
+        val weapon = fight.outcome?.weapon
+        val isOwn = !civView.getCiv().isSpectator() && if (figure != null) figure.unit.civ().getCiv() == civView.getCiv() else
+            if (tile == fight.target) fight.isOwnCity else tileGroups[tile].tileView.owningCity()?.owningCiv()?.getCiv() == civView.getCiv()
+        // Above the banner of a city, clear of the smoke
+        if (figure == null) return damageNumbers.add(
+            damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
+        )
+        val isBurst = figure !== fight.attacker && (weapon == Weapon.Shell || weapon == Weapon.Bomb)
+        damageNumbers.add(damage, isOwn, figure.x, figure.y + (flagHeight(figure) + if (isBurst) 0.75f else 0.42f) * unitScale * figure.size, figure.z, lift = 0f)
     }
 
     private val hits = ArrayList<Effect>()
 
-    private fun addMuzzleBlast(fight: Fight3D) {
-        val shooter = fight.attacker ?: return
-        if (fight.outcome?.weapon != Weapon.Shell) return
-        val towards = Vector2(grid.wrapNear(grid.x[fight.target], shooter.x) - shooter.x, grid.z[fight.target] - shooter.z).nor()
+    /** Fire and smoke at the mouths of big guns */
+    private fun addMuzzleBlast(shooter: Figure, toX: Float, toZ: Float) {
+        val towards = Vector2(grid.wrapNear(toX, shooter.x) - shooter.x, toZ - shooter.z).nor()
         val scale = unitScale * shooter.size
         // A ship shows her side and fires fore and aft, a gun on land from its front
         val isShip = shooter.unit.getBaseUnit().isWaterUnit
@@ -796,7 +795,8 @@ internal class Map3DView(
         if (outcome.damageToDefender == 0 || outcome.weapon == Weapon.Blade || fight.cityHealth == null && outcome.weapon != Weapon.Shell && outcome.weapon != Weapon.Bomb) return
         val x = fight.defender?.x ?: grid.wrapNear(grid.x[fight.target], camera.targetX)
         val z = fight.defender?.z ?: grid.z[fight.target]
-        hits.add(Hit(outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null))
+        hits.add(Hit(outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null, isAtSea = fight.cityHealth == null && scene.field.isWater(fight.target),
+            clearHeight = if (fight.cityHealth != null) heightOfBanner(fight.target) else 0f))
     }
 
     /** Not behind a window, unless it is the card for which the camera goes there */
@@ -878,7 +878,7 @@ internal class Map3DView(
         updateCamera()
         celebrate()
         val isMarching = advanceMarches(delta)
-        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or advanceCheers(delta)
+        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceCheers(delta)
         val isRingGrowing = advanceRing(delta)
         placeFigures()
         val isTurning = steerFigures(delta)
@@ -893,7 +893,7 @@ internal class Map3DView(
         updateTileColors()
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
-        moveRiding()
+        damageNumbers.place(camera, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY, worldScreen.topBar.y - mapHolder.y, 1f / labelScale) { grid.wrapNear(it, camera.targetX) }
 
         val start = System.nanoTime()
         batch.end()
@@ -1089,6 +1089,8 @@ internal class Map3DView(
         val scrollX = mapHolder.visualScrollX
         val scrollY = mapHolder.visualScrollY
         val zoom = mapHolder.scaleX
+        // With a finger on it or just after a flick it is the player who moves the map and sees where things go
+        isViewLeaving = (scrollX != lastScrollX || scrollY != lastScrollY) && zoom == lastZoom && !Gdx.input.isTouched && !mapHolder.isFlinging
         isCameraMoving = scrollX != lastScrollX || scrollY != lastScrollY || zoom != lastZoom
         if (isCameraMoving || Gdx.input.isTouched) {
             lastScrollX = scrollX
@@ -1107,6 +1109,7 @@ internal class Map3DView(
         val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(if (zoom < 1f) -0.35f else -0.65f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
+            effectScale = (EFFECTS_IN_SCALE_ZOOM / zoom.coerceAtLeast(0.3f)).pow(0.7f).coerceIn(1f, MAX_EFFECT_SCALE)
             areSpritesStale = true
         }
         closeUp?.let {
@@ -1214,7 +1217,7 @@ internal class Map3DView(
         }
         fight.place()
         // Away from the city it can be seen better, and has nothing to be measured against
-        fight.attacker?.takeIf { it.isAircraft && it.isInCity }?.let { it.size = mix(PATROL_SIZE, 1f, fight.approach) }
+        fight.attacker?.takeIf { it.isAircraft && it.isInCity }?.let { it.size = mix(PATROL_SIZE, effectScale.pow(0.5f), fight.approach) }
         for (fighter in fight.fighters) {
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
@@ -1245,16 +1248,59 @@ internal class Map3DView(
         // Around the name of the city, which would hide them: wide enough to pass beside it, high enough to pass above it
         val radius = 1.75f + (figure.unit.id % 3) * 0.18f
         val depth = radius * 0.74f
-        figure.x = grid.wrapNear(grid.x[figure.tile], camera.targetX) + MathUtils.cos(angle) * radius
-        figure.z = grid.z[figure.tile] + MathUtils.sin(angle) * depth
+        val aroundX = MathUtils.cos(angle) * radius
+        val aroundZ = MathUtils.sin(angle) * depth
+        figure.x = grid.wrapNear(grid.x[figure.tile], camera.targetX) + aroundX
+        figure.z = grid.z[figure.tile] + aroundZ
         // Clear of roofs, trees and hills
         figure.y = scene.groundHeight(figure.tile, sample) + PATROL_HEIGHT
         figure.clip = "idle"
         // Along the circle
         figure.heading = MathUtils.atan2(-MathUtils.sin(angle) * radius, MathUtils.cos(angle) * depth) * MathUtils.radiansToDegrees
         figure.formation = ALONE
+        marches.firstOrNull { it.unitId == figure.unit.id && it.isFlight }?.let { flight ->
+            // From its place in the circle around the old base to that around the new one
+            val t = flight.progress.coerceIn(0f, 1f)
+            val covered = smoothStep(0f, 1f, t)
+            figure.x = grid.wrapNear(mix(flight.xs.first(), flight.xs.last(), covered) + aroundX, camera.targetX)
+            figure.z = mix(flight.zs.first(), flight.zs.last(), covered) + aroundZ
+            figure.y = mix(scene.groundHeight(flight.tiles.first(), sample), scene.groundHeight(flight.tiles.last(), sample), covered) + PATROL_HEIGHT
+            figure.clip = "walk"
+            figure.heading = MathUtils.atan2(flight.xs.last() - flight.xs.first(), flight.zs.last() - flight.zs.first()) * MathUtils.radiansToDegrees
+            // Large while it is under way, to be followed
+            val isUnderWay = smoothStep(0f, 0.2f, t) * smoothStep(1f, 0.8f, t)
+            figure.size = mix(if (figure.isInCity) PATROL_SIZE else 1f, 1.1f * effectScale.pow(0.5f), isUnderWay)
+        } ?: run { figure.size = if (figure.isInCity) PATROL_SIZE else 1f }
         // Its shadow moves with it
         if (camera.isVisible(figure.x, figure.z, 1f)) areSpritesStale = true
+    }
+
+    /** White vapour behind aircraft on their way to another base, or their camouflage would do its work */
+    private fun addVapour() {
+        for (flight in marches) {
+            if (!flight.isFlight) continue
+            val figure = figures.firstOrNull { it.unit.id == flight.unitId } ?: continue
+            val wayX = flight.xs.last() - flight.xs.first()
+            val wayZ = flight.zs.last() - flight.zs.first()
+            val far = flight.length.coerceAtLeast(0.1f)
+            val t = flight.progress.coerceIn(0f, 1f)
+            val now = smoothStep(0f, 1f, t)
+            val strength = smoothStep(0f, 0.15f, t) * smoothStep(1f, 0.85f, t)
+            val steps = if (isEconomy) 14 else 32
+            for (i in 1..steps) {
+                val back = 0.10f + 0.09f * i // world units behind the wings
+                if (back > now * far) break
+                val share = i / steps.toFloat()
+                val wide = (0.09f + 0.13f * share) * effectScale
+                for (side in -1..1 step 2) {
+                    val aside = side * 0.17f * figure.size * unitScale
+                    scene.sprites.add(
+                        scene.softSpot, figure.x - (wayX * back + wayZ * aside) / far, figure.y + 0.60f * figure.size * unitScale, figure.z - (wayZ * back - wayX * aside) / far,
+                        wide, wide, 0f, 0f, 0.4f, tone.set(1f, 1f, 1f, 0.75f * strength * (1f - share))
+                    )
+                }
+            }
+        }
     }
 
     private fun placeFigure(figure: Figure) {
@@ -1319,7 +1365,7 @@ internal class Map3DView(
         if (marches.isEmpty()) return false
         for (march in marches) {
             val legs = march.tiles.size - 1
-            march.progress += delta / min(SECONDS_PER_TILE, MAX_MARCH_SECONDS / legs)
+            march.progress += delta / if (march.isFlight) (march.length * 0.28f).coerceIn(2.2f, 4f) else min(SECONDS_PER_TILE, MAX_MARCH_SECONDS / legs)
             stirUp(march)
         }
         // The frame after the last step still counts, to draw everyone at rest
@@ -1437,7 +1483,8 @@ internal class Map3DView(
             addTraces()
             addRingAndPath()
         }
-        for (hit in hits) hit.draw(sprites, scene.shadows, scene.softSpot, scene.puff, isEconomical)
+        addVapour()
+        for (hit in hits) hit.draw(sprites, scene.shadows, scene.softSpot, scene.puff, isEconomical, effectScale)
         blast?.draw(sprites, scene.shadows, scene.softSpot, isEconomical)
         scene.arrows.finish()
         scene.shadows.finish()
@@ -1814,6 +1861,15 @@ internal class Map3DView(
     private var isSmokeInSight = false
 
     /** A badly hurt city smokes and burns until it has recovered. That asks for no frames of its own: it moves with the waves, and stops with them when the player has been idle for a while. */
+    /** From the ground up to where something can be seen above the name of a city, in world units. More when looking from afar, as names do not get smaller. */
+    private fun heightOfBanner(tile: Int): Float {
+        val ground = scene.groundHeight(tile, sample)
+        val x = grid.wrapNear(grid.x[tile], camera.targetX)
+        val low = camera.project(x, ground, grid.z[tile], tmp2).y
+        val perUnit = (camera.project(x, ground + 1f, grid.z[tile], tmp2).y - low).coerceAtLeast(1f)
+        return (ROOF_HEIGHT + BANNER_HEIGHT * labelScale * cityLayer.ratio / perUnit).coerceAtMost(MAX_SMOKE_HEIGHT)
+    }
+
     private fun addCitySmoke(isEconomical: Boolean) {
         isSmokeInSight = false
         for (i in tileGroups.indices) {
@@ -1826,8 +1882,78 @@ internal class Map3DView(
             if (damage < SMOKE_FROM_DAMAGE) continue
             // In Economy quality the plume stands still, like the people
             if (!isEconomical) isSmokeInSight = true
-            Hit.smolder(scene.sprites, scene.softSpot, scene.puff, x, scene.groundHeight(i, sample), grid.z[i], if (isEconomical) 0f else time, damage, i, isEconomical, burnt = scene.burntHousesAt(i))
+            Hit.smolder(scene.sprites, scene.softSpot, scene.puff, x, scene.groundHeight(i, sample), grid.z[i], if (isEconomical) 0f else time, damage, i, isEconomical, effectScale,
+                height = max(1.25f * effectScale, heightOfBanner(i) + 2.1f), burnt = scene.burntHousesAt(i))
+            // Soot on the town and its fields, and the glow of its fires, which are seen past its name
+            val soot = smoothStep(SMOKE_FROM_DAMAGE, 0.9f, damage)
+            scene.shadows.addFlat(scene.softSpot, x, scene.groundHeight(i, sample) + 0.03f, grid.z[i], 2.9f, 2.6f, tone.set(0.05f, 0.04f, 0.03f, 0.25f + 0.40f * soot))
         }
+    }
+
+    /**
+     *  What is in the air between two sides.
+     *  @param shooter `null` for a city
+     *  @param progress How much of its way a shot has covered that was fired so many seconds after the first
+     */
+    private fun addVolley(shooter: Figure?, from: Int, toX: Float, toY: Float, toZ: Float, weapon: Weapon, isGunpowder: Boolean, progress: (Float) -> Float) {
+        val fromX = shooter?.let { grid.wrapNear(it.x, toX) } ?: grid.wrapNear(grid.x[from], toX)
+        val fromZ = shooter?.z ?: grid.z[from]
+        val fromY = (shooter?.y ?: scene.groundHeight(from, sample)) + 0.55f
+        val slots = shooter?.formation?.ifEmpty { null } ?: VOLLEY
+        val far = Vector2.len(toX - fromX, toZ - fromZ).coerceAtLeast(0.1f)
+        val aheadX = (toX - fromX) / far
+        val aheadZ = (toZ - fromZ) / far
+        // One gun with its crew fires bursts, unless it is a shell
+        val isShell = weapon == Weapon.Shell
+        val isSalvo = isShell && shooter?.unit?.getBaseUnit()?.isWaterUnit == true
+        val shots = if (isSalvo) 3 else if (slots.size == 1 && weapon == Weapon.Bullet) BURST_SHOTS else 1
+        val isBurst = shots == BURST_SHOTS
+        // Big guns on land fire over what is in between, ships and tanks straight at it
+        val isLobbed = isShell && (shooter == null || shooter.unit.getBaseUnit().isRanged() && !isSalvo)
+        val startY = if (isBurst && shooter != null) shooter.y + 0.40f * unitScale else fromY
+        for (slot in slots) for (shot in 0 until shots) {
+            val t = progress(shot * if (isSalvo) SALVO_SECONDS else BURST_SECONDS)
+            if (isBurst && t > 0f && t < 0.9f) {
+                // Flickers at the muzzle
+                val size = (0.26f + 0.10f * (shot % 2)) * unitScale * effectScale
+                scene.sprites.add(
+                    scene.softSpot, fromX + aheadX * 0.62f * unitScale, startY, fromZ + aheadZ * 0.62f * unitScale,
+                    size, size, 0f, 0f, 1.8f, tone.set(1f, 0.85f, 0.45f, 0.95f)
+                )
+            }
+            if (t <= 0f || t >= 1f && !isShell) continue
+            val startX = fromX + slot.x * unitScale
+            val startZ = fromZ + slot.z * unitScale
+            val endX = toX + slot.x * 0.5f + if (shots > 1) (shot % 3 - 1) * (if (isSalvo) 0.34f else 0.16f) else 0f
+            val endZ = toZ + slot.z * 0.5f
+            if (isShell) addShell(startX, startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.75f else 1f, rise = if (isLobbed) SHELL_RISE else 0.12f)
+            else scene.arrows.addShot(
+                startX, startY, startZ, endX, toY + 0.4f, endZ,
+                t, if (isGunpowder) 0.05f else 0.35f, if (isGunpowder) TRACER else ARROW_SHAFT, effectScale
+            )
+        }
+    }
+
+    /** A dark body with the glow of its base and the smoke it leaves behind, which stays in the air for a moment after it has struck */
+    private fun addShell(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, far: Float, t: Float, share: Float, rise: Float) {
+        if (t > 1f + SHELL_TRAIL) return
+        val size = effectScale * share
+        fun put(region: TextureRegion, at: Float, width: Float, towardsEye: Float, color: Color) = scene.sprites.add(
+            region, mix(x0, x1, at), mix(y0, y1, at) + rise * far * at * (1 - at), mix(z0, z1, at), width, width, 0f, 0f, towardsEye, color
+        )
+        val puffs = if (isEconomy) 8 else 16
+        for (i in 1..puffs) {
+            val age = i / puffs.toFloat()
+            val at = t - SHELL_TRAIL * age
+            if (at <= 0f) break
+            if (at > 1f) continue
+            put(scene.puff, at, (0.15f + 0.24f * age) * size, 1f, tone.set(1f, 0.99f, 0.97f, 0.95f * (1 - age * age)))
+        }
+        if (t >= 1f) return
+        val length = 0.13f * size / far // from one part of it to the next
+        put(scene.softSpot, t - length * 1.6f, 0.62f * size, 1.4f, tone.set(1f, 0.62f, 0.20f, 1f))
+        put(scene.softSpot, t - length * 1.6f, 0.34f * size, 1.5f, tone.set(1f, 0.95f, 0.75f, 1f))
+        for (i in -1..1) if (t + i * length in 0f..1f) put(scene.softSpot, t + i * length, (if (i == 1) 0.16f else 0.22f) * size, 1.7f, tone.set(0.10f, 0.09f, 0.09f, 1f))
     }
 
     private fun addShotAndDust(fight: Fight3D) {
@@ -1835,47 +1961,11 @@ internal class Map3DView(
         val toX = grid.wrapNear(fight.defender?.x ?: grid.x[fight.target], camera.targetX)
         val toZ = fight.defender?.z ?: grid.z[fight.target]
         val toY = groundAt(fight.target, toX, toZ)
-        if (outcome.isRanged && !fight.isAirRaid && fight.shotProgress > 0f && fight.shotProgress < 12f) {
-            val shooter = fight.attacker
-            val fromX = shooter?.x ?: grid.wrapNear(grid.x[fight.attackFrom], toX)
-            val fromZ = shooter?.z ?: grid.z[fight.attackFrom]
-            val fromY = (shooter?.y ?: scene.groundHeight(fight.attackFrom, sample)) + 0.55f
-            val slots = shooter?.formation?.ifEmpty { null } ?: VOLLEY
-            // One gun with its crew fires bursts, unless it is a shell
-            val isShell = outcome.weapon == Weapon.Shell
-            val isSalvo = isShell && shooter?.unit?.getBaseUnit()?.isWaterUnit == true
-            val shots = if (isSalvo) 3 else if (slots.size == 1 && outcome.weapon == Weapon.Bullet) BURST_SHOTS else 1
-            val isBurst = shots == BURST_SHOTS
-            val startY = if (isBurst && shooter != null) shooter.y + 0.40f * unitScale else fromY
-            for (slot in slots) for (shot in 0 until shots) {
-                val progress = fight.shotProgress(shot * if (isSalvo) SALVO_SECONDS else BURST_SECONDS)
-                if (isBurst && progress > 0f && progress < 0.9f) {
-                    // Flickers at the muzzle
-                    val far = Vector2.len(toX - fromX, toZ - fromZ).coerceAtLeast(0.1f)
-                    val size = (0.26f + 0.10f * (shot % 2)) * unitScale
-                    scene.sprites.add(
-                        scene.softSpot, fromX + (toX - fromX) / far * 0.62f * unitScale, startY, fromZ + (toZ - fromZ) / far * 0.62f * unitScale,
-                        size, size, 0f, 0f, 1.8f, tone.set(1f, 0.85f, 0.45f, 0.95f)
-                    )
-                }
-                if (progress <= 0f || progress >= 1f) continue
-                val endX = toX + slot.x * 0.5f + if (shots > 1) (shot % 3 - 1) * (if (isSalvo) 0.34f else 0.16f) else 0f
-                val endZ = toZ + slot.z * 0.5f
-                scene.arrows.addShot(
-                    fromX + slot.x * unitScale, startY, fromZ + slot.z * unitScale, endX, toY + 0.4f, endZ,
-                    progress, if (isShell) SHELL_RISE else if (outcome.isGunpowder) 0.05f else 0.35f, if (outcome.isGunpowder) TRACER else ARROW_SHAFT
-                )
-                if (isShell) for (i in 1..10) {
-                    val past = progress - i * 0.035f
-                    if (past <= 0f) break
-                    val far = Vector2.len(toX - fromX, toZ - fromZ)
-                    scene.sprites.add(
-                        scene.puff, mix(fromX + slot.x * unitScale, endX, past), mix(fromY, toY + 0.4f, past) + SHELL_RISE * far * past * (1 - past), mix(fromZ + slot.z * unitScale, endZ, past),
-                        0.10f + 0.022f * i, 0.10f + 0.022f * i, 0f, 0f, 1f, tone.set(0.92f, 0.91f, 0.88f, 0.75f - 0.07f * i)
-                    )
-                }
-            }
-        }
+        if (fight.isShooting && fight.shotProgress > 0f && fight.shotProgress < 12f)
+            addVolley(fight.attacker, fight.attackFrom, toX, toY, toZ, outcome.weapon, outcome.isGunpowder, fight::shotProgress)
+        val attacker = fight.attacker
+        if (attacker != null && fight.isAnswering && fight.answerProgress(0f) in 0f..3f)
+            addVolley(fight.defender, fight.target, grid.wrapNear(attacker.x, toX), attacker.y, attacker.z, outcome.answer, true, fight::answerProgress)
         // Dust where the blow lands
         val since = fight.time - fight.impact
         if (since < 0f || since > DUST_SECONDS || outcome.damageToDefender == 0) return
@@ -2380,11 +2470,17 @@ internal class Map3DView(
         /** Compared with what would be right for people of this size: they have to be seen */
         private const val CAMP_SIZE = 1.55f
         private const val WORKS_SIZE = 1.6f
-        private const val SMOKE_FROM_DAMAGE = 0.35f
+        private const val SMOKE_FROM_DAMAGE = 0.25f
+        private const val SHELL_RISE = 1.1f
+        /** Of a shell's way, how much of it is marked by smoke */
+        private const val SHELL_TRAIL = 0.75f
+        /** From here on inwards explosions and smoke are in proportion to the towns and units */
+        private const val EFFECTS_IN_SCALE_ZOOM = 3.2f
+        private const val MAX_SMOKE_HEIGHT = 4.5f
+        private const val MAX_EFFECT_SCALE = 2.1f
         private const val LIFE_FROM_ZOOM = 0.80f
         /** Of the tiles that join a city in one turn */
         private const val MOST_CLAIMS = 6
-        private const val SHELL_RISE = 0.45f
         /** Between the guns of a ship */
         private const val SALVO_SECONDS = 0.07f
         /** Of a machine gun */

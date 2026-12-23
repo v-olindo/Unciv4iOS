@@ -23,12 +23,14 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.PerformanceReport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Trace
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Weapon
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.WorkBeat
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.sin
@@ -249,6 +251,28 @@ class Map3DTests {
         assertTrue(playFight(outcome(isRanged = true)).first > 0.2f)
         // First it has to get there
         assertTrue(playFight(outcome(), way = 3).first > playFight(outcome()).first + 0.5f)
+    }
+
+    @Test
+    fun `big guns are seen to fire before anything is hit, and swords are not`() {
+        fun outcome(weapon: Weapon, answer: Weapon) = Fight3D.Outcome(
+            10, 10, attackerDies = false, defenderDies = false, isRanged = false, advances = false, isGunpowder = true, weapon = weapon, answer = answer
+        )
+        val duel = Fight3D(null, null, 0, 1)
+        duel.begin(outcome(Weapon.Shell, Weapon.Shell), floatArrayOf(0f), floatArrayOf(0f), 1.5f, 0f)
+        var hasFired = false
+        var hasAnswered = false
+        do {
+            if (duel.hasDefenderBeenHit && !hasFired) fail("Hit by a shot that nobody saw")
+            if (duel.hasAttackerBeenHit && !hasAnswered) fail("Answered by a shot that nobody saw")
+            if (duel.hasFired && duel.shotProgress in 0.2f..0.8f) hasFired = true
+            if (duel.isAnswering && duel.answerProgress(0f) in 0.2f..0.8f) hasAnswered = true
+        } while (duel.advance(0.02f))
+        assertTrue(hasFired && hasAnswered)
+
+        val brawl = Fight3D(null, null, 0, 1)
+        brawl.begin(outcome(Weapon.Blade, Weapon.Blade), floatArrayOf(0f), floatArrayOf(0f), 1.5f, 0f)
+        do assertTrue(!brawl.isShooting && !brawl.isAnswering) while (brawl.advance(0.05f))
     }
 
     @Test

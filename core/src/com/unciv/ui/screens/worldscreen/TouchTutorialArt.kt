@@ -27,9 +27,8 @@ object TouchTutorialArt {
             )
             "Tutorials/Open the options table" -> listOf("Options".toTextButton())
             "Tutorials/See your stats breakdown" -> listOf("Overview".toTextButton(), "Stats".toTextButton())
-            "Tutorials/Pick technology" -> emptyList() // shows a "Pick a tech!" button, which touch devices don't have
-            "Tutorials/Enter city screen" -> emptyList() // shows the banner moving, which it doesn't on touch
-            else -> return null
+            // The rest are screenshots of the old 2D map with its desktop controls, the text says it all
+            else -> if (extraImage.startsWith("Tutorials/")) emptyList() else return null
         }
         return Table().apply {
             defaults().pad(3f)

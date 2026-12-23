@@ -18,6 +18,8 @@ class AttackLog {
         val attacker: MapUnit? = (attacker as? MapUnitCombatant)?.unit
         /** `null` for a city. May have been destroyed by now. */
         val defender: MapUnit? = (defender as? MapUnitCombatant)?.unit
+        /** Of a city, whoever it belonged to before the attack */
+        val defenderCiv: Civilization = defender.getCivInfo()
         val from: HexCoord = attacker.getTile().position
         val target: HexCoord = defender.getTile().position
         val attackerHealth = attacker.getHealth()

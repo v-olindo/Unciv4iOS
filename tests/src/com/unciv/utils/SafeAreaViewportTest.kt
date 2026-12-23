@@ -143,7 +143,7 @@ class SafeAreaViewportTest {
     @Test fun settingsKeepAndroidPreferenceIndependentAndRoundTripIosChoices() {
         val old = json().fromJson(GameSettings::class.java, "{androidCutout:true}")
         assertTrue(old.androidCutout)
-        assertFalse(old.iosUseDisplayCutout)
+        assertTrue(old.iosUseDisplayCutout) // The map is drawn under the safe areas unless turned off
         assertEquals(ScreenOrientation.Landscape, old.displayOrientation)
         for (orientation in ScreenOrientation.entries) {
             old.displayOrientation = orientation
@@ -153,5 +153,7 @@ class SafeAreaViewportTest {
             assertTrue(restored.iosUseDisplayCutout)
             assertTrue(restored.androidCutout)
         }
+        old.iosUseDisplayCutout = false
+        assertFalse(json().fromJson(GameSettings::class.java, json().toJson(old)).iosUseDisplayCutout)
     }
 }

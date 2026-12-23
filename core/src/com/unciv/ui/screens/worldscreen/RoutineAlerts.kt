@@ -194,7 +194,8 @@ class AlertToast private constructor(private val messages: List<String>) : Table
                 toast.add(label).width(textWidth).pad(3f).row()
             }
             toast.pack()
-            toast.setPosition((stage.width - toast.width) / 2, worldScreen.getToastTop() - toast.height)
+            val position = worldScreen.getToastPosition(toast.width, toast.height)
+            toast.setPosition(position.x, position.y)
             stage.addActor(toast)
             worldScreen.shouldUpdate = true // notification texts make room
         }

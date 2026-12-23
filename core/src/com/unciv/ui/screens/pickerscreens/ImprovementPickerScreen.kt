@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
@@ -364,7 +365,9 @@ class ImprovementPickerScreen(
     }
 
     private fun getExplanationActor(improvement: TileImprovement, report: ProblemReport): Actor? {
-        fun getPickNowButton(action: ()->Unit) = "Pick now!".toTextButton(SmallButtonStyle()).onClick(action)
+        fun getPickNowButton(action: ()->Unit) =
+            // The small style is about 27pt high, a phone needs the full one
+            (if (Display.isPhoneSized()) "Pick now!".toTextButton() else "Pick now!".toTextButton(SmallButtonStyle())).onClick(action)
             // Formerly: "Pick now!".toLabel().onClick(action), with later fillY() to make it easier to hit (#3989)
 
         if (report.isEmpty()) return when {
