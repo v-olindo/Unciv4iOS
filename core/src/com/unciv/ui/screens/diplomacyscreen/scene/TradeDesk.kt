@@ -354,8 +354,8 @@ class TradeDesk(private val scene: DiplomacyScene, private val other: Civilizati
         /** A bar with the point from which they agree in its middle, and the same in words */
         fun getMoodTable(mood: DealMood, style: PanelStyle, width: Float): Table {
             val color = when {
+                mood.opinion == DealOpinion.AlmostThere || mood.opinion == DealOpinion.BarelyAccepts -> style.accent
                 mood.opinion.isAccepted -> style.good
-                mood.opinion == DealOpinion.AlmostThere -> style.accent
                 else -> style.bad
             }
             val table = Table()

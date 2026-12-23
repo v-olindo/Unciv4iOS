@@ -25,7 +25,7 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.lens.LensBar
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 
-class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
+class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
     private companion object {
         /** 44pt in total, mostly outside the minimap */
         const val RESIZE_OUTSIDE = 48f
@@ -41,6 +41,9 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
 
     /** Lens chips, shown to the left of the minimap */
     internal val lensBar = LensBar(worldScreen)
+
+    /** The chips fade in and answer the finger */
+    override val animated: Actor get() = lensBar
 
     /** Whether the holder goes above the turn button, see [LensBar.isRaised] */
     fun isLensBarRaised() = lensBar.isRaised()
@@ -174,7 +177,6 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : Table() {
 
     // For debugging purposes
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
-    override fun act(delta: Float){} // No actions
 
     /**
      *  On touch, the resize corner: a 44pt square around the handle, mostly outside the minimap,
