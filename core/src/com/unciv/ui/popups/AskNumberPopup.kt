@@ -72,6 +72,7 @@ class AskNumberPopup(
                     onClick {
                         val value = nameField.intValue ?: return@onClick
                         nameField.intValue = clampInBounds(value + delta)
+                        nameField.cursorPosition = nameField.text.length  // setting the text moves it to the front
                     }
                 }
             ).minSize(PanelStyle.minTouchSize).pad(5f)

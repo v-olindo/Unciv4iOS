@@ -181,6 +181,25 @@ Screenshots: `screenshots/ipad/`.
 - Arrows on the tab row while there are more tabs to a side (`SidewaysHint`, shared with the new-game screen).
 - Slider values have their own room above the knob.
 
+## Playtest 6 (iPhone)
+
+Screenshots: `screenshots/playtest6/`.
+
+| Finding | Cause and fix |
+|---|---|
+| Options tabs lit without opening, two lit at once | themed tab buttons kept the default hover image, which a drag leaves on; none on phones now (`ThemeStyles.setBackground`) |
+| Tab arrows did nothing and covered names | they are buttons now, in strips of their own, hidden at their end (`SidewaysHint`) |
+| Slider +/- about 13pt, values over the knob | on phones the buttons and the track are 72 units high; the value sits above the knob |
+| Lens chips covered "More" | the lens bar was sized before the action bar was updated |
+| Tutorial button unlabelled and off its row | a labelled chip on the chip row |
+| "1 turns to ..." | singular strings |
+| Gold amount blank after "+5" | the themed cursor was wide enough to cover a single digit, and sat in front of it. The value was right: "+5" stops at their maximum |
+
+Measured touch areas (portrait / landscape): slider +/- 47x47 / 51x51pt, tab arrows 47x64 / 51x69pt.
+
+Not changed: notification icons can cover a city banner near the right edge. Banners belong to the map and move
+with it, so panning clears them.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

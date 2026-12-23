@@ -1,5 +1,6 @@
 package com.unciv.ui.components.widgets
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
@@ -78,7 +79,10 @@ class UncivSlider (
         const val padding = 5f                  // padding around the Slider, doubled between it and +/- buttons
         const val hideDelay = 3f                // delay in s to hide tooltip
         const val tipAnimationDuration = 0.2f   // tip show/hide duration in s
+        private const val touchSize = 72f       // 44pt on a landscape phone
     }
+
+    private val isVertical = vertical
 
     // component widgets
     private val slider = Slider(min, max, step, vertical, BaseScreen.skin)
@@ -159,26 +163,22 @@ class UncivSlider (
             minusButton = "-".toLabel(Color.WHITE, plusMinusFontSize)
                 .apply { setAlignment(Align.center) }
                 .surroundWithCircle(plusMinusCircleSize, true, BaseScreen.skin.getColor("color"))
-            minusButton.onClick {
-                addToValue(-stepSize)
-            }
-            add(minusButton).apply {
+            add(touchable(minusButton) { addToValue(-stepSize) }).apply {
                 if (vertical) padBottom(padding) else padLeft(padding)
             }
             if (vertical) row()
         } else minusButton = null
 
-        add(slider).pad(padding).fillY().growX()
+        val sliderCell = add(slider).pad(padding).fillY().growX()
+        // The track takes the drag, so it has to be a touch target too
+        if (isTouchSized) sliderCell.height(touchSize)
 
         if (plusMinus) {
             if (vertical) row()
             plusButton = "+".toLabel(Color.WHITE, plusMinusFontSize)
                 .apply { setAlignment(Align.center) }
                 .surroundWithCircle(plusMinusCircleSize, true, BaseScreen.skin.getColor("color"))
-            plusButton.onClick {
-                addToValue(stepSize)
-            }
-            add(plusButton).apply {
+            add(touchable(plusButton) { addToValue(stepSize) }).apply {
                 if (vertical) padTop(padding) else padRight(padding)
             }
         } else plusButton = null
@@ -203,6 +203,25 @@ class UncivSlider (
             }
         })
     }
+
+    /** On phones a small round [button] sits in the middle of a 44pt square that takes the tap */
+    private fun touchable(button: IconCircleGroup, action: () -> Unit): Actor {
+        if (!isTouchSized) {
+            button.onClick(action)
+            return button
+        }
+        val target = Container(button).size(plusMinusCircleSize)
+        target.touchable = Touchable.enabled
+        target.setSize(touchSize, touchSize)
+        target.onClick(action)
+        return object : Container<Actor>(target) {
+            override fun getPrefWidth() = touchSize
+            override fun getPrefHeight() = touchSize
+            override fun getMinWidth() = touchSize
+        }.fill()
+    }
+
+    private val isTouchSized get() = Display.isPhoneSized() && !isVertical
 
     // Helper for plus/minus button onClick, non-trivial only if setSnapToValues is used
     private fun addToValue(delta: Float) {
@@ -255,10 +274,13 @@ class UncivSlider (
 
     private fun setPlusMinusEnabled() {
         val enableMinus = slider.value > slider.minValue && !isDisabled
-        minusButton?.touchable = if(enableMinus) Touchable.enabled else Touchable.disabled
+        // The square around the button takes the tap where there is one
+        (if (isTouchSized) minusButton?.parent else minusButton)?.touchable =
+            if (enableMinus) Touchable.enabled else Touchable.disabled
         minusButton?.apply {circle.color.a = if(enableMinus) 1f else 0.5f}
         val enablePlus = slider.value < slider.maxValue && !isDisabled
-        plusButton?.touchable = if(enablePlus) Touchable.enabled else Touchable.disabled
+        (if (isTouchSized) plusButton?.parent else plusButton)?.touchable =
+            if (enablePlus) Touchable.enabled else Touchable.disabled
         plusButton?.apply {circle.color.a = if(enablePlus) 1f else 0.5f}
     }
 
@@ -312,8 +334,10 @@ class UncivSlider (
         tipContainer.pack()
         if (needsLayout()) pack()
         val pos = slider.localToParentCoordinates(Vector2(slider.width / 2, slider.height))
+        // In a tall touch target the track is in the middle: put the value just above the knob
+        if (isTouchSized) pos.y -= slider.height / 2 - 18f
         // A finger-sized knob reaches above the slider, keep the value clear of it
-        if (GUI.isTouchPlatform) pos.y += 12f
+        else if (GUI.isTouchPlatform) pos.y += 12f
         tipContainer.run {
             setOrigin(Align.bottom)
             setPosition(pos.x, pos.y, Align.bottom)

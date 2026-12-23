@@ -342,7 +342,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val lines = TileDescription.toMarkup(tile, hideUnits = cityScreen.isSpying, spyCity = if (cityScreen.isSpying) cityView else null)
         addTitle(null, tile.improvement ?: tile.terrainFeatures.lastOrNull() ?: tile.baseTerrain,
             when (tile) {
-                cityScreen.nextTileToOwn -> cityView.getTurnsToNextTile()?.let { "[$it] turns to expansion".tr() }
+                cityScreen.nextTileToOwn -> cityView.getTurnsToNextTile()?.let { turnsToExpansion(it) }
                 else -> tile.getWorkingCity()?.let { "Worked by [${it.name}]".tr() } ?: tile.owningCity()?.let { "Owned by [${it.name}]".tr() }
             }, null)
         if (!stats.isEmpty())
