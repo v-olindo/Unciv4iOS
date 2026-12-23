@@ -350,8 +350,10 @@ Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires thre
 **Fire** (`Hit.flames`) is two painted sets of tongues (`GeneratedTextures.drawFlame`), shown in turns and mirrored, three to a fire, with sparks and a faint glow. Shelled, razed and rebelling cities
 and damaged machines share it.
 
-**Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag that
-touches a name leaves it by the shortest way. Flags closer than their width push each other aside, by about half a width at most. In close
+**Flags keep clear of each other** (`Map3DView.keepFlagsApart`, `FlagLayout`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. `FlagLayout` finds the places. Every part
+of a city's plate (name, strength, influence, state) is in the way, as plates are drawn over flags. A flag that touches one leaves by the shortest way. Flags closer than their width push each other aside, by about half
+a width at most, and leaving the plates always comes last. Measured with a crowd in and around two cities at zoom 0.5 to 3.5, both ways up: no flag under any part of a plate in 379 frames; before, up to three at once, by up to 27% of
+a flag. 40 flags and 12 cities take 0.03 ms on the machine used. [Before and after](screenshots/3d/life/gif/big-battles/flags-clear-of-names-before-after.jpg). In close
 combat the flags of the two sides, and their damage numbers, lean out to either side of the fight (`leanInFight`), as flags stay as large as they are when people get smaller. Signs of resources
 make room for units by themselves. Before and after: `gif/playtest9-fixes/`.
 
