@@ -569,7 +569,7 @@ internal class Map3DScene private constructor(
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
                 val all = chunk.hexagons.sum()
-                if (chunk.isGroundFar) render(mesh, grounds, 0, all * farGroundBuilder.indicesPerTile)
+                if (chunk.isGroundFar) render(mesh, grounds, 0, mesh.numIndices)
                 else render(mesh, grounds, all * groundBuilder.indicesPerTile, all * groundBuilder.coarseIndicesPerTile)
             }
         } else for (kind in TerrainField.Ground.entries) {
@@ -584,7 +584,7 @@ internal class Map3DScene private constructor(
                 val each = groundBuilder.indicesPerTile
                 val all = chunk.hexagons.sum()
                 val coarse = groundBuilder.coarseIndicesPerTile
-                if (chunk.isGroundFar) farGroundBuilder.indicesPerTile.let { render(mesh, grounds, before * it, count * it) }
+                if (chunk.isGroundFar) chunk.mixedStart.let { render(mesh, grounds, it[kind.ordinal], it[kind.ordinal + 1] - it[kind.ordinal]) }
                 else when {
                     // Open water is flat, so few points will do
                     isCoarse || kind == TerrainField.Ground.Water -> render(mesh, grounds, all * each + before * coarse, count * coarse)
