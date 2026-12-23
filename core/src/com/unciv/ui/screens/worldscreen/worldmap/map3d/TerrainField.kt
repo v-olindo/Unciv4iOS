@@ -12,6 +12,7 @@ import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.min
 import kotlin.math.round
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -47,7 +48,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val seed = 200 + ((r * 97 + g * 193 + b * 389).toInt() and 63)
     }
 
-    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Crater, Island, Plinth }
+    private enum class Relief { Flat, Hill, Mountain, Coast, Ocean, Lake, Marsh, Oasis, Ice, Atoll, Crater, Island, Plinth, Reef }
 
     private val looks = arrayOfNulls<Look>(grid.size)
     private val reliefs = Array(grid.size) { Relief.Flat }
@@ -141,6 +142,7 @@ class TerrainField(private val grid: HexGrid3D) {
             ATOLL in features -> Relief.Atoll
             tile.naturalWonder == "Barringer Crater" -> Relief.Crater
             tile.naturalWonder == "Lake Victoria" -> Relief.Lake
+            tile.naturalWonder == "Great Barrier Reef" -> Relief.Reef
             tile.naturalWonder == "Krakatoa" -> Relief.Island
             tile.baseTerrain == Constants.ocean -> Relief.Ocean
             tile.baseTerrain == LAKES -> Relief.Lake
@@ -158,6 +160,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val base = when (relief) {
             Relief.Ice -> ICE
             Relief.Coast, Relief.Atoll -> SHALLOWS
+            Relief.Reef -> REEF
             Relief.Ocean -> DEEP
             Relief.Lake -> LAKE
             Relief.Mountain -> MOUNTAIN
@@ -220,7 +223,7 @@ class TerrainField(private val grid: HexGrid3D) {
 
     /** Partly under water, or crossed by a river */
     private fun isWet(tile: Int) = rivers[tile] != 0 || when (reliefs[tile]) {
-        Relief.Ice, Relief.Atoll, Relief.Island, Relief.Marsh, Relief.Oasis -> true
+        Relief.Ice, Relief.Atoll, Relief.Island, Relief.Marsh, Relief.Oasis, Relief.Reef -> true
         else -> false
     }
 
@@ -243,7 +246,7 @@ class TerrainField(private val grid: HexGrid3D) {
     fun isHill(tile: Int) = reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 
     fun isWater(tile: Int) = when (reliefs[tile]) {
-        Relief.Coast, Relief.Ocean, Relief.Lake, Relief.Ice, Relief.Atoll -> true
+        Relief.Coast, Relief.Ocean, Relief.Lake, Relief.Ice, Relief.Atoll, Relief.Reef -> true
         else -> false
     }
 
@@ -384,6 +387,7 @@ class TerrainField(private val grid: HexGrid3D) {
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
         if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz, weight)
+        if (reliefs[tile] == Relief.Reef) return reefHeight(x, z, dx, dz)
         val height = reliefHeight(tile, x, z, sqrt(dx * dx + dz * dz))
         if (reliefs[tile] != Relief.Flat && reliefs[tile] != Relief.Hill) return height
         // Foothills on the side of a mountain
@@ -398,11 +402,26 @@ class TerrainField(private val grid: HexGrid3D) {
         return height + nearness * (if (isLevel[tile]) 0.3f else 1f) * (0.10f + 0.34f * smoothStep(0.35f, 0.85f, fineNoise(x, z, 43)))
     }
 
+    /** A long wall that the waves break on, a lagoon behind it with patches of coral, and an islet of sand */
+    private fun reefHeight(x: Float, z: Float, dx: Float, dz: Float): Float {
+        val distance = sqrt(dx * dx + dz * dz)
+        val curve = 0.17f * sin(dx * 2.7f + 1f) + 0.22f * (fineNoise(x, z, 51) - 0.5f)
+        // Broken by channels through which the tide runs
+        val wall = smoothStep(0.26f, 0.10f, abs(dz - 0.36f - curve)) * smoothStep(0.10f, 0.24f, hillNoise(x, z, 52))
+        val patches = smoothStep(0.30f, 0.10f, abs(dz + 0.26f - curve * 0.8f)) * smoothStep(0.34f, 0.50f, gullyNoise(x, z, 53))
+        val inside = smoothStep(1.00f, 0.55f, distance + 0.5f * (fineNoise(x, z, 55) - 0.5f))
+        val lagoon = inside * smoothStep(0.60f, 0.40f, dz - curve)
+        val bed = mix(-0.34f, -0.085f, lagoon)
+        val height = mix(bed, -0.038f, max(wall, patches) * inside)
+        val islet = sqrt((dx - 0.46f) * (dx - 0.46f) + (dz + 0.08f) * (dz + 0.08f) * 1.7f) + 0.10f * (fineNoise(x, z, 54) - 0.5f)
+        return max(height, mix(0.085f, -0.30f, smoothStep(0.05f, 0.34f, islet)))
+    }
+
     private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
         // A swell longer than a tile, too gentle to be taken for hills. Without any, a plain looks like a table top.
         Relief.Flat -> 0.13f + (if (isLevel[tile]) 0.012f else 0.055f) * smoothStep(0.2f, 0.8f, swellNoise(x, z, 21))
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
-        Relief.Mountain -> 0.2f
+        Relief.Mountain, Relief.Reef -> 0.2f // have their own
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))
         Relief.Plinth -> 0.14f
         Relief.Crater -> 0.14f + 0.40f * smoothStep(if (distance < 0.66f) 0.50f else 0.28f, 0.03f, abs(distance - 0.66f)) - 0.08f * smoothStep(0.5f, 0.2f, distance) + 0.05f * fineNoise(x, z, 33)
@@ -464,6 +483,7 @@ class TerrainField(private val grid: HexGrid3D) {
 
         private val CRATER = Look(0.60f, 0.48f, 0.34f, rock = 0.7f)
         private val SHALLOWS = Look(0.74f, 0.68f, 0.48f, sand = 1f)
+        private val REEF = Look(0.70f, 0.60f, 0.42f, sand = 1f)
         private val DEEP = Look(0.30f, 0.34f, 0.36f, sand = 0.4f)
         private val LAKE = Look(0.42f, 0.45f, 0.32f, sand = 0.5f)
         private val ICE = Look(0.76f, 0.83f, 0.89f, snow = 1f)

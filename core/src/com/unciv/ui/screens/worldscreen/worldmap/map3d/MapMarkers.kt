@@ -103,7 +103,7 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
             // Where the world wraps around, a second copy may be in view
             for (copy in -1..1) {
                 val offset = copy * grid.wrapWidth
-                if (copy != 0 && (grid.wrapWidth == 0f || !isInView(camera, offset))) continue
+                if (copy != 0 && (grid.wrapWidth == 0f || !camera.isAnyInView(grid.minX + offset, grid.maxX + offset))) continue
                 shader.setUniformf("u_offsetX", offset)
                 drawCalls += batch.draw(shader)
             }
@@ -116,9 +116,6 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
         shader.setUniformf("u_offsetX", 0f)
         return drawCalls
     }
-
-    private fun isInView(camera: Map3DCamera, offset: Float) =
-        camera.targetX + camera.groundHalfWidthFar > grid.minX + offset && camera.targetX - camera.groundHalfWidthFar < grid.maxX + offset
 
     override fun dispose() {
         firm.dispose()

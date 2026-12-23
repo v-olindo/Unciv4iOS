@@ -12,14 +12,19 @@ import kotlin.math.sqrt
 
 /** Something that goes on at a tile without anybody's doing */
 internal class Stirring(val tile: Int, val kind: Kind) {
-    enum class Kind { Mist, HighMist, Snow, DustDevil, Gulls, Songbirds, Fish, Whale }
+    enum class Kind { Mist, HighMist, Snow, DustDevil, Gulls, Songbirds, Fish, Whale, Geyser, Volcano, Spring;
+
+        /** A picture without it would be incomplete, so it is there in any case, if need be standing still */
+        val isLasting get() = this == Geyser || this == Volcano || this == Spring
+    }
 }
 
 /**
  *  Small life of air and sea: mist, blowing snow, dust devils, birds, leaping fish, whales.
  *
  *  Everything is a function of tile and time. Like the animals, it is made anew only for frames that ambient animation draws anyway, never asks for
- *  one, allocates nothing, and only goes on where somebody is there to see it. In Economy quality and from afar there is none of it.
+ *  one, allocates nothing, and only goes on where somebody is there to see it. In Economy quality and from afar there is
+ *  none of it, except for the steam and smoke of natural wonders, which stand still there.
  */
 internal class Atmosphere(private val grid: HexGrid3D, private val field: TerrainField) : Disposable {
     /** Has to be drawn after everything solid */
@@ -54,15 +59,16 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
     }
 
     fun finish(time: Float, isCalm: Boolean, fog: FogTexture, dot: TextureRegion) {
-        this.time = time
+        this.time = if (isCalm) STILL_MOMENT else time
         this.dot = dot
         softCount = 0
         soft.begin()
         builder.clear()
-        if (!isCalm) for (i in places.indices) {
+        for (i in places.indices) {
             val place = places[i]
+            if (isCalm && !place.kind.isLasting) continue
             tile = place.tile
-            if (!fog.isInView(tile) || softCount > MOST_SOFT) continue
+            if (!fog.isInView(tile) && !isCalm || softCount > MOST_SOFT) continue
             x = grid.x[tile] + offsets[i]
             z = grid.z[tile]
             when (place.kind) {
@@ -74,6 +80,9 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
                 Stirring.Kind.Songbirds -> songbirds()
                 Stirring.Kind.Fish -> for (fish in 0..1) leap(fish)
                 Stirring.Kind.Whale -> spout()
+                Stirring.Kind.Geyser -> geyser()
+                Stirring.Kind.Volcano -> volcano()
+                Stirring.Kind.Spring -> spring()
             }
         }
         soft.finish()
@@ -286,6 +295,52 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
     }
 
     //endregion
+    //region Natural wonders
+
+    /** Boils quietly, then throws up water for a while */
+    private fun geyser() {
+        val y = ground(0f, 0f) + 0.15f
+        val cycle = part(time / GEYSER_EVERY)
+        val force = smoothStep(0.02f, 0.09f, cycle) * smoothStep(0.72f, 0.52f, cycle)
+        for (i in 0 until 26) {
+            val t = part(time * 0.42f + i / 26f)
+            val side = chance(40, i) - 0.5f
+            val height = 0.10f + 1.05f * force
+            val drift = 0.55f * t * t * (0.4f + 0.6f * force)
+            puff(drift + side * (0.05f + 0.26f * t), y + height * (1 - (1 - t) * (1 - t)), 0.02f * side, 0.09f + 0.30f * t, 0.12f + 0.28f * t, 0.93f, 0.96f, 1f, (0.22f + 0.50f * force) * (1 - t) * smoothStep(0f, 0.08f, t))
+        }
+        // The jet, in spurts
+        for (i in 0 until 9) {
+            val t = i / 8f
+            val spurt = 0.85f + 0.15f * sin(time * 9f + i * 2.1f)
+            puff(0.012f * sin(time * 7f + i), y + 0.72f * t * force * spurt, 0.01f, 0.055f + 0.05f * t, 0.20f, 1f, 1f, 1f, force * (0.95f - 0.55f * t))
+        }
+    }
+
+    private fun volcano() {
+        val y = ground(0f, 0f) + 0.58f
+        for (i in 0 until 34) {
+            val t = part(time * 0.055f + i / 34f)
+            val side = chance(41, i) - 0.5f
+            val shade = mix(0.20f, 0.52f, t) + 0.10f * chance(42, i)
+            puff(
+                0.06f * side + 0.85f * t.let { it * it } + 0.05f * sin(time * 0.5f + i), y + 1.15f * (1 - (1 - t) * (1 - t)) + 0.10f * side, 0.03f * side,
+                0.16f + 0.42f * t, 0.17f + 0.38f * t, shade, shade * 0.97f, shade * 0.95f, 0.72f * smoothStep(0f, 0.05f, t) * smoothStep(1f, 0.45f, t)
+            )
+        }
+        val glow = 0.75f + 0.25f * sin(time * 2.3f) * sin(time * 3.7f)
+        puff(0f, y + 0.04f, 0f, 0.30f, 0.20f, 1f, 0.42f, 0.10f, 0.60f * glow)
+    }
+
+    private fun spring() {
+        for (i in 0 until 7) {
+            val t = part(time * 0.22f + i / 7f)
+            val localX = (chance(43, i) - 0.5f) * 0.30f
+            puff(localX, ground(localX, 0f) + 0.03f + 0.10f * t, -0.06f + 0.10f * t, 0.14f + 0.16f * t, 0.09f + 0.08f * t, 0.94f, 0.98f, 1f, 0.42f * fade(t, 0.25f))
+        }
+    }
+
+    //endregion
 
     override fun dispose() {
         soft.dispose()
@@ -301,6 +356,9 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
         private const val LEAP_EVERY = 6.5f
         private const val LEAP_SECONDS = 0.95f
         private const val SPLASH_SECONDS = 0.9f
+        private const val GEYSER_EVERY = 16f
+        /** For pictures: the geyser is at its highest then */
+        private const val STILL_MOMENT = 5f
         private const val BLOW_EVERY = 11f
         private val GULL = Paint(0.97f, 0.97f, 0.96f)
         private val GULL_TIP = Paint(0.50f, 0.52f, 0.56f)

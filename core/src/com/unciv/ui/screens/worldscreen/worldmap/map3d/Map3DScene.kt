@@ -101,6 +101,9 @@ internal class Map3DScene private constructor(
     val shadows = own(BillboardBatch(isRefilled = true))
     /** Filled by the view */
     val markers = own(MapMarkers(grid, field))
+    /** While weapons fly, the map is about them */
+    var isRangeHidden = false
+    val ranges = own(RangeRings(grid, field))
     private val fauna = own(Fauna(grid, field))
     val fieldWorks = own(FieldWorks(grid, field))
     private val movers = own(Movers())
@@ -536,6 +539,16 @@ internal class Map3DScene private constructor(
             val scenery = chunk.scenery ?: return@forEachVisible
             val count = if (!hasBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
             if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
+        }
+        if (!isBare && !paint.isBlank && !isRangeHidden) ranges.mesh?.let {
+            // Where the world wraps around, a second copy may be in view
+            for (copy in -1..1) {
+                val offset = copy * grid.wrapWidth
+                if (copy != 0 && (grid.wrapWidth == 0f || !camera.isAnyInView(grid.minX + offset, grid.maxX + offset))) continue
+                decals.set("u_offsetX", offset)
+                decals.set("u_shadowShift", offset)
+                render(it, decals, 0, it.numIndices)
+            }
         }
 
         gl.glDepthMask(true)

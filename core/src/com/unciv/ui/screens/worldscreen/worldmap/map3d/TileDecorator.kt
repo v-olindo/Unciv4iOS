@@ -277,7 +277,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             return
         }
         if (isRoad(view)) roadworks.add { roads(view).add(grid.indexOf(view)) }
-        if (view.naturalWonder != null && !NaturalWonders(site, props, details).build(view.naturalWonder!!))
+        if (view.naturalWonder != null && !NaturalWonders(site, props, details, decals).build(view.naturalWonder!!))
             addSprite(strings.orFallback { getTile(view.naturalWonder!!) }, scale = 1f)
 
         val showImprovements = UncivGame.Current.settings.showPixelImprovements
@@ -325,13 +325,22 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** What goes on here by itself, see [Atmosphere]. Not everywhere, or it would be a show. */
     private fun stir(view: TileView, improvement: String?, resource: String?) {
-        if (view.naturalWonder != null) return
+        if (view.naturalWonder != null) {
+            when (view.naturalWonder) {
+                "Old Faithful" -> Stirring.Kind.Geyser
+                "Krakatoa" -> Stirring.Kind.Volcano
+                "Fountain of Youth" -> Stirring.Kind.Spring
+                "Great Barrier Reef" -> Stirring.Kind.Fish
+                else -> null
+            }?.let { stirrings.add(Stirring(tile, it)) }
+            return
+        }
         val chance = Noise3D.hash(tile, 3, 790)
         val features = view.terrainFeatures
         val kind = when {
             resource == "Fish" -> Stirring.Kind.Fish
             resource == "Whales" -> Stirring.Kind.Whale
-            !view.isLand -> if (chance < 0.24f && !field.isOpenSea(tile) && Constants.ice !in features) Stirring.Kind.Gulls else null
+            !view.isLand -> if (chance < 0.14f && !field.isOpenSea(tile) && Constants.ice !in features) Stirring.Kind.Gulls else null
             TerrainField.MARSH in features -> Stirring.Kind.Mist
             Constants.jungle in features -> if (chance < 0.6f) Stirring.Kind.HighMist else null
             Constants.forest in features -> if (chance < 0.16f) Stirring.Kind.Songbirds else null
@@ -386,7 +395,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             }
             "Fish" -> afloat(5) { x, z -> fish(x, z, 0.11f, Paint(0.60f, 0.70f, 0.74f)) }
             "Crab" -> afloat(4) { x, z -> props.blob(x, -0.03f, z, 0.055f, 0.07f, 6, Paint(0.80f, 0.32f, 0.18f)) }
-            "Whales" -> afloat(2) { x, z -> fish(x, z, 0.32f, Paint(0.22f, 0.29f, 0.36f)) }
+            "Whales" -> afloat(2) { x, z -> props.whale(x, z, site.between(0.46f, 0.60f), site.between(-0.6f, 0.6f), Paint(0.20f, 0.26f, 0.33f)) }
             "Pearls" -> afloat(5) { x, z -> props.blob(x, -0.02f, z, 0.045f, 0.06f, 6, Paint(0.96f, 0.93f, 0.92f)) }
             "Cocoa" -> scatter(7, 0.5f) { localX, localZ ->
                 at(localX, localZ) { x, y, z ->
@@ -394,13 +403,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                     for (i in 0..2) details.blob(x + cos(i * 2.1f) * 0.06f, y + 0.07f, z + 0.03f + sin(i * 2.1f) * 0.05f, 0.016f, 0.045f, 5, Paint(0.66f, 0.34f, 0.14f))
                 }
             }
-            "Oil" -> {
-                val slick = MeshWriter.packBytes(0.06f, 0.05f, 0.06f, 0.92f)
-                scatter(4, 0.40f) { localX, localZ ->
-                    decals.disc(tile, localX * 0.8f, localZ * 0.8f, site.between(0.09f, 0.17f), slick, MeshWriter.packBytes(0.10f, 0.08f, 0.09f, 0f))
-                    if (!field.isWater(tile)) at(localX * 0.8f, localZ * 0.8f) { x, y, z -> details.blob(x, y - 0.01f, z, 0.035f, 0.03f, 7, Paint(0.12f, 0.11f, 0.12f)) }
-                }
-            }
+            "Oil" -> oilSeep()
             "Uranium" -> {
                 outcrop(4, Paint(0.36f, 0.38f, 0.34f), null)
                 scatter(7, 0.42f) { localX, localZ ->
@@ -475,17 +478,74 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** A white crust on the ground, and what has been raked into heaps */
     private fun salt() {
         val white = Paint(0.95f, 0.94f, 0.92f)
-        scatter(6, 0.36f) { localX, localZ ->
-// Fades out in steps, and is not round
-            val reach = site.between(0.18f, 0.30f)
-            for (share in floatArrayOf(1f, 0.72f, 0.45f)) decals.disc(
-                tile, localX * 0.8f + reach * (1 - share) * site.between(-0.6f, 0.6f), localZ * 0.8f + reach * (1 - share) * site.between(-0.6f, 0.6f), reach * share,
-                MeshWriter.packBytes(0.93f, 0.91f, 0.88f, 0.22f), MeshWriter.packBytes(0.90f, 0.87f, 0.82f, 0f)
-            )
-            at(localX * 0.8f, localZ * 0.8f) { x, y, z ->
-                val radius = site.between(0.05f, 0.08f)
+        // One pan with a rim of mud: loose white patches would be taken for frost
+        val pans = if (field.isWater(tile)) 0 else 3
+        for (i in 0 until pans) {
+            val turn = i * 2.1f + tile
+            val panX = cos(turn) * 0.24f
+            val panZ = sin(turn) * 0.20f + 0.05f
+            stain(panX, panZ, 0.40f, 0.44f, 0.35f, 0.25f, 0.55f)
+        }
+        for (i in 0 until pans) {
+            val turn = i * 2.1f + tile
+            stain(cos(turn) * 0.24f, sin(turn) * 0.20f + 0.05f, 0.29f, 0.90f, 0.87f, 0.83f, 0.80f)
+        }
+        scatter(7, 0.12f) { localX, localZ ->
+            at(localX * 0.42f, localZ * 0.38f + 0.05f) { x, y, z ->
+                val radius = site.between(0.045f, 0.07f)
                 props.cast(x, z, radius, radius)
                 props.cone(x, y - 0.01f, z, radius, radius * 0.12f, radius * 1.15f, 7, white, 0.6f, angle())
+            }
+        }
+        scatter(8, 0.62f) { localX, localZ -> at(localX * 0.62f, localZ * 0.58f) { x, y, z -> details.rock(x, y, z, site.between(0.04f, 0.08f), 0.03f, Paint(0.62f, 0.55f, 0.46f), random) } }
+    }
+
+    /** An irregular patch on the ground, soft at its edges */
+    private fun stain(localX: Float, localZ: Float, radius: Float, r: Float, g: Float, b: Float, alpha: Float) {
+        for (i in 0 until 3) {
+            val turn = i * 2.1f + localX * 9f
+            decals.blot(
+                tile, localX + cos(turn) * radius * 0.28f, localZ + sin(turn) * radius * 0.22f, radius * (0.80f - 0.12f * i),
+                MeshWriter.packBytes(r, g, b, alpha * 0.7f), MeshWriter.packBytes(r, g, b, 0f), random
+            )
+        }
+    }
+
+    /** Oil that has found its way up by itself: a dark pool with a shine on it, tar around it, stained ground, dead brush */
+    private fun oilSeep() {
+        if (field.isWater(tile)) {
+            // A film on the sea, in all colours
+            stain(0.05f, 0f, 0.55f, 0.10f, 0.09f, 0.14f, 0.40f)
+            stain(-0.10f, 0.08f, 0.34f, 0.36f, 0.24f, 0.46f, 0.26f)
+            stain(0.18f, -0.06f, 0.26f, 0.20f, 0.42f, 0.44f, 0.24f)
+            stain(0.02f, 0.02f, 0.16f, 0.03f, 0.03f, 0.05f, 0.80f)
+            return
+        }
+        val tar = Paint(0.075f, 0.065f, 0.07f)
+        for (i in 0 until 3) {
+            val turn = i * 2.2f + tile * 1.3f
+            val away = if (i == 0) 0.10f else 0.42f
+            val localX = cos(turn) * away
+            val localZ = sin(turn) * away * 0.85f
+            val radius = if (i == 0) 0.21f else site.between(0.09f, 0.13f)
+            stain(localX, localZ, radius * 2.1f, 0.24f, 0.17f, 0.11f, 0.75f)
+            stain(localX, localZ, radius * 1.35f, 0.10f, 0.08f, 0.07f, 0.90f)
+            // The pool lies level in its hollow
+            at(localX, localZ) { x, y, z ->
+                val points = 11
+                for (k in 0 until points) {
+                    val around = 6.2832f * k / points + 0.3f * random.nextFloat()
+                    val reach = radius * site.between(0.92f, 1.16f)
+                    details.rock(x + cos(around) * reach, y - 0.004f, z + sin(around) * reach * 0.8f, site.between(0.035f, 0.075f), site.between(0.018f, 0.040f), if (k % 3 == 0) tar.shade(2.2f) else Paint(0.40f, 0.34f, 0.28f), random)
+                }
+                props.slick(x, y + 0.012f, z, radius, radius * 0.8f, random)
+                // Gas comes up in slow bubbles
+                for (k in 0 until 3) details.blob(x + site.between(-0.5f, 0.5f) * radius, y + 0.008f, z + site.between(-0.4f, 0.4f) * radius, 0.017f, 0.020f, 7, tar.shade(1.8f))
+            }
+        }
+        scatter(7, 0.60f) { localX, localZ ->
+            at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
+                for (k in 0 until 4) details.stem(x + site.between(-0.02f, 0.02f), y, z, site.between(0.05f, 0.09f), 0.007f, site.between(-0.05f, 0.05f), site.between(-0.03f, 0.03f), DEAD_BRUSH, DEAD_BRUSH.shade(1.2f))
             }
         }
     }
@@ -493,14 +553,14 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** Dry stalks or fallen leaves among plants. From afar they are what shows that something grows there. */
     private fun litter(localX: Float, localZ: Float, radius: Float, r: Float, g: Float, b: Float) {
         // Economy has paler ground, on which this would be a ring
-        if (!isSparing) decals.disc(tile, localX, localZ, radius, MeshWriter.packBytes(r, g, b, 0.50f), MeshWriter.packBytes(r, g, b, 0f))
+        if (!isSparing) decals.blot(tile, localX, localZ, radius * 1.15f, MeshWriter.packBytes(r, g, b, 0.36f), MeshWriter.packBytes(r, g, b, 0f), random)
     }
 
     /** Near the middle plants sink out of the way of a unit, like the trees of a wood */
     private fun makesWay(localX: Float, localZ: Float, y: Float) = details.partFrom(y, sqrt(localX * localX + localZ * localZ) < Flora.PARTING_RADIUS)
 
     /** Ripe ears nodding on thin stems, in dense clumps */
-    private fun wildCorn() = scatter(if (isSparing) 22 else 36, 0.05f) { localX, localZ ->
+    private fun wildCorn() = scatter(if (isSparing) 26 else 46, 0.05f) { localX, localZ ->
         val clumpX = localX * 0.9f
         val clumpZ = localZ * 0.9f
         at(clumpX, clumpZ) { x, y, z ->
@@ -511,10 +571,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             for (i in 0 until stems) {
                 val turn = i * 2.4f + random.nextFloat()
                 val away = 0.082f * sqrt((i + 0.5f) / stems)
-                val lean = site.between(0.012f, 0.036f)
+                val lean = site.between(0.008f, 0.024f)
                 details.stem(
-                    x + cos(turn) * away, y, z + sin(turn) * away, site.between(0.115f, 0.165f), 0.012f, cos(turn) * lean, sin(turn) * lean * 0.6f,
-                    WILD_FOOT, gold.shade(0.9f), gold.shade(1.08f), 0.066f, 0.034f
+                    x + cos(turn) * away, y, z + sin(turn) * away, site.between(0.062f, 0.090f), 0.009f, cos(turn) * lean, sin(turn) * lean * 0.6f,
+                    WILD_FOOT, gold.shade(0.9f), gold.shade(1.08f), 0.040f, 0.023f
                 )
             }
             details.partFrom(y, false)
@@ -522,12 +582,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     /** Thickets of tall jointed canes with long leaves hanging over */
-    private fun canes() = scatter(if (isSparing) 15 else 24, 0.05f) { localX, localZ ->
+    private fun canes() = scatter(if (isSparing) 18 else 32, 0.05f) { localX, localZ ->
         val clumpX = localX * 0.9f
         val clumpZ = localZ * 0.9f
         at(clumpX, clumpZ) { x, y, z ->
             litter(clumpX, clumpZ, 0.15f, 0.46f, 0.44f, 0.22f)
-            props.cast(x, z, 0.085f, 0.24f)
+            props.cast(x, z, 0.08f, 0.15f)
             makesWay(clumpX, clumpZ, y)
             val leaf = Paint(0.50f, 0.68f, 0.28f, 1f).shade(site.between(0.88f, 1.12f))
             for (i in 0 until 7) {
@@ -535,12 +595,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 val away = 0.075f * sqrt((i + 0.5f) / 7)
                 val atX = x + cos(turn) * away
                 val atZ = z + sin(turn) * away
-                val height = site.between(0.20f, 0.29f)
-                details.stem(atX, y, atZ, height, 0.019f, cos(turn) * 0.018f, sin(turn) * 0.018f, CANE, CANE.towards(leaf, 0.3f))
+                val height = site.between(0.125f, 0.175f)
+                details.stem(atX, y, atZ, height, 0.013f, cos(turn) * 0.012f, sin(turn) * 0.012f, CANE, CANE.towards(leaf, 0.3f))
                 for (k in 0 until 4) {
                     val side = turn + k * 1.6f + random.nextFloat() * 0.5f
                     details.stem(
-                        atX, y + height * (0.46f + 0.15f * k), atZ, site.between(0.060f, 0.090f), 0.022f, cos(side) * 0.095f, sin(side) * 0.07f,
+                        atX, y + height * (0.46f + 0.15f * k), atZ, site.between(0.036f, 0.056f), 0.015f, cos(side) * 0.062f, sin(side) * 0.045f,
                         leaf.shade(0.66f), leaf
                     )
                 }
@@ -658,6 +718,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
         /** In which a building site is seen to grow */
         private const val STEPS = 6
+        private val DEAD_BRUSH = Paint(0.40f, 0.33f, 0.24f)
         private val WILD_FOOT = Paint(0.52f, 0.54f, 0.24f)
         private val CANE = Paint(0.62f, 0.60f, 0.34f, 0.4f)
         /** Ruby, sapphire, emerald, amethyst */

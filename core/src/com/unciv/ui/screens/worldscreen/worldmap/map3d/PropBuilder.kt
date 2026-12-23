@@ -10,6 +10,7 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.random.Random
@@ -716,6 +717,85 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         }
     }
 
+    /** A flat, dark pool that mirrors the sky towards its far side, with a film of colours on it */
+    fun slick(x: Float, y: Float, z: Float, width: Float, depth: Float, random: Random) {
+        val sides = 16
+        reserve(sides * 2 + 1)
+        val middle = vertex(x, y, z, 0f, 1f, 0f, Paint(0.05f, 0.05f, 0.06f))
+        val first = middle + 1
+        for (i in 0 until sides) {
+            val angle = 2 * PI.toFloat() * i / sides
+            val reach = 0.90f + 0.16f * random.nextFloat()
+            val far = 0.5f - 0.5f * sin(angle)
+            val film = SHEEN[(i * 5 / sides) % SHEEN.size]
+            vertex(x + cos(angle) * width * 0.55f, y, z + sin(angle) * depth * 0.55f, 0f, 1f, 0f, Paint(0.08f, 0.08f, 0.10f).towards(film, 0.16f + 0.34f * far))
+            vertex(x + cos(angle) * width * reach, y, z + sin(angle) * depth * reach, 0f, 1f, 0f, Paint(0.06f, 0.055f, 0.06f).towards(SKY, 0.30f * far * far))
+        }
+        for (i in 0 until sides) {
+            val a = first + i * 2
+            val b = first + (i + 1) % sides * 2
+            writer.triangle(middle, a, b)
+            writer.triangle(a, a + 1, b)
+            writer.triangle(b, a + 1, b + 1)
+        }
+    }
+
+    /** The long back of a whale at the surface, and behind it the tail lifted out of the water */
+    fun whale(x: Float, z: Float, size: Float, turn: Float, paint: Paint) {
+        val aheadX = cos(turn); val aheadZ = -sin(turn)
+        val rings = 9
+        val around = 6
+        reserve(rings * (around + 1) + 14)
+        val first = writer.vertexCount
+        for (ring in 0 until rings) {
+            val t = ring / (rings - 1f) // from the head to the root of the tail
+            val girth = (sin(PI.toFloat() * (0.06f + 0.94f * t).pow(0.62f))).coerceAtLeast(0.04f)
+            val along = size * (0.5f - t)
+            for (k in 0..around) {
+                val angle = PI.toFloat() * k / around
+                val across = cos(angle) * girth * size * 0.13f
+                val up = sin(angle)
+                // The pale belly shines through where it meets the water
+                vertex(
+                    x + aheadX * along - aheadZ * across, -0.035f * size + up * girth * size * 0.155f, z + aheadZ * along + aheadX * across,
+                    -aheadZ * cos(angle), up, aheadX * cos(angle), paint.shade(if (up < 0.3f) 1.35f else 0.90f + 0.18f * up)
+                )
+            }
+        }
+        for (ring in 0 until rings - 1) for (k in 0 until around) {
+            val a = first + ring * (around + 1) + k
+            val b = a + around + 1
+            writer.triangle(a, a + 1, b)
+            writer.triangle(b, a + 1, b + 1)
+        }
+        // The fin, small and far back
+        fin(x - aheadX * size * 0.12f, size * 0.095f, z - aheadZ * size * 0.12f, -aheadX, -aheadZ, size * 0.075f, size * 0.055f, paint.shade(0.85f))
+        // The tail: a stalk and its two lobes
+        val tailX = x - aheadX * size * 0.68f; val tailZ = z - aheadZ * size * 0.68f
+        val top = size * 0.24f
+        for (side in intArrayOf(-1, 1)) {
+            val outX = 0.92f * side; val outZ = 0.38f * side // turned so that its shape shows
+            val dark = paint.shade(if (side < 0) 0.82f else 1.05f)
+            val a = vertex(tailX - outX * size * 0.02f, -0.02f, tailZ - outZ * size * 0.02f, outX * 0.4f, 0.6f, 0.7f, dark)
+            vertex(tailX + outX * size * 0.05f, -0.02f, tailZ + outZ * size * 0.05f, outX * 0.4f, 0.6f, 0.7f, dark)
+            vertex(tailX + outX * size * 0.035f, top * 0.62f, tailZ + outZ * size * 0.035f, outX * 0.4f, 0.6f, 0.7f, dark)
+            vertex(tailX + outX * size * 0.22f, top * 1.12f, tailZ + outZ * size * 0.22f, outX * 0.4f, 0.6f, 0.7f, dark.shade(1.2f))
+            vertex(tailX + outX * size * 0.10f, top * 1.06f, tailZ + outZ * size * 0.10f, outX * 0.4f, 0.6f, 0.7f, dark.shade(1.1f))
+            vertex(tailX, top * 0.90f, tailZ, 0f, 0.6f, 0.7f, dark)
+            writer.triangle(a, a + 1, a + 2)
+            writer.triangle(a, a + 2, a + 5)
+            writer.triangle(a + 5, a + 2, a + 4)
+            writer.triangle(a + 2, a + 3, a + 4)
+        }
+    }
+
+    private fun fin(x: Float, y: Float, z: Float, backX: Float, backZ: Float, length: Float, height: Float, paint: Paint) {
+        val a = vertex(x, y, z, 0f, 0.6f, 0.7f, paint)
+        vertex(x + backX * length, y - height * 0.2f, z + backZ * length, 0f, 0.6f, 0.7f, paint)
+        vertex(x + backX * length, y + height, z + backZ * length, 0f, 0.6f, 0.7f, paint)
+        writer.triangle(a, a + 1, a + 2)
+    }
+
     fun boat(x: Float, y: Float, z: Float, size: Float, turn: Float) {
         box(x, y - size * 0.05f, z, size, size * 0.2f, size * 0.34f, turn, Paint(0.45f, 0.30f, 0.18f), Paint(0.60f, 0.44f, 0.28f))
         gable(x, y + size * 0.15f, z, size * 0.06f, size * 0.85f, size * 0.62f, turn + 0.3f, Paint(0.93f, 0.89f, 0.78f), Paint(0.93f, 0.89f, 0.78f))
@@ -726,6 +806,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         private const val NORMAL_AT = 3
         private const val ROCK_SIDES = 5
         private const val COLOR_AT = 4
+        private val SKY = Paint(0.62f, 0.72f, 0.82f)
+        private val SHEEN = arrayOf(Paint(0.42f, 0.30f, 0.56f), Paint(0.24f, 0.48f, 0.56f), Paint(0.56f, 0.50f, 0.26f), Paint(0.52f, 0.30f, 0.40f), Paint(0.26f, 0.38f, 0.60f))
         val TRUNK = Paint(0.36f, 0.26f, 0.17f)
         val PALM = Paint(0.33f, 0.50f, 0.20f)
         private val SNOW = Paint(0.88f, 0.91f, 0.95f)
@@ -814,6 +896,28 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
                 writer.triangle(a + ring, a + ring + 1, b + ring)
                 writer.triangle(b + ring, a + ring + 1, b + ring + 1)
             }
+        }
+    }
+
+    /** Ragged patch that fades towards its edge, for what grows or was spilled */
+    fun blot(tile: Int, localX: Float, localZ: Float, radius: Float, inner: Float, rim: Float, random: Random) {
+        val sides = 9
+        if (!writer.hasRoomFor(sides * 2 + 1)) return
+        val first = writer.vertexCount
+        vertex(tile, localX, localZ, inner)
+        val turn = random.nextFloat() * 6f
+        for (i in 0 until sides) {
+            val angle = turn + 2 * PI.toFloat() * i / sides
+            val at = radius * (0.40f + 0.75f * random.nextFloat())
+            vertex(tile, localX + cos(angle) * at * 0.62f, localZ + sin(angle) * at * 0.62f, inner)
+            vertex(tile, localX + cos(angle) * (at + radius * 0.35f), localZ + sin(angle) * (at + radius * 0.35f), rim)
+        }
+        for (i in 0 until sides) {
+            val a = first + 1 + i * 2
+            val b = first + 1 + (i + 1) % sides * 2
+            writer.triangle(first, a, b)
+            writer.triangle(a, a + 1, b)
+            writer.triangle(b, a + 1, b + 1)
         }
     }
 

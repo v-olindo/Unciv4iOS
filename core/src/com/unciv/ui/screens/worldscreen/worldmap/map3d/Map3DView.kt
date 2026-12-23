@@ -1102,8 +1102,9 @@ internal class Map3DView(
             if (copy != lastWorldCopy) areSpritesStale = true
             lastWorldCopy = copy
         }
-        // Out of proportion on the map, to be seen. On the way in they grow more slowly than the world around them, to come nearer to fitting it.
-        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(-0.35f)
+        // Out of proportion on the map, to be seen. On the way in they grow more slowly than the world around them, to come nearer to fitting it:
+        // beside a city seen from close by, soldiers must not be as tall as its houses are high.
+        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(if (zoom < 1f) -0.35f else -0.65f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
@@ -1178,8 +1179,13 @@ internal class Map3DView(
         )
     }
 
+    /** Until the next update, which begins with [clearRanges] */
+    fun addRange(tileView: TileView, isStrike: Boolean) = scene.ranges.add(if (isStrike) RangeRings.Kind.Strike else RangeRings.Kind.Rebase, grid.indexOf(tileView))
+    fun clearRanges() = scene.ranges.clear()
+
     private fun updateTileColors() {
         scene.paint.isBlank = areUnitsHidden
+        scene.isRangeHidden = isReplaying
         val highlight = Color()
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
