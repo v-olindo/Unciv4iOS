@@ -32,6 +32,16 @@ internal class DisplayTab(
     override fun lateInitialize() {
         defaults().pad(2.5f)
 
+        // First on the tab: the choice that changes the most
+        addHeader("3D map")
+
+        addCheckbox("3D map", settings::map3d) { reloadWorldAndOptions() }
+        addSelectBox("3D map quality", settings::map3dQuality, GameSettings.Map3DQuality.entries)
+        addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
+            settings.map3dAmbientFps = if (it) 10 else 0
+        }
+        addBenchmarkButton()
+
         addHeader("Screen")
 
         addScreenSizeSelectBox()
@@ -120,12 +130,6 @@ internal class DisplayTab(
 
         addCheckbox("Animate Unit movement button", settings::unitMovementButtonAnimation)
         addCheckbox("Animate Unit actions menu", settings::unitActionsTableAnimation)
-        addCheckbox("3D map", settings::map3d) { reloadWorldAndOptions() }
-        addSelectBox("3D map quality", settings::map3dQuality, GameSettings.Map3DQuality.entries)
-        addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
-            settings.map3dAmbientFps = if (it) 10 else 0
-        }
-        addBenchmarkButton()
 
         super.lateInitialize()
     }

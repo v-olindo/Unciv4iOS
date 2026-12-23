@@ -212,9 +212,12 @@ class TechTreeScreen private constructor(
         banner.background = skinStrings.getUiBackground("TechPickerScreen/Banner", skinStrings.roundedEdgeRectangleSmallShape, Color.WHITE)
         val label = text.toLabel(ThemeStyles.textColorOn("TechPickerScreen/Banner", Color.BLACK), 20, Align.center, hideIcons = true)
         label.setEllipsis(true)
-        // Beside the panel, whether it's open or not
         val isPanelBeside = isBesideTree && panel.isVisible
-        banner.add(label).width((if (isPanelBeside) stage.width - panelWidth else stage.width) - 32f).expandX().left().padLeft(16f)
+        // Centred on the screen, unless the panel leaves too little room there: then over the tree
+        val centeredWidth = stage.width - (if (isPanelBeside) 2 * panelWidth else 0f) - 32f
+        if (label.prefWidth <= centeredWidth) banner.add(label).width(centeredWidth).expandX().center()
+        else banner.add(label).width((if (isPanelBeside) stage.width - panelWidth else stage.width) - 32f)
+            .expandX().left().padLeft(16f)
     }
 
     private fun queueSummary(): String {

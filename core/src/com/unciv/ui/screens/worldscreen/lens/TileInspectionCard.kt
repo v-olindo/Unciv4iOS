@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.utils.Display
 import com.unciv.ui.components.feel.Appear
 import com.unciv.logic.lens.LensColors
 import com.unciv.logic.lens.LensReason
@@ -37,9 +38,10 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
     private companion object {
         const val columnWidth = 325f
         const val margin = 8f
-        const val closeButtonSize = 44f
+        /** 44pt on a phone */
+        val closeButtonSize get() = if (Display.isPhoneSized()) 72f else 44f
         const val linkPadding = 6f
-        const val cardWidth = columnWidth + 2 * margin + closeButtonSize
+        val cardWidth get() = columnWidth + 2 * margin + closeButtonSize
         /** The visible hexagon is this much larger than its TileGroup on all sides */
         const val tilePadding = 15f
         val positiveColor: Color = Color.valueOf("7BE3A8")

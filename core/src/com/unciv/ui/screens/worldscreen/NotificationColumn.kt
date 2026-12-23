@@ -33,17 +33,17 @@ import java.util.IdentityHashMap
  *  The newest ones show their text for a few seconds by themselves.
  */
 class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
-    private companion object {
-        /** 44pt */
+    internal companion object {
+        /** 44pt, also the width of the strip of icons */
         const val rowHeight = 72f
-        const val circleSize = 58f
-        const val iconSize = 34f
-        const val textWidth = 300f
-        const val announced = 2
-        const val secondsAnnounced = 6f
-        const val swipeDistance = 25f
+        private const val circleSize = 58f
+        private const val iconSize = 34f
+        private const val textWidth = 300f
+        private const val announced = 2
+        private const val secondsAnnounced = 6f
+        private const val swipeDistance = 25f
 
-        val memory = NotificationMemory()
+        private val memory = NotificationMemory()
     }
 
     private fun identitySet(): MutableSet<Notification> = Collections.newSetFromMap(IdentityHashMap())
@@ -117,7 +117,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             rebuild(visible, rows)
         }
         setPosition(right - width, top - height)
-        if (opened != null) toFront() // asked for, so it may cover the tutorial banner
+        // Asked for, so it may cover the tutorial banner. Never a card: its close button has to stay free.
+        if (opened != null) moveJustBelow(worldScreen.battleTable)
     }
 
     private fun announce(notification: Notification) {
@@ -258,4 +259,12 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         })
         return button
     }
+}
+
+/** Draws and taps this under [other], wherever it had moved to. Both have to be in the same group. */
+fun Actor.moveJustBelow(other: Actor) {
+    val group = other.parent ?: return
+    if (parent !== group || zIndex == other.zIndex - 1) return
+    // Not addActorBefore: it leaves an actor where it is when the group already holds it
+    zIndex = if (zIndex < other.zIndex) other.zIndex - 1 else other.zIndex
 }

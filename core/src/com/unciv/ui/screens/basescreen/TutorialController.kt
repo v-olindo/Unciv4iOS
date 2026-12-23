@@ -86,13 +86,16 @@ class TutorialRender(private val screen: BaseScreen) {
         val isIntro = tutorial.tutorial == TutorialTrigger.Introduction || tutorial.tutorial == TutorialTrigger.NewGame
         if (!GUI.isTouchPlatform || isIntro || texts.isEmpty()) return showDialog(name, texts, closeAction)
 
-        val card = TutorialCard(screen, texts[0], onLearnMore = { showDialog(name, texts, closeAction) }, closeAction)
+        val card = TutorialCard(screen, texts[0], onLearnMore = { showDialog(name, texts, closeAction) }, closeAction,
+            // Seen once is enough, also where it goes away without being closed.
+            // One that was covered or left behind unseen comes again.
+            onSeen = {
+                with(UncivGame.Current.settings) {
+                    if (tutorialsShown.add(name)) save()
+                }
+            })
         card.name = Constants.tutorialPopupNamePrefix + name
         card.show()
-        // Seen once is enough, also where it goes away without being closed
-        with(UncivGame.Current.settings) {
-            if (tutorialsShown.add(name)) save()
-        }
     }
 
     private fun showDialog(tutorialName: String, texts: List<String>, closeAction: () -> Unit) {

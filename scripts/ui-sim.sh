@@ -16,9 +16,10 @@
 #                                                  start it with & and click while it runs. Needs ffmpeg.
 #   scripts/ui-sim.sh stop                         stop the app and the virtual display
 #
-# Two sims can run side by side: give the second one UI_SIM_DISPLAY=:100. `stop` ends only the sim of its display
-# (and state directory, UI_SIM_STATE). They still share android/assets, so GameSettings.json and saves are common:
-# start them one after the other, as each start writes its window size there.
+# Sims run side by side: each checkout (or each UI_SIM_ID) gets its own state directory and the first free X display
+# from :99 up, which later commands read from that directory. UI_SIM_DISPLAY=:100 asks for one in particular; `start`
+# refuses a display that someone else's X server holds. `stop` ends only this sim. They still share android/assets, so
+# GameSettings.json and saves are common: start them one after the other, as each start writes its window size there.
 #
 # UI_SIM_SCALE (default 2) renders at that many pixels per iOS point, like a Retina screen. Unciv lays out
 # against a fixed virtual height, so the layout is the same at any scale; only sharpness changes.
@@ -30,12 +31,39 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DISPLAY_NUM="${UI_SIM_DISPLAY:-:99}"
-STATE="${UI_SIM_STATE:-${TMPDIR:-/tmp}/unciv-ui-sim${DISPLAY_NUM#:}}"
-export DISPLAY="$DISPLAY_NUM"
-# Marks the app's command line, so that stop finds this sim's app and no other
-SIM_ID="$(printf '%s %s' "$STATE" "$DISPLAY_NUM" | cksum | cut -d' ' -f1)"
+if [ -n "${UI_SIM_STATE:-}" ]; then STATE="$UI_SIM_STATE"
+elif [ -n "${UI_SIM_DISPLAY:-}" ]; then STATE="${TMPDIR:-/tmp}/unciv-ui-sim${UI_SIM_DISPLAY#:}"
+else STATE="${TMPDIR:-/tmp}/unciv-ui-sim-$(printf '%s' "${UI_SIM_ID:-$ROOT}" | cksum | cut -d' ' -f1)"
+fi
 mkdir -p "$STATE"
+
+use_display() {
+    DISPLAY_NUM="$1"
+    export DISPLAY="$DISPLAY_NUM"
+    # Marks the app's command line, so that stop finds this sim's app and no other
+    SIM_ID="$(printf '%s %s' "$STATE" "$DISPLAY_NUM" | cksum | cut -d' ' -f1)"
+}
+use_display "${UI_SIM_DISPLAY:-$(cat "$STATE/display" 2>/dev/null || echo :99)}"
+
+# A live X server holds the display. A lock left by a dead one does not count.
+in_use() {
+    local lock="/tmp/.X${1#:}-lock" pid
+    [ -f "$lock" ] || return 1
+    pid="$(tr -dc '0-9' <"$lock")"
+    [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+}
+
+# Starts our X server on $1. Fails if another one has it, also one that took it just now
+claim_display() {
+    in_use "$1" && return 1
+    Xvfb "$1" -screen 0 "${2}x${3}x24" >"$STATE/xvfb.log" 2>&1 &
+    local pid=$!
+    sleep 1
+    kill -0 "$pid" 2>/dev/null || return 1
+    echo "$pid" >"$STATE/xvfb.pid"
+    echo "$1" >"$STATE/display"
+    use_display "$1"
+}
 
 window_id() { xdotool search --sync --name '^Unciv$' | head -1; }
 
@@ -65,9 +93,16 @@ s.setdefault("language", "English")
 json.dump(s, open(path, "w"))
 EOF
 
-    Xvfb "$DISPLAY_NUM" -screen 0 "${width}x${height}x24" >"$STATE/xvfb.log" 2>&1 &
-    echo $! >"$STATE/xvfb.pid"
-    sleep 1
+    if [ -n "${UI_SIM_DISPLAY:-}" ]; then
+        claim_display "$UI_SIM_DISPLAY" "$width" "$height" \
+            || { echo "Display $UI_SIM_DISPLAY is in use by another X server; pick another or leave UI_SIM_DISPLAY unset" >&2; exit 1; }
+    else
+        local n=99
+        until claim_display ":$n" "$width" "$height"; do
+            n=$((n + 1))
+            [ "$n" -lt 130 ] || { echo "No free display between :99 and :129; see $STATE/xvfb.log" >&2; exit 1; }
+        done
+    fi
     (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsimId="$SIM_ID" -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet" -PlowPowerMode="$([ "${UI_SIM_LOW_POWER:-0}" = 1 ] && echo true || echo false)" -PrecordOrder="$STATE/record") >"$STATE/app.log" 2>&1 &
     echo $! >"$STATE/app.pid"
 
@@ -78,6 +113,7 @@ EOF
         || { echo "Window did not appear; see $STATE/app.log" >&2; exit 1; }
     xdotool windowmove "$wid" 0 0
     sleep 8  # let the first screen finish loading
+    echo "Display $DISPLAY_NUM, state $STATE"
     echo "Ready: ${width}x${height} px ($orientation at ${scale}x), safe insets $insets"
 }
 
@@ -124,10 +160,15 @@ stop() {
     for name in app xvfb; do
         if [ -f "$STATE/$name.pid" ]; then kill "$(cat "$STATE/$name.pid")" 2>/dev/null || true; rm -f "$STATE/$name.pid"; fi
     done
+    rm -f "$STATE/display"  # someone else may take that display next
     echo "Stopped"
 }
 
 cmd="${1:-}"; shift || true
+# Never drive whatever happens to be on :99
+case "$cmd" in shot|click|drag|scroll|type|key|record)
+    [ -n "${UI_SIM_DISPLAY:-}" ] || [ -f "$STATE/display" ] || { echo "No sim is running here: start one first" >&2; exit 1; } ;;
+esac
 case "$cmd" in
     start) start "$@" ;;
     shot) shot "$@" ;;
