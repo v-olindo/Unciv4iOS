@@ -61,7 +61,7 @@ internal class ChunkScenery(
  *  Turns what the player knows about a tile into scenery: trees, cities, improvements, resources, roads and borders.
  *  What has no low-poly version yet is drawn with its sprite from the current tileset.
  */
-internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField) {
+internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField, private val ways: Ways) {
     private val sample = TerrainField.Sample()
     private val site = Site(grid, field)
     private val country = Countryside(grid, field)
@@ -737,9 +737,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //region On the ground
 
     private fun isRoad(view: TileView?) = view != null && view.roadStatus != RoadStatus.None
-
-    /** What the player knows about roads. Uses the views of the tiles in hand, so only while [anyView] is one of them. */
-    private val ways = Ways(grid, field, { viewOf(it)?.roadIsPillaged == true }) { index -> kindOf(viewOf(index)) }
 
     /** The middle of each road and track on a tile */
     private fun lanesThrough(index: Int): List<List<FloatArray>> = ways.strands(index).map { strand -> List(strand.size) { floatArrayOf(strand.x(it), strand.z(it)) } }
