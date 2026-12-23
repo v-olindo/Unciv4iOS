@@ -6,6 +6,7 @@ import geometry
 import guns
 import kit
 import outfits
+import real_cloth
 from figure import NATION1, NATION2, PLAIN
 from geometry import Leather, Metal, add, ball, box, lerp, moved, multiply, plate, ring_points, rotation, scale, skin, smooth, translation, tube
 from guns import GUNMETAL
@@ -21,7 +22,7 @@ BLACK_LEATHER = Leather((0.13, 0.11, 0.10))
 def tunic_uniform(f, color=kit.WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48), boots=kit.BLACK, belt=kit.LEATHER, collar=kit.WHITE, collar_team=NATION2, length=0.30, stripe=None, buttons=True, pack=True, epaulettes=False, anklets=None, high=0.23):
     """Buttoned wool tunic with a standing collar and shoulder straps, trousers tucked into boots, belt with pouches, knapsack with a rolled blanket"""
     cloth, trim = scale(color, 0.92) if color is kit.WHITE else color, scale(collar, 0.92) if collar is kit.WHITE else collar
-    _trousers(f, trousers, 0.17 if anklets else 0.33)
+    real_cloth.trousers(f, trousers, high - 0.05 if anklets else 0.39, over=high if anklets else 0.44)
     _boots(f, boots, 0.17 if anklets else 0.43, loose=0.016)
     if anklets:
         # Short canvas gaiters with two straps, closing the trousers over laced boots
@@ -37,12 +38,12 @@ def tunic_uniform(f, color=kit.WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48),
                     q = float(np.interp(k, y, r)) + 0.003
                     f.put('shin' + side, box((s * (0.110 + q), float(k), -0.010), 0.006, 0.006, 0.030), scale(anklets, 0.55))
     f.dressed = f.armoured = True
-    fold = lambda p: 0.023 + 0.0035 * np.sin(p[:, 1] * 38 + 4 * np.sin(p[:, 0] * 17)) + 0.003 * waves(p, 1.0) + 0.005 * np.exp(-((p[:, 1] - 1.10) / 0.03) ** 2)
-    shell = cut(grow(melt(0.05, _TORSO, *both(lambda s: ell((s * 0.180, 1.405, 0), 0.050, 0.048, 0.060))), fold), low=0.99, high=lambda p: 1.500 - 0.022 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
-    f.sculpt(mesh(shell, (-0.30, 0.97, -0.20), (0.30, 1.53, 0.19), 760, 0.009, 'tunic coat'), _dyed(cloth, relief=lambda p: fold(p) - 0.024), team, _trunk, _material(color))
-    _skirt_mesh(f, cloth, team, 1.050, length, 0.186, 0.200 + 0.14 * length, 7, 0.045, 460, 0.82)
+    shell = real_cloth.SMOOTH
+    real_cloth.coat(f, cloth, team, _material(color), 'tunic coat')
+    real_cloth.sleeves(f, cloth, team, _material(color))
+    real_cloth.soles(f)
+    _skirt_mesh(f, cloth, team, 1.050, length, 0.186, 0.200 + 0.14 * length, 9, 0.060, 480, 0.82)
     for side, s in (('R', -1), ('L', 1)):
-        _long_sleeves_one(f, cloth, team, side, s, 0.064)
         f.put('fore' + side, _lathe([(0.948, 0.043, 0.046, 0.007), (0.950, 0.050, 0.053, 0.007), (0.992, 0.053, 0.056, 0.006), (0.994, 0.046, 0.049, 0.006)], 14, (s * 0.250, 0)), trim, collar_team)
         f.put('torso', _strap([(s * 0.110, 1.496, 0.004), (s * 0.150, 1.490, 0.002), (s * 0.200, 1.468, 0.0)], 0.038, (0, 1.35, 0)), trim, collar_team)
         if stripe: f.put('leg' + side, sheet([[(s * (0.193 - 0.014 * k), 0.90 - 0.11 * k, z) for z in (-0.016, 0.016)] for k in range(5)], 0.004, (0, 0.7, 0)), *stripe)
@@ -51,11 +52,14 @@ def tunic_uniform(f, color=kit.WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48),
             for i in range(11):
                 a = -1.7 + 3.4 * i / 10
                 f.put('arm' + side, tube((s * (0.222 + 0.048 * cos(a)), 1.470, 0.054 * sin(a)), (s * (0.226 + 0.054 * cos(a)), 1.425, 0.060 * sin(a)), 0.006, 0.007, 5), BRASS)
-    f.put('torso', _lathe([(1.474, 0.080, 0.078, -0.012), (1.476, 0.086, 0.084, -0.012), (1.518, 0.077, 0.075, -0.005), (1.520, 0.070, 0.068, -0.005)], 20), trim, collar_team)
     f.shell = shell
-    f.put('torso', sheet([[_onto_front(shell, x, y, 0.004) for x in (-0.004, 0.020)] for y in (1.46, 1.34, 1.22, 1.10, 1.01)], 0.004, (0, 1.25, 0)), scale(cloth, 0.86), team)
     if buttons:
-        for i in range(7): f.put('torso', ball(_onto_front(shell, 0.008, 1.430 - 0.057 * i, 0.007), 0.0085, 0.0085, 0.006, 8, 4), BRASS)
+        f.put('torso', _lathe([(1.474, 0.080, 0.078, -0.012), (1.476, 0.086, 0.084, -0.012), (1.524, 0.077, 0.075, -0.005), (1.526, 0.070, 0.068, -0.005)], 20), trim, collar_team)
+        real_cloth.placket(f, cloth, team, 7)
+    else:
+        real_cloth.collar(f, trim, collar_team)
+        real_cloth.placket(f, cloth, team, 5, scale(cloth, 0.55))
+        real_cloth.pockets(f, cloth, team)
     if belt:
         kit.belt(f, belt)
         if pack:

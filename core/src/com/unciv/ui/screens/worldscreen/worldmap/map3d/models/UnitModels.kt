@@ -57,6 +57,7 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     /** Frame of [UnitModels] in which it was last drawn */
     internal var lastDrawn = 0
     val detailTriangles get() = (detail?.numIndices ?: 0) / 3
+    val detailVertices get() = detail?.numVertices ?: 0
     internal val wantsDetail get() = hasDetail && detail == null
     internal val detailBytes get() = detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0
 
@@ -126,6 +127,9 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
             if (PackedModel.boneOf(vertices, at) !in hidden) out.ext(vertices[at], vertices[at + 1], vertices[at + 2])
         return out
     }
+
+    /** Length and width, whichever way it is turned */
+    fun outline(out: Vector2): Vector2 = out.set(bounds.depth, bounds.width)
 
     /** Width and depth on the map when turned by [heading] degrees */
     fun footprint(heading: Float, out: Vector2): Vector2 {

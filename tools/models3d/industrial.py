@@ -1,5 +1,6 @@
 """Units of the Industrial era. Riflemen and cavalry wear the uniform of their nation where it was famous, else that of their culture. See units.py."""
 import armour
+import geometry
 import guns
 import kit
 import mounts
@@ -177,11 +178,15 @@ def hussar():
 
 
 def _gunners(f):
-    for p in mounts.crew(f): _soldier(p, '', pack=False)
+    for i, p in enumerate(mounts.crew(f)):
+        _soldier(p, '', pack=False)
+        if i and geometry.LEVEL and getattr(f.rig, 'loaded', False):
+            import real_guns
+            real_guns.loader_shell(p)
 
 
 def gatling_gun():
-    f = Figure(field_gun((0, 0.72, 1.02), 0.02, [(0.20 + 0.12 * i, 0.26 + 0.12 * i) for i in range(5)], jump=1), 0.98)
+    f = Figure(field_gun((0, 0.72, 1.02), 0.02, [(0.20 + 0.12 * i, 0.26 + 0.12 * i) for i in range(5)], jump=1, hands=((-0.19, 0.74, 0.02), (-0.02, 0.70, -0.08)), feed={'R': (0.10, 0.90, 0.10), 'L': (0.24, 0.86, 0.08)}, axle=(0.40, 0.44)), 0.98)
     f.broadside = f.painted = True
     guns.gatling(f)
     _gunners(f)
@@ -189,9 +194,12 @@ def gatling_gun():
 
 
 def artillery():
-    f = Figure(field_gun((0, 1.0, 1.2), 0.24), 1.02)
+    f = Figure(field_gun((0, 0.92, 1.27), 0.26, hands=((-0.16, 0.66, 0.08), (-0.06, 0.66, -0.06)), at=(0.32, -0.42)), 1.02)
     f.broadside = f.painted = True
-    guns.howitzer(f)
+    if geometry.LEVEL:
+        import real_guns
+        real_guns.field_piece(f)
+    else: guns.howitzer(f)
     _gunners(f)
     return f, WHOLE
 

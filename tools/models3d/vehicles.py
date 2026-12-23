@@ -544,6 +544,7 @@ def _cage(points, r, color): return [t for a, b in zip(points, points[1:]) for t
 
 def ifv(east=False):
     """Infantry fighting vehicle: Bradley, or a BMP with its boat bow"""
+    if geometry.LEVEL: return _real('carrier_east' if east else 'carrier_west')
     color = RUSSIAN if east else SAND
     t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.40, 0.18, 1.06, -1.02, 0.42, color, 0.92, (0.0, 0.98 if not east else 0.86, 1.02), (0.0, 0.84 if not east else 0.70, 0.02), moments=((0.20, 0.26), (0.32, 0.38), (0.44, 0.50), (0.56, 0.62)), recoil=0.05)
     if east: t.body([(-1.06, 0.68), (-1.00, 0.26), (0.80, 0.24), (1.22, 0.54), (0.80, 0.66), (0.20, 0.70)], 0.50)
@@ -563,6 +564,7 @@ def ifv(east=False):
 
 def rocket_launcher():
     """M270: twelve rockets in a box, on tracks"""
+    if geometry.LEVEL: return _real('rocket_box')
     color = OLIVE
     t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.40, 0.18, 1.06, -1.02, 0.42, color, 0.92, (0, 1.42, 0.56), (0, 0.66, -0.36), moments=((0.16, 0.24), (0.32, 0.40), (0.48, 0.56), (0.64, 0.72)), recoil=0.02)
     t.body([(-1.06, 0.60), (-1.00, 0.26), (0.92, 0.24), (1.14, 0.44), (1.10, 0.62)], 0.50)
@@ -674,6 +676,7 @@ def rocket_truck():
 
 def sam_launcher():
     """Tracked launcher with three missiles on rails and a radar"""
+    if geometry.LEVEL: return _real('missile_carrier')
     t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.40, 0.18, 1.06, -1.02, 0.42, OLIVE, 0.92, (0, 1.66, 0.86), (0, 0.66, -0.14), moments=((0.24, 0.60),), recoil=0.0)
     t.body([(-1.06, 0.62), (-1.00, 0.26), (0.92, 0.24), (1.14, 0.44), (0.90, 0.62)], 0.50)
     for s in (-1, 1): t.panel(s * 0.506, 0.46, 0.0, 0.014, 0.16, 0.34)

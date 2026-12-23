@@ -136,10 +136,14 @@ def _elephant(rig):
 
 
 def install():
+    if rigs.REALISTIC:
+        import drill
+        drill.arm(rigs.GUNNER, [(0.46, 0.60)], drill.READY, [0.46], 0.24)
+        drill.arm(rigs.AUTOMATIC, [(0.24 + 0.1 * i, 0.29 + 0.1 * i) for i in range(5)], drill.LOW, [0.24 + 0.1 * i for i in range(5)], 0.15, short=True)
     for rig in {id(r): r for r in vars(rigs).values() if isinstance(r, rigs.Rig)}.values():
         if 'trunk' in rig.bones: _elephant(rig)
         elif 'neck' in rig.bones and 'foreLegR' in rig.bones: _mounted(rig)
-        elif 'legR' in rig.bones and 'hips' in rig.bones and rig.bones['hips'][0] is None: _on_foot(rig)
+        elif 'legR' in rig.bones and 'hips' in rig.bones and rig.bones['hips'][0] is None and 'gun' not in rig.bones: _on_foot(rig)
 
 
 install()
