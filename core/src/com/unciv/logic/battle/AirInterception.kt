@@ -210,6 +210,7 @@ object AirInterception {
             Battle.addXp(MapUnitCombatant(interceptor), 2, attacker)
 
         addInterceptionNotifications(attacker, interceptor, damage)
+        interceptingCiv.gameInfo.attackLog.lastInterception = AttackLog.Interception(interceptor, damage)
 
         return Battle.DamageDealt(0, damage)
     }

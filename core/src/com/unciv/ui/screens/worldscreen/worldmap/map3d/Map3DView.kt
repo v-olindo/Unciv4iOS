@@ -213,6 +213,7 @@ internal class Map3DView(
     private val tmp3 = Vector3()
     private val world = Matrix4()
     private val tone = Color()
+    private val tone2 = Color()
 
     init {
         val groups = arrayOfNulls<WorldTileGroup>(grid.size)
@@ -495,11 +496,21 @@ internal class Map3DView(
 
     fun cancelFight() = endFight()
 
-    fun showFight(outcome: Fight3D.Outcome) {
+    /** @param interceptor Who struck at an attacking aircraft on its way */
+    fun showFight(outcome: Fight3D.Outcome, interceptor: MapUnit? = null) {
         val fight = fight ?: return
+        fight.interceptor = interceptor?.let(::interceptorFigure)
         // Taken prisoner or got away
         if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0) return endFight()
         begin(fight, outcome)
+    }
+
+    /** As it is now, or a new one if there were too many at its base for it to be shown. `null` if the player cannot know who it was. */
+    private fun interceptorFigure(unit: MapUnit): Figure? {
+        figures.firstOrNull { it.unit.id == unit.id }?.let { return it }
+        if (unit.civ != civView.getCiv() && unit.currentTile !in civView.getCiv().viewableTiles) return null
+        val gameView = worldScreen.selectedGameView
+        return figureOf(gameView.getForeignMapUnitView(unit), grid.indexOf(gameView.getTile(unit.currentTile)), 0f, unit.currentTile.isCityCenter()).takeIf { it.model != null }
     }
 
     private fun begin(fight: Fight3D, outcome: Fight3D.Outcome) {
@@ -594,6 +605,7 @@ internal class Map3DView(
                 if (attack.defender == null) attack.defenderHealth else null, Fight3D.SPEED_OF_OTHERS,
                 isOwnCity = attack.defender == null && attack.defenderCiv == civ
             )
+            fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
             stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }))
         }
@@ -731,6 +743,15 @@ internal class Map3DView(
         }
         areSpritesStale = true
         val outcome = fight.outcome ?: return true
+        if (fight.hasBeenIntercepted && !fight.isIntercepted) {
+            fight.isIntercepted = true
+            fight.attacker?.let {
+                hits.add(Hit(Weapon.Bullet, it.x, it.y, it.z, isCity = false, isAtSea = true))
+                if (outcome.answeredDamage <= 0) if (outcome.attackerDies) dropFlag(it) else releaseFlag(it)
+            }
+            announce(outcome.interceptDamage, fight.attacker, fight.attackFrom)
+        }
+        if (fight.isIntercepted && !isEconomy) fight.attacker?.let { trailSmoke(it, delta) }
         if (fight.hasFired && !fight.isFired) {
             fight.isFired = true
             if (outcome.weapon == Weapon.Shell) fight.attacker?.let { addMuzzleBlast(it, fight.defender?.x ?: grid.x[fight.target], fight.defender?.z ?: grid.z[fight.target]) }
@@ -754,9 +775,18 @@ internal class Map3DView(
             if (outcome.attackerDies) fight.attacker?.let(::dropFlag) else fight.attacker?.let(::releaseFlag)
             if (!outcome.isRanged) addPowderSmoke(fight.defender, fight)
             if (fight.isAnswering) fight.attacker?.let { hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
-            announce(outcome.damageToAttacker, fight.attacker, fight.attackFrom)
+            announce(outcome.answeredDamage, fight.attacker, fight.attackFrom)
         }
         return true
+    }
+
+    private var untilSmoke = 0f
+    /** Of an aircraft that has been hit */
+    private fun trailSmoke(figure: Figure, delta: Float) {
+        untilSmoke -= delta
+        if (untilSmoke > 0f || figure.alpha < 0.3f) return
+        untilSmoke = 0.024f
+        hits.add(Puff(figure.x, figure.y + 0.30f * unitScale * figure.size, figure.z, 0.15f * effectScale, Puff.EXHAUST, 1.1f, 0.10f))
     }
 
     /** Tells the damage over the unit or city that took it */
@@ -1110,9 +1140,11 @@ internal class Map3DView(
         val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(if (zoom < 1f) -0.35f else -0.65f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
-            effectScale = (EFFECTS_IN_SCALE_ZOOM / zoom.coerceAtLeast(0.3f)).pow(0.7f).coerceIn(1f, MAX_EFFECT_SCALE)
             areSpritesStale = true
         }
+        // When the camera goes close to a city without the zoom changing, they shrink on the way
+        val nearness = closeUp?.let { smoothStep(0f, 1f, it.amount) } ?: 0f
+        effectScale = mix((EFFECTS_IN_SCALE_ZOOM / zoom.coerceAtLeast(0.3f)).pow(0.7f).coerceIn(1f, MAX_EFFECT_SCALE), 1f, nearness)
         closeUp?.let {
             val amount = smoothStep(0f, 1f, it.amount)
             val viewHeight = mapHolder.height * zoom
@@ -1203,7 +1235,7 @@ internal class Map3DView(
     private fun placeFigures() {
         val fight = fight
         for (figure in figures) {
-            if (figure !== fight?.attacker && figure !== fight?.defender && figure !== fight?.garrison && figure !== blast?.weapon) placeFigure(figure)
+            if (figure !== fight?.attacker && figure !== fight?.defender && figure !== fight?.garrison && figure !== fight?.interceptor && figure !== blast?.weapon) placeFigure(figure)
         }
         blast?.placeWeapon()
         if (fight?.outcome == null) {
@@ -1216,10 +1248,21 @@ internal class Map3DView(
             placeAircraft(it)
             fight.home.set(it.x, it.z)
         }
+        fight.interceptor?.let {
+            placeFigure(it)
+            if (it.isAircraft) fight.interceptorHome.set(grid.wrapNear(it.x, fight.home.x), it.z)
+        }
         fight.place()
         // Away from the city it can be seen better, and has nothing to be measured against
-        fight.attacker?.takeIf { it.isAircraft && it.isInCity }?.let { it.size = mix(PATROL_SIZE, effectScale.pow(0.5f), fight.approach) }
+        fight.attacker?.takeIf { it.isAircraft && it.isInCity }?.let { it.size = mix(PATROL_SIZE, 1.3f * effectScale.pow(0.5f), fight.approach) }
+        // Small as it is, it is what matters now
+        fight.interceptor?.takeIf { it.isAircraft }?.let { it.size = mix(it.size, 1.12f * effectScale.pow(0.5f), fight.pursuit) }
         for (fighter in fight.fighters) {
+            if (fighter === fight.interceptor) {
+                // Comes down on the enemy from above
+                if (fighter.isAircraft) fighter.y = mix(fighter.y, (fight.attacker?.y ?: fighter.y) + 0.18f + 1.1f * fight.dive, fight.pursuit)
+                continue
+            }
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
             fighter.y = if (fighter.isAircraft) mix(fighter.y, max(0f, groundAt(fight.target, grid.x[fight.target], grid.z[fight.target])) + STRIKE_HEIGHT, fight.approach) else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
@@ -1498,7 +1541,7 @@ internal class Map3DView(
         scene.forEachCityInView { life, offsetX ->
             if (life.isEmpty || !scene.isInView(life.tile)) return@forEachCityInView
             if (!isEconomical) isSmokeInSight = true
-            life.drawSmoke(scene.sprites, scene.puff, offsetX, if (isEconomical) 0f else time, nearness)
+            life.drawSmoke(scene.sprites, scene.puff, scene.softSpot, scene.flames, offsetX, if (isEconomical) 0f else time, nearness)
         }
         scene.forEachCityInView { life, offsetX ->
             if (!life.isEmpty && scene.isInView(life.tile))
@@ -1733,7 +1776,7 @@ internal class Map3DView(
             val isStanding = figure.clip == "idle" && figure.deathTime < 0f
             if (figure.health < SMOKES_BELOW_HEALTH && figure.deathTime < 0f && isMachine(figure)) {
                 val damage = 1f - figure.health / 100f
-                Hit.smolder(scene.sprites, scene.softSpot, scene.puff, figure.x, figure.y + 0.10f * scale, figure.z, now, if (damage > 0.7f) 0.56f else 0.4f, figure.unit.id, isEconomical, if (isShip(figure)) 0.75f else 0.48f)
+                Hit.smolder(scene.sprites, scene.softSpot, scene.puff, scene.flames, figure.x, figure.y + 0.10f * scale, figure.z, now, if (damage > 0.7f) 0.56f else 0.4f, figure.unit.id, isEconomical, if (isShip(figure)) 0.75f else 0.48f)
                 if (!isEconomical) isWorkInSight = true
             }
             if (!isStanding) continue
@@ -1883,7 +1926,7 @@ internal class Map3DView(
             if (damage < SMOKE_FROM_DAMAGE) continue
             // In Economy quality the plume stands still, like the people
             if (!isEconomical) isSmokeInSight = true
-            Hit.smolder(scene.sprites, scene.softSpot, scene.puff, x, scene.groundHeight(i, sample), grid.z[i], if (isEconomical) 0f else time, damage, i, isEconomical, effectScale,
+            Hit.smolder(scene.sprites, scene.softSpot, scene.puff, scene.flames, x, scene.groundHeight(i, sample), grid.z[i], if (isEconomical) 0f else time, damage, i, isEconomical, effectScale,
                 height = max(1.25f * effectScale, heightOfBanner(i) + 2.1f), burnt = scene.burntHousesAt(i))
             // Soot on the town and its fields, and the glow of its fires, which are seen past its name
             val soot = smoothStep(SMOKE_FROM_DAMAGE, 0.9f, damage)
@@ -1935,26 +1978,37 @@ internal class Map3DView(
         }
     }
 
-    /** A dark body with the glow of its base and the smoke it leaves behind, which stays in the air for a moment after it has struck */
+    /** One dark body, the fire of its tracer right behind it, and smoke that stays in the air for a moment after it has struck */
     private fun addShell(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, far: Float, t: Float, share: Float, rise: Float) {
         if (t > 1f + SHELL_TRAIL) return
         val size = effectScale * share
-        fun put(region: TextureRegion, at: Float, width: Float, towardsEye: Float, color: Color) = scene.sprites.add(
-            region, mix(x0, x1, at), mix(y0, y1, at) + rise * far * at * (1 - at), mix(z0, z1, at), width, width, 0f, 0f, towardsEye, color
+        fun x(at: Float) = mix(x0, x1, at)
+        fun y(at: Float) = mix(y0, y1, at) + rise * far * at * (1 - at)
+        fun z(at: Float) = mix(z0, z1, at)
+        fun band(region: TextureRegion, from: Float, to: Float, width0: Float, width1: Float, color0: Color, color1: Color, towardsEye: Float, isWhole: Boolean = false) = scene.sprites.addBand(
+            region, camera.gdxCamera.up, x(from), y(from), z(from), x(to), y(to), z(to), width0, width1, color0, color1, towardsEye, isWhole
         )
-        val puffs = if (isEconomy) 8 else 16
-        for (i in 1..puffs) {
-            val age = i / puffs.toFloat()
-            val at = t - SHELL_TRAIL * age
-            if (at <= 0f) break
-            if (at > 1f) continue
-            put(scene.puff, at, (0.15f + 0.24f * age) * size, 1f, tone.set(1f, 0.99f, 0.97f, 0.95f * (1 - age * age)))
+        val steps = if (isEconomy) 6 else 12
+        // Wider, thinner and a little darker with age
+        fun widthAt(age: Float) = (0.09f + 0.21f * age) * size
+        fun smokeAt(age: Float, into: Color) = into.set(0.93f - 0.12f * age, 0.92f - 0.12f * age, 0.90f - 0.11f * age, 0.90f * (1 - age))
+        for (i in 0 until steps) {
+            val old = (i + 1f) / steps
+            val young = i / steps.toFloat()
+            val from = max(0f, t - SHELL_TRAIL * old)
+            val to = min(1f, t - SHELL_TRAIL * young)
+            if (to <= from) continue
+            band(scene.softSpot, from, to, widthAt(old), widthAt(young), smokeAt(old, tone), smokeAt(young, tone2), 1f)
         }
         if (t >= 1f) return
-        val length = 0.13f * size / far // from one part of it to the next
-        put(scene.softSpot, t - length * 1.6f, 0.62f * size, 1.4f, tone.set(1f, 0.62f, 0.20f, 1f))
-        put(scene.softSpot, t - length * 1.6f, 0.34f * size, 1.5f, tone.set(1f, 0.95f, 0.75f, 1f))
-        for (i in -1..1) if (t + i * length in 0f..1f) put(scene.softSpot, t + i * length, (if (i == 1) 0.16f else 0.22f) * size, 1.7f, tone.set(0.10f, 0.09f, 0.09f, 1f))
+        val length = 0.34f * size / far
+        val tail = t - length / 2
+        if (tail > 0f) {
+            val end = max(0f, tail - 1.5f * length)
+            band(scene.softSpot, end, tail, 0.03f * size, 0.20f * size, tone.set(1f, 0.45f, 0.10f, 0f), tone2.set(1f, 0.66f, 0.22f, 0.95f), 1.4f)
+            band(scene.softSpot, mix(end, tail, 0.45f), tail, 0.02f * size, 0.10f * size, tone.set(1f, 0.85f, 0.50f, 0f), tone2.set(1f, 0.97f, 0.80f, 1f), 1.5f)
+        }
+        band(scene.shell, max(0f, tail), min(1f, t + length / 2), 0.17f * size, 0.17f * size, tone.set(Color.WHITE), tone2.set(Color.WHITE), 1.7f, isWhole = true)
     }
 
     private fun addShotAndDust(fight: Fight3D) {
@@ -1967,6 +2021,21 @@ internal class Map3DView(
         val attacker = fight.attacker
         if (attacker != null && fight.isAnswering && fight.answerProgress(0f) in 0f..3f)
             addVolley(fight.defender, fight.target, grid.wrapNear(attacker.x, toX), attacker.y, attacker.z, outcome.answer, true, fight::answerProgress)
+        // Tracers of whoever strikes at an aircraft on its way
+        val interceptor = fight.interceptor
+        if (interceptor != null && attacker != null && fight.isInterceptorFiring) for (i in 0 until INTERCEPTOR_SHOTS) {
+            val t = (fight.burstTime - i * 0.065f) / 0.16f
+            if (t <= 0f || t >= 1f) continue
+            val height = 0.30f * unitScale
+            val fromX = grid.wrapNear(interceptor.x, attacker.x)
+            fun band(t0: Float, t1: Float, width: Float, color: Color, hidden: Color) = scene.sprites.addBand(
+                scene.softSpot, camera.gdxCamera.up,
+                mix(fromX, attacker.x, t0), mix(interceptor.y, attacker.y, t0) + height, mix(interceptor.z, attacker.z, t0), mix(fromX, attacker.x, t1), mix(interceptor.y, attacker.y, t1) + height, mix(interceptor.z, attacker.z, t1),
+                width * 0.4f, width, hidden, color, 1.8f
+            )
+            band(max(0f, t - 0.35f), t, 0.11f * effectScale, tone.set(1f, 0.70f, 0.22f, 0.9f), tone2.set(1f, 0.5f, 0.1f, 0f))
+            band(max(0f, t - 0.20f), t, 0.045f * effectScale, tone.set(1f, 1f, 0.85f, 1f), tone2.set(1f, 0.9f, 0.6f, 0.2f))
+        }
         // Dust where the blow lands
         val since = fight.time - fight.impact
         if (since < 0f || since > DUST_SECONDS || outcome.damageToDefender == 0) return
@@ -2095,6 +2164,7 @@ internal class Map3DView(
         flagLayer.group.setScale(FLAG_SIZE)
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
+        names.clear()
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
             layer.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / scale + 300f, camera.gdxCamera.viewportHeight / scale + 200f)
@@ -2135,6 +2205,8 @@ internal class Map3DView(
                 flag.color.a = settings.unitIconOpacity * smoothStep(0.55f, 1.25f, zoom).coerceAtLeast(0.35f)
         }
 
+        keepFlagsApart()
+
         attached.removeAll { it.actor.parent == null }
         for (item in attached) {
             item.actor.moveBy(item.group.x - item.lastX, item.group.y - item.lastY)
@@ -2142,6 +2214,68 @@ internal class Map3DView(
             item.lastY = item.group.y
         }
         overlay.preventCulling()
+    }
+
+    private val flagsInView = ArrayList<UnitIconGroup>()
+    /** Of cities, where they are on the screen in this frame */
+    private val names = ArrayList<Rectangle>()
+    private var flagX = FloatArray(32)
+    private var flagY = FloatArray(32)
+
+    /** Those of units on neighbouring tiles push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
+    private fun keepFlagsApart() {
+        flagsInView.clear()
+        val chosen = worldScreen.bottomUnitTable.selectedUnit?.id
+        var fixed: UnitIconGroup? = null
+        for (figure in figures) {
+            val flag = flagOf(figure) ?: continue
+            if (flag.x == OFF_SCREEN || flag.color.a < 0.05f) continue
+            if (figure.unit.id == chosen) fixed = flag
+            flagsInView.add(flag)
+        }
+        // Whoever stands right before a city would have its flag half behind the name
+        val scale = labelScale * flagLayer.ratio
+        for (flag in flagsInView) for (name in names) {
+            val radius = flag.width / 2
+            val middleX = flag.x + radius
+            val top = (flag.y + flag.height) * scale
+            if (middleX * scale !in name.x..name.x + name.width || top <= name.y) continue
+            // Those from behind the city look out above the name
+            val behind = (flag.y * scale - name.y) / (flag.height * scale)
+            flag.y -= min((top - name.y) / scale, flag.height) * smoothStep(0.45f, 0f, behind)
+        }
+        val count = flagsInView.size
+        if (count < 2) return
+        if (flagX.size < count) {
+            flagX = FloatArray(count * 2)
+            flagY = FloatArray(count * 2)
+        }
+        for (i in 0 until count) {
+            flagX[i] = flagsInView[i].x
+            flagY[i] = flagsInView[i].y
+        }
+        repeat(4) {
+            for (i in 0 until count) for (j in i + 1 until count) {
+                val a = flagsInView[i]
+                val b = flagsInView[j]
+                val apart = (a.width + b.width) / 2 * FLAGS_APART
+                val dx = b.x - a.x
+                val dy = b.y - a.y
+                if (abs(dx) >= apart || abs(dy) >= apart) continue
+                val distance = Vector2.len(dx, dy)
+                if (distance >= apart) continue
+                val push = (apart - distance) / (if (a === fixed || b === fixed) 1f else 2f)
+                val alongX = if (distance < 0.5f) 1f else dx / distance
+                val alongY = if (distance < 0.5f) 0f else dy / distance
+                if (a !== fixed) a.moveBy(-alongX * push, -alongY * push)
+                if (b !== fixed) b.moveBy(alongX * push, alongY * push)
+            }
+        }
+        for (i in 0 until count) {
+            val flag = flagsInView[i]
+            val most = flag.width * MOST_PUSHED
+            flag.setPosition(flag.x.coerceIn(flagX[i] - most, flagX[i] + most), flag.y.coerceIn(flagY[i] - most, flagY[i] + most))
+        }
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
@@ -2152,6 +2286,8 @@ internal class Map3DView(
         val bottomY = tmp2.y
         val lower = coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
+        val width = group.layerCityButton.buttonWidth * scale
+        names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
     }
 
     /** How far a banner has to move down so that the units on the tiles behind it can be seen, in view units. Only so far that it still rests on its city. */
@@ -2435,6 +2571,9 @@ internal class Map3DView(
         private const val FRONT_RANK = 0.12f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f
+        /** Between the middles of two flags, in widths, and how far one can be moved for it */
+        private const val FLAGS_APART = 1.06f
+        private const val MOST_PUSHED = 0.55f
         /** In stage units, one of which is about 0.6 pt on a phone */
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f
@@ -2477,6 +2616,7 @@ internal class Map3DView(
         private const val WORKS_SIZE = 1.6f
         private const val SMOKE_FROM_DAMAGE = 0.25f
         private const val SHELL_RISE = 1.1f
+        private const val INTERCEPTOR_SHOTS = 7
         /** Of a shell's way, how much of it is marked by smoke */
         private const val SHELL_TRAIL = 0.75f
         /** From here on inwards explosions and smoke are in proportion to the towns and units */

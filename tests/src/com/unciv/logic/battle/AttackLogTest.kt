@@ -50,4 +50,28 @@ class AttackLogTest {
         Battle.attack(MapUnitCombatant(own), MapUnitCombatant(testGame.addUnit("Warrior", computer, testGame.getTile(0, 1))))
         assertTrue(log.take(human).isEmpty())
     }
+
+    @Test
+    fun `whoever strikes at an aircraft on its way is told, with what that cost it`() {
+        testGame.addCity(computer, testGame.getTile(-3, 0))
+        val home = testGame.addCity(human, testGame.getTile(2, 0))
+        val bomber = testGame.addUnit("Bomber", computer, testGame.getTile(-3, 0))
+        val fighter = testGame.addUnit("Fighter", human, home.getCenterTile())
+        val victim = testGame.addUnit("Infantry", human, testGame.getTile(0, 0))
+        human.cache.updateViewableTiles()
+        Battle.attack(MapUnitCombatant(bomber), MapUnitCombatant(victim))
+
+        val entry = log.take(human).single()
+        val interception = entry.interception!!
+        assertSame(fighter, interception.interceptor)
+        assertTrue(interception.damage > 0)
+        assertTrue("A part of the whole", interception.damage <= entry.damageToAttacker)
+        assertEquals(100 - entry.damageToAttacker, bomber.health)
+        assertSame(interception, log.lastInterception)
+
+        // Not told again for the next one
+        val other = testGame.addUnit("Warrior", computer, testGame.getTile(0, 1))
+        Battle.attack(MapUnitCombatant(other), MapUnitCombatant(victim))
+        assertEquals(null, log.lastInterception)
+    }
 }

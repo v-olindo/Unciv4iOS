@@ -20,6 +20,7 @@ import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -351,12 +352,20 @@ internal object GeneratedTextures {
         val puff = region(RING + GAP, 0, PUFF)
         val dot = region(RING + GAP, PUFF + GAP, DOT)
         val tread = region(RING + GAP + DOT + GAP, PUFF + GAP, DOT)
+        /** Pointing right */
+        val shell = TextureRegion(texture, RING + GAP, PUFF + DOT + 2 * GAP, DOT, SHELL_HEIGHT)
+        /** Tongues of fire in their own colours, to be shown in turns */
+        val flames = arrayOf(TextureRegion(texture, FLAMES_AT, 0, FLAME_WIDTH, FLAME_HEIGHT), TextureRegion(texture, FLAMES_AT, FLAME_HEIGHT + GAP, FLAME_WIDTH, FLAME_HEIGHT))
         override fun dispose() = texture.dispose()
 
         companion object {
             const val RING = 256
             const val PUFF = 128
             const val DOT = 64
+            const val SHELL_HEIGHT = 32
+            const val FLAMES_AT = 432
+            const val FLAME_WIDTH = 80
+            const val FLAME_HEIGHT = 112
             /** Keeps neighbours apart in smaller copies of the texture too */
             const val GAP = 16
         }
@@ -371,6 +380,8 @@ internal object GeneratedTextures {
         drawPuff(pixmap, right, 0)
         stencil(pixmap, right, below, Effects.DOT) { x, y -> smoothStep(1f, 0.15f, sqrt(x * x + y * y)) }
         drawTread(pixmap, right + Effects.DOT + Effects.GAP, below)
+        drawShell(pixmap, right, below + Effects.DOT + Effects.GAP)
+        for (i in 0..1) drawFlame(pixmap, Effects.FLAMES_AT, i * (Effects.FLAME_HEIGHT + Effects.GAP), i)
         val texture = Texture(pixmap, true)
         texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
         pixmap.dispose()
@@ -381,6 +392,55 @@ internal object GeneratedTextures {
     private inline fun stencil(pixmap: Pixmap, left: Int, top: Int, size: Int, alphaAt: (x: Float, y: Float) -> Float) {
         for (row in 0 until size) for (column in 0 until size)
             pixmap.drawPixel(left + column, top + row, Color.rgba8888(1f, 1f, 1f, alphaAt((column + 0.5f) / size * 2 - 1, (row + 0.5f) / size * 2 - 1).coerceIn(0f, 1f)))
+    }
+
+    /** A long dark body with a pointed nose, bright along its upper side, and a copper band */
+    private fun drawShell(pixmap: Pixmap, left: Int, top: Int) {
+        val width = Effects.DOT
+        val height = Effects.SHELL_HEIGHT
+        for (row in 0 until height) for (column in 0 until width) {
+            val along = (column + 0.5f) / width // 0 at its base
+            val across = (row + 0.5f) / height * 2 - 1 // -1 at the upper side
+            val half = 0.62f * (if (along < 0.52f) 1f else sqrt(max(0f, 1f - ((along - 0.52f) / 0.42f).pow(2)))) * smoothStep(0.03f, 0.06f, along)
+            val alpha = smoothStep(half, half - 0.16f, abs(across))
+            val light = 0.16f + 0.55f * smoothStep(0.35f, 0f, abs(across / 0.62f + 0.42f))
+            if (along in 0.14f..0.22f) pixmap.setColor(light + 0.42f, light + 0.20f, light, alpha) else pixmap.setColor(light, light, light * 1.05f, alpha)
+            pixmap.drawPixel(left + column, top + row)
+        }
+    }
+
+    /** A fire of several tongues: nearly white inside, yellow around that, red at the tips and edges */
+    private fun drawFlame(pixmap: Pixmap, left: Int, top: Int, variant: Int) {
+        val width = Effects.FLAME_WIDTH
+        val height = Effects.FLAME_HEIGHT
+        // Where it stands, how far its tip leans over, its width and height
+        val tongues = if (variant == 0) arrayOf(
+            floatArrayOf(-0.06f, 0.16f, 0.46f, 0.96f), floatArrayOf(-0.46f, -0.22f, 0.32f, 0.62f), floatArrayOf(0.44f, 0.18f, 0.34f, 0.72f), floatArrayOf(0.20f, -0.10f, 0.30f, 0.50f)
+        ) else arrayOf(
+            floatArrayOf(0.12f, -0.22f, 0.44f, 0.88f), floatArrayOf(-0.38f, 0.10f, 0.36f, 0.78f), floatArrayOf(0.52f, 0.12f, 0.28f, 0.54f), floatArrayOf(-0.10f, 0.12f, 0.30f, 0.46f)
+        )
+        for (row in 0 until height) for (column in 0 until width) {
+            val x = (column + 0.5f) / width * 2 - 1
+            val up = 1 - (row + 0.5f) / height
+            var edge = 0f
+            var heat = 0f
+            for ((i, tongue) in tongues.withIndex()) {
+                val (at, lean, wide, tall) = tongue
+                val share = up / tall
+                if (share >= 1f) continue
+                val middle = at + lean * share * share + 0.07f * sin(share * 6f + i * 1.9f + variant)
+                // A drop with a long point
+                val half = wide * 1.35f * sqrt(share + 0.10f) * (1 - share).pow(0.85f)
+                val inside = 1 - abs(x - middle) / half
+                if (inside <= 0f) continue
+                edge = max(edge, smoothStep(0f, 0.34f, inside) * (1f - 0.35f * share))
+                heat = max(heat, inside * (1.15f - 0.80f * share))
+            }
+            val yellow = smoothStep(0.12f, 0.62f, heat)
+            val white = smoothStep(0.62f, 1.05f, heat)
+            pixmap.setColor(0.92f + 0.08f * yellow, 0.20f + 0.42f * yellow + 0.30f * white, 0.02f + 0.08f * yellow + 0.58f * white, edge * smoothStep(0.02f + 0.16f * x * x, 0.16f + 0.20f * x * x, up))
+            pixmap.drawPixel(left + column, top + row)
+        }
     }
 
     /** Ring around the chosen unit: a fine line with a soft glow inside, open in four places */

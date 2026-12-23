@@ -192,11 +192,34 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         /** Share of the health gone from which there is fire, and more than one column of smoke */
         private const val FIRES = 0.45f
         private const val MANY_FIRES = 0.42f
+        private val TALL = floatArrayOf(0.26f, 0.46f, 0.33f, 0.24f, 0.40f)
         private val color = Color()
+
+        /** An open fire of about half of [size] in height, with sparks. The same one always looks the same for a [seed]. */
+        fun flames(
+            sprites: BillboardBatch, dot: TextureRegion, flames: Array<TextureRegion>, x: Float, y: Float, z: Float, time: Float, seed: Int, size: Float, isEconomical: Boolean, towardsEye: Float = 1f
+        ) {
+            val flicker = 0.92f + 0.08f * MathUtils.sin(time * 9f + seed * 4f)
+            sprites.add(dot, x, y + 0.14f * size, z, 0.62f * flicker * size, 0.50f * flicker * size, 0f, 0.03f * size, towardsEye * 0.9f, color.set(1f, 0.50f, 0.14f, 0.30f))
+            // Three of different height, each in turns of four shapes
+            for (i in 0..2) {
+                val turn = (time * 7f + i * 1.7f + seed * 2.3f).toInt()
+                val tall = TALL[(i + seed * 2).mod(TALL.size)] * size * (0.88f + 0.16f * MathUtils.sin(time * 8f + i * 2.1f + seed))
+                val wide = tall * 0.80f * (if (turn / 2 % 2 == 0) 1f else -1f)
+                sprites.add(flames[turn % 2], x + (i - 1) * 0.12f * size, y + (0.045f * MathUtils.sin(i * 2.3f + seed * 1.3f) - 0.02f) * size, z, wide, tall, 0f, tall * 0.48f, towardsEye * (1f + 0.02f * i), color.set(1f, 1f, 1f, 1f))
+            }
+            if (isEconomical) return
+            for (i in 0 until 5) {
+                val age = (time * 0.75f + i * 0.2f + seed * 0.07f) % 1f
+                val sway = 0.10f * MathUtils.sin(i * 2.7f + age * 5f) + 0.12f * age
+                val spark = 0.030f * size * (1f - 0.5f * age)
+                sprites.add(dot, x + sway * size, y + (0.25f + 0.85f * age) * size, z, spark, spark, 0f, 0f, towardsEye * 1.6f, color.set(1f, 0.80f - 0.45f * age, 0.30f * (1 - age), 1f - age * age))
+            }
+        }
 
         /** Smoke over a city that has suffered. [damage]: share of its health that is gone. [height]: up to where the smoke rises.
          *  [burnt]: x and z of burnt houses, seen from [x] and [z]. */
-        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean, size: Float = 1f, height: Float = 1.25f * size, burnt: List<FloatArray> = emptyList()) {
+        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, flames: Array<TextureRegion>, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean, size: Float = 1f, height: Float = 1.25f * size, burnt: List<FloatArray> = emptyList()) {
             val columns = if (damage > 0.75f) 3 else if (damage > MANY_FIRES) 2 else 1
             // The higher, the more it takes to leave no gaps
             val puffs = ((if (isEconomical) 4 else 7) * (0.5f + 0.4f * height / size)).toInt().coerceIn(4, 14)
@@ -206,11 +229,7 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
                 val house = if (burnt.size < columns) null else burnt[column * burnt.size / columns]
                 val atX = if (house != null) x + house[0] else x + MathUtils.cos(angle) * 0.36f * size
                 val atZ = if (house != null) z + house[1] else z + MathUtils.sin(angle) * 0.32f * size
-                if (damage > FIRES) for (i in 0 until 2) {
-                    val flicker = 0.75f + 0.25f * MathUtils.sin(time * 11f + i * 2f + column * 4f)
-                    sprites.add(puff, atX + 0.06f * i * size, y + 0.15f * size, atZ, 0.22f * flicker * size, 0.30f * flicker * size, 0f, 0.03f, 1f, color.set(1f, 0.58f + 0.30f * i, 0.16f, 0.95f))
-                    sprites.add(dot, atX + 0.06f * i * size, y + 0.13f * size, atZ, 0.34f * flicker * size, 0.36f * flicker * size, 0f, 0.03f, 1.1f, color.set(1f, 0.55f, 0.12f, 0.75f))
-                }
+                if (damage > FIRES) flames(sprites, dot, flames, atX, y, atZ, time, column, size, isEconomical)
                 for (i in 0 until puffs) {
                     val age = (time * 0.21f / height.coerceAtLeast(1f) + (i + column * 0.4f) / puffs) % 1f
                     val wide = (0.20f + 0.62f * age) * size
