@@ -114,7 +114,11 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         shownSubject = subject
     }
 
+    /** Why buttons of the card are greyed out, written above them */
+    private val rejections = LinkedHashSet<String>()
+
     private fun fillDetailed(construction: IConstruction?, tile: TileView?, width: Float, maxHeight: Float) {
+        rejections.clear()
         val body = Table().apply { defaults().left().growX().padBottom(6f) }
         val buttons = ArrayList<Actor>()
         if (bought != null) body.add(style.text("Bought", style.body, style.good)).row()
@@ -192,6 +196,13 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val paneCell = add(pane).width(contentWidth - 8f)
         row()
         val footer = Table()
+        for (reason in rejections) {
+            val label = style.wrapped(reason, style.small, Color.ORANGE)
+            label.width = contentWidth - 8f
+            label.setAlignment(Align.center)
+            label.validate()
+            footer.add(label).width(contentWidth - 8f).padBottom(2f).row()
+        }
         fun getMinWidth(button: Actor) =
             (if (button !is TextButton) style.touch else button.prefWidth.coerceAtLeast(style.touch * 1.4f)) + 6f
         // Slightly smaller text is better than a second row for the last button
@@ -232,6 +243,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val button = style.textButton(text, isPrimary && rejection == null, styleName)
         if (rejection == null) button.onActivation(binding = binding) { action() } else button.disableWithReason(rejection)
         add(button)
+        if (rejection != null) rejections += rejection
         return button
     }
 
@@ -344,6 +356,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
             style.fitText(button)
             buttons += button
         }
+        rejections += buyButtonFactory.rejections
         // Say what is there to spend when the answer to "why can't I" may be the price
         if (construction is INonPerpetualConstruction)
             for (stat in Stat.statsUsableToBuy.filter { cityView.canBePurchasedWithStat(construction, it) })

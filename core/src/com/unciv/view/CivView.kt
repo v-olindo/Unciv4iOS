@@ -136,6 +136,8 @@ class CivView(civ: Civilization,
     }
     fun tryDismissPolicyPicker(): Boolean { civ.policies.shouldOpenPolicyPicker = false; return true }
     fun tryDismissMoveSpies(): Boolean { civ.espionageManager.dismissedShouldMoveSpies = true; return true }
+    /** Not to be asked about these spies again, on any later turn */
+    fun tryLeaveIdleSpies(): Boolean { civ.espionageManager.leaveIdleSpies(); return true }
     fun tryMarkMovedAutomatedUnits(): Boolean { civ.hasMovedAutomatedUnits = true; return true }
     fun tryAutomateAllUnits(): Boolean { civ.units.getCivUnits().forEach { it.doAction() }; return true }
 }

@@ -348,6 +348,8 @@ class Spy private constructor() : IsPartOfGameInfoSerialization {
     }
 
     fun moveTo(city: City?) {
+        // Coming back to the hideout, for example from a fallen city, is news again
+        espionageManager.spiesLeftIdle.remove(name)
         if (city == null) { // Moving to spy hideout
             location = null
             this.city = null

@@ -90,6 +90,20 @@ object RoutineAlerts {
         return viewingCiv.notifications.any { it.text == notificationText }
     }
 
+    /** A civ we have not been introduced to yet but that has declared war on us, as happens with city-states:
+     *  its first contact has to be shown before the war, so it becomes a popup of its own. */
+    @Readonly
+    fun contactBeforeWar(viewingCiv: Civilization): PopupAlert? {
+        val gameInfo = viewingCiv.gameInfo
+        // War alerts name the civ by ID or by name, depending on the kind of war
+        val enemies = viewingCiv.popupAlerts.filter { it.type == AlertType.WarDeclaration }.map { it.value }.toSet()
+        if (enemies.isEmpty()) return null
+        return viewingCiv.popupAlerts.firstOrNull { alert ->
+            alert.type == AlertType.FirstContact && gameInfo.getCivilization(alert.value)
+                .let { (it.civID in enemies || it.civName in enemies) && !it.isDefeated() }
+        }
+    }
+
     /** Removes all routine alerts from [viewingCiv], shows them in one toast and makes sure each has a notification */
     fun showPending(worldScreen: WorldScreen, viewingCiv: Civilization) {
         val routine = viewingCiv.popupAlerts.filter { isRoutine(it, viewingCiv) }
