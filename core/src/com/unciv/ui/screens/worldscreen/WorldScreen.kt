@@ -212,7 +212,6 @@ class WorldScreen(
     private val tutorialTaskTable = object : Table() {
         override fun draw(batch: Batch, parentAlpha: Float) {
             // Collapsed it is one of the chips, which fade where they lie on a city's banner
-            if (isTouch && game.isTutorialTaskCollapsed) fadeOverBanners(children)
             super.draw(batch, parentAlpha)
         }
     }.apply { background = tutorialTaskBackground }
@@ -848,15 +847,33 @@ class WorldScreen(
         return rects
     }
 
-    /** Buttons that sit on a city's banner turn translucent, so the banner can be read. Call while drawing. */
-    internal fun fadeOverBanners(buttons: Iterable<Actor>) {
-        val banners = getCityBannerRects()
-        val area = Rectangle()
-        for (button in buttons) {
-            val corner = button.localToStageCoordinates(Vector2())
-            area.set(corner.x, corner.y, button.width, button.height)
-            button.color.a = overBannerAlpha(area, banners)
+    /** Buttons and icons on the map stay solid: the name plate under one steps back instead. Call once a frame,
+     *  after the map was drawn and the plates are where they belong. */
+    private fun dimCoveredPlates() {
+        if (!GUI.isTouchPlatform) return
+        val buttons = ArrayList<Rectangle>()
+        fun addRects(actors: Iterable<Actor>) {
+            for (actor in actors) {
+                if (!actor.isVisible || actor.width <= 0f) continue
+                val corner = actor.localToStageCoordinates(Vector2())
+                buttons.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
+            }
         }
+        if (techPolicyAndDiplomacy.isVisible) addRects(techPolicyAndDiplomacy.children)
+        if (tutorialTaskTable.isVisible && game.isTutorialTaskCollapsed) addRects(tutorialTaskTable.children)
+        notificationColumn?.let { if (it.isVisible) addRects(it.iconButtons) }
+
+        var isChanged = false
+        for (tileGroup in mapHolder.tileGroups.values) {
+            val banner = tileGroup.layerCityButton.banner ?: continue
+            val bottomLeft = banner.localToStageCoordinates(Vector2())
+            val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
+            val alpha = plateAlpha(Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y), buttons)
+            if (banner.color.a == alpha) continue
+            banner.color.a = alpha
+            isChanged = true
+        }
+        if (isChanged) Gdx.graphics.requestRendering()
     }
 
     /** Where a message of this size goes on a phone: centered below the top bar, moved aside
@@ -1571,6 +1588,7 @@ class WorldScreen(
         }
 
         super.render(delta)
+        dimCoveredPlates()
         // Nothing else asks for an update when a replay ends
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
     }

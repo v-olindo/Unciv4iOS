@@ -225,6 +225,9 @@ class GlobalPoliticsDiagramGroup(
     private val index = WidgetIndex(undefeatedCivs, freeSize, ::toggleSelection)
     private val selectedCivs = mutableSetOf<Civilization>()
     private val selectedRelations = mutableSetOf<Relation>()
+    /** With this many, all lines at once are a ball of wool: one civilization's links are shown at a time */
+    private val isCrowded = undefeatedCivs.size > 8
+    private var focused: Civilization? = null
 
     init {
         setSize(freeSize, freeSize)
@@ -243,11 +246,21 @@ class GlobalPoliticsDiagramGroup(
 
         selectedCivs.addAll(undefeatedCivs)
         selectedRelations.addAll(Relation.entries)
+        if (isCrowded) {
+            focused = undefeatedCivs.firstOrNull { it.isHuman() && it in index.hasLines }
+            updateVisibility()
+        }
     }
 
     private fun toggleSelection(civ: Civilization) {
         // ignore the clicks on "dead" civilizations
         if (civ !in index.hasLines) return
+
+        if (isCrowded) {
+            // Tap again to see everything
+            focused = if (focused == civ) null else civ
+            return updateVisibility()
+        }
 
         if (civ in selectedCivs) selectedCivs.remove(civ) else selectedCivs.add(civ)
         if (selectedCivs.size < 2) selectedCivs.addAll(index.civWidgets.keys)
@@ -261,8 +274,22 @@ class GlobalPoliticsDiagramGroup(
     }
 
     private fun updateVisibility() {
-        for (entry in index.all)
-            entry.setSelected(selectedCivs, selectedRelations)
+        val civ = focused
+        if (civ == null) {
+            for (entry in index.all)
+                entry.setSelected(selectedCivs, selectedRelations)
+            return
+        }
+        val linked = hashSetOf(civ)
+        for (entry in index.all.filterIsInstance<WidgetEntry.Line>()) {
+            val isShown = (entry.civ1 == civ || entry.civ2 == civ) && entry.relation in selectedRelations
+            entry.setSelected(isShown)
+            if (isShown) {
+                linked += entry.civ1
+                linked += entry.civ2
+            }
+        }
+        for (entry in index.all.filterIsInstance<WidgetEntry.Icon>()) entry.setSelected(entry.civ in linked)
     }
 
     private inner class DiagramLegendPopup(stage: Stage, diagram: Actor) : AnimatedMenuPopup(stage, diagram, Align.center) {

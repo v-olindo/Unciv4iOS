@@ -840,7 +840,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
     private fun updateCivilizationState():Unit = timeThis("GameInfo.updateCivilizationState") {
         for (civInfo in civilizations.asSequence()
             // update city-state resource first since the happiness of major civ depends on it.
-            // See issue: https://github.com/jerry8870/Unciv4iOS
+            // See issue: https://github.com/v-olindo/Unciv4iOS
             .sortedByDescending { it.isCityState }
         ) {
             for (unit in civInfo.units.getCivUnits())
