@@ -2,11 +2,9 @@ package com.unciv.ui.screens.worldscreen.bottombar
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
-import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Stage
-import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.actions.FloatAction
 import com.badlogic.gdx.scenes.scene2d.actions.RelativeTemporalAction
@@ -22,11 +20,11 @@ import com.unciv.logic.map.HexMath
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.models.translations.tr
-import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.components.widgets.ShadowedLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.DamageNumbers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Weapon
 import com.unciv.utils.Concurrency
@@ -50,9 +48,6 @@ object BattleTableHelpers {
     private const val damageLabelFontSize = 40
     /** Total distance a damage number label is displaced upwards during that time in world coords */
     private const val damageLabelDisplacement = 90f
-    private const val DAMAGE_RISE_3D = 26f
-    private const val DAMAGE_FONT_SIZE_3D = 34
-    private const val DAMAGE_SECONDS_3D = 1.5f
     /** Renaissance */
     private const val FIRST_ERA_OF_GUNS = 3
 
@@ -129,7 +124,7 @@ object BattleTableHelpers {
 
 
     /** The animation for the Damage labels */
-    private class DamageLabelAnimation(actor: WidgetGroup, private val rise: Float) : TemporalAction(damageLabelDuration) {
+    private class DamageLabelAnimation(actor: WidgetGroup) : TemporalAction(damageLabelDuration) {
         val startX = actor.x
         val startY = actor.y
 
@@ -152,7 +147,7 @@ object BattleTableHelpers {
 
         override fun update(percent: Float) {
             actor.color.a = Interpolation.fade.apply(1f - percent)
-            actor.setPosition(startX, startY + percent * rise)
+            actor.setPosition(startX, startY + percent * damageLabelDisplacement)
         }
         override fun end() {
             actor.remove()
@@ -190,7 +185,8 @@ object BattleTableHelpers {
         return Fight3D.Outcome(
             attack.damageToAttacker, attack.damageToDefender, attack.attackerDies, attack.defenderDies, attack.isRanged, attack.advances,
             isGunpowder = era >= FIRST_ERA_OF_GUNS, isExpended = attacker?.hasUnique(UniqueType.SelfDestructs) == true,
-            weapon = weaponOf(attacker?.baseUnit, attack.isRanged, era)
+            weapon = weaponOf(attacker?.baseUnit, attack.isRanged, era),
+            answer = weaponOf(attack.defender?.baseUnit, false, attack.defender?.baseUnit?.era(gameInfo.ruleset)?.eraNumber ?: attack.defenderCiv.getEraNumber())
         )
     }
 
@@ -199,7 +195,8 @@ object BattleTableHelpers {
         val hasGuns = era >= FIRST_ERA_OF_GUNS
         if (unit == null) return if (hasGuns) Weapon.Shell else Weapon.Arrow
         if (unit.isAirUnit()) return if (unit.unitType == "Fighter") Weapon.Bullet else Weapon.Bomb
-        if (!isRanged) return if (unit.unitType == "Armored") Weapon.Shell else if (hasGuns) Weapon.Bullet else Weapon.Blade
+        // The ships that close in have guns too
+        if (!isRanged) return if (unit.unitType == "Armored" || unit.isWaterUnit && hasGuns) Weapon.Shell else if (hasGuns) Weapon.Bullet else Weapon.Blade
         if (unit.isProbablySiegeUnit() || unit.isWaterUnit) return if (hasGuns) Weapon.Shell else Weapon.Stone
         return if (hasGuns) Weapon.Bullet else Weapon.Arrow
     }
@@ -219,9 +216,10 @@ object BattleTableHelpers {
                 isRanged = attacker.isRanged(), advances = !attacker.isDefeated() && attacker.getTile() == defender.getTile(),
                 isGunpowder = eraOf(attacker) >= FIRST_ERA_OF_GUNS,
                 isExpended = attacker is MapUnitCombatantView && attacker.hasUnique(UniqueType.SelfDestructs),
-                weapon = weaponOf((attacker as? MapUnitCombatantView)?.getUnitView()?.getBaseUnit(), attacker.isRanged(), eraOf(attacker))
+                weapon = weaponOf((attacker as? MapUnitCombatantView)?.getUnitView()?.getBaseUnit(), attacker.isRanged(), eraOf(attacker)),
+                answer = weaponOf((defender as? MapUnitCombatantView)?.getUnitView()?.getBaseUnit(), false, eraOf(defender))
             )
-        ) { damage, isOwnLoss, stagePosition -> createDamageLabel3D(damage, isOwnLoss, stage, stagePosition) }
+        )
 
         fun getMapActorsForCombatant(combatant: CombatantView): Sequence<Actor> =
             sequence {
@@ -258,9 +256,9 @@ object BattleTableHelpers {
             Actions.sequence(
                 MoveActorsAction(actorsToMove, attackVectorWorldCoords),
                 Actions.run {
-                    createDamageLabel(damageToAttacker, attackerGroup)
+                    createDamageLabel(damageToAttacker, attackerGroup, isOwnLoss(attacker))
                     if (!hideDefenderDamage)
-                        createDamageLabel(damageToDefender, defenderGroup)
+                        createDamageLabel(damageToDefender, defenderGroup, isOwnLoss(defender) && !isOwnLoss(attacker)) // it may have been conquered since
                 },
                 Actions.parallel( // While the unit is moving back to its normal position, we flash the damages on both units
                     MoveActorsAction(actorsToMove, attackVectorWorldCoords.cpy().scl(-1f)),
@@ -281,45 +279,24 @@ object BattleTableHelpers {
         ))
     }
 
-    private fun createDamageLabel(damage: Int, target: Actor) {
-        if (damage == 0) return
-
-        createDamageLabel(damage, target.stage, target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) })
+    /** Someone who looks on without playing has nothing to lose */
+    private fun WorldScreen.isOwnLoss(combatant: CombatantView): Boolean {
+        val viewer = selectedGameView.civView.getCiv()
+        return combatant.getCivInfo().getCiv() == viewer && !viewer.isSpectator()
     }
 
-    /** @param rise How far it floats up. On the 3D map not far: there it would cross the name of the city. */
-    internal fun createDamageLabel(damage: Int, stage: Stage, position: Vector2, rise: Float = damageLabelDisplacement) {
-        val container = ShadowedLabel((-damage).tr(), damageLabelFontSize, Color.RED)
+    private fun createDamageLabel(damage: Int, target: Actor, isOwnLoss: Boolean) {
+        if (damage == 0) return
+
+        createDamageLabel(damage, target.stage, target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) }, isOwnLoss)
+    }
+
+    internal fun createDamageLabel(damage: Int, stage: Stage, position: Vector2, isOwnLoss: Boolean) {
+        val container = ShadowedLabel((-damage).tr(), damageLabelFontSize, if (isOwnLoss) DamageNumbers.OWN_LOSS else DamageNumbers.OTHERS_LOSS)
         container.setPosition(position.x, position.y, Align.center)
         stage.addActor(container)
 
-        container.addAction(DamageLabelAnimation(container, rise))
-    }
-
-    /** Bright with a dark outline, to be read on sand, grass and snow alike. The player's own losses are red. */
-    internal fun createDamageLabel3D(damage: Int, isOwnLoss: Boolean, stage: Stage, position: Vector2): Actor? {
-        if (damage == 0) return null
-        val label = WidgetGroup()
-        val text = (-damage).tr()
-        fun add(color: Color, x: Float, y: Float) = text.toLabel(color, DAMAGE_FONT_SIZE_3D).also {
-            it.pack()
-            it.setPosition(x - it.width / 2, y - it.height / 2)
-            label.addActor(it)
-        }
-        for (i in 0 until 8) add(Color(0.08f, 0.05f, 0.04f, 0.9f), MathUtils.cosDeg(i * 45f) * 2.2f, MathUtils.sinDeg(i * 45f) * 2.2f)
-        add(if (isOwnLoss) Color(1f, 0.30f, 0.24f, 1f) else Color(1f, 0.95f, 0.72f, 1f), 0f, 0f)
-        label.touchable = Touchable.disabled
-        label.setPosition(position.x, position.y)
-        stage.addActor(label)
-        // Fully there for most of the time, as there may be smoke behind it
-        label.addAction(Actions.sequence(
-            Actions.parallel(
-                Actions.moveBy(0f, DAMAGE_RISE_3D, DAMAGE_SECONDS_3D),
-                Actions.sequence(Actions.delay(DAMAGE_SECONDS_3D * 0.7f), Actions.fadeOut(DAMAGE_SECONDS_3D * 0.3f))
-            ),
-            Actions.removeActor()
-        ))
-        return label
+        container.addAction(DamageLabelAnimation(container))
     }
 
     fun getHealthBar(maxHealth: Int, currentHealth: Int, maxRemainingHealth: Int, minRemainingHealth: Int, forDefender: Boolean = false): Table {

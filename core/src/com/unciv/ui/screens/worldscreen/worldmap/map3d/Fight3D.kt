@@ -4,6 +4,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector2
 import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 
 /**
@@ -24,7 +25,9 @@ class Fight3D(
     /** Before the attack, if the target is a city */
     val cityHealth: Int? = null,
     /** Other players' fights are over sooner: there may be many, and the player is waiting */
-    private val speed: Float = 1f
+    private val speed: Float = 1f,
+    /** Whether it is the player's city that is attacked. Asked beforehand, as it may have fallen since. */
+    val isOwnCity: Boolean = false
 ) {
     class Outcome(
         val damageToAttacker: Int, val damageToDefender: Int,
@@ -36,7 +39,9 @@ class Fight3D(
         val isGunpowder: Boolean,
         /** Spent in the attack, like a missile */
         val isExpended: Boolean = false,
-        val weapon: Weapon = Weapon.Blade
+        val weapon: Weapon = Weapon.Blade,
+        /** What the defender strikes back with */
+        val answer: Weapon = Weapon.Blade
     )
 
     /** Size of the people, which are smaller in a close view */
@@ -82,6 +87,7 @@ class Fight3D(
     var isDefenderHit = false
     var isFired = false
     var isAttackerHit = false
+    var isAnswered = false
 
     fun isFighting(unitId: Int) = attacker?.unit?.id == unitId || defender?.unit?.id == unitId || garrison?.unit?.id == unitId
 
@@ -122,20 +128,22 @@ class Fight3D(
             impact = flight
         } else if (outcome.isRanged) {
             shotStart = if (attacker == null) 0.15f else LOOSE_AT
-            impact = shotStart + (if (outcome.weapon == Weapon.Shell) 0.16f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
+            impact = shotStart + (if (outcome.weapon == Weapon.Shell) 0.22f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
         } else {
-            strikeStart = CHARGE_SECONDS * 0.7f
+            // Ships need a moment to turn their side to the enemy
+            strikeStart = if (isNaval) 0.6f else CHARGE_SECONDS * 0.7f
             impact = strikeStart + STRIKE_AT
+            if (outcome.weapon == Weapon.Shell) shotStart = impact - POINT_BLANK_SECONDS
         }
         if (outcome.damageToAttacker > 0) {
-            if (outcome.defenderDies || defender == null) answerImpact = impact + 0.12f // they struck at the same time
+            if (outcome.defenderDies || defender == null) answerImpact = impact + if (hasBigGuns(outcome.answer)) 0.4f else 0.12f // they struck at the same time
             else {
-                answerStart = impact + 0.28f
+                answerStart = impact + if (hasBigGuns(outcome.answer)) 0.55f else 0.28f
                 answerImpact = answerStart + STRIKE_AT
             }
         }
         // Those who bring an aircraft down do so over the target. Otherwise its damage is told on the way home, not on top of that of the target.
-        if (isAirRaid && answerImpact < Float.MAX_VALUE && !outcome.attackerDies && !outcome.isExpended) answerImpact = flight + TURN_SECONDS + 0.35f * flight
+        if (isAirRaid && answerImpact < Float.MAX_VALUE && !outcome.attackerDies && !outcome.isExpended) answerImpact = flight + TURN_SECONDS + flight * min(0.6f, PAST_TARGET / distance)
         val lastBlow = if (answerImpact < Float.MAX_VALUE) answerImpact else impact
         // Nobody walks over those who are still falling
         deathSeconds = if (outcome.advances) QUICK_DEATH_SECONDS else DEATH_SECONDS
@@ -166,7 +174,14 @@ class Fight3D(
     val shotProgress get() = shotProgress(0f)
     /** Of a shot fired [later] seconds after the first */
     fun shotProgress(later: Float) = (time - shotStart - later) / (impact - shotStart)
-    val hasFired get() = outcome?.isRanged == true && !isAirRaid && time >= shotStart
+    /** Whether anything is seen to fly from one side to the other */
+    val isShooting get() = outcome?.let { it.isRanged || it.weapon == Weapon.Shell } == true && !isAirRaid
+    val hasFired get() = isShooting && time >= shotStart
+    private val isNaval get() = attacker?.unit?.getBaseUnit()?.isWaterUnit == true
+    private fun hasBigGuns(weapon: Weapon) = weapon == Weapon.Shell && outcome?.isRanged == false && !isAirRaid
+    /** Whether the other side fires back with big guns */
+    val isAnswering get() = answerImpact < Float.MAX_VALUE && outcome?.let { hasBigGuns(it.answer) } == true
+    fun answerProgress(later: Float) = (time - answerImpact - later) / POINT_BLANK_SECONDS + 1f
     val hasDefenderBeenHit get() = outcome != null && time >= impact
     val hasAttackerBeenHit get() = time >= answerImpact
 
@@ -192,10 +207,11 @@ class Fight3D(
             figure.clip = "walk"
             return
         }
+        if (isNaval && outcome.isGunpowder) figure.heading = heading + BROADSIDE
         // How far from its own tile towards the other's
         var reach = 0f
         if (!outcome.isRanged) {
-            val contact = distance - if (cityFront > 0f) cityFront else if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
+            val contact = distance - if (isNaval && outcome.isGunpowder) min(distance, BROADSIDE_DISTANCE) else if (cityFront > 0f) cityFront else if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
             reach = contact * smoothStep(0f, CHARGE_SECONDS, time)
             if (time < CHARGE_SECONDS) figure.clip = "walk"
             if (!outcome.attackerDies) {
@@ -251,7 +267,7 @@ class Fight3D(
         figure.z = targetZ + figure.offsetZ
         // Turns round when it sees them coming
         if (time < 0f) return
-        figure.heading = heading + 180f
+        figure.heading = heading + 180f + if (outcome.answer == Weapon.Shell && figure.unit.getBaseUnit().isWaterUnit) BROADSIDE else 0f
         if (time >= answerStart && time < answerStart + STRIKE_SECONDS) {
             figure.clip = "attack"
             figure.clipTime = time - answerStart
@@ -310,6 +326,14 @@ class Fight3D(
         private const val CONTACT_DISTANCE = 1.15f
         /** Those with firearms only come a little closer */
         private const val FIRE_DISTANCE = 1.40f
+        /** Degrees ships turn away from their target for all their guns to bear */
+        private const val BROADSIDE = 62f
+        /** Between two ships, or a ship and a town, that fire at each other */
+        private const val BROADSIDE_DISTANCE = 1.62f
+        /** Of a shell between those who have come that close */
+        private const val POINT_BLANK_SECONDS = 0.30f
+        /** How far on its way home an aircraft is when its own damage is told */
+        private const val PAST_TARGET = 4.5f
         const val SPEED_OF_OTHERS = 1.5f
         private const val MAX_WAIT = 1f
 

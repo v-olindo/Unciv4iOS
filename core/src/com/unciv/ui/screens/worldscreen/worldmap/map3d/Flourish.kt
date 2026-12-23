@@ -58,7 +58,7 @@ internal class Unveiling(private val x: Float, private val y: Float, private val
         return time < delay + seconds
     }
 
-    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         val t = time - delay
         if (t < 0f) return
         val size = if (isWonder) 1.5f else 0.85f
@@ -135,7 +135,7 @@ internal class Growth(private val x: Float, private val y: Float, private val z:
         return time < delay + 1.5f
     }
 
-    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         val t = time - delay
         if (t < 0f) return
         val out = 0.78f * (1 - exp(-2.4f * t))
@@ -159,7 +159,7 @@ internal class Claim(private val x: Float, private val y: Float, private val z: 
         return time < delay + 1.8f
     }
 
-    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         val t = time - delay
         if (t < 0f) return
         val spread = 1 - exp(-2.8f * t)
