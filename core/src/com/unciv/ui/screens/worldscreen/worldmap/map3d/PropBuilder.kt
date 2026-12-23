@@ -491,6 +491,34 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         writer.triangle(first, first + 2, first + 3)
     }
 
+    /** One stem facing the viewer, bending over towards its tip: grass, corn, canes and their leaves. Lit like the ground, or it would look like a thorn.
+     *  @param leanX,leanZ How far the tip is from above the foot
+     *  @param ear What it carries at its tip, and how long that is */
+    fun stem(x: Float, y: Float, z: Float, height: Float, width: Float, leanX: Float, leanZ: Float, foot: Paint, paint: Paint, ear: Paint? = null, earLength: Float = 0f, earWidth: Float = 0f) {
+        reserve(9)
+        val w = width / 2
+        val first = vertex(x - w, y - 0.006f, z, 0f, 0.94f, 0.34f, foot)
+        vertex(x + w, y - 0.006f, z, 0f, 0.94f, 0.34f, foot)
+        // Straight at first
+        vertex(x - w * 0.8f + leanX * 0.3f, y + height * 0.6f, z + leanZ * 0.3f, -0.2f, 0.9f, 0.38f, paint, paint.sway * 0.5f)
+        vertex(x + w * 0.8f + leanX * 0.3f, y + height * 0.6f, z + leanZ * 0.3f, 0.2f, 0.9f, 0.38f, paint, paint.sway * 0.5f)
+        vertex(x + leanX, y + height, z + leanZ, 0f, 0.94f, 0.34f, paint.shade(1.08f), paint.sway)
+        writer.triangle(first, first + 1, first + 3)
+        writer.triangle(first, first + 3, first + 2)
+        writer.triangle(first + 2, first + 3, first + 4)
+        if (ear == null) return
+        val tipX = x + leanX * 1.5f
+        val tipY = y + height + earLength * 0.72f
+        val tipZ = z + leanZ * 1.5f
+        val middle = 0.42f
+        val a = vertex(x + leanX, y + height - earLength * 0.28f, z + leanZ, 0f, 0.80f, 0.60f, ear.shade(0.72f), paint.sway)
+        vertex(mix(x + leanX, tipX, middle) - earWidth / 2, y + height + earLength * 0.15f, z + leanZ, -0.45f, 0.80f, 0.40f, ear.shade(0.92f), paint.sway)
+        vertex(mix(x + leanX, tipX, middle) + earWidth / 2, y + height + earLength * 0.15f, z + leanZ, 0.45f, 0.80f, 0.40f, ear, paint.sway)
+        vertex(tipX, tipY, tipZ, 0f, 0.94f, 0.34f, ear.shade(1.15f), paint.sway)
+        writer.triangle(a, a + 2, a + 1)
+        writer.triangle(a + 1, a + 2, a + 3)
+    }
+
     /** Flat crown on a bare trunk, for dry country */
     fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)

@@ -613,7 +613,9 @@ class WorldScreen(
             autoPlay.stopAutoPlay()
         }
 
-        if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
+        // The fight that led to it is seen first
+        val isFightShown = mapHolder.map3d?.isShowingFight == true
+        if (!hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
             val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->

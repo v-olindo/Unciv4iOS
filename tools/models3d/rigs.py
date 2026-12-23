@@ -226,12 +226,17 @@ def flashing(rig, parent, at, moments, bone='flash', buried=BURIED):
     return Rig({**rig.bones, bone: (parent, at or rig.bones[parent][1])}, clips, shape, rig.hand_scale)
 
 
+# Under the ground wherever the gun points: it would show if it were only moved along the barrel
+BURIED_AHEAD = (0, 0, 0, 0, -9, -9)
+
 # The flash is held in the right hand along with the gun, hence no turn of its own: it is buried along the forearm's axes instead
 GUNNER = flashing(SHOOTER, 'foreR', _HUMANOID['foreR'][1], [(0.46, 0.60)], buried=(0, 0, 0, 0, 0, -6))
 # Automatic weapons
 AUTOMATIC = flashing(Rig(_HUMANOID, dict(SHOOTER.clips, attack=[(0.0, READY, 0), (0.18, _SHOULDERED, -0.02)] + [
     (round(0.24 + 0.05 * i, 2), _merge(_SHOULDERED, torso=(-3 if i % 2 else 0, 0, 0)), -0.02) for i in range(10)] + [(0.9, READY, 0)]), _SHAPE, _GRIP),
     'foreR', _HUMANOID['foreR'][1], [(0.24 + 0.1 * i, 0.29 + 0.1 * i) for i in range(5)], buried=(0, 0, 0, 0, 0, -6))
+# A gun in place of the right hand. Stays like this in every style, unlike the two above, see drill.py.
+ROBOT = Rig(dict(AUTOMATIC.bones), dict(AUTOMATIC.clips), dict(AUTOMATIC.shape), AUTOMATIC.hand_scale)
 
 
 # --- Animals. Same names and clips for anything on four legs.
@@ -455,7 +460,15 @@ BALLISTA = _thrower({'bowR': ('frame', (-0.20, 0.86, 0.42)), 'bowL': ('frame', (
 
 
 # Field gun on two wheels: the barrel jumps back, the crew of two stand behind it
-def field_gun(muzzle=(0, 0.66, 1.0), recoil=0.22, moments=((0.30, 0.50),), jump=5):
+def field_gun(muzzle=(0, 0.66, 1.0), recoil=0.22, moments=((0.30, 0.50),), jump=5, hands=((-0.10, 0.70, 0.02), (0.05, 0.62, 0.06)), **crew):
+    """[hands], [crew]: see drill.served, for the realistic style"""
+    if REALISTIC:
+        import drill
+        return drill.served(muzzle, recoil, moments, jump, hands, **crew)
+    return plain_field_gun(muzzle, recoil, moments, jump)
+
+
+def plain_field_gun(muzzle, recoil, moments, jump):
     first = moments[0][0]
     keys = [(0.0, {}, 0), (first - 0.01, {}, 0), (first + 0.03, {'barrel': (0, 0, 0, 0, 0.0, -recoil), 'frame': (-jump, 0, 0)}, 0.01), (first + 0.18, {'barrel': (0, 0, 0, 0, 0, -recoil * 0.5)}, 0), (0.9, {}, 0)]
     return flashing(_thrower({'barrel': ('frame', (0, muzzle[1], 0.2))}, keys), 'frame', muzzle, moments)

@@ -132,7 +132,7 @@ def cannon(f, metal=BRONZE, wood=(0.50, 0.34, 0.20), radius=0.42):
     f.put('axleB', tube((-0.03, 0.20, -0.44), (0.03, 0.20, -0.44), 0.02, 0.02, 3), IRON)
     for s in (-1, 1):
         rows = [[(s * 0.115 + dx, y0, z), (s * 0.115 + dx, y1, z)] for dx in (0,) for y0, y1, z in ((0.44, 0.66, 0.62), (0.40, 0.68, 0.34), (0.24, 0.44, -0.20), (0.06, 0.20, -0.72))]
-        for dx in (-0.032, 0.032): f.put('frame', skin([[(x + dx, y, z) for x, y, z in row] for row in rows], close=False, caps=False), WHITE if dx * s > 0 else wood, NATION1 if dx * s > 0 else PLAIN)
+        for dx in (-0.032, 0.032): f.put('frame', geometry.outward(skin([[(x + dx, y, z) for x, y, z in row] for row in rows], close=False, caps=False), (s * 0.115, 0.4, 0)), WHITE if dx * s > 0 else wood, NATION1 if dx * s > 0 else PLAIN)
         f.put('frame', skin([[(x - 0.032, y, z), (x + 0.032, y, z)] for (x, y, z) in (row[1] for row in rows)], close=False, caps=False), wood)
     f.put('frame', box((0, 0.13, -0.66), 0.26, 0.10, 0.12), wood)
     tilt = lambda solid: moved(solid, multiply(translation((0, 0.68, 0.40)), rotation(-7, 0, 0)))

@@ -1041,7 +1041,7 @@ def warpaint(f, color=(0.13, 0.30, 0.55)):
     def bands(p): return np.where(((p[:, 1] > 1.18) & (p[:, 1] < 1.34)) | ((p[:, 1] > 0.98) & (p[:, 1] < 1.09)) | ((p[:, 1] > 0.26) & (p[:, 1] < 0.45)), np.sin(p[:, 1] * 118 + 2.0 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 2)) - 0.35, -1.0)
     for m, bones, side in _body_meshes(): _painted_on(f, m, bands if side else spiral, color, bones, 0.0022 if f.rig is not None else 0)
     from sculpt import _done
-    _painted_on(f, _done['head'], lambda p: np.where(p[:, 2] > -0.01, 0.011 - np.abs(p[:, 1] - 1.652 + 0.05 * np.abs(p[:, 0])), -1.0), color, 'head', 0.0016)
+    _painted_on(f, _done['head', 0], lambda p: np.where(p[:, 2] > -0.01, 0.011 - np.abs(p[:, 1] - 1.652 + 0.05 * np.abs(p[:, 0])), -1.0), color, 'head', 0.0016)
 
 
 def moko(f, color=(0.10, 0.14, 0.13)):
@@ -1054,7 +1054,7 @@ def moko(f, color=(0.10, 0.14, 0.13)):
         brow = np.where((y > 1.676) & (y < 1.725), np.sin(np.hypot(x, y - 1.62) * 330) - 0.35, -1.0)
         chin = np.where((y < 1.566) & (y > 1.532), np.sin(x * 420) - 0.2, -1.0)
         return np.where(p[:, 2] > 0.02, np.maximum(cheek, np.maximum(brow, chin)), -1.0)
-    _painted_on(f, _done['head'], lines, color, 'head', 0.0014)
+    _painted_on(f, _done['head', 0], lines, color, 'head', 0.0014)
 
 
 def jaguar_suit(f, fur=(0.90, 0.64, 0.24), spot=(0.17, 0.10, 0.06)):

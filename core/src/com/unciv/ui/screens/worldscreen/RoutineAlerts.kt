@@ -190,7 +190,8 @@ class AlertToast private constructor(private val messages: List<String>) : Table
         if (!isVisible) return
         // The banner or the chips may have appeared since, e.g. when a reward moment closed
         GUI.getWorldScreenIfActive()?.let { y = it.getToastTop() - height }
-        super.act(delta)
+        // Nor while a popup covers it, e.g. the next of several trade offers
+        if (stage.actors.none { it is Popup && it !is ToastPopup }) super.act(delta)
     }
 
     /** Only shows again what it hid itself, a reward moment hides it by the same flag */
