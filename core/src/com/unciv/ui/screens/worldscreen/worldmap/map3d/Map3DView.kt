@@ -1223,6 +1223,8 @@ internal class Map3DView(
             if (!scene.hasShadowMap && !isShadow) for (step in 1..3) shade += scene.shadeAt(figure.x, step * 0.17f * unitScale, figure.z) / 3
             shader.set("u_sunlit", if (figure.isAircraft) 1f else 1f - 0.75f * shade)
             if (figure.alpha < 1f) Gdx.gl.glEnable(GL20.GL_BLEND)
+            // All look at their opponent
+            val turnShare = if (figure.heading != null) figure.turnShare * 0.2f else figure.turnShare
             for ((i, slot) in figure.formation.withIndex()) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
@@ -1238,7 +1240,7 @@ internal class Map3DView(
                 if (!isShadow) person.setLooks(shader)
                 val ground = if (figure.isAircraft) figure.y else groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z)
                 world.setToTranslation(x, ground, z)
-                    .rotate(Vector3.Y, heading + person.turn * figure.turnShare)
+                    .rotate(Vector3.Y, heading + person.turn * turnShare)
                 if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
                 val scale = unitScale * figure.size
                 world.scale(scale * person.girth, scale * person.height, scale * person.girth)

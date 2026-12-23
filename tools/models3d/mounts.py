@@ -297,6 +297,11 @@ def ballista(f):
 
 
 def crew(f, bone='frame', apart=0.26):
+    if hasattr(f.rig, 'men'):
+        import drill
+        people = [Person(f, bone, at, drill.MEN, tuple(names), names=names) for at, names in drill.men(f.rig)]
+        people[1].head_shape = 2
+        return people
     pose = dict(STAND, armR=(-74, 0, -4), foreR=(-20, 0, 0), armL=(-74, 0, 4), foreL=(-20, 0, 0))
     x, y, z = PUSHERS_AT
     return [Person(f, bone, (x + dx, y, z + 0.10), PUSHERS_SIZE, _PUSH, pose) for dx in (-apart, apart)]

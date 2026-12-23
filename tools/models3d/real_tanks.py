@@ -812,3 +812,143 @@ def leclerc():
     t.grille(0, 0.454, -0.90, 0.70, 0.28, 8)
     for s in (-1, 1): t.put(tube((s * 0.10, 0.375, -1.200), (s * 0.42, 0.375, -1.200), 0.072, 0.072, 18), scale(green, 0.88))
     return t.finish()
+
+
+# --- Carriers and launchers
+
+def _light(color, z, turret, wheels=6, y=0.70, reach=0.70, r=0.100, half=0.440, track=0.150, moments=((0.20, 0.26), (0.32, 0.38), (0.44, 0.50), (0.56, 0.62)), recoil=0.04, size=0.92, camouflage=(), front=(0.92, 0.265, 0.105), back=(-0.92, 0.240, 0.095), **more):
+    return RealTank([-reach + 2 * reach * i / (wheels - 1) for i in range(wheels)], r, half, track, front, back, color, (turret[0], y, z), turret, 'modern', driven='front', camouflage=camouflage, size=size, recoil=recoil, moments=moments, pitch=0.066, **more)
+
+
+def carrier_west():
+    """M2 Bradley: tall straight sides with bolted armour, long nose with a trim vane, turret to the right with two missiles in a box on its left, ramp at the back"""
+    t = _light(SAND, 0.98, (-0.09, 0.74, -0.02), y=0.835)
+    t.armour(prism([(-1.00, 0.44), (-0.92, 0.160), (0.80, 0.160), (1.02, 0.36), (0.98, 0.46)], 0.355), (-0.38, 0.13, -1.05), (0.38, 0.50, 1.06), 300, 0.016)
+    t.armour(prism([(-1.03, 0.36), (1.03, 0.36), (1.06, 0.42), (0.58, 0.735), (-1.00, 0.735)], 0.520, r=0.012), (-0.55, 0.33, -1.07), (0.55, 0.77, 1.10), 800, 0.013)
+    # Plates bolted on, a skirt over the track
+    for s in (-1, 1):
+        for i in range(5):
+            z = -0.80 + 0.33 * i
+            t.put(box((s * 0.535, 0.565, z), 0.030, 0.270 if i < 4 else 0.170, 0.318), scale(SAND, 0.98 + 0.04 * (i % 2))); t.bolts([(s * 0.551, 0.565 + a * (0.11 if i < 4 else 0.06), z + b * 0.13) for a in (-1, 1) for b in (-1, 0, 1)], 0.0085)
+        t.put(box((s * 0.552, 0.580, -0.47), 0.004, 0.150, 0.200), WHITE, NATION1); t.put(box((s * 0.555, 0.580, -0.47), 0.004, 0.070, 0.100), WHITE, NATION2)
+        t.skirts(0.528, 0.275, 0.405, -0.92, 0.90, 4, nation=9) if s > 0 else None
+        t.launchers(0.330, 0.800, 0.26, 4, out=20) if s > 0 else None
+    front = lambda x, up: multiply(translation((x, 0.42 + 0.315 * up, 1.06 - 0.48 * up)), rotation(-56.7, 0, 0))
+    t.put(moved(box((0, 0, 0.012), 0.80, 0.24, 0.020), front(0, 0.36)), scale(SAND, 1.05)); t.put(moved(box((0, 0, 0.026), 0.60, 0.016, 0.012), front(0, 0.36)), scale(SAND, 0.75))
+    for s in (-1, 1): t.lamp(s * 0.44, 0.500, 0.985, 0.028, guard=True)
+    t.hatch(0.28, 0.742, 0.46, 0.085); t.grille(-0.26, 0.742, 0.40, 0.34, 0.26, 7)
+    x = -0.09
+    plan = [(x + a, b) for a, b in ((-0.13, 0.33), (0.13, 0.33), (0.29, 0.14), (0.29, -0.22), (0.20, -0.32), (-0.20, -0.32), (-0.29, -0.22), (-0.29, 0.14))]
+    t.armour(tower(plan, 0.745, 0.925, 14, 0.010, 0.05), (x - 0.32, 0.72, -0.36), (x + 0.32, 0.96, 0.37), 600, bone='turret')
+    t.armour(prism([(0.26, 0.775), (0.42, 0.795), (0.40, 0.885), (0.26, 0.900)], 0.085, x=x, r=0.012), (x - 0.10, 0.75, 0.24), (x + 0.10, 0.92, 0.44), 120, bone='barrel')
+    t.barrel(0.40, 0.021, taper=0.78)
+    for z in (0.93, 0.96): t.f.put('barrel', tube((x, 0.835, z), (x, 0.835, z + 0.012), 0.024, 0.024, 12), GUNMETAL)
+    # Missile box, its lids forward
+    t.tur(box((x + 0.365, 0.850, -0.03), 0.110, 0.175, 0.44), scale(SAND, 0.95))
+    for up in (-0.040, 0.040): t.tur(box((x + 0.365, 0.850 + up, 0.193), 0.085, 0.066, 0.008), scale(SAND, 0.75))
+    t.hatch(x - 0.12, 0.925, -0.06, 0.080, 'turret'); t.hatch(x + 0.12, 0.925, -0.08, 0.080, 'turret'); t.tur(box((x - 0.12, 0.955, 0.13), 0.115, 0.070, 0.110), SAND); t.tur(box((x - 0.12, 0.957, 0.187), 0.080, 0.042, 0.005), GLASS)
+    t.roll((-0.36, 0.790, -0.88), (0.36, 0.790, -0.88), 0.052, bone='hull'); t.packs([(-0.30, 0.785, -0.72, 0.22, 0.10, 0.14), (0.02, 0.775, -0.72, 0.18, 0.08, 0.14), (0.32, 0.79, -0.72, 0.20, 0.11, 0.13)], 'hull')
+    t.put(box((0, 0.545, -1.018), 0.78, 0.330, 0.030), scale(SAND, 0.94)); t.put(box((-0.18, 0.55, -1.036), 0.22, 0.25, 0.012), scale(SAND, 1.04))
+    t.aerial(x - 0.20, 0.92, -0.24); t.aerial(x + 0.20, 0.92, -0.24)
+    return t.finish()
+
+
+def carrier_east():
+    """BMP-2: very low, bow like a boat with ribs across it, flat turret with a long thin gun and a missile tube on top, firing ports down the sides, doors that are fuel tanks"""
+    green, brown = (0.30, 0.36, 0.21), (0.35, 0.27, 0.17)
+    t = _light(green, 1.02, (0, 0.555, 0.00), y=0.625, camouflage=((brown, 0.18, 1.2), ((0.13, 0.14, 0.12), 0.46, 1.1)), reach=0.68, half=0.415, front=(0.90, 0.270, 0.100))
+    t.armour(prism([(-0.98, 0.42), (-0.90, 0.155), (0.70, 0.155), (1.08, 0.390), (1.00, 0.44)], 0.335), (-0.36, 0.13, -1.03), (0.36, 0.47, 1.12), 300, 0.016)
+    t.armour(prism([(-1.03, 0.345), (0.95, 0.345), (1.13, 0.400), (0.42, 0.555), (-0.98, 0.555)], 0.500, 12, 0.345, 0.010), (-0.54, 0.32, -1.07), (0.54, 0.59, 1.17), 1200, 0.013)
+    # Ribbed cover of the engine, wave board folded on the bow
+    bow = lambda x, up: multiply(translation((x, 0.400 + 0.155 * up, 1.13 - 0.71 * up)), rotation(-77.7, 0, 0))
+    for i in range(6): t.put(moved(box((0, 0, 0.007), 0.62, 0.016, 0.014), bow(-0.02, 0.44 + 0.075 * i)), scale(green, 0.82))
+    t.put(moved(box((0, 0, 0.012), 0.84, 0.17, 0.014), bow(0, 0.18)), scale(green, 1.06))
+    for s in (-1, 1):
+        t.lamp(s * 0.36, 0.480, 0.86, 0.026, guard=True)
+        for z in (-0.70, -0.44, -0.18): t.put(tube((s * 0.462, 0.470, z), (s * 0.488, 0.476, z + 0.01), 0.026, 0.022, 10), scale(green, 0.6))
+        t.put(box((s * 0.420, 0.352, -0.02), 0.165, 0.010, 1.86), green)
+        for z in (-0.35, 0.05, 0.40): t.put(tube((s * 0.36, 0.330, z), (s * 0.47, 0.330, z), 0.028, 0.028, 10), scale(green, 0.6))
+        t.put(box((s * 0.488, 0.435, 0.12), 0.014, 0.120, 0.160), WHITE, NATION1); t.put(box((s * 0.494, 0.432, 0.12), 0.010, 0.055, 0.080), WHITE, NATION2)
+        for z in (-0.62, -0.30): t.hatch(s * 0.20, 0.558, z, 0.090, scope=False)
+        t.put(box((s * 0.21, 0.430, -1.050), 0.34, 0.200, 0.110), green)
+    t.hatch(0.20, 0.545, 0.50, 0.075)
+    round_ = [(0.315 * cos(a), 0.330 * sin(a)) for a in np.linspace(0, 2 * pi, 16, endpoint=False)]
+    t.armour(tower(round_, 0.555, 0.690, 34, 0.018), (-0.34, 0.53, -0.36), (0.34, 0.72, 0.36), 700, bone='turret')
+    t.f.put('barrel', box((0, 0.625, 0.255), 0.085, 0.080, 0.090), scale(green, 0.9)); t.barrel(0.28, 0.0175, taper=0.80); t.f.put('barrel', tube((0, 0.625, 0.985), (0, 0.625, 1.02), 0.022, 0.024, 10), GUNMETAL)
+    t.hatch(-0.11, 0.692, -0.03, 0.080, 'turret'); t.hatch(0.12, 0.692, -0.02, 0.080, 'turret')
+    t.tur(tube((0.0, 0.69, -0.06), (0.0, 0.745, -0.06), 0.014, 0.012, 8), IRON); t.tur(tube((0.0, 0.770, -0.28), (0.0, 0.785, 0.22), 0.028, 0.028, 14), (0.33, 0.37, 0.25)); t.tur(tube((0.0, 0.785, 0.219), (0.0, 0.785, 0.223), 0.022, 0.022, 12), DARK)
+    t.launchers(0.270, 0.590, 0.06, 3, 0.055, 50); t.roll((-0.16, 0.655, -0.300), (0.16, 0.655, -0.300), 0.036); t.aerial(0.20, 0.660, -0.18)
+    return t.finish()
+
+
+def rocket_box():
+    """M270: armoured cab with three windows, twelve rockets in a box that turns and tips up behind it"""
+    color = (0.35, 0.39, 0.25)
+    t = _light(color, 0.56, (0, 0.60, -0.38), y=1.40, moments=((0.16, 0.24), (0.32, 0.40), (0.48, 0.56), (0.64, 0.72)), recoil=0.02, half=0.415, track=0.160, reach=0.72, camouflage=(((0.24, 0.20, 0.14), 0.26, 1.3), ((0.12, 0.13, 0.11), 0.46, 1.2)))
+    t.armour(prism([(-1.05, 0.52), (-0.98, 0.160), (0.86, 0.160), (1.04, 0.36), (1.04, 0.52)], 0.335), (-0.36, 0.13, -1.09), (0.36, 0.56, 1.08), 300, 0.016)
+    t.armour(prism([(-1.06, 0.400), (0.42, 0.400), (0.42, 0.560), (-1.06, 0.560)], 0.500), (-0.53, 0.37, -1.10), (0.53, 0.59, 0.46), 500, 0.014)
+    t.armour(prism([(0.40, 0.390), (1.07, 0.390), (1.10, 0.500), (1.06, 0.660), (0.92, 0.905), (0.40, 0.905)], 0.490, 3, 0.40, 0.014), (-0.52, 0.36, 0.36), (0.52, 0.94, 1.14), 800, 0.013)
+    glass = lambda x: multiply(translation((x, 0.788, 0.998)), rotation(-29.7, 0, 0))
+    for x in (-0.300, 0.0, 0.300):
+        t.put(moved(box((0, 0, 0.0), 0.262, 0.165, 0.012), glass(x)), GLASS)
+        # Shutters swung up over the windows
+        t.put(moved(box((0, 0.105, 0.052), 0.268, 0.012, 0.105), glass(x)), scale(color, 1.05)); t.put(moved(box((0, -0.090, 0.006), 0.268, 0.016, 0.020), glass(x)), scale(color, 0.8))
+    for s in (-1, 1):
+        t.put(box((s * 0.480, 0.775, 0.68), 0.012, 0.150, 0.250), GLASS); t.put(box((s * 0.494, 0.570, 0.68), 0.006, 0.220, 0.300), scale(color, 0.92)); t.put(box((s * 0.500, 0.560, 0.76), 0.012, 0.018, 0.060), IRON)
+        t.lamp(s * 0.36, 0.480, 1.112, 0.028); t.put(box((s * 0.503, 0.480, -0.25), 0.010, 0.110, 0.260), WHITE, NATION1); t.wire([(s * 0.49, 0.88, 0.95), (s * 0.56, 0.90, 1.00)], 0.008); t.put(box((s * 0.575, 0.880, 1.00), 0.060, 0.090, 0.014), DARK)
+        t.put(box((s * 0.415, 0.392, -0.05), 0.170, 0.010, 1.94), color)
+    t.grille(0, 0.908, 0.56, 0.60, 0.18, 6)
+    # The launcher
+    t.tur(tube((0, 0.56, -0.38), (0, 0.64, -0.38), 0.300, 0.280, 26), scale(color, 0.7))
+    lay = lambda solid: moved(solid, multiply(translation((0, 0.94, -0.44)), rotation(-26, 0, 0)))
+    for s in (-1, 1): t.tur(moved(plate([(-0.20, 0), (0.20, 0), (0.10, 0.26), (-0.06, 0.26)], 0.030), multiply(translation((s * 0.37, 0.62, -0.42)), rotation(0, 90, 0))), color)
+    where = np.array(multiply(translation((0, 0.94, -0.44)), rotation(-26, 0, 0)))
+    turned, at = where[:3, :3], where[:3, 3]
+    crate = slab([(1, 0, 0, 0.440), (-1, 0, 0, 0.440), (0, 1, 0, 0.190), (0, -1, 0, 0.190), (0, 0, 1, 0.720), (0, 0, -1, 0.500)], 0.012)
+    t.armour(lambda p: crate((p - at) @ turned), (-0.47, 0.50, -1.05), (0.47, 1.50, 0.40), 900, 0.016, 'turret')
+    for z in (-0.30, 0.10, 0.50): t.tur(lay(box((0, 0, z), 0.900, 0.400, 0.030)), scale(color, 0.86))
+    for s in (-1, 1): t.tur(lay(box((s * 0.215, 0.0, 0.722), 0.400, 0.340, 0.012)), scale(color, 0.70))
+    for i in range(6):
+        for row in (-0.085, 0.085):
+            x = -0.352 + 0.1405 * i + (0.0 if i < 3 else 0.002)
+            t.tur(lay(tube((x, row, 0.720), (x, row, 0.734), 0.058, 0.058, 16)), scale(color, 1.1)); t.tur(lay(tube((x, row, 0.733), (x, row, 0.737), 0.050, 0.050, 14)), DARK)
+            if (i + (row > 0)) % 4: t.tur(lay(tube((x, row, 0.715), (x, row, 0.770), 0.032, 0.004, 10)), (0.42, 0.44, 0.36))
+    t.tur(lay(box((0, 0.200, 0.30), 0.70, 0.008, 0.20)), WHITE, NATION1)
+    guns.muzzle_flash(t.f, (0, 1.26, 0.22), 1.2, toward=(0, 0.44, 0.90))
+    for x in (-0.2, 0.2):
+        a, b = (x, 1.62, 1.05), (x, 1.74, 1.30)
+        t.f.put('flash', tube(a, b, 0.034, 0.030, 8), (0.62, 0.64, 0.56)); t.f.put('flash', tube(b, (x, 1.775, 1.37), 0.030, 0.004, 8), (0.42, 0.44, 0.36)); t.f.put('flash', tube(a, (x, 1.44, 0.68), 0.045, 0.0, 6), guns.FIRE)
+    t.aerial(-0.30, 0.70, -0.70)
+    return t.finish()
+
+
+def missile_carrier():
+    """2K12 Kub: three slim missiles with four broad wings each, side by side on a turntable over a flat hull"""
+    green = (0.33, 0.38, 0.23)
+    t = _light(green, 0.86, (0, 0.56, -0.12), y=1.60, moments=((0.24, 0.60),), recoil=0.0, camouflage=(((0.24, 0.20, 0.14), 0.30, 1.3),), reach=0.72, half=0.425)
+    t.armour(prism([(-1.04, 0.46), (-0.96, 0.155), (0.78, 0.155), (1.05, 0.360), (1.00, 0.46)], 0.345), (-0.37, 0.13, -1.08), (0.37, 0.50, 1.09), 300, 0.016)
+    t.armour(prism([(-1.06, 0.380), (1.02, 0.380), (1.08, 0.430), (0.74, 0.555), (-1.02, 0.555)], 0.505, 6, 0.38, 0.010), (-0.54, 0.35, -1.10), (0.54, 0.59, 1.12), 1000, 0.013)
+    for s in (-1, 1):
+        t.lamp(s * 0.36, 0.500, 0.96, 0.026, guard=True); t.put(box((s * 0.502, 0.460, 0.10), 0.010, 0.095, 0.220), WHITE, NATION1); t.put(box((s * 0.508, 0.460, 0.10), 0.010, 0.045, 0.110), WHITE, NATION2)
+        t.hatch(s * 0.26, 0.558, 0.56, 0.085); t.put(box((s * 0.36, 0.585, -0.66), 0.22, 0.060, 0.46), scale(green, 0.95))
+    t.grille(0, 0.560, -0.88, 0.42, 0.22, 6)
+    for y0, y1, r0, r1, c in ((0.555, 0.600, 0.330, 0.330, 0.7), (0.600, 0.690, 0.300, 0.255, 1.0), (0.690, 0.730, 0.190, 0.180, 0.85)): t.tur(tube((0, y0, -0.12), (0, y1, -0.12), r0, r1, 26), scale(green, c))
+    lay = lambda solid: moved(solid, multiply(translation((0, 0.86, -0.12)), rotation(-30, 0, 0)))
+    for s in (-1, 1): t.tur(moved(plate([(-0.14, 0), (0.14, 0), (0.07, 0.19), (-0.07, 0.19)], 0.030), multiply(translation((s * 0.16, 0.70, -0.12)), rotation(0, 90, 0))), green)
+    t.tur(lay(box((0, -0.060, -0.05), 0.62, 0.050, 0.09)), IRON); t.tur(lay(box((0, -0.060, 0.32), 0.62, 0.040, 0.06)), IRON)
+    white, tip = (0.80, 0.80, 0.76), (0.42, 0.45, 0.36)
+    def missile(at, bone):
+        put = lambda solid, c, team=PLAIN: t.f.put(bone, at(solid), c, team)
+        put(tube((0, 0, -0.62), (0, 0, 0.44), 0.042, 0.042, 16), white); put(tube((0, 0, 0.44), (0, 0, 0.62), 0.042, 0.026, 16), white); put(tube((0, 0, 0.62), (0, 0, 0.76), 0.026, 0.002, 14), tip)
+        put(tube((0, 0, -0.50), (0, 0, -0.44), 0.0435, 0.0435, 16, caps=False), WHITE, NATION1); put(tube((0, 0, -0.625), (0, 0, -0.62), 0.034, 0.034, 12), DARK)
+        for k in range(4):
+            for z, span, chord in ((0.02, 0.105, 0.17), (-0.545, 0.095, 0.11)):
+                put(moved(moved(plate([(0.040, -chord / 2), (0.040 + span, -chord / 2), (0.040 + span, 0.01), (0.040, chord / 2)], 0.006), rotation(90, 0, 0)), multiply(translation((0, 0, z)), rotation(0, 0, 45 + 90 * k))), white)
+        for k in (0, 1, 2, 3): put(moved(tube((0.052, 0, -0.30), (0.052, 0, 0.36), 0.011, 0.011, 7), rotation(0, 0, 90 * k)), scale(white, 0.9))
+    for x in (-0.245, 0.0, 0.245):
+        t.tur(lay(box((x, -0.052, -0.02), 0.040, 0.034, 1.02)), GUNMETAL)
+        missile(lambda solid, x=x: lay(moved(solid, translation((x, 0.050, 0)))), 'turret')
+    guns.muzzle_flash(t.f, (0, 0.74, -0.60), 1.2, toward=(0, -0.3, -0.9))
+    fly = multiply(translation((0.0, 2.05, 1.40)), rotation(-34, 0, 0))
+    missile(lambda solid: moved(solid, fly), 'flash'); t.f.put('flash', moved(tube((0, 0, -0.62), (0, 0, -1.15), 0.055, 0.0, 8), fly), guns.FIRE)
+    return t.finish()

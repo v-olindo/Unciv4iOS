@@ -69,7 +69,7 @@ def soldier(f, spec, **more):
     guns.field_dress(f, color, **{**details, **more})
     kit.cropped_hair(f, BROWN if face in ('', '-NorthEurope', '-EastEurope', '-America', '-Mediterranean') else BLACK)
     helmet(f)
-    if outfits.CURRENT == 1 and geometry.LEVEL and face not in ('-EastAsia',): armour.moustache(f, BLACK if sum(SKIN[face]) / 3 < 0.62 else BROWN)
+    if outfits.CURRENT == 1 and geometry.LEVEL and face not in ('-EastAsia',) and spec in GREAT_WAR.values(): armour.moustache(f, BLACK if sum(SKIN[face]) / 3 < 0.62 else BROWN)
 
 
 def great_war_infantry(key):
@@ -107,18 +107,27 @@ def foreign_legion():
     return f, SQUAD
 
 
+def _real(name, plain):
+    """The gun of real_guns.py where people are realistic too"""
+    if not geometry.LEVEL: return plain
+    import real_guns
+    return getattr(real_guns, name)
+
+
 def _crewed(rig, make, spec, size=0.96):
     f = Figure(rig, size)
     f.broadside = f.painted = True
     make(f)
-    for p in mounts.crew(f): soldier(p, spec, pack=False)
+    for i, p in enumerate(mounts.crew(f)):
+        soldier(p, spec, pack=False)
+        if i and geometry.LEVEL and getattr(rig, 'loaded', False): _real('loader_shell', None)(p)
     return f, WHOLE
 
 
-def machine_gun(): return _crewed(field_gun((0, 0.62, 0.74), 0.03, [(0.16 + 0.10 * i, 0.21 + 0.10 * i) for i in range(6)], jump=0.6), guns.machine_gun_post, SECOND_WAR[''])
+def machine_gun(): return _crewed(field_gun((0, 0.62, 0.74), 0.03, [(0.16 + 0.10 * i, 0.21 + 0.10 * i) for i in range(6)], jump=0.6, hands=((-0.05, 0.445, -0.150), (0.045, 0.445, -0.150)), at=(0.20, -0.56), kneel=True, feed={'R': (0.09, 0.440, 0.02), 'L': (0.22, 0.300, 0.02)}), _real('machine_gun', guns.machine_gun_post), SECOND_WAR[''])
 
 
-def anti_aircraft_gun(): return _crewed(field_gun((0, 1.56, 0.74), 0.06, [(0.20 + 0.13 * i, 0.26 + 0.13 * i) for i in range(5)], jump=1.0), guns.flak, SECOND_WAR[''])
+def anti_aircraft_gun(): return _crewed(field_gun((0, 1.56, 0.74), 0.06, [(0.20 + 0.13 * i, 0.26 + 0.13 * i) for i in range(5)], jump=1.0, hands=((-0.24, 0.62, 0.10), (-0.09, 0.62, -0.26)), at=(0.34, -0.56)), _real('anti_aircraft', guns.flak), SECOND_WAR[''])
 
 
 # --- Ships

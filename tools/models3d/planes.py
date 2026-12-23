@@ -516,6 +516,9 @@ def atomic_bomber():
 
 def gunship(east=False):
     """AH-64 Apache; or the Mi-24, humpbacked with two bubble canopies"""
+    if geometry.LEVEL:
+        import real_air
+        return real_air.hind() if east else real_air.apache()
     color = (0.34, 0.38, 0.24) if not east else (0.46, 0.46, 0.30)
     p = Plane(color, (), 0.98, (0.62, 0.72, 0.78) if east else None, muzzle=(0, -0.16, 0.6), rotor=(0, 0.34, 0.06), tail=(0.085, 0.20, -1.02), dive=12)
     if east: p.body([(-0.04, 0.80, 0.06, 0.06), (0.0, 0.58, 0.115, 0.12), (0.03, 0.20, 0.145, 0.165), (0.04, -0.24, 0.12, 0.14), (0.08, -0.46, 0.055, 0.065), (0.12, -0.98, 0.026, 0.040)])

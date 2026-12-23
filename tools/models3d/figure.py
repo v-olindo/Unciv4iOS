@@ -96,6 +96,9 @@ class Figure:
     def hold(self, bone, solid, color, team=PLAIN, at=IDENTITY):
         """Adds a solid placed by [at] in the idle pose, for things in the hands. They are enlarged around the hand."""
         if self.is_slinging: return self.put('torso', moved(moved(solid, at), ON_THE_BACK), color, team)
+        if 'gun' in self.rig.bones and bone in ('foreR', 'flash'):
+            import drill
+            return self._add('gun' if bone == 'foreR' else bone, [tuple((p, unit(n)) for p, n in triangle) for triangle in moved(solid, drill.placed(at))], color, team)
         target, bone = bone, 'foreR' if bone == 'flash' else bone
         resting = moved(moved(solid, at), inverse(self.rig.posed(bone, STAND)))
         side = -1 if bone.endswith('R') else 1
@@ -262,7 +265,7 @@ class Person(Figure):
     Somebody on a mount, vehicle or ship, dressed with the same kit as soldiers on foot.
     Bones in [live] are bones of the larger rig; all others are welded to the nearest of those, or to [on], in [pose].
     """
-    def __init__(self, whole, on, at, size, live=(), pose=None, prefix='', facing=0):
+    def __init__(self, whole, on, at, size, live=(), pose=None, prefix='', facing=0, names=None):
         super().__init__(HUMANOID)
         self.whole = whole
         self.pending = whole.pending
@@ -279,7 +282,7 @@ class Person(Figure):
             while above:
                 fixed.pop(above, None)
                 above = shape.bones[above][0]
-            self.places[bone] = (prefix + anchor if anchor else on, multiply(base, shape.posed(bone, fixed)))
+            self.places[bone] = ((names[anchor] if names else prefix + anchor) if anchor else on, multiply(base, shape.posed(bone, fixed)))
         if 'flash' in live: self.places['flash'] = (prefix + 'flash', self.places['foreR'][1])
         self.size = size
 

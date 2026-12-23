@@ -10,7 +10,7 @@ import vehicles
 from figure import NATION1, NATION2, PLAIN, WHOLE, Figure
 from geometry import loft
 from modern import _warship
-from rigs import AUTOMATIC, ship
+from rigs import ROBOT, ship
 from ships import SEA_GREY
 
 
@@ -19,7 +19,7 @@ def giant_death_robot():
     if geometry.LEVEL and rigs.REALISTIC:
         import real_steel
         return real_steel.giant_death_robot()
-    f = Figure(AUTOMATIC, 1.75)
+    f = Figure(ROBOT, 1.75)
     steel, dark, light = (0.52, 0.55, 0.60), (0.22, 0.23, 0.27), (0.68, 0.71, 0.75)
     f.put('hips', kit.box((0, 0.93, 0), 0.30, 0.16, 0.22), dark)
     f.put('hips', kit.box((0, 0.90, 0.115), 0.13, 0.18, 0.04), kit.WHITE, NATION1)

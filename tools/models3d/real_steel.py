@@ -222,8 +222,8 @@ def _piston(f, bone, a, b, r=0.014):
 def giant_death_robot():
     import guns
     from figure import NATION2, WHOLE, Figure
-    from rigs import AUTOMATIC
-    f = Figure(AUTOMATIC, 1.75)
+    from rigs import ROBOT
+    f = Figure(ROBOT, 1.75)
     f.painted = True
     steel, light, joint, glow = Leather((0.50, 0.53, 0.58)), Leather((0.66, 0.69, 0.73)), Metal((0.26, 0.27, 0.30)), (1.0, 0.30, 0.16)
     cloth = scale(kit.WHITE, 0.92)

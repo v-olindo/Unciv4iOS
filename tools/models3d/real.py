@@ -111,7 +111,7 @@ _FACE = carve(0.010, melt(0.014,
     chain([(0, 1.664, 0.090, 0.008), (0, 1.640, 0.102, 0.0085), (0, 1.618, 0.1135, 0.0115)]),
     *both(lambda s: ell((s * 0.0125, 1.614, 0.101), 0.0085, 0.008, 0.010)),
     ell((0, 1.5835, 0.0925), 0.022, 0.0055, 0.009), ell((0, 1.5725, 0.0900), 0.019, 0.0060, 0.009)),
-    *both(lambda s: ell((s * 0.0315, 1.6470, 0.100), 0.016, 0.0080, 0.019)), ell((0, 1.5782, 0.1015), 0.024, 0.0018, 0.010))
+    *both(lambda s: ell((s * 0.0315, 1.6470, 0.100), 0.016, 0.0080, 0.019)), ell((0, 1.5782, 0.1015), 0.022, 0.0014, 0.0065))
 _HEAD = melt(0.006, _FACE, *both(lambda s: carve(0.006, ell((s * 0.080, 1.632, -0.004), 0.010, 0.031, 0.019), ell((s * 0.090, 1.634, 0.002), 0.006, 0.020, 0.011))))
 
 
@@ -136,7 +136,7 @@ def _complexion(tone, stubble=0.0):
         lips = np.where((np.abs(y - 1.5782) < 0.0095) & (x < 0.021) & (z > 0.085), 1.0, 0.0)
         eyes = blob(0.0315, 1.6475, 0.085, 0.017)
         out = tone * (1 - red[:, None] * np.array((0.0, 0.16, 0.18)))
-        out = out * (1 - lips[:, None] * np.array((0.16, 0.42, 0.40))) * (1 - eyes[:, None] * np.array((0.30, 0.36, 0.36)))
+        out = out * (1 - lips[:, None] * np.array((0.14, 0.27, 0.26))) * (1 - eyes[:, None] * np.array((0.30, 0.36, 0.36)))
         chin = np.clip((1.605 - y) / 0.03, 0, 1) * np.clip((z + 0.01) / 0.05, 0, 1) * (1 - lips)
         return out * (1 - stubble * chin[:, None])
     return color
@@ -166,7 +166,15 @@ def body(f, tone, chest=None, chest_team=PLAIN, shoes=None, covered=False):
 
 
 def face(f, tone, stubble=0.0):
-    f.sculpt(mesh(_HEAD, (-0.11, 1.50, -0.13), (0.11, 1.78, 0.15), 860, 0.0042, 'head'), _complexion(tone, stubble), bones='head', material=1)
+    head, skin, k = _HEAD, _complexion(tone, stubble), 0
+    if 'gun' in f.rig.bones or hasattr(f, 'head_shape'):
+        # Comrades who are no twins
+        import outfits
+        from real_cloth import bent
+        k = getattr(f, 'head_shape', outfits.CURRENT)
+        warp, smooth = bent(k), _complexion(tone, (0.06, 0.0, 0.20)[k])
+        head, skin = lambda p: _HEAD(warp(p)), lambda p, n: smooth(warp(p), n)
+    f.sculpt(mesh(head, (-0.11, 1.50, -0.13), (0.11, 1.78, 0.15), 860, 0.0042, ('head', k)), skin, bones='head', material=1)
     for s in (-1, 1):
         f.put('head', ball((s * 0.0315, 1.6462, 0.0775), 0.0130, 0.0072, 0.0122, 8, 5), Skin((0.80, 0.76, 0.71)))
         f.put('head', ball((s * 0.0310, 1.6462, 0.0868), 0.0056, 0.0062, 0.0038, 6, 3), Skin((0.16, 0.10, 0.07)))
