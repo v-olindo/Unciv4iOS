@@ -4,6 +4,7 @@ import com.unciv.UncivGame
 import com.unciv.logic.automation.Automation
 import com.unciv.logic.automation.ThreatLevel
 import com.unciv.logic.automation.Timers.Companion.timeThis
+import com.unciv.logic.automation.unit.AutomationGuard
 import com.unciv.logic.automation.unit.CivilianUnitAutomation
 import com.unciv.logic.automation.unit.EspionageAutomation
 import com.unciv.logic.automation.unit.UnitAutomation
@@ -428,7 +429,7 @@ object NextTurnAutomation {
             // move spaceship parts before that to make sure we're not blocking them
             if (!unit.hasUnique(UniqueType.SpaceshipPart) && !unit.hasUnique(UniqueType.FoundCity)) continue
             if (!isStillOurUnit(unit, civInfo)) continue
-            UnitAutomation.automateUnitMoves(unit)
+            AutomationGuard.run(civInfo, unit, "Automation") { UnitAutomation.automateUnitMoves(unit) }
         }
 
         if (civInfo.cities.isNotEmpty()) automateSettlerEscorting(civInfo)
@@ -439,7 +440,7 @@ object NextTurnAutomation {
             // spaceship parts and settlers have already moved
             if (unit.hasUnique(UniqueType.SpaceshipPart) || unit.hasUnique(UniqueType.FoundCity)) continue
             if (!isStillOurUnit(unit, civInfo)) continue
-            UnitAutomation.automateUnitMoves(unit)
+            AutomationGuard.run(civInfo, unit, "Automation") { UnitAutomation.automateUnitMoves(unit) }
         }
     }
 
@@ -541,10 +542,12 @@ object NextTurnAutomation {
         
         for (settler in settlersToAccompany) {
             val escortUnit = bestUnitInRange(settler.currentTile, 3) ?: continue
-            escortUnit.movement.headTowards(settler.currentTile)
-            if (escortUnit.movement.canUnitSwapTo(settler.currentTile)) {
-                // check if we can swap to replace the current inferior (wounded) escort
-                escortUnit.movement.swapMoveToTile(settler.currentTile)
+            AutomationGuard.run(civInfo, escortUnit, "Settler escort") {
+                escortUnit.movement.headTowards(settler.currentTile)
+                if (escortUnit.movement.canUnitSwapTo(settler.currentTile)) {
+                    // check if we can swap to replace the current inferior (wounded) escort
+                    escortUnit.movement.swapMoveToTile(settler.currentTile)
+                }
             }
         }
     }

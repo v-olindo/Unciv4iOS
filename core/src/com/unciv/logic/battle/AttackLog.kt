@@ -50,6 +50,9 @@ class AttackLog {
         /** Whether the attacker took the place of the defender */
         var advances = false
             private set
+        /** Whether the city that was attacked changed hands */
+        var takesCity = false
+            private set
         var interception: Interception? = null
             private set
 
@@ -73,6 +76,7 @@ class AttackLog {
             attackerDies = attacker.isDefeated()
             defenderDies = defender.isDefeated()
             advances = attacker is MapUnitCombatant && !attackerDies && attacker.getTile().position == target
+            takesCity = defender is CityCombatant && defender.city.civ != defenderCiv
         }
     }
 
@@ -103,7 +107,8 @@ class AttackLog {
 
     /** To be called before the attack. @return `null` if nobody needs to be told */
     internal fun begin(attacker: ICombatant, defender: ICombatant): Entry? {
-        if (attacker.getCivInfo().isHuman() || entries.size >= MAX_ENTRIES) return null
+        // The loss of a player's city is never one too many, however long the war was before
+        if (attacker.getCivInfo().isHuman() || entries.size >= MAX_ENTRIES && !(defender is CityCombatant && defender.getCivInfo().isHuman())) return null
         val witnesses = attacker.getCivInfo().gameInfo.civilizations.filter { it.isHuman() && it.canSee(attacker, defender) }
         return if (witnesses.isEmpty()) null else Entry(attacker, defender, defender.getTile(), witnesses.mapTo(HashSet()) { it.civID })
     }

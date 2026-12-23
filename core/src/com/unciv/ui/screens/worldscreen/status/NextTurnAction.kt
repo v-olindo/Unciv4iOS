@@ -55,6 +55,15 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         override fun isChoice(worldScreen: WorldScreen) =
             !worldScreen.isPlayersTurn
     },
+    // Ending the turn now would throw away the fights that are still to be shown, so that is not offered
+    SkipReplay("Skip replay", Color.WHITE) {
+        override fun isChoice(worldScreen: WorldScreen) =
+            GUI.isTouchPlatform && worldScreen.mapHolder.map3d?.hasUnseenReplay == true
+        override fun action(worldScreen: WorldScreen) {
+            worldScreen.mapHolder.map3d?.skipReplay()
+            worldScreen.shouldUpdate = true
+        }
+    },
     PickGreatPerson("Choose a free great person", Color.GOLD) {
         override val icon = "OtherIcons/Personality"
         override fun isChoice(worldScreen: WorldScreen) =
