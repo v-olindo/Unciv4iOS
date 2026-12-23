@@ -137,6 +137,73 @@ class WorksTest {
         assertTrue("Nothing to turn yet", WorksProbe.movingParts(grid, field, inner(grid), "Farm", null, "NorthEurope", 0, false, times).isEmpty())
     }
 
+    /** Hills that fall to the sea and to rivers */
+    private fun roughMap(): HexGrid3D {
+        val tileMap = TileMap(16, 12, ruleset, false)
+        tileMap.mapParameters.apply {
+            shape = MapShape.rectangular
+            mapSize = MapSize(16, 12)
+        }
+        for ((i, tile) in tileMap.values.withIndex()) {
+            tile.baseTerrain = if (i % 7 == 3) Constants.coast else Constants.grassland
+            if (i % 7 != 3 && i % 3 != 0) tile.setTerrainFeatures(listOf(Constants.hill))
+            if (i % 5 == 1) tile.hasBottomRiver = true
+            if (i % 4 == 1) tile.hasBottomRightRiver = true
+        }
+        tileMap.setTransients(ruleset)
+        return HexGrid3D(tileMap)
+    }
+
+    /** Distance beyond the edge of a tile, negative inside */
+    private fun beyond(x: Float, z: Float) = (0 until 6).maxOf { k -> (x * HexGrid3D.NEIGHBOR_X[k] + z * HexGrid3D.NEIGHBOR_Z[k]) / HexGrid3D.SQRT3 } - HexGrid3D.SQRT3 / 2
+
+    @Test
+    fun `fields stop before cliffs`() {
+        val grid = roughMap()
+        val field = TerrainField(grid)
+        val sample = TerrainField.Sample()
+        var count = 0
+        for (tile in 0 until grid.size) if (!field.isWater(tile)) for (plot in WorksProbe.plots(grid, field, tile) { "Farm" }) {
+            count++
+            for (side in 0 until 4) {
+                val next = (side + 1) % 4
+                fun height(t: Float): Float {
+                    val x = plot[side * 2] * (1 - t) + plot[next * 2] * t
+                    val z = plot[side * 2 + 1] * (1 - t) + plot[next * 2 + 1] * t
+                    return field.surfaceHeight(grid.tileAt(x, z), x, z, sample)
+                }
+                val length = kotlin.math.hypot(plot[next * 2] - plot[side * 2], plot[next * 2 + 1] - plot[side * 2 + 1])
+                assertTrue("Tile $tile hangs down", abs(height(1f) - height(0f)) < 0.8f * length)
+            }
+        }
+        assertTrue("Hills are worked too: $count plots", count > grid.size * 3)
+    }
+
+    @Test
+    fun `an unworked tile between farms does not look farmed`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        for (tile in 0 until grid.size) for (k in 0 until 6) {
+            val farm = grid.neighbors[tile * 6 + k]
+            if (farm < 0) continue
+            for (plot in WorksProbe.plots(grid, field, farm) { if (it == tile) null else "Farm" }) for (corner in 0 until 4) {
+                val depth = -beyond(plot[corner * 2] - grid.x[tile], plot[corner * 2 + 1] - grid.z[tile])
+                assertTrue("$depth into tile $tile", depth < 0.16f)
+            }
+        }
+    }
+
+    @Test
+    fun `every improvement has buildings inside its own tile, however rough the land`() {
+        for (grid in listOf(map(), roughMap())) {
+            val field = TerrainField(grid)
+            for (improvement in improvements) if (improvement != "Fishing Boats" && improvement != "Offshore Platform") for (tile in 0 until grid.size) if (!field.isWater(tile)) for ((culture, era) in listOf("Egypt" to 1, "NorthEurope" to 3, "Steppe" to 0, "America" to 6)) {
+                val places = WorksProbe.buildingsOf(grid, field, tile, improvement, culture, era)!!
+                assertTrue("$improvement on tile $tile, $culture $era: $places", places.any { (x, z) -> beyond(x, z) < 0f })
+            }
+        }
+    }
+
     @Test
     fun `improvements stay within what a phone can draw`() {
         val grid = map()

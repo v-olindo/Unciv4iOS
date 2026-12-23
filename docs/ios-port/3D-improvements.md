@@ -47,6 +47,10 @@ A camp by the sea has its boat on the beach. Camps and ruins never take anything
 
 **Boundaries** are quieter than what grows between them. Dry stone walls are low, dark and broken; they follow groups of plots, and inside those there is mostly only a change of crop or a footpath. Rail fences and hedges on farms do the same to a lesser degree. Pastures stay enclosed. [Before and after](screenshots/3d-improvements/boundaries-before-after.jpg)
 
+**Steep land** (`Fields.fitting`): a plot is used only as far as it is level enough for a plough: rise per length below 0.78 and no edge inside. Otherwise the largest level part of it, or nothing. Fences and ditches leave out what goes over an edge, tracks fade out before it, farmyards look for the flattest place. [Before and after](screenshots/3d-improvements/cliffs-before-after.jpg)
+
+**Whose tile it is:** fields merge, so the buildings tell. Every improved land tile has buildings of its own improvement inside its edge, however rough the land; crops reach at most 0.12 into a tile where nothing is worked. Both are tested in `WorksTest`. [Unworked tiles between farms, a farm and a pasture among farms](screenshots/3d-improvements/whose-tile.jpg)
+
 **Mines from far away** are told apart by one large thing each: rings of pale spoil (0), white washing floor (1), a row of straw cones over shafts (2), whim and wheel (3), pale engine house with its stack (4), red headframe and black tip (5), open pit (6).
 
 **By culture:** East and South Asia and Oceania grow rice or taro in flooded plots with banks unless there is wheat; Egypt, the Near East and deserts have canals with a shaduf, later an ox wheel, later a pump; Mediterranean, Near East and Andes have dry stone walls; north-western Europe has hedges; America zigzag rail fences and gambrel barns; Africa thorn fences, thorn kraals and clay granaries; the steppe gers, tethered horses and no fences. Barns and stores are also different for each of the 14 cultures except north-western Europe, which has the general ones.
