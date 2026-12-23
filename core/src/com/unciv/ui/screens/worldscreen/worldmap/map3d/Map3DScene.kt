@@ -135,7 +135,7 @@ internal class Map3DScene private constructor(
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val ways = Ways(grid, field, { tileViews[it].roadIsPillaged }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
-    private val earthworks = Earthworks(grid).also { field.groundworks = it }
+    private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
@@ -159,14 +159,14 @@ internal class Map3DScene private constructor(
     private val detail = own(GeneratedTextures.createDetail())
     /** Made by tools/terrain3d. Not needed in Economy quality. */
     private var groundTextures: List<Texture> = emptyList()
-    private fun loadGround() = listOf("Ground", "Water").map { name ->
-        own(Texture(Gdx.files.internal("Terrain3D/$name.png"), true)).apply {
+    private fun loadGround() = listOf(MapPreloader.GROUND, MapPreloader.WATER).map { name ->
+        own(MapPreloader.texture(name)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
         }
     }
     private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
-        own(Texture(it, true)).apply {
+        own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
         }
@@ -484,7 +484,7 @@ internal class Map3DScene private constructor(
     }
 
     private inner class GroundJob(private val chunk: Chunk, private val isFar: Boolean) : BuildQueue.Job {
-        private val steps = (if (isFar) farGroundBuilder else groundBuilder).work(chunk.tiles)
+        private val steps = (if (isFar) farGroundBuilder else groundBuilder).work(chunk.tiles, isRough)
 
         init {
             chunk.isGroundStale = false
@@ -592,6 +592,7 @@ internal class Map3DScene private constructor(
         isTrimmed = true
         works.abandon()
         isOpening = true
+        field.groundworks = null
         isSettling = true
         for (chunk in chunks) chunk.free()
         farMeshes.clear()
@@ -677,6 +678,7 @@ internal class Map3DScene private constructor(
             groundTextures[1].bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
+        MapPreloader.forget()
         stats.part = Part.Ground
         val nearness = smoothStep(12.6f, 7f, camera.detailFar)
         fun beginGround(shader: ShaderProgram) = begin(shader, camera, time).also { grounds ->
@@ -914,6 +916,15 @@ internal class Map3DScene private constructor(
     /** Until the first picture. The loading screen can still be seen then. */
     var isOpening = true
         private set
+    /** The land without the beds of roads and the like, and without shade. Good enough for the first picture, and there in half the time. */
+    private val isRough get() = field.groundworks == null
+    /** To be called before each picture. @return whether the land is no longer what it was, so what stands on it may have to move */
+    fun finishGround(): Boolean {
+        if (isOpening || !isRough) return false
+        field.groundworks = earthworks
+        for (chunk in chunks) if (chunk.ground != null) chunk.isGroundStale = true
+        return true
+    }
     /** From then on until all that is in view has been built */
     private var isSettling = true
     private var wasBare = false
@@ -921,7 +932,7 @@ internal class Map3DScene private constructor(
 
     /** @return whether something is still coming out of the ground */
     private fun advanceRise(): Boolean {
-        val step = Gdx.graphics.deltaTime.coerceAtMost(0.1f) / RISE_SECONDS
+        val step = Gdx.graphics.deltaTime.coerceAtMost(0.2f) / RISE_SECONDS
         var isRising = false
         for (i in visibleChunks.indices) {
             val chunk = visibleChunks[i]
@@ -1141,14 +1152,16 @@ internal class Map3DScene private constructor(
         if (isWorkFar && !isFarAway) works.abandon()
         // First the bare land of all that is in view, as simple as from afar. That takes a moment only, and names and units have something to stand on.
         if (isOpening) works.work(Long.MAX_VALUE / 2) { visibleChunks.firstOrNull { it.ground == null }?.let { GroundJob(it, isFar = true) } }
+        val isFirstPicture = isOpening
         isOpening = false
+        val isStill = lastX == camera.targetX && lastZ == camera.targetZ
         // As much time as drawing takes, or a slow device would take ages to fill the map
         val drawNanos = (Gdx.graphics.deltaTime * 1e9f).toLong() - stats.buildNanos
-        works.work(if (isSettling) drawNanos.coerceIn(SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS) else max(BUILD_BUDGET_NANOS, drawNanos / 4)) {
+        // The first picture does not have to wait for anything else
+        if (!isFirstPicture) works.work(if (isSettling) settlingBudget(drawNanos, isStill) else max(BUILD_BUDGET_NANOS, drawNanos / 4)) {
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
                 ?.let { jobFor(it, isFarAway) }
         }
-        val isStill = lastX == camera.targetX && lastZ == camera.targetZ
         lastX = camera.targetX
         lastZ = camera.targetZ
         stats.buildNanos = System.nanoTime() - start
@@ -1157,6 +1170,10 @@ internal class Map3DScene private constructor(
         if (stats.staleChunks == 0 && isStill) isSettling = false
         return hasNewLook
     }
+
+    /** Nobody minds a few long frames while nothing moves, and it is over sooner: the less often it is drawn meanwhile, the better */
+    private fun settlingBudget(drawNanos: Long, isStill: Boolean) =
+        if (isStill) (drawNanos * 2).coerceIn(2 * SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS) else drawNanos.coerceIn(SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS)
 
     private var lastX = 0f
     private var lastZ = 0f
@@ -1240,11 +1257,13 @@ internal class Map3DScene private constructor(
         private const val AHEAD = 7f
         /** While the map is being filled for the first time, that matters more than smooth movement */
         private const val SETTLING_BUDGET_NANOS = 40_000_000L
-        private const val MOST_SETTLING_NANOS = 400_000_000L
+        private const val MOST_SETTLING_NANOS = 600_000_000L
         /** Barely below the paper drawn by the ground itself */
         private const val BACKDROP_HEIGHT = -0.02f
 
         private var current: Map3DScene? = null
+        /** Then everything has been read already */
+        val isThere get() = current != null
 
         /** The scene for this game and viewer. Must be called on the GL thread. */
         fun obtain(gameInfo: GameInfo): Map3DScene {

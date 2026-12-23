@@ -88,8 +88,15 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
         scaleX = 1 / worldWidth
         scaleZ = 1 / worldHeight
 
+        // A lot of them, and each only looks at the grid
+        val bands = (0 until BANDS).map { band -> Thread { findSources(height * band / BANDS until height * (band + 1) / BANDS, worldWidth, worldHeight) } }
+        bands.forEach { it.start() }
+        bands.forEach { it.join() }
+    }
+
+    private fun findSources(rows: IntRange, worldWidth: Float, worldHeight: Float) {
         val candidate = FloatArray(7)
-        for (row in 0 until height) for (column in 0 until width) {
+        for (row in rows) for (column in 0 until width) {
             val x = originX + (column + 0.5f) / width * worldWidth
             val z = originZ + (row + 0.5f) / height * worldHeight
             val texel = (row * width + column) * SOURCES
@@ -200,6 +207,8 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
 
     companion object {
         private const val SOURCES = 4
+        /** Threads that find out, once, which tiles matter where */
+        private const val BANDS = 4
         private const val MARGIN = HexGrid3D.APRON
         /** No tile has a say farther away than this from its middle, also beyond the edge of the map */
         private const val INFLUENCE = 3.2f

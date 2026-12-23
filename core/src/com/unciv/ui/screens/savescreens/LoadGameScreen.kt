@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.savescreens
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.utils.Display
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.files.FileHandle
@@ -311,6 +312,7 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
     private fun onLoadGame(saveGameFile: FileHandle?) {
         if (saveGameFile == null) return
         val loadingPopup = LoadingPopup(this)
+        MapPreloader.start()
         Concurrency.run(loadGame) {
             try {
                 // This is what can lead to ANRs - reading the file and setting the transients, that's why this is in another thread

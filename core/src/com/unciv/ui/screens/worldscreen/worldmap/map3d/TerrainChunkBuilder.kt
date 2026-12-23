@@ -32,8 +32,12 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
      */
     class Result(val mesh: Mesh, val hexagons: IntArray, val mixedStart: IntArray)
 
+    /** Without shade. For the first picture, which is to be there soon. */
+    private var isRough = false
+
     /** A tile at a time: each step gives null, the last one the ground. Only one chunk at a time. */
-    fun work(tiles: IntArray): Iterator<Result?> = iterator {
+    fun work(tiles: IntArray, isRough: Boolean = false): Iterator<Result?> = iterator {
+        this@TerrainChunkBuilder.isRough = isRough
         val writer = MeshWriter(FLOATS_PER_VERTEX)
         val hexagons = IntArray(TerrainField.Ground.entries.size)
         val isDetailed = ArrayList<Boolean>()
@@ -79,7 +83,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             if (!isBeyond || !field.sampleBeyond(x, z, out, heightOnly)) field.sample(tile, x, z, out, heightOnly)
         }
         // Two small unsigned shorts in the space of one float
-        val shadeSteps = if (isBeyond) 0 else shadeSteps(tile)
+        val shadeSteps = if (isBeyond || isRough) 0 else shadeSteps(tile)
         // Beyond the map there is nothing to paint on
         val tileCoord = Float.fromBits(if (isBeyond) grid.rows shl 16 else (grid.row[tile] shl 16) or grid.column[tile])
         val works = field.groundworks?.takeIf { !isBeyond && it.isNear(tile) }
