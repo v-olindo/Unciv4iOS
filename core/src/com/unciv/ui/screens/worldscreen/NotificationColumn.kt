@@ -10,6 +10,7 @@ import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.TimeUtils
 import com.badlogic.gdx.utils.Timer
+import com.unciv.ui.components.feel.Appear
 import com.unciv.logic.civilization.Notification
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.surroundWithCircle
@@ -53,6 +54,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
     private var shownState: List<Any> = emptyList()
     /** New texts are hidden while the 3D map shows a fight */
     private var holding = false
+    /** Texts that are already up, only new ones ease in */
+    private val withText = identitySet()
     /** Texts an alert toast already showed, they need no bubble of their own */
     private val toasted = HashSet<String>()
 
@@ -166,8 +169,11 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         val newestFirst = notifications.asReversed()
         val shown = if (newestFirst.size > rows) rows - 1 else newestFirst.size
         for (notification in newestFirst.take(shown)) {
-            if (isExpanded(notification)) add(getText(notification)).right().padRight(6f)
-            else add()
+            if (isExpanded(notification)) {
+                val text = getText(notification)
+                add(text).right().padRight(6f)
+                if (notification !in withText) Appear.play(text)
+            } else add()
             add(getIconButton(notification)).size(rowHeight).right().row()
         }
         if (newestFirst.size > shown) {
@@ -178,6 +184,8 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             more.onClick { worldScreen.openEmpireOverview(EmpireOverviewCategories.Notifications) }
             add(more).size(rowHeight).right().row()
         }
+        withText.clear()
+        for (notification in newestFirst.take(shown)) if (isExpanded(notification)) withText.add(notification)
         pack()
     }
 

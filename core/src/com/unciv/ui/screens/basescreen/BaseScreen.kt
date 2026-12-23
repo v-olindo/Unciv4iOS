@@ -21,6 +21,8 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.viewport.ExtendViewport
+import com.unciv.GUI
+import com.unciv.ui.components.feel.PressFeedback
 import com.unciv.ui.screens.GameStartScreen
 import com.unciv.ui.screens.LoadingScreen
 import com.unciv.UncivGame
@@ -95,6 +97,7 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
         /** The ExtendViewport sets the _minimum_(!) world size - the actual world size will be larger, fitted to screen/window aspect ratio. */
         stage = UncivStage(SafeAreaViewport(height, useFullScreenLayout))
         applySafeArea()
+        if (GUI.isTouchPlatform) stage.addCaptureListener(PressFeedback())
 
         if (enableSceneDebug.active && this !is CrashScreen && this !is GameStartScreen)
             stage.setSceneDebugMode()

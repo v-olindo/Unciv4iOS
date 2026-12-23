@@ -9,6 +9,7 @@ import com.unciv.ui.components.input.ActivationTypes
 import com.unciv.ui.components.input.clearActivationActions
 import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.popups.ToastPopup
+import com.unciv.utils.Haptics
 
 /** A short message at the top. Replaces an earlier one, where [ToastPopup]s alone would queue up. */
 fun Actor.showReason(reason: String) {
@@ -22,7 +23,10 @@ fun Actor.dimWithReason(reason: String, alpha: Float = 0.45f) {
     color.a = alpha
     touchable = Touchable.enabled
     clearActivationActions(ActivationTypes.Tap)
-    onActivation(UncivSound.Silent) { showReason(reason) }
+    onActivation(UncivSound.Silent) {
+        Haptics.light()
+        showReason(reason)
+    }
 }
 
 /** Looks [disabled][disable], but says why when it is tapped. Not for a button that will be enabled again. */
