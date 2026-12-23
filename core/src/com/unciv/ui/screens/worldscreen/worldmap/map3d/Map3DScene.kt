@@ -127,12 +127,12 @@ internal class Map3DScene private constructor(
         }
     }
     /** For shadows and dust */
-    val softDot = own(GeneratedTextures.createSoftDot())
-    val softSpot = TextureRegion(softDot)
+    private val effects = own(GeneratedTextures.createEffects())
+    val softSpot = effects.dot
     /** For smoke, fire and the dust of explosions */
-    val puff = TextureRegion(own(GeneratedTextures.createPuff()))
-    val ring = TextureRegion(own(GeneratedTextures.createRing()))
-    val tread = TextureRegion(own(GeneratedTextures.createTread()))
+    val puff = effects.puff
+    val ring = effects.ring
+    val tread = effects.tread
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */
@@ -364,7 +364,7 @@ internal class Map3DScene private constructor(
     val textureBytes: Long get() {
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
-        return listOf(fog.texture, paint.texture, shadowMask.texture, softDot).sumOf { it.bytes(false) } +
+        return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
             (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
