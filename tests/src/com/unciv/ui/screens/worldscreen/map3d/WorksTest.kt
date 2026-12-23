@@ -338,6 +338,47 @@ class WorksTest {
     }
 
     @Test
+    fun `where many roads lie side by side they do not tangle, and all stay connected`() {
+        val random = Random(11)
+        for (n in 0 until 60) {
+            val grid = map(isWrapping = n % 2 == 1)
+            val field = TerrainField(grid)
+            // From here and there to nearly everywhere
+            val used = (0 until grid.size).filter { random.nextFloat() < 0.2f + 0.8f * n / 60 }
+            val cities = used.filter { random.nextInt(12) == 0 }.toSet()
+            val rails = (used - cities).filter { n % 3 == 0 && random.nextBoolean() }.toSet()
+            val roads = used.toSet() - cities - rails
+            val pieces = WorksProbe.pieces(grid, field, cities, roads, rails)
+            val joined = HashMap<Int, HashSet<Int>>()
+            for (piece in pieces) for (side in listOf(piece.from, piece.to)) if (side >= 0) joined.getOrPut(piece.tile) { HashSet() }.add(side)
+            fun reach(start: Int, next: (Int) -> List<Int>): Set<Int> {
+                val seen = hashSetOf(start)
+                val open = ArrayDeque(listOf(start))
+                while (open.isNotEmpty()) for (tile in next(open.removeFirst())) if (seen.add(tile)) open.add(tile)
+                return seen
+            }
+            for (tile in used) {
+                val sides = joined[tile].orEmpty()
+                if (tile !in cities) {
+                    assertTrue("Map $n: nothing to be seen of the road on $tile", pieces.any { it.tile == tile })
+                }
+                // Neither three nor four in a ring
+                for (side in sides) for (turn in 1..2) {
+                    val next = (side + turn) % 6
+                    val across = grid.neighbors[tile * 6 + next]
+                    if (next !in sides) continue
+                    assertTrue("Map $n: a ring of three at $tile", turn == 2 || (side + 2) % 6 !in joined[grid.neighbors[tile * 6 + side]].orEmpty())
+                    assertTrue("Map $n: a ring of four at $tile", next !in joined[grid.neighbors[tile * 6 + side]].orEmpty() || side !in joined[across].orEmpty())
+                }
+                for (side in sides) assertTrue("Map $n: $tile leads to $side, but not back", (side + 3) % 6 in joined.getValue(grid.neighbors[tile * 6 + side]))
+            }
+            for (tile in used.shuffled(random).take(5)) assertEquals("Map $n: from $tile",
+                reach(tile) { at -> (0 until 6).map { grid.neighbors[at * 6 + it] }.filter { it in used } },
+                reach(tile) { at -> joined[at].orEmpty().map { grid.neighbors[at * 6 + it] } })
+        }
+    }
+
+    @Test
     fun `nobody builds on a road`() {
         val grid = map()
         val field = TerrainField(grid)
@@ -351,7 +392,6 @@ class WorksTest {
                 counts.getOrPut(improvement) { IntArray(2) }.let { it[0] += blocked; it[1] += all }
             }
         }
-        println(counts.entries.joinToString { "${it.key} ${it.value[0]}/${it.value[1]}" })
         for ((name, count) in counts) assertTrue("$name: ${count[0]} of ${count[1]} on a road", count[0] == 0)
     }
 
