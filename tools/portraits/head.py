@@ -86,10 +86,11 @@ class Head:
     """`ancestry` is a dict of weights over caucasian/asian/african, `age` in years, `weight` and `muscle` 0..1 with .5 average.
 
     `lids`: where the edges of the upper and lower lid lie when the eye is at rest, in radii of the iris above and below the middle of the eye.
-    (.46, .92) hides the top of the iris and lets the lower lid touch it, as in most faces; less for heavy lids. MakeHuman's own lids hide half the eye.
+    (.40, .90) hides the top of the iris and lets the lower lid touch it, as in most faces at rest; less for heavy lids. Left out, they sink a little with age.
+    MakeHuman's own lids hide half the eye.
     """
 
-    def __init__(self, sex="male", age=45, ancestry=None, weight=.5, muscle=.5, shape=None, expression=None, neck_turn=0., lids=(.46, .92), fit=None):
+    def __init__(self, sex="male", age=45, ancestry=None, weight=.5, muscle=.5, shape=None, expression=None, neck_turn=0., lids=None, fit=None):
         base, self.faces, groups = _base()
         self.groups = groups
         v = base.copy()
@@ -113,7 +114,7 @@ class Head:
         for path, w in fitted(fit).items():   # Bones measured from pictures of the person: likeness.py
             v += w * (target(path) + (target(path.replace("/l-", "/r-")) if "/l-" in path else 0))
         self.race = max(ancestry, key=ancestry.get)
-        self.shaped, self.lids, self.said = v, lids, dict(expression or {})
+        self.shaped, self.lids, self.said = v, lids or (.42 - .10 * old, .90), dict(expression or {})
         self._lid = None
 
         v = self.pose()

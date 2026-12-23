@@ -194,7 +194,7 @@ def darius():
 @sitter("Alexander", centre=(0, -.55, -.4))
 def alexander():
     b = Bust(mood="bold", sex="male", age=28, weight=.42, muscle=.72, skin="#d6a27c", lips="#b2614f", flush=.4, eyes="#5c6e6a", wrinkles=.06,
-             fit="Alexander", shape={"nose-greek": .8, "chin-prominent": .25, "neck-scale-horiz": .2},
+             shape={"head-square": .2, "head-oval": .2, "nose-greek": .8, "nose-scale-vert": .15, "eye-scale": .3, "chin-prominent": .25, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3, "mouth-scale-horiz": -.1, "neck-scale-horiz": .2},
              expression={"mouth-part-later": .15}, gaze=(-20, 5))
     b.brows("#6e4a26", points=((.08, .118), (.20, .139), (.36, .134), (.52, .071)), width=.044, count=430)
     tawny = st.hair_material("#8a5a2a", "#b8823f", .35, rough=.34)
