@@ -121,7 +121,7 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Mountains** next to each other are linked by ridges with a saddle half way (`TerrainField.mountainHeight`). Ground has 8 steps from centre to corner of a tile in Full and 6 in Economy; Economy has 55% of the trees.
 
-**Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh. Each kind has a second version for views from afar (`nearness` 0, from about the default zoom outwards), without the fine slope of the ground and the second layer of waves. Versions are compiled when first needed.
+**Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh. Each kind has a second version for views from afar (`nearness` 0, from about the default zoom outwards), without the fine slope of the ground and the second layer of waves. Versions are compiled when first needed. Below zoom 0.6 one more version (`farTerrain`) draws all kinds at once: with 49 chunks in view that is 49 calls instead of 131, looks the same and took no longer (Balanced, zoom 0.33: 277 -> 195 calls in all, 256 -> 248 ms). Animals are not drawn from there either.
 
 **Quality:** *Full*. *Balanced* (default until a device has been measured): the same without shadow map, with the baked shadows. *Economy*: below.
 

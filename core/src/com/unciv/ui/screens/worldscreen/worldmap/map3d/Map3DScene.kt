@@ -333,7 +333,8 @@ internal class Map3DScene private constructor(
 
     private fun updateFauna(time: Float, isCoarse: Boolean) {
         visibleHerds.clear()
-        for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
+        // A few points each from there
+        if (!isFarAway) for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
         fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
@@ -507,6 +508,8 @@ internal class Map3DScene private constructor(
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
 
+    /** As given to [prepare] */
+    private var isFarAway = false
     private var viewX = 0f
     private var viewY = 0f
     private var viewWidth = 1f
@@ -552,9 +555,7 @@ internal class Map3DScene private constructor(
         }
         stats.part = Part.Ground
         val nearness = smoothStep(12.6f, 7f, camera.detailFar)
-        for (kind in TerrainField.Ground.entries) {
-            if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
-            val grounds = begin(shaders.terrain(kind, isFar = nearness == 0f), camera, time)
+        fun beginGround(shader: ShaderProgram) = begin(shader, camera, time).also { grounds ->
             grounds.set("u_latitude", (grid.minZ + grid.maxZ) / 2, 2 / max(1f, grid.maxZ - grid.minZ))
             grounds.set("u_ground", 7)
             grounds.set("u_water", 5)
@@ -563,6 +564,17 @@ internal class Map3DScene private constructor(
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
             grounds.set("u_grid", GRID_STRENGTH)
             grounds.set("u_near", nearness)
+        }
+        if (isFarAway) beginGround(shaders.farTerrain).let { grounds ->
+            forEachVisible(grounds) { chunk ->
+                val mesh = chunk.ground ?: return@forEachVisible
+                val all = chunk.hexagons.sum()
+                if (chunk.isGroundFar) render(mesh, grounds, 0, all * farGroundBuilder.indicesPerTile)
+                else render(mesh, grounds, all * groundBuilder.indicesPerTile, all * groundBuilder.coarseIndicesPerTile)
+            }
+        } else for (kind in TerrainField.Ground.entries) {
+            if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
+            val grounds = beginGround(shaders.terrain(kind, isFar = nearness == 0f))
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
                 val count = chunk.hexagons[kind.ordinal]
@@ -732,6 +744,7 @@ internal class Map3DScene private constructor(
         stats.vertices = 0
         stats.trianglesOf.fill(0)
         isTrimmed = false
+        this.isFarAway = isFarAway
         if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
         paint.uploadIfChanged()
         // Every other frame will do for what moves

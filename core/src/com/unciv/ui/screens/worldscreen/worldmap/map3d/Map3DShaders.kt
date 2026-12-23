@@ -31,6 +31,9 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
         return compile("terrain $ground", TERRAIN_VERTEX, parts + TERRAIN_FRAGMENT).also { terrains[index] = it }
     }
 
+    /** All kinds of ground at once, for when so many chunks are in view that a call for each kind in each of them costs more than the textures it saves */
+    val farTerrain by lazy { compile("far terrain", TERRAIN_VERTEX, "#define HAS_LAND\n#define HAS_WATER\n" + TERRAIN_FRAGMENT) }
+
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
     val decal = compile("decal", DECAL_VERTEX, DECAL_FRAGMENT)
