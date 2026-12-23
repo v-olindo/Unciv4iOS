@@ -301,6 +301,10 @@ its smoke rises to well above the name, wherever that ends on the screen (`heigh
 and a trail that stays in the air for a moment. Ships and tanks that attack at close quarters fire them too, and ships turn their sides to each other; the other side answers in kind. Aircraft fly from one
 base to another with vapour behind them. `gif/readable/` (before on the left or on top) and `half-health.jpg`.
 
+What the larger effects cost, in the sim at 2556×1179 with the processor doing the GPU's work, so only the comparison counts (artillery on a city at the usual zoom, Balanced, median time per frame of two
+runs each): with explosions on the screen 197 and 196 ms before, 211 and 213 ms now (8% more); while the city burns afterwards 208 and 197 before, 211 and 200 now, within what one run differs from
+the next. Drawing stops completely 20 seconds after the fight, as before. Not measured on a phone.
+
 **What a burning city costs.** It asks for no frames of its own. Smoke moves with the waves and people (at most 10 frames a second) and stops with them after 20 seconds without input; in Economy the
 plume stands still. Measured in the sim, a city at 40 of 200 health in view, seconds 4 to 19 after the last touch, then 25 to 40:
 
