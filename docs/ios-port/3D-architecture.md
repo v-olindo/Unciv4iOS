@@ -276,7 +276,7 @@ So every unit is playable from day one, and each model added is a pure asset dro
 | Worker | | flat cap, waistcoat, pickaxe | hard hat, safety vest, shovel |
 | Settler | | hat, overcoat, suitcase | |
 | Great General | two-cornered hat, on horseback | | service dress in the cloth of the nation's army, field glasses, maps |
-| Great Admiral | ship of the line | ironclad | battleship, each under a large banner in the nation's colours |
+| Great Admiral | ship of the line | turret ship with two funnels | battleship, each under a large banner in the nation's colours |
 | Great Artist | | smock, beret, palette | dungarees with paint on them, glasses, beret, palette |
 | Great Scientist | | frock coat, spectacles, armillary sphere | white laboratory coat, flask, notes |
 | Great Merchant | | frock coat, top hat, cane, money bag | suit, tie, case, portable telephone |
@@ -442,8 +442,12 @@ waiting group second by second: it moves for 20 seconds after the last touch.
 
 **Files.** `U3D6`, written by `figure.py`, `pack.py` and `share.py`, read by `PackedModel`. The soldiers of all nations and the people of all cultures share bodies, gear, skeletons and clips. So `share.py` keeps
 one to six models of each family whole, as bases, and stores each of the others as stretches copied from one of those and the bytes that are new. This is lossless, which `share.py` checks for each file it writes. The
-687 models take 30.7 MB instead of 46.6 MB, `Models3D` 35.9 MB instead of 51.8 MB. It costs reading a second file: on the machine used, a model takes 1.9 ms instead of 0.7 ms, its details 2.6 ms instead of 2.2 ms, once each.
-Models are read when first seen and stay: 193 more of them, about what 20 civilizations field, took 16 MB of heap, 16 MB of vertices and 0.5 s in all. Only details are freed, beyond 48 MB.
+687 models take 30.9 MB instead of 46.6 MB, `Models3D` 36.1 MB instead of 51.8 MB. It costs reading a second file: on the machine used, a model takes 1.9 ms instead of 0.7 ms, its details 2.6 ms instead of 2.2 ms, once each.
+Models are read when first seen. Beyond 24 MB of plain meshes, some 300 models, those unused for longest are freed (`UnitModels.leastRecent`) and read again when next drawn; what the last frame showed stays. Details go beyond 48 MB in the
+same way. With all 687 models loaded at once, more than any game shows, the heap went from 125 to 94 MB by that and the vertices from 52 to 24 MB; the same game with 36 models took 70 and 3 MB. libGDX keeps a copy of the vertices outside of the heap, which comes on top.
+
+**Cloth.** How wraps, tunics, sleeves and trousers fall is one of seven ways (`geometry.set_wear`), the same for all models of a family, so that these still share most of their data. [Older eras before and after](screenshots/3d/life/playtest11/older-cloth-before-after.jpg),
+[later eras in the game, six groups of cultures](screenshots/3d/life/playtest11/later-dress-six-groups-in-game.jpg).
 
 What counted before that were vertices:
 places are now stored once however many looks they have, triangles follow each other like a strip, and each corner is stored as the difference from a guess. That halved the files
