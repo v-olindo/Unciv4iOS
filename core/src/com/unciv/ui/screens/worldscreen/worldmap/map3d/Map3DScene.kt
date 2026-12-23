@@ -128,6 +128,8 @@ internal class Map3DScene private constructor(
     /** For shadows and dust */
     val softDot = own(GeneratedTextures.createSoftDot())
     val softSpot = TextureRegion(softDot)
+    /** For smoke, fire and the dust of explosions */
+    val puff = TextureRegion(own(GeneratedTextures.createPuff()))
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */
@@ -135,6 +137,9 @@ internal class Map3DScene private constructor(
 
     /** Which way each unit faces, by unit id, in degrees */
     val headings = HashMap<Int, Float>()
+    /** Where each unit looks at the moment, and how much white water is behind each ship */
+    val facings = HashMap<Int, Float>()
+    val wakes = HashMap<Int, Float>()
 
     private var lastViewer: String? = null
     private var lastTurn = 0
@@ -195,11 +200,13 @@ internal class Map3DScene private constructor(
         if (viewer != lastViewer || gameInfo.turns !in lastTurn..lastTurn + 1) {
             unitTiles.clear()
             headings.clear()
+            facings.clear()
+            wakes.clear()
         }
         lastViewer = viewer
         lastTurn = gameInfo.turns
 
-        field.refresh(gameInfo.tileMap.tileList) { tile ->
+        field.refresh(gameInfo.tileMap.tileList, isFarmed = { tileViews[it.zeroBasedIndex].getShownImprovement() in FARMED }) { tile ->
             // The change also reaches into the neighbours
             markStale(tile)
             for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) markStale(it) }
@@ -240,13 +247,13 @@ internal class Map3DScene private constructor(
     private fun updateFauna(time: Float, isCoarse: Boolean) {
         visibleHerds.clear()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
-        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot)
+        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
     private fun updateMovers(time: Float, isCoarse: Boolean) {
         movers.begin()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
-        movers.finish(time, isCalm = isCoarse || shaders.isEconomical)
+        movers.finish(time, isCalm = isCoarse || shaders.isEconomical, fog)
     }
 
     private val partings = FloatArray(grid.size)
@@ -366,7 +373,7 @@ internal class Map3DScene private constructor(
      *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false, hasBorders: Boolean = !isBare) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -403,7 +410,7 @@ internal class Map3DScene private constructor(
             grounds.set("u_detail", 2)
             setTileUniforms(grounds)
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
-            grounds.set("u_grid", 0.20f)
+            grounds.set("u_grid", GRID_STRENGTH)
             grounds.set("u_near", nearness)
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
@@ -438,13 +445,15 @@ internal class Map3DScene private constructor(
             gl.glActiveTexture(GL20.GL_TEXTURE0)
             val pavements = begin(shaders.pavement, camera, time)
             pavements.set("u_atlas", 5)
+            setTileUniforms(pavements)
+            pavements.set("u_grid", GRID_STRENGTH)
             forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it, pavements, 0, it.numIndices) } }
         }
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> 
             val scenery = chunk.scenery ?: return@forEachVisible
-            val count = if (isBare || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
+            val count = if (!hasBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
             if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
         }
 
@@ -631,7 +640,7 @@ internal class Map3DScene private constructor(
         shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
         shader.set("u_shadow", 4)
         shader.set("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
-        shader.set("u_clouds", cloudFrequency, time * 0.012f)
+        shader.set("u_clouds", cloudFrequency, time * 0.030f)
         shader.set("u_shadowShift", 0f)
         shader.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         shadowMap?.let {
@@ -749,6 +758,9 @@ internal class Map3DScene private constructor(
 
     companion object {
         private const val CHUNK_TILES = 8
+        private const val GRID_STRENGTH = 0.20f
+        /** Whoever has these levels the ground for them */
+        private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")
         /** Grass and flowers cast shadows when this much of the land is in view, or less. World units. */
         private const val DETAILED_SHADOWS_BELOW = 10f
         /** Buildings get all their details from this scale on */

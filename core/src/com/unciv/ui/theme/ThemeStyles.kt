@@ -145,7 +145,8 @@ object ThemeStyles {
         skin.get(TextField.TextFieldStyle::class.java).apply {
             fontColor = text
             background = strings.getUiBackground("General/TextField")
-            cursor = dot(brass)
+            // As wide as the dot it covers the character behind it
+            cursor = dot(brass).also { it.minWidth = 2f }
             this.selection = dot(selection)
         }
         val scrollKnob = dot(brassDark).also { it.minWidth = 6f; it.minHeight = 6f }
@@ -221,6 +222,8 @@ object ThemeStyles {
         style.up = background(path)
         if (strings.hasOwnImage(path + "Down")) style.down = background(path + "Down")
         if (strings.hasOwnImage(path + "Over")) style.over = background(path + "Over")
+        // A finger has no hover, and a drag that starts on the button would leave it lit
+        else if (Display.isPhoneSized()) style.over = null
         button.style = style
     }
 

@@ -192,6 +192,7 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
     }
 
     fun isExplored(tile: Int) = explored[tile]
+    fun isInView(tile: Int) = visible[tile]
 
     companion object {
         private const val SOURCES = 4
@@ -339,6 +340,43 @@ internal object GeneratedTextures {
 
     /** Averaged noise bunches up around the middle; spread it out again */
     private fun stretch(value: Float) = ((value - 0.5f) * 1.7f + 0.5f).coerceIn(0f, 1f)
+
+    /** A billow of smoke: lumpy, lit from above, dense in the middle and torn at its edge. Tinted, it is dust and fire too. */
+    fun createPuff(): Texture {
+        val size = 128
+        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
+        pixmap.blending = Pixmap.Blending.None
+        // Balls that overlap: x, y, radius
+        val balls = arrayOf(
+            floatArrayOf(0f, 0.05f, 0.52f), floatArrayOf(-0.36f, 0.18f, 0.34f), floatArrayOf(0.36f, 0.12f, 0.36f), floatArrayOf(-0.16f, -0.34f, 0.36f), floatArrayOf(0.24f, -0.32f, 0.34f),
+            floatArrayOf(0.04f, 0.42f, 0.32f), floatArrayOf(-0.46f, -0.12f, 0.28f), floatArrayOf(0.50f, -0.12f, 0.26f)
+        )
+        for (py in 0 until size) for (px in 0 until size) {
+            val x = (px + 0.5f) / size * 2 - 1
+            val y = (py + 0.5f) / size * 2 - 1
+            var clear = 1f
+            var light = 0f
+            var weight = 0f
+            for ((bx, by, r) in balls) {
+                val dx = (x - bx) / r
+                val dy = (y - by) / r
+                val near = 1 - (dx * dx + dy * dy)
+                if (near <= 0f) continue
+                val dense = smoothStep(0f, 0.75f, near)
+                clear *= 1 - dense * 0.88f
+                // The upper left of each ball is lit
+                light += dense * dense * (0.70f - 0.30f * dy - 0.12f * dx)
+                weight += dense * dense
+            }
+            val shade = (if (weight > 0f) light / weight else 0.7f).coerceIn(0f, 1f)
+            pixmap.setColor(shade, shade, shade, 1 - clear)
+            pixmap.drawPixel(px, py)
+        }
+        val texture = Texture(pixmap, true)
+        texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+        pixmap.dispose()
+        return texture
+    }
 
     /** Soft round white spot */
     fun createSoftDot(): Texture {

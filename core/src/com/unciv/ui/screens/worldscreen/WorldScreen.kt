@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.screens.basescreen.TutorialController
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.badlogic.gdx.utils.TimeUtils
@@ -202,9 +203,9 @@ class WorldScreen(
     private val statusButtons = StatusButtons(nextTurnButton, holdsNextTurnButton = !isTouch)
     internal val turnCluster = TurnCluster(this)
     internal val smallUnitButton = SmallUnitButton(this, statusButtons)
-    private val tutorialTaskTable = Table().apply {
-        background = skinStrings.getUiBackground("WorldScreen/TutorialTaskTable", tintColor = skinStrings.skinConfig.baseColor.darken(0.5f))
-    }
+    private val tutorialTaskBackground =
+        skinStrings.getUiBackground("WorldScreen/TutorialTaskTable", tintColor = skinStrings.skinConfig.baseColor.darken(0.5f))
+    private val tutorialTaskTable = Table().apply { background = tutorialTaskBackground }
     private var tutorialTaskTableHash = 0
 
     private fun isBannerAtSide() = isTouch && stage.width > stage.height
@@ -228,6 +229,9 @@ class WorldScreen(
         // The close button sticks out above the banner, keep it clear of the top bar
         if (isTouch && !UncivGame.Current.isTutorialTaskCollapsed) top -= 12f
         tutorialTaskTable.y = top - tutorialTaskTable.height
+        // Collapsed it is one more chip of that row
+        if (isTouch && UncivGame.Current.isTutorialTaskCollapsed && techPolicyAndDiplomacy.height > 0f)
+            tutorialTaskTable.y = techPolicyAndDiplomacy.y
         // Upright, an open banner can reach down to the minimap. It can be closed, so it goes on top
         if (isTouch && !UncivGame.Current.isTutorialTaskCollapsed && tutorialTaskTable.stage != null
                 && tutorialTaskTable.y < minimapWrapper.y + minimapWrapper.height
@@ -597,6 +601,11 @@ class WorldScreen(
             unitActions.y = bottomUnitTable.y + bottomUnitTable.height
             val unit = bottomUnitTable.selectedUnit?.getUnit()
             if (isTouch) unitActionBar.update(unit) else unitActionsTable.update(unit)
+            if (isTouch) {
+                // The lens chips fit themselves beside the action bar, which may just have appeared
+                minimapWrapper.update(getGameViewConsideringForOfWar().civView.getCiv())
+                positionMinimap()
+            }
         }
 
         // If the game has ended, lets stop AutoPlay
@@ -604,7 +613,9 @@ class WorldScreen(
             autoPlay.stopAutoPlay()
         }
 
-        if (!hasOpenPopups() && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
+        // The fight that led to it is seen first
+        val isFightShown = mapHolder.map3d?.isShowingFight == true
+        if (!hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
             val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
@@ -810,6 +821,7 @@ class WorldScreen(
     private fun displayTutorialsOnUpdate() {
 
         displayTutorial(TutorialTrigger.Introduction)
+        for (tutorial in TutorialController.takeDeferred()) displayTutorial(tutorial)
 
         displayTutorial(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit) {
             viewingCiv.diplomacy.values.asSequence()
@@ -843,6 +855,9 @@ class WorldScreen(
         if (!game.settings.showTutorials || viewingCiv.isDefeated()) return setInvisible()
         val tutorialTask = getCurrentTutorialTask() ?: return setInvisible()
 
+        // On touch devices the collapsed button is a chip, which brings its own background
+        tutorialTaskTable.background =
+            if (isTouch && UncivGame.Current.isTutorialTaskCollapsed) null else tutorialTaskBackground
         if (!UncivGame.Current.isTutorialTaskCollapsed) {
             val hash = tutorialTask.hashCode()  // Default implementation is OK - we see the same instance or not
             if (hash != tutorialTaskTableHash) {
@@ -871,10 +886,16 @@ class WorldScreen(
             UncivGame.Current.lastReadTutorialTask = tutorialTask.name
         } else {
             tutorialTaskTable.clearChildren()
-            tutorialTaskTable.add(ImageGetter.getImage("OtherIcons/HiddenTutorialTask")).size(36f).pad(10f) // big enough to tap
+            val icon = ImageGetter.getImage("OtherIcons/HiddenTutorialTask")
             // Stay out of the way once collapsed, only hint that there is something new
-            if (UncivGame.Current.lastReadTutorialTask != tutorialTask.name)
-                tutorialTaskTable.add("New step".toLabel(Color.YELLOW)).padRight(10f)
+            val isNew = UncivGame.Current.lastReadTutorialTask != tutorialTask.name
+            if (isTouch) {
+                icon.setSize(30f, 30f)
+                tutorialTaskTable.add(HudChip(icon, if (isNew) "New step" else "Tutorial"))
+            } else {
+                tutorialTaskTable.add(icon).size(36f).pad(10f) // big enough to tap
+                if (isNew) tutorialTaskTable.add("New step".toLabel(Color.YELLOW)).padRight(10f)
+            }
             tutorialTaskTableHash = 0
         }
         tutorialTaskTable.pack()

@@ -50,6 +50,13 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
     private val buyButtonFactory = BuyButtonFactory(cityScreen)
     private var shownSubject: Any? = null
     private var contentWidth = 0f
+    /** The player wants to read all about this tile */
+    private var detailedTile: TileView? = null
+
+    /** Tiles get a low card with only what decides between them, so that the next one can be seen and tapped */
+    val isCompact get() = cityScreen.selectedConstruction == null && cityScreen.selectedTile != null && cityScreen.selectedTile != detailedTile
+    val compactHeight get() = compactTextHeight + style.touch + padTop + padBottom
+    private val compactTextHeight = if (style.isPhone) 58f else 46f
 
     companion object {
         private const val guardMillis = 700L
@@ -96,12 +103,8 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
             shownSubject = null
             return
         }
-        val body = Table().apply { defaults().left().growX().padBottom(6f) }
-        val buttons = ArrayList<Actor>()
-        if (bought != null) body.add(style.text("Bought", style.body, style.good)).row()
-        if (construction != null) fillConstruction(construction, body, buttons)
-        else fillTile(tile!!, body, buttons)
-        finish(body, buttons, width, maxHeight)
+        if (tile != detailedTile) detailedTile = null
+        if (isCompact) fillCompact(tile!!, width) else fillDetailed(construction, tile, width, maxHeight)
         isVisible = true
         if (subject != shownSubject) {
             color.a = 0f
@@ -109,6 +112,62 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
             addAction(Actions.fadeIn(0.15f, Interpolation.pow3Out))
         }
         shownSubject = subject
+    }
+
+    private fun fillDetailed(construction: IConstruction?, tile: TileView?, width: Float, maxHeight: Float) {
+        val body = Table().apply { defaults().left().growX().padBottom(6f) }
+        val buttons = ArrayList<Actor>()
+        if (bought != null) body.add(style.text("Bought", style.body, style.good)).row()
+        if (construction != null) fillConstruction(construction, body, buttons)
+        else fillTile(tile!!, body, buttons)
+        finish(body, buttons, width, maxHeight)
+    }
+
+    private fun fillCompact(tile: TileView, width: Float) {
+        val stats = tile.getTileStats(cityView.viewingCiv(), cityView)
+        val yields = style.statChanges(stats, style.body, isSigned = false)
+        val head = Table()
+        head.add(style.fitted(getTitle(tile), style.body + 2, contentWidth - 14f - yields.prefWidth)).minWidth(0f).growX().left()
+        head.add(yields).right()
+        val canLock = cityScreen.canCityBeChanged() && cityScreen.canToggleWorked(tile) && !tile.isLocked() && cityScreen.getWorkRejection(tile) == null
+        val note = listOfNotNull(getSubtitle(tile), "Double tap to lock".tr().takeIf { canLock }).joinToString("  ·  ")
+        val noteLabel = if (bought != null) style.text("Bought", style.small, style.good) else style.fitted(note, style.small, contentWidth - 8f, style.muted)
+        val text = Table()
+        text.add(head).growX().row()
+        text.add(noteLabel).minWidth(0f).growX().left()
+        add(text).width(contentWidth - 8f).height(compactTextHeight).row()
+
+        val buttons = ArrayList<Actor>()
+        addTileButtons(tile, Table(), buttons)
+        val actions = Table()
+        for (button in buttons) {
+            val cell = actions.add(button).height(style.touch - 4f).pad(2f, 3f, 2f, 3f)
+            if (button is TextButton) cell.minWidth(0f).growX() else cell.width(style.touch - 6f)
+        }
+        val textButtons = buttons.filterIsInstance<TextButton>()
+        val footer = Table()
+        footer.add(actions).growX().minWidth(0f)
+        val details = style.iconButton(style.infoMark(), if (style.isPhone) 34f else 30f)
+        details.onClick {
+            detailedTile = tile
+            cityScreen.panels!!.updateSelection()
+        }
+        footer.add(details).size(style.touch - 6f).pad(3f)
+        val close = style.iconButton("OtherIcons/Close")
+        close.onClick { cityScreen.panels!!.closeCard() }
+        footer.add(close).size(style.touch - 6f).pad(3f)
+        val space = contentWidth - 2 * style.touch - (buttons.size - textButtons.size) * style.touch
+        val share = space / textButtons.sumOf { it.prefWidth.toDouble() + 6 }.toFloat().coerceAtLeast(1f)
+        if (share < 1f) for (button in textButtons) {
+            // The space around the text gives way first
+            button.labelCell.pad(0f, 4f, 0f, 4f)
+            val textShare = space / textButtons.sumOf { it.label.prefWidth.toDouble() + 26 }.toFloat()
+            if (textShare < 1f) button.label.setFontScale(button.label.fontScaleX * textShare.coerceAtLeast(0.75f))
+        }
+        guard(text, actions)
+        add(footer).width(contentWidth).height(style.touch)
+        setSize(width, compactHeight)
+        validate()
     }
 
     private fun addTitle(icon: Actor?, title: String, subtitle: String?, link: String?) {
@@ -340,15 +399,21 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
     private fun fillTile(tile: TileView, body: Table, buttons: MutableList<Actor>) {
         val stats = tile.getTileStats(cityView.viewingCiv(), cityView)
         val lines = TileDescription.toMarkup(tile, hideUnits = cityScreen.isSpying, spyCity = if (cityScreen.isSpying) cityView else null)
-        addTitle(null, tile.improvement ?: tile.terrainFeatures.lastOrNull() ?: tile.baseTerrain,
-            when (tile) {
-                cityScreen.nextTileToOwn -> cityView.getTurnsToNextTile()?.let { "[$it] turns to expansion".tr() }
-                else -> tile.getWorkingCity()?.let { "Worked by [${it.name}]".tr() } ?: tile.owningCity()?.let { "Owned by [${it.name}]".tr() }
-            }, null)
+        addTitle(null, getTitle(tile), getSubtitle(tile), null)
         if (!stats.isEmpty())
             body.add(Table().apply { add(style.statChanges(stats, style.value, isSigned = false)); add().growX() }).row()
         body.add(MarkupRenderer.render(lines, contentWidth - 16f, iconDisplay = IconDisplay.None) { cityScreen.openCivilopedia(it) }).row()
+        addTileButtons(tile, body, buttons)
+    }
 
+    private fun getTitle(tile: TileView) = tile.improvement ?: tile.terrainFeatures.lastOrNull() ?: tile.baseTerrain
+
+    private fun getSubtitle(tile: TileView): String? = when (tile) {
+        cityScreen.nextTileToOwn -> cityView.getTurnsToNextTile()?.let { turnsToExpansion(it) }
+        else -> tile.getWorkingCity()?.let { "Worked by [${it.name}]".tr() } ?: tile.owningCity()?.let { "Owned by [${it.name}]".tr() }
+    }
+
+    private fun addTileButtons(tile: TileView, body: Table, buttons: MutableList<Actor>) {
         if (cityView.canBuyTile(tile)) addBuyTileButtons(tile, body, buttons)
         else if (cityScreen.canChangeState && tile.owningCity() == null && cityView.isInRange(tile))
             buttons.addButton("Buy", rejection = when {

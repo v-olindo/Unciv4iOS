@@ -11,8 +11,7 @@ from leaders import sitter
 @sitter("Ramesses II", centre=(0, -.42, -.4), height=4.5)
 def ramesses():
     b = Bust(mood="proud", sex="male", age=30, ancestry={"caucasian": .6, "african": .4}, weight=.42, muscle=.68, skin="#9a6440", lips="#8c4e3c", flush=.2, eyes="#1d110a", kohl=1.,
-             shape={"head-oval": .6, "nose-hump": .5, "nose-scale-vert": .3, "nose-scale-depth": .3, "nose-scale-horiz": -.1, "cheek-bones": .3, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3,
-                    "eye-scale": .2, "mouth-scale-horiz": .1},
+             fit="Ramesses II", shape={"nose-scale-depth": .3},
              expression={"mouth-corner-puller": .3}, gaze=(-20, 1))
     b.brows("#15100d", points=((.09, .139), (.21, .168), (.37, .168), (.56, .109)), width=.03, count=700, length=.09, radius=.0026)
     gold = w.gold()
@@ -68,11 +67,10 @@ def ramesses():
 
 @sitter("Augustus Caesar", centre=(0, -.55, -.4))
 def augustus():
-    b = Bust(mood="shrewd", sex="male", age=38, weight=.42, muscle=.58, skin="#d2a07e", lips="#a7614f", flush=.3, eyes="#7d8791", wrinkles=.22,
-             shape={"head-invertedtriangular": .6, "nose-hump": .35, "nose-scale-vert": .2, "nose-greek": .3, "cheek-bones": .4, "cheek-volume": -.2, "chin-width": -.2, "mouth-scale-horiz": -.1, "eye-scale": .12,
-                    "ear-wing": .3},
+    b = Bust(mood="shrewd", sex="male", age=38, weight=.42, muscle=.58, skin="#d2a07e", lips="#a7614f", flush=.3, eyes="#7d8791", wrinkles=.10, matte=.4,
+             fit=("Augustus Caesar", .5), shape={"nose-greek": .3, "cheek-volume": -.2, "ear-wing": .3},
              scalp=([(0, .74), (25, .72), (44, .64), (54, .50), (62, .30), (70, .06), (78, -.14), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], "#4a321e"),
-             expression={"mouth-compression": .25, "eyebrows-left-down": .7, "eyebrows-right-down": .7}, gaze=(-20, 1))
+             expression={"mouth-compression": .25, "eyebrows-left-down": .35, "eyebrows-right-down": .35}, gaze=(-20, 1))
     b.brows("#6a4a2c", points=((.08, .118), (.20, .134), (.36, .139), (.52, .084)), width=.042, count=420)
     hair = st.hair_material("#6b4a2b", "#8c6638", .3, rough=.36)
     w.short_hair(b, hair, [(0, .70), (25, .68), (42, .58), (50, .42), (57, .18), (64, -.08), (74, -.22), (84, -.2), (100, -.1), (140, -.44), (180, -.55)], length=.38, count=60000, forward=.6, lift=.06, clump=.45, clumps=55, curl=.3, frizz=.012, radius=.0028)
@@ -195,9 +193,9 @@ def darius():
 
 @sitter("Alexander", centre=(0, -.55, -.4))
 def alexander():
-    b = Bust(mood="bold", sex="male", age=28, weight=.42, muscle=.72, skin="#d6a27c", lips="#b2614f", flush=.4, eyes="#5c6e6a", wrinkles=.06,
+    b = Bust(mood="bold", sex="male", age=28, weight=.42, muscle=.72, skin="#d6a27c", lips="#b2614f", flush=.4, eyes="#5c6e6a", wrinkles=.06, matte=.4,
              shape={"head-square": .2, "head-oval": .2, "nose-greek": .8, "nose-scale-vert": .15, "eye-scale": .3, "chin-prominent": .25, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3, "mouth-scale-horiz": -.1, "neck-scale-horiz": .2},
-             expression={"mouth-part-later": .15}, gaze=(-20, 5))
+             expression={"mouth-compression": .15}, gaze=(-20, 5))
     b.brows("#6e4a26", points=((.08, .118), (.20, .139), (.36, .134), (.52, .071)), width=.044, count=430)
     tawny = st.hair_material("#8a5a2a", "#b8823f", .35, rough=.34)
     line = [(0, .80), (18, .78), (36, .66), (50, .54), (60, .32), (68, .06), (76, -.22), (84, -.25), (100, -.1), (140, -.46), (180, -.6)]
@@ -291,7 +289,7 @@ def dido():
 
 @sitter("Boudicca", centre=(0, -.55, -.4))
 def boudicca():
-    b = Bust(mood="fierce", sex="female", age=36, weight=.48, muscle=.62, skin="#e9bfa4", lips="#b4574a", flush=.65, eyes="#5b8a72", wrinkles=.12,
+    b = Bust(mood="fierce", sex="female", age=36, weight=.48, muscle=.62, skin="#e9bfa4", lips="#b4574a", flush=.65, eyes="#5b8a72", wrinkles=.12, matte=.5,
              shape={"head-square": .25, "head-oval": .3, "nose-scale-vert": .15, "nose-greek": .3, "cheek-bones": .5, "chin-prominent": .25, "chin-width": .15, "mouth-scale-horiz": .1, "eye-scale": .1},
              expression={"mouth-compression": .45, "eyebrows-left-down": .5, "eyebrows-right-down": .5}, gaze=(-20, 2),
              scalp=([(0, .78), (30, .74), (55, .52), (75, .25), (95, .0), (130, -.4), (180, -.6)], "#7a3010"))

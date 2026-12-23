@@ -38,6 +38,8 @@ def main():
         make, view = everyone[name]
         st.reset()
         make()
+        import anim
+        anim.meet_the_eye(view)
         built = time.time() - started
         file = os.path.abspath(os.path.join(o.out, name))
         turn = view["turn"] if o.turn is None else o.turn

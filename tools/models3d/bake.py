@@ -4,6 +4,7 @@ Uses Blender's ray caster, a build-time tool only: pip install bpy (see README.m
 """
 from math import cos, pi, sin, sqrt
 import geometry
+from figure import ALL
 from rigs import pose_at
 
 RAYS, REACH = 48, 0.34  # of the figure's metres
@@ -27,7 +28,32 @@ def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attac
     triangles = np.array(figure.indices).reshape(-1, 3)
     apart = np.isin(first[triangles[:, 0]], [i for i, b in enumerate(figure.bones) if b in ('flash', 'smoke', 'shot')])
     spots = np.concatenate((triangles, triangles[:, :1]), 1)
-    seen = apart.copy()
+    masks = np.array([v[t[0]][15] for t in triangles])
+    left = np.zeros(len(triangles), int)
+    for bit in ((1, 2, 4) if (masks != ALL).any() else (ALL,)):
+        worn = (masks & bit) > 0
+        left[worn & _seen(figure, rig, points, normals, first, second, weight, triangles, spots, apart, worn, moments, rays)] |= bit
+    # A triangle that nobody sees in one outfit is left out of that one only
+    before = len(triangles)
+    whole = {}
+    vertices, indices = [], []
+    for triangle, mask in zip(triangles, left):
+        if not mask: continue
+        for i in triangle:
+            key = (int(i), int(mask))
+            if key not in whole:
+                whole[key] = len(vertices)
+                vertices.append(v[i][:15] + (int(mask),) + v[i][16:])
+            indices.append(whole[key])
+    figure.vertices, figure.indices, figure.index = vertices, indices, {}
+    return before - len(indices) // 3
+
+
+def _seen(figure, rig, points, normals, first, second, weight, triangles, spots, apart, worn, moments, rays):
+    import numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+    seen = apart | ~worn
     directions = np.array(_DIRECTIONS)[np.linspace(0, RAYS - 1, rays).astype(int)]
     for moment, (clip, seconds) in enumerate(moments):
         if clip not in figure.rig.clips: continue
@@ -35,7 +61,7 @@ def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attac
         bones = np.array([rig.posed(b, pose) for b in figure.bones])
         def turned(x, w): return (np.einsum('nij,nj->ni', bones[first][:, :, :3], x) + w * bones[first][:, :, 3]) * weight + (np.einsum('nij,nj->ni', bones[second][:, :, :3], x) + w * bones[second][:, :, 3]) * (1 - weight)
         p, n = turned(points, 1), turned(normals, 0)
-        tree = BVHTree.FromPolygons(p.tolist(), triangles[~apart].tolist(), epsilon=0.0)
+        tree = BVHTree.FromPolygons(p.tolist(), triangles[~apart & worn].tolist(), epsilon=0.0)
         middle, out = p[triangles].mean(axis=1), n[triangles].mean(axis=1)
         for t in np.flatnonzero(~seen):
             up = geometry.unit(tuple(out[t]))
@@ -47,15 +73,7 @@ def trim(figure, moments=(('idle', 0.0), ('walk', 0.18), ('walk', 0.54), ('attac
                 if any(tree.ray_cast(start, Vector([side[k] * d[0] + across[k] * d[1] + up[k] * d[2] for k in range(3)]), 0.6)[0] is None for d in (directions if not moment else directions[::2])):
                     seen[t] = True
                     break
-    kept = triangles[seen]
-    used = np.unique(kept)
-    number = np.zeros(len(v), int)
-    number[used] = np.arange(len(used))
-    before = len(triangles)
-    figure.vertices = [v[i] for i in used]
-    figure.indices = number[kept].reshape(-1).tolist()
-    figure.index = {}
-    return before - len(kept)
+    return seen
 
 
 def _bulge(points, normals, triangles):
@@ -73,11 +91,34 @@ def _bulge(points, normals, triangles):
     return [around.get(k, 0.0) / count.get(k, 1) for k in keys]
 
 
-# How much light and wear there is on ridges, by material: cloth, skin, leather and wood, metal, fur
-_WEAR = (0.55, 0.22, 0.60, 0.75, 0.40)
+# How much light and wear there is on ridges, by material: cloth, skin, leather and wood, metal, fur, paint of ships
+_WEAR = (0.55, 0.22, 0.60, 0.75, 0.40, 0.30)
 
 
-def bake(figure, strength=0.62):
+def bake(figure, strength=0.80):
+    outfits = {v[15] for v in figure.vertices}
+    shades = [_shades(figure, strength, bit) for bit in ((1, 2, 4) if outfits != {ALL} else (ALL,))]
+    points, normals, ground = shades[0][1:]
+    out = []
+    triangles = [tuple(figure.indices[i:i + 3]) for i in range(0, len(figure.indices), 3)]
+    bulge = _bulge(points, normals, triangles)
+    for i, (v, p, b) in enumerate(zip(figure.vertices, points, bulge)):
+        light = [s[0][i] for s in shades if s[0][i] is not None]
+        if not light:
+            out.append(v)
+            continue
+        k = sum(light) / len(light) * (1 + _WEAR[v[13]] * max(-0.5, min(0.5, b)))
+        # Dust of the road up to the knees, not at sea
+        dust = 0.0 if v[13] == 5 else 0.55 * max(0.0, 1 - (p[1] - ground) / 0.42) ** 1.5
+        # Shadows keep some warmth
+        warm = (1.0, 1.0) if v[13] == 3 else (1.12, 1.18)  # but not on metal
+        out.append(v[:6] + tuple(min(1.0, c * k ** w * (1 - dust * (1 - d))) for c, w, d in zip(v[6:9], (1.0, *warm), (0.86, 0.76, 0.62))) + v[9:])
+    figure.vertices = out
+    return figure
+
+
+def _shades(figure, strength, bit):
+    """How much light reaches each vertex when a person wears one of the outfits (None: not there), places, normals, height of the ground"""
     import bpy  # noqa: makes mathutils available
     from mathutils import Vector
     from mathutils.bvhtree import BVHTree
@@ -92,13 +133,13 @@ def bake(figure, strength=0.62):
         points.append(geometry.lerp(geometry.point(b, p), geometry.point(a, p), w))
         normals.append(geometry.unit(geometry.lerp(geometry.direction(b, n), geometry.direction(a, n), w)))
     hidden = {i for i, b in enumerate(figure.bones) if b in ('flash', 'smoke')}
-    triangles = [tuple(figure.indices[i:i + 3]) for i in range(0, len(figure.indices), 3)]
+    triangles = [tuple(figure.indices[i:i + 3]) for i in range(0, len(figure.indices), 3) if figure.vertices[figure.indices[i]][15] & bit]
     tree = BVHTree.FromPolygons(points, [t for t in triangles if figure.vertices[t[0]][10] not in hidden], epsilon=0.0)
     ground = min(p[1] for p, v in zip(points, figure.vertices) if v[10] not in hidden)
     shade, buried = {}, set()
     keys = []
     for v, p, n in zip(figure.vertices, points, normals):
-        if v[10] in hidden:
+        if v[10] in hidden or not v[15] & bit:
             keys.append(None)
             continue
         key = tuple(round(c, 3) for c in p) + tuple(round(c, 1) for c in n)
@@ -123,17 +164,4 @@ def bake(figure, strength=0.62):
             for j in triangle:
                 if keys[i] in buried and keys[j] is not None and keys[j] not in buried: next_to.setdefault(keys[i], set()).add(keys[j])
     for key in buried: shade[key] = sum(shade[k] for k in next_to[key]) / len(next_to[key]) if key in next_to else max(shade[key], 0.8)
-    out = []
-    bulge = _bulge(points, normals, triangles)
-    for v, key, p, b in zip(figure.vertices, keys, points, bulge):
-        if key is None:
-            out.append(v)
-            continue
-        k = shade[key] * (1 + _WEAR[v[13]] * max(-0.5, min(0.5, b)))
-        # Dust of the road up to the knees
-        dust = 0.55 * max(0.0, 1 - (p[1] - ground) / 0.42) ** 1.5
-        # Shadows keep some warmth
-        warm = (1.0, 1.0) if v[13] == 3 else (1.12, 1.18)  # but not on metal
-        out.append(v[:6] + tuple(min(1.0, c * k ** w * (1 - dust * (1 - d))) for c, w, d in zip(v[6:9], (1.0, *warm), (0.86, 0.76, 0.62))) + v[9:])
-    figure.vertices = out
-    return figure
+    return [None if key is None else shade[key] for key in keys], points, normals, ground

@@ -4,14 +4,14 @@ What farms, mines, pastures and all other works look like on the 3D map, by era 
 
 ## How it works
 
-- **Plots, not hexagons** (`buildings/Countryside.kt`). The world is divided into plots of about 0.54 by 0.46 by a lattice that slow noise bends. A tile works those plots whose middle lies in it. So farms, pastures and plantations next to each other run on without a gap, and cultivated land ends with its last field. It closes where the world wraps around.
+- **Plots, not hexagons** (`buildings/Countryside.kt`). The world is divided into blocks about three tiles wide. Within one, all plots are rectangles of one size (about 0.54 by 0.46) and one direction, up to 25 degrees off; the next block has another. A narrow balk is left between blocks. Only on hills and along rivers are corners out of line. A tile works those plots whose middle lies in it, so fields of neighbouring farms run on.
 - **Where nothing is built:** a plot is made smaller, or left out, if a corner, the middle of a side or its centre lies in water, within 0.62 of a river, in another kind of works, or in a suburb. Hedges and houses keep off roads.
 - **Lookup** (`WorkModels.kt`): `works/Culture/what@era`, then `works/what@era`, then `works/what`. A culture's own model wins until the Modern era; models from era 5 on are the same for everybody. An unknown improvement (from a mod) returns false and keeps its sprite; an unknown resource or culture gets the usual look.
 - **Surroundings:** a track to the nearest road, city or neighbour; houses in the style of the owner's cities; gardens, groves, stumps.
 - **Scale:** a storey is 0.05 in the models and everything is put down at about 1.4 times that. A farmhouse is about 0.2 wide, a cow or horse 0.10 to 0.13 long (nearly twice what it should be), people 0.035 to 0.05. Units are pieces on a board and far larger.
 - **Pastures:** up to four animals walk inside their paddocks (`Herd.paddocks`), the others are part of the scenery.
 - **Economy:** smaller patches of bare ground, half the trees, fewer animals, no tint on grazed land.
-- **Moving parts** (`Movers.kt`): sails of mills, the wheel of wind pumps and the beams of pump jacks. They turn only in frames that are drawn anyway, never ask for one, and stand still from afar, in Economy and when pillaged.
+- **Moving parts** (`Movers.kt`): sails of mills, the wheel of wind pumps and the beams of pump jacks. They turn only in frames that are drawn anyway, never ask for one, and stand still from afar, in Economy and when pillaged. [Mills](screenshots/3d-improvements/gif/mills.gif), [pump jacks](screenshots/3d-improvements/gif/pump-jacks.gif).
 - Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai) and `trades.py` (the rest), written by `build_works.py` into `Models3D/Works.bin`.
 
 ## What each era shows
@@ -46,6 +46,16 @@ Great people's works change in the same way (school under a tree, stoa, college,
 A camp by the sea has its boat on the beach. Camps and ruins never take anything from a culture or an era. Moai stand on a stone platform and always face the viewer, not inland; one lies fallen, some with a red topknot.
 
 **Boundaries** are quieter than what grows between them. Dry stone walls are low, dark and broken; they follow groups of plots, and inside those there is mostly only a change of crop or a footpath. Rail fences and hedges on farms do the same to a lesser degree. Pastures stay enclosed. [Before and after](screenshots/3d-improvements/boundaries-before-after.jpg)
+
+**Canals** (`buildings/Irrigation.kt`), before the Modern era in Egypt, the Near East and deserts: from about one in ten inland tiles the way to the next river or coast, up to six tiles long. They follow the edges of plots, turn at right angles, and go from one block to the next along the balk between them. Ways that meet go on as one. The mouth widens into the river; inland, and wherever farms stop, a canal ends in a pond. Crops make room, fences leave a gap. [Before, after and from close by](screenshots/3d-improvements/canals-before-after.jpg)
+
+**Hamlets** (`Fields.hamlet`): tiles are grouped in threes around a shared corner, and farms, pastures and plantations of a group put their buildings there. Of the farms, one has the large yard, the others a cottage or barn. Each still stands inside its own tile. On steep or wet corners, or at a road, a farm stands alone.
+
+[Thebes](screenshots/3d-improvements/plain-thebes-before-after.jpg) and [an English plain](screenshots/3d-improvements/plain-england-before-after.jpg), before and after. Nearly half of the farm plots before the Atomic era take the crop of their block of four.
+
+**Steep land** (`Fields.fitting`): a plot is used only as far as it is level enough for a plough: rise per length below 0.78 and no edge inside. Otherwise the largest level part of it, or nothing. Fences and ditches leave out what goes over an edge, tracks fade out before it, farmyards look for the flattest place. [Before and after](screenshots/3d-improvements/cliffs-before-after.jpg)
+
+**Whose tile it is:** fields merge, so the buildings tell. Every improved land tile has buildings of its own improvement inside its edge, however rough the land; crops reach at most 0.12 into a tile where nothing is worked. Both are tested in `WorksTest`. [Unworked tiles between farms, a farm and a pasture among farms](screenshots/3d-improvements/whose-tile.jpg)
 
 **Mines from far away** are told apart by one large thing each: rings of pale spoil (0), white washing floor (1), a row of straw cones over shafts (2), whim and wheel (3), pale engine house with its stack (4), red headframe and black tip (5), open pit (6).
 

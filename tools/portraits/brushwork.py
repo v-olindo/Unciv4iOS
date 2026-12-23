@@ -16,12 +16,13 @@ def _flow(grey, sigma):
 
 
 @njit(cache=True)
-def _strokes(canvas, height, reference, fx, fy, bristle, spots, r, longest, layer, seed):
-    np.random.seed(seed)
+def _strokes(canvas, height, reference, fx, fy, bristle, spots, ids, r, longest, layer, seed):
     size = canvas.shape[0]
     path = np.zeros((longest + 2, 2))
-    for n in range(len(spots)):
-        py, px = spots[n]
+    for k in range(len(spots)):
+        py, px = spots[k]
+        n = ids[k]
+        np.random.seed((seed * 7919 + n * 31 + 17) % 4294967291)   # Each stroke has its own chance, so that changing one part of a picture leaves the strokes of the rest alone
         colour = reference[int(py), int(px)].copy()
         path[0, 0], path[0, 1] = py, px
         count, dx0, dy0 = 1, 0., 0.
@@ -71,8 +72,11 @@ def _strokes(canvas, height, reference, fx, fy, bristle, spots, r, longest, laye
                 height[y, x] += (hair * (.6 + .6 * min(1., u)) * (1. - .16 * layer) - height[y, x]) * alpha
 
 
-def repaint(picture, detail, radii=(26, 13, 7, 3.6, 2.0), seed=1, thickness=.9):
-    """`detail` 0..1 says where the small brushes are used: 1 in a face. Sizes are for 1000 pixels"""
+def repaint(picture, detail, radii=(26, 13, 7, 3.6, 2.0), seed=1, thickness=.9, region=None):
+    """`detail` 0..1 says where the small brushes are used: 1 in a face. Sizes are for 1000 pixels.
+
+    `region`: only this part has to be right. It comes out stroke for stroke as when the whole picture is painted, in a fraction of the time
+    """
     size = picture.shape[0]
     k = size / 1000
     rng = np.random.default_rng(seed)
@@ -80,6 +84,14 @@ def repaint(picture, detail, radii=(26, 13, 7, 3.6, 2.0), seed=1, thickness=.9):
     height = np.zeros((size, size))
     bristle = gaussian_filter(rng.normal(size=(256, 512)), (.7, 9), mode="wrap")
     bristle = (bristle - bristle.min()) / np.ptp(bristle)
+    wanted = [None] * len(radii)
+    if region is not None:   # A stroke matters if it can reach the region, or decide a later stroke that can
+        from scipy.ndimage import distance_transform_edt
+        far = distance_transform_edt(~region)
+        reach = 0.
+        for layer in range(len(radii) - 1, -1, -1):
+            reach += radii[layer] * k * (LONGEST[layer] + 2.5)
+            wanted[layer] = far < reach
     for layer, r0 in enumerate(radii):
         r = r0 * k
         reference = np.ascontiguousarray(np.stack([gaussian_filter(picture[..., i], r * .35) for i in range(3)], -1))
@@ -92,7 +104,11 @@ def repaint(picture, detail, radii=(26, 13, 7, 3.6, 2.0), seed=1, thickness=.9):
         need = gaussian_filter(np.abs(reference - canvas).sum(-1), r * .4)[iy, ix] > NEED[layer]
         if layer >= 2:
             need &= rng.random(len(spots)) < (.35 + .65 * detail[iy, ix] if layer == 2 else detail[iy, ix] ** .7)
-        _strokes(canvas, height, reference, fx, fy, bristle, spots[rng.permutation(np.where(need)[0])], r, LONGEST[layer], layer, seed + layer)
+        if wanted[layer] is not None:
+            need &= wanted[layer][iy, ix]
+        order = rng.permutation(len(spots))
+        order = order[need[order]]
+        _strokes(canvas, height, reference, fx, fy, bristle, spots[order], order, r, LONGEST[layer], layer, seed + layer)
     # Raking light over the ridges of paint
     gy, gx = np.gradient(gaussian_filter(height, .6 * k))
     light = np.clip(-(gx * .7 + gy * .7) * thickness, -.22, .22)

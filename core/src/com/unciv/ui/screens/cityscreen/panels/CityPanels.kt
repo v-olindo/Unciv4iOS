@@ -1,9 +1,11 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.logic.map.tile.Tile
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.SafeAreaViewport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.StillView
 import com.unciv.ui.theme.PanelStyle
+import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -11,6 +13,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.unit.BaseUnit
 import com.unciv.ui.components.input.onClick
+import com.unciv.ui.components.tilegroups.CityTileGroup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
@@ -54,7 +57,11 @@ class CityPanels(private val cityScreen: CityScreen) {
 
     /** The city as it looks in the 3D world, in place of the map while no tiles are to be chosen */
     private val picture = StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile())
+    /** The land its citizens can work, seen from above. Both pictures share one place in memory, so only one can be shown. */
+    private val landPicture = picture?.let { StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile(), looksDown = true) }
+    private val land = landPicture?.let { CityLand(cityScreen, it, ::removeOldPicture) }
     private val pictureSwitch = Table()
+    private var needsTiles = false
 
     /** Spies don't get to see what is being built */
     private val hasProduction = !cityScreen.isSpying
@@ -71,7 +78,16 @@ class CityPanels(private val cityScreen: CityScreen) {
             picture.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
             picture.onFailure = { updatePicture() }
             picture.onClick { switchToTiles(true) }
+            picture.isVisible = false
             stage.addActor(picture)
+            if (landPicture != null && land != null) {
+                landPicture.setBounds(picture.x, picture.y, picture.width, picture.height)
+                land.setBounds(picture.x, picture.y, picture.width, picture.height)
+                landPicture.onFailure = { updatePicture() }
+                landPicture.isVisible = false
+                stage.addActor(landPicture)
+                stage.addActor(land)
+            }
             stage.addActor(pictureSwitch)
         }
         stage.addActor(headerPlate)
@@ -227,13 +243,15 @@ class CityPanels(private val cityScreen: CityScreen) {
     private fun updatePicture() {
         if (picture == null) return
         if (cityScreen.selectedTile != null) isShowingTiles = true // And stay with them for the next one
-        val needsTiles = isShowingTiles || isManagingCitizens() || cityScreen.pickTileData != null
-        picture.isVisible = !needsTiles && !picture.hasFailed
+        needsTiles = isShowingTiles || isManagingCitizens() || cityScreen.pickTileData != null
         if (!needsTiles) picture.centerIn(mapArea)
-        cityScreen.showMap(!picture.isVisible)
+        showPicture()
+        // They would lie on tiles, and what they say is in the city panel as well
+        if (needsTiles && landPicture?.hasFailed == false && cityScreen.pickTileData == null) chips.isVisible = false
+        cityScreen.showMap(!picture.isVisible && landPicture?.isVisible != true)
 
         pictureSwitch.clear()
-        pictureSwitch.isVisible = !picture.hasFailed && !card.isVisible && cityScreen.pickTileData == null
+        pictureSwitch.isVisible = !picture.hasFailed && (!card.isVisible || card.isCompact) && cityScreen.pickTileData == null
         val visible = Table().apply { background = style.chip() }
         visible.add(ImageGetter.getImage(if (needsTiles) "OtherIcons/Cities" else "OtherIcons/Hexagon").apply { color = ThemeStyles.headingColor })
             .size(style.inline).pad(8f, 12f, 8f, 8f)
@@ -242,11 +260,100 @@ class CityPanels(private val cityScreen: CityScreen) {
         pictureSwitch.touchable = Touchable.enabled
         pictureSwitch.setSize(visible.prefWidth.coerceAtLeast(style.touch), style.touch)
         pictureSwitch.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+        if (needsTiles) {
+            aimAtLand()
+            land?.place()
+        }
         pictureSwitch.onClick { switchToTiles(!needsTiles) }
     }
 
-    /** The picture's place in memory is only borrowed */
-    fun onResume() { picture?.invalidate() }
+    private var aimedFor: Triple<Rectangle, Float, List<Tile>>? = null
+    private var switchX = 0f
+    /** The switch has found no place beside the tiles */
+    private var hasStrip = false
+    private var isShifted = false
+
+    /** Makes the tiles as large as fits. The switch goes to one side if no tile is there, otherwise it gets a strip below them. */
+    private fun aimAtLand() {
+        if (landPicture == null || land == null) return
+        val tiles = land.getRelevantTiles()
+        var margin = 22f // Markers reach above the hindmost tiles
+        // How far the card for a tile reaches into the map
+        val cardOverlap = if (style.isPortrait) 0f
+            else (mapArea.y + mapArea.height - (headerPlate.y + headerPlate.height - card.compactHeight)).coerceAtLeast(0f)
+        val isCardOpen = cardOverlap > 0f && card.isVisible && card.isCompact
+        if (cityScreen.pickTileData != null) margin += chips.height // The hint what to pick a tile for
+        fun placeSwitch(x: Float) {
+            switchX = x
+            pictureSwitch.setPosition(x, mapArea.y)
+        }
+        val isSame = aimedFor == Triple(mapArea, margin, tiles)
+        if (isSame && (!hasStrip || isShifted == isCardOpen)) {
+            pictureSwitch.isVisible = pictureSwitch.isVisible && !isShifted
+            return placeSwitch(switchX)
+        }
+        isShifted = false
+        if (isSame) return aimAboveStrip(tiles, margin, if (isCardOpen) cardOverlap else 0f)
+        hasStrip = false
+        val indices = tiles.map { it.zeroBasedIndex }
+        aimedFor = Triple(Rectangle(mapArea), margin, tiles)
+        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - margin - cardOverlap), indices)
+        fun isFree(actor: Table) = land.isFree(Rectangle(actor.x, actor.y, actor.width, actor.height), tiles)
+        val handles = if (style.isPortrait) emptyList() else listOf(productionHandle, infoHandle).filter { it.stage != null }
+        if (handles.all { isFree(it) }) {
+            val inset = if (style.isPortrait) 0f else style.touch
+            for (x in listOf(mapArea.x + mapArea.width - inset - pictureSwitch.width, mapArea.x + inset)) {
+                placeSwitch(x)
+                if (isFree(pictureSwitch)) return
+            }
+        }
+        hasStrip = true
+        placeSwitch(mapArea.x + (mapArea.width - pictureSwitch.width) / 2)
+        aimAboveStrip(tiles, margin, if (isCardOpen) cardOverlap else 0f)
+    }
+
+    /** While a tile's card is open, the land moves down over the strip and the switch goes away. That keeps it as large as before. */
+    private fun aimAboveStrip(tiles: List<Tile>, margin: Float, shift: Float) {
+        val indices = tiles.map { it.zeroBasedIndex }
+        isShifted = shift > 0f
+        pictureSwitch.isVisible = pictureSwitch.isVisible && !isShifted
+        if (!isShifted) pictureSwitch.setPosition(switchX, mapArea.y)
+        landPicture!!.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch - shift, mapArea.width, mapArea.height - style.touch - margin), indices)
+    }
+
+    /** While the wanted picture is being made, the other one is still in the memory they share, and stays */
+    private fun showPicture() {
+        val wanted = if (needsTiles) landPicture else picture
+        val other = if (needsTiles) picture else landPicture
+        if (wanted != null && !wanted.hasFailed && !wanted.isVisible) {
+            wanted.invalidate()
+            wanted.isVisible = true
+        }
+        if (wanted == null || wanted.hasFailed) {
+            wanted?.isVisible = false
+            other?.isVisible = false
+        }
+        removeOldPicture()
+    }
+
+    /** Has to be called in every frame, as nothing tells when a picture is ready */
+    private fun removeOldPicture() {
+        val wanted = if (needsTiles) landPicture else picture
+        val other = if (needsTiles) picture else landPicture
+        if (wanted?.isReady == true) other?.isVisible = false
+        if (wanted?.isReady == false && wanted.isVisible) Gdx.graphics.requestRendering() // To look again
+        // When only the aim has changed, the new picture is there in the same frame
+        land?.isVisible = needsTiles && landPicture?.hasFailed == false && (landPicture.isReady || land.isVisible)
+    }
+
+    /** Call when the state of tiles has changed */
+    fun updateLand(tileGroups: List<CityTileGroup>) { land?.update(tileGroups) }
+
+    /** The place in memory of the pictures is only borrowed */
+    fun onResume() {
+        picture?.invalidate()
+        landPicture?.invalidate()
+    }
 
     fun update() {
         header.update(headerWidth)
@@ -273,8 +380,21 @@ class CityPanels(private val cityScreen: CityScreen) {
         chips.setPosition(mapArea.x + mapArea.width / 2, mapArea.y + mapArea.height, Align.top)
         // Leave the chips and some of the map visible, unless that would leave the card with two lines of text
         val chipsHeight = if (chips.isVisible && mapArea.height > style.touch * 7) chips.height else 0f
-        card.update(mapArea.width.coerceAtMost(560f), mapArea.height - chipsHeight)
-        card.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+        when {
+            !card.isCompact -> {
+                card.update(mapArea.width.coerceAtMost(560f), mapArea.height - chipsHeight)
+                card.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+            }
+            // Out of the way of the tiles, so that one can be tapped after the other: on the panel below the map, or over the city's name
+            style.isPortrait -> {
+                card.update(mapArea.width, card.compactHeight)
+                card.setPosition(mapArea.x, (mapArea.y - style.gap / 2 - card.height).coerceAtLeast(production.y), Align.bottomLeft)
+            }
+            else -> {
+                card.update(headerPlate.width, card.compactHeight)
+                card.setPosition(headerPlate.x, headerPlate.y + headerPlate.height, Align.topLeft)
+            }
+        }
         updatePicture()
     }
 

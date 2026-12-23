@@ -750,6 +750,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         /** More than a Palace has */
         fun hasWalls(city: ForeignCityView) = city.getCity().cityConstructions.getBuiltBuildings().any { it.cityStrength > 3 }
 
+        /** Later eras have pulled their walls down */
+        fun isWalled(city: ForeignCityView) = hasWalls(city) && city.owningCiv().getEraNumber() < 5
+
         /** Everything that decides how a city looks */
         fun signature(city: ForeignCityView): Int {
             var hash = city.getPopulationCount()

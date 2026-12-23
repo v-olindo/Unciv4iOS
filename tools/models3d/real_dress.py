@@ -132,7 +132,7 @@ def caftan(f, color=kit.WHITE, team=NATION1, trim=kit.FUR):
     """Riding coat closed over the left breast, edged with fur, skirts split for the saddle"""
     upper(f, color, team)
     _skirt_mesh(f, color, team, 1.045, 0.36, 0.174, 0.245, 8, 0.055, 620, 0.86)
-    _long_sleeves(f, color, team, 0.945, 0.060, 'coat sleeve')
+    _long_sleeves(f, color, team, 0.945, 0.071, 'coat sleeve')
     f.put('torso', _front(0.030, 1.440, 1.055, 0.16, 0.32), trim)
     edge = melt(0.01, *[chain([(0.082 * sin(a), 1.480 - 0.022 * cos(a), -0.012 + 0.072 * cos(a), 0.020) for a in (2 * pi * i / 10 for i in range(11))])])
     f.sculpt(mesh(grow(edge, lambda p: 0.003 * np.sin(p[:, 0] * 160) * np.sin(p[:, 2] * 150)), (-0.13, 1.42, -0.13), (0.13, 1.53, 0.12), 260, 0.0075, 'fur collar'), trim, bones='torso', material=4)
@@ -669,15 +669,15 @@ def linen_corslet(f, color=(0.92, 0.89, 0.80), trim=kit.WHITE, team=NATION1):
     _flaps(f, color, PLAIN, 1.030, 0.170, 15, edge=None)
 
 
-def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=kit.WHITE, team=NATION1):
+def quilted_armour(f, color=(0.94, 0.91, 0.82), trim=kit.WHITE, team=NATION1, cloth_team=PLAIN):
     """Ichcahuipilli: cotton quilted in lozenges, thick as a finger"""
     f.armoured = True
     quilt = lambda p: 0.0055 * np.minimum(np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 + p[:, 1] * 34)), np.abs(np.sin(np.arctan2(p[:, 0], p[:, 2]) * 8 - p[:, 1] * 34)))
     volume = cut(grow(_TORSO, lambda p: 0.026 + quilt(p)), low=0.98, high=lambda p: 1.480 - 0.050 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
     c = np.array(color)
     shade = lambda p, n: c * np.clip(0.74 + quilt(p) * 70, 0.6, 1.02)[:, None]
-    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 1300, 0.0085, 'quilt'), shade, bones=_trunk)
-    f.put('hips', _lathe([(1.045, 0.194, 0.158), (0.93, 0.214, 0.180), (0.80, 0.238, 0.202)], 24), scale(color, 0.92))
+    f.sculpt(mesh(volume, (-0.30, 0.96, -0.20), (0.30, 1.51, 0.19), 1300, 0.0085, 'quilt'), shade, cloth_team, _trunk)
+    f.put('hips', _lathe([(1.045, 0.194, 0.158), (0.93, 0.214, 0.180), (0.80, 0.238, 0.202)], 24), scale(color, 0.92), cloth_team)
     f.put('hips', _lathe([(0.835, 0.234, 0.198), (0.836, 0.239, 0.203), (0.792, 0.244, 0.208), (0.790, 0.234, 0.198)], 24), scale(trim, 0.92), team)
 
 
@@ -742,6 +742,8 @@ def _board(f, outline, at, rim, color=kit.WHITE, team=NATION1, bulge=0.03, edge=
     face = [ring(k, height(k)) for k in (0.985, 0.80, 0.55, 0.30, 0.06)]
     f.hold('foreL', smooth(_facing(skin(face), (cx, cy, -3))), scale(color, 0.90) if color is kit.WHITE else color, team, at)
     f.hold('foreL', _facing(skin([ring(0.985, -0.008), ring(0.5, bulge * 0.6 - 0.006), ring(0.05, bulge * 0.8 - 0.006)]), (cx, cy, 3)), back, at=at)
+    from real import _behind
+    if back is kit.WOOD: _behind(f, multiply(at, translation((cx, cy, 0))), max(abs(x - cx) for x, _ in outline) * 0.90, max(abs(y - cy) for _, y in outline) * 0.90, -0.009)
     border = ring(1.0, 0.0)
     for a, b in zip(border, border[1:] + border[:1]): f.hold('foreL', tube(a, b, edge, edge, 5, caps=False), rim, at=at)
     big = max(max(abs(x - cx), 1e-6) for x, _ in outline), max(abs(y - cy) for _, y in outline)
@@ -1025,7 +1027,7 @@ def _body_meshes():
     yield _done['torso'], _trunk, 0
     for side, s in (('R', -1), ('L', 1)):
         if ('arm', side, True) in _done: yield _done['arm', side, True], _arm(side), s
-        if 'leg' + side in _done: yield _done['leg' + side], _leg(side), s
+        if ('leg', side, True) in _done: yield _done['leg', side, True], _leg(side), s
 
 
 def warpaint(f, color=(0.13, 0.30, 0.55)):
@@ -1039,7 +1041,7 @@ def warpaint(f, color=(0.13, 0.30, 0.55)):
     def bands(p): return np.where(((p[:, 1] > 1.18) & (p[:, 1] < 1.34)) | ((p[:, 1] > 0.98) & (p[:, 1] < 1.09)) | ((p[:, 1] > 0.26) & (p[:, 1] < 0.45)), np.sin(p[:, 1] * 118 + 2.0 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 2)) - 0.35, -1.0)
     for m, bones, side in _body_meshes(): _painted_on(f, m, bands if side else spiral, color, bones, 0.0022 if f.rig is not None else 0)
     from sculpt import _done
-    _painted_on(f, _done['head'], lambda p: np.where(p[:, 2] > -0.01, 0.011 - np.abs(p[:, 1] - 1.652 + 0.05 * np.abs(p[:, 0])), -1.0), color, 'head', 0.0016)
+    _painted_on(f, _done['head', 0], lambda p: np.where(p[:, 2] > -0.01, 0.011 - np.abs(p[:, 1] - 1.652 + 0.05 * np.abs(p[:, 0])), -1.0), color, 'head', 0.0016)
 
 
 def moko(f, color=(0.10, 0.14, 0.13)):
@@ -1052,7 +1054,7 @@ def moko(f, color=(0.10, 0.14, 0.13)):
         brow = np.where((y > 1.676) & (y < 1.725), np.sin(np.hypot(x, y - 1.62) * 330) - 0.35, -1.0)
         chin = np.where((y < 1.566) & (y > 1.532), np.sin(x * 420) - 0.2, -1.0)
         return np.where(p[:, 2] > 0.02, np.maximum(cheek, np.maximum(brow, chin)), -1.0)
-    _painted_on(f, _done['head'], lines, color, 'head', 0.0014)
+    _painted_on(f, _done['head', 0], lines, color, 'head', 0.0014)
 
 
 def jaguar_suit(f, fur=(0.90, 0.64, 0.24), spot=(0.17, 0.10, 0.06)):

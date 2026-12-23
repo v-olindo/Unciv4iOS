@@ -61,12 +61,13 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     /**
      *  @param herds Those in view, each with the offset of the copy of the world it is seen in
      *  @param isCalm They stand still
+     *  @param fog Where nobody is there to see them, they stand still as well.
      */
-    fun update(herds: List<Pair<Herd, Float>>, time: Float, isCalm: Boolean, shadowRegion: TextureRegion) {
+    fun update(herds: List<Pair<Herd, Float>>, time: Float, isCalm: Boolean, shadowRegion: TextureRegion, fog: FogTexture) {
         // Any moment will do for standing still
         val moment = if (isCalm) 0f else time
         var signature = 1
-        for ((herd, offset) in herds) signature = (signature * 31 + herd.tile) * 31 + offset.hashCode()
+        for ((herd, offset) in herds) signature = ((signature * 31 + herd.tile) * 31 + offset.hashCode()) * 2 + (if (fog.isInView(herd.tile)) 1 else 0)
         if (moment == shownTime && signature == shownHerds) return
         shownTime = moment
         shownHerds = signature
@@ -76,7 +77,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         var animals = 0
         for ((herd, offset) in herds) for (i in 0 until herd.count) {
             if (animals++ >= MAX_ANIMALS) break
-            place(herd, i, moment, offset, shadowRegion)
+            place(herd, i, if (fog.isInView(herd.tile)) moment else 0f, offset, shadowRegion)
         }
         shadows.finish()
         isEmpty = builder.nextVertex == 0

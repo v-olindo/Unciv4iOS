@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.utils.Display
@@ -51,7 +53,8 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
     private val locationScrollPane = AutoScrollPane(locationSelectionTable)
     /** In portrait there is no room for the two lists side by side */
     private val isStacked = isNarrowerThan4to3()
-    private val middlePanes = SplitPane(spyScrollPane, locationScrollPane, isStacked, skin)
+    private val style = PanelStyle(isNarrowerThan4to3())
+    private val middlePanes = SplitPane(framed(spyScrollPane), framed(locationScrollPane), isStacked, skin)
 
     private var selectedSpyButton: TextButton? = null
     private var selectedSpy: Spy? = null
@@ -74,7 +77,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         middlePanes.minSplitAmount = 0.25f
         middlePanes.maxSplitAmount = 0.75f
         middlePanes.splitAmount = getPrefSplitAmount()
-        topTable.add(middlePanes).grow()
+        topTable.add(middlePanes).grow().pad(if (style.isPhone) style.gap else 0f)
 
         closeButton.isVisible = true
         closeButton.onActivation {
@@ -98,20 +101,32 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
     }
 
     //region Update
+    /** On phones each list sits on a panel of the theme, away from the edges */
+    private fun framed(list: AutoScrollPane): Actor {
+        if (!style.isPhone) return list
+        return Table().apply {
+            background = style.panel()
+            add(list).grow()
+        }
+    }
+
+    private fun heading(text: String) =
+        if (style.isPhone) text.toLabel(ThemeStyles.headingColor, style.body) else text.toLabel()
+
     private fun initSpyHeader() = spySelectionTable.apply {
-        add("Spy".toLabel())
-        add("Rank".toLabel())
+        add(heading("Spy"))
+        add(heading("Rank"))
         add() // icon column
-        add("Location".toLabel()).left()
-        add("Action".toLabel())
+        add(heading("Location")).left()
+        add(heading("Action"))
         // button column: No header cell
         row()
     }
 
     private fun initLocationHeader() = locationSelectionTable.apply {
         add() // Empty column for location icon
-        add("City".toLabel()).left()
-        add("Spy present".toLabel())
+        add(heading("City")).left()
+        add(heading("Spy present"))
         // button column: no header cell
         row()
     }
@@ -204,10 +219,10 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         val spy = spies.firstOrNull()
         if (location != null && location.civ.isCityState && spy != null && spy.canDoCoup()) {
             val coupButton = CoupButton(location, spy.action == SpyAction.Coup)
-            locationSelectionTable.add(coupButton)
+            locationSelectionTable.add(coupButton).minSize(if (style.isPhone) style.touch else 0f)
         } else {
             val moveSpyHereButton = MoveToLocationButton(location)
-            locationSelectionTable.add(moveSpyHereButton)
+            locationSelectionTable.add(moveSpyHereButton).minSize(if (style.isPhone) style.touch else 0f)
         }
         locationSelectionTable.row()
     }
@@ -320,7 +335,8 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
     //endregion
 
     //region Spy Movement Button classes
-    private abstract inner class SpyLocationActionButton(protected val location: Location) : Button(SmallButtonStyle()) {
+    private abstract inner class SpyLocationActionButton(protected val location: Location) :
+        Button(if (Display.isPhoneSized()) BaseScreen.skin.get(Button.ButtonStyle::class.java) else SmallButtonStyle()) {
         init {
             onClick(::clickHandler)
             spyActionButtons[this] = location

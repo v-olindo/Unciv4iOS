@@ -1,9 +1,12 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
-import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.TimeUtils
+import com.badlogic.gdx.utils.Timer
 import com.unciv.GUI
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.AlertType
@@ -33,6 +36,10 @@ import java.util.EnumSet
  */
 object RoutineAlerts {
 
+    @Readonly
+    private fun isMajorCiv(civID: String, viewingCiv: Civilization) =
+        viewingCiv.gameInfo.civilizations.firstOrNull { it.civID == civID }?.isMajorCiv() == true
+
     /** @return `true` for alerts that need no decision and are shown as a toast instead of an [AlertPopup] */
     @Readonly
     fun isRoutine(alert: PopupAlert, viewingCiv: Civilization): Boolean = when (alert.type) {
@@ -44,8 +51,11 @@ object RoutineAlerts {
         AlertType.AttackedUsDespitePromise,
         AlertType.AcceptingDemand,
         AlertType.RejectingDemand,
-        AlertType.GoldenAge,
-        AlertType.Defeated -> true
+        AlertType.GoldenAge -> true
+
+        // The end of a great power is a rare moment: its leader says their last words, with the face of the defeated.
+        // City-states go with a toast
+        AlertType.Defeated -> !isMajorCiv(alert.value, viewingCiv)
 
         // The research that brings us into a new era keeps its popup, it is the only "new era" moment there is
         AlertType.TechResearched -> !startedNewEra(alert.value, viewingCiv)
@@ -153,6 +163,7 @@ class AlertToast private constructor(private val messages: List<String>) : Table
         private const val secondsPerMessage = 2.5f
         private const val minSeconds = 4f
         private const val maxSeconds = 9f
+        private const val fadeSeconds = 0.4f
 
         fun show(worldScreen: WorldScreen, newMessages: List<String>) {
             val stage = worldScreen.stage
@@ -177,13 +188,51 @@ class AlertToast private constructor(private val messages: List<String>) : Table
 
     private var hiddenForReplay = false
 
+    /*
+     * Timed by the clock, not by an Action: the stage counts at most 1/30 s per drawn frame, so at a few
+     * frames per second a toast stayed ten times as long. And nothing needs drawing while it waits.
+     */
+    private var millisLeft = 0f
+    /** When the time last counted, 0 while it does not run */
+    private var countingSince = 0L
+
+    private val dueFrame = object : Timer.Task() {
+        override fun run() = Gdx.graphics.requestRendering()
+    }
+
+    private fun setCounting(counting: Boolean) {
+        val now = TimeUtils.millis()
+        if (countingSince != 0L) millisLeft -= now - countingSince
+        countingSince = if (counting) now else 0L
+        if (!counting) dueFrame.cancel()
+        else if (!dueFrame.isScheduled && millisLeft > 0f) Timer.schedule(dueFrame, millisLeft / 1000f)
+    }
+
+    private fun countDown() {
+        setCounting(true)
+        if (millisLeft > 0f) return
+        val alpha = 1f + millisLeft / (fadeSeconds * 1000f)
+        if (alpha <= 0f) return close()
+        color.a = alpha
+        Gdx.graphics.requestRendering()
+    }
+
+    override fun setStage(stage: Stage?) {
+        super.setStage(stage)
+        if (stage == null) setCounting(false) // replaced or closed
+    }
+
     /** Its time does not run while it is hidden: by a reward moment, or while the 3D map shows a fight */
     override fun act(delta: Float) {
         holdDuringReplay()
-        if (!isVisible) return
+        if (!isVisible) return setCounting(false)
         // The banner or the chips may have appeared since, e.g. when a reward moment closed
         GUI.getWorldScreenIfActive()?.let { y = it.getToastTop() - height }
-        super.act(delta)
+        // Nor while a popup covers it, e.g. the next of several trade offers
+        if (stage.actors.none { it is Popup && it !is ToastPopup }) {
+            super.act(delta)
+            countDown()
+        } else setCounting(false)
     }
 
     /** Only shows again what it hid itself, a reward moment hides it by the same flag */
@@ -201,6 +250,7 @@ class AlertToast private constructor(private val messages: List<String>) : Table
     private fun close() {
         remove()
         GUI.getWorldScreenIfActive()?.shouldUpdate = true // what made room for it comes back
+        Gdx.graphics.requestRendering() // or that waits for the next touch
     }
 
     init {
@@ -212,7 +262,6 @@ class AlertToast private constructor(private val messages: List<String>) : Table
         pad(10f)
         touchable = Touchable.enabled
         onClick { close() }
-        val seconds = (messages.size * secondsPerMessage).coerceIn(minSeconds, maxSeconds)
-        addAction(Actions.sequence(Actions.delay(seconds), Actions.fadeOut(0.4f), Actions.run { close() }))
+        millisLeft = (messages.size * secondsPerMessage).coerceIn(minSeconds, maxSeconds) * 1000f
     }
 }

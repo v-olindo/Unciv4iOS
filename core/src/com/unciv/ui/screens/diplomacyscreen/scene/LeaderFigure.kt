@@ -3,6 +3,7 @@ package com.unciv.ui.screens.diplomacyscreen.scene
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -17,7 +18,9 @@ import com.unciv.ui.components.extensions.getRelativeLuminance
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.LeaderMood
 import com.unciv.ui.theme.LeaderPortraits
+import com.unciv.ui.theme.LivingPortrait
 import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.theme.ThemeTextures
 
@@ -26,7 +29,7 @@ import com.unciv.ui.theme.ThemeTextures
  *  City-states are a painting of the place, and a coin with walls where that would be too small.
  *  A leader for whom a mod has `LeaderIcons/<leader>` in an atlas is a coin with that image inside.
  *
- *  See [LeaderPortraits] for where the paintings come from.
+ *  See [LeaderPortraits] for where the paintings come from. A large painting is alive where there are files for that, see [LivingPortrait].
  */
 class LeaderFigure(private val nation: Nation, private val size: Float) : Widget() {
     private val portrait = "LeaderIcons/${nation.leaderName}"
@@ -36,6 +39,14 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
     private val painting = if (portrait == null) LeaderPortraits.getName(nation) else null
     private val isSmall = size < paintingSize
     private val face = if (painting != null && isSmall) LeaderPortraits.getFace(painting) else null
+    private val living = if (painting != null && !isSmall) LivingPortrait(painting, this) else null
+
+    /** What the face shows, for leaders whose painting can do that. Owners set it; the first one is there at once, later ones in a moment. */
+    var mood = LeaderMood.Calm
+        set(value) {
+            field = value
+            living?.mood = value
+        }
     // Each type of city-state is known for something. Types from mods get plain walls.
     private val file = if (!nation.isCityState) "Leader"
         else "City${nation.cityStateType}".takeIf { ThemeTextures.get("Theme/${it}Fill.png") != null } ?: "City"
@@ -68,6 +79,12 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
     override fun act(delta: Float) {
         super.act(delta)
         if (painting != null && !isSmall) LeaderPortraits.load(painting)
+        living?.act()
+    }
+
+    override fun setStage(stage: Stage?) {
+        super.setStage(stage)
+        if (stage == null) living?.leaveStage()
     }
 
     /** @return `false` if there is none, or it is not loaded */
@@ -91,8 +108,12 @@ class LeaderFigure(private val nation: Nation, private val size: Float) : Widget
             layer(dot, if (nation.isCityState) nation.getInnerColor() else PaperInk.text, 7f)
             inset = 9f
         }
-        set(LeaderPortraits.getTint(painting, nation))
-        batch.draw(texture, x + inset, y + inset, width - 2 * inset, height - 2 * inset)
+        val tint = LeaderPortraits.getTint(painting, nation)
+        val side = width - 2 * inset
+        if (living == null || !living.draw(batch, texture, x + inset, y + inset, side, height - 2 * inset, tint, alpha)) {
+            set(tint)
+            batch.draw(texture, x + inset, y + inset, side, height - 2 * inset)
+        }
         batch.setColor(Color.WHITE)
         return true
     }
@@ -201,16 +222,20 @@ class LeaderStrip(
     private val style: PanelStyle,
     val stripWidth: Float,
     /** Coin above the text, where there is no room for them side by side */
-    private val stacked: Boolean = false
+    private val stacked: Boolean = false,
+    mood: LeaderMood = LeaderMood.Calm
 ) : Table() {
     private val texts = Table()
     private val textWidth: Float
+    private val leader: LeaderFigure
 
     init {
         background = PaperInk.background()
         val figureSize = if (style.isPhone) 150f else 120f
         textWidth = stripWidth - if (stacked) 48f else figureSize + 70f
-        val figure = add(LeaderFigure(civ.nation, figureSize)).size(figureSize).pad(4f, 6f, 4f, if (stacked) 6f else 16f)
+        leader = LeaderFigure(civ.nation, figureSize)
+        leader.mood = mood
+        val figure = add(leader).size(figureSize).pad(4f, 6f, 4f, if (stacked) 6f else 16f)
         if (stacked) figure.row()
         texts.defaults().width(textWidth).left()
         addText(civ.getLeaderDisplayName(), 26, PaperInk.text)
@@ -233,12 +258,15 @@ class LeaderStrip(
     private fun Label.aligned() = apply { setAlignment(if (stacked) Align.center else Align.left) }
 
     companion object {
-        /** `null` if the player prefers the classic look */
-        fun create(screen: BaseScreen, civ: Civilization, maxWidth: Float = 720f): LeaderStrip? {
+        /**
+         *  @param mood What their face shows while they say it, see [LeaderMoods]
+         *  @return `null` if the player prefers the classic look
+         */
+        fun create(screen: BaseScreen, civ: Civilization, maxWidth: Float = 720f, mood: LeaderMood = LeaderMood.Calm): LeaderStrip? {
             if (UncivGame.Current.settings.useClassicDiplomacyScreen) return null
             val isPortrait = screen.isPortrait()
             val style = PanelStyle(isPortrait)
-            return LeaderStrip(civ, style, (screen.stage.width * 0.84f).coerceAtMost(maxWidth), isPortrait && style.isPhone)
+            return LeaderStrip(civ, style, (screen.stage.width * 0.84f).coerceAtMost(maxWidth), isPortrait && style.isPhone, mood)
         }
     }
 }

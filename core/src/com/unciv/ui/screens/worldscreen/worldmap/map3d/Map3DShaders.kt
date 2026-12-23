@@ -25,7 +25,9 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
         terrains[index]?.let { return it }
         val parts = (if (ground != TerrainField.Ground.Water) "#define HAS_LAND\n" else "") +
             (if (ground == TerrainField.Ground.Shore || ground == TerrainField.Ground.Water) "#define HAS_WATER\n" else "") +
-            (if (!isFar || ground == TerrainField.Ground.Heights) "#define HAS_RELIEF\n" else "")
+            (if (!isFar || ground == TerrainField.Ground.Heights) "#define HAS_RELIEF\n" else "") +
+            (if (ground == TerrainField.Ground.Heights || !isFar && ground == TerrainField.Ground.Shore) "#define HAS_CLIFFS\n" else "") +
+            (if (ground == TerrainField.Ground.Heights && !isFar) "#define HAS_LEDGES\n" else "")
         return compile("terrain $ground", TERRAIN_VERTEX, parts + TERRAIN_FRAGMENT).also { terrains[index] = it }
     }
 
@@ -112,13 +114,12 @@ vec3 graded(vec3 color) {
     return mix(color, color * color * (3.0 - 2.0 * color), 0.25);
 }
 
-// Land seen before but not in view now turns into a drawing on the map
-vec3 drawing(vec3 color) {
+// Land seen before but not in view now: the same land in the dusk, with little colour left
+vec3 dusky(vec3 color) {
     float light = dot(color, vec3(0.30, 0.59, 0.11));
-    vec3 drawn = mix(vec3(0.33, 0.27, 0.20), vec3(0.88, 0.79, 0.61), smoothstep(0.05, 0.85, light));
-    return mix(drawn, color * 0.8, 0.28);
+    return mix(vec3(light) * vec3(0.92, 0.97, 1.08), color, 0.42) * 0.66 + 0.012;
 }
-vec3 remembered(vec3 color, float inView) { return mix(drawing(color), color, smoothstep(0.30, 0.70, inView)); }
+vec3 remembered(vec3 color, float inView) { return mix(dusky(color), color, smoothstep(0.30, 0.70, inView)); }
 
 // Texture coordinates may only be scaled by multiples of 1/4: that keeps the pattern unbroken where the world wraps around
 vec4 fineDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 2.0); }
@@ -143,12 +144,13 @@ float bakedAt(vec3 world) { return texture2D(u_shadow, (world.xz - u_shadowRect.
 #ifdef ECONOMY
 float clouds(vec3 world) { return 1.0; }
 #else
+float g_inView = 1.0;        // 0 where nothing is known to move
 uniform vec2 u_clouds;       // radians per world unit, how far they have drifted in radians
 float clouds(vec3 world) {
     float x = world.x * u_clouds.x + u_clouds.y;
     float z = world.z * 0.43;
     float cover = sin(x + 1.4 * sin(z * 1.3)) * 0.6 + sin(z + 1.1 * sin(x * 2.0) + 1.0) * 0.5;
-    return 1.0 - 0.40 * smoothstep(0.18, 0.72, cover);
+    return 1.0 - 0.40 * smoothstep(0.18, 0.72, cover) * g_inView;
 }
 #endif
 
@@ -251,15 +253,56 @@ void main() {
 }
 """
 
-        private const val TERRAIN_FRAGMENT = """
+        /** What is painted on tiles: lens tint, hex grid, highlights. The ground has it, and what is laid on the ground, or fields would hide it. */
+        const val PAINT = """
+uniform sampler2D u_tiles;   // see TilePaintTexture. No mipmaps, so it may be read inside of branches.
+uniform float u_grid;
+
+// Which of the tile's six sides a point is nearest to
+float sideOf(vec2 local) { return mod(floor(atan(-local.y, local.x) / 1.0471976 + 6.0), 6.0); }
+// Whether bit number [side] is set in a byte
+float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 0.5) / exp2(side) + 0.001), 2.0); }
+
+// tile: its place in u_tiles. local: relative to its middle. edge: 0 in its middle, 1 along its edge. mark: colour and strength of the highlight
+vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
+    mark = vec4(0.0);
+    vec4 marks = texture2D(u_tiles, tile + vec2(0.0, 0.25));
+    // Most tiles have none of it
+    if (marks.a < 0.5) return color;
+    vec4 lens = texture2D(u_tiles, tile + vec2(0.0, 0.5));
+    vec4 highlight = texture2D(u_tiles, tile);
+    color = mix(color, lens.rgb, lens.a * 0.9);
+    vec4 lensLine = texture2D(u_tiles, tile + vec2(0.0, 0.75));  // a: edges to draw, hatching
+    if (lensLine.a > 0.0) {
+        // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
+        float across = abs(fract(dot(local, vec2(0.8660254, 0.5)) / 0.4330127) - 0.5);
+        float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75;
+        float border = smoothstep(0.900, 0.920, edge) * smoothstep(0.975, 0.955, edge);
+        line = max(line, border * hasEdge(lensLine.a, sideOf(local)));
+        color = mix(color, lensLine.rgb, line);
+    }
+    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
+    float rim = smoothstep(0.925, 0.955, edge);
+    float outline = 0.0;
+    float range = 0.0;
+    if (rim > 0.0) {
+        float side = sideOf(local);
+        outline = hasEdge(marks.r, side);
+        range = hasEdge(marks.b, side);
+    }
+    mark = vec4(highlight.rgb, highlight.a * (0.24 + 0.50 * rim * outline));
+    color = mix(color, mark.rgb, mark.a);
+    return mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
+}
+"""
+
+        private const val TERRAIN_FRAGMENT = PAINT + """
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
 uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock
 uniform sampler2D u_water;   // r, g: slope of waves, b: foam, a: light on the bottom
-uniform sampler2D u_tiles;   // see TilePaintTexture
 varying vec2 v_local;
 uniform vec2 u_detailScale;
 uniform float u_time;
-uniform float u_grid;
 uniform vec2 u_latitude;     // z of the equator, 1 / distance to the poles
 uniform float u_near;        // 1 near, 0 from afar, where fine detail turns into noise
 varying vec4 v_world;
@@ -267,11 +310,6 @@ varying vec4 v_shape;
 varying vec4 v_color;
 varying vec4 v_material;
 varying vec4 v_coords;
-
-// Which of the tile's six sides a point is nearest to
-float sideOf(vec2 local) { return mod(floor(atan(-local.y, local.x) / 1.0471976 + 6.0), 6.0); }
-// Whether bit number [side] is set in a byte
-float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 0.5) / exp2(side) + 0.001), 2.0); }
 
 void main() {
     vec2 at = v_world.xz * u_detailScale;
@@ -291,12 +329,22 @@ void main() {
 #ifdef HAS_RELIEF
     vec4 leanX = height - texture2D(u_ground, at + vec2(STEP, 0.0));
     vec4 leanZ = height - texture2D(u_ground, at + vec2(0.0, STEP));
-    // The same rock seen from the side, for cliffs
-    float cliff = texture2D(u_ground, vec2(at.x + at.y, v_world.w * 0.42)).a;
 #else
     vec4 leanX = vec4(0.0);
     vec4 leanZ = vec4(0.0);
+#endif
+#ifdef HAS_CLIFFS
+    // The same rock seen from the side it leans to the most, or stripes would run along slopes that lie askew
+    float askew = smoothstep(-0.12, 0.12, abs(v_shape.x) - abs(v_shape.y));
+    float cliff = mix(texture2D(u_ground, vec2(at.x, v_world.w * 0.42)).a, texture2D(u_ground, vec2(at.y + 0.37, v_world.w * 0.42)).a, askew);
+#else
+    // Nothing is steep here
     float cliff = height.a;
+#endif
+#ifdef HAS_LEDGES
+    // A step higher up, for the light on ledges
+    float above = v_world.w * 0.42 + STEP * 2.0;
+    float ledge = cliff - mix(texture2D(u_ground, vec2(at.x, above)).a, texture2D(u_ground, vec2(at.y + 0.37, above)).a, askew);
 #endif
 #endif
 #ifdef HAS_WATER
@@ -311,6 +359,9 @@ void main() {
 #endif
 #endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
+#ifndef ECONOMY
+    g_inView = smoothstep(0.30, 0.70, fog.g);
+#endif
 
     vec3 ground = vec3(v_world.x, max(v_world.y, 0.0), v_world.z);
 #ifndef HAS_LAND
@@ -361,8 +412,12 @@ void main() {
     float isWall = smoothstep(0.35, 0.65, steep + (cliff - 0.5) * 0.5) * (1.0 - material.w * 0.6);
     land = mix(land, wall, isWall);
     vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 1.3, material.z + isWall * 0.6);
-    normal = normalize(normal + vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near
-        + vec3(leanX.a, 0.0, leanZ.a) * isWall * 2.4);
+    // The pattern seen from above would be drawn out into stripes down a wall
+    normal += vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near * (1.0 - isWall);
+#ifdef HAS_LEDGES
+    normal.y += ledge * isWall * 2.0 * u_near;
+#endif
+    normal = normalize(normal);
 #endif
     // Snow settles on high ground, less on cliffs
     // and lies lower towards the poles. On the way down it breaks up into tongues between the rocks.
@@ -397,8 +452,8 @@ void main() {
     float river = smoothstep(0.40, 0.36, v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
     vec3 color = landLight;
-    vec3 memory = drawing(land);
 #ifdef HAS_WATER
+    vec3 still = vec3(0.0);
     if (wet > 0.0) {
         // The bed of a river is not in the mesh
         float bed = smoothstep(0.40, 0.08, v_shape.z) * 0.24 * step(depth, 0.02);
@@ -448,46 +503,23 @@ void main() {
         foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam, 0.0, 0.9)), wet);
 #endif
-        // On the drawn map, a wash of ink that darkens out to sea
-        vec3 wash = mix(vec3(0.60, 0.63, 0.55), vec3(0.42, 0.50, 0.49), deep) * (0.96 + 0.10 * broad.a);
-        wash = mix(wash, vec3(0.38, 0.38, 0.33), smoothstep(0.030, 0.006, depth) * 0.45);
-        memory = mix(memory, wash, wet);
+        // Nothing moves in the dusk: still water, dark over the depths
+        still = mix(vec3(0.31, 0.37, 0.38), vec3(0.15, 0.20, 0.26), smoothstep(0.02, 0.22, depth));
+        still = mix(still, vec3(0.095, 0.135, 0.20), deep) * (0.94 + 0.12 * broad.a);
     }
 #endif
 
-    color = mix(memory, toned(color), smoothstep(0.30, 0.70, fog.g));
-
-    // Everything painted on the ground: lens tint, hex grid, highlights. Most tiles have none of it.
-    vec4 marks = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.25));
-    vec4 highlight = vec4(0.0);
-    float cover = 0.0;
-    if (marks.a > 0.5) {
-        vec4 lens = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.5));
-        highlight = texture2D(u_tiles, v_coords.zw);
-        color = mix(color, lens.rgb, lens.a * 0.9);
-        float edge = v_shape.w;
-        vec4 lensLine = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.75));  // a: edges to draw, hatching
-        if (lensLine.a > 0.0) {
-            // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
-            float across = abs(fract(dot(v_local, vec2(0.8660254, 0.5)) / 0.4330127) - 0.5);
-            float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75;
-            float border = smoothstep(0.900, 0.920, edge) * smoothstep(0.975, 0.955, edge);
-            line = max(line, border * hasEdge(lensLine.a, sideOf(v_local)));
-            color = mix(color, lensLine.rgb, line);
-        }
-        color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
-        float rim = smoothstep(0.925, 0.955, edge);
-        float outline = 0.0;
-        float range = 0.0;
-        if (rim > 0.0) {
-            float side = sideOf(v_local);
-            outline = hasEdge(marks.r, side);
-            range = hasEdge(marks.b, side);
-        }
-        cover = highlight.a * (0.24 + 0.50 * rim * outline);
-        color = mix(color, highlight.rgb, cover);
-        color = mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
+    color = toned(color);
+    if (fog.g < 0.70) {
+        vec3 memory = dusky(color);
+#ifdef HAS_WATER
+        memory = mix(memory, still, wet);
+#endif
+        color = mix(memory, color, smoothstep(0.30, 0.70, fog.g));
     }
+
+    vec4 mark;
+    color = painted(color, v_coords.zw, v_local, v_shape.w, mark);
 
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
@@ -495,7 +527,7 @@ void main() {
         vec3 blank = paper(fine, broad) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
         color = mix(blank, color, smoothstep(0.56, 0.66, known));
         // Tiles only guessed at can still be selected
-        color = mix(color, highlight.rgb, cover * smoothstep(0.62, 0.52, known));
+        color = mix(color, mark.rgb, mark.a * smoothstep(0.62, 0.52, known));
     }
     gl_FragColor = vec4(aired(color), 1.0);
 }
@@ -566,7 +598,7 @@ void main() {
     v_normal = a_normal.xyz * 2.0 - 1.0;
     v_world = at;
     at.y *= risen(v_fog.r);
-    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway;
+    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway * smoothstep(0.30, 0.70, v_fog.g);
     v_color = a_color.rgb;
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
 }
@@ -592,6 +624,9 @@ void main() {
     color *= 1.0 + mix((grain.b - 0.55) * 0.24 + (grain.r - 0.5) * 0.24, (leaves - 0.60) * 1.25, leafy);
 #endif
     if (v_fog.r < 0.62) discard;
+#ifndef ECONOMY
+    g_inView = smoothstep(0.30, 0.70, v_fog.g);
+#endif
     gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
 }
 """
@@ -664,11 +699,20 @@ void main() {
 }
 """
 
+        /** The people of a group are drawn from one mesh, in which some triangles belong to some of them only */
+        private const val OUTFIT = """
+uniform float u_outfit;      // 1, 2 or 4
+float materialOf(float packed_) { return mod(floor(packed_ * 255.0 + 0.5), 8.0); }
+bool isWorn(float packed_) {
+    float mask = floor((packed_ * 255.0 + 0.5) / 8.0);
+    return mask < 0.5 || mod(floor(mask / u_outfit + 0.01), 2.0) > 0.5;
+}
+"""
         private const val MODEL_VERTEX = """
 attribute vec3 a_position;
 attribute vec3 a_normal;
 attribute vec4 a_color;       // a: 1 plain, 0.5 first nation colour, 0 second nation colour
-attribute vec4 a_boneWeight0; // two bones and the material, all / 255; z: weight of the first bone. See PackedModel.
+attribute vec4 a_boneWeight0; // two bones, and the material + 8 * outfits, all / 255; z: weight of the first bone. See PackedModel.
 attribute vec2 a_texCoord0;   // / 128
 uniform mat4 u_projView;
 uniform mat4 u_world;
@@ -677,15 +721,18 @@ uniform vec3 u_nation1;
 uniform vec3 u_nation2;
 uniform vec3 u_skin;         // what sets this person apart, see Individual
 uniform vec3 u_hair;
-uniform float u_cloth;
-varying vec3 v_color;
+uniform vec2 u_cloth;         // depth of the dye, how much of it has faded: 0 to 1
+${OUTFIT}varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
 
 // Dyed wool and paint are never as pure as a colour on a screen
-vec3 dyed(vec3 color) { return mix(vec3(dot(color, vec3(0.30, 0.59, 0.11))), color, 0.66) * 0.86 + 0.045; }
+vec3 dyed(vec3 color) {
+    float light = dot(color, vec3(0.30, 0.59, 0.11));
+    return mix(color * 0.80, vec3(0.92, 0.86, 0.74) * (light * 0.72 + 0.10), 0.46 + 0.24 * u_cloth.y) + 0.03;
+}
 #ifndef ECONOMY
-varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur
+varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur, 5 paint of ships
 #endif
 void main() {
     int first = int(a_boneWeight0.x * 255.0 + 0.5);
@@ -695,15 +742,15 @@ void main() {
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
-    float material = a_boneWeight0.w * 255.0;
-    v_color *= material < 0.5 ? vec3(u_cloth) : material < 1.5 ? u_skin : material > 3.5 ? u_hair : vec3(1.0);
+    float material = materialOf(a_boneWeight0.w);
+    v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
 #ifndef ECONOMY
-    v_surface = vec3(a_texCoord0 * 128.0, a_boneWeight0.w * 255.0);
+    v_surface = vec3(a_texCoord0 * 128.0, material);
 #endif
     vec4 placed = u_world * vec4(at, 1.0);
     v_world = placed.xyz;
-    gl_Position = u_projView * placed;
+    gl_Position = isWorn(a_boneWeight0.w) ? u_projView * placed : vec4(2.0, 2.0, 2.0, 1.0);
 }
 """
         private const val MODEL_FRAGMENT = """
@@ -721,29 +768,39 @@ uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b 
 varying vec3 v_surface;
 void main() {
     vec4 patterns = texture2D(u_surface, v_surface.xy);
+    // Towards the light: what is higher here than there is lit, the rest lies in its shade
+    vec4 slopes = patterns - texture2D(u_surface, v_surface.xy + vec2(0.012, 0.009));
     // The same, magnified: stains, worn patches, uneven dye
     vec4 patches = texture2D(u_surface, v_surface.xy * 0.21 + 0.37);
     vec4 is = clamp(1.0 - abs(v_surface.z - vec4(0.0, 2.0, 3.0, 4.0)), 0.0, 1.0);
     float isSkin = clamp(1.0 - abs(v_surface.z - 1.0), 0.0, 1.0);
+    float isPaint = clamp(1.0 - abs(v_surface.z - 5.0), 0.0, 1.0);
     float grain = dot(is, patterns) + isSkin * 0.5 - 0.5;
+    float relief = dot(is, slopes * vec4(0.50, 1.00, 0.45, 0.80));
     vec3 normal = normalize(v_normal);
 #ifdef SHADOW_MAP
     float sunlit = sunlitAt(v_world, normal);
 #else
     float sunlit = u_sunlit;
 #endif
-    vec3 base = v_color * (1.0 + grain * dot(is, vec4(0.22, 0.50, 0.26, 0.70)) + dot(is, (patches - 0.5) * vec4(0.26, 0.55, 0.40, 0.50)));
-    // Tanned with bark and oiled: browner and darker than fresh hide
-    base = mix(base, vec3(dot(base, vec3(0.30, 0.59, 0.11))), is.y * 0.22 + isSkin * 0.12) * (1.0 - 0.14 * is.y);
-    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.02, 0.22, 0.30, 0.04)) + isSkin * 0.14, u_toEye);
+    float worn = dot(is, (patches - 0.5) * vec4(0.62, 0.80, 0.55, 0.60)) + isPaint * (patches.g - 0.5) * 0.22;
+    vec3 base = v_color * max(1.0 + grain * dot(is, vec4(0.20, 0.50, 0.30, 0.65)) + worn + relief, 0.15);
+    // Where cloth is worn thin, its colour goes first
+    float grey = dot(base, vec3(0.30, 0.59, 0.11));
+    base = mix(base, vec3(1.06, 1.00, 0.90) * grey, clamp(is.x * worn * 1.1, 0.0, 0.5) + is.y * 0.22);
+    base *= 1.0 - 0.18 * is.y;
+    // Weathered: less pink than paint makes it
+    base *= mix(vec3(1.0), vec3(0.90, 0.83, 0.74), isSkin);
+    vec3 light = lit(base, normal, sunlit, 1.0, dot(is, vec4(0.0, 0.26, 0.30, 0.05)) + isSkin * 0.16 + isPaint * 0.22, u_toEye);
     // Light goes a little way into skin: soft and reddish where it turns away from the sun
     float toSun = dot(normal, SUN);
-    light += isSkin * base * base * vec3(0.80, 0.42, 0.30) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
-    // Metal mirrors a bright sky above dark ground, and the sun
-    float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.5;
-    float flash_ = pow(max(dot(normal, normalize(SUN + u_toEye)), 0.0), 42.0) * sunlit;
-    vec3 mirror = base * base * (mix(vec3(0.42, 0.38, 0.32), vec3(1.75, 1.85, 2.00), smoothstep(-0.45, 0.95, sky)) + vec3(5.2, 4.7, 3.8) * flash_);
-    light = mix(light, mirror, is.z * 0.75);
+    light += isSkin * base * base * vec3(0.95, 0.40, 0.24) * (clamp((toSun + 0.5) / 1.5, 0.0, 1.0) - max(toSun, 0.0)) * (0.35 + 0.65 * sunlit);
+    // Metal mirrors a bright sky above dark ground, and the sun: a broad sheen and a glint in it
+    float sky = dot(reflect(-u_toEye, normal), vec3(0.0, 1.0, 0.0)) + grain * 0.7 + relief;
+    float facing = max(dot(normal, normalize(SUN + u_toEye)), 0.0);
+    vec3 glint = vec3(1.0, 0.92, 0.76) * (1.6 * pow(facing, 12.0) + 9.0 * pow(facing, 70.0)) * sunlit;
+    vec3 mirror = base * base * (mix(vec3(0.20, 0.17, 0.13), vec3(1.90, 2.05, 2.25), smoothstep(-0.30, 1.05, sky)) + glint);
+    light = mix(light, mirror, is.z * 0.85);
     // Light from behind picks figures out from the ground
     float rim = 1.0 - clamp(dot(normal, u_toEye), 0.0, 1.0);
     light += (base * base * 0.8 + 0.05) * rim * rim * rim * (0.5 + 0.5 * normal.y);
@@ -828,9 +885,9 @@ attribute vec4 a_boneWeight0;
 uniform mat4 u_projView;
 uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
-varying float v_depth;
+${OUTFIT}varying float v_depth;
 void main() {
-    gl_Position = u_projView * u_world * u_bones[int(a_boneWeight0.x * 255.0 + 0.5)] * vec4(a_position, 1.0);
+    gl_Position = !isWorn(a_boneWeight0.w) ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * u_world * u_bones[int(a_boneWeight0.x * 255.0 + 0.5)] * vec4(a_position, 1.0);
     v_depth = gl_Position.z * 0.5 + 0.5;
 }
 """

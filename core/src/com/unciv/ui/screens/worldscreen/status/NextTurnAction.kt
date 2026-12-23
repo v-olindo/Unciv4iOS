@@ -152,6 +152,7 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     },
     PickPromotion("Choose a promotion", Color.GOLD) {
         override val icon = "UnitActionIcons/Promote"
+        override val hasDarkIcon get() = true
         override fun isChoice(worldScreen: WorldScreen) =
             GUI.isTouchPlatform && getUnitToPromote(worldScreen) != null
         override fun action(worldScreen: WorldScreen) {
@@ -187,6 +188,8 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
 
     ;
     open val icon: String? get() = if (text != "AutoPlay") "NotificationIcons/$name" else "NotificationIcons/Working"
+    /** A black drawing, which no tint can lighten: it goes on a light disc instead of the usual dark one */
+    open val hasDarkIcon: Boolean get() = false
     open fun getText(worldScreen: WorldScreen) = text
     open fun getSubText(worldScreen: WorldScreen): String? = null
     abstract fun isChoice(worldScreen: WorldScreen): Boolean

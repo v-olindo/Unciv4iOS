@@ -36,7 +36,8 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `HexGrid3D` | Tile index to world position, neighbours, world-wrap width, world position to tile |
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
-| `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself; borders as ribbons on the ground |
+| `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself |
+| `Borders` | Borders as a slim painted line on the ground |
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
@@ -64,6 +65,26 @@ A coarser index buffer over the same vertices is used when zoomed out.
 shader turns into colour, ripples and shoreline foam. No second pass and no blending. Rivers use the same path: each vertex carries its distance to the nearest river edge. The shader makes a bed of it that gets deeper towards the middle, with a muddy bottom and banks of earth and gravel; the land slopes down to it. Rivers have pools and narrows and widen towards the sea; reeds, shingle and bushes grow along them (`Flora.riverBanks`). [Before and after](screenshots/3d-world/rivers-before-after.jpg).
 
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
+
+Land explored before but not in view now is the same land in the dusk: darker and with little colour left (`dusky` in the shaders), so that relief, coasts and woods stay readable. Nothing moves there: the sea is still, trees do not sway, cloud shadows end at its edge, and animals and mills stand still. Unexplored land is blank paper. [Before and after](screenshots/3d-world/fog-of-war-before-after.jpg), which also shows the rock described below.
+
+**Borders** (`Borders`) are one slim line with a faint wash of its colour inwards. It follows the edges between the tiles, smoothed over three of them to either side (`Borders.follow`, `smooth`), as hexagons in a row would give it one lobe each; and it wanders a little with a noise. All of that depends only on the place and on who owns what there, so what neighbouring tiles and nations draw fits together. Where three owners meet, or at the edge of what is known, the corner stays put. It strays up to about 0.35 units from the hexagon; a tile's middle is 0.87 away. [Smoothing before and after](screenshots/3d-world/borders-smoother-before-after.jpg). A dark line reads as a ditch, so where a nation's first colour is nearly black (most city-states) its second colour is the line and the black one a hairline outside; deep colours are brightened. A blue line on land would pass for a stream, so blues become a pale line with the blue beside it. Before and after: [zoom 1 and 2](screenshots/3d-world/borders-before-after.jpg), [at sea](screenshots/3d-world/borders-sea-before-after.jpg).
+
+**Flat land is flat.** Without the Hill feature it only has a swell of 0.055 units, longer than a tile (`Relief.Flat`; it was 0.19 within a tile, which read as hill country). Flood plains, and tiles where the player knows of a farm, plantation, pasture or polder, have 0.012 and lower foothills (`isLevel`). The ground goes by what the player knows, or it would give away what others build. [A farmed plain](screenshots/3d-world/level-plains-before-after.jpg), [plains and hills](screenshots/3d-world/plains-and-hills-before-after.jpg), before and after.
+
+**Marks on tiles** (highlight, movement range, grid, lens; `Map3DShaders.PAINT`) are painted on the ground and again on fields, roads and pavements, which would hide them otherwise.
+
+**In motion** (true speed): [sea and coast](screenshots/3d-world/gif/sea-and-coast.gif), [river](screenshots/3d-world/gif/river.gif), [cloud shadows](screenshots/3d-world/gif/cloud-shadows.gif) (slow on purpose), [from far to close](screenshots/3d-world/gif/far-to-close.gif).
+
+**Pictures for other screens** (`StillView`) show one city from low down or, with `looksDown`, a set of tiles from high up, as large as they fit into an area (`centerIn`; never nearer than about four tiles). `project` says where a place on a tile is seen and `tileAt` which tile is at a place, so a screen can put its own marks on top ([example](screenshots/3d-world/city-work-area.jpg), with dots at the middles and corners of a city's tiles). All of them share one buffer, which the world screen uses too: they only work on other screens, and one that becomes visible after another needs `invalidate`.
+
+**Steep faces** take their rock pattern from the side they lean to the most (`cliff`), blended where a slope lies askew, and its relief from a second reading a step higher (`ledge`). The pattern seen from above fades out there, or it would be drawn out into stripes. Only ground with hills or mountains near pays for all of this; flat land does not read the side view at all.
+
+**City banners** rest on the roofs. Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
+
+**Wild crops** (resources without an improvement) are dense clumps of ears on stems, thickets of canes, and bushes with flowers, bolls or berries, fewer of them in Economy. Corn and canes sink out of the way of units, like trees (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
+
+**Trees and ores** differ in size, girth, lean and colour, and trees of a kind stand together (`Flora.wood`). Minerals are broken rock with flat faces and veins (`PropBuilder.rock`), gems are clusters of crystals. [Before and after](screenshots/3d-world/trees-and-ores-before-after.jpg).
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
 **Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The sun stands 40° above the horizon, low enough to model hills and give everything a shadow about as long as it is high. Large soft shadows of clouds drift over the land (`clouds`, not in Economy), and plains roll gently so that they catch the light. [Before and after](screenshots/3d-world/light-proposal-before-after.jpg). In two paired runs this cost about 2%, the clouds alone 6 to 13% in Economy, which is why it has none. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
@@ -217,7 +238,7 @@ Rules for every model:
 - Shading is painted into the vertex colours: lighter on top, darker below.
 - Rigid skinning: each vertex belongs to one bone. At most 24 bones (96 of the 128 uniform vectors GLES 2 guarantees).
 - Vertex alpha marks team colour: 1 = plain, 0.5 = nation's outer colour, 0 = nation's inner colour.
-- Budget: 3,600 triangles per unit, all its figures together: three soldiers of up to 1,200, or one chariot.
+- Budget: 4,500 triangles per unit, all its figures together: three soldiers of up to 1,500, of which each shows about 1,200, or one chariot.
 - A node called `broadside` makes a long model (ship, chariot, horse) rest with its side to the player.
 - Shared rigs with the clips `idle`, `walk`, `attack` (0.9 s), `hit` (0.5 s, back to idle) and `die` (1.2 s, stays down: hold the last moment, do not loop). Now: on foot (three attacks: swing, spear thrust, bow), horse and rider, two-horse chariot, elephant,
   camel, battering ram, catapult, ballista, trebuchet, rocket cart, oared ship. On foot there is also a rig for weapons aimed from the shoulder.
@@ -228,35 +249,97 @@ Rules for every model:
 
 ### Realistic units
 
-Ancient and Classical units are realistic: true proportions, sculpted bodies and kit (243 models). Later eras still have the simple look. Pictures: `screenshots/3d/life/` and,
-for the three looks the owner chose from, `screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
+All 564 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
+(`real*.py`, `planes.py`). The twelve battle tanks (`real_tanks.py`) are volumes between planes with rounded edges, to the scale of the real ones,
+and build a simple version of their own for afar, as thinning out the detailed one tore tracks and guns apart. Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
+`screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
 
-**Two meshes.** One for afar, at most 3,600 triangles for all figures of a unit together, always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
+**Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
+Economy shows it only close up, from zoom 1.8, up to 25,000 triangles times the zoom.
 `UnitModels` loads details for about 6 ms a frame and drops those out of view above 48 MB.
 
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
 Two reads of one 256 x 256 texture (`Surface.png`, texture unit 5, about 0.35 MB on the GPU). Nation colours are toned down to dye and paint. Economy does without all this.
 
-**People.** `Individual` derives from the unit's id how each figure differs: skin, hair, cloth, height, build, place, direction, stance, pace. Neighbours never share a stance.
+**People.** `Individual` derives from the unit's id how each figure differs: skin, hair, depth and fading of the dye, height, build, place, direction, stance, pace.
+Neighbours never share a stance, and with the stance goes an outfit (`outfits.py`): as described; bareheaded with the shield in swapped colours; or with the shield slung over the back,
+no cloak and a hand free. One mesh holds all three. A triangle that belongs to some outfits only carries a mask (material byte, times 8), and the vertex shaders, also the one for
+shadows, move it out of sight unless `u_outfit` has its bit. Riders wear outfits too; single figures and machines have one.
 
 **Clips.** `idle`, `walk`, `attack`, `hit`, `die`; most also have `idle2`, `idle3` (`life.py`: other stances, each a loop of 11 to 14 s with small habits), and people on foot `guard`
 (kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). Each figure starts at another point and runs up to 10% faster or slower.
 Missing clips fall back to `idle`.
 
-**Battery.** Waiting units move only in the frames drawn for waves and trees: 15 a second for 15 s after the last touch, then 8 until 60 s, then none. That is at most 585 frames in an
-idle minute, against 900 before, and 0 after it. In Economy units hold still in their different poses.
+**Riflemen** (`drill.py`). The rifle has a bone of its own and both arms reach for it, so hands stay on it in every pose. Each man of a group has his own stance, face and creases in his
+uniform. Field guns, anti-tank and anti-aircraft guns and machine guns (`real_guns.py`) have a gunner and a loader who serve them.
+
+**Ships** (`real_navy.py`: Iowa, Bismarck, Yamato, King George V, Fletcher, Essex, Type VII, Burke, Ohio; destroyers also Type 1936A, Akizuki, Tribal, Gnevny and Le Fantasque, carriers Shokaku and
+Illustrious, submarines Gato, B1, T class and the Soviet S class). Length and beam follow the real ones, with the beam a fifth and heights half as
+much again. Wires, railings and halyards thinner than a pixel come out as a row of dots, so railings are covered with canvas and the rest is left out. Material 5 is smooth paint, because the
+stains of tanks would be as large as a gun turret here. Foam lies round every ship and a wake behind her when she is under way (`addFoam`). `warships-in-game.jpg`, `machines-in-game.jpg`.
+
+**Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
+
+**Stormed cities.** Whoever attacks a city at close quarters stops at its edge. A garrison that fights hand to hand runs there from its post, strikes back and returns; one with bows or guns
+shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
+
+**Hits** (`Hits3D.kt`). `Weapon` says what strikes: blade, arrow, stone, bullet, shell or bomb. Shells and bombs burst in fire, black smoke and flying rubble, several times over a city, stones and
+arrows raise dust. A city that has lost more than 35% of its health smokes, with fires from 55%, until it recovers. All of it is camera-facing images made of one generated billow of smoke
+(`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage; the player's own losses are red. When the attacker moves in, the dead are
+gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles out and well above the roofs, leave for a raid from there and rejoin the circle; what a raid cost them is told on the way
+home. Before and after, side by side: `gif/fights/`.
+Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires three of them in a ripple; a machine gun fires eight rounds. Numbers for a city stand above its banner, clear of the smoke.
+
+**What a burning city costs.** It asks for no frames of its own. Smoke moves with the waves and people (at most 10 frames a second) and stops with them after 20 seconds without input; in Economy the
+plume stands still. Measured in the sim, a city at 40 of 200 health in view, seconds 4 to 19 after the last touch, then 25 to 40:
+
+| | Frames per second | Sprites rebuilt | After 20 s |
+|---|---|---|---|
+| Balanced, healthy city | 7.7 | never | 0 |
+| Balanced, burning | 7.3 before, 8.5 after | every frame, 0.2 ms | 0 |
+| Economy, burning, before | 5.7 | every frame, 0.3 ms | 0 |
+| Economy, burning, now | 5.8 | never | 0 |
+
+**What twelve units cost.** Balanced, all in view, software renderer of the sim, unit triangles only. The budget for detail (see above) is what keeps machines in line, so nothing had to be trimmed.
+
+| Twelve of | Zoom 1.0 | Zoom 3.5 | Frame |
+|---|---|---|---|
+| Warriors, legions, elephants, horsemen | 84,000 | 177,000 | 112 / 108 ms |
+| Tanks of four nations | 100,000 (+18%) | 167,000 (-6%) | 105 / 107 ms |
+| Infantry of four nations | 91,000 (+7%) | 187,000 (+6%) | 98 / 101 ms |
+| Artillery, launchers, machine and anti-tank guns | 81,000 (-5%) | 164,000 (-8%) | 97 / 102 ms |
+
+Until December 2026 the count left out what the detailed meshes add, so earlier tables show fewer triangles than were drawn whenever units were close.
+
+**In a city.** The garrison stands before the gate, 0.82 from the middle of the tile, as a full group at 82% of its size, with its badge over its heads. Where the front is a shore or
+a river the post moves round the edge of the town (`GARRISON_POSTS` in `Map3DView`); ships look for water, and before a city wall it stands 15% further out. A civilian stands beside it, along the edge of the town. Aircraft circle above the roofs, flatter
+towards the back, where the name of the city would hide them. `garrison.jpg`.
+
+**Seen moving.** `screenshots/3d/life/gif/`, recorded with `scripts/ui-sim.sh record <file.gif> <seconds> [x y w h] [width]`. While it records, every frame lasts 0.04 s for the game, so the GIF
+runs at the right speed on a slow machine; it shows 12.5 frames a second where waiting units in the game get 10. In a fight the target ring and the arrow of the attack are hidden, and
+fighters close in to a distance that follows their size (`Fight3D.unitScale`), while those with firearms keep theirs (`FIRE_DISTANCE`).
+
+**Battery.** Waiting units move only in the frames drawn for waves and trees: 10 a second for 20 seconds after the last touch, then none, whatever the pose.
+In Economy units hold still in their different poses.
 
 Costs with 32 units in view, sim (the CPU draws), waiting for the GPU. Nothing has been measured on a phone.
 
 | | Full | Balanced | Economy | Balanced, no units |
 |---|---|---|---|---|
-| Zoom 1.0 | 148 ms, 633,000 triangles | 123 ms, 583,000 | 67 ms, 343,000 | 111 ms, 460,000 |
-| Zoom 3.5 | 137 ms, 561,000 triangles | 123 ms, 443,000 | 44 ms, 225,000 | 86 ms, 279,000 |
+| Zoom 1.0 | 141 ms, 607,000 triangles | 121 ms, 557,000 | 62 ms, 292,000 | not measured again |
+| Zoom 3.5 | 129 ms, 570,000 triangles | 123 ms, 450,000 | 41 ms, 225,000 | not measured again |
 
-"No units" was measured just before the last merge of the world's changes, so the difference is approximate. Files: 243 realistic models take 24.5 MB (101 KB each), all 564 27.2 MB now.
-At the same size each the full set would come to about 57 MB.
+Measured again later with refined machines and details in Economy, on a container that had become about 1.8 times slower, next to the previous version on the same machine: Balanced 210 and
+209 ms against 213 and 233 before (repeated runs differ by up to 30%); Economy 127 against 116 ms at zoom 1.0, where it draws the same, and 110 against 72 ms at zoom 3.5, the price of its details.
+
+Triangles count the outfits that are stored but not shown. Before outfits and the stronger materials the same scene took 148, 123 and 67 ms at zoom 1.0. `idle-strip.jpg` shows the
+waiting group second by second: it moves for 20 seconds after the last touch.
+
+**Files.** `U3D5`, written by `figure.py` and `pack.py`, read by `PackedModel`. Clips are only 3% of a file, so there is nothing to gain from sharing them. What counted were vertices:
+places are now stored once however many looks they have, triangles follow each other like a strip, and each corner is stored as the difference from a guess. That halved the files
+without any visible loss. All 564 models with their outfits take 36 MB.
 
 ### Authoring
 

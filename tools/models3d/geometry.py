@@ -22,7 +22,10 @@ def set_level(level):
     LEVEL = level
 
 
-def finer(count, least=5): return count if LEVEL == 0 or count < least else round(count * (1.5 if LEVEL == 1 else 2.0))
+FAR = False  # building a simple version to be seen from afar
+
+
+def finer(count, least=5): return min(count, 8) if FAR else count if LEVEL == 0 or count < least else round(count * (1.5 if LEVEL == 1 else 2.0))
 
 
 def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
@@ -154,7 +157,8 @@ def _folds(start, end, r0, r1, sides, squash):
 
 
 def ball(center, rx, ry, rz, sides=7, rings=4):
-    if max(rx, ry, rz) > 0.045: sides, rings = finer(sides, 4), finer(rings, 3)  # nobody sees how round a button is
+    if FAR: sides, rings = min(sides, 6), min(rings, 4)
+    elif max(rx, ry, rz) > 0.045: sides, rings = finer(sides, 4), finer(rings, 3)  # nobody sees how round a button is
     elif LEVEL == 1: sides, rings = min(sides, 6), min(rings, 3)
     def at(i, j):
         a, b = 2 * pi * i / sides, pi * j / rings
@@ -308,6 +312,15 @@ def skin(rings, close=True, caps=True):
                 a, b = ring[i], ring[(i + 1) % count]
                 if flip: a, b = b, a
                 out.append(flat(center, a, b))
+    return out
+
+
+def outward(solid, center):
+    """Turns every triangle of a convex shape away from a point inside it"""
+    out = []
+    for t in solid:
+        n, at = t[0][1], [sum(p[k] for p, _ in t) / 3 - center[k] for k in range(3)]
+        out.append(t if dot(n, at) >= 0 else tuple((p, scale(m, -1)) for p, m in reversed(t)))
     return out
 
 

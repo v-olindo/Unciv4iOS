@@ -95,7 +95,7 @@ class NextTurnButton(
         if (isTouch && nextTurnAction.icon != null)
             // Icons are made for dark backgrounds, so they get a dark disc on the brass button
             iconCell.setActor(worldScreen.turnCluster.getIcon(nextTurnAction, 28f).surroundWithCircle(44f, false,
-                BaseScreen.skinStrings.getNamedColor("teal-600", Color.DARK_GRAY))).size(44f)
+                worldScreen.turnCluster.getDiscColor(nextTurnAction))).size(44f)
         else if (nextTurnAction.icon != null && ImageGetter.imageExists(nextTurnAction.icon!!))
             iconCell.setActor(ImageGetter.getImage(nextTurnAction.icon).apply {
                 setSize(30f)

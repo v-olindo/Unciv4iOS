@@ -222,28 +222,30 @@ class Nodes:
         return self.material
 
 
-def skin(weather=.5):
-    """Reads the attributes `colour` (painted) and `wet` of the head. `weather` 0..1: from a child's skin to an old soldier's"""
+def skin(weather=.5, matte=0.):
+    """Reads the attributes `colour` (painted) and `wet` of the head. `weather` 0..1: from a child's skin to an old soldier's.
+    `matte` 0..1 takes the shine off: a full, pale, smooth face shines like wax otherwise"""
     n = Nodes("skin")
     base = n.attribute("colour")
     mottle = n.noise(9, 5, .6)
-    base = n.mix(.22 + .22 * weather, base, n.ramp(mottle, (.3, (.78, .60, .55)), (.7, (1.0, 1.0, .95))), "MULTIPLY")
+    base = n.mix(.18 + .22 * weather, base, n.ramp(mottle, (.3, (.80, .62, .57)), (.7, (1.0, 1.0, .96))), "MULTIPLY")
     fine = n.noise(55, 3, .7)
-    base = n.mix(.10, base, n.ramp(fine, (.35, (.6, .42, .38)), (.6, (1, 1, 1))), "MULTIPLY")
+    base = n.mix(.07, base, n.ramp(fine, (.35, (.6, .42, .38)), (.6, (1, 1, 1))), "MULTIPLY")
     veins = n.noise(20, 6, .75, distortion=2.)
-    base = n.mix(.22 + .25 * weather, base, n.ramp(veins, (.42, (1, .74, .70)), (.58, (1., 1., 1.))), "MULTIPLY")
-    pores = n.add("TexVoronoi", Vector=n.position(), Scale=78.)
+    base = n.mix(.18 + .24 * weather, base, n.ramp(veins, (.42, (1, .76, .72)), (.58, (1., 1., 1.))), "MULTIPLY")
+    pores = n.add("TexVoronoi", Vector=n.position(), Scale=150.)
     lines = n.attribute("crease", out=2)
-    b = n.bump(n.math("MULTIPLY", pores, 1.), .30, .007)
-    b = n.bump(n.noise(24, 6, .65), .22 + .30 * weather, .016, b)
+    b = n.bump(n.math("MULTIPLY", pores, 1.), .10 + .10 * weather, .004)
+    b = n.bump(n.noise(24, 6, .65), .08 + .26 * weather, .014, b)
     fold = n.noise(11, 5, .7, stretch=(.7, .7, 2.6), distortion=.8)   # Slack, finely creased skin
-    b = n.bump(fold, .05 + .32 * weather, .035, b)
-    b = n.bump(n.noise(6, 4, .6, stretch=(1, 1, 2.2)), .22, .05, b)
+    b = n.bump(fold, .03 + .30 * weather, .035, b)
+    b = n.bump(n.noise(6, 4, .6, stretch=(1, 1, 2.2)), .12, .05, b)
     b = n.bump(lines, .9, .05, b)
     wet = n.attribute("wet", out=2)
-    rough = n.math("SUBTRACT", n.math("ADD", .50, n.math("MULTIPLY", fine, .10)), n.math("MULTIPLY", wet, .22))
-    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Normal=b, Subsurface_Weight=.50,
-                        Subsurface_Radius=(1.0, .48, .30), Subsurface_Scale=.035, Specular_IOR_Level=.5, Coat_Weight=.10, Coat_Roughness=.32))
+    rough = n.math("SUBTRACT", n.math("ADD", .47 + .16 * matte, n.math("MULTIPLY", fine, .10)), n.math("MULTIPLY", wet, .20))
+    # Blood under the skin: red light travels far in it, so the edge of every shadow glows warm instead of going grey
+    return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Normal=b, Subsurface_Weight=n.math("ADD", .08, n.math("MULTIPLY", n.attribute("deep", out=2), .47)),
+                        Subsurface_Radius=(1.0, .40, .25), Subsurface_Scale=.030, Specular_IOR_Level=.45 - .17 * matte, Coat_Weight=.08 * (1 - matte), Coat_Roughness=.30))
 
 
 def cloth(name, colour, pattern=None, rough=.8, sheen=.3, weave=90., strength=.12, metallic=0., pile=.4):
@@ -299,7 +301,7 @@ def hair_material(colour, second=None, share=.3, rough=.36, name="hair"):
 
 
 def eye_material(iris):
-    """For a unit sphere looking along +z (our axes), in object space"""
+    """For a unit sphere looking along +z (our axes), in object space. The window of `lights` is mirrored in it: without that spark an eye is dead"""
     n = Nodes("eye")
     sep = n.tree.nodes.new("ShaderNodeSeparateXYZ")
     n.tree.links.new(n.position(), sep.inputs[0])
@@ -309,13 +311,37 @@ def eye_material(iris):
     angle = n.math("ARCTAN2", x, z)
     spokes = n.add("TexNoise", Vector=n.add("CombineXYZ", X=n.math("MULTIPLY", angle, 7.), Y=n.math("MULTIPLY", r, 2.5)), Scale=2.2, Detail=5.)
     c = srgb(iris)
-    ir = n.mix(spokes, tuple(q * .35 for q in c[:3]) + (1,), tuple(min(1, q * 1.9) for q in c[:3]) + (1,))
-    white = n.mix(n.ramp(n.noise(4, 6, .7, distortion=1.5), (.52, (0, 0, 0)), (.62, (.5, .5, .5))), (.66, .60, .55, 1), (.55, .30, .25, 1))
+    ir = n.mix(spokes, tuple(q * .30 for q in c[:3]) + (1,), tuple(min(1, q * 1.45) for q in c[:3]) + (1,))
+    # Light that enters the cornea gathers on the far side of the iris
+    geometry = n.tree.nodes.new("ShaderNodeNewGeometry")
+    window = n.tree.nodes.new("ShaderNodeCombineXYZ")
+    window.name = "window"
+    window.inputs[2].default_value = 1.
+    local = n.add("VectorTransform", props=dict(vector_type="VECTOR", convert_from="WORLD", convert_to="OBJECT"), Vector=window.outputs[0])
+    lsep = n.tree.nodes.new("ShaderNodeSeparateXYZ")
+    n.tree.links.new(local, lsep.inputs[0])
+    across = n.math("ADD", n.math("MULTIPLY", x, lsep.outputs[0]), n.math("MULTIPLY", z, lsep.outputs[2]))
+    ir = n.mix(n.math("MULTIPLY", n.ramp(n.math("MULTIPLY", across, -1.), (.0, (0, 0, 0)), (.42, (1, 1, 1))), .40), ir, tuple(min(1, q * 1.9 + .03) for q in c[:3]) + (1,))
+    white = n.mix(n.ramp(n.noise(4, 6, .7, distortion=1.5), (.52, (0, 0, 0)), (.62, (.5, .5, .5))), (.80, .76, .71, 1), (.62, .34, .28, 1))
+    white = n.mix(n.ramp(r, (.55, (0, 0, 0)), (.95, (1, 1, 1))), white, (.74, .56, .50, 1))     # Towards the corners the white is veined and in shade
     limbus = n.ramp(r, (.45, (0, 0, 0)), (.55, (1, 1, 1)))
-    ring = n.ramp(r, (.18, (0, 0, 0)), (.21, (.8, .8, .8)), (.28, (1, 1, 1)), (.40, (.9, .9, .9)), (.50, (.18, .18, .18)))
+    ring = n.ramp(r, (.17, (0, 0, 0)), (.20, (.8, .8, .8)), (.28, (1, 1, 1)), (.40, (.9, .9, .9)), (.50, (.14, .14, .14)))
     col = n.mix(limbus, n.mix(1., ir, ring, "MULTIPLY"), white)
-    return n.done(n.add("BsdfPrincipled", Base_Color=col, Roughness=.35, Coat_Weight=1., Coat_Roughness=.015, Specular_IOR_Level=.3,
-                        Subsurface_Weight=.05, Subsurface_Scale=.05))
+    # The upper lid and its lashes shade the top of the eye: without that the white stares
+    up = n.tree.nodes.new("ShaderNodeSeparateXYZ")
+    n.tree.links.new(geometry.outputs["Normal"], up.inputs[0])
+    col = n.mix(1., col, n.ramp(up.outputs[2], (.02, (1, 1, 1)), (.40, (.42, .36, .34))), "MULTIPLY")
+    surface = n.add("BsdfPrincipled", Base_Color=col, Roughness=.35, Coat_Weight=1., Coat_Roughness=.015, Specular_IOR_Level=.3,
+                    Subsurface_Weight=.05, Subsurface_Scale=.05)
+    # The mirror image of the window: R = 2 (N.I) N - I, bright where it points at the window
+    ni = n.add("VectorMath", out=1, props=dict(operation="DOT_PRODUCT"), i0=geometry.outputs["Normal"], i1=geometry.outputs["Incoming"])
+    mirrored = n.add("VectorMath", props=dict(operation="SUBTRACT"),
+                     i0=n.add("VectorMath", props=dict(operation="SCALE"), i0=geometry.outputs["Normal"], Scale=n.math("MULTIPLY", ni, 2.)), i1=geometry.outputs["Incoming"])
+    at = n.add("VectorMath", out=1, props=dict(operation="DOT_PRODUCT"), i0=mirrored, i1=n.add("VectorMath", props=dict(operation="NORMALIZE"), i0=window.outputs[0]))
+    spark = n.ramp(at, (.976, (0, 0, 0)), (.987, (1, 1, 1)))
+    spark = n.math("MULTIPLY", spark, n.math("ADD", .25, n.math("MULTIPLY", n.math("SUBTRACT", 1., limbus), .75)))
+    glow = n.add("Emission", Color=(1., .97, .90, 1), Strength=n.math("MULTIPLY", spark, 5.))
+    return n.done(n.add("AddShader", i0=surface, i1=glow))
 
 
 # ---------------------------------------------------------------- light and camera
@@ -349,20 +375,26 @@ def camera(azimuth, elevation, centre, height, distance=16.):
     return o
 
 
-def lights(azimuth, power=1.):
-    """Key from the upper left of the picture as in a painter's studio, weak fill, cool rim from behind"""
+def lights(azimuth, power=1., key=(-60., 40.), window=(-30., 28.), contrast=1.):
+    """Key from the upper left of the picture as in a painter's studio, wide enough for the shade to begin softly; weak warm fill, warm rim
+    from behind. `key`: degrees from the camera towards the sitter's left, and up. The eyes mirror a `window` of their own, a little off the
+    key, so that the spark sits beside the pupil whatever the head does."""
     def place(az, el, r):
         a, e = np.radians([azimuth + az, el])
         return np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)]) * r
     at = (0, -.3, .4)
-    area(place(-64, 40, 11), at, 2.6, 1020 * power, (1., .92, .81))
-    area(place(55, 4, 12), at, 8, 85 * power, (1., .80, .62))
+    world = bpy.context.scene.world.node_tree.nodes["Background"]
+    world.inputs[0].default_value, world.inputs[1].default_value = (.72, .66, .60, 1), .22 / contrast
+    area(place(key[0], key[1], 11), at, 4.2, 1060 * power, (1., .92, .81))
+    for material in bpy.data.materials:
+        if "window" in material.node_tree.nodes:
+            for i, q in enumerate(to_blender(place(window[0], window[1], 1.))):
+                material.node_tree.nodes["window"].inputs[i].default_value = float(q)
+    area(place(55, 4, 12), at, 8, 95 * power / contrast, (1., .80, .62))
     area(place(152, 34, 10), at, 3.0, 800 * power, (1., .90, .78))
-    # A small window for the eyes
-    area(place(-16, 16, 10), at, 1.25, 85 * power, (1, 1, 1))
 
 
-def render(path, size=512, samples=64, passes=False, transparent=True):
+def render(path, size=512, samples=64, passes=False, transparent=True, go=True):
     s = bpy.context.scene
     s.render.engine = "CYCLES"
     s.cycles.device = "CPU"
@@ -382,7 +414,8 @@ def render(path, size=512, samples=64, passes=False, transparent=True):
     s.render.image_settings.color_mode = "RGBA"
     s.render.image_settings.color_depth = "16"
     s.render.filepath = path
-    bpy.ops.render.render(write_still=True)
+    if go:
+        bpy.ops.render.render(write_still=True)
 
 
 def medal(centre, height, turn=-68., relief=.16):

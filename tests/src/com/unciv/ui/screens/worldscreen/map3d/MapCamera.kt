@@ -20,8 +20,11 @@ import kotlin.system.exitProcess
  *      quality Full
  *      bare                          (from now on without the panels around the map)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
+ *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
  *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
+ *      film out.gif 6 600 200 500 300 460 0 -1 3.0
+ *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient")
  *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
  */
 object MapCamera {
@@ -35,11 +38,14 @@ object MapCamera {
             }
             exitProcess(0)
         }.apply { isDaemon = true }.start()
+        System.setProperty("unciv.recordOrder", recordOrder.path)
         // The launcher belongs to another module and is internal there
         Class.forName("com.unciv.app.desktop.DesktopLauncher").getMethod("main", Array<String>::class.java).invoke(null, arrayOf<String>())
     }
 
     private var isBare = false
+    /** See Recorder in the desktop launcher */
+    private val recordOrder = File(System.getProperty("java.io.tmpdir"), "map-camera-${ProcessHandle.current().pid()}")
 
     private fun obey(orders: List<String>) {
         while (UncivGame.Companion.isCurrentInitialized().not() || UncivGame.Current.screen !is MainMenuScreen) Thread.sleep(200)
@@ -57,7 +63,7 @@ object MapCamera {
                 }
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
-                    goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat())
+                    goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat(), "marked" in words)
                     ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
                 }
                 "ambient" -> onGlThread { UncivGame.Current.settings.map3dAmbientFps = words[1].toInt() }
@@ -65,6 +71,20 @@ object MapCamera {
                     // A touch wakes the scenery up, and it needs a moment to move
                     for (i in 0 until 12) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(60) }
                     ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                }
+                "film" -> {
+                    goTo(words[8].toInt(), words[9].toInt(), words[10].toFloat())
+                    // The tile we went to blinks for two seconds and keeps its outline until the next update
+                    for (i in 0 until 30) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(80) }
+                    onGlThread { world().mapHolder.tileGroups.values.forEach { it.layerOverlay.hideHighlight() }; world().shouldUpdate = true }
+                    val raw = File(recordOrder.path + ".raw")
+                    // As scripts/ui-sim.sh does: 25 steps a second, every other one is kept
+                    val order = File(recordOrder.path + ".new").apply { writeText("${words[2].toInt() * 25} 2 ${words.subList(3, 7).joinToString(" ")} $raw") }
+                    order.renameTo(recordOrder)
+                    while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(200) }
+                    ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
+                        "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
+                    raw.delete()
                 }
                 "time" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
@@ -92,7 +112,7 @@ object MapCamera {
         return onGlThread { scene.javaClass.getMethod("getStats").invoke(scene).toString() }
     }
 
-    private fun goTo(column: Int, row: Int, zoom: Float) {
+    private fun goTo(column: Int, row: Int, zoom: Float, isMarked: Boolean = false) {
         onGlThread {
             val holder = world().mapHolder
             val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
@@ -109,6 +129,15 @@ object MapCamera {
         Thread.sleep(900)
         onGlThread { Gdx.graphics.requestRendering() }
         if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) actor.isVisible = false; Gdx.graphics.requestRendering() }
+        if (isMarked) {
+            val position = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }.position
+            // Once the blinking is over
+            Thread.sleep(900)
+            onGlThread {
+                world().mapHolder.tileGroups.values.first { it.tileView.position() == position }.layerOverlay.showHighlight(com.badlogic.gdx.graphics.Color.WHITE, 1f)
+                Gdx.graphics.requestRendering()
+            }
+        }
         Thread.sleep(250)
     }
 

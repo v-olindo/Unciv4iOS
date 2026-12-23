@@ -41,6 +41,17 @@ class RoutineAlertsTest {
     }
 
     @Test
+    fun theEndOfAMajorCivIsAPopupOfACityStateAToast() {
+        testGame.addCiv(isPlayer = true)
+        val rival = testGame.addCiv()
+        val cityState = testGame.addCiv(cityStateType = testGame.ruleset.cityStateTypes.keys.first())
+        Assert.assertTrue(rival.isMajorCiv())
+        Assert.assertTrue(cityState.isCityState)
+        Assert.assertFalse(isRoutine(AlertType.Defeated, rival.civID))
+        Assert.assertTrue(isRoutine(AlertType.Defeated, cityState.civID))
+    }
+
+    @Test
     fun researchOnlyBlocksWhenItStartsANewEra() {
         val civ = testGame.addCiv(isPlayer = true)
         val tech = testGame.ruleset.technologies.values.maxBy { it.column!!.columnNumber }

@@ -181,6 +181,56 @@ Screenshots: `screenshots/ipad/`.
 - Arrows on the tab row while there are more tabs to a side (`SidewaysHint`, shared with the new-game screen).
 - Slider values have their own room above the knob.
 
+## Playtest 6 (iPhone)
+
+Screenshots: `screenshots/playtest6/`.
+
+| Finding | Cause and fix |
+|---|---|
+| Options tabs lit without opening, two lit at once | themed tab buttons kept the default hover image, which a drag leaves on; none on phones now (`ThemeStyles.setBackground`) |
+| Tab arrows did nothing and covered names | they are buttons now, in strips of their own, hidden at their end (`SidewaysHint`) |
+| Slider +/- about 13pt, values over the knob | on phones the buttons and the track are 72 units high; the value sits above the knob |
+| Lens chips covered "More" | the lens bar was sized before the action bar was updated |
+| Tutorial button unlabelled and off its row | a labelled chip on the chip row |
+| "1 turns to ..." | singular strings |
+| Gold amount blank after "+5" | the themed cursor was wide enough to cover a single digit, and sat in front of it. The value was right: "+5" stops at their maximum |
+
+Measured touch areas (portrait / landscape): slider +/- 47x47 / 51x51pt, tab arrows 47x64 / 51x69pt.
+
+Not changed: notification icons can cover a city banner near the right edge. Banners belong to the map and move
+with it, so panning clears them.
+
+## Playtest 7 (modern-era war)
+
+Screenshots: `screenshots/playtest7/`.
+
+| Finding | Fix |
+|---|---|
+| City capture: Raze below the fold | phones lay the choices out side by side (landscape) or compactly (portrait), all visible |
+| Tutorial cards over controls, returning | cards of other screens wait for the map; a shown card counts as seen |
+| Policy panel over a column | phones show whole columns beside the panel, with arrows that page them |
+| Black icons on dark discs | unit icons in the notification column are white; "Choose a promotion" gets a light disc (its art is black) |
+| Espionage: bare table, 33pt arrows | themed panels and headings, 44pt Move, arrow and coup buttons |
+| "the the production" | fixed in the key, the template and every translation file |
+| `ui-sim.sh stop` killed every sim | each sim's app is tagged `-Dunciv.simId`; state and display per `UI_SIM_DISPLAY` |
+
+## Toast time-out under on-demand rendering
+
+The alert toast ("We have encountered ...") was timed by a Scene2D action. `Stage.act()` counts at most 1/30 s per
+drawn frame, so on a slow device it stayed as long as it took to draw the frames. It is now timed by the clock, with
+a `Timer` that requests the frame where it is due. Sim timings for a 4 s toast (plus 0.4 s fade), no input:
+
+| Case | Before | After |
+|---|---|---|
+| 2D | 4.4 s, 795 frames | 4.4 s, 64 frames |
+| 3D, ambient 15 fps | 4.4 s, 191 frames | not re-timed |
+| 3D, idle | 4.4 s, 192 frames | 4.5 s, 16 frames |
+| 2D at about 3 fps | 41 s, 134 frames | 5.0 s, 3 frames |
+| 3D at about 3 fps | 44 s, 134 frames | 5.0 s, 12 frames |
+| 3D idle at about 3 fps | not timed | 5.0 s, 3 frames |
+
+"About 3 fps" is a temporary 300 ms sleep per frame.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

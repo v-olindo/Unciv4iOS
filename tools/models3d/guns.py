@@ -1,4 +1,5 @@
 """Firearms, uniforms and field guns. Same conventions as kit.py. Guns are held along +z with the grip in the right hand."""
+import geometry
 from math import cos, pi, sin
 import armour
 import kit
@@ -30,7 +31,7 @@ def musket(f, bayonet=True, length=0.86, wood=WOOD, smoke=True):
     _flash(f, at, length, 1.0, smoke)
 
 
-def rifle(f, wood=(0.44, 0.28, 0.16), bayonet=False, magazine=False, length=0.74):
+def rifle(f, wood=(0.44, 0.28, 0.16), bayonet=False, magazine=False, length=0.74, kind=''):
     """Bolt-action"""
     musket_at = _level()
     f.hold('foreR', tube((0, 0.012, -0.06), (0, 0.014, length), 0.016, 0.013, 6), GUNMETAL, at=musket_at)
@@ -60,6 +61,10 @@ def long_coat(f, color=WHITE, team=NATION1, facing=WHITE, facing_team=NATION2, l
     if crossbelts:
         for s in (-1, 1): f.put('torso', moved(box((0, 0, 0), 0.034, 0.46, 0.020), multiply(translation((0, 1.24, 0.163)), rotation(0, 0, s * 27))), crossbelts)
         f.put('hips', box((-0.17, 0.90, -0.12), 0.14, 0.11, 0.06), (0.16, 0.13, 0.12))
+
+
+def boots(f, color, high=0.52, cuff=None, loose=0.012):
+    for side, s in (('R', -1), ('L', 1)): f.put('shin' + side, tube((s * 0.11, high, 0), (s * 0.11, 0.06, -0.01), 0.080, 0.062, 6, caps=False), color)
 
 
 def tricorn(f, color=(0.15, 0.13, 0.13), trim=WHITE, team=NATION2):
@@ -127,7 +132,7 @@ def cannon(f, metal=BRONZE, wood=(0.50, 0.34, 0.20), radius=0.42):
     f.put('axleB', tube((-0.03, 0.20, -0.44), (0.03, 0.20, -0.44), 0.02, 0.02, 3), IRON)
     for s in (-1, 1):
         rows = [[(s * 0.115 + dx, y0, z), (s * 0.115 + dx, y1, z)] for dx in (0,) for y0, y1, z in ((0.44, 0.66, 0.62), (0.40, 0.68, 0.34), (0.24, 0.44, -0.20), (0.06, 0.20, -0.72))]
-        for dx in (-0.032, 0.032): f.put('frame', skin([[(x + dx, y, z) for x, y, z in row] for row in rows], close=False, caps=False), WHITE if dx * s > 0 else wood, NATION1 if dx * s > 0 else PLAIN)
+        for dx in (-0.032, 0.032): f.put('frame', geometry.outward(skin([[(x + dx, y, z) for x, y, z in row] for row in rows], close=False, caps=False), (s * 0.115, 0.4, 0)), WHITE if dx * s > 0 else wood, NATION1 if dx * s > 0 else PLAIN)
         f.put('frame', skin([[(x - 0.032, y, z), (x + 0.032, y, z)] for (x, y, z) in (row[1] for row in rows)], close=False, caps=False), wood)
     f.put('frame', box((0, 0.13, -0.66), 0.26, 0.10, 0.12), wood)
     tilt = lambda solid: moved(solid, multiply(translation((0, 0.68, 0.40)), rotation(-7, 0, 0)))
@@ -256,8 +261,8 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
     f.put('frame', lay(tube((0, -0.085, -0.16), (0, -0.085, length * 0.62), 0.045, 0.045, 6)), scale(color, 0.75))
     if shield:
         for s in (-1, 1):
-            f.put('frame', skin([[(s * 0.09, 0.42, 0.58), (s * 0.40, 0.40, 0.52)], [(s * 0.09, 0.98, 0.50), (s * 0.38, 0.94, 0.44)]], close=False, caps=False), color)
-            f.put('frame', skin([[(s * 0.13, 0.64, 0.560), (s * 0.34, 0.63, 0.525)], [(s * 0.13, 0.78, 0.540), (s * 0.34, 0.77, 0.505)]], close=False, caps=False), WHITE, NATION1)
+            f.put('frame', geometry.outward(skin([[(s * 0.09, 0.42, 0.58), (s * 0.40, 0.40, 0.52)], [(s * 0.09, 0.98, 0.50), (s * 0.38, 0.94, 0.44)]], close=False, caps=False), (0, 0.6, -9)), color)
+            f.put('frame', geometry.outward(skin([[(s * 0.13, 0.64, 0.560), (s * 0.34, 0.63, 0.525)], [(s * 0.13, 0.78, 0.540), (s * 0.34, 0.77, 0.505)]], close=False, caps=False), (0, 0.6, -9)), WHITE, NATION1)
     up = tuple(sum(v) for v in zip((0, 0.66, 0.40), (0, 0.03 + sin(-tilt * pi / 180) * length, cos(tilt * pi / 180) * length)))
     muzzle_flash(f, up, 1.0, toward=(0, sin(-tilt * pi / 180), cos(tilt * pi / 180)))
     for i in range(3): f.put('frame', tube((0.34 + 0.08 * i, 0.0, -0.32), (0.34 + 0.08 * i, 0.22, -0.32), 0.034, 0.030, 6), BRONZE)
@@ -265,7 +270,7 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
 
 # --- 20th century infantry
 
-def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None):
+def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None, anklets=None, leggings=None, load=''):
     """Drab uniform; the nation shows in broad armbands and the blanket roll on the pack"""
     tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or color, collar_team=PLAIN, length=length, buttons=False, pack=False)
     for side, s in (('R', -1), ('L', 1)):
@@ -276,6 +281,28 @@ def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42)
         f.put('torso', box((0, 1.26, -0.215), 0.27, 0.27, 0.13), scale(webbing, 0.85))
         f.put('torso', tube((-0.19, 1.43, -0.215), (0.19, 1.43, -0.215), 0.062, 0.062, 7), WHITE, NATION1)
         f.put('hips', ball((-0.16, 0.92, -0.13), 0.060, 0.070, 0.045, 6, 3), webbing)
+
+
+def rimless_helmet(f, color):
+    f.put('head', ball((0, 1.712, -0.002), 0.124, 0.116, 0.130, 9, 4), color)
+    _helmet_band(f, 1.676, 0.125)
+
+
+def cloth_cover(f): pass
+
+
+def fringed_epaulettes(f, color):
+    for side, s in (('R', -1), ('L', 1)): f.put('arm' + side, tube((s * 0.215, 1.475, 0), (s * 0.255, 1.455, 0), 0.080, 0.092, 7), color)
+
+
+def lion_mane(f, color=(0.80, 0.56, 0.24)):
+    for i in range(9):
+        a = pi * (i - 4) / 7
+        x, z = sin(a) * 0.115, -cos(a) * 0.110
+        f.put('head', tube((x * 0.9, 1.745, -z * 0.55 - 0.03), (x * 1.75, 1.865 - 0.05 * abs(a), -z * 0.55 - 0.05), 0.052, 0.010, 5), color)
+
+
+def harness(f): pass  # drawn with the coat's shape, see real_modern.py
 
 
 def _helmet_band(f, y=1.690, r=0.126, team=NATION2): f.put('head', tube((0, y, 0.0), (0, y + 0.026, -0.002), r, r * 0.985, 9, 1.06, caps=False), WHITE, team)
@@ -397,4 +424,4 @@ def anti_tank_gun(f, color=(0.40, 0.43, 0.34)):
     howitzer(f, color, length=1.05, radius=0.27, shield=False, bore=0.040, tilt=-3)
     f.put('barrel', tube((0, 0.735, 1.42), (0, 0.742, 1.56), 0.075, 0.075, 8), scale(color, 0.7))
     f.put('frame', skin([[(-0.56, 0.24, 0.66), (0.56, 0.24, 0.66)], [(-0.50, 0.90, 0.40), (0.50, 0.90, 0.40)]], close=False, caps=False), color)
-    for s in (-1, 1): f.put('frame', skin([[(s * 0.20, 0.46, 0.59), (s * 0.44, 0.46, 0.59)], [(s * 0.20, 0.70, 0.495), (s * 0.44, 0.70, 0.495)]], close=False, caps=False), WHITE, NATION1)
+    for s in (-1, 1): f.put('frame', geometry.outward(skin([[(s * 0.20, 0.46, 0.59), (s * 0.44, 0.46, 0.59)], [(s * 0.20, 0.70, 0.495), (s * 0.44, 0.70, 0.495)]], close=False, caps=False), (0, 0.6, -9)), WHITE, NATION1)
