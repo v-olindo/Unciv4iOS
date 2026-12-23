@@ -23,22 +23,24 @@ ORANGE, SILVER = (0.96, 0.42, 0.10), (0.88, 0.90, 0.92)
 def _hair(face): return BROWN if face == '' else BLACK
 
 
-def _dress(f, face, shirt, shirt_team, vest, vest_team, trousers, boots, low=0.10, bands=()):
+def _dress(f, face, shirt, shirt_team, vest, vest_team, trousers, boots, low=0.10, cut='WORK', seed=1):
     """Shirt sleeves under a sleeveless front; trousers over the boots"""
     kit.body(f, SKIN[face], shirt, shoes=boots, covered=True)
     if not geometry.LEVEL:
         guns.tunic_uniform(f, vest, vest_team, trousers=trousers, boots=boots, collar=shirt, collar_team=shirt_team, length=0.06, buttons=False, pack=False)
         return
+    import civil_cloth
     import real_cloth
     from real_dress import _material
+    cut = getattr(civil_cloth, cut)
     f.dressed = f.armoured = True
-    f.shell = real_cloth.SMOOTH
-    real_cloth.trousers(f, trousers, low=low, loose=0.019)
+    f.shell, f.belt_out = civil_cloth.smooth(cut), 0.008
+    civil_cloth.trousers(f, trousers, cut, seed, low=low)
     real_cloth.soles(f)
     front = scale(vest, 0.92) if vest is kit.WHITE else vest
     back = scale(shirt, 0.92) if shirt is kit.WHITE else shirt
-    real_cloth.coat(f, front, vest_team, _material(vest), 'waistcoat', dip=0.085)
-    real_cloth.sleeves(f, back, shirt_team, _material(shirt), wide=0.066)
+    civil_cloth.coat(f, front, vest_team, _material(vest), cut, seed, dip=0.085)
+    civil_cloth.sleeves(f, back, shirt_team, _material(shirt), cut, seed)
     real_cloth.collar(f, back, shirt_team)
     real_cloth.placket(f, front, vest_team, 5, scale(front, 0.5))
 
@@ -114,12 +116,13 @@ def worker_industrial(face):
 
 def worker_modern(face):
     f = Figure(HUMANOID)
-    _dress(f, face, (0.32, 0.40, 0.52), PLAIN, ORANGE, PLAIN, (0.24, 0.29, 0.40), Leather((0.56, 0.38, 0.20)))
+    _dress(f, face, (0.32, 0.40, 0.52), PLAIN, ORANGE, PLAIN, (0.24, 0.29, 0.40), Leather((0.56, 0.38, 0.20)), seed=14)
     if geometry.LEVEL:
         from real_medieval import _onto_front
-        from real import _round_trunk, _strap
-        for y in (1.115, 1.255): f.put('torso', _strap([_round_trunk(y, 0.040, 2 * pi * i / 28) for i in range(29)], 0.040, (0, y, 0)), SILVER)
-        for s in (-1, 1): f.put('torso', _strap([_onto_front(f.shell, s * 0.098, 1.265 + 0.19 * k / 6, 0.007) for k in range(7)], 0.034, (0, 1.30, 0)), SILVER)
+        from civil_cloth import around
+        from real import _strap
+        for y in (1.115, 1.255): f.put('torso', _strap(around(f.shell, y), 0.040, (0, y, 0)), SILVER)
+        for s in (-1, 1): f.put('torso', _strap([_onto_front(f.shell, s * 0.098, 1.265 + 0.19 * k / 6, 0.004) for k in range(7)], 0.034, (0, 1.30, 0)), SILVER)
     else:
         for y in (1.10, 1.24): f.put('torso', tube((0, y, 0), (0, y + 0.04, 0), 0.196, 0.198, 9, 0.80, caps=False), SILVER)
     kit.belt(f, Leather((0.62, 0.45, 0.24)))
@@ -133,8 +136,8 @@ def worker_modern(face):
 def settler_industrial(face):
     f = Figure(HUMANOID)
     coat = (0.34, 0.27, 0.22)
-    kit.body(f, SKIN[face], coat, shoes=kit.BLACK, covered=True)
-    guns.tunic_uniform(f, coat, PLAIN, trousers=(0.26, 0.25, 0.27), boots=kit.BLACK, belt=None, collar=scale(coat, 0.8), collar_team=PLAIN, length=0.42, buttons=False, pack=False)
+    from later_people import _jacket
+    _jacket(f, face, coat, (0.26, 0.25, 0.27), length=0.42, shirt=scale(coat, 0.8), open_=False, shoes=kit.BLACK, seed=15)
     kit.neck_cloth(f, NATION1)
     kit.cropped_hair(f, _hair(face))
     if face == '': kit.beard(f, BROWN)

@@ -181,6 +181,11 @@ class WorldMapHolder(
         // ActivationListener-like listener to allow us to create only one listener for the entire worldmapholder instead of one per tile
         val listener = object : UncivActorGestureListener() {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
+                // Meant for the replay, not for whatever happens to be under the finger
+                if (map3d?.skipReplay() == true) {
+                    worldScreen.shouldUpdate = true
+                    return
+                }
                 val target = findTarget(x, y) ?: return
                 if (target.isCityButton) { // the city button can be below the tilegroup, since it moves down when first clicked
                     onTileClicked(target.tileView, fromCityButton = true)

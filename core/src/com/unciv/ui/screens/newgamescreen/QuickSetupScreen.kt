@@ -17,6 +17,7 @@ import com.unciv.logic.civilization.PlayerType
 import com.unciv.logic.map.MapGeneratedMainType
 import com.unciv.logic.map.MapSize
 import com.unciv.logic.map.MapType
+import com.unciv.logic.map.SuggestedCounts
 import com.unciv.models.metadata.GameSetupInfo
 import com.unciv.models.metadata.Player
 import com.unciv.models.ruleset.Ruleset
@@ -199,22 +200,44 @@ class QuickSetupScreen private constructor(
         val rows = Table()
         rows.defaults().pad(4f)
         val mapParameters = setup.mapParameters
-        val opponents = parameters.players.size - 1
 
         addChoice(rows, "Map Type", MapType.allValues, { mapParameters.type }) {
             mapParameters.name = ""
             mapParameters.type = it
         }
-        addChoice(rows, "World Size", MapSize.Predefined.entries.map { it.name }, { mapParameters.mapSize.name }) {
-            mapParameters.mapSize = MapSize(MapSize.Predefined.safeValueOf(it))
+        var showCounts = {}
+        /** As many civilizations and city-states as size and density ask for */
+        fun fill() {
+            val size = MapSize.Predefined.entries.firstOrNull { it.name == mapParameters.mapSize.name } ?: return
+            SuggestedCounts.apply(parameters, size, ruleset, game.settings.crowdedWorld)
+            showCounts()
         }
+        val density = Choice(SuggestedCounts.densities, {
+            if (game.settings.crowdedWorld) SuggestedCounts.crowdedDensity else SuggestedCounts.standardDensity
+        }) {
+            val isCrowded = it == SuggestedCounts.crowdedDensity
+            if (isCrowded != game.settings.crowdedWorld) {
+                game.settings.crowdedWorld = isCrowded
+                game.settings.save()
+                fill()
+            }
+        }
+        // Held sideways there is room beside the sizes, and none for another row
+        val isUpright = isNarrowerThan4to3()
+        addChoice(rows, "World Size", MapSize.Predefined.entries.map { it.name }, { mapParameters.mapSize.name },
+            beside = density.takeIf { !isUpright }) {
+            val isNewSize = it != mapParameters.mapSize.name
+            mapParameters.mapSize = MapSize(MapSize.Predefined.safeValueOf(it))
+            if (isNewSize) fill()
+        }
+        if (isUpright) addChoice(rows, "World density", density.values, density.chosen, choose = density.choose)
         addChoice(rows, "Difficulty", ruleset.difficulties.keys.toList(), { parameters.difficulty }) {
             parameters.difficulty = it
         }
         addChoice(rows, "Game Speed", ruleset.speeds.keys.toList(), { parameters.speed }) {
             parameters.speed = it
         }
-        addOpponents(rows, opponents)
+        showCounts = addOpponents(rows)
 
         val scroll = ScrollPane(rows)
         scroll.setOverscroll(false, false)
@@ -241,24 +264,19 @@ class QuickSetupScreen private constructor(
         describeSelection()
     }
 
-    /** A titled row of buttons, one of them chosen. Long rows scroll sideways. */
-    private fun addChoice(table: Table, title: String, values: List<String>, chosen: () -> String, choose: (String) -> Unit) {
+    private class Choice(val values: List<String>, val chosen: () -> String, val choose: (String) -> Unit)
+
+    /** A titled row of buttons, one of them chosen. Long rows scroll sideways.
+     *  @param beside A second, related choice on the same row */
+    private fun addChoice(table: Table, title: String, values: List<String>, chosen: () -> String,
+                          beside: Choice? = null, choose: (String) -> Unit) {
         val buttons = Table()
         buttons.left().defaults().pad(3f).minSize(buttonHeight)
-        val all = LinkedHashMap<String, TextButton>()
-        fun update() {
-            for ((value, button) in all) setChosen(button, value == chosen())
+        val all = addButtons(buttons, Choice(values, chosen, choose))
+        if (beside != null) {
+            buttons.add().minWidth(30f)
+            addButtons(buttons, beside)
         }
-        for (value in values) {
-            val button = value.toTextButton(hideIcons = true)
-            button.onClick {
-                choose(value)
-                update()
-            }
-            all[value] = button
-            buttons.add(button)
-        }
-        update()
 
         val scroll = ScrollPane(buttons)
         scroll.setOverscroll(false, false)
@@ -268,6 +286,24 @@ class QuickSetupScreen private constructor(
         scroll.validate()
         all[chosen()]?.let { scroll.scrollTo(it.x, it.y, it.width, it.height, true, false) }
         scroll.updateVisualScroll()
+    }
+
+    private fun addButtons(buttons: Table, choice: Choice): Map<String, TextButton> {
+        val all = LinkedHashMap<String, TextButton>()
+        fun update() {
+            for ((value, button) in all) setChosen(button, value == choice.chosen())
+        }
+        for (value in choice.values) {
+            val button = value.toTextButton(hideIcons = true)
+            button.onClick {
+                choice.choose(value)
+                update()
+            }
+            all[value] = button
+            buttons.add(button)
+        }
+        update()
+        return all
     }
 
     private fun addRow(table: Table, title: String, content: com.badlogic.gdx.scenes.scene2d.Actor) {
@@ -283,11 +319,13 @@ class QuickSetupScreen private constructor(
         }
     }
 
-    private fun addOpponents(table: Table, start: Int) {
+    /** @return Call when the players or city-states were changed from elsewhere */
+    private fun addOpponents(table: Table): () -> Unit {
         val maximum = ruleset.nations.values.count {
             it.isMajorCiv && !it.hasUnique(UniqueType.WillNotBeChosenForNewGames)
         } - 1
-        val count = start.toString().toLabel(fontSize = 30, alignment = Align.center)
+        val count = (parameters.players.size - 1).tr().toLabel(fontSize = 30, alignment = Align.center)
+        val cityStates = "[${parameters.numberOfCityStates}] city-states".toLabel()
         fun change(by: Int) {
             val wanted = (parameters.players.size - 1 + by).coerceIn(1, maximum)
             while (parameters.players.size - 1 > wanted)
@@ -304,9 +342,14 @@ class QuickSetupScreen private constructor(
             button.onClick { change(by) }
             row.add(button)
         }
+        row.add(cityStates).padLeft(16f)
         val wrapper = Table()
         wrapper.add(row).expandX().left()
         addRow(table, "Opponents", wrapper)
+        return {
+            count.setText((parameters.players.size - 1).tr())
+            cityStates.setText("[${parameters.numberOfCityStates}] city-states".tr())
+        }
     }
 
     private fun setChosen(button: TextButton, isChosen: Boolean) {

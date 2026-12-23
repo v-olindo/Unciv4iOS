@@ -38,6 +38,7 @@ class VictoryScreenCharts(
     }
 
     private var lineChart = LineChart(viewingCiv)
+    private val isPortrait = worldScreen.stage.height > worldScreen.stage.width
 
     /** if it is negative - no zoom, if positive - zoom at turn X */
     private var zoomAtX : IntRange? = null
@@ -49,13 +50,28 @@ class VictoryScreenCharts(
         controlsColumn.add(rankingTypeSelect).right().row()
         controlsColumn.add(civButtonsScroll).fillY()
         defaults().fill().pad(20f)
-        add(controlsColumn)
         updateControls()
-        add(lineChart).growX().expandY().top().padLeft(0f)
+        if (isPortrait) {
+            // Beside each other the chart would be a sliver: the chart goes on top, the list below
+            defaults().pad(8f)
+            // Of the screen: the page itself has no height of its own before it is shown
+            add(lineChart).growX().height(worldScreen.stage.height * 0.45f)
+            row()
+            add(controlsColumn).growY()
+        } else {
+            add(controlsColumn)
+            add(lineChart).growX().expandY().top().padLeft(0f)
+        }
 
-        val onChartClick = OnClickListener(function = { _ , x, _ ->
-            zoomAtX = if (zoomAtX == null) lineChart.getTurnAt(x) else null
-            updateChart()
+        val onChartClick = OnClickListener(function = { _ , x, y ->
+            val tapped = lineChart.getCivAt(x, y)
+            if (tapped != null) {
+                selectedCiv = tapped
+                update()
+            } else {
+                zoomAtX = if (zoomAtX == null) lineChart.getTurnAt(x) else null
+                updateChart()
+            }
         })
         lineChart.addListener(onChartClick)
 
@@ -133,8 +149,10 @@ class VictoryScreenCharts(
 
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
         pager.setScrollDisabled(true)
-        controlsColumn.height = parent.height
-        lineChart.height = parent.height
+        if (!isPortrait) {
+            controlsColumn.height = parent.height
+            lineChart.height = parent.height
+        }
         update()
         civButtonsTable.invalidateHierarchy()
     }

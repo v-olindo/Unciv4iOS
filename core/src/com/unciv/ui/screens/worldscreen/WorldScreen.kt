@@ -855,7 +855,7 @@ class WorldScreen(
         for (button in buttons) {
             val corner = button.localToStageCoordinates(Vector2())
             area.set(corner.x, corner.y, button.width, button.height)
-            button.color.a = if (banners.any { it.overlaps(area) }) 0.45f else 1f
+            button.color.a = overBannerAlpha(area, banners)
         }
     }
 
@@ -916,7 +916,9 @@ class WorldScreen(
         if (!canChangeState || UncivGame.Current.lastUnitSelectionTurn == turn) return
         UncivGame.Current.lastUnitSelectionTurn = turn
         if (isTouch && gameInfo.turns > 0) TurnRibbon.show(this)
-        if (viewingCiv.units.getDueUnits().any()) switchToNextUnit(resetDue = false)
+        if (!viewingCiv.units.getDueUnits().any()) return
+        // In 3D the others' fights are played back first, where the camera is now
+        if (mapHolder.map3d != null) cycleUnitWhenSeen() else switchToNextUnit(resetDue = false)
     }
 
     /** Highest free y coordinate for a toast: below the top bar, the tutorial banner and, on touch, the chip row */
@@ -1425,21 +1427,24 @@ class WorldScreen(
 
     private var isUnitCyclePending = false
     private var unitBeforeCycle: Int? = null
+    private var cityBeforeCycle: String? = null
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
      *  great person did, and that was closed. Else the camera would be gone before it is seen. */
     internal fun cycleUnitWhenSeen() {
         isUnitCyclePending = true
         unitBeforeCycle = bottomUnitTable.selectedUnit?.id
+        cityBeforeCycle = bottomUnitTable.selectedCity?.name
         shouldUpdate = true
     }
 
     private fun cycleUnitIfPending() {
-        if (!isUnitCyclePending || hasOpenPopups() || mapHolder.map3d?.isShowingFight == true) return
+        if (!isUnitCyclePending || hasOpenPopups() || mapHolder.map3d?.isReplaying == true) return
         isUnitCyclePending = false
         // Unless the player has already gone on to something else
         val selected = bottomUnitTable.selectedUnit
-        if (bottomUnitTable.selectedCity == null && (selected == null || selected.id == unitBeforeCycle))
+        // A city may well have been selected from the start, as the capital is when a turn begins
+        if (bottomUnitTable.selectedCity?.name == cityBeforeCycle && (selected == null || selected.id == unitBeforeCycle))
             switchToNextUnit()
     }
 
@@ -1566,6 +1571,8 @@ class WorldScreen(
         }
 
         super.render(delta)
+        // Nothing else asks for an update when a replay ends
+        if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
     }
 
 

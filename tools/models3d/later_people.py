@@ -19,31 +19,42 @@ LINEN, INK, SHOES = (0.94, 0.93, 0.90), (0.15, 0.15, 0.18), Leather((0.12, 0.10,
 GREY_HAIR = (0.66, 0.64, 0.61)
 
 
-def _jacket(f, face, color, trousers, length=0.16, shirt=LINEN, tie=NATION1, open_=True, shoes=SHOES):
+def _jacket(f, face, color, trousers, length=0.16, shirt=LINEN, tie=NATION1, open_=True, shoes=SHOES, loose=False, buttons=2, seed=1):
     """A coat over a shirt and tie, trousers over the shoes. [length]: of the skirts below the belt."""
     kit.body(f, SKIN[face], color, shoes=shoes, covered=True)
     if not geometry.LEVEL:
         guns.tunic_uniform(f, color, PLAIN, trousers=trousers, boots=shoes, belt=None, collar=shirt, collar_team=PLAIN, length=length, buttons=False, pack=False)
         f.put('torso', box((0, 1.34, 0.158), 0.040, 0.26, 0.022), kit.WHITE, tie)
         return
+    import civil_cloth
     import real_cloth
     from real import _skirt_mesh, sheet
     from real_dress import _material
     from real_medieval import _onto_front
     f.dressed = f.armoured = True
-    f.shell = shell = real_cloth.SMOOTH
-    real_cloth.trousers(f, trousers, low=0.10, loose=0.019)
+    cut = civil_cloth.LOOSE if loose else civil_cloth.TAILORED
+    f.shell = shell = civil_cloth.smooth(cut)
+    civil_cloth.trousers(f, trousers, civil_cloth.TAILORED, seed, low=0.10)
     real_cloth.soles(f)
-    real_cloth.coat(f, color, PLAIN, _material(color), 'jacket')
-    real_cloth.sleeves(f, color, PLAIN, _material(color), wide=0.064)
-    _skirt_mesh(f, color, PLAIN, 1.050, length, 0.186, 0.194 + 0.10 * length, 7, 0.035, 420, 0.82)
+    civil_cloth.coat(f, color, PLAIN, _material(color), cut, seed, skirt=True)
+    civil_cloth.sleeves(f, color, PLAIN, _material(color), cut, seed)
+    _skirt_mesh(f, color, PLAIN, 1.040, length - 0.010, 0.186, 0.190 + 0.12 * length, 4 + seed % 4, 0.030 if loose else 0.016, 420, 0.82)
     real_cloth.collar(f, shirt)
     if open_:
         def strip(rows, paint, team, lift): f.put('torso', sheet([[_onto_front(shell, x, y, lift) for x in xs] for y, xs in rows], 0.004, (0, 1.25, 0)), paint, team)
         strip([(y, (-w, -w / 2, 0.0, w / 2, w)) for y, w in ((1.460, 0.056), (1.40, 0.048), (1.33, 0.036), (1.26, 0.022), (1.20, 0.006))], shirt, PLAIN, 0.003)
         strip([(y, (-w, 0.0, w)) for y, w in ((1.455, 0.018), (1.425, 0.013), (1.34, 0.020), (1.27, 0.024), (1.225, 0.004))], kit.WHITE, tie, 0.015)
         for s in (-1, 1): strip([(y, (s * a, s * (a + b) / 2, s * b)) for y, a, b in ((1.468, 0.054, 0.080), (1.41, 0.049, 0.096), (1.36, 0.042, 0.086), (1.28, 0.026, 0.050), (1.195, 0.004, 0.014))], scale(color, 0.84), PLAIN, 0.008)
-    for i in range(2): f.put('torso', ball(_onto_front(shell, 0.012, 1.165 - 0.075 * i, 0.008), 0.009, 0.009, 0.006, 6, 3), scale(color, 0.5))
+    for i in range(buttons):
+        y = 1.165 - 0.075 * i if buttons == 2 else 1.43 - 0.055 * i
+        f.put('torso', ball(_onto_front(shell, 0.012 if buttons == 2 else 0.0, y, 0.008), 0.009, 0.009, 0.006, 6, 3), scale(color, 0.5) if buttons == 2 else scale(color, 1.9))
+
+
+def _tie(f, team):
+    if not geometry.LEVEL: return f.put('torso', box((0, 1.33, 0.170), 0.036, 0.24, 0.020), kit.WHITE, team)
+    from real import sheet
+    from real_medieval import _onto_front
+    f.put('torso', sheet([[_onto_front(f.shell, x, y, 0.017) for x in (-w, 0.0, w)] for y, w in ((1.455, 0.018), (1.425, 0.013), (1.34, 0.020), (1.24, 0.026), (1.175, 0.027), (1.145, 0.004))], 0.004, (0, 1.25, 0)), kit.WHITE, team)
 
 
 def _glasses(f):
@@ -100,7 +111,7 @@ def _older(f, face):
 def artist_industrial(face):
     """In a smock over his trousers"""
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.62, 0.66, 0.74), (0.30, 0.27, 0.25), length=0.30, open_=False)
+    _jacket(f, face, (0.62, 0.66, 0.74), (0.30, 0.27, 0.25), length=0.30, open_=False, loose=True, seed=2)
     kit.neck_cloth(f, NATION1)
     kit.cropped_hair(f, _hair(face))
     if face == '': kit.beard(f, BROWN)
@@ -112,7 +123,7 @@ def artist_industrial(face):
 def artist_modern(face):
     """Dark pullover, dungarees with splashes of paint"""
     f = Figure(HUMANOID)
-    _dress(f, face, INK, PLAIN, (0.32, 0.42, 0.58), PLAIN, (0.32, 0.42, 0.58), Leather((0.50, 0.33, 0.19)))
+    _dress(f, face, INK, PLAIN, (0.32, 0.42, 0.58), PLAIN, (0.32, 0.42, 0.58), Leather((0.50, 0.33, 0.19)), cut='LOOSE', seed=3)
     for i, (x, y, z, c) in enumerate(((-0.07, 1.30, 0.190, (0.90, 0.25, 0.18)), (0.06, 1.22, 0.190, (0.95, 0.80, 0.22)), (0.02, 1.36, 0.186, (0.92, 0.92, 0.90)), (-0.03, 1.15, 0.186, (0.25, 0.66, 0.42)))):
         f.put('torso', ball((x, y, z), 0.018, 0.022, 0.008, 7, 3), c)
     kit.cropped_hair(f, _hair(face))
@@ -124,7 +135,7 @@ def artist_modern(face):
 
 def scientist_industrial(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.24, 0.22, 0.24), (0.38, 0.36, 0.34), length=0.44)
+    _jacket(f, face, (0.24, 0.22, 0.24), (0.38, 0.36, 0.34), length=0.44, seed=4)
     _older(f, face)
     if face == '': kit.beard(f, GREY_HAIR)
     _glasses(f)
@@ -136,7 +147,7 @@ def scientist_industrial(face):
 
 def scientist_modern(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.90, 0.91, 0.92), (0.26, 0.28, 0.34), length=0.46)
+    _jacket(f, face, (0.90, 0.91, 0.92), (0.26, 0.28, 0.34), length=0.46, seed=5)
     _older(f, face)
     _glasses(f)
     _flask(f)
@@ -146,7 +157,7 @@ def scientist_modern(face):
 
 def merchant_industrial(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.30, 0.20, 0.16), (0.52, 0.48, 0.42), length=0.42)
+    _jacket(f, face, (0.30, 0.20, 0.16), (0.52, 0.48, 0.42), length=0.42, seed=6)
     _older(f, face)
     if face == '-SouthAsia': armour.turban(f, kit.WHITE, NATION1)
     elif face == '-NearEast': guns.fez(f)
@@ -158,7 +169,7 @@ def merchant_industrial(face):
 
 def merchant_modern(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.20, 0.23, 0.32), (0.20, 0.23, 0.32))
+    _jacket(f, face, (0.20, 0.23, 0.32), (0.20, 0.23, 0.32), seed=7)
     kit.cropped_hair(f, _hair(face))
     _suitcase(f)
     # A telephone
@@ -172,7 +183,7 @@ def merchant_modern(face):
 
 def engineer_industrial(face):
     f = Figure(HUMANOID)
-    _dress(f, face, LINEN, PLAIN, (0.34, 0.29, 0.25), PLAIN, (0.27, 0.26, 0.28), SHOES)
+    _dress(f, face, LINEN, PLAIN, (0.34, 0.29, 0.25), PLAIN, (0.27, 0.26, 0.28), SHOES, seed=8)
     kit.neck_cloth(f, NATION1)
     _older(f, face)
     if face == '': kit.beard(f, GREY_HAIR)
@@ -185,7 +196,7 @@ def engineer_industrial(face):
 
 def engineer_modern(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.46, 0.43, 0.38), (0.26, 0.27, 0.31))
+    _jacket(f, face, (0.46, 0.43, 0.38), (0.26, 0.27, 0.31), seed=9)
     kit.cropped_hair(f, _hair(face))
     _hard_hat(f)
     _glasses(f)
@@ -198,7 +209,7 @@ def engineer_modern(face):
 
 def missionary_industrial(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, INK, INK, length=0.62, open_=False)
+    _jacket(f, face, INK, INK, length=0.80, open_=False, buttons=8, seed=10)
     kit.cropped_hair(f, _hair(face))
     if face == '-SouthAsia': armour.turban(f, LINEN, PLAIN)
     else: _broad_hat(f)
@@ -210,19 +221,24 @@ def missionary_industrial(face):
 
 def missionary_modern(face):
     f = Figure(HUMANOID)
-    _dress(f, face, LINEN, PLAIN, LINEN, PLAIN, (0.20, 0.21, 0.26), SHOES)
-    f.put('torso', box((0, 1.33, 0.196), 0.036, 0.24, 0.010), kit.WHITE, NATION1)
+    _dress(f, face, LINEN, PLAIN, LINEN, PLAIN, (0.20, 0.21, 0.26), SHOES, cut='LOOSE', seed=11)
+    _tie(f, NATION1)
     kit.cropped_hair(f, _hair(face))
     f.put('torso', box((0, 1.27, -0.235), 0.28, 0.36, 0.14), (0.24, 0.30, 0.40))
     f.put('torso', box((0, 1.20, -0.315), 0.20, 0.17, 0.05), (0.19, 0.24, 0.33))
-    for s in (-1, 1): f.put('torso', tube((s * 0.105, 1.500, -0.05), (s * 0.125, 1.20, 0.150), 0.017, 0.017, 6), (0.19, 0.24, 0.33))
+    if geometry.LEVEL:
+        from real import _strap
+        from real_medieval import _onto_front
+        for s in (-1, 1): f.put('torso', _strap([(s * 0.110, 1.500, -0.060), (s * 0.110, 1.508, 0.010)] + [_onto_front(f.shell, s * (0.110 + 0.0008 * k * k), 1.465 - 0.035 * k, 0.005) for k in range(8)] + [(s * 0.200, 1.180, 0.030), (s * 0.170, 1.150, -0.130)], 0.034, (0, 1.30, -0.02)), (0.19, 0.24, 0.33))
+    else:
+        for s in (-1, 1): f.put('torso', tube((s * 0.105, 1.500, -0.05), (s * 0.125, 1.20, 0.150), 0.017, 0.017, 6), (0.19, 0.24, 0.33))
     props.book(f, INK, PLAIN)
     return f, SINGLE
 
 
 def inquisitor_industrial():
     f = Figure(HUMANOID)
-    _jacket(f, '', INK, INK, length=0.66, open_=False)
+    _jacket(f, '', INK, INK, length=0.80, open_=False, buttons=8, seed=12)
     kit.cloak(f, scale(INK, 0.8), length=0.80)
     kit.cropped_hair(f, GREY_HAIR)
     _broad_hat(f)
@@ -241,7 +257,7 @@ def inquisitor_industrial():
 def prophet_modern():
     """White linen, a shawl in the nation's colours; the disc of rays stays"""
     f = Figure(HUMANOID)
-    _jacket(f, '', (0.93, 0.92, 0.88), (0.90, 0.88, 0.83), length=0.40, open_=False)
+    _jacket(f, '', (0.93, 0.92, 0.88), (0.90, 0.88, 0.83), length=0.40, open_=False, loose=True, seed=13)
     kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
     props.white_beard(f)
     props.sun_disc(f)

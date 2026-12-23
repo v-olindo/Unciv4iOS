@@ -38,10 +38,13 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
     private val iconSize: Float,
     private val tableWidth: Float,
     private val tableHeight: Float,
+    /** The row that also stays on top while the others scroll: the player's own, among many */
+    private val pinned: IT? = null,
     private val onRowTap: (IT) -> Unit
 ) : Table(BaseScreen.skin) {
     private companion object {
         const val rowHeight = 72f
+        const val fewRows = 6
         const val cellPad = 8f
         const val captionSize = 15
         const val maxCaptionWidth = 96f
@@ -53,6 +56,8 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
     private val firstColumn = Table()
     private val body = Table()
     private val headerWindow = Window(header)
+    private val pinnedRow = Table()
+    private val pinnedWindow = Window(pinnedRow)
     private val firstColumnWindow = Window(firstColumn)
     private val bodyScroll = ScrollPane(body)
 
@@ -69,6 +74,7 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
         body.top().left()
         firstColumn.top().left()
         header.top().left()
+        pinnedRow.top().left()
         bodyScroll.setOverscroll(false, false)
         rebuild()
     }
@@ -146,7 +152,25 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
         add(corner).size(widths[0], headerHeight)
         add(headerWindow).size(bodyWidth, headerHeight).row()
         addSeparator(BaseScreen.skinStrings.getNamedColor("brass-600", Color.GRAY))
-        val height = (tableHeight - headerHeight - 4f).coerceAtLeast(rowHeight)
+        var pinnedHeight = 0f
+        // Not where it is on top anyway, or where everything fits
+        val index = if (pinned == null || items.size <= fewRows) -1 else items.indexOf(pinned)
+        if (index >= 0) {
+            pinnedHeight = heights[index]
+            pinnedRow.clearChildren()
+            val first = Table()
+            // Actors of their own: an actor can only be in one place
+            for ((i, column) in columns.withIndex()) {
+                val cell = dataCell(column.getEntryActor(items[index], iconSize, actionContext), column, items[index])
+                if (i == 0) first.add(cell).size(widths[0], pinnedHeight)
+                else pinnedRow.add(cell).size(widths[i], pinnedHeight)
+            }
+            pinnedRow.pack()
+            add(first).size(widths[0], pinnedHeight)
+            add(pinnedWindow).size(bodyWidth, pinnedHeight).row()
+            addSeparator(BaseScreen.skinStrings.getNamedColor("brass-600", Color.GRAY))
+        }
+        val height = (tableHeight - headerHeight - pinnedHeight - 4f).coerceAtLeast(rowHeight)
         add(firstColumnWindow).size(widths[0], height)
         add(bodyScroll).size(bodyWidth, height).top().left()
         validate()
@@ -230,6 +254,7 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
     private fun follow() {
         body.validate()
         header.setPosition(-bodyScroll.visualScrollX, headerWindow.height - header.height)
+        pinnedRow.setPosition(-bodyScroll.visualScrollX, pinnedWindow.height - pinnedRow.height)
         firstColumn.setPosition(0f, firstColumnWindow.height - firstColumn.height + bodyScroll.visualScrollY)
     }
 

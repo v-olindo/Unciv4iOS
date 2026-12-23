@@ -16,6 +16,7 @@ if LEVEL == 3:
     real.install()
 import geometry
 import outfits
+import share
 from figure import OUTFITS, together
 from units import UNITS
 
@@ -66,10 +67,14 @@ if __name__ == '__main__':
     wanted = sys.argv[2].split(',') if len(sys.argv) > 2 else ['']
     os.makedirs(OUTPUT, exist_ok=True)
     total = count = 0
+    built = []
+    share.stand_alone(OUTPUT, [n for n in UNITS if any(w[1:] == n if w.startswith('=') else w in n for w in wanted)])
     with Pool() as pool:
         for name, triangles, all_figures, detailed, size in pool.imap(write, [(n, level) for n in UNITS if any(w[1:] == n if w.startswith('=') else w in n for w in wanted)]):
             print(f'{name}: {triangles} triangles, {detailed} in detail, {size // 1024} KB')
+            built.append(name)
             total += size
             count += 1
             if all_figures > MAX_TRIANGLES: sys.exit(f'{name} is over the budget of {MAX_TRIANGLES} triangles')
     print(f'{count} models, {total // 1024} KB')
+    share.share(OUTPUT, built)

@@ -12,6 +12,8 @@ import com.unciv.logic.map.mapgenerator.MapResourceSetting
 import com.unciv.models.metadata.GameParameters
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.models.ruleset.unique.GameContext
+import com.unciv.models.translations.tr
+import com.unciv.logic.map.SuggestedCounts
 import com.unciv.ui.components.extensions.*
 import com.unciv.ui.components.input.onChange
 import com.unciv.ui.components.input.onClick
@@ -82,6 +84,10 @@ class MapParametersTable(
         private const val VERY_LARGE_MAP_WARNING = "This is a very large map - may cause Out Of Memory crashes"
         private const val LARGE_MAP_TILES = 4000
         private const val VERY_LARGE_MAP_TILES = 16000
+        private const val BEYOND_HUGE_WARNING = "Bigger than Huge: turns take much longer and the game needs more memory than a phone may have"
+        private val HUGE_MAP_TILES = HexMath.getNumberOfTilesInHexagon(MapSize.Predefined.Huge.radius)
+        // A rectangle of Huge's own width and height has a few tiles more than the hexagon
+        private val HUGE_RECTANGLE_TILES = MapSize.Predefined.Huge.width * MapSize.Predefined.Huge.height
     }
 
     // used only in map editor (forMapEditor == true)
@@ -239,17 +245,44 @@ class MapParametersTable(
         } else {
             val mapSizes = MapSize.names() + listOf(MapSize.custom)
             worldSizeSelectBox = TranslatedSelectBox(mapSizes, mapParameters.mapSize.name)
-            worldSizeSelectBox.onChange { updateWorldSizeTable(); generateExampleMap() }
+            worldSizeSelectBox.onChange {
+                updateWorldSizeTable()
+                suggestCounts()
+                generateExampleMap()
+            }
 
             addHexagonalSizeTable()
             addRectangularSizeTable()
 
             add("{World Size}:".toLabel()).left()
             add(worldSizeSelectBox).fillX().row()
+            addDensitySelectBox()
             add(customWorldSizeTable).colspan(2).grow().row()
 
             updateWorldSizeTable()
         }
+    }
+
+    /** How full the world is. Only for a new game, the map editor has no players. */
+    private fun addDensitySelectBox() {
+        if (previousScreen !is NewGameScreen) return
+        val settings = UncivGame.Current.settings
+        val select = TranslatedSelectBox(SuggestedCounts.densities,
+            if (settings.crowdedWorld) SuggestedCounts.crowdedDensity else SuggestedCounts.standardDensity)
+        select.onChange {
+            settings.crowdedWorld = select.selected.value == SuggestedCounts.crowdedDensity
+            settings.save()
+            suggestCounts()
+        }
+        add("{World density}:".toLabel()).left()
+        add(select).fillX().row()
+    }
+
+    /** A new size was chosen: as many civilizations and city-states as it is made for */
+    private fun suggestCounts() {
+        val newGame = previousScreen as? NewGameScreen ?: return
+        val size = MapSize.Predefined.entries.firstOrNull { it.name == worldSizeSelectBox.selected.value } ?: return
+        newGame.suggestCounts(size)
     }
 
     private fun addHexagonalSizeTable() {
@@ -269,7 +302,8 @@ class MapParametersTable(
     private fun updateHexagonalWarnings() {
         val tiles = HexMath.getNumberOfTilesInHexagon(customMapSizeRadius.intValue ?: 0)
         hexWarningLabel.isVisible = tiles >= LARGE_MAP_TILES
-        if (tiles >= VERY_LARGE_MAP_TILES) hexWarningLabel.setText(VERY_LARGE_MAP_WARNING)
+        if (tiles in (HUGE_MAP_TILES + 1) until VERY_LARGE_MAP_TILES) hexWarningLabel.setText(BEYOND_HUGE_WARNING.tr())
+        else if (tiles >= VERY_LARGE_MAP_TILES) hexWarningLabel.setText(VERY_LARGE_MAP_WARNING)
         else hexWarningLabel.setText(LARGE_MAP_WARNING)
     }
 
@@ -302,7 +336,8 @@ class MapParametersTable(
     private fun updateRectangularWarnings() {
         val tiles = (customMapWidth.intValue ?: 0) * (customMapHeight.intValue ?: 0)
         rectWarningLabel.isVisible = tiles >= LARGE_MAP_TILES
-        if (tiles >= VERY_LARGE_MAP_TILES) rectWarningLabel.setText(VERY_LARGE_MAP_WARNING)
+        if (tiles in (HUGE_RECTANGLE_TILES + 1) until VERY_LARGE_MAP_TILES) rectWarningLabel.setText(BEYOND_HUGE_WARNING.tr())
+        else if (tiles >= VERY_LARGE_MAP_TILES) rectWarningLabel.setText(VERY_LARGE_MAP_WARNING)
         else rectWarningLabel.setText(LARGE_MAP_WARNING)
     }
 
