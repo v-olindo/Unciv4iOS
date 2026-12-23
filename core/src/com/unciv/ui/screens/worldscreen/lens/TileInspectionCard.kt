@@ -127,8 +127,10 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         val tileCenter = tileArea.getCenter(Vector2())
         val minimapArea = worldScreen.minimapWrapper.run { Rectangle(x, y, width, height) }
         val docks = worldScreen.getCardDocks(cardWidth).map { it.fit(wantedHeight) }
+        val banner = worldScreen.openTutorialBanner()
         return docks.maxWithOrNull(
             compareBy<Rectangle> { !it.overlaps(tileArea) }
+                .thenBy { banner == null || !it.overlaps(banner) }
                 .thenBy { it.height } // Rather no scrolling. If it fits all are equally high.
                 .thenBy { !it.overlaps(minimapArea) }
                 .thenBy { it.getCenter(Vector2()).dst2(tileCenter) }
