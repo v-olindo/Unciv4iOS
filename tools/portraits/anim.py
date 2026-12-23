@@ -30,7 +30,8 @@ MOODS = {
     "pleased": dict(units={"mouth-corner-puller": .50, **both("eye-*-slit", .22), **both("eyebrows-*-up", .12)}, keep=.6, gaze="viewer"),
     "angry": dict(units={**both("eyebrows-*-down", .75), **both("eye-*-slit", .12), **both("nose-*-elevation", .18), "mouth-compression": .20, "mouth-depression": .28},
                   keep=.6, gaze="viewer"),
-    "defeated": dict(units={**both("eyebrows-*-inner-up", .75), **both("eye-*-closure", .30), "mouth-depression": .38}, keep=.6, gaze=(5, -16)),
+    # Downcast, not shut: the lids only follow the eyes down. Shut eyes with raised brows read as a wince
+    "defeated": dict(units={**both("eyebrows-*-inner-up", .50), **both("eye-*-closure", .08), "mouth-depression": .30}, keep=.6, gaze=(4, -12)),
 }
 SHUT = -9.          # Eyes shut whatever the mood does to the lids
 GLANCES = {"glance-a": (9, 1), "glance-b": (-7, -3)}   # Small looks aside, in degrees from the sitter's own gaze
@@ -260,7 +261,8 @@ class Rig:
         return np.concatenate([np.floor(q.min(0) / step) - 1, np.ceil(q.max(0) / step) + 1])
 
 
-def render(name, out, draft=False, stills=False):
+def render(name, out, draft=False, stills=False, only=()):
+    """`only`: moods to render again into what is there already, when just their definition has changed"""
     import time
     import bpy
     import studio as st
@@ -281,6 +283,19 @@ def render(name, out, draft=False, stills=False):
         print(f"DONE {name}: {time.time() - started:.0f} s", flush=True)
         return
     step = size / NODES
+    if only:
+        old = np.load(file + ".npz")
+        names, kept, boxes = [str(n) for n in old["names"]], old["flows"].copy(), {"face": old["boxes"][0], "eyes": old["boxes"][1]}
+        for mood in only:
+            units, gaze = rig.mood(mood)
+            kept[names.index(mood)] = rig.flow_of_face(rig.delta(units))
+            for key, box, shut in ((mood, "face", 1.), (mood + "-blink", "eyes", SHUT)):
+                rig.pose(units, gaze, shut)
+                rig.render(f"{file}.{key}.png", samples, tuple((boxes[box] + (-2, -2, 2, 2)) * step))
+        rig.pose()
+        np.savez_compressed(file + ".npz", size=old["size"], boxes=old["boxes"], names=old["names"], flows=kept.astype(np.float32), pieces=old["pieces"])
+        print(f"DONE {name} ({', '.join(only)}): {time.time() - started:.0f} s", flush=True)
+        return
     flows = {"yaw": rig.flow_of_head(yaw=TURN), "pitch": rig.flow_of_head(pitch=TURN), "roll": rig.flow_of_head(roll=TURN), "breath": rig.flow_of_breath()}
     flows["blink"] = rig.flow_of_face(rig.delta(open=SHUT))
     moods = {mood: rig.mood(mood) for mood in MOODS}
@@ -508,6 +523,7 @@ def main():
     a.add_argument("--assets", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "android", "assets", "ExtraImages"))
     a.add_argument("--draft", action="store_true")
     a.add_argument("--stills", action="store_true", help="only the picture, no pieces")
+    a.add_argument("--only", default="", help="render: just these moods again, comma separated, into the renders that are there")
     o = a.parse_args()
     if o.what == "preview":   # preview NAME out.jpg [field=weight,... ]...   one picture for each set of weights, side by side
         from PIL import Image
@@ -522,7 +538,7 @@ def main():
     os.makedirs(o.out, exist_ok=True)
     if o.what == "render":
         for name in names:
-            render(name, o.out, o.draft, o.stills)
+            render(name, o.out, o.draft, o.stills, tuple(m for m in o.only.split(",") if m))
         return
     for folder in ("LeaderIcons", "LeaderFaces"):
         os.makedirs(os.path.join(o.assets, folder), exist_ok=True)
