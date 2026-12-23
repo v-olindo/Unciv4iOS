@@ -459,8 +459,10 @@ internal class Map3DView(
         val tileMapView = tileGroups[0].tileView.tileMapView
         // Everyone is new right after loading a game
         val isFirstLook = scene.unitTiles.isEmpty()
+        // Some saves have units sharing an id. Each would be taken for the other having moved, on every update again.
+        val shared = figures.groupBy { it.unit.id }.filterValues { same -> same.any { it.tile != same[0].tile } }.keys
         for (figure in figures) {
-            if (isInFight(figure.unit.id)) continue
+            if (isInFight(figure.unit.id) || figure.unit.id in shared) continue
             val lastSeen = scene.unitTiles.put(figure.unit.id, figure.tile)
             if (isFirstLook || lastSeen == figure.tile || marches.any { it.unitId == figure.unit.id }) continue
             if (figure.isAircraft) {

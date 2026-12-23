@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.math.Rectangle
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -10,16 +9,24 @@ import org.junit.Test
 class PlateSlideTest {
     private val plate = Rectangle(100f, 100f, 200f, 40f)
 
-    @Test fun aSliverDoesNotMoveAPlate() {
-        assertTrue(plateShift(plate, listOf(Rectangle(295f, 100f, 100f, 100f)), 160f)!!.isZero)
+    @Test fun aButtonWellClearOfItLeavesAPlateAlone() {
+        assertTrue(plateShift(plate, listOf(Rectangle(320f, 100f, 100f, 100f)), 160f)!!.isZero)
     }
 
-    @Test fun aCoveredPlateSlidesClearTheShortestWay() {
+    @Test fun evenATouchMovesItAndItEndsUpClearWithItsBadges() {
+        for (button in listOf(Rectangle(295f, 100f, 100f, 100f), Rectangle(60f, 90f, 100f, 100f), Rectangle(100f, 0f, 200f, 105f))) {
+            val shift = plateShift(plate, listOf(button), 160f)!!
+            assertFalse(shift.isZero)
+            val moved = Rectangle(plate.x + shift.x - 6f, plate.y + shift.y - 14f, plate.width + 12f, plate.height + 28f)
+            assertFalse("$button", moved.overlaps(button))
+        }
+    }
+
+    @Test fun itNeverSlidesUnderTheTopBar() {
         val button = Rectangle(60f, 90f, 100f, 100f)
-        val shift = plateShift(plate, listOf(button), 160f)!!
-        val moved = Rectangle(plate.x + shift.x, plate.y + shift.y, plate.width, plate.height)
-        assertFalse(moved.overlaps(button))
-        assertEquals(51f, shift.len(), 2f) // below the button is nearer than beside it
+        val bar = Rectangle(-500f, 150f, 1500f, 100f)
+        val shift = plateShift(plate, listOf(button), 160f, listOf(bar))!!
+        assertTrue(plate.y + shift.y + plate.height + 14f <= bar.y)
     }
 
     @Test fun withNothingFreeNearbyItStays() {

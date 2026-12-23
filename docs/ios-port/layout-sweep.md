@@ -370,11 +370,12 @@ Before pictures are in `screenshots/playtest12/`, after pictures in `screenshots
 | A unit on a city tile under the notification column | the row of units wraps beside the column |
 | An enlarged and shrunk minimap over the turn button | the screen places it again after a resize |
 | The war question ran off both edges | it wraps; "This means war" is set apart below "Very well" and takes no tap for 0.8 s |
-| Politics rows as tall as the screen, own row twice | phones show a count and a few icons per kind of relation; the pinned row is not repeated |
+| Politics rows as tall as the screen, own row twice | phones show a count and a few icons per kind of relation; upright only civilization, score and relations, so nothing is cut; the pinned row is not repeated |
 | Replay map of a Huge map cut off | all of it fits, pinch and drag to look closer (`FitAndZoom`) |
-| Dimmed plates hard to read | on the 3D map a plate slides clear of the buttons with a line to its city (`plateShift`); with no room within reach it stays. The 2D map still dims |
-| Nuke card too large, list cut without a hint | a few lines and "n more", below the top bar |
-| Small ones | notification dropdown on its own row upright; chart lines in the lighter nation color; free action slots at the start of the row; "X: thinking..."; Demographics and Rankings show the same figure (end of last turn, live once the game is over) |
+| Dimmed plates hard to read | on the 3D map a plate slides clear of the buttons, the unit card's close button, other plates and the top bar, with a line back towards its city (`plateShift`); with no room within reach it stays. The 2D map still dims |
+| Nuke card too large, list cut without a hint | a few lines and "n more"; it takes the unit card's place, the unit actions ride on top of it |
+| Action buttons shifting between units | fortify and sleep share one fixed place beside Skip, so only the first place is ever commonly empty |
+| Small ones | notification dropdown on its own row upright; chart lines in the lighter nation color; "X: thinking..."; Demographics and Rankings show the same figure (end of last turn, live once the game is over) |
 
 ## Phone detection
 

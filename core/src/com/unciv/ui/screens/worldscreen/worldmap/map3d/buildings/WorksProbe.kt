@@ -81,6 +81,24 @@ object WorksProbe {
         Ways(grid, field, broken::contains) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
             .also { ways -> field.groundworks = Earthworks(grid).apply { update(ways, field) {} } }
 
+    /** Every model with how many faces it has from afar and from high above, and whether these are in order */
+    fun faces(): List<Triple<String, Pair<Int, Int>, Boolean>> = Prefabs.names().map { name ->
+        val prefab = Prefabs[name]!!
+        Triple(name, prefab.far.indices.size / 3 to prefab.distant.indices.size / 3, prefab.distant.indices.all { (it.toInt() and 0xFFFF) < prefab.distant.x.size })
+    }
+
+    /** Sea lanes between harbours of one owner, as places in the world, and where ships are at some moments; null while one lies in a harbour */
+    fun shipping(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, ice: Set<Int>, times: List<Float>): Pair<List<List<Pair<Float, Float>>>, List<Pair<Float, Float>?>> {
+        val traffic = Traffic(grid)
+        traffic.update(ways(grid, field, cities, emptySet(), emptySet()), isSea = { field.isWater(it) && it !in ice }) { Traffic.Town("NorthEurope", 5, "Us") }
+        while (!traffic.isComplete) traffic.advance(100)
+        return traffic.shownLanes.map { line -> List(line.size / 5) { line[it * 5] to line[it * 5 + 2] } } to
+            traffic.all.flatMap { ship -> times.map { time ->
+                ship.find(ship.distance(time))
+                if (ship.isHidden(time)) null else ship.foundX to ship.foundZ
+            } }
+    }
+
     fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>, broken: Set<Int> = emptySet()): List<Vehicle> {
         val traffic = Traffic(grid)
         traffic.update(ways(grid, field, cities, roads, rails, broken)) { Traffic.Town("NorthEurope", era) }

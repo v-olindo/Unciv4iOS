@@ -8,6 +8,7 @@ import com.badlogic.gdx.utils.NumberUtils
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.PropMesh
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowCasters
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMask
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
@@ -29,11 +30,13 @@ internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint) {
     }
 }
 
-/** Copies buildings into meshes: one draw call for all of a chunk, in two levels of detail. */
-/** @param hasDetails Not needed where only the view from afar is ever drawn, and by far the larger part */
-internal class BuildingBatch(private val shadows: ShadowCasters, private val hasDetails: Boolean = true) {
+/** Copies buildings into meshes: one draw call for all of a chunk, in three levels of detail. */
+/** @param hasDetails Not needed where only the view from afar is ever drawn, and by far the larger part
+ *  @param isDistant Only for the view from high above */
+internal class BuildingBatch(private val shadows: ShadowCasters, private val hasDetails: Boolean = true, private val isDistant: Boolean = false) {
     private val near = Output()
     private val far = Output()
+    private val distant = Output()
     /** How burnt everything added from now on looks, 0 to 1 */
     var charring = 0f
     /** How much of the height of everything added from now on is built already. Walls end level at that height, roofs are not on yet. */
@@ -47,9 +50,17 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
      */
     /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
     fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f) {
-        if (hasDetails) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
-        if (standIn != null) far.copy(standIn.far, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)
-        else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+        if (hasDetails && !isDistant) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+        if (standIn != null) {
+            fun copyTo(output: Output, shape: Prefab.Shape) =
+                output.copy(shape, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)
+            if (!isDistant) copyTo(far, standIn.far)
+            copyTo(distant, standIn.distant)
+        } else if (!isSmall) {
+            if (!isDistant) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+            // A few pixels at most
+            if (max(prefab.width * scaleX, prefab.depth * scaleZ) > SMALLEST) distant.copy(prefab.distant, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+        }
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
 
@@ -75,6 +86,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         if (mask.isContactOnly) return
         if (!isFarOnly) near.shade(mask, groundAt)
         far.shade(mask, groundAt)
+        distant.shade(mask, groundAt)
     }
 
     /** Triangles seen from near and from afar, and a number that changes with every detail */
@@ -82,6 +94,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
 
     fun toMeshes() = near.toMeshes()
     fun toFarMeshes() = far.toMeshes()
+    fun toDistantMeshes() = distant.toMeshes()
 
     private inner class Output {
         private var writer = MeshWriter(FLOATS_PER_VERTEX)
@@ -149,6 +162,8 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
     companion object {
         private val BOARDS = Paint(0.86f, 0.66f, 0.44f)
         internal const val FLOATS_PER_VERTEX = 6
+        /** What is not even this wide is not drawn from high above */
+        private const val SMALLEST = 0.06f
         /** Colours up to this bright fit into a byte. Also in the shader. */
         const val COLOR_RANGE = 1.25f
 
@@ -163,7 +178,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
 
 /** Textured patches and ribbons lying on the ground: pavements, roads, fields. They follow the relief and can fade out at their edges. */
 internal class GroundBatch(private val field: TerrainField, private val grid: HexGrid3D) {
-    private val writer = MeshWriter(BuildingBatch.FLOATS_PER_VERTEX)
+    private val writer = MeshWriter(BuildingBatch.FLOATS_PER_VERTEX).also { it.hasFarView = true }
     private val sample = TerrainField.Sample()
     /** How dead everything that grows in gardens and fields added from now on looks, 0 to 1 */
     var scorch = 0f
@@ -176,7 +191,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         return MeshWriter.packBytes(paint.r * mix(1f, 0.60f, dead) / range, paint.g * mix(1f, 0.42f, dead) / range, paint.b * mix(1f, 0.52f, dead) / range, alpha)
     }
 
-    fun toMesh(): Mesh? = writer.toMesh(*BuildingBatch.attributes())
+    fun toMesh(): PropMesh? = writer.toMesh(*BuildingBatch.attributes())?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }
     fun hasRoomFor(vertices: Int) = writer.hasRoomFor(vertices)
     fun height(tile: Int, localX: Float, localZ: Float) = field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
     fun measure() = intArrayOf(writer.indexCount / 3, writer.fingerprint())
@@ -219,6 +234,20 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     }
 
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
+    /** Only to be seen from nearby, or only from high above */
+    fun nearTriangle(a: Int, b: Int, c: Int) = writer.nearTriangle(a, b, c)
+    fun farTriangle(a: Int, b: Int, c: Int) = writer.farTriangle(a, b, c)
+
+    /** What was entered as [rows] of [columns] rectangles from [first] on, each row from its lower to its upper edge, as one row of larger ones */
+    fun farStrip(first: Int, columns: Int, rows: Int, step: Int) {
+        val upper = (rows - 1) * (columns + 1) * 2 + 1
+        for (column in 0 until columns step step) {
+            val a = first + column * 2
+            val b = first + min(columns, column + step) * 2
+            farTriangle(a, b, a + upper)
+            farTriangle(b, b + upper, a + upper)
+        }
+    }
 
     /** A lane along some points of a tile, fading out at its ends.
      *  @param isBeaten Only a track, that is lost where it gets steep */
@@ -247,8 +276,15 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         }
         for (i in 0 until points.size - 1) for (c in 0 until 3) {
             val a = first + i * 4 + c
-            triangle(a, a + 1, a + 4)
-            triangle(a + 1, a + 5, a + 4)
+            nearTriangle(a, a + 1, a + 4)
+            nearTriangle(a + 1, a + 5, a + 4)
+        }
+        // The middle of it, with fewer bends
+        for (i in 0 until points.size - 1 step 3) {
+            val a = first + i * 4 + 1
+            val b = first + min(points.size - 1, i + 3) * 4 + 1
+            farTriangle(a, a + 1, b)
+            farTriangle(a + 1, b + 1, b)
         }
     }
 

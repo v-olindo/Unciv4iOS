@@ -106,6 +106,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     }
 
     fun update() {
+        isNukePreview = false
         val attackerUnitView = tryGetAttackerUnit()
         val attackerCityView = if (attackerUnitView == null) worldScreen.bottomUnitTable.selectedCity else null
         if (attackerUnitView == null && attackerCityView == null) return hide()
@@ -154,6 +155,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         addBorderAllowOpacity(2f, ThemeStyles.lineColor(Color.WHITE))
         val close = addRoundCloseButton(this) {
             isVisible = false
+            if (isNukePreview) worldScreen.shouldUpdate = true // the unit card comes back
         }
         if (isCompact) {
             enlargeTouchArea(close)
@@ -584,7 +586,12 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }.sortedByDescending { it.isOurs }.toList()
     }
 
+    /** On a phone, the preview of a nuclear strike takes the unit card's place, see [WorldScreen.arrangeNukePreview] */
+    var isNukePreview = false
+        private set
+
     private fun simulateNuke(attacker: MapUnitCombatantView, targetTileView: TileView) {
+        isNukePreview = true
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
         clearChildren() // Not clear(), which would stop the table from fading in half way
 

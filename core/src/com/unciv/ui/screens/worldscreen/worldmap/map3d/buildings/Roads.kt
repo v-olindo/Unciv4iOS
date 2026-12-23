@@ -22,9 +22,10 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val strands = ways.strands(tile)
         val isBroken = ways.isBroken(tile)
         for (strand in strands) embank(strand)
-        for (strand in strands) portals(strand)
+        val mouths = ArrayList<FloatArray>()
+        for (strand in strands) portals(strand, mouths)
         // Rails over roads
-        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0), isEndSoft = strand.to < 0, holes = if (isBroken) holesIn(strand) else emptyList())
+        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0) || isLost(strand, strand.from), isEndSoft = strand.to < 0 || isLost(strand, strand.to), holes = if (isBroken) holesIn(strand) else emptyList())
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
         for (side in 0 until 6) if (ways.isRail(tile, side) || ways.isRoad(tile, side)) bridge(tile, side)
         val rails = strands.filter { it.isRail }
@@ -34,6 +35,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         buildings.charring = 0f
         if (isBroken) for (strand in strands) wreck(strand)
     }
+
+    /** Where a road stops before a hill with a tunnel */
+    private fun isLost(strand: Ways.Strand, side: Int) = side >= 0 && !strand.isRail && !ways.goesOn(strand.tile, side)
 
     /** @param startAt How far from the middle its streets begin, by direction */
     fun addToCity(tile: Int, startAt: (Float) -> Float) {
@@ -82,8 +86,21 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         // Bridges have a surface of their own
         for (i in 0 until strand.size - 1) if ((!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))) for (c in 0 until columns - 1) {
             val a = first + i * columns + c
-            ground.triangle(a, a + 1, a + columns)
-            ground.triangle(a + 1, a + columns + 1, a + columns)
+            ground.nearTriangle(a, a + 1, a + columns)
+            ground.nearTriangle(a + 1, a + columns + 1, a + columns)
+        }
+        // From high above without verges and with fewer bends
+        fun isDrawn(i: Int) = (!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))
+        var from = 0
+        while (from < strand.size - 1) {
+            if (!isDrawn(from)) { from++; continue }
+            var to = from + 1
+            while (to < strand.size - 1 && to - from < 4 && isDrawn(to)) to++
+            val a = first + from * columns + 1
+            val b = first + to * columns + 1
+            ground.farTriangle(a, a + columns - 3, b)
+            ground.farTriangle(a + columns - 3, b + columns - 3, b)
+            from = to
         }
     }
 
@@ -107,18 +124,21 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             for (i in 0 until strand.size - 1) {
                 if (max(heights[i], heights[i + 1]) < HEAP || strand.isOnBridge(i) && strand.isOnBridge(i + 1)) continue
                 val a = first + i * 2
-                ground.triangle(a, a + 1, a + 2)
-                ground.triangle(a + 1, a + 3, a + 2)
+                ground.nearTriangle(a, a + 1, a + 2)
+                ground.nearTriangle(a + 1, a + 3, a + 2)
             }
         }
     }
 
     /** Where a way goes into the hill */
-    private fun portals(strand: Ways.Strand) {
+    private fun portals(strand: Ways.Strand, mouths: ArrayList<FloatArray>) {
         for (i in 1 until strand.size) if (strand.isInTunnel(i) != strand.isInTunnel(i - 1)) {
             // Looking outwards
             val isOut = strand.isInTunnel(i - 1)
             val at = if (isOut) i - 1 else i
+            // At a junction several tracks come out of the same one
+            if (mouths.any { hypot(it[0] - strand.x(at), it[1] - strand.z(at)) < 0.12f }) continue
+            mouths.add(floatArrayOf(strand.x(at), strand.z(at)))
             val turn = atan2(-strand.dz(at), strand.dx(at)) + if (isOut) 0f else PI.toFloat()
             put(strand.tile, "portal", strand.x(at), strand.z(at), strand.y(at), turn, 1f)
         }
@@ -154,7 +174,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             val reach = 0.15f + 0.045f * Noise3D.hash(tile, i, (x * 100).toInt())
             corner(cos(angle) * reach, sin(angle) * reach, 0f)
         }
-        for (i in 0 until PATCH) ground.triangle(middle, middle + 1 + (i + 1) % PATCH, middle + 1 + i)
+        for (i in 0 until PATCH) ground.nearTriangle(middle, middle + 1 + (i + 1) % PATCH, middle + 1 + i)
     }
 
     private fun put(tile: Int, name: String, x: Float, z: Float, y: Float, turn: Float, scale: Float, scaleX: Float = scale, slope: Float = 0f) {

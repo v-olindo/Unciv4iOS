@@ -42,6 +42,8 @@ void main() {
     const val FRAGMENT = "#ifdef GROUND\n" + Map3DShaders.PAINT + """
 uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
+// The strip with asphalt: its middle and half its width between the verges; and how much of its lines is seen
+uniform vec3 u_asphalt;
 
 // The tile a place lies on, the marks on it and all: see HexGrid3D.tileAt
 vec3 paintedAt(vec3 color, vec2 at) {
@@ -79,6 +81,8 @@ void main() {
     if (v_fog.r < 0.62) discard;
     vec3 normal = normalize(v_normal);
 #ifdef GROUND
+    // Lines thinner than a pixel would shimmer while the map moves
+    if (abs(v_texCoord.y - u_asphalt.x) < u_asphalt.y) surface.rgb = mix(vec3(0.39, 0.40, 0.42), surface.rgb, u_asphalt.z);
     vec3 color = finished(lit(surface.rgb * v_color.rgb, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog);
     gl_FragColor = vec4(paintedAt(color, v_world.xz), v_color.a);
 #else

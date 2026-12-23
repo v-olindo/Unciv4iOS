@@ -676,18 +676,18 @@ internal class Fields(private val site: Site, private val works: Works, private 
     /** Wheels always take the same two lines through the crop */
     private fun tramlines(plot: Countryside.Plot, isAcross: Boolean) {
         for (at in floatArrayOf(0.30f, 0.38f, 0.70f, 0.78f)) {
-            if (isAcross) bank(plot.xAt(at, 0f), plot.zAt(at, 0f), plot.xAt(at, 1f), plot.zAt(at, 1f), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f))
-            else bank(plot.xAt(0f, at), plot.zAt(0f, at), plot.xAt(1f, at), plot.zAt(1f, at), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f))
+            if (isAcross) bank(plot.xAt(at, 0f), plot.zAt(at, 0f), plot.xAt(at, 1f), plot.zAt(at, 1f), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f), isSmall = true)
+            else bank(plot.xAt(0f, at), plot.zAt(0f, at), plot.xAt(1f, at), plot.zAt(1f, at), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f), isSmall = true)
         }
     }
 
-    private fun bank(fromX: Float, fromZ: Float, toX: Float, toZ: Float, half: Float, material: String, paint: Paint) {
+    private fun bank(fromX: Float, fromZ: Float, toX: Float, toZ: Float, half: Float, material: String, paint: Paint, isSmall: Boolean = false) {
         val length = hypot(toX - fromX, toZ - fromZ).coerceAtLeast(0.001f)
         val x = -(toZ - fromZ) / length * half
         val z = (toX - fromX) / length * half
         if (!works.isFree(localX(fromX), localZ(fromZ)) || !works.isFree(localX(toX), localZ(toZ)) || !isPassable(fromX, fromZ, toX, toZ)) return
         val strip = Countryside.Plot(0, 0, floatArrayOf(fromX - x, toX - x, toX + x, fromX + x), floatArrayOf(fromZ - z, toZ - z, toZ + z, fromZ + z))
-        patch(strip, 0f, 1f, 0f, 1f, false, material, paint, 0f)
+        patch(strip, 0f, 1f, 0f, 1f, false, material, paint, 0f, isSmall = isSmall)
     }
 
     /**
@@ -695,7 +695,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
      *  @param isAcross Furrows run from back to front instead of from left to right
      *  @param gap Left free on all sides
      */
-    private fun patch(plot: Countryside.Plot, s0: Float, s1: Float, t0: Float, t1: Float, isAcross: Boolean, material: String, paint: Paint, gap: Float, alpha: Float = 1f) {
+    private fun patch(plot: Countryside.Plot, s0: Float, s1: Float, t0: Float, t1: Float, isAcross: Boolean, material: String, paint: Paint, gap: Float, alpha: Float = 1f, isSmall: Boolean = false) {
         val strip = Prefabs.strip(material)
         val width = plot.width * (s1 - s0)
         val depth = plot.depth * (t1 - t0)
@@ -716,18 +716,22 @@ internal class Fields(private val site: Site, private val works: Works, private 
             val t = if (isAcross) mix(t0 + gapT, t1 - gapT, a) else mix(t1 - gapT, t0 + gapT, b)
             return ground.vertexAnywhere(tile, localX(plot.xAt(s, t)), localZ(plot.zAt(s, t)), strip, shift + a * along * repeats, v, paint, alpha, isLevel = true)
         }
+        var first = -1
         for (row in 0 until rows) {
             var before = -1
             for (column in 0..columns) {
                 val near = corner(column / columns.toFloat(), row / rows.toFloat(), 0f)
+                if (first < 0) first = near
                 corner(column / columns.toFloat(), (row + 1f) / rows, 1f)
                 if (before >= 0) {
-                    ground.triangle(before, near, before + 1)
-                    ground.triangle(near, near + 1, before + 1)
+                    ground.nearTriangle(before, near, before + 1)
+                    ground.nearTriangle(near, near + 1, before + 1)
                 }
                 before = near
             }
         }
+        // From high above one large strip will do, on level land as a single rectangle
+        if (!isSmall) ground.farStrip(first, columns, rows, if (site.field.isHill(tile)) 1 else columns)
     }
 
     //endregion

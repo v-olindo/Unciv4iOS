@@ -1,5 +1,7 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import kotlin.math.abs
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
@@ -251,10 +253,21 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         leader?.remove()
         leader = null
         if (slid.isZero) return true
-        val line = ImageGetter.getLine(width / 2, height / 2, width / 2 - x / scaleX, height / 2 - y / scaleY, 3f)
-        line.color = Color.WHITE
+        // From the edge of the plate, not across the name, to the middle of where it stood
+        val towardsX = -x / scaleX
+        val towardsY = -y / scaleY
+        val edge = minOf(width / 2 / maxOf(abs(towardsX), 1f), height / 2 / maxOf(abs(towardsY), 1f))
+        if (edge >= 1f) return true // the city is still behind the plate
+        val line = Group()
         line.touchable = Touchable.disabled
-        addActorAt(0, line)
+        val endX = width / 2 + towardsX
+        val endY = height / 2 + towardsY
+        for ((thickness, color) in listOf(9f to ImageGetter.CHARCOAL, 4f to Color.WHITE)) {
+            line.addActor(ImageGetter.getLine(width / 2 + towardsX * edge, height / 2 + towardsY * edge, endX, endY, thickness)
+                .apply { this.color = color })
+            line.addActor(ImageGetter.getCircle(color, thickness * 2.5f).apply { setPosition(endX, endY, Align.center) })
+        }
+        addActor(line)
         leader = line
         return true
     }

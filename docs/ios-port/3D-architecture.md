@@ -584,6 +584,8 @@ For the most crowded views of a huge map late in the game, Balanced, in thousand
 
 Meshes on the GPU: 48 MB at any zoom.
 
+With the third level and shared meshes (see `3D-improvements.md`, "From high above"), measured on the turn 281 save of playtest 11 at zoom 0.33, 51 chunks: roads, fields and borders 126, buildings and improvements 123, all 498, in 103 draw calls, meshes 51 MB. The turn 300 save, 45 chunks: 107, 152, 444, in 109, 41 MB. Another view than that of the table.
+
 ## Checking touches
 
 `scripts/map3d-camera.sh <save or showcase> <orders>` with an order like `taps 0 -10 0.59` (column, row, zoom) opens the real game, touches the map at 63 places and the name of every city in view, and prints which tile was selected where it was not the right one. The touches go through the stage as those of a player do. That matters: asking `pickTile` directly missed that a layer of names took every touch. `CAMERA_WIDTH=393 CAMERA_HEIGHT=852` for portrait, `CAMERA_SCALE=1` to be quicker. Last run, on a huge save, landscape and portrait, zoom 1.4, 0.6, 0.59 and 0.33: all right.

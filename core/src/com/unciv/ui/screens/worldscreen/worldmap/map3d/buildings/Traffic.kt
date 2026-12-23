@@ -14,8 +14,8 @@ import kotlin.math.min
  *  Nothing of this means anything in the game: it shows which cities are connected.
  */
 internal class Traffic(private val grid: HexGrid3D) {
-    /** Whose city it is */
-    class Town(val culture: String, val era: Int)
+    /** Whose city it is. @param port Whoever owns it, if it has a harbour that connects it with others, or null */
+    class Town(val culture: String, val era: Int, val port: String? = null)
 
     /** What goes to and fro on one stretch: a train, or some carts. Never farther than [reach] from the middle. */
     private class Convoy(val vehicles: List<Walker>, val x: Float, val z: Float, val reach: Float, val hasEngine: Boolean, val rank: Float)
@@ -31,7 +31,7 @@ internal class Traffic(private val grid: HexGrid3D) {
     val all: List<Walker> get() = shown.flatMap { it.vehicles }
 
     /** To be called when anything may have changed */
-    fun update(ways: Ways, townAt: (Int) -> Town?) {
+    fun update(ways: Ways, isSea: (Int) -> Boolean = { false }, isBusy: (Int) -> Boolean = { false }, townAt: (Int) -> Town?) {
         ways.refresh()
         val towns = arrayOfNulls<Town>(grid.size)
         var signature = 1
@@ -39,8 +39,11 @@ internal class Traffic(private val grid: HexGrid3D) {
             val kind = ways.kind(tile)
             if (kind == WayKind.None) continue
             if (kind == WayKind.City) towns[tile] = townAt(tile)
-            signature = ((signature * 31 + tile) * 31 + kind.ordinal * 2 + (if (ways.isBroken(tile)) 1 else 0)) * 31 + (towns[tile]?.let { it.culture.hashCode() * 8 + it.era } ?: 0)
+            signature = ((signature * 31 + tile) * 31 + kind.ordinal * 2 + (if (ways.isBroken(tile)) 1 else 0)) * 31 + (towns[tile]?.let { (it.culture.hashCode() * 8 + it.era) * 31 + it.port.hashCode() } ?: 0)
         }
+        val ports = (0 until grid.size).filter { towns[it]?.port != null }
+        // What has just been discovered may be a shorter way
+        if (ports.size > 1) for (tile in 0 until grid.size) if (isSea(tile)) signature = signature * 31 + tile * 2 + if (isBusy(tile)) 1 else 0
         if (signature == known) return
         known = signature
         convoys = ArrayList()
@@ -48,8 +51,18 @@ internal class Traffic(private val grid: HexGrid3D) {
         driven.clear()
         this.ways = ways
         this.towns = towns
+        this.ports = ports
+        seaLanes = SeaLanes(grid, isSea, isBusy)
+        lanes = ArrayList()
         waiting = 0
     }
+
+    private var ports = emptyList<Int>()
+    private var seaLanes: SeaLanes? = null
+    private var lanes = ArrayList<FloatArray>()
+    /** Where ships sail, five numbers for each point as in [lay]. Another list whenever that changes. */
+    var shownLanes: List<FloatArray> = lanes
+        private set
 
     private var ways: Ways? = null
     private var towns = arrayOfNulls<Town>(0)
@@ -66,10 +79,12 @@ internal class Traffic(private val grid: HexGrid3D) {
             val tile = waiting++
             if (towns[tile] == null) continue
             for (route in routesFrom(tile, ways)) if (count < MOST_KNOWN) send(route, ways, towns)
+            sail(tile, towns)
         }
         // Where there are too many, some from everywhere are left out, always the same
         if (isComplete) convoys.sortBy { it.rank }
         if (isComplete || shown.isEmpty()) shown = convoys
+        if (isComplete) shownLanes = lanes
     }
 
     /** The shortest way to each city that is reached before any other, as tiles from one to the other. Only to those counted later, or each would be found twice. */
@@ -98,6 +113,44 @@ internal class Traffic(private val grid: HexGrid3D) {
             edge = next
         }
         return routes
+    }
+
+    /** Ships to the nearest harbours of the same owner */
+    private fun sail(city: Int, towns: Array<Town?>) {
+        val home = towns[city]!!
+        val owner = home.port ?: return
+        val lanes = seaLanes!!
+        for (way in lanes.from(city, ports.filter { it != city && towns[it]!!.port == owner })) {
+            val other = way.last()
+            if (!driven.add((min(city, other).toLong() shl 32) or max(city, other).toLong() or Long.MIN_VALUE)) continue
+            val line = lanes.line(way)
+            this.lanes.add(line)
+            val era = max(home.era, towns[other]!!.era)
+            val chance = Noise3D.hash(city, other, 411)
+            val track = roundTrip(line, SEA_LANE)
+            val count = if (way.size > 11) 2 else 1
+            val hidden = floatArrayOf(-1f, HARBOUR, track.half - HARBOUR, track.half + track.turn + HARBOUR, track.whole - track.turn - HARBOUR, track.whole + 1f)
+            add(List(count) { i -> Walker(
+                model("trader", home, era), Tints.PLAIN, SHIP_SCALE, track.way, SHIP_SPEEDS[min(era, SHIP_SPEEDS.size - 1)], (0.08f + 0.40f * chance + i * 0.5f) * track.whole, sway = 0.05f, isSmall = false, hidden = hidden
+            ) }, line, hasEngine = false, rank = Noise3D.hash(city, other, 412))
+        }
+    }
+
+    private class RoundTrip(val way: FloatArray, val half: Float, val turn: Float, val whole: Float)
+
+    /** There on one side of a line, five numbers for each point, and back on the other */
+    private fun roundTrip(line: FloatArray, aside: Float): RoundTrip {
+        val count = line.size / 5
+        val way = FloatArray(count * 6)
+        for (i in 0 until count) for (isBack in booleanArrayOf(false, true)) {
+            val side = if (isBack) -aside else aside
+            val at = (if (isBack) 2 * count - 1 - i else i) * 3
+            way[at] = line[i * 5] - line[i * 5 + 4] * side
+            way[at + 1] = line[i * 5 + 1]
+            way[at + 2] = line[i * 5 + 2] + line[i * 5 + 3] * side
+        }
+        val half = lengthOf(way, 0, count)
+        return RoundTrip(way, half, 2 * aside, half + 4 * aside + lengthOf(way, count, 2 * count))
     }
 
     /** Goes by rail as far as there are rails, and by road where there is one: each stretch has its own vehicles */
@@ -252,5 +305,11 @@ internal class Traffic(private val grid: HexGrid3D) {
         /** From one car to the next */
         private const val CAR = 0.216f
         private const val LANE = 0.030f
+        private const val SEA_LANE = 0.10f
+        /** So far from the quay ships are out of sight: those that lie there are part of the city */
+        private const val HARBOUR = 0.45f
+        private const val SHIP_SCALE = 1.75f
+        /** By era: oars, one sail, three masts, clippers, steam, diesel */
+        private val SHIP_SPEEDS = floatArrayOf(0.055f, 0.055f, 0.055f, 0.065f, 0.085f, 0.080f, 0.090f)
     }
 }
