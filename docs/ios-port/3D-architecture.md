@@ -209,7 +209,7 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 2. `showFight` plays the timeline of `Fight3D` with them: approach, blow or shot, reaction with damage number and new health bar, answer, death, return or advance.
 3. `endFight` hands over to the units as the game has them now.
 
-Aircraft fly to the target, strike, turn and fly home; missiles do not return. Up to two of the aircraft based in a city or on a carrier circle over it.
+Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. Up to two of the aircraft based in a city or on a carrier circle over it.
 
 Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
@@ -310,13 +310,22 @@ gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles 
 home. Before and after, side by side: `gif/fights/`.
 Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires three of them in a ripple; a machine gun fires eight rounds. Numbers for a city stand above its banner, clear of the smoke.
 
+**Fire** (`Hit.flames`) is two painted sets of tongues (`GeneratedTextures.drawFlame`), shown in turns and mirrored, three to a fire, with sparks and a faint glow. Shelled, razed and rebelling cities
+and damaged machines share it.
+
+**Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag half behind a
+name drops below it. Flags closer than their width push each other aside, by about half a width at most. In close
+combat the flags of the two sides, and their damage numbers, lean out to either side of the fight (`leanInFight`), as flags stay as large as they are when people get smaller. Signs of resources
+make room for units by themselves. Before and after: `gif/playtest9-fixes/`.
+
 **Damage numbers** (`DamageNumbers.kt`) belong to a point in the world and are projected in every frame, so they move with the map. They are part of the map's overlay, so all of the user interface is
 drawn over them. Out of view they are dropped, and when the view moves on by itself (next unit, not a drag or flick) they fade within 0.16 seconds. One rule for the colour, in 2D too: red is what the
 player has lost, pale is what anyone else has. It goes by who owned the unit or city before the attack, not by what the player can see of it.
 
 **Seen from afar.** `Map3DView.effectScale` enlarges shots, muzzle fire, explosions and smoke below zoom 3.2, up to 2.1 times at the usual zoom of 1. The name of a city covers its whole tile there, so
-its smoke rises to well above the name, wherever that ends on the screen (`heightOfBanner`). Smoke begins at a quarter of the health lost, open fire and black smoke at 45%. Shells are a dark body with a glow
-and a trail that stays in the air for a moment. Ships and tanks that attack at close quarters fire them too, and ships turn their sides to each other; the other side answers in kind. Aircraft fly from one
+its smoke rises to well above the name, wherever that ends on the screen (`heightOfBanner`). Smoke begins at a quarter of the health lost, open fire and black smoke at 45%. A shell is one dark body with
+its tracer behind it and an unbroken trail that stays in the air for a moment (`BillboardBatch.addBand`: a band between two places that always faces the camera). When the camera goes close to a city the
+effects shrink back to their true proportions. Ships and tanks that attack at close quarters fire them too, and ships turn their sides to each other; the other side answers in kind. Aircraft fly from one
 base to another with vapour behind them. `gif/readable/` (before on the left or on top) and `half-health.jpg`.
 
 What the larger effects cost, in the sim at 2556×1179 with the processor doing the GPU's work, so only the comparison counts (artillery on a city at the usual zoom, Balanced, median time per frame of two

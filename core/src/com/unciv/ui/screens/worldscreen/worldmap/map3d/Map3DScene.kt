@@ -148,6 +148,8 @@ internal class Map3DScene private constructor(
     val softSpot = effects.dot
     /** For smoke, fire and the dust of explosions */
     val puff = effects.puff
+    val shell = effects.shell
+    val flames = effects.flames
     val ring = effects.ring
     val tread = effects.tread
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)

@@ -13,6 +13,13 @@ import com.unciv.logic.map.tile.Tile
  *  It is not saved, and since every turn is played on a fresh copy of the game, it never holds more than one round.
  */
 class AttackLog {
+    /** Someone who struck at an aircraft on its way to its target. [damage] is a part of what the attack has cost the aircraft. */
+    class Interception internal constructor(val interceptor: MapUnit, val damage: Int)
+
+    /** Of the last attack anyone made, if there was one */
+    var lastInterception: Interception? = null
+        internal set
+
     class Entry internal constructor(attacker: ICombatant, defender: ICombatant, private val witnesses: Set<String>) {
         /** `null` for a city. May have been destroyed by now. */
         val attacker: MapUnit? = (attacker as? MapUnitCombatant)?.unit
@@ -36,10 +43,13 @@ class AttackLog {
         /** Whether the attacker took the place of the defender */
         var advances = false
             private set
+        var interception: Interception? = null
+            private set
 
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
 
-        internal fun settle(attacker: ICombatant, defender: ICombatant, damage: DamageDealt) {
+        internal fun settle(attacker: ICombatant, defender: ICombatant, damage: DamageDealt, interception: Interception?) {
+            this.interception = interception
             damageToAttacker = damage.defenderDealt
             damageToDefender = damage.attackerDealt
             attackerDies = attacker.isDefeated()

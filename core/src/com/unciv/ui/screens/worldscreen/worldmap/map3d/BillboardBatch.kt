@@ -6,8 +6,10 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
+import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.ui.images.ImageGetter
+import kotlin.math.hypot
 
 /**
  *  2D images standing in the 3D world, always facing the camera. Which way that is gets decided in the shader, so the mesh only
@@ -60,6 +62,41 @@ internal class BillboardBatch(
             writer.put(0.25f)
         }
 
+    /**
+     *  A band from one place in the world to another, always turned towards the camera, for what flies fast and the trails it leaves.
+     *  @param cameraUp The camera's upward direction
+     *  @param isWhole Whether to show the image from end to end, pointing to the second place. Otherwise only its middle, so that bands can follow each other without a seam.
+     */
+    fun addBand(
+        region: TextureRegion, cameraUp: Vector3, x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float,
+        width0: Float, width1: Float, color0: Color, color1: Color, towardsEye: Float, isWhole: Boolean = false
+    ) {
+        val writer = writer()
+        if (!writer.hasRoomFor(4)) return
+        val right = x1 - x0
+        val up = right * cameraUp.x + (y1 - y0) * cameraUp.y + (z1 - z0) * cameraUp.z
+        val length = hypot(right, up)
+        if (length < 1e-5f) return
+        val first = writer.vertexCount
+        val middle = (region.u + region.u2) / 2
+        for (i in 0 until 4) {
+            val isEnd = i == 1 || i == 2
+            val side = if (i >= 2) 0.5f else -0.5f
+            val width = side * (if (isEnd) width1 else width0)
+            writer.put(if (isEnd) x1 else x0)
+            writer.put(if (isEnd) y1 else y0)
+            writer.put(if (isEnd) z1 else z0)
+            writer.put(-up / length * width)
+            writer.put(right / length * width)
+            writer.put(towardsEye)
+            writer.put(if (!isWhole) middle else if (isEnd) region.u2 else region.u)
+            writer.put(if (i >= 2) region.v else region.v2)
+            val color = if (isEnd) color1 else color0
+            writer.put(MeshWriter.packBytes(color.r, color.g, color.b, color.a))
+        }
+        finishQuad(writer, first, region)
+    }
+
     private inline fun quad(region: TextureRegion, color: Color, corner: (MeshWriter, Float, Float) -> Unit) {
         val writer = writer()
         if (!writer.hasRoomFor(4)) return
@@ -73,6 +110,10 @@ internal class BillboardBatch(
             writer.put(if (isTop) region.v else region.v2)
             writer.put(packed)
         }
+        finishQuad(writer, first, region)
+    }
+
+    private fun finishQuad(writer: MeshWriter, first: Int, region: TextureRegion) {
         writer.triangle(first, first + 1, first + 2)
         writer.triangle(first, first + 2, first + 3)
         if (runCount == 0 || runs[runCount - 1].texture !== region.texture) {

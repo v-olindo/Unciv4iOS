@@ -186,6 +186,7 @@ object BattleTableHelpers {
             attack.damageToAttacker, attack.damageToDefender, attack.attackerDies, attack.defenderDies, attack.isRanged, attack.advances,
             isGunpowder = era >= FIRST_ERA_OF_GUNS, isExpended = attacker?.hasUnique(UniqueType.SelfDestructs) == true,
             weapon = weaponOf(attacker?.baseUnit, attack.isRanged, era),
+            interceptDamage = attack.interception?.damage ?: 0,
             answer = weaponOf(attack.defender?.baseUnit, false, attack.defender?.baseUnit?.era(gameInfo.ruleset)?.eraNumber ?: attack.defenderCiv.getEraNumber())
         )
     }
@@ -210,6 +211,7 @@ object BattleTableHelpers {
         defender: CombatantView, damageToDefender: Int
     ) {
         val map3d = mapHolder.map3d
+        val interception = gameInfo.attackLog.lastInterception
         if (map3d != null) return map3d.showFight(
             Fight3D.Outcome(
                 damageToAttacker, damageToDefender, attackerDies = attacker.isDefeated(), defenderDies = defender.isDefeated(),
@@ -217,8 +219,10 @@ object BattleTableHelpers {
                 isGunpowder = eraOf(attacker) >= FIRST_ERA_OF_GUNS,
                 isExpended = attacker is MapUnitCombatantView && attacker.hasUnique(UniqueType.SelfDestructs),
                 weapon = weaponOf((attacker as? MapUnitCombatantView)?.getUnitView()?.getBaseUnit(), attacker.isRanged(), eraOf(attacker)),
+                interceptDamage = interception?.damage ?: 0,
                 answer = weaponOf((defender as? MapUnitCombatantView)?.getUnitView()?.getBaseUnit(), false, eraOf(defender))
-            )
+            ),
+            interception?.interceptor
         )
 
         fun getMapActorsForCombatant(combatant: CombatantView): Sequence<Actor> =

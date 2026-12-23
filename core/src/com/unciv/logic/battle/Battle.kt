@@ -108,9 +108,10 @@ object Battle {
         AchievementTracker.beginAction(game)
         var successful = false
         try {
+            game.attackLog.lastInterception = null
             val logEntry = game.attackLog.begin(attacker, defender)
             val result = resolveAttack(attacker, defender)
-            logEntry?.settle(attacker, defender, result)
+            logEntry?.settle(attacker, defender, result, game.attackLog.lastInterception)
             logEntry?.let(game.attackLog::add)
             successful = true
             return result
