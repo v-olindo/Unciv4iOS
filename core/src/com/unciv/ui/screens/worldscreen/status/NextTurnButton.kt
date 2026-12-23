@@ -8,6 +8,7 @@ import com.unciv.GUI
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.unciv.logic.civilization.managers.TurnManager
+import com.unciv.models.ruleset.nation.Nation
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.UncivTooltip.Companion.addTooltip
 import com.unciv.ui.components.UncivTooltip.Companion.removeTooltips
@@ -79,37 +80,37 @@ class NextTurnButton(
         if (!isTouch) worldScreen.smallUnitButton.update() // Touch: skip and wait are in the action bar and long-press
     }
 
-    private var playingName: String? = null
+    private class Playing(val title: String, val count: String?, val nation: Nation?)
+    private var playing: Playing? = null
 
-    /** While the others play: whose turn it is */
-    internal fun showPlaying(name: String) {
-        playingName = name
-        unitsDueLabel.setText(name.tr())
-        unitsDueCell.setActor(unitsDueLabel)
-        pack()
+    /** While the others play: whose turn it is, how far along that is, and the face of one we know */
+    internal fun showPlaying(title: String, count: String?, nation: Nation?) {
+        playing = Playing(title, count, nation)
+        updateButton(NextTurnAction.Working)
         worldScreen.turnCluster.update()
     }
 
     internal fun updateButton(nextTurnAction: NextTurnAction) {
-        // "Waiting for other players..." leaves no room for the name of who we are waiting for
-        val isShort = playingName != null && nextTurnAction == NextTurnAction.Waiting
-        label.setText((if (isShort) NextTurnAction.Working else nextTurnAction).getText(worldScreen).tr())
+        val isWaiting = nextTurnAction == NextTurnAction.Working || nextTurnAction == NextTurnAction.Waiting
+        if (!isWaiting) playing = null
+        val thinking = playing
+        label.setText(thinking?.title?.tr(hideIcons = true) ?: nextTurnAction.getText(worldScreen).tr())
         // Text on brass is dark, the meaning of the action color is carried by the badge and icon elsewhere.
         // While the others play the button is disabled and dark itself
-        val isWaiting = nextTurnAction == NextTurnAction.Working || nextTurnAction == NextTurnAction.Waiting
-        if (!isWaiting) playingName = null
         val textColor = if (!isTouch) nextTurnAction.color
             else if (isWaiting) Color.WHITE
             else BaseScreen.skinStrings.getNamedColor("text-on-brass", nextTurnAction.color)
         label.color = textColor
         if (isTouch) {
-            label.setFontSize(24)
+            label.setFontSize(if (thinking == null) 24 else 20)
             label.wrap = true
             label.setAlignment(Align.center)
             labelCell.width(TurnCluster.width - 70f)
             unitsDueLabel.color = textColor
         }
-        if (isTouch && nextTurnAction.icon != null)
+        if (thinking?.nation != null)
+            iconCell.setActor(ImageGetter.getNationPortrait(thinking.nation, 44f)).size(44f)
+        else if (isTouch && nextTurnAction.icon != null)
             // Icons are made for dark backgrounds, so they get a dark disc on the brass button
             iconCell.setActor(worldScreen.turnCluster.getIcon(nextTurnAction, 28f).surroundWithCircle(44f, false,
                 worldScreen.turnCluster.getDiscColor(nextTurnAction))).size(44f)
@@ -121,7 +122,7 @@ class NextTurnButton(
         else
             iconCell.clearActor()
 
-        (nextTurnAction.getSubText(worldScreen) ?: playingName)?.let {
+        (if (thinking != null) thinking.count else nextTurnAction.getSubText(worldScreen))?.let {
             unitsDueLabel.setText(it.tr())
             unitsDueCell.setActor(unitsDueLabel)
         } ?: unitsDueCell.clearActor()

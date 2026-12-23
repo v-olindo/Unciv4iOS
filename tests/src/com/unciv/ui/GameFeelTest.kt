@@ -32,6 +32,17 @@ class GameFeelTest {
     }
 
     @Test
+    fun thoseWhoTakeATurnAreCounted() {
+        val game = TestGame()
+        game.addCiv(isPlayer = true)
+        val rome = game.addCiv()
+        val cityState = game.addCiv(cityStateType = "Militaristic")
+        game.makeHexagonalMap(3)
+        for ((index, civ) in listOf(rome, cityState).withIndex()) game.addCity(civ, game.getTile(index * 2 - 1, 0))
+        assertEquals("Not the player, who is waiting", listOf(rome, cityState), NextTurnProgress.thinkers(game.gameInfo))
+    }
+
+    @Test
     fun anotherGameStartsAfresh() {
         val memory = StatMemory()
         memory.startGame("a")

@@ -1298,13 +1298,16 @@ class WorldScreen(
                     return@runOnNonDaemonThreadPool
                 }
 
-                val pendingTurn = try {
-                    pendingTurnUploadState.getOrCreate(originalGameInfo) {
-                        originalGameInfo.clone().apply {
-                            setTransients()  // this can get expensive on large games, not the clone itself
-                            nextTurn(progressBar, true)
-                        }
-                    }
+                fun computeNextTurn() = originalGameInfo.clone().apply {
+                    setTransients()  // this can get expensive on large games, not the clone itself
+                    nextTurn(progressBar, true)
+                }
+                // Only a game on a server keeps the turn to upload. That serializes all of it, twice over for the checksum
+                // and the preview, which single player games have no use for: they are serialized once, by the autosave.
+                val gameInfoClone = if (!originalGameInfo.gameParameters.isOnlineMultiplayer)
+                    computeNextTurn().apply { checksum = "" }
+                else try {
+                    pendingTurnUploadState.getOrCreate(originalGameInfo) { computeNextTurn() }.pendingGame
                 } catch (ex: PendingTurnPersistenceException) {
                     markTurnUploadUnconfirmed(ex.message, ex)
                     return@runOnNonDaemonThreadPool
@@ -1313,7 +1316,6 @@ class WorldScreen(
                     pendingTurnUploadState.ensureUnconfirmed(TurnUploadUnconfirmedReason.UploadFailed)
                     return@runOnNonDaemonThreadPool
                 }
-                val gameInfoClone = pendingTurn.pendingGame
 
                 if (originalGameInfo.gameParameters.isOnlineMultiplayer) {
                     if (existingPendingTurn != null) {

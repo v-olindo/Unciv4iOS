@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.GUI
+import com.unciv.logic.GameInfo
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.metadata.GameParameters
 import com.unciv.ui.components.extensions.disable
@@ -30,9 +31,15 @@ class NextTurnProgress(
         /** Speed of fading the bar in when it starts being rendered */
         private const val fadeInDuration = 1f
 
+        /** The computer players and city states that take a turn, in their order */
+        @Readonly
+        fun thinkers(game: GameInfo): List<Civilization> =
+            game.civilizations.filter { it.isAI() && !it.isBarbarian && !it.isSpectator() && it.isAlive() }
+
         /** What to call [playing] on [viewer]'s turn button, `null` to leave the last name up */
         fun playingName(viewer: Civilization, playing: Civilization): String? = when {
-            !playing.isMajorCiv() -> null // city states and barbarians pass in a blink
+            playing.isBarbarian -> null // pass in a blink
+            !playing.isMajorCiv() -> "City-States"
             viewer.knows(playing) -> playing.civName
             else -> "Unknown civilization"
         }
@@ -88,8 +95,16 @@ class NextTurnProgress(
             val worldScreen = GUI.getWorldScreenIfActive()
             if (worldScreen == null || worldScreen.hashCode() != worldScreenHash || !GUI.isTouchPlatform) return@runOnGLThread
             val button = nextTurnButton ?: parent as? NextTurnButton ?: return@runOnGLThread
-            val name = playingName(worldScreen.selectedGameView.civView.getCiv(), civ) ?: return@runOnGLThread
-            button.showPlaying(name)
+            val viewer = worldScreen.selectedGameView.civView.getCiv()
+            val name = playingName(viewer, civ) ?: return@runOnGLThread
+            val others = thinkers(civ.gameInfo)
+            // How many there are stays secret where the setup left it to chance
+            val parameters = civ.gameInfo.gameParameters
+            val isCountSecret = parameters.randomNumberOfPlayers || parameters.randomNumberOfCityStates
+            val count = if (isCountSecret) null else "${others.indexOf(civ) + 1}/${others.size}"
+            val portrait = civ.takeIf { it.isMajorCiv() && viewer.knows(it) }?.nation
+            val title = if (civ.isMajorCiv()) "[$name] is thinking..." else "The city-states are thinking..."
+            button.showPlaying(title, count, portrait)
         }
     }
 
