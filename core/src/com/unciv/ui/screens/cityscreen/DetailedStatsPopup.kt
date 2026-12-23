@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Label
@@ -38,8 +39,13 @@ class DetailedStatsPopup(
     private var onlyWithStat: Stat? = null
     private var isDetailed: Boolean = false
 
-    private val colorTotal: Color = Color.BLUE.brighten(0.5f)
-    private val colorSelector: Color = Color.GREEN.darken(0.5f)
+    private val colorTotal: Color = BaseScreen.skinStrings.getNamedColor("teal-600", Color.BLUE.brighten(0.5f))
+    private val colorSelector: Color = BaseScreen.skinStrings.getNamedColor("brass-800", Color.GREEN.darken(0.5f))
+
+    /** A portrait phone has no room for seven named columns: stat symbols, and source names that wrap */
+    private val isNarrow = Display.isPhoneSized() && cityScreen.isNarrowerThan4to3()
+    private val tableWidth = cityScreen.stage.width * 0.9f
+    private val sourceWidth = tableWidth * 0.3f
 
     private val percentFormatter = DecimalFormat("0.#%").apply { positivePrefix = "+"; multiplier = 1 }
     private val decimalFormatter = DecimalFormat("0.#")
@@ -76,12 +82,16 @@ class DetailedStatsPopup(
             else -> Stat.entries
         }
         val columnCount = stats.size + 1
-        val statColMinWidth = if (onlyWithStat != null) 150f else 110f
+        val statColMinWidth = when {
+            isNarrow -> (tableWidth - sourceWidth) / stats.size
+            onlyWithStat != null -> 150f
+            else -> 110f
+        }
 
-        headerTable.add(getToggleButton(isDetailed)).minWidth(150f).grow()
+        headerTable.add(getToggleButton(isDetailed)).minWidth(if (isNarrow) sourceWidth else 150f).grow()
 
         for (stat in stats) {
-            val label = stat.name.toLabel()
+            val label = if (isNarrow) stat.character.toString().toLabel(fontSize = 24) else stat.name.toLabel()
             label.onClick {
                 onlyWithStat = if (onlyWithStat == null) stat else null
                 update()
@@ -136,7 +146,7 @@ class DetailedStatsPopup(
             }
 
             val color = colorSelector.takeIf { sourceHighlighted == source }
-            totalTable.add(wrapInTable(label, color, Align.left)).grow()
+            addSource(totalTable, label, color)
 
             for (stat in stats) {
                 val value = finalStats[stat]
@@ -157,7 +167,7 @@ class DetailedStatsPopup(
             totalTable.row()
         }
 
-        totalTable.add(wrapInTable("Total".toLabel(), colorTotal)).grow()
+        addSource(totalTable, "Total".toLabel(), colorTotal)
         for (stat in stats) {
             totalTable.add(wrapInTable(final[stat]?.toOneDecimalLabel(), colorTotal))
                 .minWidth(statColMinWidth).grow()
@@ -238,7 +248,7 @@ class DetailedStatsPopup(
             if (sourceHighlighted == text)
                 color = colorSelector
 
-            table.add(wrapInTable(label, color, Align.left)).fill().left()
+            addSource(table, label, color)
 
             for (stat in stats) {
                 val value = child.totalStats[stat]
@@ -265,7 +275,7 @@ class DetailedStatsPopup(
         }
 
         if (indentation == 0) {
-            table.add(wrapInTable("Total".toLabel(), colorTotal)).grow()
+            addSource(table, "Total".toLabel(), colorTotal)
             for (stat in stats) {
                 if (percentage)
                     table.add(wrapInTable(total[stat]?.toPercentLabel(), colorTotal)).grow()
@@ -275,6 +285,13 @@ class DetailedStatsPopup(
             table.row()
         }
 
+    }
+
+    /** The first cell of a row: where the numbers come from */
+    private fun addSource(table: Table, label: Label, color: Color?) {
+        if (isNarrow) label.wrap = true
+        val cell = table.add(wrapInTable(label, color, Align.left)).fill().left()
+        if (isNarrow) cell.width(sourceWidth)
     }
 
     private fun wrapInTable(label: Label?, color: Color? = null, align: Int = Align.center) : Table {

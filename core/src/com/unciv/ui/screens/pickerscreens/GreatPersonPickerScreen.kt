@@ -1,5 +1,9 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.components.extensions.toLabel
+import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.unciv.UncivGame
@@ -35,21 +39,39 @@ class GreatPersonPickerScreen(val worldScreen: WorldScreen, val civInfo: Civiliz
         val iconColor = skinStrings.getNamedColor("text", Color.WHITE)
         val minButtonHeight = if (Display.isPhoneSized()) 72f else 0f
 
-        for (unit in greatPersonUnits) {
-            val button =
-                PickerPane.getPickerOptionButton(ImageGetter.getUnitIcon(unit, iconColor), unit.name)
+        // Phones: cards that say what each one does, two to a row where there is width for it
+        val isPhone = Display.isPhoneSized()
+        val columns = if (isPhone && !isNarrowerThan4to3()) 2 else 1
+        val cardWidth = (stage.width - 24f) / columns - 16f
+        for ((index, unit) in greatPersonUnits.withIndex()) {
+            val icon = ImageGetter.getUnitIcon(unit, iconColor)
+            val button = if (!isPhone) PickerPane.getPickerOptionButton(icon, unit.name)
+                else Button(skin).apply {
+                    add(icon).size(48f).pad(6f, 6f, 6f, 14f)
+                    val texts = Table()
+                    texts.defaults().left()
+                    texts.add(unit.name.toLabel(skinStrings.getNamedColor("brass-200", Color.GOLD), 24, hideIcons = true)).row()
+                    val description = unit.getShortDescription().toLabel(fontSize = 17)
+                    description.wrap = true
+                    description.setAlignment(Align.topLeft)
+                    texts.add(description).width(cardWidth - 90f)
+                    add(texts).expandX().left()
+                }
             button.pack()
             button.isEnabled = unit in availableGreatPeople
             if (button.isEnabled) {
                 button.onClick {
                     theChosenOne = unit
                     pick("Get [${unit.name}]".tr())
-                    descriptionLabel.setText(unit.getShortDescription())
+                    // The card already says what it does
+                    if (!isPhone) descriptionLabel.setText(unit.getShortDescription())
                 }
 
                 button.onDoubleClick(UncivSound.Choir) { confirmAction() }
             }
-            topTable.add(button).pad(10f).minHeight(minButtonHeight).row()
+            val cell = topTable.add(button).pad(if (isPhone) 6f else 10f).minHeight(minButtonHeight)
+            if (isPhone) cell.width(cardWidth).fillY()
+            if (index % columns == columns - 1) topTable.row()
         }
 
         rightSideButton.onClick(UncivSound.Choir) {

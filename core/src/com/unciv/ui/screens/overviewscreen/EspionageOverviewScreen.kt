@@ -118,7 +118,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         add(heading("Rank"))
         add() // icon column
         add(heading("Location")).left()
-        add(heading("Action"))
+        if (!isStacked) add(heading("Action"))
         // button column: No header cell
         row()
     }
@@ -155,12 +155,24 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         val spyLocation = spy.getCityOrNull()
         spySelectionTable.add(spyLocation.getIcon()).padRight(5f)
         // "Location" column
-        spySelectionTable.add(spy.getLocationName().toLabel(hideIcons = true)).left()
+        val location = spy.getLocationName().toLabel(hideIcons = true)
         // "Action" column
         val actionString = if (spy.action.showTurns)
             "[${spy.action.displayString}] ${spy.turnsRemainingForAction}${Fonts.turn}"
         else spy.action.displayString
-        spySelectionTable.add(actionString.toLabel())
+        if (!isStacked) {
+            spySelectionTable.add(location).left()
+            spySelectionTable.add(actionString.toLabel())
+        } else {
+            // A portrait phone has no width for both beside the button: one below the other, wrapped
+            val texts = Table()
+            val width = stage.width * 0.3f
+            for (label in listOf(location, actionString.toLabel(ThemeStyles.textColor(Color.LIGHT_GRAY)))) {
+                label.wrap = true
+                texts.add(label).width(width).left().row()
+            }
+            spySelectionTable.add(texts).left()
+        }
         // Move button column
         val moveSpyButton = "Move".toTextButton()
         moveSpyButton.onClick {
