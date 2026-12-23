@@ -96,11 +96,11 @@ def theodora():
 @sitter("Wu Zetian", centre=(0, -.12, -.4), height=4.85)
 def wu():
     b = Bust(sex="female", age=50, ancestry={"asian": 1}, weight=.72, muscle=.4, skin="#dbb492", lips="#b3282a", flush=.30, eyes="#22140c", wrinkles=.20, rouge=.40, weather=.35,
-             lids=(.36, .80),
+             lids=(.46, .86),
              shape={"head-round": .3, "head-oval": .3, "head-fat": .4, "cheek-volume": .3, "nose-scale-horiz": -.2, "mouth-scale-horiz": -.35, "mouth-upperlip-volume": .3, "chin-width": .2, "eye-eyefold": .1, "neck-double": .25,
                     "forehead-temple": .4, "cheek-bones": .3, "eye-bag": .2, "nose-scale-vert": -.15, "eye-corner1": .3},
              scalp=([(0, .80), (30, .76), (55, .55), (75, .28), (95, .02), (130, -.4), (180, -.55)], "#0f0b0a"),
-             expression={"mouth-compression": .22, "mouth-corner-puller": .10, "eyebrows-left-up": .25, "eyebrows-right-down": .10, "eye-left-slit": .2, "eye-right-slit": .2}, gaze=(-20, 1))
+             expression={"mouth-compression": .22, "mouth-corner-puller": .10, "eyebrows-left-up": .25, "eyebrows-right-down": .10}, gaze=(-20, 1))
     b.brows("#1a1210", points=((.10, .160), (.22, .197), (.38, .206), (.52, .168)), width=.050, count=620, length=.10, radius=.0025)
     # The painted flower on the brow and dots beside the mouth, as at the Tang court
     red = st.plain("vermilion", "#c0201e", rough=.6)

@@ -23,14 +23,14 @@ def both(name, weight):
     return {name.replace("*", s): weight for s in ("left", "right")}
 
 
-# What the face does in each state of diplomacy, in MakeHuman's units of expression. `keep`: how much of the sitter's own look stays.
+# What the face does in each state of diplomacy, in MakeHuman's units of expression: brows, lids and the corners of the mouth, and not much of each.
+# `keep`: how much of the sitter's own look stays.
 # `gaze`: "viewer", or degrees added to the sitter's own (to their left, up)
 MOODS = {
-    "pleased": dict(units={"mouth-corner-puller": .90, "mouth-elevation": .25, **both("eye-*-slit", .36), **both("eyebrows-*-up", .22)}, keep=.2, gaze="viewer"),
-    "angry": dict(units={**both("eyebrows-*-down", 1.05), **both("eye-*-opened-up", .35), **both("nose-*-elevation", .45), "mouth-compression": .50,
-                         "mouth-depression": .60, **both("nose-*-dilatation", .6)}, keep=.2, gaze="viewer"),
-    "defeated": dict(units={**both("eyebrows-*-inner-up", 1.0), **both("eye-*-closure", .36), "mouth-depression": .75, "mouth-compression": .15},
-                     keep=.2, gaze=(6, -18)),
+    "pleased": dict(units={"mouth-corner-puller": .50, **both("eye-*-slit", .22), **both("eyebrows-*-up", .12)}, keep=.6, gaze="viewer"),
+    "angry": dict(units={**both("eyebrows-*-down", .75), **both("eye-*-slit", .12), **both("nose-*-elevation", .18), "mouth-compression": .20, "mouth-depression": .28},
+                  keep=.6, gaze="viewer"),
+    "defeated": dict(units={**both("eyebrows-*-inner-up", .75), **both("eye-*-closure", .30), "mouth-depression": .38}, keep=.6, gaze=(5, -16)),
 }
 SHUT = -9.          # Eyes shut whatever the mood does to the lids
 GLANCES = {"glance-a": (9, 1), "glance-b": (-7, -3)}   # Small looks aside, in degrees from the sitter's own gaze
@@ -101,7 +101,8 @@ class Rig:
         m = MOODS[name]
         units = dict(m["units"])
         for k, w in self.b.said.items():
-            units[k] = units.get(k, 0) - (1 - m["keep"]) * w
+            if k != "mouth-compression":   # Lips that are closed stay closed: dignity first
+                units[k] = units.get(k, 0) - (1 - m["keep"]) * w
         return units, self.gaze(m["gaze"])
 
     def gaze(self, how):

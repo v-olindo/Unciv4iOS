@@ -227,11 +227,11 @@ def skin(weather=.5):
     n = Nodes("skin")
     base = n.attribute("colour")
     mottle = n.noise(9, 5, .6)
-    base = n.mix(.12 + .18 * weather, base, n.ramp(mottle, (.3, (.80, .62, .57)), (.7, (1.0, 1.0, .96))), "MULTIPLY")
+    base = n.mix(.18 + .22 * weather, base, n.ramp(mottle, (.3, (.80, .62, .57)), (.7, (1.0, 1.0, .96))), "MULTIPLY")
     fine = n.noise(55, 3, .7)
     base = n.mix(.07, base, n.ramp(fine, (.35, (.6, .42, .38)), (.6, (1, 1, 1))), "MULTIPLY")
     veins = n.noise(20, 6, .75, distortion=2.)
-    base = n.mix(.14 + .22 * weather, base, n.ramp(veins, (.42, (1, .76, .72)), (.58, (1., 1., 1.))), "MULTIPLY")
+    base = n.mix(.18 + .24 * weather, base, n.ramp(veins, (.42, (1, .76, .72)), (.58, (1., 1., 1.))), "MULTIPLY")
     pores = n.add("TexVoronoi", Vector=n.position(), Scale=150.)
     lines = n.attribute("crease", out=2)
     b = n.bump(n.math("MULTIPLY", pores, 1.), .10 + .10 * weather, .004)
@@ -326,6 +326,10 @@ def eye_material(iris):
     limbus = n.ramp(r, (.45, (0, 0, 0)), (.55, (1, 1, 1)))
     ring = n.ramp(r, (.17, (0, 0, 0)), (.20, (.8, .8, .8)), (.28, (1, 1, 1)), (.40, (.9, .9, .9)), (.50, (.14, .14, .14)))
     col = n.mix(limbus, n.mix(1., ir, ring, "MULTIPLY"), white)
+    # The upper lid and its lashes shade the top of the eye: without that the white stares
+    up = n.tree.nodes.new("ShaderNodeSeparateXYZ")
+    n.tree.links.new(geometry.outputs["Normal"], up.inputs[0])
+    col = n.mix(1., col, n.ramp(up.outputs[2], (.02, (1, 1, 1)), (.40, (.42, .36, .34))), "MULTIPLY")
     surface = n.add("BsdfPrincipled", Base_Color=col, Roughness=.35, Coat_Weight=1., Coat_Roughness=.015, Specular_IOR_Level=.3,
                     Subsurface_Weight=.05, Subsurface_Scale=.05)
     # The mirror image of the window: R = 2 (N.I) N - I, bright where it points at the window
@@ -370,23 +374,23 @@ def camera(azimuth, elevation, centre, height, distance=16.):
     return o
 
 
-def lights(azimuth, power=1., key=(50., 40.), contrast=1.):
-    """A north window on the side the face turns to, so that the near cheek falls into shade and the head has planes;
-    the warm room fills the shade, and cool sky from behind lifts the dark side off the ground. `key`: where the window is, in degrees
-    from the camera towards the sitter's left, and up. `contrast` below 1 fills the shade more."""
+def lights(azimuth, power=1., key=(-60., 40.), window=(-30., 28.), contrast=1.):
+    """Key from the upper left of the picture as in a painter's studio, wide enough for the shade to begin softly; weak warm fill, warm rim
+    from behind. `key`: degrees from the camera towards the sitter's left, and up. The eyes mirror a `window` of their own, a little off the
+    key, so that the spark sits beside the pupil whatever the head does."""
     def place(az, el, r):
         a, e = np.radians([azimuth + az, el])
         return np.array([np.sin(a) * np.cos(e), np.sin(e), np.cos(a) * np.cos(e)]) * r
     at = (0, -.3, .4)
     world = bpy.context.scene.world.node_tree.nodes["Background"]
-    world.inputs[0].default_value, world.inputs[1].default_value = (.72, .66, .60, 1), .13 / contrast
-    area(place(key[0], key[1], 11), at, 4.0, 2150 * power, (1., .96, .90))
-    for material in bpy.data.materials:   # The eyes mirror the window
+    world.inputs[0].default_value, world.inputs[1].default_value = (.72, .66, .60, 1), .22 / contrast
+    area(place(key[0], key[1], 11), at, 4.2, 1060 * power, (1., .92, .81))
+    for material in bpy.data.materials:
         if "window" in material.node_tree.nodes:
-            for i, q in enumerate(to_blender(place(key[0], key[1], 1.))):
+            for i, q in enumerate(to_blender(place(window[0], window[1], 1.))):
                 material.node_tree.nodes["window"].inputs[i].default_value = float(q)
-    area(place(-40, 0, 12), at, 9, 150 * power / contrast, (1., .85, .70))
-    area(place(-140, 35, 10), at, 3.0, 360 * power, (.84, .91, 1.))
+    area(place(55, 4, 12), at, 8, 95 * power / contrast, (1., .80, .62))
+    area(place(152, 34, 10), at, 3.0, 800 * power, (1., .90, .78))
 
 
 def render(path, size=512, samples=64, passes=False, transparent=True, go=True):

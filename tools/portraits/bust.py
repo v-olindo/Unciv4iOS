@@ -165,14 +165,14 @@ class Bust:
             nonlocal c
             a = np.clip(amount, 0, 1)[:, None]
             c = c * (1 - a) + np.asarray(colour) * a
-        red = base * np.array([1.0, .66, .64])
+        red = base * np.array([1.02, .64, .57])   # Blood seen through skin is brick, not pink
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
         ex, ey = h.eyes[0][0], h.eyes[0][1]
         cheek = gauss(np.hypot((x - ex - .10) / 1.1, y - ey + .42), .26) * smooth(0, .4, z)
-        towards(red, flush * (.75 * cheek + .26 * m["nose"] * gauss(y - h.nose[1], .16) + .50 * m["ears"] + .22 * m["chin"]))
+        towards(red, flush * (.85 * cheek + .16 * m["nose"] * gauss(y - h.nose[1], .16) + .50 * m["ears"] + .22 * m["chin"]))
         towards(np.array([.80, .28, .24]), rouge * cheek)
         # Three zones of a face: golden brow, red middle, cooler jaw
-        towards(base * np.array([1.03, 1.02, .93]), .5 * smooth(ey + .3, ey + .6, y) * (y < 1.6))
+        towards(base * np.array([1.04, 1.02, .90]), .6 * smooth(ey + .3, ey + .6, y) * (y < 1.6))
         jaw = (1 - smooth(h.mouth[1] - .15, h.nose[1] - .1, y)) * smooth(h.chin[1] - .35, h.chin[1] + .05, y)
         towards(base * np.array([.80, .90, .95]), .50 * jaw)
         upper_lip = gauss(np.hypot(x / 1.6, y - (h.nose[1] + h.mouth[1]) / 2 + .02), .13) * smooth(0, .4, z)
@@ -181,17 +181,18 @@ class Bust:
         towards(np.minimum(1, base * np.array([1.10, 1.08, 1.04])), .22 * gauss(np.hypot(x / 1.4, y - ey - .55), .3) * smooth(0, .4, z))
         # Blood and veins are never even
         patches = np.sin(p[:, 0] * 11 + 3 * np.sin(y * 6)) * np.sin(y * 13 + 2 * np.sin(z * 7 + p[:, 0] * 5)) * np.sin(z * 9 + 1)
-        towards(red, .28 * flush * np.clip(patches, 0, 1))
+        towards(red, .38 * flush * np.clip(patches, 0, 1))
         towards(base * np.array([.90, .92, .82]), .5 * np.clip(-patches, 0, 1))
         nostril = np.abs(self.n[:, 1] + .75) < .35
         towards(np.array([.22, .10, .08]), .75 * nostril * gauss(np.hypot(x - .075, (y - h.nose[1] + .075) * .8), .045) * smooth(h.nose[2] - .32, h.nose[2] - .22, z))
         sockets = gauss(np.hypot((x - ex) / 1.35, y - ey - .02), .19) * smooth(.3, .6, z)
-        towards(base * np.array([.80, .70, .69]), .42 * sockets)   # The light does the rest
+        towards(base * np.array([.80, .68, .60]), .28 * sockets)   # The light does the rest
         # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
-        # A hint only: the light of the studio models the head now
-        for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .30), (ex + .36, ey + .20, .12, .22, .22), (.19, h.nose[1] + .10, .06, .22, .22),
-                                  (0, h.mouth[1] - .15, .16, .04, .30), (ex - .13, ey + .05, .06, .14, .20)):
-            towards(base * np.array([.84, .74, .71]), k * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
+        # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
+        pale = 1 + .5 * smooth(.62, .82, base.mean())   # Fair skin hides form in strong light, so it needs more drawing
+        for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .42), (ex + .36, ey + .20, .12, .22, .30), (.19, h.nose[1] + .10, .06, .22, .32),
+                                  (0, h.mouth[1] - .15, .16, .04, .36), (ex - .13, ey + .05, .06, .14, .15)):
+            towards(base * np.array([.82, .69, .62]), np.minimum(.9, k * pale) * np.exp(-((x - cx) / wx) ** 2 - ((y - cy) / wy) ** 2) * smooth(-.1, .3, z))
         if stubble:
             grey = np.array([int(stubble_colour[i:i + 2], 16) for i in (1, 3, 5)]) / 255.
             towards(grey, stubble * self.beard_area(p, moustache=1, chin=1, jaw=1) * (1 - m["lips"]))
@@ -203,14 +204,14 @@ class Bust:
         d = cKDTree(lash[lash[:, 2] < np.median(lash[:, 2]) + .03]).query(p)[0]
         towards(np.array([.16, .09, .08]), (.12 + .4 * self.lash + .4 * kohl) * gauss(d, .014 + .022 * kohl))
         upper = np.concatenate([self._edge(h.lashes[i]) for i in (1, 3)])   # The line under the upper lashes: what makes an eye read from afar
-        towards(np.array([.15, .09, .07]), .55 * gauss(cKDTree(upper).query(p)[0], .010))
+        towards(np.array([.15, .09, .07]), .62 * gauss(cKDTree(upper).query(p)[0], .011))
         if kohl > .5:
             for s in (1, -1):
                 line = st.spline([(s * (ex + .15), ey - .01), (s * (ex + .27), ey - .015), (s * (ex + .40), ey + .01)], 40)
                 dd = cKDTree(line).query(p[:, :2])[0]
                 towards(np.array([.05, .04, .04]), kohl * gauss(dd, .017) * (z > 0))
         inner = [e + np.array([-np.sign(e[0]) * .165, -.02, .08]) for e in h.eyes]
-        towards(np.array([.72, .42, .38]), .4 * gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .025))
+        towards(np.array([.72, .44, .38]), .28 * gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .025))
         wet = np.clip(edge * .8 + .5 * m["nose"] * gauss(y - h.nose[1], .1) + gauss(np.min([np.linalg.norm(p - q, axis=1) for q in inner], 0), .03), 0, 1)
         return np.where(c <= .04045, c / 12.92, ((np.clip(c, 0, 1) + .055) / 1.055) ** 2.4), wet
 
@@ -388,7 +389,7 @@ class Bust:
         q = p - self.head.centre
         return np.degrees(np.arctan2(q[:, 0], q[:, 2])), p[:, 1] / self.head.crown[1]
 
-    def hairline(self, line, soft=.05):
+    def hairline(self, line, soft=.085):
         """Scalp above the line given as [(turn, height)] for 0..180, both sides"""
         t, y = np.array(sorted(line)).T
 
@@ -438,7 +439,7 @@ class Bust:
                 t = rng.beta(1.1, 1.25)
                 i = int(t * 99)
                 w = width * (1 - .65 * t) * (.7 + .3 * min(1, t * 8))
-                across = rng.normal() * .5
+                across = rng.normal() * .62   # Loose at the edges: a brow is not a bar
                 root = line[i] + np.array([-along[i][1], along[i][0]]) * side * across * w
                 way = along[i] + np.array([0, 1.]) * (.75 * (1 - t) ** 2 - .35 * across)
                 way /= np.linalg.norm(way)
@@ -446,7 +447,7 @@ class Bust:
                 flat = root + way * s * length * rng.uniform(.6, 1.1)
                 q, normal = self.front(flat)
                 paths.append(q + normal * (.004 + .018 * np.sin(np.pi * s * .8)))
-        return st.strands("brows", np.array(paths), radius, st.hair_material(colour, second, share, name="brow"))
+        return st.strands("brows", np.array(paths), radius * .72, st.hair_material(colour, second, share, name="brow"))
 
     # ------------------------------------------------------------ clothes
 

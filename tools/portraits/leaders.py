@@ -104,11 +104,11 @@ def sejong():
 
 @sitter("George Washington", centre=(0, -.70, -.4), height=4.6)
 def washington():
-    b = Bust(sex="male", age=60, weight=.58, muscle=.55, skin="#e6b698", lips="#bb7d70", flush=.60, under=(.06, "#141216"), eyes="#5c6a74", wrinkles=.50, weather=.85, stubble=.10, stubble_colour="#8f949c", lashes=.18,
-             fit="George Washington", lids=(.40, .95),
+    b = Bust(sex="male", age=60, weight=.64, muscle=.55, skin="#e6b698", lips="#bb7d70", flush=.60, under=(.06, "#141216"), eyes="#5c6a74", wrinkles=.50, weather=.85, stubble=.10, stubble_colour="#8f949c", lashes=.18,
+             fit="George Washington", lids=(.33, .92),
              shape={"nose-greek": .35, "eye-push1": -.35, "eyebrows-trans-forward": .3, "nose-scale-depth": .3, "nose-hump": .12, "chin-prominent": .25, "neck-double": .3, "eye-bag": .5,
-                    "mouth-philtrum-volume": .5, "nose-volume": .45, "nose-scale-vert": .35, "nose-width1": .5, "nose-width2": .5, "nose-point-width": .6, "nose-flaring": -.4,
-                    "head-square": .45, "head-fat": .30, "chin-width": .45, "chin-bones": .4, "cheek-volume": .25, "mouth-scale-horiz": .35, "chin-jaw-drop": .3, "eyebrows-trans": .55, "neck-scale-horiz": -.6},
+                    "mouth-philtrum-volume": .5, "nose-volume": .45, "nose-scale-vert": .55, "nose-point": -.2, "nose-width1": .5, "nose-width2": .5, "nose-point-width": .6, "nose-flaring": -.4,
+                    "head-square": .45, "head-fat": .40, "chin-width": .45, "chin-bones": .4, "cheek-volume": .25, "mouth-scale-horiz": .35, "chin-jaw-drop": .3, "eyebrows-trans": .55, "neck-scale-horiz": -.6},
              scalp=([(0, .78), (30, .76), (50, .62), (62, .40), (72, .12), (84, -.1), (100, -.1), (140, -.4), (180, -.5)], "#cfc8bd"),
              expression={"mouth-compression": .4, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
     b.brows("#8d8478", points=((.10, .165), (.22, .185), (.37, .170), (.50, .10)), width=.030, count=170, second="#ddd8cf", share=.45, radius=.0019)

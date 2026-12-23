@@ -11,15 +11,15 @@ from leaders import over_the_top, rand, sitter
 
 @sitter("Napoleon", centre=(0, -.30, -.4), height=4.5)
 def napoleon():
-    b = Bust(sex="male", age=44, weight=.80, muscle=.5, skin="#dbb596", lips="#a9685c", flush=.20, eyes="#6e7f88", wrinkles=.40, stubble=.30, weather=.50, stubble_colour="#77706c",
+    b = Bust(sex="male", age=44, weight=.70, muscle=.5, skin="#dbb596", lips="#a9685c", flush=.20, eyes="#6e7f88", wrinkles=.40, stubble=.30, weather=.50, stubble_colour="#77706c",
              fit="Napoleon", lids=(.36, .88),
              shape={"nose-hump": .18, "nose-scale-depth": .15, "neck-double": .5, "chin-prominent": .4, "chin-cleft": .35, "neck-scale-vert": -.4, "eye-bag": .45, "eye-push1": -.15, "head-age": .2,
-                    "head-fat": .65, "head-round": .45, "cheek-volume": .5, "chin-width": .4, "chin-jaw-drop": .3, "nose-scale-vert": .2, "nose-point": -.12, "nose-greek": .3},
-             expression={"mouth-compression": .35, "eyebrows-left-down": .30, "eyebrows-right-down": .30, "mouth-depression": .12, "eye-left-opened-up": .1, "eye-right-opened-up": .1}, gaze=(-20, 1))
-    b.brows("#3a2b20", points=((.09, .113), (.21, .134), (.37, .139), (.52, .084)), width=.038, count=380, radius=.0023)
+                    "head-fat": .42, "head-round": .40, "cheek-volume": .40, "chin-width": .4, "chin-jaw-drop": .25, "nose-scale-vert": .5, "nose-point": -.12, "nose-greek": .45, "eye-scale": .5, "nose-scale-horiz": .15, "mouth-lowerlip-volume": .3, "nose-width1": .2, "mouth-cupidsbow": .4},
+             expression={"mouth-compression": .35, "eyebrows-left-down": .30, "eyebrows-right-down": .30, "eye-left-opened-up": .1, "eye-right-opened-up": .1}, gaze=(-20, 1))
+    b.brows("#3a2b20", points=((.09, .100), (.21, .116), (.37, .116), (.52, .074)), width=.036, count=340, radius=.0023)
     brown = st.hair_material("#3b291c", rough=.34)
     w.short_hair(b, brown, [(0, .84), (25, .80), (42, .60), (54, .48), (62, .28), (70, .04), (78, -.18), (84, -.2), (100, -.1), (140, -.42), (180, -.5)], length=.24, count=17000, forward=.5, lift=.035, clump=.5, frizz=.01)
-    b.grow("fringe", lambda p: gauss(p[:, 0] - .06, .20) * smooth(.60, .68, p[:, 1]) * (p[:, 1] < .92) * (p[:, 2] > -.5), 2600, .30,
+    b.grow("fringe", lambda p: gauss(p[:, 0] - .04, .11) * smooth(.60, .68, p[:, 1]) * (p[:, 1] < .92) * (p[:, 2] > -.5), 2600, .30,
            lambda p, t, r: np.stack([-.35 + 0 * p[:, 0], -1 + .2 * t + 0 * p[:, 0], .10 + 0 * p[:, 0]], 1), brown, lift=.035, rise=.3, hug=.8, clump=.6, clumps=60, frizz=.012, radius=.0028)
     # The hat, worn sideways
     felt = st.cloth("felt", "#17161a", rough=.85, sheen=.7, weave=200, strength=.1)
