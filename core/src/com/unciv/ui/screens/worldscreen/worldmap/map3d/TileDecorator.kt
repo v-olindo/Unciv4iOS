@@ -252,18 +252,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun ownerOf(view: TileView?) = view?.getOwner()?.civName
 
-    /** @param castShadows Enters the shadows of this chunk's scenery, before it is itself darkened by them */
-    fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings, castShadows: (ShadowCasters) -> ShadowMask): ChunkScenery {
-        val work = work(views, civView, strings, isFar = false, castShadows)
-        while (true) work.next()?.let { return it }
-    }
-
     /**
-     *  The same in small steps, all of which give `null` but the last: a big city takes longer than a frame may.
-     *  Only the work begun last can go on, and only as long as the game does not change.
+     *  Begins to build a chunk. Each step gives null, the last one the scenery. Only one chunk at a time, and nothing it looks at may change
+     *  meanwhile: else [abandon] it.
      *  @param isFar Leaves out what can only be seen from near
+     *  @param mask For the shadows of this chunk's scenery, entered before it is itself darkened by them; [chunk] is its number there
      */
-    fun work(views: List<TileView>, civView: CivView, strings: TileSetStrings, isFar: Boolean, castShadows: (ShadowCasters) -> ShadowMask): Iterator<ChunkScenery?> = iterator {
+    fun work(views: List<TileView>, civView: CivView, strings: TileSetStrings, isFar: Boolean, mask: ShadowMask, chunk: Int): Iterator<ChunkScenery?> = iterator {
         ways.refresh()
         props = PropBuilder(hasFarView = true)
         decals = DecalBuilder(field, grid)
@@ -272,6 +267,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         buildings = BuildingBatch(props.shadows, hasDetails = !isSparing)
         ground = GroundBatch(field, grid)
         sprites = BillboardBatch()
+        unfinished = sprites
         herds = ArrayList()
         stirrings = ArrayList()
         movers = ArrayList()
@@ -297,7 +293,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         sprites.finish()
         yield(null)
-        val mask = castShadows(props.shadows)
+        for (step in mask.set(chunk, props.shadows)) yield(null)
+        yield(null)
         fun groundAt(x: Float, z: Float): Float {
             val tile = grid.tileAt(x, z)
             return if (tile < 0) 0f else field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, sample)
@@ -305,17 +302,27 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.shade(mask, ::groundAt)
         yield(null)
         if (!isFar) details.shade(mask, ::groundAt)
+        yield(null)
         buildings.shade(mask, ::groundAt, isFarOnly = isFar)
         yield(null)
+        unfinished = null
         yield(ChunkScenery(
             props.toMeshes(), if (isFar) emptyList() else details.toMeshes(), if (isFar) emptyList() else buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders,
             sprites, props.shadows, if (isFar) emptyList() else herds, stirrings, if (isFar) emptyList() else movers, if (isFar) emptyList() else fumes, cities, isFar
         ))
     }
 
+    /** What [build] has begun will not be finished */
+    fun abandon() {
+        roadworks.clear()
+        unfinished?.dispose()
+        unfinished = null
+    }
+    private var unfinished: BillboardBatch? = null
+
     private val isSparing get() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
 
-    private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
+    private suspend fun SequenceScope<ChunkScenery?>.decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
         site.moveTo(grid.indexOf(view))
         anyView = view
 
@@ -328,7 +335,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 ground.scorch = 1f
                 props.charring = 0.85f
             }
-            city.build(view.owningCity()!!, (0 until 6).filter { k -> ways.isRoad(tile, k) || ways.isRail(tile, k) })
+            with(city) { build(view.owningCity()!!, (0 until 6).filter { k -> ways.isRoad(tile, k) || ways.isRail(tile, k) }) }
             ground.scorch = 0f
             props.charring = 0f
             for (part in life.parts) part.tile = tile
@@ -384,6 +391,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 addSprite(strings.orFallback { getTile(improvement) }, 0.8f)
         }
         for (i in firstMover until movers.size) movers[i].tile = tile
+        yield(null)
         // Where a city is next door, its houses and gardens
         val citySide = suburbSide ?: if (improvement == null && resource == null) cityBeside(view) else null
         if (citySide == null) return

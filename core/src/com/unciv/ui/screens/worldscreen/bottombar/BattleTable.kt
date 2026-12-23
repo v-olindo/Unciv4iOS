@@ -634,6 +634,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         if (nukeReason == null) {
             attackButton.onClick(attacker.getAttackSound()) {
                 val map3d = worldScreen.mapHolder.map3d
+                // The blast in the middle of the screen, or half of it is out of sight in portrait
+                worldScreen.mapHolder.panTo(targetTileView.position(), immediately = false)
                 map3d?.showNuke(attacker.getUnitView(), targetTileView, blastRadius)
                 attackerView.tryNuke(targetTileView)
 

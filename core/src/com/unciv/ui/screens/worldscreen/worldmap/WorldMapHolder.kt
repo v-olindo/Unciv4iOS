@@ -107,6 +107,7 @@ class WorldMapHolder(
         }
 
         onPanStartListener = { setActHit() }
+        onPanStartListener = { worldScreen.cancelPendingUnitCycle() }
         onPanStopListener = { setActHit() }
         onZoomStartListener = { setActHit() }
         onZoomStopListener = { setActHit() }
@@ -198,7 +199,10 @@ class WorldMapHolder(
                 }
                 Concurrency.runOnGLThread("Sound") { SoundPlayer.play(UncivSound.Click) }
 
-                if (button == 0) onTileClicked(target.tileView) // Regular click
+                if (button == 0) { // Regular click
+                    onTileClicked(target.tileView)
+                    map3d?.nameBuildingAt(x, y)
+                }
                 else if (button == 1) { // Right button click = move unit to tile
                     val unit = worldScreen.bottomUnitTable.selectedUnit
                     // Without a unit to move, this is the mouse equivalent of a long press
@@ -216,6 +220,7 @@ class WorldMapHolder(
                 // City buttons have their own long press, see CityButton.setButtonActions
                 val target = findTarget(x, y) ?: return false
                 if (target.isCityButton) return false
+                map3d?.nameBuildingAt(x, y)
 
                 return worldScreen.inspectTile(target.tileView)
             }
@@ -846,11 +851,11 @@ class WorldMapHolder(
     }
 
     /** For minimap drags: only scrolls, unlike [setCenterPosition] nothing is selected or highlighted */
-    fun panTo(position: HexCoord) {
+    fun panTo(position: HexCoord, immediately: Boolean = true) {
         val tileGroup = tileGroups.values.firstOrNull { it.tileView.position() == position } ?: return
         val center = map3d?.mapPosition(tileGroup.tileView)
             ?: Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y + tileGroup.width / 2)
-        scrollTo(center.x, maxY - center.y, true)
+        scrollTo(center.x, maxY - center.y, immediately)
     }
 
     fun removeUnitActionOverlay() {
