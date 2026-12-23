@@ -3,6 +3,8 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.graphics.Color
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -10,48 +12,125 @@ import kotlin.math.sqrt
 /**
  *  Borders as a slim painted line on the ground, with a wash of its colour fading inwards.
  *
- *  The line runs through the middles of the edges between the tiles and rounds the corners in between. It wanders a little, by an amount that depends
- *  only on the place, so that what neighbouring tiles and neighbouring nations draw fits together.
+ *  The line follows the edges between the tiles, but smoothed over several of them: hexagons in rows would give it one lobe each. It wanders a little
+ *  too. All of this depends only on the place and on who owns what there, so that what neighbouring tiles and neighbouring nations draw fits together.
+ *
+ *  @param ownerOf Whose a tile is as far as the player knows: a name, "" for nobody, `null` if unexplored
  */
-internal class Borders(private val grid: HexGrid3D, private val field: TerrainField, private val decals: DecalBuilder) {
-    enum class Side { Ours, Foreign, /** Unexplored, or beyond the map */ Unknown }
+internal class Borders(private val grid: HexGrid3D, private val field: TerrainField, private val ownerOf: (tile: Int) -> String?) {
+    // Corners along the border, from REACH before the edge in question to REACH after it, relative to the tile
+    private val cornersX = FloatArray(2 * REACH + 2)
+    private val cornersZ = FloatArray(2 * REACH + 2)
+    private val smoothX = FloatArray(cornersX.size)
+    private val smoothZ = FloatArray(cornersX.size)
+    /** Where three owners meet, or knowledge ends: there the line has to stay where it is */
+    private val isPinned = BooleanArray(cornersX.size)
 
     private val x = FloatArray(STEPS + 1)
     private val z = FloatArray(STEPS + 1)
     private val colors = FloatArray(OFFSETS.size)
 
-    /** @param sides Whose the six neighbours are */
-    fun add(tile: Int, sides: Array<Side>, outer: Color, inner: Color) {
-        mixColors(outer, inner)
+    fun add(tile: Int, outer: Color, inner: Color, decals: DecalBuilder) {
+        val owner = ownerOf(tile) ?: return
+        var isFirst = true
         for (k in 0 until 6) {
-            if (sides[k] != Side.Foreign) continue
-            half(tile, k, k, sides[(k + 5) % 6], -1f)
-            half(tile, k, (k + 1) % 6, sides[(k + 1) % 6], 1f)
+            if (!isBorder(tile, k, owner)) continue
+            if (isFirst) mixColors(outer, inner)
+            isFirst = false
+            follow(tile, k, owner)
+            smooth(STRETCH)
+            smooth(SPREAD)
+            half(tile, decals, REACH + 1, REACH, REACH - 1, -1f)
+            half(tile, decals, REACH, REACH + 1, REACH + 2, 1f)
         }
     }
 
-    /** From the middle of an edge to the rounding of one of its [corner]s
-     *  @param beyond Whose the other tile at this corner is
-     *  @param inward On which side of the way there we are */
-    private fun half(tile: Int, edge: Int, corner: Int, beyond: Side, inward: Float) {
-        val next = (edge + 1) % 6
-        val fromX = (CORNER_X[edge] + CORNER_X[next]) / 2
-        val fromZ = (CORNER_Z[edge] + CORNER_Z[next]) / 2
-        val cornerX = CORNER_X[corner]
-        val cornerZ = CORNER_Z[corner]
-        val toX: Float
-        val toZ: Float
-        when (beyond) {
-            // Between that tile and the foreign one
-            Side.Ours -> { toX = cornerX * 1.5f; toZ = cornerZ * 1.5f }
-            // Along our own next edge
-            Side.Foreign -> {
-                val other = if (corner == edge) (edge + 5) % 6 else (next + 1) % 6
-                toX = (cornerX + CORNER_X[other]) / 2
-                toZ = (cornerZ + CORNER_Z[other]) / 2
-            }
-            Side.Unknown -> { toX = 2 * cornerX - fromX; toZ = 2 * cornerZ - fromZ }
+    /** Changes when the borders of a tile look different */
+    fun signature(tile: Int): Int {
+        val owner = ownerOf(tile) ?: return 0
+        var hash = 1
+        for (k in 0 until 6) {
+            if (!isBorder(tile, k, owner)) continue
+            follow(tile, k, owner)
+            hash = hash * 31 + k
+            for (i in cornersX.indices) hash = ((hash * 31 + (cornersX[i] * 8).toInt()) * 31 + (cornersZ[i] * 8).toInt()) * 2 + (if (isPinned[i]) 1 else 0)
         }
+        return hash
+    }
+
+    private fun neighbor(tile: Int, k: Int) = grid.neighbors[tile * 6 + (k + 6) % 6]
+    private fun isBorder(tile: Int, k: Int, owner: String): Boolean {
+        val other = neighbor(tile, k)
+        return other >= 0 && ownerOf(other).let { it != null && it != owner }
+    }
+
+    /** Finds the corners before and after edge [k] of [tile] */
+    private fun follow(tile: Int, k: Int, owner: String) {
+        isPinned.fill(false)
+        cornersX[REACH] = CORNER_X[k]
+        cornersZ[REACH] = CORNER_Z[k]
+        cornersX[REACH + 1] = CORNER_X[(k + 1) % 6]
+        cornersZ[REACH + 1] = CORNER_Z[(k + 1) % 6]
+        for (step in intArrayOf(-1, 1)) {
+            var at = tile
+            var edge = k
+            var x = 0f
+            var z = 0f
+            var index = if (step < 0) REACH else REACH + 1
+            while (index + step in cornersX.indices) {
+                // At this corner meet our tile, the one across the edge and a third one
+                val side = (edge + step + 6) % 6
+                val third = neighbor(at, side)
+                val across = neighbor(at, edge)
+                val thirdOwner = if (third < 0) null else ownerOf(third)
+                if (thirdOwner == null) {
+                    // Straight on into the unknown
+                    while (index + step in cornersX.indices) {
+                        isPinned[index] = true
+                        cornersX[index + step] = 2 * cornersX[index] - cornersX[index - step]
+                        cornersZ[index + step] = 2 * cornersZ[index] - cornersZ[index - step]
+                        index += step
+                    }
+                    isPinned[index] = true
+                    break
+                }
+                if (thirdOwner == owner) {
+                    x += NEIGHBOR_X[side]
+                    z += NEIGHBOR_Z[side]
+                    at = third
+                    edge = (edge - step + 6) % 6
+                } else {
+                    if (thirdOwner != ownerOf(across)) isPinned[index] = true
+                    edge = side
+                }
+                val corner = if (step < 0) edge else (edge + 1) % 6
+                index += step
+                cornersX[index] = x + CORNER_X[corner]
+                cornersZ[index] = z + CORNER_Z[corner]
+            }
+        }
+    }
+
+    /** Moves each corner towards the middle of those beside it, or away from it if [amount] is negative. The outermost ones stay. */
+    private fun smooth(amount: Float) {
+        for (i in cornersX.indices) {
+            val isFixed = isPinned[i] || i == 0 || i == cornersX.size - 1
+            smoothX[i] = if (isFixed) cornersX[i] else mix(cornersX[i], (cornersX[i - 1] + cornersX[i + 1]) / 2, amount)
+            smoothZ[i] = if (isFixed) cornersZ[i] else mix(cornersZ[i], (cornersZ[i - 1] + cornersZ[i + 1]) / 2, amount)
+        }
+        smoothX.copyInto(cornersX)
+        smoothZ.copyInto(cornersZ)
+    }
+
+    /** From the middle of an edge, which starts at the corner [behind], half way around the next [corner], in the direction of the one [ahead]
+     *  @param inward On which side of the way there we are */
+    private fun half(tile: Int, decals: DecalBuilder, behind: Int, corner: Int, ahead: Int, inward: Float) {
+        val cornerX = cornersX[corner]
+        val cornerZ = cornersZ[corner]
+        val fromX = (cornersX[behind] + cornerX) / 2
+        val fromZ = (cornersZ[behind] + cornerZ) / 2
+        val toX = (cornersX[ahead] + cornerX) / 2
+        val toZ = (cornersZ[ahead] + cornerZ) / 2
         for (i in 0..STEPS) {
             // The first half of a curve that leaves along this edge and arrives along the other
             val t = 0.5f * i / STEPS
@@ -89,9 +168,16 @@ internal class Borders(private val grid: HexGrid3D, private val field: TerrainFi
         val r = mix(main.r * gain, 1f, lift)
         val g = mix(main.g * gain, 1f, lift)
         val b = mix(main.b * gain, 1f, lift)
+        // A blue line on land would be taken for a stream: pale then, with the blue beside it
+        val isWatery = b > r * 1.25f && g > r * 1.05f && b > 0.8f * g
+        val pale = if (isWatery) 0.66f else 0f
         val edge = mix(0.55f, 0.85f, smoothStep(0.05f, 0.30f, lightness(other)))
-        for (i in colors.indices)
-            colors[i] = if (i < EDGE_COLUMNS) MeshWriter.packBytes(other.r, other.g, other.b, ALPHAS[i] * edge) else MeshWriter.packBytes(r, g, b, ALPHAS[i])
+        for (i in colors.indices) colors[i] = when {
+            i < EDGE_COLUMNS && isWatery -> MeshWriter.packBytes(r * 0.6f, g * 0.6f, b * 0.6f, ALPHAS[i])
+            i < EDGE_COLUMNS -> MeshWriter.packBytes(other.r, other.g, other.b, ALPHAS[i] * edge)
+            i < WASH_COLUMN -> MeshWriter.packBytes(mix(r, 1f, pale), mix(g, 1f, pale), mix(b, 1f, pale), ALPHAS[i])
+            else -> MeshWriter.packBytes(r, g, b, ALPHAS[i])
+        }
     }
 
     private fun lightness(color: Color) = 0.30f * color.r + 0.59f * color.g + 0.11f * color.b
@@ -107,5 +193,11 @@ internal class Borders(private val grid: HexGrid3D, private val field: TerrainFi
         private val OFFSETS = floatArrayOf(0.002f, 0.012f, 0.022f, 0.030f, 0.066f, 0.084f, 0.17f, 0.32f)
         private val ALPHAS = floatArrayOf(0f, 1f, 1f, 0.88f, 0.88f, 0.34f, 0.15f, 0f)
         private const val EDGE_COLUMNS = 3
+        private const val WASH_COLUMN = 5
+        /** How many edges away what the border does still matters: two rounds of smoothing, and the corner after the next */
+        private const val REACH = 3
+        // The second round widens what the first has shrunk, except for the short waves
+        private const val STRETCH = 0.62f
+        private const val SPREAD = -0.35f
     }
 }

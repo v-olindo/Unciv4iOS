@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.unciv.logic.map.tile.Tile
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.SafeAreaViewport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.StillView
@@ -57,7 +58,7 @@ class CityPanels(private val cityScreen: CityScreen) {
     /** The city as it looks in the 3D world, in place of the map while no tiles are to be chosen */
     private val picture = StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile())
     /** The land its citizens can work, seen from above. Both pictures share one place in memory, so only one can be shown. */
-    private val landPicture = picture?.let { StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile(), looksDown = true) }
+    private val landPicture = picture?.let { StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile(), StillView.Aim.WorkArea) }
     private val land = landPicture?.let { CityLand(cityScreen, it, ::removeOldPicture) }
     private val pictureSwitch = Table()
     private var needsTiles = false
@@ -246,7 +247,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         if (!needsTiles) picture.centerIn(mapArea)
         showPicture()
         // They would lie on tiles, and what they say is in the city panel as well
-        if (needsTiles && landPicture?.hasFailed == false) chips.isVisible = false
+        if (needsTiles && landPicture?.hasFailed == false && cityScreen.pickTileData == null) chips.isVisible = false
         cityScreen.showMap(!picture.isVisible && landPicture?.isVisible != true)
 
         pictureSwitch.clear()
@@ -259,34 +260,38 @@ class CityPanels(private val cityScreen: CityScreen) {
         pictureSwitch.touchable = Touchable.enabled
         pictureSwitch.setSize(visible.prefWidth.coerceAtLeast(style.touch), style.touch)
         pictureSwitch.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
-        if (needsTiles) aimAtLand()
+        if (needsTiles) {
+            aimAtLand()
+            land?.place()
+        }
         pictureSwitch.onClick { switchToTiles(!needsTiles) }
     }
 
-    private var aimedFor: Pair<Rectangle, List<Int>>? = null
+    private var aimedFor: Triple<Rectangle, Float, List<Tile>>? = null
     private var switchAlign = Align.bottom
 
     /** Makes the tiles as large as fits next to the switch. In portrait that goes into a corner if no tile is there. */
     private fun aimAtLand() {
         if (landPicture == null || land == null) return
         val tiles = land.getRelevantTiles()
-        val markerHeight = 22f // They reach above the hindmost tiles
+        var margin = 22f // Markers reach above the hindmost tiles
+        if (cityScreen.pickTileData != null) margin += chips.height // The hint what to pick a tile for
         fun placeSwitch(align: Int) {
             switchAlign = align
             val x = if (align and Align.left != 0) mapArea.x else if (align and Align.right != 0) mapArea.x + mapArea.width else mapArea.x + mapArea.width / 2
             pictureSwitch.setPosition(x, mapArea.y, align)
         }
-        if (aimedFor == Pair(mapArea, tiles)) return placeSwitch(switchAlign)
-        aimedFor = Pair(Rectangle(mapArea), tiles)
+        if (aimedFor == Triple(mapArea, margin, tiles)) return placeSwitch(switchAlign)
+        aimedFor = Triple(Rectangle(mapArea), margin, tiles)
         if (style.isPortrait) {
-            landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - markerHeight), tiles)
+            landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - margin), tiles)
             for (align in listOf(Align.bottomRight, Align.bottomLeft)) {
                 placeSwitch(align)
                 if (land.isFree(Rectangle(pictureSwitch.x, pictureSwitch.y, pictureSwitch.width, pictureSwitch.height), tiles)) return
             }
         }
         placeSwitch(Align.bottom)
-        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch - markerHeight), tiles)
+        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch - margin), tiles)
     }
 
     /** While the wanted picture is being made, the other one is still in the memory they share, and stays */

@@ -50,9 +50,10 @@ class Map3DCamera {
     /**
      *  @param unitsToView View units per world unit at the centre of the view
      *  @param closeUp 0 for the usual view, 1 to look at the target from low down
+     *  @param overview 1 to look down more steeply, so that little hides behind other things
      *  @param yaw Radians the camera has gone around the target. Only for show: picking and dragging assume 0.
      */
-    fun update(targetX: Float, targetZ: Float, viewWidth: Float, viewHeight: Float, unitsToView: Float, closeUp: Float = 0f, yaw: Float = 0f) {
+    fun update(targetX: Float, targetZ: Float, viewWidth: Float, viewHeight: Float, unitsToView: Float, closeUp: Float = 0f, yaw: Float = 0f, overview: Float = 0f) {
         this.targetX = targetX
         this.targetZ = targetZ
         this.viewWidth = viewWidth
@@ -60,7 +61,8 @@ class Map3DCamera {
 
         // Closer in, look more along the ground; further out, look down for an overview
         val visibleHeight = viewHeight / unitsToView
-        pitch = Math.toRadians(mix(mix(44f, 62f, smoothStep(6f, 30f, visibleHeight)), CLOSE_UP_PITCH, closeUp).toDouble()).toFloat()
+        val usual = mix(44f, 62f, smoothStep(6f, 30f, visibleHeight))
+        pitch = Math.toRadians(mix(mix(usual, CLOSE_UP_PITCH, closeUp), OVERVIEW_PITCH, overview).toDouble()).toFloat()
 
         val halfFov = Math.toRadians(FIELD_OF_VIEW / 2.0).toFloat()
         val distance = visibleHeight / 2 / tan(halfFov)
@@ -152,6 +154,7 @@ class Map3DCamera {
 
     companion object {
         const val CLOSE_UP_PITCH = 34f
+        const val OVERVIEW_PITCH = 64f
         const val FIELD_OF_VIEW = 32f
         const val MAX_TERRAIN_HEIGHT = 2.2f
         const val PICK_STEPS = 48

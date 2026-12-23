@@ -112,10 +112,13 @@ If the world is shown in 3D, so is the city: a still picture of it and its land 
 to a second picture that looks down on the land its citizens can work, "City view" back. The tiles also come by themselves while citizens are
 managed or a tile has to be picked, and stay while tiles are being bought. The pictures have no units and do not move.
 
-- `CityLand` draws everything about the tiles on top of the second picture: citizens, yields, prices, outlines, the empire's border, and it
-  dims what this city can't work. It is above the picture, so no model can hide a marker. The markers are those of the flat map (`CityTileMarkers`).
+- `CityLand` draws everything about the tiles on top of the second picture: citizens, yields, prices and outlines, and it
+  dims what this city can't work. It is above the picture, so no model can hide a marker. The borders are part of the picture. The markers are those of the flat map (`CityTileMarkers`).
 - The `CityTileGroup`s of the flat map still exist. They decide the state of each tile and take the taps `CityLand` passes on; they are just not drawn.
-- One fixed view, without panning or zooming. Folding panels away makes the tiles larger.
+- One fixed view, without panning or zooming. `StillView.centerIn(area, tiles)` makes the tiles the city has, can borrow or can buy just fill
+  the free area. With all 37 tiles in it they are smaller than 44 pt, so a tap goes to the nearest tile's middle, wherever it lands. Buying
+  always asks first. Folding panels away makes the tiles larger.
+- The status chips are hidden here, they would lie on tiles. In portrait the "City view" button goes into a free corner.
 - The flat map with its hexagons remains for when 3D is off or fails, and for the classic layout.
 - Both pictures use the same memory, so only one can be shown. While the next is being built, the last one stays.
 - "City view": the camera is low and close, about as close as the world map can be zoomed, and aimed so that the town is in the middle of what the panels leave free.
