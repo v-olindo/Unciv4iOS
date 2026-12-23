@@ -15,6 +15,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefab
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.SeaLanes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
@@ -47,8 +48,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     var roadsFrom: (Float) -> Float = { 0f }
         private set
 
-    /** @param roadSides Sides of the tile that roads lead to */
-    fun build(city: ForeignCityView, roadSides: List<Int>) {
+    /** In steps, as a large city is much work. @param roadSides Sides of the tile that roads lead to */
+    suspend fun SequenceScope<ChunkScenery?>.build(city: ForeignCityView, roadSides: List<Int>) {
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val style = STYLES.getValue(culture)
         val era = city.owningCiv().getEraNumber()
@@ -56,7 +57,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val first = Paint(city.getNationOuterColor())
         val second = Paint(city.getCivInnerColor())
         val wonders = Wonders.of(city)
-        val owned = city.getCity().cityConstructions.getBuiltBuildings().flatMap { listOfNotNull(it.name, it.replaces) }.toSet()
+        val builtHere = city.getCity().cityConstructions.getBuiltBuildings().toList()
+        val owned = builtHere.flatMap { listOfNotNull(it.name, it.replaces) }.toSet()
         val set = CulturalModels(culture, era)
         val old = CulturalModels(culture, min(era, 5))
 
@@ -97,7 +99,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val work = condition.work
         val newWonder = work?.takeIf { wonders.size < WONDER_X.size }?.let { Wonders.model(it) }
         val newCivic = work?.let { wanted -> CIVIC.firstOrNull { (_, names) -> wanted in names && names.none { it in owned } } }?.first
-        for (slot in 0 until wonders.size + (if (newWonder != null) 1 else 0)) plan.reserve(WONDER_X[slot], WONDER_Z[slot], 0f, 0.40f, 0.38f)
+        val wonderSites = plan.wonderSites(wonders.size + (if (newWonder != null) 1 else 0))
+        yield(null)
         val landmarks = landmarks(city, character, homage - CityCharacter.HILLTOPS, plan, era, population)
         val civic = ArrayList<Pair<Prefab, FloatArray>>()
         var newCivicIndex = -1
@@ -111,13 +114,22 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             plan.place(model.width * scale, model.depth * scale)?.let {
                 if (prefab == newCivic) newCivicIndex = civic.size
                 civic.add(model to it)
-                for (name in names) if (name in owned) noteplace(name, it, model.height * scale)
+                for (name in names) if (name in owned) {
+                    noteplace(name, it, model.height * scale)
+                    // The one of this nation that takes its place
+                    for (own in builtHere) if (own.replaces == name) noteplace(own.name, it, model.height * scale)
+                }
             }
         }
-        plan.settle()
+        yield(null)
+        plan.lineStreets()
+        yield(null)
+        plan.fillUp()
+        yield(null)
         roadsFrom = if (isWalled) { angle -> plan.reach(angle) - 0.03f } else plan::squareEdge
 
         pave(plan, style, turn, isWalled, era, farmedReach(population), centreZ)
+        yield(null)
         fun shifted(paint: Paint, shift: FloatArray) = Paint(paint.r * shift[0], paint.g * shift[1], paint.b * shift[2])
         val roofs = style.roofs.indices.map { shifted(style.roofs[(it + character.mainColour) % style.roofs.size], character.roofShift) }
         val wallPaints = style.walls.indices.map { shifted(style.walls[(it + character.mainColour) % style.walls.size], character.wallShift) }
@@ -135,6 +147,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val podium = Prefabs["common/podium"]!!
             put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
             put(centre, x, z, turn, plain, centreScale, centreScale * PALACE_LOFT, lift = PODIUM_HEIGHT * 0.94f)
+            for (own in builtHere) if (own.name == BuildingNames.PALACE || own.replaces == BuildingNames.PALACE) noteplace(own.name, floatArrayOf(x, z), centre.height * centreScale * PALACE_LOFT + PODIUM_HEIGHT)
         } else put(centre, 0f, centreZ, turn, plain, centreScale, centreScale * 1.10f)
         val founder = city.getCity().foundingCivObject?.nation?.takeIf { it.name != city.getNationName() }?.let { Tints(plain.paints[1], plain.paints[2], Paint(it.getOuterColor()), Paint(it.getInnerColor())) }
         val details = life?.let { CityDetails(site, buildings, it, condition, era, plain, founder) }
@@ -148,13 +161,16 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for ((slot, wonder) in wonders.withIndex()) {
             val model = Wonders.model(wonder)!!
-            put(model, WONDER_X[slot], WONDER_Z[slot], 0f, plain)
-            noteplace(wonder, floatArrayOf(WONDER_X[slot], WONDER_Z[slot]), model.height)
+            val (x, z) = wonderSites[slot]
+            quay(model, x, z, plain)
+            put(model, x, z, 0f, plain)
+            noteplace(wonder, wonderSites[slot], model.height)
         }
         if (newWonder != null && details != null) {
-            val slot = wonders.size
-            put(newWonder, WONDER_X[slot], WONDER_Z[slot], 0f, plain, built = details.builtShare)
-            details.buildingSite(WONDER_X[slot], WONDER_Z[slot], 0f, newWonder.width, newWonder.depth, newWonder.height, hasCrane = true)
+            val (x, z) = wonderSites[wonders.size]
+            quay(newWonder, x, z, plain)
+            put(newWonder, x, z, 0f, plain, built = details.builtShare)
+            details.buildingSite(x, z, 0f, newWonder.width, newWonder.depth, newWonder.height, hasCrane = true)
         }
         for ((model, at, scale) in landmarks.placed) if (model.name == "touch/chimneys") details?.chimney(at[0], at[1], model.height * scale, CityLife.Smoke.Stack)
         // Anything else is built somewhere in the town: at a house near the middle, on the side that is seen
@@ -165,7 +181,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val worst = if (harm == 0f) 0f else max(harm, (plan.lots.minOfOrNull(::luckOf) ?: 0f) + 0.001f)
         // Without walls to breach, the row of houses in front is shot open where the attackers come in
         val opened = if (isWalled || condition.damage < 2) emptyList() else plan.lots.sortedByDescending { it.z - 0.3f * kotlin.math.abs(it.x) }.take(if (condition.damage == 2) 2 else 4)
-        for (lot in plan.lots) {
+        for ((i, lot) in plan.lots.withIndex()) {
+            if (i % 8 == 7) yield(null)
             // By its place, so that a house keeps its colours when others are built
             val own = kotlin.random.Random((lot.x * 500).toInt() * 7919 + (lot.z * 500).toInt())
             fun between(from: Float, to: Float) = from + own.nextFloat() * (to - from)
@@ -177,7 +194,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             // Towers rise towards the middle, the higher the larger the city is
             val height = (if (isTower) between(0.62f, 0.86f) + (0.45f + min(population, 40) * 0.012f) * (1 - lot.rank) else between(0.88f, 1.06f) + 0.10f * (1 - lot.rank)) *
                 // Nothing stands in the way of who looks at the palace, and nobody builds as high as the ruler
-                (if (!hasPrecinct) 1f else if (isTower) mix(TOWER_BEFORE_PALACE, 1f, smoothStep(-0.10f, -0.45f, lot.z - kotlin.math.abs(lot.x) * 0.5f)) else 0.90f)
+                (if (!hasPrecinct) 1f else if (isTower) towerShare(lot.x, lot.z) else 0.90f)
             val model = Prefabs[lot.house.name]!!
             // Fire takes some and leaves others. Always the same ones, so that a wound can heal.
             val luck = luckOf(lot)
@@ -198,13 +215,17 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             buildings.charring = 0f
         }
         if (character.silhouette == CityCharacter.Silhouette.Avenue && era < 6) avenue(style, turn, centreZ + (if (hasSquare) character.squareDepth else centre.depth * centreScale) / 2 + 0.06f)
+        yield(null)
         if (isWalled) walls(plan, set, plain, turn, character.sideGates, details)
         if (details != null && hasPrecinct) standards(details, precinct, centreZ, turn, palaceV, palaceDepth, centre.height * centreScale * PALACE_LOFT + PODIUM_HEIGHT)
         if (details != null) goingsOn(details, plan, character, homes, population, isWalled, hasPrecinct)
+        yield(null)
         hinterland(plan, population, set, plain, turn, isWalled)
+        yield(null)
         trees(plan, Style(style.walls, style.roofs, style.bend, style.floor, style.floorPaint, listOf(style.trees[character.mainTree % style.trees.size]).let { it + it + style.trees }))
         for (garden in plan.gardens) patch(garden.x, garden.z, garden.turn, garden.halfWidth * 2, garden.halfDepth * 2, Prefabs.strip(if (site.chance(0.6f)) "garden" else "crops"), WHITE)
         if (era in 1..3 && "Aqueduct" in owned && culture == "Mediterranean" || "aqueduct" in landmarks.names) aqueduct(plan, set, plain)
+        yield(null)
         harbour(set, plain, hasHarbor = "Harbor" in owned || "Seaport" in owned || "Lighthouse" in owned || population > 5, hasLight = "Lighthouse" in owned, hasMole = "mole" in landmarks.names, details)
         if ("bridge" in landmarks.names) bridge(plain)
         if ("ghats" in landmarks.names) bank()?.let { buildings.add(Prefabs["touch/ghats"]!!, site.x + it[0], 0.01f, site.z + it[1], it[2], plain, GHATS_SCALE) }
@@ -212,7 +233,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     private fun noteplace(building: String, at: FloatArray, height: Float) {
-        life?.places?.put(building, floatArrayOf(site.x + at[0], site.ground(at[0], at[1]) + height, site.z + at[1]))
+        val ground = site.ground(at[0], at[1])
+        life?.places?.put(building, floatArrayOf(site.x + at[0], ground + height, site.z + at[1], ground))
     }
 
     /** Smoke, banners, people, and how the city fares */
@@ -268,6 +290,16 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
     }
 
+    /**
+     *  How high towers may be in a capital, of what is usual. The map is always seen from the south, at a slant: nothing south of the palace may hide it,
+     *  what stands beside it is as low as it is, and the skyline rises behind.
+     */
+    private fun towerShare(x: Float, z: Float): Float {
+        val aside = smoothStep(0.36f, 0.72f, kotlin.math.abs(x))
+        val behind = smoothStep(-0.22f, -0.46f, z)
+        return mix(TOWER_BEFORE_PALACE, 1f, max(behind, aside * 0.45f))
+    }
+
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */
     private fun precinct(size: CityPlan.Size, centreZ: Float, turn: Float, first: Paint, second: Paint) {
         val s = sin(turn)
@@ -286,13 +318,18 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         fun band(from: FloatArray, to: FloatArray, half: Float, paint: Paint, lift: Float) =
             ground.lane(site.tile, (0..8).map { floatArrayOf(mix(from[0], to[0], it / 8f), mix(from[1], to[1], it / 8f)) }, cloth, half, paint, 1f, 1f, lift, isSoft = false)
         for (side in intArrayOf(-1, 1)) {
-            band(at(side * halfWidth, -halfDepth), at(side * halfWidth, halfDepth), 0.018f, first, 0.015f)
-            band(at(side * halfWidth, halfDepth), at(side * 0.075f, halfDepth), 0.018f, first, 0.015f)
+            // In both colours, as one of them may be that of the houses
+            band(at(side * halfWidth, -halfDepth), at(side * halfWidth, halfDepth), 0.020f, first, 0.015f)
+            band(at(side * halfWidth, halfDepth), at(side * 0.075f, halfDepth), 0.020f, first, 0.015f)
+            band(at(side * (halfWidth - 0.032f), -halfDepth), at(side * (halfWidth - 0.032f), halfDepth - 0.032f), 0.012f, second, 0.015f)
+            band(at(side * (halfWidth - 0.032f), halfDepth - 0.032f), at(side * 0.075f, halfDepth - 0.032f), 0.012f, second, 0.015f)
         }
-        // From the stairs to the gate
-        val end = (0.70f - centreZ) / c
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.030f, first, 0.015f)
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.012f, second, 0.019f)
+        // From the stairs to the gate, or the water
+        val gate = (0.70f - centreZ) / c
+        var end = halfDepth
+        while (end < gate && at(0f, end + 0.05f).let { isLand(it[0], it[1]) }) end += 0.02f
+        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.036f, first, 0.015f)
+        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.015f, second, 0.019f)
     }
 
     /** Banners at the front corners of a palace's precinct, and a high one on its roof. Not more, or they would hide it. */
@@ -458,10 +495,25 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         return site.sample.height > 0.03f && site.sample.river > 0.60f
     }
 
+    /** What stands over a river or the sea gets walls down into the water, as there was no better place */
+    private fun quay(model: Prefab, x: Float, z: Float, tints: Tints) {
+        val reachX = model.width / 2
+        val reachZ = model.depth / 2
+        if ((-1..1).all { a -> (-1..1).all { b -> isLand(x + a * reachX, z + b * reachZ) } }) return
+        val wall = Prefabs["common/podium"]!!
+        val top = levelFor(x, z, reachX * 0.8f, reachZ * 0.8f, 0f) + 0.004f
+        buildings.add(wall, site.x + x, QUAY_FOOT, site.z + z, 0f, tints, (model.width + QUAY_RIM) / wall.width, (top - QUAY_FOOT) / wall.height, (model.depth + QUAY_RIM) / wall.depth)
+    }
+
     private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f) {
-        // Stands level, on a height between that of its corners
-        val reachX = prefab.width * scaleX * 0.4f
-        val reachZ = prefab.depth * scaleZ * 0.4f
+        val level = levelFor(localX, localZ, prefab.width * scaleX * 0.4f, prefab.depth * scaleZ * 0.4f, turn)
+        buildings.rise = built
+        buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, tints, scaleX, scaleY, scaleZ, standIn = standIn)
+        buildings.rise = 1f
+    }
+
+    /** Buildings stand level, on a height between that of their corners */
+    private fun levelFor(localX: Float, localZ: Float, reachX: Float, reachZ: Float, turn: Float): Float {
         var low = Float.MAX_VALUE
         var high = -Float.MAX_VALUE
         for (a in intArrayOf(-1, 1)) for (b in intArrayOf(-1, 1)) {
@@ -469,9 +521,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             low = min(low, height)
             high = max(high, height)
         }
-        buildings.rise = built
-        buildings.add(prefab, site.x + localX, max((low + high) / 2, high - 0.05f) + lift, site.z + localZ, turn, tints, scaleX, scaleY, scaleZ, standIn = standIn)
-        buildings.rise = 1f
+        return max((low + high) / 2, high - 0.05f)
     }
 
     /** People like to live at the water, and not on a slope */
@@ -500,7 +550,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
      *  Trodden earth around everything people use, and in the middle of older and larger places stones on top of it. It ends where the houses do,
      *  not at a line.
      */
-    private fun pave(plan: CityPlan, style: Style, turn: Float, isWalled: Boolean, era: Int, farmed: Float, centreZ: Float) {
+    private suspend fun SequenceScope<ChunkScenery?>.pave(plan: CityPlan, style: Style, turn: Float, isWalled: Boolean, era: Int, farmed: Float, centreZ: Float) {
         val walls = if (isWalled) plan.wallCorners() else emptyList()
         val c = cos(turn)
         val s = sin(turn)
@@ -517,11 +567,13 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             if (stones(near + 0.03f, distance) > 0.99f) UNDER_STONES
             else max(smoothStep(0.125f, 0.015f, near + 0.05f * (noise - 0.5f)) * 0.94f, (0.40f + 0.44f * noise) * smoothStep(reach, 0.72f, distance) - 0.07f)
         })
+        yield(null)
         if (hasStones) layer(turn, PAVING_COLUMNS, 1f, Prefabs.strip(style.floor), style.floorPaint.shade(0.84f).towards(COBBLES.shade(0.84f), 0.35f), 0.002f) { x, z ->
             val distance = lengthOf(x, z)
             if (distance > 0.99f) 0f
             else stones((if (isWalled) insideDistance(walls, x, z) else plan.awayFromPeople(x, z)) + 0.05f * (Noise3D.value((site.x + x) * 9f, (site.z + z) * 9f, 51) - 0.5f), distance)
         }
+        yield(null)
         // The avenue, and the road beyond the gate
         val from = plan.frontOfSquare
         val to = min(plan.reach(PI.toFloat() / 2 - turn) + 0.12f, 0.98f)
@@ -571,13 +623,23 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
             return ids[i]
         }
+        // From high above in steps twice as large
+        for (k in 0 until columns step 2) for (i in 0 until columns step 2) {
+            val right = min(2, columns - i)
+            val a = k * size + i
+            val b = a + size * min(2, columns - k)
+            if (max(max(alphas[a], alphas[a + right]), max(alphas[b], alphas[b + right])) <= 0.02f) continue
+            if (min(min(alphas[a], alphas[a + right]), min(alphas[b], alphas[b + right])) == UNDER_STONES) continue
+            ground.farTriangle(id(a), id(b), id(a + right))
+            ground.farTriangle(id(a + right), id(b), id(b + right))
+        }
         for (k in 0 until columns) for (i in 0 until columns) {
             val a = k * size + i
             val b = a + size
             if (max(max(alphas[a], alphas[a + 1]), max(alphas[b], alphas[b + 1])) <= 0.02f) continue
             if (min(min(alphas[a], alphas[a + 1]), min(alphas[b], alphas[b + 1])) == UNDER_STONES) continue
-            ground.triangle(id(a), id(b), id(a + 1))
-            ground.triangle(id(a + 1), id(b), id(b + 1))
+            ground.nearTriangle(id(a), id(b), id(a + 1))
+            ground.nearTriangle(id(a + 1), id(b), id(b + 1))
         }
     }
 
@@ -833,9 +895,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for (row in 0..1) for (column in 0..3) {
             val a = first + row * 5 + column
-            ground.triangle(a, a + 1, a + 5)
-            ground.triangle(a + 1, a + 6, a + 5)
+            ground.nearTriangle(a, a + 1, a + 5)
+            ground.nearTriangle(a + 1, a + 6, a + 5)
         }
+        ground.farTriangle(first, first + 4, first + 10)
+        ground.farTriangle(first + 4, first + 14, first + 10)
     }
 
     /** Comes in from the country at the back */
@@ -975,6 +1039,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private const val PALACE_LOFT = 1.55f
         private const val PODIUM_HEIGHT = 0.060f
         private const val PODIUM_RIM = 0.06f
+        /** Below the water */
+        private const val QUAY_FOOT = -0.12f
+        private const val QUAY_RIM = 0.03f
         /** Free ground to the sides of a palace and behind it, and before it */
         private const val PRECINCT_RING = 0.06f
         private const val FORECOURT = 0.17f
@@ -990,7 +1057,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private const val WALL_SCALE = 1.35f
         private const val HARBOUR_SCALE = 1.25f
         private const val LIGHTHOUSE_SCALE = 1.9f
-        private val HARBOUR_SIDES = intArrayOf(5, 3, 4, 0, 2, 1)
+        private val HARBOUR_SIDES = SeaLanes.QUAY_SIDES
         /** The corners at the front come first: a banner covers those at the back */
         val WONDER_X = floatArrayOf(0.62f, -0.62f, -0.58f, 0.58f)
         val WONDER_Z = floatArrayOf(0.22f, 0.22f, -0.34f, -0.34f)
@@ -1036,7 +1103,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private val WHITE = Paint(1f, 1f, 1f)
         private val PALE = Paint(1.10f, 1.06f, 0.96f)
         /** Share of their usual height */
-        private const val TOWER_BEFORE_PALACE = 0.42f
+        private const val TOWER_BEFORE_PALACE = 0.16f
         val MARBLE = Paint(0.90f, 0.88f, 0.83f)
         val TERRACOTTA = Paint(0.66f, 0.33f, 0.21f)
         val GOLD = Paint(0.86f, 0.66f, 0.24f)

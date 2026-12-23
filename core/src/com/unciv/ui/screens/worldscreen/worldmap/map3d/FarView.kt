@@ -24,6 +24,10 @@ import kotlin.math.sqrt
  *  The map seen from so far away that soldiers would be specks: who owns what, where the cities are and where armies gather.
  */
 
+/** For the layer with the banners of cities, which covers all of the map: the banners themselves can be touched while they are there, but never what is
+ *  between them, or no tap would reach the ground. @param farness 0 near, 1 from afar, where the names are found by [FarLabels.cityAt] */
+fun bannerTouch(farness: Float): Touchable = if (farness < 0.5f) Touchable.childrenOnly else Touchable.disabled
+
 /** Units of a nation close to each other, shown as one badge with their number */
 object Armies {
     /** @param rank Who speaks for the group: the highest does

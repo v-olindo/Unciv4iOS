@@ -1,5 +1,8 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import kotlin.math.abs
+import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Interpolation
@@ -236,6 +239,37 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         // when deselected, move city button to its original position
         if (unitTable.selectedCity != foreignCityView && unitTable.selectedUnit?.getTile() != foreignCityView.getCenterTile() && unitTable.selectedSpy == null)
             moveButtonUp()
+    }
+
+    /** How far the button stands from its city's spot, in its parent's units, see [slideTo] */
+    val slid = Vector2()
+    private var leader: Actor? = null
+
+    /** Stands aside from its city, clear of a fixed button, with a line leading back to where it belongs */
+    fun slideTo(x: Float, y: Float): Boolean {
+        if (slid.epsilonEquals(x, y, 0.5f)) return false
+        moveBy(x - slid.x, y - slid.y)
+        slid.set(x, y)
+        leader?.remove()
+        leader = null
+        if (slid.isZero) return true
+        // From the edge of the plate, not across the name, to the middle of where it stood
+        val towardsX = -x / scaleX
+        val towardsY = -y / scaleY
+        val edge = minOf(width / 2 / maxOf(abs(towardsX), 1f), height / 2 / maxOf(abs(towardsY), 1f))
+        if (edge >= 1f) return true // the city is still behind the plate
+        val line = Group()
+        line.touchable = Touchable.disabled
+        val endX = width / 2 + towardsX
+        val endY = height / 2 + towardsY
+        for ((thickness, color) in listOf(9f to ImageGetter.CHARCOAL, 4f to Color.WHITE)) {
+            line.addActor(ImageGetter.getLine(width / 2 + towardsX * edge, height / 2 + towardsY * edge, endX, endY, thickness)
+                .apply { this.color = color })
+            line.addActor(ImageGetter.getCircle(color, thickness * 2.5f).apply { setPosition(endX, endY, Align.center) })
+        }
+        addActor(line)
+        leader = line
+        return true
     }
 
     fun moveButtonDown() {

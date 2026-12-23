@@ -835,11 +835,12 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
 /** Ribbons that follow the relief: borders, roads, ploughed fields */
 internal class DecalBuilder(private val field: TerrainField, private val grid: HexGrid3D) {
-    private val writer = MeshWriter(4)
+    private val writer = MeshWriter(4).also { it.hasFarView = true }
     private val sample = TerrainField.Sample()
     val indexCount get() = writer.indexCount
+    val farIndexCount get() = writer.farIndexCount
 
-    fun toMesh(): Mesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
+    fun toMesh(): PropMesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }
 
     private fun vertex(tile: Int, localX: Float, localZ: Float, color: Float) {
         val x = grid.x[tile] + localX
@@ -868,17 +869,21 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         }
         for (i in 0 until steps) {
             val a = first + i * 2
-            writer.triangle(a, a + 1, a + 2)
-            writer.triangle(a + 1, a + 3, a + 2)
+            writer.nearTriangle(a, a + 1, a + 2)
+            writer.nearTriangle(a + 1, a + 3, a + 2)
         }
+        val last = first + steps * 2
+        writer.farTriangle(first, first + 1, last)
+        writer.farTriangle(first + 1, last + 1, last)
     }
 
     private val place = FloatArray(2)
 
     /** Several ribbons side by side along a line of [count] points
      *  @param colors Packed, one for each of the [columns] across
+     *  @param farStep,farColumns Which of them are enough from high above
      *  @param where Sets a point's place relative to the tile's centre */
-    inline fun band(tile: Int, count: Int, columns: Int, colors: FloatArray, where: (i: Int, column: Int, place: FloatArray) -> Unit) {
+    inline fun band(tile: Int, count: Int, columns: Int, colors: FloatArray, farStep: Int = 1, farColumns: IntArray = IntArray(columns) { it }, where: (i: Int, column: Int, place: FloatArray) -> Unit) {
         if (!writer.hasRoomFor(count * columns)) return
         val first = writer.vertexCount
         for (i in 0 until count) for (column in 0 until columns) {
@@ -887,8 +892,15 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         }
         for (i in 0 until count - 1) for (column in 0 until columns - 1) {
             val a = first + i * columns + column
-            writer.triangle(a, a + 1, a + columns)
-            writer.triangle(a + 1, a + columns + 1, a + columns)
+            writer.nearTriangle(a, a + 1, a + columns)
+            writer.nearTriangle(a + 1, a + columns + 1, a + columns)
+        }
+        for (i in 0 until count - 1 step farStep) for (k in 0 until farColumns.size - 1) {
+            val a = first + i * columns + farColumns[k]
+            val b = first + i * columns + farColumns[k + 1]
+            val ahead = (min(count - 1, i + farStep) - i) * columns
+            writer.farTriangle(a, b, a + ahead)
+            writer.farTriangle(b, b + ahead, a + ahead)
         }
     }
 
@@ -908,11 +920,12 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         for (i in 0 until sides) {
             val a = first + 1 + i * 3
             val b = first + 1 + (i + 1) % sides * 3
-            writer.triangle(first, a, b)
+            writer.nearTriangle(first, a, b)
             for (ring in 0..1) {
-                writer.triangle(a + ring, a + ring + 1, b + ring)
-                writer.triangle(b + ring, a + ring + 1, b + ring + 1)
+                writer.nearTriangle(a + ring, a + ring + 1, b + ring)
+                writer.nearTriangle(b + ring, a + ring + 1, b + ring + 1)
             }
+            if (i % 2 == 0) writer.farTriangle(first, a + 2, first + 1 + (i + 2) % sides * 3 + 2)
         }
     }
 
@@ -932,9 +945,13 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         for (i in 0 until sides) {
             val a = first + 1 + i * 2
             val b = first + 1 + (i + 1) % sides * 2
-            writer.triangle(first, a, b)
-            writer.triangle(a, a + 1, b)
-            writer.triangle(b, a + 1, b + 1)
+            writer.nearTriangle(first, a, b)
+            writer.nearTriangle(a, a + 1, b)
+            writer.nearTriangle(b, a + 1, b + 1)
+            if (i % 3 != 2) continue
+            // Three thirds of it, from the middle to the rim
+            writer.farTriangle(first, first + 1 + (i - 2) * 2 + 1, a + 1)
+            writer.farTriangle(first, a + 1, first + 1 + (i + 1) % sides * 2 + 1)
         }
     }
 

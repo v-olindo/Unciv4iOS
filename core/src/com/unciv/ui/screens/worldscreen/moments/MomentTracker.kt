@@ -19,6 +19,7 @@ class MomentTracker {
         val era = civ.getEra()
         val isGoldenAge = civ.goldenAges.isGoldenAge()
         val cities = civ.cities.mapTo(HashSet()) { it.id }
+        val enemies = civ.getCivsAtWarWith().filterNot { it.isBarbarian }.mapTo(LinkedHashSet()) { it.civID }
         /** What would be told if one of them were lost */
         val lostWithThem = civ.cities.associate { it.id to LostCity(it.name, it.location, it.isCapital()) }
         val completedBranches = civ.policies.getAdoptedPolicies().filterTo(HashSet()) { Policy.isBranchCompleteByName(it) }
@@ -33,11 +34,16 @@ class MomentTracker {
     private val snapshots = HashMap<String, Snapshot>()
     private val endedGames = HashSet<String>()
 
+    /** Those we are at war with since the last [update], also by our own doing, about which there is no alert */
+    var newEnemies: List<String> = emptyList()
+        private set
+
     /** @return what [civ] achieved since the last call. Nothing for the first call, or if that was not in this or the last turn. */
     fun update(civ: Civilization): List<Moment> {
         val key = civ.gameInfo.gameId + civ.civID
         val told = announced.remove(key).orEmpty()
         val now = Snapshot(civ)
+        newEnemies = emptyList()
         val before = snapshots.put(key, now) ?: return told
         if (abs(now.turn - before.turn) > 1) return told
         return told + compare(civ, before, now)
@@ -68,6 +74,8 @@ class MomentTracker {
             }
             moments += Moment(kind, city.name, city.name, city.location, civ.cities.size)
         }
+
+        newEnemies = (now.enemies - before.enemies).toList()
 
         for (id in before.cities - now.cities) {
             val lost = before.lostWithThem[id]!!

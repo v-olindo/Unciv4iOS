@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.basescreen.TutorialController
@@ -113,6 +114,9 @@ import kotlin.reflect.KMutableProperty0
 @VisibleForTesting
 fun multiplayerUploadFailureReason(exception: Exception): String =
     if (exception is UncivShowableException) exception.localizedMessage else "Unknown".tr()
+
+/** Farther than this a plate would not be taken for its city's */
+private const val plateReach = 160f
 
 /**
  * Do not create this screen without seriously thinking about the implications: this is the single most memory-intensive class in the application.
@@ -683,6 +687,8 @@ class WorldScreen(
         updateGameplayButtons()
         // A message placed before a card opened moves out of its way
         stage.actors.filterIsInstance<AlertToast>().forEach { it.place(this) }
+        if (uiEnabled && isTouch) arrangeNukePreview()
+
         // Placed again, now that the turn cluster and action bar have their current size
         if (uiEnabled && isTouch) {
             positionMinimap()
@@ -865,31 +871,70 @@ class WorldScreen(
         return rects
     }
 
-    /** Buttons and icons on the map stay solid: the name plate under one steps back instead. Call once a frame,
-     *  after the map was drawn and the plates are where they belong. */
-    private fun dimCoveredPlates() {
+    /**
+     *  There is no room for the nuke preview beside the unit card and its actions: it takes the card's place,
+     *  and the actions ride on top of it.
+     */
+    private fun arrangeNukePreview() {
+        if (!battleTable.isVisible || !battleTable.isNukePreview) return
+        val safeArea = safeAreaBoundsInWorld()
+        bottomUnitTable.isVisible = false
+        battleTable.setPosition(safeArea.x + 4f, safeArea.y + 4f)
+        unitActionBar.y = battleTable.y + battleTable.height + 4f
+    }
+
+    /**
+     *  Buttons on the map stay solid and where they are: a city's name plate under one slides clear of it.
+     *  On the 2D map, where plates move by themselves, it dims instead. Call once a frame, after the map was drawn.
+     */
+    private fun placePlates() {
         if (!GUI.isTouchPlatform) return
-        val buttons = ArrayList<Rectangle>()
-        fun addRects(actors: Iterable<Actor>) {
-            for (actor in actors) {
-                if (!actor.isVisible || actor.width <= 0f) continue
-                val corner = actor.localToStageCoordinates(Vector2())
-                buttons.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
+        // Under the top bar a plate is simply off the map
+        val buttons = getHudRects(except = topBar).toMutableList()
+        // It sticks out of the unit card, so the card's own bounds miss it
+        bottomUnitTable.closeButton.let {
+            if (bottomUnitTable.isVisible && it.isVisible) {
+                val corner = it.localToStageCoordinates(Vector2())
+                buttons.add(Rectangle(corner.x, corner.y, it.width, it.height))
             }
         }
-        if (techPolicyAndDiplomacy.isVisible) addRects(techPolicyAndDiplomacy.children)
-        if (tutorialTaskTable.isVisible && game.isTutorialTaskCollapsed) addRects(tutorialTaskTable.children)
-        notificationColumn?.let { if (it.isVisible) addRects(it.iconButtons) }
-
+        val canSlide = mapHolder.map3d != null
+        val bar = topBar.localToStageCoordinates(Vector2()).let { listOf(Rectangle(it.x, it.y, topBar.width, topBar.height)) }
         var isChanged = false
+        val origin = Vector2()
+        val unit = Vector2()
+        /** A plate where its city is, with the stage units in one of its parent's */
+        class Plate(val banner: CityButton, val area: Rectangle, val scale: Float)
+        val plates = ArrayList<Plate>()
         for (tileGroup in mapHolder.tileGroups.values) {
             val banner = tileGroup.layerCityButton.banner ?: continue
+            val parent = banner.parent ?: continue
             val bottomLeft = banner.localToStageCoordinates(Vector2())
             val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
-            val alpha = plateAlpha(Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y), buttons)
-            if (banner.color.a == alpha) continue
-            banner.color.a = alpha
-            isChanged = true
+            val area = Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
+            if (!canSlide) {
+                val alpha = if (isPlateHidden(area, buttons)) 0.35f else 1f
+                if (banner.color.a == alpha) continue
+                banner.color.a = alpha
+                isChanged = true
+                continue
+            }
+            parent.localToStageCoordinates(origin.setZero())
+            val scale = parent.localToStageCoordinates(unit.set(1f, 0f)).x - origin.x
+            if (scale <= 0f) continue
+            // Where it would be if it had not moved
+            area.x -= banner.slid.x * scale
+            area.y -= banner.slid.y * scale
+            plates.add(Plate(banner, area, scale))
+        }
+        // Where each plate is going to be, so that one which moves does not land on another
+        val taken = plates.associateTo(HashMap()) { it to it.area }
+        for (plate in plates) {
+            val area = plate.area
+            val isOnScreen = area.x < stage.width && area.y < stage.height && area.x + area.width > 0f && area.y + area.height > 0f
+            val shift = if (isOnScreen) plateShift(area, buttons, plateReach, notInto = bar + taken.filterKeys { it !== plate }.values) else null
+            if (shift != null) taken[plate] = Rectangle(area.x + shift.x, area.y + shift.y, area.width, area.height)
+            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale)) isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
     }
@@ -1460,7 +1505,9 @@ class WorldScreen(
         selectUnit(selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView() ?: return)
     }
 
-    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis(), mapHolder.map3d?.replayStep ?: 0)
+    private var hadReplay = false
+    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis(),
+        mapHolder.map3d?.replayStep ?: 0)
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
      *  great person did, and that was closed. Else the camera would be gone before it is seen. */
@@ -1475,10 +1522,14 @@ class WorldScreen(
         shouldUpdate = true
     }
 
+    /** The player has moved the map: wherever they went, they stay */
+    internal fun cancelPendingUnitCycle() {
+        isUnitCyclePending = false
+    }
+
     private fun cycleUnitIfPending() {
-        if (!isUnitCyclePending || hasOpenPopups() || mapHolder.map3d?.isReplaying == true) return
-        // The victors still cheer, and there may be a card about it: the camera would leave only to come back for that
-        if (isAlertWaiting && mapHolder.map3d?.isShowingFight == true) return
+        // The same wait as for cards, so that the camera does not set off before a card takes it elsewhere
+        if (!isUnitCyclePending || hasOpenPopups() || isStillShowing()) return
         isUnitCyclePending = false
         // Unless the player has already gone on to something else
         val selected = bottomUnitTable.selectedUnit
@@ -1610,10 +1661,16 @@ class WorldScreen(
         }
 
         super.render(delta)
-        dimCoveredPlates()
+        placePlates()
         // Nothing else asks for an update when a replay ends
         if (!shouldUpdate && isAlertWaiting && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
+        // The turn button offers to skip a replay for as long as there is one
+        val hasReplay = mapHolder.map3d?.hasUnseenReplay == true
+        if (hasReplay != hadReplay) {
+            hadReplay = hasReplay
+            shouldUpdate = true
+        }
     }
 
 

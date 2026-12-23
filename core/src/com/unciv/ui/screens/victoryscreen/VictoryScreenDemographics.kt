@@ -35,7 +35,7 @@ class VictoryScreenDemographics(
                 // Use turn-start snapshots so mid-turn army/economy changes cannot be used to
                 // probe Best/Worst values of other civilizations (see linked issue).
                 val aliveMajorCivsSorted = majorCivs.filter { it.isAlive() || it == playerCiv }
-                    .map { VictoryScreen.CivWithStat(it, it.getStatForDemographics(category)) }
+                    .map { VictoryScreen.CivWithStat(it, VictoryScreen.statToShow(it, category)) }
                     .sortedByDescending { it.value }
 
                 fun addRankCivGroup(civEntry: VictoryScreen.CivWithStat) {
@@ -52,17 +52,6 @@ class VictoryScreenDemographics(
                 }
             }
         }
-    }
-
-    /**
-     * Ranking value frozen at the end of the last completed turn, as recorded in [Civilization.statsHistory].
-     * Falls back to a live value only when no history exists yet (e.g. very early game).
-     */
-    @Readonly
-    private fun Civilization.getStatForDemographics(category: RankingType): Int {
-        val history = statsHistory
-        val snapshot = history[gameInfo.turns] ?: history.maxByOrNull { it.key }?.value
-        return snapshot?.get(category) ?: getStatForRanking(category)
     }
 
     private fun buildDemographicsHeaders() {

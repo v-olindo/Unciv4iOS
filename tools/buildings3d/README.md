@@ -15,7 +15,7 @@ Output is the same every time. Everything is original: textures are computed, mo
 - `mesh.py`: solids with texture coordinates, and ambient occlusion by ray casting.
 - `houses.py`: plans of dwellings (cottage, house, row, tenement, courtyard, villa), built in any `Style`.
 - `roman.py`: public buildings and walls of the Mediterranean; harbour. `cultures.py`: styles, landmarks, temples and walls of the 13 others.
-- `modern.py`: industry and later, for everybody. `wonders.py`: world wonders. `palaces.py`: seats of government by culture. `national.py`: national wonders. `citylife.py`: what goes on in cities: scaffolding, cranes, banners, people, rubble. `land.py`, `trades.py`, `late.py`, `ruins.py`, `life.py`: improvements of the land by era and culture, camps and ruins, with helpers and older models in `works.py`; `build_works.py` writes them to `Works.bin`. See `docs/ios-port/3D-improvements.md`.
+- `modern.py`: industry and later, for everybody. `wonders.py`: world wonders. `palaces.py`: seats of government by culture. `national.py`: national wonders. `citylife.py`: what goes on in cities: scaffolding, cranes, banners, people, rubble. `land.py`, `trades.py`, `late.py`, `early.py`, `ships.py`, `ruins.py`, `life.py`: improvements of the land by era and culture, camps and ruins, with helpers and older models in `works.py`; `build_works.py` writes them to `Works.bin`. See `docs/ios-port/3D-improvements.md`.
 - `build.py`: list of models and file writer. `preview.py`: ray-traced pictures without the game. Magenta means a face is inside out.
 
 Names are `culture/what`, with `@N` for "from era N on" (`@0`: only in era 0). What a culture lacks is taken from `common/`, then `Mediterranean/`.

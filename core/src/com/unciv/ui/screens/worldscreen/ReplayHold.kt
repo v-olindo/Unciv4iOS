@@ -8,8 +8,10 @@ class ReplayHold(private val limit: Long = 10_000) {
     private var since = -1L
     private var lastStep = 0
 
-    /** Call with what the map says at [now] in milliseconds, `true` means: hold the messages. @param step another number for each thing shown */
-    fun isHolding(isReplaying: Boolean, now: Long, step: Int = 0): Boolean {
+    /** Call with what the map says at [now] in milliseconds, `true` means: hold the messages */
+    fun isHolding(isReplaying: Boolean, now: Long,
+                  /** Changes whenever the replay gets on; the limit counts from the last change */
+                  step: Int = 0): Boolean {
         if (!isReplaying) {
             since = -1
             return false

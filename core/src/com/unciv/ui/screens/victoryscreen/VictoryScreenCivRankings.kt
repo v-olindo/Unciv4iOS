@@ -45,7 +45,7 @@ class VictoryScreenCivRankings(
 
             val column = Table().apply { defaults().space(10f) }
             val civData = majorCivs
-                .map { VictoryScreen.CivWithStat(it, category) }
+                .map { VictoryScreen.CivWithStat(it, VictoryScreen.statToShow(it, category)) }
                 .sortedBy { it.civ.civName }
                 .sortedByDescending { if(it.civ.isDefeated()) Int.MIN_VALUE else it.value }
             for (civEntry in civData) {

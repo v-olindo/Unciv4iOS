@@ -67,7 +67,7 @@ internal class CityLife(val tile: Int) {
     private class Chimney(val x: Float, val y: Float, val z: Float, val kind: Smoke, val size: Float)
     private val chimneys = ArrayList<Chimney>()
     private val fires = ArrayList<FloatArray>()
-    /** World position of the roof of each building that has a model of its own, for celebrating when it is finished */
+    /** World position of the roof of each building that has a model of its own, and the height of the ground there: for celebrating when it is finished, and for telling its name */
     val places = HashMap<String, FloatArray>()
     /** From the middle of the city, x and z of the houses that have burnt down, or are charred. A damaged city smokes from there. */
     val burnt = ArrayList<FloatArray>()

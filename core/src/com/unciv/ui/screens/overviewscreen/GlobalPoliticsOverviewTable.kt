@@ -58,6 +58,9 @@ class GlobalPoliticsOverviewTable(
     // Reusable sequences for the Civilizations to display
     private var undefeatedCivs = listOf<Civilization>()
     private var defeatedCivs = listOf<Civilization>()
+    private val uprightColumns = listOf("Score", "Relations")
+    private val mostIcons = 4
+    private val mostLines = 4
 
     private var relevantCivsCount = "?"  // includes unknown civs if player allowed to know
     private var showDiplomacyGroup = false
@@ -96,7 +99,7 @@ class GlobalPoliticsOverviewTable(
         val wonders = WonderInfo().collectInfo(us).filter { it.civ != null }.groupBy { it.civ }
         // Built once, the cells and the order of rows both ask for them
         val policies = civs.associateWith { getPoliciesTable(it) }
-        val relations = civs.associateWith { getPoliticsOfCivTable(it) }
+        val relations = civs.associateWith { getRelationsSummary(it) }
 
         val name = PhoneColumn<Civilization>("Civilization", { it.civName.tr(hideIcons = true) }, Align.left) { civ ->
             Table().apply {
@@ -112,10 +115,17 @@ class GlobalPoliticsOverviewTable(
             PhoneColumn("Score", { it.calculateTotalScore().toInt() }) { it.calculateTotalScore().toInt().toLabel() },
             PhoneColumn("Social policies", { civ -> civ.policies.getAdoptedPolicies().size }) { policies[it] },
             PhoneColumn("Wonders", { wonders[it]?.size ?: 0 }) { civ ->
-                Table().apply { for (wonder in wonders[civ].orEmpty()) add(wonder.name.toLabel()).left().row() }
+                Table().apply {
+                    val built = wonders[civ].orEmpty()
+                    for (wonder in built.take(mostLines)) add(wonder.name.toLabel()).left().row()
+                    if (built.size > mostLines) add("[${built.size - mostLines}] more".toLabel()).left()
+                }
             },
             PhoneColumn("Relations", { civ -> us.getKnownCivs().count { civ.isAtWarWith(it) } }) { relations[it] })
-        add(PhoneSortableTable(columns, civs, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
+        // Upright, what does not fit is left out rather than cut off at the edge: it has its own tabs
+        val shownColumns = if (overviewScreen.isPortrait()) columns.filter { it === name || it.headerTip in uprightColumns }
+            else columns
+        add(PhoneSortableTable(shownColumns, civs, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
             overviewScreen.stage.width - 8f, overviewScreen.centerAreaHeight - 100f,
             pinned = us.takeIf { !viewingPlayer.isSpectator() }
         ) { civ ->
@@ -258,6 +268,31 @@ class GlobalPoliticsOverviewTable(
             return otherciv.civName
         }
         return "an unknown civilization"
+    }
+
+    /** One line per kind of relation, however many there are: a row of the table stays a row */
+    private fun getRelationsSummary(civ: Civilization): Table {
+        val table = Table()
+        if (!viewingPlayer.getCiv().knows(civ) && civ != viewingPlayer.getCiv()) return table
+        if (civ.isDefeated()) return table.apply { add("{Defeated} ${Fonts.death}".toLabel()) }
+
+        fun line(title: String, color: Color, others: List<Civilization>) {
+            if (others.isEmpty()) return
+            table.add("{$title} ${others.size.tr()}".toLabel(color, 16)).left().padRight(8f)
+            val icons = Table()
+            for (other in others.take(mostIcons)) icons.add(ImageGetter.getNationPortrait(other.nation, 22f)).padRight(2f)
+            if (others.size > mostIcons) icons.add("+${(others.size - mostIcons).tr()}".toLabel(fontSize = 16))
+            table.add(icons).left().row()
+        }
+        val known = civ.getKnownCivs().toList()
+        fun having(flag: DiplomacyFlags) = known.filter { civ.getDiplomacyManager(it)?.hasFlag(flag) == true }
+        line("At war", Color.RED, known.filter { civ.isAtWarWith(it) })
+        line("Defensive pact", Color.CYAN, having(DiplomacyFlags.DefensivePact))
+        line("Friends", Color.GREEN, having(DiplomacyFlags.DeclarationOfFriendship) - having(DiplomacyFlags.DefensivePact).toSet())
+        line("Denounced", Color.RED, having(DiplomacyFlags.Denunciation))
+        line("Allied", Color.CYAN,
+            gameInfo.getAliveCityStates().filter { it.getDiplomacyManager(civ)?.isRelationshipLevelEQ(RelationshipLevel.Ally) == true })
+        return table
     }
 
     private fun getPoliticsOfCivTable(civ: Civilization): Table {

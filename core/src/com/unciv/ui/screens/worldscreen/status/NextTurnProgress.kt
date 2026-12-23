@@ -40,6 +40,14 @@ class NextTurnProgress(
             return inTurnOrder.filter { it.isAI() && !it.isBarbarian && !it.isSpectator() && it.isAlive() }
         }
 
+        /** "n/N" for [playing], whose n is never above N: both are taken from the same list. `null` for one not in it */
+        @Readonly
+        fun count(game: GameInfo, playing: Civilization): String? {
+            val all = thinkers(game)
+            val index = all.indexOf(playing)
+            return if (index < 0) null else "${index + 1}/${all.size}"
+        }
+
         /** What to call [playing] on [viewer]'s turn button, `null` to leave the last name up */
         fun playingName(viewer: Civilization, playing: Civilization): String? = when {
             playing.isBarbarian -> null // pass in a blink
@@ -101,13 +109,12 @@ class NextTurnProgress(
             val button = nextTurnButton ?: parent as? NextTurnButton ?: return@runOnGLThread
             val viewer = worldScreen.selectedGameView.civView.getCiv()
             val name = playingName(viewer, civ) ?: return@runOnGLThread
-            val others = thinkers(civ.gameInfo)
             // How many there are stays secret where the setup left it to chance
             val parameters = civ.gameInfo.gameParameters
             val isCountSecret = parameters.randomNumberOfPlayers || parameters.randomNumberOfCityStates
-            val count = if (isCountSecret) null else "${others.indexOf(civ) + 1}/${others.size}"
+            val count = if (isCountSecret) null else count(civ.gameInfo, civ)
             val portrait = civ.takeIf { it.isMajorCiv() && viewer.knows(it) }?.nation
-            val title = if (civ.isMajorCiv()) "[$name] is thinking..." else "The city-states are thinking..."
+            val title = if (civ.isMajorCiv()) "[$name]: thinking..." else "The city-states are thinking..."
             button.showPlaying(title, count, portrait)
         }
     }

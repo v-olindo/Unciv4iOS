@@ -96,4 +96,29 @@ class CityPlanTest {
                 assertTrue("seed $seed, sides $sides: a house on the road", CityPlan.laneDistance(road, lot.x, lot.z) > RoadPaths.HALF_WIDTH * 0.8f)
         }
     }
+
+    private fun wonderSites(count: Int, isLand: (Float, Float) -> Boolean) = CityPlan(
+        Random(3), 12, CityPlan.Size("centre", 0.5f, 0.48f), -0.02f, sizes.map { CityPlan.Size("house", it.first, it.second) }, 0.05f, 0f, false, isLand = isLand
+    ).wonderSites(count)
+
+    @Test
+    fun `wonders stay on dry land where there is any`() {
+        val usual = wonderSites(4) { _, _ -> true }
+        // The first one would stand right in it
+        val isLand = { x: Float, _: Float -> x < 0.6f }
+        for (site in wonderSites(4, isLand)) assertTrue("${site.toList()}", isLand(site[0] + 0.1f, site[1]))
+        val moved = wonderSites(4, isLand)
+        for (i in 0 until 4) if (usual[i][0] < 0f) assertEquals(usual[i].toList().take(2), moved[i].toList().take(2))
+    }
+
+    @Test
+    fun `a wonder does not move when more are built`() {
+        val isLand = { x: Float, z: Float -> x < 0.55f || z < 0f }
+        val all = wonderSites(4, isLand).map { it[0] to it[1] }
+        for (count in 1..3) assertEquals(all.take(count), wonderSites(count, isLand).map { it[0] to it[1] })
+    }
+
+    @Test
+    fun `on an island too small for them wonders keep their usual places`() =
+        assertEquals(wonderSites(4) { _, _ -> true }.map { it[0] }, wonderSites(4) { x, z -> hypot(x, z) < 0.2f }.map { it[0] })
 }

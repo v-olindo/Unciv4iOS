@@ -21,8 +21,9 @@ class ActionSlotsTest {
     fun sameKindOfActionAlwaysInTheSameSlot() {
         val settler = slots(action(FoundCity), action(Explore), action(Sleep), action(Skip))
         val warrior = slots(action(Skip), action(Fortify), action(Automate), action(Explore))
-        Assert.assertEquals(listOf(FoundCity, Explore, null, Sleep, Skip), settler.types())
-        Assert.assertEquals(listOf(null, Explore, Fortify, null, Skip), warrior.types())
+        Assert.assertEquals(listOf(FoundCity, Explore, Sleep, Skip), settler.types())
+        // Fortifying and sleeping share a place, so the only gap is at the far end
+        Assert.assertEquals(listOf(null, Explore, Fortify, Skip), warrior.types())
     }
 
     @Test

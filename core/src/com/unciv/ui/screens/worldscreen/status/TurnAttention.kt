@@ -9,7 +9,7 @@ import yairm210.purity.annotations.Readonly
  */
 object TurnAttention {
     /** Nothing can be done while one of these applies */
-    private val blocking = listOf(RetryUpload, NextTurnAction.AutoPlay, Working, Waiting)
+    private val blocking = listOf(RetryUpload, NextTurnAction.AutoPlay, Working, Waiting, SkipReplay)
 
     /** Things the player has to do or decide, most urgent first */
     private val attention = listOf(

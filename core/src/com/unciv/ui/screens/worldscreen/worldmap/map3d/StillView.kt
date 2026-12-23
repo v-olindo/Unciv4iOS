@@ -112,6 +112,43 @@ class StillView private constructor(
         camera.project(grid.wrapNear(grid.x[tile], grid.x[tileIndex]) + offsetX, height, z, out)
     }
 
+    /** What of the city's buildings has a model of its own, and may be named. Nothing until the picture is there. */
+    private fun knownPlaces(): Map<String, FloatArray> {
+        if (!isAimed || !isReady || scene.isDisposed) return emptyMap()
+        return BuildingNames.known(scene.cityAt(tileIndex) ?: return emptyMap(), scene.buildingPlaces(tileIndex) ?: return emptyMap())
+    }
+
+    /** The names of what one building at a place in this actor's own coordinates stands for */
+    fun buildingsAt(atX: Float, atY: Float): List<String> =
+        BuildingNames.at(atX, atY, knownPlaces(), unitLength(), ::projectWorld)
+
+    /** All that the same model stands for as this building does */
+    fun namesBeside(building: String): List<String> {
+        val places = knownPlaces()
+        val place = places[building] ?: return emptyList()
+        return listOf(building) + places.filter { (name, at) -> name != building && at[0] == place[0] && at[2] == place[2] }.keys
+    }
+
+    /** Where the roof of a building is seen, in this actor's own coordinates. @return `false` if it cannot be */
+    fun projectRoof(building: String, out: Vector2): Boolean {
+        val place = knownPlaces()[building] ?: return false
+        projectWorld(place[0], place[1], place[2], out)
+        return true
+    }
+
+    /** Of a world unit in the city, on this actor */
+    private fun unitLength(): Float {
+        val from = Vector2()
+        val to = Vector2()
+        projectNow(tileIndex, -0.5f, 0f, from)
+        projectNow(tileIndex, 0.5f, 0f, to)
+        return to.x - from.x
+    }
+
+    private fun projectWorld(worldX: Float, worldY: Float, worldZ: Float, out: Vector2) {
+        camera.project(worldX, worldY, worldZ, out)
+    }
+
     /** The tile seen at a place in this actor's own coordinates, or -1 */
     fun tileAt(atX: Float, atY: Float): Int {
         if (!isAimed) return -1
