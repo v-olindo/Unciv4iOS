@@ -38,6 +38,7 @@ def write(job):
 
 def written(job):
     name, level = job
+    geometry.set_wear(name)
     geometry.set_level(0)
     figure, slots = UNITS[name]()
     figure.finish()

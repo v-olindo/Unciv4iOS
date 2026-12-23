@@ -73,8 +73,15 @@ class MomentContent(
         fun toastText(moment: Moment, civ: Civilization): String = when (moment.kind) {
             MomentKind.Victory -> "Victory!"
             MomentKind.Defeat -> "You have been defeated"
-            MomentKind.WarDeclared -> "[${moment.subject}] has declared war on us!"
+            MomentKind.WarDeclared ->
+                if (moment.others.isEmpty()) "[${moment.subject}] has declared war on us!"
+                else "[${moment.others.size + 1}] civilizations have declared war on us!"
             MomentKind.CityCaptured -> "We have conquered the city of [${moment.subject}]!"
+            MomentKind.CityLost -> when {
+                moment.place.isEmpty() -> "Our city of [${moment.subject}] has been destroyed!"
+                moment.number == 1 -> "Our capital [${moment.subject}] has fallen to [${moment.place}]!"
+                else -> "Our city of [${moment.subject}] has fallen to [${moment.place}]!"
+            }
             MomentKind.CityLiberated ->
                 if (moment.place.isEmpty() || moment.place == moment.subject) "We have taken back our city of [${moment.subject}]!"
                 else "We have freed [${moment.subject}] and returned it to [${moment.place}]!"
@@ -93,6 +100,20 @@ class MomentContent(
             MomentKind.WonderLost ->
                 if (moment.place.isEmpty()) "[${moment.subject}] has been built in a faraway land"
                 else "[${moment.subject}] has been built in [${moment.place}]"
+        }
+
+        /** Who is against us, and who is with us against them */
+        private fun worldWar(moment: Moment, civ: Civilization, button: Pair<String, () -> Unit>?): MomentContent {
+            fun names(civs: List<Civilization>) = civs.joinToString(", ") { it.civName.tr(hideIcons = true) }
+            val enemies = (listOf(moment.subject) + moment.others).map { civ.gameInfo.getCivilization(it) }
+            val withUs = civ.getKnownCivs().filter { ally ->
+                ally.allyCiv == civ && enemies.any { ally.isAtWarWith(it) }
+            }.toList()
+            val lines = listOfNotNull(
+                "{Against us}: ${names(enemies)}".tr(hideIcons = true),
+                if (withUs.isEmpty()) null else "{On our side}: ${names(withUs)}".tr(hideIcons = true))
+            return MomentContent("Declaration of war".tr(), "[${enemies.size}] civilizations".tr(),
+                image("OtherIcons/Pillage"), lines, button = button, sound = UncivSound.MomentWar)
         }
 
         fun of(moment: Moment, civ: Civilization, worldScreen: WorldScreen, closeAll: () -> Unit): MomentContent {
@@ -120,13 +141,15 @@ class MomentContent(
                         bannerColor = if (isWon) eraColor(civ) else Color.DARK_GRAY.cpy(),
                         sound = if (isWon) UncivSound.MomentVictory else UncivSound.MomentDefeat)
                 }
-                MomentKind.WarDeclared -> {
+                MomentKind.WarDeclared -> if (moment.others.isNotEmpty()) worldWar(moment, civ, show) else {
                     val enemy = civ.gameInfo.getCivilization(name)
                     MomentContent("Declaration of war".tr(), enemy.getLeaderDisplayName().tr(hideIcons = true),
                         LeaderFigure(enemy.nation, leaderSize).apply { mood = LeaderMood.Angry },
                         listOf(toastText(moment, civ).tr()), quote = enemy.nation.declaringWar.tr(), sound = UncivSound.MomentWar,
                         music = enemy.civName to listOf(MusicMood.War), voice = "${enemy.civName}.declaringWar")
                 }
+                MomentKind.CityLost -> MomentContent((if (moment.number == 1) "Capital lost" else "City lost").tr(), title,
+                    image("OtherIcons/Pillage"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentWar)
                 MomentKind.CityLiberated -> MomentContent("City liberated".tr(), title,
                     image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentCityCaptured)
                 MomentKind.CityCaptured -> MomentContent("City captured".tr(), title,

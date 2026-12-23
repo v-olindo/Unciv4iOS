@@ -94,10 +94,16 @@ def shoulder_wrap(f, color, team=PLAIN, over=0.0):
 def _wrap(f, color, team, over):
     """A length of cloth from the left shoulder across the body and under the right arm, its end hanging down the back"""
     slant = 0.80
+    turn, many = 2 * np.pi * geometry.wear(7), 17 + 6 * geometry.wear(8)
     def folds(p):
-        across = p[:, 1] - slant * p[:, 0]
-        return 0.0065 * np.sin(across * 88 + 2.2 * np.sin(p[:, 0] * 11 + p[:, 2] * 8)) + 0.003 * np.sin(across * 170 + p[:, 2] * 30)
-    volume = grow(melt(0.05, _TORSO, ell((0.196, 1.402, 0), 0.066, 0.066, 0.068)), lambda p: 0.026 + over + folds(p))
+        """They fan out from the shoulder, where they are gathered, and sag where the cloth crosses the belly"""
+        x, y = 0.235 - p[:, 0], 1.50 - p[:, 1]
+        far = np.hypot(x, y)
+        angle = np.arctan2(y, np.maximum(x, 0.004)) + 0.16 * np.sin(far * 9 + turn) * far
+        round_ = np.where(p[:, 2] > 0, angle, angle + 1.7)
+        return 0.0215 * np.clip(far / 0.18, 0.40, 1) * (np.abs(np.sin(round_ * many / 2 + turn)) ** 0.7 - 0.45)
+    belt = lambda p: 0.012 * np.exp(-((p[:, 1] - 1.105) / 0.050) ** 2)
+    volume = grow(melt(0.05, _TORSO, ell((0.196, 1.402, 0), 0.066, 0.066, 0.068)), lambda p: 0.0275 + over + belt(p) + folds(p))
     def worn(p):
         x, y = p[:, 0], p[:, 1]
         d = np.maximum(volume(p), y - (1.420 + slant * (x + 0.020)))
@@ -105,7 +111,7 @@ def _wrap(f, color, team, over):
         return np.maximum(d, np.maximum(low - y, y - 1.515))
     back = cut(chain([(0.120, 1.440, -0.100 - over, 0.075, 0.016), (0.110, 1.20, -0.150 - over, 0.085, 0.014), (0.105, 0.92, -0.165 - over, 0.092, 0.013)]), low=lambda p: 0.93 + 0.01 * np.sin(p[:, 0] * 70))
     back = grow(back, lambda p: 0.006 * np.sin(p[:, 0] * 95))
-    m = mesh(melt(0.02, worn, back), (-0.26, 0.90, -0.22), (0.30, 1.54, 0.20), 900, 0.0085, ('wrap', over))
+    m = mesh(melt(0.02, worn, back), (-0.27, 0.90, -0.23), (0.31, 1.54, 0.21), 1250, 0.0080, ('wrap', over))
     f.sculpt(m, _dyed(color, relief=folds), team, _trunk, _material(color))
 
 
@@ -1023,11 +1029,11 @@ def hoe(f, blade=kit.STONE, length=0.52):
 def _body_meshes():
     """(mesh, bones, side) of the bare body, as in real.body"""
     from real import _arm_volume
-    from sculpt import _done
-    yield _done['torso'], _trunk, 0
+    from sculpt import done
+    yield done('torso'), _trunk, 0
     for side, s in (('R', -1), ('L', 1)):
-        if ('arm', side, True) in _done: yield _done['arm', side, True], _arm(side), s
-        if ('leg', side, True) in _done: yield _done['leg', side, True], _leg(side), s
+        if done(('arm', side, True)): yield done(('arm', side, True)), _arm(side), s
+        if done(('leg', side, True)): yield done(('leg', side, True)), _leg(side), s
 
 
 def warpaint(f, color=(0.13, 0.30, 0.55)):
@@ -1040,13 +1046,13 @@ def warpaint(f, color=(0.13, 0.30, 0.55)):
         return np.maximum(breast, belly)
     def bands(p): return np.where(((p[:, 1] > 1.18) & (p[:, 1] < 1.34)) | ((p[:, 1] > 0.98) & (p[:, 1] < 1.09)) | ((p[:, 1] > 0.26) & (p[:, 1] < 0.45)), np.sin(p[:, 1] * 118 + 2.0 * np.sin(np.arctan2(p[:, 2], p[:, 0]) * 2)) - 0.35, -1.0)
     for m, bones, side in _body_meshes(): _painted_on(f, m, bands if side else spiral, color, bones, 0.0022 if f.rig is not None else 0)
-    from sculpt import _done
-    _painted_on(f, _done['head', 0], lambda p: np.where(p[:, 2] > -0.01, 0.011 - np.abs(p[:, 1] - 1.652 + 0.05 * np.abs(p[:, 0])), -1.0), color, 'head', 0.0016)
+    from sculpt import done
+    _painted_on(f, done(('head', 0)), lambda p: np.where(p[:, 2] > -0.01, 0.011 - np.abs(p[:, 1] - 1.652 + 0.05 * np.abs(p[:, 0])), -1.0), color, 'head', 0.0016)
 
 
 def moko(f, color=(0.10, 0.14, 0.13)):
     """Facial tattoo: spirals on the cheeks, rays over the brow, lines round mouth and chin"""
-    from sculpt import _done
+    from sculpt import done
     def lines(p):
         x, y = np.abs(p[:, 0]), p[:, 1]
         r, a = np.hypot(x - 0.050, y - 1.606), np.arctan2(y - 1.606, x - 0.050)
@@ -1054,7 +1060,7 @@ def moko(f, color=(0.10, 0.14, 0.13)):
         brow = np.where((y > 1.676) & (y < 1.725), np.sin(np.hypot(x, y - 1.62) * 330) - 0.35, -1.0)
         chin = np.where((y < 1.566) & (y > 1.532), np.sin(x * 420) - 0.2, -1.0)
         return np.where(p[:, 2] > 0.02, np.maximum(cheek, np.maximum(brow, chin)), -1.0)
-    _painted_on(f, _done['head', 0], lines, color, 'head', 0.0014)
+    _painted_on(f, done(('head', 0)), lines, color, 'head', 0.0014)
 
 
 def jaguar_suit(f, fur=(0.90, 0.64, 0.24), spot=(0.17, 0.10, 0.06)):
