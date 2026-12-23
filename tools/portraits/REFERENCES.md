@@ -2,7 +2,7 @@
 
 Looked at to learn what each person looked like and wore. Nothing was copied into the repository. All are articles of en.wikipedia.org and the pictures in them, seen in December 2026.
 "Reconstruction": no likeness made from life is known, so the face follows later tradition or people of that time and place.
-"Measured": a face detector compared our bare head with these pictures in the same pose; the numbers are the distance between the two sets of 478 points, in hundredths of the width between the outer corners of the eyes, before and after fitting. For scale: our Washington is 2.8 from Stuart's Washington and 4.1 to 4.4 from portraits of Napoleon.
+"Measured": a face detector compared our bare head with these pictures in the same pose; the numbers are the distance between the two sets of 478 points, in hundredths of the width between the outer corners of the eyes, before and after fitting. For scale: a fitted Washington was 2.8 from Stuart's Washington and 4.1 to 4.4 from portraits of Napoleon. The number is a help, not the judge: where it and the eye disagreed beside the pictures, the eye decided.
 
 | Leader | Article | What was used |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Looked at to learn what each person looked like and wore. Nothing was copied int
 | Elizabeth | Elizabeth I | Darnley portrait, Hilliard's Phoenix/Pelican type: red curls, jewelled caul, ruff, slashed sleeves |
 | Gandhi | Mahatma Gandhi | Studio photograph of 1931 |
 | Genghis Khan | Genghis Khan | Yuan court album portrait: white hat with neck flaps, looped braids, long thin beard, white robe |
-| George Washington | George Washington; George Washington (Houdon) | Gilbert Stuart's Williamstown and Gibbs-Channing-Avery portraits, and Houdon's plaster bust of 1786, made from a mask of his face. Proportions measured from all three (`likeness.py`): 3.65 before, 3.32 after. Broad jaw, long broad nose, heavy lids, thin closed mouth, age 64 |
+| George Washington | George Washington; George Washington (Houdon) | Gilbert Stuart's Williamstown and Gibbs-Channing-Avery portraits, and Houdon's plaster bust of 1786, made from a mask of his face. Proportions measured from all three (`likeness.py`): 3.65 as first set by hand, 3.32 fitted. The fitted head looked gaunt beside Stuart, so jaw, flesh, nose and lids were then set by eye beside the pictures; that head measures 3.92. Broad jaw, long broad nose, heavy lids, thin closed mouth, age 64 |
 | Gustavus Adolphus | Gustavus Adolphus | Portrait attributed to Hoefnagel: receding fair hair, pointed beard, lace collar over armour, blue sash |
 | Haile Selassie | Haile Selassie | Photograph in full dress |
 | Harald Bluetooth | Harald Bluetooth | Curmsun disc for his piety. Reconstruction: beard, fur-lined cloak, ring brooch and cross of a 10th century Danish king |
@@ -27,7 +27,7 @@ Looked at to learn what each person looked like and wore. Nothing was copied int
 | Kamehameha I | Kamehameha I | Louis Choris' portrait of 1816 for the face; feather helmet and cloak shown in the article |
 | Maria Theresa | Maria Theresa | Van Meytens: powdered hair with a diadem, blue dress, red mantle with ermine |
 | Montezuma I | Moctezuma I | No likeness exists: the codices draw every ruler alike. Codex Mendoza and a second codex picture shown there for the pointed turquoise diadem with a red knot, nose ornament, knotted cloak, thin chin beard. Reconstruction: a Nahua man of about fifty, broad cheekbones, strong curved nose |
-| Napoleon | Napoleon | David's study portrait (1812), Ingres' First Consul: short brown hair, blue coat with white facings, epaulettes, orders; hat worn sideways. Proportions measured from both: 3.34 before, 2.58 after. The full cheeks and chin of the man of 42 in David's picture are set by eye: the measure cannot see fat |
+| Napoleon | Napoleon | David's study portrait (1812), Ingres' First Consul: short brown hair, blue coat with white facings, epaulettes, orders; hat worn sideways. Proportions measured from both: 3.34 as first set by hand, 2.58 fitted. The full cheeks and chin of the man of 42 in David's picture, larger eyes and the forelock are set by eye beside the pictures: the measure cannot see fat, and that head measures 3.27 |
 | Nebuchadnezzar II | Nebuchadnezzar II | Tower of Babel stele and Ishtar Gate: conical royal cap, dressed beard. Reconstruction |
 | Oda Nobunaga | Oda Nobunaga | Portrait at the top of the article: shaven crown and topknot, thin moustache, green sleeveless coat with the quince crest |
 | Otto von Bismarck | Otto von Bismarck | Photograph of 1885 |
