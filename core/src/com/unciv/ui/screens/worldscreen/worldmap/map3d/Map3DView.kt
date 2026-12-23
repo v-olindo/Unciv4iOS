@@ -299,23 +299,32 @@ internal class Map3DView(
     private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean): Figure {
         val model = scene.models.find(unit)
         if (!isInCity) return Figure(unit, tile, aside, 0f, model)
-        val post = if (unit.isAirUnit()) GARRISON_POSTS[0] else garrisonPost(tile, unit.getBaseUnit().isWaterUnit)
-        return Figure(unit, tile, post.x + aside, post.y, model, isInCity = true)
+        if (unit.isAirUnit()) return Figure(unit, tile, 0f, 0f, model, isInCity = true)
+        val isShip = unit.getBaseUnit().isWaterUnit
+        val post = garrisonPost(tile, isShip)
+        // Two stand next to each other along the edge of the town, closer if there is no room
+        val along = Vector2(post.y, -post.x).nor()
+        val share = floatArrayOf(1f, 0.6f, 0.3f).firstOrNull { isFit(tile, isShip, post.x + along.x * aside * it, post.y + along.y * aside * it) } ?: 0.3f
+        return Figure(unit, tile, post.x + along.x * aside * share, post.y + along.y * aside * share, model, isInCity = true)
     }
 
     /**
      *  Where the garrison stands: before the gate, between the town and the edge of the tile, so that no house hides it.
      *  Where the front is a shore or a river it moves along the edge of the town, and ships look for water.
+     *  A city wall reaches further than the houses do.
      */
     private fun garrisonPost(tile: Int, isShip: Boolean): Vector2 {
-        fun suits(x: Float, z: Float): Boolean {
-            scene.field.sample(tile, grid.x[tile] + x, grid.z[tile] + z, sample, heightOnly = true)
-            return if (isShip) sample.height < -0.02f else sample.height > 0.03f && sample.river > 0.60f
-        }
+        val city = tileGroups[tile].tileView.owningCity()
+        val out = if (isShip) 1.25f else if (city != null && CityBuilder.isWalled(city)) 1.15f else 1f
         return GARRISON_POSTS.firstOrNull { post ->
-            val out = if (isShip) 1.25f else 1f
-            suits(post.x * out, post.y * out) && suits(post.x * out - 0.22f, post.y * out) && suits(post.x * out + 0.22f, post.y * out)
-        }?.let { if (isShip) Vector2(it).scl(1.25f) else it } ?: GARRISON_POSTS[0]
+            floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) }
+        }.let { Vector2(it ?: GARRISON_POSTS[0]).scl(if (it == null) 1f else out) }
+    }
+
+    /** Water for ships, dry land for others, at a place given from the middle of the tile */
+    private fun isFit(tile: Int, isShip: Boolean, x: Float, z: Float): Boolean {
+        scene.field.sample(tile, grid.x[tile] + x, grid.z[tile] + z, sample, heightOnly = true)
+        return if (isShip) sample.height < -0.02f else sample.height > 0.03f && sample.river > 0.60f
     }
 
     private fun collectFigures() {
@@ -604,6 +613,9 @@ internal class Map3DView(
             fighter.heading?.let { scene.headings[fighter.unit.id] = it }
             if (fighter.deathTime < 0f && !fighter.isAircraft) scene.unitTiles[fighter.unit.id] = grid.indexOf(fighter.unit.getTile())
         }
+        // Those that are in sight are put in their place right after this
+        for (flag in lentFlags) flag.setPosition(OFF_SCREEN, OFF_SCREEN)
+        lentFlags.clear()
         collectFigures()
         followMoves()
         areSpritesStale = true
@@ -1352,18 +1364,22 @@ internal class Map3DView(
         flag.setPosition(tmp2.x / scale - flag.width / 2, tmp2.y / scale)
     }
 
+    /** Shown over a fight, though their units have gone elsewhere since, maybe out of sight */
+    private val lentFlags = HashSet<UnitIconGroup>()
+
     private fun flagOf(figure: Figure): UnitIconGroup? {
         figure.heldFlag?.let { return it }
         tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)?.let { return it }
         // In a fight it may still be shown where it came from
         if (fight?.isFighting(figure.unit.id) != true || figure.deathTime >= 0f) return null
-        return tileGroups[grid.indexOf(figure.unit.getTile())].layerUnitFlag.getIcon(figure.unit)
+        return tileGroups[grid.indexOf(figure.unit.getTile())].layerUnitFlag.getIcon(figure.unit)?.also { lentFlags.add(it) }
     }
 
     /** Just over the heads. Weapons may reach higher, and mostly do. */
     private fun flagHeight(figure: Figure): Float {
         val height = figure.model?.height ?: return SPRITE_FLAG_HEIGHT
-        return if (figure.model.isBroadside || height > GIANT_HEIGHT) height else min(height, HEAD_HEIGHT)
+        // Vehicles and ships reach back as far as they are long, which looks like height from above
+        return if (figure.model.isBroadside) height + 0.12f else if (height > GIANT_HEIGHT) height else min(height, HEAD_HEIGHT)
     }
 
     /** Adds an actor that was positioned relative to [group] and keeps it there while the camera moves */

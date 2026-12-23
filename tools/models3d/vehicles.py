@@ -229,6 +229,14 @@ def stowage(t, z, y, team=NATION1):
     for s in (-0.18, 0.18): t.put(tube((s - 0.015, y + 0.07, z), (s + 0.015, y + 0.07, z), 0.080, 0.080, 7, caps=False), (0.30, 0.22, 0.14))
 
 
+def _real(name):
+    """The same tank in the realistic style, a model of its own"""
+    import real_tanks
+    figure, slots = getattr(real_tanks, name)()
+    figure.far = lambda: real_tanks.from_afar(name)
+    return figure, slots
+
+
 # --- Great War
 
 def rhomboid():
@@ -302,6 +310,7 @@ def a7v():
 
 def sherman():
     """American M4: tall rounded hull, cast turret, three bogies a side"""
+    if geometry.LEVEL: return _real('sherman')
     t = Tank([-0.72, -0.48, -0.14, 0.10, 0.44, 0.68], 0.12, 0.43, 0.20, 1.10, -1.06, 0.46, OLIVE, 0.86, (0, 0.95, 1.42), (0, 0.82, 0.04))
     t.body([(-1.06, 0.40), (-0.96, 0.24), (0.86, 0.20), (1.10, 0.38), (1.08, 0.50), (0.68, 0.80), (-0.86, 0.80), (-1.08, 0.66)], 0.36)
     for s in (-1, 1): t.put(box((s * 0.42, 0.64, -0.12), 0.22, 0.30, 1.60), t.color)
@@ -321,6 +330,7 @@ def sherman():
 
 def t34():
     """Soviet T-34/85: sloped on all sides, five large wheels, spare fuel drums"""
+    if geometry.LEVEL: return _real('t34')
     t = Tank([-0.76, -0.38, 0.0, 0.38, 0.76], 0.185, 0.42, 0.22, 1.12, -1.14, 0.46, RUSSIAN, 0.86, (0, 0.88, 1.62), (0, 0.74, 0.24))
     t.body([(-1.14, 0.46), (-0.90, 0.22), (0.86, 0.22), (1.14, 0.44), (0.62, 0.74), (-0.72, 0.74)], 0.32)
     for s in (-1, 1): t.put(skin([[(s * 0.54, 0.47, z), (s * 0.34, 0.74, z * 0.86)] for z in (-1.0, 0.86)], close=False, caps=False), t.color)
@@ -335,6 +345,7 @@ def t34():
 
 def panther():
     """German Panther: long gun, sloped glacis, interleaved wheels, side skirts, dark yellow with green stripes"""
+    if geometry.LEVEL: return _real('panther')
     t = Tank([-0.84, -0.60, -0.36, -0.12, 0.12, 0.36, 0.60, 0.84], 0.185, 0.46, 0.24, 1.22, -1.22, 0.46, SAND, 0.86, (0, 0.95, 1.98), (0, 0.80, 0.02), interleaved=True, recoil=0.18)
     t.body([(-1.22, 0.74), (-1.02, 0.24), (0.94, 0.22), (1.22, 0.42), (0.70, 0.80), (-1.10, 0.80)], 0.36)
     for s in (-1, 1):
@@ -354,6 +365,7 @@ def panther():
 
 def churchill():
     """British infantry tank: long, low, tracks right round, many little wheels"""
+    if geometry.LEVEL: return _real('churchill')
     t = Tank([-0.90 + 0.18 * i for i in range(11)], 0.072, 0.44, 0.20, 1.22, -1.20, 0.56, BRONZE_GREEN, 0.86, (0, 0.94, 1.36), (0, 0.76, 0.12))
     t.body([(-1.06, 0.24), (1.00, 0.24), (1.08, 0.50), (0.84, 0.56), (0.80, 0.76), (-0.62, 0.76), (-1.10, 0.62)], 0.34)
     for s in (-1, 1): t.put(box((s * 0.545, 0.36, 0.0), 0.014, 0.18, 1.70), t.color)
@@ -367,6 +379,7 @@ def churchill():
 
 def chi_ha():
     """Japanese Type 97: small, riveted, hoop aerial round the turret, bands of camouflage"""
+    if geometry.LEVEL: return _real('chi_ha')
     t = Tank([-0.66, -0.38, -0.12, 0.14, 0.40, 0.66], 0.135, 0.38, 0.18, 1.02, -1.00, 0.44, (0.56, 0.50, 0.30), 0.92, (0.04, 0.90, 0.98), (0.04, 0.76, 0.10))
     t.body([(-1.00, 0.40), (-0.86, 0.22), (0.84, 0.22), (1.00, 0.42), (0.62, 0.54), (0.46, 0.76), (-0.52, 0.76), (-0.96, 0.62)], 0.32)
     for s in (-1, 1): t.put(box((s * 0.36, 0.60, -0.08), 0.14, 0.22, 1.0), t.color)
@@ -384,6 +397,7 @@ def chi_ha():
 
 def char_b1():
     """French Char B1 bis: great tracks, a small turret and a howitzer in the hull"""
+    if geometry.LEVEL: return _real('char_b1')
     t = Tank([-0.76, -0.54, -0.32, -0.10, 0.12, 0.34, 0.56, 0.78], 0.095, 0.42, 0.20, 1.18, -1.14, 0.64, (0.40, 0.46, 0.34), 0.86, (0, 1.14, 0.96), (0, 0.92, 0.18))
     t.body([(-1.04, 0.26), (0.96, 0.24), (1.14, 0.46), (0.96, 0.66), (0.56, 0.92), (-0.38, 0.92), (-1.06, 0.72)], 0.33)
     for s in (-1, 1): t.put(box((s * 0.528, 0.38, 0.0), 0.014, 0.30, 1.76), scale(t.color, 0.9))
@@ -411,6 +425,7 @@ def _skirts(t, low=0.24, high=0.62, color=None, panels=6, nation=None):
 
 def abrams():
     """M1: flat, angular turret, desert sand, turbine grille at the back"""
+    if geometry.LEVEL: return _real('abrams')
     t = _mbt(SAND)
     t.body([(-1.24, 0.70), (-1.14, 0.26), (0.98, 0.24), (1.26, 0.46), (0.76, 0.66), (-1.20, 0.70)], 0.36)
     for s in (-1, 1): t.put(box((s * 0.46, 0.63, -0.16), 0.26, 0.10, 2.02), t.color)
@@ -426,6 +441,7 @@ def abrams():
 
 def leopard():
     """Leopard 2A6: arrow-shaped add-on armour, very long gun, three-colour camouflage"""
+    if geometry.LEVEL: return _real('leopard')
     green, brown = (0.30, 0.38, 0.24), (0.36, 0.25, 0.17)
     t = _mbt(green, 2.10)
     t.body([(-1.24, 0.68), (-1.14, 0.26), (0.96, 0.24), (1.26, 0.44), (0.72, 0.68), (-1.20, 0.68)], 0.36)
@@ -448,6 +464,7 @@ def leopard():
 
 def t90():
     """T-90: low round turret studded with reactive bricks, red eyes either side of the gun, fuel drums"""
+    if geometry.LEVEL: return _real('t90')
     t = _mbt(RUSSIAN, 1.80, 6)
     t.body([(-1.18, 0.62), (-1.10, 0.26), (0.96, 0.24), (1.22, 0.42), (0.70, 0.60), (-1.14, 0.62)], 0.36)
     for s in (-1, 1): t.put(box((s * 0.46, 0.60, -0.10), 0.26, 0.08, 1.96), t.color)
@@ -467,6 +484,7 @@ def t90():
 
 def type99():
     """Chinese Type 99: six wheels, an angular turret with arrow-shaped add-on armour, digital green and brown"""
+    if geometry.LEVEL: return _real('type99')
     green, brown = (0.40, 0.44, 0.28), (0.42, 0.33, 0.20)
     t = _mbt(green, 1.94, 6)
     t.body([(-1.20, 0.64), (-1.10, 0.26), (0.96, 0.24), (1.24, 0.42), (0.70, 0.62), (-1.16, 0.64)], 0.36)
@@ -488,6 +506,7 @@ def type99():
 
 def challenger():
     """Challenger 2: long wedge turret, smoke dischargers, desert and black"""
+    if geometry.LEVEL: return _real('challenger')
     t = _mbt((0.66, 0.58, 0.40), 1.90, 6)
     t.body([(-1.26, 0.66), (-1.14, 0.26), (0.96, 0.24), (1.24, 0.48), (0.74, 0.68), (-1.22, 0.70)], 0.36)
     for s in (-1, 1): t.put(box((s * 0.46, 0.62, -0.16), 0.26, 0.10, 2.02), t.color)
@@ -504,6 +523,7 @@ def challenger():
 
 def leclerc():
     """AMX Leclerc: compact, with a long bustle"""
+    if geometry.LEVEL: return _real('leclerc')
     t = _mbt((0.36, 0.42, 0.28), 1.92, 6)
     t.body([(-1.20, 0.66), (-1.10, 0.26), (0.96, 0.24), (1.24, 0.44), (0.74, 0.66), (-1.16, 0.66)], 0.36)
     for s in (-1, 1): t.put(box((s * 0.46, 0.61, -0.14), 0.26, 0.10, 1.98), t.color)

@@ -31,7 +31,7 @@ def musket(f, bayonet=True, length=0.86, wood=WOOD, smoke=True):
     _flash(f, at, length, 1.0, smoke)
 
 
-def rifle(f, wood=(0.44, 0.28, 0.16), bayonet=False, magazine=False, length=0.74):
+def rifle(f, wood=(0.44, 0.28, 0.16), bayonet=False, magazine=False, length=0.74, kind=''):
     """Bolt-action"""
     musket_at = _level()
     f.hold('foreR', tube((0, 0.012, -0.06), (0, 0.014, length), 0.016, 0.013, 6), GUNMETAL, at=musket_at)
@@ -270,7 +270,7 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
 
 # --- 20th century infantry
 
-def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None, anklets=None):
+def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None, anklets=None, leggings=None, load=''):
     """Drab uniform; the nation shows in broad armbands and the blanket roll on the pack"""
     tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or color, collar_team=PLAIN, length=length, buttons=False, pack=False)
     for side, s in (('R', -1), ('L', 1)):

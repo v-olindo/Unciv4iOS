@@ -45,16 +45,17 @@ def written(job):
     if level:
         geometry.set_level(min(level, 2))
         near = together([outfit(name, k) for k in range(count)])
+        far = getattr(near, 'far', None) if level == 3 else None
         if not os.environ.get('NO_BAKE'):
             import bake
-            coarse = near.without_fine() if level == 3 and any(v[16] for v in near.vertices) else None
+            coarse = far() if far else near.without_fine() if level == 3 and any(v[16] for v in near.vertices) else None
             for f in (near, coarse):
                 if not f: continue
                 if level == 3: bake.trim(f)
                 bake.bake(f)
     if level == 3:
         import lod
-        figure = lod.thinned(coarse or near, min(MAX_TRIANGLES // len(slots), 3000))
+        figure = lod.thinned(coarse or near, MAX_TRIANGLES if far else min(MAX_TRIANGLES // len(slots), 3000))
     path = os.path.join(OUTPUT, name + '.u3d')
     triangles, vertices = figure.write(path, slots, near)
     return name, triangles, triangles * len(slots), len(near.indices) // 3 if near else 0, os.path.getsize(path)

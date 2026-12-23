@@ -246,7 +246,8 @@ Rules for every model:
 ### Realistic units
 
 All 564 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
-(`real*.py`, `vehicles.py`, `planes.py`). Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
+(`real*.py`, `planes.py`). The twelve battle tanks (`real_tanks.py`) are volumes between planes with rounded edges, to the scale of the real ones,
+and build a simple version of their own for afar, as thinning out the detailed one tore tracks and guns apart. Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
 `screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
 
 **Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
@@ -268,12 +269,12 @@ shadows, move it out of sight unless `u_outfit` has its bit. Riders wear outfits
 Missing clips fall back to `idle`.
 
 **In a city.** The garrison stands before the gate, 0.82 from the middle of the tile, as a full group at 82% of its size, with its badge over its heads. Where the front is a shore or
-a river the post moves round the edge of the town (`GARRISON_POSTS` in `Map3DView`); ships look for water. A civilian stands beside it. Aircraft circle above the roofs, flatter
+a river the post moves round the edge of the town (`GARRISON_POSTS` in `Map3DView`); ships look for water, and before a city wall it stands 15% further out. A civilian stands beside it, along the edge of the town. Aircraft circle above the roofs, flatter
 towards the back, where the name of the city would hide them. `garrison.jpg`.
 
 **Seen moving.** `screenshots/3d/life/gif/`, recorded with `scripts/ui-sim.sh record <file.gif> <seconds> [x y w h] [width]`. While it records, every frame lasts 0.04 s for the game, so the GIF
 runs at the right speed on a slow machine; it shows 12.5 frames a second where waiting units in the game get 10. In a fight the target ring and the arrow of the attack are hidden, and
-fighters close in to a distance that follows their size (`Fight3D.unitScale`).
+fighters close in to a distance that follows their size (`Fight3D.unitScale`), while those with firearms keep theirs (`FIRE_DISTANCE`).
 
 **Battery.** Waiting units move only in the frames drawn for waves and trees: 10 a second for 20 seconds after the last touch, then none, whatever the pose.
 In Economy units hold still in their different poses.

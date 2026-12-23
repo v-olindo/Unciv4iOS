@@ -3,6 +3,7 @@ import geometry
 import armour
 import guns
 import kit
+import outfits
 import mounts
 import planes
 import props
@@ -16,55 +17,59 @@ from ships import SEA_GREY
 
 KHAKI, FELDGRAU, HORIZON, OLIVE, GYMNASTERKA, TAN = (0.56, 0.49, 0.33), (0.44, 0.48, 0.44), (0.50, 0.58, 0.70), (0.44, 0.46, 0.30), (0.58, 0.54, 0.36), (0.68, 0.58, 0.38)
 WEB_LEATHER = (0.42, 0.27, 0.16)
-ANKLETS = (0.64, 0.60, 0.46)
+ANKLETS, RUSSET = (0.64, 0.60, 0.46), (0.42, 0.25, 0.14)
+# The rifle each nation is known by, in the First and Second World War
+RIFLE_1 = {'-Germany': 'long mauser', '-Austria': 'long mauser', '-The Ottomans': 'long mauser', '-NorthEurope': 'long mauser', '-France': 'lebel', '-Russia': 'mosin', '-America': 'mauser', '-Mediterranean': 'long mauser', '-EastAsia': 'arisaka'}
+RIFLE_2 = {**{k: 'enfield' for k in ('-England', '-SouthAsia', '-NearEast', '-Egypt', '-SubSaharan', '-Oceania')}, '-Germany': 'mauser', '-Austria': 'mauser', '-China': 'mauser', '-France': 'mas', '-Russia': 'mosin', '-Steppe': 'mosin', '-Japan': 'arisaka'}
 
 # key -> (face, tunic, helmet, details). Two sets: 1914-18 and 1939-45
 GREAT_WAR = {
-    '': ('', KHAKI, guns.brodie, {'puttees': (0.52, 0.45, 0.30)}),
-    '-England': ('-NorthEurope', KHAKI, guns.brodie, {'puttees': (0.52, 0.45, 0.30)}),
-    '-Germany': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': WEB_LEATHER}),
-    '-Austria': ('-NorthEurope', (0.52, 0.57, 0.60), guns.stahlhelm, {'webbing': WEB_LEATHER}),
-    '-France': ('-Mediterranean', HORIZON, guns.adrian, {'puttees': (0.46, 0.54, 0.66), 'length': 0.48, 'webbing': WEB_LEATHER}),
-    '-Russia': ('-EastEurope', GYMNASTERKA, lambda f: guns.peaked_cap(f, GYMNASTERKA, PLAIN), {'length': 0.36, 'webbing': WEB_LEATHER}),
-    '-America': ('-America', OLIVE, guns.brodie, {'puttees': (0.48, 0.46, 0.32)}),
-    '-The Ottomans': ('-NearEast', KHAKI, lambda f: guns.papakha(f, (0.56, 0.50, 0.36)), {'puttees': (0.52, 0.45, 0.30)}),
-    '-Mediterranean': ('-Mediterranean', (0.52, 0.54, 0.46), guns.adrian, {'puttees': (0.50, 0.52, 0.44)}),
-    '-NorthEurope': ('-NorthEurope', (0.50, 0.52, 0.52), guns.adrian, {'webbing': WEB_LEATHER}),
-    '-EastAsia': ('-EastAsia', TAN, lambda f: guns.kepi(f, TAN, PLAIN), {'puttees': (0.60, 0.51, 0.34)}),
-    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {'puttees': (0.52, 0.45, 0.30)}),
-    '-NearEast': ('-NearEast', TAN, lambda f: guns.fez(f), {'puttees': (0.62, 0.53, 0.36)}),
-    '-Egypt': ('-Egypt', TAN, lambda f: guns.fez(f), {'puttees': (0.62, 0.53, 0.36)}),
-    '-SubSaharan': ('-SubSaharan', TAN, guns.pith_helmet, {'puttees': (0.62, 0.53, 0.36)}),
+    '': ('', KHAKI, guns.brodie, {'puttees': (0.52, 0.45, 0.30), 'load': 'british'}),
+    '-England': ('-NorthEurope', KHAKI, guns.brodie, {'puttees': (0.52, 0.45, 0.30), 'load': 'british'}),
+    '-Germany': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': WEB_LEATHER, 'load': 'german'}),
+    '-Austria': ('-NorthEurope', (0.52, 0.57, 0.60), guns.stahlhelm, {'webbing': WEB_LEATHER, 'load': 'german'}),
+    '-France': ('-Mediterranean', HORIZON, guns.adrian, {'puttees': (0.46, 0.54, 0.66), 'length': 0.48, 'webbing': WEB_LEATHER, 'load': 'french'}),
+    '-Russia': ('-EastEurope', GYMNASTERKA, lambda f: guns.peaked_cap(f, GYMNASTERKA, PLAIN), {'length': 0.36, 'webbing': WEB_LEATHER, 'load': 'soviet'}),
+    '-America': ('-America', OLIVE, guns.brodie, {'puttees': (0.48, 0.46, 0.32), 'load': 'american'}),
+    '-The Ottomans': ('-NearEast', KHAKI, lambda f: guns.papakha(f, (0.56, 0.50, 0.36)), {'puttees': (0.52, 0.45, 0.30), 'load': 'british'}),
+    '-Mediterranean': ('-Mediterranean', (0.52, 0.54, 0.46), guns.adrian, {'puttees': (0.50, 0.52, 0.44), 'load': 'british'}),
+    '-NorthEurope': ('-NorthEurope', (0.50, 0.52, 0.52), guns.adrian, {'webbing': WEB_LEATHER, 'load': 'british'}),
+    '-EastAsia': ('-EastAsia', TAN, lambda f: guns.kepi(f, TAN, PLAIN), {'puttees': (0.60, 0.51, 0.34), 'load': 'british'}),
+    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {'puttees': (0.52, 0.45, 0.30), 'load': 'british'}),
+    '-NearEast': ('-NearEast', TAN, lambda f: guns.fez(f), {'puttees': (0.62, 0.53, 0.36), 'load': 'british'}),
+    '-Egypt': ('-Egypt', TAN, lambda f: guns.fez(f), {'puttees': (0.62, 0.53, 0.36), 'load': 'british'}),
+    '-SubSaharan': ('-SubSaharan', TAN, guns.pith_helmet, {'puttees': (0.62, 0.53, 0.36), 'load': 'british'}),
 }
 SECOND_WAR = {
-    '': ('', OLIVE, guns.m1_helmet, {}),
-    '-America': ('-America', OLIVE, guns.m1_helmet, {'trousers': (0.56, 0.50, 0.34), 'boots': WEB_LEATHER}),
-    '-England': ('-NorthEurope', (0.50, 0.43, 0.30), guns.brodie, {'length': 0.10, 'anklets': ANKLETS}),
-    '-Germany': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13)}),
-    '-Austria': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13)}),
-    '-France': ('-Mediterranean', (0.52, 0.47, 0.32), lambda f: guns.adrian(f, (0.46, 0.43, 0.30)), {'puttees': (0.50, 0.44, 0.30), 'length': 0.44, 'webbing': WEB_LEATHER}),
-    '-Russia': ('-EastEurope', GYMNASTERKA, guns.ssh_helmet, {'length': 0.36, 'webbing': WEB_LEATHER}),
-    '-Japan': ('-EastAsia', TAN, guns.type90, {'puttees': (0.60, 0.51, 0.34), 'webbing': WEB_LEATHER}),
-    '-China': ('-EastAsia', (0.46, 0.52, 0.50), guns.stahlhelm, {'puttees': (0.42, 0.48, 0.46)}),
-    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {'anklets': ANKLETS}),
-    '-NearEast': ('-NearEast', TAN, guns.brodie, {'anklets': ANKLETS}),
-    '-Egypt': ('-Egypt', TAN, guns.brodie, {'anklets': ANKLETS}),
-    '-SubSaharan': ('-SubSaharan', TAN, guns.brodie, {'anklets': ANKLETS}),
-    '-EastAsia': ('-EastAsia', TAN, guns.m1_helmet, {'puttees': (0.60, 0.51, 0.34)}),
-    '-Mesoamerica': ('-Mesoamerica', OLIVE, guns.m1_helmet, {}),
-    '-Andes': ('-Andes', OLIVE, guns.m1_helmet, {}),
-    '-Steppe': ('-Steppe', GYMNASTERKA, guns.ssh_helmet, {'webbing': WEB_LEATHER}),
-    '-Oceania': ('-Oceania', OLIVE, lambda f: guns.slouch_hat(f, TAN, kit.WHITE, NATION1), {}),
-    '-NorthAmerica': ('-NorthAmerica', OLIVE, guns.m1_helmet, {}),
+    '': ('', OLIVE, guns.m1_helmet, {'load': 'american', 'boots': RUSSET, 'leggings': ANKLETS}),
+    '-America': ('-America', OLIVE, guns.m1_helmet, {'trousers': (0.56, 0.50, 0.34), 'boots': RUSSET, 'leggings': ANKLETS, 'load': 'american'}),
+    '-England': ('-NorthEurope', (0.50, 0.43, 0.30), guns.brodie, {'length': 0.10, 'anklets': ANKLETS, 'load': 'british'}),
+    '-Germany': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13), 'load': 'german'}),
+    '-Austria': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13), 'load': 'german'}),
+    '-France': ('-Mediterranean', (0.52, 0.47, 0.32), lambda f: guns.adrian(f, (0.46, 0.43, 0.30)), {'puttees': (0.50, 0.44, 0.30), 'length': 0.44, 'webbing': WEB_LEATHER, 'load': 'french'}),
+    '-Russia': ('-EastEurope', GYMNASTERKA, guns.ssh_helmet, {'length': 0.36, 'webbing': WEB_LEATHER, 'load': 'soviet'}),
+    '-Japan': ('-EastAsia', TAN, guns.type90, {'puttees': (0.60, 0.51, 0.34), 'webbing': WEB_LEATHER, 'load': 'japanese'}),
+    '-China': ('-EastAsia', (0.46, 0.52, 0.50), guns.stahlhelm, {'puttees': (0.42, 0.48, 0.46), 'load': 'german'}),
+    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {'anklets': ANKLETS, 'load': 'british'}),
+    '-NearEast': ('-NearEast', TAN, guns.brodie, {'anklets': ANKLETS, 'load': 'british'}),
+    '-Egypt': ('-Egypt', TAN, guns.brodie, {'anklets': ANKLETS, 'load': 'british'}),
+    '-SubSaharan': ('-SubSaharan', TAN, guns.brodie, {'anklets': ANKLETS, 'load': 'british'}),
+    '-EastAsia': ('-EastAsia', TAN, guns.m1_helmet, {'puttees': (0.60, 0.51, 0.34), 'load': 'american'}),
+    '-Mesoamerica': ('-Mesoamerica', OLIVE, guns.m1_helmet, {'load': 'american', 'boots': RUSSET, 'leggings': ANKLETS}),
+    '-Andes': ('-Andes', OLIVE, guns.m1_helmet, {'load': 'american', 'boots': RUSSET, 'leggings': ANKLETS}),
+    '-Steppe': ('-Steppe', GYMNASTERKA, guns.ssh_helmet, {'webbing': WEB_LEATHER, 'load': 'soviet'}),
+    '-Oceania': ('-Oceania', OLIVE, lambda f: guns.slouch_hat(f, TAN, kit.WHITE, NATION1), {'load': 'british'}),
+    '-NorthAmerica': ('-NorthAmerica', OLIVE, guns.m1_helmet, {'load': 'american', 'boots': RUSSET, 'leggings': ANKLETS}),
 }
 
 
 def soldier(f, spec, **more):
     face, color, helmet, details = spec
-    kit.body(f, SKIN[face], color, shoes=kit.BLACK, covered=True)
+    kit.body(f, SKIN[face], color, shoes=RUSSET if details.get('boots') is RUSSET else kit.BLACK, covered=True)
     guns.field_dress(f, color, **{**details, **more})
     kit.cropped_hair(f, BROWN if face in ('', '-NorthEurope', '-EastEurope', '-America', '-Mediterranean') else BLACK)
     helmet(f)
+    if outfits.CURRENT == 1 and geometry.LEVEL and face not in ('-EastAsia',): armour.moustache(f, BLACK if sum(SKIN[face]) / 3 < 0.62 else BROWN)
 
 
 def great_war_infantry(key):
@@ -72,14 +77,14 @@ def great_war_infantry(key):
     soldier(f, GREAT_WAR[key])
     # Gas mask bag on the chest
     f.put('torso', kit.box((0.0, 1.25, 0.180), 0.15, 0.13, 0.05), (0.66, 0.60, 0.44))
-    guns.rifle(f, bayonet=True, length=0.76)
+    guns.rifle(f, bayonet=True, length=0.76, kind=RIFLE_1.get(key, 'enfield'))
     return f, SQUAD
 
 
 def infantry(key):
     f = Figure(GUNNER)
     soldier(f, SECOND_WAR[key])
-    guns.rifle(f, magazine=True, length=0.68)
+    guns.rifle(f, length=0.68, kind=RIFLE_2.get(key, 'garand'))
     return f, SQUAD
 
 

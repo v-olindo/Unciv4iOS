@@ -156,7 +156,7 @@ class Fight3D(
         // How far from its own tile towards the other's
         var reach = 0f
         if (!outcome.isRanged) {
-            val contact = distance - CONTACT_DISTANCE * unitScale
+            val contact = distance - if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
             reach = contact * smoothStep(0f, CHARGE_SECONDS, time)
             if (time < CHARGE_SECONDS) figure.clip = "walk"
             if (!outcome.attackerDies) {
@@ -225,6 +225,8 @@ class Fight3D(
         private const val RETURN_SECONDS = 0.45f
         /** Between the middles of two units of full size in close combat */
         private const val CONTACT_DISTANCE = 1.15f
+        /** Those with firearms only come a little closer */
+        private const val FIRE_DISTANCE = 1.40f
         const val SPEED_OF_OTHERS = 1.5f
         private const val MAX_WAIT = 1f
 
