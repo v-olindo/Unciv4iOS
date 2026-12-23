@@ -9,8 +9,8 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.components.extensions.darken
 
 
-class WorldTileGroup(tileView: TileView, tileSetStrings: TileSetStrings)
-    : TileGroup(tileView, tileSetStrings) {
+class WorldTileGroup(tileView: TileView, tileSetStrings: TileSetStrings, isLandDrawnElsewhere: Boolean = false)
+    : TileGroup(tileView, tileSetStrings, isLandDrawnElsewhere = isLandDrawnElsewhere) {
 
     /** Some lenses are drawn by the regular layers: they show an overlay as if its setting were on */
     var activeLens = MapLens.None

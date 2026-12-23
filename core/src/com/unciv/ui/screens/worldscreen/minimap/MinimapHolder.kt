@@ -64,6 +64,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
 
     private fun rebuild(civInfo: Civilization?) {
         this.clear()
+        if (::minimap.isInitialized) minimap.dispose()
         minimap = Minimap(mapHolder, minimapSize, civInfo)
         val wrappedMinimap = getWrappedMinimap()
         add(lensBar).bottom().padRight(5f)
@@ -86,6 +87,11 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
 
         minimapStack = stack
         addListener(ResizeDragListener(civInfo))
+    }
+
+    /** Call when the screen it belongs to is gone for good */
+    fun dispose() {
+        if (::minimap.isInitialized) minimap.dispose()
     }
 
     private fun rebuildAndUpdateMap(civInfo: Civilization?) {

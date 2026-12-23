@@ -224,6 +224,7 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
 ) {
     private val highlights = IntArray(grid.size)
     private val tints = IntArray(grid.size)
+    private val owners = IntArray(grid.size)
     private val outlines = IntArray(grid.size)
     private val hatched = BooleanArray(grid.size)
     private val inGrid = BooleanArray(grid.size)
@@ -239,6 +240,13 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
             field = value
         }
 
+    /** Paints the land in the colours of its owners, unless there is a lens */
+    var isPolitical = false
+        set(value) {
+            if (field != value) changed = true
+            field = value
+        }
+
     /** @param level How far woods on the tile have made way for a unit, 0 to 1 */
     fun setParting(tile: Int, level: Float) {
         val value = (level * 127).toInt()
@@ -249,6 +257,8 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
 
     fun setHighlight(tile: Int, color: Color?) = set(highlights, tile, color)
     fun setTint(tile: Int, color: Color?) = set(tints, tile, color)
+    /** For [isPolitical] */
+    fun setOwner(tile: Int, color: Color?) = set(owners, tile, color)
     /** A line just inside the border of each area sharing [color], and diagonal lines of that color if [isHatched] */
     fun setOutline(tile: Int, color: Color?, isHatched: Boolean) {
         set(outlines, tile, color)
@@ -290,9 +300,10 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
             val range = if (inRange[tile]) outerEdges(tile) { inRange[it] } else 0
             val lensOutline = outlines[tile]
             val lensEdges = if (lensOutline == 0) 0 else outerEdges(tile) { outlines[it] == lensOutline }
-            val isPainted = highlight != 0 || tints[tile] != 0 || lensOutline != 0 || inGrid[tile] || inRange[tile]
+            val tint = if (isPolitical && tints[tile] == 0) owners[tile] else tints[tile]
+            val isPainted = highlight != 0 || tint != 0 || lensOutline != 0 || inGrid[tile] || inRange[tile]
             put(1, tile, (outline shl 24) or (((if (inGrid[tile]) 128 else 0) + partings[tile]) shl 16) or (range shl 8) or (if (isPainted) 0xFF else 0))
-            put(2, tile, tints[tile])
+            put(2, tile, tint)
             put(3, tile, (lensOutline and 0xFF.inv()) or lensEdges or (if (hatched[tile]) HATCHED else 0))
             if (isBlank) {
                 for (part in 0 until PARTS) put(part, tile, 0)

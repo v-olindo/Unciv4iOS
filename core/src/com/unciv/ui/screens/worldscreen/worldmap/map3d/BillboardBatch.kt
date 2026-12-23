@@ -21,6 +21,8 @@ internal class BillboardBatch(
 ) : Disposable {
     private class Run {
         lateinit var texture: Texture
+        /** Number of the mesh it is in */
+        var page = 0
         var firstIndex = 0
         var indexCount = 0
     }
@@ -28,14 +30,26 @@ internal class BillboardBatch(
     /** Multiplies the colours of tile images */
     val tone = Color(Color.WHITE)
 
-    private var writer: MeshWriter? = null
-    private fun writer() = writer ?: MeshWriter(FLOATS_PER_VERTEX).also { writer = it }
+    /** A mesh takes some 16,000 images. The signs of a very large map can be more. */
+    private val writers = ArrayList<MeshWriter>()
+    private var page = 0
+    /** The one to write into, with room for another image */
+    private fun writer(): MeshWriter {
+        if (writers.isEmpty()) writers.add(MeshWriter(FLOATS_PER_VERTEX))
+        if (!writers[page].hasRoomFor(4)) {
+            page++
+            indexCount = 0
+            if (page == writers.size) writers.add(MeshWriter(FLOATS_PER_VERTEX))
+        }
+        return writers[page]
+    }
+    /** Of this page */
     private var indexCount = 0
     private val toned = Color()
     /** Only the first [runCount] are in use */
     private val runs = ArrayList<Run>()
     private var runCount = 0
-    private var mesh: Mesh? = null
+    private val meshes = ArrayList<Mesh?>()
 
     /**
      *  @param right Offset of the image's centre from the world position, along the screen
@@ -72,7 +86,6 @@ internal class BillboardBatch(
         width0: Float, width1: Float, color0: Color, color1: Color, towardsEye: Float, isWhole: Boolean = false
     ) {
         val writer = writer()
-        if (!writer.hasRoomFor(4)) return
         val right = x1 - x0
         val up = right * cameraUp.x + (y1 - y0) * cameraUp.y + (z1 - z0) * cameraUp.z
         val length = hypot(right, up)
@@ -99,7 +112,6 @@ internal class BillboardBatch(
 
     private inline fun quad(region: TextureRegion, color: Color, corner: (MeshWriter, Float, Float) -> Unit) {
         val writer = writer()
-        if (!writer.hasRoomFor(4)) return
         val first = writer.vertexCount
         val packed = MeshWriter.packBytes(color.r, color.g, color.b, color.a)
         for (i in 0 until 4) {
@@ -116,10 +128,11 @@ internal class BillboardBatch(
     private fun finishQuad(writer: MeshWriter, first: Int, region: TextureRegion) {
         writer.triangle(first, first + 1, first + 2)
         writer.triangle(first, first + 2, first + 3)
-        if (runCount == 0 || runs[runCount - 1].texture !== region.texture) {
+        if (runCount == 0 || runs[runCount - 1].texture !== region.texture || runs[runCount - 1].page != page) {
             if (runCount == runs.size) runs.add(Run())
             runs[runCount++].let {
                 it.texture = region.texture
+                it.page = page
                 it.firstIndex = indexCount
                 it.indexCount = 0
             }
@@ -146,27 +159,33 @@ internal class BillboardBatch(
     fun begin() {
         runCount = 0
         indexCount = 0
-        writer?.clear()
+        page = 0
+        for (writer in writers) writer.clear()
     }
 
     /** Uploads what was added since [begin] */
     fun finish() {
         if (isRefilled) {
-            if (indexCount > 0) mesh = writer().refill(mesh, ::attributes)
+            for (i in 0..page) {
+                val writer = writers.getOrNull(i)?.takeIf { it.vertexCount > 0 } ?: break
+                if (i == meshes.size) meshes.add(null)
+                meshes[i] = writer.refill(meshes[i], ::attributes)
+            }
             return
         }
-        mesh?.dispose()
-        mesh = writer?.toMesh(*attributes())
-        writer = null
+        dispose()
+        writers.mapTo(meshes) { it.toMesh(*attributes()) }
+        writers.clear()
+        page = 0
     }
 
     private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.floats(3, "a_offset"), MeshWriter.floats(2, "a_texCoord0"), MeshWriter.bytes("a_color"))
 
     /** @return number of draw calls */
     fun draw(shader: ShaderProgram): Int {
-        val mesh = mesh ?: return 0
         for (i in 0 until runCount) {
             val run = runs[i]
+            val mesh = meshes.getOrNull(run.page) ?: continue
             run.texture.bind(0)
             mesh.render(shader, GL20.GL_TRIANGLES, run.firstIndex, run.indexCount)
         }
@@ -174,8 +193,8 @@ internal class BillboardBatch(
     }
 
     override fun dispose() {
-        mesh?.dispose()
-        mesh = null
+        for (mesh in meshes) mesh?.dispose()
+        meshes.clear()
     }
 
     companion object {

@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
+import com.unciv.utils.Log
 import kotlin.math.max
 
 /** Growable vertex and index arrays that turn into a [Mesh]: once, or again and again */
@@ -134,6 +135,12 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         private const val SHADE_G = 0.44f
         private const val SHADE_B = 0.54f
         private const val MAX_VERTICES = 65000
+
+        private val dropped = HashSet<String>()
+        /** To be called by whoever leaves something out because there is no room, so that it does not go unnoticed. Told once for each [what]. */
+        fun noteDropped(what: String) {
+            if (dropped.add(what)) Log.error("The 3D map had no room left for all of: %s", what)
+        }
 
         fun packBytes(r: Float, g: Float, b: Float, a: Float): Float =
             NumberUtils.intToFloatColor((byte(a) shl 24) or (byte(b) shl 16) or (byte(g) shl 8) or byte(r))

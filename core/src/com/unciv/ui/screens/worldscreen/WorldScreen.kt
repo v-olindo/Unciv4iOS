@@ -383,6 +383,7 @@ class WorldScreen(
         for (card in stage.actors.filterIsInstance<TutorialCard>()) card.dispose()
         events.stopReceiving()
         statusButtons.dispose()
+        minimapWrapper.dispose()
         mapHolder.map3d?.dispose()
         mapHolder.veilLayer?.dispose()
         super.dispose()
@@ -850,6 +851,11 @@ class WorldScreen(
     /** City banners on the map, in stage coordinates. Messages should not cover them. */
     internal fun getCityBannerRects(): List<Rectangle> {
         val rects = ArrayList<Rectangle>()
+        // It knows which are in view, and has names of its own from afar
+        mapHolder.map3d?.let {
+            for (name in it.names) rects.add(Rectangle(mapHolder.x + name.x, mapHolder.y + name.y, name.width, name.height))
+            return rects
+        }
         for (tileGroup in mapHolder.tileGroups.values) {
             val banner = tileGroup.layerCityButton.banner ?: continue
             val bottomLeft = banner.localToStageCoordinates(Vector2(0f, 0f))

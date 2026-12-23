@@ -191,8 +191,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     private fun remember(tile: Int, known: HashMap<Int, Known> = this.known, find: () -> List<Strand>): List<Strand> {
         val key = keyOf(tile)
         val last = known[tile]
-        if (last != null && last.key == key && last.version == field.version) return last.strands
-        return find().also { known[tile] = Known(key, field.version, it) }
+        if (last != null && last.key == key && last.version == field.versionAt(tile)) return last.strands
+        return find().also { known[tile] = Known(key, field.versionAt(tile), it) }
     }
 
     /** Whether the way through a tile lies in or beside hills, so that the land is dug up for it */

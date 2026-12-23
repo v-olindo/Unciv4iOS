@@ -158,16 +158,12 @@ internal class Borders(private val grid: HexGrid3D, private val field: TerrainFi
      *  line and the dark one only a hairline along the outside; a colour that is merely deep is made as bright as it needs to be.
      */
     private fun mixColors(outer: Color, inner: Color) {
-        val isOuterFit = brightest(outer) >= BLACKISH || brightest(outer) >= brightest(inner)
-        val main = if (isOuterFit) outer else inner
+        val isOuterFit = isOuterFit(outer, inner)
         val other = if (isOuterFit) inner else outer
-        // First stronger, and if that is not enough paler
-        val light = lightness(main)
-        val gain = if (light >= FIT_LIGHTNESS) 1f else min(FIT_LIGHTNESS / max(light, 0.01f), 0.90f / max(brightest(main), 0.01f)).coerceAtLeast(1f)
-        val lift = max(0f, (FIT_LIGHTNESS - light * gain) / (1 - light * gain))
-        val r = mix(main.r * gain, 1f, lift)
-        val g = mix(main.g * gain, 1f, lift)
-        val b = mix(main.b * gain, 1f, lift)
+        mapColor(outer, inner, mapColor)
+        val r = mapColor.r
+        val g = mapColor.g
+        val b = mapColor.b
         // A blue line on land would be taken for a stream: pale then, with the blue beside it
         val isWatery = b > r * 1.25f && g > r * 1.05f && b > 0.8f * g
         val pale = if (isWatery) 0.66f else 0f
@@ -180,10 +176,23 @@ internal class Borders(private val grid: HexGrid3D, private val field: TerrainFi
         }
     }
 
-    private fun lightness(color: Color) = 0.30f * color.r + 0.59f * color.g + 0.11f * color.b
-    private fun brightest(color: Color) = max(color.r, max(color.g, color.b))
+    private val mapColor = Color()
 
     companion object {
+        private fun lightness(color: Color) = 0.30f * color.r + 0.59f * color.g + 0.11f * color.b
+        private fun brightest(color: Color) = max(color.r, max(color.g, color.b))
+        private fun isOuterFit(outer: Color, inner: Color) = brightest(outer) >= BLACKISH || brightest(outer) >= brightest(inner)
+
+        /** The one of a nation's two colours it is painted with on the map, as bright as it has to be */
+        fun mapColor(outer: Color, inner: Color, out: Color): Color {
+            val main = if (isOuterFit(outer, inner)) outer else inner
+            // First stronger, and if that is not enough paler
+            val light = lightness(main)
+            val gain = if (light >= FIT_LIGHTNESS) 1f else min(FIT_LIGHTNESS / max(light, 0.01f), 0.90f / max(brightest(main), 0.01f)).coerceAtLeast(1f)
+            val lift = max(0f, (FIT_LIGHTNESS - light * gain) / (1 - light * gain))
+            return out.set(mix(main.r * gain, 1f, lift), mix(main.g * gain, 1f, lift), mix(main.b * gain, 1f, lift), 1f)
+        }
+
         private const val STEPS = 4
         /** How far the line may stray from the exact border. Half a tile is 0.87. */
         private const val WANDER = 0.09f
