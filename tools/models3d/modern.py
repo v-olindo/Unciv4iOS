@@ -16,6 +16,7 @@ from ships import SEA_GREY
 
 KHAKI, FELDGRAU, HORIZON, OLIVE, GYMNASTERKA, TAN = (0.56, 0.49, 0.33), (0.44, 0.48, 0.44), (0.50, 0.58, 0.70), (0.44, 0.46, 0.30), (0.58, 0.54, 0.36), (0.68, 0.58, 0.38)
 WEB_LEATHER = (0.42, 0.27, 0.16)
+ANKLETS = (0.64, 0.60, 0.46)
 
 # key -> (face, tunic, helmet, details). Two sets: 1914-18 and 1939-45
 GREAT_WAR = {
@@ -38,17 +39,17 @@ GREAT_WAR = {
 SECOND_WAR = {
     '': ('', OLIVE, guns.m1_helmet, {}),
     '-America': ('-America', OLIVE, guns.m1_helmet, {'trousers': (0.56, 0.50, 0.34), 'boots': WEB_LEATHER}),
-    '-England': ('-NorthEurope', (0.50, 0.43, 0.30), guns.brodie, {'length': 0.10}),
+    '-England': ('-NorthEurope', (0.50, 0.43, 0.30), guns.brodie, {'length': 0.10, 'anklets': ANKLETS}),
     '-Germany': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13)}),
     '-Austria': ('-NorthEurope', FELDGRAU, guns.stahlhelm, {'webbing': (0.14, 0.13, 0.13)}),
     '-France': ('-Mediterranean', (0.52, 0.47, 0.32), lambda f: guns.adrian(f, (0.46, 0.43, 0.30)), {'puttees': (0.50, 0.44, 0.30), 'length': 0.44, 'webbing': WEB_LEATHER}),
     '-Russia': ('-EastEurope', GYMNASTERKA, guns.ssh_helmet, {'length': 0.36, 'webbing': WEB_LEATHER}),
     '-Japan': ('-EastAsia', TAN, guns.type90, {'puttees': (0.60, 0.51, 0.34), 'webbing': WEB_LEATHER}),
     '-China': ('-EastAsia', (0.46, 0.52, 0.50), guns.stahlhelm, {'puttees': (0.42, 0.48, 0.46)}),
-    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {}),
-    '-NearEast': ('-NearEast', TAN, guns.brodie, {}),
-    '-Egypt': ('-Egypt', TAN, guns.brodie, {}),
-    '-SubSaharan': ('-SubSaharan', TAN, guns.brodie, {}),
+    '-SouthAsia': ('-SouthAsia', KHAKI, lambda f: armour.turban(f, KHAKI, PLAIN), {'anklets': ANKLETS}),
+    '-NearEast': ('-NearEast', TAN, guns.brodie, {'anklets': ANKLETS}),
+    '-Egypt': ('-Egypt', TAN, guns.brodie, {'anklets': ANKLETS}),
+    '-SubSaharan': ('-SubSaharan', TAN, guns.brodie, {'anklets': ANKLETS}),
     '-EastAsia': ('-EastAsia', TAN, guns.m1_helmet, {'puttees': (0.60, 0.51, 0.34)}),
     '-Mesoamerica': ('-Mesoamerica', OLIVE, guns.m1_helmet, {}),
     '-Andes': ('-Andes', OLIVE, guns.m1_helmet, {}),

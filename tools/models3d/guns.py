@@ -270,7 +270,7 @@ def howitzer(f, color=(0.42, 0.46, 0.40), length=0.86, radius=0.38, shield=True,
 
 # --- 20th century infantry
 
-def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None):
+def field_dress(f, color, trousers=None, boots=BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None, anklets=None):
     """Drab uniform; the nation shows in broad armbands and the blanket roll on the pack"""
     tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or color, collar_team=PLAIN, length=length, buttons=False, pack=False)
     for side, s in (('R', -1), ('L', 1)):

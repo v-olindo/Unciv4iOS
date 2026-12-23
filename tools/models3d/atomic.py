@@ -48,7 +48,7 @@ UNITS = {
     'Bomber': planes.mitchell, 'Bomber-England': planes.lancaster, 'Bomber-Germany': planes.heinkel, 'Bomber-Austria': planes.heinkel, 'B17': planes.b17, 'Atomic Bomb': planes.atomic_bomber,
     'Tank': vehicles.sherman, 'Tank-America': vehicles.sherman, 'Tank-Russia': vehicles.t34, 'Tank-China': vehicles.t34, 'Tank-Steppe': vehicles.t34, 'Tank-England': vehicles.churchill,
     'Tank-Japan': vehicles.chi_ha, 'Tank-France': vehicles.char_b1, 'Tank-Austria': vehicles.panther, 'Panzer': vehicles.panther,
-    'Anti-Tank Gun': anti_tank_gun, 'Rocket Artillery': vehicles.rocket_launcher, 'Rocket Artillery-Russia': lambda: vehicles.rocket_launcher(True), 'Rocket Artillery-China': lambda: vehicles.rocket_launcher(True),
+    'Anti-Tank Gun': anti_tank_gun, 'Rocket Artillery': vehicles.rocket_launcher, 'Rocket Artillery-Russia': vehicles.rocket_truck, 'Rocket Artillery-China': vehicles.rocket_truck,
     'Mobile SAM': vehicles.sam_launcher, 'Helicopter Gunship': planes.gunship, 'Helicopter Gunship-Russia': lambda: planes.gunship(True), 'Helicopter Gunship-China': planes.gunship,
 }
 for _role in (marine, paratrooper):

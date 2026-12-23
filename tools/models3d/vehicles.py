@@ -541,9 +541,9 @@ def ifv(east=False):
     return t.finish()
 
 
-def rocket_launcher(east=False):
-    """M270 on tracks, or Katyusha's grandchildren: a box of twelve rockets"""
-    color = RUSSIAN if east else OLIVE
+def rocket_launcher():
+    """M270: twelve rockets in a box, on tracks"""
+    color = OLIVE
     t = Tank([-0.72, -0.44, -0.16, 0.12, 0.40, 0.68], 0.135, 0.40, 0.18, 1.06, -1.02, 0.42, color, 0.92, (0, 1.42, 0.56), (0, 0.66, -0.36), moments=((0.16, 0.24), (0.32, 0.40), (0.48, 0.56), (0.64, 0.72)), recoil=0.02)
     t.body([(-1.06, 0.60), (-1.00, 0.26), (0.92, 0.24), (1.14, 0.44), (1.10, 0.62)], 0.50)
     t.body([(0.34, 0.60), (1.08, 0.60), (1.02, 0.84), (0.84, 1.04), (0.38, 1.04)], 0.48)
@@ -564,6 +564,91 @@ def rocket_launcher(east=False):
         a, b = (x, 1.62, 1.05), (x, 1.74, 1.30)
         t.f.put('flash', tube(a, b, 0.034, 0.030, 6), (0.86, 0.86, 0.84))
         t.f.put('flash', tube(a, (x, 1.44, 0.68), 0.045, 0.0, 6), guns.FIRE)
+    return t.finish()
+
+
+class Truck(Tank):
+    """Six wheels on tyres instead of tracks"""
+    def _tracks(self):
+        f, r, w, y = self.f, self.r, self.track / 2, self.r + 0.03
+        for i, z in enumerate(self.axles):
+            bone = f'axle{i}'
+            self.put(tube((-self.half, y, z), (self.half, y, z), 0.035, 0.035, 8), scale(self.color, 0.5))
+            for s in (-1, 1):
+                x = s * self.half
+                # Rounded shoulders, bars of tread, a dished rim with nuts
+                f.put(bone, smooth(tube((x - w * 0.70, y, z), (x - w, y, z), r * 0.97, r * 0.84, 20) + tube((x - w * 0.70, y, z), (x + w * 0.70, y, z), r * 0.97, r * 0.97, 20, caps=False) + tube((x + w * 0.70, y, z), (x + w, y, z), r * 0.97, r * 0.84, 20)), RUBBER)
+                for k in range(16):
+                    f.put(bone, moved(box((0, r * 0.98, 0), w * 1.7, r * 0.07, r * 0.15), multiply(translation((x, y, z)), rotation(k * 22.5, 0, 0))), scale(RUBBER, 0.8))
+                side = lambda out, a, b, sides=14: tube((x + s * w * out, y, z), (x + s * w * (out + 0.05), y, z), r * a, r * b, sides)
+                f.put(bone, side(0.99, 0.60, 0.56), self.color)
+                f.put(bone, side(1.03, 0.40, 0.38), scale(self.color, 0.55))
+                f.put(bone, tube((x + s * w * 1.05, y, z), (x + s * w * 1.35, y, z), r * 0.22, r * 0.17, 10), scale(self.color, 0.85))
+                for k in range(8):
+                    a = pi * k / 4
+                    f.put(bone, ball((x + s * w * 1.05, y + r * 0.49 * sin(a), z + r * 0.49 * cos(a)), r * 0.06, r * 0.055, r * 0.055, 5, 3), scale(self.color, 0.6))
+
+    def fittings(self): pass
+
+
+def rocket_truck():
+    """BM-21 Grad, also made in China as the Type 81: forty tubes in four rows on a lorry with a long bonnet and six driven wheels"""
+    color, glass, dark = RUSSIAN, Metal((0.16, 0.22, 0.28)), scale(RUSSIAN, 0.5)
+    t = Truck([0.80, -0.36, -0.80], 0.185, 0.36, 0.15, 1.16, -1.16, 0.42, color, 0.92, (0, 1.42, 0.56), (0, 0.66, -0.56), moments=((0.16, 0.24), (0.32, 0.40), (0.48, 0.56), (0.64, 0.72)), recoil=0.02)
+    for s in (-1, 1):
+        t.put(box((s * 0.15, 0.36, -0.02), 0.05, 0.09, 2.24), dark)
+        # Mudguards arch over the front wheels and run down to the step
+        arc = [(0.80 + 0.235 * cos(a), 0.215 + 0.245 * sin(a)) for a in (0.15, 0.6, 1.05, 1.57, 2.1, 2.6)] + [(0.46, 0.27), (0.10, 0.27)]
+        x0, x1 = s * 0.24, s * 0.445
+        rows = [[(x0, y, z), (x1, y, z), (x1, y - 0.028, z), (x0, y - 0.028, z)] for z, y in arc]
+        for near, far in zip(rows, rows[1:]):
+            middle = [sum(p[k] for p in near + far) / 8 for k in range(3)]
+            t.put(geometry.outward(skin([near, far], close=True), middle), color)
+        # Lamps, tanks and boxes along the frame, mud flaps at the back
+        t.put(tube((s * 0.345, 0.545, 0.92), (s * 0.345, 0.545, 1.00), 0.034, 0.050, 12), color)
+        t.put(tube((s * 0.345, 0.545, 0.998), (s * 0.345, 0.545, 1.004), 0.042, 0.042, 12), Metal((0.86, 0.86, 0.80)))
+        t.put(box((s * 0.36, 0.34, -0.03), 0.15, 0.15, 0.20), scale(color, 0.85))
+        t.panel(s * 0.437, 0.34, -0.03, 0.010, 0.10, 0.15)
+        t.put(box((s * 0.36, 0.24, -1.06), 0.15, 0.20, 0.012), RUBBER)
+        # Mirrors
+        t.put(tube((s * 0.38, 0.80, 0.42), (s * 0.46, 0.86, 0.46), 0.007, 0.007, 5), GUNMETAL); t.put(box((s * 0.465, 0.86, 0.46), 0.05, 0.085, 0.012), GUNMETAL)
+    t.put(box((0, 0.36, 1.13), 0.80, 0.095, 0.05), scale(color, 0.8))
+    # Bonnet with a grille of upright slats, cab with a sloping windscreen in two halves
+    t.body([(0.40, 0.44), (1.02, 0.42), (1.04, 0.66), (0.98, 0.715), (0.40, 0.76)], 0.235)
+    t.put(box((0, 0.55, 1.036), 0.36, 0.19, 0.012), dark)
+    for i in range(9): t.put(box((-0.16 + 0.04 * i, 0.55, 1.046), 0.012, 0.19, 0.014), color)
+    for s in (-1, 1):
+        for i in range(6): t.put(box((s * 0.236, 0.60, 0.56 + 0.05 * i), 0.008, 0.10, 0.018), dark)
+    t.body([(-0.04, 0.42), (0.44, 0.42), (0.45, 0.76), (0.36, 1.02), (0.30, 1.055), (0.00, 1.055), (-0.04, 1.02)], 0.375)
+    for s in (-1, 1):
+        t.put(moved(box((0, 0, 0), 0.32, 0.19, 0.012), multiply(translation((s * 0.175, 0.89, 0.413)), rotation(-19, 0, 0))), glass)
+        t.put(box((s * 0.377, 0.89, 0.20), 0.010, 0.17, 0.24), glass)
+        t.put(box((s * 0.378, 0.60, 0.20), 0.006, 0.34, 0.006), dark); t.put(box((s * 0.381, 0.72, 0.09), 0.012, 0.016, 0.05), GUNMETAL)
+        t.put(box((s * 0.378, 0.60, 0.20), 0.007, 0.13, 0.20), WHITE, NATION1)
+        t.put(tube((s * 0.02, 0.80, 0.462), (s * 0.12, 0.92, 0.418), 0.004, 0.004, 4), GUNMETAL)
+    t.put(box((0, 0.90, -0.045), 0.46, 0.14, 0.010), glass)
+    # Spare wheel behind the cab, platform, and the frame that turns
+    t.put(tube((-0.16, 0.66, -0.13), (0.16, 0.66, -0.13), 0.16, 0.16, 16), scale(color, 0.75))
+    t.put(box((0, 0.44, -0.64), 0.80, 0.05, 1.00), color)
+    for s in (-1, 1): t.put(box((s * 0.37, 0.50, -0.64), 0.06, 0.07, 0.96), scale(color, 0.92))
+    turret = lambda *a: t.f.put('turret', *a)
+    turret(tube((0, 0.46, -0.56), (0, 0.58, -0.56), 0.27, 0.25, 16), dark)
+    lay = lambda solid: moved(solid, multiply(translation((0, 0.94, -0.54)), rotation(-24, 0, 0)))
+    for s in (-1, 1): turret(geometry.outward(skin([[(s * 0.20 + d, 0.56, -0.40), (s * 0.20 + d, 0.56, -0.74), (s * 0.20 + d, 0.86, -0.62), (s * 0.20 + d, 0.90, -0.46)] for d in (-0.02, 0.02)]), (s * 0.20, 0.72, -0.55)), color)
+    pitch = 0.066
+    for row in range(4):
+        for i in range(10):
+            x, y = pitch * (i - 4.5), pitch * (row - 1.5)
+            turret(lay(tube((x, y, -0.56), (x, y, 0.60), 0.031, 0.031, 8, caps=False)), scale(color, 0.94 + 0.05 * ((i + row) % 2)))
+            for z, d in ((0.592, 1), (-0.552, -1)): turret(lay(tube((x, y, z), (x, y, z + 0.004 * d), 0.026, 0.026, 8)), (0.05, 0.05, 0.05))
+            if (i * 7 + row * 3) % 4: turret(lay(tube((x, y, 0.590), (x, y, 0.618), 0.019, 0.004, 7)), (0.72, 0.36, 0.20))
+    for z in (-0.40, 0.02, 0.44): turret(lay(box((0, 0, z), 0.69, 0.292, 0.035)), scale(color, 0.82))
+    turret(lay(box((0, 0.150, 0.23), 0.66, 0.010, 0.26)), WHITE, NATION1)
+    guns.muzzle_flash(t.f, (0, 1.24, 0.24), 1.2, toward=(0, 0.42, 0.90))
+    for x in (-0.2, 0.2):
+        a, b = (x, 1.56, 0.95), (x, 1.68, 1.20)
+        t.f.put('flash', tube(a, b, 0.026, 0.022, 7), (0.60, 0.62, 0.56))
+        t.f.put('flash', tube(a, (x, 1.38, 0.58), 0.045, 0.0, 6), guns.FIRE)
     return t.finish()
 
 

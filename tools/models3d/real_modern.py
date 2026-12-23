@@ -17,11 +17,16 @@ from sculpt import both, carve, chain, cut, ell, grow, melt, mesh, waves
 BLACK_LEATHER = Leather((0.13, 0.11, 0.10))
 
 
-def tunic_uniform(f, color=kit.WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48), boots=kit.BLACK, belt=kit.LEATHER, collar=kit.WHITE, collar_team=NATION2, length=0.30, stripe=None, buttons=True, pack=True, epaulettes=False):
+def tunic_uniform(f, color=kit.WHITE, team=NATION1, trousers=(0.40, 0.42, 0.48), boots=kit.BLACK, belt=kit.LEATHER, collar=kit.WHITE, collar_team=NATION2, length=0.30, stripe=None, buttons=True, pack=True, epaulettes=False, anklets=None):
     """Buttoned wool tunic with a standing collar and shoulder straps, trousers tucked into boots, belt with pouches, knapsack with a rolled blanket"""
     cloth, trim = scale(color, 0.92) if color is kit.WHITE else color, scale(collar, 0.92) if collar is kit.WHITE else collar
-    _trousers(f, trousers, 0.33)
-    _boots(f, boots, 0.43, loose=0.016)
+    _trousers(f, trousers, 0.17 if anklets else 0.33)
+    _boots(f, boots, 0.17 if anklets else 0.43, loose=0.016)
+    if anklets:
+        # Short canvas gaiters with two straps, closing the trousers over laced boots
+        for side, s in (('R', -1), ('L', 1)):
+            f.put('shin' + side, _lathe([(0.118, 0.060, 0.064, -0.010), (0.120, 0.070, 0.074, -0.010), (0.170, 0.066, 0.070, -0.010), (0.226, 0.077, 0.081, -0.008), (0.230, 0.064, 0.068, -0.008)], 16, (s * 0.110, 0)), anklets)
+            for y, r in ((0.144, 0.0705), (0.200, 0.0745)): f.put('shin' + side, _lathe([(y - 0.007, r - 0.002, r + 0.002, -0.009), (y, r + 0.003, r + 0.007, -0.009), (y + 0.007, r - 0.002, r + 0.002, -0.009)], 14, (s * 0.110, 0)), scale(anklets, 0.62))
     f.dressed = f.armoured = True
     fold = lambda p: 0.023 + 0.0035 * np.sin(p[:, 1] * 38 + 4 * np.sin(p[:, 0] * 17)) + 0.003 * waves(p, 1.0) + 0.005 * np.exp(-((p[:, 1] - 1.10) / 0.03) ** 2)
     shell = cut(grow(melt(0.05, _TORSO, *both(lambda s: ell((s * 0.180, 1.405, 0), 0.050, 0.048, 0.060))), fold), low=0.99, high=lambda p: 1.500 - 0.022 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
@@ -75,9 +80,9 @@ def _roll(f, y, color, team, r=0.050):
     for x in (-0.10, 0.10): f.put('torso', tube((x - 0.008, y, -0.215), (x + 0.008, y, -0.215), r + 0.007, r + 0.007, 14, caps=False), BLACK_LEATHER)
 
 
-def field_dress(f, color, trousers=None, boots=kit.BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None):
+def field_dress(f, color, trousers=None, boots=kit.BLACK, webbing=(0.60, 0.56, 0.42), length=0.26, puttees=None, pack=True, collar=None, anklets=None):
     """Drab wool or cotton with webbing: braces, ammunition pouches, water bottle; the nation shows in armbands and the blanket roll"""
-    tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or scale(color, 0.94), collar_team=PLAIN, length=length, buttons=False, pack=False)
+    tunic_uniform(f, color, PLAIN, trousers=trousers or scale(color, 0.92), boots=puttees or boots, belt=webbing, collar=collar or scale(color, 0.94), collar_team=PLAIN, length=length, buttons=False, pack=False, anklets=anklets)
     if puttees:
         for side, s in (('R', -1), ('L', 1)):
             for i in range(9):

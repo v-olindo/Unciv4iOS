@@ -48,12 +48,13 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
 
-/** A unit as it stands on the map */
-class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val offsetZ: Float, val model: UnitModel?) {
+/** A unit as it stands on the map
+ *  @param isInCity It has its post before the town, at the given offset from the middle of the tile */
+class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val offsetZ: Float, val model: UnitModel?, val isInCity: Boolean = false) {
     var x = 0f
     var y = 0f
     var z = 0f
-    /** Where its people stand. A single guard represents the garrison of a city, so as not to hide the houses. */
+    /** Where its people stand */
     var formation: List<Vector3> = emptyList()
     /** One for each place of the model's formation */
     val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it) }
@@ -68,8 +69,8 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Known of the player's own units only */
     val isAsleep = unit.tryGetMapUnitView()?.isSleeping() == true
     val isDugIn = unit.isFortified() || unit.isGuarding()
-    /** Guards of a city are drawn smaller, not to dwarf it */
-    val size = if (offsetZ != 0f) 0.58f else 1f
+    /** Whoever is in a city is drawn smaller, not to dwarf it, but large enough to be found from afar */
+    val size = if (!isInCity) 1f else if (isAircraft) 0.85f else 0.82f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
     var clip = "idle"
     var clipTime = 0f
@@ -294,6 +295,29 @@ internal class Map3DView(
         lastActivityNanos = System.nanoTime()
     }
 
+    /** @param aside To make room for another one on the tile */
+    private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean): Figure {
+        val model = scene.models.find(unit)
+        if (!isInCity) return Figure(unit, tile, aside, 0f, model)
+        val post = if (unit.isAirUnit()) GARRISON_POSTS[0] else garrisonPost(tile, unit.getBaseUnit().isWaterUnit)
+        return Figure(unit, tile, post.x + aside, post.y, model, isInCity = true)
+    }
+
+    /**
+     *  Where the garrison stands: before the gate, between the town and the edge of the tile, so that no house hides it.
+     *  Where the front is a shore or a river it moves along the edge of the town, and ships look for water.
+     */
+    private fun garrisonPost(tile: Int, isShip: Boolean): Vector2 {
+        fun suits(x: Float, z: Float): Boolean {
+            scene.field.sample(tile, grid.x[tile] + x, grid.z[tile] + z, sample, heightOnly = true)
+            return if (isShip) sample.height < -0.02f else sample.height > 0.03f && sample.river > 0.60f
+        }
+        return GARRISON_POSTS.firstOrNull { post ->
+            val out = if (isShip) 1.25f else 1f
+            suits(post.x * out, post.y * out) && suits(post.x * out - 0.22f, post.y * out) && suits(post.x * out + 0.22f, post.y * out)
+        }?.let { if (isShip) Vector2(it).scl(1.25f) else it } ?: GARRISON_POSTS[0]
+    }
+
     private fun collectFigures() {
         val newFigures = ArrayList<Figure>()
         val fight = fight
@@ -302,12 +326,11 @@ internal class Map3DView(
             val view = tileGroups[tile].tileView
             val military = view.militaryUnit
             val civilian = view.civilianUnit
-            // Side by side when both are there; in front of the houses in a city
+            // Side by side when both are there
             val side = if (military != null && civilian != null) 0.28f else 0f
-            val front = if (view.isCityCenter()) 0.68f else 0f
             fun add(unit: ForeignMapUnitView, offsetX: Float) {
                 if (isInFight(unit.id)) return
-                newFigures.add(Figure(unit, tile, offsetX, front, scene.models.find(unit)))
+                newFigures.add(figureOf(unit, tile, offsetX, view.isCityCenter()))
             }
             if (civilian != null) add(civilian, -side * 2f)
             if (military != null) add(military, side)
@@ -430,7 +453,7 @@ internal class Map3DView(
     private fun showBlast(weapon: ForeignMapUnitView, from: Int, to: Int, radius: Int) {
         val toX = grid.wrapNear(grid.x[to], camera.targetX)
         val figure = scene.models.find(weapon)?.let { Figure(weapon, from, 0f, 0f, it) }
-        figure?.formation = GARRISON
+        figure?.formation = ALONE
         blast = Blast3D(
             figure, grid.wrapNear(grid.x[from], toX), grid.z[from], toX, grid.z[to], scene.groundHeight(to, sample), (radius + 0.6f) * 2 * HexGrid3D.HALF_ROW
         )
@@ -471,7 +494,7 @@ internal class Map3DView(
             val target = grid.indexOf(gameView.getTile(tiles[attack.target]))
             fun figureOf(unit: MapUnit?, tile: Int, health: Int): Figure? {
                 val view = gameView.getForeignMapUnitView(unit ?: return null)
-                return Figure(view, tile, 0f, if (tiles[attack.target].isCityCenter() && tile == target) 0.68f else 0f, scene.models.find(view)).also {
+                return figureOf(view, tile, 0f, isInCity = tiles[attack.target].isCityCenter() && tile == target).also {
                     it.heldFlag = UnitIconGroup(view, 30f, health)
                 }
             }
@@ -948,7 +971,7 @@ internal class Map3DView(
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
             fighter.y = if (fighter.isAircraft) 0.2f else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
-            fighter.formation = if (fighter === fight.defender && fighter.offsetZ != 0f) GARRISON else fighter.looseFormation
+            fighter.formation = fighter.looseFormation
         }
     }
 
@@ -972,13 +995,16 @@ internal class Map3DView(
         val moment = if (settings.map3dQuality == GameSettings.Map3DQuality.Economy) 0f else time
         val angle = figure.unit.id * 2.4f + moment * 0.35f
         val radius = 0.95f + (figure.unit.id % 3) * 0.12f
+        // Flatter towards the back, where the name of the city would hide them
+        val depth = radius * 0.72f
         figure.x = grid.wrapNear(grid.x[figure.tile], camera.targetX) + MathUtils.cos(angle) * radius
-        figure.z = grid.z[figure.tile] + MathUtils.sin(angle) * radius
-        figure.y = scene.groundHeight(figure.tile, sample)
+        figure.z = grid.z[figure.tile] + 0.25f + MathUtils.sin(angle) * depth
+        // Clear of the roofs
+        figure.y = scene.groundHeight(figure.tile, sample) + 0.22f
         figure.clip = "idle"
         // Along the circle
-        figure.heading = MathUtils.atan2(-MathUtils.sin(angle), MathUtils.cos(angle)) * MathUtils.radiansToDegrees
-        figure.formation = GARRISON
+        figure.heading = MathUtils.atan2(-MathUtils.sin(angle) * radius, MathUtils.cos(angle) * depth) * MathUtils.radiansToDegrees
+        figure.formation = ALONE
         // Its shadow moves with it
         if (camera.isVisible(figure.x, figure.z, 1f)) areSpritesStale = true
     }
@@ -1001,10 +1027,7 @@ internal class Map3DView(
             scene.headings[figure.unit.id] = MathUtils.atan2(march.xs[leg + 1] - march.xs[leg], march.zs[leg + 1] - march.zs[leg]) * MathUtils.radiansToDegrees
         }
         figure.y = groundAt(tile, figure.x, figure.z)
-        figure.formation = when {
-            march == null && figure.model != null && figure.offsetZ != 0f -> GARRISON
-            else -> figure.looseFormation
-        }
+        figure.formation = figure.looseFormation
     }
 
     private fun groundAt(tile: Int, x: Float, z: Float) =
@@ -1038,17 +1061,18 @@ internal class Map3DView(
                 for (slot in figure.formation) {
                     val x = figure.x + slot.x * unitScale
                     val z = figure.z + slot.z * unitScale
+                    val y = if (figure.isAircraft) groundAt(grid.tileAt(x, z).let { if (it < 0) figure.tile else it }, x, z) else figure.y
                     val unitScale = unitScale * figure.size
                     // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
-                        shadowRegion, x, figure.y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * figure.alpha)
+                        shadowRegion, x, y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * figure.alpha)
                     )
                     // The shadow map has the long one
                     if (scene.hasShadowMap) continue
                     val width = if (figure.model.isBroadside) max(tmp2.x, tmp2.y) * 0.8f else 0.40f
                     val length = figure.model.height * 0.75f + width * 0.5f
                     scene.shadows.addFlat(
-                        shadowRegion, x + ShadowCasters.DIRECTION_X * length * 0.36f * unitScale, figure.y + 0.02f, z + ShadowCasters.DIRECTION_Z * length * 0.36f * unitScale,
+                        shadowRegion, x + ShadowCasters.DIRECTION_X * length * 0.36f * unitScale, y + 0.02f, z + ShadowCasters.DIRECTION_Z * length * 0.36f * unitScale,
                         length * unitScale, width * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.45f * figure.alpha), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z
                     )
                 }
@@ -1306,7 +1330,7 @@ internal class Map3DView(
         layer.forEachOwnedActor { it.moveBy(dx, dy) }
     }
 
-    /** Flags hover over their unit. In a city they line up below its name instead. */
+    /** Flags hover over their unit. Units in a city that have no figure line theirs up below its name instead. */
     private fun placeFlag(figure: Figure) {
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
@@ -1314,8 +1338,8 @@ internal class Map3DView(
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
-        val isInCity = group.layerCityButton.hasButton()
-        camera.project(figure.x + aside + (if (isInCity) 0.55f else 0f), figure.y + (if (isInCity) 0.1f else flagHeight(figure) * unitScale * figure.size), figure.z, tmp2)
+        val isBelowName = figure.model == null && group.layerCityButton.hasButton()
+        camera.project(figure.x + aside + (if (isBelowName) 0.55f else 0f), figure.y + (if (isBelowName) 0.1f else flagHeight(figure) * unitScale * figure.size), figure.z, tmp2)
         val scale = labelScale * flagLayer.ratio
         flag.setPosition(tmp2.x / scale - flag.width / 2, tmp2.y / scale)
     }
@@ -1331,7 +1355,7 @@ internal class Map3DView(
     /** Just over the heads. Weapons may reach higher, and mostly do. */
     private fun flagHeight(figure: Figure): Float {
         val height = figure.model?.height ?: return SPRITE_FLAG_HEIGHT
-        return if (figure.model.isBroadside) height else min(height, HEAD_HEIGHT)
+        return if (figure.model.isBroadside || height > GIANT_HEIGHT) height else min(height, HEAD_HEIGHT)
     }
 
     /** Adds an actor that was positioned relative to [group] and keeps it there while the camera moves */
@@ -1396,7 +1420,7 @@ internal class Map3DView(
             val isBroadside = figure.model?.isBroadside == true
             val halfWidth = (if (isBroadside) figure.model!!.footprint(headingOf(figure), tmp2).x * 0.42f else FIGURE_HALF_WIDTH) * unitScale
             val height = (if (figure.model == null) SPRITE_FLAG_HEIGHT else flagHeight(figure)) * unitScale * figure.size
-            for (slot in figure.formation.ifEmpty { GARRISON }) {
+            for (slot in figure.formation.ifEmpty { ALONE }) {
                 val x = figure.x + slot.x * unitScale
                 val z = figure.z + slot.z * unitScale
                 camera.project(x, figure.y, z, feet)
@@ -1553,6 +1577,8 @@ internal class Map3DView(
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f
         private const val HEAD_HEIGHT = 1.12f
+        /** No weapon held by people reaches this high */
+        private const val GIANT_HEIGHT = 1.9f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val USUAL_UNIT_SCALE = 0.80f
         private const val UNIT_SPRITE_SCALE = 1.45f
@@ -1564,7 +1590,9 @@ internal class Map3DView(
         private val LABEL_LAYERS = listOf<(WorldTileGroup) -> TileLayer>(
             { it.layerResource }, { it.layerImprovement }, { it.layerYield }, { it.layerMisc }, { it.layerUnitFlag }, { it.layerCityButton }
         )
-        private val GARRISON = listOf(Vector3())
+        private val ALONE = listOf(Vector3())
+        /** From the middle of a city, x and z. The gate is at the front; the first that is on dry land is taken. */
+        private val GARRISON_POSTS = listOf(Vector2(0f, 0.82f), Vector2(0.45f, 0.74f), Vector2(-0.45f, 0.74f), Vector2(0.78f, 0.40f), Vector2(-0.78f, 0.40f), Vector2(0.85f, -0.05f), Vector2(-0.85f, -0.05f), Vector2(0.55f, -0.70f), Vector2(-0.55f, -0.70f), Vector2(0f, -0.85f))
         private val PLANNED_ARROW = Color(0.55f, 0.80f, 1f, 0.9f)
         private val PAST_ARROW = Color(0.97f, 0.95f, 0.88f, 0.65f)
         private val ATTACK_ARROW = Color(0.90f, 0.20f, 0.15f, 0.9f)
