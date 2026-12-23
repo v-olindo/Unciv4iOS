@@ -707,6 +707,9 @@ internal class Map3DView(
 
     private var stagedFight: Fight3D? = null
 
+    /** Fights of the others that have not been shown yet, or are being shown now */
+    val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight)
+
     /** A tap while the others' fights are played back: enough. @return whether there was anything to skip */
     fun skipReplay(): Boolean {
         val current = fight != null && fight === stagedFight
