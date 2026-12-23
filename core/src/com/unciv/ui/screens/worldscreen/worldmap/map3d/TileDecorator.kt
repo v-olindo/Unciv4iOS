@@ -129,6 +129,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun canBeBuiltOver(view: TileView) = view.isLand && !view.isCityCenter() && view.naturalWonder == null && view.baseTerrain != Constants.mountain &&
         !view.improvementIsPillaged && view.terrainFeatures.all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
 
+    private lateinit var borders: Borders
     private lateinit var anyView: TileView
     private fun viewOf(index: Int): TileView? {
         val view = anyView.tileMapView.getTile(grid.tileMap.tileList[index])
@@ -186,6 +187,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         for (work in roadworks) work()
         roadworks.clear()
         val decalIndicesWithoutBorders = decals.indexCount
+        borders = Borders(grid, field, decals)
         for (view in views) if (view.isExplored() || view.isForceVisible()) {
             site.moveTo(grid.indexOf(view))
             addBorders(view)
@@ -235,11 +237,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Nothing grows wild between crops
         if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (resource != null && !Works.drawsResource(improvement, resource) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
+        val firstMover = movers.size
         if (improvement != null && !addImprovement(works, improvement, view, resource)) {
             val pillaged = if (view.improvementIsPillaged) "-Pillaged" else ""
             if (!addSprite(strings.orFallback { getTile(improvement + pillaged) }, 0.8f))
                 addSprite(strings.orFallback { getTile(improvement) }, 0.8f)
         }
+        for (i in firstMover until movers.size) movers[i].tile = tile
         // Where a city is next door, its houses and gardens
         val citySide = suburbSide ?: if (improvement == null && resource == null) cityBeside(view) else null
         if (citySide == null) return
@@ -268,16 +272,16 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             return true
         }
         when (name) {
-            "Stone" -> boulders(6, Flora.STONE)
-            "Marble" -> boulders(5, Paint(0.94f, 0.93f, 0.90f))
-            "Iron" -> boulders(5, Paint(0.55f, 0.32f, 0.24f))
-            "Coal" -> boulders(6, Paint(0.17f, 0.17f, 0.18f))
-            "Copper" -> boulders(5, Paint(0.72f, 0.42f, 0.24f))
-            "Gold Ore" -> boulders(5, Paint(0.88f, 0.70f, 0.24f))
-            "Silver" -> boulders(5, Paint(0.78f, 0.80f, 0.84f))
-            "Gems" -> boulders(5, Paint(0.52f, 0.28f, 0.70f))
-            "Salt" -> boulders(6, Paint(0.95f, 0.93f, 0.90f))
-            "Aluminum" -> boulders(5, Paint(0.70f, 0.74f, 0.78f))
+            "Stone" -> outcrop(6, Flora.STONE, null)
+            "Marble" -> marble()
+            "Iron" -> outcrop(5, Paint(0.42f, 0.36f, 0.33f), Paint(0.62f, 0.31f, 0.20f))
+            "Coal" -> outcrop(6, Paint(0.34f, 0.33f, 0.32f), Paint(0.09f, 0.09f, 0.10f))
+            "Copper" -> outcrop(5, Paint(0.50f, 0.45f, 0.40f), Paint(0.36f, 0.52f, 0.42f), Paint(0.80f, 0.45f, 0.25f))
+            "Gold Ore" -> outcrop(5, Paint(0.58f, 0.55f, 0.51f), Paint(0.95f, 0.74f, 0.22f), Paint(1f, 0.80f, 0.26f))
+            "Silver" -> outcrop(5, Paint(0.44f, 0.44f, 0.46f), Paint(0.86f, 0.89f, 0.94f), Paint(0.90f, 0.93f, 0.97f))
+            "Gems" -> gems()
+            "Salt" -> salt()
+            "Aluminum" -> outcrop(5, Paint(0.66f, 0.42f, 0.30f), Paint(0.80f, 0.62f, 0.50f))
             "Wheat" -> crops(Paint(0.88f, 0.73f, 0.30f, 0.6f), 26)
             "Cotton" -> crops(Paint(0.95f, 0.95f, 0.93f, 0.4f), 16)
             "Sugar" -> crops(Paint(0.55f, 0.72f, 0.30f, 0.6f), 22)
@@ -309,7 +313,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 }
             }
             "Uranium" -> {
-                boulders(4, Paint(0.36f, 0.38f, 0.34f))
+                outcrop(4, Paint(0.36f, 0.38f, 0.34f), null)
                 scatter(7, 0.42f) { localX, localZ ->
                     at(localX * 0.85f, localZ * 0.85f) { x, y, z ->
                         for (i in 0..1) props.cone(x + i * 0.04f, y - 0.01f, z, 0.026f, 0.006f, site.between(0.08f, 0.15f), 5, Paint(0.52f, 0.92f, 0.28f), 0.3f, i.toFloat())
@@ -333,8 +337,63 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.cone(x - cos(turn) * size * 0.95f, -0.01f, z + sin(turn) * size * 0.95f, size * 0.05f, size * 0.17f, size * 0.36f, 3, paint.shade(0.85f), 0.3f, turn)
     }
 
-    private fun boulders(count: Int, paint: Paint) = scatter(count, 0.42f) { localX, localZ ->
-        at(localX * 0.85f, localZ * 0.85f) { x, y, z -> props.boulder(x, y, z, 0.14f + random.nextFloat() * 0.12f, paint.shade(0.85f + random.nextFloat() * 0.3f), random) }
+    /** Rock coming to the surface: large pieces with smaller ones broken off them
+     *  @param veins What people come for, in some of the faces
+     *  @param nuggets The same, lying about in lumps */
+    private fun outcrop(count: Int, paint: Paint, veins: Paint?, nuggets: Paint? = null) = scatter(count, 0.42f) { localX, localZ ->
+        at(localX * 0.85f, localZ * 0.85f) { x, y, z ->
+            val size = site.between(0.13f, 0.24f)
+            props.rock(x, y, z, size, size * site.between(0.45f, 0.95f), paint.shade(site.between(0.88f, 1.12f)), random, veins)
+            for (i in 0..1) {
+                val turn = angle()
+                val away = size * site.between(0.55f, 0.85f)
+                details.rock(x + cos(turn) * away, y, z + sin(turn) * away, size * site.between(0.25f, 0.42f), size * 0.25f, if (nuggets != null && i == 0) nuggets else paint, random)
+            }
+        }
+    }
+
+    /** Pale blocks, some of them already squared */
+    private fun marble() {
+        val paint = Paint(0.94f, 0.93f, 0.90f)
+        outcrop(3, paint, Paint(0.80f, 0.80f, 0.80f))
+        scatter(4, 0.45f) { localX, localZ ->
+            at(localX * 0.8f, localZ * 0.8f) { x, y, z ->
+                val turn = angle()
+                props.box(x, y - 0.02f, z, 0.15f, 0.09f, 0.09f, turn, paint.shade(0.92f), paint)
+                if (site.chance(0.5f)) props.box(x + 0.02f, y + 0.07f, z, 0.11f, 0.06f, 0.08f, turn + 0.3f, paint.shade(0.95f), paint)
+            }
+        }
+    }
+
+    /** Clusters of crystals growing out of dark rock, each cluster in the colour of one stone */
+    private fun gems() {
+        var next = random.nextInt(GEMS.size)
+        scatter(5, 0.42f) { localX, localZ ->
+            at(localX * 0.85f, localZ * 0.85f) { x, y, z ->
+                props.rock(x, y, z, site.between(0.15f, 0.20f), 0.055f, Paint(0.34f, 0.32f, 0.33f), random)
+                val paint = GEMS[next++ % GEMS.size]
+                val turn = angle()
+                for (i in 0 until 4) {
+                    val direction = turn + i * 1.9f
+                    val lean = if (i == 0) 0.06f else site.between(0.35f, 0.65f)
+                    val away = if (i == 0) 0f else 0.028f
+                    props.crystal(x + cos(direction) * away, y + 0.02f, z + sin(direction) * away, site.between(0.017f, 0.027f), if (i == 0) 0.17f else site.between(0.08f, 0.13f), cos(direction) * lean, sin(direction) * lean, paint)
+                }
+            }
+        }
+    }
+
+    /** A white crust on the ground, and what has been raked into heaps */
+    private fun salt() {
+        val white = Paint(0.95f, 0.94f, 0.92f)
+        scatter(6, 0.36f) { localX, localZ ->
+            decals.disc(tile, localX * 0.8f, localZ * 0.8f, site.between(0.16f, 0.30f), MeshWriter.packBytes(0.93f, 0.91f, 0.88f, 0.50f), MeshWriter.packBytes(0.90f, 0.87f, 0.82f, 0f))
+            at(localX * 0.8f, localZ * 0.8f) { x, y, z ->
+                val radius = site.between(0.05f, 0.08f)
+                props.cast(x, z, radius, radius)
+                props.cone(x, y - 0.01f, z, radius, radius * 0.12f, radius * 1.15f, 7, white, 0.6f, angle())
+            }
+        }
     }
 
     private fun crops(paint: Paint, count: Int) = scatter(count, 0.4f) { localX, localZ ->
@@ -411,45 +470,20 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
     }
 
-    /**
-     *  A band just inside the border, in the owner's two colours. Corners are cut so that bands of neighbouring tiles join up:
-     *  towards our own tile's centre if both neighbours at the corner are foreign, along the shared edge if one of them is ours.
-     */
     private fun addBorders(view: TileView) {
         val owner = view.getOwner() ?: return
-        val isOurs = BooleanArray(6) { k ->
-            // Beyond the map there is nobody to draw a border against
-            grid.neighbors[tile * 6 + k] < 0 || ownerOf(neighborView(view, k)) == owner.civName
+        for (k in 0 until 6) borderSides[k] = neighborView(view, k).let {
+            if (it == null) Borders.Side.Unknown else if (ownerOf(it) == owner.civName) Borders.Side.Ours else Borders.Side.Foreign
         }
-        val outer = owner.getOuterColor()
-        val inner = owner.getInnerColor()
-        for (k in 0 until 6) {
-            if (isOurs[k] || neighborView(view, k) == null) continue
-            val next = (k + 1) % 6
-            val previous = (k + 5) % 6
-            val afterNext = (k + 2) % 6
-            val startX = (if (isOurs[previous]) CORNER_X[previous] else 0f) - CORNER_X[k]
-            val startZ = (if (isOurs[previous]) CORNER_Z[previous] else 0f) - CORNER_Z[k]
-            val endX = (if (isOurs[next]) CORNER_X[afterNext] else 0f) - CORNER_X[next]
-            val endZ = (if (isOurs[next]) CORNER_Z[afterNext] else 0f) - CORNER_Z[next]
-            fun band(from: Float, to: Float, color: Color, alphaFrom: Float, alphaTo: Float) = decals.ribbon(
-                tile, 6, MeshWriter.packBytes(color.r, color.g, color.b, alphaFrom), MeshWriter.packBytes(color.r, color.g, color.b, alphaTo),
-                CORNER_X[k] + startX * from, CORNER_Z[k] + startZ * from, CORNER_X[next] + endX * from, CORNER_Z[next] + endZ * from,
-                CORNER_X[k] + startX * to, CORNER_Z[k] + startZ * to, CORNER_X[next] + endX * to, CORNER_Z[next] + endZ * to
-            )
-            // Like dye soaked into the ground: strongest at the border, with soft edges that let the land show through
-            band(0.09f, 0.36f, outer, 0.50f, 0f)
-            band(0.045f, 0.09f, outer, 0.74f, 0.74f)
-            band(0.09f, 0.115f, outer, 0.74f, 0.50f)
-            band(0.004f, 0.016f, inner, 0f, 0.80f)
-            band(0.016f, 0.036f, inner, 0.80f, 0.80f)
-            band(0.036f, 0.048f, inner, 0.80f, 0.20f)
-        }
+        borders.add(tile, borderSides, owner.getOuterColor(), owner.getInnerColor())
     }
+    private val borderSides = Array(6) { Borders.Side.Unknown }
 
     //endregion
 
     companion object {
+        /** Ruby, sapphire, emerald, amethyst */
+        private val GEMS = arrayOf(Paint(0.80f, 0.14f, 0.22f), Paint(0.18f, 0.36f, 0.86f), Paint(0.12f, 0.66f, 0.36f), Paint(0.58f, 0.28f, 0.82f))
         /** Improvements on whose edges the fields of a neighbour may lie */
         private val PALM_COUNTRIES = setOf("Egypt", "NearEast", "Oceania")
         private val TILLED = setOf("Farm", "Plantation", "Terrace farm", "Polder")

@@ -240,13 +240,13 @@ internal class Map3DScene private constructor(
     private fun updateFauna(time: Float, isCoarse: Boolean) {
         visibleHerds.clear()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.herds?.mapTo(visibleHerds) { it to visibleOffsets[i] }
-        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot)
+        fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
     private fun updateMovers(time: Float, isCoarse: Boolean) {
         movers.begin()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
-        movers.finish(time, isCalm = isCoarse || shaders.isEconomical)
+        movers.finish(time, isCalm = isCoarse || shaders.isEconomical, fog)
     }
 
     private val partings = FloatArray(grid.size)

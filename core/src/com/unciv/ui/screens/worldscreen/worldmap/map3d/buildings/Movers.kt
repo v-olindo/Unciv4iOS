@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
 import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.FogTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import kotlin.math.PI
 import kotlin.math.cos
@@ -9,6 +10,9 @@ import kotlin.math.sin
 
 /** Something that turns around its own z axis: the sails of a mill, the beam of a pump. Placed like the building it belongs to. */
 internal class Mover(prefab: Prefab, private val x: Float, private val y: Float, private val z: Float, turn: Float, scale: Float, private val motion: Motion, private val phase: Float, private val isBroken: Boolean) {
+    /** Where it stands */
+    var tile = 0
+
     /** [speed] in radians per second. Slow: the map is drawn about ten times a second, and faster sails would only flicker. */
     enum class Motion(val speed: Float, val swing: Float) {
         Sails(-0.9f, 0f), Rotor(-0.9f, 0f), Vanes(-0.5f, 0f), Nod(1.5f, 0.20f);
@@ -98,15 +102,16 @@ internal class Movers : Disposable {
         }
     }
 
-    fun finish(time: Float, isCalm: Boolean) {
+    /** @param fog Where nobody is there to see it, everything stands still. */
+    fun finish(time: Float, isCalm: Boolean, fog: FogTexture) {
         val moment = if (isCalm) 0f else time
         var parts = movers.size
-        for (i in movers.indices) parts = (parts * 31 + System.identityHashCode(movers[i])) * 31 + offsets[i].toRawBits()
+        for (i in movers.indices) parts = (parts * 31 + System.identityHashCode(movers[i])) * 31 + offsets[i].toRawBits() + (if (fog.isInView(movers[i].tile)) 1 else 0)
         if (moment == shownTime && parts == shownParts) return
         shownTime = moment
         shownParts = parts
         writer.clear()
-        for (i in movers.indices) if (writer.hasRoomFor(movers[i].vertexCount)) movers[i].write(writer, moment, offsets[i])
+        for (i in movers.indices) if (writer.hasRoomFor(movers[i].vertexCount)) movers[i].write(writer, if (fog.isInView(movers[i].tile)) moment else 0f, offsets[i])
         isEmpty = writer.vertexCount == 0
         if (!isEmpty) reused = writer.refill(reused, attributes)
     }

@@ -25,7 +25,9 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
         terrains[index]?.let { return it }
         val parts = (if (ground != TerrainField.Ground.Water) "#define HAS_LAND\n" else "") +
             (if (ground == TerrainField.Ground.Shore || ground == TerrainField.Ground.Water) "#define HAS_WATER\n" else "") +
-            (if (!isFar || ground == TerrainField.Ground.Heights) "#define HAS_RELIEF\n" else "")
+            (if (!isFar || ground == TerrainField.Ground.Heights) "#define HAS_RELIEF\n" else "") +
+            (if (ground == TerrainField.Ground.Heights || !isFar && ground == TerrainField.Ground.Shore) "#define HAS_CLIFFS\n" else "") +
+            (if (ground == TerrainField.Ground.Heights && !isFar) "#define HAS_LEDGES\n" else "")
         return compile("terrain $ground", TERRAIN_VERTEX, parts + TERRAIN_FRAGMENT).also { terrains[index] = it }
     }
 
@@ -112,13 +114,12 @@ vec3 graded(vec3 color) {
     return mix(color, color * color * (3.0 - 2.0 * color), 0.25);
 }
 
-// Land seen before but not in view now turns into a drawing on the map
-vec3 drawing(vec3 color) {
+// Land seen before but not in view now: the same land in the dusk, with little colour left
+vec3 dusky(vec3 color) {
     float light = dot(color, vec3(0.30, 0.59, 0.11));
-    vec3 drawn = mix(vec3(0.33, 0.27, 0.20), vec3(0.88, 0.79, 0.61), smoothstep(0.05, 0.85, light));
-    return mix(drawn, color * 0.8, 0.28);
+    return mix(vec3(light) * vec3(0.92, 0.97, 1.08), color, 0.42) * 0.66 + 0.012;
 }
-vec3 remembered(vec3 color, float inView) { return mix(drawing(color), color, smoothstep(0.30, 0.70, inView)); }
+vec3 remembered(vec3 color, float inView) { return mix(dusky(color), color, smoothstep(0.30, 0.70, inView)); }
 
 // Texture coordinates may only be scaled by multiples of 1/4: that keeps the pattern unbroken where the world wraps around
 vec4 fineDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 2.0); }
@@ -143,12 +144,13 @@ float bakedAt(vec3 world) { return texture2D(u_shadow, (world.xz - u_shadowRect.
 #ifdef ECONOMY
 float clouds(vec3 world) { return 1.0; }
 #else
+float g_inView = 1.0;        // 0 where nothing is known to move
 uniform vec2 u_clouds;       // radians per world unit, how far they have drifted in radians
 float clouds(vec3 world) {
     float x = world.x * u_clouds.x + u_clouds.y;
     float z = world.z * 0.43;
     float cover = sin(x + 1.4 * sin(z * 1.3)) * 0.6 + sin(z + 1.1 * sin(x * 2.0) + 1.0) * 0.5;
-    return 1.0 - 0.40 * smoothstep(0.18, 0.72, cover);
+    return 1.0 - 0.40 * smoothstep(0.18, 0.72, cover) * g_inView;
 }
 #endif
 
@@ -291,12 +293,22 @@ void main() {
 #ifdef HAS_RELIEF
     vec4 leanX = height - texture2D(u_ground, at + vec2(STEP, 0.0));
     vec4 leanZ = height - texture2D(u_ground, at + vec2(0.0, STEP));
-    // The same rock seen from the side, for cliffs
-    float cliff = texture2D(u_ground, vec2(at.x + at.y, v_world.w * 0.42)).a;
 #else
     vec4 leanX = vec4(0.0);
     vec4 leanZ = vec4(0.0);
+#endif
+#ifdef HAS_CLIFFS
+    // The same rock seen from the side it leans to the most, or stripes would run along slopes that lie askew
+    float askew = smoothstep(-0.12, 0.12, abs(v_shape.x) - abs(v_shape.y));
+    float cliff = mix(texture2D(u_ground, vec2(at.x, v_world.w * 0.42)).a, texture2D(u_ground, vec2(at.y + 0.37, v_world.w * 0.42)).a, askew);
+#else
+    // Nothing is steep here
     float cliff = height.a;
+#endif
+#ifdef HAS_LEDGES
+    // A step higher up, for the light on ledges
+    float above = v_world.w * 0.42 + STEP * 2.0;
+    float ledge = cliff - mix(texture2D(u_ground, vec2(at.x, above)).a, texture2D(u_ground, vec2(at.y + 0.37, above)).a, askew);
 #endif
 #endif
 #ifdef HAS_WATER
@@ -311,6 +323,9 @@ void main() {
 #endif
 #endif
     vec2 fog = texture2D(u_fog, v_coords.xy).rg;
+#ifndef ECONOMY
+    g_inView = smoothstep(0.30, 0.70, fog.g);
+#endif
 
     vec3 ground = vec3(v_world.x, max(v_world.y, 0.0), v_world.z);
 #ifndef HAS_LAND
@@ -361,8 +376,12 @@ void main() {
     float isWall = smoothstep(0.35, 0.65, steep + (cliff - 0.5) * 0.5) * (1.0 - material.w * 0.6);
     land = mix(land, wall, isWall);
     vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 1.3, material.z + isWall * 0.6);
-    normal = normalize(normal + vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near
-        + vec3(leanX.a, 0.0, leanZ.a) * isWall * 2.4);
+    // The pattern seen from above would be drawn out into stripes down a wall
+    normal += vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near * (1.0 - isWall);
+#ifdef HAS_LEDGES
+    normal.y += ledge * isWall * 2.0 * u_near;
+#endif
+    normal = normalize(normal);
 #endif
     // Snow settles on high ground, less on cliffs
     // and lies lower towards the poles. On the way down it breaks up into tongues between the rocks.
@@ -397,8 +416,8 @@ void main() {
     float river = smoothstep(0.40, 0.36, v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
     vec3 color = landLight;
-    vec3 memory = drawing(land);
 #ifdef HAS_WATER
+    vec3 still = vec3(0.0);
     if (wet > 0.0) {
         // The bed of a river is not in the mesh
         float bed = smoothstep(0.40, 0.08, v_shape.z) * 0.24 * step(depth, 0.02);
@@ -448,14 +467,20 @@ void main() {
         foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
         color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam, 0.0, 0.9)), wet);
 #endif
-        // On the drawn map, a wash of ink that darkens out to sea
-        vec3 wash = mix(vec3(0.60, 0.63, 0.55), vec3(0.42, 0.50, 0.49), deep) * (0.96 + 0.10 * broad.a);
-        wash = mix(wash, vec3(0.38, 0.38, 0.33), smoothstep(0.030, 0.006, depth) * 0.45);
-        memory = mix(memory, wash, wet);
+        // Nothing moves in the dusk: still water, dark over the depths
+        still = mix(vec3(0.31, 0.37, 0.38), vec3(0.15, 0.20, 0.26), smoothstep(0.02, 0.22, depth));
+        still = mix(still, vec3(0.095, 0.135, 0.20), deep) * (0.94 + 0.12 * broad.a);
     }
 #endif
 
-    color = mix(memory, toned(color), smoothstep(0.30, 0.70, fog.g));
+    color = toned(color);
+    if (fog.g < 0.70) {
+        vec3 memory = dusky(color);
+#ifdef HAS_WATER
+        memory = mix(memory, still, wet);
+#endif
+        color = mix(memory, color, smoothstep(0.30, 0.70, fog.g));
+    }
 
     // Everything painted on the ground: lens tint, hex grid, highlights. Most tiles have none of it.
     vec4 marks = texture2D(u_tiles, v_coords.zw + vec2(0.0, 0.25));
@@ -566,7 +591,7 @@ void main() {
     v_normal = a_normal.xyz * 2.0 - 1.0;
     v_world = at;
     at.y *= risen(v_fog.r);
-    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway;
+    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway * smoothstep(0.30, 0.70, v_fog.g);
     v_color = a_color.rgb;
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
 }
@@ -592,6 +617,9 @@ void main() {
     color *= 1.0 + mix((grain.b - 0.55) * 0.24 + (grain.r - 0.5) * 0.24, (leaves - 0.60) * 1.25, leafy);
 #endif
     if (v_fog.r < 0.62) discard;
+#ifndef ECONOMY
+    g_inView = smoothstep(0.30, 0.70, v_fog.g);
+#endif
     gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
 }
 """

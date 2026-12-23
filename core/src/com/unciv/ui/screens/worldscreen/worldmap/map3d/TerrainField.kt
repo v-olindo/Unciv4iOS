@@ -253,6 +253,9 @@ class TerrainField(private val grid: HexGrid3D) {
     /** How ruffled the sea is, 0 to 1, in patches of many tiles */
     fun wind(x: Float, z: Float) = smoothStep(0.25f, 0.75f, 0.7f * windNoise(x, z, 41) + 0.3f * warpNoise(x, z, 42))
 
+    /** Shifts that give a line drawn along straight edges the look of having been drawn by hand, from -0.5 to 0.5 */
+    fun wander(x: Float, z: Float, axis: Int) = hillNoise(x, z, 44 + axis) - 0.5f
+
     /** Where different kinds of land meet, each has places where it gets farther into the other, and islands there */
     private fun spread(look: Look, x: Float, z: Float): Float {
         val strength = 0.10f + 1.4f * smoothStep(0.28f, 0.72f, 0.55f * hillNoise(x, z, look.seed) + 0.45f * fineNoise(x, z, look.seed))
