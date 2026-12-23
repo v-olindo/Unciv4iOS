@@ -251,7 +251,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         cityScreen.showMap(!picture.isVisible && landPicture?.isVisible != true)
 
         pictureSwitch.clear()
-        pictureSwitch.isVisible = !picture.hasFailed && !card.isVisible && cityScreen.pickTileData == null
+        pictureSwitch.isVisible = !picture.hasFailed && (!card.isVisible || card.isCompact) && cityScreen.pickTileData == null
         val visible = Table().apply { background = style.chip() }
         visible.add(ImageGetter.getImage(if (needsTiles) "OtherIcons/Cities" else "OtherIcons/Hexagon").apply { color = ThemeStyles.headingColor })
             .size(style.inline).pad(8f, 12f, 8f, 8f)
@@ -268,31 +268,57 @@ class CityPanels(private val cityScreen: CityScreen) {
     }
 
     private var aimedFor: Triple<Rectangle, Float, List<Tile>>? = null
-    private var switchAlign = Align.bottom
+    private var switchX = 0f
+    /** The switch has found no place beside the tiles */
+    private var hasStrip = false
+    private var isShifted = false
 
-    /** Makes the tiles as large as fits next to the switch. In portrait that goes into a corner if no tile is there. */
+    /** Makes the tiles as large as fits. The switch goes to one side if no tile is there, otherwise it gets a strip below them. */
     private fun aimAtLand() {
         if (landPicture == null || land == null) return
         val tiles = land.getRelevantTiles()
         var margin = 22f // Markers reach above the hindmost tiles
+        // How far the card for a tile reaches into the map
+        val cardOverlap = if (style.isPortrait) 0f
+            else (mapArea.y + mapArea.height - (headerPlate.y + headerPlate.height - card.compactHeight)).coerceAtLeast(0f)
+        val isCardOpen = cardOverlap > 0f && card.isVisible && card.isCompact
         if (cityScreen.pickTileData != null) margin += chips.height // The hint what to pick a tile for
-        fun placeSwitch(align: Int) {
-            switchAlign = align
-            val x = if (align and Align.left != 0) mapArea.x else if (align and Align.right != 0) mapArea.x + mapArea.width else mapArea.x + mapArea.width / 2
-            pictureSwitch.setPosition(x, mapArea.y, align)
+        fun placeSwitch(x: Float) {
+            switchX = x
+            pictureSwitch.setPosition(x, mapArea.y)
         }
-        if (aimedFor == Triple(mapArea, margin, tiles)) return placeSwitch(switchAlign)
+        val isSame = aimedFor == Triple(mapArea, margin, tiles)
+        if (isSame && (!hasStrip || isShifted == isCardOpen)) {
+            pictureSwitch.isVisible = pictureSwitch.isVisible && !isShifted
+            return placeSwitch(switchX)
+        }
+        isShifted = false
+        if (isSame) return aimAboveStrip(tiles, margin, if (isCardOpen) cardOverlap else 0f)
+        hasStrip = false
         val indices = tiles.map { it.zeroBasedIndex }
         aimedFor = Triple(Rectangle(mapArea), margin, tiles)
-        if (style.isPortrait) {
-            landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - margin), indices)
-            for (align in listOf(Align.bottomRight, Align.bottomLeft)) {
-                placeSwitch(align)
-                if (land.isFree(Rectangle(pictureSwitch.x, pictureSwitch.y, pictureSwitch.width, pictureSwitch.height), tiles)) return
+        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - margin - cardOverlap), indices)
+        fun isFree(actor: Table) = land.isFree(Rectangle(actor.x, actor.y, actor.width, actor.height), tiles)
+        val handles = if (style.isPortrait) emptyList() else listOf(productionHandle, infoHandle).filter { it.stage != null }
+        if (handles.all { isFree(it) }) {
+            val inset = if (style.isPortrait) 0f else style.touch
+            for (x in listOf(mapArea.x + mapArea.width - inset - pictureSwitch.width, mapArea.x + inset)) {
+                placeSwitch(x)
+                if (isFree(pictureSwitch)) return
             }
         }
-        placeSwitch(Align.bottom)
-        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch - margin), indices)
+        hasStrip = true
+        placeSwitch(mapArea.x + (mapArea.width - pictureSwitch.width) / 2)
+        aimAboveStrip(tiles, margin, if (isCardOpen) cardOverlap else 0f)
+    }
+
+    /** While a tile's card is open, the land moves down over the strip and the switch goes away. That keeps it as large as before. */
+    private fun aimAboveStrip(tiles: List<Tile>, margin: Float, shift: Float) {
+        val indices = tiles.map { it.zeroBasedIndex }
+        isShifted = shift > 0f
+        pictureSwitch.isVisible = pictureSwitch.isVisible && !isShifted
+        if (!isShifted) pictureSwitch.setPosition(switchX, mapArea.y)
+        landPicture!!.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch - shift, mapArea.width, mapArea.height - style.touch - margin), indices)
     }
 
     /** While the wanted picture is being made, the other one is still in the memory they share, and stays */
@@ -316,7 +342,8 @@ class CityPanels(private val cityScreen: CityScreen) {
         val other = if (needsTiles) picture else landPicture
         if (wanted?.isReady == true) other?.isVisible = false
         if (wanted?.isReady == false && wanted.isVisible) Gdx.graphics.requestRendering() // To look again
-        land?.isVisible = needsTiles && landPicture?.isReady == true
+        // When only the aim has changed, the new picture is there in the same frame
+        land?.isVisible = needsTiles && landPicture?.hasFailed == false && (landPicture.isReady || land.isVisible)
     }
 
     /** Call when the state of tiles has changed */
@@ -353,8 +380,21 @@ class CityPanels(private val cityScreen: CityScreen) {
         chips.setPosition(mapArea.x + mapArea.width / 2, mapArea.y + mapArea.height, Align.top)
         // Leave the chips and some of the map visible, unless that would leave the card with two lines of text
         val chipsHeight = if (chips.isVisible && mapArea.height > style.touch * 7) chips.height else 0f
-        card.update(mapArea.width.coerceAtMost(560f), mapArea.height - chipsHeight)
-        card.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+        when {
+            !card.isCompact -> {
+                card.update(mapArea.width.coerceAtMost(560f), mapArea.height - chipsHeight)
+                card.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
+            }
+            // Out of the way of the tiles, so that one can be tapped after the other: on the panel below the map, or over the city's name
+            style.isPortrait -> {
+                card.update(mapArea.width, card.compactHeight)
+                card.setPosition(mapArea.x, (mapArea.y - style.gap / 2 - card.height).coerceAtLeast(production.y), Align.bottomLeft)
+            }
+            else -> {
+                card.update(headerPlate.width, card.compactHeight)
+                card.setPosition(headerPlate.x, headerPlate.y + headerPlate.height, Align.topLeft)
+            }
+        }
         updatePicture()
     }
 
