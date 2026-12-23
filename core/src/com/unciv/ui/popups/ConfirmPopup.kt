@@ -39,7 +39,12 @@ open class ConfirmPopup(
 
     init {
         promptLabel.setAlignment(Align.center)
-        add(promptLabel).colspan(2).row()
+        // A list of everyone who joins in would otherwise run off both edges
+        val widest = stageToShowOn.width * 0.8f
+        if (promptLabel.prefWidth > widest) {
+            promptLabel.wrap = true
+            add(promptLabel).width(widest).colspan(2).row()
+        } else add(promptLabel).colspan(2).row()
         addCloseButton(Constants.cancel, KeyboardBinding.Cancel, action = restoreDefault)
         val confirmStyleName = if (isConfirmPositive) "positive" else "negative"
         val confirmStyle = BaseScreen.skin.get(confirmStyleName, TextButtonStyle::class.java)

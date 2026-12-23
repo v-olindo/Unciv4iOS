@@ -114,6 +114,9 @@ import kotlin.reflect.KMutableProperty0
 fun multiplayerUploadFailureReason(exception: Exception): String =
     if (exception is UncivShowableException) exception.localizedMessage else "Unknown".tr()
 
+/** Farther than this a plate would not be taken for its city's */
+private const val plateReach = 160f
+
 /**
  * Do not create this screen without seriously thinking about the implications: this is the single most memory-intensive class in the application.
  * There really should ever be only one in memory at the same time, likely managed by [UncivGame].
@@ -865,31 +868,40 @@ class WorldScreen(
         return rects
     }
 
-    /** Buttons and icons on the map stay solid: the name plate under one steps back instead. Call once a frame,
-     *  after the map was drawn and the plates are where they belong. */
-    private fun dimCoveredPlates() {
+    /**
+     *  Buttons on the map stay solid and where they are: a city's name plate under one slides clear of it.
+     *  On the 2D map, where plates move by themselves, it dims instead. Call once a frame, after the map was drawn.
+     */
+    private fun placePlates() {
         if (!GUI.isTouchPlatform) return
-        val buttons = ArrayList<Rectangle>()
-        fun addRects(actors: Iterable<Actor>) {
-            for (actor in actors) {
-                if (!actor.isVisible || actor.width <= 0f) continue
-                val corner = actor.localToStageCoordinates(Vector2())
-                buttons.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
-            }
-        }
-        if (techPolicyAndDiplomacy.isVisible) addRects(techPolicyAndDiplomacy.children)
-        if (tutorialTaskTable.isVisible && game.isTutorialTaskCollapsed) addRects(tutorialTaskTable.children)
-        notificationColumn?.let { if (it.isVisible) addRects(it.iconButtons) }
-
+        // Under the top bar a plate is simply off the map
+        val buttons = getHudRects(except = topBar)
+        val canSlide = mapHolder.map3d != null
         var isChanged = false
+        val origin = Vector2()
+        val unit = Vector2()
         for (tileGroup in mapHolder.tileGroups.values) {
             val banner = tileGroup.layerCityButton.banner ?: continue
+            val parent = banner.parent ?: continue
             val bottomLeft = banner.localToStageCoordinates(Vector2())
             val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
-            val alpha = plateAlpha(Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y), buttons)
-            if (banner.color.a == alpha) continue
-            banner.color.a = alpha
-            isChanged = true
+            val plate = Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
+            if (!canSlide) {
+                val alpha = if (isPlateHidden(plate, buttons)) 0.35f else 1f
+                if (banner.color.a == alpha) continue
+                banner.color.a = alpha
+                isChanged = true
+                continue
+            }
+            // Stage units in one of the parent's, to work with where the plate would be if it had not moved
+            parent.localToStageCoordinates(origin.setZero())
+            val scale = parent.localToStageCoordinates(unit.set(1f, 0f)).x - origin.x
+            if (scale <= 0f) continue
+            plate.x -= banner.slid.x * scale
+            plate.y -= banner.slid.y * scale
+            val isOnScreen = plate.x < stage.width && plate.y < stage.height && plate.x + plate.width > 0f && plate.y + plate.height > 0f
+            val shift = if (isOnScreen) plateShift(plate, buttons, plateReach) else null
+            if (banner.slideTo((shift?.x ?: 0f) / scale, (shift?.y ?: 0f) / scale)) isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
     }
@@ -1609,7 +1621,7 @@ class WorldScreen(
         }
 
         super.render(delta)
-        dimCoveredPlates()
+        placePlates()
         // Nothing else asks for an update when a replay ends
         if (!shouldUpdate && isAlertWaiting && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()

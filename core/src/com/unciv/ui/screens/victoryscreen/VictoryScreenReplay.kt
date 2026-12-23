@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.badlogic.gdx.scenes.scene2d.ui.Cell
+import com.unciv.ui.components.widgets.FitAndZoom
 import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -32,6 +34,7 @@ class VictoryScreenReplay(
     private val yearLabel = "".toLabel()
     private val slider: UncivSlider
     private val replayMap: ReplayMap
+    private var mapCell: Cell<FitAndZoom>? = null
     private val playImage = ImageGetter.getImage("OtherIcons/ForwardArrow")
     private val pauseImage = ImageGetter.getImage("OtherIcons/Pause")
     private val playPauseButton = Container(pauseImage)
@@ -79,7 +82,8 @@ class VictoryScreenReplay(
         header.add(slider).width(sliderWidth)
         header.add(playPauseButton).minWidth(80f)
 
-        add(replayMap).pad(10f)
+        // All of it on the page, whatever the size of the map: pinch to look closer
+        mapCell = add(FitAndZoom(replayMap)).width(stage.width - 20f).pad(10f)
     }
 
     private fun togglePause() {
@@ -128,6 +132,9 @@ class VictoryScreenReplay(
     }
 
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
+        // What the pager leaves below its tabs and the slider
+        mapCell?.height((pager.height - pager.getRowHeight(0) - header.prefHeight - 30f).coerceAtLeast(100f))
+        invalidateHierarchy()
         restartTimer()
     }
 

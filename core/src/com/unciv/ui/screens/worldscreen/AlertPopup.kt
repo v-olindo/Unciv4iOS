@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.unciv.ui.screens.worldscreen.moments.Moments
 import com.unciv.utils.Display
@@ -322,15 +324,20 @@ class AlertPopup(
         }
         addSpeech(leaderMessage)
         val diplomacy = viewingCiv.getDiplomacyManager(denouncer)!!
+        addCloseButton("Very well.", KeyboardBinding.Cancel).row()
         if (diplomacy.canDeclareWar()) {
-            // Buttons of popups that follow each other sit where the last one was: a quick tap must not start a war
-            addCloseButton("THIS MEANS WAR! (Declare war)") {
+            // Buttons of popups that follow each other sit where the last one was: war is set apart, asks first,
+            // and takes no tap for a moment
+            addSeparator().padTop(12f).padBottom(12f)
+            val war = addCloseButton("THIS MEANS WAR! (Declare war)") {
                 ConfirmPopup(worldScreen, "Declare war on [${denouncer.civName}]?", "Declare war") {
                     diplomacy.declareWar()
                 }.open(force = true)
-            }.row()
+            }
+            war.actor.touchable = Touchable.disabled
+            war.actor.addAction(Actions.delay(0.8f, Actions.touchable(Touchable.enabled)))
+            war.row()
         }
-        addCloseButton("Very well.", KeyboardBinding.Cancel).row()
         return true
     }
     

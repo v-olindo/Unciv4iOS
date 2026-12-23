@@ -99,6 +99,8 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
             rebuild(civInfo) // re-create views
             civInfo?.let { minimap.update(it) } // update map
             minimap.mapHolder.onViewportChanged() // update scroll position
+            // The new one was placed in the corner: the screen puts it clear of the turn button again
+            worldScreen.shouldUpdate = true
         }
     }
 

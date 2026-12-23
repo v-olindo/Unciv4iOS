@@ -61,10 +61,11 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         val slots = ActionSlots.of(actions, unit.cache.hasUniqueToBuildImprovements) {
             UnitActions.getActionDefaultPage(unit, it)
         }
+        // The row keeps its length, so More and Skip stay put. What is free is at its start: a hole in the middle looks broken
+        for (slot in ActionSlots.Slot.entries) if (slots[slot] == null) add(getEmptySlot())
         for (slot in ActionSlots.Slot.entries) {
-            val action = slots[slot]
-            if (action == null) add(getEmptySlot())
-            else add(getSlotButton(unit, action, isSignature = slot == ActionSlots.Slot.Signature))
+            val action = slots[slot] ?: continue
+            add(getSlotButton(unit, action, isSignature = slot == ActionSlots.Slot.Signature))
         }
         add(getMoreButton(unit, slots))
 
