@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.utils.DebugUtils
@@ -37,6 +38,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val range = compile("range", RANGE_VERTEX, RANGE_FRAGMENT)
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
+    /** Many of them in one mesh, see models.Crowd */
+    val crowd = compile("crowd", CROWD_VERTEX, "#define CROWD\n$MODEL_FRAGMENT")
     val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
     val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
@@ -44,6 +47,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val crowdDepth = if (hasShadowMap) compile("crowd depth", CROWD_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
         for (shader in compiled) shader.dispose()
@@ -825,10 +829,52 @@ void main() {
     gl_Position = isWorn(a_boneWeight0.w) ? u_projView * placed : vec4(2.0, 2.0, 2.0, 1.0);
 }
 """
+        private const val CROWD_VERTEX = """
+attribute vec3 a_position;
+attribute vec3 a_normal;
+attribute vec4 a_color;       // times Crowd.COLOR_SCALE; a: opacity, up to 254
+attribute vec4 a_looks;       // material / 255, how much it is reddened, how much sun it gets
+attribute vec2 a_texCoord0;
+uniform mat4 u_projView;
+varying vec3 v_color;
+varying vec3 v_normal;
+varying vec3 v_world;
+varying vec3 v_state;
+#ifndef ECONOMY
+varying vec3 v_surface;
+#endif
+void main() {
+    v_color = a_color.rgb * ${1 / Crowd.COLOR_SCALE};
+    v_normal = a_normal;
+    v_world = a_position;
+    v_state = vec3(a_looks.y, a_looks.z, min(a_color.a * 1.004, 1.0));
+#ifndef ECONOMY
+    v_surface = vec3(a_texCoord0 * 128.0, a_looks.x * 255.0);
+#endif
+    gl_Position = u_projView * vec4(a_position, 1.0);
+}
+"""
+        private const val CROWD_DEPTH_VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_color;
+uniform mat4 u_projView;
+varying float v_depth;
+void main() {
+    gl_Position = a_color.a < 0.7 ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * vec4(a_position, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;
+}
+"""
         private const val MODEL_FRAGMENT = """
+#ifdef CROWD
+varying vec3 v_state;
+#define u_tint vec4(0.95, 0.16, 0.10, v_state.x)
+#define u_sunlit v_state.y
+#define u_alpha v_state.z
+#else
 uniform vec4 u_tint;
 uniform float u_alpha;
 uniform float u_sunlit;      // 0 in the shadow of scenery, without a shadow map
+#endif
 varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;

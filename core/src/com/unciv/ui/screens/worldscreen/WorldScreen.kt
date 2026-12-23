@@ -1452,7 +1452,7 @@ class WorldScreen(
 
     /** Whether messages should wait for the 3D map to finish showing a fight */
     internal fun isHoldingMessages() =
-        replayHold.isHolding(mapHolder.map3d?.isReplaying == true, TimeUtils.millis())
+        replayHold.isHolding(mapHolder.map3d?.isReplaying == true, TimeUtils.millis(), mapHolder.map3d?.replayStep ?: 0)
 
     /** Selects and shows our unit with [unitId], if there still is one */
     internal fun selectUnitById(unitId: Int) {
@@ -1460,7 +1460,7 @@ class WorldScreen(
         selectUnit(selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView() ?: return)
     }
 
-    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis())
+    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis(), mapHolder.map3d?.replayStep ?: 0)
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
      *  great person did, and that was closed. Else the camera would be gone before it is seen. */
@@ -1477,6 +1477,8 @@ class WorldScreen(
 
     private fun cycleUnitIfPending() {
         if (!isUnitCyclePending || hasOpenPopups() || mapHolder.map3d?.isReplaying == true) return
+        // The victors still cheer, and there may be a card about it: the camera would leave only to come back for that
+        if (isAlertWaiting && mapHolder.map3d?.isShowingFight == true) return
         isUnitCyclePending = false
         // Unless the player has already gone on to something else
         val selected = bottomUnitTable.selectedUnit

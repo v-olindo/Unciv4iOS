@@ -89,6 +89,17 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
         val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }
 
+        /** For the crowd, once asked for */
+        var far: List<FarShape>? = null
+        fun makeFar(): List<FarShape> {
+            val mesh = part.meshPart.mesh
+            val vertices = FloatArray(mesh.numVertices * mesh.vertexSize / 4)
+            mesh.getVertices(vertices)
+            val indices = ShortArray(mesh.numIndices)
+            mesh.getIndices(indices)
+            return FarShape.of(vertices, indices, passing).also { far = it }
+        }
+
         override fun dispose() = model.dispose()
     }
 
@@ -108,6 +119,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         return body
     }
     private var canRead = true
+
+    internal val hasFarShape get() = body?.far != null
+    internal fun makeFarShape() { body()?.makeFar() }
 
     private var hasDetail = PackedModel.hasDetail(file)
     private var detail: Mesh? = null
@@ -156,6 +170,16 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         require(bones <= Map3DShaders.MAX_BONES) { "Model has $bones bones, the shader takes ${Map3DShaders.MAX_BONES}" }
     }
 
+    /** Whether a flash, smoke or a shot can be seen in the present pose */
+    private var isFleetingSeen = false
+
+    /** The same as [draw] in the outfit of [person], but into the [crowd] */
+    internal fun join(crowd: Crowd, world: Matrix4, person: Individual) {
+        val body = body() ?: return
+        val shape = (body.far ?: return)[person.outfit]
+        crowd.add(shape, body.boneValues, world, isFleetingSeen)
+    }
+
     /** What the last call to [draw] drew */
     var triangles = 0
         private set
@@ -174,9 +198,11 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val boneValues = body.boneValues
         for ((i, bone) in body.part.bones.withIndex()) System.arraycopy(bone.`val`, 0, boneValues, i * 16, 16)
         // What waits for its moment does so far below. That is not deep enough for what flies, is drawn small or rolls over: it has no size then.
-        for (i in body.waiting) {
+        isFleetingSeen = false
+        for (i in body.passing) {
             val node = body.part.invBoneBindTransforms.getKeyAt(i)
-            if (node.localTransform.getTranslation(place).dst2(node.translation) < BURIED * BURIED) continue
+            if (node.localTransform.getTranslation(place).dst2(node.translation) < BURIED * BURIED) { isFleetingSeen = true; continue }
+            if (i !in body.waiting) continue
             boneValues.fill(0f, i * 16, i * 16 + 15)
             boneValues[i * 16 + 15] = 1f
         }
@@ -270,6 +296,17 @@ class UnitModels : Disposable {
             } else Gdx.graphics.requestRendering() // the others come in the next frames
         }
         return model.detailTriangles > 0
+    }
+
+    /** Whether a model has the simple shape it needs to join the [Crowd]. Those are made a few per frame, too. */
+    fun obtainFarShape(model: UnitModel): Boolean {
+        if (model.hasFarShape) return true
+        if (loading < LOADING_NANOS) {
+            val start = System.nanoTime()
+            model.makeFarShape()
+            loading += System.nanoTime() - start
+        } else Gdx.graphics.requestRendering()
+        return model.hasFarShape
     }
 
     init {

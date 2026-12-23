@@ -38,7 +38,7 @@ def long_coat(f, color=kit.WHITE, team=NATION1, facing=kit.WHITE, facing_team=NA
     real_cloth.soles(f)
     if not getattr(f, 'has_sleeves', False):
         for side, s in (('R', -1), ('L', 1)):
-            if side == 'R': real_cloth.sleeves(f, cloth, team, _material(color), 0.068)
+            if side == 'R': real_cloth.sleeves(f, cloth, team, _material(color), 0.058)
             f.sculpt(mesh(_cuff(s), (min(s * 0.17, s * 0.33), 0.92, -0.09), (max(s * 0.17, s * 0.33), 1.06, 0.10), 150, 0.0075, ('coat cuff', side)), _dyed(trim), facing_team, 'fore' + side)
             for i in range(3): f.put('fore' + side, ball((s * 0.312, 0.965 + 0.022 * i, 0.006), 0.005, 0.006, 0.006, 5, 3), BRASS)
     f.put('torso', _lathe([(1.478, 0.082, 0.080, -0.012), (1.480, 0.088, 0.086, -0.012), (1.520, 0.079, 0.077, -0.006), (1.522, 0.072, 0.070, -0.006)], 20), trim, facing_team)

@@ -22,6 +22,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Earthworks
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
@@ -103,6 +104,8 @@ internal class Map3DScene private constructor(
     val field = TerrainField(grid)
     val stats = Stats()
     val models = own(UnitModels())
+    /** Units seen from farther away; refilled by the view */
+    val crowd = own(Crowd())
     /** Units and markers; refilled by the view */
     val sprites = own(BillboardBatch(isRefilled = true))
     val shadows = own(BillboardBatch(isRefilled = true))
@@ -694,6 +697,11 @@ internal class Map3DScene private constructor(
         stats.part = Part.Units
         val figures = begin(shaders.model, camera, time)
         drawModels(figures)
+        if (!crowd.isEmpty) {
+            if (crowd.hasTransparent) gl.glEnable(GL20.GL_BLEND)
+            drawCrowd(begin(shaders.crowd, camera, time))
+            gl.glDisable(GL20.GL_BLEND)
+        }
 
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
@@ -814,6 +822,14 @@ internal class Map3DScene private constructor(
             (if (isCoarse || isFar || scenery.isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
+        if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
+    }
+
+    private fun drawCrowd(shader: ShaderProgram) {
+        models.bindSurface(shader)
+        val calls = crowd.draw(shader)
+        countDraw(crowd.triangles, crowd.vertices)
+        stats.drawCalls += calls - 1
     }
 
     private fun begin(shader: ShaderProgram, camera: Map3DCamera, time: Float): ShaderProgram {

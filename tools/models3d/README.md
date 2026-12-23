@@ -20,6 +20,7 @@
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
 - `figure.py`: file writer
 - `preview.py`: contact sheet of all models without starting the game: `preview.py out.ppm [parts of names, comma separated] [clip] [seconds]`
+- `ModelSheetMaker` (among the tests, not one of them): draws every shipped model as the game reads it onto sheets by era, all outfits, in a minute and without the game. To be looked at after every full build: `SHEETS_OUT=/folder ./gradlew :tests:test --tests '*ModelSheetMaker*' --rerun`. The last ones are in `docs/ios-port/screenshots/3d/sheets/`
 
 Early units are a **role** (settler, worker, scout, warrior, archer, spearman) over a **culture's dress**. Adding a culture to `CULTURES` dresses all of them.
 Soldiers with their own look (`warrior_egypt`) are written out in full.
