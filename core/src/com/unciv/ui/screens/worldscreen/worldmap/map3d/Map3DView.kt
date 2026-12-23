@@ -675,7 +675,10 @@ internal class Map3DView(
             if (fighter.deathTime < 0f && !fighter.isAircraft) scene.unitTiles[fighter.unit.id] = grid.indexOf(fighter.unit.getTile())
         }
         val outcome = fight.outcome
-        if (outcome != null && !outcome.attackerDies && (outcome.defenderDies || outcome.advances)) fight.attacker?.let { cheers[it.unit.id] = 0f }
+        if (outcome != null && !outcome.attackerDies && (outcome.defenderDies || outcome.advances)) fight.attacker?.let {
+            cheers[it.unit.id] = 0f
+            victor = it.unit.id
+        }
         else if (outcome?.attackerDies == true) fight.defender?.let { cheers[it.unit.id] = 0f }
         // Those that are in sight are put in their place right after this
         for (flag in lentFlags) flag.setPosition(OFF_SCREEN, OFF_SCREEN)
@@ -1016,7 +1019,9 @@ internal class Map3DView(
 
     /** Whether something that happened is being shown: messages about it should wait */
     /** A fight is on the screen or about to be. Whatever came of it is announced when it is over. */
-    val isShowingFight get() = fight != null
+    val isShowingFight get() = fight != null || victor in cheers
+    /** The unit that has just won, whose cheering belongs to the fight */
+    private var victor = -1
     val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty()
 
     fun endCloseUp() {
@@ -1387,9 +1392,13 @@ internal class Map3DView(
                 // It arrives first
                 if (marches.any { it.unitId == id } || isInFight(id)) continue
                 val time = cheers.getValue(id) + delta
-                if (time > CHEER_SECONDS) cheers.remove(id) else cheers[id] = time
+                isAny = true
+                if (time <= CHEER_SECONDS) cheers[id] = time
+                else {
+                    cheers.remove(id)
+                    if (id == victor) worldScreen.shouldUpdate = true // for what was held back
+                }
             }
-            isAny = true
         }
         if (foundings.isNotEmpty()) {
             foundings.forEach { it.time += delta }
@@ -1478,9 +1487,12 @@ internal class Map3DView(
         if (isWater) {
             // Thrown up by the bow, to both sides in turn
             val side = if (number % 2 == 0) 1f else -1f
-            val x = atX + alongX * half * 0.86f + alongZ * side * 0.05f
-            val z = atZ + alongZ * half * 0.86f - alongX * side * 0.05f
-            hits.add(Puff(x, figure.y + 0.01f, z, 0.26f * unitScale, Puff.SPRAY, 0.55f, 0.24f, alongZ * side * 0.45f, -alongX * side * 0.45f))
+            // Where the bow is now, as she may still be turning
+            val bowX = MathUtils.sinDeg(figure.facing)
+            val bowZ = MathUtils.cosDeg(figure.facing)
+            val x = atX + bowX * half * 0.90f + bowZ * side * 0.05f
+            val z = atZ + bowZ * half * 0.90f - bowX * side * 0.05f
+            hits.add(Puff(x, figure.y + 0.01f, z, 0.26f * unitScale, Puff.SPRAY, 0.55f, 0.24f, bowZ * side * 0.45f, -bowX * side * 0.45f))
             return
         }
         val slot = number % figure.formation.size
@@ -1576,7 +1588,7 @@ internal class Map3DView(
             val isStanding = figure.clip == "idle" && figure.deathTime < 0f
             if (figure.health < SMOKES_BELOW_HEALTH && figure.deathTime < 0f && isMachine(figure)) {
                 val damage = 1f - figure.health / 100f
-                Hit.smolder(scene.sprites, scene.softSpot, scene.puff, figure.x, figure.y + 0.10f * scale, figure.z, now, if (damage > 0.75f) 0.56f else 0.4f, figure.unit.id, isEconomical, 0.42f)
+                Hit.smolder(scene.sprites, scene.softSpot, scene.puff, figure.x, figure.y + 0.10f * scale, figure.z, now, if (damage > 0.7f) 0.56f else 0.4f, figure.unit.id, isEconomical, if (isShip(figure)) 0.75f else 0.48f)
                 if (!isEconomical) isWorkInSight = true
             }
             if (!isStanding) continue
@@ -1858,7 +1870,7 @@ internal class Map3DView(
                 // Sinks away at the end
                 val sinking = if (isFalling) smoothStep(Fight3D.QUICK_DEATH_SECONDS - 0.4f, Fight3D.QUICK_DEATH_SECONDS, figure.fallTime) else 0f
                 val swing = if (figure.isWorking && !isStill && figure.clip == "idle") WorkBeat.swing(time, figure.unit.id + i) else -1f
-                model.pose(if (isFalling) "die" else if (swing >= 0f) "attack" else person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
+                model.pose(if (isFalling) "die" else if (swing >= 0f || figure.cheerTime >= 0f && figure.people.size > 1 && !isMachine(figure)) "attack" else person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
                     isFalling -> Fight3D.dieClipTime(figure.fallTime, 0)
                     swing >= 0f -> swing
                     figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
@@ -1875,7 +1887,7 @@ internal class Map3DView(
                     .rotate(Vector3.Y, heading + person.turn * turnShare)
                 if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
                 if (sinking > 0f) world.trn(0f, -0.22f * sinking, 0f)
-                if (figure.cheerTime >= 0f) world.trn(0f, 0.09f * unitScale * abs(MathUtils.sin(figure.cheerTime * 7.5f + i * 0.9f)), 0f)
+                if (figure.cheerTime >= 0f) world.trn(0f, (if (isMachine(figure) || isShip(figure)) 0f else 0.15f) * unitScale * abs(MathUtils.sin(figure.cheerTime * 7.5f + i * 0.9f)), 0f)
                 if (lean != 0f) world.rotate(Vector3.Z, lean)
                 val scale = unitScale * figure.size
                 world.scale(scale * person.girth, scale * person.height, scale * person.girth)
@@ -2289,7 +2301,7 @@ internal class Map3DView(
         private const val FIRST_ERA_OF_POWDER = 3
         private const val FIRST_ERA_OF_ENGINES = 5
         /** Degrees, of a ship about to go down */
-        private const val MAX_LIST = 11f
+        private const val MAX_LIST = 15f
         private const val SMOKES_BELOW_HEALTH = 55
         private const val CHEER_SECONDS = 1.3f
         /** Moment of the attack clip with the arm raised */
