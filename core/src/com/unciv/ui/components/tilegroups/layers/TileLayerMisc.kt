@@ -45,13 +45,12 @@ class TileLayerYield(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, s
     // Lazily created to avoid allocating YieldGroup for tiles that never display yields.
     private var yields: YieldGroup? = null
 
-    /** Set by the 3D map */
-    internal var isOn3DMap = false
+    /** Set by the 3D map, which draws the yields itself */
+    internal var isReplaced = false
 
     private fun getOrCreateYields(): YieldGroup {
         if (yields == null) {
             yields = YieldGroup().apply {
-                isOn3DMap = this@TileLayerYield.isOn3DMap
                 isVisible = false
                 setOrigin(Align.center)
                 setScale(0.7f)
@@ -74,7 +73,7 @@ class TileLayerYield(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, s
         viewingCiv: CivView?,
         show: Boolean,
     ) {
-        val effectiveVisible = show &&
+        val effectiveVisible = show && !isReplaced &&
                 !tileGroup.isForMapEditorIcon &&  // don't have a map to calc yields
                 viewingCiv != null // main menu background
 

@@ -239,6 +239,8 @@ internal class Map3DView(
                 first.layerCityButton.parentMapLayer -> cityLayer = layer
                 // Signs stand on the land instead, see [MapMarkers], and improvements can be seen
                 first.layerResource.parentMapLayer, first.layerImprovement.parentMapLayer -> layer.group.isVisible = false
+                // Yields too, see [MapYields]
+                first.layerYield.parentMapLayer -> layer.group.isVisible = false
             }
             // Only the city buttons react to touch
             if (layer.group !== first.layerCityButton.parentMapLayer) layer.group.touchable = Touchable.disabled
@@ -247,7 +249,7 @@ internal class Map3DView(
         overlay.addActor(damageNumbers)
         for (group in tileGroups) {
             group.layerCityButton.staysInPlace = true
-            group.layerYield.isOn3DMap = true
+            group.layerYield.isReplaced = true
             // Flags are renewed all the time, and those of units out of view are not placed. They must not turn up where the 2D map had them.
             group.layerUnitFlag.tileX = OFF_SCREEN
             group.layerUnitFlag.tileY = OFF_SCREEN
@@ -341,6 +343,7 @@ internal class Map3DView(
         }
         val lens = worldScreen.lensController.active
         scene.markers.update(views, civView, mapHolder.selectedTile?.let { grid.indexOf(it) } ?: -1, settings.showResourcesAndImprovements && lens != MapLens.Yields, lens == MapLens.Resources)
+        scene.yields.update(views, civView, if (lens == MapLens.Yields) MapYields.Style.Large else if (settings.showTileYields) MapYields.Style.Small else MapYields.Style.Hidden)
         areSpritesStale = true
         lastActivityNanos = System.nanoTime()
     }

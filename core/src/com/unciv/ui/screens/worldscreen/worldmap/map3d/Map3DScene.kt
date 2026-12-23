@@ -103,6 +103,8 @@ internal class Map3DScene private constructor(
     val shadows = own(BillboardBatch(isRefilled = true))
     /** Filled by the view */
     val markers = own(MapMarkers(grid, field))
+    /** Filled by the view */
+    val yields = own(MapYields(grid, field))
     /** While weapons fly, the map is about them */
     var isRangeHidden = false
     val ranges = own(RangeRings(grid, field))
@@ -637,7 +639,10 @@ internal class Map3DScene private constructor(
         images.bind()
         images.set("u_offsetX", 0f)
         stats.drawCalls += atmosphere.soft.draw(images)
-        if (!isBare && !paint.isBlank) stats.drawCalls += markers.draw(images, camera, zoom)
+        if (!isBare && !paint.isBlank) {
+            stats.drawCalls += markers.draw(images, camera, zoom)
+            stats.drawCalls += yields.draw(images, camera, zoom)
+        }
         if (!isCoarse) {
             updateFumes(time, isCoarse, isFar(camera, viewHeight))
             stats.drawCalls += fumes.draw(images)
