@@ -135,6 +135,15 @@ class Model:
         u0 = self.rng.integers(0, 64) / 64
         self.face([(x, y, z) for x, z in outline], [(u0 + (x - min(xs)) * k / WIDTH, (max(zs) - z) * k / strip) for x, z in outline], paint, (0, 1, 0))
 
+    def star_cover(self, outline, y, paint):
+        """Level surface over an outline with points and bays, around its middle, where [cover] would fold over itself"""
+        texels = TEXELS / paint.scale
+        strip = self.heights[paint.strip]
+        def uv(q): return (0.13 + q[0] * texels / WIDTH, min(0.98, max(0.02, 0.5 - q[1] * texels / strip)))
+        for i in range(len(outline)):
+            a, b = outline[i], outline[(i + 1) % len(outline)]
+            self.face([(0, y, 0), (a[0], y, a[1]), (b[0], y, b[1])], [uv((0, 0)), uv(a), uv(b)], paint, (0, 1, 0))
+
     def rows_of(self, outline, y, paint, texels, strip):
         """Convex outline cut into bands as deep as the strip, every other one upside down"""
         z0, z1 = min(q[1] for q in outline), max(q[1] for q in outline)

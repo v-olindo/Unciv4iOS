@@ -1342,7 +1342,7 @@ def liberty(m):
     n = 11
     star = [(math.sin(i * math.pi / n) * (0.125 if i % 2 == 0 else 0.092), math.cos(i * math.pi / n) * (0.125 if i % 2 == 0 else 0.092)) for i in range(2 * n)]
     m.walls(star, 0.004, 0.030, stone.shade(0.9))
-    m.cover(star, 0.030, LAWN)
+    m.star_cover(star, 0.030, LAWN)
     m.box(0.100, 0.012, 0.100, stone, 0, 0.030, 0, top=PAVING)
     tapered(m, 0.070, 0.070, 0.054, 0.054, 0.042, 0.165, stone)
     for k in range(4):
@@ -1684,15 +1684,15 @@ def shuttle(m):
         k = 7 if m.fine else 4
         top = [(math.cos(math.pi * i / k) * w, y, z + shift + 0.002 + math.sin(math.pi * i / k) * d) for i in range(k + 1)]
         return top[::-1] + [(w, y, z + shift - 0.013), (-w, y, z + shift - 0.013)]
-    rows = [hull(y0, 0.0145, 0.0125), hull(y0 + 0.030, 0.0145, 0.0125), hull(y0 + 0.140, 0.0142, 0.0120), hull(y0 + 0.158, 0.0128, 0.0105), hull(y0 + 0.172, 0.0105, 0.0070, -0.001), hull(y0 + 0.186, 0.0068, 0.0025, -0.003), hull(y0 + 0.194, 0.0025, -0.004, -0.004)]
+    rows = [hull(y0, 0.0145, 0.0125), hull(y0 + 0.030, 0.0145, 0.0125), hull(y0 + 0.140, 0.0142, 0.0120), hull(y0 + 0.158, 0.0128, 0.0105), hull(y0 + 0.172, 0.0105, 0.0070, -0.001), hull(y0 + 0.186, 0.0068, 0.0025, -0.003), hull(y0 + 0.194, 0.0025, 0.0005, -0.004)]
     n = len(rows[0])
     for level, (low, high) in enumerate(zip(rows, rows[1:])):
         for i in range(n):
             j = (i + 1) % n
             paint = black if i == n - 2 or level == 5 else white
             m.sheet(low[i], low[j], high[j], high[i], paint, u0=0.1, fit=True)
-    m.face(rows[-1][::-1], [(0, 0)] * n, black, (0, 1, 0))
-    m.face(rows[0], [(0, 0)] * n, black, (0, -1, 0))
+    m.face(rows[-1], [(0, 0)] * n, black, (0, 1, 0))
+    m.face(rows[0][::-1], [(0, 0)] * n, black, (0, -1, 0))
     if m.fine:
         def on_back(y, x0, x1, h, out, paint): m.box(x1 - x0, h, 0.0022, paint, (x0 + x1) / 2, y, z + out)
         on_back(y0 + 0.036, -0.0011, 0.0011, 0.098, 0.0135, white.shade(0.62))        # where the doors of the hold meet
