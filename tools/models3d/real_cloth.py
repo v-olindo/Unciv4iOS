@@ -45,29 +45,31 @@ def coat(f, cloth, team, material, name, dip=0.022):
     return shell
 
 
-def sleeves(f, cloth, team, material, wide=0.064):
+def sleeves(f, cloth, team, material, wide=0.056):
+    f.hidden.add('arms')
     for side, s in (('R', -1), ('L', 1)):
-        volume = chain([(s * 0.196, 1.415, 0, 0.062, 0.064), (s * 0.214, 1.34, 0, wide, wide * 1.02), (s * 0.240, 1.14, 0, wide * 0.84, wide * 0.88), (s * 0.249, 0.93, 0.006, wide * 0.66, wide * 0.72)])
+        volume = chain([(s * 0.194, 1.417, 0, 0.060, 0.062), (s * 0.212, 1.34, 0, wide, wide * 1.04), (s * 0.240, 1.14, 0, wide * 0.86, wide * 0.92), (s * 0.249, 0.93, 0.006, wide * 0.72, wide * 0.80)])
         def crease(p, s=s):
             y, z = p[:, 1], p[:, 2]
             # In the crook of the arm, twisting down from the shoulder, and pushed up over the wrist
             turn = 2 * pi * geometry.wear(10 + s)
             inner = np.clip(0.55 + z * 12, 0.25, 1)
-            return 0.0072 * _near(y, 1.140, 0.050) * inner * _back(y * 100 + 30 * z + turn) + 0.0045 * _near(y, 1.310, 0.080) * _back(y * 46 - 44 * z + turn) + 0.0036 * _near(y, 0.985, 0.032) * _back(y * 160 + 20 * z + turn) + 0.0015 * waves(p * 1.5, s + geometry.WEAR)
+            return 0.0062 * _near(y, 1.142, 0.040) * inner * _back(y * 100 + 30 * z + turn) + 0.0016 * _near(y, 1.310, 0.080) * _back(y * 34 - 44 * z + turn) + 0.0010 * waves(p * 1.5, s + geometry.WEAR)
         f.sculpt(mesh(cut(grow(volume, crease), low=0.930), (min(s * 0.11, s * 0.37), 0.90, -0.12), (max(s * 0.11, s * 0.37), 1.50, 0.12), 400, 0.0065, ('wool sleeve', side, wide)),
                  _dyed(cloth, relief=crease), team, _arm(side), material)
 
 
-def trousers(f, color, low=0.105, loose=0.013, over=None):
+def trousers(f, color, low=0.105, loose=0.0105, over=None):
     """Creased at the groin and behind the knee, sagging over boots or gaiters whose upper edge is at [over]"""
+    f.hidden.add('legs')
     for side, s in (('R', -1), ('L', 1)):
         def crease(p, s=s):
             y, z = p[:, 1], p[:, 2]
             inside = np.clip(0.5 - s * (p[:, 0] - s * 0.105) * 9, 0, 1)
             turn = 2 * pi * geometry.wear(20 + s)
             behind = np.clip(0.55 - z * 9, 0.2, 1)
-            return 0.0056 * _near(y, 0.510, 0.055) * behind * _back(y * 92 - 26 * z + turn) + 0.0058 * _near(y, 0.858, 0.058) * inside * _back(y * 60 + 55 * p[:, 0] * s + turn) + 0.0026 * _back(y * 20 + 34 * z + turn) * np.clip((0.86 - y) / 0.2, 0, 1) \
-                + 0.0085 * _near(y, over + 0.035 if over else low + 0.055, 0.034) * (0.6 + 0.5 * _back(y * 110 + 18 * z + turn)) + 0.0014 * waves(p, s + geometry.WEAR)
+            return 0.0056 * _near(y, 0.510, 0.045) * behind * _back(y * 92 - 26 * z + turn) + 0.0036 * _near(y, 0.858, 0.050) * inside * _back(y * 60 + 55 * p[:, 0] * s + turn) + 0.0008 * _back(y * 14 + 34 * z + turn) * np.clip((0.86 - y) / 0.2, 0, 1) \
+                + 0.0058 * _near(y, over + 0.028 if over else low + 0.050, 0.026) * (0.6 + 0.5 * _back(y * 110 + 18 * z + turn)) + 0.0014 * waves(p, s + geometry.WEAR)
         m = mesh(cut(grow(_leg_volume(s), lambda p: (loose + crease(p)) * (np.clip((p[:, 1] - over + 0.010) / 0.022, 0.12, 1) if over else 1)), low=low), (min(-s * 0.03, s * 0.24), low - 0.02, -0.17), (max(-s * 0.03, s * 0.24), 1.05, 0.17), 430, 0.0080, ('wool trouser', side, low, loose, over))
         f.sculpt(m, _dyed(color, hem=max(low, 0.10), relief=crease), PLAIN, _leg(side), getattr(color, 'material', 0))
 

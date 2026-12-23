@@ -66,6 +66,7 @@ class Figure:
         self.painted = False  # machines: what is not said to be of another material is painted steel, not cloth. Or the number of the material
         self.fine = False  # whether what is being added is too small to be seen from afar, see lod.py
         self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
+        self.hidden = set()
         self.tone, self.has_hair, self.has_swapped_colors, self.is_slinging = (0.8, 0.6, 0.5), False, False, False  # see outfits.py
 
     def without_fine(self):

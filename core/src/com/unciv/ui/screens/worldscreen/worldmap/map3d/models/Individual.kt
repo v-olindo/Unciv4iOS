@@ -31,8 +31,13 @@ class Individual(unitId: Int, index: Int) {
 
     private val skin = next()
     private val hair = next()
-    private val cloth = 1f + next() * 0.16f
-    private val fading = 0.5f + next() * 0.5f
+    internal val cloth = 1f + next() * 0.16f
+    internal val fading = 0.5f + next() * 0.5f
+    /** From paler to more tanned; from fair or grey to dark */
+    internal val skinTone = floatArrayOf(1f + skin * 0.09f, 1f + skin * 0.12f, 1f + skin * 0.14f)
+    internal val hairTone = floatArrayOf(0.92f + hair * 0.20f, 0.94f + hair * 0.19f, 0.98f + hair * 0.17f)
+    /** Which of the three it wears */
+    internal val outfit get() = stance
 
     fun clip(clip: String, isAsleep: Boolean, isDugIn: Boolean, model: UnitModel): String {
         if (clip != "idle") return clip
@@ -58,9 +63,8 @@ class Individual(unitId: Int, index: Int) {
 
     fun setLooks(shader: ShaderProgram) {
         if (!shader.hasUniform("u_skin")) return
-        // From paler to more tanned; from fair or grey to dark
-        shader.setUniformf("u_skin", 1f + skin * 0.09f, 1f + skin * 0.12f, 1f + skin * 0.14f)
-        shader.setUniformf("u_hair", 0.92f + hair * 0.20f, 0.94f + hair * 0.19f, 0.98f + hair * 0.17f)
+        shader.setUniformf("u_skin", skinTone[0], skinTone[1], skinTone[2])
+        shader.setUniformf("u_hair", hairTone[0], hairTone[1], hairTone[2])
         // How deeply it is dyed, and how much sun and rain have taken of that
         shader.setUniformf("u_cloth", cloth, fading)
     }

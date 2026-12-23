@@ -233,8 +233,8 @@ def _hanging(top, low, waist, hem, depth, folds, squash=0.80, forward=0.0):
         x, z = p[:, 0], (p[:, 2] - forward * t) / squash
         a = np.arctan2(x, z)
         r = waist + (hem - waist) * t ** 0.85
-        turn = 2 * pi * geometry.wear(6)
-        wave = np.cos(a * folds + turn + 1.1 * np.sin(2 * a + 0.7 + turn) + 0.8 * np.sin(5 * a + turn))
+        # The same for all: trims along the hem are laid over these folds
+        wave = np.cos(a * folds + 1.1 * np.sin(2 * a + 0.7) + 0.8 * np.sin(5 * a))
         r = r * (1 + depth * (0.18 + 0.82 * t) * (wave - 0.35))
         return np.maximum((np.hypot(x, z) / r - 1) * r * 0.72, np.maximum(p[:, 1] - top, low + 0.010 * wave * t - p[:, 1]))
     return f
@@ -261,7 +261,7 @@ def _skirt_mesh(f, color, team, top, length, waist, hem, folds, depth, triangles
 
 def outside(f):
     """How far from the skin the next thing over the trunk lies"""
-    return (0.048 if f.armoured else 0.040 if f.dressed else 0.008) + (0.029 if f.wrapped else 0)
+    return (0.048 if f.armoured else 0.040 if f.dressed else 0.008) + (0.034 if f.wrapped else 0)
 
 
 def upper(f, color, team=PLAIN):
@@ -288,7 +288,10 @@ def kilt(f, color, length=0.40, flare=0.20, team=PLAIN):
 def trousers(f, color, low=0.105):
     for side, s in (('R', -1), ('L', 1)):
         def loose(p):
-            sag = 0.006 * np.sin(p[:, 1] * 55 + 7 * np.sin(p[:, 2] * 22 + s) + p[:, 0] * 26) * (0.5 + 0.5 * np.exp(-((p[:, 1] - 0.20) / 0.12) ** 2) + 0.4 * np.exp(-((p[:, 1] - 0.50) / 0.07) ** 2))
+            turn = 2 * pi * geometry.wear(20 + s)
+            y, z = p[:, 1], p[:, 2]
+            # Long folds down the leg; across it only behind the knee and where it is gathered at the ankle
+            sag = 0.0030 * np.sin(y * 15 + 26 * z + 20 * p[:, 0] + turn) + 0.0050 * np.exp(-((y - 0.50) / 0.055) ** 2) * np.clip(0.5 - 8 * z, 0.1, 1) * np.sin(y * 85 - 20 * z + turn) + 0.0050 * np.exp(-((y - 0.17) / 0.05) ** 2) * np.sin(y * 95 + 16 * z + turn)
             return 0.013 + sag + 0.014 * np.exp(-((p[:, 1] - 0.17) / 0.07) ** 2)
         m = mesh(cut(grow(_leg_volume(s), loose), low=low), (min(-s * 0.02, s * 0.23), 0.08, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 420, 0.009, ('trouser', side, low))
         f.sculpt(m, _dyed(color, hem=0.10), PLAIN, _leg(side), getattr(color, 'material', 0))
@@ -316,7 +319,10 @@ def _facing(solid, center):
     return out
 
 
-def cloak(f, color, team=PLAIN, length=0.80): f.later(2, lambda: _cloak(f, color, team, length, 0.010 if f.armoured else 0.0))
+def cloak(f, color, team=PLAIN, length=0.80):
+    """Nobody wears two: the last one counts"""
+    f.cloaks = mine = getattr(f, 'cloaks', 0) + 1
+    f.later(2, lambda: _cloak(f, color, team, length, (0.010 if f.armoured else 0.0) + (0.042 if f.wrapped else 0.0)) if mine == f.cloaks else None)
 
 
 def _cloak(f, color, team, length, out):
