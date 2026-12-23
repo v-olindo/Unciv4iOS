@@ -151,11 +151,11 @@ internal class CityDetails(
     fun fire(x: Float, z: Float, height: Float) = life.addFire(site.x + x, site.ground(x, z) + height, site.z + z)
 
     /** One more flag for a feast, in a colour of its own */
-    fun festiveFlag(x: Float, z: Float, index: Int) {
-        buildings.add(model("pole"), site.x + x, site.ground(x, z), site.z + z, 0f, tints, 0.9f, isCasting = false)
+    fun festiveFlag(x: Float, z: Float, index: Int, scale: Float = 0.9f) {
+        buildings.add(model("pole"), site.x + x, site.ground(x, z), site.z + z, 0f, tints, scale, isCasting = false)
         val colour = CityLife.FESTIVE[index % CityLife.FESTIVE.size].let { Paint(it.r, it.g, it.b) }
         val cloth = model("part-banner")
-        life.parts.add(Banner(cloth, site.x + x, site.ground(x, z) + 0.194f * 0.9f - cloth.height, site.z + z, Tints(colour, colour, colour, tints.paints[3]), 1f, random.nextFloat() * 6f))
+        life.parts.add(Banner(cloth, site.x + x, site.ground(x, z) + 0.194f * scale - cloth.height * scale / 0.9f, site.z + z, Tints(colour, colour, colour, tints.paints[3]), scale / 0.9f, random.nextFloat() * 6f))
     }
 
     fun bunting(x: Float, z: Float, turn: Float) = add("bunting", x, z, turn, 1.5f)

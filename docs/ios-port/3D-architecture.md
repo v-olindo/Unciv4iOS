@@ -516,7 +516,7 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
-- World wonders: all 40 have a model. National wonders have none. A city shows the last four built.
+- World wonders: all 40 have a model, and so have the 12 national wonders (`CityBuilder.NATIONAL`, at most four more public buildings per city). A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen, map editor and main menu background stay 2D.
 - After Android loses its GL context, generated textures would be blank until the world is reloaded. iOS keeps its context.
