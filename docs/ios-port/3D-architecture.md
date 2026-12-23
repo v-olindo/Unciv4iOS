@@ -597,20 +597,32 @@ For the most crowded view of the save above, a huge map late in the game, Balanc
 | **all** | **1,300 (1,256)** | **1,240 (1,209)** | **510 (473)** | |
 | draw calls | 150 (131) | 180 (171) | 110 (101) | |
 
-Just above zoom 0.6 is the hardest place: everything is still made for a closer look, and much is in view. One step further out (0.59) it is 682,000 triangles in 76 calls. Starting that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen.
+Just above zoom 0.6 is the hardest place: everything is still made for a closer look, and much is in view. One step further out (0.59) it is 682,000 triangles in 76 calls. Starting that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen. What works is to start it where it is far away: chunks so far behind the centre that they look as small as all does at 0.60 have their buildings drawn as from high above (`Chunk.isDistant`, `Map3DCamera.sizeAt`). In the save of playtest 11, portrait, that is 1,148,000 triangles at 0.61 instead of 1,270,000, and no difference that could be seen.
 
-Meshes on the GPU: the limit is 48 MB (`MESH_BUDGET_BYTES`), but what is in view has to stay. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
+Meshes on the GPU: **at most 48 MB at zoom 1 and farther out** (`MESH_BUDGET_BYTES`, beyond which whatever is not needed goes), **and at most 56 MB close to large cities, zoom 2 and nearer**, where what is in view has to stay. Both hold until a device says otherwise. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
 
 | One after another | Playtest 11, turn 281 | Turn 300, 20 nations | What takes the room |
 | --- | --- | --- | --- |
 | zoom 0.33, just opened | 46.1 | 46.8 | shared far meshes 12, far and near buildings that are still there |
-| zoom 0.61 | **52.9** | 44.1 | buildings from afar 19, ground 15 |
+| zoom 0.61 | 47.4 | 44.1 | buildings from afar 13, ground 15; 52.9 before those far behind the centre were given up |
 | zoom 1 | 47.9 | 44.1 | buildings from afar 15, ground 9 |
 | zoom 0.33 again | 39.7 | 37.0 | shared far meshes 12 |
 | zoom 0.33 elsewhere | 47.2 | 48.6 | shared far meshes 14 to 19 |
 | zoom 2, large cities | **50.6** | **55.1** | their buildings from near, 27 and 29 |
 
-When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, and beyond zoom 0.6 buildings from afar. Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
+When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks.
+
+**Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, on the build machine, whose software renderer takes 280 ms for a frame anyway:
+
+| From, to | Work in all | Frames | Longest frame | The most of it for building |
+| --- | --- | --- | --- | --- |
+| 0.61 to 1 | 1.7 s | 27 | 389 ms | 81 ms |
+| 0.33 to 1 | 2.1 s | 37 | 324 ms | 66 ms |
+| 0.33 to 0.61 | 1.0 s | 15 | 429 ms | 82 ms |
+
+A frame gives a quarter of its drawing time to building, but at least 8 ms, and finishes the step it has begun. At 60 frames a second that would be some 130 to 260 frames, 2 to 4 seconds, if a phone's processor were as fast as this one. The longest step of scenery used to be 36 ms, the shading of a large city in one go; in pieces it is 17 ms, a city or a tile. Only a device can tell whether that is felt.
+
+ Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
 

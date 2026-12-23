@@ -26,6 +26,8 @@ class Map3DCamera {
         private set
     private var viewWidth = 1f
     private var viewHeight = 1f
+    private var distance = 1f
+    private var forward = 0f
     /** Angle below the horizon, in radians */
     var pitch = 0f
         private set
@@ -65,9 +67,9 @@ class Map3DCamera {
         pitch = Math.toRadians(mix(mix(usual, CLOSE_UP_PITCH, closeUp), OVERVIEW_PITCH, overview).toDouble()).toFloat()
 
         val halfFov = Math.toRadians(FIELD_OF_VIEW / 2.0).toFloat()
-        val distance = visibleHeight / 2 / tan(halfFov)
+        distance = visibleHeight / 2 / tan(halfFov)
         val down = sin(pitch)
-        val forward = cos(pitch)
+        forward = cos(pitch)
 
         // Where the lower and upper view edges meet the ground
         val height = distance * down
@@ -102,6 +104,9 @@ class Map3DCamera {
         groundHalfWidthNear = mix(groundHalfWidthNear, reach, turn)
         groundNear = mix(groundNear, reach, turn)
     }
+
+    /** How large things on the ground at [z] look, compared to those at the centre of the view. Assumes that the camera looks north. */
+    fun sizeAt(z: Float) = distance / max(0.1f, depthAt(targetZ - z, distance, forward))
 
     /** Distance along the view axis of the ground point [north] of the target */
     private fun depthAt(north: Float, distance: Float, forward: Float) = distance + north * forward

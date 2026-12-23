@@ -81,18 +81,18 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
         }
     }
 
-    /** Darkens what lies in the shadow of other things, where no [ShadowMap][com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMap] does it */
-    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float, isFarOnly: Boolean = false) {
-        if (mask.isContactOnly) return
-        if (!isFarOnly) near.shade(mask, groundAt)
-        far.shade(mask, groundAt)
-        distant.shade(mask, groundAt)
+    /** In steps. Darkens what lies in the shadow of other things, where no [ShadowMap][com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMap] does it */
+    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float, isFarOnly: Boolean = false): Sequence<Unit> = sequence {
+        if (mask.isContactOnly) return@sequence
+        for (output in if (isFarOnly) listOf(far, distant) else listOf(near, far, distant)) for (writer in output.writers) for (from in 0 until writer.vertexCount step SHADED_AT_ONCE)
+            yield(output.shade(writer, from, min(from + SHADED_AT_ONCE, writer.vertexCount), mask, groundAt))
     }
 
     /** Triangles seen from near and from afar, and a number that changes with every detail */
     fun measure() = intArrayOf(near.triangles(), far.triangles(), near.fingerprint() * 31 + far.fingerprint())
 
-    fun toMeshes() = near.toMeshes()
+    /** The detailed ones, made one by one */
+    fun detailedMeshes(): Sequence<Mesh> = near.writers.asSequence().mapNotNull { it.toMesh(*attributes()) }
     fun toFarMeshes() = far.toMeshes()
     fun toDistantMeshes() = distant.toMeshes()
 
@@ -134,11 +134,11 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
             writer.indicesOf(shape.indices, first)
         }
 
-        fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
+        fun shade(part: MeshWriter, from: Int, to: Int, mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
             var groundX = Float.NaN
             var groundZ = 0f
             var ground = 0f
-            for (part in full + writer) part.recolor(5) { x, y, z, first, vertices ->
+            part.recolor(5, from, to) { x, y, z, first, vertices ->
                 val normal = NumberUtils.floatToIntColor(vertices[first + 3])
                 fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
                 // What faces away from the sun is dark already
@@ -156,12 +156,15 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
 
         fun triangles() = (full + writer).sumOf { it.indexCount } / 3
         fun fingerprint() = (full + writer).fold(0) { hash, part -> hash * 31 + part.fingerprint() }
-        fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(*attributes()) }
+        val writers get() = full + writer
+        fun toMeshes(): List<Mesh> = writers.mapNotNull { it.toMesh(*attributes()) }
     }
 
     companion object {
         private val BOARDS = Paint(0.86f, 0.66f, 0.44f)
         internal const val FLOATS_PER_VERTEX = 6
+        /** Points. That takes about a millisecond. */
+        private const val SHADED_AT_ONCE = 4000
         /** What is not even this wide is not drawn from high above */
         private const val SMALLEST = 0.06f
         /** Colours up to this bright fit into a byte. Also in the shader. */

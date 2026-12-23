@@ -1085,7 +1085,7 @@ internal class Map3DView(
             chooseDetailed()
             gatherCrowd(isAnimating)
         }
-        val isUnfinished = !isKept && scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null) { drawModels(it, isShadow = true) }
+        val isUnfinished = !isKept && scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null, zoom = if (closeUp == null) mapHolder.scaleX else Float.MAX_VALUE) { drawModels(it, isShadow = true) }
 
         // Economy draws small, then enlarges. The others smooth the edges on the way to the screen.
         val small = scene.obtainSmallBuffer(width, height)
@@ -3001,7 +3001,7 @@ internal class Map3DView(
         private const val NATIONS_FROM_ZOOM = 0.46f
         private const val NATIONS_FULL_ZOOM = 0.38f
         /** So much land is in view then that it has to be made of less. Nothing of what is missing would be drawn from here, see COARSE_BELOW_ZOOM. */
-        private const val FAR_CHUNKS_BELOW_ZOOM = 0.60f
+        internal const val FAR_CHUNKS_BELOW_ZOOM = 0.60f
         /** Beyond this the whole world is in view, and more than once */
         const val MIN_ZOOM = 0.25f
         /** How far out large maps can be seen whatever the setting says, see [WorldMapHolder.reloadMaxZoom] */

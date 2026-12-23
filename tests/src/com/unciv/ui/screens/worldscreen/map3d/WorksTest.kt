@@ -505,6 +505,22 @@ class WorksTest {
     }
 
     @Test
+    fun `nations that trade send each other ships`() = islands { grid, (a, b, c) ->
+        val field = TerrainField(grid)
+        val nations = mapOf(a to "Us", b to "Them", c to "Others")
+        fun lanes(ports: Set<Int>, capitals: Set<Int>, home: String?, vararg partners: String) = WorksProbe.overseas(grid, field, nations, ports, capitals, home, partners.toList())
+        // One with their flag, one with ours, and nothing for those we have no trade with
+        assertEquals(listOf(a to b) to mapOf("Us" to 1, "Them" to 1, "Others" to 0), lanes(emptySet(), setOf(a, b, c), "Us", "Them"))
+        assertEquals(setOf(a to b, a to c), lanes(emptySet(), setOf(a, b, c), "Us", "Others", "Them").first.toSet())
+        // Harbours do where the capital lies inland
+        assertEquals(listOf(a to c), lanes(setOf(a, c), setOf(b), "Us", "Others").first)
+        // Nowhere to land, nobody we know of
+        assertTrue(lanes(setOf(a), setOf(c), "Us", "Them").first.isEmpty())
+        assertTrue(lanes(setOf(a), setOf(c), "Us", "Atlantis").first.isEmpty())
+        assertTrue(lanes(emptySet(), setOf(a, b, c), null).first.isEmpty())
+    }
+
+    @Test
     fun `if something is wrong with the traffic there is none, and nothing else happens`() = islands { grid, (a, b, c) ->
         assertEquals(listOf(1, null, null), WorksProbe.harboursOverTime(grid, TerrainField(grid), setOf(a, b, c), listOf(setOf(a, b), setOf(b, c), setOf(a, b)), failsAt = 1))
     }

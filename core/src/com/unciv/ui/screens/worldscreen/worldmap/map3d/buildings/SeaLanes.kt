@@ -28,8 +28,8 @@ internal class SeaLanes(private val grid: HexGrid3D, private val isSea: (tile: I
 
     private class Step(val tile: Int, val cost: Float)
 
-    /** The ways to the nearest of [others], as tiles from city to city */
-    fun from(city: Int, others: List<Int>): List<IntArray> {
+    /** The ways to the [nearest] of [others], as tiles from city to city. None is longer than [longest], in what [cost] says of its tiles. */
+    fun from(city: Int, others: List<Int>, nearest: Int = NEAREST, longest: Float = LONGEST): List<IntArray> {
         val start = roadstead(city)
         if (start < 0) return emptyList()
         val goals = HashMap<Int, Int>()
@@ -40,7 +40,7 @@ internal class SeaLanes(private val grid: HexGrid3D, private val isSea: (tile: I
         costs[start] = 0f
         open.add(Step(start, 0f))
         val found = ArrayList<IntArray>()
-        while (open.isNotEmpty() && found.size < NEAREST) {
+        while (open.isNotEmpty() && found.size < nearest) {
             val step = open.poll()!!
             if (step.cost > costs.getValue(step.tile)) continue
             val goal = goals[step.tile]
@@ -55,7 +55,7 @@ internal class SeaLanes(private val grid: HexGrid3D, private val isSea: (tile: I
                 val beside = grid.neighbors[step.tile * 6 + k]
                 if (beside < 0 || !isSea(beside)) continue
                 val cost = step.cost + cost(beside)
-                if (cost > LONGEST || cost >= (costs[beside] ?: Float.MAX_VALUE)) continue
+                if (cost > longest || cost >= (costs[beside] ?: Float.MAX_VALUE)) continue
                 costs[beside] = cost
                 before[beside] = step.tile
                 open.add(Step(beside, cost))

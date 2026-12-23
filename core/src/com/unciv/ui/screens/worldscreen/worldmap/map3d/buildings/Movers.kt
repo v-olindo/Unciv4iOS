@@ -108,7 +108,7 @@ internal class Mover(prefab: Prefab, private val x: Float, private val y: Float,
  *  @param lag How far behind the first one it is: the cars of a train
  */
 internal class Walker(
-    prefab: Prefab, tints: Tints, scale: Float, private val way: FloatArray, private val speed: Float, private val start: Float, private val rest: Float = 0f, private val sway: Float = 0f,
+    prefab: Prefab, val tints: Tints, scale: Float, private val way: FloatArray, private val speed: Float, private val start: Float, private val rest: Float = 0f, private val sway: Float = 0f,
     override val isSmall: Boolean = true, private val hidden: FloatArray = NOWHERE, private val shuttle: Float = -1f, private val lag: Float = 0f
 ) : Moving(prefab.near, scale, tints, 1f) {
     private val isOpen = shuttle >= 0f
