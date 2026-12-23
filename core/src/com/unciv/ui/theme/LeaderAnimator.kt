@@ -57,6 +57,9 @@ class LeaderAnimator(seed: Long) {
     var frozen: Map<String, Float>? = null
 
     /** Something moves quickly, and wants twice as many frames */
+    val isBlinking get() = blinkTime >= 0f
+    val isGlancing get() = glanceTime >= 0f
+
     val isBusy get() = frozen == null && (blinkTime >= 0f || moodProgress < 1f
         || glanceTime >= 0f && (glanceTime < GLANCE_FADE || glanceTime > GLANCE_FADE + glanceHold))
 

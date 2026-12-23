@@ -87,6 +87,11 @@ A leader without these files (mods, or a mod's own `LeaderIcons` art) is shown s
 
 For screenshots: started with `-Dunciv.leaderAnimPose=<file>`, the desktop game shows every living portrait frozen with the weights in
 that file (`blink=0.5`, `yaw=3,breath=1`, `mood=angry`; read again whenever it changes, moving as usual while there is no such file).
+For films, the file says `live=pleased` (or `calm`, `angry`, `defeated`) instead: nothing stands still, every living portrait takes
+that mood at its own pace, and `<file>.events` lists when each blink and look aside began and ended. The GIFs in
+`docs/ios-port/screenshots/portraits/gif/` were filmed that way from the diplomacy screen in the simulator, at the painting's own 400 pixels
+and 15 frames a second: seven seconds of idle movement chosen to hold a blink and a look aside, then calm, pleased, calm, angry, calm, defeated.
+They show the game's own timing; their 128 colours and dither are the GIF's, not the game's.
 
 ## What it costs
 
@@ -94,7 +99,7 @@ Measured on the final files of all 35 sitters (34 leaders and the envoy).
 
 | | Before | After | |
 | --- | --- | --- | --- |
-| Download, these portraits | 5.52 MB (paintings 3.07, small faces 2.45) | 5.92 MB (paintings 3.04, small faces 0.69, moving parts 2.19) | +0.40 MB, 7 %. The moving parts are 50 to 75 KB a leader, 63 KB on average (sheet of pieces and motion file). The small round faces went from 70 KB to 20 KB each through `pngquant`, with no difference to see |
+| Download, these portraits | 5.52 MB (paintings 3.07, small faces 2.45) | 5.91 MB (paintings 3.04, small faces 0.69, moving parts 2.19) | +0.40 MB, 7 %. The moving parts are 50 to 75 KB a leader, 63 KB on average (sheet of pieces and motion file). The small round faces went from 70 KB to 20 KB each through `pngquant`, with no difference to see |
 | Graphics memory, worst case | about 14 MB | about 17 MB | A sheet is 1.1 to 1.7 MB with its smaller copies (1.4 on average; the largest is 681 x 461 pixels); at most two are loaded (the diplomacy screen and a popup over it), and only while a figure that uses them is on screen. Usually +1.4 MB |
 | Vertices | 4 a painting | 16,641, and up to 4,400 more while a mood or a blink shows | 333 KB sent anew for each of the 15 or 30 steps a second; 1 to 3 draw calls |
 | Processor | none | 0.07 ms a step on the desktop | not measured on a phone |

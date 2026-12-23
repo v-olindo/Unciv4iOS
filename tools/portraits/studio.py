@@ -222,8 +222,9 @@ class Nodes:
         return self.material
 
 
-def skin(weather=.5):
-    """Reads the attributes `colour` (painted) and `wet` of the head. `weather` 0..1: from a child's skin to an old soldier's"""
+def skin(weather=.5, matte=0.):
+    """Reads the attributes `colour` (painted) and `wet` of the head. `weather` 0..1: from a child's skin to an old soldier's.
+    `matte` 0..1 takes the shine off: a full, pale, smooth face shines like wax otherwise"""
     n = Nodes("skin")
     base = n.attribute("colour")
     mottle = n.noise(9, 5, .6)
@@ -241,10 +242,10 @@ def skin(weather=.5):
     b = n.bump(n.noise(6, 4, .6, stretch=(1, 1, 2.2)), .12, .05, b)
     b = n.bump(lines, .9, .05, b)
     wet = n.attribute("wet", out=2)
-    rough = n.math("SUBTRACT", n.math("ADD", .47, n.math("MULTIPLY", fine, .10)), n.math("MULTIPLY", wet, .20))
+    rough = n.math("SUBTRACT", n.math("ADD", .47 + .16 * matte, n.math("MULTIPLY", fine, .10)), n.math("MULTIPLY", wet, .20))
     # Blood under the skin: red light travels far in it, so the edge of every shadow glows warm instead of going grey
     return n.done(n.add("BsdfPrincipled", Base_Color=base, Roughness=rough, Normal=b, Subsurface_Weight=n.math("ADD", .08, n.math("MULTIPLY", n.attribute("deep", out=2), .47)),
-                        Subsurface_Radius=(1.0, .40, .25), Subsurface_Scale=.030, Specular_IOR_Level=.45, Coat_Weight=.08, Coat_Roughness=.30))
+                        Subsurface_Radius=(1.0, .40, .25), Subsurface_Scale=.030, Specular_IOR_Level=.45 - .17 * matte, Coat_Weight=.08 * (1 - matte), Coat_Roughness=.30))
 
 
 def cloth(name, colour, pattern=None, rough=.8, sheen=.3, weave=90., strength=.12, metallic=0., pile=.4):
