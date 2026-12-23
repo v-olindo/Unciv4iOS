@@ -855,6 +855,20 @@ All images in `Images.Skin/Skins/Cartographer` and `android/assets/Theme` are or
 The paintings in `android/assets/ExtraImages/LeaderIcons` and `LeaderFaces` are original, rendered by the scripts in `tools/portraits`. The sitters' heads start from the base mesh and
 shape targets of [MakeHuman](https://github.com/makehumancommunity/makehuman) by the MakeHuman community and Data Collection AB (CC0). Historical pictures that were only looked at are listed in `tools/portraits/REFERENCES.md`.
 
+The moving parts in `android/assets/ExtraImages/LeaderAnim` (moods, blinks, and how each painting moves) are rendered and measured from the same sitters by `tools/portraits/anim.py`.
+Likeness was measured with the [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) by Google (Apache 2.0), which compared our heads with the historical pictures; neither it nor any picture is part of the game.
+The small faces were made smaller with [pngquant](https://pngquant.org) (GPL v3 / BSD, a tool only).
+
+The comparison sheets `docs/ios-port/screenshots/portraits/faces-*-beside-references.jpg` (documentation only, not part of the game) show small crops of historical pictures from Wikimedia Commons beside our paintings.
+Public domain: Gilbert Stuart's Williamstown and Gibbs-Channing-Avery portraits of Washington; David's Napoleon of 1812 and Ingres' First Consul; Rokotov after Roslin, Catherine II;
+the Darnley portrait and a portrait called Hilliard of Elizabeth I; Elliott & Fry's studio photograph of Gandhi (1931) and Kanu Gandhi's of 1942; the Yuan album portrait of Genghis Khan;
+Hoefnagel (attributed) and Servaes Kock, Gustavus Adolphus; two official photographs of Haile Selassie; an anonymous portrait and Juan de Flandes, Isabella I; Louis Choris and J. G. Sawkins after him, Kamehameha I;
+Martin van Meytens, Maria Theresa; Kanō Sōshū and an anonymous portrait of Oda Nobunaga; Bismarck in 1885; a portrait from Titian's circle and Nakkaş Osman's miniature of Suleiman I; Adriaen Thomasz. Key, William of Orange.
+Under their own licences, which also cover those crops: *Augustus of Prima Porta* by Justin Benttinen (CC BY-SA 4.0); *Head of Octavian … Grand Palais, Paris* by "Following Hadrian" (CC BY-SA 2.0);
+*Bundesarchiv Bild 183-R68588, Otto von Bismarck* by Loescher & Petsch, German Federal Archives (CC BY-SA 3.0 de); *K'inich Janaab Pakal I v2* by Jami Dwyer, derivative by Simon Burchell (CC BY-SA 2.0);
+*Ramses II British Museum* by Pbuergler (CC BY-SA 3.0); *Theodora mosaic - Basilica San Vitale (Ravenna) v2* by Petar Milošević (CC BY-SA 4.0).
+Sejong's standard portrait is under copyright and is therefore not shown.
+
 ## Sound credits
 
 With some exceptions, most sounds are from FreeSound.org. The sounds are either licensed CC0/Public Domain, CC BY 3.0 or CC BY 4.0:

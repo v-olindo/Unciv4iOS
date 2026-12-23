@@ -34,8 +34,10 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.diplomacyscreen.LeaderIntroTable
+import com.unciv.ui.screens.diplomacyscreen.scene.LeaderMoods
 import com.unciv.ui.screens.diplomacyscreen.scene.LeaderStrip
 import com.unciv.ui.screens.victoryscreen.VictoryScreen
+import com.unciv.ui.theme.LeaderMood
 import com.unciv.ui.theme.PanelStyle
 import yairm210.purity.annotations.Readonly
 import java.util.EnumSet
@@ -146,7 +148,7 @@ class AlertPopup(
     private fun addBorderConflict(): Boolean {
         val civInfo = getCiv(popupAlert.value)
         if (civInfo.isDefeated()) return false
-        addLeaderName(civInfo)
+        addLeaderName(civInfo, LeaderMood.Angry)
         addSpeech("Remove your troops in our border immediately!")
         addCloseButton("Sorry.", KeyboardBinding.Confirm)
         addCloseButton("Never!", KeyboardBinding.Cancel)
@@ -156,7 +158,7 @@ class AlertPopup(
     private fun addTilesStolen(): Boolean {
         val civInfo = getCiv(popupAlert.value)
         if (civInfo.isDefeated()) return false
-        addLeaderName(civInfo)
+        addLeaderName(civInfo, LeaderMood.Angry)
         addSpeech("Those lands were not yours to take. This has not gone unnoticed.")
         addCloseButton()
         return true
@@ -168,9 +170,9 @@ class AlertPopup(
         if (bullyOrAttacker.isDefeated()) return false
         val cityState = getCiv(involvedCivs[1])
         val player = viewingCiv
-        addLeaderName(bullyOrAttacker)
-
         val isAtLeastNeutral = bullyOrAttacker.getDiplomacyManager(player)!!.isRelationshipLevelGE(RelationshipLevel.Neutral)
+        addLeaderName(bullyOrAttacker, LeaderMoods.unlessHostile(!isAtLeastNeutral, bullyOrAttacker, player))
+
         val text = when {
             popupAlert.type == AlertType.BulliedProtectedMinor && isAtLeastNeutral ->  // Nice message
                 "I've been informed that my armies have taken tribute from [${cityState.civName}], a city-state under your protection.\nI assure you, this was quite unintentional, and I hope that this does not serve to drive us apart."
@@ -240,7 +242,7 @@ class AlertPopup(
     private fun addDemandViolationNoticed(demand: Demand): Boolean {
         val otherciv = getCiv(popupAlert.value)
         if (otherciv.isDefeated()) return false
-        addLeaderName(otherciv)
+        addLeaderName(otherciv, LeaderMood.Angry)
         addSpeech(demand.violationNoticedText)
         addCloseButton("Very well.")
         return true
@@ -262,7 +264,7 @@ class AlertPopup(
         val otherciv = getCiv(popupAlert.value)
         if (otherciv.isDefeated() || otherciv.getDiplomacyManager(viewingCiv)!!.diplomaticStatus == DiplomaticStatus.War) return false
         val playerDiploManager = viewingCiv.getDiplomacyManager(otherciv)!!
-        addLeaderName(otherciv)
+        addLeaderName(otherciv, LeaderMood.Pleased)
         addTopicHeader("DECLARATION OF FRIENDSHIP", LIGHTER_GREEN_COLOR)
         addSpeech(
                 if (otherciv.nation.declaringFriendship.isNotEmpty()) otherciv.nation.declaringFriendship else "My friend, shall we declare our friendship to the world?"
@@ -282,7 +284,7 @@ class AlertPopup(
         val denouncer = getCiv(popupAlert.value)
         if (denouncer.isDefeated())
             return false
-        addLeaderName(denouncer)
+        addLeaderName(denouncer, LeaderMood.Angry)
         addTopicHeader("DENOUNCEMENT", LIGHTER_ORANGE_COLOR)
         // normal message unless we are enemies
         val leaderMessage = if (denouncer.getDiplomacyManager(viewingCiv)!!.isRelationshipLevelGE(RelationshipLevel.Competitor)) {
@@ -305,7 +307,7 @@ class AlertPopup(
     
     private fun addDefeated() {
         val civInfo = getCiv(popupAlert.value)
-        addLeaderName(civInfo)
+        addLeaderName(civInfo, LeaderMood.Defeated)
         addSpeech(civInfo.nation.defeated)
         addCloseButton("Farewell.")
         music.chooseTrack(civInfo.civName, MusicMood.Defeat, EnumSet.of(MusicTrackChooserFlags.SuffixMustMatch))
@@ -349,9 +351,9 @@ class AlertPopup(
         val otherCiv = getCiv(popupAlert.value)
         if (otherCiv.isDefeated())
             return false
-        addLeaderName(otherCiv)
-        addTopicHeader("REJECTING DEMAND", LIGHTER_ORANGE_COLOR)
         val theirDiplomacy = otherCiv.getDiplomacyManager(viewingCiv)!!
+        addLeaderName(otherCiv, LeaderMoods.unlessHostile(!theirDiplomacy.isRelationshipLevelGE(RelationshipLevel.Competitor), otherCiv, viewingCiv))
+        addTopicHeader("REJECTING DEMAND", LIGHTER_ORANGE_COLOR)
         val leaderMessage = if (theirDiplomacy.isRelationshipLevelGE(RelationshipLevel.Competitor)) {
             music.playVoice("${otherCiv.nation.name}.neutralRejectingDemand")
             otherCiv.nation.neutralRejectingDemand.ifEmpty {
@@ -503,7 +505,7 @@ class AlertPopup(
         val civInfo = getCiv(popupAlert.value)
         // technically they already declared war, but if they're dead it'll be strange that they talk to us
         if (civInfo.isDefeated()) return false
-        addLeaderName(civInfo)
+        addLeaderName(civInfo, LeaderMood.Angry)
         addTopicHeader("DECLARATION OF WAR", LIGHTER_RED_COLOR)
         val leaderMessage = civInfo.nation.declaringWar
         if (leaderMessage.isNotEmpty())
@@ -568,10 +570,11 @@ class AlertPopup(
         else addGoodSizedLabel(text).row()
     }
 
-    private fun addLeaderName(civInfo: Civilization) {
+    /** @param mood The face that goes with what they say. Unless told, it shows how things stand between us. */
+    private fun addLeaderName(civInfo: Civilization, mood: LeaderMood = LeaderMoods.of(civInfo, viewingCiv)) {
         // The answers have to be as easy to hit as anything else
         bottomTable.defaults().minHeight(PanelStyle.minTouchSize)
-        leaderStrip = LeaderStrip.create(worldScreen, civInfo)
+        leaderStrip = LeaderStrip.create(worldScreen, civInfo, mood = mood)
         leaderStrip?.let {
             add(it).width(it.stripWidth).padBottom(10f).row()
             return
