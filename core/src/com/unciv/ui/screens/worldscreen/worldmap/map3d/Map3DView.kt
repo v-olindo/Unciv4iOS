@@ -35,6 +35,7 @@ import com.unciv.ui.components.tilegroups.WorldTileGroup
 import com.unciv.ui.components.tilegroups.layers.TileLayer
 import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.popups.activePopup
+import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
@@ -588,6 +589,10 @@ internal class Map3DView(
             val chosen = (own + (attacks - own.toSet())).take(MAX_STAGED).toSet()
             attacks.filter { it in chosen }
         }
+        if (shown.size < attacks.size) {
+            ReplayOverflow.tell(civ, attacks, shown)
+            worldScreen.shouldUpdate = true // to show the notification
+        }
         for (attack in shown) {
             val from = grid.indexOf(gameView.getTile(tiles[attack.from]))
             val target = grid.indexOf(gameView.getTile(tiles[attack.target]))
@@ -643,12 +648,25 @@ internal class Map3DView(
                 continue
             }
             fight = next.fight
+            stagedFight = next.fight
             begin(next.fight, next.outcome)
             break
         }
         holdCityHealth()
         collectFigures()
         areSpritesStale = true
+        return true
+    }
+
+    private var stagedFight: Fight3D? = null
+
+    /** A tap while the others' fights are played back: enough. @return whether there was anything to skip */
+    fun skipReplay(): Boolean {
+        val current = fight != null && fight === stagedFight
+        if (!current && stagedFights.isEmpty() && stagedStrikes.isEmpty()) return false
+        if (current) endFight()
+        dropStagedFights()
+        Gdx.graphics.requestRendering()
         return true
     }
 
