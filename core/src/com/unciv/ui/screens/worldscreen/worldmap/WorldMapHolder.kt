@@ -633,7 +633,7 @@ class WorldMapHolder(
     }
 
     private fun addTileOverlays(tileView: TileView, buttonDto: OverlayButtonData? = null) {
-        val table = Table().apply { defaults().pad(10f) }
+        val table = HudClearTable(worldScreen).apply { defaults().pad(10f) }
         if (buttonDto != null && worldScreen.canChangeState)
             table.add(buttonDto.createButton(this))
 

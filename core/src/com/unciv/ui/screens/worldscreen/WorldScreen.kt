@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.basescreen.TutorialController
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnRibbon
@@ -233,6 +234,14 @@ class WorldScreen(
         // Collapsed it is one more chip of that row
         if (isTouch && UncivGame.Current.isTutorialTaskCollapsed && techPolicyAndDiplomacy.height > 0f)
             tutorialTaskTable.y = techPolicyAndDiplomacy.y
+        // Upright, the row may be full, e.g. with "Undo": then it goes below it
+        if (isTouch && UncivGame.Current.isTutorialTaskCollapsed) {
+            val safeArea = safeAreaBoundsInWorld()
+            if (tutorialTaskTable.x + tutorialTaskTable.width > safeArea.x + safeArea.width) {
+                tutorialTaskTable.x = techPolicyAndDiplomacy.x
+                tutorialTaskTable.y = techPolicyAndDiplomacy.y - tutorialTaskTable.height - 4f
+            }
+        }
         // Upright, an open banner can reach down to the minimap. It can be closed, so it goes on top
         if (isTouch && !UncivGame.Current.isTutorialTaskCollapsed && tutorialTaskTable.stage != null
                 && tutorialTaskTable.y < minimapWrapper.y + minimapWrapper.height
@@ -772,6 +781,26 @@ class WorldScreen(
     /** Top of the unit panel and its actions, bottom left */
     internal fun getBottomLeftTop() = maxOf(bottomUnitTable.y + bottomUnitTable.height,
         if (isTouch) unitActionBar.y + unitActionBar.height else 0f)
+
+    /** What the HUD covers of the map, in stage coordinates */
+    internal fun getHudRects(): List<Rectangle> {
+        val rects = ArrayList<Rectangle>()
+        fun add(actor: Actor) {
+            if (!actor.isVisible || actor.stage == null) return
+            // Where only the children take taps, the gaps between them belong to the map
+            if (actor is Group && actor.touchable == Touchable.childrenOnly) {
+                actor.children.forEach { add(it) }
+                return
+            }
+            if (actor.width <= 0f || actor.height <= 0f) return
+            val corner = actor.localToStageCoordinates(Vector2(0f, 0f))
+            rects.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
+        }
+        for (actor in listOfNotNull(topBar, techPolicyAndDiplomacy, tutorialTaskTable, statusButtons, notificationColumn,
+            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper, bottomTileInfoTable, battleTable))
+            add(actor)
+        return rects
+    }
 
     /** Whether the tutorial banner lies over part of [actor] */
     internal fun isUnderTutorialBanner(actor: Actor) = tutorialTaskTable.isVisible

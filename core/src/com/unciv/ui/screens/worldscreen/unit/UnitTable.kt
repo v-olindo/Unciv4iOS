@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.unit
 
+import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.Gdx
 import com.unciv.GUI
 import com.badlogic.gdx.graphics.g2d.Batch
@@ -32,13 +33,15 @@ import com.unciv.view.SpyView
 import com.unciv.view.TileView
 
 class UnitTable(val worldScreen: WorldScreen) : Table() {
+    /** Arrows, then icon and name between them */
+    private val headerCells = ArrayList<Cell<*>>()
+    private val arrowWidth = 72f // 44pt on a landscape phone
     private val prevIdleUnitButton =
         IdleUnitButton(this, worldScreen.mapHolder, true, KeyboardBinding.PrevIdleButton)
     private val nextIdleUnitButton =
         IdleUnitButton(this, worldScreen.mapHolder, false, KeyboardBinding.NextIdleButton)
     internal val unitIconHolder = Table()
     internal val unitNameLabel = "".toLabel(fontSize = 24).apply { setAlignment(Align.center) }
-    private val nameFontScale = unitNameLabel.fontScaleX
     internal val unitIconNameGroup = Table()
     internal val promotionsTable = Table().apply { defaults().padRight(5f) }
     internal val descriptionTable = Table(BaseScreen.skin)
@@ -115,13 +118,13 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
 
         add(Table().apply {
             val moveBetweenUnitsTable = Table().apply {
-                add(prevIdleUnitButton)
+                headerCells.add(add(prevIdleUnitButton))
                 unitIconNameGroup.add(unitIconHolder)
                 unitIconNameGroup.add(unitNameLabel).padTopDescent()
                 unitIconHolder.touchable = Touchable.enabled
                 unitNameLabel.touchable = Touchable.enabled
-                add(unitIconNameGroup)
-                add(nextIdleUnitButton)
+                headerCells.add(add(unitIconNameGroup))
+                headerCells.add(add(nextIdleUnitButton))
             }
             add(moveBetweenUnitsTable).fill().row()
 
@@ -190,7 +193,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
 
         presenter.updateWhenNeeded()
         
-        fitNameBesideTurnButton()
+        layoutHeader()
         pack()
         closeButton.setPosition(
             width - closeButton.width * 3 / 4,
@@ -202,16 +205,24 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         shouldUpdate = false
     }
 
-    /** In portrait the turn button is on the same row, a long name (e.g. of a great person) must not push under it */
-    private fun fitNameBesideTurnButton() {
+    /**
+     *  On touch devices the arrows stay where they are whatever is selected: a second tap must not hit something else.
+     *  The name gets a fixed width between them and is cut off where it is longer.
+     */
+    private fun layoutHeader() {
+        if (!GUI.isTouchPlatform) return
         val stage = worldScreen.stage
-        if (!GUI.isTouchPlatform || stage.height <= stage.width) return
-        /** Arrows, icon and padding around the name */
-        val aroundName = 190f
-        val available = worldScreen.turnCluster.x - worldScreen.safeAreaBoundsInWorld().x - aroundName
-        unitNameLabel.setFontScale(nameFontScale)
-        val width = unitNameLabel.prefWidth
-        if (available > 0f && width > available) unitNameLabel.setFontScale(nameFontScale * available / width)
+        val room = if (stage.height > stage.width)
+            // The turn button is on the same row, and the close button sticks out on the right
+            worldScreen.turnCluster.x - worldScreen.safeAreaBoundsInWorld().x - 32f
+        else stage.width * 0.3f
+        val nameWidth = (room - 2 * arrowWidth).coerceIn(120f, if (stage.height > stage.width) 240f else 180f)
+        headerCells[0].width(arrowWidth)
+        headerCells[1].width(nameWidth)
+        headerCells[2].width(arrowWidth)
+        unitNameLabel.setEllipsis(true)
+        unitIconNameGroup.getCell(unitNameLabel).width(nameWidth - 34f).minWidth(0f)
+        unitIconNameGroup.invalidateHierarchy()
     }
 
     private fun resetUnitTable() {
