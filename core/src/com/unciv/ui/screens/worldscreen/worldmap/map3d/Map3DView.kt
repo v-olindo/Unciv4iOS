@@ -42,6 +42,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.DebugUtils
 import com.unciv.utils.Log
+import com.unciv.models.ruleset.nation.Nation
 import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.TileView
@@ -114,6 +115,12 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var alpha = 1f
     /** Whether it is near enough to the middle of the view to be drawn in full detail */
     var isDetailed = false
+    /** From so far away that there are badges instead: 1 to be drawn, 0 not */
+    var presence = 1f
+    /** Whose badge stands for it from afar, `null` for none */
+    var leader: Figure? = null
+    /** Those with weapons it speaks for from afar, itself included */
+    var groupSize = 0
     /** From the middle of the view, for choosing those */
     var distance = 0f
     /** Shown instead of the tile's own flag, which may already know how a fight ends */
@@ -196,6 +203,14 @@ internal class Map3DView(
     private var hadShadowMap = false
     /** Shows damage numbers at a place on the stage */
     private val damageNumbers = DamageNumbers()
+    /** Take the place of banners and soldiers when the map is seen from afar */
+    private val farLabels = FarLabels()
+    /** 0 where people can be seen, 1 where there are only badges */
+    private var farness = 0f
+    private var areRealmsStale = true
+    private var areGroupsStale = true
+    private var groupReach = 0f
+    private var groupedFor = -1
 
     private var time = 0f
     private var lastActivityNanos = System.nanoTime()
@@ -247,6 +262,8 @@ internal class Map3DView(
             if (layer.group !== first.layerCityButton.parentMapLayer) layer.group.touchable = Touchable.disabled
             overlay.addActor(layer.group)
         }
+        overlay.addActorAt(0, farLabels.lowerLayer)
+        overlay.addActor(farLabels)
         overlay.addActor(damageNumbers)
         for (group in tileGroups) {
             group.layerCityButton.staysInPlace = true
@@ -341,12 +358,28 @@ internal class Map3DView(
             scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
             scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
             tileGroups[tile].layerMisc.hideTerrainOverlayImage()
+            takeOwner(tile, view)
         }
+        areRealmsStale = true
         val lens = worldScreen.lensController.active
         scene.markers.update(views, civView, mapHolder.selectedTile?.let { grid.indexOf(it) } ?: -1, settings.showResourcesAndImprovements && lens != MapLens.Yields, lens == MapLens.Resources)
         scene.yields.update(views, civView, if (lens == MapLens.Yields) MapYields.Style.Large else if (settings.showTileYields) MapYields.Style.Small else MapYields.Style.Hidden)
         areSpritesStale = true
         lastActivityNanos = System.nanoTime()
+    }
+
+    private val nationColors = HashMap<String, Color>()
+    private fun colorOf(nation: Nation) = nationColors.getOrPut(nation.name) { Borders.mapColor(nation.getOuterColor(), nation.getInnerColor(), Color()) }
+
+    /** What the map shows of a tile from afar */
+    private fun takeOwner(tile: Int, view: TileView) {
+        val owner = if (scene.isExplored(tile)) view.getOwner() else null
+        scene.paint.setOwner(tile, owner?.let { colorOf(it.getNation()).let { c -> tone.set(c.r, c.g, c.b, if (view.isLand) 0.46f else 0.24f) } })
+        val city = if (owner != null && view.isCityCenter()) view.owningCity() else null
+        if (city == null) return farLabels.removeCity(tile)
+        // Of those out of sight we do not know
+        val health = if (tileGroups[tile].isViewable(civView)) (heldHealth(tile) ?: city.getHealth()) / city.getMaxHealth().toFloat() else 1f
+        farLabels.setCity(tile, city.name, owner!!.civName, city.getNationOuterColor(), city.getCivInnerColor(), city.isCapital(), city.owner() === civView.getCiv(), city.getPopulationCount(), health)
     }
 
     /** @param aside To make room for another one on the tile */
@@ -414,6 +447,7 @@ internal class Map3DView(
         }
         for (founding in foundings) newFigures.add(founding.figure)
         figures = newFigures.sortedBy { grid.z[it.tile] }
+        areGroupsStale = true
     }
 
     /** Walks units to where they are now if they moved without [animateMovement] being called: other players' and automated ones */
@@ -925,11 +959,13 @@ internal class Map3DView(
         val isInCloseUp = advanceCloseUp(delta)
         val isJumping = advanceJump(delta)
         updateCamera()
+        updateFarness()
         celebrate()
         val isMarching = advanceMarches(delta)
         val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceCheers(delta)
         val isRingGrowing = advanceRing(delta)
         placeFigures()
+        for (figure in figures) figure.presence = if (farness == 0f || isBusy(figure)) 1f else 1f - farness
         val isTurning = steerFigures(delta)
         val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isRingGrowing || isInCloseUp || isJumping
         // Then units have other shadows
@@ -963,7 +999,7 @@ internal class Map3DView(
         val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM && closeUp == null
         val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
-        val isUnfinished = scene.prepare(camera, isCoarse, isAnimating) { drawModels(it, isShadow = true) }
+        val isUnfinished = scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null) { drawModels(it, isShadow = true) }
         if (!isUnfinished) scene.isOpening = false
         val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         val scale = if (isEconomical) ECONOMY_RENDER_SCALE else 1f
@@ -1187,6 +1223,69 @@ internal class Map3DView(
             viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
             unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom * (1 - JUMP_LIFT * smoothStep(0f, 1f, jumpLift))
         )
+    }
+
+    private fun updateFarness() {
+        val before = farness
+        farness = if (closeUp != null) 0f else smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX)
+        if (farness != before) areSpritesStale = true
+        scene.politicalStrength = farness
+        scene.paint.isPolitical = farness > 0f && worldScreen.lensController.active == MapLens.None
+        farLabels.strength = smoothStep(0.5f, 1f, farness)
+        farLabels.nationStrength = if (closeUp != null) 0f else 0.85f * smoothStep(NATIONS_FROM_ZOOM, NATIONS_FULL_ZOOM, mapHolder.scaleX)
+        // One is gone before the other comes: a map may rest halfway between them
+        cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, farness)
+        cityLayer.group.isVisible = farness < 0.5f
+        cityLayer.group.touchable = if (farness < 0.5f) Touchable.enabled else Touchable.disabled
+        if (farness > 0f) groupArmies()
+    }
+
+    /** Whoever is doing something is shown from any distance */
+    private fun isBusy(figure: Figure) = figure.clip != "idle" || figure.heading != null || figure.deathTime >= 0f || figure.cheerTime >= 0f || isInFight(figure.unit.id)
+
+    /** Which badges stand for whom. Changes with the game and in steps with the zoom, not while the map moves. */
+    private fun groupArmies() {
+        val chosen = worldScreen.bottomUnitTable.selectedUnit?.id ?: -1
+        val reach = Armies.reachAt(mapHolder.scaleX)
+        if (!areGroupsStale && reach == groupReach && chosen == groupedFor) return
+        areGroupsStale = false
+        groupReach = reach
+        groupedFor = chosen
+        for (figure in figures) {
+            figure.leader = null
+            figure.groupSize = 0
+        }
+        // Workers and settlers of others do not matter from here
+        val shown = figures.filter { !it.isAircraft && (!it.unit.isCivilian() || it.unit.tryGetMapUnitView() != null) }
+        val members = shown.map {
+            val unit = it.unit.getBaseUnit()
+            // Out of the city before in it, whose name is there already
+            val rank = if (it.unit.isCivilian()) 0 else max(unit.strength, unit.rangedStrength) + (if (it.isInCity) 1 else 1000)
+            Armies.Member(it.unit.civ().civName, grid.x[it.tile], grid.z[it.tile], rank, isAlone = it.unit.id == chosen)
+        }
+        for ((i, leader) in Armies.leaders(members, reach, grid.wrapWidth).withIndex()) {
+            shown[i].leader = shown[leader]
+            if (!shown[i].unit.isCivilian()) shown[leader].groupSize++
+        }
+    }
+
+    /** Names and badges in place of banners and flags */
+    private fun placeFarLabels(names: MutableList<Rectangle>) {
+        farLabels.setScale(1f / labelScale)
+        farLabels.lowerLayer.setScale(1f / labelScale)
+        if (farLabels.nationStrength > 0f) {
+            if (areRealmsStale) {
+                areRealmsStale = false
+                val nations = HashMap<String, Nation>()
+                val realms = Realm.find(grid) { tile ->
+                    val owner = if (scene.isExplored(tile)) tileGroups[tile].tileView.getOwner() else null
+                    if (owner == null || !owner.getNation().isMajorCiv) null else owner.civName.also { nations[it] = owner.getNation() }
+                }
+                farLabels.setRealms(realms) { colorOf(nations[it]!!) }
+            }
+            farLabels.placeNations(MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) { realm, out -> camera.project(grid.wrapNear(realm.x, camera.targetX), 0f, realm.z, out) }
+        }
+        farLabels.arrange(names)
     }
 
     /** 0 to 1: how far the camera has risen on its way to somewhere else on the map */
@@ -1471,6 +1570,8 @@ internal class Map3DView(
         sprites.begin()
         for (figure in figures) {
             if (areUnitsHidden) break
+            if (figure.presence == 0f) continue
+            val alpha = figure.alpha * figure.presence
             if (figure.model != null) {
                 // The size of the arms held out counts too, so people get a fixed one
                 val isLong = figure.model.isBroadside
@@ -1487,7 +1588,7 @@ internal class Map3DView(
                     if (isLong && !figure.isAircraft && figure.unit.getBaseUnit().isWaterUnit) addFoam(figure, x, y + 0.015f, z, alongX, alongZ, unitScale)
                     // Close around the feet, and a longer one away from the sun
                     scene.shadows.addFlat(
-                        shadowRegion, x, y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * figure.alpha),
+                        shadowRegion, x, y + 0.02f, z, tmp2.x * unitScale, tmp2.y * unitScale, tone.set(0.02f, 0.03f, 0.08f, (if (scene.hasShadowMap) 0.30f else 0.45f) * alpha),
                         alongX, alongZ
                     )
                     // The shadow map has the long one
@@ -1496,7 +1597,7 @@ internal class Map3DView(
                         val away = figure.model.height * 0.22f * unitScale
                         scene.shadows.addFlat(
                             shadowRegion, x + ShadowCasters.DIRECTION_X * away, y + 0.02f, z + ShadowCasters.DIRECTION_Z * away,
-                            tmp2.x * unitScale, (tmp2.y + figure.model.height * 0.4f) * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.45f * figure.alpha), alongX, alongZ
+                            tmp2.x * unitScale, (tmp2.y + figure.model.height * 0.4f) * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.45f * alpha), alongX, alongZ
                         )
                         continue
                     }
@@ -1504,14 +1605,14 @@ internal class Map3DView(
                     val length = figure.model.height * 0.75f + width * 0.5f
                     scene.shadows.addFlat(
                         shadowRegion, x + ShadowCasters.DIRECTION_X * length * 0.36f * unitScale, y + 0.02f, z + ShadowCasters.DIRECTION_Z * length * 0.36f * unitScale,
-                        length * unitScale, width * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.45f * figure.alpha), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z
+                        length * unitScale, width * unitScale, tone.set(0.02f, 0.03f, 0.08f, 0.45f * alpha), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z
                     )
                 }
                 continue
             }
             if (!settings.showPixelUnits) continue
             val civ = figure.unit.civ()
-            sprites.tone.set(1f, 1f - figure.flash, 1f - figure.flash, figure.alpha)
+            sprites.tone.set(1f, 1f - figure.flash, 1f - figure.flash, alpha)
             sprites.addTileImage(
                 strings.getUnitImageLocation(figure.unit), figure.x, figure.y, figure.z, UNIT_SPRITE_SCALE * unitScale * figure.size,
                 up = 0.36f * unitScale * figure.size, towardsEye = 1.1f, civ.getInnerColor(), civ.getOuterColor()
@@ -1794,7 +1895,7 @@ internal class Map3DView(
         val step = (unitScale * 40).toInt()
         var signature = step
         for (figure in figures) {
-            if (figure.model == null || figure.isAircraft || !camera.isVisible(figure.x, figure.z, 1.5f)) continue
+            if (figure.model == null || figure.isAircraft || figure.presence < 0.5f || !camera.isVisible(figure.x, figure.z, 1.5f)) continue
             val isStanding = figure.clip == "idle" && figure.deathTime < 0f
             if (figure.health < SMOKES_BELOW_HEALTH && figure.deathTime < 0f && isMachine(figure)) {
                 val damage = 1f - figure.health / 100f
@@ -1847,7 +1948,7 @@ internal class Map3DView(
         signature = signature * 31 + (camera.targetX / 8f).toInt() // another copy of a wrapping world
         if (!scene.fieldWorks.begin(signature)) return
         for (figure in figures) {
-            if (figure.model == null || figure.isAircraft || figure.isInCity || figure.clip != "idle" || isShip(figure) || !camera.isVisible(figure.x, figure.z, 1.5f)) continue
+            if (figure.model == null || figure.isAircraft || figure.presence < 0.5f || figure.isInCity || figure.clip != "idle" || isShip(figure) || !camera.isVisible(figure.x, figure.z, 1.5f)) continue
             if (figure.isAsleep) scene.fieldWorks.addCamp(figure.tile, figure.x, figure.z, roomOf(figure), scale * CAMP_SIZE, eraOf(figure.unit).let { if (figure.unit.isCivilian()) figure.unit.civ().getEraNumber() else it })
             else if (figure.isDugIn && !figure.unit.isCivilian()) scene.fieldWorks.addDefences(figure.tile, figure.x, figure.z, headingOf(figure), roomOf(figure), scale * WORKS_SIZE, eraOf(figure.unit))
         }
@@ -2137,18 +2238,19 @@ internal class Map3DView(
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         for (figure in figures) {
             val model = figure.model ?: continue
-            if (figure.alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
+            val alpha = figure.alpha * figure.presence
+            if (alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
-            if (isShadow && figure.alpha < 0.7f) continue
+            if (isShadow && alpha < 0.7f) continue
             if (!isShadow) UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
             val heading = figure.facing
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
-            shader.set("u_alpha", figure.alpha)
+            shader.set("u_alpha", alpha)
             // Not all black in a wood, some of which has made way
             var shade = 0f
             if (!scene.hasShadowMap && !isShadow) for (step in 1..3) shade += scene.shadeAt(figure.x, step * 0.17f * unitScale, figure.z) / 3
             shader.set("u_sunlit", if (figure.isAircraft) 1f else 1f - 0.75f * shade)
-            if (figure.alpha < 1f) Gdx.gl.glEnable(GL20.GL_BLEND)
+            if (alpha < 1f) Gdx.gl.glEnable(GL20.GL_BLEND)
             // All look at their opponent
             val turnShare = if (figure.heading != null) figure.turnShare * 0.2f else figure.turnShare
             val lean = leanOf(figure)
@@ -2185,7 +2287,7 @@ internal class Map3DView(
                 model.draw(shader, world, figure.isDetailed && !isShadow)
                 if (figure.isDetailed && !isShadow) scene.countDraw(model.detailTriangles, model.detailVertices) else scene.countDraw(model.triangles, model.vertices)
             }
-            if (figure.alpha < 1f) Gdx.gl.glDisable(GL20.GL_BLEND)
+            if (alpha < 1f) Gdx.gl.glDisable(GL20.GL_BLEND)
         }
     }
 
@@ -2194,10 +2296,12 @@ internal class Map3DView(
 
     private fun placeLabels() {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
-        flagLayer.group.setScale(FLAG_SIZE)
+        flagLayer.group.setScale(mix(FLAG_SIZE, FAR_FLAG_SIZE, farness))
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         names.clear()
+        farLabels.begin()
+        val isFar = farness > 0.5f
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
             layer.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / scale + 300f, camera.gdxCamera.viewportHeight / scale + 200f)
@@ -2227,7 +2331,17 @@ internal class Map3DView(
                 shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
             }
             if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
-            else if (group.layerCityButton.hasButton()) placeCityLabels(group, i, x)
+            else if (group.layerCityButton.hasButton()) {
+                if (farness < 0.5f) placeCityLabels(group, i, x)
+                if (farness > 0f) {
+                    camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
+                    farLabels.placeCity(i, tmp2.x, tmp2.y)
+                }
+            }
+        }
+        if (farness > 0f) {
+            if (isFar) names.clear()
+            placeFarLabels(if (isFar) names else ArrayList())
         }
 
         for (figure in figures) {
@@ -2239,6 +2353,14 @@ internal class Map3DView(
         }
 
         keepFlagsApart()
+        if (farness > 0f) for (figure in figures) {
+            if (figure.leader !== figure || !isFar) continue
+            val flag = flagOf(figure) ?: continue
+            if (flag.x == OFF_SCREEN) continue
+            val scale = labelScale * flagLayer.ratio
+            val nation = figure.unit.civ()
+            farLabels.addArmy(figure.groupSize, (flag.x + flag.width / 2) * scale, (flag.y + flag.height / 2) * scale, flag.width / 2 * scale, nation.getOuterColor(), nation.getInnerColor())
+        }
 
         attached.removeAll { it.actor.parent == null }
         for (item in attached) {
@@ -2250,8 +2372,8 @@ internal class Map3DView(
     }
 
     private val flagsInView = ArrayList<UnitIconGroup>()
-    /** Of cities, where they are on the screen in this frame */
-    private val names = ArrayList<Rectangle>()
+    /** Of cities, where they are in this frame, in view units */
+    val names = ArrayList<Rectangle>()
     private var flagX = FloatArray(32)
     private var flagY = FloatArray(32)
 
@@ -2315,7 +2437,7 @@ internal class Map3DView(
         }
         for (i in 0 until count) {
             val flag = flagsInView[i]
-            val most = flag.width * MOST_PUSHED
+            val most = flag.width * mix(MOST_PUSHED, MOST_PUSHED_FAR, farness)
             flag.setPosition(flag.x.coerceIn(flagX[i] - most, flagX[i] + most), flag.y.coerceIn(flagY[i] - most, flagY[i] + most))
         }
     }
@@ -2361,6 +2483,7 @@ internal class Map3DView(
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
         if (group.x == OFF_SCREEN && figure.clip == "idle") return
+        if (farness > 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
@@ -2428,7 +2551,9 @@ internal class Map3DView(
     fun pickTile(x: Float, y: Float): TileView? {
         val viewX = x * mapHolder.scaleX
         val viewY = y * mapHolder.scaleY
-        (pickFlag(viewX, viewY) ?: pickFigure(viewX, viewY))?.let { return tileGroups[it.tile].tileView }
+        pickFlag(viewX, viewY)?.let { return tileGroups[it.tile].tileView }
+        if (farness > 0.5f) farLabels.cityAt(viewX, viewY).let { if (it >= 0) return tileGroups[it].tileView }
+        pickFigure(viewX, viewY)?.let { return tileGroups[it.tile].tileView }
         val point = camera.pick(viewX, viewY, tmp3) { worldX, worldZ ->
             val tile = grid.tileAt(worldX, worldZ)
             if (tile < 0) 0f else groundAt(tile, worldX, worldZ) + scene.sceneryHeight(tile, worldX, worldZ)
@@ -2465,7 +2590,7 @@ internal class Map3DView(
         // They are sorted from back to front
         for (i in figures.indices.reversed()) {
             val figure = figures[i]
-            if (figure.isAircraft || !camera.isVisible(figure.x, figure.z, 1f)) continue
+            if (figure.isAircraft || figure.presence < 0.5f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val isBroadside = figure.model?.isBroadside == true
             val halfWidth = (if (isBroadside) figure.model!!.footprint(headingOf(figure), tmp2).x * 0.42f else FIGURE_HALF_WIDTH) * unitScale
             val height = (if (figure.model == null) SPRITE_FLAG_HEIGHT else flagHeight(figure)) * unitScale * figure.size
@@ -2648,6 +2773,18 @@ internal class Map3DView(
         /** At this zoom a tile is small enough for half the detail */
         private const val COARSE_BELOW_ZOOM = 0.75f
         private const val MAX_RETRIES = 30
+        /** On the way out people give way to badges, banners to names, and the land takes on the colours of its owners */
+        private const val FAR_FROM_ZOOM = 0.62f
+        private const val FAR_FULL_ZOOM = 0.56f
+        /** Farther out still the nations' own names appear */
+        private const val NATIONS_FROM_ZOOM = 0.46f
+        private const val NATIONS_FULL_ZOOM = 0.38f
+        /** So much land is in view then that it has to be made of less. Nothing of what is missing would be drawn from here, see COARSE_BELOW_ZOOM. */
+        private const val FAR_CHUNKS_BELOW_ZOOM = 0.60f
+        /** Beyond this the whole world is in view, and more than once */
+        const val MIN_ZOOM = 0.25f
+        /** How far out large maps can be seen whatever the setting says, see [WorldMapHolder.reloadMaxZoom] */
+        const val STRATEGIC_ZOOM = 1 / 3f
         /** Waves and leaves are slow, so few frames will do, and each costs as much power as one with something going on */
         private const val MAX_AMBIENT_FPS = 10
         /** Then the player is reading, thinking or away */
@@ -2685,11 +2822,15 @@ internal class Map3DView(
         private const val FRONT_RANK = 0.12f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f
+        /** From afar there are fewer, each for a whole group */
+        private const val FAR_FLAG_SIZE = 1.0f
         /** See TileLayerUnitFlag */
         private const val UNIT_FLAG_SIZE = 30f
         /** Between the middles of two flags, in widths, and how far one can be moved for it */
         private const val FLAGS_APART = 1.06f
         private const val MOST_PUSHED = 0.55f
+        /** Then it only has to be about the right place */
+        private const val MOST_PUSHED_FAR = 1.3f
         /** In stage units, one of which is about 0.6 pt on a phone */
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f

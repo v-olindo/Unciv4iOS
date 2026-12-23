@@ -24,7 +24,7 @@ object WorldMapTileUpdater {
             tileGroup.update(civView)
         }
 
-        veilLayer?.update(civView)
+        if (map3d == null) veilLayer?.update(civView) // the 3D map has its own fog
 
         // Update the active lens
         lensLayer.update(lensOverlay, civView)
@@ -80,7 +80,9 @@ object WorldMapTileUpdater {
         }
 
         // Fade out less relevant images if a military unit is selected
-        if (unitView.isMilitary()) {
+        if (unitView.isMilitary() && map3d != null)
+            for (group in tileGroups.values) group.layerMisc.dimPopulation(true) // It has no other such images
+        else if (unitView.isMilitary()) {
             val unit = unitView.getUnit()
             for (group in tileGroups.values) {
 

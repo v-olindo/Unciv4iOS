@@ -11,6 +11,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowCasters
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMask
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
 import kotlin.math.abs
 import kotlin.math.cos
@@ -69,9 +70,9 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
     }
 
     /** Darkens what lies in the shadow of other things, where no [ShadowMap][com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMap] does it */
-    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
+    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float, isFarOnly: Boolean = false) {
         if (mask.isContactOnly) return
-        near.shade(mask, groundAt)
+        if (!isFarOnly) near.shade(mask, groundAt)
         far.shade(mask, groundAt)
     }
 
@@ -160,6 +161,16 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
 internal class GroundBatch(private val field: TerrainField, private val grid: HexGrid3D) {
     private val writer = MeshWriter(BuildingBatch.FLOATS_PER_VERTEX)
     private val sample = TerrainField.Sample()
+    /** How dead everything that grows in gardens and fields added from now on looks, 0 to 1 */
+    var scorch = 0f
+    private val growing by lazy { GROWING.map { Prefabs.strip(it) } }
+
+    private fun packPaint(strip: Prefabs.Strip, paint: Paint, alpha: Float): Float {
+        // Green turns brown when most of it is taken away
+        val dead = if (scorch > 0f && strip in growing) scorch else 0f
+        val range = BuildingBatch.COLOR_RANGE
+        return MeshWriter.packBytes(paint.r * mix(1f, 0.60f, dead) / range, paint.g * mix(1f, 0.42f, dead) / range, paint.b * mix(1f, 0.52f, dead) / range, alpha)
+    }
 
     fun toMesh(): Mesh? = writer.toMesh(*BuildingBatch.attributes())
     fun hasRoomFor(vertices: Int) = writer.hasRoomFor(vertices)
@@ -176,7 +187,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         writer.put(z)
         writer.put(UP)
         writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
-        writer.put(MeshWriter.packBytes(paint.r / BuildingBatch.COLOR_RANGE, paint.g / BuildingBatch.COLOR_RANGE, paint.b / BuildingBatch.COLOR_RANGE, alpha))
+        writer.put(packPaint(strip, paint, alpha))
         return writer.vertexCount - 1
     }
 
@@ -192,7 +203,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         writer.put(z)
         writer.put(UP)
         writer.put(BuildingBatch.packCoordinates(u, strip.bottom + (strip.top - strip.bottom) * v))
-        writer.put(MeshWriter.packBytes(paint.r / BuildingBatch.COLOR_RANGE, paint.g / BuildingBatch.COLOR_RANGE, paint.b / BuildingBatch.COLOR_RANGE, visible))
+        writer.put(packPaint(strip, paint, visible))
         return writer.vertexCount - 1
     }
 
@@ -237,6 +248,8 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     }
 
     companion object {
+        /** Of the strips of the atlas, those that die next to fallout */
+        private val GROWING = listOf("garden", "crops", "wheat")
         private val LANE_ACROSS = floatArrayOf(0f, 0.2f, 0.8f, 1f)
         private val UP = MeshWriter.packBytes(0.5f, 1f, 0.5f, 0f)
         /** How often the atlas repeats per world unit, when a strip of 48 pixels is as wide as this */

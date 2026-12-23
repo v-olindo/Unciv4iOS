@@ -13,7 +13,10 @@ import kotlin.math.sqrt
 open class TileGroup(
     tileView: TileView,
     val tileSetStrings: TileSetStrings,
-    groupSize: Float = TileGroupMap.groupSize + 4
+    groupSize: Float = TileGroupMap.groupSize + 4,
+    /** Set while the 3D map draws the land and what is on it. The layers that would do so here are left empty then: on a huge map they take
+     *  most of the time an update takes. */
+    internal var isLandDrawnElsewhere: Boolean = false
 ) : Group() {
 
     /** A var because if we're spectator, the viewing civ can change as we select different civs to view as */
@@ -66,13 +69,15 @@ open class TileGroup(
         layerUnitFlag,
         layerCityButton
     )
+    /** Those the 3D map shows, or asks for what to mark */
+    private val layersOverLand = listOf(layerMisc, layerOverlay, layerUnitFlag, layerCityButton)
 
     init {
         this.setSize(groupSize, groupSize)
         this.isTransform = false // Cannot be a NonTransformGroup as this causes font-rendered terrain to be upside-down
         // Layers are registered into TileMapLayer containers in TileGroupMap; they are not
         // scene-graph children of this Group (only this Group itself lives in tileGroupLayer).
-        layerTerrain.update(null)
+        if (!isLandDrawnElsewhere) layerTerrain.update(null)
     }
 
     fun isViewable(viewingCiv: CivView) = tileView.isForceVisible()
@@ -128,7 +133,7 @@ open class TileGroup(
 
         setAllLayersVisible(true)
 
-        for (layer in allLayers) layer.update(viewingCiv)
+        for (layer in if (isLandDrawnElsewhere) layersOverLand else allLayers) layer.update(viewingCiv)
     }
 
     override fun draw(batch: Batch?, parentAlpha: Float) { super.draw(batch, parentAlpha) }

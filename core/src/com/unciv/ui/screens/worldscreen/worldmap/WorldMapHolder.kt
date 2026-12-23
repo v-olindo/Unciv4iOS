@@ -49,6 +49,7 @@ import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
 import com.unciv.utils.launchOnGLThread
 import kotlin.math.max
+import kotlin.math.min
 
 
 class WorldMapHolder(
@@ -115,7 +116,8 @@ class WorldMapHolder(
         val tileSetStrings = TileSetStrings(worldScreen.gameInfo.ruleset, worldScreen.game.settings)
         currentTileSetStrings = tileSetStrings
         val tileMapView = worldScreen.selectedGameView.tileMapView
-        val tileGroupsNew = tileMap.values.map { WorldTileGroup(tileMapView.getTile(it), tileSetStrings) }
+        val is3DWanted = UncivGame.Current.settings.map3d
+        val tileGroupsNew = tileMap.values.map { WorldTileGroup(tileMapView.getTile(it), tileSetStrings, isLandDrawnElsewhere = is3DWanted) }
         veilLayer = if (PaperVeil.isAvailable()) MapVeilLayer(tileGroupsNew, continuousScrollingX) else null
         lensLayer = LensMapLayer(tileGroupsNew, tileMap, tileSetStrings)
         tileGroupMap = TileGroupMap(this, tileGroupsNew, continuousScrollingX, terrainOverlayLayer = lensLayer, fogLayer = veilLayer)
@@ -127,8 +129,10 @@ class WorldMapHolder(
         setBounds(bounds.x, bounds.y, bounds.width / scaleX, bounds.height / scaleY)
         layout() // Fit the scroll pane to the contents - otherwise, setScroll won't work!
 
-        if (UncivGame.Current.settings.map3d) map3d = Map3DView.createOrNull(this, tileGroupMap)
+        if (is3DWanted) map3d = Map3DView.createOrNull(this, tileGroupMap)
         else Map3DView.releaseScene()
+        // If there will be no 3D map after all, the update still to come fills them
+        if (map3d == null) for (tileGroup in tileGroupsNew) tileGroup.isLandDrawnElsewhere = false
         addClickListener()
         Map3DView.takeUntoldFailure()?.let { message ->
             Concurrency.runOnGLThread { ToastPopup(message, worldScreen, 8000) }
@@ -867,7 +871,11 @@ class WorldMapHolder(
         else
             super.reloadMaxZoom()
         // Models have more to show up close than tile images
-        if (map3d != null) maxZoom = max(maxZoom, Map3DView.MAX_ZOOM)
+        if (map3d == null) return
+        maxZoom = max(maxZoom, Map3DView.MAX_ZOOM)
+        // From afar there are names, borders and badges, for which a large map needs more room than the setting gives by default
+        if (mapRadius > 20) minZoom = min(minZoom, max(Map3DView.STRATEGIC_ZOOM, (width + (if (continuousScrollingX) width / mapRadius * 0.7f else 0f)) * scaleX / maxX))
+        minZoom = max(minZoom, Map3DView.MIN_ZOOM)
     }
 
     override fun restrictX(deltaX: Float): Float {
