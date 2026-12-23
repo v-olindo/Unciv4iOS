@@ -79,6 +79,7 @@ object WorksProbe {
 
     private fun ways(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, broken: Set<Int> = emptySet()) =
         Ways(grid, field, broken::contains) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
+            .also { ways -> field.groundworks = Earthworks(grid).apply { update(ways) {} } }
 
     fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>, broken: Set<Int> = emptySet()): List<Vehicle> {
         val traffic = Traffic(grid)
@@ -97,7 +98,7 @@ object WorksProbe {
         val sample = TerrainField.Sample()
         return (0 until grid.size).flatMap { tile -> (0 until 6).filter { ways.isRail(tile, it) || ways.isRoad(tile, it) }.mapNotNull { side ->
             val bridge = ways.bridge(tile, side) ?: return@mapNotNull null
-            val share = 0.5f - Ways.BRIDGE / HexGrid3D.SQRT3
+            val share = 0.5f - (Ways.BRIDGE + 0.05f) / HexGrid3D.SQRT3
             val x = HexGrid3D.NEIGHBOR_X[side] * share
             val z = HexGrid3D.NEIGHBOR_Z[side] * share
             fun land(x: Float, z: Float) = field.surfaceHeight(tile, grid.x[tile] + x, grid.z[tile] + z, sample)
@@ -110,12 +111,43 @@ object WorksProbe {
         } }
     }
 
+    /** A way on a hill: [summit] is the least distance to its top outside of tunnels, [steepest] its slope, [step] the most the ground beside and under it differs from its bed, [tunnel] how many points are inside, [depth] of the deepest cut */
+    class Pass(val tile: Int, val isRail: Boolean, val summit: Float, val steepest: Float, val step: Float, val tunnel: Int, val depth: Float, val isEven: Boolean, val topAt: Float, val ways: Int)
+
+    fun passes(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>): List<Pass> {
+        val ways = ways(grid, field, cities, roads, rails)
+        val sample = TerrainField.Sample()
+        return (0 until grid.size).filter { field.isHill(it) && it !in cities }.flatMap { tile ->
+            var top = -1f; var low = 9f; var topX = 0f; var topZ = 0f
+            for (u in -10..10) for (v in -10..10) {
+                val x = u * 0.0625f; val z = v * 0.0625f
+                if (x * x + z * z > 0.6f * 0.6f) continue
+                val height = field.naturalHeight(tile, grid.x[tile] + x, grid.z[tile] + z, sample)
+                if (height > top) { top = height; topX = x; topZ = z }
+                low = minOf(low, height)
+            }
+            ways.strands(tile).map { strand ->
+                var summit = 9f; var steepest = 0f; var step = 0f; var tunnel = 0; var depth = 0f
+                for (i in 0 until strand.size) {
+                    if (strand.isInTunnel(i)) { tunnel++; continue }
+                    val isLeaving = intArrayOf(strand.from, strand.to).any { it >= 0 && kotlin.math.hypot(strand.x(i) - HexGrid3D.NEIGHBOR_X[it] / 2, strand.z(i) - HexGrid3D.NEIGHBOR_Z[it] / 2) < 0.35f }
+                    if (!isLeaving) summit = minOf(summit, kotlin.math.hypot(strand.x(i) - topX, strand.z(i) - topZ))
+                    if (strand.isOnBridge(i)) continue
+                    if (i > 0) steepest = maxOf(steepest, kotlin.math.abs(strand.y(i) - strand.y(i - 1)) / kotlin.math.hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1)))
+                    if (i in 2 until strand.size - 2) for (side in listOf(-0.08f, 0f, 0.08f)) step = maxOf(step, kotlin.math.abs(field.surfaceHeight(tile, grid.x[tile] + strand.x(i) - strand.dz(i) * side, grid.z[tile] + strand.z(i) + strand.dx(i) * side, sample) - strand.y(i)))
+                    depth = maxOf(depth, field.naturalHeight(tile, grid.x[tile] + strand.x(i), grid.z[tile] + strand.z(i), sample) - strand.y(i))
+                }
+                Pass(tile, strand.isRail, summit, steepest, step, tunnel, depth, top - low < 0.14f, kotlin.math.hypot(topX, topZ), ways.strands(tile).size)
+            }
+        }
+    }
+
     /** All that is drawn of roads and railways */
     fun pieces(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>): List<Piece> {
         val ways = ways(grid, field, cities, roads, rails)
         return (0 until grid.size).flatMap { tile ->
             if (tile in cities) (0 until 6).filter { ways.isRail(tile, it) || ways.isRoad(tile, it) }.flatMap { ways.intoCity(tile, it, 0.45f) } else ways.strands(tile)
-        }.map { strand -> Piece(strand.tile, strand.isRail, strand.from, strand.to, List(strand.size) { listOf(grid.x[strand.tile] + strand.x(it), grid.z[strand.tile] + strand.z(it), strand.dx(it), strand.dz(it), strand.y(it)) }) }
+        }.map { strand -> Piece(strand.tile, strand.isRail, strand.from, strand.to, List(strand.size) { listOf(grid.x[strand.tile] + strand.x(it), grid.z[strand.tile] + strand.z(it), strand.dx(it), strand.dz(it), strand.y(it), if (strand.isInTunnel(it)) 1f else 0f) }) }
     }
 
     /** Where the buildings of an improvement stand, from the middle of its tile, x and z in turn; null if there is no model for it */

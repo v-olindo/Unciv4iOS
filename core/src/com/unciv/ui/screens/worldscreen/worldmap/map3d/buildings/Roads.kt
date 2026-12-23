@@ -21,6 +21,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val strands = ways.strands(tile)
         val isBroken = ways.isBroken(tile)
         for (strand in strands) embank(strand)
+        for (strand in strands) portals(strand)
         // Rails over roads
         for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0), isEndSoft = strand.to < 0, holes = if (isBroken) holesIn(strand) else emptyList())
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
@@ -76,7 +77,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             }
         }
         // Bridges have a surface of their own
-        for (i in 0 until strand.size - 1) if (!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) for (c in 0 until columns - 1) {
+        for (i in 0 until strand.size - 1) if ((!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))) for (c in 0 until columns - 1) {
             val a = first + i * columns + c
             ground.triangle(a, a + 1, a + columns)
             ground.triangle(a + 1, a + columns + 1, a + columns)
@@ -109,9 +110,20 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         }
     }
 
+    /** Where a way goes into the hill */
+    private fun portals(strand: Ways.Strand) {
+        for (i in 1 until strand.size) if (strand.isInTunnel(i) != strand.isInTunnel(i - 1)) {
+            // Looking outwards
+            val isOut = strand.isInTunnel(i - 1)
+            val at = if (isOut) i - 1 else i
+            val turn = atan2(-strand.dz(at), strand.dx(at)) + if (isOut) 0f else PI.toFloat()
+            put(strand.tile, "portal", strand.x(at), strand.z(at), strand.y(at), turn, 1f)
+        }
+    }
+
     /** Where something has been torn out of a way, as points along it: neither at its ends nor on a bridge */
     private fun holesIn(strand: Ways.Strand): List<Int> {
-        val free = (2 until strand.size - 2).filter { i -> (-2..2).none { strand.isOnBridge(i + it) } }
+        val free = (2 until strand.size - 2).filter { i -> (-2..2).none { strand.isOnBridge(i + it) || strand.isInTunnel(i + it) } }
         if (free.isEmpty()) return emptyList()
         val count = if (free.size > 8) 3 else if (free.size > 3) 2 else 1
         return (0 until count).map { free[((it + 0.2f + 0.6f * Noise3D.hash(strand.tile, strand.from * 7 + strand.to, 405 + it)) / count * free.size).toInt().coerceIn(free.indices)] }
