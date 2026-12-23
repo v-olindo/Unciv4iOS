@@ -187,24 +187,24 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         private val color = Color()
 
         /** Smoke over a city that has suffered. [damage]: share of its health that is gone. */
-        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean) {
+        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean, size: Float = 1f) {
             val columns = if (damage > 0.75f) 3 else if (damage > 0.55f) 2 else 1
             val puffs = if (isEconomical) 4 else 7
             for (column in 0 until columns) {
                 val angle = seed * 1.7f + column * 2.3f
-                val atX = x + MathUtils.cos(angle) * 0.36f
-                val atZ = z + MathUtils.sin(angle) * 0.32f
+                val atX = x + MathUtils.cos(angle) * 0.36f * size
+                val atZ = z + MathUtils.sin(angle) * 0.32f * size
                 if (damage > 0.55f) for (i in 0 until 2) {
                     val flicker = 0.75f + 0.25f * MathUtils.sin(time * 11f + i * 2f + column * 4f)
-sprites.add(puff, atX + 0.06f * i, y + 0.15f, atZ, 0.22f * flicker, 0.30f * flicker, 0f, 0.03f, 1f, color.set(1f, 0.58f + 0.30f * i, 0.16f, 0.95f))
-                    sprites.add(dot, atX + 0.06f * i, y + 0.13f, atZ, 0.34f * flicker, 0.36f * flicker, 0f, 0.03f, 1.1f, color.set(1f, 0.55f, 0.12f, 0.75f))
+sprites.add(puff, atX + 0.06f * i * size, y + 0.15f * size, atZ, 0.22f * flicker * size, 0.30f * flicker * size, 0f, 0.03f, 1f, color.set(1f, 0.58f + 0.30f * i, 0.16f, 0.95f))
+                    sprites.add(dot, atX + 0.06f * i * size, y + 0.13f * size, atZ, 0.34f * flicker * size, 0.36f * flicker * size, 0f, 0.03f, 1.1f, color.set(1f, 0.55f, 0.12f, 0.75f))
                 }
                 for (i in 0 until puffs) {
                     val age = (time * 0.17f + (i + column * 0.4f) / puffs) % 1f
-                    val wide = 0.20f + 0.62f * age
+                    val wide = (0.20f + 0.62f * age) * size
                     val shade = 0.34f + 0.34f * age
                     sprites.add(
-                        puff, atX + 0.42f * age * age + 0.03f * MathUtils.sin(time + i), y + 0.20f + 1.25f * age, atZ, wide, wide, 0f, 0f, 1.5f,
+                        puff, atX + (0.42f * age * age + 0.03f * MathUtils.sin(time + i)) * size, y + (0.20f + 1.25f * age) * size, atZ, wide, wide, 0f, 0f, 1.5f,
                         color.set(shade, shade * 0.97f, shade * 0.93f, 0.80f * sin(age.pow(0.55f) * PI.toFloat()).coerceAtLeast(0f))
                     )
                 }
