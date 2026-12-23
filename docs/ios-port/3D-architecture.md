@@ -315,7 +315,7 @@ and damaged machines share it.
 
 **Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag half behind a
 name drops below it. Flags closer than their width push each other aside, by about half a width at most. Signs of resources
-make room for units by themselves. Before and after: `playtest9-fixes/`.
+make room for units by themselves. Before and after: `gif/playtest9-fixes/`.
 
 **Damage numbers** (`DamageNumbers.kt`) belong to a point in the world and are projected in every frame, so they move with the map. They are part of the map's overlay, so all of the user interface is
 drawn over them. Out of view they are dropped, and when the view moves on by itself (next unit, not a drag or flick) they fade within 0.16 seconds. One rule for the colour, in 2D too: red is what the
