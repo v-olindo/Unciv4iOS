@@ -20,7 +20,6 @@ import com.unciv.view.ForeignCityView
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -283,16 +282,17 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val cloth = Prefabs.strip("cloth")
         val halfWidth = size.width / 2 - 0.016f
         val halfDepth = size.depth / 2 - 0.016f
+        // Well above the stones, or the two would show through each other from afar
         fun band(from: FloatArray, to: FloatArray, half: Float, paint: Paint, lift: Float) =
-            ground.lane(site.tile, (0..5).map { floatArrayOf(mix(from[0], to[0], it / 5f), mix(from[1], to[1], it / 5f)) }, cloth, half, paint, 1f, 1f, lift, isSoft = false)
+            ground.lane(site.tile, (0..8).map { floatArrayOf(mix(from[0], to[0], it / 8f), mix(from[1], to[1], it / 8f)) }, cloth, half, paint, 1f, 1f, lift, isSoft = false)
         for (side in intArrayOf(-1, 1)) {
-            band(at(side * halfWidth, -halfDepth), at(side * halfWidth, halfDepth), 0.016f, first, 0.007f)
-            band(at(side * halfWidth, halfDepth), at(side * 0.075f, halfDepth), 0.016f, first, 0.007f)
+            band(at(side * halfWidth, -halfDepth), at(side * halfWidth, halfDepth), 0.018f, first, 0.015f)
+            band(at(side * halfWidth, halfDepth), at(side * 0.075f, halfDepth), 0.018f, first, 0.015f)
         }
         // From the stairs to the gate
         val end = (0.70f - centreZ) / c
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.030f, first, 0.007f)
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.012f, second, 0.009f)
+        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.030f, first, 0.015f)
+        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.012f, second, 0.019f)
     }
 
     /** Banners at the front corners of a palace's precinct, and a high one on its roof. Not more, or they would hide it. */
@@ -325,7 +325,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     private fun homage(city: ForeignCityView, character: CityCharacter, era: Int): List<String> {
         val built = city.getCity().cityConstructions.getBuiltBuildings().map { it.name }.toSet()
         val hasSea = (0 until 6).any { side -> site.grid.neighbors[site.tile * 6 + side].let { it >= 0 && site.field.isWater(it) } }
-        return character.homage(era) { CityCharacter.isPossible(it, findRiver() != null, hasSea, site.field.isHill(site.tile)) && CityCharacter.WONDER_INSTEAD[it] !in built }
+        val hasRiver by lazy { findRiver() != null }
+        return character.homage(era) { CityCharacter.isPossible(it, hasRiver, hasSea, site.field.isHill(site.tile)) && CityCharacter.WONDER_INSTEAD[it] !in built }
     }
 
     /** Finds room for what this city is known for, then for some of what any town has */
@@ -410,7 +411,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     /** Where steps can lead down to the river, or beside the harbour to the sea: x, z and the direction of the water */
     private fun bank(): FloatArray? {
         findRiver()?.let { (fromX, fromZ, toX, toZ) ->
-            val length = hypot(toX - fromX, toZ - fromZ)
+            val length = lengthOf(toX - fromX, toZ - fromZ)
             val dx = (toX - fromX) / length
             val dz = (toZ - fromZ) / length
             return floatArrayOf(fromX - dx * 0.02f, fromZ - dz * 0.02f, atan2(dx, dz))
@@ -432,7 +433,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     private fun bridge(tints: Tints) {
         val (fromX, fromZ, toX, toZ) = findRiver() ?: return
         val model = Prefabs["touch/bridge"]!!
-        val length = hypot(toX - fromX, toZ - fromZ) + 0.20f
+        val length = lengthOf(toX - fromX, toZ - fromZ) + 0.20f
         buildings.add(model, site.x + (fromX + toX) / 2, 0.015f, site.z + (fromZ + toZ) / 2, atan2(-(toZ - fromZ), toX - fromX), tints, length / model.width, 1.15f, 1.25f)
     }
 
@@ -476,14 +477,24 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     /** People like to live at the water, and not on a slope */
     private fun costOfLiving(): (Float, Float) -> Float {
         val shore = ArrayList<FloatArray>()
-        for (k in -5..5) for (i in -5..5) if (hypot(i * 0.2f, k * 0.2f) < 1.1f && !isLand(i * 0.2f, k * 0.2f)) shore.add(floatArrayOf(i * 0.2f, k * 0.2f))
+        for (k in -5..5) for (i in -5..5) if (lengthOf(i * 0.2f, k * 0.2f) < 1.1f && !isLand(i * 0.2f, k * 0.2f)) shore.add(floatArrayOf(i * 0.2f, k * 0.2f))
         return { x, z ->
             val slope = slope(x, z)
-            if (slope > MAX_SLOPE) CityPlan.NOWHERE else 0.28f * max(0f, slope - 0.20f) + (if (shore.isEmpty()) 0f else 0.55f * shore.minOf { hypot(it[0] - x, it[1] - z) }.coerceAtMost(0.8f))
+            if (slope > MAX_SLOPE) CityPlan.NOWHERE else 0.28f * max(0f, slope - 0.20f) + (if (shore.isEmpty()) 0f else 0.55f * shore.minOf { lengthOf(it[0] - x, it[1] - z) }.coerceAtMost(0.8f))
         }
     }
 
-    private fun slope(x: Float, z: Float) = hypot(height(x + 0.06f, z) - height(x - 0.06f, z), height(x, z + 0.06f) - height(x, z - 0.06f)) / 0.12f
+    /** Asked for thousands of places while a town grows. The ground is measured once on a grid, and changes little from one point to the next. */
+    private fun slope(x: Float, z: Float): Float {
+        val i = (x / SLOPE_STEP + SLOPES / 2 + 0.5f).toInt().coerceIn(1, SLOPES - 2)
+        val k = (z / SLOPE_STEP + SLOPES / 2 + 0.5f).toInt().coerceIn(1, SLOPES - 2)
+        return lengthOf(measured(i + 1, k) - measured(i - 1, k), measured(i, k + 1) - measured(i, k - 1)) / (2 * SLOPE_STEP)
+    }
+    private val heights = FloatArray(SLOPES * SLOPES) { Float.NaN }
+    private fun measured(i: Int, k: Int): Float {
+        val known = heights[i * SLOPES + k]
+        return if (known.isNaN()) height((i - SLOPES / 2) * SLOPE_STEP, (k - SLOPES / 2) * SLOPE_STEP).also { heights[i * SLOPES + k] = it } else known
+    }
 
     /**
      *  Trodden earth around everything people use, and in the middle of older and larger places stones on top of it. It ends where the houses do,
@@ -500,14 +511,14 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         fun stones(near: Float, distance: Float) = if (!hasStones) 0f else smoothStep(0.045f, 0f, near) * (if (isWalled || era > 3) 1f else smoothStep(0.72f, 0.38f, distance))
         val reach = min(farmed, 1.24f)
         layer(turn, 24, 1.32f, Prefabs.strip("dirt"), dust, 0f, { x, z ->
-            val distance = hypot(x, z)
+            val distance = lengthOf(x, z)
             val noise = Noise3D.value((site.x + x) * 5f, (site.z + z) * 5f, 52)
             val near = if (distance > 1.05f) 1f else (if (isWalled) insideDistance(walls, x, z) else plan.awayFromPeople(x, z))
             if (stones(near + 0.03f, distance) > 0.99f) UNDER_STONES
             else max(smoothStep(0.125f, 0.015f, near + 0.05f * (noise - 0.5f)) * 0.94f, (0.40f + 0.44f * noise) * smoothStep(reach, 0.72f, distance) - 0.07f)
         })
         if (hasStones) layer(turn, PAVING_COLUMNS, 1f, Prefabs.strip(style.floor), style.floorPaint.shade(0.84f).towards(COBBLES.shade(0.84f), 0.35f), 0.002f) { x, z ->
-            val distance = hypot(x, z)
+            val distance = lengthOf(x, z)
             if (distance > 0.99f) 0f
             else stones((if (isWalled) insideDistance(walls, x, z) else plan.awayFromPeople(x, z)) + 0.05f * (Noise3D.value((site.x + x) * 9f, (site.z + z) * 9f, 51) - 0.5f), distance)
         }
@@ -524,7 +535,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         for (i in corners.indices) {
             val a = corners[i]
             val b = corners[(i + 1) % corners.size]
-            val length = hypot(b[0] - a[0], b[1] - a[1])
+            val length = lengthOf(b[0] - a[0], b[1] - a[1])
             var normalX = (b[1] - a[1]) / length
             var normalZ = -(b[0] - a[0]) / length
             if (normalX * a[0] + normalZ * a[1] < 0) {
@@ -611,7 +622,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                 u += width
                 val x = u * c + v * s - offsetX
                 val z = -u * s + v * c - offsetZ
-                val distance = hypot(u, v)
+                val distance = lengthOf(u, v)
                 val isHere = max(kotlin.math.abs(z), kotlin.math.abs(x) * HexGrid3D.HALF_ROW + kotlin.math.abs(z) / 2) < 0.90f
                 if (!isHere || distance > suburbReach(city) || !isLand(x, z) || !isFree(x, z, 0.03f)) {
                     close()
@@ -627,7 +638,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                     val houseX = x + out * s
                     val houseZ = z + out * c
                     val radius = house.depth * scale / 2
-                    if (!CityPlan.isOnTile(houseX, houseZ) || hypot(houseX, houseZ) < 0.32f || CityPlan.isMuster(houseX + offsetX, houseZ + offsetZ, radius) || !isLand(houseX, houseZ) || !isFree(houseX, houseZ, radius)) continue
+                    if (!CityPlan.isOnTile(houseX, houseZ) || lengthOf(houseX, houseZ) < 0.32f || CityPlan.isMuster(houseX + offsetX, houseZ + offsetZ, radius) || !isLand(houseX, houseZ) || !isFree(houseX, houseZ, radius)) continue
                     val walls = if (era in 4..8 && style.brick.isNotEmpty()) style.brick else style.walls
                     put(house, houseX, houseZ, (if (face > 0) turn + PI.toFloat() else turn) + site.between(-0.07f, 0.07f), Tints(walls.random(random).shade(site.between(0.9f, 1.08f)), (if (site.chance(0.72f)) mainRoof else style.roofs.random(random)).shade(site.between(0.88f, 1.06f)), tints.first, tints.second), scale * min(1f, width / (house.width * scale)), scale, scale, standIn(culture))
                     reserve(CityPlan.Box(houseX, houseZ, turn, house.width * scale / 2, house.depth * scale / 2))
@@ -647,7 +658,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val corners = plan.wallCorners()
         val halfGate = (gate.width / 2 - 0.02f) * WALL_SCALE
         fun stretch(x0: Float, z0: Float, x1: Float, z1: Float, isBreached: Boolean = false) {
-            val length = hypot(x1 - x0, z1 - z0)
+            val length = lengthOf(x1 - x0, z1 - z0)
             if (length < 0.02f) return
             val pieces = max(1, (length / 0.22f + 0.5f).toInt())
             // Outside is on the far side from the middle
@@ -668,13 +679,13 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
         }
         // The longest other sides have gates too
-        val withGate = (0 until corners.size - 1).sortedByDescending { hypot(corners[it + 1][0] - corners[it][0], corners[it + 1][1] - corners[it][1]) }.take(sideGates)
+        val withGate = (0 until corners.size - 1).sortedByDescending { lengthOf(corners[it + 1][0] - corners[it][0], corners[it + 1][1] - corners[it][1]) }.take(sideGates)
         // Where the enemy came through: long stretches on the side that is seen
-        val breached = (0 until corners.size - 1).filter { it !in withGate }.sortedByDescending { hypot(corners[it + 1][0] - corners[it][0], corners[it + 1][1] - corners[it][1]) + (corners[it][1] + corners[it + 1][1]) * 0.6f }.take(max(0, condition.damage - 1))
+        val breached = (0 until corners.size - 1).filter { it !in withGate }.sortedByDescending { lengthOf(corners[it + 1][0] - corners[it][0], corners[it + 1][1] - corners[it][1]) + (corners[it][1] + corners[it + 1][1]) * 0.6f }.take(max(0, condition.damage - 1))
         for (i in 0 until corners.size - 1) {
             val (x0, z0) = corners[i]
             val (x1, z1) = corners[i + 1]
-            val length = hypot(x1 - x0, z1 - z0)
+            val length = lengthOf(x1 - x0, z1 - z0)
             if (i !in withGate || length < halfGate * 2 + 0.20f) {
                 stretch(x0, z0, x1, z1, isBreached = i in breached)
                 continue
@@ -690,7 +701,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val ends = listOf(corners.first(), corners.last()).sortedBy { it[0] * cos(turn) - it[1] * sin(turn) }
         val left = ends[0]
         val right = ends[1]
-        val width = hypot(right[0] - left[0], right[1] - left[1])
+        val width = lengthOf(right[0] - left[0], right[1] - left[1])
         // Where the avenue crosses
         val leftSide = left[0] * cos(turn) - left[1] * sin(turn)
         val rightSide = right[0] * cos(turn) - right[1] * sin(turn)
@@ -701,7 +712,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val alongZ = (right[1] - left[1]) / width
         for (corner in corners) {
             // The gate has towers of its own
-            if (hypot(corner[0] - middleX, corner[1] - middleZ) < halfGate + 0.09f) continue
+            if (lengthOf(corner[0] - middleX, corner[1] - middleZ) < halfGate + 0.09f) continue
             buildings.add(tower, site.x + corner[0], max(site.ground(corner[0], corner[1]), 0.01f), site.z + corner[1], atan2(corner[0], corner[1]), tints, WALL_SCALE)
         }
         stretch(left[0], left[1], middleX - alongX * halfGate, middleZ - alongZ * halfGate)
@@ -721,7 +732,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     private fun trees(plan: CityPlan, style: Style) {
         site.scatter(70, 0.10f, 0.97f) { localX, localZ ->
             val edge = plan.reach(atan2(localZ, localX))
-            val distance = hypot(localX, localZ)
+            val distance = lengthOf(localX, localZ)
             if (distance > edge - 0.05f && distance < edge + 0.11f) return@scatter
             if (CityPlan.isMuster(localX, localZ, 0.05f) || !plan.isOpen(localX, localZ, 0.035f)) return@scatter
             // The gate stays in view
@@ -763,7 +774,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         var orchards = 0
         var sheds = 0
         site.scatter(150, 0.08f, 0.98f) { x, z ->
-            val distance = hypot(x + offsetX, z + offsetZ)
+            val distance = lengthOf(x + offsetX, z + offsetZ)
             // Fewer the further out
             if (distance > reach || random.nextFloat() < smoothStep(1.0f, reach + 0.1f, distance) * 0.85f || slope(x, z) > 0.6f) return@scatter
             // Large ones first, small ones in what is left
@@ -880,6 +891,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private const val PAVING_COLUMNS = 32
         /** Nobody builds where it is steeper */
         private const val MAX_SLOPE = 1.4f
+        private const val SLOPES = 45
+        private const val SLOPE_STEP = 0.06f
 
         /** How far from its middle a city's people till the land */
         fun farmedReach(population: Int) = 1.02f + 0.48f * min(1f, population / 12f)
@@ -907,7 +920,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         fun suburbCount(city: ForeignCityView) = kotlin.math.ceil(sprawl(city) * 6).toInt()
         private fun suburbReach(city: ForeignCityView) = 1.26f + 0.14f * sprawl(city)
         /** Whether a place, relative to a city, is among its suburbs */
-        fun isSuburban(city: ForeignCityView, x: Float, z: Float) = hypot(x, z) < suburbReach(city)
+        fun isSuburban(city: ForeignCityView, x: Float, z: Float) = lengthOf(x, z) < suburbReach(city)
 
         /** More than a Palace has */
         fun hasWalls(city: ForeignCityView) = city.getCity().cityConstructions.getBuiltBuildings().any { it.cityStrength > 3 }

@@ -96,6 +96,9 @@ class CityLifeTest {
         assertTrue(event.isWonder && event.hasGrown)
         assertTrue(news(owner).isEmpty())
 
+        city.cityConstructions.addBuilding("National Epic")
+        assertTrue("Wonders of the nation are celebrated like those of the world", news(owner).single().isWonder)
+
         city.population.setPopulation(7)
         assertTrue("Not one's own", news(other).isEmpty())
     }

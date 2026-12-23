@@ -397,11 +397,18 @@ internal class Map3DScene private constructor(
     private fun makeRoom() {
         var total = chunks.sumOf { it.bytes }
         while (total > MESH_BUDGET_BYTES) {
-            val oldest = chunks.filter { it.bytes > 0L && it.lastVisible < frame }.minByOrNull { it.lastVisible } ?: return
+            val oldest = chunks.filter { it.bytes > 0L && it.lastVisible < frame }.minByOrNull { it.lastVisible } ?: break
             total -= oldest.bytes
             oldest.free()
         }
+        // All that is left is in view: a large map from high above. From there nobody sees details.
+        if (total > MESH_BUDGET_BYTES && isSeenFromAfar) for (chunk in chunks) chunk.scenery?.let {
+            it.giveUpDetails()
+            chunk.bytes = (chunk.ground?.bytes ?: 0L) + it.bytes
+        }
     }
+
+    private var isSeenFromAfar = false
 
     /** Memory taken by all chunks on the GPU. libGDX keeps a copy of it outside of the GPU. */
     val meshBytes get() = chunks.sumOf { it.bytes }
@@ -592,11 +599,13 @@ internal class Map3DScene private constructor(
             buildings.set("u_atlas", 5)
             // Columns and battlements smaller than a pixel would only flicker
             val isFar = isFar(camera, viewHeight)
+            isSeenFromAfar = isFar
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                (if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
+                if (scenery.areDetailsGone && !isFar) chunk.isSceneryStale = true
+                (if (isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
             updateMovers(camera, time, isCoarse, isFar || isEconomical())
             movers.mesh?.let {
@@ -747,7 +756,7 @@ internal class Map3DScene private constructor(
             val scenery = chunk.scenery ?: return@forEachVisible
             scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
             if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
-            (if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
+            (if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
     }

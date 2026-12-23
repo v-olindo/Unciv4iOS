@@ -24,6 +24,25 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         vertices[floatCount++] = value
     }
 
+    /** Room for so many floats at once, to be filled in by the caller. @return the array to write into, from [reservedAt] on */
+    fun reserve(floats: Int): FloatArray {
+        if (floatCount + floats > vertices.size) vertices = vertices.copyOf(max(vertices.size * 2, floatCount + floats))
+        reservedAt = floatCount
+        floatCount += floats
+        return vertices
+    }
+    var reservedAt = 0
+        private set
+
+    /** The triangles of a model whose first vertex is number [first] here */
+    fun indicesOf(model: ShortArray, first: Int) {
+        if (indexCount + model.size > indices.size) indices = indices.copyOf(max(indices.size * 2, indexCount + model.size))
+        val target = indices
+        val at = indexCount
+        for (i in model.indices) target[at + i] = (first + (model[i].toInt() and 0xFFFF)).toShort()
+        indexCount += model.size
+    }
+
     fun index(vertex: Int) {
         if (indexCount == indices.size) indices = indices.copyOf(indices.size * 2)
         indices[indexCount++] = vertex.toShort()

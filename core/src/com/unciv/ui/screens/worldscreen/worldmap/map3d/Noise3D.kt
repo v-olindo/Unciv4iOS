@@ -58,3 +58,6 @@ internal fun smoothStep(from: Float, to: Float, value: Float): Float {
 }
 
 internal fun mix(a: Float, b: Float, t: Float) = a + (b - a) * t
+
+/** Length of a way. The exact one of the standard library takes many times as long, and towns are planned with thousands of them. */
+internal fun lengthOf(x: Float, z: Float) = kotlin.math.sqrt(x * x + z * z)
