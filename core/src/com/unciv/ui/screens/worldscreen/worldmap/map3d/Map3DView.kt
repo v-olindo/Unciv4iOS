@@ -754,9 +754,12 @@ internal class Map3DView(
         hits.add(Hit(outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null))
     }
 
+    /** Not behind a window, unless it is the card for which the camera goes there */
+    private fun isNewsDue() = scene.news.isNotEmpty() && (worldScreen.activePopup == null || closeUp != null)
+
     /** Shows what the player's cities have achieved, once it stands on the map. What happens out of sight is not made up for later. */
     private fun celebrate() {
-        if (scene.news.isEmpty() || !isBuilt) return
+        if (!isNewsDue() || !isBuilt) return
         for (event in scene.news.toList()) {
             val x = grid.wrapNear(grid.x[event.cityTile], camera.targetX)
             val z = grid.z[event.cityTile]
@@ -848,7 +851,7 @@ internal class Map3DView(
         batch.end()
         val isUnfinished = drawScene(batch, isAnimating)
         // Then there is smoke from more chimneys
-        val isNew = !isBuilt || isUnfinished || scene.isViewNew || scene.news.isNotEmpty()
+        val isNew = !isBuilt || isUnfinished || scene.isViewNew || isNewsDue()
         if (isNew) areSpritesStale = true
         isBuilt = !isUnfinished
 
@@ -1350,7 +1353,11 @@ internal class Map3DView(
         scene.forEachCityInView { life, offsetX ->
             if (life.isEmpty || !scene.isInView(life.tile)) return@forEachCityInView
             if (!isEconomical) isSmokeInSight = true
-            life.draw(scene.sprites, scene.softSpot, scene.puff, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness)
+            life.drawSmoke(scene.sprites, scene.puff, offsetX, if (isEconomical) 0f else time, nearness)
+        }
+        scene.forEachCityInView { life, offsetX ->
+            if (!life.isEmpty && scene.isInView(life.tile))
+                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness)
         }
     }
 

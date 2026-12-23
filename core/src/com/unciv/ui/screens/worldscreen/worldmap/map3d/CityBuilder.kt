@@ -594,12 +594,14 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         // The longest other sides have gates too
         val withGate = (0 until corners.size - 1).sortedByDescending { hypot(corners[it + 1][0] - corners[it][0], corners[it + 1][1] - corners[it][1]) }.take(sideGates)
+        // Where the enemy came through: long stretches on the side that is seen
+        val breached = (0 until corners.size - 1).filter { it !in withGate }.sortedByDescending { hypot(corners[it + 1][0] - corners[it][0], corners[it + 1][1] - corners[it][1]) + (corners[it][1] + corners[it + 1][1]) * 0.6f }.take(max(0, condition.damage - 1))
         for (i in 0 until corners.size - 1) {
             val (x0, z0) = corners[i]
             val (x1, z1) = corners[i + 1]
             val length = hypot(x1 - x0, z1 - z0)
             if (i !in withGate || length < halfGate * 2 + 0.20f) {
-                stretch(x0, z0, x1, z1)
+                stretch(x0, z0, x1, z1, isBreached = i in breached)
                 continue
             }
             val share = halfGate / length
@@ -627,10 +629,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             if (hypot(corner[0] - middleX, corner[1] - middleZ) < halfGate + 0.09f) continue
             buildings.add(tower, site.x + corner[0], max(site.ground(corner[0], corner[1]), 0.01f), site.z + corner[1], atan2(corner[0], corner[1]), tints, WALL_SCALE)
         }
-        // Where the enemy came through, on the side that is seen
-        val isRightLonger = share < 0.5f
-        stretch(left[0], left[1], middleX - alongX * halfGate, middleZ - alongZ * halfGate, isBreached = condition.damage == 3 || condition.damage == 2 && !isRightLonger)
-        stretch(middleX + alongX * halfGate, middleZ + alongZ * halfGate, right[0], right[1], isBreached = condition.damage == 3 || condition.damage == 2 && isRightLonger)
+        stretch(left[0], left[1], middleX - alongX * halfGate, middleZ - alongZ * halfGate)
+        stretch(middleX + alongX * halfGate, middleZ + alongZ * halfGate, right[0], right[1])
         for (side in intArrayOf(-1, 1)) details?.banner(middleX + alongX * halfGate * 0.86f * side, middleZ + alongZ * halfGate * 0.86f * side, onTopOf = gate.height * WALL_SCALE * 0.86f, scale = 0.72f)
         buildings.add(gate, site.x + middleX, max(site.ground(middleX, middleZ), 0.01f), site.z + middleZ, atan2(alongZ, alongX).let { -it }, tints, WALL_SCALE)
     }

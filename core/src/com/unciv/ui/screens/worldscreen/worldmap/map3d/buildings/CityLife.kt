@@ -21,6 +21,13 @@ data class CityCondition(
     val damage: Int = 0, val work: String? = null, val progress: Int = 0,
     val isResisting: Boolean = false, val isPuppet: Boolean = false, val isRazed: Boolean = false, val isFestive: Boolean = false
 ) {
+    /** The generated one needs Boolean.hashCode(boolean), which RoboVM does not have */
+    override fun hashCode(): Int {
+        var flags = 0
+        for (flag in booleanArrayOf(isResisting, isPuppet, isRazed, isFestive)) flags = flags * 2 + (if (flag) 1 else 0)
+        return ((damage * 31 + (work?.hashCode() ?: 0)) * 31 + progress) * 31 + flags
+    }
+
     companion object {
         /** Each is another look of the building, and the map is built anew around it. So there are few. */
         const val STAGES = 4
@@ -71,9 +78,14 @@ internal class CityLife(val tile: Int) {
      *  @param offsetX To the copy of a wrapping world that is in view
      *  @param nearness 0 where chimneys are too small to be seen, 1 from close by
      */
-    fun draw(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float) {
+    fun drawSmoke(sprites: BillboardBatch, puff: TextureRegion, offsetX: Float, time: Float, nearness: Float) {
         if (nearness > 0f) for ((i, chimney) in chimneys.withIndex()) smoke(sprites, puff, chimney, offsetX, time, i, nearness)
-        for ((i, fire) in fires.withIndex()) burn(sprites, dot, puff, fire[0] + offsetX, fire[1], fire[2], time, i)
+        for ((i, fire) in fires.withIndex()) burn(sprites, puff, fire[0] + offsetX, fire[1], fire[2], time, i)
+    }
+
+    /** What has another texture than the smoke. To be called for all cities after the smoke of all, or each would take draw calls of its own. */
+    fun drawGlow(sprites: BillboardBatch, dot: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float) {
+        for (fire in fires) sprites.add(dot, fire[0] + offsetX, fire[1] + 0.02f, fire[2], 0.30f, 0.24f, 0f, 0f, 0.26f, color.set(1f, 0.52f, 0.14f, 0.42f))
         if (isFestive) confetti(sprites, dot, centreX + offsetX, y, centreZ, time, nearness)
     }
 
@@ -100,12 +112,11 @@ internal class CityLife(val tile: Int) {
         }
     }
 
-    private fun burn(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, seed: Int) {
+    private fun burn(sprites: BillboardBatch, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, seed: Int) {
         for (i in 0..1) {
             val flicker = 0.72f + 0.28f * MathUtils.sin(time * 10f + i * 2.4f + seed * 1.7f)
             sprites.add(puff, x + 0.012f * i, y + 0.028f, z, 0.10f * flicker, 0.14f * flicker, 0f, 0.02f, 0.25f, color.set(1f, 0.56f + 0.30f * i, 0.16f, 0.95f))
         }
-        sprites.add(dot, x, y + 0.02f, z, 0.30f, 0.24f, 0f, 0f, 0.26f, color.set(1f, 0.52f, 0.14f, 0.42f))
         for (i in 0 until 4) {
             val age = (time * 0.21f + i * 0.25f + seed * 0.3f) % 1f
             val wide = 0.09f + 0.24f * age
