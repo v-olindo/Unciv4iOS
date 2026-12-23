@@ -19,7 +19,7 @@ def boots(f, color, high=0.52, cuff=None, loose=0.012):
     """Gaiters or boots up to below, or over, the knee. [cuff]: colour of a turned-down top"""
     made = _material(color) or (2 if max(color) < 0.7 else 0)
     for side, s in (('R', -1), ('L', 1)):
-        by = lambda p, s=s: loose + 0.004 * np.exp(-((p[:, 1] - 0.13) / 0.05) ** 2) * np.sin(p[:, 1] * 160 + 3 * np.sin(p[:, 0] * 60)) + 0.012 * np.clip((p[:, 1] - high + 0.10) / 0.10, 0, 1) ** 2
+        by = lambda p, s=s: loose + 0.007 * np.exp(-((p[:, 1] - 0.13) / 0.05) ** 2) * np.sin(p[:, 1] * 160 + 3 * np.sin(p[:, 0] * 60)) + 0.012 * np.clip((p[:, 1] - high + 0.10) / 0.10, 0, 1) ** 2
         f.sculpt(mesh(cut(grow(_leg_volume(s), by), low=0.070, high=high), (min(s * 0.01, s * 0.22), 0.05, -0.12), (max(s * 0.01, s * 0.22), high + 0.03, 0.12), 300, 0.0085, ('boot', side, high, loose)), _dyed(color, hem=0.07), bones=_leg(side), material=made)
         if cuff: f.put('shin' + side if high < 0.5 else 'leg' + side, _lathe([(high - 0.075, 0.078, 0.082, 0.004), (high - 0.070, 0.086, 0.090, 0.004), (high + 0.012, 0.098, 0.102, 0.006), (high + 0.016, 0.088, 0.092, 0.006)], 16, (s * 0.110, 0)), cuff)
         elif made == 0:
@@ -29,16 +29,16 @@ def boots(f, color, high=0.52, cuff=None, loose=0.012):
 def long_coat(f, color=kit.WHITE, team=NATION1, facing=kit.WHITE, facing_team=NATION2, length=0.44, crossbelts=(0.94, 0.92, 0.86), breeches=(0.90, 0.87, 0.78), gaiters=(0.16, 0.14, 0.15)):
     """Woollen coat: turned-back lapels with buttons, standing collar, deep cuffs, skirts open in front and hooked back"""
     cloth, trim = scale(color, 0.92), scale(facing, 0.92)
-    trousers(f, breeches, 0.42)
+    import real_cloth
+    real_cloth.trousers(f, breeches, 0.46, over=0.53)
     boots(f, gaiters, loose=0.016)
     f.dressed = f.armoured = True
-    volume = melt(0.05, _TORSO, *both(lambda s: ell((s * 0.180, 1.405, 0), 0.052, 0.050, 0.062)))
-    fold = lambda p: 0.024 + 0.0035 * np.sin(p[:, 1] * 34 + 4 * np.sin(p[:, 0] * 16)) + 0.003 * waves(p, 1.0)
-    shell = cut(grow(volume, fold), low=0.99, high=lambda p: 1.500 - 0.030 * np.exp(-((p[:, 0] / 0.05) ** 2)) * (p[:, 2] > 0))
-    f.sculpt(mesh(shell, (-0.30, 0.97, -0.20), (0.30, 1.53, 0.19), 760, 0.009, 'coat'), _dyed(cloth, relief=lambda p: fold(p) - 0.024), team, _trunk, _material(color))
+    shell = real_cloth.SMOOTH
+    real_cloth.coat(f, cloth, team, _material(color), 'coat', 0.030)
+    real_cloth.soles(f)
     if not getattr(f, 'has_sleeves', False):
         for side, s in (('R', -1), ('L', 1)):
-            _long_sleeves_one(f, cloth, team, side, s, 0.068)
+            if side == 'R': real_cloth.sleeves(f, cloth, team, _material(color), 0.068)
             f.sculpt(mesh(_cuff(s), (min(s * 0.17, s * 0.33), 0.92, -0.09), (max(s * 0.17, s * 0.33), 1.06, 0.10), 150, 0.0075, ('coat cuff', side)), _dyed(trim), facing_team, 'fore' + side)
             for i in range(3): f.put('fore' + side, ball((s * 0.312, 0.965 + 0.022 * i, 0.006), 0.005, 0.006, 0.006, 5, 3), BRASS)
     f.put('torso', _lathe([(1.478, 0.082, 0.080, -0.012), (1.480, 0.088, 0.086, -0.012), (1.520, 0.079, 0.077, -0.006), (1.522, 0.072, 0.070, -0.006)], 20), trim, facing_team)

@@ -10,7 +10,7 @@ import vehicles
 from figure import NATION1, NATION2, PLAIN, WHOLE, Figure
 from geometry import loft
 from modern import _warship
-from rigs import AUTOMATIC, ship
+from rigs import ROBOT, ship
 from ships import SEA_GREY
 
 
@@ -19,7 +19,7 @@ def giant_death_robot():
     if geometry.LEVEL and rigs.REALISTIC:
         import real_steel
         return real_steel.giant_death_robot()
-    f = Figure(AUTOMATIC, 1.75)
+    f = Figure(ROBOT, 1.75)
     steel, dark, light = (0.52, 0.55, 0.60), (0.22, 0.23, 0.27), (0.68, 0.71, 0.75)
     f.put('hips', kit.box((0, 0.93, 0), 0.30, 0.16, 0.22), dark)
     f.put('hips', kit.box((0, 0.90, 0.115), 0.13, 0.18, 0.04), kit.WHITE, NATION1)
@@ -61,6 +61,9 @@ def giant_death_robot():
 
 def missile_cruiser():
     """Aegis pattern: high, slab-sided superstructure with flat radar panels, vertical launch cells, helicopter deck"""
+    if geometry.LEVEL:
+        import real_navy
+        return real_navy.real('burke')
     f = _warship(1.12)
     st = [(-1.22, 0.13, 0.02, 0.25), (-0.94, 0.19, -0.06, 0.25), (-0.40, 0.215, -0.11, 0.26), (0.36, 0.205, -0.11, 0.29), (0.86, 0.115, -0.07, 0.34), (1.24, 0.012, 0.06, 0.42)]
     ships.steel_hull(f, st, (0.62, 0.66, 0.70), (0.38, 0.41, 0.43))
@@ -100,6 +103,9 @@ def missile_cruiser():
 
 def nuclear_submarine():
     """Teardrop hull almost awash, tall sail with planes, a row of missile hatches"""
+    if geometry.LEVEL:
+        import real_navy
+        return real_navy.real('ohio')
     f = Figure(ship(rowlock=(0.2, 0.1), crew_at=(0, 0.52, 0.36), crew_size=0.15, sail_at=(0, 0.3, 0), guns=[(0.30, 0.55)]), 1.10)
     f.broadside = f.painted = True
     black = (0.20, 0.22, 0.25)

@@ -39,6 +39,8 @@ How level 3 works:
 
 - `sculpt.py`: volumes that melt into each other (distance fields), turned into meshes and thinned by Blender. `sculpt.KEEP` lowers the budget for tiny people.
 - `outfits.py`: what the people of a group do not have in common. `pack.py`: the mesh coder.
+- `real_tanks.py`, `real_navy.py`, `real_air.py`, `real_guns.py`: machines of the realistic style, each with a simple version of its own for afar where thinning would tear it
+- `drill.py`: how riflemen and gun crews hold and serve their weapons; `real_cloth.py`: creased uniforms, boots, faces that differ
 - `real.py`, `real_dress.py`, `real_medieval.py`, `real_powder.py` (coats, muskets), `real_modern.py` (uniforms, helmets, rifles), `real_ships.py`: sculpted versions of functions in `kit.py`, `armour.py`, `props.py`, `mounts.py` and `ships.py`, under the same names.
   `real.install()` puts them in place before `units.py` is imported. A piece without a sculpted version is drawn as in level 2, on the true proportions, so units can be converted piece by piece.
 - Belts, wraps, cloaks, straps and loads are drawn last (`Figure.later`), because they lie on whatever else is worn: `real.outside(f)` tells how far out that is.

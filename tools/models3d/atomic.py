@@ -1,6 +1,7 @@
 """Units of the Atomic era. See units.py."""
 import guns
 import kit
+import modern
 import planes
 import vehicles
 from figure import NATION1, NATION2, PLAIN, SQUAD, Figure
@@ -39,7 +40,7 @@ def paratrooper(key):
     return f, SQUAD
 
 
-def anti_tank_gun(): return _crewed(field_gun((0, 0.74, 1.60), 0.16, jump=3), guns.anti_tank_gun, SECOND_WAR[''], 0.98)
+def anti_tank_gun(): return _crewed(field_gun((0, 0.50, 1.66), 0.16, jump=2, hands=((-0.16, 0.50, 0.06), (-0.08, 0.53, -0.03)), at=(0.30, -0.38), kneel=True, axle=(0.215, 0.44)), modern._real('anti_tank', guns.anti_tank_gun), SECOND_WAR[''], 0.98)
 
 
 UNITS = {

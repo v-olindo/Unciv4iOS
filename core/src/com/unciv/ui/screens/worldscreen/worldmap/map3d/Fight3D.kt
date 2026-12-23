@@ -38,9 +38,15 @@ class Fight3D(
         val isExpended: Boolean = false
     )
 
-    /** `null` until the game has settled the fight */
     /** Size of the people, which are smaller in a close view */
     var unitScale = 1f
+    /** Stands before a city that is attacked. It suffers nothing in the game, but would not look on. */
+    var garrison: Figure? = null
+    /** Where the garrison meets those who storm the city, from the middle of it. `null` if it stays at its post. */
+    private var sally: Vector2? = null
+    /** How near to the middle of a city its attackers get */
+    private var cityFront = 0f
+    /** `null` until the game has settled the fight */
     var outcome: Outcome? = null
         private set
     /** Seconds since the attacker started from where it attacks. Negative while it is still on its way there. */
@@ -73,7 +79,24 @@ class Fight3D(
     var isDefenderHit = false
     var isAttackerHit = false
 
-    fun isFighting(unitId: Int) = attacker?.unit?.id == unitId || defender?.unit?.id == unitId
+    fun isFighting(unitId: Int) = attacker?.unit?.id == unitId || defender?.unit?.id == unitId || garrison?.unit?.id == unitId
+
+    /** Everyone who takes part */
+    val fighters get() = listOfNotNull(attacker, defender, garrison)
+
+    /**
+     *  Call before [begin] if a city is attacked by those who come close, with its [garrison] set.
+     *  @param edge Of the town, from its middle
+     *  @param canMeet Whether people can stand at a place, given from the middle of the city
+     */
+    fun defendCity(edge: Float, attackerX: Float, attackerZ: Float, canMeet: (x: Float, z: Float) -> Boolean) {
+        cityFront = edge
+        if (garrison?.unit?.getBaseUnit()?.isRanged() != false) return
+        val place = Vector2(attackerX, attackerZ).nor()
+        if (!canMeet(place.x * MEETING_PLACE, place.y * MEETING_PLACE)) return
+        sally = place.scl(MEETING_PLACE)
+        cityFront = MEETING_PLACE + CITY_CONTACT
+    }
 
     /**
      *  @param wayX,wayZ Path of the attacker to [attackFrom], in the same copy of the world as the target
@@ -115,6 +138,7 @@ class Fight3D(
         }
         if (isAirRaid && !outcome.attackerDies && !outcome.isExpended) end = 2 * flight + TURN_SECONDS
         if (outcome.defenderDies && defender != null) end = max(end, impact + DEATH_DELAY + DEATH_SECONDS)
+        if (outcome.advances && garrison != null) end = max(end, impact + DEATH_DELAY + DEATH_SECONDS)
         if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + DEATH_SECONDS)
     }
 
@@ -138,6 +162,7 @@ class Fight3D(
         val heading = MathUtils.atan2(towards.x, towards.y) * MathUtils.radiansToDegrees
         attacker?.let { placeAttacker(it, outcome, heading) }
         defender?.let { placeDefender(it, outcome, heading) }
+        garrison?.let { placeGarrison(it, outcome, heading) }
     }
 
     private fun placeAttacker(figure: Figure, outcome: Outcome, heading: Float) {
@@ -156,7 +181,7 @@ class Fight3D(
         // How far from its own tile towards the other's
         var reach = 0f
         if (!outcome.isRanged) {
-            val contact = distance - if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
+            val contact = distance - if (cityFront > 0f) cityFront else if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
             reach = contact * smoothStep(0f, CHARGE_SECONDS, time)
             if (time < CHARGE_SECONDS) figure.clip = "walk"
             if (!outcome.attackerDies) {
@@ -208,7 +233,35 @@ class Fight3D(
         if (hasDefenderBeenHit && outcome.damageToDefender > 0) figure.react(time - impact, outcome.defenderDies, towards.x, towards.y)
     }
 
+    /** Runs to the side of the town that is attacked, strikes back and returns. Archers do so from where they are. */
+    private fun placeGarrison(figure: Figure, outcome: Outcome, heading: Float) {
+        figure.stand()
+        val sally = sally
+        val isCaptured = outcome.advances
+        val out = if (sally == null) 0f else smoothStep(0f, CHARGE_SECONDS, time)
+        val back = if (sally == null || isCaptured) 0f else smoothStep(returnStart, returnStart + RETURN_SECONDS, time)
+        val share = out * (1f - back)
+        figure.x = targetX + mix(figure.offsetX, sally?.x ?: 0f, share)
+        figure.z = targetZ + mix(figure.offsetZ, sally?.y ?: 0f, share)
+        if (time < 0f) return
+        if (back < 1f) figure.heading = heading + 180f
+        if (sally != null) {
+            val wayBack = MathUtils.atan2(figure.offsetX - sally.x, figure.offsetZ - sally.y) * MathUtils.radiansToDegrees
+            if (out < 1f) figure.heading = wayBack + 180f else if (back > 0f && back < 1f) figure.heading = wayBack
+            if (out < 1f || back > 0f && back < 1f) figure.clip = "walk"
+        }
+        val strike = (if (answerImpact < Float.MAX_VALUE) answerImpact else impact + 0.12f) - STRIKE_AT
+        if (time >= strike && time < strike + STRIKE_SECONDS && back == 0f) {
+            figure.clip = "attack"
+            figure.clipTime = time - strike
+        }
+        if (hasDefenderBeenHit) figure.react(time - impact, isCaptured, towards.x, towards.y)
+    }
+
     companion object {
+        /** From the middle of a city to where its garrison meets the attackers, and from there to them */
+        private const val MEETING_PLACE = 0.86f
+        private const val CITY_CONTACT = 0.58f
         /** When a blow lands in the models' `attack` clips, and how long these are */
         const val STRIKE_AT = 0.42f
         const val LOOSE_AT = 0.5f
