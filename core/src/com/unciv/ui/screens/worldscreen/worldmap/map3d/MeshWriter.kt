@@ -5,8 +5,9 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
+import kotlin.math.max
 
-/** Growable vertex and index arrays that turn into a static [Mesh] */
+/** Growable vertex and index arrays that turn into a [Mesh]: once, or again and again */
 internal class MeshWriter(private val floatsPerVertex: Int) {
     private var vertices = FloatArray(1024 * floatsPerVertex)
     private var indices = ShortArray(4096)
@@ -29,9 +30,31 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     }
 
     fun triangle(a: Int, b: Int, c: Int) {
+        nearTriangle(a, b, c)
+        farTriangle(a, b, c)
+    }
+
+    /** Only to be seen from nearby */
+    fun nearTriangle(a: Int, b: Int, c: Int) {
         index(a)
         index(b)
         index(c)
+    }
+
+    /** Which vertices to use from afar, if that is another selection */
+    private var farIndices = ShortArray(0)
+    var farIndexCount = 0
+        private set
+    /** Set to have [toMesh] add a second list of triangles after the first */
+    var hasFarView = false
+
+    /** Only to be seen from afar */
+    fun farTriangle(a: Int, b: Int, c: Int) {
+        if (!hasFarView) return
+        if (farIndexCount + 3 > farIndices.size) farIndices = farIndices.copyOf(max(1024, farIndices.size * 2))
+        farIndices[farIndexCount++] = a.toShort()
+        farIndices[farIndexCount++] = b.toShort()
+        farIndices[farIndexCount++] = c.toShort()
     }
 
     /** Changes the colour of vertices that begin with a position, by a factor for each */
@@ -47,7 +70,40 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
 
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
         if (indexCount == 0) return null
-        val mesh = Mesh(true, vertexCount, indexCount, *attributes)
+        val mesh = Mesh(true, vertexCount, indexCount + farIndexCount, *attributes)
+        mesh.setVertices(vertices, 0, floatCount)
+        if (farIndexCount > 0) {
+            val all = indices.copyOf(indexCount + farIndexCount)
+            farIndices.copyInto(all, indexCount, 0, farIndexCount)
+            mesh.setIndices(all)
+        } else mesh.setIndices(indices, 0, indexCount)
+        return mesh
+    }
+
+    /** A number that changes with every detail */
+    fun fingerprint(): Int {
+        var hash = indexCount
+        for (i in 0 until floatCount) hash = hash * 31 + vertices[i].toRawBits()
+        return hash
+    }
+
+    /** Starts anew, keeping the arrays */
+    fun clear() {
+        floatCount = 0
+        indexCount = 0
+        farIndexCount = 0
+    }
+
+    /**
+     *  For what changes in nearly every frame: puts the content into [old] if there is room, so that nothing has to be made anew.
+     *  @return the mesh to use from now on. If it is another one, [old] has been disposed.
+     */
+    fun refill(old: Mesh?, attributes: () -> Array<VertexAttribute>): Mesh {
+        val mesh = if (old != null && old.maxVertices >= vertexCount && old.maxIndices >= indexCount) old
+            else {
+                old?.dispose()
+                Mesh(false, max(64, vertexCount * 3 / 2).coerceAtMost(MAX_VERTICES), max(128, indexCount * 3 / 2), *attributes())
+            }
         mesh.setVertices(vertices, 0, floatCount)
         mesh.setIndices(indices, 0, indexCount)
         return mesh

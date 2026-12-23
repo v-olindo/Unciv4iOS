@@ -1,5 +1,6 @@
 package com.unciv.ui.popups.options
 
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.graphics.Color
 import com.unciv.ui.components.extensions.center
 import com.unciv.ui.components.extensions.getCloseButton
@@ -51,16 +52,16 @@ class OptionsPopup(
         val tabMaxHeight: Float
         screen.run {
             rightWidgetMinWidth = if (stage.width < 600f) 200f else 240f
-            tabMaxWidth = if (isPortrait()) stage.width - 10f else 0.8f * stage.width
-            // Phones have no width to spare - this matches what onVisibleAreaChanged does on iOS
-            tabMinWidth = if (Display.isPhoneSized()) tabMaxWidth else 0.6f * stage.width
+            tabMaxWidth = pageWidth(stage)
+            // Narrow screens have no width to spare - this matches what onVisibleAreaChanged does on iOS
+            tabMinWidth = if (Display.isPhoneSized() || isNarrow(stage)) tabMaxWidth else 0.6f * stage.width
             tabMaxHeight = 0.8f * stage.height
         }
         // Since all pages now initialize their content late, on activation, we can't measure their preferred size anymore -> use tabMaxHeight for tabMinHeight
         // That's not really bad, the tabs are long enough so some will always need scrolling even on the largest UI size setting.
         tabs = TabbedPager(
             tabMinWidth, tabMaxWidth, tabMaxHeight, tabMaxHeight,
-            headerFontSize = 21, backgroundColor = Color.CLEAR, capacity = 8
+            headerFontSize = 21, backgroundColor = Color.CLEAR, capacity = 8, scrollHint = true
         )
         add(tabs).pad(0f).grow().row()
 
@@ -76,10 +77,22 @@ class OptionsPopup(
         center(screen.stage)
     }
 
+    /** An iPad is as short of width as a phone in portrait, with the "Small" UI size */
+    private fun isNarrow(stage: Stage) = stage.width < 900f
+
+    private fun pageWidth(stage: Stage) = when {
+        isNarrow(stage) -> stage.width - 20f
+        stage.height > stage.width -> stage.width - 10f
+        else -> 0.8f * stage.width
+    }
+
+    /** Width a row of a page can take before its text has to wrap */
+    override val maxRowWidth get() = tabs.width.coerceAtMost(pageWidth(stageToShowOn)) - 40f
+
     override fun onVisibleAreaChanged(visibleArea: com.badlogic.gdx.math.Rectangle) {
         if (com.badlogic.gdx.Gdx.app.type == com.badlogic.gdx.Application.ApplicationType.iOS) {
             tabs.resizePageArea(
-                if (stageToShowOn.height > stageToShowOn.width) stageToShowOn.width - 10f else stageToShowOn.width * 0.8f,
+                pageWidth(stageToShowOn),
                 visibleArea.height * 0.8f
             )
         }

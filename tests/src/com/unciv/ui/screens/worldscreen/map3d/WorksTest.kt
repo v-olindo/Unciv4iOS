@@ -1,0 +1,130 @@
+package com.unciv.ui.screens.worldscreen.map3d
+
+import com.unciv.Constants
+import com.unciv.logic.map.MapShape
+import com.unciv.logic.map.MapSize
+import com.unciv.logic.map.TileMap
+import com.unciv.models.metadata.BaseRuleset
+import com.unciv.testing.GdxTestRunner
+import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WorkModels
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WorksProbe
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+import kotlin.math.abs
+
+/** Improvements of the land on the 3D map */
+@RunWith(GdxTestRunner::class)
+class WorksTest {
+    private val ruleset = TestGame().ruleset
+    private val cultures = listOf("EastAsia", "SouthAsia", "Oceania", "Steppe", "NearEast", "Mediterranean", "NorthEurope", "EastEurope", "Egypt", "SubSaharan", "America", "NorthAmerica", "Mesoamerica", "Andes")
+    private val improvements = listOf(BaseRuleset.Civ_V_GnK, BaseRuleset.Civ_V_Vanilla).flatMap { TestGame(baseRuleset = it).ruleset.tileImprovements.values }
+        .filter { it.turnsToBuild > 0 || it.isGreatImprovement() }.map { it.name }.distinct()
+        .filter { it !in setOf("Road", "Railroad", Constants.repair, Constants.cancelImprovementOrder) && !it.startsWith(Constants.remove) }
+
+    init {
+        assertTrue("Nothing to test: $improvements", improvements.size > 15)
+    }
+
+    private fun map(isWrapping: Boolean = false, terrain: String = Constants.grassland): HexGrid3D {
+        val tileMap = TileMap(16, 12, ruleset, isWrapping)
+        tileMap.mapParameters.apply {
+            shape = MapShape.rectangular
+            mapSize = MapSize(16, 12)
+            worldWrap = isWrapping
+        }
+        for (tile in tileMap.values) tile.baseTerrain = terrain
+        tileMap.setTransients(ruleset)
+        return HexGrid3D(tileMap)
+    }
+
+    private fun inner(grid: HexGrid3D) = (0 until grid.size).first { abs(grid.x[it]) < 1f && abs(grid.z[it]) < 1f }
+
+    @Test
+    fun `a model is looked up by culture and era, then era, then without either`() {
+        val models = WorkModels(setOf("works/barn", "works/barn@3", "works/barn@6", "works/Egypt/barn", "works/America/barn@2", "works/well")::contains)
+        assertEquals("works/barn", models.find("barn", "Andes", 2))
+        assertEquals("works/barn@3", models.find("barn", "Andes", 5))
+        assertEquals("Not yet invented", "works/barn", models.find("barn", "America", 1))
+        assertEquals("works/America/barn@2", models.find("barn", "America", 3))
+        assertEquals("Its own, though everybody has something newer", "works/Egypt/barn", models.find("barn", "Egypt", 4))
+        assertEquals("Machines are the same everywhere", "works/barn@6", models.find("barn", "Egypt", 7))
+        assertEquals("works/well", models.find("well", "a culture from a mod", 9))
+        assertNull(models.find("moon base", "Egypt", 7))
+    }
+
+    @Test
+    fun `plots cover the land without gaps, and each belongs to one tile`() {
+        for (isWrapping in listOf(false, true)) {
+            val grid = map(isWrapping)
+            val country = Countryside(grid)
+            val seen = HashSet<Pair<Int, Int>>()
+            var area = 0f
+            for (tile in 0 until grid.size) for (plot in country.plotsOf(tile)) {
+                assertTrue("${plot.column}, ${plot.row} twice", seen.add(plot.column to plot.row))
+                val size = (0 until 4).sumOf { i -> (plot.x[i] * plot.z[(i + 1) % 4] - plot.x[(i + 1) % 4] * plot.z[i]).toDouble() }.toFloat() / 2
+                assertTrue("Turned inside out", size > 0.05f)
+                area += size
+            }
+            val expected = grid.size * 1.5f * HexGrid3D.SQRT3
+            assertEquals("Land in all plots", expected, area, expected * 0.03f)
+        }
+    }
+
+    @Test
+    fun `every improvement of the base rulesets has a look for every culture and era`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val tile = inner(grid)
+        for (improvement in improvements) for (culture in cultures) for (era in 0..8)
+            assertNotNull("$improvement, $culture, era $era", WorksProbe.build(grid, field, tile, improvement, null, culture, era))
+        for (resource in ruleset.tileResources.values) for (improvement in resource.getImprovements()) if (improvement in improvements)
+            for (isPillaged in listOf(false, true)) assertNotNull("$improvement with ${resource.name}", WorksProbe.build(grid, field, tile, improvement, resource.name, "NearEast", 3, isDesert = true, isPillaged = isPillaged))
+    }
+
+    @Test
+    fun `an improvement or resource from a mod is no reason to stop`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        assertNull(WorksProbe.build(grid, field, 5, "Moon base", null, "Egypt", 7))
+        for (improvement in listOf("Farm", "Pasture", "Mine", "Plantation", "Camp", "Quarry"))
+            assertNotNull(WorksProbe.build(grid, field, 5, improvement, "Unobtainium", "a culture from a mod", 23))
+    }
+
+    @Test
+    fun `the same tile always looks the same, and its neighbour does not`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val tile = inner(grid)
+        for (improvement in improvements) {
+            fun look(at: Int) = WorksProbe.build(grid, field, at, improvement, null, "NorthEurope", 3)!!.fingerprint
+            assertEquals(improvement, look(tile), look(tile))
+            assertNotEquals(improvement, look(tile), look(grid.neighbors[tile * 6]))
+        }
+    }
+
+    @Test
+    fun `improvements stay within what a phone can draw`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val tile = inner(grid)
+        val table = StringBuilder()
+        for (improvement in improvements) {
+            val built = cultures.flatMap { culture -> (0..7).map { WorksProbe.build(grid, field, tile, improvement, null, culture, it)!! } }
+            table.appendLine("%-18s near %5d to %5d, far %5d to %5d, ground up to %4d".format(improvement, built.minOf { it.near }, built.maxOf { it.near }, built.minOf { it.far }, built.maxOf { it.far }, built.maxOf { it.ground }))
+            assertTrue("$improvement from near", built.maxOf { it.near } <= 8000)
+            assertTrue("$improvement from afar", built.maxOf { it.far } <= 2000)
+        }
+        // What each costs, for the documentation
+        System.getenv("WORKS_TABLE")?.let { File(it).writeText(table.toString()) }
+    }
+}

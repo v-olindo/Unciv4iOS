@@ -108,7 +108,7 @@ class GameSettings {
     /** Draw the world map in 3D, see docs/ios-port/3D-architecture.md */
     var map3d = false
     /** Frame rate for waves and swaying trees on the 3D map while nothing else is happening - 0 to disable */
-    var map3dAmbientFps = 15
+    var map3dAmbientFps = 10
     enum class Map3DQuality {
         Full,
         /** The same land and light, but shadows are worked out once and those of units are only hinted at */

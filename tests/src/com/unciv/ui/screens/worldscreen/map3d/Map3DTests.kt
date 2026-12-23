@@ -199,11 +199,17 @@ class Map3DTests {
         assertTrue(models.isNotEmpty())
         for (file in models) {
             val data = PackedModel.load(file)
-            assertEquals(file.name(), 1, data.meshes.size)
             val figures = data.nodes.count { it.id.startsWith("slot") }
             assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
-            assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.single().bones.size <= Map3DShaders.MAX_BONES)
-            assertEquals(file.name(), setOf("idle", "walk", "attack", "hit", "die"), data.animations.map { it.id }.toSet())
+            if (PackedModel.hasDetail(file)) {
+                val detail = PackedModel.loadDetail(file)
+                assertTrue(file.name(), figures * detail.parts.single().indices.size / 3 <= 40000)
+                assertTrue(file.name(), detail.vertices.none { it.isNaN() })
+            }
+            assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.all { it.bones.size <= Map3DShaders.MAX_BONES })
+            val clips = data.animations.map { it.id }.toSet()
+            assertEquals(file.name(), emptySet<String>(), setOf("idle", "walk", "attack", "hit", "die") - clips)
+            assertEquals(file.name(), emptySet<String>(), clips - setOf("idle", "walk", "attack", "hit", "die", "idle2", "idle3", "guard", "rest"))
         }
 
         val modelled = models.map { it.nameWithoutExtension() }

@@ -5,11 +5,15 @@ import com.badlogic.gdx.graphics.Mesh
 import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.map.tile.RoadStatus
+import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.RoadPaths
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.view.CivView
@@ -20,7 +24,7 @@ import kotlin.math.sin
 /** Everything standing or lying on the ground of one chunk, except units */
 /** @param details Small things that can be left out when seen from afar */
 internal class ChunkScenery(
-    val props: List<Mesh>, val details: List<Mesh>,
+    val props: List<PropMesh>, val details: List<PropMesh>,
     /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
     val buildings: List<Mesh>, val buildingsFar: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
@@ -30,8 +34,11 @@ internal class ChunkScenery(
     val decalIndicesWithoutBorders: Int,
     val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>
 ) {
+    /** Without the few sprites */
+    val bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
+
     fun dispose() {
-        for (mesh in props + details + buildings + buildingsFar) mesh.dispose()
+        for (mesh in (props + details).map { it.mesh } + buildings + buildingsFar) mesh.dispose()
         decals?.dispose()
         sprites.dispose()
         pavements?.dispose()
@@ -45,6 +52,9 @@ internal class ChunkScenery(
 internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField) {
     private val sample = TerrainField.Sample()
     private val site = Site(grid, field)
+    private val country = Countryside(grid)
+    /** Roads are laid over fields, so they come last */
+    private val roadworks = ArrayList<() -> Unit>()
     private lateinit var props: PropBuilder
     private lateinit var details: PropBuilder
     private lateinit var flora: Flora
@@ -75,11 +85,17 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         add(owner?.civName)
         // Farms and mines look different in later times
         if (owner != null && view.getShownImprovement() != null) add(owner.getEraNumber())
+        // Fields run on into the neighbour's, tracks lead to it
+        if (settings.showPixelImprovements && view.getShownImprovement() != null) for (k in 0 until 6) neighborView(view, k)?.let {
+            add(it.getShownImprovement())
+            add(isRoad(it))
+            add(it.isCityCenter())
+        }
         if (owner != null) for (k in 0 until 6) add(ownerOf(neighborView(view, k)))
         add(view.roadStatus)
         if (view.roadStatus != RoadStatus.None) for (k in 0 until 6) add(neighborView(view, k)?.roadStatus)
         if (view.isCityCenter()) add(CityBuilder.signature(view.owningCity()!!))
-        else suburbOf(view)?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
+        else (suburbOf(view) ?: cityBeside(view))?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
         return hash
     }
 
@@ -100,14 +116,42 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         return null
     }
 
+    /** Which of its neighbours is a city of the same owner, if people could work on this tile */
+    private fun cityBeside(view: TileView): Int? {
+        if (!canBeBuiltOver(view)) return null
+        return (0 until 6).firstOrNull { k -> neighborView(view, k)?.let { it.isCityCenter() && ownerOf(it) == ownerOf(view) } == true }
+    }
+
     private fun canBeBuiltOver(view: TileView) = view.isLand && !view.isCityCenter() && view.naturalWonder == null && view.baseTerrain != Constants.mountain &&
         !view.improvementIsPillaged && view.terrainFeatures.all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
+
+    private lateinit var anyView: TileView
+    private fun viewOf(index: Int): TileView? {
+        val view = anyView.tileMapView.getTile(grid.tileMap.tileList[index])
+        return if (view.isExplored() || view.isForceVisible()) view else null
+    }
 
     private fun neighborView(view: TileView, k: Int): TileView? {
         val index = grid.neighbors[grid.indexOf(view) * 6 + k]
         if (index < 0) return null
         val neighbor = view.tileMapView.getTile(grid.tileMap.tileList[index])
         return if (neighbor.isExplored() || neighbor.isForceVisible()) neighbor else null
+    }
+
+    /** Places on the roads of a tile, relative to its middle */
+    private fun roadsThrough(view: TileView): List<FloatArray> {
+        if (!isRoad(view)) return emptyList()
+        return RoadPaths.paths((0 until 6).filter { isRoad(neighborView(view, it)) }, null).flatten()
+    }
+
+    /** Towards the city if it is next to us, or else a road, or else others who work the land */
+    private fun wayOut(view: TileView): FloatArray? {
+        fun rank(k: Int): Int {
+            val neighbor = neighborView(view, k) ?: return 0
+            return if (neighbor.isCityCenter()) 3 else if (isRoad(neighbor)) 2 else if (neighbor.getShownImprovement() != null) 1 else 0
+        }
+        val side = (0 until 6).maxByOrNull { rank(it) }!!
+        return if (rank(side) == 0) null else floatArrayOf(HexGrid3D.NEIGHBOR_X[side] * 0.52f, HexGrid3D.NEIGHBOR_Z[side] * 0.52f)
     }
 
     /** Typical height of the trees or houses on a tile */
@@ -122,7 +166,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** @param castShadows Enters the shadows of this chunk's scenery, before it is itself darkened by them */
     fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings, castShadows: (ShadowCasters) -> ShadowMask): ChunkScenery {
-        props = PropBuilder()
+        props = PropBuilder(hasFarView = true)
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
         flora = Flora(site, props, details)
@@ -134,6 +178,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
             if (view.isExplored() || view.isForceVisible()) decorate(view, civView, strings)
+        for (work in roadworks) work()
+        roadworks.clear()
         val decalIndicesWithoutBorders = decals.indexCount
         for (view in views) if (view.isExplored() || view.isForceVisible()) {
             site.moveTo(grid.indexOf(view))
@@ -153,14 +199,16 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun decorate(view: TileView, civView: CivView, strings: TileSetStrings) {
         site.moveTo(grid.indexOf(view))
+        anyView = view
 
         if (view.isCityCenter()) {
             val city = CityBuilder(site, props, buildings, ground)
-            city.build(view.owningCity()!!)
-            addRoads(view, city.roadsFrom)
+            city.build(view.owningCity()!!, (0 until 6).filter { k -> isRoad(view) && isRoad(neighborView(view, k)) })
+            val from = city.roadsFrom
+            roadworks.add { addRoads(view, from) }
             return
         }
-        addRoads(view)
+        roadworks.add { addRoads(view) }
         if (view.naturalWonder != null && !NaturalWonders(site, props, details).build(view.naturalWonder!!))
             addSprite(strings.orFallback { getTile(view.naturalWonder!!) }, scale = 1f)
 
@@ -168,21 +216,33 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val improvement = if (showImprovements) view.getShownImprovement() else null
         val resource = if (showImprovements) view.getViewableResource(civView)?.name else null
         val suburbSide = suburbOf(view)
-        val works = Works(site, buildings, ground)
+        val works = Works(site, buildings, ground, country)
+        works.improvementOf = { viewOf(it)?.getShownImprovement() }
+        works.isOpen = { index -> viewOf(index)?.let { it.isLand && !it.isCityCenter() && it.naturalWonder == null && it.baseTerrain != Constants.mountain && (it.getShownImprovement() ?: "Farm") in FIELDS } == true }
+        works.isSparing = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
+        works.roads = roadsThrough(view)
+        works.wayOut = wayOut(view)
         if (suburbSide != null) {
             val city = neighborView(view, suburbSide)!!.owningCity()!!
             works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
         }
-        flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null)
+        // Nothing grows wild between crops
+        if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (resource != null && !Works.drawsResource(improvement, resource) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
         if (improvement != null && !addImprovement(works, improvement, view, resource)) {
             val pillaged = if (view.improvementIsPillaged) "-Pillaged" else ""
             if (!addSprite(strings.orFallback { getTile(improvement + pillaged) }, 0.8f))
                 addSprite(strings.orFallback { getTile(improvement) }, 0.8f)
         }
-        if (suburbSide != null) CityBuilder(site, props, buildings, ground).suburb(
-            neighborView(view, suburbSide)!!.owningCity()!!, grid.neighbors[tile * 6 + suburbSide], (suburbSide + 3) % 6
-        ) { x, z, distance -> works.taken.none { it.touches(x, z, distance) } }
+        // Where a city is next door, its houses and gardens
+        val citySide = suburbSide ?: if (improvement == null && resource == null) cityBeside(view) else null
+        if (citySide == null) return
+        val city = neighborView(view, citySide)!!.owningCity()!!
+        val roads = if (isRoad(view)) RoadPaths.paths((0 until 6).filter { isRoad(neighborView(view, it)) }, null) else emptyList()
+        fun isFree(x: Float, z: Float, distance: Float) = works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + distance }
+        val builder = CityBuilder(site, props, buildings, ground)
+        if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
+        builder.surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
     }
 
     private fun addSprite(location: String, scale: Float) =
@@ -299,9 +359,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Burnt, and still smoking
         if (view.improvementIsPillaged) buildings.charring = 0.80f
         val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, view.improvementIsPillaged) { x, y, z, size ->
-            props.broadleaf(x, y, z, size, Flora.OAK, angle(), random)
+            if (view.baseTerrain == Constants.desert || culture in PALM_COUNTRIES) props.palm(x, y, z, size * 1.3f, angle())
+            else props.broadleaf(x, y, z, size, if (culture == "Mediterranean") Flora.OLIVE else Flora.OAK, angle(), random)
         }
         buildings.charring = 0f
+        if (works.paddocks.isNotEmpty()) Species.of(resource ?: "")?.let { herds.add(Herd(tile, it, works.paddocks)) }
         if (isBuilt && view.improvementIsPillaged) for (i in 0..1) at(-0.25f + i * 0.52f, -0.34f + i * 0.12f) { x, y, z -> smoke(x, y + 0.05f, z, 5, Paint(0.30f, 0.28f, 0.27f)) }
         return isBuilt
     }
@@ -318,6 +380,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
     //region On the ground
 
+    private fun isRoad(view: TileView?) = view != null && view.roadStatus != RoadStatus.None
+
     private fun addRoads(view: TileView, startAt: ((Float) -> Float)? = null) {
         if (view.roadStatus == RoadStatus.None) return
         for (isRailroad in booleanArrayOf(false, true)) {
@@ -325,7 +389,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 val other = neighborView(view, k)?.roadStatus ?: RoadStatus.None
                 other != RoadStatus.None && isRailroad == (other == RoadStatus.Railroad && view.roadStatus == RoadStatus.Railroad)
             }
-            if (sides.isNotEmpty()) Roads(ground).add(tile, sides, isRailroad, startAt)
+            if (sides.isNotEmpty()) Roads(ground).add(grid.indexOf(view), sides, isRailroad, startAt)
         }
     }
 
@@ -366,4 +430,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     //endregion
+
+    companion object {
+        /** Improvements on whose edges the fields of a neighbour may lie */
+        private val PALM_COUNTRIES = setOf("Egypt", "NearEast", "Oceania")
+        private val TILLED = setOf("Farm", "Plantation", "Terrace farm", "Polder")
+        private val FIELDS = setOf("Farm", "Pasture", "Plantation", "Camp")
+    }
 }

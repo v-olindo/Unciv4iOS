@@ -38,6 +38,7 @@ class VictoryScreen(
     private val gameInfo = worldScreen.gameInfo
     private val playerCiv = worldScreen.selectedGameView.civView.getCiv()
     private val tabs = TabbedPager(separatorColor = Color.WHITE, shortcutScreen = this)
+    private val isStacked get() = isNarrowerThan4to3()
 
     internal class CivWithStat(val civ: Civilization, val value: Int) {
         constructor(civ: Civilization, category: RankingType) : this(civ, civ.getStatForRanking(category))
@@ -190,7 +191,16 @@ class VictoryScreen(
     }
 
     private fun displayWonOrLost(vararg descriptions: String) {
-        descriptionLabel.setText(descriptions.joinToString("\n") { it.tr() })
+        val result = descriptions.joinToString("\n") { it.tr() }
+        if (isStacked) {
+            // Between the two buttons of a portrait phone there is no room for it
+            val label = result.toLabel(alignment = Align.center)
+            label.wrap = true
+            val top = Table()
+            top.add(label).width(stage.width - 24f).pad(12f).row()
+            top.add(tabs).grow().minHeight(0f)
+            splitPane.setFirstWidget(top)
+        } else descriptionLabel.setText(result)
 
         rightSideButton.setText("Start new game".tr())
         rightSideButton.enable()

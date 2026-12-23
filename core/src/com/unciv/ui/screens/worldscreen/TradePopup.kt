@@ -112,7 +112,7 @@ class TradePopup(worldScreen: WorldScreen) : Popup(worldScreen) {
             for (offer in offers) {
                 val lines = offer.getOfferText().split("\n") + getResourceNote(offer)
                 val details = lines.drop(1).filter { it.isNotEmpty() }.joinToString("  ")
-                column.add(TradeDesk.getOfferRow(offer, style, false, lines.first(), details)).growX().height(style.touch * 0.85f).row()
+                column.add(TradeDesk.getOfferRow(offer, style, width / 2 - 8f, false, lines.first(), details)).growX().minHeight(style.touch * 0.85f).row()
             }
             columns.add(column).width(width / 2 - 8f).pad(0f, 4f, 0f, 4f).top()
         }

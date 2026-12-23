@@ -21,16 +21,24 @@ internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float =
     fun towards(other: Paint, amount: Float) = Paint(mix(r, other.r, amount), mix(g, other.g, amount), mix(b, other.b, amount), sway, isLeafy)
 }
 
+/** Scenery as a mesh with two lists of triangles over the same vertices: all of them, and those that matter from afar */
+internal class PropMesh(val mesh: Mesh, private val nearCount: Int, private val farCount: Int) {
+    fun first(isFar: Boolean) = if (isFar && farCount > 0) nearCount else 0
+    fun count(isFar: Boolean) = if (isFar && farCount > 0) farCount else nearCount
+}
+
 /** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
-internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
-    private var writer = MeshWriter(FLOATS_PER_VERTEX)
+/** @param hasFarView Also has fewer triangles for when it is seen from afar, see [PropMesh] */
+internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private val hasFarView: Boolean = false) {
+    private var writer = newWriter()
+    private fun newWriter() = MeshWriter(FLOATS_PER_VERTEX).also { it.hasFarView = hasFarView }
     private val full = ArrayList<MeshWriter>()
 
     /** Begins another mesh if this one cannot take as many more vertices: indices are 16 bit */
     fun reserve(vertices: Int) {
         if (writer.hasRoomFor(vertices)) return
         full.add(writer)
-        writer = MeshWriter(FLOATS_PER_VERTEX)
+        writer = newWriter()
     }
     private var partingFrom = Float.NaN
     /** How burnt everything added from now on looks, 0 to 1 */
@@ -65,22 +73,35 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
         }
     }
 
-    fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color")) }
+    fun toMeshes(): List<PropMesh> = (full + writer).mapNotNull { part -> part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount) } }
+
+    private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
+
+    /** For small things that change all the time: starts anew, keeping the memory */
+    fun clear() {
+        if (full.isNotEmpty()) writer = full[0]
+        full.clear()
+        writer.clear()
+    }
+
+    /** Only what fits into one mesh, see [MeshWriter.refill] */
+    fun refill(old: Mesh?): Mesh = (full.firstOrNull() ?: writer).refill(old, ::attributes)
 
     val nextVertex get() = writer.vertexCount
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
 
-    fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, paint: Paint, sway: Float = 0f): Int {
+    /** @param light Brightens or darkens the paint */
+    fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, paint: Paint, sway: Float = 0f, light: Float = 1f): Int {
         writer.put(x)
         writer.put(y)
         writer.put(z)
         writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
-        writer.put(MeshWriter.packBytes(mix(paint.r, 0.10f, charring), mix(paint.g, 0.09f, charring), mix(paint.b, 0.08f, charring), sway.coerceAtMost(1f) * 0.49f + (if (paint.isLeafy) 0.51f else 0f)))
+        writer.put(MeshWriter.packBytes(mix(paint.r * light, 0.10f, charring), mix(paint.g * light, 0.09f, charring), mix(paint.b * light, 0.08f, charring), sway.coerceAtMost(1f) * 0.49f + (if (paint.isLeafy) 0.51f else 0f)))
         return writer.vertexCount - 1
     }
 
     /** Tapering column with smooth sides: a cone when [topRadius] is 0. Tilting outward normals by [lift] makes foliage look soft. */
-    fun cone(x: Float, y: Float, z: Float, radius: Float, topRadius: Float, height: Float, sides: Int, paint: Paint, lift: Float = 0.3f, turn: Float = 0f, isCapped: Boolean = topRadius > 0f) {
+    fun cone(x: Float, y: Float, z: Float, radius: Float, topRadius: Float, height: Float, sides: Int, paint: Paint, lift: Float = 0.3f, turn: Float = 0f, isCapped: Boolean = topRadius > 0f, isNearOnly: Boolean = false) {
         reserve(sides * 2 + 1)
         val first = writer.vertexCount
         val length = sqrt(1 + lift * lift)
@@ -94,6 +115,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
         for (i in 0 until sides) {
             val a = first + i * 2
             val b = first + (i + 1) % sides * 2
+            if (isNearOnly) {
+                writer.nearTriangle(a, a + 1, b)
+                if (topRadius > 0f) writer.nearTriangle(b, a + 1, b + 1)
+                continue
+            }
             writer.triangle(a, a + 1, b)
             if (topRadius > 0f) writer.triangle(b, a + 1, b + 1)
         }
@@ -393,7 +419,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
     /** @param trunk Height of the bare trunk as a fraction of the size */
     fun broadleaf(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random, trunk: Float = 0.16f) {
         cast(x, z, size * 0.34f, size * 0.7f)
-        cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK, isCapped = false)
+        cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK, isCapped = false, isNearOnly = true)
         // From slender to spreading
         val girth = 0.86f + random.nextFloat() * 0.34f
         crown(x, y + size * trunk, z, size * 0.36f * girth, size * 0.70f / girth, 6, paint, turn, random)
@@ -461,7 +487,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
     /** Flat crown on a bare trunk, for dry country */
     fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)
-        cone(x, y - 0.02f, z, size * 0.055f, size * 0.04f, size * 0.60f, 3, TRUNK, isCapped = false)
+        cone(x, y - 0.02f, z, size * 0.055f, size * 0.04f, size * 0.60f, 3, TRUNK, isCapped = false, isNearOnly = true)
         crown(x, y + size * 0.50f, z, size * 0.42f, size * 0.34f, 6, paint, turn, random)
     }
 
@@ -490,10 +516,12 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
             val a = first + i * 3
             val b = first + (i + 1) % sides * 3
             for (ring in 0..1) {
-                writer.triangle(a + ring, a + ring + 1, b + ring)
-                writer.triangle(b + ring, a + ring + 1, b + ring + 1)
+                writer.nearTriangle(a + ring, a + ring + 1, b + ring)
+                writer.nearTriangle(b + ring, a + ring + 1, b + ring + 1)
             }
-            writer.triangle(a + 2, top, b + 2)
+            writer.nearTriangle(a + 2, top, b + 2)
+            // From afar, and that is from above, a leafy tent will do
+            writer.farTriangle(a + 1, top, b + 1)
         }
     }
 
@@ -558,8 +586,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters()) {
             val nz = uz * cos(angle) + vz * sin(angle)
             // Darker underneath
             val shade = 0.82f + 0.18f * ny
-            vertex(x0 + nx * r0, y0 + ny * r0, z0 + nz * r0, nx, ny, nz, from.shade(shade))
-            vertex(x1 + nx * r1, y1 + ny * r1, z1 + nz * r1, nx, ny, nz, to.shade(shade))
+            vertex(x0 + nx * r0, y0 + ny * r0, z0 + nz * r0, nx, ny, nz, from, light = shade)
+            vertex(x1 + nx * r1, y1 + ny * r1, z1 + nz * r1, nx, ny, nz, to, light = shade)
         }
         val start = vertex(x0 - ax * r0 * 0.5f, y0 - ay * r0 * 0.5f, z0 - az * r0 * 0.5f, -ax, -ay, -az, from)
         val end = vertex(x1 + ax * r1 * 0.5f, y1 + ay * r1 * 0.5f, z1 + az * r1 * 0.5f, ax, ay, az, to)
@@ -691,13 +719,12 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
 /** Arrows arching over the land from tile to tile */
 internal class ArrowBuilder(private val field: TerrainField, private val grid: HexGrid3D) : Disposable {
     private val sample = TerrainField.Sample()
-    private var writer = MeshWriter(4)
-    var mesh: Mesh? = null
-        private set
+    private val writer = MeshWriter(4)
+    private var reused: Mesh? = null
+    /** `null` if there is nothing to draw */
+    val mesh get() = reused?.takeIf { writer.indexCount > 0 }
 
-    fun begin() {
-        writer = MeshWriter(4)
-    }
+    fun begin() = writer.clear()
 
     /** @param referenceX Draw the copy of the world nearest to this */
     fun add(from: Int, to: Int, color: Color, referenceX: Float) {
@@ -760,13 +787,12 @@ internal class ArrowBuilder(private val field: TerrainField, private val grid: H
     }
 
     fun finish() {
-        mesh?.dispose()
-        mesh = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
+        if (writer.indexCount > 0) reused = writer.refill(reused) { arrayOf(MeshWriter.position(), MeshWriter.bytes("a_color")) }
     }
 
     override fun dispose() {
-        mesh?.dispose()
-        mesh = null
+        reused?.dispose()
+        reused = null
     }
 
     companion object {

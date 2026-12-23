@@ -3,6 +3,7 @@
 # Meant for Linux cloud/CI sessions (needs Xvfb, xdotool, ImageMagick). Final checks still belong on the iOS simulator.
 #
 #   scripts/ui-sim.sh start [landscape|portrait]   launch (default landscape, iPhone 16: 852x393 pt)
+#   scripts/ui-sim.sh start [ipad|ipad-portrait]   iPad: 1024x768 pt or 768x1024 pt
 #   scripts/ui-sim.sh shot <file.png>              screenshot the window
 #   scripts/ui-sim.sh click <x> <y>                tap at screenshot pixel coordinates (origin top-left)
 #   scripts/ui-sim.sh drag <x1> <y1> <x2> <y2>     press, move, release (pan the map, scroll lists)
@@ -29,13 +30,16 @@ window_id() { xdotool search --sync --name '^Unciv$' | head -1; }
 
 start() {
     local orientation="${1:-landscape}" width height insets
-    local scale="${UI_SIM_SCALE:-2}" l t r b mobile=true
+    local scale="${UI_SIM_SCALE:-2}" l t r b mobile=true tablet=false
     [ "${UI_SIM_MOBILE:-1}" = 0 ] && mobile=false
     case "$orientation" in
         landscape) width=852; height=393; l=59; t=0;  r=59; b=21 ;;
         portrait)  width=393; height=852; l=0;  t=59; r=0;  b=34 ;;
-        *) echo "orientation must be landscape or portrait" >&2; exit 2 ;;
+        ipad)          width=1024; height=768;  l=0; t=24; r=0; b=20 ;;
+        ipad-portrait) width=768;  height=1024; l=0; t=24; r=0; b=20 ;;
+        *) echo "size must be landscape, portrait, ipad or ipad-portrait" >&2; exit 2 ;;
     esac
+    case "$orientation" in ipad*) tablet=true ;; esac
     width=$((width * scale)); height=$((height * scale))
     insets="$((l * scale)),$((t * scale)),$((r * scale)),$((b * scale))"
     stop >/dev/null 2>&1 || true
@@ -53,7 +57,7 @@ EOF
     Xvfb "$DISPLAY_NUM" -screen 0 "${width}x${height}x24" >"$STATE/xvfb.log" 2>&1 &
     echo $! >"$STATE/xvfb.pid"
     sleep 1
-    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsafeInsets="$insets" -PsimulateMobile="$mobile") >"$STATE/app.log" 2>&1 &
+    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet") >"$STATE/app.log" 2>&1 &
     echo $! >"$STATE/app.pid"
 
     echo "Waiting for the Unciv window (log: $STATE/app.log)..."

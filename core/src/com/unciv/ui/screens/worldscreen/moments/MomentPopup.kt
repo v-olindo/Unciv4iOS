@@ -53,7 +53,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     private var shownAt = 0L
     private var lastSound = UncivSound.Silent
     private val scrim = background
-    /** What was hidden so that the map can be seen */
+    /** What was hidden so that only the map is behind the card: buttons, banners, lens legends, toasts */
     private val hiddenHud = HashSet<Actor>()
 
     init {
@@ -71,9 +71,11 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         // Nothing may be left behind when the screen's other popups had to wait
         closeListeners.add {
             restoreHud()
+            worldScreen.lensController.isPaused = false
             worldScreen.shouldUpdate = true
             worldScreen.mapHolder.map3d?.endCloseUp()
         }
+        worldScreen.lensController.isPaused = true
         showCurrent()
         open()
     }
@@ -97,7 +99,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         val stage = worldScreen.stage
         // In 3D the place itself is the best picture. The card moves aside, as the camera puts the place in the middle.
         val place = if (worldScreen.game.settings.map3d) moment.location else null
-        if (place != null) hideHud() else restoreHud()
+        hideHud()
         background = if (place == null) scrim else null
         val isPortrait = stage.height > stage.width
         val cell = getCell(innerTable).expand().center()
@@ -150,7 +152,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     /** The world screen may show parts of its HUD again when it updates */
     override fun act(delta: Float) {
         super.act(delta)
-        if (hiddenHud.isNotEmpty()) hideHud()
+        hideHud()
     }
 
     private fun restoreHud() {

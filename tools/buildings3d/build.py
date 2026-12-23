@@ -11,6 +11,7 @@ import mesh
 import modern
 import roman
 import textures
+import touches
 import wonders
 import works
 
@@ -27,7 +28,8 @@ for name, make in cultures.MODELS.items():
     if not name.endswith("/unused"): add(name, make)
 for name, make in modern.MODELS.items(): add(name, make)
 for name, make in wonders.MODELS.items(): add(name, make)
-for name, make in works.MODELS.items(): add(name, make)
+# Those of works.py and land.py go into a file of their own: build_works.py
+for name, make in touches.MODELS.items(): add(name, make)
 
 
 def TINTS_FOR_PREVIEW(name):

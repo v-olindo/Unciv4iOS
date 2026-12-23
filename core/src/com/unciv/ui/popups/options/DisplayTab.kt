@@ -4,12 +4,15 @@ import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.unciv.GUI
+import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.metadata.GameSettings.ScreenSize
 import com.unciv.models.skins.SkinCache
 import com.unciv.models.tilesets.TileSetCache
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.brighten
+import com.unciv.ui.components.extensions.disable
+import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.UncivSlider
@@ -18,6 +21,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
 import com.unciv.ui.screens.worldscreen.moments.MomentSetting
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkScreen
 import com.unciv.utils.Display
 import com.unciv.utils.ScreenMode
 import com.unciv.utils.ScreenOrientation
@@ -38,7 +42,7 @@ internal class DisplayTab(
                 settings.save()
             }
             add("Maps, backgrounds, and controls extend to the screen edges.".tr()
-                .let { WrappableLabel(it, optionsPopup.tabs.prefWidth, fontSize = 14).apply { wrap = true } })
+                .let { WrappableLabel(it, maxRowWidth, fontSize = 14).apply { wrap = true } })
                 .colspan(2).growX().row()
         }
         addScreenModeSelectBox()
@@ -97,7 +101,7 @@ internal class DisplayTab(
         val continuousRenderingDescription = "When disabled, saves battery life but certain animations will be suspended"
         val continuousRenderingLabel = WrappableLabel(
             continuousRenderingDescription,
-            optionsPopup.tabs.prefWidth, Color.ORANGE.brighten(0.7f), 14
+            maxRowWidth, Color.ORANGE.brighten(0.7f), 14
         )
         continuousRenderingLabel.wrap = true
         add(continuousRenderingLabel).colspan(2).padTop(10f).row()
@@ -107,7 +111,7 @@ internal class DisplayTab(
         val disableNewerRenderingDescription = "On some devices the older rendering method is faster"
         val disableNewerRenderingLabel = WrappableLabel(
             disableNewerRenderingDescription,
-            optionsPopup.tabs.prefWidth, Color.ORANGE.brighten(0.7f), 14
+            maxRowWidth, Color.ORANGE.brighten(0.7f), 14
         )
         disableNewerRenderingLabel.wrap = true
         add(disableNewerRenderingLabel).colspan(2).padTop(10f).row()
@@ -119,10 +123,21 @@ internal class DisplayTab(
         addCheckbox("3D map", settings::map3d) { reloadWorldAndOptions() }
         addSelectBox("3D map quality", settings::map3dQuality, GameSettings.Map3DQuality.entries)
         addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
-            settings.map3dAmbientFps = if (it) 15 else 0
+            settings.map3dAmbientFps = if (it) 10 else 0
         }
+        addBenchmarkButton()
 
         super.lateInitialize()
+    }
+
+    private fun addBenchmarkButton() {
+        addRowLabel("How fast the 3D map runs here, takes about two minutes")
+        val button = "Run benchmark".toTextButton()
+        button.onClick {
+            button.disable()
+            BenchmarkScreen.start(UncivGame.Current)
+        }
+        add(button).pad(10f).row()
     }
 
     private fun addScrollSpeedSlider() {

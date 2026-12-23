@@ -5,10 +5,10 @@ import kit
 import mounts
 from armour import DARK_STEEL, GOLD, STEEL, _level
 from figure import NATION1, NATION2, PLAIN
-from geometry import add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
+from geometry import Metal, add, ball, box, flat, loft, moved, multiply, plate, ring_points, rotation, scale, skin, translation, tube, wheel
 from kit import BLACK, BRONZE, DARK_WOOD, LEATHER, WHITE, WOOD
 
-IRON, GUNMETAL = (0.30, 0.31, 0.34), (0.22, 0.23, 0.26)
+IRON, GUNMETAL = Metal((0.30, 0.31, 0.34)), Metal((0.22, 0.23, 0.26))
 FIRE, SMOKE = (1.0, 0.78, 0.25), (0.90, 0.88, 0.84)
 
 

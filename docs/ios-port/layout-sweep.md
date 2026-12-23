@@ -142,6 +142,45 @@ policies, moments (tech researched in landscape, war declaration), overview, opt
 
 Open: in portrait, the alert toast ("We have encountered ...") covers the Policies and Diplomacy chips while shown.
 
+## Playtest 5 (late game) and the leader portraits
+
+| Finding | Fix |
+|---|---|
+| Victory/defeat screen, portrait: result cut off, Diplomatic column off-screen | two columns per row, result above the tabs (Our status and Global status) |
+| Overview > Units: the open supply box left one unit row | starts folded on phones; its warning icon stays |
+| Overview > Politics: columns clipped | tighter rows on phones; portrait phones get one block per civilization |
+| Diplomacy: selected civ half hidden in the strip | the panel is laid out before scrolling to it |
+| Nuclear Plant grey with no reason | `ProductionPanel` shows the message for missing resources too |
+| Revoking protection hid its 20 influence cost | on the button and in the confirmation |
+| iPad 4:3 landscape: New game columns clipped | stacked below 900 stage units (iOS uses the Small screen size on iPad too) |
+| iPad: "Offer friendship" truncated | two action columns when the desk is narrow |
+| Civilopedia: long names cut on a portrait iPad; centred line drawn over its link icon | wider list; the line keeps clear of its icons |
+
+Portraits seen on iPhone (both orientations) and iPad 4:3: diplomacy, first contact popup, Civilopedia nation page,
+new-game cards (phone; tablets have no cards). The iPad modes are new: `scripts/ui-sim.sh start ipad|ipad-portrait`.
+
+## iPad sweep
+
+Both orientations with `scripts/ui-sim.sh start ipad|ipad-portrait` (tablet layouts with iPad safe insets).
+Screenshots: `screenshots/ipad/`.
+
+| Finding | Fix |
+|---|---|
+| Overview > Politics clipped | one block per civilization below 900 stage units |
+| Victory/defeat, portrait: Diplomatic column off-screen, result cut | the two-column layout applies to any portrait screen |
+| Espionage, portrait: city column cut | panes stack on any portrait screen |
+| Multiplayer: header buttons over the server row | header and server row are not squeezed below their buttons |
+| New game: slider values drawn over the row above | more room above the sliders |
+| Trade desk: "Declare war on The Netherlands" and similar cut off | offers shrink a little, then wrap; rows grow with them |
+| City, portrait: the building card showed two lines of its text | lower production sheet on tablets, the card may cover the chips |
+
+## Options popup
+
+- Full width below 900 stage units (iPad both ways), also after the iOS resize path.
+- Checkbox labels and row labels wrap where they would not fit; async sound dropdowns keep a fixed width.
+- Arrows on the tab row while there are more tabs to a side (`SidewaysHint`, shared with the new-game screen).
+- Slider values have their own room above the knob.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

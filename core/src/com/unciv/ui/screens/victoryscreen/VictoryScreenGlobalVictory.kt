@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.Constants
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -17,6 +18,8 @@ class VictoryScreenGlobalVictory(
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val header = Table()
 
+    private val isStacked = worldScreen.isNarrowerThan4to3()
+
     init {
         align(Align.top)
 
@@ -27,11 +30,22 @@ class VictoryScreenGlobalVictory(
         defaults().pad(10f)
         // Columns get an equal share of the screen - longer texts wrap
         val columnWidth = (worldScreen.stage.width / victoriesToShow.size.coerceAtLeast(1) - 20f).coerceAtLeast(180f)
-        for (victory in victoriesToShow) {
-            header.add("[${victory.name}] Victory".toLabel()).pad(10f)
-            add(getColumn(majorCivs, victory, civView.getCiv(), columnWidth))
+        if (isStacked) {
+            val blockWidth = worldScreen.stage.width / 2 - 20f
+            for ((index, victory) in victoriesToShow.withIndex()) {
+                val block = Table()
+                block.add("[${victory.name}] Victory".toLabel(fontSize = Constants.headingFontSize)).row()
+                block.add(getColumn(majorCivs, victory, civView.getCiv(), blockWidth))
+                add(block).width(blockWidth).top()
+                if (index % 2 == 1) row()
+            }
+        } else {
+            for (victory in victoriesToShow) {
+                header.add("[${victory.name}] Victory".toLabel()).pad(10f)
+                add(getColumn(majorCivs, victory, civView.getCiv(), columnWidth))
+            }
+            header.addSeparator(Color.GRAY)
         }
-        header.addSeparator(Color.GRAY)
     }
 
     private fun getColumn(
@@ -60,8 +74,8 @@ class VictoryScreenGlobalVictory(
     }
 
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
-        equalizeColumns(header, this)
+        if (!isStacked) equalizeColumns(header, this)
     }
 
-    override fun getFixedContent() = header
+    override fun getFixedContent() = if (isStacked) null else header
 }

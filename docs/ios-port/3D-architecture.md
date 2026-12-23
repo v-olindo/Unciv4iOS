@@ -40,7 +40,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
-| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`: improvements. `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
 | `NaturalWonders` | Landmarks |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
@@ -48,6 +48,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `Map3DTextures` | Fog and highlight textures, generated ground patterns |
 | `Map3DShaders` | All GLSL |
 | `BillboardBatch` | Sprites from the existing atlases as camera-facing quads |
+| `benchmark/` | The benchmark in the options: `BenchmarkWorld` (a fixed small world), `BenchmarkScreen` (flies over it and takes the time), `BenchmarkResults` (pure, unit tested) |
 | `models/UnitModels` | Model lookup, loading, rigid-skinned drawing |
 
 Coordinates: x right, y up, z towards the viewer. One unit is a hex's corner radius, i.e. `HexMath.hex2WorldCoords` with y negated into z.
@@ -60,12 +61,12 @@ edge, so there are no cracks, no outlines and no edge art. Tiles are grouped in 
 A coarser index buffer over the same vertices is used when zoomed out.
 
 **Water** is part of the terrain mesh. Vertices below sea level are drawn flat at sea level and keep their depth, which the fragment
-shader turns into colour, ripples and shoreline foam. No second pass and no blending. Rivers use the same path: each vertex carries its distance to the nearest river edge.
+shader turns into colour, ripples and shoreline foam. No second pass and no blending. Rivers use the same path: each vertex carries its distance to the nearest river edge. The shader makes a bed of it that gets deeper towards the middle, with a muddy bottom and banks of earth and gravel; the land slopes down to it. Rivers have pools and narrows and widen towards the sea; reeds, shingle and bushes grow along them (`Flora.riverBanks`). [Before and after](screenshots/3d-world/rivers-before-after.jpg).
 
 **Fog of war** is a small texture over the world (red: explored, green: currently visible), blurred across tile borders.
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
 
-**Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
+**Light** (`LIGHT` in the shaders). `lit` takes a colour as seen on screen, squares it to get an amount of light reflected, and adds up a warm sun from the left and slightly behind, blue sky from above, brown light from the ground, a weak light from the player's side, and a highlight for what is glossy. `finished` turns the result back into a colour with a tone curve, so bright things fade out softly, then applies remembered land, haze and vignette. Every shader ends that way. The sun stands 40° above the horizon, low enough to model hills and give everything a shadow about as long as it is high. Large soft shadows of clouds drift over the land (`clouds`, not in Economy), and plains roll gently so that they catch the light. [Before and after](screenshots/3d-world/light-proposal-before-after.jpg). In two paired runs this cost about 2%, the clouds alone 6 to 13% in Economy, which is why it has none. The direction of the sun is written down twice: in `ShadowCasters` and in the shaders.
 
 **Shadow map** (`ShadowMap`, Full quality). The view as the sun sees it, 2048 x 1536, fitted to the visible ground and moved in whole texels so that edges do not crawl. Depth is packed into RGBA; no depth textures or extensions. Ground, scenery, buildings and units are drawn into it, but only when something in it changed. `sunlitAt` reads it four times for a soft edge. It covers 9% more than the view on each side, so scrolling redraws it only now and then; while units move, every other frame does. If the frame buffer cannot be made, and in Economy, the baked shadows below are used. With the map, `ShadowMask` only holds the dark rim around the foot of things (`isContactOnly`).
 
@@ -73,9 +74,21 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Mountains** next to each other are linked by ridges with a saddle half way (`TerrainField.mountainHeight`). Ground has 8 steps from centre to corner of a tile in Full and 6 in Economy; Economy has 55% of the trees.
 
-**Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh.
+**Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh. Each kind has a second version for views from afar (`nearness` 0, from about the default zoom outwards), without the fine slope of the ground and the second layer of waves. Versions are compiled when first needed.
 
 **Quality:** *Full*. *Balanced* (default until a device has been measured): the same without shadow map, with the baked shadows. *Economy*: below.
+
+**Snow** lies on the top third of mountains, and lower the nearer they are to the poles (`u_latitude`). Steep rock stays bare. Snow and ice tiles have drifts, stones that stick out, and cracks.
+
+**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 x zoom^-0.35: a foot soldier (1.15 in his model) is about 0.9 high at the usual distance (zoom 1), 0.7 at zoom 2 and 0.6 at 3.5. On the way in he grows on the screen, but the world around him grows faster. Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
+
+**Where kinds of land meet,** each has its own noise that lets it get farther into the other in places (`TerrainField.spread`), so that borders do not follow the hexagons. The sea near the coast has sandbanks, channels and meadows of seagrass. [Before and after](screenshots/3d-world/land-and-sea-before-after.jpg).
+
+**How finely the ground is drawn.** In full, a hexagon has 384 triangles (216 in Economy). Unless it is close, only hills, mountains, rivers and shores get them (`needsAllPoints`). The rest has every other point inside and all points along the edge, so that there are no gaps: 120 triangles (72). That took the ground of the benchmark's default view from 187,000 to 132,000. Open water and views from afar use every other point throughout. Economy also leaves out grass and other small things from the default zoom outwards, and always draws the simpler buildings.
+
+**Woods from afar.** A mesh of scenery has two lists of triangles over the same vertices (`PropMesh`). From afar a crown is a tent of 6 triangles instead of 30 and trunks are left out. At zoom 0.5 trees take 42,000 triangles instead of 131,000 and look the same. The shadow map uses this list too, unless the view is close.
+
+**Ambient motion** runs at 10 frames per second at most and stops 20 seconds after the last touch (15 and 60 before). Every such frame costs as much power as any other, waves and leaves are slow, and a player who reads or thinks is better served by a cool phone. After each touch that is at most 200 frames, not 900.
 
 **Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains.
 
@@ -84,6 +97,12 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 **Texture units:** 0 sprites, 1 fog, 2 detail, 3 tile paint, 4 shadow mask, 5 buildings (water while the ground is drawn), 6 shadow map, 7 ground. GLES guarantees no more.
 
 **Memory** of what this added in Full: shadow map 12.6 MB and its depth buffer 6 to 12 MB, `Ground.png` 5.6 MB, `Water.png` 1.4 MB with mipmaps. About 26 to 32 MB. Nothing in Economy.
+
+**Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
+
+**No garbage per frame.** Units' shadows, markers, arrows and animals change in nearly every frame. Their arrays and meshes are kept and filled again (`MeshWriter.refill`, `BillboardBatch(isRefilled = true)`). An ambient frame with animals in view made 1,246 KB of garbage before and 6 KB now; with all sprites renewed 1,370 and 19. Keep it that way: nothing in the drawing path may allocate per unit or animal.
+
+**When the game changes,** only tiles in view are compared with what is shown; other chunks are marked `isUnchecked` and compared when they come into view. The fog texture is mixed anew only around changed tiles. On the 128 x 80 map an update takes 10 ms instead of 17 in the sim, or about 3 once the JVM has warmed up.
 
 **Baked shadows** cost one texture read per pixel of ground and no second pass:
 
@@ -106,6 +125,7 @@ A `Paint` marked `isLeafy` gets a finer pattern instead, and pixels near its out
 **The map's edge.** One more ring of hexagons repeats the nearest land or sea, and the fog texture ends it in one wavering line along the edge of the map.
 
 **Icons** of resources and improvements shrink and fade as the player zooms out, and are shown in full under the Resources lens. Flags, banners and icons are separate layers with their own scale (`LabelLayer`).
+To keep a late game readable, below zoom 1.45 the icon of a resource is left out where its improvement or a unit already stands (`isMarkerSpare`), and flags of foreign civilians fade as the player zooms out, to 35%. [Before and after](screenshots/3d-world/markers-before-after.jpg).
 
 **Highlights, lens tints and the hex grid** are a texture with a few texels per tile (`TilePaintTexture`). They follow the relief and cost no draw calls.
 An area of one colour gets a single outline, not one per tile. The grid is shown where the lens or the movement range asks for it, as in 2D.
@@ -137,6 +157,7 @@ Cities, wonders, improvements, roads and fields are textured. They have a vertex
 - **`Buildings.bin`** holds each model compressed by itself; it is unpacked when first shown.
 - **Names** are `culture/what@era`. Lookup: this culture from this era back to 1, then everybody (`common/`), then the plain name, then the Mediterranean.
 - **City plan:** landmark and avenue first, then public buildings and wonders, then houses along streets from the middle outwards, then small ones in the gaps. Everybody wants to live near the centre and near water, and nobody on a steep slope (`costOfLiving`). Walls, if the city has any, are the convex outline of all of it.
+- **Character:** `CityCharacter` makes each city differ from the next; see [City-character.md](City-character.md).
 - **Without walls** a town frays: lanes run out into the country with a few houses and gardens. The paving follows the houses, trodden earth outside and stones in the middle.
 - **Suburbs:** from era 4 and 13 people on, houses also stand on tiles next to the city that it owns, improved ones first (`TileDecorator.suburbOf`). Fields keep out of their way. This goes by what the viewer can see, not by which tiles are worked, which would give away another player's plans.
 - **Economy:** the same models without gloss. There and in Balanced, shadows between buildings are baked into their colours (`BuildingBatch.shade`).
@@ -185,12 +206,12 @@ So every unit is playable from day one, and each model added is a pure asset dro
 ### Format
 
 Generated models use **`.u3d`**, a small packed file written by `tools/models3d/figure.py` and read by `PackedModel.kt` into libGDX's `ModelData` (no reflection, so safe
-under RoboVM). It takes a quarter of the space of the same model as G3DJ and has no text to parse. Loading one takes 0.3 to 1.3 ms on a warm desktop JVM (1.5 to 6.5 ms as G3DJ); not measured on a phone. A model is
-loaded when its unit first comes into view. Models made by hand can be libGDX **G3DJ**, loaded by `G3dModelLoader`. glTF was rejected: libGDX core has no loader, so it needs a third-party library for no gain here.
+under RoboVM). A file is two gzip blocks (skeleton, clips and plain mesh; detailed mesh) of delta-coded columns, about a third of the size of plain binary. On the GPU a vertex takes 28 bytes. A model is
+loaded when its unit first comes into view. glTF was rejected: libGDX core has no loader, so it needs a third-party library for no gain here.
 
 Rules for every model:
 
-- One mesh, one draw call per figure. Vertex colours, no textures.
+- One draw call per figure. Vertex colours; no textures of its own.
 - Proportions are stylised: about 4.5 heads tall with big hands, thick limbs and enlarged gear. Kit is authored for a realistic body; the rig's `_SHAPE` table
   exaggerates it per bone, so proportions of every unit are changed in one place.
 - Shading is painted into the vertex colours: lighter on top, darker below.
@@ -204,6 +225,38 @@ Rules for every model:
 - People on a mount, vehicle or ship (`figure.Person`) wear the same kit as those on foot. Only what moves has bones; the rest is welded on in a fixed pose.
 - Limbs that only turn around the sideways axis are shared by everyone side by side: both horses of a team, both men at a ram, all oars of a side.
 - Embarked units use `EmbarkedUnit-Civilian` and `EmbarkedUnit-Military`, with the same nation and culture variants, up to the Medieval era, then `...-Sail` (Renaissance) and `...-Steam` (later).
+
+### Realistic units
+
+Ancient and Classical units are realistic: true proportions, sculpted bodies and kit (243 models). Later eras still have the simple look. Pictures: `screenshots/3d/life/` and,
+for the three looks the owner chose from, `screenshots/3d/detail/`. How they are made: `tools/models3d/README.md`.
+
+**Two meshes.** One for afar, at most 3,600 triangles for all figures of a unit together, always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
+figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
+`UnitModels` loads details for about 6 ms a frame and drops those out of view above 48 MB.
+
+**Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
+all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
+Two reads of one 256 x 256 texture (`Surface.png`, texture unit 5, about 0.35 MB on the GPU). Nation colours are toned down to dye and paint. Economy does without all this.
+
+**People.** `Individual` derives from the unit's id how each figure differs: skin, hair, cloth, height, build, place, direction, stance, pace. Neighbours never share a stance.
+
+**Clips.** `idle`, `walk`, `attack`, `hit`, `die`; most also have `idle2`, `idle3` (`life.py`: other stances, each a loop of 11 to 14 s with small habits), and people on foot `guard`
+(kneeling, when fortified or guarding) and `rest` (sitting, when asleep; one in three keeps watch). Each figure starts at another point and runs up to 10% faster or slower.
+Missing clips fall back to `idle`.
+
+**Battery.** Waiting units move only in the frames drawn for waves and trees: 15 a second for 15 s after the last touch, then 8 until 60 s, then none. That is at most 585 frames in an
+idle minute, against 900 before, and 0 after it. In Economy units hold still in their different poses.
+
+Costs with 32 units in view, sim (the CPU draws), waiting for the GPU. Nothing has been measured on a phone.
+
+| | Full | Balanced | Economy | Balanced, no units |
+|---|---|---|---|---|
+| Zoom 1.0 | 148 ms, 633,000 triangles | 123 ms, 583,000 | 67 ms, 343,000 | 111 ms, 460,000 |
+| Zoom 3.5 | 137 ms, 561,000 triangles | 123 ms, 443,000 | 44 ms, 225,000 | 86 ms, 279,000 |
+
+"No units" was measured just before the last merge of the world's changes, so the difference is approximate. Files: 243 realistic models take 24.5 MB (101 KB each), all 564 27.2 MB now.
+At the same size each the full set would come to about 57 MB.
 
 ### Authoring
 
@@ -243,9 +296,10 @@ Mean of two runs each; runs differ by up to 7 ms. In brackets: before. Most draw
   | 0.5 | 68 | 94 | 89 | 42 | 37 |
 
   At rest; includes the smoothing pass. Frames that redraw the shadow map cost more, 133 / 162 at zoom 2.0 / 1.0 in an earlier run. This is a software renderer, where every pixel costs far more than on a GPU. A device has to tell what it means there. Building the ground of a chunk takes 12.3 ms instead of 8.
+- Then the ground got shaders of its own for views from afar, and snow, ice and strata were added. Two paired runs, before -> after, ms at zoom 2.0 / 1.0 / 0.5: Full 97 -> 97, 109 -> 94, 86 -> 75; Balanced 89 -> 91, 104 -> 87, 84 -> 71; Economy 37 -> 35, 47 -> 48, 37 -> 38 (unchanged, within the noise).
 - Building a chunk takes 12.5 ms on average (7 ms before): 8.4 for the ground, 3.7 for scenery including the shadows on it, 0.4 for its shadows on the ground. Limited to about 12 ms per frame.
 - New textures: the shadow mask, one byte per texel, 0.5 MB for this map and at most 4 MB.
-- With ambient animation on, the sim draws about 10 frames per second. Frames drop to 0 after 60 seconds without input, and to 0 under a popup.
+- Frames drop to 0 some seconds after the last touch, and to 0 under a popup.
 - Unit models: 660-960 triangles per figure, one draw call each. Three figures for soldiers, two for scouts, one for civilians.
 
 With the debug option "Show FPS", the game logs these numbers, waiting for the GPU each time.
@@ -264,6 +318,30 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 | 1.0 | 75-82 ms, 43 draw calls, 233,000 triangles | 83-96 ms, 85 draw calls, 320,000 triangles | 42 draw calls, 87,000 triangles |
 | 2.0 | 55 ms, 25 draw calls, 132,000 triangles | 79 ms, 67 draw calls, 219,000 triangles | same |
 
+## Benchmark
+
+Options > Display > "Run benchmark", about a minute and a half. [Results in the sim](screenshots/3d-world/benchmark-results.jpg).
+
+- The world is built in code (`BenchmarkWorld`), the same every time. It needs no network and no save.
+- A real `WorldScreen` is drawn, user interface included, in Economy, Balanced and Full: close, default, zoomed out, panning, a fight, a wonder close-up. Each view is first drawn until all is built, then measured for 3 seconds (at least 40 frames, at most 6 seconds).
+- A frame's time runs from its start to after `glFinish`. Without that, a phone's GPU would still be busy when the clock stops. Processor and GPU cannot overlap then, so the times are slightly pessimistic.
+- A quality is recommended if in every view the usual frame takes at most 25 ms and 95% take at most 33 ms: a warm phone runs slower.
+- "Copy results" gives a text with draw calls, triangles, memory (computed, 3D map only, with libGDX's copy of the meshes), the device, its GL version and limits. If a quality fails, the others are still shown, and the text says why.
+- At the end it counts the frames drawn in 10 seconds without a touch, with ambient motion on and off (at most 100, and about 2).
+- The text also says what the triangles are spent on. In the default view, before and after the cuts of the ground and small things: Economy 451,000 and 245,000, Full 508,000 and 483,000, plus about as much again whenever the shadow map is drawn.
+- The player's game stays in memory and comes back afterwards, with zoom and place. The benchmark's game is never saved (`Autosaves.neverSaved`), does not count for achievements, and leaves settings, tutorial progress and the last new game setup alone.
+- Going to the background repeats the current view. Turning the device ends the run.
+
+## When something fails
+
+Whatever is thrown while the 3D map is made, updated or drawn (`Throwable`, so also a lack of memory) ends in `Map3DView.fail`: the reason is logged, everything on the GPU is freed, `WorldMapHolder.replaceFailed3DMap` makes the map anew in 2D in the same place, and the player is told once. It is tried again after a restart of the game, or when the setting is switched off and on.
+Before anything is made, `DeviceNeeds` compares the device's limits with what the map needs beyond the promises of GLES 2 (vertex textures above all). If something is missing, the message names it. The benchmark's text lists each as met or not.
+Frame buffers are always left with `finally`. New GPU objects are made before old ones are freed. `Map3DScene.owned` lists what to free, also if the constructor fails halfway.
+
+Automation (AutoPlay) changes the game on a thread of its own. Meanwhile the map keeps its last state (`isUpdateDue`), and an exception from reading while something changes is tried again up to 30 times.
+
+To test: Options > Debug > "Break the 3D map" (shaders do not compile, also when the quality changes) and "Break the 3D map while it runs" (in the middle of a frame).
+
 ## First device run: checklist
 
 Before: build with the setting off, start or load a game, then switch on Options > Display > "3D map".
@@ -274,8 +352,7 @@ Before: build with the setting off, start or load a game, then switch on Options
 3. **Flicker** where borders, roads or shorelines meet the ground, mainly zoomed out: the 16 bit depth buffer is too coarse.
 4. **Touch:** the ground stays under the finger while dragging; pinch zooms smoothly; a tap picks the tile under the finger, also near the top of the screen and on hills.
 5. **Both orientations,** and nothing under the notch or home bar.
-6. **Frame time:** drag the map around for a few seconds, switch "3D map quality" to Economy, drag again. Send the two log lines starting with `quality Full` and
-   `quality Economy`. The app is limited to 30 frames per second, so 33 ms is as good as it gets.
+6. **Frame time:** Options > Display > "Run benchmark", then "Copy results", and send the text.
 7. **Heat and battery** after 15 minutes of play. The map must stop moving after a minute untouched.
 8. **Shadows and woods:** trees and houses have soft shadows to their right (an alpha-only texture works), and trees make way when a unit enters a wood.
 9. **Memory:** end 20 turns and visit a few cities; watch for slowdowns or restarts.
@@ -287,6 +364,7 @@ To rehearse the fall-back anywhere: 3D off, Options > Debug > "Break the 3D map"
 ## Close-ups
 
 `Map3DView.startCloseUp` takes the camera low and near to a tile, or to one wonder in a city, and slowly part of the way around it for 9 seconds; `endCloseUp` brings it back.
+Units, borders, highlights, target marks and arrows are hidden meanwhile. The camera comes from the south if it can, else from the direction where the least mountain and wood is in the way (`clearestDirection`). [Example](screenshots/3d-world/wonder-close-up.jpg): a mountain south of the city, seen from the usual view and in the close-up.
 The reward cards for wonders, natural wonders and new or captured cities use it on screens wider than high, with the card at the right. Labels are hidden meanwhile.
 Only then does the camera turn (`yaw`). Picking and dragging assume it does not, so a popup must be in front.
 
