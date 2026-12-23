@@ -45,12 +45,15 @@ Units are decimetres, the origin is between the eyes, +x is the sitter's left, +
 
 ## Faces
 
+- **Pose and eyes.** The camera stands 15° to the side (`leaders.sitter`, `turn`), so the face is almost whole, and at rest the sitter looks at the viewer (`anim.meet_the_eye`, called by `build.py` and `anim.py`):
+  a leader on the diplomacy screen meets the player's eyes. Looks aside belong to the idle animation. The standing expressions in `bust.MOODS` never lower the lids far enough to hide the eyes and never part the lips.
 - **Light.** `studio.lights`: the key from the upper left of the picture, wide so that the shade begins softly, a weak warm fill and a warm rim. (A key on the far side, with the near cheek in shade, was tried: it lost half of every frontal face.)
   The window is mirrored in the eyes (`studio.eye_material`): that spark is what makes them look alive, and it is drawn by the eye's own material so that it has a size that survives 640 pixels.
 - **Lids.** MakeHuman's lids cover half the eye. `Head` turns each lid about the axis of the eyeball until its edge is where `lids=(upper, lower)` says, in radii of the iris.
   Blinks and squints use the same turn, so they are true to the eyeball.
-- **Skin.** Colour is painted per vertex (`Bust._paint`): brick-red blood in cheeks, ears and nose, a golden brow, a cooler jaw, and the planes a painter would darken. Light wanders under the skin (`studio.skin`), less where it is thin (lids, nostrils), or those would glow.
+- **Skin.** Colour is painted per vertex (`Bust._paint`): brick-red blood in cheeks, ears and nose, a paler golden brow, a cooler jaw (more so on men, where a shaven beard shows), lips in more than one shade, and the planes a painter would darken. Light wanders under the skin (`studio.skin`), less where it is thin (lids, nostrils), or those would glow.
 - **Likeness.** For people with portraits from life, hand-set `shape` holds only what a picture cannot measure (depth of the nose, how fleshy the face is, age); the proportions come from `likeness.py`.
   The detector draws the jaw along the bone, so it cannot be trusted with fat: those targets are kept out of the fit.
+  A fit is a starting point, judged beside the pictures: `fit=("Name", .5)` takes it half way where the whole of it overshoots (see the table at the end of `REFERENCES.md`).
 - **Moods.** `anim.MOODS` are added to the sitter's own expression, of which most stays: brows, lids and the corners of the mouth, small amounts, closed lips stay closed.
 - **Brows and hairline.** Brow hairs are thin and scattered wider than the line they follow; hair thins out over a band at the hairline instead of starting at an edge.

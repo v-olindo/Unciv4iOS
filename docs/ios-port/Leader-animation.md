@@ -73,6 +73,9 @@ the same leader is on, so that a declaration of war changes the face before the 
 from its first frame: angry for a declaration of war, a denunciation, troops at the border, stolen land, a broken promise and
 anything said in the hostile wording; pleased for an offer of friendship and thanks for a trade; defeated for last words; and the
 mood of the relation for everything else.
+The last words are the only place the defeated face is seen in play (a destroyed civilization leaves the diplomacy list), so the defeat of a
+major civilization is a popup again rather than a toast (`RoutineAlerts`, audit item 1); city-states still go with a toast.
+At rest every leader looks at the player; the looks aside are part of the idle movement.
 
 The game normally draws only when something changes. An animated portrait asks for frames itself: 15 a second while idle, 30 during a
 blink, a change of mood or while the eyes move aside and back, and none at all once it has left the screen. The frame in which a
@@ -87,12 +90,12 @@ that file (`blink=0.5`, `yaw=3,breath=1`, `mood=angry`; read again whenever it c
 
 ## What it costs
 
-Measured on the four pilots (Washington, Napoleon, Wu Zetian, Montezuma), projected to all 34 leaders.
+Measured on the final files of all 35 sitters (34 leaders and the envoy).
 
 | | Before | After | |
 | --- | --- | --- | --- |
-| Download, all portraits | 5.85 MB | about 6.4 MB | +0.55 MB, 9 %. The moving parts add 68 KB a leader (sheet 40 to 61 KB, motion 17 to 21 KB): 2.3 MB. The small round faces went from 67 KB to 19 KB each through `pngquant`, with no difference to see: -1.7 MB |
-| Graphics memory, worst case | about 14 MB | about 17 MB | A sheet is 1.1 to 1.5 MB with its smaller copies; at most two are loaded (the diplomacy screen and a popup over it), and only while a figure that uses them is on screen. Usually +1.4 MB |
+| Download, these portraits | 5.52 MB (paintings 3.07, small faces 2.45) | 5.92 MB (paintings 3.04, small faces 0.69, moving parts 2.19) | +0.40 MB, 7 %. The moving parts are 50 to 75 KB a leader, 63 KB on average (sheet of pieces and motion file). The small round faces went from 70 KB to 20 KB each through `pngquant`, with no difference to see |
+| Graphics memory, worst case | about 14 MB | about 17 MB | A sheet is 1.1 to 1.7 MB with its smaller copies (1.4 on average; the largest is 681 x 461 pixels); at most two are loaded (the diplomacy screen and a popup over it), and only while a figure that uses them is on screen. Usually +1.4 MB |
 | Vertices | 4 a painting | 16,641, and up to 4,400 more while a mood or a blink shows | 333 KB sent anew for each of the 15 or 30 steps a second; 1 to 3 draw calls |
 | Processor | none | 0.07 ms a step on the desktop | not measured on a phone |
 
