@@ -78,8 +78,8 @@ def loader_shell(p, long=0.36, r=0.034):
 
 
 def field_piece(f, paint=(0.43, 0.47, 0.40)):
-    """French 75 mm of 1897: long low cradle that swallowed the recoil, rollers under the muzzle, two-part shield, pole trail with a spade"""
-    _spoked(f, 0.44, 0.38, 0.44, 0.38, scale(paint, 0.96))
+    """French 75 mm of 1897: long low cradle that swallowed the recoil, rollers under the muzzle, two-part shield, pole trail with a spade. On rubber tyres, as it served from the 1930s on: the game keeps it from the age of rifles to that of rockets"""
+    _tyred(f, 0.44, 0.33, 0.44, 0.33, scale(paint, 0.96))
     f.put('axleB', tube((-0.02, 0.10, -0.44), (0.02, 0.10, -0.44), 0.01, 0.01, 3), IRON)
     tilt = -13
     lay = lambda solid: moved(solid, multiply(translation((0, 0.66, 0.36)), rotation(tilt, 0, 0)))

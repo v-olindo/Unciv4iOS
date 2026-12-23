@@ -70,7 +70,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     val isAsleep = unit.tryGetMapUnitView()?.isSleeping() == true
     val isDugIn = unit.isFortified() || unit.isGuarding()
     /** Whoever is in a city is drawn smaller, not to dwarf it, but large enough to be found from afar */
-    val size = if (!isInCity) 1f else if (isAircraft) 0.85f else 0.82f
+    val size = if (!isInCity) 1f else if (isAircraft) 0.62f else 0.82f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
     var clip = "idle"
     var clipTime = 0f
@@ -155,7 +155,7 @@ internal class Map3DView(
     private var blast: Blast3D? = null
     private var hadShadowMap = false
     /** Shows damage numbers at a place on the stage */
-    private var showDamage: (damage: Int, stagePosition: Vector2) -> Unit = { _, _ -> }
+    private var showDamage: (damage: Int, isOwnLoss: Boolean, stagePosition: Vector2) -> Unit = { _, _, _ -> }
 
     private var time = 0f
     private var lastActivityNanos = System.nanoTime()
@@ -319,7 +319,7 @@ internal class Map3DView(
      */
     private fun garrisonPost(tile: Int, isShip: Boolean): Vector2 {
         val city = tileGroups[tile].tileView.owningCity()
-        val out = if (isShip) 1.25f else if (city != null && CityBuilder.isWalled(city)) 1.15f else 1f
+        val out = if (isShip) 1.25f else if (city != null && CityBuilder.isWalled(city)) 1.20f else 1f
         return GARRISON_POSTS.firstOrNull { post ->
             floatArrayOf(0f, -0.22f, 0.22f).all { isFit(tile, isShip, post.x * out + it, post.y * out) }
         }.let { Vector2(it ?: GARRISON_POSTS[0]).scl(if (it == null) 1f else out) }
@@ -442,14 +442,14 @@ internal class Map3DView(
     fun cancelFight() = endFight()
 
     /** @param showDamage Called when each blow lands */
-    fun showFight(outcome: Fight3D.Outcome, showDamage: (damage: Int, stagePosition: Vector2) -> Unit) {
+    fun showFight(outcome: Fight3D.Outcome, showDamage: (damage: Int, isOwnLoss: Boolean, stagePosition: Vector2) -> Unit) {
         val fight = fight ?: return
         // Taken prisoner or got away
         if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0) return endFight()
         begin(fight, outcome, showDamage)
     }
 
-    private fun begin(fight: Fight3D, outcome: Fight3D.Outcome, showDamage: (damage: Int, stagePosition: Vector2) -> Unit) {
+    private fun begin(fight: Fight3D, outcome: Fight3D.Outcome, showDamage: (damage: Int, isOwnLoss: Boolean, stagePosition: Vector2) -> Unit) {
         this.showDamage = showDamage
         for (fighter in fight.fighters) marches.removeAll { it.unitId == fighter.unit.id }
 
@@ -572,7 +572,7 @@ internal class Map3DView(
                 continue
             }
             fight = next.fight
-            begin(next.fight, next.outcome) { damage, position -> BattleTableHelpers.createDamageLabel(damage, mapHolder.stage, position, BattleTableHelpers.DAMAGE_RISE_3D) }
+            begin(next.fight, next.outcome) { damage, isOwnLoss, position -> BattleTableHelpers.createDamageLabel3D(damage, isOwnLoss, mapHolder.stage, position) }
             break
         }
         holdCityHealth()
@@ -653,6 +653,11 @@ internal class Map3DView(
         else flag.color.a = 1f
     }
 
+    private fun dropFlag(figure: Figure) {
+        flagOf(figure)?.remove()
+        figure.heldFlag = null
+    }
+
     /** @return whether a fight is on */
     private fun advanceFight(delta: Float): Boolean {
         val fight = fight ?: return false
@@ -664,25 +669,47 @@ internal class Map3DView(
         val outcome = fight.outcome ?: return true
         if (fight.hasDefenderBeenHit && !fight.isDefenderHit) {
             fight.isDefenderHit = true
-            if (!outcome.defenderDies) fight.defender?.let(::releaseFlag)
+            // The dead have no flag, the others show what is left of them
+            if (outcome.defenderDies) fight.defender?.let(::dropFlag) else fight.defender?.let(::releaseFlag)
+            addHit(fight)
             announce(outcome.damageToDefender, fight.defender, fight.target)
             holdCityHealth()
         }
         if (fight.hasAttackerBeenHit && !fight.isAttackerHit) {
             fight.isAttackerHit = true
-            if (!outcome.attackerDies) fight.attacker?.let(::releaseFlag)
+            if (outcome.attackerDies) fight.attacker?.let(::dropFlag) else fight.attacker?.let(::releaseFlag)
             announce(outcome.damageToAttacker, fight.attacker, fight.attackFrom)
         }
         return true
     }
 
+    /** Tells the damage over the unit that took it, or in the middle of the city, whose name is above that */
     private fun announce(damage: Int, figure: Figure?, tile: Int) {
         if (damage == 0) return
-        // Beside a city, whose name is above it
-        val x = figure?.x ?: (grid.wrapNear(grid.x[tile], camera.targetX) + 0.15f)
-        val y = (figure?.y ?: scene.groundHeight(tile, sample)) + (if (figure == null) 0f else if (fight?.cityHealth != null) 0.2f else 0.75f)
-        camera.project(x + 0.35f, y, figure?.z ?: grid.z[tile], tmp2)
-        showDamage(damage, mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY)))
+        val x = figure?.x ?: grid.wrapNear(grid.x[tile], camera.targetX)
+        val y = if (figure == null) scene.groundHeight(tile, sample) + 0.10f else figure.y + (flagHeight(figure) + 0.42f) * unitScale * figure.size
+        camera.project(x, y, figure?.z ?: (grid.z[tile] + 0.1f), tmp2)
+        val isOwn = if (figure != null) figure.unit.tryGetMapUnitView() != null else tileGroups[tile].tileView.owningCity()?.tryGetCityView() != null
+        showDamage(damage, isOwn, mapHolder.localToStageCoordinates(Vector2(tmp2.x / mapHolder.scaleX, tmp2.y / mapHolder.scaleY)))
+    }
+
+    private val hits = ArrayList<Hit>()
+
+    private fun addHit(fight: Fight3D) {
+        val outcome = fight.outcome ?: return
+        // In close combat with a city it is the walls that are seen to suffer, people have their dust
+        if (outcome.damageToDefender == 0 || outcome.weapon == Weapon.Blade || fight.cityHealth == null && outcome.weapon != Weapon.Shell && outcome.weapon != Weapon.Bomb) return
+        val x = fight.defender?.x ?: grid.wrapNear(grid.x[fight.target], camera.targetX)
+        val z = fight.defender?.z ?: grid.z[fight.target]
+        hits.add(Hit(outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null))
+    }
+
+    /** @return whether there is still something to be seen of one */
+    private fun advanceHits(delta: Float): Boolean {
+        if (hits.isEmpty()) return false
+        hits.removeAll { !it.advance(delta) }
+        areSpritesStale = true
+        return true
     }
 
     //endregion
@@ -719,7 +746,7 @@ internal class Map3DView(
         val isInCloseUp = advanceCloseUp(delta)
         updateCamera()
         val isMarching = advanceMarches(delta)
-        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta)
+        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta)
         placeFigures()
         val isTurning = steerFigures(delta)
         val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isInCloseUp
@@ -728,6 +755,7 @@ internal class Map3DView(
         hadShadowMap = scene.hasShadowMap
         val isAmbient = isAmbientActive()
         if (isAmbient || isAnimating) time += delta
+        if (isAmbient && isSmokeInSight) areSpritesStale = true
         updateTileColors()
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
@@ -1005,11 +1033,15 @@ internal class Map3DView(
             return
         }
         fight.unitScale = unitScale
+        fight.attacker?.takeIf { it.isAircraft }?.let {
+            placeAircraft(it)
+            fight.home.set(it.x, it.z)
+        }
         fight.place()
         for (fighter in fight.fighters) {
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
-            fighter.y = if (fighter.isAircraft) 0.2f else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
+            fighter.y = if (fighter.isAircraft) mix(fighter.y, max(0f, groundAt(fight.target, grid.x[fight.target], grid.z[fight.target])) + STRIKE_HEIGHT, fight.approach) else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
             fighter.formation = fighter.looseFormation
         }
     }
@@ -1033,13 +1065,13 @@ internal class Map3DView(
     private fun placeAircraft(figure: Figure) {
         val moment = if (settings.map3dQuality == GameSettings.Map3DQuality.Economy) 0f else time
         val angle = figure.unit.id * 2.4f + moment * 0.35f
-        val radius = 0.95f + (figure.unit.id % 3) * 0.12f
-        // Flatter towards the back, where the name of the city would hide them
-        val depth = radius * 0.72f
+        // Around the name of the city, which would hide them: wide enough to pass beside it, high enough to pass above it
+        val radius = 1.75f + (figure.unit.id % 3) * 0.18f
+        val depth = radius * 0.74f
         figure.x = grid.wrapNear(grid.x[figure.tile], camera.targetX) + MathUtils.cos(angle) * radius
-        figure.z = grid.z[figure.tile] + 0.25f + MathUtils.sin(angle) * depth
-        // Clear of the roofs
-        figure.y = scene.groundHeight(figure.tile, sample) + 0.22f
+        figure.z = grid.z[figure.tile] + MathUtils.sin(angle) * depth
+        // Clear of roofs, trees and hills
+        figure.y = scene.groundHeight(figure.tile, sample) + PATROL_HEIGHT
         figure.clip = "idle"
         // Along the circle
         figure.heading = MathUtils.atan2(-MathUtils.sin(angle) * radius, MathUtils.cos(angle) * depth) * MathUtils.radiansToDegrees
@@ -1076,12 +1108,12 @@ internal class Map3DView(
             val id = figure.unit.id
             val wanted = headingOf(figure)
             val before = scene.facings[id]
-            if (before == null || figure.isAircraft) figure.facing = wanted
+            if (before == null) figure.facing = wanted
             else {
                 var turn = (wanted - before) % 360f
                 if (turn > 180f) turn -= 360f else if (turn < -180f) turn += 360f
                 val isShip = figure.unit.getBaseUnit().isWaterUnit
-                val most = delta * if (figure.heading != null) 900f else if (isShip) 200f else if (figure.model?.isBroadside == true) 280f else 560f
+                val most = delta * if (figure.heading != null) 900f else if (isShip) 200f else if (figure.isAircraft) 260f else if (figure.model?.isBroadside == true) 280f else 560f
                 figure.facing = if (abs(turn) <= most) wanted else before + if (turn > 0f) most else -most
                 if (figure.facing != wanted) isTurning = true
                 if (isShip) {
@@ -1213,10 +1245,31 @@ internal class Map3DView(
         scene.arrows.begin()
         if (!areUnitsHidden) for (arrow in arrows) if (!isFightRunning || arrow.type != MiscArrowTypes.UnitHasAttacked) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
         fight?.let(::addShotAndDust)
-        blast?.draw(sprites, scene.shadows, scene.softSpot, settings.map3dQuality == GameSettings.Map3DQuality.Economy)
+        val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
+        addCitySmoke(isEconomical)
+        for (hit in hits) hit.draw(sprites, scene.shadows, scene.softSpot, scene.puff, isEconomical)
+        blast?.draw(sprites, scene.shadows, scene.softSpot, isEconomical)
         scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()
+    }
+
+    private var isSmokeInSight = false
+
+    /** A badly hurt city smokes and burns until it has recovered */
+    private fun addCitySmoke(isEconomical: Boolean) {
+        isSmokeInSight = false
+        for (i in tileGroups.indices) {
+            val group = tileGroups[i]
+            if (!group.layerCityButton.hasButton() || !group.isViewable(civView)) continue
+            val x = grid.wrapNear(grid.x[i], camera.targetX)
+            if (!camera.isVisible(x, grid.z[i], 1.5f)) continue
+            val city = group.tileView.owningCity() ?: continue
+            val damage = 1f - (group.layerCityButton.heldHealth ?: city.getHealth()).toFloat() / city.getMaxHealth()
+            if (damage < SMOKE_FROM_DAMAGE) continue
+            isSmokeInSight = true
+            Hit.smolder(scene.sprites, scene.softSpot, scene.puff, x, scene.groundHeight(i, sample), grid.z[i], time, damage, i, isEconomical)
+        }
     }
 
     private fun addShotAndDust(fight: Fight3D) {
@@ -1224,16 +1277,34 @@ internal class Map3DView(
         val toX = grid.wrapNear(fight.defender?.x ?: grid.x[fight.target], camera.targetX)
         val toZ = fight.defender?.z ?: grid.z[fight.target]
         val toY = groundAt(fight.target, toX, toZ)
-        if (outcome.isRanged && !fight.isAirRaid && fight.shotProgress > 0f && fight.shotProgress < 1f) {
+        if (outcome.isRanged && !fight.isAirRaid && fight.shotProgress > 0f && fight.shotProgress < 2.5f) {
             val shooter = fight.attacker
             val fromX = shooter?.x ?: grid.wrapNear(grid.x[fight.attackFrom], toX)
             val fromZ = shooter?.z ?: grid.z[fight.attackFrom]
             val fromY = (shooter?.y ?: scene.groundHeight(fight.attackFrom, sample)) + 0.55f
-            for (slot in shooter?.formation?.ifEmpty { null } ?: VOLLEY)
+            val slots = shooter?.formation?.ifEmpty { null } ?: VOLLEY
+            // One gun with its crew fires bursts, unless it is a shell
+            val isShell = outcome.weapon == Weapon.Shell
+            val shots = if (slots.size == 1 && outcome.weapon == Weapon.Bullet) 5 else 1
+            for (slot in slots) for (shot in 0 until shots) {
+                val progress = fight.shotProgress(shot * 0.05f)
+                if (progress <= 0f || progress >= 1f) continue
+                val endX = toX + slot.x * 0.5f + if (shots > 1) (shot % 3 - 1) * 0.16f else 0f
+                val endZ = toZ + slot.z * 0.5f
                 scene.arrows.addShot(
-                    fromX + slot.x * unitScale, fromY, fromZ + slot.z * unitScale, toX + slot.x * 0.5f, toY + 0.4f, toZ + slot.z * 0.5f,
-                    fight.shotProgress, if (outcome.isGunpowder) 0.05f else 0.35f, if (outcome.isGunpowder) TRACER else ARROW_SHAFT
+                    fromX + slot.x * unitScale, fromY, fromZ + slot.z * unitScale, endX, toY + 0.4f, endZ,
+                    progress, if (isShell) SHELL_RISE else if (outcome.isGunpowder) 0.05f else 0.35f, if (outcome.isGunpowder) TRACER else ARROW_SHAFT
                 )
+                if (isShell) for (i in 1..6) {
+                    val past = progress - i * 0.05f
+                    if (past <= 0f) break
+                    val far = Vector2.len(toX - fromX, toZ - fromZ)
+                    scene.sprites.add(
+                        scene.softSpot, mix(fromX + slot.x * unitScale, endX, past), mix(fromY, toY + 0.4f, past) + SHELL_RISE * far * past * (1 - past), mix(fromZ + slot.z * unitScale, endZ, past),
+                        0.08f + 0.025f * i, 0.08f + 0.025f * i, 0f, 0f, 1f, tone.set(0.86f, 0.85f, 0.82f, 0.55f - 0.08f * i)
+                    )
+                }
+            }
         }
         // Dust where the blow lands
         val since = fight.time - fight.impact
@@ -1462,10 +1533,11 @@ internal class Map3DView(
     private val lentFlags = HashSet<UnitIconGroup>()
 
     private fun flagOf(figure: Figure): UnitIconGroup? {
+        if (figure.deathTime >= 0f) return null
         figure.heldFlag?.let { return it }
         tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)?.let { return it }
         // In a fight it may still be shown where it came from
-        if (fight?.isFighting(figure.unit.id) != true || figure.deathTime >= 0f) return null
+        if (fight?.isFighting(figure.unit.id) != true) return null
         return tileGroups[grid.indexOf(figure.unit.getTile())].layerUnitFlag.getIcon(figure.unit)?.also { lentFlags.add(it) }
     }
 
@@ -1715,6 +1787,11 @@ internal class Map3DView(
         private val PAST_ARROW = Color(0.97f, 0.95f, 0.88f, 0.65f)
         private val ATTACK_ARROW = Color(0.90f, 0.20f, 0.15f, 0.9f)
         private const val DUST_SECONDS = 0.5f
+        private const val SMOKE_FROM_DAMAGE = 0.35f
+        private const val SHELL_RISE = 0.45f
+        /** Of aircraft over their base, on top of the height they have in their models */
+        private const val PATROL_HEIGHT = 0.95f
+        private const val STRIKE_HEIGHT = 0.30f
         private val ARROW_SHAFT = Color(0.20f, 0.13f, 0.08f, 1f)
         private val TRACER = Color(1f, 0.85f, 0.45f, 0.95f)
         /** What a city shoots */

@@ -128,6 +128,8 @@ internal class Map3DScene private constructor(
     /** For shadows and dust */
     val softDot = own(GeneratedTextures.createSoftDot())
     val softSpot = TextureRegion(softDot)
+    /** For smoke, fire and the dust of explosions */
+    val puff = TextureRegion(own(GeneratedTextures.createPuff()))
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */

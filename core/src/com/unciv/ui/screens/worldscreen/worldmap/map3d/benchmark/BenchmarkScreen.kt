@@ -190,7 +190,7 @@ internal class BenchmarkScreen private constructor(
             view.getForeignMapUnitView(world.defender), view.getTile(world.defender.getTile())
         )
         val outcome = Fight3D.Outcome(20, 30, attackerDies = false, defenderDies = false, isRanged = false, advances = false, isGunpowder = false)
-        map3d.showFight(outcome) { _, _ -> }
+        map3d.showFight(outcome) { _, _, _ -> }
     }
 
     override fun render(delta: Float) {
