@@ -153,11 +153,11 @@ Longest time spent building in one frame, in the sim, garbage collector without 
 
 | | before | with the queue |
 |---|---|---|
-| End of turn, Full | 133 to 162 ms, 12 frames | 13 to 16 ms, 120 to 174 frames |
-| End of turn, Economy | 92 to 113 ms, 12 frames | 11 to 14 ms, 96 to 120 frames |
-| Zooming in to 3 from far away, 180 cities, Full | 47 to 60 ms, 5 frames | 14 to 16 ms, 36 to 41 frames |
+| End of turn, Full | 133 to 162 ms, 12 frames | 14 to 19 ms, about 100 frames; about 200 where the camera goes on to a city that was lost |
+| End of turn, Economy | 92 to 113 ms, 12 frames | 15 to 21 ms, 77 to 204 frames |
+| Zooming in to 3 from far away, 180 cities, Full | 47 to 60 ms, 5 frames | 14 to 17 ms, 31 to 35 frames |
 
-The sum is much the same at the end of a turn, and about half as much again when zooming in. With Java's usual collector single frames of 26 to 53 ms remain after a turn; those are its pauses for what the computer players left behind. The save was made with `HugeSaveMaker` (see there). A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
+The sim draws slowly, so it always gets the full 10 ms; the last step begun in time and what follows it come on top. A phone that draws in 16 ms gets 8. The limit is in `BuildBudget`, which has a test: the time since the last frame may include a long rest or the turn of the others, and without a limit the next frame took over 100 ms. The sum is much the same at the end of a turn, and about half as much again when zooming in. With Java's usual collector single frames of 26 to 53 ms remain after a turn; those are its pauses for what the computer players left behind. The save was made with `HugeSaveMaker` (see there). A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
 
 **Little garbage from building.** Arrays of meshes under construction come from `ArrayPool` and go back with `MeshWriter.release`, which `toMesh` and `toMeshes` of all builders call: a builder is empty after that. Functions called for every vertex or place are `AmountAt`, `TestAt` or `Recoloring` instead of Kotlin's own function types, which box each number. Building the land and cities of 11 chunks with 32 cities made 163 MB of garbage before (5.1 per city with its land) and 20 now (0.6), and the ground 15.8 and 0.3. Measured without the JVM's escape analysis, which hides part of it once warm; RoboVM is not known to do the same. After a turn on the Huge map a pause of Java's usual collector fell into the building in 2 of 5 turns instead of 4, at most 28 ms instead of 37. The total of all pauses hardly changed (1.06 s and 1.18 s in a whole run): most of the garbage is what the computer players leave behind.
 
@@ -610,9 +610,11 @@ Meshes on the GPU: the limit is 48 MB (`MESH_BUDGET_BYTES`), but what is in view
 | zoom 1 | 47.9 | 44.1 | buildings from afar 15, ground 9 |
 | zoom 0.33 again | 39.7 | 37.0 | shared far meshes 12 |
 | zoom 0.33 elsewhere | 47.2 | 48.6 | shared far meshes 14 to 19 |
-| zoom 2, large cities | **50.6** | **55.1** | their buildings from near, 27 and 29 |
+| zoom 2, large cities | **50.6** | **55.1** | their buildings from near, 27 and 29; since then less, see below |
 
-When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, and beyond zoom 0.6 buildings from afar. Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
+**Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short they are given up (`ChunkScenery.giveUpSimpleBuildings`), and when the view moves away the detailed ones stand in for them until they have been built again. Around Beijing in the save of playtest 11 (zoom 2, nine chunks) that is 48.9 MB instead of 62.1.
+
+When memory is short this goes, in this order and only as long as it is needed: from near the buildings for farther away, shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, and beyond zoom 0.6 buildings from afar. Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
 
@@ -691,8 +693,8 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
-- **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Its roofs are painted in a colour that no house has: that of the nation or gold (`CityBuilder.royalColour`; imperial yellow in East Asia). Towers before it stay low, those beside it below its roof, and the name of the city hangs higher than over other cities.
-- **Names of buildings** (`BuildingNames`): a tap on a wonder, palace or public building tells its name, on the map (from zoom 0.9) and in the city screen, whose list of buildings points at them too. `CityLife.places` knows where they stand. Of others' cities only wonders and the palace are named. A city shows its last four wonders, all of up to four national wonders, and up to 8 other public buildings as far as there is room; the list in the city screen marks those with the sign of the city view.
+- **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Its roofs are painted in a colour of the nation, or in gold if both are grey or much like the roofs of the people (`CityBuilder.royalColour`; imperial yellow in China). Towers before it stay low, those beside it below its roof, and the name of the city hangs higher than over other cities.
+- **Names of buildings** (`BuildingNames`): a tap on a wonder, palace or public building tells its name, on the map (from zoom 0.9) and in the city screen, whose list of buildings points at them too. `CityLife.places` knows where they stand. Of others' cities only wonders and the palace are named. A city shows its last four wonders, all of up to four national wonders, and up to 8 other public buildings as far as there is room; the list in the city screen marks those with the sign of the city view. Whatever else is chosen there gets a place at the cost of another one (`Map3DScene.wish`), until the game is loaded again.
 - **Wonders at the water** (`CityPlan.wonderSites`): one whose usual place is in a river or the sea moves to the nearest dry one, else to any behind the palace, if need be a little smaller, or stands on a quay if there is none.
 - **Memory of cities:** about 0.9 MB of meshes for a large one, three quarters of it for the view from nearby. Economy does not build that part. If all that is in view exceeds `MESH_BUDGET_BYTES` from high above, it is given up (`ChunkScenery.giveUpDetails`) until the map is seen from nearby again.
 - World wonders: all 40 have a model, and so have the 12 national wonders (`CityBuilder.NATIONAL`, at most four more public buildings per city). A city shows the last four built.
