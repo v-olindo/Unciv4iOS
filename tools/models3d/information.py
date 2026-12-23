@@ -1,4 +1,6 @@
 """Units of the Information era. See units.py."""
+import rigs
+import geometry
 import guns
 import kit
 import planes
@@ -14,6 +16,9 @@ from ships import SEA_GREY
 
 def giant_death_robot():
     """Three storeys of armour plate: gun arm, missile racks on the shoulders, one eye"""
+    if geometry.LEVEL and rigs.REALISTIC:
+        import real_steel
+        return real_steel.giant_death_robot()
     f = Figure(AUTOMATIC, 1.75)
     steel, dark, light = (0.52, 0.55, 0.60), (0.22, 0.23, 0.27), (0.68, 0.71, 0.75)
     f.put('hips', kit.box((0, 0.93, 0), 0.30, 0.16, 0.22), dark)

@@ -190,3 +190,122 @@ def secondary(f, zs, x, y, color=ships.SEA_GREY):
 
 
 SHIPS = ('steel_hull', 'gun_turret', 'funnel', 'blocks', 'lattice_mast', 'lifeboats', 'secondary')
+
+
+# --- The machine of the last era
+
+def _plate(f, bone, center, w, h, d, color, team=PLAIN, taper=(1.0, 1.0), bevel=0.22, lean=(0, 0, 0), lines=True):
+    """Armour block with bevelled corners, narrowing to [taper] at the top, with a seam and bolts"""
+    cx, cy, cz = center
+    b = bevel * min(w, d)
+    plan = [(w / 2 - b, -d / 2), (w / 2, -d / 2 + b), (w / 2, d / 2 - b), (w / 2 - b, d / 2), (-w / 2 + b, d / 2), (-w / 2, d / 2 - b), (-w / 2, -d / 2 + b), (-w / 2 + b, -d / 2)]
+    e = min(0.018, h * 0.2)
+    rows = []
+    for t, k in ((0, 0.90), (e / h, 1.0), (1 - e / h, 1.0), (1, 0.90)):
+        tx, tz = 1 + (taper[0] - 1) * t, 1 + (taper[1] - 1) * t
+        rows.append([(x * k * tx, (t - 0.5) * h, z * k * tz) for x, z in plan])
+    at = multiply(translation(center), rotation(*lean))
+    f.put(bone, moved(outward(skin(rows), (0, 0, 0)), at), color, team)
+    if lines and h > 0.08:
+        dark = scale(color, 0.40)
+        for s in (-1, 1):
+            f.put(bone, moved(box((0, s * h * 0.30, d / 2 * (1 + (taper[1] - 1) * (0.5 + s * 0.3)) + 0.0008), w * 0.62, 0.0045, 0.003), at), dark, team)
+            for x in (-0.34, 0.34): f.put(bone, moved(ball((x * w, s * h * 0.38, d / 2 * (1 + (taper[1] - 1) * (0.5 + s * 0.38)) * 0.985), 0.0075, 0.0075, 0.005, 6, 3), at), scale(color, 0.62), team)
+
+
+def _piston(f, bone, a, b, r=0.014):
+    middle = lerp(a, b, 0.55)
+    f.put(bone, tube(a, middle, r, r, 10), Metal((0.24, 0.24, 0.26)))
+    f.put(bone, tube(middle, b, r * 0.55, r * 0.55, 8), Metal((0.80, 0.80, 0.82)))
+
+
+def giant_death_robot():
+    import guns
+    from figure import NATION2, WHOLE, Figure
+    from rigs import AUTOMATIC
+    f = Figure(AUTOMATIC, 1.75)
+    f.painted = True
+    steel, light, joint, glow = Leather((0.50, 0.53, 0.58)), Leather((0.66, 0.69, 0.73)), Metal((0.26, 0.27, 0.30)), (1.0, 0.30, 0.16)
+    cloth = scale(kit.WHITE, 0.92)
+    def red(bone, center, w, h, d, **k): _plate(f, bone, center, w, h, d, cloth, NATION1, **k)
+    # Pelvis and waist
+    f.put('hips', ball((0, 0.955, 0), 0.115, 0.075, 0.095, 14, 8), joint)
+    _plate(f, 'hips', (0, 0.955, -0.010), 0.27, 0.105, 0.20, steel)
+    red('hips', (0, 0.875, 0.112), 0.115, 0.17, 0.034, taper=(1.35, 1.0))
+    for s in (-1, 1): _plate(f, 'hips', (s * 0.165, 0.905, 0.0), 0.040, 0.17, 0.17, light, taper=(1.0, 1.15), lean=(0, 0, s * 8))
+    for y in (1.015, 1.045, 1.075): f.put('torso', tube((0, y - 0.011, 0), (0, y + 0.011, 0), 0.098, 0.098, 18, 0.80), joint)
+    for s in (-1, 1): _piston(f, 'torso', (s * 0.110, 1.00, 0.045), (s * 0.125, 1.14, 0.075))
+    # Chest: a wedge of plates round the reactor
+    _plate(f, 'torso', (0, 1.205, -0.005), 0.30, 0.17, 0.25, steel, taper=(1.25, 1.08))
+    _plate(f, 'torso', (0, 1.375, -0.010), 0.40, 0.19, 0.27, steel, taper=(0.78, 0.80))
+    for s in (-1, 1):
+        red('torso', (s * 0.100, 1.355, 0.128), 0.155, 0.150, 0.050, taper=(0.86, 0.75), lean=(-10, s * 14, 0))
+        for i in range(4): f.put('torso', box((s * 0.105, 1.165 + 0.022 * i, 0.128), 0.085, 0.008, 0.012), scale(steel, 0.45))
+    f.put('torso', tube((0, 1.265, 0.120), (0, 1.265, 0.158), 0.052, 0.046, 20), joint)
+    f.put('torso', tube((0, 1.265, 0.150), (0, 1.265, 0.161), 0.036, 0.036, 18), (0.55, 0.92, 1.0))
+    # Engine on the back
+    _plate(f, 'torso', (0, 1.310, -0.185), 0.25, 0.27, 0.12, light, taper=(0.90, 1.0))
+    for s in (-1, 1):
+        f.put('torso', tube((s * 0.075, 1.36, -0.245), (s * 0.085, 1.56, -0.275), 0.034, 0.040, 14), joint)
+        f.put('torso', tube((s * 0.085, 1.556, -0.2745), (s * 0.0852, 1.563, -0.2755), 0.029, 0.029, 12), (0.03, 0.03, 0.03))
+    # Rocket pods
+    for s in (-1, 1):
+        f.put('torso', tube((s * 0.150, 1.440, -0.02), (s * 0.215, 1.520, -0.02), 0.032, 0.032, 10), joint)
+        _plate(f, 'torso', (s * 0.225, 1.570, -0.01), 0.155, 0.125, 0.23, steel, bevel=0.12, lines=False)
+        f.put('torso', box((s * 0.225, 1.6345, -0.01), 0.125, 0.006, 0.15), cloth, NATION1)
+        for i in range(3):
+            for j in range(2):
+                x, y = s * (0.180 + 0.045 * i), 1.545 + 0.050 * j
+                f.put('torso', tube((x, y, 0.100), (x, y, 0.112), 0.0195, 0.0195, 12), (0.04, 0.04, 0.04))
+                f.put('torso', tube((x, y, 0.106), (x, y, 0.138), 0.0135, 0.002, 9), (0.78, 0.24, 0.15))
+    # Head
+    f.put('head', tube((0, 1.45, -0.01), (0, 1.55, -0.005), 0.046, 0.040, 12), joint)
+    _plate(f, 'head', (0, 1.595, 0.0), 0.145, 0.115, 0.165, steel, taper=(0.80, 0.80), lines=False)
+    _plate(f, 'head', (0, 1.555, 0.062), 0.105, 0.045, 0.065, light, lines=False)
+    f.put('head', box((0, 1.603, 0.0785), 0.112, 0.024, 0.012), (0.03, 0.03, 0.04))
+    f.put('head', box((0, 1.603, 0.0845), 0.098, 0.010, 0.006), glow)
+    f.put('head', outward(skin([[(-0.012, 1.650, 0.066), (0.012, 1.650, 0.066), (0.012, 1.650, -0.075), (-0.012, 1.650, -0.075)], [(-0.004, 1.690, 0.020), (0.004, 1.690, 0.020), (0.004, 1.690, -0.075), (-0.004, 1.690, -0.075)]]), (0, 1.66, 0)), cloth, NATION2)
+    for s, top in ((-1, 1.73), (1, 1.80)): f.put('head', tube((s * 0.068, 1.60, -0.045), (s * 0.075, top, -0.060), 0.0050, 0.0020, 5), joint)
+    for side, s in (('R', -1), ('L', 1)):
+        # Arms: ball joint, shoulder shell in three lames, pistons
+        f.put('arm' + side, ball((s * 0.222, 1.405, 0), 0.070, 0.070, 0.070, 14, 9), joint)
+        for i in range(3): red('arm' + side, (s * (0.262 + 0.012 * i), 1.455 - 0.050 * i, 0), 0.10 - 0.010 * i, 0.058, 0.205 - 0.020 * i, lean=(0, 0, s * -16), lines=i == 0) if i < 2 else _plate(f, 'arm' + side, (s * 0.284, 1.355, 0), 0.075, 0.055, 0.160, light, lean=(0, 0, s * -16), lines=False)
+        f.put('arm' + side, tube((s * 0.226, 1.37, 0), (s * 0.240, 1.17, 0), 0.044, 0.040, 14), joint)
+        _piston(f, 'arm' + side, (s * 0.226, 1.34, 0.055), (s * 0.240, 1.19, 0.050), 0.012)
+        f.put('arm' + side, tube((s * 0.180, 1.145, 0), (s * 0.300, 1.145, 0), 0.046, 0.046, 16), joint)
+        _plate(f, 'fore' + side, (s * 0.246, 1.030, 0.004), 0.145, 0.19, 0.150, steel, taper=(0.86, 0.90))
+        _plate(f, 'fore' + side, (s * 0.318, 1.040, 0.004), 0.022, 0.15, 0.110, light, lines=False)
+        if side == 'L':
+            # A grabbing hand
+            f.put('foreL', box((0.250, 0.900, 0.015), 0.085, 0.060, 0.080), joint)
+            for k, (x, z) in enumerate(((0.222, 0.045), (0.250, 0.050), (0.278, 0.045), (0.250, -0.030))):
+                a, b, c = (x, 0.875, z), (x, 0.830, z + (0.018 if z > 0 else -0.018)), (x, 0.795, z)
+                f.put('foreL', tube(a, b, 0.0135, 0.0120, 8), Metal((0.36, 0.37, 0.40)))
+                f.put('foreL', tube(b, c, 0.0125, 0.0060, 8), Metal((0.46, 0.47, 0.50)))
+        # Legs
+        f.put('leg' + side, ball((s * 0.100, 0.900, 0), 0.075, 0.070, 0.078, 14, 8), joint)
+        f.put('leg' + side, tube((s * 0.100, 0.90, 0), (s * 0.109, 0.54, 0), 0.052, 0.046, 14), joint)
+        _plate(f, 'leg' + side, (s * 0.106, 0.725, 0.010), 0.155, 0.27, 0.165, steel, taper=(1.12, 1.10))
+        _plate(f, 'leg' + side, (s * 0.106, 0.735, 0.100), 0.105, 0.19, 0.030, light)
+        for dx in (-0.045, 0.045): _piston(f, 'leg' + side, (s * 0.106 + dx, 0.80, -0.088), (s * 0.109 + dx, 0.53, -0.062), 0.013)
+        f.put('shin' + side, tube((s * 0.110 - 0.075, 0.505, 0.002), (s * 0.110 + 0.075, 0.505, 0.002), 0.056, 0.056, 18), joint)
+        red('shin' + side, (s * 0.110, 0.515, 0.072), 0.105, 0.105, 0.040, taper=(0.8, 0.9), lines=False)
+        f.put('shin' + side, tube((s * 0.110, 0.50, 0), (s * 0.110, 0.11, -0.006), 0.045, 0.042, 14), joint)
+        _plate(f, 'shin' + side, (s * 0.110, 0.300, -0.004), 0.185, 0.30, 0.190, steel, taper=(0.80, 0.80))
+        red('shin' + side, (s * 0.110, 0.305, 0.096), 0.110, 0.23, 0.030, taper=(0.85, 0.7), lean=(-6, 0, 0))
+        f.put('shin' + side, ball((s * 0.110, 0.115, -0.004), 0.062, 0.055, 0.062, 14, 8), joint)
+        # Feet with toes and a heel spur
+        _plate(f, 'shin' + side, (s * 0.110, 0.058, 0.015), 0.165, 0.080, 0.20, steel, taper=(0.78, 0.80), lines=False)
+        for dx in (-0.052, 0.0, 0.052): _plate(f, 'shin' + side, (s * 0.110 + dx, 0.030, 0.155), 0.046, 0.056, 0.115, light, taper=(0.9, 0.6), lines=False)
+        _plate(f, 'shin' + side, (s * 0.110, 0.034, -0.120), 0.075, 0.062, 0.080, light, taper=(0.9, 0.7), lines=False)
+    # Rotary gun in place of the right hand
+    at = guns._level(4)
+    f.hold('foreR', tube((0, 0, -0.12), (0, 0, 0.02), 0.070, 0.074, 18), steel, at=at)
+    f.hold('foreR', tube((0, 0, 0.02), (0, 0, 0.10), 0.062, 0.054, 18), joint, at=at)
+    for i in range(6):
+        a = 2 * pi * i / 6
+        f.hold('foreR', tube((0.031 * cos(a), 0.031 * sin(a), 0.08), (0.031 * cos(a), 0.031 * sin(a), 0.46), 0.0112, 0.0112, 10), guns.GUNMETAL, at=at)
+        f.hold('foreR', tube((0.031 * cos(a), 0.031 * sin(a), 0.459), (0.031 * cos(a), 0.031 * sin(a), 0.462), 0.0070, 0.0070, 8), (0.02, 0.02, 0.02), at=at)
+    for z in (0.20, 0.32, 0.42): f.hold('foreR', tube((0, 0, z), (0, 0, z + 0.020), 0.047, 0.047, 18), light, at=at)
+    guns._flash(f, at, 0.46, 1.3, False)
+    return f, WHOLE

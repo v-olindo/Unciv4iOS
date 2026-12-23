@@ -552,7 +552,7 @@ def gunship(east=False):
 def missile(nuclear=False):
     """Cruise missile; or a ballistic one on its launch table"""
     f = Figure(MISSILE, 1.0)
-    f.broadside = True
+    f.broadside = f.painted = True
     at = translation((0, 0.75, 0))
     if nuclear:
         up = multiply(at, rotation(-90, 0, 0))
@@ -562,13 +562,13 @@ def missile(nuclear=False):
         for z in (-0.20, 0.32): put(tube((0, 0, z), (0, 0, z + 0.10), 0.154, 0.154, 10, caps=False), WHITE, NATION1)
         put(tube((0, 0, 0.54), (0, 0, 0.58), 0.154, 0.154, 10, caps=False), WHITE, NATION2)
         put(tube((0, 0, -0.62), (0, 0, -0.74), 0.09, 0.13, 9, caps=False), IRON)
-        for turn in range(4): put(moved([flat((0.14, 0, -0.30), (0.34, 0, -0.66), (0.14, 0, -0.64))], rotation(0, 0, 90 * turn)), WHITE, NATION1)
+        for turn in range(4): put(moved(plate([(0.14, -0.64), (0.34, -0.72), (0.34, -0.66), (0.14, -0.30)], 0.012), multiply(rotation(0, 0, 90 * turn), rotation(90, 0, 0))), WHITE, NATION1)
     else:
         put = lambda solid, color, team=PLAIN: f.put('plane', moved(solid, at), color, team)
         put(loft([(0, -0.62, 0.05, 0.05), (0, -0.50, 0.082, 0.082), (0, 0.46, 0.085, 0.085), (0, 0.64, 0.045, 0.045), (0, 0.72, 0.004, 0.004)], 9), (0.86, 0.87, 0.88))
         for z in (-0.18, 0.26): put(tube((0, 0, z), (0, 0, z + 0.07), 0.089, 0.089, 9, caps=False), WHITE, NATION1)
         for s in (-1, 1): put(box((s * 0.26, 0.0, 0.02), 0.40, 0.014, 0.12), (0.50, 0.53, 0.56))
-        for turn in range(4): put(moved([flat((0.06, 0, -0.38), (0.21, 0, -0.60), (0.06, 0, -0.60))], rotation(0, 0, 90 * turn + 45)), WHITE, NATION1)
+        for turn in range(4): put(moved(plate([(0.06, -0.60), (0.21, -0.60), (0.21, -0.55), (0.06, -0.38)], 0.010), multiply(rotation(0, 0, 90 * turn + 45), rotation(90, 0, 0))), WHITE, NATION1)
         put(box((0, -0.10, -0.20), 0.08, 0.06, 0.20), (0.30, 0.31, 0.33))
         put(tube((0, 0, -0.62), (0, 0, -0.84), 0.045, 0.0, 7), guns.FIRE)
     return f, WHOLE
