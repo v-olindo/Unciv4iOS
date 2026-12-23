@@ -6,6 +6,8 @@ import com.unciv.logic.map.HexCoord
 enum class MomentKind {
     Victory,
     Defeat,
+    /** The gravest news there is short of the end: [Moment.place] names who took it, [Moment.number] is 1 for our capital */
+    CityLost,
     WarDeclared,
     CityCaptured,
     /** Won back, or freed for its founder: [Moment.place] then names who it was returned to */
@@ -39,6 +41,8 @@ data class Moment(
     val place: String = "",
     val location: HexCoord? = null,
     val number: Int = 0,
+    /** Who else, where one card tells of several */
+    val others: List<String> = emptyList(),
 )
 
 enum class MomentSetting {

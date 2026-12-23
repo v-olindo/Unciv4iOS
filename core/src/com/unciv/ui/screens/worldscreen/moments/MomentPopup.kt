@@ -49,10 +49,14 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         /** Taps right after the card appears were meant for what was there before */
         const val ignoreTapsMillis = 250L
         val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured,
-            MomentKind.CityLiberated)
+            MomentKind.CityLiberated, MomentKind.CityLost)
     }
 
     private var shownAt = 0L
+    /** Where the player was looking before the cards took the camera to their places */
+    private val viewBefore = worldScreen.mapHolder.run { if (map3d == null) null else scrollX to scrollY }
+    /** After the loss of a city the camera stays there, that is where the player is needed */
+    private var isStayingThere = false
     private var lastSound = UncivSound.Silent
     private val scrim = background
     /** What was hidden so that only the map is behind the card: buttons, banners, lens legends, toasts */
@@ -76,6 +80,11 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
             worldScreen.lensController.isPaused = false
             worldScreen.shouldUpdate = true
             worldScreen.mapHolder.map3d?.endCloseUp()
+            if (viewBefore != null && !isStayingThere) worldScreen.mapHolder.run {
+                scrollX = viewBefore.first
+                scrollY = viewBefore.second
+                updateVisualScroll()
+            }
         }
         worldScreen.lensController.isPaused = true
         showCurrent()
@@ -94,6 +103,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
 
     private fun showCurrent() {
         val moment = queue.current ?: return
+        if (moment.kind == MomentKind.CityLost) isStayingThere = true
         val content = MomentContent.of(moment, civ, worldScreen, ::skipAll)
         shownAt = System.currentTimeMillis()
 
@@ -133,7 +143,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         when (moment.kind) {
             MomentKind.Victory, MomentKind.CityCaptured, MomentKind.CityLiberated, MomentKind.WonderBuilt,
             MomentKind.EraEntered, MomentKind.GoldenAgeBegun -> Haptics.celebrate()
-            MomentKind.Defeat, MomentKind.WarDeclared -> Haptics.heavy()
+            MomentKind.Defeat, MomentKind.CityLost, MomentKind.WarDeclared -> Haptics.heavy()
             else -> Haptics.light()
         }
         val music = UncivGame.Current.musicController

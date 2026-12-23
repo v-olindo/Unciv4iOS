@@ -1135,7 +1135,9 @@ internal class Map3DView(
     val isShowingFight get() = fight != null || victor in cheers
     /** The unit that has just won, whose cheering belongs to the fight */
     private var victor = -1
-    val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty()
+    val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty()
+    /** Something that happened is still on its way or being shown: cards wait for it */
+    val isBusy get() = isReplaying || isShowingFight || isMarching
 
     fun endCloseUp() {
         closeUp?.isLeaving = true
