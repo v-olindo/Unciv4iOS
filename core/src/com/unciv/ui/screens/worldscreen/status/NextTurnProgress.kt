@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.GUI
+import com.unciv.logic.civilization.Civilization
 import com.unciv.models.metadata.GameParameters
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.images.ImageGetter
@@ -21,12 +22,20 @@ class NextTurnProgress(
         private val defaultRightColor = Color(0x600000ff)
         /** Minimum Height of the bar if the moddable background has no minHeight */
         private const val defaultBarHeight = 4f
+        private const val touchBarHeight = 10f
         /** Distance from bottom of NextTurnButton */
         private const val barYPos = 1f
         /** Bar width is NextTurnButton.width minus background ninepatch's declared outer widths minus this */
         private const val removeHorizontalPad = 25f
         /** Speed of fading the bar in when it starts being rendered */
         private const val fadeInDuration = 1f
+
+        /** What to call [playing] on [viewer]'s turn button, `null` to leave the last name up */
+        fun playingName(viewer: Civilization, playing: Civilization): String? = when {
+            !playing.isMajorCiv() -> null // city states and barbarians pass in a blink
+            viewer.knows(playing) -> playing.civName
+            else -> "Unknown civilization"
+        }
     }
 
     private var progress = -1
@@ -73,6 +82,17 @@ class NextTurnProgress(
         startUpdateProgress()
     }
 
+    /** Names the civilization whose turn is running, but no one the player hasn't met */
+    fun showPlaying(civ: Civilization) {
+        Concurrency.runOnGLThread {
+            val worldScreen = GUI.getWorldScreenIfActive()
+            if (worldScreen == null || worldScreen.hashCode() != worldScreenHash || !GUI.isTouchPlatform) return@runOnGLThread
+            val button = nextTurnButton ?: parent as? NextTurnButton ?: return@runOnGLThread
+            val name = playingName(worldScreen.selectedGameView.civView.getCiv(), civ) ?: return@runOnGLThread
+            button.showPlaying(name)
+        }
+    }
+
     fun increment() {
         progress++
         startUpdateProgress()
@@ -107,10 +127,12 @@ class NextTurnProgress(
         }
 
         val cellWidth = barWidth * progress.coerceAtMost(progressMax) / progressMax
-        val cellHeight = background.minHeight.coerceAtLeast(defaultBarHeight)
+        // Taller on touch, it is the only sign of life for a while
+        val barHeight = if (GUI.isTouchPlatform) touchBarHeight else defaultBarHeight
+        val cellHeight = background.minHeight.coerceAtLeast(barHeight)
         cells[0].actor.setSize(cellWidth, cellHeight)
         cells[1].width(barWidth - cellWidth)  // Necessary - Table has a quirk so a simple fillX() won't shrink
-        setSize(barWidth, defaultBarHeight)
+        setSize(barWidth, barHeight)
 
         if (parent == null) {
             color.a = 0f

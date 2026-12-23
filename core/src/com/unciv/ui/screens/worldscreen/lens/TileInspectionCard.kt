@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.components.feel.Appear
 import com.unciv.logic.lens.LensColors
 import com.unciv.logic.lens.LensReason
 import com.unciv.logic.lens.LensTile
@@ -114,8 +115,10 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         }
         add(closeButton).size(closeButtonSize).top()
         pack()
+        val isNew = !isVisible
         isVisible = true
         setPosition(dock.x, dock.y)
+        if (isNew) Appear.play(this)
     }
 
     /** @return the area for a card of [wantedHeight]: on the side away from [tileView], and never covering it */

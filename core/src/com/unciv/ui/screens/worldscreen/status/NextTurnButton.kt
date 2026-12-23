@@ -45,7 +45,7 @@ class NextTurnButton(
         if (isTouch) ThemeStyles.removeHover(this)
         pad(15f)
         onActivation {
-            Haptics.light()
+            if (nextTurnAction == NextTurnAction.NextTurn) Haptics.medium() else Haptics.light()
             nextTurnAction.action(worldScreen)
         }
         addContextMenu { NextTurnMenu(stage, this, worldScreen) }
@@ -79,11 +79,28 @@ class NextTurnButton(
         if (!isTouch) worldScreen.smallUnitButton.update() // Touch: skip and wait are in the action bar and long-press
     }
 
+    private var playingName: String? = null
+
+    /** While the others play: whose turn it is */
+    internal fun showPlaying(name: String) {
+        playingName = name
+        unitsDueLabel.setText(name.tr())
+        unitsDueCell.setActor(unitsDueLabel)
+        pack()
+        worldScreen.turnCluster.update()
+    }
+
     internal fun updateButton(nextTurnAction: NextTurnAction) {
-        label.setText(nextTurnAction.getText(worldScreen).tr())
-        // Text on brass is dark, the meaning of the action color is carried by the badge and icon elsewhere
-        val textColor = if (isTouch) BaseScreen.skinStrings.getNamedColor("text-on-brass", nextTurnAction.color)
-            else nextTurnAction.color
+        // "Waiting for other players..." leaves no room for the name of who we are waiting for
+        val isShort = playingName != null && nextTurnAction == NextTurnAction.Waiting
+        label.setText((if (isShort) NextTurnAction.Working else nextTurnAction).getText(worldScreen).tr())
+        // Text on brass is dark, the meaning of the action color is carried by the badge and icon elsewhere.
+        // While the others play the button is disabled and dark itself
+        val isWaiting = nextTurnAction == NextTurnAction.Working || nextTurnAction == NextTurnAction.Waiting
+        if (!isWaiting) playingName = null
+        val textColor = if (!isTouch) nextTurnAction.color
+            else if (isWaiting) Color.WHITE
+            else BaseScreen.skinStrings.getNamedColor("text-on-brass", nextTurnAction.color)
         label.color = textColor
         if (isTouch) {
             label.setFontSize(24)
@@ -104,7 +121,7 @@ class NextTurnButton(
         else
             iconCell.clearActor()
 
-        nextTurnAction.getSubText(worldScreen)?.let {
+        (nextTurnAction.getSubText(worldScreen) ?: playingName)?.let {
             unitsDueLabel.setText(it.tr())
             unitsDueCell.setActor(unitsDueLabel)
         } ?: unitsDueCell.clearActor()

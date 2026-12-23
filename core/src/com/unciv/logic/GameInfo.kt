@@ -450,6 +450,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         {
 
             // Starting preparations
+            progressBar?.showPlaying(player)
             TurnManager(player).startTurn(progressBar)
 
             // Automation done here

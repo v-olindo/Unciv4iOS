@@ -44,6 +44,7 @@ import kotlin.math.roundToInt
 
 /** Shows [moments][MomentQueue] one after the other. A tap anywhere goes on. */
 internal class MomentPopup(private val worldScreen: WorldScreen, private val civ: Civilization, private val queue: MomentQueue) : Popup(worldScreen, Scrollability.None) {
+    override val easesIn get() = false
     private companion object {
         /** Taps right after the card appears were meant for what was there before */
         const val ignoreTapsMillis = 250L
@@ -128,7 +129,12 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         if (lastSound != UncivSound.Silent) SoundPlayer.get(lastSound)?.resource?.stop()
         lastSound = content.sound
         SoundPlayer.play(content.sound)
-        Haptics.light()
+        when (moment.kind) {
+            MomentKind.Victory, MomentKind.CityCaptured, MomentKind.WonderBuilt,
+            MomentKind.EraEntered, MomentKind.GoldenAgeBegun -> Haptics.celebrate()
+            MomentKind.Defeat, MomentKind.WarDeclared -> Haptics.heavy()
+            else -> Haptics.light()
+        }
         val music = UncivGame.Current.musicController
         content.music?.let { (prefix, moods) -> music.chooseTrack(prefix, moods, MusicTrackChooserFlags.setSpecific) }
         content.voice?.let { music.playVoice(it) }

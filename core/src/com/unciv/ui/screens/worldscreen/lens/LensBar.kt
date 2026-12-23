@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.components.feel.Appear
 import com.unciv.GUI
 import com.unciv.logic.lens.MapLens
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
@@ -39,6 +40,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
     var isExpanded = false
         private set
     private var shownState: Any? = null
+    private var wasExpanded = false
 
     init {
         // The empty space beside the legend belongs to the map
@@ -110,6 +112,8 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         }
         add(chipTable).right()
         pack()
+        if (isExpanded && !wasExpanded) Appear.play(chipTable)
+        wasExpanded = isExpanded
         return true
     }
 

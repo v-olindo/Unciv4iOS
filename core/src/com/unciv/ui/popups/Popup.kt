@@ -17,6 +17,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.TextField
 import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup
 import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.components.feel.Appear
 import com.unciv.Constants
 import com.unciv.GUI
 import com.unciv.logic.event.EventBus
@@ -99,6 +100,9 @@ open class Popup(
                     * bottomTable
     */
     protected val innerTable = Table(BaseScreen.skin)
+
+    /** `false` for popups that bring their own entrance */
+    protected open val easesIn get() = true
 
     /** This contains most of the Popup content.
      *  For [Scrollability.WithoutButtons], that excludes the closing buttons which go in [bottomTable].
@@ -285,6 +289,7 @@ open class Popup(
     /** Subroutine for [open] handles only visibility */
     private fun show() {
         this.isVisible = true
+        if (easesIn) Appear.play(innerTable)
         for (listener in showListeners) listener()
     }
 
