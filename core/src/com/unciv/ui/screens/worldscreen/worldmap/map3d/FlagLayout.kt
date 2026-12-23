@@ -164,7 +164,7 @@ class FlagLayout {
     companion object {
         /** Between the middles of two flags, in widths, and how far one can be moved for it */
         const val FLAGS_APART = 1.06f
-        private const val MOST_PUSHED = 0.55f
+        const val MOST_PUSHED = 0.55f
         private const val ROUNDS = 6
     }
 }

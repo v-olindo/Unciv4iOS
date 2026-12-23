@@ -32,9 +32,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
      */
     class Result(val mesh: Mesh, val hexagons: IntArray, val mixedStart: IntArray)
 
-    fun build(tiles: IntArray): Result = work(tiles).last()
-
-    /** The same in small steps, all of which give `null` but the last */
+    /** A tile at a time: each step gives null, the last one the ground. Only one chunk at a time. */
     fun work(tiles: IntArray): Iterator<Result?> = iterator {
         val writer = MeshWriter(FLOATS_PER_VERTEX)
         val hexagons = IntArray(TerrainField.Ground.entries.size)
@@ -53,6 +51,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             }
             hexagons[ground.ordinal] = (writer.vertexCount - before) / verticesPerTile
         }
+        yield(null)
         val count = writer.vertexCount / verticesPerTile
         if (!isPlain) for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
         if (!isPlain) for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)

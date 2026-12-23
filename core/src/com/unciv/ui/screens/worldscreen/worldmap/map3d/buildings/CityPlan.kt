@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.CityBuilder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.lengthOf
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
@@ -114,7 +115,7 @@ class CityPlan(
      *  Finds room as near as possible to a place and reserves it
      *  @return null if there is none, else x, z and the direction it faces
      */
-    fun placeNear(width: Float, depth: Float, wishX: Float, wishZ: Float): FloatArray? {
+    fun placeNear(width: Float, depth: Float, wishX: Float, wishZ: Float, facing: Float = turn, isAllowed: (x: Float, z: Float) -> Boolean = { _, _ -> true }): FloatArray? {
         for (step in 0..90) {
             val angle = step * 2.39996f
             val out = 0.075f * sqrt(step.toFloat())
@@ -123,15 +124,36 @@ class CityPlan(
             val halfWidth = width / 2
             val halfDepth = depth / 2
             val isFree = (-1..1).all { a -> (-1..1).all { b ->
-                val px = x + a * halfWidth * cos(turn) + b * halfDepth * sin(turn)
-                val pz = z - a * halfWidth * sin(turn) + b * halfDepth * cos(turn)
+                val px = x + a * halfWidth * cos(facing) + b * halfDepth * sin(facing)
+                val pz = z - a * halfWidth * sin(facing) + b * halfDepth * cos(facing)
                 isOnTile(px, pz, 0.86f) && cost(px, pz) < NOWHERE && isFree(px, pz, 0.015f)
             } }
-            if (!isFree || !isDry(x, z, turn, width, depth)) continue
-            reserve(x, z, turn, width, depth)
-            return floatArrayOf(x, z, turn)
+            if (!isFree || !isAllowed(x, z) || !isDry(x, z, facing, width, depth)) continue
+            reserve(x, z, facing, width, depth)
+            return floatArrayOf(x, z, facing)
         }
         return null
+    }
+
+    /**
+     *  Where wonders stand, and reserves it. Each has its usual place, unless there is a river or the sea. Then it moves as little as possible,
+     *  but not onto the usual place of another one, so that they stay where they are when more are built.
+     */
+    fun wonderSites(count: Int): List<FloatArray> {
+        val usual = CityBuilder.WONDER_X.indices.map { floatArrayOf(CityBuilder.WONDER_X[it], CityBuilder.WONDER_Z[it]) }
+        val isGood = usual.map { isDry(it[0], it[1], 0f, WONDER_WIDTH, WONDER_DEPTH) }
+        val sites = usual.take(count).toMutableList()
+        for (i in 0 until count) if (isGood[i]) reserve(sites[i][0], sites[i][1], 0f, WONDER_WIDTH, WONDER_DEPTH)
+        for (i in 0 until count) {
+            if (isGood[i]) continue
+            fun isAllowed(x: Float, z: Float) = lengthOf(x - usual[i][0], z - usual[i][1]) < WONDER_MOVES &&
+                usual.indices.none { k -> isGood[k] && k >= count && abs(usual[k][0] - x) < WONDER_WIDTH && abs(usual[k][1] - z) < WONDER_DEPTH }
+            // Where there is little room it may lean over the bank a bit, see [CityBuilder.quay]
+            val found = placeNear(WONDER_WIDTH, WONDER_DEPTH, usual[i][0], usual[i][1], facing = 0f, isAllowed = ::isAllowed)
+                ?: placeNear(WONDER_WIDTH * 0.75f, WONDER_DEPTH * 0.75f, usual[i][0], usual[i][1], facing = 0f, isAllowed = ::isAllowed)
+            if (found != null) sites[i] = found else reserve(sites[i][0], sites[i][1], 0f, WONDER_WIDTH, WONDER_DEPTH)
+        }
+        return sites
     }
 
     /** A strip along one of the streets that run away from the viewer, kept free of houses: for a canal
@@ -189,6 +211,12 @@ class CityPlan(
 
     /** Lines the streets with houses. To be called after everything else has its place. */
     fun settle() {
+        lineStreets()
+        fillUp()
+    }
+
+    /** The first half of [settle], as all of it takes a while in a large city */
+    fun lineStreets() {
         val found = ArrayList<Lot>()
         if (character?.layout == CityCharacter.Layout.Radial) rings(found)
         else for (i in 0 until columns.size - 1) for (k in 0 until rows.size - 1) {
@@ -206,7 +234,13 @@ class CityPlan(
         for (lot in found.take(count)) lots.add(Lot(lot.x, lot.z, lot.turn, lot.house, lot.scaleX, lot.scaleZ, lot.rank / edge))
         trace()
         // Filling up would make every town round
-        if (!isShaped) fillGaps()
+        hasGaps = !isShaped
+    }
+
+    private var hasGaps = false
+    /** After [lineStreets]: small houses in the gaps, and along the ways out */
+    fun fillUp() {
+        if (hasGaps) fillGaps()
         if (!isWalled) outskirts()
     }
 
@@ -502,6 +536,11 @@ class CityPlan(
     }
 
     companion object {
+        /** Room for a wonder */
+        private const val WONDER_WIDTH = 0.40f
+        private const val WONDER_DEPTH = 0.38f
+        /** At most, for a dry place */
+        private const val WONDER_MOVES = 0.55f
         const val OUTLINE_POINTS = 36
         const val STREET = 0.042f
         const val AVENUE = 0.11f

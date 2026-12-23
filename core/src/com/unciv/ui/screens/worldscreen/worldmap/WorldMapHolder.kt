@@ -197,7 +197,10 @@ class WorldMapHolder(
                 }
                 Concurrency.runOnGLThread("Sound") { SoundPlayer.play(UncivSound.Click) }
 
-                if (button == 0) onTileClicked(target.tileView) // Regular click
+                if (button == 0) { // Regular click
+                    onTileClicked(target.tileView)
+                    map3d?.nameBuildingAt(x, y)
+                }
                 else if (button == 1) { // Right button click = move unit to tile
                     val unit = worldScreen.bottomUnitTable.selectedUnit
                     // Without a unit to move, this is the mouse equivalent of a long press
@@ -215,6 +218,7 @@ class WorldMapHolder(
                 // City buttons have their own long press, see CityButton.setButtonActions
                 val target = findTarget(x, y) ?: return false
                 if (target.isCityButton) return false
+                map3d?.nameBuildingAt(x, y)
 
                 return worldScreen.inspectTile(target.tileView)
             }

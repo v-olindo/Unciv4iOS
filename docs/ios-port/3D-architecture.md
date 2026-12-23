@@ -147,7 +147,17 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. Zoomed out below 0.6, chunks are built **for the view from afar** (`isFar`): a quarter of the ground's points, only the simple buildings, no undergrowth, nothing that moves; none of that would be drawn from there anyway. They take about 0.7 MB instead of 2.1 on a crowded map. Coming closer, they are replaced one after the other, nearest first. Chunks built in full stay on the way out as long as there is room.
 
-**Building in small steps.** `TerrainChunkBuilder.work` and `TileDecorator.work` are iterators that stop after every tile, so a big city (up to 0.29 s in one go on the test machine) is spread over several frames of about 12 ms, or 40 while the map stands still. A change in the game discards what is half done. While the map moves and all in view is there, the chunk ahead is built before it is needed (`buildAhead`), if there is room. A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
+**Building in small steps.** All building goes through one queue, `Map3DScene.works` (`BuildQueue`): comparing a chunk with the game, its ground, its scenery. Each is a job of small steps, with 8 ms per frame for all of them; what is drawn stays until its successor is complete. `TerrainChunkBuilder.work`, `TileDecorator.work`, `CityBuilder.build` and `ShadowMask.set` stop often (`yield`), a large city about ten times. Whatever is nearest to the middle of the view comes first; while the map moves and all in view is there, the chunk ahead is built before it is needed (`nextAhead`), if there is room. A change in the game abandons what is half done. While the others play (`isBuildingPaused`) only what is still blank is built. All of it runs on the render thread, as it reads the live game. New steps longer than 2 or 3 ms need a `yield` of their own.
+
+Longest time spent building in one frame, in the sim, garbage collector without pauses (ZGC), Huge map of 121 cities and 20 civilizations, over a crowded part:
+
+| | before | with the queue |
+|---|---|---|
+| End of turn, Full | 133 to 162 ms, 12 frames | 13 to 16 ms, 120 to 174 frames |
+| End of turn, Economy | 92 to 113 ms, 12 frames | 11 to 14 ms, 96 to 120 frames |
+| Zooming in to 3 from far away, 180 cities, Full | 47 to 60 ms, 5 frames | 14 to 16 ms, 36 to 41 frames |
+
+The sum is much the same at the end of a turn, and about half as much again when zooming in. With Java's usual collector single frames of 26 to 53 ms remain after a turn; those are its pauses for what the computer players left behind. The save was made with `HugeSaveMaker` (see there). A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
 
 **No garbage per frame.** Units' shadows, markers, arrows and animals change in nearly every frame. Their arrays and meshes are kept and filled again (`MeshWriter.refill`, `BillboardBatch(isRefilled = true)`). An ambient frame with animals in view made 1,246 KB of garbage before and 6 KB now; with all sprites renewed 1,370 and 19. Keep it that way: nothing in the drawing path may allocate per unit or animal.
 
@@ -627,7 +637,9 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
-- **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Towers before it stay low.
+- **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Towers before it stay low, those beside it below its roof, and the name of the city hangs higher than over other cities.
+- **Names of buildings** (`BuildingNames`): a tap on a wonder, palace or public building tells its name, on the map (from zoom 0.9) and in the city screen, whose list of buildings points at them too. `CityLife.places` knows where they stand. Of others' cities only wonders and the palace are named. Buildings beyond the 8 to 12 a city shows have no model and cannot be pointed at.
+- **Wonders at the water** (`CityPlan.wonderSites`): one whose usual place is in a river or the sea moves to the nearest dry one, or stands on a quay if there is none.
 - **Memory of cities:** about 0.9 MB of meshes for a large one, three quarters of it for the view from nearby. Economy does not build that part. If all that is in view exceeds `MESH_BUDGET_BYTES` from high above, it is given up (`ChunkScenery.giveUpDetails`) until the map is seen from nearby again.
 - World wonders: all 40 have a model, and so have the 12 national wonders (`CityBuilder.NATIONAL`, at most four more public buildings per city). A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
