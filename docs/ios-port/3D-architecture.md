@@ -314,7 +314,8 @@ Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires thre
 and damaged machines share it.
 
 **Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag half behind a
-name drops below it. Flags closer than their width push each other aside, by about half a width at most. Signs of resources
+name drops below it. Flags closer than their width push each other aside, by about half a width at most. In close
+combat the flags of the two sides, and their damage numbers, lean out to either side of the fight (`leanInFight`), as flags stay as large as they are when people get smaller. Signs of resources
 make room for units by themselves. Before and after: `gif/playtest9-fixes/`.
 
 **Damage numbers** (`DamageNumbers.kt`) belong to a point in the world and are projected in every frame, so they move with the map. They are part of the map's overlay, so all of the user interface is

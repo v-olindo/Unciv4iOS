@@ -15,7 +15,7 @@ import com.unciv.models.translations.tr
  *  This is a part of the map, so everything of the user interface is drawn over it.
  */
 internal class DamageNumbers : Group() {
-    private class Number(val label: Group, val x: Float, val y: Float, val z: Float, val lift: Float) {
+    private class Number(val label: Group, val x: Float, val y: Float, val z: Float, val lift: Float, val aside: Float) {
         var age = 0f
         /** Seconds since the view began to go elsewhere, negative if it has not */
         var leaving = -1f
@@ -27,8 +27,8 @@ internal class DamageNumbers : Group() {
         touchable = Touchable.disabled
     }
 
-    /** @param lift How far above the point, in units of the stage */
-    fun add(damage: Int, isOwnLoss: Boolean, x: Float, y: Float, z: Float, lift: Float) {
+    /** @param lift,aside How far above and to the right of the point, in units of the stage */
+    fun add(damage: Int, isOwnLoss: Boolean, x: Float, y: Float, z: Float, lift: Float, aside: Float = 0f) {
         val label = Group()
         val text = (-damage).tr()
         fun add(color: Color, x: Float, y: Float) = label.addActor(text.toLabel(color, FONT_SIZE).also {
@@ -40,7 +40,7 @@ internal class DamageNumbers : Group() {
         add(if (isOwnLoss) OWN_LOSS else OTHERS_LOSS, 0f, 0f)
         label.isVisible = false // until it is in its place
         addActor(label)
-        numbers.add(Number(label, x, y, z, lift))
+        numbers.add(Number(label, x, y, z, lift, aside))
     }
 
     /** @param isViewLeaving Whether the view is moving on by itself, rather than being dragged by the player
@@ -72,7 +72,7 @@ internal class DamageNumbers : Group() {
             // Rather a little lower than hidden behind the bar, as long as what it is about can be seen
             val usual = at.y + number.lift
             val y = if (at.y < top) minOf(usual, maxOf(top - HALF_HEIGHT - RISE, at.y)) else usual
-            number.label.setPosition(at.x, y + RISE * number.age / SECONDS)
+            number.label.setPosition(at.x + number.aside, y + RISE * number.age / SECONDS)
             number.label.isVisible = true
             // Fully there for most of the time, as there may be smoke behind it
             val fade = smoothStep(SECONDS, SECONDS * 0.7f, number.age)

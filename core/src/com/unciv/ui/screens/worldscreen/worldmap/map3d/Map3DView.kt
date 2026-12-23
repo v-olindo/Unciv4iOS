@@ -794,15 +794,18 @@ internal class Map3DView(
     private fun announce(damage: Int, figure: Figure?, tile: Int) {
         if (damage == 0) return
         val fight = fight ?: return
-        val weapon = fight.outcome?.weapon
         val isOwn = !civView.getCiv().isSpectator() && if (figure != null) figure.unit.civ().getCiv() == civView.getCiv() else
             if (tile == fight.target) fight.isOwnCity else tileGroups[tile].tileView.owningCity()?.owningCiv()?.getCiv() == civView.getCiv()
         // Above the banner of a city, clear of the smoke
         if (figure == null) return damageNumbers.add(
             damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
         )
-        val isBurst = figure !== fight.attacker && (weapon == Weapon.Shell || weapon == Weapon.Bomb)
-        damageNumbers.add(damage, isOwn, figure.x, figure.y + (flagHeight(figure) + if (isBurst) 0.75f else 0.42f) * unitScale * figure.size, figure.z, lift = 0f)
+        // Just over the flag, whatever the zoom
+        val scale = labelScale * flagLayer.ratio
+        damageNumbers.add(
+            damage, isOwn, figure.x, figure.y + flagHeight(figure) * unitScale * figure.size, figure.z,
+            lift = UNIT_FLAG_SIZE * scale + 14f, aside = leanInFight(figure) * scale
+        )
     }
 
     private val hits = ArrayList<Effect>()
@@ -2327,7 +2330,25 @@ internal class Map3DView(
         val isBelowName = figure.model == null && group.layerCityButton.hasButton()
         camera.project(figure.x + aside + (if (isBelowName) 0.55f else 0f), figure.y + (if (isBelowName) 0.1f else flagHeight(figure) * unitScale * figure.size), figure.z, tmp2)
         val scale = labelScale * flagLayer.ratio
-        flag.setPosition(tmp2.x / scale - flag.width / 2, tmp2.y / scale)
+        flag.setPosition(tmp2.x / scale - flag.width / 2 + leanInFight(figure), tmp2.y / scale)
+    }
+
+    /** Flags do not get smaller with their people. Where two sides come together each leans out to its own side, or they would cover the fight. In widths of the flag layer. */
+    private fun leanInFight(figure: Figure): Float {
+        val fight = fight ?: return 0f
+        val attacker = fight.attacker ?: return 0f
+        val defender = fight.defender ?: return 0f
+        if (fight.outcome == null || figure !== attacker && figure !== defender || attacker.isAircraft || defender.deathTime >= 0f || attacker.deathTime >= 0f) return 0f
+        val scale = labelScale * flagLayer.ratio
+        camera.project(attacker.x, attacker.y, attacker.z, feet)
+        val attackerX = feet.x
+        val attackerY = feet.y
+        camera.project(grid.wrapNear(defender.x, attacker.x), defender.y, defender.z, feet)
+        val apart = Vector2.len(feet.x - attackerX, feet.y - attackerY) / (UNIT_FLAG_SIZE * scale)
+        val nearness = smoothStep(3.4f, 2.0f, apart)
+        // Side by side they are out of each other's way already
+        val isAttackerRight = attackerX > feet.x + 1f
+        return UNIT_FLAG_SIZE * 1.15f * nearness * if ((figure === attacker) == isAttackerRight) 1f else -1f
     }
 
     /** Shown over a fight, though their units have gone elsewhere since, maybe out of sight */
@@ -2573,6 +2594,8 @@ internal class Map3DView(
         private const val FRONT_RANK = 0.12f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f
+        /** See TileLayerUnitFlag */
+        private const val UNIT_FLAG_SIZE = 30f
         /** Between the middles of two flags, in widths, and how far one can be moved for it */
         private const val FLAGS_APART = 1.06f
         private const val MOST_PUSHED = 0.55f
