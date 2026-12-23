@@ -326,7 +326,7 @@ object BattleTableHelpers {
         val remainingHealthDot = ImageGetter.getDot(Color.GREEN)
         val maybeDamagedHealth = ImageGetter.getDot(Color.ORANGE)
         val missingHealth = ImageGetter.getDot(ImageGetter.CHARCOAL)
-        if (UncivGame.Current.settings.continuousRendering) {
+        if (UncivGame.Current.settings.isContinuousRenderingNow) {
             maybeDamagedHealth.addAction(Actions.forever(Actions.sequence(
                 Actions.color(Color.FIREBRICK, 0.7f),
                 Actions.color(Color.ORANGE, 0.7f)

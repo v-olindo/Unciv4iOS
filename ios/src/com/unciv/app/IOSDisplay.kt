@@ -47,6 +47,8 @@ class IOSDisplay : PlatformDisplay {
     override fun isEdgeToEdgeEnabled() = edgeToEdge
     override fun isPhoneSized() = UIDevice.getCurrentDevice().userInterfaceIdiom == UIUserInterfaceIdiom.Phone
 
+    override fun isLowPowerMode() = NSProcessInfo.getSharedProcessInfo().isLowPowerModeEnabled
+
     override fun setCutout(enabled: Boolean) {
         if (edgeToEdge == enabled) return
         edgeToEdge = enabled

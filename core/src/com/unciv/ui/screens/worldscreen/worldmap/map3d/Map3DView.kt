@@ -1017,10 +1017,10 @@ internal class Map3DView(
     }
 
     /** Slower once the player has been looking on for a while: enough for people shifting their weight */
-    private fun ambientFps() = settings.map3dAmbientFps.coerceIn(1, MAX_AMBIENT_FPS)
+    private fun ambientFps() = settings.map3dAmbientFpsNow.coerceIn(1, MAX_AMBIENT_FPS)
 
     /** Waves, trees and waiting units stand still when nobody is looking, to save the battery */
-    private fun isAmbientActive() = settings.map3dAmbientFps > 0
+    private fun isAmbientActive() = settings.map3dAmbientFpsNow > 0
             && (System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS || DebugUtils.KEEP_MAP_ALIVE)
             && worldScreen.activePopup == null
 

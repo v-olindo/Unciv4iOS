@@ -8,6 +8,7 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.utils.TimeUtils
 import com.badlogic.gdx.utils.Timer
+import com.unciv.utils.Display
 import com.unciv.UncivGame
 import java.io.File
 
@@ -45,7 +46,8 @@ class LivingPortrait(private val leaderName: String, private val owner: Actor) {
 
     /** Loads what is needed: sheets, like paintings, must not be loaded while drawing */
     fun act() {
-        if (!UncivGame.Current.settings.animatedLeaderPortraits || LeaderAnimations.isBroken) return letGo()
+        // Saving power, leaders are paintings: no frames are asked for
+        if (!UncivGame.Current.settings.animatedLeaderPortraits || LeaderAnimations.isBroken || Display.isLowPowerMode()) return letGo()
         if (sheet?.isDisposed == true) letGo()
         if (sheet != null || hasTried) return
         hasTried = true

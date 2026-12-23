@@ -59,6 +59,8 @@ interface PlatformDisplay {
     fun isEdgeToEdgeEnabled(): Boolean = false
     /** `true` on phone-sized screens, where the world screen HUD uses a more compact, touch-friendly layout */
     fun isPhoneSized(): Boolean = false
+    /** iOS Low Power Mode: nothing should move on its own, see [com.unciv.models.metadata.GameSettings.isContinuousRenderingNow] */
+    fun isLowPowerMode(): Boolean = false
 }
 
 object Display {
@@ -84,5 +86,6 @@ object Display {
     fun isEdgeToEdgeEnabled() = platform.isEdgeToEdgeEnabled()
     // The skin asks this, and is also set up by tests that have no platform
     fun isPhoneSized() = ::platform.isInitialized && platform.isPhoneSized()
+    fun isLowPowerMode() = ::platform.isInitialized && platform.isLowPowerMode()
     fun getSafeArea(width: Int, height: Int) = getSafeInsets().applyTo(width, height)
 }
