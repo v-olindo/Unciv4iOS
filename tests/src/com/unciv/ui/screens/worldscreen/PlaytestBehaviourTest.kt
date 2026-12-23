@@ -3,7 +3,7 @@ package com.unciv.ui.screens.worldscreen
 import com.badlogic.gdx.math.Rectangle
 import com.unciv.UncivGame
 import com.unciv.json.json
-import com.unciv.logic.battle.AirInterception
+import com.unciv.logic.battle.InterceptionForecast
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.civilization.AlertType
@@ -147,7 +147,7 @@ class PlaytestBehaviourTest {
         val bomber = MapUnitCombatant(game.addUnit("Bomber", us, game.getTile(HexCoord.Zero)))
         val fighter = game.addUnit("Triplane", them, theirCity.getCenterTile())
         val target = CityCombatant(theirCity)
-        fun forecast() = AirInterception.getPossibleInterceptDamage(bomber, theirCity.getCenterTile(), target)
+        fun forecast() = InterceptionForecast.getPossibleDamage(bomber, theirCity.getCenterTile(), target)
 
         us.viewableTiles = emptySet()
         assertEquals("A fighter in the fog is not given away", 0, forecast())
