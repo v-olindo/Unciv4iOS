@@ -256,14 +256,15 @@ Costs with 32 units in view, sim (the CPU draws), waiting for the GPU. Nothing h
 
 | | Full | Balanced | Economy | Balanced, no units |
 |---|---|---|---|---|
-| Zoom 1.0 | 148 ms, 633,000 triangles | 123 ms, 583,000 | 67 ms, 343,000 | 111 ms, 460,000 |
-| Zoom 3.5 | 137 ms, 561,000 triangles | 123 ms, 443,000 | 44 ms, 225,000 | 86 ms, 279,000 |
+| Zoom 1.0 | 141 ms, 607,000 triangles | 121 ms, 557,000 | 62 ms, 292,000 | not measured again |
+| Zoom 3.5 | 129 ms, 570,000 triangles | 123 ms, 450,000 | 41 ms, 225,000 | not measured again |
 
-These were measured before outfits, the stronger materials and the new world scale. See the table in "Measured" for later numbers.
+Triangles count the outfits that are stored but not shown. Before outfits and the stronger materials the same scene took 148, 123 and 67 ms at zoom 1.0. `idle-strip.jpg` shows the
+waiting group second by second: it moves for 20 seconds after the last touch.
 
 **Files.** `U3D5`, written by `figure.py` and `pack.py`, read by `PackedModel`. Clips are only 3% of a file, so there is nothing to gain from sharing them. What counted were vertices:
 places are now stored once however many looks they have, triangles follow each other like a strip, and each corner is stored as the difference from a guess. That halved the files
-without any visible loss.
+without any visible loss. All 564 models with their outfits take 34 MB.
 
 ### Authoring
 
