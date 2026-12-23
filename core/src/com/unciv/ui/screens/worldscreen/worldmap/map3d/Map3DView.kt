@@ -780,7 +780,7 @@ internal class Map3DView(
 
     /** Waves, trees and waiting units stand still when nobody is looking, to save the battery */
     private fun isAmbientActive() = settings.map3dAmbientFps > 0
-            && System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS
+            && (System.nanoTime() - lastActivityNanos < AMBIENT_TIMEOUT_NANOS || DebugUtils.KEEP_MAP_ALIVE)
             && worldScreen.activePopup == null
 
     /** The camera going close to something worth a look, see [startCloseUp] */
@@ -966,6 +966,7 @@ internal class Map3DView(
             for (fighter in listOfNotNull(fight?.attacker, fight?.defender)) placeFigure(fighter)
             return
         }
+        fight.unitScale = unitScale
         fight.place()
         for (fighter in listOfNotNull(fight.attacker, fight.defender)) {
             val tile = grid.tileAt(fighter.x, fighter.z)
@@ -1087,19 +1088,26 @@ internal class Map3DView(
             )
             sprites.tone.set(Color.WHITE)
         }
+        // Nothing should cover those who fight
+        val isFightRunning = fight?.outcome != null
         for ((i, group) in tileGroups.withIndex()) {
             val overlay = group.layerOverlay
+            val hasCrosshair = overlay.hasCrosshair && !isFightRunning
             val lensMarker = (overlay.lensMarkerImage as? TextureRegionDrawable)?.region
-            if (areUnitsHidden || !overlay.hasCrosshair && lensMarker == null) continue
+            if (areUnitsHidden || !hasCrosshair && lensMarker == null) continue
             val x = grid.wrapNear(grid.x[i], camera.targetX)
             val y = scene.groundHeight(i, sample)
-            if (overlay.hasCrosshair) sprites.addTileImage(strings.crosshair, x, y, grid.z[i], 1f, up = 0.1f, towardsEye = 2f)
+            if (hasCrosshair) {
+                sprites.tone.a = overlay.crosshairAlpha
+                sprites.addTileImage(strings.crosshair, x, y, grid.z[i], 1f, up = 0.1f, towardsEye = 2f)
+                sprites.tone.set(Color.WHITE)
+            }
             if (lensMarker != null) {
                 sprites.add(lensMarker, x, y, grid.z[i], 0.5f, 0.5f, 0f, 0.45f, 2f, Color.WHITE)
             }
         }
         scene.arrows.begin()
-        if (!areUnitsHidden) for (arrow in arrows) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
+        if (!areUnitsHidden) for (arrow in arrows) if (!isFightRunning || arrow.type != MiscArrowTypes.UnitHasAttacked) scene.arrows.add(arrow.from, arrow.to, arrowColor(arrow.type), camera.targetX)
         fight?.let(::addShotAndDust)
         blast?.draw(sprites, scene.shadows, scene.softSpot, settings.map3dQuality == GameSettings.Map3DQuality.Economy)
         scene.arrows.finish()

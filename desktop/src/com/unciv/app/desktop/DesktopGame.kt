@@ -48,6 +48,14 @@ class DesktopGame(config: Lwjgl3ApplicationConfiguration, override var customDat
         windowListener.turnStarted()
     }
 
+    private val recorder = System.getProperty("unciv.recordOrder")?.let { Recorder(it) }
+
+    override fun render() {
+        recorder?.beforeFrame()
+        super.render()
+        recorder?.afterFrame()
+    }
+
     override fun dispose() {
         discordUpdater.stopUpdates()
         super.dispose()

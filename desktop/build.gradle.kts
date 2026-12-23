@@ -72,6 +72,8 @@ private fun JavaExec.configureCommon() {
     // Optional: -PsimulateMobile=true behaves like a touch device (no key badges, "tap" wording, see GUI.isTouchPlatform)
     project.findProperty("simulateMobile")?.let { systemProperty("unciv.simulateMobile", it.toString()) }
     // Optional: -PsimulateTablet=true lays out like an iPad despite the emulated safe area (Display.isPhoneSized)
+    // Used by scripts/ui-sim.sh record, see Recorder
+    project.findProperty("recordOrder")?.let { systemProperty("unciv.recordOrder", it.toString()) }
     project.findProperty("simulateTablet")?.let { systemProperty("unciv.simulateTablet", it.toString()) }
 }
 
