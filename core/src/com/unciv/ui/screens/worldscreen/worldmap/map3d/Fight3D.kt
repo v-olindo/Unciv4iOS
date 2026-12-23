@@ -80,6 +80,7 @@ class Fight3D(
 
     /** What the view has already announced: damage numbers and new health bars appear once each */
     var isDefenderHit = false
+    var isFired = false
     var isAttackerHit = false
 
     fun isFighting(unitId: Int) = attacker?.unit?.id == unitId || defender?.unit?.id == unitId || garrison?.unit?.id == unitId
@@ -121,7 +122,7 @@ class Fight3D(
             impact = flight
         } else if (outcome.isRanged) {
             shotStart = if (attacker == null) 0.15f else LOOSE_AT
-            impact = shotStart + (if (outcome.weapon == Weapon.Shell) 0.16f else if (outcome.isGunpowder) 0.05f else 0.12f) * distance
+            impact = shotStart + (if (outcome.weapon == Weapon.Shell) 0.16f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
         } else {
             strikeStart = CHARGE_SECONDS * 0.7f
             impact = strikeStart + STRIKE_AT
@@ -134,7 +135,7 @@ class Fight3D(
             }
         }
         // Those who bring an aircraft down do so over the target. Otherwise its damage is told on the way home, not on top of that of the target.
-        if (isAirRaid && answerImpact < Float.MAX_VALUE && !outcome.attackerDies && !outcome.isExpended) answerImpact = flight + TURN_SECONDS + 0.7f * flight
+        if (isAirRaid && answerImpact < Float.MAX_VALUE && !outcome.attackerDies && !outcome.isExpended) answerImpact = flight + TURN_SECONDS + 0.35f * flight
         val lastBlow = if (answerImpact < Float.MAX_VALUE) answerImpact else impact
         // Nobody walks over those who are still falling
         deathSeconds = if (outcome.advances) QUICK_DEATH_SECONDS else DEATH_SECONDS
@@ -162,6 +163,7 @@ class Fight3D(
     val shotProgress get() = shotProgress(0f)
     /** Of a shot fired [later] seconds after the first */
     fun shotProgress(later: Float) = (time - shotStart - later) / (impact - shotStart)
+    val hasFired get() = outcome?.isRanged == true && !isAirRaid && time >= shotStart
     val hasDefenderBeenHit get() = outcome != null && time >= impact
     val hasAttackerBeenHit get() = time >= answerImpact
 

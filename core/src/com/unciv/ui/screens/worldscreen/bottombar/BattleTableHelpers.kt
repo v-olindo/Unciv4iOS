@@ -52,6 +52,7 @@ object BattleTableHelpers {
     private const val damageLabelDisplacement = 90f
     private const val DAMAGE_RISE_3D = 26f
     private const val DAMAGE_FONT_SIZE_3D = 34
+    private const val DAMAGE_SECONDS_3D = 1.5f
     /** Renaissance */
     private const val FIRST_ERA_OF_GUNS = 3
 
@@ -296,8 +297,8 @@ object BattleTableHelpers {
     }
 
     /** Bright with a dark outline, to be read on sand, grass and snow alike. The player's own losses are red. */
-    internal fun createDamageLabel3D(damage: Int, isOwnLoss: Boolean, stage: Stage, position: Vector2) {
-        if (damage == 0) return
+    internal fun createDamageLabel3D(damage: Int, isOwnLoss: Boolean, stage: Stage, position: Vector2): Actor? {
+        if (damage == 0) return null
         val label = WidgetGroup()
         val text = (-damage).tr()
         fun add(color: Color, x: Float, y: Float) = text.toLabel(color, DAMAGE_FONT_SIZE_3D).also {
@@ -310,7 +311,15 @@ object BattleTableHelpers {
         label.touchable = Touchable.disabled
         label.setPosition(position.x, position.y)
         stage.addActor(label)
-        label.addAction(DamageLabelAnimation(label, DAMAGE_RISE_3D))
+        // Fully there for most of the time, as there may be smoke behind it
+        label.addAction(Actions.sequence(
+            Actions.parallel(
+                Actions.moveBy(0f, DAMAGE_RISE_3D, DAMAGE_SECONDS_3D),
+                Actions.sequence(Actions.delay(DAMAGE_SECONDS_3D * 0.7f), Actions.fadeOut(DAMAGE_SECONDS_3D * 0.3f))
+            ),
+            Actions.removeActor()
+        ))
+        return label
     }
 
     fun getHealthBar(maxHealth: Int, currentHealth: Int, maxRemainingHealth: Int, minRemainingHealth: Int, forDefender: Boolean = false): Table {
