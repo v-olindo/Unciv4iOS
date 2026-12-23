@@ -451,6 +451,9 @@ internal class Map3DScene private constructor(
     private val visibleChunks = ArrayList<Chunk>()
     private val visibleOffsets = ArrayList<Float>()
 
+    /** Set by the camera tool in tests, for pictures of the land alone */
+    internal var hidesBorders = false
+
     /**
      *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
@@ -537,7 +540,7 @@ internal class Map3DScene private constructor(
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> 
             val scenery = chunk.scenery ?: return@forEachVisible
-            val count = if (!hasBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
+            val count = if (!hasBorders || hidesBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
             if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
         }
         if (!isBare && !paint.isBlank && !isRangeHidden) ranges.mesh?.let {

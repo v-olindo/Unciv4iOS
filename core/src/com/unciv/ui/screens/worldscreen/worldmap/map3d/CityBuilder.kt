@@ -142,6 +142,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // Anything else is built somewhere in the town: at a house near the middle, on the side that is seen
         val houseInWork = if (work == null || newWonder != null || newCivicIndex >= 0) null else plan.lots.filter { it.rank < 0.8f }.maxByOrNull { it.z - it.rank * 0.3f }
         val homes = ArrayList<FloatArray>()
+        // In a small town as well at least one house has burnt
+        val harm = if (condition.isRazed) RAZED else HARM[condition.damage]
+        val worst = if (harm == 0f) 0f else max(harm, (plan.lots.minOfOrNull(::luckOf) ?: 0f) + 0.001f)
         for (lot in plan.lots) {
             // By its place, so that a house keeps its colours when others are built
             val own = kotlin.random.Random((lot.x * 500).toInt() * 7919 + (lot.z * 500).toInt())
@@ -155,10 +158,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val height = if (isTower) between(0.62f, 0.86f) + (0.45f + min(population, 40) * 0.012f) * (1 - lot.rank) else between(0.88f, 1.06f) + 0.10f * (1 - lot.rank)
             val model = Prefabs[lot.house.name]!!
             // Fire takes some and leaves others. Always the same ones, so that a wound can heal.
-            val luck = kotlin.random.Random((lot.z * 700).toInt() * 31 + (lot.x * 700).toInt()).nextFloat()
-            val worst = if (condition.isRazed) RAZED else HARM[condition.damage]
+            val luck = luckOf(lot)
             if (luck < worst) life?.burnt?.add(floatArrayOf(lot.x, lot.z))
-            if (luck < worst * 0.45f && !isTower) {
+            // At first they stand blackened, which is seen better than rubble between houses
+            if (luck < worst * 0.45f && !isTower && (condition.isRazed || condition.damage > 1)) {
                 put(Prefabs["life/ruin"]!!, lot.x, lot.z, lot.turn, tints, model.width * HOUSE_SCALE * lot.scaleX / 0.13f, HOUSE_SCALE, model.depth * HOUSE_SCALE * lot.scaleZ / 0.10f)
                 if (condition.isRazed && luck < 0.12f) details?.fire(lot.x, lot.z, 0.02f)
                 continue
@@ -874,6 +877,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             return cultures[founder] ?: if (style.isNotEmpty()) style else cultures[city.getNationName()]
         }
 
+        /** 0 to 1: the lower, the sooner the house burns when the city is hurt */
+        private fun luckOf(lot: CityPlan.Lot) = kotlin.random.Random((lot.z * 700).toInt() * 31 + (lot.x * 700).toInt()).nextFloat()
         /** Share of the houses that burnt, by [CityCondition.damage] */
         private val HARM = floatArrayOf(0f, 0.16f, 0.36f, 0.62f)
         private const val RAZED = 0.55f
