@@ -10,8 +10,8 @@ import kotlin.math.max
 
 /** Growable vertex and index arrays that turn into a [Mesh]: once, or again and again */
 internal class MeshWriter(private val floatsPerVertex: Int) {
-    private var vertices = FloatArray(1024 * floatsPerVertex)
-    private var indices = ShortArray(4096)
+    private var vertices = NO_FLOATS
+    private var indices = NO_SHORTS
     private var floatCount = 0
     var indexCount = 0
         private set
@@ -21,13 +21,13 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     fun hasRoomFor(extraVertices: Int) = vertexCount + extraVertices <= MAX_VERTICES
 
     fun put(value: Float) {
-        if (floatCount == vertices.size) vertices = vertices.copyOf(vertices.size * 2)
+        if (floatCount == vertices.size) growVertices(floatCount + 1)
         vertices[floatCount++] = value
     }
 
     /** Room for so many floats at once, to be filled in by the caller. @return the array to write into, from [reservedAt] on */
     fun reserve(floats: Int): FloatArray {
-        if (floatCount + floats > vertices.size) vertices = vertices.copyOf(max(vertices.size * 2, floatCount + floats))
+        if (floatCount + floats > vertices.size) growVertices(floatCount + floats)
         reservedAt = floatCount
         floatCount += floats
         return vertices
@@ -37,15 +37,40 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
 
     /** The triangles of a model whose first vertex is number [first] here */
     fun indicesOf(model: ShortArray, first: Int) {
-        if (indexCount + model.size > indices.size) indices = indices.copyOf(max(indices.size * 2, indexCount + model.size))
+        if (indexCount + model.size > indices.size) growIndices(indexCount + model.size)
         val target = indices
         val at = indexCount
         for (i in model.indices) target[at + i] = (first + (model[i].toInt() and 0xFFFF)).toShort()
         indexCount += model.size
     }
 
+    private fun growVertices(needed: Int) {
+        val larger = ArrayPool.floats(max(needed, max(1024 * floatsPerVertex, vertices.size * 2)))
+        System.arraycopy(vertices, 0, larger, 0, floatCount)
+        ArrayPool.give(vertices)
+        vertices = larger
+    }
+
+    private fun growIndices(needed: Int) {
+        val larger = ArrayPool.shorts(max(needed, max(4096, indices.size * 2)))
+        System.arraycopy(indices, 0, larger, 0, indexCount)
+        ArrayPool.give(indices)
+        indices = larger
+    }
+
+    /** Gives its memory to others. To be called once all is said and done, or it will all be garbage. It can begin anew after that. */
+    fun release() {
+        ArrayPool.give(vertices)
+        ArrayPool.give(indices)
+        ArrayPool.give(farIndices)
+        vertices = NO_FLOATS
+        indices = NO_SHORTS
+        farIndices = NO_SHORTS
+        clear()
+    }
+
     fun index(vertex: Int) {
-        if (indexCount == indices.size) indices = indices.copyOf(indices.size * 2)
+        if (indexCount == indices.size) growIndices(indexCount + 1)
         indices[indexCount++] = vertex.toShort()
     }
 
@@ -62,7 +87,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     }
 
     /** Which vertices to use from afar, if that is another selection */
-    private var farIndices = ShortArray(0)
+    private var farIndices = NO_SHORTS
     var farIndexCount = 0
         private set
     /** Set to have [toMesh] add a second list of triangles after the first */
@@ -71,16 +96,21 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     /** Only to be seen from afar */
     fun farTriangle(a: Int, b: Int, c: Int) {
         if (!hasFarView) return
-        if (farIndexCount + 3 > farIndices.size) farIndices = farIndices.copyOf(max(1024, farIndices.size * 2))
+        if (farIndexCount + 3 > farIndices.size) {
+            val larger = ArrayPool.shorts(max(1024, farIndices.size * 2))
+            System.arraycopy(farIndices, 0, larger, 0, farIndexCount)
+            ArrayPool.give(farIndices)
+            farIndices = larger
+        }
         farIndices[farIndexCount++] = a.toShort()
         farIndices[farIndexCount++] = b.toShort()
         farIndices[farIndexCount++] = c.toShort()
     }
 
     /** Changes the colour of vertices that begin with a position, by a factor for each */
-    fun recolor(colorAt: Int, change: (x: Float, y: Float, z: Float, firstFloat: Int, vertices: FloatArray) -> Float) {
+    fun recolor(colorAt: Int, change: Recoloring) {
         for (first in 0 until floatCount step floatsPerVertex) {
-            val shade = change(vertices[first], vertices[first + 1], vertices[first + 2], first, vertices)
+            val shade = change.shadeAt(vertices[first], vertices[first + 1], vertices[first + 2], first, vertices)
             if (shade <= 0.01f) continue
             val color = NumberUtils.floatToIntColor(vertices[first + colorAt])
             fun channel(shift: Int, dark: Float) = (color ushr shift and 0xFF) / 255f * (1 - shade * (1 - dark))
@@ -88,15 +118,18 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         }
     }
 
+    /** @return how much darker, 0 to 1 */
+    fun interface Recoloring { fun shadeAt(x: Float, y: Float, z: Float, firstFloat: Int, vertices: FloatArray): Float }
+
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
         if (indexCount == 0) return null
         val mesh = Mesh(true, vertexCount, indexCount + farIndexCount, *attributes)
         mesh.setVertices(vertices, 0, floatCount)
         if (farIndexCount > 0) {
-            val all = indices.copyOf(indexCount + farIndexCount)
-            farIndices.copyInto(all, indexCount, 0, farIndexCount)
-            mesh.setIndices(all)
-        } else mesh.setIndices(indices, 0, indexCount)
+            if (indexCount + farIndexCount > indices.size) growIndices(indexCount + farIndexCount)
+            farIndices.copyInto(indices, indexCount, 0, farIndexCount)
+        }
+        mesh.setIndices(indices, 0, indexCount + farIndexCount)
         return mesh
     }
 
@@ -130,6 +163,8 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     }
 
     companion object {
+        private val NO_FLOATS = FloatArray(0)
+        private val NO_SHORTS = ShortArray(0)
         /** What remains of the colour of a surface that faced the sun: the light of the sky */
         private const val SHADE_R = 0.40f
         private const val SHADE_G = 0.44f

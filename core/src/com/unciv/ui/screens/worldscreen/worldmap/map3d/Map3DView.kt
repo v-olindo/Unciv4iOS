@@ -378,6 +378,7 @@ internal class Map3DView(
         val owner = if (scene.isExplored(tile)) view.getOwner() else null
         scene.paint.setOwner(tile, owner?.let { colorOf(it.getNation()).let { c -> tone.set(c.r, c.g, c.b, if (view.isLand) 0.46f else 0.24f) } })
         val city = if (owner != null && view.isCityCenter()) view.owningCity() else null
+        isCapital[tile] = city?.isCapital() == true
         if (city == null) return farLabels.removeCity(tile)
         // Of those out of sight we do not know
         val health = if (tileGroups[tile].isViewable(civView)) (heldHealth(tile) ?: city.getHealth()) / city.getMaxHealth().toFloat() else 1f
@@ -2484,8 +2485,9 @@ internal class Map3DView(
     }
 
     /** Of a city. The palace of a capital stands higher than what is around it, and is not to be hidden behind the name. */
+    private val isCapital = BooleanArray(grid.size)
     private fun roofHeight(tile: Int) =
-        if (tileGroups[tile].tileView.owningCity()?.isCapital() == true) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
+        if (isCapital[tile]) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
     private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float) {

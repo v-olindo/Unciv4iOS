@@ -64,7 +64,7 @@ Composed freely, not to be measured: Great Firewall (it has no building; a wall 
 
 ## Palaces and national wonders
 
-Capitals have `culture/palace@N`; where a culture lacks one, its `centre` is a seat of power already (throne hall of East Asia, the khan's ger, the council's longhouse, the mead hall of northern and eastern Europe before the Middle Ages). Counterparts, with dimensions from Wikipedia through web search where given:
+Capitals have `culture/palace@N`; their roofs have the slot `ROYAL`, given by `palaces.crown` whatever the model painted them with, and are coloured in the game. Where a culture lacks one, its `centre` is a seat of power already and is used under that name (throne hall of East Asia, the khan's ger, the council's longhouse, the mead hall of northern and eastern Europe before the Middle Ages). Counterparts, with dimensions from Wikipedia through web search where given:
 
 | Palace | After |
 |---|---|

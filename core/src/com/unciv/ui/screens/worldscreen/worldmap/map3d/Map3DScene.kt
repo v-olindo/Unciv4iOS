@@ -507,6 +507,7 @@ internal class Map3DScene private constructor(
         isTrimmed = true
         works.abandon()
         for (chunk in chunks) chunk.free()
+        ArrayPool.clear()
         smallBuffer?.dispose()
         smallBuffer = null
         shadowMap?.free()
