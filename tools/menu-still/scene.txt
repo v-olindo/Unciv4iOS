@@ -1,0 +1,268 @@
+# The scene of the main menu's picture (android/assets/ExtraImages/Menu3D-*.jpg). To render it again:
+#   CAMERA_SCALE=3 scripts/map3d-camera.sh tools/menu-still/scene.txt tools/menu-still/landscape.orders
+#   CAMERA_SCALE=3 CAMERA_WIDTH=393 CAMERA_HEIGHT=852 scripts/map3d-camera.sh tools/menu-still/scene.txt tools/menu-still/portrait.orders
+# then scale /tmp/menu-landscape.png to 1704x786, and cut 2.5% off the top of /tmp/menu-portrait.png (keeping its shape) and scale it to 786x1704.
+size 24 18 Grassland
+terrain -3 -5 Grassland Forest
+terrain -2 -5 Grassland Forest
+terrain 1 -5 Plains
+terrain 4 -5 Grassland Forest
+terrain -9 -4 Plains
+terrain -6 -4 Mountain
+terrain -4 -4 Grassland Hill
+terrain -2 -4 Plains
+terrain 2 -4 Plains
+terrain 3 -4 Plains
+terrain 5 -4 Grassland Forest
+terrain -8 -3 Grassland Hill
+terrain -7 -3 Grassland Forest
+terrain -6 -3 Grassland Hill
+terrain -5 -3 Grassland Forest
+terrain -4 -3 Grassland Forest
+terrain -3 -3 Plains
+terrain 3 -3 Plains
+terrain 8 -3 Grassland Forest
+terrain 9 -3 Plains
+terrain -9 -2 Mountain
+terrain -7 -2 Mountain
+terrain -5 -2 Grassland Hill
+terrain 6 -2 Grassland Forest
+terrain -10 -1 Mountain
+terrain -8 -1 Mountain
+terrain -7 -1 Grassland Hill
+terrain -6 -1 Grassland Hill
+terrain -5 -1 Grassland Forest
+terrain -3 -1 Grassland Forest
+terrain 3 -1 Coast
+terrain 4 -1 Coast
+terrain 7 -1 Grassland Forest
+terrain 8 -1 Grassland Hill
+terrain -9 0 Mountain
+terrain -7 0 Mountain
+terrain -6 0 Mountain
+terrain -5 0 Grassland Hill
+terrain -4 0 Grassland Forest
+terrain 1 0 Coast
+terrain 2 0 Coast
+terrain 3 0 Coast
+terrain 4 0 Coast
+terrain 5 0 Coast
+terrain 7 0 Grassland Forest
+terrain 8 0 Grassland Hill
+terrain 9 0 Grassland Hill
+terrain 10 0 Grassland Forest
+terrain -10 1 Mountain
+terrain -9 1 Grassland Forest
+terrain -8 1 Mountain
+terrain -7 1 Mountain
+terrain -6 1 Grassland Hill
+terrain -5 1 Grassland Hill
+terrain -4 1 Coast
+terrain -3 1 Coast
+terrain -2 1 Coast
+terrain -1 1 Coast
+terrain 0 1 Coast
+terrain 1 1 Coast
+terrain 2 1 Coast
+terrain 3 1 Ocean
+terrain 4 1 Ocean
+terrain 5 1 Coast
+terrain 6 1 Coast
+terrain 7 1 Coast
+terrain 9 1 Grassland Hill
+terrain -9 2 Coast
+terrain -7 2 Coast
+terrain -6 2 Coast
+terrain -5 2 Coast
+terrain -4 2 Coast
+terrain -3 2 Coast
+terrain -2 2 Coast
+terrain -1 2 Coast
+terrain 0 2 Coast
+terrain 1 2 Ocean
+terrain 2 2 Ocean
+terrain 3 2 Ocean
+terrain 4 2 Ocean
+terrain 5 2 Ocean
+terrain 6 2 Coast
+terrain 7 2 Coast
+terrain 8 2 Coast
+terrain 9 2 Coast
+terrain 10 2 Coast
+terrain -12 3 Coast
+terrain -11 3 Coast
+terrain -10 3 Coast
+terrain -9 3 Coast
+terrain -8 3 Coast
+terrain -7 3 Coast
+terrain -6 3 Coast
+terrain -5 3 Coast
+terrain -4 3 Ocean
+terrain -3 3 Ocean
+terrain -2 3 Ocean
+terrain -1 3 Ocean
+terrain 0 3 Ocean
+terrain 1 3 Ocean
+terrain 2 3 Ocean
+terrain 3 3 Ocean
+terrain 4 3 Ocean
+terrain 5 3 Ocean
+terrain 6 3 Ocean
+terrain 7 3 Ocean
+terrain 8 3 Coast
+terrain 9 3 Coast
+terrain 10 3 Coast
+terrain 11 3 Coast
+terrain -12 4 Coast
+terrain -11 4 Coast
+terrain -10 4 Coast
+terrain -9 4 Ocean
+terrain -8 4 Coast
+terrain -7 4 Ocean
+terrain -6 4 Ocean
+terrain -5 4 Ocean
+terrain -4 4 Ocean
+terrain -3 4 Ocean
+terrain -2 4 Ocean
+terrain -1 4 Ocean
+terrain 0 4 Ocean
+terrain 1 4 Ocean
+terrain 2 4 Ocean
+terrain 3 4 Ocean
+terrain 4 4 Ocean
+terrain 5 4 Ocean
+terrain 6 4 Ocean
+terrain 7 4 Ocean
+terrain 8 4 Ocean
+terrain 9 4 Ocean
+terrain 10 4 Ocean
+terrain 11 4 Coast
+terrain -12 5 Ocean
+terrain -11 5 Ocean
+terrain -10 5 Ocean
+terrain -9 5 Ocean
+terrain -8 5 Ocean
+terrain -7 5 Ocean
+terrain -6 5 Ocean
+terrain -5 5 Ocean
+terrain -4 5 Ocean
+terrain -3 5 Ocean
+terrain -2 5 Ocean
+terrain -1 5 Ocean
+terrain 0 5 Ocean
+terrain 1 5 Ocean
+terrain 2 5 Ocean
+terrain 3 5 Ocean
+terrain 4 5 Ocean
+terrain 5 5 Ocean
+terrain 6 5 Ocean
+terrain 7 5 Ocean
+terrain 8 5 Ocean
+terrain 9 5 Ocean
+terrain 10 5 Ocean
+terrain 11 5 Ocean
+terrain -12 6 Ocean
+terrain -11 6 Ocean
+terrain -10 6 Ocean
+terrain -9 6 Ocean
+terrain -8 6 Ocean
+terrain -7 6 Ocean
+terrain -6 6 Ocean
+terrain -5 6 Ocean
+terrain -4 6 Ocean
+terrain -3 6 Ocean
+terrain -2 6 Ocean
+terrain -1 6 Ocean
+terrain 0 6 Ocean
+terrain 1 6 Ocean
+terrain 2 6 Ocean
+terrain 3 6 Ocean
+terrain 4 6 Ocean
+terrain 5 6 Ocean
+terrain 6 6 Ocean
+terrain 7 6 Ocean
+terrain 8 6 Ocean
+terrain 9 6 Ocean
+terrain 10 6 Ocean
+terrain 11 6 Ocean
+terrain -12 7 Ocean
+terrain -11 7 Ocean
+terrain -10 7 Ocean
+terrain -9 7 Ocean
+terrain -8 7 Ocean
+terrain -7 7 Ocean
+terrain -6 7 Ocean
+terrain -5 7 Ocean
+terrain -4 7 Ocean
+terrain -3 7 Ocean
+terrain -2 7 Ocean
+terrain -1 7 Ocean
+terrain 0 7 Ocean
+terrain 1 7 Ocean
+terrain 2 7 Ocean
+terrain 3 7 Ocean
+terrain 4 7 Ocean
+terrain 5 7 Ocean
+terrain 6 7 Ocean
+terrain 7 7 Ocean
+terrain 8 7 Ocean
+terrain 9 7 Ocean
+terrain 10 7 Ocean
+terrain 11 7 Ocean
+terrain -12 8 Ocean
+terrain -11 8 Ocean
+terrain -10 8 Ocean
+terrain -9 8 Ocean
+terrain -8 8 Ocean
+terrain -7 8 Ocean
+terrain -6 8 Ocean
+terrain -5 8 Ocean
+terrain -4 8 Ocean
+terrain -3 8 Ocean
+terrain -2 8 Ocean
+terrain -1 8 Ocean
+terrain 0 8 Ocean
+terrain 1 8 Ocean
+terrain 2 8 Ocean
+terrain 3 8 Ocean
+terrain 4 8 Ocean
+terrain 5 8 Ocean
+terrain 6 8 Ocean
+terrain 7 8 Ocean
+terrain 8 8 Ocean
+terrain 9 8 Ocean
+terrain 10 8 Ocean
+terrain 11 8 Ocean
+city 0 -1 Greece:Athens 16 3 Walls, Harbor, Temple, Market, Library, The Great Lighthouse
+claim 0 -1 3
+land -1 -2 Farm Wheat
+land 0 -2 Farm Wheat
+land 1 -2 Farm -
+land -2 -2 Farm -
+land 0 -3 Farm Wheat
+land 1 -3 Farm -
+land -1 -3 Farm -
+land 2 -3 Plantation Wine
+land 3 -3 Plantation Wine
+land 2 -2 Pasture Horses
+land -2 -1 Farm -
+land -3 -2 Pasture Sheep
+land -3 -1 Lumber_mill -
+land -5 -2 Mine Iron
+land -3 0 Quarry Marble
+land 2 -1 Farm -
+land -1 -1 - - road
+land -2 0 - - road
+land -4 -1 - - road
+land 1 -1 - - road
+land 3 -2 - - road
+land 4 -2 - - road
+land 5 -2 - - road
+land 0 -4 - - road
+land 2 1 Fishing_Boats Fish
+land -2 2 Fishing_Boats Fish
+unit 2 2 Greece Caravel
+unit 4 0 Greece Frigate
+unit -1 2 Greece Caravel
+unit 5 1 Greece Trireme
+unit 1 1 Greece Galleass

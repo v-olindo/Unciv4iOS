@@ -991,3 +991,8 @@ The following licenses are used for the Unciv Gameplay Trailer:
 
 * CC0: [Creative Commons Zero 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/)
 * Pixabay License: [Pixabay Content License](https://pixabay.com/service/license-summary/)
+
+## Main menu picture
+
+`android/assets/ExtraImages/Menu3D-*.jpg` are renders of this project's own 3D map (see `tools/menu-still/`), made of the
+models and textures credited above.
