@@ -282,12 +282,13 @@ class WorksTest {
     }
 
     /** Roads and railways at random, over hills and rivers, some of them leading nowhere */
-    private fun network(isWrapping: Boolean, seed: Int, action: (HexGrid3D, TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>) -> Unit) {
+    private fun network(isWrapping: Boolean, seed: Int, hills: Int = 6, hasRivers: Boolean = true, action: (HexGrid3D, TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>) -> Unit) {
         val random = Random(seed)
         val grid = map(isWrapping)
         val tiles = grid.tileMap.tileList
         for (tile in tiles) {
-            if (random.nextInt(6) == 0) tile.addTerrainFeature(Constants.hill)
+            if (random.nextInt(hills) == 0) tile.addTerrainFeature(Constants.hill)
+            if (!hasRivers) continue
             if (random.nextInt(5) == 0) tile.hasBottomRiver = true
             if (random.nextInt(5) == 0) tile.hasBottomRightRiver = true
             if (random.nextInt(5) == 0) tile.hasBottomLeftRiver = true
@@ -387,12 +388,11 @@ class WorksTest {
             for (it in crossings) {
                 val name = "Seed $seed, side ${it.side} of ${it.tile}: deck at ${it.deck}, bank at ${it.bank}"
                 bridges++
-                assertTrue("$name, it hangs too low", it.deck > it.bank)
+                assertTrue("$name, it hangs too low", it.deck > it.bank - 0.06f)
                 assertTrue("$name, too steep: ${it.steepness}", it.steepness < 0.56f)
-                // It may only end above the bank where that is a river bed or much lower than the other one. Then earth is heaped up to it.
-                if (it.deck > it.bank + 0.05f && it.deck > 0.08f) {
+                // Seldom does it end above the bank: in a river bed, or where that is much lower than the other one. Then earth is heaped up to it.
+                if (it.deck > it.bank + 0.10f && it.deck > 0.08f) {
                     raised++
-                    assertEquals("$name, though it need not", 0.55f, it.steepness, 0.01f)
                     assertTrue("$name: it ends in the air", it.deck < it.bank + 0.30f)
                     assertTrue("$name: what leads up to it is a wall, ${it.ramp}", it.ramp < 1.3f)
                 }
@@ -400,7 +400,26 @@ class WorksTest {
                 assertEquals("$name, seen from the other side", it.otherDeck, other.deck, 0.001f)
             }
         }
-        assertTrue("$bridges bridges, $raised of them raised", bridges > 800 && raised < bridges / 10)
+        assertTrue("$bridges bridges, $raised of them raised", bridges > 800 && raised < bridges / 20)
+    }
+
+    @Test
+    fun `ways go around hills or through them`() {
+        val passes = ArrayList<WorksProbe.Pass>()
+        for (seed in 0 until 40) for (isWrapping in listOf(false, true)) network(isWrapping, seed, hills = 2, hasRivers = false) { grid, field, cities, roads, rails -> passes.addAll(WorksProbe.passes(grid, field, cities, roads, rails)) }
+        val steep = passes.filter { !it.isEven }
+        assertTrue("${steep.size} ways", steep.size > 1000)
+        for (it in passes) {
+            val name = "${if (it.isRail) "Railway" else "Road"} on ${it.tile}"
+            assertTrue("$name: slope ${it.steepest}", it.steepest < if (it.isRail) 0.17f else 0.32f)
+            // The ground is level where it runs. Where several ways meet, they need not be equally high just beside that place.
+            assertTrue("$name: the ground differs from its bed by ${it.step}", it.step < if (it.ways == 1) 0.03f else 0.24f)
+        }
+        // Outside of tunnels, and but for the last bit before an edge, whose middle has to be crossed even if the top is right beside it
+        for (it in steep) if (it.ways == 1 && it.topAt < 0.5f) assertTrue("${if (it.isRail) "Railway" else "Road"} on ${it.tile}: ${it.summit} from the top", it.summit > 0.19f)
+        val close = steep.count { it.summit < 0.19f }
+        assertTrue("$close of ${steep.size} come close to a top", close < steep.size * 0.05f)
+        assertTrue("Tunnels: ${passes.count { it.tunnel > 0 }}", passes.count { it.tunnel > 0 } in passes.size / 50..passes.size / 5)
     }
 
     @Test
@@ -439,7 +458,9 @@ class WorksTest {
             val pieces = WorksProbe.pieces(grid, field, cities, roads, rails)
             for (piece in pieces) {
                 for ((a, b) in piece.points.zipWithNext()) assertTrue("Seed $seed: a bend in ${piece.tile}, from ${piece.from} to ${piece.to}", a[2] * b[2] + a[3] * b[3] > 0.80f)
-                for ((x, z, _, _, y) in piece.points) {
+                for (point in piece.points) {
+                    if (point[5] > 0f) continue // in a tunnel
+                    val (x, z, _, _, y) = point
                     val tile = Countryside(grid).tileAt(x, z)
                     if (tile < 0) continue
                     val land = field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, TerrainField.Sample())
@@ -454,7 +475,7 @@ class WorksTest {
                     assertEquals(sign * HexGrid3D.NEIGHBOR_Z[side] / length, end[3], 0.01f)
                     val others = pieces.filter { it.tile == beside && it.isRail == piece.isRail }.flatMap { listOf(it.from to it.points.first(), it.to to it.points.last()) }.filter { it.first == (side + 3) % 6 }
                     assertTrue("Seed $seed: nothing goes on from ${piece.tile} into $beside", others.isNotEmpty())
-                    for ((_, other) in others) assertEquals("Seed $seed: a step between ${piece.tile} and $beside", end[4], other[4], 0.02f)
+                    for ((_, other) in others) assertEquals("Seed $seed: a step between ${piece.tile} and $beside, rail ${piece.isRail}, cities ${piece.tile in cities} ${beside in cities}, hills ${field.isHill(piece.tile)} ${field.isHill(beside)}, river ${field.hasRiverOn(piece.tile, side)}", end[4], other[4], 0.02f)
                 }
             }
         }

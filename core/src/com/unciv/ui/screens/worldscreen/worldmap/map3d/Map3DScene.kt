@@ -18,6 +18,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Earthworks
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
@@ -114,6 +115,7 @@ internal class Map3DScene private constructor(
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val ways = Ways(grid, field, { tileViews[it].roadIsPillaged }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val earthworks = Earthworks(grid).also { field.groundworks = it }
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
@@ -122,7 +124,7 @@ internal class Map3DScene private constructor(
     private var quality = UncivGame.Current.settings.map3dQuality
     private var groundBuilder = createGroundBuilder()
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
-    private val decorator = TileDecorator(grid, field).apply { conditionOf = { conditions[it] ?: CityCondition.FINE } }
+    private val decorator = TileDecorator(grid, field, ways).apply { conditionOf = { conditions[it] ?: CityCondition.FINE } }
     private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
     private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
     private val fog = own(FogTexture(grid))
@@ -240,11 +242,7 @@ internal class Map3DScene private constructor(
         lastViewer = viewer
         lastTurn = gameInfo.turns
 
-        field.refresh(gameInfo.tileMap.tileList, isFarmed = { tileViews[it.zeroBasedIndex].getShownImprovement() in FARMED }) { tile ->
-            // The change also reaches into the neighbours
-            markStale(tile)
-            for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) markStale(it) }
-        }
+        field.refresh(gameInfo.tileMap.tileList, isFarmed = { tileViews[it.zeroBasedIndex].getShownImprovement() in FARMED }, ::markStaleAround) // The change also reaches into the neighbours
         refreshCities(heldHealth)
         news += chronicle.update(tileViews, civView, grid::indexOf)
         for (chunk in chunks) chunk.isUnchecked = true
@@ -258,7 +256,14 @@ internal class Map3DScene private constructor(
         if (isFogChanged) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
+        ways.refresh()
+        earthworks.update(ways, ::markStaleAround)
         updateTraffic()
+    }
+
+    private fun markStaleAround(tile: Int) {
+        markStale(tile)
+        for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) markStale(it) }
     }
 
     private val conditions = HashMap<Int, CityCondition>()

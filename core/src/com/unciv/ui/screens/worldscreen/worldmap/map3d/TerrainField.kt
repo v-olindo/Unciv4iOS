@@ -60,6 +60,12 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Whether any neighbour looks different */
     private val isMixed = BooleanArray(grid.size)
 
+    /** Cuts and banks. Whoever sets or changes it says which tiles have to be built again. */
+    var groundworks: Groundworks? = null
+    /** Goes up with every change of the land itself */
+    var version = 0
+        private set
+
     // Frequencies are nudged so that a whole number of noise cells fits around a wrapping world
     private val warpNoise = PeriodicNoise(0.9f)
     private val hillNoise = PeriodicNoise(1.35f)
@@ -92,7 +98,10 @@ class TerrainField(private val grid: HexGrid3D) {
             any = true
             onChanged(i)
         }
-        if (any) for (i in 0 until grid.size) readSurroundings(i)
+        if (any) {
+            for (i in 0 until grid.size) readSurroundings(i)
+            version++
+        }
     }
 
     private fun signature(tile: Tile, isFarmed: Boolean): Int {
@@ -228,7 +237,7 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     /** Whether its ground has shapes that the gentle pattern of [TerrainChunkBuilder] would lose even at the usual distance */
-    fun needsAllPoints(tile: Int) = isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
+    fun needsAllPoints(tile: Int) = groundworks?.isNear(tile) == true || isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
 
     /** Water with no land next to it */
     fun isOpenSea(tile: Int) = isWater(tile) && (0 until 6).all { k -> grid.neighbors[tile * 6 + k].let { it < 0 || isWater(it) } }
@@ -256,6 +265,12 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Height of whatever is visible here: land, or the water surface */
     fun surfaceHeight(tile: Int, x: Float, z: Float, sample: Sample): Float {
         sample(tile, x, z, sample, heightOnly = true)
+        return max(0f, sample.height)
+    }
+
+    /** Height of the land, or of the water, before anybody has dug there */
+    fun naturalHeight(tile: Int, x: Float, z: Float, sample: Sample): Float {
+        sampleNature(tile, x, z, sample, heightOnly = true)
         return max(0f, sample.height)
     }
 
@@ -287,6 +302,12 @@ class TerrainField(private val grid: HexGrid3D) {
      *  @param x In the same wrap period as the tile's own position
      */
     fun sample(tile: Int, x: Float, z: Float, out: Sample, heightOnly: Boolean = false) {
+        sampleNature(tile, x, z, out, heightOnly)
+        val works = groundworks ?: return
+        if (works.isNear(tile)) works.shape(tile, x - grid.x[tile], z - grid.z[tile], out, heightOnly)
+    }
+
+    private fun sampleNature(tile: Int, x: Float, z: Float, out: Sample, heightOnly: Boolean) {
         val localX = x - grid.x[tile]
         val localZ = z - grid.z[tile]
 

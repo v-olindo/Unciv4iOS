@@ -319,6 +319,34 @@ def level_crossing(m):
             m.bar(p(i / 5), p((i + 1) / 5), 0.0018, SIGNAL if i % 2 else WHITE, sides=4)
 
 
+# --- tunnels: the track comes out along +x ---
+
+@work("portal")
+def portal(m):
+    """Stone front a little wider than the track, wing walls that hold the sides of the cut"""
+    stone = STONE.shade(0.92)
+    m.arch(0.150, 0.170, 0.030, 0.100, 0.130, stone, foot=-0.03, turn=math.pi / 2, parts=8)
+    for s in (-1, 1): m.box(0.034, 0.24, 0.085, stone.shade(0.96), 0, -0.05, s * 0.117)
+    m.box(0.030, 0.026, 0.150, stone, 0, 0.170, 0)
+    m.box(0.046, 0.014, 0.330, stone.shade(1.12), 0, 0.194, 0)
+    m.box(0.038, 0.024, 0.020, stone.shade(1.2), 0, 0.122, 0)
+    # Darkness
+    m.sheet((-0.012, -0.03, 0.055), (-0.012, -0.03, -0.055), (-0.012, 0.142, -0.055), (-0.012, 0.142, 0.055), Paint("rock", (0.05, 0.05, 0.06)))
+    for s in (-1, 1):
+        for i, h in enumerate((0.150, 0.100, 0.055)): m.box(0.050, h + 0.05, 0.020, stone.shade(0.9), 0.040 + i * 0.049, -0.05, s * (0.112 + i * 0.010))
+
+
+@work("portal@6")
+def portal_modern(m):
+    concrete = Paint("plaster", (0.74, 0.74, 0.73))
+    m.arch(0.150, 0.170, 0.030, 0.110, 0.135, concrete, foot=-0.03, turn=math.pi / 2, parts=8)
+    for s in (-1, 1): m.box(0.030, 0.23, 0.085, concrete, 0, -0.05, s * 0.117)
+    m.box(0.030, 0.014, 0.150, concrete, 0, 0.170, 0)
+    m.box(0.056, 0.012, 0.330, concrete.shade(1.1), 0.010, 0.182, 0)
+    m.sheet((-0.012, -0.03, 0.060), (-0.012, -0.03, -0.060), (-0.012, 0.146, -0.060), (-0.012, 0.146, 0.060), Paint("rock", (0.05, 0.05, 0.06)))
+    for s in (-1, 1): m.box(0.130, 0.14, 0.018, concrete.shade(0.92), 0.075, -0.05, s * 0.118)
+
+
 # --- torn up by enemies: along x, the way itself has a hole there ---
 
 @work("crater")
