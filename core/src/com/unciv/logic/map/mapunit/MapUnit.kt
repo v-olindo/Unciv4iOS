@@ -917,7 +917,7 @@ class MapUnit : IsPartOfGameInfoSerialization {
                 .filter { it.militaryUnit != null && civ.isAtWarWith(it.militaryUnit!!.civ) }
         if (enemyUnitsInWalkingDistance.isNotEmpty()) {
             if (isMoving()) // stop on enemy in sight
-                action = null
+                stopMoving("Our [$name] stopped moving: enemy nearby")
             if (!(isExploring() || isAutomated()))  // have fleeing code
                 return  // Don't you dare move.
         }
@@ -928,14 +928,14 @@ class MapUnit : IsPartOfGameInfoSerialization {
             val destinationTile = getMovementDestination()
             if (!movement.canReach(destinationTile)) { // That tile that we were moving towards is now unreachable -
                 // for instance we headed towards an unknown tile and it's apparently unreachable
-                action = null
+                stopMoving("Our [$name] stopped moving: the way is blocked")
                 return
             }
             val gotTo = movement.headTowards(destinationTile)
             if (gotTo == currentTile) { // We didn't move at all
                 // pathway blocked? Are we still at the same spot as start of turn?
                 if (movementMemories.last().position == currentTile.position)
-                    action = null
+                    stopMoving("Our [$name] stopped moving: the way is blocked")
                 return
             }
             if (gotTo.position == destinationTile.position) action = null
@@ -946,6 +946,13 @@ class MapUnit : IsPartOfGameInfoSerialization {
         if (isAutomated()) UnitAutomation.automateUnitMoves(this)
 
         if (isExploring()) UnitAutomation.automatedExplore(this)
+    }
+
+    /** Gives up a move order, and says why to whoever gave it */
+    private fun stopMoving(reason: String) {
+        action = null
+        if (civ.isHuman())
+            civ.addNotification(reason, getTile().position, NotificationCategory.Units, NotificationIcon.War, name)
     }
 
     fun healBy(amount: Int) {

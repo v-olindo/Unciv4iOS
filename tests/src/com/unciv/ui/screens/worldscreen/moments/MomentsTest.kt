@@ -7,6 +7,7 @@ import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PopupAlert
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
+import com.unciv.ui.screens.worldscreen.RoutineAlerts
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -225,5 +226,43 @@ class MomentsTest {
         assertEquals(listOf(MomentKind.TechResearched to "Writing", MomentKind.WarDeclared to enemy.civID),
             Moments.collect(civ, tracker).map { it.kind to it.subject })
         assertEquals(listOf(AlertType.FirstContact, AlertType.CityConquered), civ.popupAlerts.map { it.type })
+    }
+
+    @Test
+    fun aCityWonBackIsLiberatedNotConquered() {
+        val enemy = testGame.addCiv()
+        val ours = testGame.addCity(civ, testGame.getTile(3, 0))
+        ours.moveToCiv(enemy)
+        civ.diplomacyFunctions.makeCivilizationsMeet(enemy)
+        civ.getDiplomacyManager(enemy)!!.declareWar()
+        update()
+        ours.moveToCiv(civ)
+        assertEquals(listOf(MomentKind.CityLiberated to ours.name), update())
+    }
+
+    @Test
+    fun aCityFreedForItsFounderIsToldOfAlthoughItIsNotOurs() {
+        val friend = testGame.addCiv()
+        val city = testGame.addCity(friend, testGame.getTile(3, 0))
+        update()
+        tracker.announce(civ, Moment(MomentKind.CityLiberated, city.name, friend.civName))
+        assertEquals(listOf(MomentKind.CityLiberated to city.name), update())
+        assertTrue("Once", update().isEmpty())
+    }
+
+    @Test
+    fun aMoveGivenUpForAnEnemyIsSaidOnce() {
+        val enemy = testGame.addCiv()
+        civ.diplomacyFunctions.makeCivilizationsMeet(enemy)
+        civ.getDiplomacyManager(enemy)!!.declareWar()
+        val settler = testGame.addUnit("Settler", civ, testGame.getTile(1, 0))
+        testGame.addUnit("Warrior", enemy, testGame.getTile(2, 0))
+        settler.currentMovement = 2f
+        settler.action = "moveTo -3,0"
+        settler.doAction()
+        assertNull(settler.action)
+        val expected = "Our [Settler] stopped moving: enemy nearby"
+        assertEquals(listOf(expected), RoutineAlerts.newlyStoppedMoves(civ))
+        assertTrue(RoutineAlerts.newlyStoppedMoves(civ).isEmpty())
     }
 }

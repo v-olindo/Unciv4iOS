@@ -90,6 +90,17 @@ object RoutineAlerts {
         return viewingCiv.notifications.any { it.text == notificationText }
     }
 
+    private val toldMoves = HashSet<String>()
+
+    /** A move order that was given up is easy to miss among the notifications, so it gets a toast as well. Once each. */
+    fun newlyStoppedMoves(viewingCiv: Civilization): List<String> {
+        val game = viewingCiv.gameInfo
+        return viewingCiv.notifications
+            .filter { it.category == NotificationCategory.Units && " stopped moving: " in it.text }
+            .filter { toldMoves.add("${game.gameId}/${game.turns}/${viewingCiv.civID}/${it.text}") }
+            .map { it.text }
+    }
+
     /** A civ we have not been introduced to yet but that has declared war on us, as happens with city-states:
      *  its first contact has to be shown before the war, so it becomes a popup of its own. */
     @Readonly
@@ -107,8 +118,9 @@ object RoutineAlerts {
     /** Removes all routine alerts from [viewingCiv], shows them in one toast and makes sure each has a notification */
     fun showPending(worldScreen: WorldScreen, viewingCiv: Civilization) {
         val routine = viewingCiv.popupAlerts.filter { isRoutine(it, viewingCiv) }
-        if (routine.isEmpty()) return
-        val messages = routine.mapNotNull { consume(it, viewingCiv) }
+        val stopped = newlyStoppedMoves(viewingCiv)
+        if (routine.isEmpty() && stopped.isEmpty()) return
+        val messages = stopped + routine.mapNotNull { consume(it, viewingCiv) }
         for (alert in routine) viewingCiv.popupAlerts.remove(alert)
         worldScreen.shouldUpdate = true // show the new notifications
         if (messages.isEmpty()) return
