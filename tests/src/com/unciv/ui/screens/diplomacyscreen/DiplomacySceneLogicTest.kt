@@ -1,5 +1,9 @@
 package com.unciv.ui.screens.diplomacyscreen
 
+import com.unciv.json.json
+import com.unciv.logic.trade.TradeRequest
+import com.unciv.logic.automation.civilization.TradeAutomation
+import com.unciv.Constants
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.diplomacy.DiplomacyFlags
 import com.unciv.logic.civilization.diplomacy.DiplomacyManager
@@ -135,6 +139,34 @@ class DiplomacySceneLogicTest {
         }
     }
 
+    /** As seen in a playtest: "would accept", and on their turn the same deal came back asking 1 gold per turn more */
+    @Test
+    fun `a deal without surplus can turn into a counteroffer and says so`() {
+        for (civ in listOf(us, them)) civ.tech.addTechnology("Writing")
+        val embassy = TradeOffer(Constants.acceptEmbassy, TradeOfferType.Embassy, speed = testGame.gameInfo.speed)
+        val value = (30 * testGame.gameInfo.speed.goldCostModifier).toInt()
+        val trade = Trade().apply { ourOffers.add(embassy); theirOffers.add(gold(value)) }
+
+        them.stats.statsForNextTurn.gold = 10f
+        us.stats.statsForNextTurn.gold = 3f
+        assertEquals(DealOpinion.BarelyAccepts, DealMood.get(trade, us, them).opinion)
+
+        them.stats.statsForNextTurn.gold = 1f // Their income shrank by their turn
+        them.tradeRequests.add(TradeRequest(us.civID, trade.reverse()))
+        TradeAutomation.respondToTradeRequests(them, true)
+
+        val request = us.tradeRequests.single()
+        val counter = request.trade
+        // Marked as an answer to what we sent, with what was added to it told apart
+        val added = counter.ourOffers.single { it.type == TradeOfferType.Gold_Per_Turn }
+        assertEquals(0, request.proposedAmount(added, isOurs = true))
+        assertEquals(value, request.proposedAmount(counter.theirOffers.single(), isOurs = false))
+        val saved = json().fromJson(TradeRequest::class.java, json().toJson(request))
+        assertEquals(value, saved.counterofferTo!!.theirOffers.single().amount)
+        assertEquals(value, counter.theirOffers.single().amount)
+        assertEquals(1, counter.ourOffers.single { it.type == TradeOfferType.Gold_Per_Turn }.amount)
+    }
+
     @Test
     fun `mood knows empty and impossible deals`() {
         assertEquals(DealOpinion.NoDeal, DealMood.get(Trade(), us, them).opinion)
@@ -153,7 +185,9 @@ class DiplomacySceneLogicTest {
     fun `mood grows with what they get`() {
         assertEquals(DealOpinion.Refuses, DealMood.rate(surplus = -300, gain = 100).opinion)
         assertEquals(DealOpinion.AlmostThere, DealMood.rate(surplus = -20, gain = 380).opinion)
-        assertEquals(DealOpinion.Accepts, DealMood.rate(surplus = 0, gain = 400).opinion)
+        assertEquals(DealOpinion.BarelyAccepts, DealMood.rate(surplus = 0, gain = 400).opinion)
+        assertEquals(DealOpinion.BarelyAccepts, DealMood.rate(surplus = 3, gain = 400).opinion)
+        assertEquals(DealOpinion.Accepts, DealMood.rate(surplus = 4, gain = 400).opinion)
         assertEquals(DealOpinion.Delighted, DealMood.rate(surplus = 300, gain = 400).opinion)
         // The middle of the bar is where they start to agree
         assertEquals(0.5f, DealMood.rate(surplus = 0, gain = 400).balance, 0.001f)

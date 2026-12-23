@@ -3,6 +3,9 @@ package com.unciv.ui.screens.worldscreen
 import com.badlogic.gdx.math.Rectangle
 import com.unciv.UncivGame
 import com.unciv.json.json
+import com.unciv.logic.battle.InterceptionForecast
+import com.unciv.logic.battle.CityCombatant
+import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.PopupAlert
 import com.unciv.logic.civilization.managers.EspionageManager
@@ -129,5 +132,28 @@ class PlaytestBehaviourTest {
         assertFalse(BattleTable.mayBothFall(100, 25, 10, 12)) // we can't die
         assertFalse(BattleTable.mayBothFall(20, 25, 50, 12)) // they can't
         assertTrue(BattleTable.mayBothFall(20, 25, 11, 10, defenderFallsAt = 1)) // a city is taken at 1
+    }
+
+    @Test
+    fun aStrikeForecastNamesOnlyInterceptorsWeCanSee() {
+        val game = TestGame()
+        game.makeHexagonalMap(6)
+        val us = game.addCiv(isPlayer = true)
+        val them = game.addCiv()
+        game.addCity(us, game.getTile(HexCoord.Zero))
+        val theirCity = game.addCity(them, game.getTile(HexCoord.of(3, 0)))
+        us.diplomacyFunctions.makeCivilizationsMeet(them)
+        us.getDiplomacyManager(them)!!.declareWar()
+        val bomber = MapUnitCombatant(game.addUnit("Bomber", us, game.getTile(HexCoord.Zero)))
+        val fighter = game.addUnit("Triplane", them, theirCity.getCenterTile())
+        val target = CityCombatant(theirCity)
+        fun forecast() = InterceptionForecast.getPossibleDamage(bomber, theirCity.getCenterTile(), target)
+
+        us.viewableTiles = emptySet()
+        assertEquals("A fighter in the fog is not given away", 0, forecast())
+        us.viewableTiles = setOf(theirCity.getCenterTile())
+        assertTrue(forecast() > 0)
+        assertEquals("Forecasting takes no shot", 0, fighter.attacksThisTurn)
+        assertEquals(100, bomber.getHealth())
     }
 }

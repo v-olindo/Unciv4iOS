@@ -442,6 +442,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 row()
                 add("You may fall first".toLabel(Color.ORANGE, 16)).colspan(2)
             }
+            // The health bars are about the fight alone, an interception comes on top of it
+            val interception = (attacker as? MapUnitCombatantView)?.getUnitView()?.tryGetMapUnitView()
+                ?.getPossibleInterceptDamage(defender) ?: 0
+            if (interception > 0) {
+                row()
+                add("May be intercepted: up to [$interception] more damage".toLabel(Color.ORANGE, 16, Align.center)
+                    .apply { wrap = true }).width(columnWidth * 2).colspan(2)
+            }
         }
 
         row().pad(5f)
