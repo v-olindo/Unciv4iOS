@@ -29,6 +29,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
     // For the 3D map, which draws these its own way
     internal val highlightColor: Color? get() = highlight?.color
     internal val hasCrosshair get() = crosshair != null
+    internal val crosshairAlpha get() = crosshair?.color?.a ?: 0f
     internal val lensMarkerImage: Drawable? get() = lensMarker?.drawable
 
     private fun getHighlight() = ImageGetter.getImage(strings.highlight).setHexagonSize()

@@ -267,6 +267,10 @@ Missing clips fall back to `idle`.
 a river the post moves round the edge of the town (`GARRISON_POSTS` in `Map3DView`); ships look for water. A civilian stands beside it. Aircraft circle above the roofs, flatter
 towards the back, where the name of the city would hide them. `garrison.jpg`.
 
+**Seen moving.** `screenshots/3d/life/gif/`, recorded with `scripts/ui-sim.sh record <file.gif> <seconds> [x y w h] [width]`. While it records, every frame lasts 0.04 s for the game, so the GIF
+runs at the right speed on a slow machine; it shows 12.5 frames a second where waiting units in the game get 10. In a fight the target ring and the arrow of the attack are hidden, and
+fighters close in to a distance that follows their size (`Fight3D.unitScale`).
+
 **Battery.** Waiting units move only in the frames drawn for waves and trees: 10 a second for 20 seconds after the last touch, then none, whatever the pose.
 In Economy units hold still in their different poses.
 
