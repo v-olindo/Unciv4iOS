@@ -94,7 +94,8 @@ class SaveGameScreen(private val gameInfo: GameInfo) :
     private fun initGameNameField() {
         gameNameTextField.textFieldFilter = UncivFiles.fileNameTextFieldFilter()
         gameNameTextField.setTextFieldListener { textField, _ -> enableSaveButton(textField.text) }
-        val defaultSaveName = "[${gameInfo.currentPlayer}] - [${gameInfo.turns}] turns".tr(hideIcons = true)
+        val defaultSaveName = if (gameInfo.turns == 1) "[${gameInfo.currentPlayer}] - [1] turn".tr(hideIcons = true)
+            else "[${gameInfo.currentPlayer}] - [${gameInfo.turns}] turns".tr(hideIcons = true)
         gameNameTextField.text = defaultSaveName
         gameNameTextField.setSelection(0, defaultSaveName.length)
     }

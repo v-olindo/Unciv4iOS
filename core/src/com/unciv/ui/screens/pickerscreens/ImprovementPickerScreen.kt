@@ -19,6 +19,8 @@ import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.stats.Stat
 import com.unciv.models.stats.Stats
 import com.unciv.models.translations.tr
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.PanelStyle
 import com.unciv.ui.components.SmallButtonStyle
 import com.unciv.ui.components.UncivTooltip.Companion.addTooltip
 import com.unciv.ui.components.extensions.disable
@@ -48,6 +50,9 @@ class ImprovementPickerScreen(
     }
 
     private var selectedImprovement: TileImprovement? = null
+    /** On phones each improvement is a card, see [addImprovementCard] */
+    private val cards = if (Display.isPhoneSized()) PanelStyle(isPortrait()) else null
+    private var selectedCard: Table? = null
     private val gameInfo = tile.tileMap.gameInfo
     private val ruleset = gameInfo.ruleset
     private val currentPlayerCiv = gameInfo.getCurrentPlayerCivilization()
@@ -199,6 +204,8 @@ class ImprovementPickerScreen(
         val statsTable = getStatsTable(stats)
         statIcons.add(statsTable).padLeft(13f)
 
+        if (cards != null) return addImprovementCard(cards, improvement, problemReport, image, labelText, statIcons, shortcutKey)
+
         add(statIcons).align(Align.right)
 
         val improvementButton = PickerPane.getPickerOptionButton(image, labelText)
@@ -238,6 +245,58 @@ class ImprovementPickerScreen(
         add(improvementButton)
         add(getExplanationActor(improvement, problemReport)).padLeft(10f)
         row()
+    }
+
+    /** A themed row as wide as the screen allows: what it is and yields on the left, on the right
+     *  what can be done about it */
+    private fun Table.addImprovementCard(
+        style: PanelStyle, improvement: TileImprovement, problemReport: ProblemReport,
+        image: Actor, labelText: String, yields: Table, shortcutKey: Char?
+    ) {
+        val isAvailable = problemReport.isEmpty() && !tileMarkedForCreatesOneImprovement
+        val width = minOf(safeAreaBoundsInWorld().width - 30f, 640f)
+        val textWidth = width * 0.52f
+
+        val name = Table().apply { defaults().left() }
+        val title = style.text(labelText.substringBefore('\n'),
+            color = if (improvement.name == tile.improvementInProgress) Color.GREEN else ThemeStyles.headingColor)
+        title.wrap = true
+        name.add(title).width(textWidth).row()
+        for (note in labelText.split('\n').drop(1)) {
+            val label = style.text(note, style.small)
+            label.wrap = true
+            name.add(label).width(textWidth).row()
+        }
+        if (yields.hasChildren()) name.add(yields).padTop(2f).row()
+
+        val card = Table().apply {
+            background = style.row()
+            pad(8f, 12f, 8f, 12f)
+            touchable = Touchable.enabled
+        }
+        card.add(image).size(40f).padRight(12f)
+        card.add(name).left().expandX()
+        val explanation = getExplanationActor(improvement, problemReport)
+        card.add(explanation).right().padLeft(10f)
+        if (!isAvailable) {
+            image.color.a = 0.5f
+            name.color.a = 0.6f
+        }
+
+        fun choose() {
+            setDescription(improvement, if (isAvailable) Color.WHITE else Color.LIGHT_GRAY)
+            if (!isAvailable) return
+            selectedCard?.background = style.row()
+            card.background = style.rowSelected()
+            selectedCard = card
+            pick(improvement.name.tr())
+        }
+        card.onActivation(type = ActivationTypes.Tap, noEquivalence = true) { choose() }
+        if (isAvailable) {
+            card.onDoubleClick { accept(improvement) }
+            if (shortcutKey != null) card.keyShortcuts.add(shortcutKey) { accept(improvement) }
+        }
+        add(card).width(width).minHeight(style.touch).row()
     }
 
     /** Calculate maintenance costs, matching logic in [getTransportationUpkeep][com.unciv.logic.civilization.transients.CivInfoStatsForNextTurn.getTransportationUpkeep] */
@@ -379,9 +438,15 @@ class ImprovementPickerScreen(
         return Table().apply {
             defaults().center()
             for ((text, link) in report.proposedSolutions) {
-                val label = text.toLabel()
+                val label = text.toLabel(fontSize = if (cards == null) Constants.defaultFontSize else 16)
                 if (!link.isNullOrEmpty()) label.onClick { openCivilopedia(link) }
-                add(label).padBottom(5f).row()
+                val cell = add(label).padBottom(5f)
+                if (cards != null) {
+                    label.wrap = true
+                    label.setAlignment(Align.center)
+                    cell.width(minOf(label.prefWidth, safeAreaBoundsInWorld().width * 0.3f, 220f))
+                }
+                cell.row()
             }
             if (report.isQueueable())
                 add(getPickNowButton { accept(report.removalImprovement, improvement) }).padTop(5f)
