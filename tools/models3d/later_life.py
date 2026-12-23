@@ -59,7 +59,8 @@ def _flat_cap(f, color=(0.34, 0.31, 0.27)):
 
 def _bowler(f, color=(0.17, 0.15, 0.15)):
     f.put('head', ball((0, 1.735, -0.008), 0.108, 0.098, 0.124, 14, 7), color)
-    f.put('head', tube((0, 1.708, -0.008), (0, 1.720, -0.008), 0.166, 0.170, 18, 1.12), color)
+    # The brim is curled up at the sides
+    for a, b, r, q in ((1.708, 1.712, 0.108, 0.140), (1.712, 1.726, 0.140, 0.149), (1.726, 1.722, 0.149, 0.138), (1.722, 1.716, 0.138, 0.108)): f.put('head', tube((0, a, -0.008), (0, b, -0.008), r, q, 20, 1.14, caps=False), color)
     f.put('head', tube((0, 1.722, -0.008), (0, 1.748, -0.008), 0.112, 0.111, 16, 1.13, caps=False), kit.WHITE, NATION1)
 
 
@@ -180,7 +181,9 @@ def general_modern(key):
     guns.tunic_uniform(f, color, PLAIN, trousers=scale(color, 0.90), boots=kit.BLACK, belt=Leather((0.26, 0.15, 0.09)), collar=scale(color, 0.88), collar_team=PLAIN, length=0.22, buttons=False, pack=False)
     for s in (-1, 1):
         f.put('arm' + ('R' if s < 0 else 'L'), box((s * 0.176, 1.500, 0), 0.105, 0.014, 0.052), armour.GOLD)
-        f.put('torso', box((s * 0.040, 1.480, 0.098), 0.030, 0.034, 0.010), (0.72, 0.10, 0.10))
+        f.put('torso', box((s * 0.040, 1.480, 0.098), 0.030, 0.034, 0.010), (0.72, 0.10, 0.10) if key in ('', '-England', '-Germany', '-Austria') else armour.GOLD)
+    # Strap over the shoulder, to carry the weight at the belt
+    armour.bandolier(f, Leather((0.26, 0.15, 0.09)), PLAIN, wide=0.030)
     # Ribbons over the pocket
     for i in range(3):
         for j in range(3): f.put('torso', box((0.056 + 0.030 * j, 1.392 - 0.017 * i, 0.166 - 0.004 * i), 0.028, 0.014, 0.010), kit.WHITE if (i + j) % 3 else armour.GOLD, (NATION1, NATION2, PLAIN)[(i * 2 + j) % 3])
@@ -193,6 +196,7 @@ def general_modern(key):
     if face == '-SouthAsia':
         armour.moustache(f, BLACK)
         armour.turban(f, kit.WHITE, NATION1)
+    elif key == '-France': guns.kepi(f, (0.16, 0.18, 0.26), PLAIN)
     else: guns.peaked_cap(f, color, PLAIN)
     props.rolled_plans(f)
     f.hold('foreR', tube((0, -0.10, 0), (0, 0.34, 0), 0.013, 0.009, 6), Leather((0.36, 0.20, 0.10)), at=kit._in_right_hand((30, -20, 6)))

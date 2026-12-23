@@ -6,6 +6,7 @@ from math import pi
 import numpy as np
 import kit
 from figure import PLAIN
+import geometry
 from geometry import Leather, ball, box, scale
 from real import BRASS, _TORSO, _arm, _dyed, _foot_volume, _leg, _leg_volume, _strap, _trunk, sheet
 from real_dress import _material
@@ -28,10 +29,11 @@ def folds(p):
     """A coat drawn in by a belt: it hangs over it in gathers, and is pulled from the armpits towards the buttons"""
     x, y, a = np.abs(p[:, 0]), p[:, 1], np.arctan2(p[:, 0], p[:, 2])
     low = np.clip((1.23 - y) / 0.13, 0, 1)
-    out = 0.012 * _near(y, 1.105, 0.036) + 0.0085 * low * _back(a * 15 + 2.4 * np.sin(2 * a + 7 * y))
+    turn = 2 * pi * geometry.wear(1)
+    out = 0.0105 * _near(y, 1.105, 0.036) + 0.0066 * low * _back(a * (11 + geometry.WEAR % 5) + turn + 2.4 * np.sin(2 * a + 7 * y + turn))
     pull = np.arctan2(y - 1.385, np.maximum(0.215 - x, 0.01))
-    out += 0.0085 * _near(x, 0.125, 0.050) * _near(y, 1.305, 0.070) * _back(pull * 17 + 2 * np.sin(x * 30))
-    out += 0.0046 * np.clip((1.44 - y) / 0.2, 0, 1) * _back(y * 74 + 5 * np.cos(1.5 * a) + 3 * np.sin(3 * a + 1))
+    out += 0.0050 * _near(x, 0.125, 0.050) * _near(y, 1.305, 0.070) * _back(pull * (11 + 6 * geometry.wear(2)) + turn + 2 * np.sin(x * 30))
+    out += 0.0036 * np.clip((1.44 - y) / 0.2, 0, 1) * _back(y * (56 + 22 * geometry.wear(3)) + 5 * np.cos(a + turn) + 3 * np.sin(3 * a + 1))
     return out + 0.0025 * waves(p, 1.0)
 
 
@@ -49,7 +51,9 @@ def sleeves(f, cloth, team, material, wide=0.064):
         def crease(p, s=s):
             y, z = p[:, 1], p[:, 2]
             # In the crook of the arm, twisting down from the shoulder, and pushed up over the wrist
-            return 0.0095 * _near(y, 1.140, 0.052) * _back(y * 120 + 30 * z + s * 14 * p[:, 0]) + 0.0060 * _near(y, 1.300, 0.075) * _back(y * 62 - 46 * z + s * 2) + 0.0055 * _near(y, 0.985, 0.032) * _back(y * 190 + 20 * z) + 0.002 * waves(p * 1.5, s)
+            turn = 2 * pi * geometry.wear(10 + s)
+            inner = np.clip(0.55 + z * 12, 0.25, 1)
+            return 0.0072 * _near(y, 1.140, 0.050) * inner * _back(y * 100 + 30 * z + turn) + 0.0045 * _near(y, 1.310, 0.080) * _back(y * 46 - 44 * z + turn) + 0.0036 * _near(y, 0.985, 0.032) * _back(y * 160 + 20 * z + turn) + 0.0015 * waves(p * 1.5, s + geometry.WEAR)
         f.sculpt(mesh(cut(grow(volume, crease), low=0.930), (min(s * 0.11, s * 0.37), 0.90, -0.12), (max(s * 0.11, s * 0.37), 1.50, 0.12), 400, 0.0065, ('wool sleeve', side, wide)),
                  _dyed(cloth, relief=crease), team, _arm(side), material)
 
@@ -60,8 +64,10 @@ def trousers(f, color, low=0.105, loose=0.013, over=None):
         def crease(p, s=s):
             y, z = p[:, 1], p[:, 2]
             inside = np.clip(0.5 - s * (p[:, 0] - s * 0.105) * 9, 0, 1)
-            return 0.0085 * _near(y, 0.505, 0.060) * _back(y * 105 - 26 * z + s) + 0.0080 * _near(y, 0.855, 0.060) * inside * _back(y * 70 + 60 * p[:, 0] * s) + 0.0050 * _back(y * 46 + 34 * z + 3 * s) * np.clip((0.86 - y) / 0.2, 0, 1) \
-                + 0.0100 * _near(y, over + 0.035 if over else low + 0.055, 0.036) * (0.6 + 0.6 * _back(y * 130 + 18 * z)) + 0.002 * waves(p, s)
+            turn = 2 * pi * geometry.wear(20 + s)
+            behind = np.clip(0.55 - z * 9, 0.2, 1)
+            return 0.0056 * _near(y, 0.510, 0.055) * behind * _back(y * 92 - 26 * z + turn) + 0.0058 * _near(y, 0.858, 0.058) * inside * _back(y * 60 + 55 * p[:, 0] * s + turn) + 0.0026 * _back(y * 20 + 34 * z + turn) * np.clip((0.86 - y) / 0.2, 0, 1) \
+                + 0.0085 * _near(y, over + 0.035 if over else low + 0.055, 0.034) * (0.6 + 0.5 * _back(y * 110 + 18 * z + turn)) + 0.0014 * waves(p, s + geometry.WEAR)
         m = mesh(cut(grow(_leg_volume(s), lambda p: (loose + crease(p)) * (np.clip((p[:, 1] - over + 0.010) / 0.022, 0.12, 1) if over else 1)), low=low), (min(-s * 0.03, s * 0.24), low - 0.02, -0.17), (max(-s * 0.03, s * 0.24), 1.05, 0.17), 430, 0.0080, ('wool trouser', side, low, loose, over))
         f.sculpt(m, _dyed(color, hem=max(low, 0.10), relief=crease), PLAIN, _leg(side), getattr(color, 'material', 0))
 

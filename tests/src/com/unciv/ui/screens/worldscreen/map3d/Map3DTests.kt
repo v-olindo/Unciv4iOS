@@ -26,6 +26,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Trace
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Weapon
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.WorkBeat
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -191,6 +192,20 @@ class Map3DTests {
         assertEquals("Work Boats-Modern", lookup.find("Work Boats", "Rome", "", null, era = 7))
         assertEquals("Great Prophet", lookup.find("Great Prophet", "Rome", "", null, era = 4))
         assertEquals("Inquisitor-Industrial", lookup.find("Inquisitor", "Rome", "", null, era = 8))
+    }
+
+    @Test
+    fun `models unused for longest are freed first, and never those in view`() {
+        class Loaded(val name: String, val bytes: Int, val lastUse: Int)
+        fun freed(budget: Long, vararg loaded: Loaded) = UnitModels.leastRecent(loaded.toList(), 100, budget, { it.bytes }, { it.lastUse }).map { it.name }
+        val old = Loaded("old", 10, 3)
+        val older = Loaded("older", 10, 2)
+        val recent = Loaded("recent", 10, 98)
+        val inView = Loaded("in view", 50, 99)
+        assertEquals("All fit", emptyList<String>(), freed(80, old, older, recent, inView))
+        assertEquals("No more than needed", listOf("older"), freed(70, old, older, recent, inView))
+        assertEquals(listOf("older", "old", "recent"), freed(10, old, older, recent, inView))
+        assertEquals("Nothing to be gained from one already freed", listOf("old"), freed(50, Loaded("gone", 0, 1), old, inView))
     }
 
     @Test
