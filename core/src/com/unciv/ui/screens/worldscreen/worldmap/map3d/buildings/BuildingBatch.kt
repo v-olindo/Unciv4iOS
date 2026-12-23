@@ -194,6 +194,8 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
         return MeshWriter.packBytes(paint.r * mix(1f, 0.60f, dead) / range, paint.g * mix(1f, 0.42f, dead) / range, paint.b * mix(1f, 0.52f, dead) / range, alpha)
     }
 
+    fun keepFarOnly() = writer.keepFarOnly()
+
     /** The end of it: nothing is left here afterwards */
     fun toMesh(): PropMesh? = writer.toMesh(*BuildingBatch.attributes())?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }.also { writer.release() }
     fun hasRoomFor(vertices: Int) = writer.hasRoomFor(vertices)

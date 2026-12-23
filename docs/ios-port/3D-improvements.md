@@ -53,11 +53,12 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 
 ## Sea routes
 
-[Overview](screenshots/3d-improvements/sea-routes.jpg), [galley, cog, junk, clipper, steamer](screenshots/3d-improvements/gif/sea-routes.gif).
+[Overview](screenshots/3d-improvements/sea-routes.jpg), [film](screenshots/3d-improvements/gif/sea-routes.gif).
 
 - **Where** (`SeaLanes`): from each city with a harbour that connects cities (`ConnectTradeRoutes`) and is not blockaded to the two nearest ones of the same owner, at most 30 tiles away. That is the game's own rule for connections by sea, except that it has no such limit. Trade with other nations is not shown.
-- **How:** the shortest way over sea we know of, rather away from shores, around fishing grounds and platforms; never over land, ice, atolls or natural wonders. `WorksTest` checks lanes and ships on 40 random maps.
-- **Ships** (`tools/buildings3d/ships.py`): galley, cog (Medieval), fluyt (Renaissance), clipper (Industrial), steamer (Modern), container ship (Atomic on); dhows and junks up to the Renaissance. One on each lane, two on long ones, within the limit of 90 vehicles in a view. The lane is a stripe of 12 % white, one draw call for all, not drawn from high above.
+- **How:** the cheapest way over sea we know of, where the three tiles nearest to a shore cost more, and so do fishing grounds and platforms; then straight wherever that is no dearer, with a wide bend around each cape (`SeaLanes.line`). Never over land, ice, atolls or natural wonders. `WorksTest` checks courses and ships on 40 random maps.
+- **Ships** (`tools/buildings3d/ships.py`): galley, cog (Medieval), fluyt (Renaissance), clipper (Industrial), steamer (Modern), container ship (Atomic on); dhows and junks up to the Renaissance. One on each course, two on long ones, within the limit of 90 vehicles in a view. No line is drawn: each has a short wake that follows its course and fades (`Fumes.wake`), in the draw call of the smoke.
+- **If anything goes wrong** in carts, trains or ships, there are none from then on and the log says why; the map goes on (`Traffic.guarded`, `Movers`). In close views of large cities they are entered before the people in the streets, as the mesh for all that moves has room for 65,000 points: before, they could be missing there.
 
 ## What each era shows
 
@@ -82,7 +83,7 @@ Great people's works change in the same way (school under a tree, stoa, college,
 
 **All of them** ([21 improvements in 8 eras](screenshots/3d-improvements/all-improvements-by-era.jpg)). The ten weakest were all of the last two eras and were made again ([before and after](screenshots/3d-improvements/late-era-before-after.jpg)): oil well, offshore platform, quarry, trading post, camp, lumber mill, academy, landmark, holy site, customs house. The ruleset has no solar or wind works; an unknown one from a mod keeps its sprite.
 
-The ten weakest up to the Industrial era ([before and after](screenshots/3d-improvements/early-before-after.jpg)): lumber mill, camp, trading post, academy, manufactory, customs house and holy site of the Ancient era; quarry (Medieval); academy (Renaissance); landmark (Medieval and Industrial). The last three of these are for Europe, Russia and America only, others keep what they had (`tools/buildings3d/early.py`).
+The ten weakest up to the Industrial era ([before and after](screenshots/3d-improvements/early-before-after.jpg)): lumber mill, camp, trading post, academy, manufactory, customs house and holy site of the Ancient era; quarry (Medieval); academy (Renaissance); landmark (Medieval and Industrial). The last three of these are for Europe, Russia and America only, others keep what they had (`tools/buildings3d/early.py`). Camp, trading post and lumber mill also got huts, fences, racks and more trodden ground ([before and after](screenshots/3d-improvements/early-presence-before-after.jpg)).
 
 **Many side by side** ([a Huge map after 300 turns](screenshots/3d-improvements/huge-map-before-after.jpg), [the save of playtest 11](screenshots/3d-improvements/playtest-mines-before-after.jpg)). A late country has mines on every other hill, and all as pits it looked like the moon. From the Atomic era on there are three kinds of mine and of trading post, chosen by the place of the tile so that neighbours differ (`Works.kind`). Coal has the shaft; gems, salt and uranium the hillside; other ores the pit. A pit is dug only where the ground is level enough for its rim (`isTooSteep`); elsewhere an older mine with a red headframe, small enough for a steep top ([picture](screenshots/3d-improvements/steep-hills.jpg)). In the Industrial and Modern era one mine in three still works as in the era before. Pillaged fields are burnt in patches and trampled elsewhere, no longer black squares ([war zone](screenshots/3d-improvements/huge-map-war-zone.jpg)).
 
@@ -284,10 +285,11 @@ Below zoom 0.6 ([before and after](screenshots/3d-improvements/far-view-before-a
 | Fields and roads | 323,000 in 39 | 67,000 in 15 | 52,000 in 9 |
 | Borders and marks | 187,000 in 44 | 40,000 in 16 | 74,000 in 12 |
 | Ground (by the 3D world session) | 253,000 in 142 | 132,000 in 46 | 146,000 in 52 |
-| Meshes | 53.4 MB | 41.4 MB | 51.0 MB, over the limit of 48 |
 | Simulator | 355 ms | 234 ms | 230 ms |
 
-At zoom 1 it is 227 calls and 1,029,000 triangles, before 226 and 1,014,000: the lanes and ships at sea.
+[Out and back](screenshots/3d-improvements/gif/zoom-out-and-back.gif), zoom 1 to 0.3: compared frame by frame, the only step is at 0.6, and it is the tint of the countries and the names; fields, roads and buildings do not visibly change.
+
+At zoom 1 it is 227 calls and 1,029,000 triangles, before 226 and 1,014,000: ships at sea.
 
 ## Only a device can tell
 

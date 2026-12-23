@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BillboardBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.FogTexture
+import kotlin.math.hypot
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
@@ -42,7 +43,7 @@ internal class Fumes : Disposable {
 
     fun finish(time: Float, isCalm: Boolean, isFar: Boolean, fog: FogTexture, puff: TextureRegion, glow: TextureRegion, trains: Traffic) {
         val moment = if (isCalm) 0f else time
-        var signature = trains.engineCount * 2 + (if (isFar) 1 else 0)
+        var signature = trains.inSightCount * 2 + (if (isFar) 1 else 0)
         for (i in fumes.indices) signature = (signature * 31 + System.identityHashCode(fumes[i])) * 31 + offsets[i].toRawBits() + (if (fog.isInView(fumes[i].tile)) 1 else 0)
         if (moment == shownTime && signature == shownFumes) return
         shownTime = moment
@@ -61,7 +62,33 @@ internal class Fumes : Disposable {
                 batch.add(puff, engine.foundX + offsetX + 0.05f * age, engine.foundY + 0.11f + 0.16f * age, engine.foundZ, wide, wide, 0f, 0f, 0.3f, color.set(shade, shade, shade, 0.62f * fade(age)))
             }
         }
+        trains.eachShip(moment) { ship, offsetX, length -> wake(ship, offsetX, length, moment, glow) }
         batch.finish()
+    }
+
+    /** White water behind a ship, on the way she has come, wider and fainter the longer ago */
+    private fun wake(ship: Walker, offsetX: Float, length: Float, moment: Float, glow: TextureRegion) {
+        val at = ship.distance(moment)
+        ship.find(at)
+        var aheadX = ship.foundX
+        var aheadZ = ship.foundZ
+        for (i in 0 until WAKE_PIECES) {
+            val age = i / (WAKE_PIECES - 1f)
+            ship.find(at - length * (0.30f + 1.25f * age))
+            val dx = aheadX - ship.foundX
+            val dz = aheadZ - ship.foundZ
+            val long = hypot(dx, dz)
+            aheadX = ship.foundX
+            aheadZ = ship.foundZ
+            if (long < 0.0001f) continue
+            val alongX = dx / long
+            val alongZ = dz / long
+            val wide = length * (0.10f + 0.16f * age)
+            batch.addFlat(glow, ship.foundX + offsetX, 0.035f, ship.foundZ, length * 0.52f, wide * 1.5f, color.set(0.90f, 0.97f, 1f, 0.42f * (1 - age)), alongX, alongZ)
+            // What the bow has thrown to both sides
+            for (side in -1..1 step 2)
+                batch.addFlat(glow, ship.foundX + offsetX - alongZ * side * wide, 0.035f, ship.foundZ + alongX * side * wide, length * 0.46f, length * 0.055f, color.set(0.94f, 0.99f, 1f, 0.55f * (1 - age)), alongX, alongZ)
+        }
     }
 
     private fun plume(fume: Fume, offsetX: Float, time: Float, puffs: Int, puff: TextureRegion, glow: TextureRegion) {
@@ -91,6 +118,7 @@ internal class Fumes : Disposable {
     override fun dispose() = batch.dispose()
 
     companion object {
+        private const val WAKE_PIECES = 5
         /** In one view. Each is up to 13 quads. */
         private const val MOST = 60
     }

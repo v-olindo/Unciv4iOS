@@ -133,6 +133,26 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         return mesh
     }
 
+    /** Only what is seen from afar, with the vertices that takes. After that no more than [clear] may be done with it. */
+    fun keepFarOnly() {
+        if (farIndexCount == 0) return
+        val places = IntArray(vertexCount) { -1 }
+        for (i in 0 until farIndexCount) places[farIndices[i].toInt() and 0xFFFF] = 0
+        var count = 0
+        // They only move towards the beginning
+        for (vertex in places.indices) if (places[vertex] == 0) {
+            System.arraycopy(vertices, vertex * floatsPerVertex, vertices, count * floatsPerVertex, floatsPerVertex)
+            places[vertex] = count++
+        }
+        for (i in 0 until farIndexCount) farIndices[i] = places[farIndices[i].toInt() and 0xFFFF].toShort()
+        floatCount = count * floatsPerVertex
+        ArrayPool.give(indices)
+        indices = farIndices
+        indexCount = farIndexCount
+        farIndices = NO_SHORTS
+        farIndexCount = 0
+    }
+
     /** A number that changes with every detail */
     fun fingerprint(): Int {
         var hash = indexCount

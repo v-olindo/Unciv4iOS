@@ -4,6 +4,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.FogTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Noise3D
+import com.unciv.utils.Log
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
@@ -18,7 +19,7 @@ internal class Traffic(private val grid: HexGrid3D) {
     class Town(val culture: String, val era: Int, val port: String? = null)
 
     /** What goes to and fro on one stretch: a train, or some carts. Never farther than [reach] from the middle. */
-    private class Convoy(val vehicles: List<Walker>, val x: Float, val z: Float, val reach: Float, val hasEngine: Boolean, val rank: Float)
+    private class Convoy(val vehicles: List<Walker>, val x: Float, val z: Float, val reach: Float, val hasEngine: Boolean, val rank: Float, val shipLength: Float)
 
     private var convoys = ArrayList<Convoy>()
     /** Those of before, until all of the new ones are known */
@@ -27,11 +28,35 @@ internal class Traffic(private val grid: HexGrid3D) {
     private val driven = HashSet<Long>()
     private var known = 0
 
+    /** Of the last [show] */
+    val inSightCount get() = inSight.size
     val engineCount get() = shown.count { it.hasEngine }
     val all: List<Walker> get() = shown.flatMap { it.vehicles }
 
+    /** Something went wrong with it, so there is none any more. It is only decoration, and nothing the map should fail for. */
+    var hasFailed = false
+        private set
+
+    private inline fun guarded(action: () -> Unit) {
+        if (hasFailed) return
+        try {
+            action()
+        } catch (ex: Exception) {
+            hasFailed = true
+            Log.error("Carts, trains and ships are left out from now on", ex)
+            convoys = ArrayList()
+            shown = convoys
+            towns = arrayOfNulls(0)
+            inSight.clear()
+            steaming.clear()
+            sailing.clear()
+        }
+    }
+
     /** To be called when anything may have changed */
-    fun update(ways: Ways, isSea: (Int) -> Boolean = { false }, isBusy: (Int) -> Boolean = { false }, townAt: (Int) -> Town?) {
+    fun update(ways: Ways, isSea: (Int) -> Boolean = { false }, isBusy: (Int) -> Boolean = { false }, townAt: (Int) -> Town?) = guarded { lookAt(ways, isSea, isBusy, townAt) }
+
+    private fun lookAt(ways: Ways, isSea: (Int) -> Boolean, isBusy: (Int) -> Boolean, townAt: (Int) -> Town?) {
         ways.refresh()
         val towns = arrayOfNulls<Town>(grid.size)
         var signature = 1
@@ -71,7 +96,9 @@ internal class Traffic(private val grid: HexGrid3D) {
     val isComplete get() = waiting >= towns.size || count >= MOST_KNOWN
 
     /** Finds the routes of some more cities, as many as fit into this time. All at once would take too long on a large map. */
-    fun advance(milliseconds: Int) {
+    fun advance(milliseconds: Int) = guarded { findRoutes(milliseconds) }
+
+    private fun findRoutes(milliseconds: Int) {
         if (shown === convoys && isComplete) return
         val ways = ways ?: return
         val end = System.nanoTime() + milliseconds * 1000000L
@@ -130,9 +157,11 @@ internal class Traffic(private val grid: HexGrid3D) {
             val track = roundTrip(line, SEA_LANE)
             val count = if (way.size > 11) 2 else 1
             val hidden = floatArrayOf(-1f, HARBOUR, track.half - HARBOUR, track.half + track.turn + HARBOUR, track.whole - track.turn - HARBOUR, track.whole + 1f)
+            val ship = model("trader", home, era)
+            val scale = SHIP_SCALES[min(era, SHIP_SCALES.size - 1)]
             add(List(count) { i -> Walker(
-                model("trader", home, era), Tints.PLAIN, SHIP_SCALE, track.way, SHIP_SPEEDS[min(era, SHIP_SPEEDS.size - 1)], (0.08f + 0.40f * chance + i * 0.5f) * track.whole, sway = 0.05f, isSmall = false, hidden = hidden
-            ) }, line, hasEngine = false, rank = Noise3D.hash(city, other, 412))
+                ship, Tints.PLAIN, scale, track.way, SHIP_SPEEDS[min(era, SHIP_SPEEDS.size - 1)], (0.08f + 0.40f * chance + i * 0.5f) * track.whole, sway = 0.05f, isSmall = false, hidden = hidden
+            ) }, line, hasEngine = false, rank = Noise3D.hash(city, other, 412), shipLength = ship.width * scale)
         }
     }
 
@@ -197,14 +226,14 @@ internal class Traffic(private val grid: HexGrid3D) {
         return line.toFloatArray()
     }
 
-    private fun add(vehicles: List<Walker>, line: FloatArray, hasEngine: Boolean, rank: Float) {
+    private fun add(vehicles: List<Walker>, line: FloatArray, hasEngine: Boolean, rank: Float, shipLength: Float = 0f) {
         var least = Float.MAX_VALUE; var most = -Float.MAX_VALUE
         var near = Float.MAX_VALUE; var far = -Float.MAX_VALUE
         for (i in 0 until line.size / 5) {
             least = min(least, line[i * 5]); most = max(most, line[i * 5])
             near = min(near, line[i * 5 + 2]); far = max(far, line[i * 5 + 2])
         }
-        convoys.add(Convoy(vehicles, (least + most) / 2, (near + far) / 2, hypot(most - least, far - near) / 2, hasEngine, rank))
+        convoys.add(Convoy(vehicles, (least + most) / 2, (near + far) / 2, hypot(most - least, far - near) / 2, hasEngine, rank, shipLength))
         count += vehicles.size
     }
 
@@ -262,11 +291,15 @@ internal class Traffic(private val grid: HexGrid3D) {
     private val inSight = ArrayList<Walker>()
     private var sightOffsets = FloatArray(MOST + 8)
     private val steaming = HashSet<Walker>()
+    private val sailing = HashMap<Walker, Float>()
 
     /** Enters those in view with [movers], each at the copy of the world that is seen */
-    fun show(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float, margin: Float) -> Boolean) {
+    fun show(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float, margin: Float) -> Boolean) = guarded { enter(movers, time, targetX, fog, isVisible) }
+
+    private fun enter(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float, margin: Float) -> Boolean) {
         inSight.clear()
         steaming.clear()
+        sailing.clear()
         for (i in shown.indices) {
             val convoy = shown[i]
             // A train comes whole or not at all
@@ -282,6 +315,7 @@ internal class Traffic(private val grid: HexGrid3D) {
                 vehicle.tile = tile
                 inSight.add(vehicle)
                 if (k == 0 && convoy.hasEngine) steaming.add(vehicle)
+                if (convoy.shipLength > 0f) sailing[vehicle] = convoy.shipLength
                 if (inSight.size > sightOffsets.size) sightOffsets = sightOffsets.copyOf(sightOffsets.size * 2)
                 sightOffsets[inSight.size - 1] = near - vehicle.foundX
                 movers.add(vehicle, near - vehicle.foundX)
@@ -289,8 +323,13 @@ internal class Traffic(private val grid: HexGrid3D) {
         }
     }
 
+    /** The ships of the last [show] with their lengths */
+    fun eachShip(time: Float, action: (Walker, offsetX: Float, length: Float) -> Unit) = guarded {
+        for (i in inSight.indices) sailing[inSight[i]]?.let { length -> if (!inSight[i].isHidden(time)) action(inSight[i], sightOffsets[i], length) }
+    }
+
     /** Those of the last [show] that burn coal */
-    fun eachEngine(time: Float, action: (Walker, Float) -> Unit) {
+    fun eachEngine(time: Float, action: (Walker, Float) -> Unit) = guarded {
         for (i in inSight.indices) if (inSight[i] in steaming && !inSight[i].isHidden(time)) action(inSight[i], sightOffsets[i])
     }
 
@@ -305,10 +344,11 @@ internal class Traffic(private val grid: HexGrid3D) {
         /** From one car to the next */
         private const val CAR = 0.216f
         private const val LANE = 0.030f
-        private const val SEA_LANE = 0.10f
+        private const val SEA_LANE = 0.22f
         /** So far from the quay ships are out of sight: those that lie there are part of the city */
-        private const val HARBOUR = 0.45f
-        private const val SHIP_SCALE = 1.75f
+        private const val HARBOUR = 0.70f
+        /** By era: larger than life, like all that moves, or they would be specks at the usual distance */
+        private val SHIP_SCALES = floatArrayOf(2.9f, 2.9f, 3.0f, 2.8f, 2.6f, 2.6f, 2.5f)
         /** By era: oars, one sail, three masts, clippers, steam, diesel */
         private val SHIP_SPEEDS = floatArrayOf(0.055f, 0.055f, 0.055f, 0.065f, 0.085f, 0.080f, 0.090f)
     }

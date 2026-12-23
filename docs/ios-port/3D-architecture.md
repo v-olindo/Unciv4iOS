@@ -601,7 +601,18 @@ For the most crowded view of the save above, a huge map late in the game, Balanc
 
 Just above zoom 0.6 is the hardest place: everything is still made for a closer look, and much is in view. One step further out (0.59) it is 682,000 triangles in 76 calls. Starting that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen.
 
-Meshes on the GPU: 48 MB. What is in view has to stay, so the most crowded views reach 49 (zoom 0.63) and 50 MB (0.33).
+Meshes on the GPU: the limit is 48 MB (`MESH_BUDGET_BYTES`), but what is in view has to stay. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
+
+| One after another | Playtest 11, turn 281 | Turn 300, 20 nations | What takes the room |
+| --- | --- | --- | --- |
+| zoom 0.33, just opened | 46.1 | 46.8 | shared far meshes 12, far and near buildings that are still there |
+| zoom 0.61 | **52.9** | 44.1 | buildings from afar 19, ground 15 |
+| zoom 1 | 47.9 | 44.1 | buildings from afar 15, ground 9 |
+| zoom 0.33 again | 39.7 | 37.0 | shared far meshes 12 |
+| zoom 0.33 elsewhere | 47.2 | 48.6 | shared far meshes 14 to 19 |
+| zoom 2, large cities | **50.6** | **55.1** | their buildings from near, 27 and 29 |
+
+When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, and beyond zoom 0.6 buildings from afar. Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
 
