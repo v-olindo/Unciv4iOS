@@ -1,7 +1,9 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.AmountAt
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.CityBuilder
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.TestAt
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.lengthOf
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import kotlin.math.PI
@@ -31,12 +33,15 @@ import kotlin.random.Random
  */
 class CityPlan(
     private val random: Random, private val population: Int, private val centre: Size, private val centreZ: Float, houses: List<Size>, private val bend: Float, private val turn: Float,
-    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val character: CityCharacter? = null, private val cost: (Float, Float) -> Float = { _, _ -> 0f }, private val isLand: (Float, Float) -> Boolean
+    private val isWalled: Boolean = true, roadSides: List<Int> = emptyList(), private val density: Float = 0f, private val character: CityCharacter? = null, private val cost: AmountAt = AmountAt { _, _ -> 0f }, private val isLand: TestAt
 ) {
     class Size(val name: String, val width: Float, val depth: Float)
 
     /** @param rank 0 in the middle, 1 at the edge of the city */
-    class Lot(val x: Float, val z: Float, val turn: Float, val house: Size, val scaleX: Float, val scaleZ: Float, val rank: Float)
+    class Lot(val x: Float, val z: Float, val turn: Float, val house: Size, val scaleX: Float, val scaleZ: Float, val rank: Float) {
+        /** The ground it stands on */
+        val box = Box(x, z, turn, house.width * scaleX / 2, house.depth * scaleZ / 2)
+    }
 
     class Box(val x: Float, val z: Float, val turn: Float, val halfWidth: Float, val halfDepth: Float) {
         private val c = cos(turn)
@@ -113,12 +118,13 @@ class CityPlan(
 
     /**
      *  Finds room as near as possible to a place and reserves it
+     *  @param step How closely it looks
      *  @return null if there is none, else x, z and the direction it faces
      */
-    fun placeNear(width: Float, depth: Float, wishX: Float, wishZ: Float, facing: Float = turn, isAllowed: (x: Float, z: Float) -> Boolean = { _, _ -> true }): FloatArray? {
-        for (step in 0..90) {
-            val angle = step * 2.39996f
-            val out = 0.075f * sqrt(step.toFloat())
+    fun placeNear(width: Float, depth: Float, wishX: Float, wishZ: Float, facing: Float = turn, step: Float = 0.075f, isAllowed: TestAt = TestAt { _, _ -> true }): FloatArray? {
+        for (i in 0..(0.51f / (step * step)).toInt()) {
+            val angle = i * 2.39996f
+            val out = step * sqrt(i.toFloat())
             val x = wishX + cos(angle) * out
             val z = wishZ + sin(angle) * out
             val halfWidth = width / 2
@@ -138,19 +144,24 @@ class CityPlan(
     /**
      *  Where wonders stand, and reserves it. Each has its usual place, unless there is a river or the sea. Then it moves as little as possible,
      *  but not onto the usual place of another one, so that they stay where they are when more are built.
+     *  @return x, z and size of each
      */
     fun wonderSites(count: Int): List<FloatArray> {
-        val usual = CityBuilder.WONDER_X.indices.map { floatArrayOf(CityBuilder.WONDER_X[it], CityBuilder.WONDER_Z[it]) }
+        val usual = CityBuilder.WONDER_X.indices.map { floatArrayOf(CityBuilder.WONDER_X[it], CityBuilder.WONDER_Z[it], 1f) }
         val isGood = usual.map { isDry(it[0], it[1], 0f, WONDER_WIDTH, WONDER_DEPTH) }
         val sites = usual.take(count).toMutableList()
         for (i in 0 until count) if (isGood[i]) reserve(sites[i][0], sites[i][1], 0f, WONDER_WIDTH, WONDER_DEPTH)
         for (i in 0 until count) {
             if (isGood[i]) continue
-            fun isAllowed(x: Float, z: Float) = lengthOf(x - usual[i][0], z - usual[i][1]) < WONDER_MOVES &&
-                usual.indices.none { k -> isGood[k] && k >= count && abs(usual[k][0] - x) < WONDER_WIDTH && abs(usual[k][1] - z) < WONDER_DEPTH }
-            // Where there is little room it may lean over the bank a bit, see [CityBuilder.quay]
-            val found = placeNear(WONDER_WIDTH, WONDER_DEPTH, usual[i][0], usual[i][1], facing = 0f, isAllowed = ::isAllowed)
-                ?: placeNear(WONDER_WIDTH * 0.75f, WONDER_DEPTH * 0.75f, usual[i][0], usual[i][1], facing = 0f, isAllowed = ::isAllowed)
+            // Else anywhere behind the palace. Where there is little room it may lean over the bank a bit, see [CityBuilder.quay].
+            var found: FloatArray? = null
+            for (size in floatArrayOf(1f, 0.75f, 0.6f)) for (isAnywhere in booleanArrayOf(false, true)) if (found == null)
+                found = placeNear(WONDER_WIDTH * size, WONDER_DEPTH * size, if (isAnywhere) 0f else usual[i][0], if (isAnywhere) -0.55f else usual[i][1], facing = 0f, step = 0.03f) { x, z ->
+                    (isAnywhere || lengthOf(x - usual[i][0], z - usual[i][1]) < WONDER_MOVES) &&
+                        usual.indices.none { k -> isGood[k] && k >= count && abs(usual[k][0] - x) < WONDER_WIDTH && abs(usual[k][1] - z) < WONDER_DEPTH }
+                }
+                    // A little smaller is better than in the water
+                    ?.let { floatArrayOf(it[0], it[1], if (size < 0.7f) 0.76f else 1f) }
             if (found != null) sites[i] = found else reserve(sites[i][0], sites[i][1], 0f, WONDER_WIDTH, WONDER_DEPTH)
         }
         return sites
@@ -348,7 +359,7 @@ class CityPlan(
     private fun isNearLane(lane: List<FloatArray>, x: Float, z: Float, distance: Float) = laneDistance(lane, x, z) < LANE / 2 + distance
 
 
-    private val built by lazy { lots.map { Box(it.x, it.z, it.turn, it.house.width * it.scaleX / 2, it.house.depth * it.scaleZ / 2) } + taken + centreBox }
+    private val built by lazy { lots.map { it.box } + taken + centreBox }
 
     /** Whether none of the [lanes] comes near */
     fun isOffRoad(x: Float, z: Float, distance: Float) = lanes.none { isNearLane(it, x, z, distance) }
@@ -446,7 +457,7 @@ class CityPlan(
 
     /** Whether nothing has been put there, neither a house nor anything else */
     fun isOpen(x: Float, z: Float, radius: Float): Boolean =
-        isFree(x, z, radius) && lots.none { Box(it.x, it.z, it.turn, it.house.width * it.scaleX / 2, it.house.depth * it.scaleZ / 2).touches(x, z, radius) }
+        isFree(x, z, radius) && lots.none { it.box.touches(x, z, radius) }
 
     /** Distance of the outline in any direction */
     fun reach(angle: Float): Float {

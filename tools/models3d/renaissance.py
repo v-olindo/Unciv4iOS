@@ -226,7 +226,8 @@ def _crew(f, captain_at, others, helm_at, cloth=kit.WHITE, team=NATION1, hat=gun
     ships.sailor(p, cloth=cloth, team=team)
     hat(p)
     for at in others: ships.deckhand(f, at, 0.32, cloth=kit.LINEN, team=PLAIN)
-    ships.steersman(f, helm_at, 0.32, cloth=cloth, team=team)
+    # Beside the sail over the stern, not in it
+    ships.steersman(f, (-0.155, *helm_at[1:]), 0.32, cloth=cloth, team=team)
 
 
 def caravel():
@@ -337,9 +338,9 @@ def _man_of_war(size, decks, st, hull_color, stripe, masts, yards):
     x_at = ships.width_at(st)
     for y in decks:
         for s in (-1, 1):
-            rows = [[(s * (x_at(z) + 0.004), y - 0.055, z), (s * (x_at(z) + 0.006), y + 0.055, z)] for z in sorted({-0.92, 0.92} | {at[0] for at in st[1:-1]})]
+            rows = [[(s * (x_at(z) + 0.013), y - 0.055, z), (s * (x_at(z) + 0.016), y + 0.055, z)] for z in sorted({-0.92, 0.92} | {at[0] for at in st[1:-1]})]
             f.put('hull', kit.skin(rows, close=False, caps=False), *stripe)
-        ships.gun_deck(f, [-0.66 + 0.19 * i for i in range(8)], x_at, y, 0.050)
+        ships.gun_deck(f, [-0.66 + 0.19 * i for i in range(8)], lambda z: x_at(z) + 0.011, y, 0.050)
         if y == decks[len(decks) // 2]: ships.broadside(f, (-0.45, 0.0, 0.45), x_at, y)
     top = st[2][3]
     ships.stern_gallery(f, st[0][0] - 0.005, (decks[0] + st[0][3]) / 2, st[0][1], st[0][3] - decks[0])

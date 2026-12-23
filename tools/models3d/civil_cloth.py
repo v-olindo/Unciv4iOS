@@ -75,6 +75,7 @@ def coat(f, cloth, team, material, cut, seed, dip=0.022, skirt=False):
 
 
 def sleeves(f, cloth, team, material, cut, seed):
+    f.hidden.add('arms')
     wide = cut['arm']
     for side, s in (('R', -1), ('L', 1)):
         turn, tilt = 6.28 * _odd(seed, 10 + s), 20 + 30 * _odd(seed, 13 + s)
@@ -91,6 +92,7 @@ def sleeves(f, cloth, team, material, cut, seed):
 
 
 def trousers(f, color, cut, seed, low=0.105):
+    f.hidden.add('legs')
     for side, s in (('R', -1), ('L', 1)):
         turn, tilt = 6.28 * _odd(seed, 20 + s), 10 + 22 * _odd(seed, 23 + s)
         def crease(p, s=s, turn=turn, tilt=tilt):

@@ -59,6 +59,7 @@ def make(name, far=False, rays=96):
     m = mesh.Model(strip_heights(), far, seed=zlib.crc32(name.encode()) & 0xFFFF)
     MODELS[name](m)
     a = m.arrays()
+    if "/palace" in name and not name.startswith("touch/"): palaces.crown(a)
     a["ao"] = mesh.occlusion(a, rays)
     if name.startswith("life/part-"): a["ao"][:] = 0.95    # they move, so no side of them is always in the shade
     return a

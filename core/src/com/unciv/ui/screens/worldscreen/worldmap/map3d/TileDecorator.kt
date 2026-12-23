@@ -33,7 +33,7 @@ import kotlin.math.sqrt
 internal class ChunkScenery(
     val props: List<PropMesh>, details: List<PropMesh>,
     /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
-    buildings: List<Mesh>, val buildingsFar: List<Mesh>,
+    buildings: List<Mesh>, buildingsFar: List<Mesh>,
     /** Instead of both from high above, see [FarMeshes] */
     val buildingsDistant: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
@@ -60,6 +60,18 @@ internal class ChunkScenery(
     /** Whether [details] have been given up */
     var isUndergrowthGone = false
         private set
+    var buildingsFar = buildingsFar
+        private set
+    /** Its [buildingsFar] have been given up too, and it has to be built again before it is seen from nearer than high above */
+    var isOnlyDistant = false
+        private set
+    fun giveUpFarBuildings() {
+        if (isOnlyDistant || isFar || buildingsFar.isEmpty()) return
+        isOnlyDistant = true
+        bytes -= buildingsFar.sumOf { it.bytes }
+        for (mesh in buildingsFar) mesh.dispose()
+        buildingsFar = emptyList()
+    }
     /** Its [buildings] have been given up. [buildingsFar] stand in for them until it is built again. */
     var areDetailsGone = false
         private set
@@ -302,7 +314,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             yield(null)
         }
         roadworks.clear()
-        val decalIndicesWithoutBorders = decals.indexCount
+        val decalIndicesWithoutBorders = if (isFar) decals.farIndexCount else decals.indexCount
         for (view in views) if (view.isExplored() || view.isForceVisible()) {
             site.moveTo(grid.indexOf(view))
             addBorders(view)
@@ -314,6 +326,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         fun groundAt(x: Float, z: Float): Float {
             val tile = grid.tileAt(x, z)
             return if (tile < 0) 0f else field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, sample)
+        }
+        if (isFar) {
+            props.keepFarOnly()
+            decals.keepFarOnly()
+            ground.keepFarOnly()
         }
         props.shade(mask, ::groundAt)
         yield(null)

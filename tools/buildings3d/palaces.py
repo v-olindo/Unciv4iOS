@@ -1,16 +1,37 @@
 """Seats of government for capitals, after real ones. What marks them all: a wide front on a court of its own, guards of the nation's colours, gold.
-Cultures whose great building in the middle is a seat of power already (East Asia, Steppe, North America) are not here."""
+Cultures whose great building in the middle is a seat of power already (East Asia, Steppe, North America) have that one.
+
+Their roofs are painted when they are placed, in a colour no house of the city has: see `crown`."""
 import functools
 import math
 import cultures
 import roman
-from mesh import Paint, STOREY, FOOT, WALL, ROOF, NATION1, NATION2
+import numpy as np
+from mesh import Paint, STOREY, FOOT, WALL, ROOF, NATION1, NATION2, ROYAL
 from cultures import BRICK, COPPER, GOLD, GREY, LAWN, LEAD, SAND, SLATE, THATCH, WHITE, onion, round_tower
 from houses import DARK, TIMBER
 from roman import BRONZE, FLUTED, MARBLE, PAVING, TERRACOTTA, figure, merlons, pediment
 from wonders import opening, tapered
 
 MODELS = {}
+ROOFING = {"tiles", "glazed", "slates", "shingles", "thatch", "sheet", "felt", "flat"}
+# Of domes and terraces, where there is hardly anything of the others
+MASONRY = {"plaster", "ashlar", "rubble", "paving"}
+
+
+def crown(a):
+    """Gives all roofs of a finished model the royal colour, in which light and dark parts stay apart"""
+    pos, nor, tri = a["pos"], a["nor"], a["tri"]
+    strip = np.array(a["strip"])
+    top = pos[:, 1].max()
+    area = np.zeros(len(pos))
+    sizes = np.linalg.norm(np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]]), axis=1) / 6
+    for k in range(3): np.add.at(area, tri[:, k], sizes)
+    roof = np.isin(strip, list(ROOFING)) & (nor[:, 1] > 0.15) & (pos[:, 1] > 0.035)
+    if (area * nor[:, 1])[roof].sum() < 0.022: roof |= np.isin(strip, list(MASONRY)) & (nor[:, 1] > 0.30) & (pos[:, 1] > min(top * 0.40, 0.085))
+    light = a["col"][roof].max(axis=1)
+    a["col"][roof] = np.clip(light / np.average(light, weights=area[roof] + 1e-9), 0.75, 1.2)[:, None]
+    a["slot"][roof] = ROYAL
 CLAY = Paint("mudbrick", (0.98, 0.74, 0.50))
 GRAVEL = Paint("dirt", (1.16, 1.08, 0.94))
 
@@ -624,3 +645,7 @@ def podium(m):
     m.stairs(0.150, 0, 0, 0.044, 0.262, 0.204, stone.shade(1.06), 5)
     if m.fine:
         for s in (-1, 1): m.box(0.014, 0.034, 0.066, stone.shade(1.08), s * 0.082, 0, 0.232)
+
+
+# The first halls of the north are seats of power until there is a real palace
+for _culture in ("EastAsia", "Steppe", "NorthAmerica", "NorthEurope", "EastEurope"): MODELS[_culture + "/palace"] = cultures.MODELS[_culture + "/centre"]

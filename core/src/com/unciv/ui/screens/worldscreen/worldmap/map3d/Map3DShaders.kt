@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.utils.DebugUtils
@@ -40,6 +41,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val range = compile("range", RANGE_VERTEX, RANGE_FRAGMENT)
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
+    /** Many of them in one mesh, see models.Crowd */
+    val crowd = compile("crowd", CROWD_VERTEX, "#define CROWD\n$MODEL_FRAGMENT")
     val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
     val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
@@ -47,6 +50,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val crowdDepth = if (hasShadowMap) compile("crowd depth", CROWD_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
     override fun dispose() {
         for (shader in compiled) shader.dispose()
@@ -102,6 +106,8 @@ vec2 fogCoord(vec3 world) { return (world.xz - u_fogRect.xy) * u_fogRect.zw; }
 
 // Unexplored land lies flat, so no mountain gives itself away
 float risen(float explored) { return smoothstep(0.42, 0.75, explored); }
+// While a part of the map is new: from 0 to 1 all that stands on it comes out of the ground, and what lies on it appears
+uniform float u_rise;
 
 // Warm sun, cool sky. sunlit: 0 in the shadow of something
 vec3 lightOn(vec3 normal, float sunlit) {
@@ -629,7 +635,7 @@ void main() {
     v_leafy = leafy;
     v_normal = a_normal.xyz * 2.0 - 1.0;
     v_world = at;
-    at.y *= risen(v_fog.r);
+    at.y *= risen(v_fog.r) * u_rise;
 #ifdef ECONOMY
     float blown = 0.3;
 #else
@@ -681,7 +687,7 @@ varying vec3 v_world;
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     v_world = a_position;
-    v_color = a_color;
+    v_color = vec4(a_color.rgb, a_color.a * u_rise);
     vec4 at = vec4(a_position.x + u_offsetX, a_position.y * risen(v_fog.r), a_position.z, 1.0);
     gl_Position = u_projView * at;
     // Nudge towards the eye so the ground's coarser triangles do not poke through
@@ -828,10 +834,52 @@ void main() {
     gl_Position = isWorn(a_boneWeight0.w) ? u_projView * placed : vec4(2.0, 2.0, 2.0, 1.0);
 }
 """
+        private const val CROWD_VERTEX = """
+attribute vec3 a_position;
+attribute vec3 a_normal;
+attribute vec4 a_color;       // times Crowd.COLOR_SCALE; a: opacity, up to 254
+attribute vec4 a_looks;       // material / 255, how much it is reddened, how much sun it gets
+attribute vec2 a_texCoord0;
+uniform mat4 u_projView;
+varying vec3 v_color;
+varying vec3 v_normal;
+varying vec3 v_world;
+varying vec3 v_state;
+#ifndef ECONOMY
+varying vec3 v_surface;
+#endif
+void main() {
+    v_color = a_color.rgb * ${1 / Crowd.COLOR_SCALE};
+    v_normal = a_normal;
+    v_world = a_position;
+    v_state = vec3(a_looks.y, a_looks.z, min(a_color.a * 1.004, 1.0));
+#ifndef ECONOMY
+    v_surface = vec3(a_texCoord0 * 128.0, a_looks.x * 255.0);
+#endif
+    gl_Position = u_projView * vec4(a_position, 1.0);
+}
+"""
+        private const val CROWD_DEPTH_VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_color;
+uniform mat4 u_projView;
+varying float v_depth;
+void main() {
+    gl_Position = a_color.a < 0.7 ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * vec4(a_position, 1.0);
+    v_depth = gl_Position.z * 0.5 + 0.5;
+}
+"""
         private const val MODEL_FRAGMENT = """
+#ifdef CROWD
+varying vec3 v_state;
+#define u_tint vec4(0.95, 0.16, 0.10, v_state.x)
+#define u_sunlit v_state.y
+#define u_alpha v_state.z
+#else
 uniform vec4 u_tint;
 uniform float u_alpha;
 uniform float u_sunlit;      // 0 in the shadow of scenery, without a shadow map
+#endif
 varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
@@ -949,7 +997,7 @@ void main() {
     vec3 at = a_position;
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float explored = texture2D(u_fog, fogCoord(a_position)).r;
-    at.y = at.y * risen(explored) - (explored < 0.62 ? 5.0 : 0.0);
+    at.y = at.y * risen(explored) * u_rise - (explored < 0.62 ? 5.0 : 0.0);
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
     v_depth = gl_Position.z * 0.5 + 0.5;
 }

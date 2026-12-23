@@ -1497,7 +1497,7 @@ class WorldScreen(
 
     /** Whether messages should wait for the 3D map to finish showing a fight */
     internal fun isHoldingMessages() =
-        replayHold.isHolding(mapHolder.map3d?.isReplaying == true, TimeUtils.millis())
+        replayHold.isHolding(mapHolder.map3d?.isReplaying == true, TimeUtils.millis(), mapHolder.map3d?.replayStep ?: 0)
 
     /** Selects and shows our unit with [unitId], if there still is one */
     internal fun selectUnitById(unitId: Int) {

@@ -487,6 +487,28 @@ class WorksTest {
         assertTrue("$lanes lanes, $ships ships", lanes > 40 && ships > 1000)
     }
 
+    /** An archipelago: three islands with a city each */
+    private fun islands(action: (HexGrid3D, List<Int>) -> Unit) {
+        val grid = map(terrain = Constants.coast)
+        val tiles = grid.tileMap.tileList
+        val cities = listOf(-5f, 0f, 5f).map { x -> tiles.indices.minByOrNull { abs(grid.x[it] - x) + abs(grid.z[it]) }!! }
+        for (city in cities) tiles[city].baseTerrain = Constants.grassland
+        for (tile in tiles) tile.setTerrainTransients()
+        action(grid, cities)
+    }
+
+    /** It once took a harbour that had opened for one that was not there, and the 3D map failed. Every number of sea tiles hid other changes. */
+    @Test
+    fun `ships notice when harbours open and close`() = islands { grid, (a, b, c) ->
+        val lanes = WorksProbe.harboursOverTime(grid, TerrainField(grid), setOf(a, b, c), listOf(setOf(a, b), setOf(b, c), setOf(a, b, c), setOf(c), emptySet(), setOf(a, c)))
+        assertEquals(listOf(1, 1, 3, 0, 0, 1), lanes)
+    }
+
+    @Test
+    fun `if something is wrong with the traffic there is none, and nothing else happens`() = islands { grid, (a, b, c) ->
+        assertEquals(listOf(1, null, null), WorksProbe.harboursOverTime(grid, TerrainField(grid), setOf(a, b, c), listOf(setOf(a, b), setOf(b, c), setOf(a, b)), failsAt = 1))
+    }
+
     @Test
     fun `from high above nothing has more faces than before, and nothing is lost`() {
         for ((name, faces, isInOrder) in WorksProbe.faces()) {

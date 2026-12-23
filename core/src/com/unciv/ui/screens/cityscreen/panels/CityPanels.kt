@@ -243,6 +243,10 @@ class CityPanels(private val cityScreen: CityScreen) {
         sheetTabs.validate()
     }
 
+    /** Whether a building of the city is one of those on the [picture]. Not known until that is there. */
+    fun isOnPicture(building: String) = picture?.shows(building) == true
+    val hasPicture get() = picture != null && !picture.hasFailed
+
     /** The name of a building, over it on the [picture] */
     private val tagHolder = TagHolder()
     private inner class TagHolder : Group() {

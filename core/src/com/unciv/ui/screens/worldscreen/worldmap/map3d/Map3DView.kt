@@ -117,6 +117,8 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     var alpha = 1f
     /** Whether it is near enough to the middle of the view to be drawn in full detail */
     var isDetailed = false
+    /** Whether it is drawn together with the others, see [Map3DView.gatherCrowd] */
+    var isInCrowd = false
     /** From so far away that there are badges instead: 1 to be drawn, 0 not */
     var presence = 1f
     /** Whose badge stands for it from afar, `null` for none */
@@ -197,7 +199,11 @@ internal class Map3DView(
     private val marches = ArrayList<March>()
     private var fight: Fight3D? = null
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
-    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, var goesThere: Boolean = false)
+    /** @param isLoss see [isLoss] */
+    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false) {
+        /** Whether the view still has to go there */
+        var goesThere = isLoss
+    }
     private val stagedFights = ArrayDeque<Staged>()
     private val stagedStrikes = ArrayDeque<AttackLog.Strike>()
     private var stillSeconds = 0f
@@ -209,6 +215,8 @@ internal class Map3DView(
     private val farLabels = FarLabels()
     /** 0 where people can be seen, 1 where there are only badges */
     private var farness = 0f
+    /** 0 while cities have their banners, 1 when they have plates */
+    private var nameChange = 0f
     private var areRealmsStale = true
     private var areGroupsStale = true
     private var groupReach = 0f
@@ -378,6 +386,7 @@ internal class Map3DView(
         val owner = if (scene.isExplored(tile)) view.getOwner() else null
         scene.paint.setOwner(tile, owner?.let { colorOf(it.getNation()).let { c -> tone.set(c.r, c.g, c.b, if (view.isLand) 0.46f else 0.24f) } })
         val city = if (owner != null && view.isCityCenter()) view.owningCity() else null
+        isCapital[tile] = city?.isCapital() == true
         if (city == null) return farLabels.removeCity(tile)
         // Of those out of sight we do not know
         val health = if (tileGroups[tile].isViewable(civView)) (heldHealth(tile) ?: city.getHealth()) / city.getMaxHealth().toFloat() else 1f
@@ -449,6 +458,7 @@ internal class Map3DView(
         }
         for (founding in foundings) newFigures.add(founding.figure)
         figures = newFigures.sortedBy { grid.z[it.tile] }
+        areFiguresNew = true
         areGroupsStale = true
     }
 
@@ -658,7 +668,7 @@ internal class Map3DView(
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, goesThere = isLoss(attack, civ)))
+            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ)))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -684,7 +694,7 @@ internal class Map3DView(
         while (stagedFights.isNotEmpty()) {
             val next = stagedFights.removeFirst()
             val target = next.fight.target
-            if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) {
+            if (!(if (next.goesThere) isWellInView(target) else camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f))) {
                 // Nobody should learn from a list that a city is gone
                 if (next.goesThere) {
                     next.goesThere = false
@@ -705,6 +715,20 @@ internal class Map3DView(
         collectFigures()
         areSpritesStale = true
         return true
+    }
+
+    /** The player's city there falls in a fight yet to be seen: its banner has the colours of its new owner already, and would give it away */
+    private fun isAboutToFall(tile: Int) = stagedFights.any { it.isLoss && it.fight.target == tile } ||
+        fight?.let { it.isOwnCity && it.target == tile && !it.isDefenderHit && it.outcome?.advances == true } == true
+
+    /** Not at an edge or behind the buttons there */
+    private fun isWellInView(tile: Int): Boolean {
+        val x = grid.wrapNear(grid.x[tile], camera.targetX)
+        if (!camera.isVisible(x, grid.z[tile], 0f)) return false
+        val at = camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
+        val width = camera.gdxCamera.viewportWidth
+        val height = camera.gdxCamera.viewportHeight
+        return at.x in width * 0.25f..width * 0.75f && at.y in height * 0.30f..height * 0.72f
     }
 
     private var stagedFight: Fight3D? = null
@@ -1058,6 +1082,10 @@ internal class Map3DView(
         val height = (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
         // The picture may have been given up while another screen was shown
         val isKept = isSame && lastPicture.let { it != null && it === scene.obtainSmallBuffer(width, height) }
+        if (!isKept) {
+            chooseDetailed()
+            gatherCrowd(isAnimating)
+        }
         val isUnfinished = !isKept && scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null) { drawModels(it, isShadow = true) }
 
         // Economy draws small, then enlarges. The others smooth the edges on the way to the screen.
@@ -1206,11 +1234,11 @@ internal class Map3DView(
         return best
     }
 
-    /** Whether something that happened is being shown: messages about it should wait */
     /** A fight is on the screen or about to be. Whatever came of it is announced when it is over. */
     val isShowingFight get() = fight != null || victor in cheers
     /** The unit that has just won, whose cheering belongs to the fight */
     private var victor = -1
+    /** Whether something that happened is being shown: messages about it should wait */
     val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty()
     /** Something that happened is still on its way or being shown: cards wait for it */
     val isBusy get() = isReplaying || isShowingFight || isMarching
@@ -1291,10 +1319,16 @@ internal class Map3DView(
         if (farness != before) areSpritesStale = true
         scene.politicalStrength = farness
         scene.paint.isPolitical = farness > 0f && worldScreen.lensController.active == MapLens.None
-        farLabels.strength = smoothStep(0.5f, 1f, farness)
+        // One is gone before the other comes, however slowly the fingers move: a map may rest halfway
+        val wanted = if (farness >= 0.5f) 1f else 0f
+        if (nameChange != wanted) {
+            val step = min(Gdx.graphics.deltaTime, 0.05f) / NAME_CHANGE_SECONDS
+            nameChange = if (wanted > nameChange) min(wanted, nameChange + step) else max(wanted, nameChange - step)
+            Gdx.graphics.requestRendering()
+        }
+        farLabels.strength = smoothStep(0.5f, 1f, nameChange)
         farLabels.nationStrength = if (closeUp != null) 0f else 0.85f * smoothStep(NATIONS_FROM_ZOOM, NATIONS_FULL_ZOOM, mapHolder.scaleX)
-        // One is gone before the other comes: a map may rest halfway between them
-        cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, farness)
+        cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, nameChange)
         cityLayer.group.isVisible = farness < 0.5f
         cityLayer.group.touchable = bannerTouch(farness)
         if (farness > 0f) groupArmies()
@@ -2280,7 +2314,7 @@ internal class Map3DView(
         scene.models.startFrame()
         if (!isClose || triangles == 0) return
         // The closer, the less land there is to draw
-        var left = (triangles * mapHolder.scaleX.coerceIn(1f, 2.5f)).toInt()
+        var left = if (isCrowded) min(triangles, CROWDED_DETAIL) else (triangles * mapHolder.scaleX.coerceIn(1f, 2.5f)).toInt()
         candidates.clear()
         for (figure in figures) {
             if (figure.model == null || figure.alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
@@ -2296,62 +2330,130 @@ internal class Map3DView(
         }
     }
 
-    private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
-        if (areUnitsHidden) return
-        if (!isShadow) {
-            chooseDetailed()
-            scene.models.bindSurface(shader)
-        }
+    /** How much sun falls on it. Not all black in a wood, some of which has made way. */
+    private fun sunOn(figure: Figure): Float {
+        if (figure.isAircraft) return 1f
+        var shade = 0f
+        if (!scene.hasShadowMap) for (step in 1..3) shade += scene.shadeAt(figure.x, step * 0.17f * unitScale, figure.z) / 3
+        return 1f - 0.75f * shade
+    }
+
+    /** Puts [world] and the bones of its model to where number [i] of the group is now */
+    private fun poseOne(figure: Figure, model: UnitModel, i: Int, turnShare: Float, lean: Float) {
         // In different poses all the same
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
+        val slot = figure.formation[i]
+        val x = figure.x + slot.x * unitScale
+        val z = figure.z + slot.z * unitScale
+        val person = figure.people[i]
+        val isFalling = figure.deathTime < 0f && i >= figure.fallenFrom
+        // Sinks away at the end
+        val sinking = if (isFalling) smoothStep(Fight3D.QUICK_DEATH_SECONDS - 0.4f, Fight3D.QUICK_DEATH_SECONDS, figure.fallTime) else 0f
+        val swing = if (figure.isWorking && !isStill && figure.clip == "idle") WorkBeat.swing(time, figure.unit.id + i) else -1f
+        model.pose(if (isFalling) "die" else if (swing >= 0f || figure.cheerTime >= 0f && figure.people.size > 1 && !isMachine(figure)) "attack" else person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
+            isFalling -> Fight3D.dieClipTime(figure.fallTime, 0)
+            swing >= 0f -> swing
+            figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
+            figure.cheerTime >= 0f -> CHEER_POSE + 0.05f * MathUtils.sin(figure.cheerTime * 14f + i * 2f)
+            figure.clip == "walk" -> person.loopTime(time)
+            figure.clip == "idle" -> person.loopTime(if (isStill) 0f else time)
+            figure.clip == "attack" -> person.strikeTime(figure.clipTime)
+            else -> figure.clipTime
+        })
+        val ground = if (figure.isAircraft) figure.y else groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z)
+        world.setToTranslation(x, ground, z)
+            .rotate(Vector3.Y, figure.facing + person.turn * turnShare)
+        if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
+        if (sinking > 0f) world.trn(0f, -0.22f * sinking, 0f)
+        if (figure.cheerTime >= 0f) world.trn(0f, (if (isMachine(figure) || isShip(figure)) 0f else 0.15f) * unitScale * abs(MathUtils.sin(figure.cheerTime * 7.5f + i * 0.9f)), 0f)
+        if (lean != 0f) world.rotate(Vector3.Z, lean)
+        val scale = unitScale * figure.size
+        world.scale(scale * person.girth, scale * person.height, scale * person.girth)
+    }
+
+    /** All look at their opponent */
+    private fun turnShareOf(figure: Figure) = if (figure.heading != null) figure.turnShare * 0.2f else figure.turnShare
+
+    private var crowdMadeAt = 0L
+    private var crowdX = 0f
+    private var crowdZ = 0f
+
+    /**
+     *  From farther away than [CROWD_BELOW_ZOOM] everybody is drawn at once, from simple shapes. See [Crowd].
+     *  The same from a little closer when there are very many: then only those near the middle of the view, which have all their details, are drawn one by one.
+     */
+    private fun gatherCrowd(isAnimating: Boolean) {
+        val crowd = scene.crowd
+        val zoom = mapHolder.scaleX
+        val inView = if (zoom < CROWD_BELOW_ZOOM || zoom >= BIG_CROWD_BELOW_ZOOM) 0 else figures.count { it.model != null && it.alpha > 0f && camera.isVisible(it.x, it.z, 1f) }
+        // Not back and forth with every unit that comes into view
+        isCrowded = inView > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
+        if (zoom >= CROWD_BELOW_ZOOM && !isCrowded || closeUp != null || areUnitsHidden) {
+            crowd.clear()
+            crowdMadeAt = 0L
+            for (figure in figures) figure.isInCrowd = false
+            return
+        }
+        // While the map moves under a finger, those standing about on it need not breathe at sixty frames per second
+        val now = System.nanoTime()
+        if (!isAnimating && !areFiguresNew && farness == crowdFarness && unitScale == crowdScale && now - crowdMadeAt < CROWD_NANOS &&
+            abs(camera.targetX - crowdX) < CROWD_MARGIN / 2 && abs(camera.targetZ - crowdZ) < CROWD_MARGIN / 2) return
+        crowdMadeAt = now
+        crowdX = camera.targetX
+        crowdZ = camera.targetZ
+        crowdFarness = farness
+        crowdScale = unitScale
+        areFiguresNew = false
+        crowd.clear()
+        for (figure in figures) {
+            figure.isInCrowd = false
+            val model = figure.model ?: continue
+            val alpha = figure.alpha * figure.presence
+            if (figure.isDetailed || alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f + CROWD_MARGIN)) continue
+            if (!scene.models.obtainFarShape(model)) { areFiguresNew = true; continue }
+            figure.isInCrowd = true
+            val civ = figure.unit.civ()
+            val turnShare = turnShareOf(figure)
+            val lean = leanOf(figure)
+            val sunlit = sunOn(figure)
+            crowd.setUnit(alpha)
+            for (i in figure.formation.indices) {
+                if (figure.isGone(i)) continue
+                poseOne(figure, model, i, turnShare, lean)
+                crowd.setPerson(civ.getOuterColor(), civ.getInnerColor(), figure.people[i], figure.flash, sunlit)
+                model.join(crowd, world, figure.people[i])
+            }
+        }
+        crowd.upload()
+    }
+    private var isCrowded = false
+    private var crowdFarness = 0f
+    private var crowdScale = 0f
+    /** Since the crowd was last gathered, others have come, or some could not join it yet */
+    private var areFiguresNew = true
+
+    private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
+        if (areUnitsHidden) return
+        if (!isShadow) scene.models.bindSurface(shader)
         for (figure in figures) {
             val model = figure.model ?: continue
             val alpha = figure.alpha * figure.presence
-            if (alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
+            if (figure.isInCrowd || alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             if (isShadow && alpha < 0.7f) continue
             if (!isShadow) UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
-            val heading = figure.facing
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
             shader.set("u_alpha", alpha)
-            // Not all black in a wood, some of which has made way
-            var shade = 0f
-            if (!scene.hasShadowMap && !isShadow) for (step in 1..3) shade += scene.shadeAt(figure.x, step * 0.17f * unitScale, figure.z) / 3
-            shader.set("u_sunlit", if (figure.isAircraft) 1f else 1f - 0.75f * shade)
+            shader.set("u_sunlit", if (isShadow) 1f else sunOn(figure))
             if (alpha < 1f) Gdx.gl.glEnable(GL20.GL_BLEND)
-            // All look at their opponent
-            val turnShare = if (figure.heading != null) figure.turnShare * 0.2f else figure.turnShare
+            val turnShare = turnShareOf(figure)
             val lean = leanOf(figure)
-            for ((i, slot) in figure.formation.withIndex()) {
+            for (i in figure.formation.indices) {
                 if (figure.isGone(i)) continue
-                val x = figure.x + slot.x * unitScale
-                val z = figure.z + slot.z * unitScale
+                poseOne(figure, model, i, turnShare, lean)
                 val person = figure.people[i]
-                val isFalling = figure.deathTime < 0f && i >= figure.fallenFrom
-                // Sinks away at the end
-                val sinking = if (isFalling) smoothStep(Fight3D.QUICK_DEATH_SECONDS - 0.4f, Fight3D.QUICK_DEATH_SECONDS, figure.fallTime) else 0f
-                val swing = if (figure.isWorking && !isStill && figure.clip == "idle") WorkBeat.swing(time, figure.unit.id + i) else -1f
-                model.pose(if (isFalling) "die" else if (swing >= 0f || figure.cheerTime >= 0f && figure.people.size > 1 && !isMachine(figure)) "attack" else person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
-                    isFalling -> Fight3D.dieClipTime(figure.fallTime, 0)
-                    swing >= 0f -> swing
-                    figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
-                    figure.cheerTime >= 0f -> CHEER_POSE + 0.05f * MathUtils.sin(figure.cheerTime * 14f + i * 2f)
-                    figure.clip == "walk" -> person.loopTime(time)
-                    figure.clip == "idle" -> person.loopTime(if (isStill) 0f else time)
-                    figure.clip == "attack" -> person.strikeTime(figure.clipTime)
-                    else -> figure.clipTime
-                })
                 person.setOutfit(shader)
                 if (!isShadow) person.setLooks(shader)
-                val ground = if (figure.isAircraft) figure.y else groundAt(figure.tile.let { grid.tileAt(x, z).takeIf { at -> at >= 0 } ?: it }, x, z)
-                world.setToTranslation(x, ground, z)
-                    .rotate(Vector3.Y, heading + person.turn * turnShare)
-                if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
-                if (sinking > 0f) world.trn(0f, -0.22f * sinking, 0f)
-                if (figure.cheerTime >= 0f) world.trn(0f, (if (isMachine(figure) || isShip(figure)) 0f else 0.15f) * unitScale * abs(MathUtils.sin(figure.cheerTime * 7.5f + i * 0.9f)), 0f)
-                if (lean != 0f) world.rotate(Vector3.Z, lean)
-                val scale = unitScale * figure.size
-                world.scale(scale * person.girth, scale * person.height, scale * person.girth)
                 model.draw(shader, world, figure.isDetailed && !isShadow)
                 if (figure.isDetailed && !isShadow) scene.countDraw(model.detailTriangles, model.detailVertices) else scene.countDraw(model.triangles, model.vertices)
             }
@@ -2370,7 +2472,7 @@ internal class Map3DView(
         names.clear()
         flagLayout.clear()
         farLabels.begin()
-        val isFar = farness > 0.5f
+        val isFar = farness >= 0.5f
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
             layer.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / scale + 300f, camera.gdxCamera.viewportHeight / scale + 200f)
@@ -2456,7 +2558,8 @@ internal class Map3DView(
         }
         if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
         else if (group.layerCityButton.hasButton()) {
-            if (farness < 0.5f) placeCityLabels(group, i, x)
+            if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
+            else if (farness < 0.5f) placeCityLabels(group, i, x)
             if (farness > 0f) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
                 farLabels.placeCity(i, tmp2.x, tmp2.y)
@@ -2487,8 +2590,9 @@ internal class Map3DView(
     }
 
     /** Of a city. The palace of a capital stands higher than what is around it, and is not to be hidden behind the name. */
+    private val isCapital = BooleanArray(grid.size)
     private fun roofHeight(tile: Int) =
-        if (tileGroups[tile].tileView.owningCity()?.isCapital() == true) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
+        if (isCapital[tile]) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
     private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float) {
@@ -2540,7 +2644,7 @@ internal class Map3DView(
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
         if (group.x == OFF_SCREEN && figure.clip == "idle") return
-        if (farness > 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
+        if (farness >= 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
         val aside = if (figure.model != null) 0f else if (figure.unit.isCivilian()) -SPRITE_ASIDE * unitScale else SPRITE_ASIDE * unitScale
@@ -2613,8 +2717,10 @@ internal class Map3DView(
     fun pickTile(x: Float, y: Float): TileView? {
         val viewX = x * mapHolder.scaleX
         val viewY = y * mapHolder.scaleY
+        // Names are drawn over badges, so they come first. Beside them the nearest badge does, and what is left goes to the city.
+        if (farness >= 0.5f) farLabels.cityAt(viewX, viewY, isExact = true).let { if (it >= 0) return tileGroups[it].tileView }
         pickFlag(viewX, viewY)?.let { return tileGroups[it.tile].tileView }
-        if (farness > 0.5f) farLabels.cityAt(viewX, viewY).let { if (it >= 0) return tileGroups[it].tileView }
+        if (farness >= 0.5f) farLabels.cityAt(viewX, viewY).let { if (it >= 0) return tileGroups[it].tileView }
         pickFigure(viewX, viewY)?.let { return tileGroups[it.tile].tileView }
         val point = camera.pick(viewX, viewY, tmp3) { worldX, worldZ ->
             val tile = grid.tileAt(worldX, worldZ)
@@ -2892,6 +2998,7 @@ internal class Map3DView(
         /** On the way out people give way to badges, banners to names, and the land takes on the colours of its owners */
         private const val FAR_FROM_ZOOM = 0.62f
         private const val FAR_FULL_ZOOM = 0.56f
+        private const val NAME_CHANGE_SECONDS = 0.25f
         /** Farther out still the nations' own names appear */
         private const val NATIONS_FROM_ZOOM = 0.46f
         private const val NATIONS_FULL_ZOOM = 0.38f
@@ -2926,6 +3033,16 @@ internal class Map3DView(
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val DETAILED_UNITS_ZOOM = 0.9f
+        /** Where the details have just gone, so that there is one change and not two */
+        private const val CROWD_BELOW_ZOOM = 0.9f
+        /** Above this zoom, simple shapes would be seen for what they are */
+        private const val BIG_CROWD_BELOW_ZOOM = 1.3f
+        private const val CROWDED_DETAIL = 60_000
+        /** So many units in view are a crowd at the usual zoom, too */
+        private const val CROWDED = 60
+        /** World units around the view for which there is a crowd already */
+        private const val CROWD_MARGIN = 1.5f
+        private const val CROWD_NANOS = 40_000_000L
         private const val ROOF_HEIGHT = 0.56f
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */

@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.FogTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
+import com.unciv.utils.Log
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -220,6 +221,8 @@ internal class Movers : Disposable {
     private var shownTime = Float.NaN
     private var shownParts = 0
     private val movers = ArrayList<Moving>()
+    /** Failed once. Nothing the map should fail for. */
+    private val broken = HashSet<Moving>()
     private var offsets = FloatArray(16)
 
     val mesh get() = if (isEmpty) null else reused
@@ -255,7 +258,14 @@ internal class Movers : Disposable {
             val isInView = fog.isInView(mover.tile)
             // Who has gone out of sight of our people is not known
             if ((mover is Walker || mover is Traveller) && !isInView || mover.isHidden(moment)) continue
-            mover.write(writer, if (isInView) moment else 0f, offsets[i])
+            if (mover in broken) continue
+            // What has been written of it so far has no triangles yet
+            try {
+                mover.write(writer, if (isInView) moment else 0f, offsets[i])
+            } catch (ex: Exception) {
+                broken.add(mover)
+                Log.error("Something that moves is left out from now on", ex)
+            }
         }
         isEmpty = writer.vertexCount == 0
         if (!isEmpty) reused = writer.refill(reused, attributes)
