@@ -142,20 +142,32 @@ def well(m):
 
 
 @work("windmill")
-def windmill(m):
+def windmill(m, sails=True):
     m.lathe([(0.042, FOOT), (0.040, 0.010), (0.029, 0.110)], 12, WHITE)
     m.lathe([(0.033, 0.108), (0.022, 0.130), (0, 0.142)], 12, SLATE.on("shingles").shade(0.9))
     z = 0.036
     m.bar((0, 0.118, 0.010), (0, 0.120, z + 0.004), 0.0046, TIMBER, sides=6)
+    if sails: windmill_sails(m, 0.119, z)
+    opening(m, 0, 0, 0.030, 0.0405, 0.009, DARK, False)
+
+
+@work("windmill-body")
+def windmill_body(m): windmill(m, False)
+
+
+@work("part-sails")
+def part_sails(m): windmill_sails(m, 0, 0)
+
+
+def windmill_sails(m, y, z):
     cloth = Paint("cloth", (0.98, 0.95, 0.86))
     for i in range(4):
         a = i * math.pi / 2 + 0.5
         dx, dy = math.cos(a), math.sin(a)
-        m.bar((0, 0.119, z), (dx * 0.096, 0.119 + dy * 0.096, z), 0.0024, TIMBER, 0.0014, 4)
-        q = [(dx * 0.018, 0.119 + dy * 0.018, z + 0.001), (dx * 0.094, 0.119 + dy * 0.094, z + 0.001), (dx * 0.094 - dy * 0.022, 0.119 + dy * 0.094 + dx * 0.022, z + 0.001), (dx * 0.018 - dy * 0.022, 0.119 + dy * 0.018 + dx * 0.022, z + 0.001)]
+        m.bar((0, y, z), (dx * 0.096, y + dy * 0.096, z), 0.0024, TIMBER, 0.0014, 4)
+        q = [(dx * 0.018, y + dy * 0.018, z + 0.001), (dx * 0.094, y + dy * 0.094, z + 0.001), (dx * 0.094 - dy * 0.022, y + dy * 0.094 + dx * 0.022, z + 0.001), (dx * 0.018 - dy * 0.022, y + dy * 0.018 + dx * 0.022, z + 0.001)]
         m.face(q, [(0, 0), (.1, 0), (.1, 1), (0, 1)], cloth)
         m.face(q[::-1], [(0, 1), (.1, 1), (.1, 0), (0, 0)], cloth.shade(0.8))
-    opening(m, 0, 0, 0.030, 0.0405, 0.009, DARK, False)
 
 
 # --- plantations: rows 0.5 long, tinted by the caller ---

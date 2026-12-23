@@ -126,7 +126,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         else if (era <= 4) works.put("haystack", u(0.04f, 0.10f), v(0.04f, 0.10f), 1.2f, turn, isSmall = true)
         if (culture == "Egypt" || culture == "NearEast" || isDesert) works.put("shaduf", u(-0.17f * side, 0.14f), v(-0.17f * side, 0.14f), 1.4f, turn)
         else if (era <= 5) works.put("well", u(-0.10f * side, 0.12f), v(-0.10f * side, 0.12f), 1.2f, isSmall = true)
-        if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f, 0.2f)
+        if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill-body", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f, 0.2f)
         works.track(x, z)
     }
 
@@ -166,7 +166,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val pumps = plots.filter { it !== yard && fitting(it) != null && hypot(localX(it.x[0]), localZ(it.z[0])) > 0.30f }.sortedBy { it.z[0] }.take(3)
         for ((i, plot) in pumps.withIndex()) {
             if (i == 2 && era < 6) break
-            works.put(if (era >= 6) "tower" else if (era >= 4 && i == 0) "station" else "windmill", localX(plot.x[0]), localZ(plot.z[0]), if (era >= 6) 1.9f else if (era >= 4 && i == 0) 1.35f else 1.6f, site.between(-0.3f, 0.3f))
+            works.put(if (era >= 6) "tower" else if (era >= 4 && i == 0) "station" else "windmill-body", localX(plot.x[0]), localZ(plot.z[0]), if (era >= 6) 1.9f else if (era >= 4 && i == 0) 1.35f else 1.6f, site.between(-0.3f, 0.3f))
         }
         works.track(x, z)
     }
@@ -181,7 +181,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
                 val crop = listOf(BEANS, GREEN, SOIL, ROOTS)[(country.chance(plot, 71 + i) * 4).toInt()]
                 patch(fit, i / 2f, (i + 1) / 2f, 0.1f, 0.9f, country.chance(plot, 4) < 0.5f, crop.material, crop.paint.shade(0.92f), 0.05f)
             }
-            if (era in 1..5) for (side in 0 until 4) line(if (culture in STONY) "drystone" else "fence", plot.x[side], plot.z[side], plot.x[(side + 1) % 4], plot.z[(side + 1) % 4])
+            if (era in 1..5) for (side in 0 until 4) if (country.chanceOfSide(plot, side, 0) < 0.6f) line(plot, side, if (culture in STONY) "drystone" else "fence")
         }
     }
 
@@ -359,10 +359,11 @@ internal class Fields(private val site: Site, private val works: Works, private 
             val isOutside = beside < 0 || works.improvementOf(beside) != improvement
             // Several plots make one paddock
             if (!isOutside && improvement == "Pasture" && isWithinBlock(plot, side)) continue
-            if (country.chanceOfSide(plot, side, 0) > if (isOutside && improvement == "Pasture") max(share, 0.8f) else share) continue
-            val a = side
-            val b = (side + 1) % 4
-            line(border, plot.x[a], plot.z[a], plot.x[b], plot.z[b])
+            // Beasts must be kept in. Between crops of the same people often nothing is needed, or people walk there.
+            val isLoose = improvement != "Pasture" && (border == "drystone" || border == "worm")
+            val wanted = if (isOutside && improvement == "Pasture") max(share, 0.8f) else if (isLoose && isWithinBlock(plot, side)) share * 0.22f else if (isLoose) share * 0.66f else if (border == "hedge" && improvement != "Pasture" && isWithinBlock(plot, side)) share * 0.55f else share
+            if (country.chanceOfSide(plot, side, 0) <= wanted) line(plot, side, border)
+            else if ((isLoose || border == "hedge" && !isOutside && improvement != "Pasture") && country.chanceOfSide(plot, side, 1) < 0.30f) line(plot, side, "path")
         }
     }
 
@@ -374,13 +375,25 @@ internal class Fields(private val site: Site, private val works: Works, private 
         else -> plot.column and 1 == 1
     }
 
-    private fun line(border: String, fromX: Float, fromZ: Float, toX: Float, toZ: Float) {
+    /** Along one side of a plot. Walls and fences have fallen down in places and are nowhere of the same height. */
+    private fun line(plot: Countryside.Plot, side: Int, border: String) {
+        val fromX = plot.x[side]
+        val fromZ = plot.z[side]
+        val toX = plot.x[(side + 1) % 4]
+        val toZ = plot.z[(side + 1) % 4]
         if (border == "bund") return bank(fromX, fromZ, toX, toZ, 0.018f, "garden", Paint(0.72f, 0.70f, 0.58f))
-        val pieces = max(1, (hypot(toX - fromX, toZ - fromZ) / 0.27f + 0.5f).toInt())
-        for (i in 0 until pieces) works.piece(
-            border, localX(mix(fromX, toX, i / pieces.toFloat())), localZ(mix(fromZ, toZ, i / pieces.toFloat())),
-            localX(mix(fromX, toX, (i + 1f) / pieces)), localZ(mix(fromZ, toZ, (i + 1f) / pieces)), if (border == "hedge") 1.15f else 1.3f, isSmall = border != "hedge" && border != "drystone"
-        )
+        if (border == "path") return bank(fromX, fromZ, toX, toZ, 0.012f, "dirt", Paint(0.74f, 0.66f, 0.50f))
+        val gaps = when (border) { "drystone" -> 0.24f; "worm", "fence" -> 0.10f; "hedge" -> 0.07f; else -> 0f }
+        val pieces = max(1, (hypot(toX - fromX, toZ - fromZ) / (if (gaps > 0.2f) 0.18f else 0.27f) + 0.5f).toInt())
+        for (i in 0 until pieces) {
+            val state = country.chanceOfSide(plot, side, 2 + i)
+            if (state < gaps) continue
+            works.piece(
+                border, localX(mix(fromX, toX, i / pieces.toFloat())), localZ(mix(fromZ, toZ, i / pieces.toFloat())),
+                localX(mix(fromX, toX, (i + 1f) / pieces)), localZ(mix(fromZ, toZ, (i + 1f) / pieces)),
+                if (border == "hedge") 1.15f else if (border == "drystone") 0.85f + 0.45f * state else 1.3f, isSmall = border != "hedge" && border != "drystone"
+            )
+        }
     }
 
     /** Water led along the back of a row of plots */

@@ -20,7 +20,9 @@ import kotlin.system.exitProcess
  *      quality Full
  *      bare                          (from now on without the panels around the map)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
+ *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
+ *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
  */
 object MapCamera {
     @JvmStatic
@@ -56,6 +58,12 @@ object MapCamera {
                 "quality" -> onGlThread { UncivGame.Current.settings.map3dQuality = Map3DQuality.valueOf(words[1]) }
                 "shot" -> {
                     goTo(words[2].toInt(), words[3].toInt(), words[4].toFloat())
+                    ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
+                }
+                "ambient" -> onGlThread { UncivGame.Current.settings.map3dAmbientFps = words[1].toInt() }
+                "again" -> {
+                    // A touch wakes the scenery up, and it needs a moment to move
+                    for (i in 0 until 12) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(60) }
                     ProcessBuilder("import", "-window", "root", words[1]).inheritIO().start().waitFor()
                 }
                 "time" -> {
