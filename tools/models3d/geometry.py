@@ -2,9 +2,34 @@
 from math import cos, pi, sin, sqrt
 
 
+class Paint(tuple):
+    """A colour that knows its material, so that light can play on it"""
+    material = 0  # cloth and paint
+
+
+class Skin(Paint): material = 1
+class Leather(Paint): material = 2  # and wood
+class Metal(Paint): material = 3
+class Fur(Paint): material = 4
+
+
+# 0: seen from afar. 1, 2: finer and finer. Solids below add sides, round their edges and lay cloth in folds accordingly.
+LEVEL = 0
+
+
+def set_level(level):
+    global LEVEL
+    LEVEL = level
+
+
+def finer(count, least=5): return count if LEVEL == 0 or count < least else round(count * (1.5 if LEVEL == 1 else 2.0))
+
+
 def add(a, b): return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 def sub(a, b): return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-def scale(a, k): return (a[0] * k, a[1] * k, a[2] * k)
+def scale(a, k):
+    out = (a[0] * k, a[1] * k, a[2] * k)
+    return type(a)(out) if isinstance(a, Paint) else out
 def dot(a, b): return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 def cross(a, b): return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
 def lerp(a, b, t): return add(a, scale(sub(b, a), t))
@@ -82,8 +107,10 @@ def frame(axis):
 
 
 def tube(start, end, r0, r1, sides=6, squash=1.0, caps=True):
-    """Tapering round limb. [squash] flattens it front to back."""
+    """Tapering round limb. [squash] flattens it front to back. Up close, wide cloth hanging down falls in folds."""
     axis = sub(end, start)
+    if LEVEL and not caps and sides >= 7 and axis[1] < -0.12 and r1 > r0 * 1.12 and abs(axis[1]) > 0.8 * sqrt(dot(axis, axis)): return _folds(start, end, r0, r1, sides, squash)
+    if max(r0, r1) > 0.022: sides = finer(sides)
     u, v = frame(axis)
     if abs(axis[1]) > 0.7 * sqrt(dot(axis, axis)):
         u, v = (1, 0, 0), (0, 0, 1) if axis[1] < 0 else (0, 0, -1)
@@ -106,7 +133,29 @@ def tube(start, end, r0, r1, sides=6, squash=1.0, caps=True):
     return out
 
 
+def _folds(start, end, r0, r1, sides, squash):
+    """Skirt or cloak: pleats that deepen towards the hem"""
+    count, steps, waves = sides * (4 if LEVEL == 1 else 6), 3 if LEVEL == 1 else 5, sides
+    rows = []
+    for j in range(steps + 1):
+        t = j / steps
+        x, y, z = lerp(start, end, t)
+        r = r0 + (r1 - r0) * t
+        row = []
+        for i in range(count):
+            a = 2 * pi * i / count
+            depth = 0.075 * t * (1 + 0.35 * sin(a * 3 + 1.3))
+            k = r * (1 - depth * 0.5 + depth * cos(a * waves + 0.5 * sin(2 * a)))
+            row.append((x + cos(a) * k, y - 0.012 * t * cos(a * waves), z - sin(a) * k * squash))
+        rows.append(row)
+    solid = skin(rows, caps=False)
+    # Outwards, whatever way round the rows came
+    return smooth(solid if sum(dot(n, sub(p, start)) for tri in solid for p, n in tri[:1]) > 0 else [tuple((p, scale(n, -1)) for p, n in reversed(tri)) for tri in solid])
+
+
 def ball(center, rx, ry, rz, sides=7, rings=4):
+    if max(rx, ry, rz) > 0.045: sides, rings = finer(sides, 4), finer(rings, 3)  # nobody sees how round a button is
+    elif LEVEL == 1: sides, rings = min(sides, 6), min(rings, 3)
     def at(i, j):
         a, b = 2 * pi * i / sides, pi * j / rings
         n = (sin(b) * cos(a), cos(b), sin(b) * sin(a))
@@ -120,7 +169,49 @@ def ball(center, rx, ry, rz, sides=7, rings=4):
     return out
 
 
+def _rounded_box(center, sx, sy, sz):
+    """Box with bevelled edges that catch the light"""
+    bevel = min(sx, sy, sz) * 0.22
+    half = (sx / 2, sy / 2, sz / 2)
+    def corner(signs, axis): return add(center, tuple(signs[i] * (half[i] - (0 if i == axis else bevel)) for i in range(3)))
+    out = []
+    for axis in range(3):
+        u, v = (axis + 1) % 3, (axis + 2) % 3
+        for s in (-1, 1):
+            n = [0, 0, 0]
+            n[axis] = s
+            ring = []
+            for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+                signs = [0, 0, 0]
+                signs[axis], signs[u], signs[v] = s, a, b
+                ring.append(corner(signs, axis))
+            if s < 0: ring.reverse()
+            for q in ((0, 1, 2), (0, 2, 3)): out.append(tuple((ring[i], tuple(n)) for i in q))
+        for a in (-1, 1):
+            for b in (-1, 1):
+                ends = []
+                for e in (-1, 1):
+                    signs = [0, 0, 0]
+                    signs[axis], signs[u], signs[v] = e, a, b
+                    ends.append((corner(signs, u), corner(signs, v)))
+                nu, nv = [0, 0, 0], [0, 0, 0]
+                nu[u], nv[v] = a, b
+                (p, q), (g, h) = ends
+                quad = [(p, tuple(nu)), (q, tuple(nv)), (h, tuple(nv)), (g, tuple(nu))]
+                if dot(cross(sub(q, p), sub(h, p)), add(nu, nv)) < 0: quad.reverse()
+                out += [(quad[0], quad[1], quad[2]), (quad[0], quad[2], quad[3])]
+    for a in (-1, 1):
+        for b in (-1, 1):
+            for c in (-1, 1):
+                signs = (a, b, c)
+                tri = [(corner(signs, k), tuple(signs[i] if i == k else 0 for i in range(3))) for k in range(3)]
+                if dot(cross(sub(tri[1][0], tri[0][0]), sub(tri[2][0], tri[0][0])), signs) < 0: tri.reverse()
+                out.append(tuple(tri))
+    return out
+
+
 def box(center, sx, sy, sz):
+    if LEVEL and min(sx, sy, sz) > (0.03 if LEVEL == 1 else 0.012): return _rounded_box(center, sx, sy, sz)
     out = []
     for axis in range(3):
         for sign in (-1, 1):
@@ -141,6 +232,25 @@ def plate(outline, thickness, bulge=0.0):
     cy = sum(p[1] for p in outline) / len(outline)
     half = thickness / 2
     out = []
+    if LEVEL and (len(outline) >= 7 or LEVEL == 2):
+        # Domed in rings, with a bevelled edge
+        round_edge = len(outline) >= 9
+        if round_edge:
+            wide = []
+            for i, a in enumerate(outline):
+                b = outline[(i + 1) % len(outline)]
+                before, after = outline[i - 1], outline[(i + 2) % len(outline)]
+                wide += [a, tuple((9 * (a[k] + b[k]) - before[k] - after[k]) / 16 for k in range(2))]
+            outline = wide
+        steps = (1.0, 0.94, 0.66, 0.33) if round_edge and bulge else (1.0, 0.90)
+        rings = []
+        for k in steps:
+            z = half - (thickness * 0.35 if k == 1.0 else 0) + bulge * (1 - k * k)
+            rings.append([(cx + (x - cx) * k, cy + (y - cy) * k, z) for x, y in outline])
+        front = skin([[(x, y, -half) for x, y in outline]] + rings, caps=False)
+        for a, b in zip(rings[-1], rings[-1][1:] + rings[-1][:1]): front.append(flat(a, b, (cx, cy, half + bulge)))
+        front = smooth(front) if bulge else front
+        return front + [flat((b[0], b[1], -half), (a[0], a[1], -half), (cx, cy, -half)) for a, b in zip(outline, outline[1:] + outline[:1])]
     for i, a in enumerate(outline):
         b = outline[(i + 1) % len(outline)]
         front = [(a[0], a[1], half), (b[0], b[1], half), (cx, cy, half + bulge)]
@@ -168,10 +278,23 @@ def smooth(solid):
     return [tuple((p, unit(sums[tuple(round(x, 5) for x in p)])) for p, _ in triangle) for triangle in solid]
 
 
+def _curve(row):
+    out = []
+    for i in range(len(row) - 1):
+        a, b, c, d = row[max(0, i - 1)], row[i], row[i + 1], row[min(len(row) - 1, i + 2)]
+        out += [b, tuple((9 * (b[k] + c[k]) - a[k] - d[k]) / 16 for k in range(3))]
+    return out + [row[-1]]
+
+
 def skin(rings, close=True, caps=True):
     """Triangles between rows of points of equal length. The game draws both sides of a triangle, lit as its front, so thin cloth needs only one layer.
     [close]: each row is a ring, ordered counter-clockwise when looking against the direction of the rows."""
+    if LEVEL and close is False and len(rings[0]) >= 5:
+        # Cloth and planking curve instead of folding at each point
+        out = skin([_curve(row) for row in rings], True if close else None, caps)
+        return smooth(out)
     out = []
+    close = bool(close)
     count = len(rings[0])
     for lower, upper in zip(rings, rings[1:]):
         for i in range(count if close else count - 1):
@@ -191,6 +314,14 @@ def skin(rings, close=True, caps=True):
 def loft(sections, sides=8, caps=True):
     """Rounded body along a path in the y-z plane. Sections: (height, z, half width, half height)."""
     rings = []
+    sides = finer(sides)
+    if LEVEL == 2 and len(sections) > 2:
+        # A smooth curve through the sections
+        dense = []
+        for i in range(len(sections) - 1):
+            p0, p1, p2, p3 = sections[max(0, i - 1)], sections[i], sections[i + 1], sections[min(len(sections) - 1, i + 2)]
+            dense += [p1, tuple(max(0.003 if k > 1 else -9, (9 * (a + b) - c - d) / 16) for k, (c, a, b, d) in enumerate(zip(p0, p1, p2, p3)))]
+        sections = dense + [sections[-1]]
     for i, (y, z, wide, high) in enumerate(sections):
         before, after = sections[max(0, i - 1)], sections[min(len(sections) - 1, i + 1)]
         dy, dz = after[0] - before[0], after[1] - before[1]
@@ -208,6 +339,7 @@ def spot(center, normal, radius):
 def wheel(center, radius, spokes=6, width=0.05, rim=0.045, sides=12):
     """Spoked wheel turning around the x axis. Returns rim with spokes."""
     x, y, z = center
+    sides = finer(sides)
     def circle(r, dx): return [(x + dx, y + r * sin(2 * pi * i / sides), z + r * cos(2 * pi * i / sides)) for i in range(sides)]
     out = []
     outer0, outer1 = circle(radius, -width / 2), circle(radius, width / 2)

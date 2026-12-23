@@ -1,7 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
 import com.unciv.Constants
-import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -19,7 +18,7 @@ class VictoryScreenOurVictory(
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val header = Table()
     private val stageWidth = worldScreen.stage.width
-    private val isStacked = Display.isPhoneSized() && worldScreen.isNarrowerThan4to3()
+    private val isStacked = worldScreen.isNarrowerThan4to3()
 
     init {
         align(Align.top)
@@ -29,7 +28,7 @@ class VictoryScreenOurVictory(
 
         defaults().pad(10f)
         if (isStacked) {
-            // Portrait phones: two to a row, each with its own heading
+            // Portrait: two to a row, each with its own heading
             val blockWidth = stageWidth / 2 - 20f
             for ((index, victory) in victoriesToShow.withIndex()) {
                 val block = Table()

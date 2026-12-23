@@ -262,8 +262,13 @@ class MultiplayerScreen : PickerScreen(disableScroll = true) {
             )
         }
         // 80: the title and two subtitle lines, so the row is not squeezed to make room below
-        screenTable.add(createHeader()).growX().minWidth(0f).minHeight(80f).pad(8f, 10f, 4f, 10f).row()
-        screenTable.add(createServerBar()).growX().minWidth(0f).minHeight(50f).pad(0f, 10f, 6f, 10f).row()
+        // Neither may be squeezed below what its buttons need: they would spill over the next row
+        val header = createHeader()
+        screenTable.add(header).growX().minWidth(0f).minHeight(maxOf(80f, header.prefHeight))
+            .pad(8f, 10f, 4f, 10f).row()
+        val serverBar = createServerBar()
+        screenTable.add(serverBar).growX().minWidth(0f).minHeight(maxOf(50f, serverBar.prefHeight))
+            .pad(0f, 10f, 6f, 10f).row()
 
         val bodyContentWidth = stage.width - 30f // outer padding plus the gap between panels
         // Portrait: two columns would truncate everything, so the list goes above the details

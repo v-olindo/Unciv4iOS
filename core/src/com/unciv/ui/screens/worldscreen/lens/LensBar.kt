@@ -56,8 +56,17 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         val available = safeArea.width * maxScreenFraction - otherWidth
         // In landscape, the unit panel and its actions are on the same height, and the turn button too
         if (!GUI.isTouchPlatform || safeArea.width <= safeArea.height) return available
+        // Above the turn button, only the unit panel limits the width
+        if (isRaised()) return safeArea.width - otherWidth - worldScreen.getBottomLeftWidth() - 8f
         return minOf(available,
             safeArea.width - otherWidth - worldScreen.getBottomLeftWidth() - TurnCluster.width - 16f)
+    }
+
+    /** Whether there is too little room between the unit panel and the turn button, as on a tablet */
+    fun isRaised(): Boolean {
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        if (!GUI.isTouchPlatform || !isExpanded || safeArea.width <= safeArea.height) return false
+        return safeArea.width - worldScreen.getBottomLeftWidth() - TurnCluster.width - 16f < 3 * (chipWidth + 2 * chipPad)
     }
 
     /** Whether the expanded bar has room for a few columns beside [otherWidth] */

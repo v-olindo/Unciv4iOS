@@ -159,6 +159,28 @@ Open: in portrait, the alert toast ("We have encountered ...") covers the Polici
 Portraits seen on iPhone (both orientations) and iPad 4:3: diplomacy, first contact popup, Civilopedia nation page,
 new-game cards (phone; tablets have no cards). The iPad modes are new: `scripts/ui-sim.sh start ipad|ipad-portrait`.
 
+## iPad sweep
+
+Both orientations with `scripts/ui-sim.sh start ipad|ipad-portrait` (tablet layouts with iPad safe insets).
+Screenshots: `screenshots/ipad/`.
+
+| Finding | Fix |
+|---|---|
+| Overview > Politics clipped | one block per civilization below 900 stage units |
+| Victory/defeat, portrait: Diplomatic column off-screen, result cut | the two-column layout applies to any portrait screen |
+| Espionage, portrait: city column cut | panes stack on any portrait screen |
+| Multiplayer: header buttons over the server row | header and server row are not squeezed below their buttons |
+| New game: slider values drawn over the row above | more room above the sliders |
+| Trade desk: "Declare war on The Netherlands" and similar cut off | offers shrink a little, then wrap; rows grow with them |
+| City, portrait: the building card showed two lines of its text | lower production sheet on tablets, the card may cover the chips |
+
+## Options popup
+
+- Full width below 900 stage units (iPad both ways), also after the iOS resize path.
+- Checkbox labels and row labels wrap where they would not fit; async sound dropdowns keep a fixed width.
+- Arrows on the tab row while there are more tabs to a side (`SidewaysHint`, shared with the new-game screen).
+- Slider values have their own room above the knob.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

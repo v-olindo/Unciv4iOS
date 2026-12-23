@@ -1,0 +1,16 @@
+# What the realistic models were studied from
+
+Real objects only, looked at to get form and construction right. No photo is copied into the game or this repository.
+
+| Model | Source | Taken from it |
+|---|---|---|
+| Legion | Wikipedia "Lorica segmentata" and "Roman legionary": photos `Roman_soldier_in_lorica_segmentata_1-cropped.jpg`, `Wells_0706_054.jpg` (reenactors) | Overlapping girth hoops with brass ties, hinged shoulder guards, lames, scarf, studded apron, helmet with brow guard, cheek pieces and sloping neck guard, shield with wings, thunderbolts, brass binding and iron boss |
+| Horses | Wikipedia "Horse": `Points_of_a_horse.jpg` | Proportions, joints, muscles, dark lower legs of a bay |
+| War Elephant | Wikipedia "Indian elephant": `IndianElephant.jpg`; "War elephant": `Pompeii, Statuette of a war elephant.jpg` | Twin-domed head, arched back, ear shape, ringed trunk, pink freckles, pillar legs with nails; driver astride the neck |
+| Jaguar | Wikipedia "Jaguar warrior": page of the Codex Magliabechiano, `Jaguar_warrior.jpg` | Suit with dense rosettes, pale belly, tail and feather plume; face in the open jaws; shield with a feather fringe |
+| Trireme | Wikipedia "Trireme": `Model_of_a_greek_trireme.jpg` (Deutsches Museum) | Curved stern, sail of sewn panels, stays; the hull is shortened to fit a tile |
+
+Everything else of the Ancient and Classical eras follows general knowledge of the period and has NOT been checked against photos. The ones most worth checking:
+northern dress and oval shields, hoplite armour, Assyrian and Persian dress, the blue crown and nemes, scale and mail shirts, Hawaiian and Haudenosaunee headgear, chimalli,
+cataphract, howdah, siege engines.
+Wikimedia limits this environment to about one image in four, however slowly they are asked for.

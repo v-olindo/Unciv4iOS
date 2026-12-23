@@ -102,7 +102,7 @@ def dress_south_asia(f):
     kit.kilt(f, (0.95, 0.92, 0.85), 0.46, 0.20)
     kit.shoulder_wrap(f, kit.WHITE, NATION1)
     kit.belt(f, kit.WHITE, NATION2)
-    f.put('torso', kit.tube((0, 1.44, 0), (0, 1.465, 0), 0.118, 0.105, 8, 0.80, caps=False), armour.GOLD)
+    kit.necklace(f, armour.GOLD)
     for side, s in (('R', -1), ('L', 1)): f.put('arm' + side, kit.tube((s * 0.226, 1.30, 0), (s * 0.229, 1.27, 0), 0.057, 0.056, 6, caps=False), armour.GOLD)
     kit.short_hair(f, kit.BLACK)
 
@@ -111,9 +111,7 @@ def dress_andes(f):
     """Knee-length unku of woven wool with a stepped border, and a shoulder cloth"""
     kit.body(f, (0.66, 0.44, 0.31), kit.WHITE, NATION1, shoes=kit.LEATHER)
     kit.tunic(f, kit.WHITE, 0.46, NATION1, trim=kit.WHITE, trim_team=NATION2)
-    for i in range(6):
-        a = kit.pi * (i + 0.5) / 3
-        f.put('hips', kit.box((kit.sin(a) * 0.222, 0.70, kit.cos(a) * 0.188 + 0.01), 0.055, 0.055, 0.055), (0.95, 0.92, 0.84))
+    kit.hem_squares(f)
     kit.belt(f, kit.WHITE, NATION2)
     kit.bobbed_hair(f, kit.BLACK)
 
@@ -134,11 +132,11 @@ def dress_oceania(f):
     """Bark cloth round the hips and over the shoulder, shell necklace"""
     kit.body(f, (0.60, 0.40, 0.27))
     kit.kilt(f, (0.88, 0.76, 0.56), 0.40, 0.205)
-    f.put('hips', kit.tube((0, 0.80, 0.01), (0, 0.73, 0.01), 0.190, 0.200, 8, 0.80, caps=False), (0.42, 0.25, 0.15))
+    kit.hem_band(f, (0.42, 0.25, 0.15))
     kit.shoulder_wrap(f, kit.WHITE, NATION1)
     kit.belt(f, kit.WHITE, NATION2)
     armour.wild_hair(f, kit.BLACK)
-    f.put('torso', kit.tube((0, 1.435, 0.005), (0, 1.46, 0), 0.125, 0.110, 8, 0.82, caps=False), (0.96, 0.92, 0.84))
+    kit.necklace(f, (0.96, 0.92, 0.84))
 
 
 def dress_america(f):
@@ -160,9 +158,8 @@ def dress_north_america(f):
     kit.trousers(f, (0.76, 0.58, 0.38))
     kit.loincloth(f, kit.WHITE, NATION1)
     kit.shoulder_wrap(f, kit.WHITE, NATION1)
-    for side, s in (('R', -1), ('L', 1)):
-        for y in (0.44, 0.34, 0.24): f.put('shin' + side, [kit.flat((s * 0.17, y, 0), (s * 0.23, y - 0.05, 0.01), (s * 0.165, y - 0.07, 0))], (0.92, 0.80, 0.60))
-    f.put('torso', kit.tube((0, 1.43, 0.004), (0, 1.455, 0), 0.128, 0.115, 8, 0.82, caps=False), (0.94, 0.92, 0.95))
+    kit.legging_fringe(f, (0.92, 0.80, 0.60))
+    kit.necklace(f, (0.94, 0.92, 0.95))
     kit.cropped_hair(f)
 
 
@@ -177,7 +174,7 @@ class Culture:
         if role in self.hats: self.hats[role](f)
 
 
-IRON = (0.42, 0.42, 0.45)
+IRON = kit.Metal((0.42, 0.42, 0.45))
 _BAND = lambda f: kit.headband(f, kit.WHITE, NATION2)
 _FEATHERS = lambda f: kit.feather_band(f, kit.WHITE, NATION2)
 _FEW_FEATHERS = lambda f: kit.feather_band(f, kit.WHITE, NATION2, 3)

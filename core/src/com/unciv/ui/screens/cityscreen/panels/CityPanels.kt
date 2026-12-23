@@ -169,7 +169,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         headerPlate.setPosition(safe.x, safe.y + safe.height, Align.topLeft)
 
         val tabsHeight = if (hasProduction) style.touch else 0f
-        val sheetHeight = (safe.height * 0.52f - tabsHeight).coerceIn(300f, 760f)
+        val sheetHeight = (safe.height * (if (style.isPhone) 0.52f else 0.46f) - tabsHeight).coerceIn(300f, 760f)
         production.layoutFor(safe.width, sheetHeight)
         production.setPosition(safe.x, safe.y)
         info.layoutFor(safe.width, sheetHeight, null)
@@ -271,8 +271,8 @@ class CityPanels(private val cityScreen: CityScreen) {
     private fun updateCard() {
         chips.update(mapArea.width)
         chips.setPosition(mapArea.x + mapArea.width / 2, mapArea.y + mapArea.height, Align.top)
-        // Leave the chips and some of the map visible
-        val chipsHeight = if (chips.isVisible) chips.height else 0f
+        // Leave the chips and some of the map visible, unless that would leave the card with two lines of text
+        val chipsHeight = if (chips.isVisible && mapArea.height > style.touch * 7) chips.height else 0f
         card.update(mapArea.width.coerceAtMost(560f), mapArea.height - chipsHeight)
         card.setPosition(mapArea.x + mapArea.width / 2, mapArea.y, Align.bottom)
         updatePicture()

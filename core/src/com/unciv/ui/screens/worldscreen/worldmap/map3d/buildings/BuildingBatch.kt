@@ -72,6 +72,9 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
         far.shade(mask, groundAt)
     }
 
+    /** Triangles seen from near and from afar, and a number that changes with every detail */
+    fun measure() = intArrayOf(near.triangles(), far.triangles(), near.fingerprint() * 31 + far.fingerprint())
+
     fun toMeshes() = near.toMeshes()
     fun toFarMeshes() = far.toMeshes()
 
@@ -128,6 +131,8 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
             }
         }
 
+        fun triangles() = (full + writer).sumOf { it.indexCount } / 3
+        fun fingerprint() = (full + writer).fold(0) { hash, part -> hash * 31 + part.fingerprint() }
         fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(*attributes()) }
     }
 
@@ -152,6 +157,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
 
     fun toMesh(): Mesh? = writer.toMesh(*BuildingBatch.attributes())
     fun hasRoomFor(vertices: Int) = writer.hasRoomFor(vertices)
+    fun measure() = intArrayOf(writer.indexCount / 3, writer.fingerprint())
 
     /** @param v 0 to 1 across the strip
      *  @param u in repeats of the atlas */

@@ -13,23 +13,27 @@ import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
-/** Animals of one tile */
-internal class Herd(val tile: Int, val species: Species)
+/** Animals of one tile
+ *  @param paddocks If they are fenced in: x and z of the four corners of each paddock relative to the tile's middle, in turn. Each animal stays in one. */
+internal class Herd(val tile: Int, val species: Species, val paddocks: List<FloatArray> = emptyList()) {
+    /** Not all of a fenced herd walks about: the rest is part of the scenery */
+    val count get() = if (paddocks.isEmpty()) species.count else min(species.count, 4)
+}
 
-/** Proportions as fractions of the body's length */
+/** Proportions as fractions of the body's length. [size] is that length: next to a farmhouse 0.2 wide, nearly twice what it should be, or nobody would see them. */
 internal enum class Species(
     val count: Int, val size: Float, val coat: Paint, val belly: Paint, val face: Paint,
     val girth: Float, val legs: Float, val neck: Float, val neckRise: Float, val head: Float,
     val feature: Feature = Feature.None, val pace: Float = 1f
 ) {
-    Cattle(4, 0.29f, Paint(0.52f, 0.37f, 0.26f), Paint(0.82f, 0.76f, 0.66f), Paint(0.80f, 0.74f, 0.64f), 0.25f, 0.42f, 0.30f, 0.20f, 0.17f, Feature.Horns, 0.8f),
-    Sheep(6, 0.205f, Paint(0.90f, 0.88f, 0.81f), Paint(0.80f, 0.77f, 0.70f), Paint(0.24f, 0.21f, 0.20f), 0.36f, 0.36f, 0.20f, 0.14f, 0.17f, Feature.Wool),
-    Deer(4, 0.235f, Paint(0.62f, 0.46f, 0.31f), Paint(0.76f, 0.64f, 0.48f), Paint(0.54f, 0.39f, 0.26f), 0.18f, 0.60f, 0.42f, 0.55f, 0.13f, Feature.Antlers, 1.2f),
-    Bison(3, 0.33f, Paint(0.38f, 0.28f, 0.20f), Paint(0.26f, 0.17f, 0.11f), Paint(0.18f, 0.12f, 0.09f), 0.27f, 0.36f, 0.20f, -0.02f, 0.20f, Feature.Hump, 0.7f),
-    Horses(4, 0.29f, Paint(0.55f, 0.38f, 0.25f), Paint(0.44f, 0.30f, 0.20f), Paint(0.50f, 0.34f, 0.22f), 0.20f, 0.56f, 0.44f, 0.50f, 0.15f, Feature.Mane, 1.4f),
-    Ivory(2, 0.42f, Paint(0.52f, 0.50f, 0.50f), Paint(0.46f, 0.44f, 0.44f), Paint(0.54f, 0.52f, 0.52f), 0.34f, 0.44f, 0.12f, 0.14f, 0.24f, Feature.Trunk, 0.6f),
-    Furs(4, 0.165f, Paint(0.74f, 0.38f, 0.17f), Paint(0.90f, 0.86f, 0.80f), Paint(0.80f, 0.44f, 0.20f), 0.17f, 0.34f, 0.18f, 0.22f, 0.15f, Feature.Brush, 1.5f),
-    Truffles(4, 0.20f, Paint(0.84f, 0.60f, 0.54f), Paint(0.78f, 0.53f, 0.48f), Paint(0.86f, 0.62f, 0.56f), 0.29f, 0.26f, 0.10f, 0.02f, 0.19f, Feature.None, 0.9f);
+    Cattle(6, 0.125f, Paint(0.52f, 0.37f, 0.26f), Paint(0.82f, 0.76f, 0.66f), Paint(0.80f, 0.74f, 0.64f), 0.25f, 0.42f, 0.30f, 0.20f, 0.17f, Feature.Horns, 0.8f),
+    Sheep(8, 0.085f, Paint(0.90f, 0.88f, 0.81f), Paint(0.80f, 0.77f, 0.70f), Paint(0.24f, 0.21f, 0.20f), 0.36f, 0.36f, 0.20f, 0.14f, 0.17f, Feature.Wool),
+    Deer(6, 0.115f, Paint(0.62f, 0.46f, 0.31f), Paint(0.76f, 0.64f, 0.48f), Paint(0.54f, 0.39f, 0.26f), 0.18f, 0.60f, 0.42f, 0.55f, 0.13f, Feature.Antlers, 1.2f),
+    Bison(5, 0.145f, Paint(0.38f, 0.28f, 0.20f), Paint(0.26f, 0.17f, 0.11f), Paint(0.18f, 0.12f, 0.09f), 0.27f, 0.36f, 0.20f, -0.02f, 0.20f, Feature.Hump, 0.7f),
+    Horses(6, 0.125f, Paint(0.55f, 0.38f, 0.25f), Paint(0.44f, 0.30f, 0.20f), Paint(0.50f, 0.34f, 0.22f), 0.20f, 0.56f, 0.44f, 0.50f, 0.15f, Feature.Mane, 1.4f),
+    Ivory(3, 0.20f, Paint(0.52f, 0.50f, 0.50f), Paint(0.46f, 0.44f, 0.44f), Paint(0.54f, 0.52f, 0.52f), 0.34f, 0.44f, 0.12f, 0.14f, 0.24f, Feature.Trunk, 0.6f),
+    Furs(6, 0.075f, Paint(0.74f, 0.38f, 0.17f), Paint(0.90f, 0.86f, 0.80f), Paint(0.80f, 0.44f, 0.20f), 0.17f, 0.34f, 0.18f, 0.22f, 0.15f, Feature.Brush, 1.5f),
+    Truffles(6, 0.085f, Paint(0.84f, 0.60f, 0.54f), Paint(0.78f, 0.53f, 0.48f), Paint(0.86f, 0.62f, 0.56f), 0.29f, 0.26f, 0.10f, 0.02f, 0.19f, Feature.None, 0.9f);
 
     enum class Feature { None, Horns, Wool, Antlers, Hump, Mane, Trunk, Brush }
 
@@ -70,13 +74,25 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         builder.clear()
         shadows.begin()
         var animals = 0
-        for ((herd, offset) in herds) for (i in 0 until herd.species.count) {
+        for ((herd, offset) in herds) for (i in 0 until herd.count) {
             if (animals++ >= MAX_ANIMALS) break
             place(herd, i, moment, offset, shadowRegion)
         }
         shadows.finish()
         isEmpty = builder.nextVertex == 0
         if (!isEmpty) reused = builder.refill(reused)
+    }
+
+    /** Where an animal of a herd goes on one of its walks */
+    private fun spotX(herd: Herd, animal: Int, leg: Int) = if (herd.paddocks.isEmpty()) spotX(herd.tile, animal, leg) else inPaddock(herd, animal, leg, 0)
+    private fun spotZ(herd: Herd, animal: Int, leg: Int) = if (herd.paddocks.isEmpty()) spotZ(herd.tile, animal, leg) else inPaddock(herd, animal, leg, 1)
+    /** @param axis 0 for x, 1 for z */
+    private fun inPaddock(herd: Herd, animal: Int, leg: Int, axis: Int): Float {
+        val corners = herd.paddocks[animal % herd.paddocks.size]
+        // Straight ways between places inside it never lead through the fence
+        val s = 0.16f + 0.68f * Noise3D.hash(herd.tile, leg, animal + 300)
+        val t = 0.18f + 0.64f * Noise3D.hash(herd.tile, leg, animal + 400)
+        return mix(mix(corners[axis], corners[2 + axis], s), mix(corners[6 + axis], corners[4 + axis], s), t)
     }
 
     private fun spotX(tile: Int, animal: Int, leg: Int) = cos(spotAngle(tile, animal, leg)) * spotRadius(tile, animal, leg)
@@ -93,15 +109,15 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         val leg = floor(round).toInt()
         val part = round - leg
         val walk = smoothStep(GRAZING, 1f, part)
-        val fromX = spotX(tile, animal, leg)
-        val fromZ = spotZ(tile, animal, leg)
-        val toX = spotX(tile, animal, leg + 1)
-        val toZ = spotZ(tile, animal, leg + 1)
+        val fromX = spotX(herd, animal, leg)
+        val fromZ = spotZ(herd, animal, leg)
+        val toX = spotX(herd, animal, leg + 1)
+        val toZ = spotZ(herd, animal, leg + 1)
         val distance = sqrt((toX - fromX) * (toX - fromX) + (toZ - fromZ) * (toZ - fromZ))
         val x = mix(fromX, toX, walk)
         val z = mix(fromZ, toZ, walk)
         // Turns before it sets off
-        val before = atan2(fromZ - spotZ(tile, animal, leg - 1), fromX - spotX(tile, animal, leg - 1))
+        val before = atan2(fromZ - spotZ(herd, animal, leg - 1), fromX - spotX(herd, animal, leg - 1))
         val after = atan2(toZ - fromZ, toX - fromX)
         var turn = after - before
         if (turn > PI) turn -= 2 * PI.toFloat()
@@ -215,7 +231,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     }
 
     companion object {
-        private const val MAX_ANIMALS = 90
+        private const val MAX_ANIMALS = 130
         private const val SHADES = 9
         private const val ROUND_SECONDS = 11f
         /** Share of the time spent in one place */

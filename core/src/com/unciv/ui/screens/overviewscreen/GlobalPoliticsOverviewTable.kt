@@ -75,7 +75,8 @@ class GlobalPoliticsOverviewTable(
 
     private fun updatePoliticsTable() {
         persistableData.showDiagram = false
-        if (Display.isPhoneSized() && overviewScreen.isPortrait()) createStackedPoliticsTable()
+        // Five columns need more than a portrait phone or an iPad has
+        if (overviewScreen.stage.width < 900f) createStackedPoliticsTable()
         else {
             createGlobalPoliticsHeader()
             createGlobalPoliticsTable()
@@ -83,7 +84,7 @@ class GlobalPoliticsOverviewTable(
         }
     }
 
-    /** Portrait phones have no width for five columns: one block per civilization */
+    /** For narrow screens: one block per civilization */
     private fun createStackedPoliticsTable() {
         fixedContent.clear()
         fixedContent.add("Show diagram".toTextButton().onClick(::updateDiagram)).pad(6f)

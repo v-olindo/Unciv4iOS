@@ -49,8 +49,8 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
     private val spyScrollPane = AutoScrollPane(spySelectionTable)
     private val locationSelectionTable = Table()
     private val locationScrollPane = AutoScrollPane(locationSelectionTable)
-    /** Portrait phones have no room for the two lists side by side */
-    private val isStacked = Display.isPhoneSized() && isNarrowerThan4to3()
+    /** In portrait there is no room for the two lists side by side */
+    private val isStacked = isNarrowerThan4to3()
     private val middlePanes = SplitPane(spyScrollPane, locationScrollPane, isStacked, skin)
 
     private var selectedSpyButton: TextButton? = null

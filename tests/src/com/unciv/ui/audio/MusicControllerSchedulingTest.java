@@ -352,18 +352,46 @@ public class MusicControllerSchedulingTest {
         }
     }
 
-    @Test public void nonIosOwnTimerStillFadesAndTerminates() throws Exception {
-        MusicController legacy = new MusicController(null, System::nanoTime);
-        try {
-            assertTrue(legacy.startTrack(new MusicController.MusicTrackInfo("", "first-Ambient", "mp3")));
-            FakeMusic music = created.get(0);
-            legacy.pause(1000f, false);
-            assertTrue(music.pauseSignal.await(5, TimeUnit.SECONDS));
-            assertFalse(music.playing);
-            legacy.resume(1000f); assertTrue(music.playing);
-            legacy.gracefulShutdown();
-            assertTrue(music.disposeSignal.await(5, TimeUnit.SECONDS));
-        } finally { legacy.setVolume(0); }
+    @Test public void nonIosOwnTimerStillFadesAndTerminates() {
+        ManualTimer timer = new ManualTimer();
+        MusicController legacy = new MusicController(null, () -> 0L, timer::start);
+        assertTrue(legacy.startTrack(new MusicController.MusicTrackInfo("", "first-Ambient", "mp3")));
+        FakeMusic music = created.get(0);
+        assertEquals("20 ticks per second", 50L, timer.period);
+        timer.tick(2);
+        assertTrue(music.playing);
+        legacy.pause(1000f, false);
+        assertTrue("The timer does the fading", music.playing);
+        timer.tick(2);
+        assertFalse(music.playing);
+        legacy.resume(1000f); assertTrue(music.playing);
+        timer.tick(2);
+        legacy.gracefulShutdown();
+        for (int i = 0; i < 200 && !timer.isCancelled; i++) timer.tick(1);
+        assertTrue(timer.isCancelled);
+        assertEquals(1, timer.starts); assertEquals(1, music.disposals);
+        legacy.setVolume(0);
+    }
+
+    /** The only one with a real timer. It waits for signals and doesn't care how long they take. */
+    @Test public void ownTimerTicksRepeatedly() throws Exception {
+        CountDownLatch ticks = new CountDownLatch(3);
+        Timer timer = MusicController.Companion.startOwnTimer(1, () -> { ticks.countDown(); return Unit.INSTANCE; });
+        try { assertTrue(ticks.await(30, TimeUnit.SECONDS)); }
+        finally { timer.cancel(); }
+    }
+
+    /** Ticks only when told to, on the test's own thread */
+    static final class ManualTimer {
+        long period;
+        int starts;
+        boolean isCancelled;
+        private kotlin.jvm.functions.Function0<Unit> task;
+        Timer start(long period, kotlin.jvm.functions.Function0<Unit> task) {
+            this.period = period; this.task = task; starts++; isCancelled = false;
+            return new Timer(true) { @Override public void cancel() { isCancelled = true; super.cancel(); } };
+        }
+        void tick(int count) { for (int i = 0; i < count && !isCancelled; i++) task.invoke(); }
     }
 
     static final class FakeMusic implements Music {
@@ -372,11 +400,10 @@ public class MusicControllerSchedulingTest {
         int plays, pauses, disposals, checks;
         float volume, position;
         OnCompletionListener listener;
-        final CountDownLatch pauseSignal = new CountDownLatch(1), disposeSignal = new CountDownLatch(1);
         FakeMusic(String name) { this.name = name; }
         Runnable finishEvent() { playing = false; OnCompletionListener captured = listener; return () -> captured.onCompletion(this); }
         @Override public void play() { if (failPlay) throw new GdxRuntimeException("injected play failure"); plays++; playing = true; }
-        @Override public void pause() { pauses++; playing = false; pauseSignal.countDown(); }
+        @Override public void pause() { pauses++; playing = false; }
         @Override public void stop() { playing = false; position = 0; }
         @Override public boolean isPlaying() { checks++; return playing; }
         @Override public void setLooping(boolean value) { looping = value; }
@@ -386,7 +413,7 @@ public class MusicControllerSchedulingTest {
         @Override public void setPan(float pan, float value) { volume = value; }
         @Override public void setPosition(float value) { position = value; }
         @Override public float getPosition() { return position; }
-        @Override public void dispose() { disposals++; playing = false; disposeSignal.countDown(); if (failDispose) throw new GdxRuntimeException("injected disposal failure"); }
+        @Override public void dispose() { disposals++; playing = false; if (failDispose) throw new GdxRuntimeException("injected disposal failure"); }
         @Override public void setOnCompletionListener(OnCompletionListener value) { listener = value; }
     }
 

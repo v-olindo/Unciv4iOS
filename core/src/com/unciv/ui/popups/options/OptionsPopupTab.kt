@@ -18,6 +18,7 @@ internal abstract class OptionsPopupTab(
 ) : Table(skin), TabbedPager.IPageExtensions, OptionsPopupHelpers {
     override val rightWidgetMinWidth by optionsPopup::rightWidgetMinWidth
     override val activePage by optionsPopup::activePage
+    override val maxRowWidth get() = optionsPopup.maxRowWidth
 
     val settings by optionsPopup::settings
     val game by optionsPopup::game

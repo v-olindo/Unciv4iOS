@@ -58,7 +58,7 @@ if __name__ == '__main__':
     stride, rows = WIDTH * min(COLUMNS, len(names)), -(-len(names) // COLUMNS)
     image = bytearray(bytes((122, 138, 96)) * (stride * rows * HEIGHT))
     for i, name in enumerate(names):
-        draw(UNITS[name]()[0], clip, seconds, image, i % COLUMNS * WIDTH, i // COLUMNS * HEIGHT, stride)
+        draw(UNITS[name]()[0].finish(), clip, seconds, image, i % COLUMNS * WIDTH, i // COLUMNS * HEIGHT, stride)
         print(i // COLUMNS + 1, i % COLUMNS + 1, name)
     with open(sys.argv[1], 'wb') as file:
         file.write(b'P6 %d %d 255\n' % (stride, rows * HEIGHT) + image)

@@ -180,7 +180,10 @@ class AlertToast private constructor(private val messages: List<String>) : Table
     /** Its time does not run while it is hidden: by a reward moment, or while the 3D map shows a fight */
     override fun act(delta: Float) {
         holdDuringReplay()
-        if (isVisible) super.act(delta)
+        if (!isVisible) return
+        // The banner or the chips may have appeared since, e.g. when a reward moment closed
+        GUI.getWorldScreenIfActive()?.let { y = it.getToastTop() - height }
+        super.act(delta)
     }
 
     /** Only shows again what it hid itself, a reward moment hides it by the same flag */
