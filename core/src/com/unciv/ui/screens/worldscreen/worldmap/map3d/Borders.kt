@@ -140,7 +140,7 @@ internal class Borders(private val grid: HexGrid3D, private val field: TerrainFi
             x[i] = a * fromX + b * cornerX + c * toX
             z[i] = a * fromZ + b * cornerZ + c * toZ
         }
-        decals.band(tile, STEPS + 1, OFFSETS.size, colors) { i, column, place ->
+        decals.band(tile, STEPS + 1, OFFSETS.size, colors, farStep = 2, farColumns = FAR_COLUMNS) { i, column, place ->
             // Direction of the curve here, and across it
             val t = 0.5f * i / STEPS
             val alongX = (1 - t) * (cornerX - fromX) + t * (toX - cornerX)
@@ -201,6 +201,7 @@ internal class Borders(private val grid: HexGrid3D, private val field: TerrainFi
         /** Across the line, from the exact border inwards */
         private val OFFSETS = floatArrayOf(0.002f, 0.012f, 0.022f, 0.030f, 0.066f, 0.084f, 0.17f, 0.32f)
         private val ALPHAS = floatArrayOf(0f, 1f, 1f, 0.88f, 0.88f, 0.34f, 0.15f, 0f)
+        private val FAR_COLUMNS = intArrayOf(1, 4, 5, 7)
         private const val EDGE_COLUMNS = 3
         private const val WASH_COLUMN = 5
         /** How many edges away what the border does still matters: two rounds of smoothing, and the corner after the next */

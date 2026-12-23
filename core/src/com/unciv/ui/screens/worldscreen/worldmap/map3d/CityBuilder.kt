@@ -833,9 +833,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for (row in 0..1) for (column in 0..3) {
             val a = first + row * 5 + column
-            ground.triangle(a, a + 1, a + 5)
-            ground.triangle(a + 1, a + 6, a + 5)
+            ground.nearTriangle(a, a + 1, a + 5)
+            ground.nearTriangle(a + 1, a + 6, a + 5)
         }
+        ground.farTriangle(first, first + 4, first + 10)
+        ground.farTriangle(first + 4, first + 14, first + 10)
     }
 
     /** Comes in from the country at the back */

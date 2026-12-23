@@ -432,8 +432,13 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         for (row in 0 until columns) for (column in 0 until columns) {
             val at = row * (columns + 1) + column
             val a = first + at
-            if (isSeen[at] || isSeen[at + columns + 1] || isSeen[at + 1]) ground.triangle(a, a + columns + 1, a + 1)
-            if (isSeen[at + 1] || isSeen[at + columns + 1] || isSeen[at + columns + 2]) ground.triangle(a + 1, a + columns + 1, a + columns + 2)
+            if (isSeen[at] || isSeen[at + columns + 1] || isSeen[at + 1]) ground.nearTriangle(a, a + columns + 1, a + 1)
+            if (isSeen[at + 1] || isSeen[at + columns + 1] || isSeen[at + columns + 2]) ground.nearTriangle(a + 1, a + columns + 1, a + columns + 2)
+            if (row % 2 != 0 || column % 2 != 0) continue
+            // From high above in steps twice as large
+            val down = 2 * (columns + 1)
+            if (isSeen[at] || isSeen[at + down] || isSeen[at + 2]) ground.farTriangle(a, a + down, a + 2)
+            if (isSeen[at + 2] || isSeen[at + down] || isSeen[at + down + 2]) ground.farTriangle(a + 2, a + down, a + down + 2)
         }
     }
 
@@ -450,6 +455,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val s = sin(turn)
         val shift = random.nextFloat()
         val repeats = GroundBatch.repeatsPerUnit(depth / rows)
+        var first = -1
         for (row in 0 until rows) {
             var before = -1
             for (column in 0..columns) {
@@ -458,12 +464,14 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
                 val near = corner((0.5f - row / rows.toFloat()) * depth, 0f)
                 corner((0.5f - (row + 1f) / rows) * depth, 1f)
                 if (before >= 0) {
-                    ground.triangle(before, near, before + 1)
-                    ground.triangle(near, near + 1, before + 1)
+                    ground.nearTriangle(before, near, before + 1)
+                    ground.nearTriangle(near, near + 1, before + 1)
                 }
+                if (first < 0) first = near
                 before = near
             }
         }
+        ground.farStrip(first, columns, rows, if (site.field.isHill(site.tile)) 1 else columns)
     }
 
     //endregion

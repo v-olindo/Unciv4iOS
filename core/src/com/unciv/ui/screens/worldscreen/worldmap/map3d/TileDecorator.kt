@@ -34,9 +34,11 @@ internal class ChunkScenery(
     val props: List<PropMesh>, val details: List<PropMesh>,
     /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
     buildings: List<Mesh>, val buildingsFar: List<Mesh>,
+    /** Instead of both from high above, see [FarMeshes] */
+    val buildingsDistant: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
-    val pavements: Mesh?,
-    val decals: Mesh?,
+    val pavements: PropMesh?,
+    val decals: PropMesh?,
     /** The borders come last in [decals], so that they can be left out */
     val decalIndicesWithoutBorders: Int,
     val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>, val stirrings: List<Stirring>,
@@ -49,7 +51,7 @@ internal class ChunkScenery(
     val isFar: Boolean
 ) {
     /** Without the few sprites */
-    var bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
+    var bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + buildingsDistant + listOfNotNull(pavements, decals).map { it.mesh }).sumOf { it.bytes }
         private set
     var buildings = buildings
         private set
@@ -67,10 +69,10 @@ internal class ChunkScenery(
     }
 
     fun dispose() {
-        for (mesh in (props + details).map { it.mesh } + buildings + buildingsFar) mesh.dispose()
-        decals?.dispose()
+        for (mesh in (props + details).map { it.mesh } + buildings + buildingsFar + buildingsDistant) mesh.dispose()
+        decals?.mesh?.dispose()
         sprites.dispose()
-        pavements?.dispose()
+        pavements?.mesh?.dispose()
     }
 }
 
@@ -269,7 +271,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
         flora = Flora(site, props, details)
-        buildings = BuildingBatch(props.shadows, hasDetails = !isSparing)
+        buildings = BuildingBatch(props.shadows, hasDetails = !isSparing, isDistant = isFar)
         ground = GroundBatch(field, grid)
         sprites = BillboardBatch()
         herds = ArrayList()
@@ -308,7 +310,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         buildings.shade(mask, ::groundAt, isFarOnly = isFar)
         yield(null)
         yield(ChunkScenery(
-            props.toMeshes(), if (isFar) emptyList() else details.toMeshes(), if (isFar) emptyList() else buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders,
+            props.toMeshes(), if (isFar) emptyList() else details.toMeshes(), if (isFar) emptyList() else buildings.toMeshes(), buildings.toFarMeshes(), buildings.toDistantMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders,
             sprites, props.shadows, if (isFar) emptyList() else herds, stirrings, if (isFar) emptyList() else movers, if (isFar) emptyList() else fumes, cities, isFar
         ))
     }

@@ -82,8 +82,21 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         // Bridges have a surface of their own
         for (i in 0 until strand.size - 1) if ((!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))) for (c in 0 until columns - 1) {
             val a = first + i * columns + c
-            ground.triangle(a, a + 1, a + columns)
-            ground.triangle(a + 1, a + columns + 1, a + columns)
+            ground.nearTriangle(a, a + 1, a + columns)
+            ground.nearTriangle(a + 1, a + columns + 1, a + columns)
+        }
+        // From high above without verges and with fewer bends
+        fun isDrawn(i: Int) = (!strand.isOnBridge(i) || !strand.isOnBridge(i + 1)) && !(strand.isInTunnel(i) && strand.isInTunnel(i + 1))
+        var from = 0
+        while (from < strand.size - 1) {
+            if (!isDrawn(from)) { from++; continue }
+            var to = from + 1
+            while (to < strand.size - 1 && to - from < 4 && isDrawn(to)) to++
+            val a = first + from * columns + 1
+            val b = first + to * columns + 1
+            ground.farTriangle(a, a + columns - 3, b)
+            ground.farTriangle(a + columns - 3, b + columns - 3, b)
+            from = to
         }
     }
 
@@ -107,8 +120,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             for (i in 0 until strand.size - 1) {
                 if (max(heights[i], heights[i + 1]) < HEAP || strand.isOnBridge(i) && strand.isOnBridge(i + 1)) continue
                 val a = first + i * 2
-                ground.triangle(a, a + 1, a + 2)
-                ground.triangle(a + 1, a + 3, a + 2)
+                ground.nearTriangle(a, a + 1, a + 2)
+                ground.nearTriangle(a + 1, a + 3, a + 2)
             }
         }
     }
@@ -154,7 +167,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             val reach = 0.15f + 0.045f * Noise3D.hash(tile, i, (x * 100).toInt())
             corner(cos(angle) * reach, sin(angle) * reach, 0f)
         }
-        for (i in 0 until PATCH) ground.triangle(middle, middle + 1 + (i + 1) % PATCH, middle + 1 + i)
+        for (i in 0 until PATCH) ground.nearTriangle(middle, middle + 1 + (i + 1) % PATCH, middle + 1 + i)
     }
 
     private fun put(tile: Int, name: String, x: Float, z: Float, y: Float, turn: Float, scale: Float, scaleX: Float = scale, slope: Float = 0f) {
