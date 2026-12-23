@@ -4,6 +4,8 @@ import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.view.TileView
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
@@ -22,6 +24,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
     fun plant(view: TileView, hasClearing: Boolean) {
         val features = view.terrainFeatures
         if (site.field.hasRiver(site.tile)) riverBanks(view)
+        if (TerrainField.FALLOUT in features) return burntLand(hasClearing, site.field.isGroundZero(site.tile))
         when {
             Constants.forest in features -> wood(view, hasClearing)
             Constants.jungle in features -> jungle(hasClearing)
@@ -110,6 +113,27 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         undergrowth(JUNGLE)
     }
 
+    /** After a nuclear strike: nothing green, charred trunks and broken stone */
+    private fun burntLand(hasClearing: Boolean, isGroundZero: Boolean) {
+        site.scatter((if (isGroundZero) 6 else if (hasClearing) 14 else 24) * density / 100, if (isGroundZero) 0.86f else if (hasClearing) 0.50f else 0.18f, 1.0f) { localX, localZ ->
+            site.at(localX, localZ) { x, y, z ->
+                val isParting = sqrt(localX * localX + localZ * localZ) < PARTING_RADIUS
+                props.partFrom(y, isParting)
+                val paint = CHARCOAL.shade(site.between(0.8f, 1.5f))
+                if (site.chance(0.22f)) {
+                    // Blown over
+                    val angle = site.angle()
+                    val length = site.between(0.14f, 0.26f)
+                    props.tube(x, y + 0.012f, z, 0.018f, x + cos(angle) * length, y + 0.02f, z + sin(angle) * length, 0.006f, 4, paint)
+                } else props.snag(x, y, z, site.between(0.16f, 0.40f), paint, random)
+                props.partFrom(y, false)
+            }
+        }
+        site.scatter(16 * density / 100, 0.1f, 1.0f) { localX, localZ ->
+            site.at(localX, localZ) { x, y, z -> details.rock(x, y - 0.01f, z, site.between(0.03f, 0.09f), site.between(0.02f, 0.05f), CINDER.shade(site.between(0.7f, 1.3f)), random) }
+        }
+    }
+
     /** Woods grow in clumps: taller and denser in some places, thin in others */
     private inline fun trees(count: Int, hasClearing: Boolean, plant: (x: Float, y: Float, z: Float, vigour: Float) -> Unit) =
         site.scatter(count, if (hasClearing) 0.50f else 0f, 1.0f) { localX, localZ ->
@@ -183,6 +207,8 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
         /** Reaches past the feet of three soldiers */
         const val PARTING_RADIUS = 0.68f
 
+        private val CHARCOAL = Paint(0.115f, 0.10f, 0.095f)
+        private val CINDER = Paint(0.25f, 0.235f, 0.22f)
         val PINE = Paint(0.20f, 0.36f, 0.21f, 0.6f, isLeafy = true)
         val COLD_PINE = Paint(0.29f, 0.42f, 0.35f, 0.5f, isLeafy = true)
         val OAK = Paint(0.26f, 0.42f, 0.17f, 0.8f, isLeafy = true)

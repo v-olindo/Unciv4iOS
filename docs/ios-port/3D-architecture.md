@@ -89,9 +89,15 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **Yields of tiles** (`MapYields`) use pictures of the same family (`MapMarkers/Yield ...` and `Digit ...` from `tools/markers3d`), without grey discs. In the yields lens the numbers have an outline of their own, as any plate behind them hides the land once it is on every tile ([what was tried](screenshots/3d-world/yield-numbers-options.jpg)). They are not actors, which cost up to 30% of a frame: all of a stretch of 24 x 24 world units is one mesh and one draw call, worked out when it first comes into view. Below zoom 0.8 only the tiles that the player's cities can work show something, and only what they give most of, if it is 2 or more ([before and after](screenshots/3d-world/yields-far-before-after.jpg)); without a city, all tiles do. The flat map and the city screen keep the icons of the rest of the game. [Icons before and after](screenshots/3d-world/yields-before-after.jpg).
 
+**Fallout** (`TerrainField.burnt`, `Flora.burntLand`, `TileDecorator.ashes`): ash and soot instead of grass, charred trunks (`PropBuilder.snag`), a sickly haze and falling ash; what grew there is charred, herds are gone. Nobody records where a bomb came down, so the crater (`Relief.Blast`) is on the tile with the most fallout around it, unless that is a city. A city with fallout on two sides stands on burnt ground and keeps at least the second stage of damage until the land is cleaned, whatever its health. [Before and after](screenshots/3d-world/fallout-before-after.jpg), [moving](screenshots/3d-world/gif/fallout.gif).
+
+**In the cold** live a few reindeer (tundra), foxes (snow) and seals (ice), on tiles with nothing else on them (`TileDecorator.coldLife`). [Picture](screenshots/3d-world/cold-life.jpg).
+
 **Small life** (`Atmosphere`, all of it a function of tile and time): [mist](screenshots/3d-world/gif/life-mist.gif) in jungle and marsh, [gusts of snow](screenshots/3d-world/gif/life-snow.gif), [dust devils](screenshots/3d-world/gif/life-dust-devil.gif), [gulls](screenshots/3d-world/gif/life-gulls.gif) along the coast, songbirds over woods, [leaping fish and spouting whales](screenshots/3d-world/gif/life-fish-and-whale.gif). In the shaders: [gusts](screenshots/3d-world/gif/life-wind.gif) that run through grass, crops and trees (`GUST`), and [waves that run up the beach](screenshots/3d-world/gif/life-surf.gif). It only goes on in frames that ambient animation draws anyway, where somebody is there to see it, and not in Economy or from far away. `TileDecorator.stir` says where. A marsh tells the shader that it is not the sea by a river value just below 1.
 
 **Reach of aircraft** (`RangeRings`): a line of dashes around where they can strike (orange-red with a light rim) and one around where they can move to (pale blue), instead of a colour on every tile, which hid half the world once a bomber was selected. Borders may have any colour, so the form tells them apart: dashes, each with a dark outline, marching on while the map is alive. The mesh holds only the middle of the line; its width and dashes are made in the shader (`RANGE_FRAGMENT`), so zooming costs nothing. They are not dimmed in the fog of war, hidden while weapons fly, and end at the edge of the world. Cities and carriers it can move to are marked. The blast of a nuclear weapon is still filled, and so are the few tiles a land or sea unit can reach. [Before and after](screenshots/3d-world/range-dashes-before-after.jpg), [marching](screenshots/3d-world/gif/range-dashes.gif), [with a strike, still with plain lines](screenshots/3d-world/gif/bomber-range.gif).
+
+**Bombs and sweeps** can go to any tile, so not every tile has a target mark: the line shows the reach, a yellow one what a bomb would destroy, and marked are only enemies the player can see, enemy cities, and the tile that was chosen. [Before and after](screenshots/3d-world/nuke-sweep-targets-before-after.jpg).
 
 **Opening a game:** the first frame builds all that is in view (`isOpening`, up to 1.5 s), while the loading screen can still be seen. Should that not be enough, names, flags, units and signs wait for the rest. [Before and after](screenshots/3d-world/load-before-after.jpg).
 
@@ -211,7 +217,7 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 2. `showFight` plays the timeline of `Fight3D` with them: approach, blow or shot, reaction with damage number and new health bar, answer, death, return or advance.
 3. `endFight` hands over to the units as the game has them now.
 
-Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. Up to two of the aircraft based in a city or on a carrier circle over it.
+Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 
 Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
@@ -243,6 +249,16 @@ Same idea as `TileSetStrings.getUnitImageLocation`. For unit `U` of nation `N`:
 5. No model: the 2D sprite as a billboard
 
 So every unit is playable from day one, and each model added is a pure asset drop. The base rulesets leave `style` empty, hence `Cultures.json`.
+
+**Dress of the time.** Workers, settlers and great generals serve in every era, so from some point on they have other models (`UnitModelLookup.LATER_DRESS`, `tools/models3d/later_life.py`):
+
+| | Until | From the Renaissance | From the Industrial era | From the Modern era | From the Atomic era |
+|---|---|---|---|---|---|
+| Worker | dress of the culture | | flat cap, waistcoat, pickaxe | | hard hat, safety vest, shovel |
+| Settler | dress of the culture | | hat, overcoat, suitcase | | |
+| Great General | antique commander on horseback | two-cornered hat, on horseback | | service dress in the cloth of the nation's army, field glasses, maps | |
+
+These are made for six groups of cultures, generals of the Modern era for seven nations as well; `UnitModelLookup.SIMILAR` says who shares. The era is that of the owner. The other great people still wear the first set. Pictures of this and of the other changes after playtest 10: `gif/playtest10-fixes/`.
 
 ### Format
 
@@ -315,8 +331,8 @@ Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires thre
 **Fire** (`Hit.flames`) is two painted sets of tongues (`GeneratedTextures.drawFlame`), shown in turns and mirrored, three to a fire, with sparks and a faint glow. Shelled, razed and rebelling cities
 and damaged machines share it.
 
-**Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag half behind a
-name drops below it. Flags closer than their width push each other aside, by about half a width at most. In close
+**Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag that
+touches a name leaves it by the shortest way. Flags closer than their width push each other aside, by about half a width at most. In close
 combat the flags of the two sides, and their damage numbers, lean out to either side of the fight (`leanInFight`), as flags stay as large as they are when people get smaller. Signs of resources
 make room for units by themselves. Before and after: `gif/playtest9-fixes/`.
 
@@ -478,7 +494,13 @@ As 3D is the default, this decides whether the game can be played at all on a de
 
 Whatever is thrown while the 3D map is made, updated or drawn (`Throwable`, so also Java running out of memory) ends in `Map3DView.fail` or `createOrNull`: the reason is logged, everything on the GPU is freed, the map is made anew in 2D in the same place (`WorldMapHolder.replaceFailed3DMap`), and the player is told once: "The 3D map does not work here. The flat map is shown instead." The city screen then shows its flat map too, and the reward cards have their dark background and "Show" button (they ask `mapHolder.map3d`, not the setting). The setting stays on: 3D is tried again after a restart of the game, or when it is switched off and on. [The notice](screenshots/3d-world/fallback-notice-before-after.jpg), which was an empty box on phones with a notch until this was tried.
 
-**What this cannot catch:** a crash inside the graphics driver, or iOS ending the game because it uses too much memory. The game would then close each time a saved game is opened. The main menu does not draw the 3D scene (only a picture of it), so the setting can still be reached there. Nothing remembers yet that the last start failed in this way.
+**What cannot be caught** is a crash inside the graphics driver, or the system ending the game because it uses too much memory. `StartGuard` deals with those by writing a note (`Map3DStart.txt`) *before* anything happens and taking it back afterwards ([in the sim](screenshots/3d-world/start-guard.jpg)):
+
+- Ended between "3D is starting" and the first complete picture: the next start shows the flat map and says so. It stays flat until the player taps "Try 3D again" under Options > Display, or switches the 3D setting off and on.
+- Ended while playing in 3D, twice in a row: the quality is set to Economy, which needs less memory. Twice more in Economy: the flat map, as above.
+- A session that is left properly in between starts the count anew. Going to the background counts as that, as the system ends games there as a matter of course. The benchmark does not count.
+
+It cannot tell why the game ended: a crash elsewhere in the game's native code, an empty battery or stopping it from Xcode while it is in front count as well. Errors in the game's own code do not, they lead to the crash screen. It is active on iOS and Android; on a computer only with `-Dunciv.guard3D=true`. The rules are tested in `StartGuardTest`.
 
 Before anything is made, `DeviceNeeds` compares the device's limits with what the map needs beyond the promises of GLES 2 (vertex textures above all). If something is missing, the message names it. The benchmark's text lists each as met or not.
 Frame buffers are always left with `finally`. New GPU objects are made before old ones are freed. `Map3DScene.owned` lists what to free, also if the constructor fails halfway.
@@ -492,13 +514,13 @@ To test: Options > Debug > "Break the 3D map" before loading a game (shaders do 
 Nothing has to be switched on. Start with a small map, then a large one. Keep the device log.
 
 1. **Shaders under MetalANGLE.** If a message says that the 3D map does not work, a shader did not compile or the device lacks something. Look in the log for
-   `Cannot start the 3D map, falling back to 2D`; the shader's name and the compiler's message follow. Send that text. If the game closes instead, send the crash log, and switch 3D off in the main menu's options.
+   `Cannot start the 3D map, falling back to 2D`; the shader's name and the compiler's message follow. Send that text. If the game closes instead, send the crash log. The next start must show the flat map and say why; then try Options > Display > "Try 3D again".
 2. **Terrain:** hills and mountains stand up (vertex texture reads work). If everything is flat or all parchment, they do not.
 3. **Opening a game:** the first frame builds all that is in view, for up to 1.5 s (`OPENING_BUDGET_NANOS`), while the loading screen stands still. Time it from the end of the loading animation until the map appears, on a small and a large map. Names or units standing on blank paper mean that the time was not enough.
 4. **Frame rate:** Options > Display > "Run benchmark", then "Copy results", and send the text. iOS is set to 30 frames a second (`IOSLauncher`), so a frame may take 33 ms. All figures in this document come from a software renderer and say nothing about a phone's speed.
 5. **Edge to edge:** the map is drawn under the notch and the home bar by default ("Extend to fullscreen"), which was 10 to 35% more work per frame in the software renderer. Run the benchmark with it on and off. Nothing to be read or tapped may be under the notch or the home bar, in both orientations.
 6. **Heat and battery** after 15 minutes of play, once in Balanced and once in Economy. Untouched, the map must come to rest after about 20 seconds; a phone that stays warm then points to something that keeps drawing.
-7. **Memory:** end 20 turns on a large map, visit a few cities, go to the background and back; watch for slowdowns, restarts or a return to the flat map. Xcode's memory gauge tells more than the benchmark, whose figure is computed.
+7. **Memory:** stopping the game from Xcode twice while it is in front sets the quality to Economy (`StartGuard`), so check the quality before measuring. End 20 turns on a large map, visit a few cities, go to the background and back; watch for slowdowns, restarts or a return to the flat map. Xcode's memory gauge tells more than the benchmark, whose figure is computed.
 8. **Flicker** where borders, roads or shorelines meet the ground, mainly zoomed out: the 16 bit depth buffer is too coarse.
 9. **Touch:** the ground stays under the finger while dragging; pinch zooms smoothly; a tap picks the tile under the finger, also near the top of the screen and on hills.
 10. **Shadows and woods:** trees and houses have soft shadows to their right (an alpha-only texture works), and trees make way when a unit enters a wood.
@@ -520,11 +542,10 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 ## Known gaps
 
 - **Not run by us on a device or the iOS simulator**, although it is the default. Only the static RoboVM gate was run. See the checklist above.
-- A crash of the driver or a kill for lack of memory is not remembered, so 3D is tried again at the next start.
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
-- World wonders: all 40 have a model. National wonders have none. A city shows the last four built.
+- World wonders: all 40 have a model, and so have the 12 national wonders (`CityBuilder.NATIONAL`, at most four more public buildings per city). A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen shows a still picture of the city in 3D (`StillView`, see [City-screen.md](City-screen.md)), the main menu a photograph of the 3D world made beforehand (`ExtraImages/Menu3D-*.jpg`). Only the map editor is all 2D.
 - After Android loses its GL context, generated textures would be blank until the world is reloaded. iOS keeps its context.

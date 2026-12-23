@@ -293,37 +293,6 @@ def skyscraper(m):
             for t in (-1, 1): m.box(0.006, 0.372, 0.006, STEEL.on("concrete"), s * 0.0425, 0.026, t * 0.0385)      # clear of the glass, or its corners would be baked black
 
 
-@model("common/centre@7")
-def business_district(m):
-    """Glass towers around a square, one of them landmark"""
-    m.box(0.42, 0.008, 0.40, PAVING, foot=FOOT)
-    y = 0.008
-    blue, green, bronze = Paint("curtain", (0.82, 0.94, 1.10)), Paint("curtain", (0.84, 1.04, 1.0)), Paint("curtain", (1.05, 0.90, 0.76))
-    # The tallest: twisted and tapering
-    n = 9 if m.fine else 4
-    w0 = 0.100
-    rings = []
-    for i in range(n + 1):
-        t = i / n
-        a, r = t * 0.9, w0 / math.sqrt(2) * (1 - 0.42 * t)
-        rings.append([(-0.015 + math.sin(a + math.pi / 4 + k * math.pi / 2) * r, y + 0.540 * t, -0.065 + math.cos(a + math.pi / 4 + k * math.pi / 2) * r) for k in range(4)])
-    for i in range(n):
-        for k in range(4): m.face([rings[i][k], rings[i][(k + 1) % 4], rings[i + 1][(k + 1) % 4], rings[i + 1][k]], [(0, 0), (.19, 0), (.19, 1), (0, 1)], blue)
-    m.face([rings[n][k] for k in range(4)], [(0, 0), (.1, 0), (.1, 1), (0, 1)], STEEL)
-    m.bar((-0.015, y + 0.540, -0.065), (-0.015, y + 0.640, -0.065), 0.003, STEEL, 0.0008, 5)
-    tower(m, 0.080, 0.076, 0.360, green, -0.135, -0.085, y)
-    tower(m, 0.076, 0.080, 0.290, bronze, 0.110, -0.100, y)
-    tower(m, 0.070, 0.070, 0.220, blue, 0.150, 0.010, y)
-    # Round one
-    m.lathe([(0.040, y), (0.040, y + 0.090)], 16, green, -0.150, 0, 0.040, repeat=4)
-    m.lathe([(0.040, y + 0.090), (0.040, y + 0.180)], 16, green, -0.150, 0, 0.040, repeat=4)
-    m.lathe([(0.040, y + 0.180), (0.043, y + 0.186), (0.020, y + 0.196), (0, y + 0.196)], 16, STEEL, -0.150, 0, 0.040, smooth=False)
-    m.dome(0.044, 0.030, y, Paint("curtain", (0.9, 1, 1.05)), 12, 0.030, 0.080, 4)
-    for x, z in ((-0.070, 0.130), (-0.020, 0.150), (0.090, 0.140), (0.150, 0.110), (-0.150, 0.140)): m.tree(x, z, 0.065)
-    m.box(0.070, 0.004, 0.030, MARBLE, 0.030, y, 0.160, top=Paint("pool", (1, 1, 1)))
-    m.flag(-0.055, y, 0.080, 0.16, 0.09)
-
-
 @model("common/tenement@8")
 def arcology(m):
     white, glass = Paint("metal", (0.98, 1.0, 1.02)), Paint("curtain", (0.80, 1.02, 1.12))

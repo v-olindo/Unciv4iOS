@@ -61,7 +61,7 @@ internal class ChunkScenery(
  *  Turns what the player knows about a tile into scenery: trees, cities, improvements, resources, roads and borders.
  *  What has no low-poly version yet is drawn with its sprite from the current tileset.
  */
-internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField) {
+internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField, private val ways: Ways) {
     private val sample = TerrainField.Sample()
     private val site = Site(grid, field)
     private val country = Countryside(grid, field)
@@ -92,6 +92,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         fun add(value: Any?) { hash = hash * 31 + value.hashCode() }
         for (feature in view.terrainFeatures) add(feature)
         add(view.naturalWonder)
+        if (TerrainField.FALLOUT in view.terrainFeatures) add(field.isGroundZero(grid.indexOf(view)))
         add(settings.tileSet)
         if (settings.showPixelImprovements) {
             add(view.getShownImprovement())
@@ -311,9 +312,18 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         // A little beyond the edge too, as trees stand there
         if (isRoad(view)) site.ways = works.roads + (0 until 6).filter { ways.isRoad(tile, it) || ways.isRail(tile, it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[it] * 0.56f, HexGrid3D.NEIGHBOR_Z[it] * 0.56f) }
+        val isBurnt = TerrainField.FALLOUT in view.terrainFeatures
+        if (isBurnt) ashes(field.isGroundZero(grid.indexOf(view)))
         // Nothing grows wild between crops
         if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
-        if (resource != null && !Works.drawsResource(improvement, resource) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
+        if (isBurnt) {
+            props.charring = 0.85f
+            details.charring = 0.85f
+        }
+        // No herd is left there
+        if (resource != null && !Works.drawsResource(improvement, resource) && !(isBurnt && Species.of(resource) != null) && !addResource(resource)) addSprite(strings.orFallback { getTile(resource) }, 0.8f)
+        props.charring = 0f
+        details.charring = 0f
         val firstMover = movers.size
         val project = if (showImprovements) projectOn(view) else null
         if (project != null && (improvement == null || project.first == Constants.repair)) addProject(works, project.first, project.second, improvement, view, resource)
@@ -349,6 +359,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val chance = Noise3D.hash(tile, 3, 790)
         val features = view.terrainFeatures
         val kind = when {
+            TerrainField.FALLOUT in features -> if (field.isGroundZero(grid.indexOf(view))) Stirring.Kind.GroundZero else Stirring.Kind.Fallout
             resource == "Fish" -> Stirring.Kind.Fish
             resource == "Whales" -> Stirring.Kind.Whale
             !view.isLand -> if (chance < 0.14f && !field.isOpenSea(tile) && Constants.ice !in features) Stirring.Kind.Gulls else null
@@ -361,6 +372,21 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             else -> null
         }
         if (kind != null) stirrings.add(Stirring(tile, kind))
+        if (improvement == null && resource == null && view.roadStatus == RoadStatus.None) coldLife(view)?.let { herds.add(Herd(tile, it)) }
+    }
+
+    /** Who lives in the snow, here and there */
+    private fun coldLife(view: TileView): Species? {
+        val chance = Noise3D.hash(tile, 5, 791)
+        val features = view.terrainFeatures
+        return when {
+            TerrainField.FALLOUT in features -> null
+            Constants.ice in features -> if (chance < 0.22f) Species.Seals else null
+            Constants.forest in features || Constants.hill in features -> null
+            view.baseTerrain == Constants.tundra -> if (chance < 0.13f) Species.Reindeer else if (chance > 0.95f) Species.ArcticFox else null
+            view.baseTerrain == Constants.snow -> if (chance < 0.10f) Species.ArcticFox else if (chance > 0.95f) Species.Reindeer else null
+            else -> null
+        }
     }
 
     private fun addSprite(location: String, scale: Float) =
@@ -509,6 +535,21 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             }
         }
         scatter(8, 0.62f) { localX, localZ -> at(localX * 0.62f, localZ * 0.58f) { x, y, z -> details.rock(x, y, z, site.between(0.04f, 0.08f), 0.03f, Paint(0.62f, 0.55f, 0.46f), random) } }
+    }
+
+    /** What a nuclear strike leaves on the ground: soot, drifts of pale ash, and here and there something that should not be touched */
+    private fun ashes(isGroundZero: Boolean) {
+        scatter(9, 0f) { localX, localZ -> stain(localX, localZ, site.between(0.16f, 0.34f), 0.07f, 0.06f, 0.055f, 0.62f) }
+        scatter(8, 0.15f) { localX, localZ -> stain(localX, localZ, site.between(0.10f, 0.24f), 0.50f, 0.49f, 0.46f, 0.42f) }
+        scatter(5, 0.2f) { localX, localZ -> stain(localX, localZ, site.between(0.06f, 0.11f), 0.66f, 0.66f, 0.20f, 0.45f) }
+        if (!isGroundZero) return
+        stain(0f, 0f, 0.44f, 0.03f, 0.03f, 0.03f, 1f)
+        stain(0f, 0.02f, 0.13f, 0.62f, 0.66f, 0.22f, 0.55f)
+        for (i in 0 until 26) {
+            val angle = i * 0.2417f + site.between(-0.08f, 0.08f)
+            val away = site.between(0.52f, 0.70f)
+            at(cos(angle) * away, sin(angle) * away) { x, y, z -> props.rock(x, y - 0.02f, z, site.between(0.06f, 0.14f), site.between(0.05f, 0.12f), Paint(0.34f, 0.32f, 0.29f).shade(site.between(0.7f, 1.3f)), random) }
+        }
     }
 
     /** An irregular patch on the ground, soft at its edges */
@@ -696,9 +737,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //region On the ground
 
     private fun isRoad(view: TileView?) = view != null && view.roadStatus != RoadStatus.None
-
-    /** What the player knows about roads. Uses the views of the tiles in hand, so only while [anyView] is one of them. */
-    private val ways = Ways(grid, field, { viewOf(it)?.roadIsPillaged == true }) { index -> kindOf(viewOf(index)) }
 
     /** The middle of each road and track on a tile */
     private fun lanesThrough(index: Int): List<List<FloatArray>> = ways.strands(index).map { strand -> List(strand.size) { floatArrayOf(strand.x(it), strand.z(it)) } }

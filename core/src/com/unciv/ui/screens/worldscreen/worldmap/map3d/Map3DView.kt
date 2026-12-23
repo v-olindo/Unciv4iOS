@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.GL20
@@ -505,7 +506,7 @@ internal class Map3DView(
         val fight = fight ?: return
         fight.interceptor = interceptor?.let(::interceptorFigure)
         // Taken prisoner or got away
-        if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0) return endFight()
+        if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null) return endFight()
         begin(fight, outcome)
     }
 
@@ -755,6 +756,14 @@ internal class Map3DView(
             }
             announce(outcome.interceptDamage, fight.attacker, fight.attackFrom)
         }
+        if (fight.hasInterceptorBeenHit && !fight.isInterceptorHit) {
+            fight.isInterceptorHit = true
+            fight.interceptor?.let {
+                hits.add(Hit(Weapon.Bullet, it.x, it.y, it.z, isCity = false, isAtSea = true))
+                announce(outcome.sweep?.damage ?: 0, it, it.tile)
+            }
+        }
+        if (fight.isInterceptorHit && !isEconomy) fight.interceptor?.let { trailSmoke(it, delta) }
         if (fight.isIntercepted && !isEconomy) fight.attacker?.let { trailSmoke(it, delta) }
         if (fight.hasFired && !fight.isFired) {
             fight.isFired = true
@@ -807,7 +816,7 @@ internal class Map3DView(
         val scale = labelScale * flagLayer.ratio
         damageNumbers.add(
             damage, isOwn, figure.x, figure.y + flagHeight(figure) * unitScale * figure.size, figure.z,
-            lift = UNIT_FLAG_SIZE * scale + 14f, aside = leanInFight(figure) * scale
+            lift = if (figure.isAircraft) 16f else UNIT_FLAG_SIZE * scale + 14f, aside = leanInFight(figure) * scale
         )
     }
 
@@ -909,6 +918,8 @@ internal class Map3DView(
     }
 
     private fun drawFrame(batch: Batch) {
+        // By now the first complete picture has been shown, and the driver has survived it
+        if (isBuilt && !scene.isOpening) guard.running()
         // Frames may be far apart when rendering on demand; animations should not jump
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         val isInCloseUp = advanceCloseUp(delta)
@@ -1224,7 +1235,7 @@ internal class Map3DView(
     }
 
     /** Until the next update, which begins with [clearRanges] */
-    fun addRange(tileView: TileView, isStrike: Boolean) = scene.ranges.add(if (isStrike) RangeRings.Kind.Strike else RangeRings.Kind.Rebase, grid.indexOf(tileView))
+    fun addRange(tileView: TileView, kind: RangeRings.Kind) = scene.ranges.add(kind, grid.indexOf(tileView))
     fun clearRanges() = scene.ranges.clear()
 
     private fun updateTileColors() {
@@ -1262,9 +1273,9 @@ internal class Map3DView(
         }
         fight.place()
         // Away from the city it can be seen better, and has nothing to be measured against
-        fight.attacker?.takeIf { it.isAircraft && it.isInCity }?.let { it.size = mix(PATROL_SIZE, 1.3f * effectScale.pow(0.5f), fight.approach) }
+        fight.attacker?.takeIf { it.isAircraft && it.isInCity }?.let { it.size = mix(PATROL_SIZE, 1.45f * effectScale.pow(0.5f), fight.approach) }
         // Small as it is, it is what matters now
-        fight.interceptor?.takeIf { it.isAircraft }?.let { it.size = mix(it.size, 1.12f * effectScale.pow(0.5f), fight.pursuit) }
+        fight.interceptor?.takeIf { it.isAircraft }?.let { it.size = mix(it.size, 1.5f * effectScale.pow(0.5f), fight.pursuit) }
         for (fighter in fight.fighters) {
             if (fighter === fight.interceptor) {
                 // Comes down on the enemy from above
@@ -1274,6 +1285,7 @@ internal class Map3DView(
             val tile = grid.tileAt(fighter.x, fighter.z)
             // Aircraft do not follow every hill
             fighter.y = if (fighter.isAircraft) mix(fighter.y, max(0f, groundAt(fight.target, grid.x[fight.target], grid.z[fight.target])) + STRIKE_HEIGHT, fight.approach) else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
+            if (fighter.isAircraft) fighter.y += 0.45f * fight.sweepHeight
             fighter.formation = fighter.looseFormation
         }
     }
@@ -1555,7 +1567,7 @@ internal class Map3DView(
         }
         scene.forEachCityInView { life, offsetX ->
             if (!life.isEmpty && scene.isInView(life.tile))
-                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness)
+                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness, effectScale)
         }
     }
 
@@ -1952,7 +1964,7 @@ internal class Map3DView(
     private fun addVolley(shooter: Figure?, from: Int, toX: Float, toY: Float, toZ: Float, weapon: Weapon, isGunpowder: Boolean, progress: (Float) -> Float) {
         val fromX = shooter?.let { grid.wrapNear(it.x, toX) } ?: grid.wrapNear(grid.x[from], toX)
         val fromZ = shooter?.z ?: grid.z[from]
-        val fromY = (shooter?.y ?: scene.groundHeight(from, sample)) + 0.55f
+        val fromY = if (shooter != null) shooter.y + 0.62f * unitScale else scene.groundHeight(from, sample) + 0.55f
         val slots = shooter?.formation?.ifEmpty { null } ?: VOLLEY
         val far = Vector2.len(toX - fromX, toZ - fromZ).coerceAtLeast(0.1f)
         val aheadX = (toX - fromX) / far
@@ -1976,11 +1988,15 @@ internal class Map3DView(
                 )
             }
             if (t <= 0f || t >= 1f && !isShell) continue
-            val startX = fromX + slot.x * unitScale
-            val startZ = fromZ + slot.z * unitScale
-            val endX = toX + slot.x * 0.5f + if (shots > 1) (shot % 3 - 1) * (if (isSalvo) 0.34f else 0.16f) else 0f
-            val endZ = toZ + slot.z * 0.5f
-            if (isShell) addShell(startX, startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.75f else 1f, rise = if (isLobbed) SHELL_RISE else 0.12f)
+            // The guns of a ship stand fore and aft and fire one after the other, so her shells fly side by side
+            val along = if (isSalvo) (1 - shot) * 0.31f * (shooter?.model?.outline(tmp2)?.x ?: 1f) * unitScale * (shooter?.size ?: 1f) else 0f
+            val startX = fromX + slot.x * unitScale + MathUtils.sinDeg(shooter?.facing ?: 0f) * along
+            val startZ = fromZ + slot.z * unitScale + MathUtils.cosDeg(shooter?.facing ?: 0f) * along
+            val across = (startX - fromX) * -aheadZ + (startZ - fromZ) * aheadX
+            val aside = if (!isSalvo || shot == 1) 0f else if (abs(across) < 0.05f) (1 - shot) * 0.42f else if (across > 0f) 0.42f else -0.42f
+            val endX = toX + slot.x * 0.5f - aheadZ * aside + if (shots > 1 && !isSalvo) (shot % 3 - 1) * 0.16f else 0f
+            val endZ = toZ + slot.z * 0.5f + aheadX * aside
+            if (isShell) addShell(startX, startY, startZ, endX, toY + 0.4f, endZ, far, t, if (isSalvo) 0.68f else 1f, rise = if (isLobbed) SHELL_RISE else if (isSalvo) 0.20f else 0.12f)
             else scene.arrows.addShot(
                 startX, startY, startZ, endX, toY + 0.4f, endZ,
                 t, if (isGunpowder) 0.05f else 0.35f, if (isGunpowder) TRACER else ARROW_SHAFT, effectScale
@@ -2021,6 +2037,22 @@ internal class Map3DView(
         band(scene.shell, max(0f, tail), min(1f, t + length / 2), 0.17f * size, 0.17f * size, tone.set(Color.WHITE), tone2.set(Color.WHITE), 1.7f, isWhole = true)
     }
 
+    private fun addTracers(from: Figure, to: Figure, seconds: Float) {
+        for (i in 0 until INTERCEPTOR_SHOTS) {
+            val t = (seconds - i * 0.065f) / 0.16f
+            if (t <= 0f || t >= 1f) continue
+            val height = 0.30f * unitScale
+            val fromX = grid.wrapNear(from.x, to.x)
+            fun band(t0: Float, t1: Float, width: Float, color: Color, hidden: Color) = scene.sprites.addBand(
+                scene.softSpot, camera.gdxCamera.up,
+                mix(fromX, to.x, t0), mix(from.y, to.y, t0) + height, mix(from.z, to.z, t0), mix(fromX, to.x, t1), mix(from.y, to.y, t1) + height, mix(from.z, to.z, t1),
+                width * 0.4f, width, hidden, color, 1.8f
+            )
+            band(max(0f, t - 0.35f), t, 0.11f * effectScale, tone.set(1f, 0.70f, 0.22f, 0.9f), tone2.set(1f, 0.5f, 0.1f, 0f))
+            band(max(0f, t - 0.20f), t, 0.045f * effectScale, tone.set(1f, 1f, 0.85f, 1f), tone2.set(1f, 0.9f, 0.6f, 0.2f))
+        }
+    }
+
     private fun addShotAndDust(fight: Fight3D) {
         val outcome = fight.outcome ?: return
         val toX = grid.wrapNear(fight.defender?.x ?: grid.x[fight.target], camera.targetX)
@@ -2031,20 +2063,11 @@ internal class Map3DView(
         val attacker = fight.attacker
         if (attacker != null && fight.isAnswering && fight.answerProgress(0f) in 0f..3f)
             addVolley(fight.defender, fight.target, grid.wrapNear(attacker.x, toX), attacker.y, attacker.z, outcome.answer, true, fight::answerProgress)
-        // Tracers of whoever strikes at an aircraft on its way
+        // Tracers of whoever strikes at an aircraft on its way, and back
         val interceptor = fight.interceptor
-        if (interceptor != null && attacker != null && fight.isInterceptorFiring) for (i in 0 until INTERCEPTOR_SHOTS) {
-            val t = (fight.burstTime - i * 0.065f) / 0.16f
-            if (t <= 0f || t >= 1f) continue
-            val height = 0.30f * unitScale
-            val fromX = grid.wrapNear(interceptor.x, attacker.x)
-            fun band(t0: Float, t1: Float, width: Float, color: Color, hidden: Color) = scene.sprites.addBand(
-                scene.softSpot, camera.gdxCamera.up,
-                mix(fromX, attacker.x, t0), mix(interceptor.y, attacker.y, t0) + height, mix(interceptor.z, attacker.z, t0), mix(fromX, attacker.x, t1), mix(interceptor.y, attacker.y, t1) + height, mix(interceptor.z, attacker.z, t1),
-                width * 0.4f, width, hidden, color, 1.8f
-            )
-            band(max(0f, t - 0.35f), t, 0.11f * effectScale, tone.set(1f, 0.70f, 0.22f, 0.9f), tone2.set(1f, 0.5f, 0.1f, 0f))
-            band(max(0f, t - 0.20f), t, 0.045f * effectScale, tone.set(1f, 1f, 0.85f, 1f), tone2.set(1f, 0.9f, 0.6f, 0.2f))
+        if (interceptor != null && attacker != null) {
+            if (fight.isInterceptorFiring) addTracers(interceptor, attacker, fight.burstTime)
+            if (fight.isAttackerFiring) addTracers(attacker, interceptor, fight.counterTime)
         }
         // Dust where the blow lands
         val since = fight.time - fight.impact
@@ -2243,16 +2266,25 @@ internal class Map3DView(
             if (figure.unit.id == chosen) fixed = flag
             flagsInView.add(flag)
         }
-        // Whoever stands right before a city would have its flag half behind the name
+        // Nor half behind the name of a city: out of there by the shortest way
         val scale = labelScale * flagLayer.ratio
         for (flag in flagsInView) for (name in names) {
-            val radius = flag.width / 2
-            val middleX = flag.x + radius
-            val top = (flag.y + flag.height) * scale
-            if (middleX * scale !in name.x..name.x + name.width || top <= name.y) continue
-            // Those from behind the city look out above the name
-            val behind = (flag.y * scale - name.y) / (flag.height * scale)
-            flag.y -= min((top - name.y) / scale, flag.height) * smoothStep(0.45f, 0f, behind)
+            val left = flag.x * scale
+            val bottom = flag.y * scale
+            val size = flag.width * scale
+            if (left + size <= name.x || left >= name.x + name.width || bottom + size <= name.y || bottom >= name.y + name.height) continue
+            val down = bottom + size - name.y
+            // Its strength is on a tab in the middle of its upper edge
+            val hasTab = abs(left + size / 2 - name.x - name.width / 2) < name.height * 1.6f
+            val up = name.y + name.height * (if (hasTab) 1.6f else 1f) - bottom
+            val toLeft = left + size - name.x
+            val toRight = name.x + name.width - left
+            when (minOf(minOf(down, up), minOf(toLeft, toRight))) {
+                down -> flag.y -= down / scale
+                up -> flag.y += up / scale
+                toLeft -> flag.x -= toLeft / scale
+                else -> flag.x += toRight / scale
+            }
         }
         val count = flagsInView.size
         if (count < 2) return
@@ -2515,9 +2547,63 @@ internal class Map3DView(
         private const val ECONOMY_DETAIL_ZOOM = 1.8f
         private const val ECONOMY_RENDER_SCALE = 0.75f
 
+        private const val GUARD_FILE = "Map3DStart.txt"
+        /** On a computer games are ended all the time while they are being worked on, so there only on demand: `-Dunciv.guard3D=true` */
+        private val hasGuard by lazy {
+            Gdx.app.type == Application.ApplicationType.iOS || Gdx.app.type == Application.ApplicationType.Android || System.getProperty("unciv.guard3D").toBoolean()
+        }
+        internal val guard = StartGuard(
+            read = {
+                try {
+                    UncivGame.Current.files.getLocalFile(GUARD_FILE).takeIf { hasGuard && it.exists() }?.readString() ?: ""
+                } catch (ex: Throwable) {
+                    Log.error("Cannot read how the 3D map ended", ex)
+                    ""
+                }
+            },
+            write = { note ->
+                if (hasGuard) try {
+                    UncivGame.Current.files.getLocalFile(GUARD_FILE).writeString(note, false)
+                } catch (ex: Throwable) { // A full disk must not end the game
+                    Log.error("Cannot note how the 3D map is doing", ex)
+                }
+            }
+        )
+
+        /** Whether it is wanted, but the flat map is shown because something went wrong */
+        val isGivenUp get() = hasFailed || guard.isBlocked
+
+        /** The player wants to see whether it works now */
+        fun tryAgain() {
+            hasFailed = false
+            guard.tryAgain()
+        }
+
+        /** How the session before ended decides whether to begin at all. @return whether to go on */
+        private fun mayStart(): Boolean {
+            if (guard.isSuspended) return true
+            val settings = UncivGame.Current.settings
+            when (guard.judge(isEconomy = settings.map3dQuality == GameSettings.Map3DQuality.Economy)) {
+                StartGuard.Advice.None -> {}
+                StartGuard.Advice.Economy -> {
+                    Log.debug("The game ended twice in 3D, going on in Economy quality")
+                    settings.map3dQuality = GameSettings.Map3DQuality.Economy
+                    settings.save()
+                    untold = "{The game closed by itself twice. The 3D map is now simpler, so that it needs less memory.}\n{This can be changed in Options, under Display.}"
+                }
+                StartGuard.Advice.Flat -> {
+                    Log.debug("The game ended in 3D, going on with the flat map")
+                    lastFailure = "The game ended without a trace"
+                    untold = "{The game closed by itself in 3D. The flat map is shown instead.}\n{You can try 3D again in Options, under Display.}"
+                }
+            }
+            return !guard.isBlocked
+        }
+
         /** Frees what the 3D map keeps between world screens, for when it is switched off */
         fun releaseScene() {
             hasFailed = false
+            if (guard.isBlocked) guard.tryAgain() else guard.stopped()
             Map3DScene.release()
         }
 
@@ -2528,7 +2614,8 @@ internal class Map3DView(
         private var hasFailed = false
 
         /** `null` if this device cannot show it, in which case the 2D map carries on */
-        fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = if (hasFailed) null else try {
+        fun createOrNull(mapHolder: WorldMapHolder, tileGroupMap: TileGroupMap<WorldTileGroup>): Map3DView? = if (hasFailed || !mayStart()) null else try {
+            guard.starting()
             Map3DView(mapHolder, tileGroupMap)
         } catch (ex: Throwable) {
             rememberFailure("Cannot start the 3D map, falling back to 2D", ex)
@@ -2538,21 +2625,20 @@ internal class Map3DView(
         private fun rememberFailure(message: String, ex: Throwable) {
             Log.error(message, ex)
             hasFailed = true
-            isFailureUntold = true
             lastFailure = ex.toString()
+            val reason = lastFailure?.takeIf { it.startsWith(UnsupportedOperationException::class.java.name) }?.substringAfter(": ")
+            untold = "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
+            guard.stopped()
             Map3DScene.release()
         }
 
-        private var isFailureUntold = false
+        private var untold: String? = null
         /** What went wrong the last time, for the benchmark's report */
         internal var lastFailure: String? = null
             private set
         /** What the player has to be told, once for each time that it stopped working, else `null` */
         fun takeUntoldFailure(): String? {
-            if (!isFailureUntold) return null
-            isFailureUntold = false
-            val reason = lastFailure?.takeIf { it.startsWith(UnsupportedOperationException::class.java.name) }?.substringAfter(": ")
-            return "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
+            return untold.also { untold = null }
         }
 
         /** See the scale in [TileGroupMap]'s init */
@@ -2659,7 +2745,7 @@ internal class Map3DView(
         /** Of the tiles that join a city in one turn */
         private const val MOST_CLAIMS = 6
         /** Between the guns of a ship */
-        private const val SALVO_SECONDS = 0.07f
+        private const val SALVO_SECONDS = 0.13f
         /** Of a machine gun */
         private const val BURST_SHOTS = 8
         private const val BURST_SECONDS = 0.075f

@@ -300,7 +300,6 @@ def egyptian_temple(m):
 
 
 @model("NorthEurope/centre", "EastEurope/centre")
-@model("America/centre@0")
 def great_hall(m):
     """Long hall of a chieftain with carved gables, on a mound inside a yard"""
     m.box(0.36, 0.016, 0.26, Paint("rubble", (0.76, 0.74, 0.68)), foot=FOOT, top=Paint("dirt", (1.0, 0.98, 0.92)))
@@ -682,7 +681,6 @@ def meeting_house(m):
         m.box(0.30, 0.002, 0.002, white, 0, 0.012, 0.150)
 
 
-@model("America/centre@4")
 def capitol(m, stone=Paint("marble", (1.04, 1.03, 1.0))):
     m.box(0.44, 0.010, 0.34, PAVING, foot=FOOT, top=Paint("garden", (1.05, 1.08, 1.0)))
     m.steps(0.40, 0.150, 2, 0.008, 0.008, stone.shade(0.95), 0, -0.050, 0.010)

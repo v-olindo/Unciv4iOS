@@ -478,6 +478,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         appIsForeground = true
         if (!isInitialized) return // The stuff from Create() is still happening, so the main screen will load eventually
         applyPowerMode()
+        Map3DView.guard.toForeground()
         musicController.resumeFromShutdown()
         worldScreen?.resumeMultiplayerUploadState()
         onlineMultiplayerOrNull?.resume()
@@ -490,6 +491,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
 
     override fun pause() {
         appIsForeground = false
+        Map3DView.guard.toBackground() // From here on the system may end the game at any time, and that means nothing
         // Needs to go ASAP - on Android, there's a tiny race condition: The OS will stop our playback forcibly, it likely
         // already has, but if we do _our_ pause before the MusicController timer notices, it will at least remember the current track.
         if (::musicController.isInitialized) musicController.pause(onShutdown = true)
@@ -516,6 +518,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         onlineMultiplayerOrNull?.pause()
 
         settings.save()
+        Map3DView.guard.stopped()
 
         val autoSaveJob = files.autosaves.autoSaveJob
         if (autoSaveJob != null && autoSaveJob.isActive) {
