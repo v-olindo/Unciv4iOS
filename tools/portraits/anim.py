@@ -43,6 +43,16 @@ def smooth(a, b, x):
     return t * t * (3 - 2 * t)
 
 
+def meet_the_eye(view):
+    """Turns the sitter's eyes to the viewer: a leader looks at the one they are talking to. Looks aside belong to the animation"""
+    import bpy
+    from bust import Bust
+    Bust.last.gaze = gaze = (view["turn"] * .94, 2.5)
+    for o in bpy.data.objects:
+        if o.name.startswith("eyeball"):
+            o.rotation_euler = (np.radians(-gaze[1]), 0, np.radians(gaze[0]))
+
+
 class Rig:
     """Holds a built sitter as it was, and puts it into a pose"""
 
@@ -108,7 +118,7 @@ class Rig:
     def gaze(self, how):
         mine = self.b.gaze
         if how == "viewer":
-            return (self.view["turn"] * .82 + mine[0] * .18, 2.)
+            return mine
         return (mine[0] + how[0], mine[1] + how[1])
 
     def pose(self, units=None, gaze=None, open=1.):
@@ -260,6 +270,7 @@ def render(name, out, draft=False, stills=False):
     size, samples = (600, 14) if draft else (900, 32)
     st.reset()
     make()
+    meet_the_eye(view)
     rig = Rig()
     rig.shoot(view, size)
     file = os.path.abspath(os.path.join(out, name))

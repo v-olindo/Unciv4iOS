@@ -71,6 +71,7 @@ class Bust:
         for unit_, weight in MOODS.get(mood, {}).items():
             said[unit_] = said.get(unit_, 0) + weight
         self.head = h = Head(expression=said, **person)
+        self.sex = person.get("sex", "male")
         self.said = said
         self.wrinkles, self.lash = wrinkles, max(lashes, kohl)
         keep = h.body & (h.v[:, 1] > -5.2)
@@ -169,12 +170,12 @@ class Bust:
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
         ex, ey = h.eyes[0][0], h.eyes[0][1]
         cheek = gauss(np.hypot((x - ex - .10) / 1.1, y - ey + .42), .26) * smooth(0, .4, z)
-        towards(red, flush * (.85 * cheek + .16 * m["nose"] * gauss(y - h.nose[1], .16) + .50 * m["ears"] + .22 * m["chin"]))
+        towards(red, flush * (1.0 * cheek + .13 * m["nose"] * gauss(y - h.nose[1], .16) + .62 * m["ears"] + .22 * m["chin"]))
         towards(np.array([.80, .28, .24]), rouge * cheek)
         # Three zones of a face: golden brow, red middle, cooler jaw
-        towards(base * np.array([1.04, 1.02, .90]), .6 * smooth(ey + .3, ey + .6, y) * (y < 1.6))
+        towards(np.minimum(1, base * np.array([1.08, 1.06, .94])), .6 * smooth(ey + .3, ey + .6, y) * (y < 1.6))   # The brow is the palest part
         jaw = (1 - smooth(h.mouth[1] - .15, h.nose[1] - .1, y)) * smooth(h.chin[1] - .35, h.chin[1] + .05, y)
-        towards(base * np.array([.80, .90, .95]), .50 * jaw)
+        towards(base * np.array([.78, .88, .94]), (.56 if self.sex == "male" else .22) * jaw)   # A shaven beard still shows
         upper_lip = gauss(np.hypot(x / 1.6, y - (h.nose[1] + h.mouth[1]) / 2 + .02), .13) * smooth(0, .4, z)
         towards(base * np.array([.84, .90, .92]), .40 * upper_lip * (1 - m["lips"]))
         # Light catches the forehead, the ridge of the nose and the cheekbones
@@ -188,7 +189,6 @@ class Bust:
         sockets = gauss(np.hypot((x - ex) / 1.35, y - ey - .02), .19) * smooth(.3, .6, z)
         towards(base * np.array([.80, .68, .60]), .28 * sockets)   # The light does the rest
         # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
-        # The planes a painter would darken: under the cheekbone, the temple, beside the nose, under the lip and chin
         pale = 1 + .5 * smooth(.62, .82, base.mean())   # Fair skin hides form in strong light, so it needs more drawing
         for cx, cy, wx, wy, k in ((ex + .20, h.mouth[1] + .10, .16, .22, .42), (ex + .36, ey + .20, .12, .22, .30), (.19, h.nose[1] + .10, .06, .22, .32),
                                   (0, h.mouth[1] - .15, .16, .04, .36), (ex - .13, ey + .05, .06, .14, .15)):
@@ -198,6 +198,10 @@ class Bust:
             towards(grey, stubble * self.beard_area(p, moustache=1, chin=1, jaw=1) * (1 - m["lips"]))
         edge = smooth(.25, .75, m["lips"])
         towards(lip, .62 * edge)
+        # Lips are not one colour: dark where they meet and at the corners, the upper one in its own shade, a lighter swell on the lower
+        towards(lip * .72, .32 * edge * gauss(y - self._mouth_line(), .012) + .24 * edge * smooth(.5, 1., x / h.mouth_half))
+        towards(lip * .90, .40 * edge * smooth(0, .03, y - self._mouth_line()))
+        towards(np.minimum(1, lip * 1.10 + .02), .28 * edge * gauss(x, .10) * gauss(y - self._mouth_line() + .055, .028))
         gap = gauss(y - self._mouth_line(), .010) * (x < h.mouth_half) * smooth(h.mouth[2] - .16, h.mouth[2] - .05, z)
         towards(lip * .35, .3 * gap)
         lash = np.concatenate(h.lashes)

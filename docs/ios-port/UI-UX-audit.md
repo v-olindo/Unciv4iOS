@@ -23,6 +23,7 @@ Items are ordered by impact within each tier. Tier 1 makes the game feel unfinis
    - The game intro is a wall of lore text with no leader image.
    - Players complain about the same thing in Civ ("the whole game stops til I click okay"). [civ]
    - *Fix:* routine events become non-blocking toasts or notification entries. Keep modals for real decisions only (war declarations, trade offers, wonders, era changes), and batch them.
+   - *Later (leader faces):* the destruction of a major civilization is a popup again, with the leader's last words and defeated face; it had become a toast, and the defeated leader was never seen. City-states still go with a toast. `RoutineAlerts.isRoutine`.
 
 2. **The tutorial banner blocks the top-centre of the map and never goes away. [seen]**
    - "Move a unit!" stayed up after the warrior was moved, and was still there after several turns.

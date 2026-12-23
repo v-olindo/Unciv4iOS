@@ -16,14 +16,14 @@ def napoleon():
              shape={"nose-hump": .18, "nose-scale-depth": .15, "neck-double": .5, "chin-prominent": .4, "chin-cleft": .35, "neck-scale-vert": -.4, "eye-bag": .45, "eye-push1": -.15, "head-age": .2,
                     "head-fat": .42, "head-round": .40, "cheek-volume": .40, "chin-width": .4, "chin-jaw-drop": .25, "nose-scale-vert": .5, "nose-point": -.12, "nose-greek": .45, "eye-scale": .5, "nose-scale-horiz": .15, "mouth-lowerlip-volume": .3, "nose-width1": .2, "mouth-cupidsbow": .4},
              expression={"mouth-compression": .35, "eyebrows-left-down": .30, "eyebrows-right-down": .30, "eye-left-opened-up": .1, "eye-right-opened-up": .1}, gaze=(-20, 1))
-    b.brows("#3a2b20", points=((.09, .100), (.21, .116), (.37, .116), (.52, .074)), width=.036, count=340, radius=.0023)
+    b.brows("#4a3626", points=((.09, .100), (.21, .116), (.37, .116), (.52, .074)), width=.032, count=290, radius=.0022)
     brown = st.hair_material("#3b291c", rough=.34)
     w.short_hair(b, brown, [(0, .84), (25, .80), (42, .60), (54, .48), (62, .28), (70, .04), (78, -.18), (84, -.2), (100, -.1), (140, -.42), (180, -.5)], length=.24, count=17000, forward=.5, lift=.035, clump=.5, frizz=.01)
-    b.grow("fringe", lambda p: gauss(p[:, 0] - .04, .11) * smooth(.60, .68, p[:, 1]) * (p[:, 1] < .92) * (p[:, 2] > -.5), 2600, .30,
+    b.grow("fringe", lambda p: gauss(p[:, 0] - .04, .11) * smooth(.66, .76, p[:, 1]) * (p[:, 1] < .98) * (p[:, 2] > -.5), 1500, .26,
            lambda p, t, r: np.stack([-.35 + 0 * p[:, 0], -1 + .2 * t + 0 * p[:, 0], .10 + 0 * p[:, 0]], 1), brown, lift=.035, rise=.3, hug=.8, clump=.6, clumps=60, frizz=.012, radius=.0028)
     # The hat, worn sideways
     felt = st.cloth("felt", "#17161a", rough=.85, sheen=.7, weave=200, strength=.1)
-    crown = w.cap(b, felt, y=.78, tilt=.10, height=.52, lift=.07, power=.5, name="crown")
+    crown = w.cap(b, felt, y=.83, tilt=.10, height=.51, lift=.07, power=.5, name="crown")   # Set back: the forehead and its lock of hair are the man
     x = np.linspace(-1, 1, 90)
     for side, back in ((1, 0), (-1, 1)):
         rows = []
@@ -31,13 +31,13 @@ def napoleon():
             wide = 1.58 * x * (1 - .10 * q)
             z0 = b.head.centre[2] + side * (.98 * np.sqrt(np.clip(1 - np.abs(x) ** 2.6, 0, 1)) + .02)
             top = (.98 if side > 0 else 1.12) * (1 - .62 * np.abs(x) ** 2.2)
-            y = .74 - .20 * np.abs(x) ** 1.6 + top * q
+            y = .79 - .20 * np.abs(x) ** 1.6 + top * q
             z = z0 + side * (.10 * np.sin(np.pi * q * .5) - .30 * q ** 2 * (1 - np.abs(x)))
             rows.append(np.stack([wide, y, z], 1))
         rows = np.array(rows)
         st.grid("brim", rows, felt, thickness=.04, levels=1)
         st.tube("brimedge", rows[-1], .030, st.cloth("galloon", "#26252b", rough=.4, sheen=.6), n=120, sides=8)
-    c = np.array([.42, 1.16, b.head.centre[2] + .92])
+    c = np.array([.42, 1.21, b.head.centre[2] + .92])
     for r, col in ((.17, "#b01c22"), (.115, "#efeae0"), (.065, "#22459a")):
         st.balls("cockade", [c + (0, 0, .02 * (.17 - r) * 10)], r, st.cloth("cock" + col, col, rough=.6), squash=(1, 1, .28), subdivisions=3)
     gold = w.gold()

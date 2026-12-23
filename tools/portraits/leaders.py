@@ -12,7 +12,7 @@ SITTERS = {}
 def sitter(name, **view):
     """`view`: height of the picture in dm, its centre, turn of the camera; `face`: height of the middle and size of the round crop in dm"""
     def add(f):
-        SITTERS[name] = (f, dict(dict(height=4.3, centre=(0, -.55, -.4), turn=-28.), **view))
+        SITTERS[name] = (f, dict(dict(height=4.3, centre=(0, -.55, -.4), turn=-15.), **view))   # Turned a little, so that the face is almost whole and can meet the eye
         return f
     return add
 
@@ -104,11 +104,11 @@ def sejong():
 
 @sitter("George Washington", centre=(0, -.70, -.4), height=4.6)
 def washington():
-    b = Bust(sex="male", age=60, weight=.64, muscle=.55, skin="#e6b698", lips="#bb7d70", flush=.60, under=(.06, "#141216"), eyes="#5c6a74", wrinkles=.50, weather=.85, stubble=.10, stubble_colour="#8f949c", lashes=.18,
+    b = Bust(sex="male", age=60, weight=.64, muscle=.55, skin="#e9bfa5", lips="#b97a6e", flush=.90, rouge=.20, under=(.06, "#141216"), eyes="#5c6a74", wrinkles=.50, weather=.85, stubble=.10, stubble_colour="#8f949c", lashes=.18,
              fit="George Washington", lids=(.33, .92),
              shape={"nose-greek": .35, "eye-push1": -.35, "eyebrows-trans-forward": .3, "nose-scale-depth": .3, "nose-hump": .12, "chin-prominent": .25, "neck-double": .3, "eye-bag": .5,
                     "mouth-philtrum-volume": .5, "nose-volume": .45, "nose-scale-vert": .55, "nose-point": -.2, "nose-width1": .5, "nose-width2": .5, "nose-point-width": .6, "nose-flaring": -.4,
-                    "head-square": .45, "head-fat": .40, "chin-width": .45, "chin-bones": .4, "cheek-volume": .25, "mouth-scale-horiz": .35, "chin-jaw-drop": .3, "eyebrows-trans": .55, "neck-scale-horiz": -.6},
+                    "head-square": .56, "head-fat": .42, "chin-width": .58, "chin-bones": .5, "cheek-volume": .25, "mouth-scale-horiz": .5, "mouth-upperlip-volume": -.2, "chin-jaw-drop": .3, "eyebrows-trans": .55, "neck-scale-horiz": -.6},
              scalp=([(0, .78), (30, .76), (50, .62), (62, .40), (72, .12), (84, -.1), (100, -.1), (140, -.4), (180, -.5)], "#cfc8bd"),
              expression={"mouth-compression": .4, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
     b.brows("#8d8478", points=((.10, .165), (.22, .185), (.37, .170), (.50, .10)), width=.030, count=170, second="#ddd8cf", share=.45, radius=.0019)
@@ -122,7 +122,7 @@ def washington():
     side = np.sign(side)
     start_turn, start_down = side * (60 + 10 * u + 12 * q), 52 + 48 * u
     ta, td = swept(start_turn, start_down, side * (146 + 18 * q), 74 + 46 * u + 6 * q, k=30)
-    bulge = lambda t, d: .04 + .30 * np.sin(np.clip((np.abs(t) - 62) / 78, 0, 1) * np.pi) ** 1.3 * np.exp(-((d - 104) / 24) ** 2)
+    bulge = lambda t, d: .05 + .38 * np.sin(np.clip((np.abs(t) - 62) / 78, 0, 1) * np.pi) ** 1.3 * np.exp(-((d - 104) / 24) ** 2)
     b.hairdo("sides", ta, td, bulge, white, locks=54, groove=.07, depth=.16, wave=.035, waves=3.2, root=2.6, frizz=.034, radius=.0036)
     # A thinner veil of hair in front, so that the mass grows out of the temple instead of ending in an edge
     m = 5200

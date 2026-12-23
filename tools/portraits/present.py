@@ -247,7 +247,7 @@ def round_crop(rgb, view, size=192):
     middle, extent = view.get("face", (.12, 2.95))
     side = extent / h * n
     top = (.5 - (middle - view["centre"][1]) / h) * n - side / 2
-    left = (.5 + .10 / h) * n - side / 2
+    left = (.5 + .10 * view.get("turn", -28.) / -28. / h) * n - side / 2   # The face is off the middle by as much as the head is turned
     pad = n // 4
     rgb = np.pad(rgb, ((pad, pad), (pad, pad), (0, 0)), mode="edge")
     top, left = top + pad, left + pad
