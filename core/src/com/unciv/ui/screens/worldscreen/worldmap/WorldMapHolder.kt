@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap
 
+import com.unciv.ui.screens.worldscreen.NotificationColumn
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
@@ -660,7 +661,11 @@ class WorldMapHolder(
             unitList.addAll(visibleOwnedUnits)
         }
 
+        // A row that does not fit beside the icon column would end under it, where it cannot be tapped
+        val room = worldScreen.safeAreaBoundsInWorld().width - 2 * NotificationColumn.rowHeight
+        val perRow = (room / (68f + 2 * 10f)).toInt().coerceAtLeast(2)
         for (unitView in unitList) {
+            if (table.cells.size % perRow == 0 && table.cells.size > 0) table.row()
             val unitIconGroup = UnitIconGroup(unitView, 48f).surroundWithCircle(68f, resizeActor = false)
             unitIconGroup.circle.color = Color.GRAY.cpy().apply { a = 0.5f }
             if (!unitView.hasMovement()) unitIconGroup.color.a = 0.66f

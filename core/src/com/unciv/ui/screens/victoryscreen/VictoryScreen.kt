@@ -230,6 +230,19 @@ class VictoryScreen(
     override fun recreate(): BaseScreen = VictoryScreen(worldScreen, tabs.activePage)
 
     companion object {
+        /**
+         *  What Demographics and Rankings show. While the game runs, the figure recorded at the end of the last
+         *  turn, so that changes within a turn cannot be used to probe other civilizations; once it is over, today's.
+         */
+        @Readonly
+        fun statToShow(civ: Civilization, category: RankingType): Int {
+            val gameInfo = civ.gameInfo
+            if (gameInfo.victoryData != null) return civ.getStatForRanking(category)
+            val history = civ.statsHistory
+            val snapshot = history[gameInfo.turns] ?: history.maxByOrNull { it.key }?.value
+            return snapshot?.get(category) ?: civ.getStatForRanking(category)
+        }
+
         @Readonly
         fun canViewCivStats(
             gameInfo: GameInfo,

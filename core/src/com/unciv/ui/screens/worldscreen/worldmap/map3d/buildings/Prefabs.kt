@@ -6,12 +6,16 @@ import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
 import java.util.zip.InflaterInputStream
+import kotlin.math.hypot
+import kotlin.math.max
 
 /** A building, ready to be copied into a mesh. Front towards +z, standing on y = 0. */
 internal class Prefab(val name: String, val minX: Float, val maxX: Float, val minZ: Float, val maxZ: Float, val height: Float, private val packed: ByteArray) {
     private val shapes by lazy { Prefabs.unpack(packed) }
     val near get() = shapes.first
     val far get() = shapes.second
+    /** From high above, where it is a few pixels wide: only the largest faces of [far] */
+    val distant by lazy { shapes.second.reduced() }
     val width get() = maxX - minX
     val depth get() = maxZ - minZ
 
@@ -24,10 +28,45 @@ internal class Prefab(val name: String, val minX: Float, val maxX: Float, val mi
         /** Which colour of the [Tints] applies */
         val slot: ByteArray,
         val indices: ShortArray
-    )
+    ) {
+        /** The faces that make up most of what is seen from above and in front, whichever way it is turned */
+        fun reduced(): Shape {
+            val count = indices.size / 3
+            if (count <= FEWEST_FACES) return this
+            fun corner(face: Int, k: Int) = indices[face * 3 + k].toInt() and 0xFFFF
+            val weights = FloatArray(count) { face ->
+                val a = corner(face, 0)
+                val b = corner(face, 1)
+                val c = corner(face, 2)
+                val abX = (x[b] - x[a]).toFloat(); val abY = (y[b] - y[a]).toFloat(); val abZ = (z[b] - z[a]).toFloat()
+                val acX = (x[c] - x[a]).toFloat(); val acY = (y[c] - y[a]).toFloat(); val acZ = (z[c] - z[a]).toFloat()
+                val upwards = abZ * acX - abX * acZ
+                val sideways = hypot(abY * acZ - abZ * acY, abX * acY - abY * acX)
+                max(0f, upwards) * 0.66f + sideways * 0.24f
+            }
+            val order = weights.indices.sortedByDescending { weights[it] }
+            val whole = weights.sum()
+            var share = 0f
+            val kept = ArrayList<Int>()
+            for (face in order) {
+                if (kept.size >= MOST_FACES || kept.size >= FEWEST_FACES && share > ENOUGH * whole) break
+                kept.add(face)
+                share += weights[face]
+            }
+            val places = LinkedHashMap<Int, Int>()
+            val faces = ShortArray(kept.size * 3) { places.getOrPut(corner(kept[it / 3], it % 3)) { places.size }.toShort() }
+            val from = places.keys.toIntArray()
+            fun shorts(of: ShortArray) = ShortArray(from.size) { of[from[it]] }
+            fun bytes(of: ByteArray) = ByteArray(from.size) { of[from[it]] }
+            return Shape(shorts(x), shorts(y), shorts(z), bytes(normalX), bytes(normalY), bytes(normalZ), IntArray(from.size) { uv[from[it]] }, bytes(red), bytes(green), bytes(blue), bytes(occlusion), bytes(slot), faces)
+        }
+    }
 
     companion object {
         const val UNIT = 1 / 20000f
+        private const val FEWEST_FACES = 6
+        private const val MOST_FACES = 34
+        private const val ENOUGH = 0.92f
     }
 }
 

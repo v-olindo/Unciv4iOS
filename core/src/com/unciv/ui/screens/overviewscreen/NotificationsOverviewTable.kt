@@ -78,6 +78,8 @@ class NotificationsOverviewTable(
         persistableData.lastTurn = gameInfo.turns
 
         selectBox = getSelectBox()
+        // Upright there is no free corner for it: a row of its own, or it lies over the first header
+        if (overviewScreen.isPortrait()) cells.first().height(selectBox.prefHeight)
 
         add().row()
 

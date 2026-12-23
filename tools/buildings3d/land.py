@@ -994,7 +994,7 @@ def engine_house(m):
 @work("mine@5")
 def deep_mine(m):
     """Lattice headframe of steel, brick winding house, washery on legs over railway waggons, a tip as high as the frame"""
-    m.lathe([(0.100, -0.04), (0.056, 0.050), (0.008, 0.108), (0, 0.110)], 11, SPOIL.shade(0.52), -0.135, 0, -0.090)
+    m.lathe([(0.088, -0.04), (0.050, 0.042), (0.012, 0.086), (0, 0.089)], 11, SPOIL.shade(0.72), -0.135, 0, -0.090)
     x, z = 0.010, -0.040
     red = Paint("steel", (1.10, 0.34, 0.24))
     for a in (-1, 1):

@@ -458,6 +458,44 @@ class WorksTest {
     }
 
     @Test
+    fun `ships keep to the open sea, and reach the harbours`() {
+        var lanes = 0
+        var ships = 0
+        for (seed in 0 until 40) {
+            val random = Random(seed)
+            val grid = map(isWrapping = seed % 2 == 0, terrain = Constants.coast)
+            val tiles = grid.tileMap.tileList
+            for (tile in tiles) if (random.nextInt(4) == 0) tile.baseTerrain = Constants.grassland
+            val ice = tiles.indices.filter { tiles[it].baseTerrain == Constants.coast && random.nextInt(8) == 0 }.toSet()
+            for (tile in ice) tiles[tile].addTerrainFeature(Constants.ice)
+            for (tile in tiles) tile.setTerrainTransients()
+            val cities = tiles.indices.filter { tiles[it].baseTerrain == Constants.grassland }.shuffled(random).take(6).toSet()
+            val (found, places) = WorksProbe.shipping(grid, TerrainField(grid), cities, ice, List(60) { it * 3.1f })
+            fun check(what: String, x: Float, z: Float, shore: Float) {
+                val near = grid.wrapNear(x, (grid.minX + grid.maxX) / 2)
+                val tile = grid.tileAt(near, z)
+                assertTrue("Seed $seed: $what off the map", tile >= 0)
+                // Never even near the middle of any other tile
+                if (tiles[tile].baseTerrain == Constants.coast && tile !in ice) return
+                val dx = grid.wrapNear(near, grid.x[tile]) - grid.x[tile]
+                assertTrue("Seed $seed: $what on land or ice", kotlin.math.hypot(dx, z - grid.z[tile]) > HexGrid3D.HALF_ROW - shore)
+            }
+            lanes += found.size
+            for (lane in found) for ((x, z) in lane) check("A lane", x, z, 0.02f)
+            for (place in places) if (place != null) { ships++; check("A ship", place.first, place.second, 0.12f) }
+        }
+        assertTrue("$lanes lanes, $ships ships", lanes > 40 && ships > 1000)
+    }
+
+    @Test
+    fun `from high above nothing has more faces than before, and nothing is lost`() {
+        for ((name, faces, isInOrder) in WorksProbe.faces()) {
+            val (far, distant) = faces
+            assertTrue("$name: $far, $distant", distant <= far && distant <= 34 && (distant > 0 || far == 0) && isInOrder)
+        }
+    }
+
+    @Test
     fun `nobody gets over a road that is torn up`() {
         val grid = map()
         val field = TerrainField(grid)
@@ -509,7 +547,9 @@ class WorksTest {
                     assertEquals(sign * HexGrid3D.NEIGHBOR_X[side] / length, end[2], 0.01f)
                     assertEquals(sign * HexGrid3D.NEIGHBOR_Z[side] / length, end[3], 0.01f)
                     val others = pieces.filter { it.tile == beside && it.isRail == piece.isRail }.flatMap { listOf(it.from to it.points.first(), it.to to it.points.last()) }.filter { it.first == (side + 3) % 6 }
-                    assertTrue("Seed $seed: nothing goes on from ${piece.tile} into $beside", others.isNotEmpty())
+                    // A road stops before a hill where all it could reach is a railway in a tunnel
+                    val isLost = !piece.isRail && field.isHill(beside) && pieces.any { it.tile == beside && it.isRail && it.points.any { point -> point[5] == 1f } }
+                    assertTrue("Seed $seed: nothing goes on from ${piece.tile} into $beside", others.isNotEmpty() || isLost)
                     for ((_, other) in others) assertEquals("Seed $seed: a step between ${piece.tile} and $beside, rail ${piece.isRail}, cities ${piece.tile in cities} ${beside in cities}, hills ${field.isHill(piece.tile)} ${field.isHill(beside)}, river ${field.hasRiverOn(piece.tile, side)}", end[4], other[4], 0.02f)
                 }
             }

@@ -40,7 +40,7 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
     fun hasButton(): Boolean = cityButton != null
 
     /** The city's banner, if this tile shows one */
-    internal val banner: Actor? get() = cityButton
+    internal val banner: CityButton? get() = cityButton
 
     val buttonWidth get() = cityButton?.width ?: 0f
     val buttonHeight get() = cityButton?.height ?: 0f

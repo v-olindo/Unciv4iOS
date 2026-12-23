@@ -114,7 +114,7 @@ class NextTurnProgress(
             val isCountSecret = parameters.randomNumberOfPlayers || parameters.randomNumberOfCityStates
             val count = if (isCountSecret) null else count(civ.gameInfo, civ)
             val portrait = civ.takeIf { it.isMajorCiv() && viewer.knows(it) }?.nation
-            val title = if (civ.isMajorCiv()) "[$name] is thinking..." else "The city-states are thinking..."
+            val title = if (civ.isMajorCiv()) "[$name]: thinking..." else "The city-states are thinking..."
             button.showPlaying(title, count, portrait)
         }
     }

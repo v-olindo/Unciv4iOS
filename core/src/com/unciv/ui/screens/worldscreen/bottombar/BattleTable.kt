@@ -106,6 +106,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     }
 
     fun update() {
+        isNukePreview = false
         val attackerUnitView = tryGetAttackerUnit()
         val attackerCityView = if (attackerUnitView == null) worldScreen.bottomUnitTable.selectedCity else null
         if (attackerUnitView == null && attackerCityView == null) return hide()
@@ -154,6 +155,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         addBorderAllowOpacity(2f, ThemeStyles.lineColor(Color.WHITE))
         val close = addRoundCloseButton(this) {
             isVisible = false
+            if (isNukePreview) worldScreen.shouldUpdate = true // the unit card comes back
         }
         if (isCompact) {
             enlargeTouchArea(close)
@@ -205,7 +207,9 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         val minX = safeArea.x + margin
         val minY = safeArea.y + margin
         val rangeX = (safeArea.width - width - 2 * margin).coerceAtLeast(0f)
-        val rangeY = (safeArea.height - height - 2 * margin - 15f).coerceAtLeast(0f) // The close button sticks out on top
+        // Below the top bar where there is room for that: the menu and the treasury are there
+        val ceiling = minOf(safeArea.y + safeArea.height, worldScreen.topBar.y)
+        val rangeY = (ceiling - safeArea.y - height - 2 * margin - 15f).coerceAtLeast(0f) // The close button sticks out on top
         fun score(x: Float, y: Float): Float {
             val area = Rectangle(x, y, width, height)
             var score = 0f
@@ -582,7 +586,12 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }.sortedByDescending { it.isOurs }.toList()
     }
 
+    /** On a phone, the preview of a nuclear strike takes the unit card's place, see [WorldScreen.arrangeNukePreview] */
+    var isNukePreview = false
+        private set
+
     private fun simulateNuke(attacker: MapUnitCombatantView, targetTileView: TileView) {
+        isNukePreview = true
         val attackerView = attacker.getUnitView().tryGetMapUnitView()!!
         clearChildren() // Not clear(), which would stop the table from fading in half way
 
@@ -601,16 +610,20 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
         add("Blast radius: [$blastRadius] tiles".toLabel(fontSize = 16)).colspan(2).row()
         val hits = getNukeTargets(targetTileView, blastRadius)
+        // No scrolling: a list that goes on out of sight reads as complete. Our own come first, the rest is counted
         val list = Table()
-        for (hit in hits) {
+        val stage = worldScreen.stage
+        val lines = if (stage.height > stage.width) 6 else 3
+        val shown = hits.sortedByDescending { it.isOurs }.take(lines)
+        for (hit in shown) {
             val line = Table()
             line.add(hit.icon).padRight(5f)
             line.add(hit.name.toLabel(if (hit.isOurs) Color.SCARLET else Color.WHITE, 16, hideIcons = true))
             list.add(line).left().row()
         }
+        if (hits.size > shown.size) list.add("[${hits.size - shown.size}] more".toLabel(fontSize = 16)).left().row()
         if (hits.isEmpty()) list.add("Nothing you can see is within reach".toLabel(fontSize = 16))
-        add(AutoScrollPane(list, skin).apply { setScrollingDisabled(true, false) })
-            .colspan(2).maxHeight(worldScreen.stage.height * 0.25f).row()
+        add(list).colspan(2).row()
         if (hits.any { it.isOurs })
             add("This will hit your own cities or units!".toLabel(Color.SCARLET, 16, Align.center).apply { wrap = true })
                 .width(columnWidth * 2).colspan(2).row()

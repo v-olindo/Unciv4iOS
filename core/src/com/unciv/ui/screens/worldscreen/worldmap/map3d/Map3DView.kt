@@ -1059,7 +1059,6 @@ internal class Map3DView(
         // The picture may have been given up while another screen was shown
         val isKept = isSame && lastPicture.let { it != null && it === scene.obtainSmallBuffer(width, height) }
         val isUnfinished = !isKept && scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null) { drawModels(it, isShadow = true) }
-        if (!isUnfinished) scene.isOpening = false
 
         // Economy draws small, then enlarges. The others smooth the edges on the way to the screen.
         val small = scene.obtainSmallBuffer(width, height)
@@ -1297,8 +1296,7 @@ internal class Map3DView(
         // One is gone before the other comes: a map may rest halfway between them
         cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, farness)
         cityLayer.group.isVisible = farness < 0.5f
-        // Only the names themselves: the layer as a whole would take every touch meant for the map
-        cityLayer.group.touchable = if (farness < 0.5f) Touchable.childrenOnly else Touchable.disabled
+        cityLayer.group.touchable = bannerTouch(farness)
         if (farness > 0f) groupArmies()
     }
 

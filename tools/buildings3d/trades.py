@@ -1256,7 +1256,7 @@ def madrasa(m):
     m.lathe([(0.011, FOOT), (0.008, 0.130), (0.012, 0.132), (0.012, 0.138), (0.006, 0.139), (0.006, 0.152), (0, 0.166)], 9, wall, w / 2 - 0.012, 0, d / 2 - 0.012)
 
 
-@work("academy@4")
+@work("academy@4", "NorthEurope/academy@4", "Mediterranean/academy@4", "EastEurope/academy@4", "America/academy@4")
 def college(m):
     """University: long brick front with a portico and dome, lawns, an observatory"""
     red = Paint("brick_upper", (0.92, 0.62, 0.50))
