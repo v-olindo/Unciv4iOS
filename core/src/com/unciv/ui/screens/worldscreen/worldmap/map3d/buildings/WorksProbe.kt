@@ -79,7 +79,7 @@ object WorksProbe {
 
     private fun ways(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, broken: Set<Int> = emptySet()) =
         Ways(grid, field, broken::contains) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
-            .also { ways -> field.groundworks = Earthworks(grid).apply { update(ways, field.version) {} } }
+            .also { ways -> field.groundworks = Earthworks(grid).apply { update(ways, field) {} } }
 
     fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>, broken: Set<Int> = emptySet()): List<Vehicle> {
         val traffic = Traffic(grid)

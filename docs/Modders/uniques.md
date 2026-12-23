@@ -368,6 +368,8 @@ Simple unique parameters are explained by mouseover. Complex parameters are expl
 ??? example  "[unitTriggerTarget] gets a name from the [unitNameGroup] group"
 	Example: "[This Unit] gets a name from the [Scientist] group"
 
+	This unique is automatically hidden from users.
+
 	Applicable to: UnitTriggerable
 
 ## Global uniques

@@ -145,7 +145,7 @@ internal class RangeRings(private val grid: HexGrid3D, private val field: Terrai
         // A whole number of dashes, or there would be a seam
         val length = along[count - 1]
         val dashes = max(1, (length / DASH).roundToInt())
-        if (!writer.hasRoomFor(count * 2)) return
+        if (!writer.hasRoomFor(count * 2)) return MeshWriter.noteDropped("lines of ranges")
         val first = writer.vertexCount
         for (i in 0 until count) {
             val before = if (i > 0) i - 1 else if (isRing) count - 2 else 0

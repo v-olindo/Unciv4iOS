@@ -29,13 +29,13 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
     private val isStale = BooleanArray(grid.size)
 
     /** Calls [onChanged] for each tile whose own way has changed. The ground is then different on those next to it too. */
-    fun update(ways: Ways, version: Int, onChanged: (Int) -> Unit) {
+    fun update(ways: Ways, field: TerrainField, onChanged: (Int) -> Unit) {
         this.ways = ways
         for (tile in 0 until grid.size) {
             val key = if (ways.isGraded(tile)) ways.keyOf(tile) else 0L
-            if (key == keys[tile] && (key == 0L || versions[tile] == version)) continue
+            if (key == keys[tile] && (key == 0L || versions[tile] == field.versionAt(tile))) continue
             keys[tile] = key
-            versions[tile] = version
+            versions[tile] = field.versionAt(tile)
             isStale[tile] = true
             for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) isStale[it] = true }
             onChanged(tile)

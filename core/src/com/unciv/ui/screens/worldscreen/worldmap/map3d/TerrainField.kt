@@ -89,20 +89,29 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Re-reads the map. Calls [onChanged] for each tile whose terrain is no longer what it was.
      *  @param isFarmed As far as the player knows: the ground must not give away what others build */
     fun refresh(tiles: List<Tile>, isFarmed: (Tile) -> Boolean, onChanged: (Int) -> Unit) {
-        var any = false
+        val changed = ArrayList<Int>()
         for (tile in tiles) {
             val i = tile.zeroBasedIndex
             val farmed = isFarmed(tile)
             if (signatures[i] == signature(tile, farmed)) continue
             readTile(tile, farmed)
-            any = true
+            changed.add(i)
             onChanged(i)
         }
-        if (any) {
-            for (i in 0 until grid.size) readSurroundings(i)
-            version++
-        }
+        if (changed.isEmpty()) return
+        for (i in 0 until grid.size) readSurroundings(i)
+        version++
+        for (i in changed) noteChange(i, 2)
     }
+
+    /** A tile shapes the land of those next to it, and so what is built up to their edges */
+    private fun noteChange(tile: Int, reach: Int) {
+        versions[tile] = version
+        if (reach > 0) for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) noteChange(it, reach - 1) }
+    }
+    private val versions = IntArray(grid.size)
+    /** The [version] in which the land on or around a tile has last changed. What was found out about it since then still holds. */
+    fun versionAt(tile: Int) = versions[tile]
 
     private fun signature(tile: Tile, isFarmed: Boolean): Int {
         var hash = tile.baseTerrain.hashCode()

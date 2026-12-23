@@ -1,14 +1,17 @@
 package com.unciv.ui.screens.worldscreen.minimap
 
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
-import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.utils.Disposable
 import com.unciv.GUI
 import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.map.HexMath
 import com.unciv.logic.map.MapShape
 import com.unciv.logic.map.MapSize
 import com.unciv.ui.components.NonTransformGroup
@@ -16,22 +19,18 @@ import com.unciv.ui.components.input.UncivActorGestureListener
 import com.unciv.ui.images.ClippingImage
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.logic.map.tile.Tile
+import com.unciv.utils.DebugUtils
 import yairm210.purity.annotations.Readonly
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
 
-class TileLayerGroup: NonTransformGroup(){
-    override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
-}
-
-class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civInfo: Civilization?) : NonTransformGroup() {
-    private val tileLayer = TileLayerGroup()
-    private val borderLayer = NonTransformGroup()
-    private val cityLayer = NonTransformGroup()
-            
-    private val minimapTiles: List<MinimapTile>
+class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civInfo: Civilization?) : NonTransformGroup(), Disposable {
+    private val tiles: List<Tile>
+    /** The tiles, borders and cities */
+    private val picture: MinimapPicture
     private val scrollPositionIndicators: List<ClippingImage>
     /** One per entry of [scrollPositionIndicators], used instead of it for the 3D map */
     private val viewFrames: List<MinimapViewFrame>
@@ -48,28 +47,22 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
 
         // Calculate max tileSize to fit in mimimap
         tileSize = calcTileSize(stageMinimapSize)
-        minimapTiles = createMinimapTiles(tileSize)
-
-        val tileExtension = MinimapTileUtil.spreadOutMinimapTiles(tileLayer, minimapTiles, tileSize)
-        // there are tiles "below the zero",
-        // so we zero out the starting position of the whole board so they will be displayed as well
-        tileLayer.setSize(width, height)
+        tiles = mapHolder.tileMap.values.filter { civInfo?.exploredRegion?.isPositionInRegion(it.position) != false }
+        // Lower left corners of the tiles
+        val positions = placeTiles(tileSize)
+        val left = positions.minOf { it.x }
+        val bottom = positions.minOf { it.y }
+        tileMapWidth = positions.maxOf { it.x } + tileSize - left
+        tileMapHeight = positions.maxOf { it.y } + tileSize - bottom
 
         // Center tiles in minimap holder
-        tileMapWidth = tileExtension.width
-        tileMapHeight = tileExtension.height
-        val padX =
-                (stageMinimapSize.x - tileMapWidth) * 0.5f - (tileExtension.x)
-        val padY =
-                (stageMinimapSize.y - tileMapHeight) * 0.5f - (tileExtension.y)
-        for (group in tileLayer.children) {
-            group.moveBy(padX, padY)
-        }
-
-
-        addActor(tileLayer)
-        addActor(borderLayer)
-        addActor(cityLayer)
+        val padX = (stageMinimapSize.x - tileMapWidth) * 0.5f - left + tileSize / 2
+        val padY = (stageMinimapSize.y - tileMapHeight) * 0.5f - bottom + tileSize / 2
+        picture = MinimapPicture(
+            width, height, FloatArray(tiles.size) { positions[it].x + padX }, FloatArray(tiles.size) { positions[it].y + padY }, tileSize,
+            Gdx.graphics.backBufferWidth / mapHolder.worldScreen.stage.width
+        )
+        addActor(picture)
         
         val scrollIndicatorLayer = Group().apply { touchable = Touchable.disabled } // Do not block!
         scrollIndicatorLayer.setSize(width, height)
@@ -189,28 +182,21 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         })
     }
 
-    private fun createMinimapTiles(tileSize: Float): List<MinimapTile> {
-        val tiles = ArrayList<MinimapTile>()
+    private fun placeTiles(tileSize: Float): List<Vector2> {
         val pad = if (mapHolder.tileMap.mapParameters.shape != MapShape.rectangular)
             mapHolder.tileMap.mapParameters.mapSize.radius * tileSize * 1.5f
         else
             (mapHolder.tileMap.mapParameters.mapSize.width - 1f) * tileSize * 0.75f
         val leftSide =
                 if (civInfo != null) civInfo.exploredRegion.getMinimapLeft(tileSize) else -Float.MAX_VALUE
-        for (tileInfo in mapHolder.tileMap.values) {
-            if (civInfo?.exploredRegion?.isPositionInRegion(tileInfo.position) == false) continue
-            val minimapTile = MinimapTile(tileInfo, tileSize)
-            if (minimapTile.image.x < leftSide)
-                minimapTile.image.x += pad
-            tiles.add(minimapTile)
+        return tiles.map {
+            HexMath.hex2WorldCoords(it.position).scl(0.5f * tileSize).apply { if (x < leftSide) x += pad }
         }
-        return tiles
     }
 
     private fun addClickListener() {
         // Single listener on the Minimap instead of one per MinimapTile - same approach as WorldMapHolder
-        val imageToTile = minimapTiles.associateBy { it.image }
-        fun tileAt(x: Float, y: Float) = (tileLayer.hit(x, y, true) as? Image)?.let { imageToTile[it]?.tile }
+        fun tileAt(x: Float, y: Float) = tiles.getOrNull(picture.tileAt(x, y))
         val listener = object : UncivActorGestureListener() {
             override fun pan(event: InputEvent?, x: Float, y: Float, deltaX: Float, deltaY: Float) {
                 // The corner of the resize handle is the holder's
@@ -224,7 +210,6 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
             }
 
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
-                // tileLayer is at (0,0) with no transform so Minimap coordinates == tileLayer coordinates
                 mapHolder.setCenterPosition(tileAt(x, y)?.position ?: return)
             }
         }
@@ -258,11 +243,11 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
             origin.set(exploredRectangle.x, exploredRectangle.y)
         } else
             worldToMiniFactor =
-                    Vector2(tileLayer.width / worldWidth, tileLayer.height / worldHeight)
+                    Vector2(width / worldWidth, height / worldHeight)
 
         fun toMini(x: Float, y: Float) = Vector2(
-            (x - origin.x) * worldToMiniFactor.x + (tileLayer.width - tileMapWidth) * 0.5f,
-            (y - origin.y) * worldToMiniFactor.y + (tileLayer.height - tileMapHeight) * 0.5f
+            (x - origin.x) * worldToMiniFactor.x + (width - tileMapWidth) * 0.5f,
+            (y - origin.y) * worldToMiniFactor.y + (height - tileMapHeight) * 0.5f
         )
 
         val footprint = mapHolder.map3d?.groundFootprint()
@@ -306,30 +291,25 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
     }
 
     fun update(viewingCiv: Civilization) {
-        for (minimapTile in minimapTiles) {
-            val tileInfo = minimapTile.tile
-            val ownerChanged = minimapTile.owningCiv != tileInfo.getOwner()
-            if (ownerChanged) {
-                minimapTile.owningCiv = tileInfo.getOwner()
+        // Different for each owner
+        val nationNumbers = HashMap<Civilization, Int>()
+        val tone = Color()
+        for ((i, tile) in tiles.withIndex()) {
+            if (!DebugUtils.VISIBLE_MAP && !viewingCiv.hasExplored(tile) && !viewingCiv.isSpectator()) {
+                picture.setTile(i, null, 0, null)
+                picture.setCity(i, null, null, false)
+                continue
             }
-
-            val shouldBeUnrevealed = !viewingCiv.hasExplored(tileInfo) && !viewingCiv.isSpectator()
-            val revealStatusChanged = minimapTile.isUnrevealed != shouldBeUnrevealed
-            if (revealStatusChanged || ownerChanged) {
-                minimapTile.updateColor(shouldBeUnrevealed)
-            }
-
-            // If owner didn't change, neither city circle nor borders can have changed
-            if (shouldBeUnrevealed || !ownerChanged) continue
-
-            if (tileInfo.isCityCenter()) {
-                minimapTile.updateCityCircle().updateActorsIn(cityLayer)
-            }
-
-            minimapTile.updateBorders().updateActorsIn(borderLayer)
+            val owner = tile.getOwner()
+            val color = if (owner != null && !tile.isWater) owner.nation.getOuterColor() else tone.set(tile.getBaseTerrain().getColor()).lerp(Color.GRAY, 0.5f)
+            picture.setTile(i, color, if (owner == null) 0 else nationNumbers.getOrPut(owner) { nationNumbers.size + 1 }, owner?.nation?.getInnerColor())
+            val isCity = owner != null && tile.isCityCenter()
+            picture.setCity(i, if (isCity) owner!!.nation.getOuterColor() else null, if (isCity) owner!!.nation.getInnerColor() else null, isCity && owner!!.isMajorCiv() && tile.getCity()!!.isCapital())
         }
     }
 
+    /** Frees the picture on the GPU. Nothing is shown any more after that. */
+    override fun dispose() = picture.dispose()
 
     // For debugging purposes
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
