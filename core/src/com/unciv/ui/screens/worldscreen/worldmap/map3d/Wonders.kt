@@ -17,6 +17,9 @@ object Wonders {
     /** Those that can be shown */
     val names: Set<String> get() = Prefabs.names().filter { it.startsWith(PREFIX) }.map { it.removePrefix(PREFIX) }.toSet()
 
+    /** Whether a national wonder or other public building can be seen in the city that has it */
+    fun isShownInCity(building: String) = CityBuilder.modelNamesOf(building).any { Prefabs["common/$it"] != null || Prefabs["Mediterranean/$it"] != null }
+
     /** Of its model */
     fun vertexCount(name: String) = model(name)!!.near.x.size
 

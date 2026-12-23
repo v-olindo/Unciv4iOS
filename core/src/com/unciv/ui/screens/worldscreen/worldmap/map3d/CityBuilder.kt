@@ -62,7 +62,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val old = CulturalModels(culture, min(era, 5))
 
         val character = characterOf(city)
-        val palace = set["centre"]!!
+        // A real seat of power, if the culture's great building is not one already. Old ones are kept when towers rise around them.
+        val palace = CulturalModels(culture, min(era, 6)).run { own("palace") ?: this["centre"]!! }
         val homage = homage(city, character, era)
         // On a hill, the top belongs to its castle or temple
         val hilltop = homage.firstOrNull { it in CityCharacter.HILLTOPS }?.let { Prefabs["touch/$it"] }
@@ -74,7 +75,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // Larger than life: from afar it tells one city from another
         val centreScale = when {
             hilltop != null -> 1.9f
-            hasPalace -> 1.32f
+            hasPalace -> PALACE_SCALE
             else -> min(character.squareWidth * 0.94f / centre.width, character.squareDepth * 0.66f / centre.depth).coerceIn(0.8f, 1.9f)
         }
         val turn = character.turn
@@ -94,14 +95,17 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val landmarks = landmarks(city, character, homage - CityCharacter.HILLTOPS, plan, era, population)
         val civic = ArrayList<Pair<Prefab, FloatArray>>()
         var newCivicIndex = -1
+        // Those there is only one of in a nation come on top of what any city has
+        val most = MAX_CIVIC + min(MAX_NATIONAL, NATIONAL.count { (_, names) -> names.any { it in owned } })
         for ((prefab, names) in CIVIC) {
             if (names.none { it in owned } && prefab != newCivic) continue
-            if (civic.size == MAX_CIVIC) break
-            val model = set[prefab] ?: Prefabs["works/$prefab"] ?: continue
-            plan.place(model.width * CIVIC_SCALE, model.depth * CIVIC_SCALE)?.let {
+            if (civic.size == most) break
+            val model = (if (prefab == "grandtemple") greatTemple(culture, era) else null) ?: set[prefab] ?: Prefabs["works/$prefab"] ?: continue
+            val scale = civicScale(model)
+            plan.place(model.width * scale, model.depth * scale)?.let {
                 if (prefab == newCivic) newCivicIndex = civic.size
                 civic.add(model to it)
-                for (name in names) if (name in owned) noteplace(name, it, model.height * CIVIC_SCALE)
+                for (name in names) if (name in owned) noteplace(name, it, model.height * scale)
             }
         }
         plan.settle()
@@ -124,9 +128,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         for ((i, placed) in civic.withIndex()) {
             val (model, at) = placed
             val isNew = i == newCivicIndex
-            put(model, at[0], at[1], at[2], plain, CIVIC_SCALE, built = if (isNew && details != null) details.builtShare else 1f)
-            if (isNew) details?.buildingSite(at[0], at[1], at[2], model.width * CIVIC_SCALE, model.depth * CIVIC_SCALE, model.height * CIVIC_SCALE, hasCrane = true)
-            else SMOKING[model.name.substringAfter('/').substringBefore('@')]?.let { details?.chimney(at[0], at[1], model.height * CIVIC_SCALE, if (era < 4) CityLife.Smoke.Hearth else CityLife.Smoke.Stack, it) }
+            val scale = civicScale(model)
+            put(model, at[0], at[1], at[2], plain, scale, built = if (isNew && details != null) details.builtShare else 1f)
+            if (isNew) details?.buildingSite(at[0], at[1], at[2], model.width * scale, model.depth * scale, model.height * scale, hasCrane = true)
+            else SMOKING[model.name.substringAfter('/').substringBefore('@')]?.let { details?.chimney(at[0], at[1], model.height * scale, if (era < 4) CityLife.Smoke.Hearth else CityLife.Smoke.Stack, it) }
         }
         for ((slot, wonder) in wonders.withIndex()) {
             val model = Wonders.model(wonder)!!
@@ -219,6 +224,14 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         if (condition.isFestive) {
             life?.isFestive = true
             for (i in 0..5) place((if (i % 2 == 0) -1 else 1) * (0.13f + 0.02f * (i / 2)), front + 0.16f + (i / 2) * 0.15f).takeIf { plan.isOpen(it[0], it[1], 0.01f) && !CityPlan.isMuster(it[0], it[1], 0f) }?.let { details.festiveFlag(it[0], it[1], i) }
+            // High ones all around, to be seen over the roofs
+            for (i in 0 until FESTIVE_FLAGS) {
+                val angle = (i + 0.5f) * 2 * PI.toFloat() / FESTIVE_FLAGS
+                val distance = plan.reach(angle) + 0.02f
+                val x = distance * cos(angle)
+                val z = distance * sin(angle)
+                if (!CityPlan.isMuster(x, z, 0.02f) && isLand(x, z)) details.festiveFlag(x, z, i, 2.1f)
+            }
             for (i in 0..2) place(0f, front + 0.09f + i * 0.13f).takeIf { !CityPlan.isMuster(it[0], it[1], 0f) }?.let { details.bunting(it[0], it[1], turn) }
         }
     }
@@ -888,11 +901,14 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private val HARM = floatArrayOf(0f, 0.16f, 0.36f, 0.62f)
         private const val RAZED = 0.55f
         /** Public buildings with a chimney, and how much comes out of it */
-        private val SMOKING = mapOf("factory" to 1.15f, "workshop" to 0.7f, "power" to 1.1f)
+        private val SMOKING = mapOf("factory" to 1.15f, "ironworks" to 1.3f, "workshop" to 0.7f, "power" to 1.1f)
 
         /** Larger than life, to be told apart on a phone */
         private const val HOUSE_SCALE = 1.34f
         private const val CIVIC_SCALE = 1.22f
+        private const val PALACE_SCALE = 1.32f
+        /** Great temples are made to stand in the middle of a city */
+        private fun civicScale(model: Prefab) = min(CIVIC_SCALE, 0.40f / model.width)
         private const val GHATS_SCALE = 1.25f
         private const val GHATS_WIDTH = 0.36f * GHATS_SCALE
         private const val TOUCH_SCALE = 1.15f
@@ -917,15 +933,31 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         /** Later, from the edge to the middle */
         private val TOWERS = listOf("house", "courtyard", "row", "villa", "tenement", "tenement")
         private val FIELDS = listOf("crops", "crops", "wheat", "soil", "garden")
+        /** National wonders */
+        private val NATIONAL = listOf(
+            "apollo" to listOf("Apollo Program"), "grandtemple" to listOf("Grand Temple"), "hermitage" to listOf("Hermitage"), "oxford" to listOf("Oxford University"), "circus" to listOf("Circus Maximus"),
+            "manhattan" to listOf("Manhattan Project"), "ironworks" to listOf("Ironworks"), "intelligence" to listOf("National Intelligence Agency"), "treasury" to listOf("National Treasury"),
+            "heroic" to listOf("Heroic Epic"), "college" to listOf("National College"), "epic" to listOf("National Epic"),
+        )
+        /** Since when the great building of a culture is a temple, a church or a mosque. Others get a Pantheon. */
+        private val GREAT_TEMPLES = mapOf(
+            "Mediterranean" to 3, "NearEast" to 0, "Egypt" to 0, "NorthEurope" to 2, "EastEurope" to 2, "SouthAsia" to 0, "SubSaharan" to 0, "America" to 2, "Mesoamerica" to 0, "Andes" to 0, "Oceania" to 0
+        )
+        private fun greatTemple(culture: String, era: Int) = if (era >= (GREAT_TEMPLES[culture] ?: Int.MAX_VALUE)) CulturalModels(culture, era)["centre"] else null
+
         /** What is shown of a city's buildings: model, and the buildings it stands for. The first in the list get the best places. */
-        private val CIVIC = listOf(
+        private val CIVIC = NATIONAL + listOf(
             "keep" to listOf("Castle"), "arena" to listOf("Colosseum"), "university" to listOf("University"), "factory" to listOf("Factory"), "temple" to listOf("Temple", "Cathedral", "Mosque", "Pagoda", "Monastery"),
             "market" to listOf("Market"), "stadium" to listOf("Stadium"), "theatre" to listOf("Theatre", "Opera House", "Museum"), "library" to listOf("Library", "Public School"),
             "bank" to listOf("Bank", "Stock Exchange"), "power" to listOf("Nuclear Plant"), "airport" to listOf("Military Base"), "lab" to listOf("Research Lab"), "hospital" to listOf("Hospital", "Medical Lab"),
             "granary" to listOf("Granary"), "workshop" to listOf("Workshop", "Forge"), "baths" to listOf("Aqueduct"), "windmill" to listOf("Windmill"), "mast" to listOf("Broadcast Tower"), "solar" to listOf("Solar Plant"), "monument" to listOf("Monument", "Shrine"),
         )
+        fun modelNamesOf(building: String) = CIVIC.filter { (_, names) -> building in names }.map { it.first }
+
         /** More would leave no room for people */
         private const val MAX_CIVIC = 8
+        private const val MAX_NATIONAL = 4
+        private const val FESTIVE_FLAGS = 12
 
         private fun shades(vararg paints: Paint) = paints.toList()
         private val CYPRESS = Paint(0.17f, 0.27f, 0.13f)

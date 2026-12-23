@@ -1564,7 +1564,7 @@ internal class Map3DView(
         }
         scene.forEachCityInView { life, offsetX ->
             if (!life.isEmpty && scene.isInView(life.tile))
-                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness)
+                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness, effectScale)
         }
     }
 
