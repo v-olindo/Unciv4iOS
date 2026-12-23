@@ -24,6 +24,7 @@ import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.utils.Concurrency
+import com.unciv.utils.Display
 import com.unciv.utils.launchOnGLThread
 import com.unciv.utils.toGdxArray
 import com.unciv.utils.withGLContext
@@ -70,7 +71,8 @@ internal interface OptionsPopupHelpers {
     /** Adds the label of a row with a control beside it, wrapped where the two would not fit */
     fun Table.addRowLabel(text: String, color: Color = Color.WHITE): Cell<Label> {
         val label = text.toLabel(color)
-        val room = maxRowWidth - rightWidgetMinWidth - 30f
+        // Sliders with their two 44pt buttons make the control column wider than the other controls need
+        val room = maxRowWidth - rightWidgetMinWidth.coerceAtLeast(if (Display.isPhoneSized()) 300f else 0f) - 30f
         val isTooWide = label.prefWidth > room  // measure before wrapping, which makes that 0
         if (isTooWide) label.wrap = true
         val cell = add(label).left().fillX()
@@ -255,7 +257,7 @@ internal interface OptionsPopupHelpers {
         getTipText: ((Float) -> String)? = null,
         action: ((Float, Boolean) -> Unit)
     ): Cell<UncivSlider> {
-        addRowLabel(text).padTop(20f)
+        addRowLabel(text).padTop(if (Display.isPhoneSized()) 5f else 20f)
 
         // lateinit, otherwise the callback can't capture it, and by the time the callback fires this will be initialized
         lateinit var slider: UncivSlider
@@ -267,7 +269,8 @@ internal interface OptionsPopupHelpers {
             action(it, slider.isDragging)
         }
         // The value is drawn above the knob and needs that room
-        val cell = add(slider).minWidth(rightWidgetMinWidth).right().pad(5f).padTop(26f)
+        // The slider of a phone is tall enough to hold its value
+        val cell = add(slider).minWidth(rightWidgetMinWidth).right().pad(5f).padTop(if (Display.isPhoneSized()) 10f else 26f)
         cell.row()
         return cell
     }
