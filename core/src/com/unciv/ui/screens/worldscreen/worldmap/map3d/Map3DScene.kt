@@ -19,6 +19,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Earthworks
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
@@ -26,6 +27,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.TileView
+import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.PI
@@ -466,8 +468,6 @@ internal class Map3DScene private constructor(
     val meshBytes get() = chunks.sumOf { it.bytes } + farMeshes.bytes
 
     private val farMeshes = FarMeshes()
-    /** So far away that chunks are built and drawn for that */
-    private var isHigh = false
 
     /** Everything of one layer that is in view from high above */
     private fun renderFar(layer: FarMeshes.Layer, shader: ShaderProgram) {
@@ -634,14 +634,16 @@ internal class Map3DScene private constructor(
             pavements.set("u_atlas", 5)
             setTileUniforms(pavements)
             pavements.set("u_grid", GRID_STRENGTH)
-            if (isHigh) renderFar(FarMeshes.Layer.Pavements, pavements)
+            val asphalt = Prefabs.strip("asphalt")
+            pavements.set("u_asphalt", (asphalt.top + asphalt.bottom) / 2, abs(asphalt.bottom - asphalt.top) * 0.37f, smoothStep(LINES_FROM, LINES_WHOLE, viewHeight / camera.detailDepth))
+            if (isFarAway) renderFar(FarMeshes.Layer.Pavements, pavements)
             else forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it.mesh, pavements, 0, it.count(false)) } }
         }
         stats.part = Part.Borders
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
         val areBordersShown = hasBorders && !hidesBorders && !paint.isBlank
-        if (isHigh && areBordersShown) renderFar(FarMeshes.Layer.Decals, decals)
+        if (isFarAway && areBordersShown) renderFar(FarMeshes.Layer.Decals, decals)
         else forEachVisible(decals) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             val count = if (!areBordersShown) scenery.decalIndicesWithoutBorders else scenery.decals?.count(false) ?: 0
@@ -654,7 +656,7 @@ internal class Map3DScene private constructor(
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
         props.set("u_detail", 2)
-        if (isHigh) {
+        if (isFarAway) {
             stats.part = Part.Plants
             renderFar(FarMeshes.Layer.Props, props)
         } else forEachVisible(props) { chunk ->
@@ -696,7 +698,7 @@ internal class Map3DScene private constructor(
             isSeenFromAfar = isFar
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
-            if (isHigh) renderFar(FarMeshes.Layer.Buildings, buildings)
+            if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
             else forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
                 if (scenery.areDetailsGone && !isFar) chunk.isSceneryStale = true
@@ -786,7 +788,6 @@ internal class Map3DScene private constructor(
         collectVisible(camera)
         val before = stats.staleChunks
         val areChunksUnfinished = buildVisible(camera, isFarAway)
-        isHigh = isFarAway
         var isUnfinished = areChunksUnfinished
         if (isFarAway) {
             farMeshes.begin()
@@ -859,7 +860,7 @@ internal class Map3DScene private constructor(
             render(mesh, grounds, fine, fine / 4)
         }
         val props = begin(shaders.propDepth!!)
-        if (isHigh) {
+        if (isFarAway) {
             renderFar(FarMeshes.Layer.Props, props)
             renderFar(FarMeshes.Layer.Buildings, props)
         } else forEachVisible(props) { chunk ->
@@ -1093,6 +1094,9 @@ internal class Map3DScene private constructor(
         /** Buildings get all their details from this scale on */
         private const val DETAILED_PIXELS_PER_UNIT = 62f
         /** The most that is ever in view is about half of this */
+        /** Pixels per unit from which on the lines on roads are seen, and are seen in full */
+        private const val LINES_FROM = 32f
+        private const val LINES_WHOLE = 60f
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         private const val BUILD_BUDGET_NANOS = 12_000_000L
         private const val STILL_BUDGET_NANOS = 40_000_000L

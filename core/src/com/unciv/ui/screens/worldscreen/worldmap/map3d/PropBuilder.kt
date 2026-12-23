@@ -869,9 +869,12 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         }
         for (i in 0 until steps) {
             val a = first + i * 2
-            writer.triangle(a, a + 1, a + 2)
-            writer.triangle(a + 1, a + 3, a + 2)
+            writer.nearTriangle(a, a + 1, a + 2)
+            writer.nearTriangle(a + 1, a + 3, a + 2)
         }
+        val last = first + steps * 2
+        writer.farTriangle(first, first + 1, last)
+        writer.farTriangle(first + 1, last + 1, last)
     }
 
     private val place = FloatArray(2)
@@ -917,11 +920,12 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         for (i in 0 until sides) {
             val a = first + 1 + i * 3
             val b = first + 1 + (i + 1) % sides * 3
-            writer.triangle(first, a, b)
+            writer.nearTriangle(first, a, b)
             for (ring in 0..1) {
-                writer.triangle(a + ring, a + ring + 1, b + ring)
-                writer.triangle(b + ring, a + ring + 1, b + ring + 1)
+                writer.nearTriangle(a + ring, a + ring + 1, b + ring)
+                writer.nearTriangle(b + ring, a + ring + 1, b + ring + 1)
             }
+            if (i % 2 == 0) writer.farTriangle(first, a + 2, first + 1 + (i + 2) % sides * 3 + 2)
         }
     }
 
@@ -941,9 +945,13 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
         for (i in 0 until sides) {
             val a = first + 1 + i * 2
             val b = first + 1 + (i + 1) % sides * 2
-            writer.triangle(first, a, b)
-            writer.triangle(a, a + 1, b)
-            writer.triangle(b, a + 1, b + 1)
+            writer.nearTriangle(first, a, b)
+            writer.nearTriangle(a, a + 1, b)
+            writer.nearTriangle(b, a + 1, b + 1)
+            if (i % 3 != 2) continue
+            // Three thirds of it, from the middle to the rim
+            writer.farTriangle(first, first + 1 + (i - 2) * 2 + 1, a + 1)
+            writer.farTriangle(first, a + 1, first + 1 + (i + 1) % sides * 2 + 1)
         }
     }
 

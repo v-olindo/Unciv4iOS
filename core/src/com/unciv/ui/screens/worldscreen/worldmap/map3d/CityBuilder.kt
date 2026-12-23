@@ -571,13 +571,23 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
             return ids[i]
         }
+        // From high above in steps twice as large
+        for (k in 0 until columns step 2) for (i in 0 until columns step 2) {
+            val right = min(2, columns - i)
+            val a = k * size + i
+            val b = a + size * min(2, columns - k)
+            if (max(max(alphas[a], alphas[a + right]), max(alphas[b], alphas[b + right])) <= 0.02f) continue
+            if (min(min(alphas[a], alphas[a + right]), min(alphas[b], alphas[b + right])) == UNDER_STONES) continue
+            ground.farTriangle(id(a), id(b), id(a + right))
+            ground.farTriangle(id(a + right), id(b), id(b + right))
+        }
         for (k in 0 until columns) for (i in 0 until columns) {
             val a = k * size + i
             val b = a + size
             if (max(max(alphas[a], alphas[a + 1]), max(alphas[b], alphas[b + 1])) <= 0.02f) continue
             if (min(min(alphas[a], alphas[a + 1]), min(alphas[b], alphas[b + 1])) == UNDER_STONES) continue
-            ground.triangle(id(a), id(b), id(a + 1))
-            ground.triangle(id(a + 1), id(b), id(b + 1))
+            ground.nearTriangle(id(a), id(b), id(a + 1))
+            ground.nearTriangle(id(a + 1), id(b), id(b + 1))
         }
     }
 

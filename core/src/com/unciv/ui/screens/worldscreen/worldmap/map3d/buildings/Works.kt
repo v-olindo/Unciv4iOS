@@ -484,9 +484,11 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
         // A late country has mines on every other hill. If all of them were pits, it would look like the moon.
         val wish = UNDERGROUND[resource] ?: if (resource != null) 0 else kind
-        if (era >= 6 && !isBrine) when (if (wish == 0 && isTooSteep()) 1 + (site.tile and 1) else wish) {
+        if (era >= 6 && !isBrine) when (wish) {
             1 -> return underground("colliery", 1.7f, own)
             2 -> return underground("drift", 1.75f, own)
+            // No room for a pit: an older one with a red headframe, which is still something else than those beside it
+            else -> if (isTooSteep()) return underground("mine@5", 2.2f, own)
         }
         // Before, some still work as their fathers did
         val name = if (isBrine) "brine" else if (era in 4..5 && resource == null && kind == 0) "mine@${era - 1}" else "mine"
@@ -521,7 +523,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     /** What is dug out leaves through a shaft, and the hill keeps its grass */
     private fun underground(name: String, scale: Float, own: Tints) {
         yard(0f, -0.04f, 0.36f, "dirt", DUST.shade(0.90f))
-        put(name, 0f, -0.14f, scale, site.between(-0.4f, 0.4f), own)
+        put(name, 0f, -0.14f, scale * site.between(0.92f, 1.06f), site.between(-0.4f, 0.4f), own)
         track(0f, 0.12f)
     }
 
