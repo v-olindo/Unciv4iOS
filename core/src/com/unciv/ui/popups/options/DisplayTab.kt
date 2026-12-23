@@ -51,6 +51,11 @@ internal class DisplayTab(
         addCheckbox("Animate waves and trees on the 3D map", settings.map3dAmbientFps > 0) {
             settings.map3dAmbientFps = if (it) 10 else 0
         }
+        if (Display.isLowPowerMode()) {
+            val note = WrappableLabel("Low Power Mode is on: ambient animation paused", maxRowWidth, Color.ORANGE.brighten(0.7f), 14)
+            note.wrap = true
+            add(note).colspan(2).padTop(6f).row()
+        }
         addBenchmarkButton()
 
         addHeader("Screen")
@@ -69,7 +74,7 @@ internal class DisplayTab(
         addScreenModeSelectBox()
 
 
-        if (Gdx.app.type == Application.ApplicationType.Desktop) {
+        if (Gdx.app.type == Application.ApplicationType.Desktop && !GUI.isTouchPlatform) {
             addCheckbox("Map mouse auto-scroll", settings::mapAutoScroll, updateWorld = true) {
                 if (GUI.isWorldLoaded())
                     GUI.getMap().isAutoScrollEnabled = it

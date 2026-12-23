@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.components.widgets.TabbedPager
 import com.unciv.ui.components.input.onChange
@@ -17,7 +18,8 @@ import com.unciv.ui.screens.victoryscreen.VictoryScreenCivGroup.DefeatedPlayerSt
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
 class VictoryScreenCharts(
-    worldScreen: WorldScreen
+    worldScreen: WorldScreen,
+    stage: Stage
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val gameInfo = worldScreen.gameInfo
 
@@ -38,7 +40,8 @@ class VictoryScreenCharts(
     }
 
     private var lineChart = LineChart(viewingCiv)
-    private val isPortrait = worldScreen.stage.height > worldScreen.stage.width
+    private val isPortrait = stage.height > stage.width
+    private val screenHeight = stage.height
 
     /** if it is negative - no zoom, if positive - zoom at turn X */
     private var zoomAtX : IntRange? = null
@@ -55,7 +58,7 @@ class VictoryScreenCharts(
             // Beside each other the chart would be a sliver: the chart goes on top, the list below
             defaults().pad(8f)
             // Of the screen: the page itself has no height of its own before it is shown
-            add(lineChart).growX().height(worldScreen.stage.height * 0.45f)
+            add(lineChart).growX().height(screenHeight * 0.45f)
             row()
             add(controlsColumn).growY()
         } else {

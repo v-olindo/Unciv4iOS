@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.unciv.Constants
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -14,11 +15,12 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
 class VictoryScreenOurVictory(
-    worldScreen: WorldScreen
+    worldScreen: WorldScreen,
+    stage: Stage
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val header = Table()
-    private val stageWidth = worldScreen.stage.width
-    private val isStacked = worldScreen.isNarrowerThan4to3()
+    private val stageWidth = stage.width
+    private val isStacked = stage.height > stage.width * 0.75f
 
     init {
         align(Align.top)
@@ -43,7 +45,7 @@ class VictoryScreenOurVictory(
             }
         } else {
         // Columns get an equal share of the screen - longer button texts wrap
-        val columnWidth = (stageWidth / victoriesToShow.size.coerceAtLeast(1) - 20f).coerceAtLeast(180f)
+        val columnWidth = (stageWidth / victoriesToShow.size.coerceAtLeast(1) - 42f).coerceAtLeast(180f)
         for (victory in victoriesToShow) {
             header.add("[${victory.name}] Victory".toLabel()).pad(10f)
             add(getColumn(victory, civView.getCiv(), columnWidth)).top()

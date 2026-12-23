@@ -1,10 +1,8 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.graphics.Color
-import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
-import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.InputEvent
@@ -74,7 +72,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         opened = null
         worldScreen.shouldUpdate = true
     }
-    private val iconButtons = HashSet<Actor>()
+    internal val iconButtons = HashSet<Actor>()
     private val announcedAt = IdentityHashMap<Notification, Long>()
     // A Timer, not an Action: actions would keep the screen rendering while they wait
     private val countdown = ScreenTimer({ worldScreen.game.screen === worldScreen }, ::countDown)
@@ -149,18 +147,6 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         countdown.dispose()
         announcing.clear()
         announcedAt.clear()
-    }
-
-    /** Icons that sit on a city's banner turn translucent, so the banner can be read */
-    override fun draw(batch: Batch, parentAlpha: Float) {
-        val banners = worldScreen.getCityBannerRects()
-        for (child in children) {
-            if (child !in iconButtons) continue
-            val corner = child.localToStageCoordinates(Vector2())
-            val area = Rectangle(corner.x, corner.y, child.width, child.height)
-            child.color.a = overBannerAlpha(area, banners)
-        }
-        super.draw(batch, parentAlpha)
     }
 
     /** By a popup or moment card, or by another screen. Short messages at the top don't count. */
@@ -296,15 +282,12 @@ fun Actor.moveJustBelow(other: Actor) {
     zIndex = if (zIndex < other.zIndex) other.zIndex - 1 else other.zIndex
 }
 
-/**
- *  The one rule for the buttons and icons that lie on the map: they stay where they are and keep their taps,
- *  and turn faint where they hide a fair part of a city's name plate, so that the name is what is read.
- *  A sliver of overlap leaves them as they are.
- */
-fun overBannerAlpha(button: Rectangle, banners: List<Rectangle>): Float {
+/** How much of a city's name plate is left to see, given the map's [buttons]: it dims where one hides a fair
+ *  part of it. A sliver of overlap leaves it as it is. */
+fun plateAlpha(plate: Rectangle, buttons: List<Rectangle>): Float {
     val common = Rectangle()
-    val isHiding = banners.any {
-        Intersector.intersectRectangles(button, it, common) && common.width * common.height > 0.15f * it.width * it.height
+    val isHidden = buttons.any {
+        Intersector.intersectRectangles(plate, it, common) && common.width * common.height > 0.15f * plate.width * plate.height
     }
-    return if (isHiding) 0.3f else 1f
+    return if (isHidden) 0.35f else 1f
 }
