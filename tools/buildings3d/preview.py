@@ -61,7 +61,8 @@ def render(m, atlas, places, width=900, height=600, turn=0.0, tilt=0.72, zoom=No
     is_ground = hit >= len(tri)
     texel[is_ground] = (1, 1, 1, 0)
     n = at[:, 8:11] / np.maximum(np.linalg.norm(at[:, 8:11], axis=1), 1e-9)[:, None]
-    back = (n * direction).sum(1) > 0.02
+    # By the corners' order, as in the game: at rounded edges the smoothed normals of faces in sight point away as well
+    back = (nn * n).sum(1) < -0.05 * np.sqrt(area)
     sunlit = np.clip(n @ SUN, 0, 1)
     face = nn / np.sqrt(area)[:, None]
     face *= np.sign(-(face * direction).sum(1))[:, None]

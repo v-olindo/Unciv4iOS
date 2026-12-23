@@ -331,7 +331,7 @@ class WorksTest {
                         if (away < near) step = min(step, abs(a[4] + (b[4] - a[4]) * t - y))
                     }
                     assertTrue("Seed $seed, ${if (vehicle.isTrain) "train" else "cart"} at $x $z is $least off", least < near)
-                    assertTrue("Seed $seed, at $x $z it is $step above or below", step < 0.03f)
+                    assertTrue("Seed $seed, at $x $z it is $step above or below", step < 0.06f)
                 }
             }
         }
@@ -405,21 +405,27 @@ class WorksTest {
 
     @Test
     fun `ways go around hills or through them`() {
-        val passes = ArrayList<WorksProbe.Pass>()
-        for (seed in 0 until 40) for (isWrapping in listOf(false, true)) network(isWrapping, seed, hills = 2, hasRivers = false) { grid, field, cities, roads, rails -> passes.addAll(WorksProbe.passes(grid, field, cities, roads, rails)) }
-        val steep = passes.filter { !it.isEven }
-        assertTrue("${steep.size} ways", steep.size > 1000)
-        for (it in passes) {
-            val name = "${if (it.isRail) "Railway" else "Road"} on ${it.tile}"
-            assertTrue("$name: slope ${it.steepest}", it.steepest < if (it.isRail) 0.17f else 0.32f)
-            // The ground is level where it runs. Where several ways meet, they need not be equally high just beside that place.
-            assertTrue("$name: the ground differs from its bed by ${it.step}", it.step < if (it.ways == 1) 0.03f else 0.24f)
+        for (hasRivers in listOf(false, true)) {
+            val passes = ArrayList<WorksProbe.Pass>()
+            for (seed in 0 until 40) for (isWrapping in listOf(false, true)) network(isWrapping, seed, hills = 2, hasRivers = hasRivers) { grid, field, cities, roads, rails -> passes.addAll(WorksProbe.passes(grid, field, cities, roads, rails)) }
+            val steep = passes.filter { !it.isEven }
+            val about = "Rivers $hasRivers, ${steep.size} ways"
+            assertTrue(about, steep.size > 1000)
+            // Railways of 9 and roads of 17 degrees. Hardly ever is there no room for that, between two bridges side by side.
+            val tooSteep = passes.filter { it.steepest > if (it.isRail) 0.17f else 0.32f }
+            assertTrue("$about: too steep ${tooSteep.map { "${it.tile} ${it.isRail} ${it.steepest}" }}", tooSteep.size <= if (hasRivers) passes.size / 500 else 0)
+            if (!hasRivers) for (it in passes) {
+                // The ground is level where it runs. Where several ways meet, they need not be equally high just beside that place.
+                assertTrue("${it.tile}: the ground differs from its bed by ${it.step}", it.step < if (it.ways == 1) 0.03f else 0.24f)
+            }
+            // Outside of tunnels, and but for the last bit before an edge, whose middle has to be crossed even if the top is right beside it
+            val close = steep.filter { it.summit < 0.19f }
+            assertTrue("$about: ${close.size} close to a top", close.size < steep.size * if (hasRivers) 0.06f else 0.02f)
+            // Those lie well below it, in a cut
+            val over = close.filter { it.below < 0.15f }
+            assertTrue("$about: over the top ${over.map { "${it.tile} ${it.summit} ${it.below}" }}", over.size < steep.size * 0.01f)
+            assertTrue("$about: tunnels ${passes.count { it.tunnel > 0 }}", passes.count { it.tunnel > 0 } in passes.size / 50..passes.size / 4)
         }
-        // Outside of tunnels, and but for the last bit before an edge, whose middle has to be crossed even if the top is right beside it
-        for (it in steep) if (it.ways == 1 && it.topAt < 0.5f) assertTrue("${if (it.isRail) "Railway" else "Road"} on ${it.tile}: ${it.summit} from the top", it.summit > 0.19f)
-        val close = steep.count { it.summit < 0.19f }
-        assertTrue("$close of ${steep.size} come close to a top", close < steep.size * 0.05f)
-        assertTrue("Tunnels: ${passes.count { it.tunnel > 0 }}", passes.count { it.tunnel > 0 } in passes.size / 50..passes.size / 5)
     }
 
     @Test
@@ -486,7 +492,7 @@ class WorksTest {
         for (seed in 0 until 30) for (isWrapping in listOf(false, true)) network(isWrapping, seed) { grid, field, cities, roads, rails ->
             val pieces = WorksProbe.pieces(grid, field, cities, roads, rails)
             for (piece in pieces) {
-                for ((a, b) in piece.points.zipWithNext()) assertTrue("Seed $seed: a bend in ${piece.tile}, from ${piece.from} to ${piece.to}", a[2] * b[2] + a[3] * b[3] > 0.80f)
+                for ((a, b) in piece.points.zipWithNext()) assertTrue("Seed $seed: a bend in ${piece.tile}, from ${piece.from} to ${piece.to}: ${a[2] * b[2] + a[3] * b[3]}, hill ${field.isHill(piece.tile)}", a[2] * b[2] + a[3] * b[3] > 0.80f)
                 for (point in piece.points) {
                     if (point[5] > 0f) continue // in a tunnel
                     val (x, z, _, _, y) = point

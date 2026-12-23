@@ -12,6 +12,7 @@ import com.unciv.logic.map.mapgenerator.MapResourceSetting
 import com.unciv.models.metadata.GameParameters
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.models.ruleset.unique.GameContext
+import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.*
 import com.unciv.ui.components.input.onChange
 import com.unciv.ui.components.input.onClick
@@ -82,6 +83,8 @@ class MapParametersTable(
         private const val VERY_LARGE_MAP_WARNING = "This is a very large map - may cause Out Of Memory crashes"
         private const val LARGE_MAP_TILES = 4000
         private const val VERY_LARGE_MAP_TILES = 16000
+        private const val BEYOND_HUGE_WARNING = "Bigger than Huge: turns take much longer and the game needs more memory than a phone may have"
+        private val HUGE_MAP_TILES = HexMath.getNumberOfTilesInHexagon(MapSize.Predefined.Huge.radius)
     }
 
     // used only in map editor (forMapEditor == true)
@@ -239,7 +242,11 @@ class MapParametersTable(
         } else {
             val mapSizes = MapSize.names() + listOf(MapSize.custom)
             worldSizeSelectBox = TranslatedSelectBox(mapSizes, mapParameters.mapSize.name)
-            worldSizeSelectBox.onChange { updateWorldSizeTable(); generateExampleMap() }
+            worldSizeSelectBox.onChange {
+                updateWorldSizeTable()
+                suggestCounts()
+                generateExampleMap()
+            }
 
             addHexagonalSizeTable()
             addRectangularSizeTable()
@@ -250,6 +257,13 @@ class MapParametersTable(
 
             updateWorldSizeTable()
         }
+    }
+
+    /** A new size was chosen: as many civilizations and city-states as it is made for */
+    private fun suggestCounts() {
+        val newGame = previousScreen as? NewGameScreen ?: return
+        val size = MapSize.Predefined.entries.firstOrNull { it.name == worldSizeSelectBox.selected.value } ?: return
+        newGame.suggestCounts(size)
     }
 
     private fun addHexagonalSizeTable() {
@@ -269,7 +283,8 @@ class MapParametersTable(
     private fun updateHexagonalWarnings() {
         val tiles = HexMath.getNumberOfTilesInHexagon(customMapSizeRadius.intValue ?: 0)
         hexWarningLabel.isVisible = tiles >= LARGE_MAP_TILES
-        if (tiles >= VERY_LARGE_MAP_TILES) hexWarningLabel.setText(VERY_LARGE_MAP_WARNING)
+        if (tiles in (HUGE_MAP_TILES + 1) until VERY_LARGE_MAP_TILES) hexWarningLabel.setText(BEYOND_HUGE_WARNING.tr())
+        else if (tiles >= VERY_LARGE_MAP_TILES) hexWarningLabel.setText(VERY_LARGE_MAP_WARNING)
         else hexWarningLabel.setText(LARGE_MAP_WARNING)
     }
 
@@ -302,7 +317,8 @@ class MapParametersTable(
     private fun updateRectangularWarnings() {
         val tiles = (customMapWidth.intValue ?: 0) * (customMapHeight.intValue ?: 0)
         rectWarningLabel.isVisible = tiles >= LARGE_MAP_TILES
-        if (tiles >= VERY_LARGE_MAP_TILES) rectWarningLabel.setText(VERY_LARGE_MAP_WARNING)
+        if (tiles in (HUGE_MAP_TILES + 1) until VERY_LARGE_MAP_TILES) rectWarningLabel.setText(BEYOND_HUGE_WARNING.tr())
+        else if (tiles >= VERY_LARGE_MAP_TILES) rectWarningLabel.setText(VERY_LARGE_MAP_WARNING)
         else rectWarningLabel.setText(LARGE_MAP_WARNING)
     }
 

@@ -17,6 +17,7 @@ import com.unciv.logic.civilization.PlayerType
 import com.unciv.logic.map.MapGeneratedMainType
 import com.unciv.logic.map.MapSize
 import com.unciv.logic.map.MapType
+import com.unciv.logic.map.SuggestedCounts
 import com.unciv.models.metadata.GameSetupInfo
 import com.unciv.models.metadata.Player
 import com.unciv.models.ruleset.Ruleset
@@ -199,13 +200,17 @@ class QuickSetupScreen private constructor(
         val rows = Table()
         rows.defaults().pad(4f)
         val mapParameters = setup.mapParameters
-        val opponents = parameters.players.size - 1
 
         addChoice(rows, "Map Type", MapType.allValues, { mapParameters.type }) {
             mapParameters.name = ""
             mapParameters.type = it
         }
+        var showCounts = {}
         addChoice(rows, "World Size", MapSize.Predefined.entries.map { it.name }, { mapParameters.mapSize.name }) {
+            if (it != mapParameters.mapSize.name) {
+                SuggestedCounts.apply(parameters, MapSize.Predefined.safeValueOf(it), ruleset)
+                showCounts()
+            }
             mapParameters.mapSize = MapSize(MapSize.Predefined.safeValueOf(it))
         }
         addChoice(rows, "Difficulty", ruleset.difficulties.keys.toList(), { parameters.difficulty }) {
@@ -214,7 +219,7 @@ class QuickSetupScreen private constructor(
         addChoice(rows, "Game Speed", ruleset.speeds.keys.toList(), { parameters.speed }) {
             parameters.speed = it
         }
-        addOpponents(rows, opponents)
+        showCounts = addOpponents(rows)
 
         val scroll = ScrollPane(rows)
         scroll.setOverscroll(false, false)
@@ -283,11 +288,13 @@ class QuickSetupScreen private constructor(
         }
     }
 
-    private fun addOpponents(table: Table, start: Int) {
+    /** @return Call when the players or city-states were changed from elsewhere */
+    private fun addOpponents(table: Table): () -> Unit {
         val maximum = ruleset.nations.values.count {
             it.isMajorCiv && !it.hasUnique(UniqueType.WillNotBeChosenForNewGames)
         } - 1
-        val count = start.toString().toLabel(fontSize = 30, alignment = Align.center)
+        val count = (parameters.players.size - 1).tr().toLabel(fontSize = 30, alignment = Align.center)
+        val cityStates = "[${parameters.numberOfCityStates}] city-states".toLabel()
         fun change(by: Int) {
             val wanted = (parameters.players.size - 1 + by).coerceIn(1, maximum)
             while (parameters.players.size - 1 > wanted)
@@ -304,9 +311,14 @@ class QuickSetupScreen private constructor(
             button.onClick { change(by) }
             row.add(button)
         }
+        row.add(cityStates).padLeft(16f)
         val wrapper = Table()
         wrapper.add(row).expandX().left()
         addRow(table, "Opponents", wrapper)
+        return {
+            count.setText((parameters.players.size - 1).tr())
+            cityStates.setText("[${parameters.numberOfCityStates}] city-states".tr())
+        }
     }
 
     private fun setChosen(button: TextButton, isChosen: Boolean) {

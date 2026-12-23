@@ -580,6 +580,8 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
+- **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Towers before it stay low.
+- **Memory of cities:** about 0.9 MB of meshes for a large one, three quarters of it for the view from nearby. Economy does not build that part. If all that is in view exceeds `MESH_BUDGET_BYTES` from high above, it is given up (`ChunkScenery.giveUpDetails`) until the map is seen from nearby again.
 - World wonders: all 40 have a model, and so have the 12 national wonders (`CityBuilder.NATIONAL`, at most four more public buildings per city). A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen shows a still picture of the city in 3D (`StillView`, see [City-screen.md](City-screen.md)), the main menu a photograph of the 3D world made beforehand (`ExtraImages/Menu3D-*.jpg`). Only the map editor is all 2D.

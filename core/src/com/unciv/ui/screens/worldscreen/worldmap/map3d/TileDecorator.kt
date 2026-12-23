@@ -33,7 +33,7 @@ import kotlin.math.sqrt
 internal class ChunkScenery(
     val props: List<PropMesh>, val details: List<PropMesh>,
     /** Textured buildings, drawn with a shader of their own; [buildingsFar] replaces them when seen from afar */
-    val buildings: List<Mesh>, val buildingsFar: List<Mesh>,
+    buildings: List<Mesh>, val buildingsFar: List<Mesh>,
     /** Streets, roads and fields: textured and blended into the ground */
     val pavements: Mesh?,
     val decals: Mesh?,
@@ -47,7 +47,22 @@ internal class ChunkScenery(
     val cities: List<CityLife>
 ) {
     /** Without the few sprites */
-    val bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
+    var bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
+        private set
+    var buildings = buildings
+        private set
+    /** Its [buildings] have been given up. [buildingsFar] stand in for them until it is built again. */
+    var areDetailsGone = false
+        private set
+
+    /** Buildings as seen from nearby take more memory than all else in a city. Needed only when the map is seen from there. */
+    fun giveUpDetails() {
+        if (areDetailsGone || buildings.isEmpty()) return
+        areDetailsGone = true
+        bytes -= buildings.sumOf { it.bytes }
+        for (mesh in buildings) mesh.dispose()
+        buildings = emptyList()
+    }
 
     fun dispose() {
         for (mesh in (props + details).map { it.mesh } + buildings + buildingsFar) mesh.dispose()
@@ -240,7 +255,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
         flora = Flora(site, props, details)
-        buildings = BuildingBatch(props.shadows)
+        buildings = BuildingBatch(props.shadows, hasDetails = !isSparing)
         ground = GroundBatch(field, grid)
         sprites = BillboardBatch()
         herds = ArrayList()

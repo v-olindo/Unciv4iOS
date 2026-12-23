@@ -13,6 +13,8 @@ import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PlayerType
 import com.unciv.logic.files.MapSaver
+import com.unciv.logic.map.MapSize
+import com.unciv.logic.map.SuggestedCounts
 import com.unciv.logic.map.MapGeneratedMainType
 import com.unciv.logic.multiplayer.Multiplayer
 import com.unciv.logic.multiplayer.rethrowCancellationAfterCleanup
@@ -226,6 +228,13 @@ class NewGameScreen(
         return null
     }
     
+    /** The map size was changed: as many players and city-states as it is made for, shown where they can be changed */
+    internal fun suggestCounts(size: MapSize.Predefined) {
+        SuggestedCounts.apply(gameSetupInfo.gameParameters, size, ruleset)
+        playerPickerTable.update()
+        newGameOptionsTable.update()
+    }
+
     private fun startGame() {
 
         Concurrency.runOnGLThread {
