@@ -59,7 +59,11 @@ class TradeRequest : IsPartOfGameInfoSerialization {
         // the numbers of the flags (20,5) are the amount of turns to wait until offering again
         if (trade.ourOffers.all { it.type == TradeOfferType.Luxury_Resource }
             && trade.theirOffers.all { it.type == TradeOfferType.Luxury_Resource })
-            requestingCivDiploManager.setFlag(DiplomacyFlags.DeclinedLuxExchange,5 - (requestingCivInfo.getPersonality()[PersonalityValue.Commerce] / 2).toInt())
+        {
+            // A player who says no is left alone as long as for embassies and open borders
+            val turns = 5 - (requestingCivInfo.getPersonality()[PersonalityValue.Commerce] / 2).toInt()
+            requestingCivDiploManager.setFlag(DiplomacyFlags.DeclinedLuxExchange, if (decliningCiv.isAI()) turns else 10)
+        }
         if (trade.ourOffers.any { it.name == Constants.researchAgreement })
             requestingCivDiploManager.setFlag(DiplomacyFlags.DeclinedResearchAgreement,15 - requestingCivInfo.getPersonality()[PersonalityValue.Science].toInt())
         if (trade.ourOffers.any { it.name == Constants.defensivePact })
