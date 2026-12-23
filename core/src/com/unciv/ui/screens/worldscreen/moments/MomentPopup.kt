@@ -99,7 +99,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         innerTable.clearChildren()
         val stage = worldScreen.stage
         // In 3D the place itself is the best picture. The card moves aside, as the camera puts the place in the middle.
-        val place = if (worldScreen.game.settings.map3d) moment.location else null
+        val place = if (worldScreen.mapHolder.map3d != null) moment.location else null
         hideHud()
         background = if (place == null) scrim else null
         val isPortrait = stage.height > stage.width
