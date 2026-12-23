@@ -871,9 +871,8 @@ internal class Map3DView(
             if (copy != lastWorldCopy) areSpritesStale = true
             lastWorldCopy = copy
         }
-        // Out of proportion on the map, to be seen. From the usual distance inwards they stay about as large on the screen as they are,
-        // while the world around them grows: up close people come near to fitting through the doors.
-        val newUnitScale = (if (zoom < 1f) zoom.pow(-0.45f).coerceAtMost(1.4f) else zoom.pow(-0.70f)) * NEAR_UNIT_SCALE
+        // Out of proportion on the map, to be seen. On the way in they grow more slowly than the world around them, to come nearer to fitting it.
+        val newUnitScale = USUAL_UNIT_SCALE * zoom.coerceAtLeast(0.5f).pow(-0.35f)
         if (newUnitScale != unitScale) {
             unitScale = newUnitScale
             areSpritesStale = true
@@ -1550,7 +1549,7 @@ internal class Map3DView(
         private const val FIGURE_HALF_WIDTH = 0.24f
         private const val HEAD_HEIGHT = 1.12f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
-        private const val NEAR_UNIT_SCALE = 1.08f
+        private const val USUAL_UNIT_SCALE = 0.80f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f
