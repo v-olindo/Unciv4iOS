@@ -13,6 +13,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
 import com.badlogic.gdx.utils.Align
 import com.unciv.Constants
+import com.unciv.GUI
 import com.unciv.UncivGame
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
@@ -81,6 +82,8 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
 
         closeButton.isVisible = true
         closeButton.onActivation {
+            // Spies recalled here were put in the hideout on purpose
+            if (GUI.isTouchPlatform && worldScreen.canChangeState) manager.leaveIdleSpies()
             civInfo.cache.updateViewableTiles()
             game.popScreen()
         }
@@ -88,6 +91,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
         rightSideButton.isVisible = false
 
         globalShortcuts.add(KeyboardBinding.Civilopedia) { openCivilopedia("Tutorial/Espionage") }
+        selectNextIdleSpy()
     }
 
     override fun recreate(): BaseScreen = EspionageOverviewScreen(civInfo, worldScreen)
@@ -298,6 +302,13 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
     //endregion
 
     //region Interaction helpers
+    /** On touch, a spy waiting in the hideout is selected already, so placing it takes a single tap on a city */
+    private fun selectNextIdleSpy() {
+        if (!GUI.isTouchPlatform || !worldScreen.canChangeState || civInfo.isDefeated()) return
+        val spy = manager.getIdleSpies().firstOrNull { it.isAlive() } ?: return
+        onSpyClicked(moveSpyButtons[spy] ?: return, spy)
+    }
+
     private fun onSpyClicked(moveSpyButton: TextButton, spy: Spy) {
         if (selectedSpyButton == moveSpyButton) {
             resetSelection()
@@ -360,6 +371,7 @@ class EspionageOverviewScreen(val civInfo: Civilization, val worldScreen: WorldS
             selectedSpy!!.moveTo(location)
             resetSelection()
             update()
+            if (location != null) selectNextIdleSpy()
         }
 
         override fun clickHandler() {
