@@ -74,6 +74,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         }
     }
 
+    /** For land that is only seen from high above */
+    fun keepFarOnly() { for (part in full + writer) part.keepFarOnly() }
+
     fun toMeshes(): List<PropMesh> = (full + writer).mapNotNull { part -> part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount) } }
 
     private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
@@ -840,6 +843,7 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
     val indexCount get() = writer.indexCount
     val farIndexCount get() = writer.farIndexCount
 
+    fun keepFarOnly() = writer.keepFarOnly()
     fun toMesh(): PropMesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }
 
     private fun vertex(tile: Int, localX: Float, localZ: Float, color: Float) {

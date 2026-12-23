@@ -26,6 +26,7 @@ import kotlin.system.exitProcess
  *      bare                          (from now on without the panels around the map)
  *      scenery                       (bare, and without names, flags and borders either: a picture of the land)
  *      reveal                        (the whole map, without fog: for saved games)
+ *      memory 0 -1 1.0               (what the meshes take there)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
  *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
  *      turns 3 2 4                   (left for what is being built there, 0: finished)
@@ -34,7 +35,7 @@ import kotlin.system.exitProcess
  *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
- *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient")
+ *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile)
  *      taps 0 -1 1.0                 (touches the map all over, and every city's name, with real touch events, and prints whether the right tile is selected)
  *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
  */
@@ -132,10 +133,25 @@ object MapCamera {
                     // As scripts/ui-sim.sh does: 25 steps a second, every other one is kept
                     val order = File(recordOrder.path + ".new").apply { writeText("${words[2].toInt() * 25} 2 ${words.subList(3, 7).joinToString(" ")} $raw") }
                     order.renameTo(recordOrder)
-                    while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(200) }
+                    // Out to the last zoom and back again
+                    val furthest = words.getOrNull(11)?.toFloat()
+                    if (furthest == null) while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(200) }
+                    else {
+                        val frames = words[2].toInt() * 25
+                        var frame = 0
+                        while (recordOrder.exists()) onGlThread {
+                            val share = kotlin.math.sin(Math.PI * (frame++ / frames.toDouble()).coerceIn(0.0, 1.0)).coerceAtMost(1.0)
+                            world().mapHolder.zoom((words[10].toDouble() * Math.pow(furthest / words[10].toDouble(), share)).toFloat())
+                            Gdx.graphics.requestRendering()
+                        }
+                    }
                     ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
                         "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
                     raw.delete()
+                }
+                "memory" -> {
+                    goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
+                    println("TIME MEMORY zoom ${words[3]}: ${onGlThread { sceneMemory() }}")
                 }
                 "taps" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
@@ -224,14 +240,15 @@ object MapCamera {
         return onGlThread { scene.javaClass.getMethod("getStats").invoke(scene).toString() }
     }
 
+    private fun sceneMemory() = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view()).let { it.javaClass.getMethod("describeMemory").invoke(it) }
+
     /** Whose triangles they are, how much of the map is in memory, how much is on the roads */
     private fun details(): String {
         val scene = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view())
         fun Any.field(name: String): Any = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
         return onGlThread {
             val stats = scene.javaClass.getMethod("getStats").invoke(scene)
-            val bytes = scene.javaClass.methods.first { it.name.startsWith("getMeshBytes") }.invoke(scene) as Long
-            "${stats.javaClass.getMethod("describe").invoke(stats)}, ${bytes / 1024} KB, ${(scene.field("traffic").field("inSight") as List<*>).size} vehicles"
+            "${stats.javaClass.getMethod("describe").invoke(stats)}, ${scene.javaClass.getMethod("describeMemory").invoke(scene)}, ${(scene.field("traffic").field("inSight") as List<*>).size} vehicles"
         }
     }
 
