@@ -34,23 +34,20 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
     private val far = Output()
     /** How burnt everything added from now on looks, 0 to 1 */
     var charring = 0f
-    /** Height above which nothing has been built yet */
-    private var cutAt = Float.MAX_VALUE
+    /** How much of the height of everything added from now on is built already. Walls end level at that height, roofs are not on yet. */
+    var rise = 1f
 
     /**
      *  @param turn Counterclockwise from above, in radians
      *  @param scaleX,scaleY,scaleZ Along the building's own width, height and depth
      *  @param isSmall Not worth drawing from afar
      *  @param standIn Drawn from afar instead, in the same size
-     *  @param built Share of its height that stands already
      */
-    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, built: Float = 1f) {
-        cutAt = if (built >= 1f) Float.MAX_VALUE else prefab.height * scaleY * built
-        near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ)
-        if (standIn != null) far.copy(standIn.far, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth)
-        else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ)
-        if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY * built, scaleZ)
-        cutAt = Float.MAX_VALUE
+    fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null) {
+        near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise)
+        if (standIn != null) far.copy(standIn.far, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)
+        else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise)
+        if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
     }
 
     /** As one or two posts along its longer side */
@@ -66,7 +63,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
             val along = if (count == 1) 0f else (i / (count - 1f) - 0.5f) * reach
             val localX = middleX + (if (width > depth) along else 0f)
             val localZ = middleZ + (if (width > depth) 0f else along)
-            shadows.add(x + localX * cos(turn) + localZ * sin(turn), z - localX * sin(turn) + localZ * cos(turn), radius, prefab.height * scaleY * 0.85f)
+            shadows.add(x + localX * cos(turn) + localZ * sin(turn), z - localX * sin(turn) + localZ * cos(turn), radius, prefab.height * scaleY * 0.85f * rise)
         }
     }
 
@@ -87,7 +84,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
         private var writer = MeshWriter(FLOATS_PER_VERTEX)
         private val full = ArrayList<MeshWriter>()
 
-        fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float) {
+        fun copy(shape: Prefab.Shape, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float, scaleY: Float, scaleZ: Float, top: Float) {
             if (!writer.hasRoomFor(shape.x.size)) {
                 full.add(writer)
                 writer = MeshWriter(FLOATS_PER_VERTEX)
@@ -99,17 +96,19 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
                 val localX = shape.x[i] * Prefab.UNIT * scaleX
                 val localZ = shape.z[i] * Prefab.UNIT * scaleZ
                 writer.put(x + localX * c + localZ * s)
-                writer.put(y + min(shape.y[i] * Prefab.UNIT * scaleY, cutAt))
+                writer.put(y + min(shape.y[i] * Prefab.UNIT, top) * scaleY)
                 writer.put(z - localX * s + localZ * c)
                 val nx = shape.normalX[i] / 254f
                 val nz = shape.normalZ[i] / 254f
                 writer.put(MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, 0f))
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
                 writer.put(Float.fromBits(shape.uv[i]))
-                val tint = tints.paints[shape.slot[i].toInt()]
+                // Where it ends for now there are joists and boards, whatever will be above
+                val isOpen = shape.y[i] * Prefab.UNIT > top + 0.0005f
+                val tint = if (isOpen) BOARDS else tints.paints[shape.slot[i].toInt()]
                 val bright = (1 - 0.72f * charring) / 127.5f / COLOR_RANGE
                 writer.put(MeshWriter.packBytes(
-                    (shape.red[i].toInt() and 0xFF) * bright * tint.r, (shape.green[i].toInt() and 0xFF) * bright * tint.g, (shape.blue[i].toInt() and 0xFF) * bright * tint.b,
+                    (if (isOpen) 127f else (shape.red[i].toInt() and 0xFF).toFloat()) * bright * tint.r, (if (isOpen) 127f else (shape.green[i].toInt() and 0xFF).toFloat()) * bright * tint.g, (if (isOpen) 127f else (shape.blue[i].toInt() and 0xFF).toFloat()) * bright * tint.b,
                     (shape.occlusion[i].toInt() and 0xFF) / 255f
                 ))
             }
@@ -142,6 +141,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
     }
 
     companion object {
+        private val BOARDS = Paint(0.86f, 0.66f, 0.44f)
         internal const val FLOATS_PER_VERTEX = 6
         /** Colours up to this bright fit into a byte. Also in the shader. */
         const val COLOR_RANGE = 1.25f

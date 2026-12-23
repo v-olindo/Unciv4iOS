@@ -1183,9 +1183,6 @@ def guild_works(m):
     for x, z, w, d, f in ((-0.030, -0.066, 0.190, 0.060, 2), (-0.116, 0.024, 0.056, 0.110, 1)):
         with m.at(x, z): roof(m, s, w, d, block(m, s, w, d, f))
     m.box(0.022, 0.006, 0.200, FIELD, 0.112, 0, -0.004, foot=FOOT, top=POOL)
-    for z in (-0.066, 0.000): 
-        with m.at(0.112, z, 0, math.pi / 2):
-            for zz in (-0.007, 0.007): wheel(m, 0, 0.030, zz, 0.034, 8, WOOD.shade(0.75))
     for x, z in ((-0.050, 0.012), (0.010, 0.030), (0.050, -0.010)): goods(m, x, z, 0.004)
     m.box(0.016, 0.110, 0.016, BRICK, 0.036, 0, -0.092, foot=FOOT)
 

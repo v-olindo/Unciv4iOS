@@ -1,283 +1,291 @@
-"""What moves in and around a city, and what comes and goes: people, carts, boats, banners, scaffolding, cranes, rubble, barricades. Placed by CityLife.kt and CityBuilder.kt.
-Names with "part-" move, so no side of them is baked dark."""
+"""What moves about on worked land, and what stands around while something is being built. See docs/ios-port/3D-improvements.md, "Life on the land".
+
+Whatever moves looks along x and stands on y = 0; Kotlin carries it along its way (Walker) or turns it (Mover, names in "part-").
+"""
 import math
-from mesh import Paint, FOOT, WALL, ROOF, NATION1, NATION2
+from cultures import BRICK, WHITE
 from houses import DARK, TIMBER
-from roman import GOLD
+from land import BAY, IRON, OX, RED, WATTLE, beast, man, tyre
+from mesh import Paint, FOOT
+from wonders import STEEL
+from works import HAY, OLD_WOOD, WOOD, heap, wheel, work
 
-MODELS = {}
-WOOD = Paint("planks", (0.78, 0.62, 0.42))
-ROPE = Paint("cloth", (0.70, 0.60, 0.44))
-IRON = Paint("steel", (0.52, 0.54, 0.58))
-STONE = Paint("rubble", (0.98, 0.92, 0.84))
-SOOT = Paint("planks", (0.20, 0.17, 0.15))
-SKIN = Paint("plaster", (0.84, 0.62, 0.46))
-HIDE = Paint("felt", (0.52, 0.36, 0.24))
+SACK = Paint("cloth", (0.86, 0.76, 0.58))
+LOAD = Paint("cloth", (0.92, 0.86, 0.72))
 
 
-def life(name):
-    def register(make):
-        MODELS["life/" + name] = make
-        return make
-    return register
+# --- wheels ---
+
+@work("part-waterwheel")
+def waterwheel(m):
+    """Two rims with boards between them, around z"""
+    for z in (-0.007, 0.007): wheel(m, 0, 0, z, 0.040, 8, WOOD.shade(1.25))
+    for i in range(12 if m.fine else 6):
+        a = i * 2 * math.pi / (12 if m.fine else 6)
+        x, y = math.cos(a), math.sin(a)
+        m.sheet((x * 0.030, y * 0.030, -0.007), (x * 0.030, y * 0.030, 0.007), (x * 0.041, y * 0.041, 0.007), (x * 0.041, y * 0.041, -0.007), WOOD)
+        m.sheet((x * 0.030, y * 0.030, 0.007), (x * 0.030, y * 0.030, -0.007), (x * 0.041, y * 0.041, -0.007), (x * 0.041, y * 0.041, 0.007), WOOD.shade(0.8))
 
 
-# --- banners ---
-
-@life("pole")
-def pole(m):
-    m.bar((0, FOOT, 0), (0, 0.200, 0), 0.0030, Paint("planks", (0.60, 0.46, 0.32)), 0.0020, 4)
-    m.lathe([(0, 0.198), (0.005, 0.203), (0, 0.211)], 5, GOLD)
+@work("part-headwheel")
+def headwheel(m):
+    """Over a shaft: only four spokes, or nobody would see it turn"""
+    for z in (-0.0065, 0.0065): wheel(m, 0, 0, z, 0.018, 4)
 
 
-def cloth(m, length, height, end):
-    """Hangs from the pole at x = 0, with the second colour next to it. Its corners are moved by CityLife.kt."""
-    parts = 3 if m.far else 6
-    for s in (1, -1):
-        for i in range(parts):
-            a, b = i / parts, (i + 1) / parts
-            half = lambda t: height / 2 * (1 - (1 - end) * t)
-            q = [(length * a, -half(a), 0), (length * b, -half(b), 0), (length * b, half(b), 0), (length * a, half(a), 0)]
-            if s < 0: q = [q[1], q[0], q[3], q[2]]
-            m.face(q, [(a * .1, 0), (b * .1, 0), (b * .1, 1), (a * .1, 1)], Paint("cloth", (1, 1, 1), NATION2 if i < parts / 3 else NATION1))
+def disc(m, x, z, r, paint=WOOD):
+    """A wheel that is seen from outside only: small and on the move, spokes would be lost"""
+    n = 9 if m.fine else 5
+    out = 1 if z > 0 else -1
+    ring = [(x - out * math.sin(-k * 2 * math.pi / n) * r, r + math.cos(k * 2 * math.pi / n) * r, z) for k in range(n)]
+    m.face(ring[::-1], [(0.01 + 0.01 * (k % 2), 0.5) for k in range(n)], paint, (0, 0, out))
 
 
-@life("part-banner")
-def banner(m): cloth(m, 0.115, 0.062, 0.86)
+# --- people and their beasts ---
+
+def carrier(m, cloth, hat=None):
+    man(m, 0, 0, cloth, 0.036)
+    if hat: m.lathe([(0.0095, 0.033), (0.0045, 0.036), (0, 0.040)], 6, hat)
 
 
-@life("part-pennant")
-def pennant(m): cloth(m, 0.100, 0.040, 0.10)
+@work("hand")
+def hand(m):
+    """With a basket on the shoulder"""
+    carrier(m, (0.86, 0.74, 0.54))
+    m.lathe([(0.004, 0.030), (0.007, 0.038), (0, 0.040)], 6, WATTLE, 0, 0, 0.007)
+
+
+@work("EastAsia/hand", "SouthAsia/hand")
+def rice_hand(m): carrier(m, (0.42, 0.50, 0.62), HAY)
+
+
+@work("hand@2")
+def reaper(m):
+    """With a hoe"""
+    carrier(m, (0.54, 0.42, 0.32), HAY.shade(0.9))
+    m.bar((0.012, -0.002, 0.007), (-0.008, 0.036, 0.007), 0.0012, TIMBER, sides=3)
+    m.box(0.007, 0.002, 0.005, IRON, 0.013, 0, 0.007)
+
+
+@work("hand@5")
+def labourer(m): carrier(m, (0.32, 0.42, 0.62), Paint("metal", (0.96, 0.78, 0.20)))
+
+
+def cartwheels(m, xs, r=0.015, w=0.017):
+    for x in xs:
+        for s in (-1, 1): disc(m, x, s * w, r, WOOD.shade(0.8))
+
+
+@work("cart")
+def ox_cart(m):
+    """A solid two-wheeled cart behind an ox, its driver walking"""
+    beast(m, 0.056, OX, "cow", 0.046, 0)
+    for s in (-1, 1): m.bar((0.060, 0.024, s * 0.011), (-0.052, 0.018, s * 0.012), 0.0018, WOOD, sides=3)
+    m.box(0.044, 0.012, 0.026, WOOD, -0.034, 0.016, 0)
+    for x, h in ((-0.046, 0.013), (-0.034, 0.016), (-0.022, 0.012)): m.lathe([(0.0095, 0.026), (0.0095, 0.026 + h * 0.7), (0, 0.026 + h)], 6, SACK.shade(0.9 + h * 8), x)
+    cartwheels(m, (-0.034,))
+    man(m, 0.030, 0.026, (0.72, 0.44, 0.30))
+
+
+@work("NearEast/cart", "Egypt/cart", "Steppe/cart")
+def caravan(m):
+    """Three camels in a line with bales on both sides, a man in front"""
+    man(m, 0.118, 0.004, (0.92, 0.88, 0.78), 0.038)
+    for i, x in enumerate((0.066, -0.010, -0.086)):
+        beast(m, 0.056, Paint("felt", (0.80, 0.62, 0.42)).shade(1 - 0.08 * i), "camel", x, 0.004 * (-1) ** i)
+        for s in (-1, 1): m.box(0.020, 0.014, 0.009, (RED if i == 1 else SACK).shade(1 - 0.1 * i), x - 0.004, 0.034, s * 0.013 + 0.004 * (-1) ** i)
+
+
+@work("Andes/cart")
+def llamas(m):
+    man(m, -0.080, 0.012, (0.74, 0.26, 0.24))
+    for i, x in enumerate((0.056, 0.008, -0.040)):
+        beast(m, 0.038, Paint("felt", (0.90, 0.80, 0.66)).shade(1 - 0.12 * i), "llama", x, 0.006 * (-1) ** i)
+        m.box(0.014, 0.008, 0.018, RED.shade(1.1 - 0.15 * i), x - 0.002, 0.026, 0.006 * (-1) ** i)
+
+
+@work("Oceania/cart", "Mesoamerica/cart", "NorthAmerica/cart", "SubSaharan/cart")
+def porters(m):
+    """No draught animals here: people with loads on their heads"""
+    for i, x in enumerate((0.052, 0.018, -0.016, -0.050)):
+        z = 0.004 * (-1) ** i
+        man(m, x, z, ((0.86, 0.80, 0.68), (0.72, 0.34, 0.26), (0.88, 0.70, 0.36), (0.50, 0.56, 0.44))[i], 0.037)
+        m.lathe([(0.0055, 0.037), (0.0085, 0.044), (0, 0.047)], 6, WATTLE.shade(0.9 + 0.1 * (i % 2)), x, 0, z)
+
+
+@work("cart@3")
+def carrier_wagon(m):
+    """Two horses, four wheels, a tilt of canvas"""
+    for s in (-1, 1): beast(m, 0.050, BAY.shade(1 + 0.16 * s), "horse", 0.056, s * 0.012)
+    m.bar((0.074, 0.028, 0), (0.002, 0.018, 0), 0.0018, WOOD, sides=3)
+    m.box(0.062, 0.012, 0.028, TIMBER.shade(1.3), -0.036, 0.016, 0)
+    m.vault(0.056, 0.028, 0.028, 0.024, LOAD, LOAD.shade(0.7), -0.038, 0)
+    cartwheels(m, (-0.056, -0.014), 0.013, 0.017)
+    man(m, 0.000, 0, (0.30, 0.34, 0.42), 0.022)
+
+
+@work("cart@5")
+def lorry(m):
+    cab = Paint("metal", (0.24, 0.42, 0.62))
+    m.box(0.074, 0.006, 0.022, IRON, -0.002, 0.012, 0)
+    m.box(0.018, 0.022, 0.024, cab, 0.026, 0.014, 0)
+    m.box(0.013, 0.012, 0.020, cab.shade(0.9), 0.042, 0.012, 0)
+    m.box(0.002, 0.009, 0.019, DARK, 0.0358, 0.025, 0)
+    m.box(0.050, 0.026, 0.026, LOAD, -0.014, 0.017, 0)
+    for s in (-1, 1):
+        for x in (-0.026, 0.038): tyre(m, x, s * 0.012, 0.0095, 0.005)
+
+
+@work("cart@6")
+def container_lorry(m):
+    cab = Paint("metal", (0.90, 0.92, 0.94))
+    m.box(0.112, 0.005, 0.022, IRON, -0.012, 0.012, 0)
+    m.box(0.020, 0.032, 0.025, cab, 0.042, 0.014, 0)
+    m.box(0.002, 0.011, 0.021, DARK, 0.0525, 0.030, 0)
+    m.box(0.084, 0.030, 0.026, Paint("metal", (0.80, 0.34, 0.20)), -0.024, 0.017, 0)
+    for s in (-1, 1):
+        for x in (-0.056, -0.040, 0.040): tyre(m, x, s * 0.012, 0.0095, 0.005)
+
+
+# --- railway, 0.16 a car ---
+
+@work("engine")
+def locomotive(m):
+    """Boiler, stack, dome, cab, cowcatcher; the tender belongs to it"""
+    green = Paint("metal", (0.18, 0.34, 0.26))
+    black = Paint("metal", (0.20, 0.20, 0.22))
+    m.box(0.122, 0.008, 0.026, black, 0.016, 0.014, 0)
+    n = 10 if m.fine else 6
+    for i in range(n):
+        a, b = i * 2 * math.pi / n, (i + 1) * 2 * math.pi / n
+        p = lambda t, x: (x, 0.036 + math.cos(t) * 0.0135, math.sin(t) * 0.0135)
+        m.sheet(p(a, 0.004), p(b, 0.004), p(b, 0.074), p(a, 0.074), green)
+        m.face([(0.074, 0.036, 0), p(a, 0.074), p(b, 0.074)], [(0, 0), (.01, 0), (.01, .01)], black, (1, 0, 0))
+    m.lathe([(0.005, 0.046), (0.0045, 0.062), (0.0085, 0.070), (0.005, 0.070)], 8, black, 0.062)
+    m.lathe([(0.006, 0.047), (0.006, 0.054), (0, 0.059)], 8, Paint("metal", (0.90, 0.70, 0.28)), 0.036)
+    m.box(0.024, 0.038, 0.029, RED, -0.010, 0.020, 0)
+    m.box(0.030, 0.003, 0.033, black, -0.010, 0.058, 0)
+    m.box(0.010, 0.011, 0.0295, DARK, -0.010, 0.042, 0)
+    m.box(0.040, 0.022, 0.026, green, -0.056, 0.014, 0, top=Paint("rock", (0.14, 0.14, 0.15)))
+    for s in (-1, 1):
+        for x, r in ((0.062, 0.007), (0.038, 0.012), (0.012, 0.012), (-0.046, 0.008), (-0.066, 0.008)): disc(m, x, s * 0.0145, r, RED.shade(0.9))
+
+
+@work("engine@6")
+def diesel(m):
+    red = Paint("metal", (0.80, 0.22, 0.16))
+    m.box(0.136, 0.008, 0.028, IRON, 0, 0.010, 0)
+    m.box(0.136, 0.034, 0.030, red, 0, 0.018, 0, top=Paint("metal", (0.60, 0.62, 0.64)))
+    m.box(0.137, 0.006, 0.0306, WHITE, 0, 0.026, 0)
+    for s in (-1, 1): m.box(0.002, 0.010, 0.024, DARK, s * 0.0682, 0.038, 0)
+    for x in (-0.040, 0.040): m.box(0.034, 0.010, 0.022, DARK, x, 0.002, 0)
+
+
+@work("car")
+def coach(m):
+    """Wooden carriage with a row of windows"""
+    m.box(0.124, 0.006, 0.026, IRON, 0, 0.012, 0)
+    m.box(0.120, 0.030, 0.029, Paint("planks", (0.62, 0.30, 0.22)), 0, 0.018, 0)
+    m.vault(0.124, 0.030, 0.048, 0.008, Paint("metal", (0.46, 0.46, 0.48)), DARK, 0, 0)
+    for i in range(6): m.box(0.012, 0.012, 0.0302, Paint("ribbon", (0.9, 0.95, 1.0)), -0.045 + i * 0.018, 0.030, 0)
+    for s in (-1, 1):
+        for x in (-0.044, 0.044): disc(m, x, s * 0.0135, 0.008, IRON)
+
+
+@work("truckload")
+def goods_wagon(m):
+    """Open wagon full of coal"""
+    m.box(0.112, 0.006, 0.026, IRON, 0, 0.012, 0)
+    m.box(0.110, 0.018, 0.029, OLD_WOOD, 0, 0.018, 0, top=Paint("rock", (0.16, 0.16, 0.17)))
+    for x in (-0.034, 0.0, 0.034): m.lathe([(0.020, 0.034), (0.010, 0.043), (0, 0.046)], 7, Paint("rock", (0.18, 0.18, 0.19)), x)
+    for s in (-1, 1):
+        for x in (-0.036, 0.036): disc(m, x, s * 0.0135, 0.008, IRON)
+
+
+@work("car@6", "truckload@6")
+def container_wagon(m):
+    m.box(0.128, 0.006, 0.026, IRON, 0, 0.012, 0)
+    for x, c in ((-0.032, (0.22, 0.46, 0.68)), (0.032, (0.86, 0.60, 0.20))): m.box(0.060, 0.030, 0.028, Paint("metal", c), x, 0.018, 0)
+    for x in (-0.046, 0.046): m.box(0.026, 0.010, 0.022, DARK, x, 0.002, 0)
+
+
+# --- in the water ---
+
+@work("net")
+def net(m):
+    """A ring of floats that holds up a net"""
+    n = 14 if m.fine else 7
+    for i in range(n):
+        a = i * 2 * math.pi / n
+        m.lathe([(0.0055, -0.002), (0.0050, 0.005), (0, 0.007)], 5, (WHITE if i % 3 else RED), math.cos(a) * 0.075, 0, math.sin(a) * 0.055)
+    if m.fine:
+        for i in range(n):
+            a, b = i * 2 * math.pi / n, (i + 1) * 2 * math.pi / n
+            m.bar((math.cos(a) * 0.075, 0.002, math.sin(a) * 0.055), (math.cos(b) * 0.075, 0.002, math.sin(b) * 0.055), 0.0012, WATTLE, sides=3)
 
 
 # --- building sites ---
 
-@life("scaffold")
+@work("stakes")
+def stakes(m):
+    """Marked out: four pegs with a cord around them, 0.2 by 0.16"""
+    c = [(-0.100, -0.080), (0.100, -0.080), (0.100, 0.080), (-0.100, 0.080)]
+    for x, z in c: m.bar((x, -0.02, z), (x, 0.032, z), 0.0030, WOOD.shade(1.25), 0.0022, 4)
+    for (x0, z0), (x1, z1) in zip(c, c[1:] + c[:1]): m.bar((x0, 0.024, z0), (x1, 0.024, z1), 0.0014, WHITE, sides=3)
+
+
+@work("material")
+def material(m):
+    """What a site is supplied with: squared timber, stone, a heap of earth with a shovel in it"""
+    for i in range(6): m.box(0.090, 0.009, 0.009, WOOD.shade(1.1 + 0.06 * (i % 2)), -0.046, 0.010 * (i // 3), -0.012 + 0.012 * (i % 3), foot=0)
+    for i in range(5): m.box(0.018, 0.012, 0.014, Paint("ashlar", (0.86, 0.80, 0.70)).shade(1 + 0.05 * (i % 2)), 0.030 + 0.020 * (i % 3), 0.013 * (i // 3), -0.026, foot=0)
+    heap(m, 0.052, 0.024, 0.034, 0.024, Paint("dirt", (0.66, 0.52, 0.40)))
+    m.bar((0.046, 0.016, 0.024), (0.038, 0.050, 0.030), 0.0014, TIMBER, sides=3)
+
+
+@work("material@5")
+def material_modern(m):
+    for i in range(3): m.box(0.034, 0.018, 0.026, BRICK, -0.066 + 0.038 * i, 0, -0.022, foot=0)
+    for i in range(5): m.bar((-0.080, 0.004 + 0.004 * (i // 3), 0.010 + 0.007 * (i % 3)), (0.010, 0.004 + 0.004 * (i // 3), 0.010 + 0.007 * (i % 3)), 0.0020, STEEL.shade(0.8), sides=4)
+    heap(m, 0.060, 0.020, 0.036, 0.024, Paint("dirt", (0.88, 0.78, 0.60)))
+
+
+@work("scaffold")
 def scaffold(m):
-    """One bay, 0.12 wide and 0.09 high, repeated along a wall and upwards. The wall is behind it."""
-    m.bar((-0.060, -0.002, 0.026), (-0.060, 0.092, 0.026), 0.0026, WOOD, sides=3)
-    m.box(0.124, 0.0030, 0.026, WOOD.shade(1.12), 0, 0.086, 0.014, bottom=True)
-    if m.far: return
-    m.bar((-0.060, 0.045, 0.027), (0.060, 0.045, 0.027), 0.0018, WOOD, sides=3)
-    m.bar((-0.060, 0.004, 0.028), (0.060, 0.084, 0.028), 0.0018, WOOD.shade(0.9), sides=3)
+    """Poles, ledgers and boards around a box of 1/10 by 1/10 by 1/10; stretched to what is being built"""
+    a, h = 0.050, 0.100
+    pole = WOOD.shade(1.2)
+    for z in (-a, a):
+        for x in (-a, 0, a): m.bar((x, -0.02, z), (x, h * 1.12, z), 0.0016, pole, sides=3)
+        for y in (0.036, 0.072, 0.104): m.bar((-a * 1.1, y, z), (a * 1.1, y, z), 0.0014, pole, sides=3)
+        if m.fine: m.bar((-a, 0.002, z), (0, 0.072, z), 0.0012, pole, sides=3)
+    for x in (-a, a):
+        for y in (0.036, 0.072, 0.104): m.bar((x, y, -a), (x, y, a), 0.0014, pole, sides=3)
+    for y in (0.037, 0.073): m.box(0.100, 0.0016, 0.007, OLD_WOOD, 0, y, a - 0.003, bottom=True)
+    m.bar((a * 0.5, -0.01, a * 1.5), (a * 0.62, 0.074, a * 1.02), 0.0016, WOOD, sides=3)
 
 
-@life("stack")
-def stack(m):
-    """Stone and timber waiting to be used"""
-    for i, (x, y) in enumerate(((-0.018, 0), (0.004, 0), (-0.007, 0.011))): m.box(0.020, 0.011, 0.016, Paint("ashlar", (1.0, 0.94, 0.82)).shade(0.94 + 0.05 * i), x, y, 0.010, foot=FOOT if y == 0 else None)
-    for i in range(3): m.bar((-0.028, 0.004, -0.012 - i * 0.008), (0.036, 0.004, -0.012 - i * 0.008), 0.0040, WOOD.shade(0.9 + 0.07 * i), sides=4)
-    m.bar((-0.026, 0.011, -0.020), (0.034, 0.011, -0.020), 0.0040, WOOD, sides=4)
+@work("hoist")
+def hoist(m):
+    """Shear legs with a stone on the rope"""
+    for s in (-1, 1): m.bar((0.024 * s, -0.02, 0), (0.0, 0.110, 0.018), 0.0030, WOOD, 0.0024, 4)
+    m.bar((0.0, 0.110, 0.018), (0, -0.01, -0.070), 0.0010, DARK, sides=3)
+    m.bar((0.0, 0.110, 0.018), (0, 0.052, 0.020), 0.0009, DARK, sides=3)
+    m.box(0.018, 0.012, 0.014, Paint("ashlar", (0.88, 0.82, 0.70)), 0, 0.040, 0.020, bottom=True)
 
 
-@life("mast@0")
-def mast(m):
-    """Crane with a treadwheel. The jib turns on top."""
-    for x, z in ((-0.020, -0.014), (0.020, -0.014), (0, 0.022)): m.bar((x, FOOT, z), (0, 0.150, 0), 0.0050, TIMBER.shade(1.3), 0.0040, 4)
-    m.bar((0, 0.02, 0), (0, 0.300, 0), 0.0074, WOOD, 0.0060, 5)
-    for s in (-1, 1):
-        n = 6 if m.far else 10
-        for i in range(n):
-            a, b = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
-            m.bar((s * 0.009, 0.045 + math.sin(a) * 0.034, 0.030 + math.cos(a) * 0.034), (s * 0.009, 0.045 + math.sin(b) * 0.034, 0.030 + math.cos(b) * 0.034), 0.0024, WOOD, sides=3)
+@work("hoist@5")
+def crane(m):
+    """Lattice mast and jib in yellow"""
+    y = Paint("metal", (0.96, 0.74, 0.16))
+    m.box(0.030, 0.006, 0.030, Paint("concrete", (0.8, 0.8, 0.8)), 0, 0, 0, foot=FOOT)
+    for a in (-1, 1):
+        for b in (-1, 1): m.bar((a * 0.006, 0, b * 0.006), (a * 0.006, 0.190, b * 0.006), 0.0013, y, sides=3)
     if m.fine:
-        for i in range(4): m.bar((0, 0.045 - math.sin(i * math.pi / 4) * 0.033, 0.030 - math.cos(i * math.pi / 4) * 0.033), (0, 0.045 + math.sin(i * math.pi / 4) * 0.033, 0.030 + math.cos(i * math.pi / 4) * 0.033), 0.0018, WOOD.shade(0.8), sides=3)
-
-
-@life("part-jib@0")
-def jib(m):
-    """Along +x from the mast, with its load"""
-    m.bar((-0.050, -0.018, 0), (0.150, 0.050, 0), 0.0066, WOOD, 0.0048, 4)
-    m.bar((-0.050, -0.018, 0), (0, 0.030, 0), 0.0016, ROPE, sides=3)
-    m.bar((0, 0.030, 0), (0.150, 0.050, 0), 0.0018, ROPE, sides=3)
-    m.bar((0.148, 0.050, 0), (0.148, -0.060, 0), 0.0018, ROPE, sides=3)
-    m.box(0.030, 0.021, 0.022, Paint("ashlar", (1.0, 0.94, 0.82)), 0.148, -0.080, 0, bottom=True)
-
-
-@life("mast@5")
-def tower_mast(m):
-    m.box(0.044, 0.010, 0.044, Paint("concrete", (0.86, 0.86, 0.84)), foot=FOOT)
-    yellow = Paint("steel", (1.10, 0.78, 0.22))
-    for x in (-1, 1):
-        for z in (-1, 1): m.bar((x * 0.008, 0, z * 0.008), (x * 0.008, 0.420, z * 0.008), 0.0028, yellow, sides=3)
-    for i in range(4 if m.far else 10):
-        h = 0.420 / (4 if m.far else 10)
-        s = 1 if i % 2 else -1
-        for z in (-1, 1): m.bar((-s * 0.008, i * h, z * 0.008), (s * 0.008, (i + 1) * h, z * 0.008), 0.0012, yellow, sides=3)
-        if m.fine:
-            for x in (-1, 1): m.bar((x * 0.008, i * h, -s * 0.008), (x * 0.008, (i + 1) * h, s * 0.008), 0.0012, yellow, sides=3)
-
-
-@life("part-jib@5")
-def tower_jib(m):
-    yellow = Paint("steel", (1.10, 0.78, 0.22))
-    m.box(0.016, 0.018, 0.014, Paint("plaster", (0.92, 0.92, 0.92)), 0.004, -0.002, 0.012, bottom=True)
-    m.bar((0, 0, 0), (0, 0.048, 0), 0.0030, yellow, 0.0016, 4)
-    for z in (-1, 1): m.bar((-0.085, 0.004, z * 0.006), (0.240, 0.004, z * 0.006), 0.0030, yellow, sides=3)
-    m.bar((-0.020, 0.016, 0), (0.235, 0.014, 0), 0.0016, yellow, sides=3)
-    if m.fine:
-        for i in range(8):
-            for z in (-1, 1): m.bar((0.008 + i * 0.028, 0.004, z * 0.006), (0.022 + i * 0.028, 0.015, 0), 0.0010, yellow, sides=3)
-    m.bar((0, 0.047, 0), (0.170, 0.014, 0), 0.0010, IRON, sides=3)
-    m.bar((0, 0.047, 0), (-0.080, 0.006, 0), 0.0010, IRON, sides=3)
-    m.box(0.024, 0.024, 0.014, Paint("concrete", (0.74, 0.74, 0.72)), -0.074, -0.018, 0, bottom=True)
-    m.bar((0.180, 0.004, 0), (0.180, -0.150, 0), 0.0010, IRON, sides=3)
-    m.box(0.036, 0.006, 0.010, Paint("steel", (0.72, 0.34, 0.24)), 0.180, -0.156, 0, bottom=True)
-
-
-# --- war and unrest ---
-
-@life("breach")
-def breach(m):
-    """Instead of a stretch of town wall, 0.16 wide: broken edges and what fell out of the middle"""
-    for s in (-1, 1):
-        for i, (w, h) in enumerate(((0.022, 0.066), (0.018, 0.040), (0.018, 0.018))): m.box(w, h, 0.030, STONE.shade(0.96 - 0.06 * i), s * (0.069 - i * 0.019), 0, 0, foot=FOOT)
-    for i in range(6 if m.far else 13):
-        a = i * 2.4
-        r = 0.010 + 0.0042 * i
-        k = 0.017 - 0.0006 * i
-        m.box(k * 1.2, k * 0.8, k, STONE.shade(0.78 + 0.05 * (i % 4)), math.cos(a) * r, 0, 0.012 + abs(math.sin(a)) * r * 1.1, turn=a, foot=FOOT)
-
-
-@life("ruin")
-def ruin(m):
-    """A burnt house, 0.13 by 0.10"""
-    wall = Paint("plaster", (0.42, 0.38, 0.35), WALL)
-    for x, z, w, d, h in ((-0.045, 0.046, 0.036, 0.007, 0.052), (0.034, 0.046, 0.050, 0.007, 0.026), (-0.061, 0, 0.007, 0.092, 0.060), (0.061, -0.018, 0.007, 0.056, 0.040), (-0.020, -0.046, 0.076, 0.007, 0.066), (0.040, -0.046, 0.040, 0.007, 0.034)):
-        m.box(w, h, d, wall, x, 0, z, top=SOOT, foot=FOOT)
-    m.cover(m.ring(0.118, 0.088), 0.006, Paint("dirt", (0.24, 0.21, 0.19)))
-    for a, b in (((-0.055, 0.056, -0.020), (0.030, 0.008, 0.012)), ((-0.050, 0.050, 0.020), (0.050, 0.030, -0.010)), ((0.010, 0.006, -0.040), (0.044, 0.046, 0.020))): m.bar(a, b, 0.0036, SOOT, sides=4)
-    if m.fine:
-        for i in range(6): m.box(0.012, 0.008, 0.010, wall.shade(0.8), math.cos(i * 2.4) * 0.036, 0.005, math.sin(i * 2.4) * 0.028, turn=i)
-
-
-@life("barricade")
-def barricade(m):
-    """Across a street, 0.15 wide: an overturned cart, barrels, beams"""
-    m.box(0.050, 0.030, 0.020, WOOD.shade(0.8), -0.034, 0, 0, turn=0.25, foot=FOOT)
-    for x in (-0.056, -0.018): m.lathe([(0.013, 0), (0.013, 0.003)], 8, TIMBER, x, 0.012, 0.014)
-    for x, z in ((0.012, 0.004), (0.028, -0.006), (0.020, 0.014)): m.lathe([(0.0068, FOOT), (0.0085, 0.010), (0.0068, 0.021), (0, 0.021)], 7, WOOD.shade(0.9), x, 0, z)
-    m.box(0.026, 0.020, 0.020, WOOD, 0.052, 0, 0.002, turn=-0.3, foot=FOOT)
-    for i in range(4):
-        x = -0.060 + i * 0.038
-        m.bar((x, FOOT, -0.010), (x + 0.012, 0.046, 0.026), 0.0028, WOOD.shade(1.05), 0.0010, 4)
-    m.bar((-0.070, 0.026, 0.008), (0.066, 0.030, 0.012), 0.0030, WOOD, sides=4)
-
-
-# --- festival ---
-
-@life("bunting")
-def bunting(m):
-    """Across a street, 0.20 wide, in the nation's colours"""
-    for s in (-1, 1): m.bar((s * 0.100, FOOT, 0), (s * 0.100, 0.115, 0), 0.0026, WOOD, sides=3)
-    n = 4 if m.far else 9
-    y = lambda t: 0.112 - 0.030 * (1 - (2 * t - 1) ** 2)
-    for i in range(n):
-        a, b = i / n, (i + 1) / n
-        x0, x1 = -0.100 + 0.200 * a, -0.100 + 0.200 * b
-        if m.fine: m.bar((x0, y(a), 0), (x1, y(b), 0), 0.0010, ROPE, sides=3)
-        middle = ((x0 + x1) / 2, (y(a) + y(b)) / 2 - 0.024, 0.002)
-        for s in (1, -1):
-            q = [(x0 + 0.002, y(a), 0), middle, (x1 - 0.002, y(b), 0)]
-            if s < 0: q.reverse()
-            m.face(q, [(0, 1), (0.05, 0), (0.1, 1)], Paint("cloth", (1.05, 1.05, 1.05), NATION1 if i % 2 else NATION2))
-
-
-# --- in the streets. All look along +z. ---
-
-@life("part-person")
-def walker(m):
-    """0.036 high, larger than life. The colour of the clothes is that of the wall."""
-    m.lathe([(0.0072, 0), (0.0052, 0.013), (0.0066, 0.024), (0.0022, 0.0275)], 5, Paint("cloth", (1, 1, 1), WALL))
-    m.lathe([(0, 0.0265), (0.0042, 0.0310), (0, 0.0362)], 5, SKIN)
-
-
-def wheels(m, places, r, paint=TIMBER, wide=0.0035):
-    for x, z in places:
-        n = 5 if m.far else 8
-        rim = [(math.cos(2 * math.pi * i / n) * r, math.sin(2 * math.pi * i / n) * r) for i in range(n)]
-        for s in (1, -1): m.face([(x + s * wide / 2, r + b, z - s * a) for a, b in rim], [(0.05 + a * 2, 0.5 + b * 20) for a, b in rim], paint, (s, 0, 0))
-        if m.fine:
-            for i in range(n):
-                (a, b), (c, d) = rim[i], rim[(i + 1) % n]
-                m.face([(x - wide / 2, r + b, z + a), (x + wide / 2, r + b, z + a), (x + wide / 2, r + d, z + c), (x - wide / 2, r + d, z + c)], [(0, 0), (0.02, 0), (0.02, 0.2), (0, 0.2)], paint.shade(0.8), (0, (b + d), (a + c)))
-
-
-def beast(m, z, k, paint):
-    """Ox or horse, looking along +z"""
-    with m.at(0, z, 0, 0, k):
-        m.box(0.013, 0.014, 0.034, paint, 0, 0.013, 0, bottom=True)
-        for x in (-0.0045, 0.0045):
-            for q in (-0.013, 0.013): m.bar((x, 0, q), (x, 0.014, q), 0.0020, paint.shade(0.8), sides=3)
-        m.bar((0, 0.024, 0.015), (0, 0.034, 0.024), 0.0045, paint, 0.0040, 4)
-        m.box(0.007, 0.008, 0.012, paint.shade(0.9), 0, 0.030, 0.029, bottom=True)
-
-
-@life("part-cart@0")
-def oxcart(m):
-    beast(m, 0.038, 1.0, HIDE)
-    m.box(0.024, 0.009, 0.036, WOOD, 0, 0.011, -0.014, bottom=True)
-    m.box(0.019, 0.009, 0.028, Paint("thatch", (1.0, 0.86, 0.52)), 0, 0.020, -0.014)
-    wheels(m, ((-0.0150, -0.016), (0.0150, -0.016)), 0.0110)
-    for x in (-0.008, 0.008): m.bar((x, 0.015, 0.002), (x, 0.019, 0.040), 0.0013, WOOD, sides=3)
-
-
-@life("part-cart@3")
-def coach(m):
-    for x in (-0.007, 0.007):
-        with m.at(x, 0): beast(m, 0.046, 0.92, HIDE.shade(0.8))
-    body = Paint("plaster", (0.80, 0.72, 0.62), WALL)
-    m.box(0.022, 0.020, 0.030, body, 0, 0.012, -0.008, top=DARK, bottom=True)
-    m.box(0.0225, 0.007, 0.018, DARK, 0, 0.021, -0.008)
-    m.box(0.018, 0.010, 0.008, DARK, 0, 0.012, 0.011)
-    wheels(m, ((-0.0130, -0.017), (0.0130, -0.017)), 0.0095)
-    wheels(m, ((-0.0130, 0.006), (0.0130, 0.006)), 0.0070)
-
-
-def car(m, long, roof, height):
-    paint, glass = Paint("metal", (1, 1, 1), WALL), Paint("steel", (0.24, 0.30, 0.36))
-    m.box(0.019, 0.0085, long, paint, 0, 0.0035, 0, bottom=True)
-    m.box(0.0165, height, long * roof, glass, 0, 0.012, -long * 0.06, top=paint)
-    tyre = Paint("planks", (0.12, 0.12, 0.12))
-    wheels(m, [(x, z) for x in (-0.0090, 0.0090) for z in (-long * 0.31, long * 0.31)], 0.0044, tyre, 0.003)
-
-
-@life("part-cart@5")
-def old_car(m): car(m, 0.038, 0.50, 0.0100)
-
-
-@life("part-cart@6")
-def new_car(m): car(m, 0.042, 0.58, 0.0075)
-
-
-def hull(m, long, wide, high, paint, deck):
-    n = 4 if m.far else 6
-    rim = [(math.sin(math.pi * i / n) ** 0.7 * wide / 2, -long / 2 + long * i / n) for i in range(n + 1)]
-    for s in (1, -1):
-        for (x0, z0), (x1, z1) in zip(rim, rim[1:]):
-            q = [(s * x0 * 0.6, -0.006, z0 * 0.9), (s * x1 * 0.6, -0.006, z1 * 0.9), (s * x1, high, z1), (s * x0, high, z0)]
-            if s > 0: q = [q[1], q[0], q[3], q[2]]
-            m.face(q, [(z0, 0), (z1, 0), (z1, 1), (z0, 1)], paint)
-    outline = [(-x, z) for x, z in rim] + [(x, z) for x, z in reversed(rim[1:-1])]
-    m.face([(x, high * 0.7, z) for x, z in outline], [(0.1 + z, 0.5 + x * 5) for x, z in outline], deck, (0, 1, 0))
-
-
-@life("part-boat@0")
-def fishing_boat(m):
-    hull(m, 0.078, 0.024, 0.012, WOOD.shade(0.8), WOOD)
-    m.bar((0, 0.004, 0.004), (0, 0.082, 0.004), 0.0018, WOOD, 0.0012, 4)
-    for s in (1, -1):
-        for i in range(3):
-            a, b = i / 3, (i + 1) / 3
-            p = lambda t, y: (s * 0.0006 + 0.010 * math.sin(math.pi * (y - 0.016) / 0.062) * (1 - (2 * t - 1) ** 2) + 0.004, y, 0.030 - 0.056 * t * (1 - 0.45 * (y - 0.016) / 0.062))
-            q = [p(a, 0.018), p(b, 0.018), p(b, 0.076), p(a, 0.076)]
-            if s > 0: q = [q[1], q[0], q[3], q[2]]
-            m.face(q, [(a * .1, 0), (b * .1, 0), (b * .1, 1), (a * .1, 1)], Paint("cloth", (1.02, 0.96, 0.84)))
-
-
-@life("part-boat@5")
-def launch(m):
-    hull(m, 0.086, 0.028, 0.014, Paint("metal", (1.0, 1.0, 1.0)), Paint("planks", (0.86, 0.70, 0.50)))
-    m.box(0.016, 0.014, 0.026, Paint("plaster", (1.04, 1.04, 1.02)), 0, 0.009, 0.002)
-    m.box(0.0164, 0.006, 0.0264, Paint("steel", (0.22, 0.28, 0.34)), 0, 0.014, 0.002)
-    m.box(0.018, 0.002, 0.030, Paint("plaster", (0.90, 0.30, 0.22)), 0, 0.023, 0.002)
+        for i in range(8): m.bar((-0.006, i * 0.024, 0.006), (0.006, (i + 1) * 0.024, 0.006), 0.0010, y, sides=3)
+    m.box(0.014, 0.012, 0.013, y.shade(0.9), 0, 0.182, 0, bottom=True)
+    m.bar((-0.044, 0.196, 0), (0.120, 0.196, 0), 0.0034, y, 0.0022, 4)
+    m.box(0.016, 0.012, 0.010, Paint("concrete", (0.7, 0.7, 0.7)), -0.040, 0.184, 0, bottom=True)
+    m.bar((0.0, 0.214, 0), (0.090, 0.198, 0), 0.0008, DARK, sides=3)
+    m.bar((0.084, 0.194, 0), (0.084, 0.090, 0), 0.0008, DARK, sides=3)
+    m.box(0.022, 0.005, 0.012, STEEL, 0.084, 0.085, 0, bottom=True)

@@ -108,9 +108,9 @@ def washington():
              fit="George Washington", lids=(.33, .92),
              shape={"nose-greek": .35, "eye-push1": -.35, "eyebrows-trans-forward": .3, "nose-scale-depth": .3, "nose-hump": .12, "chin-prominent": .25, "neck-double": .3, "eye-bag": .5,
                     "mouth-philtrum-volume": .5, "nose-volume": .45, "nose-scale-vert": .55, "nose-point": -.2, "nose-width1": .5, "nose-width2": .5, "nose-point-width": .6, "nose-flaring": -.4,
-                    "head-square": .56, "head-fat": .42, "chin-width": .58, "chin-bones": .5, "cheek-volume": .25, "mouth-scale-horiz": .5, "mouth-upperlip-volume": -.2, "chin-jaw-drop": .3, "eyebrows-trans": .55, "neck-scale-horiz": -.6},
+                    "head-square": .56, "head-fat": .42, "chin-width": .58, "chin-bones": .5, "cheek-volume": .25, "mouth-scale-horiz": .5, "mouth-upperlip-volume": -.2, "mouth-lowerlip-volume": -.3, "mouth-scale-depth": -.3, "chin-jaw-drop": .3, "eyebrows-trans": .55, "neck-scale-horiz": -.6},
              scalp=([(0, .78), (30, .76), (50, .62), (62, .40), (72, .12), (84, -.1), (100, -.1), (140, -.4), (180, -.5)], "#cfc8bd"),
-             expression={"mouth-compression": .4, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
+             expression={"mouth-compression": .18, "eyebrows-left-down": .05, "eyebrows-right-down": .05, "eyebrows-left-inner-up": .25, "eyebrows-right-inner-up": .25}, gaze=(-20, 1))
     b.brows("#8d8478", points=((.10, .165), (.22, .185), (.37, .170), (.50, .10)), width=.030, count=170, second="#ddd8cf", share=.45, radius=.0019)
     white = st.hair_material("#dedad1", "#b3aca2", .22, rough=.45)
     line = [(0, .76), (18, .75), (34, .66), (46, .56), (56, .36), (64, .10), (72, -.08), (84, -.12), (100, -.1), (140, -.4), (180, -.5)]

@@ -12,7 +12,23 @@ What farms, mines, pastures and all other works look like on the 3D map, by era 
 - **Pastures:** up to four animals walk inside their paddocks (`Herd.paddocks`), the others are part of the scenery.
 - **Economy:** smaller patches of bare ground, half the trees, fewer animals, no tint on grazed land.
 - **Moving parts** (`Movers.kt`): sails of mills, the wheel of wind pumps and the beams of pump jacks. They turn only in frames that are drawn anyway, never ask for one, and stand still from afar, in Economy and when pillaged. [Mills](screenshots/3d-improvements/gif/mills.gif), [pump jacks](screenshots/3d-improvements/gif/pump-jacks.gif).
-- Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai) and `trades.py` (the rest), written by `build_works.py` into `Models3D/Works.bin`.
+- Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai), `life.py` (what moves, building sites) and `trades.py` (the rest), written by `build_works.py` into `Models3D/Works.bin`.
+
+## Life on the land
+
+None of this asks for a frame. It moves with the waves, at most ten times a second, stops 20 seconds after the last touch, and stands still in Economy, from afar and where the player has no view. Models: `tools/buildings3d/life.py`.
+
+| What | How | Film |
+|---|---|---|
+| **Building sites** | `Works.progress`, from the turns that are left. First third: pegs and cords, timber, stone, a hoist, people digging. Then the real thing of that culture and era, cut off at the height it has reached (`BuildingBatch.rise`), with poles around it. Farms are ploughed plot by plot, plantations start with small plants | [turn by turn](screenshots/3d-improvements/gif/building-site.gif) |
+| **Smoke** | `Fumes`: stacks and kilns (`Works.CHIMNEYS`), camp fires. Dark for coal, light for wood | [mines](screenshots/3d-improvements/gif/train-and-mines.gif) |
+| **Wheels** | `Mover`: water wheels of saw mills, stamp mills and guild works turn, winding gear goes up and down with a rest | |
+| **People at work** | `Walker`: an ox team, tractor or combine goes up and down a field, people walk between yard and field, shaft and heap. Only on tiles that citizens work; on farms where none do, 40 % more of the plots lie fallow. Tiles of others always count as worked, as the player cannot know | [farm](screenshots/3d-improvements/gif/farm-at-work.gif) |
+| **Fishing boats** | Go around a ring of floats and roll a little | [boats](screenshots/3d-improvements/gif/fishing.gif) |
+| **Traffic** | `Traffic`: between cities that follow each other on a road, up to 14 tiles apart. Ox carts, waggons from the Renaissance, lorries from the Modern era; camels in the Near East, Egypt and on the steppe, llamas in the Andes, porters where there were no draught animals. A train with three cars where all of the way is railway. Only decoration: it means nothing in the game | [carts](screenshots/3d-improvements/gif/carts.gif), [train](screenshots/3d-improvements/gif/train-and-mines.gif) |
+| **Pillaged** | Burns for two turns after we saw it happen, then smoulders. In repair it loses its soot step by step, between poles | [fire](screenshots/3d-improvements/gif/pillaged.gif) |
+
+[Before and after](screenshots/3d-improvements/life-before-after.jpg). Cost: one more draw call for smoke; everything that moves shares the one for mills. Smoke is limited to 60 plumes in a view, vehicles to 90 on the map.
 
 ## What each era shows
 

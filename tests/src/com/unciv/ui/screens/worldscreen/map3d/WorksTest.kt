@@ -135,7 +135,7 @@ class WorksTest {
             assertEquals("$improvement moves", 3, parts(false).distinct().size)
             assertEquals("$improvement is broken", 1, parts(true).distinct().size)
         }
-        assertTrue("Nothing to turn yet", WorksProbe.movingParts(grid, field, inner(grid), "Farm", null, "NorthEurope", 0, false, times).isEmpty())
+        assertTrue("Nobody left", WorksProbe.movingParts(grid, field, inner(grid), "Farm", null, "NorthEurope", 0, true, times).isEmpty())
     }
 
     /** Hills that fall to the sea and to rivers */
@@ -247,6 +247,57 @@ class WorksTest {
         }
         // The others lie where two blocks meet
         assertTrue("$straight of ${plots.size}", straight > plots.size * 0.6f)
+    }
+
+    @Test
+    fun `carts and trains keep to the way between two cities`() {
+        for (isWrapping in listOf(false, true)) {
+            val grid = map(isWrapping)
+            val field = TerrainField(grid)
+            // Five tiles in a line, across the seam of the world if it has one
+            val start = (0 until grid.size).first { abs(grid.z[it]) < 1f && grid.x[it] > grid.maxX - 3f }
+            val line = ArrayList<Int>().apply { add(start) }
+            while (line.size < 6) (if (isWrapping) intArrayOf(0, 5) else intArrayOf(3, 2)).map { grid.neighbors[line.last() * 6 + it] }.filter { it >= 0 && it !in line }.minByOrNull { abs(grid.z[it]) }!!.let { line.add(it) }
+            val ends = setOf(line.first(), line.last())
+            val times = List(400) { it * 1.3f }
+            val carts = WorksProbe.traffic(grid, field, ends, line.toSet(), emptySet(), 1, times)
+            val trains = WorksProbe.traffic(grid, field, ends, line.toSet(), line.toSet(), 5, times)
+            assertTrue("Carts: ${carts.size}", carts.size in 1..3)
+            assertEquals("Engine and three cars", 4, trains.size)
+            for (vehicle in carts + trains) {
+                assertTrue("Never seen", vehicle.count { it != null } > times.size / 2)
+                for (place in vehicle.filterNotNull()) {
+                    val tile = Countryside(grid).tileAt(place.first, place.second)
+                    assertTrue("$place in $tile is off the way $line", tile in line)
+                }
+            }
+        }
+        // Nowhere to go
+        val grid = map()
+        assertTrue(WorksProbe.traffic(grid, TerrainField(grid), setOf(5), setOf(5, 6, 7), emptySet(), 1, listOf(0f)).isEmpty())
+    }
+
+    @Test
+    fun `a building site grows with every step`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val tile = inner(grid)
+        for (improvement in listOf("Farm", "Pasture", "Plantation", "Mine", "Quarry", "Lumber mill", "Camp", "Trading post", "Fort", "Oil well", "Terrace farm", "Polder")) for ((culture, era) in listOf("Egypt" to 0, "NorthEurope" to 3, "America" to 6)) {
+            val looks = listOf(0.1f, 0.5f, 0.8f, 1f).map { WorksProbe.build(grid, field, tile, improvement, null, culture, era, progress = it)!! }
+            assertEquals("$improvement, $culture", 4, looks.map { it.fingerprint }.distinct().size)
+            assertTrue("$improvement, $culture: ${looks.map { it.near }}", looks.all { it.near <= 8000 && it.far <= 2000 })
+        }
+        assertNull(WorksProbe.build(grid, field, tile, "Moon base", null, "Egypt", 7, progress = 0.1f))
+    }
+
+    @Test
+    fun `nobody is at work where the city sends nobody`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        for (improvement in listOf("Farm", "Mine", "Quarry", "Lumber mill", "Trading post")) {
+            assertTrue(improvement, WorksProbe.movingParts(grid, field, inner(grid), improvement, null, "NorthEurope", 1, false, listOf(0f)).isNotEmpty())
+            assertTrue(improvement, WorksProbe.movingParts(grid, field, inner(grid), improvement, null, "NorthEurope", 1, false, listOf(0f), isWorked = false).isEmpty())
+        }
     }
 
     @Test

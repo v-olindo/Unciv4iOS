@@ -395,7 +395,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             low = min(low, height)
             high = max(high, height)
         }
-        buildings.add(prefab, site.x + localX, max((low + high) / 2, high - 0.05f), site.z + localZ, turn, tints, scaleX, scaleY, scaleZ, standIn = standIn, built = built)
+        buildings.rise = built
+        buildings.add(prefab, site.x + localX, max((low + high) / 2, high - 0.05f), site.z + localZ, turn, tints, scaleX, scaleY, scaleZ, standIn = standIn)
+        buildings.rise = 1f
     }
 
     /** People like to live at the water, and not on a slope */

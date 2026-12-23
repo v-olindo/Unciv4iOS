@@ -7,54 +7,33 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-/** Something that is written anew into the mesh of [Movers] for every frame in which it moves. A function of time, so frames can be dropped. */
-internal abstract class MovingPart {
-    /** Where it stands */
-    var tile = 0
-    /** Whether it is too small to be seen from afar */
-    open val isSmall get() = false
-    abstract val vertexCount: Int
-    abstract fun write(writer: MeshWriter, time: Float, offsetX: Float)
-}
-
-/** A model whose corners can be moved. Its colours are fixed. */
-internal abstract class ShapePart(prefab: Prefab, tints: Tints, scale: Float) : MovingPart() {
-    protected val shape = prefab.near
-    protected val localX = FloatArray(shape.x.size) { shape.x[it] * Prefab.UNIT * scale }
-    protected val localY = FloatArray(shape.x.size) { shape.y[it] * Prefab.UNIT * scale }
-    protected val localZ = FloatArray(shape.x.size) { shape.z[it] * Prefab.UNIT * scale }
-    private val colors = FloatArray(shape.x.size) {
-        val tint = tints.paints[shape.slot[it].toInt()]
-        val bright = 1f / 127.5f / BuildingBatch.COLOR_RANGE
-        MeshWriter.packBytes(
-            (shape.red[it].toInt() and 0xFF) * bright * tint.r, (shape.green[it].toInt() and 0xFF) * bright * tint.g, (shape.blue[it].toInt() and 0xFF) * bright * tint.b,
-            (shape.occlusion[it].toInt() and 0xFF) / 255f
-        )
-    }
-    override val vertexCount get() = colors.size
+/** A model whose corners can be moved one by one. Its colours are fixed. */
+internal abstract class ShapePart(prefab: Prefab, tints: Tints, scale: Float) : Moving(prefab.near, scale, tints, 1f) {
+    protected fun localX(i: Int) = corners[i * 6]
+    protected fun localY(i: Int) = corners[i * 6 + 1]
+    protected fun localZ(i: Int) = corners[i * 6 + 2]
 
     /** @param lean Turns the normals about the upright axis, in radians, for cloth */
     protected inline fun writeAll(writer: MeshWriter, c: Float, s: Float, lean: (Int) -> Float, place: (Int) -> Unit) {
         val first = writer.vertexCount
-        for (i in localX.indices) {
+        for (i in colors.indices) {
             place(i)
-            val nx = shape.normalX[i] / 254f
-            val nz = shape.normalZ[i] / 254f
+            val nx = corners[i * 6 + 3]
+            val nz = corners[i * 6 + 5]
             val bend = lean(i)
             val x = nx + nz * bend
             val z = nz - nx * bend
-            writer.put(MeshWriter.packBytes(x * c + z * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -x * s + z * c + 0.5f, 0f))
-            writer.put(Float.fromBits(shape.uv[i]))
-            writer.put(colorAt(i))
+            writer.put(MeshWriter.packBytes(x * c + z * s + 0.5f, corners[i * 6 + 4] + 0.5f, -x * s + z * c + 0.5f, 0f))
+            writer.put(Float.fromBits(uv[i]))
+            writer.put(colors[i])
         }
-        for (index in shape.indices) writer.index(first + index)
+        for (index in indices) writer.index(first + index)
     }
-    protected fun colorAt(i: Int) = colors[i]
 }
 
 /** Cloth on a pole, streaming with the wind */
 internal class Banner(prefab: Prefab, private val x: Float, private val y: Float, private val z: Float, tints: Tints, scale: Float, private val phase: Float) : ShapePart(prefab, tints, scale) {
-    private val length = localX.maxOrNull()!!
+    private val length = colors.indices.maxOf { localX(it) }
 
     override fun write(writer: MeshWriter, time: Float, offsetX: Float) {
         // The wind blows from the left and towards the viewer, and is never quite the same
@@ -63,12 +42,12 @@ internal class Banner(prefab: Prefab, private val x: Float, private val y: Float
         val s = sin(direction)
         val gust = 0.75f + 0.25f * sin(time * 0.67f + phase * 2)
         fun wave(along: Float) = along * 7.5f - time * 4.4f + phase
-        writeAll(writer, c, s, { cos(wave(localX[it] / length)) * 0.55f * gust }) { i ->
-            val along = localX[i] / length
+        writeAll(writer, c, s, { cos(wave(localX(it) / length)) * 0.55f * gust }) { i ->
+            val along = localX(i) / length
             val aside = sin(wave(along)) * along * length * 0.13f * gust
-            writer.put(x + offsetX + localX[i] * c + aside * s)
-            writer.put(y + localY[i] - along * along * length * (0.42f - 0.30f * gust))
-            writer.put(z - localX[i] * s + aside * c)
+            writer.put(x + offsetX + localX(i) * c + aside * s)
+            writer.put(y + localY(i) - along * along * length * (0.42f - 0.30f * gust))
+            writer.put(z - localX(i) * s + aside * c)
         }
     }
 }
@@ -82,9 +61,9 @@ internal class Jib(prefab: Prefab, private val x: Float, private val y: Float, p
         val c = cos(angle)
         val s = sin(angle)
         writeAll(writer, c, s, { 0f }) { i ->
-            writer.put(x + offsetX + localX[i] * c + localZ[i] * s)
-            writer.put(y + localY[i])
-            writer.put(z - localX[i] * s + localZ[i] * c)
+            writer.put(x + offsetX + localX(i) * c + localZ(i) * s)
+            writer.put(y + localY(i))
+            writer.put(z - localX(i) * s + localZ(i) * c)
         }
     }
 }
@@ -125,9 +104,9 @@ internal class Traveller(prefab: Prefab, private val way: List<FloatArray>, tint
         val middleY = a[1] + (b[1] - a[1]) * share + bob * kotlin.math.abs(sin(time * bobSpeed + phase * 20f))
         val middleZ = a[2] + (b[2] - a[2]) * share - s * side
         writeAll(writer, c, s, { 0f }) { k ->
-            writer.put(middleX + localX[k] * c + localZ[k] * s)
-            writer.put(middleY + localY[k])
-            writer.put(middleZ - localX[k] * s + localZ[k] * c)
+            writer.put(middleX + localX(k) * c + localZ(k) * s)
+            writer.put(middleY + localY(k))
+            writer.put(middleZ - localX(k) * s + localZ(k) * c)
         }
     }
 }

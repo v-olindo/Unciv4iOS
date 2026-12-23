@@ -68,7 +68,7 @@ internal class CityLife(val tile: Int) {
     /** World position of the roof of each building that has a model of its own, for celebrating when it is finished */
     val places = HashMap<String, FloatArray>()
     var isFestive = false
-    val parts = ArrayList<MovingPart>()
+    val parts = ArrayList<Moving>()
 
     fun addChimney(x: Float, y: Float, z: Float, kind: Smoke, size: Float = 1f) { chimneys.add(Chimney(x, y, z, kind, size)) }
     fun addFire(x: Float, y: Float, z: Float) { fires.add(floatArrayOf(x, y, z)) }

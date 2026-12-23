@@ -8,6 +8,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 import build
 import land          # noqa: F401: adds its models to those of works.py
+import life          # noqa: F401: likewise
 import ruins         # noqa: F401: likewise
 import textures
 import trades        # noqa: F401: likewise

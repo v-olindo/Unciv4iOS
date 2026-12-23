@@ -18,7 +18,7 @@ after); the films are beside it.
 
 **Where.** `CityCondition`: what may be known, part of a tile's signature, so a change builds the city anew. `CityDetails`: places everything.
 `CityLife`: smoke, fires, confetti. `MovingPart`: banners, people, cranes, in the one mesh of `Movers`. `Flourish.kt`: compares cities with the last update
-and celebrates. Models: `tools/buildings3d/life.py`.
+and celebrates. Models: `tools/buildings3d/citylife.py`.
 
 **Battery.** Nothing asks for frames of its own, except celebrations for 2 to 6 seconds. All else moves with the waves, at most ten times a second, and stops with
 them 20 seconds after the last touch. Economy: banners, people and fires stand still, no chimney smoke, no confetti, smaller celebrations. In the

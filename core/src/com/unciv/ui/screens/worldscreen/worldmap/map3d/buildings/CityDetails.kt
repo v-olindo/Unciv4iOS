@@ -12,7 +12,7 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- *  Small things that tell what goes on in a city: smoke, banners, people, building sites, rubble, barricades. The models are those of tools/buildings3d/life.py.
+ *  Small things that tell what goes on in a city: smoke, banners, people, building sites, rubble, barricades. The models are those of tools/buildings3d/citylife.py.
  *  All places are relative to the middle of its tile.
  */
 internal class CityDetails(

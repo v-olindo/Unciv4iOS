@@ -11,33 +11,38 @@ from leaders import over_the_top, rand, sitter
 
 @sitter("Napoleon", centre=(0, -.30, -.4), height=4.5)
 def napoleon():
-    b = Bust(sex="male", age=44, weight=.70, muscle=.5, skin="#dbb596", lips="#a9685c", flush=.20, eyes="#6e7f88", wrinkles=.08, stubble=.22, weather=.22, matte=.8, stubble_colour="#77706c",
-             fit="Napoleon", lids=(.36, .88),
-             shape={"nose-hump": .18, "nose-scale-depth": .15, "neck-double": .35, "chin-prominent": .4, "chin-cleft": .15, "neck-scale-vert": -.4, "eye-bag": .15, "eye-push1": -.15,
-                    "head-fat": .42, "head-round": .40, "cheek-volume": .40, "chin-width": .4, "chin-jaw-drop": .25, "nose-scale-vert": .5, "nose-point": -.12, "nose-greek": .45, "eye-scale": .5, "nose-scale-horiz": .15, "mouth-lowerlip-volume": .3, "nose-width1": .2, "mouth-cupidsbow": .4},
-             expression={"mouth-compression": .28, "eyebrows-left-down": .10, "eyebrows-right-down": .10, "eye-left-opened-up": .1, "eye-right-opened-up": .1}, gaze=(-20, 1))
+    # By eye beside David (1812) and Ingres: a broad, full, smooth face, eyes set wide with room under the brow, a short straight nose,
+    # a small firm mouth and a round strong chin. The measured fit hooded the eyes and is not used
+    b = Bust(sex="male", age=42, weight=.62, muscle=.5, skin="#dfbb9f", lips="#b58374", flush=.22, eyes="#6e7f88", wrinkles=.06, stubble=.18, weather=.20, matte=.8, stubble_colour="#77706c",
+             lids=(.44, .90), fit={"eyes/l-eye-trans-out": .15, "eyes/l-eye-trans-down": .20, "head/head-scale-horiz-incr": .12},
+             shape={"head-round": .35, "head-fat": .30, "cheek-volume": .30, "forehead-scale-vert": -.3, "eyebrows-trans": .30, "eye-scale": .5,
+                    "nose-greek": .5, "nose-scale-vert": .12, "nose-scale-depth": .12, "nose-scale-horiz": .10, "nose-width1": .15,
+                    "mouth-scale-horiz": -.25, "mouth-scale-depth": -.2, "mouth-cupidsbow": .4, "chin-prominent": .45, "chin-width": .35, "chin-bones": .3, "chin-jaw-drop": .1, "mouth-lowerlip-volume": -.25,
+                    "neck-double": .3, "neck-scale-vert": -.4, "eye-bag": .1},
+             expression={"mouth-compression": .18, "eyebrows-left-down": .08, "eyebrows-right-down": .08}, gaze=(-20, 1))
     b.brows("#4a3626", points=((.09, .100), (.21, .116), (.37, .116), (.52, .074)), width=.032, count=290, radius=.0022)
     brown = st.hair_material("#3b291c", rough=.34)
     w.short_hair(b, brown, [(0, .84), (25, .80), (42, .60), (54, .48), (62, .28), (70, .04), (78, -.18), (84, -.2), (100, -.1), (140, -.42), (180, -.5)], length=.24, count=17000, forward=.5, lift=.035, clump=.5, frizz=.01)
-    b.grow("fringe", lambda p: gauss(p[:, 0] - .04, .11) * smooth(.66, .76, p[:, 1]) * (p[:, 1] < .98) * (p[:, 2] > -.5), 1500, .26,
-           lambda p, t, r: np.stack([-.35 + 0 * p[:, 0], -1 + .2 * t + 0 * p[:, 0], .10 + 0 * p[:, 0]], 1), brown, lift=.035, rise=.3, hug=.8, clump=.6, clumps=60, frizz=.012, radius=.0028)
+    # The lock that falls on his forehead, from under the hat
+    b.grow("fringe", lambda p: gauss(p[:, 0] - .03, .11) * smooth(.54, .64, p[:, 1]) * (p[:, 1] < .86) * (p[:, 2] > -.5), 1500, .36,
+           lambda p, t, r: np.stack([-.50 + 0 * p[:, 0], -1 + .15 * t + 0 * p[:, 0], .10 + 0 * p[:, 0]], 1), brown, lift=.03, rise=.25, hug=.85, clump=.75, clumps=50, frizz=.012, radius=.0028)
     # The hat, worn sideways
     felt = st.cloth("felt", "#17161a", rough=.85, sheen=.7, weave=200, strength=.1)
-    crown = w.cap(b, felt, y=.83, tilt=.10, height=.51, lift=.07, power=.5, name="crown")   # Set back: the forehead and its lock of hair are the man
+    crown = w.cap(b, felt, y=.75, tilt=.05, height=.56, lift=.07, power=.5, name="crown")   # Level and low on the brow
     x = np.linspace(-1, 1, 90)
     for side, back in ((1, 0), (-1, 1)):
         rows = []
         for q in np.linspace(0, 1, 22):
-            wide = 1.58 * x * (1 - .10 * q)
+            wide = 1.86 * x * (1 - .10 * q)
             z0 = b.head.centre[2] + side * (.98 * np.sqrt(np.clip(1 - np.abs(x) ** 2.6, 0, 1)) + .02)
             top = (.98 if side > 0 else 1.12) * (1 - .62 * np.abs(x) ** 2.2)
-            y = .79 - .20 * np.abs(x) ** 1.6 + top * q
+            y = .71 - .14 * np.abs(x) ** 1.6 + 1.12 * top * q
             z = z0 + side * (.10 * np.sin(np.pi * q * .5) - .30 * q ** 2 * (1 - np.abs(x)))
             rows.append(np.stack([wide, y, z], 1))
         rows = np.array(rows)
         st.grid("brim", rows, felt, thickness=.04, levels=1)
         st.tube("brimedge", rows[-1], .030, st.cloth("galloon", "#26252b", rough=.4, sheen=.6), n=120, sides=8)
-    c = np.array([.42, 1.21, b.head.centre[2] + .92])
+    c = np.array([.46, 1.14, b.head.centre[2] + .92])
     for r, col in ((.17, "#b01c22"), (.115, "#efeae0"), (.065, "#22459a")):
         st.balls("cockade", [c + (0, 0, .02 * (.17 - r) * 10)], r, st.cloth("cock" + col, col, rough=.6), squash=(1, 1, .28), subdivisions=3)
     gold = w.gold()
@@ -274,13 +279,14 @@ def maria_theresa():
 
 @sitter("William of Orange", centre=(0, -.45, -.4))
 def william():
-    b = Bust(mood="weary", sex="male", age=48, weight=.45, muscle=.5, skin="#d8a98a", lips="#a5604f", flush=.45, eyes="#5d5140", wrinkles=.55, lids=(.40, .88),
-             shape={"head-oval": .5, "head-scale-vert": .15, "nose-scale-vert": .3, "nose-hump": .3, "nose-scale-depth": .25, "cheek-bones": .4, "cheek-volume": -.3, "eye-bag": .5, "forehead-scale-vert": .1},
-             expression={"mouth-compression": .4, "eyebrows-left-inner-up": .3, "eyebrows-right-inner-up": .3}, gaze=(-20, 1))
-    b.brows("#5e4430", points=((.09, .130), (.21, .147), (.37, .143), (.52, .084)), width=.042, count=380)
-    brown = st.hair_material("#6d4c33", "#a79a8c", .28, rough=.36)
+    # By eye beside Key's portrait of about 1579: a gaunt, sallow man of nearly fifty, eyes sunk under heavy lids, long nose, dark hair and a beard going grey
+    b = Bust(mood="weary", sex="male", age=52, weight=.38, muscle=.5, skin="#cfa184", lips="#9c6052", flush=.30, eyes="#4a4034", wrinkles=.65, weather=.70, lids=(.34, .86),
+             shape={"head-oval": .6, "head-scale-vert": .2, "nose-scale-vert": .45, "nose-hump": .15, "nose-scale-depth": .3, "cheek-bones": .5, "cheek-volume": -.45, "eye-bag": .7, "eye-push1": -.3, "forehead-scale-vert": .2},
+             expression={"mouth-compression": .2, "eyebrows-left-inner-up": .2, "eyebrows-right-inner-up": .2}, gaze=(-20, 1))
+    b.brows("#3f2e22", points=((.09, .130), (.21, .147), (.37, .143), (.52, .084)), width=.042, count=380)
+    brown, grizzled = st.hair_material("#3d2c20", "#9a9088", .30, rough=.36), st.hair_material("#5a4a3e", "#b5aca1", .50, rough=.38)
     w.short_hair(b, brown, [(0, .74), (40, .66), (56, .44), (64, .24), (71, .02), (78, -.18), (84, -.2), (100, -.1), (140, -.4), (180, -.48)], length=.26, count=11000, lift=.03, forward=.2)
-    w.beard(b, brown, length=.23, count=8000, jaw=.75, point=.8, clump=.45, moustache_length=.34, line=.04, lift=.04)
+    w.beard(b, grizzled, length=.23, count=8000, jaw=.75, point=.8, clump=.45, moustache_length=.34, line=.04, lift=.04)
     velvet = st.cloth("velvet", "#16151a", rough=.75, sheen=1., weave=220, strength=.08)
     w.cap(b, velvet, y=.62, tilt=.28, height=.68, lift=.09, power=.5, wrinkle=.02)
     w.band(b, "capband", velvet, .58, .68, .06, .28, .035)
@@ -346,8 +352,8 @@ def gustavus():
 @sitter("Isabella", centre=(0, -.50, -.4))
 def isabella():
     b = Bust(mood="stern", sex="female", age=40, weight=.62, muscle=.4, skin="#e0b79c", lips="#b0605a", flush=.5, eyes="#5f7f86", wrinkles=.08, weather=.25, matte=.6, rouge=.1,
-             fit=("Isabella", .45), lids=(.35, .90), shape={"head-fat": .45, "head-round": .3, "cheek-volume": .3, "chin-prominent": .1, "neck-double": .4},
-             scalp=([(0, .86), (30, .80), (55, .56), (75, .30), (95, .0), (130, -.4), (180, -.6)], "#6a3d1f"), expression={"mouth-compression": .35}, gaze=(-20, 0))
+             fit=("Isabella", .45), lids=(.35, .90), shape={"mouth-lowerlip-volume": -.25, "mouth-scale-depth": -.2, "head-fat": .45, "head-round": .3, "cheek-volume": .3, "chin-prominent": .1, "neck-double": .4},
+             scalp=([(0, .86), (30, .80), (55, .56), (75, .30), (95, .0), (130, -.4), (180, -.6)], "#6a3d1f"), expression={"mouth-compression": .12}, gaze=(-20, 0))
     b.brows("#8a5a38", points=((.10, .134), (.22, .160), (.37, .160), (.52, .101)), width=.024, count=240, radius=.002)
     auburn = st.hair_material("#8a4a22", "#a9682f", .3, rough=.32)
     w.long_hair(b, auburn, end=-1.15, front=60, width=1.02, wave=.015, waves=2, thickness=.08, count=24000)

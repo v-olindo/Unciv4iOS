@@ -32,17 +32,18 @@ object WorksProbe {
     }
 
     /** Corners of all moving parts of an improvement at a moment, as they go to the graphics card */
-    fun movingParts(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, resource: String?, culture: String, era: Int, isPillaged: Boolean, times: List<Float>): List<Int> {
+    fun movingParts(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, resource: String?, culture: String, era: Int, isPillaged: Boolean, times: List<Float>, isWorked: Boolean = true): List<Int> {
         // As TileDecorator does
         val buildings = BuildingBatch(ShadowCasters()).apply { if (isPillaged) charring = 0.80f }
         val works = Works(Site(grid, field).apply { moveTo(tile) }, buildings, GroundBatch(field, grid), Countryside(grid, field))
+        works.isWorked = isWorked
         works.improvementOf = { improvement }
         works.build(improvement, resource, culture, era, Tints.PLAIN, isDesert = false, isPillaged = isPillaged) { _, _, _, _ -> }
         if (works.movers.isEmpty()) return emptyList()
         val writer = MeshWriter(BuildingBatch.FLOATS_PER_VERTEX)
         return times.map { time ->
             writer.clear()
-            for (mover in works.movers) (mover as MovingPart).write(writer, time, 0f)
+            for (mover in works.movers) mover.write(writer, time, 0f)
             writer.fingerprint()
         }
     }
@@ -71,6 +72,16 @@ object WorksProbe {
         }
     }
 
+    /** Carts and trains between cities. @return for each of them x and z at each of [times], or null where it is hidden */
+    fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>): List<List<Pair<Float, Float>?>> {
+        val traffic = Traffic(grid, field)
+        traffic.update { tile -> if (tile in cities || tile in roads || tile in rails) Traffic.Stop(tile in cities, true, tile in rails, if (tile in cities) "NorthEurope" else "", if (tile in cities) era else 0) else null }
+        return traffic.all.map { vehicle -> times.map { time ->
+            vehicle.find(vehicle.distance(time))
+            if (vehicle.isHidden(time)) null else vehicle.foundX to vehicle.foundZ
+        } }
+    }
+
     /** Where the buildings of an improvement stand, from the middle of its tile, x and z in turn; null if there is no model for it */
     fun buildingsOf(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, culture: String, era: Int): List<Pair<Float, Float>>? {
         val works = Works(Site(grid, field).apply { moveTo(tile) }, BuildingBatch(ShadowCasters()), GroundBatch(field, grid), Countryside(grid, field))
@@ -80,11 +91,12 @@ object WorksProbe {
     }
 
     /** @return null if there is no model for it */
-    fun build(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, resource: String?, culture: String, era: Int, isDesert: Boolean = false, isPillaged: Boolean = false): Built? {
+    fun build(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, resource: String?, culture: String, era: Int, isDesert: Boolean = false, isPillaged: Boolean = false, progress: Float = 1f): Built? {
         val site = Site(grid, field).apply { moveTo(tile) }
         val buildings = BuildingBatch(ShadowCasters())
         val ground = GroundBatch(field, grid)
         val works = Works(site, buildings, ground, Countryside(grid, field))
+        works.progress = progress
         works.improvementOf = { improvement }
         var trees = 0
         if (!works.build(improvement, resource, culture, era, Tints.PLAIN, isDesert, isPillaged) { x, y, z, size -> trees = trees * 31 + (x + y * 3 + z * 7 + size).toRawBits() }) return null
