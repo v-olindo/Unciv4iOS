@@ -828,7 +828,7 @@ internal class Map3DView(
             if (tile == fight.target) fight.isOwnCity else tileGroups[tile].tileView.owningCity()?.owningCiv()?.getCiv() == civView.getCiv()
         // Above the banner of a city, clear of the smoke
         if (figure == null) return damageNumbers.add(
-            damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
+            damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
         )
         // Just over the flag, whatever the zoom
         val scale = labelScale * flagLayer.ratio
@@ -1082,9 +1082,11 @@ internal class Map3DView(
         val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
         val x = grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot])
         val z = grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot])
-        val lift = if (slot >= 0) 0.32f else if (tileView.naturalWonder != null) 0.45f else 0.15f
+        // A tower needs more room than a low hall, which would be lost in it
+        val wonderHeight = if (slot < 0) 0f else Wonders.model(wonder!!)?.height ?: 0.5f
+        val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (slot < 0) 3.0f else 1.75f, lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f)
+            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f)
         )
         overlay.isVisible = false
         Gdx.graphics.requestRendering()
@@ -1951,7 +1953,7 @@ internal class Map3DView(
         val x = grid.wrapNear(grid.x[tile], camera.targetX)
         val low = camera.project(x, ground, grid.z[tile], tmp2).y
         val perUnit = (camera.project(x, ground + 1f, grid.z[tile], tmp2).y - low).coerceAtLeast(1f)
-        return (ROOF_HEIGHT + BANNER_HEIGHT * labelScale * cityLayer.ratio / perUnit).coerceAtMost(MAX_SMOKE_HEIGHT)
+        return (roofHeight(tile) + BANNER_HEIGHT * labelScale * cityLayer.ratio / perUnit).coerceAtMost(MAX_SMOKE_HEIGHT)
     }
 
     private fun addCitySmoke(isEconomical: Boolean) {
@@ -2286,9 +2288,13 @@ internal class Map3DView(
         for (i in flagsInView.indices) flagsInView[i].setPosition(flagLayout.x[i] / scale, flagLayout.y[i] / scale)
     }
 
+    /** Of a city. The palace of a capital stands higher than what is around it, and is not to be hidden behind the name. */
+    private fun roofHeight(tile: Int) =
+        if (tileGroups[tile].tileView.owningCity()?.isCapital() == true) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
+
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
     private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float) {
-        camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
+        camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, tmp2)
         val scale = labelScale * cityLayer.ratio
         val middleX = tmp2.x
         val bottomY = tmp2.y
@@ -2643,6 +2649,7 @@ internal class Map3DView(
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val DETAILED_UNITS_ZOOM = 0.9f
         private const val ROOF_HEIGHT = 0.56f
+        private const val PALACE_ABOVE_ROOFS = 0.24f
         /** With what sits on top of it */
         private const val BANNER_HEIGHT = 66f
         private const val CITY_BANNER_SIZE = 0.82f
