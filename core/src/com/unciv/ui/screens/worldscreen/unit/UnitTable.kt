@@ -21,6 +21,7 @@ import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.padTopDescent
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.unit.presenter.CityPresenter
 import com.unciv.ui.screens.worldscreen.unit.presenter.SpyPresenter
@@ -213,8 +214,9 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         if (!GUI.isTouchPlatform) return
         val stage = worldScreen.stage
         val room = if (stage.height > stage.width)
-            // The turn button is on the same row, and the close button sticks out on the right
-            worldScreen.turnCluster.x - worldScreen.safeAreaBoundsInWorld().x - 32f
+            // The turn button is on the same row, and the close button sticks out on the right.
+            // From its width, which is fixed: it may not have been placed yet.
+            worldScreen.safeAreaBoundsInWorld().width - TurnCluster.width - 36f
         else stage.width * 0.3f
         val nameWidth = (room - 2 * arrowWidth).coerceIn(120f, if (stage.height > stage.width) 240f else 180f)
         headerCells[0].width(arrowWidth)

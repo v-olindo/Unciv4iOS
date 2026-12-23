@@ -249,9 +249,32 @@ battle table, Golden Age, natural wonder, advanced new game, free great person.
 9. Tutorial cards show their first sentence in full, use touch wording and drop the old 2D screenshots. The Golden
    Age and natural wonder banners use themed emblems.
 
-Not done: the main menu still shows the 2D map. A live 3D still (`StillView`) needs a loaded game and its 3D scene.
-It would take either a scene and frame buffer built for the menu's generated map, or a picture pre-rendered with our
-own renderer, shown when 3D is on (cheaper: one texture, one wide and one tall crop to compose).
+### Main menu picture
+
+With the 3D map on, the menu shows a render of our own 3D world instead of the paper chart and its 2D map
+(`screenshots/playtest8/menu-3d.jpg`; scene and camera in `tools/menu-still/`). One crop per orientation, no
+animation, so an idle menu still draws nothing.
+
+### To confirm on an iPhone with a Dynamic Island
+
+"Extend to fullscreen" (Options, Display) is now on by default. It also turns on for an existing install: the old
+default, off, was never written to the settings file. The simulator emulates iPhone 16 insets (portrait: 59 pt top,
+34 pt bottom; landscape: 59 pt each side, 21 pt bottom); the device uses whatever iOS reports. The status bar is
+hidden. Expected, and not yet seen on a device:
+
+- **Portrait, world screen:** the top bar's colour runs up behind the Dynamic Island, with the menu button, emblem,
+  turn and Overview below it. The map runs down to the bottom edge behind the home indicator. No black bars.
+- **Landscape, world screen:** the map runs to both short edges, including around the Dynamic Island, and behind the
+  home indicator. The island covers a little map on one side; no button or text should be under it, whichever way the
+  phone is turned. The top bar spans the full width.
+- **Other screens:** backgrounds and dimming reach every edge, content stays inside the insets.
+- **If something is wrong:** turning "Extend to fullscreen" off brings the old letterboxed layout back.
+
+### Checked on the 3D map (portrait)
+
+Move button and aircraft buttons panned under the tutorial chips, and "New step" beside Undo. This found two faults,
+both fixed: the move button bounced between the two chips and stayed under them, and short unit names were cut off
+("Perse...") because the turn button had not been placed yet when the name's width was worked out.
 
 ## Phone detection
 

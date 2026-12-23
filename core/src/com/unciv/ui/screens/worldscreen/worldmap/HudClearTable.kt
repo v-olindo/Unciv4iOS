@@ -39,29 +39,40 @@ class HudClearTable(private val worldScreen: WorldScreen) : Table() {
         shift.setZero()
         validate()
         val anchored = buttonBounds() ?: return
-        val free = worldScreen.safeAreaBoundsInWorld()
-        val blockers = worldScreen.getHudRects()
-        val box = Rectangle(anchored)
-        fun keepInside() {
-            box.x = box.x.coerceIn(free.x, maxOf(free.x, free.x + free.width - box.width))
-            box.y = box.y.coerceIn(free.y, maxOf(free.y, free.y + free.height - box.height))
-        }
-        keepInside()
-        // Out of each panel by the shortest way that stays on the screen. A few rounds, as one way may lead into another
-        repeat(4) {
-            val blocker = blockers.firstOrNull { it.overlaps(box) } ?: return@repeat
-            val ways = listOf(
-                Vector2(blocker.x - box.width - box.x, 0f), Vector2(blocker.x + blocker.width - box.x, 0f),
-                Vector2(0f, blocker.y - box.height - box.y), Vector2(0f, blocker.y + blocker.height - box.y))
-            val way = ways.filter { free.contains(Rectangle(box.x + it.x, box.y + it.y, box.width, box.height)) }
-                .minByOrNull { it.len2() } ?: return@repeat
-            box.x += way.x
-            box.y += way.y
-        }
+        val box = clearSpot(anchored, worldScreen.safeAreaBoundsInWorld(), worldScreen.getHudRects())
         if (box.x == anchored.x && box.y == anchored.y) return
         parent.stageToLocalCoordinates(corner.set(anchored.x, anchored.y))
         parent.stageToLocalCoordinates(far.set(box.x, box.y))
         shift.set(far.x - corner.x, far.y - corner.y)
         moveBy(shift.x, shift.y)
+    }
+
+    companion object {
+        /** Gap to a panel, which also absorbs rounding */
+        private const val GAP = 1f
+
+        /** The place nearest to [wanted] that lies inside [free] and on none of the [blockers].
+         *  All places beside panels are tried: stepping out of one panel at a time can bounce between two. */
+        fun clearSpot(wanted: Rectangle, free: Rectangle, blockers: List<Rectangle>): Rectangle {
+            val maxX = maxOf(free.x, free.x + free.width - wanted.width)
+            val maxY = maxOf(free.y, free.y + free.height - wanted.height)
+            val inside = Rectangle(wanted.x.coerceIn(free.x, maxX), wanted.y.coerceIn(free.y, maxY), wanted.width, wanted.height)
+            if (blockers.none { it.overlaps(inside) }) return inside
+            val xs = blockers.flatMap { listOf(it.x - wanted.width - GAP, it.x + it.width + GAP) } + inside.x
+            val ys = blockers.flatMap { listOf(it.y - wanted.height - GAP, it.y + it.height + GAP) } + inside.y
+            var best = inside
+            var bestDistance = Float.MAX_VALUE
+            val candidate = Rectangle(inside)
+            for (x in xs) for (y in ys) {
+                if (x < free.x || x > maxX || y < free.y || y > maxY) continue
+                val distance = Vector2.dst2(x, y, wanted.x, wanted.y)
+                if (distance >= bestDistance) continue
+                candidate.setPosition(x, y)
+                if (blockers.any { it.overlaps(candidate) }) continue
+                best = Rectangle(candidate)
+                bestDistance = distance
+            }
+            return best
+        }
     }
 }
