@@ -19,6 +19,7 @@ import kotlin.system.exitProcess
  *
  *      quality Full
  *      bare                          (from now on without the panels around the map)
+ *      scenery                       (bare, and without names, flags and borders either: a picture of the land)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
  *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
  *      turns 3 2 4                   (left for what is being built there, 0: finished)
@@ -60,6 +61,15 @@ object MapCamera {
                 // Only the map, with the names of cities
                 "bare" -> onGlThread {
                     UncivGame.Current.settings.showResourcesAndImprovements = false
+                    world().shouldUpdate = true
+                    isBare = true
+                }
+                "scenery" -> onGlThread {
+                    UncivGame.Current.settings.showResourcesAndImprovements = false
+                    val overlay = view().javaClass.getDeclaredField("overlay").apply { isAccessible = true }.get(view())
+                    (overlay as com.badlogic.gdx.scenes.scene2d.Actor).color.a = 0f
+                    val scene = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view())
+                    scene.javaClass.methods.first { it.name.startsWith("setHidesBorders") }.invoke(scene, true)
                     world().shouldUpdate = true
                     isBare = true
                 }

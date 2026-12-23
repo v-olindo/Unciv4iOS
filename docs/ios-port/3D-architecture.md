@@ -37,12 +37,15 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
 | `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself |
+| `MapMarkers` | Signs beside resources and burnt improvements |
+| `Atmosphere` | Mist, snow, dust, birds, fish, whales |
 | `Borders` | Borders as a slim painted line on the ground |
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
 | `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Ways`: where roads and rails run; `Roads` draws them, `Traffic` drives on them. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
 | `NaturalWonders` | Landmarks |
+| `RangeRings` | How far aircraft reach |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
 | `Fight3D` | Timeline of one attack |
@@ -80,7 +83,19 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **Steep faces** take their rock pattern from the side they lean to the most (`cliff`), blended where a slope lies askew, and its relief from a second reading a step higher (`ledge`). The pattern seen from above fades out there, or it would be drawn out into stripes. Only ground with hills or mountains near pays for all of this; flat land does not read the side view at all.
 
-**City banners** rest on the roofs. Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
+**Signs beside resources** (`MapMarkers`) take the place of the flat map's round icons: original pictures on a seal, on a post in the ground. The seal says the kind by colour and shape: bonus a wooden disc, luxury a teal flower with a gold rim, strategic a steel hexagon, and a red square on its corner where an improvement has to be repaired. They only stand where they say something new: at luxury and strategic resources nobody uses yet, at bonus resources when seen from afar, at the selected tile, and everywhere in the resources lens (with a star where the resource is being used). Improvements have none, as they can be seen. For resources of mods the mod's own picture goes on the seal, or a sack. `tools/markers3d/tokens.py` draws them into `android/Images.MapMarkers`. [The designs tried](screenshots/3d-world/marker-options.jpg).
+
+**Yields of tiles** use pictures of the same family there (`TileLayerYield.isOn3DMap`, `MapMarkers/Yield ...` from `tools/markers3d`), without the grey discs. The flat map and the city screen keep the icons of the rest of the game. [Before and after](screenshots/3d-world/yields-before-after.jpg).
+
+**Small life** (`Atmosphere`, all of it a function of tile and time): [mist](screenshots/3d-world/gif/life-mist.gif) in jungle and marsh, [gusts of snow](screenshots/3d-world/gif/life-snow.gif), [dust devils](screenshots/3d-world/gif/life-dust-devil.gif), [gulls](screenshots/3d-world/gif/life-gulls.gif) along the coast, songbirds over woods, [leaping fish and spouting whales](screenshots/3d-world/gif/life-fish-and-whale.gif). In the shaders: [gusts](screenshots/3d-world/gif/life-wind.gif) that run through grass, crops and trees (`GUST`), and [waves that run up the beach](screenshots/3d-world/gif/life-surf.gif). It only goes on in frames that ambient animation draws anyway, where somebody is there to see it, and not in Economy or from far away. `TileDecorator.stir` says where. A marsh tells the shader that it is not the sea by a river value just below 1.
+
+**Reach of aircraft** (`RangeRings`): one soft line around where they can strike (red) and one around where they can move to (pale), drawn like a border, instead of a colour on every tile, which hid half the world once a bomber was selected. Cities and carriers it can move to are marked. The lines are hidden while weapons fly. The blast of a nuclear weapon is still filled, and so are the few tiles a land or sea unit can reach. [Before and after](screenshots/3d-world/bomber-range-before-after.jpg), [with a strike](screenshots/3d-world/gif/bomber-range.gif).
+
+**The camera on its way** to a unit or city [rises a little and comes down there](screenshots/3d-world/gif/camera-jump.gif) (`advanceJump`). Fingers move the map as it is.
+
+**City banners** rest on the roofs. While a tile is out of view all its labels are kept far off the screen, also those of layers that have nothing to show yet: a city discovered there used to get its banner at the place it has on the flat map, in the middle of the screen, until its tile came into view ([before and after](screenshots/3d-world/banner-discovered-before-after.jpg)). Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
+
+**Oil** seeps out in tarry pools with stones around them, or as a film on the sea; **salt** is one crusted pan with heaps. Both are irregular patches (`DecalBuilder.blot`), as round ones look like holes or frost. [Before and after](screenshots/3d-world/crops-oil-salt-before-after.jpg).
 
 **Wild crops** (resources without an improvement) are dense clumps of ears on stems, thickets of canes, and bushes with flowers, bolls or berries, fewer of them in Economy. Corn and canes sink out of the way of units, like trees (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
 
@@ -101,7 +116,7 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Snow** lies on the top third of mountains, and lower the nearer they are to the poles (`u_latitude`). Steep rock stays bare. Snow and ice tiles have drifts, stones that stick out, and cracks.
 
-**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 x zoom^-0.35: a foot soldier (1.15 in his model) is about 0.9 high at the usual distance (zoom 1), 0.7 at zoom 2 and 0.6 at 3.5. On the way in he grows on the screen, but the world around him grows faster. Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
+**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 at the usual distance (zoom 1), x zoom^-0.35 further out and x zoom^-0.65 further in: a foot soldier (1.15 in his model) is about 0.9 high at zoom 1, 0.6 at zoom 2 and 0.4 at 3.5. On the way in he grows on the screen, but the world around him grows faster, so that he does not stand beside a city as tall as its blocks. The figures give way and not the houses, as these fill their tile already. [Close to a city, before and after](screenshots/3d-world/figures-close-before-after.jpg). Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
 
 **Where kinds of land meet,** each has its own noise that lets it get farther into the other in places (`TerrainField.spread`), so that borders do not follow the hexagons. The sea near the coast has sandbanks, channels and meadows of seagrass. [Before and after](screenshots/3d-world/land-and-sea-before-after.jpg).
 
@@ -206,6 +221,7 @@ A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lan
 
 - **A world wonder, a house, an improvement:** a function in `tools/buildings3d`, see the README there, then run its `build.py`. World wonders are found by their name in the ruleset, city buildings through `CityBuilder.CIVIC`, improvements through `Works.build`.
 - **A building style:** `STYLES` in `tools/buildings3d/cultures.py` for shapes and `CityBuilder.STYLES` for colours, streets and trees, under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of `CityBuilder`.
+- **All 17 natural wonders** of the base rulesets are models. What moves in them (`Stirring.Kind.Geyser`, `Volcano`, `Spring`) belongs to `Atmosphere`, and stands still in Economy. The Great Barrier Reef is a shape of the sea's bed (`Relief.Reef`), so the water colours and breaks over it by itself. [Four of them before and after](screenshots/3d-world/four-wonders-before-after.jpg).
 - **A natural wonder:** a case in `NaturalWonders.build`, and its ground in `TerrainField.WONDER_GROUNDS`. Unknown ones (from mods) keep their sprite.
 - **An animal:** an entry in `Species`, named like the resource.
 - Whatever is tall calls `cast`, or it has no shadow.
@@ -286,11 +302,24 @@ stains of tanks would be as large as a gun turret here. Foam lies round every sh
 shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
 
 **Hits** (`Hits3D.kt`). `Weapon` says what strikes: blade, arrow, stone, bullet, shell or bomb. Shells and bombs burst in fire, black smoke and flying rubble, several times over a city, stones and
-arrows raise dust. A city that has lost more than 35% of its health smokes, with fires from 55%, until it recovers. All of it is camera-facing images made of one generated billow of smoke
-(`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage; the player's own losses are red. When the attacker moves in, the dead are
+arrows raise dust. A city that has lost more than a quarter of its health smokes, with fires from 45%, until it recovers. All of it is camera-facing images made of one generated billow of smoke
+(`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage. When the attacker moves in, the dead are
 gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles out and well above the roofs, leave for a raid from there and rejoin the circle; what a raid cost them is told on the way
 home. Before and after, side by side: `gif/fights/`.
 Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires three of them in a ripple; a machine gun fires eight rounds. Numbers for a city stand above its banner, clear of the smoke.
+
+**Damage numbers** (`DamageNumbers.kt`) belong to a point in the world and are projected in every frame, so they move with the map. They are part of the map's overlay, so all of the user interface is
+drawn over them. Out of view they are dropped, and when the view moves on by itself (next unit, not a drag or flick) they fade within 0.16 seconds. One rule for the colour, in 2D too: red is what the
+player has lost, pale is what anyone else has. It goes by who owned the unit or city before the attack, not by what the player can see of it.
+
+**Seen from afar.** `Map3DView.effectScale` enlarges shots, muzzle fire, explosions and smoke below zoom 3.2, up to 2.1 times at the usual zoom of 1. The name of a city covers its whole tile there, so
+its smoke rises to well above the name, wherever that ends on the screen (`heightOfBanner`). Smoke begins at a quarter of the health lost, open fire and black smoke at 45%. Shells are a dark body with a glow
+and a trail that stays in the air for a moment. Ships and tanks that attack at close quarters fire them too, and ships turn their sides to each other; the other side answers in kind. Aircraft fly from one
+base to another with vapour behind them. `gif/readable/` (before on the left or on top) and `half-health.jpg`.
+
+What the larger effects cost, in the sim at 2556×1179 with the processor doing the GPU's work, so only the comparison counts (artillery on a city at the usual zoom, Balanced, median time per frame of two
+runs each): with explosions on the screen 197 and 196 ms before, 211 and 213 ms now (8% more); while the city burns afterwards 208 and 197 before, 211 and 200 now, within what one run differs from
+the next. Drawing stops completely 20 seconds after the fight, as before. Not measured on a phone.
 
 **What a burning city costs.** It asks for no frames of its own. Smoke moves with the waves and people (at most 10 frames a second) and stops with them after 20 seconds without input; in Economy the
 plume stands still. Measured in the sim, a city at 40 of 200 health in view, seconds 4 to 19 after the last touch, then 25 to 40:

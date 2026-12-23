@@ -22,7 +22,7 @@ internal class Puff(
         return time < seconds
     }
 
-    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         val t = time / seconds
         val wide = size * variety * (0.55f + 0.95f * (1 - exp(-2.5f * t)))
         val alpha = tint.a * smoothStep(0f, 0.12f, t) * (1 - t * t)

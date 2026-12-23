@@ -5,10 +5,11 @@
 #
 # The first file describes the map (see ShowcaseMaker.kt), the second what to look at (see MapCamera.kt, both in tests/).
 # Overwrites the autosave of the desktop build. Needs Xvfb and ImageMagick. CAMERA_SCALE: pixels per point, default 2.
+# CAMERA_WIDTH and CAMERA_HEIGHT: another window than 852x393 points.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SPEC="$(realpath "$1")"; ORDERS="$(realpath "$2")"
-SCALE="${CAMERA_SCALE:-2}"; W=$((852 * SCALE)); H=$((393 * SCALE)); D="${CAMERA_DISPLAY:-:98}"
+SCALE="${CAMERA_SCALE:-2}"; W=$((${CAMERA_WIDTH:-852} * SCALE)); H=$((${CAMERA_HEIGHT:-393} * SCALE)); D="${CAMERA_DISPLAY:-:98}"
 WORK="$(mktemp -d)"; trap 'kill "${XVFB:-}" 2>/dev/null || true; rm -rf "$WORK"' EXIT
 cat > "$WORK/cp.gradle" <<'G'
 allprojects { afterEvaluate {

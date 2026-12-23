@@ -296,7 +296,16 @@ vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
 }
 """
 
-        private const val TERRAIN_FRAGMENT = PAINT + """
+        /** Wind that comes in waves, running over the land. at: world x and z. Unbroken where the world wraps around. */
+        private const val GUST = """
+uniform vec2 u_wind;         // radians per world unit, whole waves around the world; seconds
+float gust(vec2 at) {
+    float front = sin(at.x * u_wind.x * 2.0 + at.y * 0.55 - u_wind.y * 1.15 + 1.3 * sin(at.y * 0.6 + at.x * u_wind.x));
+    return smoothstep(0.15, 0.95, front);
+}
+"""
+
+        private const val TERRAIN_FRAGMENT = "#ifndef ECONOMY\n" + GUST + "#endif\n" + PAINT + """
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
 uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock
 uniform sampler2D u_water;   // r, g: slope of waves, b: foam, a: light on the bottom
@@ -392,6 +401,10 @@ void main() {
     vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.84);
     green *= mix(vec3(0.84, 0.92, 0.80), vec3(1.08, 0.99, 0.84), smoothstep(0.20, 0.85, broad.r * 0.55 + broad.a * 0.45));
     green *= 0.70 + 0.46 * height.r + 0.16 * (broad.a - 0.5);
+#ifdef HAS_RELIEF
+    // Grass shows its pale side where a gust runs through it
+    green *= 1.0 + gust(v_world.xz + (broad.ra - 0.5) * 1.2) * (height.r - 0.25) * 0.34 * u_near * g_inView;
+#endif
     vec3 earth = vec3(0.44, 0.36, 0.26) * (0.58 + 0.66 * height.g);
     // Earth shows where the grass is thin, in woods and where the slope is too steep for it. It lies lower, so grass covers its edges.
     float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.48 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.90, 0.74, normal.y) * 0.8;
@@ -437,7 +450,19 @@ void main() {
     land = mix(land, vec3(0.82, 0.75, 0.58) * (0.9 + 0.2 * fine.g), beach * (1.0 - material.w) * 0.85);
     // Where the last wave has been
     float wetSand = smoothstep(0.024, 0.008, v_world.w + (fine.a - 0.5) * 0.02) * step(0.99, v_shape.z) * (1.0 - material.w);
+#if defined(HAS_WATER) && !defined(ECONOMY)
+    // Each wave runs up the beach, leaves it wet and draws back
+    float reachOfWave = 0.004 + 0.034 * (0.5 + 0.5 * sin(u_time * 0.8 + broad.a * 7.0 + broad.r * 5.0)) * g_inView;
+    float isBeach = step(0.99, v_shape.z) * (1.0 - material.w) * step(0.0, v_world.w);
+    float swash = smoothstep(reachOfWave, reachOfWave - 0.007, v_world.w) * isBeach;
+    float lace = smoothstep(0.011, 0.0, abs(v_world.w - reachOfWave + 0.004) + (waveA.b - 0.5) * 0.006) * isBeach;
+    wetSand = max(wetSand, smoothstep(0.044, 0.026, v_world.w) * isBeach * 0.8);
+#endif
     land *= 1.0 - 0.36 * wetSand;
+#if defined(HAS_WATER) && !defined(ECONOMY)
+    land = mix(land, vec3(0.52, 0.72, 0.70), swash * 0.55);
+    land = mix(land, vec3(0.97, 0.99, 0.98), lace * 0.85 * g_inView);
+#endif
     // Banks of a river: lush grass, then earth and gravel with ragged edges, dark where it is wet
     float reach = v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08;
     land = mix(land, land * vec3(0.74, 0.84, 0.62), smoothstep(0.80, 0.48, reach) * 0.7);
@@ -501,7 +526,7 @@ void main() {
         // Here and there a river breaks over stones along its edge
         foam += flows * smoothstep(0.62, 0.95, waveA.b * 0.7 + smoothstep(0.10, 0.02, depth) * 0.45) * 0.35;
         foam += smoothstep(0.90, 1.08, v_color.a * 0.45 + waveA.b * waveB.b * 0.95) * smoothstep(0.08, 0.2, depth) * 0.42 * mix(0.35, 1.0, u_near);
-        color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam, 0.0, 0.9)), wet);
+        color = mix(landLight, mix(sea, vec3(0.86, 0.90, 0.92) * (0.7 + 1.3 * sunlit), clamp(foam * max(flows, step(0.99, v_shape.z)), 0.0, 0.9)), wet);
 #endif
         // Nothing moves in the dusk: still water, dark over the depths
         still = mix(vec3(0.31, 0.37, 0.38), vec3(0.15, 0.20, 0.26), smoothstep(0.02, 0.22, depth));
@@ -567,7 +592,7 @@ float parting() {
 
 """
 
-        private const val PROP_VERTEX = """
+        private const val PROP_VERTEX = GUST + """
 attribute vec3 a_position;
 attribute vec4 a_normal;
 attribute vec4 a_color;      // a: how much it bends in the wind, from 0 to 0.49, or from 0.51 to 1 if it has leaves
@@ -598,7 +623,13 @@ void main() {
     v_normal = a_normal.xyz * 2.0 - 1.0;
     v_world = at;
     at.y *= risen(v_fog.r);
-    at.x += sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * 0.022 * sway * smoothstep(0.30, 0.70, v_fog.g);
+#ifdef ECONOMY
+    float blown = 0.3;
+#else
+    float blown = gust(a_position.xz);
+#endif
+    // Bent by the gust, and trembling in it
+    at.x += (sin(u_time * 1.7 + a_position.x * 1.3 + a_position.z * 2.1) * (0.014 + 0.022 * blown) + 0.050 * blown) * sway * smoothstep(0.30, 0.70, v_fog.g);
     v_color = a_color.rgb;
     gl_Position = u_projView * vec4(at.x + u_offsetX, at.yz, 1.0);
 }
@@ -673,6 +704,7 @@ uniform mat4 u_projView;
 uniform float u_offsetX;
 uniform vec3 u_up;
 uniform vec3 u_toEye;
+uniform float u_size;        // of what faces the camera, not of what lies flat
 varying vec2 v_texCoord;
 varying vec4 v_color;
 varying vec2 v_fog;
@@ -680,8 +712,8 @@ void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
     v_texCoord = a_texCoord0;
     v_color = a_color;
-    vec3 at = a_position + u_up * a_offset.y;
-    at.x += a_offset.x + u_offsetX;
+    vec3 at = a_position + u_up * a_offset.y * u_size;
+    at.x += a_offset.x * u_size + u_offsetX;
     gl_Position = u_projView * vec4(at, 1.0);
     vec4 nearer = u_projView * vec4(at + u_toEye * a_offset.z, 1.0);
     gl_Position.z = nearer.z / nearer.w * gl_Position.w;
@@ -689,11 +721,13 @@ void main() {
 """
         private const val BILLBOARD_FRAGMENT = """
 uniform sampler2D u_texture;
+uniform float u_alpha;
 varying vec2 v_texCoord;
 varying vec4 v_color;
 varying vec2 v_fog;
 void main() {
     vec4 color = texture2D(u_texture, v_texCoord) * v_color;
+    color.a *= u_alpha;
     if (color.a < 0.05 || v_fog.r < 0.60) discard;
     gl_FragColor = vec4(remembered(color.rgb, v_fog.g), color.a);
 }

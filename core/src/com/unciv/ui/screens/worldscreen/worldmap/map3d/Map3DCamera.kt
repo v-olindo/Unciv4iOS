@@ -152,6 +152,9 @@ class Map3DCamera {
         return abs(x - targetX) <= mix(groundHalfWidthNear, groundHalfWidthFar, t) + halfWidth
     }
 
+    /** Whether any part of the land between two meridians may be in view */
+    fun isAnyInView(fromX: Float, toX: Float) = targetX + groundHalfWidthFar > fromX && targetX - groundHalfWidthFar < toX
+
     companion object {
         const val CLOSE_UP_PITCH = 34f
         const val OVERVIEW_PITCH = 64f

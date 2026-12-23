@@ -17,6 +17,9 @@ class YieldGroup : HorizontalGroup() {
     private var currentStats = Stats()
     private var isLarge = false
 
+    /** Set for the 3D map: pictures like those of the signs that stand on it, instead of icons on grey discs */
+    var isOn3DMap = false
+
     /** @param isLarge Show an icon and a number per stat, legible on a phone, instead of small stacked icons */
     fun setStats(stats: Stats, isLarge: Boolean = false) {
         if (currentStats.equals(stats) && isLarge == this.isLarge) return // don't need to update - this is a memory and time saver!
@@ -38,7 +41,7 @@ class YieldGroup : HorizontalGroup() {
             val (stat, amount) = statAndAmount
             if (index > 0 && index % 2 == 0) table.row()
             val cell = Table()
-            cell.add(ImageGetter.getStatIcon(stat.name).surroundWithCircle(19f, circleImageLocation = "StatIcons/Circle")
+            cell.add(getPicture(stat.name, 24f) ?: ImageGetter.getStatIcon(stat.name).surroundWithCircle(19f, circleImageLocation = "StatIcons/Circle")
                 .apply { circle.color = ImageGetter.CHARCOAL })
             cell.add(amount.toInt().tr().toLabel(Color.WHITE, 20)).padLeft(1f)
             cell.background = ImageGetter.getWhiteDotDrawable().tint(Color(0f, 0f, 0f, 0.35f))
@@ -48,7 +51,16 @@ class YieldGroup : HorizontalGroup() {
         return table
     }
 
-    private fun getIcon(statName: String) =
+    private fun getPicture(statName: String, size: Float): Group? {
+        val name = "MapMarkers/Yield $statName"
+        if (!isOn3DMap || !ImageGetter.imageExists(name)) return null
+        return Group().apply {
+            setSize(size, size)
+            addActor(ImageGetter.getImage(name).apply { setSize(size, size) })
+        }
+    }
+
+    private fun getIcon(statName: String): Group = getPicture(statName, 15f) ?:
             ImageGetter.getStatIcon(statName).surroundWithCircle(12f, circleImageLocation = "StatIcons/Circle")
                     .apply { circle.color = ImageGetter.CHARCOAL; circle.color.a = 0.5f }
 
@@ -74,7 +86,7 @@ class YieldGroup : HorizontalGroup() {
             else -> {
 
                 val group = Group().apply { setSize(22f, 22f) }
-                val largeImage = ImageGetter.getStatIcon(statName).surroundWithCircle(22f)
+                val largeImage: Group = getPicture(statName, 25f) ?: ImageGetter.getStatIcon(statName).surroundWithCircle(22f)
                     .apply { circle.color = ImageGetter.CHARCOAL;circle.color.a = 0.5f }
                 group.addToCenter(largeImage)
 

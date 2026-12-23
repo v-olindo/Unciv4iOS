@@ -13,7 +13,7 @@ import kotlin.math.sqrt
  *  The natural wonders of the base rulesets, modelled after the real places. [TerrainField] provides the ground they stand on.
  *  Wonders of mods are not known here and keep their sprite.
  */
-internal class NaturalWonders(private val site: Site, private val props: PropBuilder, private val details: PropBuilder) {
+internal class NaturalWonders(private val site: Site, private val props: PropBuilder, private val details: PropBuilder, private val decals: DecalBuilder) {
     private val random get() = site.random
     /** Ground level below the middle of the tile */
     private var base = 0f
@@ -247,21 +247,8 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
             }
         })
         props.cone(site.x, base + 0.56f, site.z, 0.10f, 0.10f, 0.012f, 9, LAVA, 1f)
-        plume(site.x, base + 0.66f, site.z, 7, 0.10f, Paint(0.36f, 0.34f, 0.34f))
         site.scatter(10, 0.50f, 0.68f) { localX, localZ ->
             site.at(localX, localZ) { x, y, z -> props.palm(x, y, z, site.between(0.20f, 0.28f), site.angle()) }
-        }
-    }
-
-    /** Smoke or steam drifting off with the wind */
-    private fun plume(x: Float, y: Float, z: Float, puffs: Int, size: Float, paint: Paint) {
-        for (i in 0 until puffs) {
-            val t = i / puffs.toFloat()
-            val radius = size * (0.7f + 1.5f * t)
-            val puff = Paint(paint.r, paint.g, paint.b, 0.4f + 3f * t).towards(LIME_WHITE, t * 0.5f)
-            props.blob(
-                x + t * t * 0.45f + site.between(-0.02f, 0.02f), y + t * size * 7f, z + site.between(-0.03f, 0.03f), radius, radius * 1.5f, 7, puff, i.toFloat(), 0.78f
-            )
         }
     }
 
@@ -344,24 +331,9 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
             val stain = smoothStep(0.15f, 0.75f, ridges(x, z, 9f, 8)) * smoothStep(0.12f, 0.06f, height)
             sinter.shade(1f + noise * 0.4f).towards(Paint(0.62f, 0.44f, 0.26f), stain * 0.75f)
         })
-        // The column: a dense white core that breaks up into billows and drifts away
-        val steam = Paint(0.88f, 0.91f, 0.94f)
-        fun puff(x: Float, y: Float, z: Float, radius: Float, sway: Float) = props.blob(
-            x, y, z, radius, radius * 1.7f, 7, Paint(steam.r, steam.g, steam.b, sway).shade(site.between(0.90f, 1.04f)), site.angle(), 0.80f
-        )
-        for (i in 0..21) {
-            val t = i / 21f
-            val spread = 0.018f + 0.055f * sin(t * 2.6f)
-            puff(site.x + site.between(-spread, spread), base + 0.08f + 0.66f * t, site.z + site.between(-spread, spread), 0.034f + 0.052f * sin(t * 2.7f), 0.3f * t)
-        }
-        for (i in 0..19) {
-            // Thicker near the column, torn further out
-            val t = random.nextFloat() * random.nextFloat()
-            puff(
-                site.x + 0.10f + t * 0.62f, base + 0.12f + (0.10f + 0.34f * t) * (0.4f + 1.1f * random.nextFloat()), site.z + site.between(-0.12f, 0.08f),
-                site.between(0.045f, 0.095f) * (1.15f - 0.5f * t), 0.3f + 0.6f * t
-            )
-        }
+        // The water itself and its steam are in [Atmosphere]. Here is only what they leave: a wet cone with a pool in it.
+        props.cone(site.x, base + 0.10f, site.z, 0.10f, 0.055f, 0.050f, 12, sinter.shade(1.12f), 0.6f)
+        props.cone(site.x, base + 0.147f, site.z, 0.045f, 0.045f, 0.006f, 12, Paint(0.24f, 0.46f, 0.52f), 1f)
         site.scatter(3, 0.55f, 0.72f) { localX, localZ -> site.at(localX, localZ) { x, y, z -> pool(x, y + 0.004f, z, 0.055f, Paint(0.22f, 0.50f, 0.58f), Paint(0.66f, 0.50f, 0.32f)) } }
         site.scatter(14, 0.80f, 1.02f) { localX, localZ -> site.at(localX, localZ) { x, y, z -> props.conifer(x, y, z, site.between(0.24f, 0.34f), Flora.PINE, site.angle()) } }
     }
@@ -422,24 +394,31 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
     }
 
     private fun fountainOfYouth() {
-        val rock = Paint(0.60f, 0.60f, 0.62f)
-        val glow = Paint(0.42f, 0.76f, 0.80f)
-        // Rocks in a half circle, highest at the back where the spring comes out
-        for (i in 0..10) {
-            val angle = PI.toFloat() + i * PI.toFloat() / 10
-            val height = 0.14f + 0.36f * sin(i * PI.toFloat() / 10)
-            for (row in 0..1) site.at(cos(angle) * (0.44f + row * 0.11f), sin(angle) * (0.38f + row * 0.10f)) { x, y, z ->
-                props.cast(x, z, 0.08f, height)
-                props.blob(x, y - 0.05f, z, 0.115f, height * (1f + row * 0.22f) + 0.05f, 6, rock.shade(site.between(0.82f, 1.1f)), i.toFloat(), 0.7f)
+        val rock = Paint(0.52f, 0.50f, 0.47f)
+        val moss = Paint(0.34f, 0.42f, 0.22f)
+        // A hollow in the rocks, highest at the back where the spring comes out
+        for (row in 0..2) for (i in 0..(8 + row * 2)) {
+            val share = i / (8f + row * 2)
+            val angle = PI.toFloat() * (0.94f + 1.12f * share)
+            val height = (0.10f + 0.30f * sin(share * PI.toFloat()).pow(0.7f)) * (0.72f + 0.26f * row) * site.between(0.85f, 1.15f)
+            site.at(cos(angle) * (0.36f + row * 0.12f), sin(angle) * (0.30f + row * 0.11f) + 0.02f) { x, y, z ->
+                props.rock(x, y, z, site.between(0.17f, 0.24f), height, (if (site.chance(0.35f)) moss else rock).shade(site.between(0.85f, 1.12f)), random)
+                if (site.chance(0.4f)) details.bush(x + site.between(-0.05f, 0.05f), y + height * 0.86f, z + 0.03f, 0.045f, Flora.LIME, random)
             }
         }
-        // Falls, a pool in tiers
-        props.ramp(site.x, base + 0.05f, site.z - 0.12f, 0.13f, 0.42f, 0.17f, glow.shade(1.1f))
-        props.ramp(site.x - 0.13f, base + 0.05f, site.z - 0.14f, 0.05f, 0.30f, 0.14f, glow)
-        props.ramp(site.x + 0.13f, base + 0.05f, site.z - 0.14f, 0.05f, 0.33f, 0.14f, glow)
-        pool(site.x, base + 0.055f, site.z - 0.02f, 0.21f, glow, rock)
-        pool(site.x + 0.03f, base + 0.012f, site.z + 0.26f, 0.25f, glow.shade(0.92f), rock.shade(1.1f))
-        for (i in 0..3) props.blob(site.x + site.between(-0.07f, 0.07f), base + 0.055f, site.z - 0.09f + i * 0.012f, 0.04f, 0.05f, 6, LIME_WHITE)
+        // Three threads of water over dark, wet stone
+        props.ramp(site.x, base + 0.02f, site.z - 0.13f, 0.34f, 0.40f, 0.11f, rock.shade(0.55f))
+        for ((i, at) in floatArrayOf(-0.09f, 0.01f, 0.10f).withIndex())
+            props.ramp(site.x + at, base + 0.02f, site.z - 0.118f, if (i == 1) 0.085f else 0.040f, if (i == 1) 0.405f else 0.34f, 0.11f, Paint(0.80f, 0.93f, 0.96f))
+        // The pool, clear at its edge and deep in its middle
+        for ((i, radius) in floatArrayOf(0.40f, 0.33f, 0.25f, 0.15f).withIndex()) {
+            val color = POOL[i]
+            decals.disc(site.tile, 0.01f * i, 0.12f - 0.02f * i, radius, MeshWriter.packBytes(color.r, color.g, color.b, if (i == 0) 0.7f else 0.85f), MeshWriter.packBytes(color.r, color.g, color.b, 0f))
+        }
+        for (i in 0..15) {
+            val angle = PI.toFloat() * (-0.06f + 1.12f * i / 15f)
+            site.at(cos(angle) * 0.36f, 0.12f + sin(angle) * 0.29f) { x, y, z -> details.rock(x, y - 0.01f, z, site.between(0.05f, 0.10f), site.between(0.025f, 0.055f), rock.shade(site.between(0.95f, 1.25f)), random) }
+        }
         val flowers = listOf(Paint(0.88f, 0.44f, 0.62f, 0.5f), Paint(0.95f, 0.86f, 0.40f, 0.5f), Paint(0.72f, 0.52f, 0.88f, 0.5f), LIME_WHITE)
         site.scatter(26, 0.52f, 0.92f) { localX, localZ ->
             if (localZ > -0.1f) site.at(localX, localZ) { x, y, z ->
@@ -454,25 +433,21 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
         }
     }
 
+    /** The reef itself is part of the sea's bed, see [TerrainField]. On it grow corals, seen through the water. */
     private fun barrierReef() {
-        val corals = listOf(
-            Paint(0.90f, 0.46f, 0.44f), Paint(0.94f, 0.66f, 0.36f), Paint(0.66f, 0.42f, 0.70f), Paint(0.92f, 0.80f, 0.52f), Paint(0.42f, 0.66f, 0.50f), Paint(0.88f, 0.56f, 0.68f)
-        )
-        // Banks of coral breaking the surface in a broken line
-        for (i in 0 until 54) {
-            val t = i / 53f * 2 - 1
-            val bank = if (i % 3 == 0) 0.24f else if (i % 3 == 1) -0.10f else -0.42f
-            val x = site.x + t * 0.88f + site.between(-0.05f, 0.05f)
-            val z = site.z + bank + 0.12f * sin(t * 5f + bank * 7) + site.between(-0.05f, 0.05f)
-            val paint = corals[random.nextInt(corals.size)].shade(site.between(0.9f, 1.1f))
-            when (random.nextInt(3)) {
-                0 -> props.blob(x, -0.03f, z, site.between(0.045f, 0.085f), site.between(0.05f, 0.08f), 7, paint, i.toFloat(), 0.8f)
-                1 -> for (k in 0..3) details.cone(x + cos(k * 1.6f) * 0.025f, -0.02f, z + sin(k * 1.6f) * 0.025f, 0.012f, 0.006f, site.between(0.05f, 0.085f), 4, paint)
-                else -> props.cone(x, -0.02f, z, 0.03f, site.between(0.055f, 0.08f), 0.045f, 8, paint, 0.6f)
+        site.scatter(700, 0f, 1.0f) { localX, localZ ->
+            site.field.sample(site.tile, site.x + localX, site.z + localZ, site.sample, heightOnly = true)
+            val depth = -site.sample.height
+            if (depth in 0.010f..0.080f) {
+                // Those of a kind grow together
+                val kind = Noise3D.value((site.x + localX) * 5f, (site.z + localZ) * 5f, 98) + site.between(-0.16f, 0.16f)
+                val paint = CORALS[(kind * CORALS.size).toInt().coerceIn(0, CORALS.size - 1)].shade(site.between(0.75f, 1.15f))
+                val alpha = 0.90f - 5f * depth
+                val radius = site.between(0.024f, 0.075f)
+                decals.blot(site.tile, localX, localZ, radius, MeshWriter.packBytes(paint.r, paint.g, paint.b, alpha), MeshWriter.packBytes(paint.r * 0.6f, paint.g * 0.6f, paint.b * 0.6f, 0f), random)
             }
         }
-        for (i in 0..3) props.palm(site.x + 0.52f + cos(i * 1.7f) * 0.06f, 0.02f, site.z - 0.30f + sin(i * 1.7f) * 0.05f, 0.24f, i * 1.3f)
-        props.cone(site.x + 0.52f, -0.03f, site.z - 0.30f, 0.17f, 0.12f, 0.055f, 11, Paint(0.92f, 0.86f, 0.68f), 1f)
+        for (i in 0..4) site.at(0.46f + cos(i * 1.7f) * 0.06f, -0.09f + sin(i * 1.7f) * 0.04f) { x, y, z -> props.palm(x, y, z, site.between(0.17f, 0.23f), i * 1.3f) }
     }
 
     private fun lakeVictoria() {
@@ -500,6 +475,10 @@ internal class NaturalWonders(private val site: Site, private val props: PropBui
         private val LIME_WHITE = Paint(0.95f, 0.94f, 0.90f)
         private val DARK = Paint(0.09f, 0.07f, 0.06f)
         private val LAVA = Paint(1.0f, 0.42f, 0.10f)
+        private val POOL = arrayOf(Paint(0.42f, 0.44f, 0.34f), Paint(0.40f, 0.70f, 0.68f), Paint(0.18f, 0.56f, 0.62f), Paint(0.06f, 0.34f, 0.46f))
+        private val CORALS = arrayOf(
+Paint(0.34f, 0.26f, 0.15f), Paint(0.50f, 0.40f, 0.20f), Paint(0.30f, 0.32f, 0.16f), Paint(0.66f, 0.50f, 0.28f), Paint(0.62f, 0.32f, 0.28f), Paint(0.28f, 0.30f, 0.20f), Paint(0.44f, 0.32f, 0.38f)
+        )
         private val CHERRY = Paint(0.92f, 0.62f, 0.70f, 0.8f)
     }
 }

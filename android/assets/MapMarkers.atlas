@@ -1,0 +1,496 @@
+
+MapMarkers.png
+size: 2048, 512
+format: RGBA8888
+filter: MipMapLinearLinear, MipMapLinearLinear
+repeat: none
+MapMarkers/Aluminum
+  rotate: false
+  xy: 4, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 1
+  rotate: false
+  xy: 1744, 371
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 10
+  rotate: false
+  xy: 364, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 11
+  rotate: false
+  xy: 423, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 12
+  rotate: false
+  xy: 482, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 13
+  rotate: false
+  xy: 541, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 14
+  rotate: false
+  xy: 600, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 15
+  rotate: false
+  xy: 659, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 16
+  rotate: false
+  xy: 718, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 17
+  rotate: false
+  xy: 777, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 18
+  rotate: false
+  xy: 836, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 19
+  rotate: false
+  xy: 895, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 2
+  rotate: false
+  xy: 1806, 433
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 20
+  rotate: false
+  xy: 954, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 3
+  rotate: false
+  xy: 128, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 4
+  rotate: false
+  xy: 1865, 433
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 5
+  rotate: false
+  xy: 187, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 6
+  rotate: false
+  xy: 1924, 433
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 7
+  rotate: false
+  xy: 246, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 8
+  rotate: false
+  xy: 1983, 433
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Amount 9
+  rotate: false
+  xy: 305, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Any Bonus
+  rotate: false
+  xy: 4, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Any Luxury
+  rotate: false
+  xy: 120, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Any Strategic
+  rotate: false
+  xy: 4, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Bananas
+  rotate: false
+  xy: 120, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Blank Bonus
+  rotate: false
+  xy: 236, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Blank Luxury
+  rotate: false
+  xy: 120, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Blank Strategic
+  rotate: false
+  xy: 236, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Cattle
+  rotate: false
+  xy: 352, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Citrus
+  rotate: false
+  xy: 236, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Coal
+  rotate: false
+  xy: 352, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Connected
+  rotate: false
+  xy: 1013, 7
+  size: 51, 51
+  orig: 51, 51
+  offset: 0, 0
+  index: -1
+MapMarkers/Copper
+  rotate: false
+  xy: 468, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Cotton
+  rotate: false
+  xy: 352, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Crab
+  rotate: false
+  xy: 468, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Deer
+  rotate: false
+  xy: 584, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Dyes
+  rotate: false
+  xy: 468, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Fish
+  rotate: false
+  xy: 584, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Furs
+  rotate: false
+  xy: 700, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Gems
+  rotate: false
+  xy: 584, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Gold Ore
+  rotate: false
+  xy: 700, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Horses
+  rotate: false
+  xy: 816, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Incense
+  rotate: false
+  xy: 700, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Iron
+  rotate: false
+  xy: 816, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Ivory
+  rotate: false
+  xy: 932, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Jewelry
+  rotate: false
+  xy: 816, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Marble
+  rotate: false
+  xy: 932, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Oil
+  rotate: false
+  xy: 1048, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Pearls
+  rotate: false
+  xy: 932, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Pillaged
+  rotate: false
+  xy: 1048, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Porcelain
+  rotate: false
+  xy: 1164, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Salt
+  rotate: false
+  xy: 1048, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Sheep
+  rotate: false
+  xy: 1164, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Silk
+  rotate: false
+  xy: 1280, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Silver
+  rotate: false
+  xy: 1164, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Spices
+  rotate: false
+  xy: 1280, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Stone
+  rotate: false
+  xy: 1396, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Sugar
+  rotate: false
+  xy: 1280, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Truffles
+  rotate: false
+  xy: 1396, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Uranium
+  rotate: false
+  xy: 1512, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Whales
+  rotate: false
+  xy: 1396, 66
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Wheat
+  rotate: false
+  xy: 1512, 208
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Wine
+  rotate: false
+  xy: 1628, 350
+  size: 108, 134
+  orig: 108, 134
+  offset: 0, 0
+  index: -1
+MapMarkers/Yield Culture
+  rotate: false
+  xy: 4, 4
+  size: 54, 54
+  orig: 54, 54
+  offset: 0, 0
+  index: -1
+MapMarkers/Yield Faith
+  rotate: false
+  xy: 1512, 146
+  size: 54, 54
+  orig: 54, 54
+  offset: 0, 0
+  index: -1
+MapMarkers/Yield Food
+  rotate: false
+  xy: 1628, 288
+  size: 54, 54
+  orig: 54, 54
+  offset: 0, 0
+  index: -1
+MapMarkers/Yield Gold
+  rotate: false
+  xy: 1744, 430
+  size: 54, 54
+  orig: 54, 54
+  offset: 0, 0
+  index: -1
+MapMarkers/Yield Happiness
+  rotate: false
+  xy: 66, 4
+  size: 54, 54
+  orig: 54, 54
+  offset: 0, 0
+  index: -1
+MapMarkers/Yield Production
+  rotate: false
+  xy: 1512, 84
+  size: 54, 54
+  orig: 54, 54
+  offset: 0, 0
+  index: -1
+MapMarkers/Yield Science
+  rotate: false
+  xy: 1628, 226
+  size: 54, 54
+  orig: 54, 54
+  offset: 0, 0
+  index: -1

@@ -26,6 +26,7 @@ object WorldMapTileUpdater {
 
         // Update the active lens
         lensLayer.update(lensOverlay, civView)
+        map3d?.clearRanges()
         for (lensTile in lensOverlay.tiles.values) {
             if (!lensTile.isHighlighted) continue
             val tileView = tileMapView.getTile(lensTile.position) ?: continue
@@ -139,13 +140,18 @@ object WorldMapTileUpdater {
             lensLayer.addToRange(unitView.getTile()) // Or the range would get a hole where the unit is
         for (tileView in tilesInMoveRange) {
             val group = tileGroups[tileView]!!
-            if (unitView.hasMovement() && tileView.isExplored()) lensLayer.addToGrid(tileView)
+            if (unitView.hasMovement() && tileView.isExplored() && !(isAirUnit && map3d != null)) lensLayer.addToGrid(tileView)
 
             // Air-units have additional highlights
             if (isAirUnit && !unitView.isPreparingAirSweep()) {
                 if (nukeBlastRadius >= 0 && tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius) {
                     // The tile is within the nuke blast radius
                     group.layerMisc.overlayTerrain(Color.FIREBRICK, 0.6f)
+                } else if (map3d != null) {
+                    // Lines around them instead of thousands of coloured tiles
+                    val distance = tileView.aerialDistanceTo(unitView.getTile())
+                    if (distance <= unitView.getRange()) map3d!!.addRange(tileView, isStrike = true)
+                    if (distance <= unitView.getRange() * 2) map3d!!.addRange(tileView, isStrike = false)
                 } else if (tileView.aerialDistanceTo(unitView.getTile()) <= unitView.getRange()) {
                     // The tile is within attack range
                     group.layerMisc.overlayTerrain(Color.RED)
@@ -159,7 +165,11 @@ object WorldMapTileUpdater {
             if (unitView.thinksItCanMoveTo(tileView) ||
                 unitView.isUnknownTileWeShouldAssumeToBePassable(tileView) && !isAirUnit
             ) {
-                if (lensLayer.usesFills()) lensLayer.addToRange(tileView)
+                if (map3d != null && isAirUnit) {
+                    // Cities and carriers it can move to, as there are few of them
+                    if (tileView != unitView.getTile()) group.layerOverlay.showHighlight(moveTileOverlayColor, 0.5f)
+                }
+                else if (lensLayer.usesFills()) lensLayer.addToRange(tileView)
                 else if (UncivGame.Current.settings.useCirclesToIndicateMovableTiles) {
                     val alpha = if (UncivGame.Current.settings.singleTapMove) 0.7f else 0.3f
                     group.layerOverlay.showHighlight(moveTileOverlayColor, alpha)

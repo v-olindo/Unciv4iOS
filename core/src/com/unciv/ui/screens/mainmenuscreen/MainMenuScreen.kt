@@ -1,5 +1,8 @@
 ﻿package com.unciv.ui.screens.mainmenuscreen
 
+import com.badlogic.gdx.utils.Scaling
+import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -82,6 +85,10 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
     private val isStacked = isNarrowerThan4to3()
     private val chart = MenuChart()
 
+    /** With the 3D map on, a picture of it takes the place of the chart and its 2D map. It never moves: that costs nothing. */
+    private val still: Texture? = loadStill()
+    private val usesChart = still == null && PaperVeil.isAvailable()
+
     private val backgroundMapRuleset: Ruleset
     private var easterEggRuleset: Ruleset? = null  // Cache it so the next 'egg' can be found in Civilopedia
 
@@ -147,10 +154,11 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
 
         val background = skinStrings.getUiBackground("MainMenuScreen/Background", tintColor = clearColor)
         backgroundStack.add(BackgroundActor(background, Align.center))
+        if (still != null) backgroundStack.add(Image(still).apply { setScaling(Scaling.fill) }) // fills, cut off where the shape differs
         stage.addActor(backgroundStack)
         backgroundStack.setFillParent(false)
         updateBackgroundBounds()
-        if (PaperVeil.isAvailable()) stage.addActor(chart)
+        if (usesChart) stage.addActor(chart)
 
         // If we were in a mod, some of the resource images for the background map we're creating
         // will not exist unless we reset the ruleset and images
@@ -209,8 +217,8 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         }
 
         val optionsTable = getMenuButton("Options", "OtherIcons/Options", KeyboardBinding.MainMenuOptions)
-            { openOptionsPopup() }
-        optionsTable.onLongPress { openOptionsPopup(withDebug = true) }
+            { openMenuOptions() }
+        optionsTable.onLongPress { openMenuOptions(withDebug = true) }
         buttons += optionsTable
 
         val menu = Table().apply { defaults().pad(menuButtonPad).height(menuButtonHeight).minWidth(menuButtonMinWidth).uniformX().fillX() }
@@ -245,6 +253,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
             chart.compassX = stage.width - 120f
             chart.compassY = 105f
         }
+        if (still != null) addShade(menuPane.right)
         stage.addActor(title)
         stage.addActor(menuPane)
 
@@ -306,7 +315,8 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         val displayVersion = game.displayBuildNumber
             ?.let { "{Version} ${UncivGame.VERSION.text} ($it)" }
             ?: "{Version} ${UncivGame.VERSION.text}"
-        val versionLabel = displayVersion.toLabel(ThemeStyles.textColorOn("MainMenuScreen/Version"), 14)
+        val versionColor = if (still != null) Color.WHITE else ThemeStyles.textColorOn("MainMenuScreen/Version")
+        val versionLabel = displayVersion.toLabel(versionColor, 14)
         versionLabel.setAlignment(Align.center)
         val versionTable = Table()
         versionTable.background = skinStrings.getUiBackground("MainMenuScreen/Version",
@@ -329,7 +339,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
     private fun getTitle(width: Float): Actor {
         val texture = ThemeTextures.get("Theme/Title.png")
             ?: return "Unciv".toLabel(fontSize = 90)
-        val ink = if (PaperVeil.isAvailable()) ThemeStyles.textColorOn("MainMenuScreen/Version") else Color.WHITE
+        val ink = if (usesChart) ThemeStyles.textColorOn("MainMenuScreen/Version") else Color.WHITE
         return Image(texture).apply {
             color = ink
             setSize(width, width * titleAspect)
@@ -337,12 +347,68 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         }
     }
 
+    private fun loadStill(): Texture? {
+        if (!UncivGame.Current.settings.map3d) return null
+        val file = Gdx.files.internal("ExtraImages/Menu3D-${if (isStacked) "portrait" else "landscape"}.jpg")
+        if (!file.exists()) return null
+        return Texture(file).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
+    }
+
+    /** Darkens the picture where the title and the buttons are, so that they stand out from it */
+    private fun addShade(menuRight: Float) {
+        val bounds = (stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds
+        val dark = Color(0.02f, 0.06f, 0.09f, 0.45f)
+        fun shade(x: Float, width: Float, left: Color, right: Color) =
+            stage.addActor(Shade(left, right).apply { setBounds(x, bounds.y, width, bounds.height) })
+        if (isStacked) shade(bounds.x, bounds.width, dark, dark)
+        else {
+            // Solid behind the menu, gone a little further on
+            shade(bounds.x, menuRight - bounds.x, dark, dark)
+            shade(menuRight, 160f, dark, Color(dark.r, dark.g, dark.b, 0f))
+        }
+    }
+
+    private fun openMenuOptions(withDebug: Boolean = false) {
+        val was3d = game.settings.map3d
+        openOptionsPopup(withDebug = withDebug) {
+            // The other background
+            if (game.settings.map3d != was3d) game.replaceCurrentScreen { MainMenuScreen() }
+        }
+    }
+
+    /** A rectangle that runs from one color on its left to another on its right */
+    private class Shade(private val left: Color, private val right: Color) : Actor() {
+        private val region = ImageGetter.getDrawable(null).region
+        private val vertices = FloatArray(20)
+
+        init {
+            touchable = Touchable.disabled
+        }
+
+        override fun draw(batch: Batch, parentAlpha: Float) {
+            var i = 0
+            fun corner(x: Float, y: Float, color: Color) {
+                vertices[i++] = x
+                vertices[i++] = y
+                vertices[i++] = Color.toFloatBits(color.r, color.g, color.b, color.a * parentAlpha)
+                vertices[i++] = region.u
+                vertices[i++] = region.v
+            }
+            corner(x, y, left)
+            corner(x, y + height, left)
+            corner(x + width, y + height, right)
+            corner(x + width, y, right)
+            batch.draw(region.texture, vertices, 0, vertices.size)
+        }
+    }
+
     private fun startBackgroundMapGeneration() {
         stopBackgroundMapGeneration()  // shouldn't be necessary as resize re-instantiates this class
+        if (still != null) return
         backgroundMapGenerationJob = Concurrency.run("ShowMapBackground") {
             // MapSize.Small has easily enough tiles to fill the entire background - unless the user sized their window to some extreme aspect ratio
-            val visibleWidth = if (PaperVeil.isAvailable()) chart.mapBounds.width * 1.3f / mapZoom else stage.width
-            val visibleHeight = if (PaperVeil.isAvailable()) chart.mapBounds.height * 1.3f / mapZoom else stage.height
+            val visibleWidth = if (usesChart) chart.mapBounds.width * 1.3f / mapZoom else stage.width
+            val visibleHeight = if (usesChart) chart.mapBounds.height * 1.3f / mapZoom else stage.height
             val mapWidth = visibleWidth / TileGroupMap.groupHorizontalAdvance
             val mapHeight = visibleHeight / TileGroupMap.groupSize
             @Pure fun Float.scaleCoord(scale: Float) = ceil(this * scale).toInt().coerceAtLeast(6)
@@ -367,7 +433,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
                 ) {}
                 mapHolder.color = mapHolder.color.cpy()
                 mapHolder.color.a = 0f
-                if (PaperVeil.isAvailable()) {
+                if (usesChart) {
                     // The stack resizes its children without regard to their scale, so the zoomed map needs a parent in between
                     mapHolder.setBounds(0f, 0f, backgroundStack.width, backgroundStack.height)
                     mapHolder.zoom(mapZoom)
@@ -484,11 +550,12 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
 
     override fun dispose() {
         chart.dispose()
+        still?.dispose()
         super.dispose()
     }
 
     private fun updateBackgroundBounds() {
-        val bounds = if (PaperVeil.isAvailable()) chart.mapBounds else (stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds
+        val bounds = if (usesChart) chart.mapBounds else (stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds
         backgroundStack.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
     }
 

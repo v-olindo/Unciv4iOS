@@ -99,9 +99,15 @@ internal class Map3DScene private constructor(
     /** Units and markers; refilled by the view */
     val sprites = own(BillboardBatch(isRefilled = true))
     val shadows = own(BillboardBatch(isRefilled = true))
+    /** Filled by the view */
+    val markers = own(MapMarkers(grid, field))
+    /** While weapons fly, the map is about them */
+    var isRangeHidden = false
+    val ranges = own(RangeRings(grid, field))
     private val fauna = own(Fauna(grid, field))
     val fieldWorks = own(FieldWorks(grid, field))
     private val movers = own(Movers())
+    private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val ways = Ways(grid, field) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val traffic = Traffic(grid)
@@ -328,6 +334,12 @@ internal class Map3DScene private constructor(
         Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0)
     }
 
+    private fun updateAtmosphere(time: Float, isCalm: Boolean) {
+        atmosphere.begin()
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { atmosphere.add(it.stirrings, visibleOffsets[i]) }
+        atmosphere.finish(time, isCalm || shaders.isEconomical, fog, softSpot)
+    }
+
     private val partings = FloatArray(grid.size)
     /** Lets woods make way where units stand, and close again behind them.
      *  @param step How much of the change to make now, 1 for all of it
@@ -439,13 +451,16 @@ internal class Map3DScene private constructor(
     private val visibleChunks = ArrayList<Chunk>()
     private val visibleOffsets = ArrayList<Float>()
 
+    /** Set by the camera tool in tests, for pictures of the land alone */
+    internal var hidesBorders = false
+
     /**
      *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
      *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false, hasBorders: Boolean = !isBare) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false, hasBorders: Boolean = !isBare, zoom: Float = 1f) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -525,8 +540,18 @@ internal class Map3DScene private constructor(
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> 
             val scenery = chunk.scenery ?: return@forEachVisible
-            val count = if (!hasBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
+            val count = if (!hasBorders || hidesBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
             if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
+        }
+        if (!isBare && !paint.isBlank && !isRangeHidden) ranges.mesh?.let {
+            // Where the world wraps around, a second copy may be in view
+            for (copy in -1..1) {
+                val offset = copy * grid.wrapWidth
+                if (copy != 0 && (grid.wrapWidth == 0f || !camera.isAnyInView(grid.minX + offset, grid.maxX + offset))) continue
+                decals.set("u_offsetX", offset)
+                decals.set("u_shadowShift", offset)
+                render(it, decals, 0, it.numIndices)
+            }
         }
 
         gl.glDepthMask(true)
@@ -537,14 +562,20 @@ internal class Map3DScene private constructor(
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
-            for (part in scenery.props) render(part.mesh, props, part.first(areDetailsLost), part.count(areDetailsLost))
+            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(areDetailsLost), part.count(areDetailsLost)) }
             stats.part = Part.Details
-            if (!areDetailsLost) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
+            if (!areDetailsLost) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
         }
 
         stats.part = Part.Animals
         updateFauna(time, isCoarse)
         fauna.mesh?.let {
+            props.set("u_offsetX", 0f)
+            props.set("u_shadowShift", 0f)
+            render(it, props, 0, it.numIndices)
+        }
+        updateAtmosphere(time, isCoarse || isBare)
+        atmosphere.mesh?.let {
             props.set("u_offsetX", 0f)
             props.set("u_shadowShift", 0f)
             render(it, props, 0, it.numIndices)
@@ -568,7 +599,7 @@ internal class Map3DScene private constructor(
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                for (mesh in if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
+                (if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
             updateMovers(camera, time, isCoarse, isFar || isEconomical())
             movers.mesh?.let {
@@ -594,6 +625,8 @@ internal class Map3DScene private constructor(
         images.set("u_up", camera.gdxCamera.up.x, camera.gdxCamera.up.y, camera.gdxCamera.up.z)
         images.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         images.set("u_offsetX", 0f)
+        images.set("u_size", 1f)
+        images.set("u_alpha", 1f)
         if (!isBare) stats.drawCalls += shadows.draw(images)
         stats.drawCalls += fauna.shadows.draw(images)
         forEachVisible(images) { chunk -> chunk.scenery?.let { stats.drawCalls += it.sprites.draw(images) } }
@@ -608,6 +641,8 @@ internal class Map3DScene private constructor(
         gl.glDepthMask(false)
         images.bind()
         images.set("u_offsetX", 0f)
+        stats.drawCalls += atmosphere.soft.draw(images)
+        if (!isBare && !paint.isBlank) stats.drawCalls += markers.draw(images, camera, zoom)
         if (!isCoarse) {
             updateFumes(time, isCoarse, isFar(camera, viewHeight))
             stats.drawCalls += fumes.draw(images)
@@ -708,9 +743,9 @@ internal class Map3DScene private constructor(
         val props = begin(shaders.propDepth!!)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            for (part in scenery.props) render(part.mesh, props, part.first(!isNear), part.count(!isNear))
-            if (isNear) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
-            for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
+            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
+            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
+            (if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
     }
@@ -732,6 +767,7 @@ internal class Map3DScene private constructor(
         }
         shader.set("u_view", viewX, viewY, 1f / viewWidth, 1f / viewHeight)
         shader.set("u_time", time)
+        shader.set("u_wind", cloudFrequency, time)
         return shader
     }
 
@@ -850,6 +886,11 @@ internal class Map3DScene private constructor(
         /** Whoever has these levels the ground for them */
         private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")
         /** Grass and flowers cast shadows when this much of the land is in view, or less. World units. */
+        /** Every frame and for every chunk, so without an iterator */
+        private inline fun <T> List<T>.forEachPart(action: (T) -> Unit) {
+            for (i in indices) action(this[i])
+        }
+
         private const val DETAILED_SHADOWS_BELOW = 10f
         /** Buildings get all their details from this scale on */
         private const val DETAILED_PIXELS_PER_UNIT = 62f
