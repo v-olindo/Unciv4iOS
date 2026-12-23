@@ -435,6 +435,9 @@ class Bust:
         """Points are (x, y) from between the eyes, for one side"""
         rng = np.random.default_rng(5)
         paths = []
+        # A brow never lies on the lid: its lower edge keeps 4 mm above the lashes, or the eye has no socket and looks pinched
+        low = min(p[1] for p in points[1:3]) - .5 * width - max(float(v[:, 1].max()) for v in self.head.lashes)
+        points = np.array(points) + (0, max(0., .040 - low))
         for side in (1, -1):
             line = st.spline(np.array(points) * (side, 1), 100)
             along = np.gradient(line, axis=0)

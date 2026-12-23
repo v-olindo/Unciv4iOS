@@ -15,17 +15,21 @@ def napoleon():
     # a small firm mouth and a round strong chin. The measured fit hooded the eyes and is not used
     b = Bust(sex="male", age=42, weight=.62, muscle=.5, skin="#dfbb9f", lips="#b58374", flush=.22, eyes="#6e7f88", wrinkles=.06, stubble=.18, weather=.20, matte=.8, stubble_colour="#77706c",
              lids=(.44, .90), fit={"eyes/l-eye-trans-out": .15, "eyes/l-eye-trans-down": .20, "head/head-scale-horiz-incr": .12},
-             shape={"head-round": .35, "head-fat": .30, "cheek-volume": .30, "forehead-scale-vert": -.3, "eyebrows-trans": .30, "eye-scale": .5,
-                    "nose-greek": .5, "nose-scale-vert": .12, "nose-scale-depth": .12, "nose-scale-horiz": .10, "nose-width1": .15,
+             shape={"head-round": .35, "head-fat": .34, "cheek-volume": .45, "forehead-scale-vert": -.3, "eyebrows-trans": .30, "eye-scale": .5,
+                    "nose-greek": .5, "nose-scale-vert": -.2, "nose-point": .1, "nose-scale-depth": .12, "nose-scale-horiz": .10, "nose-width1": .15, "nose-point-width": .3, "nose-flaring": -.3,
+                    "mouth-trans": .35, "chin-height": -.4, "head-scale-vert": -.15,
                     "mouth-scale-horiz": -.25, "mouth-scale-depth": -.2, "mouth-cupidsbow": .4, "chin-prominent": .45, "chin-width": .35, "chin-bones": .3, "chin-jaw-drop": .1, "mouth-lowerlip-volume": -.25,
                     "neck-double": .3, "neck-scale-vert": -.4, "eye-bag": .1},
              expression={"mouth-compression": .18, "eyebrows-left-down": .08, "eyebrows-right-down": .08}, gaze=(-20, 1))
-    b.brows("#4a3626", points=((.09, .100), (.21, .116), (.37, .116), (.52, .074)), width=.032, count=290, radius=.0022)
-    brown = st.hair_material("#3b291c", rough=.34)
+    b.brows("#4f3b2b", points=((.09, .135), (.21, .158), (.37, .152), (.52, .104)), width=.036, count=260, radius=.0021)   # Soft, and well above the lid: David shows the whole upper lid and a shadowed socket
+    brown = st.hair_material("#2b1d14", rough=.34)
     w.short_hair(b, brown, [(0, .84), (25, .80), (42, .60), (54, .48), (62, .28), (70, .04), (78, -.18), (84, -.2), (100, -.1), (140, -.42), (180, -.5)], length=.24, count=17000, forward=.5, lift=.035, clump=.5, frizz=.01)
     # The lock that falls on his forehead, from under the hat
     b.grow("fringe", lambda p: gauss(p[:, 0] - .03, .11) * smooth(.54, .64, p[:, 1]) * (p[:, 1] < .86) * (p[:, 2] > -.5), 1500, .36,
            lambda p, t, r: np.stack([-.50 + 0 * p[:, 0], -1 + .15 * t + 0 * p[:, 0], .10 + 0 * p[:, 0]], 1), brown, lift=.03, rise=.25, hug=.85, clump=.75, clumps=50, frizz=.012, radius=.0028)
+    # Locks brushed forward over the ears
+    b.grow("sidelocks", lambda p: gauss(np.abs(p[:, 0]) - .70, .10) * smooth(.05, .25, p[:, 1]) * (p[:, 1] < .60) * gauss(p[:, 2] + .55, .30), 2400, .30,
+           lambda p, t, r: np.stack([0 * p[:, 0], -1 + 0 * p[:, 0], .55 - .3 * t + 0 * p[:, 0]], 1), brown, lift=.03, rise=.25, hug=.8, clump=.7, clumps=40, frizz=.012, radius=.0028)
     # The hat, worn sideways
     felt = st.cloth("felt", "#17161a", rough=.85, sheen=.7, weave=200, strength=.1)
     crown = w.cap(b, felt, y=.75, tilt=.05, height=.56, lift=.07, power=.5, name="crown")   # Level and low on the brow

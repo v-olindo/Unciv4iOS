@@ -89,10 +89,9 @@ For screenshots: started with `-Dunciv.leaderAnimPose=<file>`, the desktop game 
 that file (`blink=0.5`, `yaw=3,breath=1`, `mood=angry`; read again whenever it changes, moving as usual while there is no such file).
 For films, the file says `live=pleased` (or `calm`, `angry`, `defeated`) instead: nothing stands still, every living portrait takes
 that mood at its own pace, and `<file>.events` lists when each blink and look aside began and ended. The GIFs in
-`docs/ios-port/screenshots/portraits/gif/` were filmed that way from the diplomacy screen in the simulator. The four pilots (Washington,
-Napoleon, Wu Zetian, Montezuma) are whole: the painting's own 400 pixels, 15 frames a second, seven seconds of idle movement chosen to hold a
-blink and a look aside, then calm, pleased, calm, angry, calm, defeated. The others are short: 300 pixels, 10 frames a second, ten seconds,
-an idle stretch with a blink, then pleased, angry and defeated with the ways back to calm cut short; each under 700 KB.
+`docs/ios-port/screenshots/portraits/gif/` were filmed that way from the diplomacy screen in the simulator: 300 pixels (the painting is 398
+on that screen), 10 frames a second, ten seconds: an idle stretch with a blink, then pleased, angry and defeated with the ways back to calm
+cut short; each under 700 KB, which is the limit for a film in this repository.
 They show the game's own timing; their few colours and their dither are the GIF's, not the game's.
 
 ## What it costs
