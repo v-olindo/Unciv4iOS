@@ -41,18 +41,32 @@ checked. The rocket launcher of Russia and China is the BM-21 Grad: forty tubes 
 (article "BM-21 Grad"). Infantry of 1939-45: American canvas leggings over russet shoes (article "United States Army uniforms in World War II"); lengths of the M1, Karabiner 98k, MAS-36 and Arisaka from
 their articles. Which rifle, pouches and pack go with which nation is from general knowledge, as are the Mosin-Nagant's and Lee-Enfield's lengths. Laced boots with canvas anklets for British and Commonwealth infantry of the Second World War are from general knowledge.
 
-Civilians, generals, admirals and fishing boats of the later eras (`later_life.py`, `later_people.py`, 104 models), checked in December 2026 against short summaries of web pages. Wikimedia refused all requests for photos at
-that time, so NO photo was looked at: shapes and colours are from general knowledge unless listed here.
+## Later eras: civilians, generals, admirals
 
-| Model | Source | Result |
+`later_life.py` and `later_people.py`, December 2026. The lead pictures of these English Wikipedia articles were looked at, small and one by one; none is copied into the game or this repository.
+
+| Model | Pictures | Result |
 |---|---|---|
-| Industrial scientist, merchant: frock coat | [Fashion Institute of Technology](https://fashionhistory.fitnyc.edu/frock-coat/), [V&A O78903](https://collections.vam.ac.uk/item/O78903/frock-coat-unknown/), Wikipedia "Frock coat" | Skirt to just above the knee, seam at the waist, single- or double-breasted, light trousers and waistcoat: agrees. That a top hat went with it was not confirmed |
-| Industrial missionary, inquisitor: cassock and broad hat | Wikipedia "Clerical clothing" | Black, buttoned, down to the floor: corrected, it ended at the knee (now at mid-shin, so that the legs can walk). The hat was not confirmed |
-| Industrial Work Boats: steam drifter | [Royal Museums Greenwich, model 67335](https://www.rmg.co.uk/collections/objects/rmgc-object-67335) and [67119](https://rmg.co.uk/collections/objects/rmgc-object-67119) | Two masts, tall upright black funnel on a dark casing, small mizzen sail: agrees; ours has a coloured band on the funnel. Whether the wheelhouse stood before or behind the funnel was not found |
-| Modern Work Boats: stern trawler | [FAO report ad961e](https://fao.org/docrep/pdf/007/ad961e/ad961e00.pdf), Wikipedia "Fishing trawler", [Baird Maritime](https://www.bairdmaritime.com/fishing-boat-world/trawling/vessel-review-endeavour-v-whitehills-fishermans-newest-stern-trawler-is-built-for-the-north-atlantic/) | Wheelhouse forward, working deck, net drum and gantries aft: agrees; ours has no ramp in the stern |
-| Modern worker and engineer: hard hat | [Smithsonian Magazine](https://www.smithsonianmag.com/innovation/history-hard-hat-180974238/) | Sold from 1919, on building sites in the 1930s, three ribs in the 1940s: agrees with the Modern era. Since when safety vests were worn was not found |
+| General, Modern era | "Ferdinand Foch", "John J. Pershing", "Erich Ludendorff", "Bernard Montgomery", "Aleksei Brusilov", "Service dress uniform", "Peaked cap" | Tunic with standing or open collar, pleated pockets with flaps, ribbons over the left one, shoulder straps: agrees. Corrected: strap over the shoulder added; France wears a kepi; red tabs on the collar only for the British, Germans and Austrians. Ours have a plain cap where some wore a spiked helmet or a beret |
+| General, age of powder | "Bicorne" | Brim turned up front and back, cockade at the side: agrees |
+| Admiral, age of powder | "HMS Victory", "Ship of the line" | Three rows of ports in ochre bands on a black hull, three masts, spanker: agrees; ours is much shorter |
+| Admiral, Industrial era | "HMS Devastation (1871)", "HMS Warrior (1860)" | Corrected: was a ship with one funnel and two masts with yards; now low, a twin turret at each end, two funnels in line, one mast |
+| Admiral, Modern era | "USS Iowa (BB-61)" | Two triple turrets before and one behind the superstructure, wooden deck: agrees |
+| Artist, Industrial era | "Smock-frock", "Beret" | Corrected: the smock reached the hip, now nearly the knee |
+| Artist, Modern era | "Overalls" | Corrected: a bib on two straps over a shirt; it was a sleeveless front |
+| Scientist, Modern era | "White coat" | To the knee, open collar: agrees |
+| Engineer and settler, Industrial era | "Bowler hat" | Corrected: brim narrower and curled up |
+| Missionary, inquisitor | "Cappello romano", text of "Clerical clothing" | Round crown, flat wide brim, black: agrees, ours has a band in the nation's colour. Cassock corrected before: it ended at the knee, now at mid-shin. A collar with two white points instead of the white band of today |
+| Scientist and merchant, Industrial era | "Frock coat" (fashion plate of 1904), "Top hat" | Corrected: skirt lengthened to the knee. Seam at the waist: agrees. Ours is single-breasted, the plate shows a double-breasted one |
+| Merchant, Modern era | "DynaTAC" | Corrected: the telephone was small and black, now a large pale one with a black aerial |
+| Work Boats, Industrial era | "Drifter (fishing boat)": `Lydia Eva` | Dark hull, red below, funnel, brown mizzen sail: agrees |
+| Worker, Industrial era | "Flat cap" | Close to the head, small peak: agrees |
+| Worker, engineer, Modern era | "High-visibility clothing", "Overalls" (a builder of the 1940s in a brown hard hat), [Smithsonian Magazine](https://www.smithsonianmag.com/innovation/history-hard-hat-180974238/) | Hard hats sold from 1919, on building sites in the 1930s; two bands around the vest: agrees. Such vests are later than the start of the era |
 
-Not checked at all: smock and beret, laboratory coat, dungarees, flat cap and bowler, settlers' dress, uniforms and hats of generals, the ship of the line, ironclad and battleship of admirals, portable telephone.
+From summaries of web pages only: steam drifter ([Royal Museums Greenwich](https://www.rmg.co.uk/collections/objects/rmgc-object-67335)):
+two masts, tall upright black funnel, small mizzen sail: agrees; stern trawler ([FAO](https://fao.org/docrep/pdf/007/ad961e/ad961e00.pdf)): wheelhouse forward, net drum and gantries aft: agrees, ours has no ramp.
+
+NOT checked: settlers' coat, and the dress of the six groups of cultures (turban, fez and so on) in these eras.
 
 ## Not checked
 

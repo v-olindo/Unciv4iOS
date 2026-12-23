@@ -57,6 +57,20 @@ def _tie(f, team):
     f.put('torso', sheet([[_onto_front(f.shell, x, y, 0.017) for x in (-w, 0.0, w)] for y, w in ((1.455, 0.018), (1.425, 0.013), (1.34, 0.020), (1.24, 0.026), (1.175, 0.027), (1.145, 0.004))], 0.004, (0, 1.25, 0)), kit.WHITE, team)
 
 
+def _bib(f, cloth):
+    """The front of dungarees and the straps that hold it, buckled"""
+    if not geometry.LEVEL: return f.put('torso', box((0, 1.22, 0.150), 0.21, 0.28, 0.040), cloth)
+    from civil_cloth import around
+    from real import _strap, sheet
+    from real_medieval import _onto_front
+    f.put('torso', sheet([[_onto_front(f.shell, w * i / 4, y, 0.006) for i in range(-4, 5)] for y, w in ((1.375, 0.092), (1.32, 0.098), (1.25, 0.106), (1.18, 0.122), (1.11, 0.148), (1.05, 0.165), (1.00, 0.172))], 0.005, (0, 1.2, 0)), cloth)
+    f.put('torso', sheet([[_onto_front(f.shell, 0.050 * i / 2, y, 0.012) for i in range(-2, 3)] for y in (1.330, 1.290, 1.245)], 0.004, (0, 1.2, 0)), scale(cloth, 0.86))
+    f.put('hips', _strap(around(f.shell, 1.028, 0.009), 0.084, (0, 1.028, 0)), cloth)
+    for s in (-1, 1):
+        f.put('torso', _strap([_onto_front(f.shell, s * 0.078, 1.350, 0.010), _onto_front(f.shell, s * 0.084, 1.410, 0.007), _onto_front(f.shell, s * 0.092, 1.460, 0.007), (s * 0.100, 1.512, 0.012), (s * 0.096, 1.505, -0.060), (s * 0.070, 1.430, -0.150), (s * 0.030, 1.300, -0.175)], 0.030, (0, 1.30, -0.01)), cloth)
+        f.put('torso', ball(_onto_front(f.shell, s * 0.078, 1.352, 0.014), 0.012, 0.012, 0.005, 9, 3), armour.GOLD)
+
+
 def _glasses(f):
     for s in (-1, 1):
         ring = [(s * 0.034 + 0.022 * cos(2 * pi * i / 10), 1.640 + 0.020 * sin(2 * pi * i / 10), 0.122) for i in range(11)]
@@ -111,7 +125,7 @@ def _older(f, face):
 def artist_industrial(face):
     """In a smock over his trousers"""
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.62, 0.66, 0.74), (0.30, 0.27, 0.25), length=0.30, open_=False, loose=True, seed=2)
+    _jacket(f, face, (0.62, 0.66, 0.74), (0.30, 0.27, 0.25), length=0.50, open_=False, loose=True, seed=2)
     kit.neck_cloth(f, NATION1)
     kit.cropped_hair(f, _hair(face))
     if face == '': kit.beard(f, BROWN)
@@ -123,7 +137,9 @@ def artist_industrial(face):
 def artist_modern(face):
     """Dark pullover, dungarees with splashes of paint"""
     f = Figure(HUMANOID)
-    _dress(f, face, INK, PLAIN, (0.32, 0.42, 0.58), PLAIN, (0.32, 0.42, 0.58), Leather((0.50, 0.33, 0.19)), cut='LOOSE', seed=3)
+    denim = (0.32, 0.42, 0.58)
+    _dress(f, face, INK, PLAIN, INK, PLAIN, denim, Leather((0.50, 0.33, 0.19)), cut='LOOSE', seed=3)
+    _bib(f, denim)
     for i, (x, y, z, c) in enumerate(((-0.07, 1.30, 0.190, (0.90, 0.25, 0.18)), (0.06, 1.22, 0.190, (0.95, 0.80, 0.22)), (0.02, 1.36, 0.186, (0.92, 0.92, 0.90)), (-0.03, 1.15, 0.186, (0.25, 0.66, 0.42)))):
         f.put('torso', ball((x, y, z), 0.018, 0.022, 0.008, 7, 3), c)
     kit.cropped_hair(f, _hair(face))
@@ -135,7 +151,7 @@ def artist_modern(face):
 
 def scientist_industrial(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.24, 0.22, 0.24), (0.38, 0.36, 0.34), length=0.44, seed=4)
+    _jacket(f, face, (0.24, 0.22, 0.24), (0.38, 0.36, 0.34), length=0.52, seed=4)
     _older(f, face)
     if face == '': kit.beard(f, GREY_HAIR)
     _glasses(f)
@@ -157,7 +173,7 @@ def scientist_modern(face):
 
 def merchant_industrial(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.30, 0.20, 0.16), (0.52, 0.48, 0.42), length=0.42, seed=6)
+    _jacket(f, face, (0.30, 0.20, 0.16), (0.52, 0.48, 0.42), length=0.52, seed=6)
     _older(f, face)
     if face == '-SouthAsia': armour.turban(f, kit.WHITE, NATION1)
     elif face == '-NearEast': guns.fez(f)
@@ -175,9 +191,9 @@ def merchant_modern(face):
     # A telephone
     x, y, z = kit.HAND_R
     at = multiply(translation((x, y + 0.05, z + 0.03)), rotation(-20, 0, 0))
-    f.hold('foreR', box((0, 0.02, 0), 0.055, 0.155, 0.030), (0.12, 0.12, 0.13), at=at)
-    f.hold('foreR', box((0, 0.05, 0.017), 0.042, 0.055, 0.004), (0.70, 0.86, 0.80), at=at)
-    f.hold('foreR', tube((0.018, 0.09, 0), (0.018, 0.17, 0), 0.007, 0.004, 5), (0.12, 0.12, 0.13), at=at)
+    f.hold('foreR', box((0, 0.03, 0), 0.062, 0.215, 0.046), (0.72, 0.69, 0.62), at=at)
+    f.hold('foreR', box((0, 0.02, 0.025), 0.044, 0.085, 0.005), (0.20, 0.20, 0.21), at=at)
+    f.hold('foreR', tube((0.018, 0.13, 0), (0.018, 0.25, 0), 0.008, 0.006, 6), (0.12, 0.12, 0.13), at=at)
     return f, SINGLE
 
 
@@ -290,7 +306,42 @@ def _flagship(make, foot, top, size, pole=0.016):
 
 
 def admiral_powder(): return _flagship(renaissance.ship_of_the_line, (0, 0.80, -1.12), 1.50, 0.52)
-def admiral_industrial(): return _flagship(industrial.ironclad, (0, 0.34, -1.08), 1.02, 0.50)
+def _turret_ship():
+    """Like HMS Devastation of 1871: low iron hull, a twin turret at each end of the breastwork, two funnels one behind the other and a single mast without sails"""
+    f = Figure(ship(rowlock=(0.33, 0.24), crew_at=(0, 0.40, 0.80), crew_size=0.26, sail_at=(0, 0.4, 0), guns=[(0.30, 0.50)]), 1.14)
+    f.broadside = f.painted = True
+    iron, light, buff = (0.17, 0.18, 0.21), (0.86, 0.85, 0.80), (0.80, 0.66, 0.38)
+    st = [(-1.18, 0.12, 0.08, 0.27), (-0.90, 0.27, -0.04, 0.25), (-0.36, 0.33, -0.12, 0.25), (0.40, 0.33, -0.12, 0.25), (0.90, 0.22, -0.06, 0.27), (1.20, 0.03, -0.02, 0.31)]
+    ships.hull(f, st, iron, kit.WHITE, NATION1, (0.42, 0.14, 0.12), (0.66, 0.55, 0.40), deck_drop=0.02, band_height=0.040)
+    f.put('hull', tube((0, 0.0, 1.14), (0, -0.02, 1.34), 0.055, 0.010, 7), iron)
+    f.put('hull', box((0, 0.30, 0.0), 0.50, 0.13, 1.06), iron)
+    f.put('hull', box((0, 0.37, 0.0), 0.47, 0.014, 1.02), (0.66, 0.55, 0.40))
+    for z, facing in ((0.66, 1), (-0.66, -1)):
+        f.put('hull', tube((0, 0.24, z), (0, 0.46, z), 0.165, 0.165, 18), light)
+        f.put('hull', tube((0, 0.46, z), (0, 0.475, z), 0.172, 0.160, 18), iron)
+        for dx in (-0.055, 0.055): f.put('hull', tube((dx, 0.39, z + facing * 0.13), (dx, 0.405, z + facing * 0.42), 0.032, 0.024, 9), guns.GUNMETAL)
+    guns.muzzle_flash(f, (0, 0.41, 1.10), 0.55)
+    f.put('hull', box((0, 0.45, -0.02), 0.26, 0.15, 0.62), light)
+    f.put('hull', box((0, 0.545, 0.02), 0.44, 0.020, 0.78), (0.66, 0.55, 0.40))
+    for s in (-1, 1):
+        for z in (-0.32, 0.0, 0.34): f.put('hull', tube((s * 0.21, 0.37, z), (s * 0.21, 0.54, z), 0.010, 0.010, 5), light)
+        for z in (-0.20, 0.14):
+            f.put('hull', geometry.ball((s * 0.215, 0.60, z), 0.032, 0.030, 0.105, 9, 5), light)
+    for z in (-0.12, 0.12):
+        f.put('hull', tube((0, 0.55, z), (0, 0.90, z - 0.01), 0.062, 0.058, 14), buff)
+        f.put('hull', tube((0, 0.84, z - 0.008), (0, 0.91, z - 0.01), 0.063, 0.063, 14), INK)
+        for i, (y, dz, r) in enumerate(((0.97, -0.04, 0.050), (1.04, -0.12, 0.066), (1.12, -0.23, 0.082))): f.put('sail', ball((0.02 * i, y, z + dz), r, r * 0.85, r, 8, 5), (0.42, 0.41, 0.42))
+    f.put('hull', box((0, 0.60, 0.32), 0.40, 0.10, 0.10), light)
+    # The mast carries a fighting top and signal yard only
+    f.put('hull', tube((0, 0.55, 0.24), (0, 1.36, 0.22), 0.022, 0.010, 7), buff)
+    f.put('hull', tube((0, 0.92, 0.232), (0, 0.97, 0.231), 0.050, 0.066, 12), light)
+    f.put('hull', tube((-0.20, 1.12, 0.226), (0.20, 1.12, 0.226), 0.008, 0.008, 5), buff)
+    props.standard(f, 'hull', (0, 0.26, -1.10), 0.82, 0.30)
+    for at in ((-0.17, 0.25, 0.80), (0.16, 0.25, 0.86), (0.17, 0.25, -0.84), (-0.17, 0.555, 0.26)): ships.deckhand(f, at, 0.17, cloth=(0.12, 0.14, 0.26), team=PLAIN, hair=(0.95, 0.94, 0.92))
+    return f, WHOLE
+
+
+def admiral_industrial(): return _flagship(_turret_ship, (0, 0.24, -1.08), 0.86, 0.42, 0.012)
 def admiral_modern(): return _flagship(modern.battleship, (0, 0.20, -1.10), 0.66, 0.32, 0.008)
 
 

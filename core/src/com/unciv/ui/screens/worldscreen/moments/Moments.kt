@@ -55,6 +55,12 @@ object Moments {
             }
             civ.popupAlerts.remove(alert)
         }
+        // A war can draw in a dozen at once, which is one piece of news
+        val wars = moments.filter { it.kind == MomentKind.WarDeclared }
+        if (wars.size > 1) {
+            moments.removeAll(wars)
+            moments += Moment(MomentKind.WarDeclared, wars.first().subject, others = wars.drop(1).map { it.subject })
+        }
         moments += tracker.update(civ)
         if (!gameInfo.oneMoreTurnMode && (civ.isDefeated() || gameInfo.checkForVictory()) && tracker.isFirstEnd(civ))
             moments += Moment(if (gameInfo.victoryData?.winningCiv == civ.civID) MomentKind.Victory else MomentKind.Defeat,

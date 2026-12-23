@@ -1,5 +1,9 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.logic.civilization.diplomacy.WarForecast
+import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
+import com.unciv.logic.civilization.Notification
+import com.unciv.logic.civilization.Civilization
 import com.badlogic.gdx.math.Rectangle
 import com.unciv.UncivGame
 import com.unciv.json.json
@@ -155,5 +159,51 @@ class PlaytestBehaviourTest {
         assertTrue(forecast() > 0)
         assertEquals("Forecasting takes no shot", 0, fighter.attacksThisTurn)
         assertEquals(100, bomber.getHealth())
+    }
+
+    @Test
+    fun theWarForecastNamesThoseWhoWouldFollow() {
+        val game = TestGame()
+        val us = game.addCiv(isPlayer = true)
+        val target = game.addCiv()
+        val partner = game.addCiv()
+        val theirCityState = game.addCiv(cityStateType = "Militaristic")
+        val partnersCityState = game.addCiv(cityStateType = "Militaristic")
+        val ourCityState = game.addCiv(cityStateType = "Militaristic")
+        game.makeHexagonalMap(8)
+        for ((index, civ) in listOf(us, target, partner, theirCityState, partnersCityState, ourCityState).withIndex())
+            game.addCity(civ, game.getTile(index * 3 - 8, 0))
+        for (other in listOf(target, ourCityState)) us.diplomacyFunctions.makeCivilizationsMeet(other)
+        target.diplomacyFunctions.makeCivilizationsMeet(partner)
+        target.diplomacyFunctions.makeCivilizationsMeet(theirCityState)
+        partner.diplomacyFunctions.makeCivilizationsMeet(partnersCityState)
+        target.getDiplomacyManager(partner)!!.diplomaticStatus = DiplomaticStatus.DefensivePact
+        fun ally(cityState: Civilization, of: Civilization) {
+            if (!cityState.knows(of)) cityState.diplomacyFunctions.makeCivilizationsMeet(of)
+            cityState.getDiplomacyManager(of)!!.setInfluence(80f)
+            assertEquals(of, cityState.allyCiv)
+        }
+        ally(theirCityState, target)
+        ally(partnersCityState, partner)
+        ally(ourCityState, us)
+
+        val forecast = WarForecast.of(us, target)
+        assertEquals(setOf(partner, theirCityState, partnersCityState), forecast.against.toSet())
+        assertEquals(listOf(ourCityState), forecast.withUs)
+
+        // And that is what then happens
+        us.getDiplomacyManager(target)!!.declareWar()
+        for (enemy in forecast.against) assertTrue("${enemy.civName} is at war with us", us.isAtWarWith(enemy))
+        for (friend in forecast.withUs) assertTrue(friend.isAtWarWith(target))
+    }
+
+    @Test
+    fun theGravestNewsLeadsTheColumn() {
+        fun news(text: String, category: Notification.NotificationCategory) = Notification(text, emptyArray(), null, category)
+        val lost = news("[Rome] has conquered our city of [Boston]!", Notification.NotificationCategory.War)
+        val war = news("[Rome] has declared war on us!", Notification.NotificationCategory.Diplomacy)
+        val grown = news("[Washington] has grown!", Notification.NotificationCategory.Cities)
+        val built = news("[Monument] has been built in [Washington]", Notification.NotificationCategory.Production)
+        assertEquals(listOf(lost, war, built, grown), byGravity(listOf(lost, war, grown, built)))
     }
 }

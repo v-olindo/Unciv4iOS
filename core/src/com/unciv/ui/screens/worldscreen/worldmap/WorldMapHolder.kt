@@ -945,7 +945,8 @@ class WorldMapHolder(
         if (unit.getTile() == city || unitTable.selectedCity == plate.foreignCityView) return label
         val under = view.pickTile(x, y) ?: return label
         if (under == city || under == unit.getTile()) return label
-        return if (unit.canReach(under) && unit.getTileToMoveToThisTurn(under) == under) null else label
+        val tile = worldScreen.gameInfo.tileMap[under.position()]
+        return if (isPlateTapMeantForTile(unit.getUnit(), tile)) null else label
     }
 
     override fun act(delta: Float) = super.act(delta)

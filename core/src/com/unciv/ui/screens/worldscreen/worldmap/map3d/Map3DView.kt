@@ -1186,7 +1186,9 @@ internal class Map3DView(
     val isShowingFight get() = fight != null || victor in cheers
     /** The unit that has just won, whose cheering belongs to the fight */
     private var victor = -1
-    val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty()
+    val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty()
+    /** Something that happened is still on its way or being shown: cards wait for it */
+    val isBusy get() = isReplaying || isShowingFight || isMarching
 
     fun endCloseUp() {
         closeUp?.isLeaving = true
@@ -1555,8 +1557,14 @@ internal class Map3DView(
         return isTurning
     }
 
-    private fun groundAt(tile: Int, x: Float, z: Float) =
-        if (scene.isExplored(tile)) scene.field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, sample) else 0f
+    /** @param tile Where that is, or the tile a long leg starts or ends on: who goes by rail only remembers where they stopped, many tiles apart */
+    private fun groundAt(tile: Int, x: Float, z: Float): Float {
+        val near = grid.wrapNear(x, grid.x[tile])
+        val there = if (Vector2.dst2(near, z, grid.x[tile], grid.z[tile]) < TILE_REACH * TILE_REACH) tile else grid.nearestTile(near, z)
+        if (there < 0 || !scene.isExplored(there)) return 0f
+        if (there == tile) return scene.field.surfaceHeight(tile, near, z, sample)
+        return if (scene.field.sampleBeyond(near, z, sample, heightOnly = true)) max(0f, sample.height) else 0f
+    }
 
     /** @return whether anything is still moving */
     private fun advanceMarches(delta: Float): Boolean {
@@ -2476,6 +2484,7 @@ internal class Map3DView(
         for (figure in figures) {
             if (figure.isAircraft || figure.alpha == 0f || figure.z > grid.z[tile] - 0.3f || figure.z < grid.z[tile] - 2.2f) continue
             camera.project(grid.wrapNear(figure.x, camera.targetX), figure.y, figure.z + FRONT_RANK * unitScale, feet)
+            if (!feet.y.isFinite()) continue
             val reach = halfWidth + FIGURE_HALF_WIDTH * 2 * unitScale * MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX
             // Little by little, for those who are just passing
             val overlap = smoothStep(reach, reach * 0.75f, abs(feet.x - middleX))
@@ -2487,6 +2496,8 @@ internal class Map3DView(
     }
 
     private fun shift(layer: TileLayer, x: Float, y: Float) {
+        // It moves by differences, so it would never come back from there
+        if (!x.isFinite() || !y.isFinite()) return
         val dx = x - layer.tileX
         val dy = y - layer.tileY
         layer.tileX = x
@@ -2506,7 +2517,9 @@ internal class Map3DView(
         val isBelowName = figure.model == null && group.layerCityButton.hasButton()
         camera.project(figure.x + aside + (if (isBelowName) 0.55f else 0f), figure.y + (if (isBelowName) 0.1f else flagHeight(figure) * unitScale * figure.size), figure.z, tmp2)
         val scale = labelScale * flagLayer.ratio
-        flag.setPosition(tmp2.x / scale - flag.width / 2 + leanInFight(figure), tmp2.y / scale)
+        val x = tmp2.x / scale - flag.width / 2 + leanInFight(figure)
+        val y = tmp2.y / scale
+        if (x.isFinite() && y.isFinite()) flag.setPosition(x, y) else flag.setPosition(OFF_SCREEN, OFF_SCREEN)
     }
 
     /** Flags do not get smaller with their people. Where two sides come together each leans out to its own side, or they would cover the fight. In widths of the flag layer. */
@@ -2848,6 +2861,8 @@ internal class Map3DView(
         /** In stage units, one of which is about 0.6 pt on a phone */
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f
+        /** The corners of a tile are 1 from its middle. Not much farther out the land no longer follows from that tile and those around it. */
+        private const val TILE_REACH = 1.2f
         private const val HEAD_HEIGHT = 1.12f
         /** No weapon held by people reaches this high */
         private const val GIANT_HEIGHT = 1.9f

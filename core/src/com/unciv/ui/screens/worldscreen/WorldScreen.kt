@@ -149,6 +149,16 @@ class WorldScreen(
         game.onlineMultiplayer.pendingTurnUploadStateFor(gameInfo)
     } else PendingTurnUploadState()
 
+    // Declared before the init block, which already sets some of these: declared after it, their initial
+    // values would be written over what it set.
+    /** Cards are held back until the map has shown what happened; with a limit, so that they can never be lost */
+    private val showingHold = ReplayHold(30_000)
+    private var isAlertWaiting = false
+    private var isUnitCyclePending = false
+    private var unitBeforeCycle: Int? = null
+    private var cityBeforeCycle: String? = null
+    private var isCycleSkippingUnit = true
+
     /** Defers reopening an unfulfilled free-Great-Person choice until the player requests it. */
     internal var deferFreeGreatPersonPicker = false
 
@@ -212,7 +222,6 @@ class WorldScreen(
     private val tutorialTaskTable = object : Table() {
         override fun draw(batch: Batch, parentAlpha: Float) {
             // Collapsed it is one of the chips, which fade where they lie on a city's banner
-            if (isTouch && game.isTutorialTaskCollapsed) fadeOverBanners(children)
             super.draw(batch, parentAlpha)
         }
     }.apply { background = tutorialTaskBackground }
@@ -638,8 +647,10 @@ class WorldScreen(
         }
 
         // The fight that led to it is seen first
-        val isFightShown = mapHolder.map3d?.isShowingFight == true
-        val canShowAlerts = !hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn
+        // Your own action first, then what the others did, then the cards about either
+        val isStillShowing = isStillShowing()
+        val canShowAlerts = !hasOpenPopups() && !isStillShowing && !autoPlay.isAutoPlaying() && isPlayersTurn
+        isAlertWaiting = isStillShowing
         val unmetEnemy = if (canShowAlerts) RoutineAlerts.contactBeforeWar(viewingCiv) else null
         if (unmetEnemy != null) AlertPopup(this, unmetEnemy)
         else if (canShowAlerts && !Moments.showPending(this, viewingCiv)) {
@@ -854,15 +865,33 @@ class WorldScreen(
         return rects
     }
 
-    /** Buttons that sit on a city's banner turn translucent, so the banner can be read. Call while drawing. */
-    internal fun fadeOverBanners(buttons: Iterable<Actor>) {
-        val banners = getCityBannerRects()
-        val area = Rectangle()
-        for (button in buttons) {
-            val corner = button.localToStageCoordinates(Vector2())
-            area.set(corner.x, corner.y, button.width, button.height)
-            button.color.a = overBannerAlpha(area, banners)
+    /** Buttons and icons on the map stay solid: the name plate under one steps back instead. Call once a frame,
+     *  after the map was drawn and the plates are where they belong. */
+    private fun dimCoveredPlates() {
+        if (!GUI.isTouchPlatform) return
+        val buttons = ArrayList<Rectangle>()
+        fun addRects(actors: Iterable<Actor>) {
+            for (actor in actors) {
+                if (!actor.isVisible || actor.width <= 0f) continue
+                val corner = actor.localToStageCoordinates(Vector2())
+                buttons.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
+            }
         }
+        if (techPolicyAndDiplomacy.isVisible) addRects(techPolicyAndDiplomacy.children)
+        if (tutorialTaskTable.isVisible && game.isTutorialTaskCollapsed) addRects(tutorialTaskTable.children)
+        notificationColumn?.let { if (it.isVisible) addRects(it.iconButtons) }
+
+        var isChanged = false
+        for (tileGroup in mapHolder.tileGroups.values) {
+            val banner = tileGroup.layerCityButton.banner ?: continue
+            val bottomLeft = banner.localToStageCoordinates(Vector2())
+            val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
+            val alpha = plateAlpha(Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y), buttons)
+            if (banner.color.a == alpha) continue
+            banner.color.a = alpha
+            isChanged = true
+        }
+        if (isChanged) Gdx.graphics.requestRendering()
     }
 
     /** Where a message of this size goes on a phone: centered below the top bar, moved aside
@@ -924,7 +953,7 @@ class WorldScreen(
         if (isTouch && gameInfo.turns > 0) TurnRibbon.show(this)
         if (!viewingCiv.units.getDueUnits().any()) return
         // In 3D the others' fights are played back first, where the camera is now
-        if (mapHolder.map3d != null) cycleUnitWhenSeen() else switchToNextUnit(resetDue = false)
+        if (mapHolder.map3d != null) cycleUnitWhenSeen(isSkippingUnit = false) else switchToNextUnit(resetDue = false)
     }
 
     /** Highest free y coordinate for a toast: below the top bar, the tutorial banner and, on touch, the chip row */
@@ -1431,13 +1460,15 @@ class WorldScreen(
         selectUnit(selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView() ?: return)
     }
 
-    private var isUnitCyclePending = false
-    private var unitBeforeCycle: Int? = null
-    private var cityBeforeCycle: String? = null
+    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis())
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
      *  great person did, and that was closed. Else the camera would be gone before it is seen. */
-    internal fun cycleUnitWhenSeen() {
+    internal fun cycleUnitWhenSeen(
+        /** Whether the unit selected now is done for this turn. Not so when a turn begins. */
+        isSkippingUnit: Boolean = true
+    ) {
+        isCycleSkippingUnit = isSkippingUnit
         isUnitCyclePending = true
         unitBeforeCycle = bottomUnitTable.selectedUnit?.id
         cityBeforeCycle = bottomUnitTable.selectedCity?.name
@@ -1451,7 +1482,7 @@ class WorldScreen(
         val selected = bottomUnitTable.selectedUnit
         // A city may well have been selected from the start, as the capital is when a turn begins
         if (bottomUnitTable.selectedCity?.name == cityBeforeCycle && (selected == null || selected.id == unitBeforeCycle))
-            switchToNextUnit()
+            switchToNextUnit(resetDue = isCycleSkippingUnit)
     }
 
     fun switchToNextUnit(resetDue: Boolean = true) {
@@ -1577,7 +1608,9 @@ class WorldScreen(
         }
 
         super.render(delta)
+        dimCoveredPlates()
         // Nothing else asks for an update when a replay ends
+        if (!shouldUpdate && isAlertWaiting && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
     }
 

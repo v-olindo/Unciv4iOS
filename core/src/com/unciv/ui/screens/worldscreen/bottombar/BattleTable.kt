@@ -22,6 +22,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.audio.SoundPlayer
 import com.unciv.ui.components.extensions.addBorderAllowOpacity
 import com.unciv.ui.components.extensions.addRoundCloseButton
+import com.unciv.ui.components.extensions.fitName
 import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.setSize
 import com.unciv.ui.components.extensions.toLabel
@@ -336,8 +337,9 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         add(defenderNameWrapper).padRight(if (isCompact) 24f else 5f).row() // The close button sits on the corner
 
         if (isCompact) for ((label, cell) in listOf(attackerLabel to attackerNameCell, defenderLabel to defenderNameCell)) {
-            label.setEllipsis(true)
-            cell.width(min(label.prefWidth, columnWidth - 30f))
+            val space = min(label.prefWidth, columnWidth - 30f)
+            label.fitName(space)
+            cell.width(space)
         }
 
         addSeparator().pad(0f)

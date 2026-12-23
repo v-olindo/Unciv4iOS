@@ -42,7 +42,7 @@ class FlagLayout {
 
     /** One part of what belongs to a city: the bar with its name, the tab on it... */
     fun addPlate(x: Float, y: Float, width: Float, height: Float) {
-        if (width <= 0f || height <= 0f) return
+        if (!(width > 0f && height > 0f) || !x.isFinite() || !y.isFinite()) return
         if (plateCount == plates.size) plates.add(Rectangle())
         plates[plateCount++].set(x, y, width, height)
     }
@@ -58,7 +58,8 @@ class FlagLayout {
             homeX = homeX.copyOf(more)
             homeY = homeY.copyOf(more)
         }
-        if (isFixed) fixed = count
+        val isPlaced = flagX.isFinite() && flagY.isFinite() && flagWidth.isFinite() && flagHeight.isFinite()
+        if (isFixed && isPlaced) fixed = count
         x[count] = flagX
         y[count] = flagY
         height[count] = flagHeight
@@ -67,14 +68,16 @@ class FlagLayout {
 
     fun solve() {
         for (i in 0 until count) {
+            if (!isPlaced(i)) continue
             leavePlates(i)
             homeX[i] = x[i]
             homeY[i] = y[i]
         }
         if (count < 2) return
         repeat(ROUNDS) {
-            for (i in 0 until count) for (j in i + 1 until count) pushApart(i, j)
+            for (i in 0 until count) if (isPlaced(i)) for (j in i + 1 until count) if (isPlaced(j)) pushApart(i, j)
             for (i in 0 until count) {
+                if (!isPlaced(i)) continue
                 val most = size[i] * MOST_PUSHED * reach
                 x[i] = x[i].coerceIn(homeX[i] - most, homeX[i] + most)
                 y[i] = y[i].coerceIn(homeY[i] - most, homeY[i] + most)
@@ -83,6 +86,9 @@ class FlagLayout {
             }
         }
     }
+
+    /** One that is nowhere stays there, and takes nobody along */
+    private fun isPlaced(i: Int) = x[i].isFinite() && y[i].isFinite() && size[i].isFinite() && height[i].isFinite()
 
     private fun pushApart(i: Int, j: Int) {
         val apart = (size[i] + size[j]) / 2 * FLAGS_APART

@@ -50,11 +50,11 @@ class VictoryScreen(
         val allowAsSecret: Boolean = false
     ) {
         OurStatus('O', caption = "Our status") {
-            override fun getContent(parent: VictoryScreen) = VictoryScreenOurVictory(parent.worldScreen)
+            override fun getContent(parent: VictoryScreen) = VictoryScreenOurVictory(parent.worldScreen, parent.stage)
             override fun isHidden(playerCiv: Civilization) = playerCiv.isSpectator()
         },
         Global('G', caption = "Global status") {
-            override fun getContent(parent: VictoryScreen) = VictoryScreenGlobalVictory(parent.worldScreen)
+            override fun getContent(parent: VictoryScreen) = VictoryScreenGlobalVictory(parent.worldScreen, parent.stage)
         },
         Illustration('I') {
             override fun getContent(parent: VictoryScreen) = VictoryScreenIllustrations(parent, parent.worldScreen)
@@ -75,7 +75,7 @@ class VictoryScreen(
                     && playerCiv.gameInfo.victoryData == null
         },
         Charts('C') {
-            override fun getContent(parent: VictoryScreen) = VictoryScreenCharts(parent.worldScreen)
+            override fun getContent(parent: VictoryScreen) = VictoryScreenCharts(parent.worldScreen, parent.stage)
             override fun isHidden(playerCiv: Civilization) =
                 if (playerCiv.isSpectator())
                     playerCiv.gameInfo.civilizations.all { it.statsHistory.size < 2 }
@@ -85,7 +85,7 @@ class VictoryScreen(
                     && playerCiv.gameInfo.victoryData == null
         },
         Replay('P', allowAsSecret = true) {
-            override fun getContent(parent: VictoryScreen) = VictoryScreenReplay(parent.worldScreen)
+            override fun getContent(parent: VictoryScreen) = VictoryScreenReplay(parent.worldScreen, parent.stage)
             override fun isHidden(playerCiv: Civilization) =
                 !playerCiv.isSpectator()
                     && playerCiv.gameInfo.victoryData == null
