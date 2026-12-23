@@ -117,4 +117,30 @@ class AttackLogTest {
         assertEquals(100 - own.health, entry.interception!!.damageToInterceptor)
         assertTrue(log.take(human).isEmpty())
     }
+
+    @Test
+    fun `the loss of a city is told even at the end of a long war`() {
+        val city = testGame.addCity(human, testGame.getTile(0, 0), initialPopulation = 5)
+        testGame.addCity(human, testGame.getTile(-5, 0))
+        testGame.addCity(computer, testGame.getTile(5, 0))
+        human.diplomacyFunctions.makeCivilizationsMeet(computer)
+        human.getDiplomacyManager(computer)!!.declareWar()
+        val scout = testGame.addUnit("Warrior", human, testGame.getTile(0, 2))
+        human.cache.updateViewableTiles()
+        val archer = testGame.addUnit("Archer", computer, testGame.getTile(2, 2))
+        repeat(60) {
+            archer.attacksThisTurn = 0
+            scout.health = 100
+            Battle.attack(MapUnitCombatant(archer), MapUnitCombatant(scout))
+        }
+        city.health = 1
+        Battle.attack(MapUnitCombatant(testGame.addUnit("Swordsman", computer, testGame.getTile(1, 0))), CityCombatant(city))
+        assertSame(computer, city.civ)
+
+        val told = log.take(human)
+        assertTrue("Not everything", told.size < 60)
+        assertTrue(told.last().takesCity)
+        assertSame("Whose it was", human, told.last().defenderCiv)
+        assertFalse(told.first().takesCity)
+    }
 }
