@@ -134,6 +134,12 @@ object WorldMapTileUpdater {
         val nukeBlastRadius = if (unitView.isNuclearWeapon() && selectedTile != null && selectedTile != unitView.getTile())
             unitView.getNukeBlastRadius() else -1
 
+        if (nukeBlastRadius >= 0 && map3d != null)
+            for (tileView in tileGroups.keys) if (tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius) {
+                map3d!!.addBlastRange(tileView)
+                tileGroups[tileView]!!.layerMisc.overlayTerrain(Color.FIREBRICK, 0.6f)
+            }
+
         // Z-Layer: 1
         // Highlight tiles within movement range
         if (lensLayer.usesFills() && tilesInMoveRange.isNotEmpty())
@@ -144,7 +150,7 @@ object WorldMapTileUpdater {
 
             // Air-units have additional highlights
             if (isAirUnit && !unitView.isPreparingAirSweep()) {
-                if (nukeBlastRadius >= 0 && tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius) {
+                if (map3d == null && nukeBlastRadius >= 0 && tileView.aerialDistanceTo(selectedTile!!) <= nukeBlastRadius) {
                     // The tile is within the nuke blast radius
                     group.layerMisc.overlayTerrain(Color.FIREBRICK, 0.6f)
                 } else if (map3d != null) {
@@ -223,7 +229,10 @@ object WorldMapTileUpdater {
                     .filter { unitView.isNuclearWeapon() || it.getTileToAttack().isVisible() }
                     .distinctBy { it.getTileToAttack() }
 
+            // A nuclear weapon may hit any tile in reach. The line around them says so in 3D, and marks on all would hide the blast.
+            val marksOnlyTargets = map3d != null && unitView.isNuclearWeapon()
             for (attackableTile in attackableTiles) {
+                if (marksOnlyTargets && attackableTile.getTileToAttack() != selectedTile && !attackableTile.isSeenEnemy()) continue
                 val tileGroupToAttack = tileGroups[attackableTile.getTileToAttack()]!!
                 tileGroupToAttack.layerOverlay.showHighlight(colorFromRGB(237, 41, 57))
                 tileGroupToAttack.layerOverlay.showCrosshair(

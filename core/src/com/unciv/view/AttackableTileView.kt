@@ -19,4 +19,12 @@ class AttackableTileView(private val attackableTile: AttackableTile, viewer: Civ
         is CityCombatant -> gameView.getForeignCityView(combatant.city).asCombatant()
         else -> null
     }
+
+    /** Whether an enemy the viewer knows of is there. Nuclear weapons may be aimed at any tile. */
+    @Readonly fun isSeenEnemy(): Boolean {
+        val combatant = attackableTile.combatant ?: return false
+        if (viewer == null || !combatant.getCivInfo().isAtWarWith(viewer)) return false
+        val tile = attackableTile.tileToAttack
+        return if (combatant is MapUnitCombatant) tile.isVisible(viewer) && combatant.unit.isVisibleTo(viewer) else tile.isExplored(viewer)
+    }
 }

@@ -24,17 +24,20 @@ class AttackLog {
     var lastInterception: Interception? = null
         internal set
 
-    class Entry internal constructor(attacker: ICombatant, defender: ICombatant, private val witnesses: Set<String>) {
+    /** @param defender `null` for an air sweep over [target] */
+    class Entry internal constructor(attacker: ICombatant, defender: ICombatant?, targetTile: Tile, private val witnesses: MutableSet<String>) {
+        val isSweep = defender == null
         /** `null` for a city. May have been destroyed by now. */
         val attacker: MapUnit? = (attacker as? MapUnitCombatant)?.unit
         /** `null` for a city. May have been destroyed by now. */
         val defender: MapUnit? = (defender as? MapUnitCombatant)?.unit
         /** Of a city, whoever it belonged to before the attack */
-        val defenderCiv: Civilization = defender.getCivInfo()
+        var defenderCiv: Civilization = (defender ?: attacker).getCivInfo()
+            private set
         val from: HexCoord = attacker.getTile().position
-        val target: HexCoord = defender.getTile().position
+        val target: HexCoord = targetTile.position
         val attackerHealth = attacker.getHealth()
-        val defenderHealth = defender.getHealth()
+        val defenderHealth = defender?.getHealth() ?: 0
         val isRanged = attacker.isRanged()
         var damageToAttacker = 0
             private set
@@ -51,6 +54,17 @@ class AttackLog {
             private set
 
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
+
+        internal val hasWitnesses get() = witnesses.isNotEmpty()
+        internal fun addWitness(civ: Civilization) { if (civ.isHuman()) witnesses.add(civ.civID) }
+
+        /** What came of a sweep. The one that was found is its victim. */
+        internal fun settleSweep(attacker: ICombatant, meeting: Interception) {
+            interception = meeting
+            defenderCiv = meeting.interceptor.civ
+            damageToAttacker = meeting.damage
+            attackerDies = attacker.isDefeated()
+        }
 
         internal fun settle(attacker: ICombatant, defender: ICombatant, damage: DamageDealt, interception: Interception?) {
             this.interception = interception
@@ -91,7 +105,22 @@ class AttackLog {
     internal fun begin(attacker: ICombatant, defender: ICombatant): Entry? {
         if (attacker.getCivInfo().isHuman() || entries.size >= MAX_ENTRIES) return null
         val witnesses = attacker.getCivInfo().gameInfo.civilizations.filter { it.isHuman() && it.canSee(attacker, defender) }
-        return if (witnesses.isEmpty()) null else Entry(attacker, defender, witnesses.mapTo(HashSet()) { it.civID })
+        return if (witnesses.isEmpty()) null else Entry(attacker, defender, defender.getTile(), witnesses.mapTo(HashSet()) { it.civID })
+    }
+
+    /** Adds an air sweep by a computer player in which someone was met. [entry]: from [beginSweep] */
+    internal fun addSweep(entry: Entry, attacker: MapUnitCombatant) {
+        val meeting = lastInterception ?: return
+        entry.settleSweep(attacker, meeting)
+        // Whoever was met is told in any case
+        entry.addWitness(meeting.interceptor.civ)
+        if (entry.hasWitnesses && entries.size < MAX_ENTRIES) entries.add(entry)
+    }
+
+    /** To be called before it. @return `null` if nobody needs to be told */
+    internal fun beginSweep(attacker: MapUnitCombatant, target: Tile): Entry? {
+        if (attacker.getCivInfo().isHuman()) return null
+        return Entry(attacker, null, target, attacker.getCivInfo().gameInfo.civilizations.filter { it.isHuman() && target in it.viewableTiles }.mapTo(HashSet()) { it.civID })
     }
 
     internal fun add(entry: Entry) { entries.add(entry) }

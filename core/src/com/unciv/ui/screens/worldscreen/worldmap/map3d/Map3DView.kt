@@ -576,7 +576,7 @@ internal class Map3DView(
     private fun stageAttacks() {
         val civ = civView.getCiv()
         stagedStrikes.addAll(worldScreen.gameInfo.attackLog.takeStrikes(civ))
-        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 }
+        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep }
         if (attacks.isEmpty()) return
         val tiles = worldScreen.gameInfo.tileMap
         val gameView = worldScreen.selectedGameView
@@ -606,8 +606,8 @@ internal class Map3DView(
             }
             val fight = Fight3D(
                 figureOf(attack.attacker, start, attack.attackerHealth), figureOf(attack.defender, target, attack.defenderHealth), from, target,
-                if (attack.defender == null) attack.defenderHealth else null, Fight3D.SPEED_OF_OTHERS,
-                isOwnCity = attack.defender == null && attack.defenderCiv == civ
+                if (attack.defender == null && !attack.isSweep) attack.defenderHealth else null, Fight3D.speedOfOthers(shown.size),
+                isOwnCity = attack.defender == null && !attack.isSweep && attack.defenderCiv == civ
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
@@ -796,7 +796,7 @@ internal class Map3DView(
     /** Of an aircraft that has been hit */
     private fun trailSmoke(figure: Figure, delta: Float) {
         untilSmoke -= delta
-        if (untilSmoke > 0f || figure.alpha < 0.3f) return
+        if (untilSmoke > 0f || figure.alpha < 0.3f || hits.size >= MAX_PUFFS) return
         untilSmoke = 0.024f
         hits.add(Puff(figure.x, figure.y + 0.30f * unitScale * figure.size, figure.z, 0.15f * effectScale, Puff.EXHAUST, 1.1f, 0.10f))
     }
@@ -1232,6 +1232,7 @@ internal class Map3DView(
     }
 
     /** Until the next update, which begins with [clearRanges] */
+    fun addBlastRange(tileView: TileView) = scene.ranges.add(RangeRings.Kind.Blast, grid.indexOf(tileView))
     fun addRange(tileView: TileView, isStrike: Boolean) = scene.ranges.add(if (isStrike) RangeRings.Kind.Strike else RangeRings.Kind.Rebase, grid.indexOf(tileView))
     fun clearRanges() = scene.ranges.clear()
 
