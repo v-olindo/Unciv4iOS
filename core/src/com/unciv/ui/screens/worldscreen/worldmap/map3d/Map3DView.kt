@@ -980,7 +980,7 @@ internal class Map3DView(
         updateFarness()
         celebrate()
         val isMarching = advanceMarches(delta)
-        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceCheers(delta)
+        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceTag(delta) or advanceCheers(delta)
         val isRingGrowing = advanceRing(delta)
         placeFigures()
         for (figure in figures) figure.presence = if (farness == 0f || isBusy(figure)) 1f else 1f - farness
@@ -996,6 +996,7 @@ internal class Map3DView(
         updateTileColors()
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
+        placeTag()
         damageNumbers.place(camera, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY, worldScreen.topBar.y - mapHolder.y, 1f / labelScale) { grid.wrapNear(it, camera.targetX) }
 
         val start = System.nanoTime()
@@ -1116,8 +1117,10 @@ internal class Map3DView(
     fun startCloseUp(tileView: TileView, wonder: String? = null) {
         val tile = grid.indexOf(tileView)
         val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
-        val x = grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot])
-        val z = grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot])
+        // Where it stands once it is built, else where they usually do
+        val place = if (slot < 0) null else scene.cityLifeAt(tile)?.places?.get(wonder)
+        val x = place?.get(0) ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
+        val z = place?.get(2) ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
         // A tower needs more room than a low hall, which would be lost in it
         val wonderHeight = if (slot < 0) 0f else Wonders.model(wonder!!)?.height ?: 0.5f
         val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
@@ -1258,7 +1261,8 @@ internal class Map3DView(
         // One is gone before the other comes: a map may rest halfway between them
         cityLayer.group.color.a = 1f - smoothStep(0f, 0.5f, farness)
         cityLayer.group.isVisible = farness < 0.5f
-        cityLayer.group.touchable = if (farness < 0.5f) Touchable.enabled else Touchable.disabled
+        // Only the names themselves: the layer as a whole would take every touch meant for the map
+        cityLayer.group.touchable = if (farness < 0.5f) Touchable.childrenOnly else Touchable.disabled
         if (farness > 0f) groupArmies()
     }
 
@@ -2556,6 +2560,60 @@ internal class Map3DView(
         return if (tile < 0) null else tileGroups[tile].tileView
     }
 
+    private var tag: BuildingTag? = null
+    private var tagPlace: FloatArray? = null
+    private var tagSeconds = 0f
+
+    /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
+    fun nameBuildingAt(x: Float, y: Float): Boolean {
+        removeTag()
+        if (mapHolder.scaleX < NAMES_FROM_ZOOM || farness > 0f) return false
+        val viewX = x * mapHolder.scaleX
+        val viewY = y * mapHolder.scaleY
+        if (pickFlag(viewX, viewY) != null || pickFigure(viewX, viewY) != null) return false
+        val tile = pickTile(x, y) ?: return false
+        // What is tall reaches into the picture of the tile behind it
+        val index = grid.indexOf(tile)
+        for (at in intArrayOf(index, grid.neighbors[index * 6], grid.neighbors[index * 6 + 1], grid.neighbors[index * 6 + 2], grid.neighbors[index * 6 + 3], grid.neighbors[index * 6 + 4], grid.neighbors[index * 6 + 5])) {
+            if (at < 0) continue
+            val city = tileGroups[at].tileView.takeIf { it.isCityCenter() }?.owningCity() ?: continue
+            val places = BuildingNames.known(city, scene.buildingPlaces(at) ?: continue)
+            val names = BuildingNames.at(viewX, viewY, places, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) { worldX, worldY, worldZ, out ->
+                camera.project(grid.wrapNear(worldX, camera.targetX), worldY, worldZ, out)
+            }
+            if (names.isEmpty()) continue
+            tagPlace = places[names.first()]
+            tag = BuildingTag(names, TAG_FONT_SIZE).also { overlay.addActor(it) }
+            tagSeconds = TAG_SECONDS
+            Gdx.graphics.requestRendering()
+            return true
+        }
+        return false
+    }
+
+    private fun advanceTag(delta: Float): Boolean {
+        val shown = tag ?: return false
+        tagSeconds -= delta
+        if (tagSeconds <= 0f || closeUp != null || mapHolder.scaleX < NAMES_FROM_ZOOM) removeTag()
+        else shown.color.a = (tagSeconds / TAG_FADE_SECONDS).coerceAtMost(1f)
+        return true
+    }
+
+    private fun placeTag() {
+        val shown = tag ?: return
+        val place = tagPlace ?: return
+        camera.project(grid.wrapNear(place[0], camera.targetX), place[1], place[2], tmp2)
+        shown.isTransform = true
+        shown.setScale(1f / labelScale)
+        shown.setPosition(tmp2.x / labelScale - shown.width / 2, tmp2.y / labelScale + 6f)
+    }
+
+    private fun removeTag() {
+        tag?.remove()
+        tag = null
+        tagPlace = null
+    }
+
     /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */
     private fun pickFlag(viewX: Float, viewY: Float): Figure? {
         val scale = labelScale * flagLayer.ratio
@@ -2806,6 +2864,11 @@ internal class Map3DView(
         private const val DETAILED_UNITS_ZOOM = 0.9f
         private const val ROOF_HEIGHT = 0.56f
         private const val PALACE_ABOVE_ROOFS = 0.24f
+        /** From here on buildings can be told apart */
+        private const val NAMES_FROM_ZOOM = 0.9f
+        private const val TAG_FONT_SIZE = 20
+        private const val TAG_SECONDS = 3.5f
+        private const val TAG_FADE_SECONDS = 0.4f
         /** With what sits on top of it */
         private const val BANNER_HEIGHT = 66f
         private const val CITY_BANNER_SIZE = 0.82f

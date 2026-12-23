@@ -3,12 +3,17 @@ package com.unciv.ui.screens.cityscreen.panels
 import com.unciv.logic.map.tile.Tile
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.SafeAreaViewport
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.BuildingTag
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.StillView
 import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.scenes.scene2d.InputEvent
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.utils.ClickListener
 import com.badlogic.gdx.utils.Align
 import com.unciv.models.ruleset.IConstruction
 import com.unciv.models.ruleset.unit.BaseUnit
@@ -84,7 +89,9 @@ class CityPanels(private val cityScreen: CityScreen) {
             val bounds = (stage.viewport as SafeAreaViewport).drawingBounds
             picture.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
             picture.onFailure = { updatePicture() }
-            picture.onClick { switchToTiles(true) }
+            picture.addListener(object : ClickListener() {
+                override fun clicked(event: InputEvent?, x: Float, y: Float) = onPictureTapped(x, y)
+            })
             picture.isVisible = false
             stage.addActor(picture)
             if (landPicture != null && land != null) {
@@ -95,6 +102,7 @@ class CityPanels(private val cityScreen: CityScreen) {
                 stage.addActor(landPicture)
                 stage.addActor(land)
             }
+            stage.addActor(tagHolder)
             stage.addActor(pictureSwitch)
         }
         stage.addActor(headerPlate)
@@ -233,6 +241,44 @@ class CityPanels(private val cityScreen: CityScreen) {
             sheetTabs.add(button).grow().uniform()
         }
         sheetTabs.validate()
+    }
+
+    /** The name of a building, over it on the [picture] */
+    private val tagHolder = TagHolder()
+    private inner class TagHolder : Group() {
+        var building: String? = null
+        private val roof = Vector2()
+
+        /** The picture may only be there after some frames */
+        override fun act(delta: Float) {
+            super.act(delta)
+            val name = building
+            val isWanted = name != null && picture?.isVisible == true && !needsTiles
+            if (!isWanted || !picture!!.projectRoof(name!!, roof)) return clearChildren()
+            if (!hasChildren()) {
+                val tag = BuildingTag(picture.namesBeside(name), style.small)
+                tag.touchable = Touchable.enabled
+                tag.onClick { cityScreen.cityView.getCity().getRuleset().buildings[name]?.let { showConstruction(it) } }
+                addActor(tag)
+            }
+            val tag = children.first()
+            val x = (picture.x + roof.x - tag.width / 2).coerceIn(mapArea.x, (mapArea.x + mapArea.width - tag.width).coerceAtLeast(mapArea.x))
+            tag.setPosition(x, picture.y + roof.y + 4f)
+        }
+
+        fun show(name: String?) {
+            building = name
+            clearChildren()
+            Gdx.graphics.requestRendering()
+        }
+    }
+
+    /** A wonder, a palace or a public building tells its name. Anywhere else it is about the land. */
+    private fun onPictureTapped(x: Float, y: Float) {
+        val name = picture?.buildingsAt(x, y)?.firstOrNull()
+        if (name != null) return tagHolder.show(name)
+        tagHolder.show(null)
+        switchToTiles(true)
     }
 
     private fun switchToTiles(isOn: Boolean) {
@@ -416,6 +462,8 @@ class CityPanels(private val cityScreen: CityScreen) {
             else constructions.constructionQueue.indexOf(construction.name)
         cityScreen.selectConstruction(construction)
         updateSelection()
+        // Where it is on the picture, if it has been built
+        tagHolder.show(construction.name)
     }
 
     /** @return `false` if there was none */

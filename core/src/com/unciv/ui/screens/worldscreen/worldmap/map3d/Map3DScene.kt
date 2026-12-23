@@ -306,6 +306,9 @@ internal class Map3DScene private constructor(
     }
 
     /** Null if it has not been built yet */
+    /** Where buildings of the city that is drawn now stand, even if a new look for it is on its way */
+    fun buildingPlaces(tile: Int) = chunks[chunkOfTile[tile]].scenery?.cities?.firstOrNull { it.tile == tile }?.places
+    fun cityAt(tile: Int) = tileViews[tile].takeIf { it.isCityCenter() }?.owningCity()
     fun cityLifeAt(tile: Int) = chunks[chunkOfTile[tile]].takeUnless { it.isUnchecked || it.isSceneryStale || it.isInWork }?.scenery?.cities?.firstOrNull { it.tile == tile }
 
     /** Also while the city is being rebuilt, or its smoke would jump */
