@@ -263,7 +263,7 @@ class CityPanels(private val cityScreen: CityScreen) {
             }
             val tag = children.first()
             val x = (picture.x + roof.x - tag.width / 2).coerceIn(mapArea.x, (mapArea.x + mapArea.width - tag.width).coerceAtLeast(mapArea.x))
-            tag.setPosition(x, picture.y + roof.y + 4f)
+            tag.setPosition(x, picture.y + roof.y + BuildingTag.POINTER)
         }
 
         fun show(name: String?) {

@@ -76,10 +76,20 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
         }
         pack()
         setOrigin(Align.bottom)
+        // Down to the roof, as there are others all around
+        addActor(ImageGetter.getImage("OtherIcons/Triangle").apply {
+            color = ThemeStyles.headingColor
+            setSize(POINTER * 1.3f, POINTER)
+            setOrigin(Align.center)
+            rotation = 180f
+            setPosition((this@BuildingTag.width - width) / 2, -POINTER)
+        })
     }
 
-    private companion object {
+    companion object {
+        /** Height of what points down from it, below its own edge */
+        const val POINTER = 11f
         /** A library, a public school */
-        const val MOST = 3
+        private const val MOST = 3
     }
 }

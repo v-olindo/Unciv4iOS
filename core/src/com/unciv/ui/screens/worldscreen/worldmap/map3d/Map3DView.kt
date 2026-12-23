@@ -2650,7 +2650,7 @@ internal class Map3DView(
         camera.project(grid.wrapNear(place[0], camera.targetX), place[1], place[2], tmp2)
         shown.isTransform = true
         shown.setScale(1f / labelScale)
-        shown.setPosition(tmp2.x / labelScale - shown.width / 2, tmp2.y / labelScale + 6f)
+        shown.setPosition(tmp2.x / labelScale - shown.width / 2, (tmp2.y + BuildingTag.POINTER) / labelScale)
     }
 
     private fun removeTag() {
