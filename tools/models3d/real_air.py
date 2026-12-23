@@ -3,7 +3,7 @@ from math import cos, pi, radians, sin
 import numpy as np
 import guns
 from figure import NATION1, NATION2, PLAIN
-from geometry import Metal, ball, box, moved, multiply, outward, plate, ring_points, rotation, scale, skin, smooth, translation, tube
+from geometry import Metal, ball, box, flat, moved, multiply, outward, plate, ring_points, rotation, scale, skin, smooth, translation, tube
 from guns import GUNMETAL, IRON
 from kit import WHITE
 from planes import Plane
@@ -314,3 +314,99 @@ def canopy(plane, y, z, w, h, long, frames, pilot=True):
 def spinner(plane, x, y, z, r, color, team, bone):
     rows = [[(x + r * k * cos(2 * pi * i / 14), y + r * k * sin(2 * pi * i / 14), z + d * r) for i in range(14)] for d, k in ((-0.45, 0.98), (0.1, 1.0), (0.7, 0.90), (1.3, 0.66), (1.75, 0.36), (2.0, 0.04))]
     plane.put(smooth(outward(skin(rows), (x, y, z + r * 0.4))), color, team, bone=bone)
+
+
+# --- Aircraft that no other is like
+
+def spirit():
+    """B-2: one wing of 52 m whose edges run in only four directions, a hump for the crew, saw-toothed intakes and exhausts sunk into the back"""
+    dark = (0.235, 0.255, 0.290)
+    p = Plane(dark, (), 1.05, scale(dark, 0.85), muzzle=(0, -0.3, 0.1), dive=2)
+    slope, tip = 0.65, 1.16
+    lead = lambda x: 0.52 - slope * x
+    trail = lambda x: float(np.interp(x, (0, 0.20, 0.47, 0.80, 1.10, tip), (-0.43, -0.30, -0.475, -0.26, -0.455, -0.37)))
+    spans = sorted({round(float(k), 3) for k in np.concatenate((np.linspace(0, 0.47, 13), np.linspace(0.47, 0.80, 7), np.linspace(0.80, tip, 8), (0.20, 1.10)))})
+    chords = (0, 0.02, 0.06, 0.13, 0.22, 0.32, 0.44, 0.58, 0.72, 0.86, 1.0)
+    def top(x, z):
+        c = (lead(x) - z) / max(lead(x) - trail(x), 1e-6)
+        wing = (0.052 - 0.034 * min(1, x / 0.55)) * 2.6 * max(c, 0) ** 0.5 * max(0, 1 - c)
+        hump = 0.088 * np.exp(-(x / 0.105) ** 2) * np.exp(-((z - 0.17) / 0.21) ** 2)
+        engines = 0.044 * np.exp(-((x - 0.225) / 0.075) ** 4) * np.exp(-((z - 0.02) / 0.19) ** 4)
+        return wing + (hump + engines) * min(1, c * 9) * min(1, (1 - c) * 6)
+    paint = finish_of(p, dark, scale(dark, 0.85), camouflage=False)
+    for s in (-1, 1):
+        for sign in (1, -1):
+            rows = [[(s * x, sign * (top(x, z) if sign > 0 else 0.55 * (0.052 - 0.034 * min(1, x / 0.55)) * 2.6 * c ** 0.5 * (1 - c)), z) for c in chords for z in (lead(x) + (trail(x) - lead(x)) * c,)] for x in spans]
+            grid(p, rows, paint, middle=(s * 0.4, -sign * 9, 0))
+        ends = [[(s * tip, sign * (top(tip, z) if sign > 0 else 0.55 * 0.018 * 2.6 * c ** 0.5 * (1 - c)), z) for c in chords for z in (lead(tip) + (trail(tip) - lead(tip)) * c,)] for sign in (1, -1)]
+        p.put(outward(skin(ends, None, False), (0, 0, ends[0][5][2])), dark)
+    def panel(points, color, team=PLAIN, out=0.0025):
+        p.put(outward([flat(*(((q[0]), top(abs(q[0]), q[1]) + out, q[1]) for q in t)) for t in points], (0, -9, 0)), color, team)
+    for s in (-1, 1):
+        # Windscreen in four panes, intakes with a toothed lip, exhaust troughs, panel lines along the edges
+        for a, b in ((0.006, 0.040), (0.046, 0.078)): panel([((s * a, 0.300), (s * b, 0.285), (s * b * 0.92, 0.225)), ((s * a, 0.300), (s * b * 0.92, 0.225), (s * a, 0.232))], GLASS)
+        for i in range(3):
+            x = 0.155 + 0.050 * i
+            panel([((s * x, 0.165), (s * (x + 0.050), 0.165), (s * (x + 0.025), 0.205))], (0.05, 0.05, 0.06)); panel([((s * x, 0.165), (s * (x + 0.050), 0.165), (s * (x + 0.050), 0.140)), ((s * x, 0.165), (s * (x + 0.050), 0.140), (s * x, 0.140))], (0.05, 0.05, 0.06))
+        panel([((s * 0.165, -0.150), (s * 0.290, -0.150), (s * 0.290, -0.300)), ((s * 0.165, -0.150), (s * 0.290, -0.300), (s * 0.165, -0.265))], (0.10, 0.10, 0.11))
+        for a, b in (((0.02, -0.33), (0.20, -0.215)), ((0.20, -0.215), (0.47, -0.395)), ((0.47, -0.395), (0.80, -0.185)), ((0.80, -0.185), (1.08, -0.370)), ((0.10, 0.36), (1.10, -0.29))):
+            pts = [(s * (a[0] + (b[0] - a[0]) * t), a[1] + (b[1] - a[1]) * t) for t in np.linspace(0, 1, 7)]
+            for q, w in zip(pts, pts[1:]): p.put(tube((q[0], top(abs(q[0]), q[1]) + 0.0008, q[1]), (w[0], top(abs(w[0]), w[1]) + 0.0008, w[1]), 0.0022, 0.0022, 3, caps=False), scale(dark, 0.72))
+        panel([((s * 0.96, -0.200), (s * 1.06, -0.265), (s * 1.06, -0.385)), ((s * 0.96, -0.200), (s * 1.06, -0.385), (s * 0.96, -0.320))], WHITE, NATION1)
+        for r, team, out in ((0.062, NATION1, 0.0030), (0.034, NATION2, 0.0042)):
+            ring = [(s * 0.58 + r * cos(2 * pi * i / 22), -0.06 + r * sin(2 * pi * i / 22)) for i in range(22)]
+            panel([((s * 0.58, -0.06), a, b) for a, b in zip(ring, ring[1:] + ring[:1])], WHITE, team, out)
+    p.bombs([(-0.10, -0.14, 0.20), (0.10, -0.14, 0.10), (0.0, -0.20, 0.28), (0.0, -0.26, 0.02)])
+    return p.finish()
+
+
+def _missile():
+    from figure import Figure
+    from rigs import MISSILE
+    f = Figure(MISSILE, 1.0)
+    f.broadside, f.painted = True, PAINT
+    return f
+
+
+def cruise_missile():
+    """Tomahawk: a plain tube with two straight wings out of slots in its middle, an intake below, a small jet at the end"""
+    from figure import WHOLE
+    f = _missile()
+    grey = (0.80, 0.81, 0.80)
+    put = lambda solid, color=grey, team=PLAIN: f.put('plane', moved(solid, translation((0, 0.75, 0))), color, team)
+    def turned(rows, n=20): return smooth(outward(skin([[(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), z) for i in range(n)] for z, r in rows]), (0, 0, 0)))
+    put(turned([(-0.72, 0.050), (-0.66, 0.066), (-0.54, 0.080), (-0.40, 0.084), (0.56, 0.084)])); put(turned([(0.56, 0.0842), (0.66, 0.078), (0.74, 0.063), (0.80, 0.040), (0.835, 0.004)]), (0.55, 0.57, 0.56))
+    for z in (-0.36, -0.08, 0.26, 0.55): put(tube((0, 0, z), (0, 0, z + 0.005), 0.0850, 0.0850, 20, caps=False), scale(grey, 0.6))
+    for z, w, team in ((0.10, 0.085, NATION1), (0.20, 0.030, NATION2)): put(tube((0, 0, z), (0, 0, z + w), 0.0855, 0.0855, 20, caps=False), WHITE, team)
+    for s in (-1, 1):
+        wing = [(s * 0.07, 0.075), (s * 0.44, 0.055), (s * 0.44, -0.030), (s * 0.07, -0.045)]
+        rows = [[(x, 0.0, zl), (x, 0.010 * k, zl * 0.6 + zt * 0.4), (x, 0.0, zt), (x, -0.010 * k, zl * 0.6 + zt * 0.4)] for x, zl, zt, k in ((s * 0.07, 0.075, -0.045, 1.0), (s * 0.44, 0.055, -0.030, 0.6))]
+        put(outward(skin(rows), (s * 0.25, 0, 0.02)), scale(grey, 0.92)); put(box((s * 0.083, 0, 0.015), 0.012, 0.014, 0.17), scale(grey, 0.5))
+    for k in range(4):
+        rows = [[(d * 0.006, 0.060, -0.52), (d * 0.006, 0.060, -0.64), (d * 0.003, 0.205, -0.655), (d * 0.003, 0.205, -0.605)] for d in (-1, 1)]
+        put(moved(outward(skin(rows), (0, 0.13, -0.6)), rotation(0, 0, 90 * k)), WHITE if k % 2 else scale(grey, 0.92), NATION1 if k % 2 else PLAIN)
+    # Scoop below, tail pipe
+    put(outward(skin([[(-0.040, -0.070, -0.16), (0.040, -0.070, -0.16), (0.034, -0.128, -0.17), (-0.034, -0.128, -0.17)], [(-0.040, -0.070, -0.38), (0.040, -0.070, -0.38), (0.022, -0.088, -0.36), (-0.022, -0.088, -0.36)]]), (0, -0.09, -0.27)), scale(grey, 0.88)); put(box((0, -0.099, -0.158), 0.058, 0.044, 0.004), DARK)
+    put(tube((0, 0, -0.70), (0, 0, -0.745), 0.042, 0.036, 16), GUNMETAL); put(tube((0, 0, -0.745), (0, 0, -0.90), 0.030, 0.0, 9), guns.FIRE)
+    return f, WHOLE
+
+
+def ballistic_missile():
+    """Minuteman: three stages, each narrower than the one below it, a dark green-black nose cone; upright on its stand"""
+    from figure import WHOLE
+    f = _missile()
+    white = (0.86, 0.87, 0.86)
+    at = multiply(translation((0, 0.75, 0)), rotation(-90, 0, 0))
+    put = lambda solid, color=white, team=PLAIN: f.put('plane', moved(solid, at), color, team)
+    def turned(rows, n=24): return smooth(outward(skin([[(r * cos(2 * pi * i / n), r * sin(2 * pi * i / n), z) for i in range(n)] for z, r in rows], caps=False), (0, 0, (rows[0][0] + rows[-1][0]) / 2)))
+    put(turned([(-0.62, 0.150), (0.02, 0.150)])); put(turned([(0.02, 0.150), (0.10, 0.118)]), (0.42, 0.45, 0.42)); put(turned([(0.10, 0.118), (0.48, 0.118)])); put(turned([(0.48, 0.118), (0.54, 0.102)]), (0.42, 0.45, 0.42)); put(turned([(0.54, 0.102), (0.80, 0.102)]))
+    put(turned([(0.80, 0.102), (0.84, 0.110), (0.90, 0.108), (1.02, 0.078), (1.12, 0.042), (1.18, 0.012), (1.19, 0.001)]), (0.17, 0.20, 0.18))
+    for z, r in ((-0.60, 0.1512), (-0.30, 0.1512), (0.0, 0.1512), (0.12, 0.1192), (0.46, 0.1192), (0.56, 0.1032), (0.78, 0.1032)): put(tube((0, 0, z), (0, 0, z + 0.007), r, r, 24, caps=False), scale(white, 0.55))
+    for z, w, r, team in ((-0.20, 0.11, 0.1514, NATION1), (0.24, 0.09, 0.1194, NATION1), (0.36, 0.035, 0.1194, NATION2)): put(tube((0, 0, z), (0, 0, z + w), r, r, 24, caps=False), WHITE, team)
+    # Cable duct up the side, four nozzles in their skirt
+    put(box((0, 0.153, -0.22), 0.024, 0.014, 0.72), scale(white, 0.82)); put(box((0, 0.120, 0.30), 0.020, 0.012, 0.32), scale(white, 0.82)); put(tube((0, 0, -0.62), (0, 0, -0.625), 0.148, 0.148, 24), (0.20, 0.20, 0.20))
+    for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)): put(tube((x * 0.066, y * 0.066, -0.61), (x * 0.070, y * 0.070, -0.70), 0.030, 0.050, 14, caps=False), GUNMETAL); put(tube((x * 0.069, y * 0.069, -0.695), (x * 0.070, y * 0.070, -0.699), 0.044, 0.044, 12), DARK)
+    # The stand it is fired from
+    for k in range(4): put(moved(box((0.155, 0, -0.665), 0.035, 0.040, 0.12), rotation(0, 0, 90 * k + 45)), (0.36, 0.37, 0.33)); put(moved(tube((0.165, 0, -0.62), (0.250, 0, -0.738), 0.014, 0.018, 8), rotation(0, 0, 90 * k + 45)), (0.36, 0.37, 0.33))
+    put(tube((0, 0, -0.735), (0, 0, -0.750), 0.285, 0.300, 8), (0.42, 0.42, 0.39))
+    return f, WHOLE

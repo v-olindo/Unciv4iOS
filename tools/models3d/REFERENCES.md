@@ -31,7 +31,9 @@ shapes, colours and markings remain from general knowledge.
 | China's and India's Jet Fighter | Chengdu J-10, HAL Tejas | New: one engine with canards; one engine, tailless without canards (both were a Su-27) |
 
 Ships since 1940 and helicopters, overall length and beam from the infoboxes: Fletcher 115 x 12 m, Iowa 270 x 33 m, Bismarck 251 x 36 m, Yamato 263 x 39 m, King George V 227 x 31 m, Essex 271 x 28 m
-(45 m at its widest), Type VII 67 x 6 m, Arleigh Burke 155 x 20 m, Ohio 171 x 13 m; AH-64 17.7 m, Mi-24 17.5 m long with wings drooping 12 degrees and a five-bladed rotor. Number and place of main turrets
+(45 m at its widest), Type VII 67 x 6 m, Arleigh Burke 155 x 20 m, Ohio 171 x 13 m; AH-64 17.7 m, Mi-24 17.5 m long with wings drooping 12 degrees and a five-bladed rotor. Type 1936A (article not read, from general knowledge), Akizuki 134 x 12 m, Tribal 115 x 11 m,
+Gnevny 113 x 10 m, Le Fantasque 132 x 12 m, Shokaku 258 x 29 m, Illustrious 226 x 29 m, Gato 95 x 8 m, B1 109 x 9 m, T class 84 x 8 m, Soviet S class 78 x 6 m; Tornado 16.7 m long, 13.9 m span unswept,
+B-2 21 x 52 m, Tomahawk 0.52 m thick with a span of 2.7 m; Minuteman from general knowledge. Number and place of main turrets
 follow the articles; where masts, boats and lighter guns stand is from general knowledge. The Essex has no deck number and the ships carry the nation's colours instead of a real ensign.
 
 Length, width and height of the tanks follow the infoboxes of their articles, except the Leclerc's and Challenger 2's, which gave no usable numbers. Six wheels on the T-90, Challenger 2 and Leclerc are from general knowledge; their articles do not say. Uniforms, warships, helicopters, infantry vehicles and launchers have not been
