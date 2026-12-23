@@ -13,6 +13,7 @@ import com.unciv.models.metadata.GameParameters
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.models.ruleset.unique.GameContext
 import com.unciv.models.translations.tr
+import com.unciv.logic.map.SuggestedCounts
 import com.unciv.ui.components.extensions.*
 import com.unciv.ui.components.input.onChange
 import com.unciv.ui.components.input.onClick
@@ -253,10 +254,26 @@ class MapParametersTable(
 
             add("{World Size}:".toLabel()).left()
             add(worldSizeSelectBox).fillX().row()
+            addDensitySelectBox()
             add(customWorldSizeTable).colspan(2).grow().row()
 
             updateWorldSizeTable()
         }
+    }
+
+    /** How full the world is. Only for a new game, the map editor has no players. */
+    private fun addDensitySelectBox() {
+        if (previousScreen !is NewGameScreen) return
+        val settings = UncivGame.Current.settings
+        val select = TranslatedSelectBox(SuggestedCounts.densities,
+            if (settings.crowdedWorld) SuggestedCounts.crowdedDensity else SuggestedCounts.standardDensity)
+        select.onChange {
+            settings.crowdedWorld = select.selected.value == SuggestedCounts.crowdedDensity
+            settings.save()
+            suggestCounts()
+        }
+        add("{World density}:".toLabel()).left()
+        add(select).fillX().row()
     }
 
     /** A new size was chosen: as many civilizations and city-states as it is made for */

@@ -206,12 +206,26 @@ class QuickSetupScreen private constructor(
             mapParameters.type = it
         }
         var showCounts = {}
+        /** As many civilizations and city-states as size and density ask for */
+        fun fill() {
+            val size = MapSize.Predefined.entries.firstOrNull { it.name == mapParameters.mapSize.name } ?: return
+            SuggestedCounts.apply(parameters, size, ruleset, game.settings.crowdedWorld)
+            showCounts()
+        }
         addChoice(rows, "World Size", MapSize.Predefined.entries.map { it.name }, { mapParameters.mapSize.name }) {
-            if (it != mapParameters.mapSize.name) {
-                SuggestedCounts.apply(parameters, MapSize.Predefined.safeValueOf(it), ruleset)
-                showCounts()
-            }
+            val isNewSize = it != mapParameters.mapSize.name
             mapParameters.mapSize = MapSize(MapSize.Predefined.safeValueOf(it))
+            if (isNewSize) fill()
+        }
+        addChoice(rows, "World density", SuggestedCounts.densities, {
+            if (game.settings.crowdedWorld) SuggestedCounts.crowdedDensity else SuggestedCounts.standardDensity
+        }) {
+            val isCrowded = it == SuggestedCounts.crowdedDensity
+            if (isCrowded != game.settings.crowdedWorld) {
+                game.settings.crowdedWorld = isCrowded
+                game.settings.save()
+                fill()
+            }
         }
         addChoice(rows, "Difficulty", ruleset.difficulties.keys.toList(), { parameters.difficulty }) {
             parameters.difficulty = it
