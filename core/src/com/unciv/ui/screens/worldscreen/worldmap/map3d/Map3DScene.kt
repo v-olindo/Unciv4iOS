@@ -333,7 +333,7 @@ internal class Map3DScene private constructor(
         movers.begin()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
         traffic.advance(milliseconds = 3)
-        if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z -> camera.isVisible(x, z, 0.3f) }
+        if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z, margin -> camera.isVisible(x, z, margin) }
         movers.finish(time, isCalm, isFar, fog)
     }
 

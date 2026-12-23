@@ -23,6 +23,8 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
     private val versions = IntArray(grid.size)
     /** By tile, the pieces of way on it and just beyond its edges, [STRIDE] numbers each, relative to its middle: both ends as x, z and height, then whether it is a bridge, and the portal nearby as x, z and the direction into the hill, or 0 */
     private val pieces = arrayOfNulls<FloatArray>(grid.size)
+    /** By tile, the portals on it and just beyond its edges, [MOUTH_STRIDE] numbers each: x, z and height, and the direction into the hill */
+    private val mouths = arrayOfNulls<FloatArray>(grid.size)
     /** Of which [pieces] have to be found again. That is done when somebody asks for that piece of land, so a large map is not planned at once. */
     private val isStale = BooleanArray(grid.size)
 
@@ -50,6 +52,7 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
 
     private fun collect(tile: Int, ways: Ways) {
         val found = ArrayList<Float>()
+        val portals = ArrayList<Float>()
         for (k in -1 until 6) {
             val from = if (k < 0) tile else grid.neighbors[tile * 6 + k]
             val strands = if (from < 0 || keys[from] == 0L) null else ways.beds(from)
@@ -58,6 +61,12 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
             if (strands != null) for (strand in strands) for (i in 1 until strand.size) {
                 val portal = (0..PORTAL_REACH).firstNotNullOfOrNull { n -> intArrayOf(i - 1 - n, i + n).firstOrNull { it in 0 until strand.size && strand.isInTunnel(it) } }
                 val a = i - 1
+                if (strand.isInTunnel(a) != strand.isInTunnel(i)) {
+                    val at = if (strand.isInTunnel(a)) a else i
+                    val inwards = if (at == a) -1f else 1f
+                    portals.add(strand.x(at) + shiftX); portals.add(strand.z(at) + shiftZ); portals.add(strand.y(at))
+                    portals.add(strand.dx(at) * inwards); portals.add(strand.dz(at) * inwards)
+                }
                 if (strand.isInTunnel(a) && strand.isInTunnel(i)) continue
                 if (k >= 0 && !isNear(strand.x(a) + shiftX, strand.z(a) + shiftZ) && !isNear(strand.x(i) + shiftX, strand.z(i) + shiftZ)) continue
                 found.add(strand.x(a) + shiftX); found.add(strand.z(a) + shiftZ); found.add(strand.y(a))
@@ -70,7 +79,8 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
                 found.add(if (portal == null) 0f else strand.dz(portal) * inwards)
             }
         }
-        pieces[tile] = if (found.isEmpty()) null else found.toFloatArray()
+        pieces[tile] = if (found.isEmpty() && portals.isEmpty()) null else found.toFloatArray()
+        mouths[tile] = if (portals.isEmpty()) null else portals.toFloatArray()
     }
 
     private fun isNear(x: Float, z: Float) = x * x + z * z < 1.45f * 1.45f
@@ -117,6 +127,7 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
             i += STRIDE
         }
         var height = min(under, if (lowest > highest) bed else natural.coerceIn(lowest, highest))
+        mouths[tile]?.let { height = max(height, min(highest, cover(it, localX, localZ))) }
         // At the level of the sea it would be drawn as water
         if (height < DRY) height = min(natural, DRY)
         if (height == natural) return
@@ -131,6 +142,22 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
         out.rock = mix(out.rock, if (height < natural) 0.8f else 0.35f, share)
         out.sand = mix(out.sand, 0.1f, share)
         out.snow = mix(out.snow, 0f, share)
+    }
+
+    /** Earth heaped over the first of a tunnel, or its front would stand out above a low ridge */
+    private fun cover(mouths: FloatArray, localX: Float, localZ: Float): Float {
+        var highest = -Float.MAX_VALUE
+        var i = 0
+        while (i < mouths.size) {
+            val x = localX - mouths[i]
+            val z = localZ - mouths[i + 1]
+            val inside = x * mouths[i + 3] + z * mouths[i + 4]
+            val aside = abs(x * mouths[i + 4] - z * mouths[i + 3])
+            // Not as far as the tile after next, which does not know of it
+            if (inside > 0.03f && x * x + z * z < 0.8f * 0.8f) highest = max(highest, mouths[i + 2] + FRONT - max(0f, aside - 0.15f) * FILL - max(0f, inside - 0.22f) * 0.8f)
+            i += MOUTH_STRIDE
+        }
+        return highest
     }
 
     override fun nudge(tile: Int, localX: Float, localZ: Float, natural: Float, most: Float, out: FloatArray) {
@@ -168,6 +195,9 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
 
     companion object {
         private const val STRIDE = 11
+        private const val MOUTH_STRIDE = 5
+        /** Height of a portal */
+        private const val FRONT = 0.215f
         /** As many pieces from a portal, their cuts could reach behind it */
         private const val PORTAL_REACH = 7
         /** Half the width of the level ground: more than the way itself, as the points of the ground lie an eighth apart */

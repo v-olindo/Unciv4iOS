@@ -12,6 +12,7 @@ import life          # noqa: F401: likewise
 import ruins         # noqa: F401: likewise
 import textures
 import trades        # noqa: F401: likewise
+import late          # noqa: F401: replaces some of them
 import works
 
 build.MODELS.update(works.MODELS)

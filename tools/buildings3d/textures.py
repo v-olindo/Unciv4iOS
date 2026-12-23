@@ -682,6 +682,29 @@ def road(h=48):
     return s.finish()
 
 
+def stone_road(h=32):
+    """Slabs that carts have worn smooth, between kerbs, grass creeping in from the sides"""
+    s = Strip(h, 68, (0.80, 0.76, 0.68))
+    courses(s, 5, 8, 0.45, 0.8, 0.07, seam=(0.58, 0.54, 0.44), bulge=0.4, uneven=0.2)
+    s.tint(s.noise(40, 16, 4) * 0.12)
+    for y in (10, 22): s.tint(-0.10 * np.exp(-((s.Y - y) / 1.8) ** 2))
+    for y in (4.6, 26.4): s.paint(s.rect(0, WIDTH, y - 1.1, y + 1.1), (0.72, 0.69, 0.63), 1.0)
+    for x in np.arange(0, WIDTH, 8): s.z[s.rect(x, x + 0.8, 3.4, 5.8) | s.rect(x + 3, x + 3.8, 25.2, 27.6)] = -0.4
+    s.towards((0.62, 0.55, 0.40), np.clip(np.abs(s.Y - h / 2) - 12.6, 0, 1))
+    return s.finish(relief=0.25, cavity=0.4)
+
+
+def asphalt(h=32):
+    """Dark, lighter where the wheels go, a line on each side, dashes in the middle"""
+    s = Strip(h, 69, (0.40, 0.41, 0.43))
+    s.tint(s.noise(30, 8, 4) * 0.10)
+    for y in (9.5, 13.5, 18.5, 22.5): s.tint(0.10 * np.exp(-((s.Y - y) / 1.0) ** 2))
+    for y in (5.6, 25.8): s.paint(s.rect(0, WIDTH, y, y + 0.9), (0.86, 0.86, 0.82))
+    for x in np.arange(0, WIDTH, 25.6): s.paint(s.rect(x, x + 11, h / 2 - 0.6, h / 2 + 0.6), (0.90, 0.88, 0.80))
+    s.towards((0.62, 0.58, 0.48), np.clip(np.abs(s.Y - h / 2) - 11.6, 0, 1))
+    return s.finish()
+
+
 def rails(h=48):
     s = Strip(h, 64, (0.56, 0.52, 0.47))
     s.z += s.noise(2, 2, 2) * 0.5
@@ -776,6 +799,7 @@ STRIPS = [
     ("cobbles", cobbles), ("paving", paving), ("dirt", dirt), ("road", road), ("rails", rails), ("soil", soil), ("crops", crops),
     ("wheat", wheat), ("garden", garden),
     ("paddy", paddy), ("spoil", spoil),      # for improvements only: Buildings.bin does not mention them unless it is made again
+    ("stoneroad", stone_road), ("asphalt", asphalt),
 ]
 
 

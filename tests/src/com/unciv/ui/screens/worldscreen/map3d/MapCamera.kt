@@ -20,6 +20,7 @@ import kotlin.system.exitProcess
  *      quality Full
  *      bare                          (from now on without the panels around the map)
  *      scenery                       (bare, and without names, flags and borders either: a picture of the land)
+ *      reveal                        (the whole map, without fog: for saved games)
  *      shot out.png 0 -1 1.0         (file, column, row, zoom)
  *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
  *      turns 3 2 4                   (left for what is being built there, 0: finished)
@@ -59,6 +60,7 @@ object MapCamera {
         for (order in orders) {
             val words = order.split(Regex("\\s+"))
             when (words[0]) {
+                "reveal" -> onGlThread { com.unciv.utils.DebugUtils.VISIBLE_MAP = true; world().shouldUpdate = true }
                 // Only the map, with the names of cities
                 "bare" -> onGlThread {
                     UncivGame.Current.settings.showResourcesAndImprovements = false
@@ -131,7 +133,7 @@ object MapCamera {
                 }
                 "time" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
-                    println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words[3]}: ${measure()} ms, ${stats()}")
+                    println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words[3]}: ${measure()} ms, ${stats()}, ${details()}")
                 }
             }
         }
@@ -153,6 +155,17 @@ object MapCamera {
         val scene = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view())
         // As text, before the next frame changes it
         return onGlThread { scene.javaClass.getMethod("getStats").invoke(scene).toString() }
+    }
+
+    /** Whose triangles they are, how much of the map is in memory, how much is on the roads */
+    private fun details(): String {
+        val scene = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view())
+        fun Any.field(name: String): Any = javaClass.getDeclaredField(name).apply { isAccessible = true }.get(this)
+        return onGlThread {
+            val stats = scene.javaClass.getMethod("getStats").invoke(scene)
+            val bytes = scene.javaClass.methods.first { it.name.startsWith("getMeshBytes") }.invoke(scene) as Long
+            "${stats.javaClass.getMethod("describe").invoke(stats)}, ${bytes / 1024} KB, ${(scene.field("traffic").field("inSight") as List<*>).size} vehicles"
+        }
     }
 
     private fun goTo(column: Int, row: Int, zoom: Float, isMarked: Boolean = false) {
