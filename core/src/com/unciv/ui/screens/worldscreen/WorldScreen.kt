@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.basescreen.TutorialController
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
@@ -207,7 +208,13 @@ class WorldScreen(
     internal val smallUnitButton = SmallUnitButton(this, statusButtons)
     private val tutorialTaskBackground =
         skinStrings.getUiBackground("WorldScreen/TutorialTaskTable", tintColor = skinStrings.skinConfig.baseColor.darken(0.5f))
-    private val tutorialTaskTable = Table().apply { background = tutorialTaskBackground }
+    private val tutorialTaskTable = object : Table() {
+        override fun draw(batch: Batch, parentAlpha: Float) {
+            // Collapsed it is one of the chips, which fade where they lie on a city's banner
+            if (isTouch && game.isTutorialTaskCollapsed) fadeOverBanners(children)
+            super.draw(batch, parentAlpha)
+        }
+    }.apply { background = tutorialTaskBackground }
     private var tutorialTaskTableHash = 0
 
     private fun isBannerAtSide() = isTouch && stage.width > stage.height
@@ -657,6 +664,8 @@ class WorldScreen(
         }
 
         updateGameplayButtons()
+        // A message placed before a card opened moves out of its way
+        stage.actors.filterIsInstance<AlertToast>().forEach { it.place(this) }
         // Placed again, now that the turn cluster and action bar have their current size
         if (uiEnabled && isTouch) {
             positionMinimap()
@@ -803,7 +812,7 @@ class WorldScreen(
             rects.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
         }
         for (actor in listOfNotNull(topBar, techPolicyAndDiplomacy, tutorialTaskTable, statusButtons, notificationColumn,
-            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper, bottomTileInfoTable, battleTable))
+            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper, bottomTileInfoTable, battleTable, tileInspectionCard))
             add(actor)
         return rects
     }
@@ -818,6 +827,17 @@ class WorldScreen(
             rects.add(Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y))
         }
         return rects
+    }
+
+    /** Buttons that sit on a city's banner turn translucent, so the banner can be read. Call while drawing. */
+    internal fun fadeOverBanners(buttons: Iterable<Actor>) {
+        val banners = getCityBannerRects()
+        val area = Rectangle()
+        for (button in buttons) {
+            val corner = button.localToStageCoordinates(Vector2())
+            area.set(corner.x, corner.y, button.width, button.height)
+            button.color.a = if (banners.any { it.overlaps(area) }) 0.45f else 1f
+        }
     }
 
     /** Where a message of this size goes on a phone: centered below the top bar, moved aside
@@ -858,11 +878,17 @@ class WorldScreen(
         && actor.y < tutorialTaskTable.top && actor.top > tutorialTaskTable.y
 
     /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes: clear of the unit panel and its actions */
-    internal fun getTutorialCardPosition(): Vector2 {
+    internal fun getTutorialCardPosition(cardWidth: Float): Vector2 {
         val safeArea = safeAreaBoundsInWorld()
-        return if (isTouch) Vector2(safeArea.x + 4f, maxOf(bottomUnitTable.y + bottomUnitTable.height,
-            unitActionBar.y + unitActionBar.height) + 4f)
-        else Vector2(bottomUnitTable.x + bottomUnitTable.width + 10f, 5f)
+        if (isTouch) {
+            val x = safeArea.x + 4f
+            var y = maxOf(bottomUnitTable.y + bottomUnitTable.height, unitActionBar.y + unitActionBar.height) + 4f
+            // In portrait the minimap and lens chips reach into this height
+            if (minimapWrapper.isVisible && x + cardWidth > minimapWrapper.x && stage.height > stage.width)
+                y = maxOf(y, minimapWrapper.y + minimapWrapper.height + 4f)
+            return Vector2(x, y)
+        }
+        return Vector2(bottomUnitTable.x + bottomUnitTable.width + 10f, 5f)
     }
 
     /** Each turn starts on the first unit that needs orders. Once per turn, so a rebuilt screen keeps the selection */
@@ -972,7 +998,9 @@ class WorldScreen(
             val isNew = UncivGame.Current.lastReadTutorialTask != tutorialTask.name
             if (isTouch) {
                 icon.setSize(30f, 30f)
-                tutorialTaskTable.add(HudChip(icon, if (isNew) "New step" else "Tutorial"))
+                // One name for one button. That there is something new shows in its icon.
+                if (isNew) icon.color = skinStrings.getNamedColor("brass-200", Color.GOLD)
+                tutorialTaskTable.add(HudChip(icon, "Tutorial"))
             } else {
                 tutorialTaskTable.add(icon).size(36f).pad(10f) // big enough to tap
                 if (isNew) tutorialTaskTable.add("New step".toLabel(Color.YELLOW)).padRight(10f)

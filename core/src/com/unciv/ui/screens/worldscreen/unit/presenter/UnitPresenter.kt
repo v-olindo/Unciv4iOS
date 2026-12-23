@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.unit.presenter
 
+import com.badlogic.gdx.graphics.Color
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.GUI
 import com.badlogic.gdx.utils.Align
@@ -83,6 +84,10 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
 
             descriptionTable.clear()
             descriptionTable.defaults().pad(2f)
+            if (unit.unitHealth < 100 && GUI.isTouchPlatform) {
+                val color = if (unit.unitHealth > 66) Color.GREEN else if (unit.unitHealth > 33) Color.ORANGE else Color.RED
+                descriptionTable.add("{Health} ${unit.unitHealth.tr()}".toLabel(color)).padRight(10f)
+            }
             descriptionTable.add(Fonts.movement + unit.getMovementString()).padRight(10f)
 
             val baseUnit = unit.getBaseUnit()
@@ -168,7 +173,8 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
     @Readonly
     private fun buildNameLabelText(unit: MapUnitView) : String {
         var nameLabelText = unit.displayName().tr(true)
-        if (unit.unitHealth < 100) nameLabelText += " (${unit.unitHealth.tr()})"
+        // On touch the name is cut off where it is long, so health has a place of its own, see below
+        if (unit.unitHealth < 100 && !GUI.isTouchPlatform) nameLabelText += " (${unit.unitHealth.tr()})"
         return nameLabelText
     }
 

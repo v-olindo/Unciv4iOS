@@ -165,7 +165,9 @@ object TradeAutomation {
         tradeLogic.currentTrade.ourOffers.addAll(counterofferGifts)
 
         // Trades reversed, because when *they* get it then the 'ouroffers' become 'theiroffers'
-        return TradeRequest(civInfo.civID, tradeLogic.currentTrade.reverse())
+        return TradeRequest(civInfo.civID, tradeLogic.currentTrade.reverse()).apply {
+            counterofferTo = tradeRequest.trade.reverse()
+        }
     }
 
 

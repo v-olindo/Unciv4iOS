@@ -15,8 +15,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     fun add(tile: Int) {
         val strands = ways.strands(tile)
         // Rails over roads
-        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isEndSoft = strand.from < 0 && !strand.isRail)
-        for (strand in strands) if (strand.isRail && strand.from < 0) buffer(strand)
+        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0), isEndSoft = strand.to < 0)
+        for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
         for (side in 0 until 6) if (ways.isRail(tile, side) || ways.isRoad(tile, side)) bridge(tile, side)
         val rails = strands.filter { it.isRail }
         for (road in strands) if (!road.isRail) for (rail in rails) cross(road, rail)
@@ -28,13 +28,13 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for (side in 0 until 6) {
             if (!ways.isRail(tile, side) && !ways.isRoad(tile, side)) continue
             val strands = ways.intoCity(tile, side, startAt(atan2(NEIGHBOR_Z[side], NEIGHBOR_X[side])))
-            for (strand in strands) ribbon(strand, isEndSoft = false)
+            for (strand in strands) ribbon(strand, isStartSoft = false, isEndSoft = false)
             for (strand in strands) if (strand.isRail) buffer(strand)
             bridge(tile, side)
         }
     }
 
-    private fun ribbon(strand: Ways.Strand, isEndSoft: Boolean) {
+    private fun ribbon(strand: Ways.Strand, isStartSoft: Boolean, isEndSoft: Boolean) {
         // Where a column of points lies, and what part of the texture. The rails are drawn closer together than they are painted, as wide apart as the wheels.
         val places = if (strand.isRail) RAIL_PLACES else ROAD_PLACES
         val across = if (strand.isRail) RAIL_ACROSS else ROAD_ACROSS
@@ -51,7 +51,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         var first = 0
         for (i in 0 until strand.size) {
             if (i > 0) u += hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1)) * repeats * stretch
-            val isFaded = isEndSoft && i == 0
+            val isFaded = isStartSoft && i == 0 || isEndSoft && i == strand.size - 1
             for (c in 0 until columns) {
                 val side = places[c]
                 val x = strand.x(i) - strand.dz(i) * side

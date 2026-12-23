@@ -25,10 +25,15 @@ class TutorialCard(
     onLearnMore: () -> Unit,
     private val onDismiss: () -> Unit
 ) : Table(BaseScreen.skin) {
-    private companion object {
-        const val secondsShown = 15f
+    companion object {
+        private const val secondsShown = 15f
         /** Only a tutorial without sentence breaks is ever cut */
-        const val maxHeadlineLength = 200
+        private const val maxHeadlineLength = 200
+
+        /** Up to the first full stop that ends a sentence, not one after "Mt" or the like */
+        fun firstSentence(text: String) = sentenceEnd.find(text)?.let { text.substring(0, it.range.last + 1) } ?: text
+
+        private val sentenceEnd = Regex("(?<!\\b(?:Mt|St|Dr|vs|etc|e\\.g|i\\.e))[.!?。！？](?=\\s|$)")
     }
 
     init {
@@ -42,7 +47,7 @@ class TutorialCard(
 
         // The first sentence as a whole, the card grows to hold it
         var headline = firstStep.tr().substringBefore('\n')
-        headline = Regex("^.*?[.!?。！？](?=\\s|$)").find(headline)?.value ?: headline
+        headline = firstSentence(headline)
         if (headline.length > maxHeadlineLength)
             headline = headline.take(maxHeadlineLength).substringBeforeLast(' ') + "..."
         val label = headline.toLabel()
@@ -63,7 +68,7 @@ class TutorialCard(
         closeButton.keyShortcuts.clear() // Escape / Back belong to the screen
 
         // On the map it sits next to the unit panel, clear of the tile info. Other screens have buttons at the bottom.
-        if (screen is WorldScreen) screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
+        if (screen is WorldScreen) screen.getTutorialCardPosition(width).let { setPosition(it.x, it.y) }
         else setPosition((screen.stage.width - width) / 2, screen.stage.height - height - 10f)
 
     }
@@ -89,7 +94,7 @@ class TutorialCard(
         super.act(delta)
         if (screen !is WorldScreen) return
         // The action bar comes and goes with the selection
-        screen.getTutorialCardPosition().let { setPosition(it.x, it.y) }
+        screen.getTutorialCardPosition(width).let { setPosition(it.x, it.y) }
         // It gives way to what the player asked for in the same corner, and to the banner on small screens
         isVisible = !screen.tileInspectionCard.isVisible && !screen.battleTable.isVisible
             && !screen.isUnderTutorialBanner(this)

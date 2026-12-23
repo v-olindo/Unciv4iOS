@@ -26,6 +26,7 @@ internal class Traffic(private val grid: HexGrid3D) {
 
     /** To be called when anything may have changed */
     fun update(ways: Ways, townAt: (Int) -> Town?) {
+        ways.refresh()
         val towns = arrayOfNulls<Town>(grid.size)
         var signature = 1
         for (tile in 0 until grid.size) {
@@ -56,8 +57,8 @@ internal class Traffic(private val grid: HexGrid3D) {
             for (tile in edge) for (k in 0 until 6) {
                 val beside = grid.neighbors[tile * 6 + k]
                 if (beside < 0 || beside in from) continue
+                if (!ways.isRail(tile, k) && !ways.isRoad(tile, k)) continue
                 val kind = ways.kind(beside)
-                if (kind == WayKind.None) continue
                 from[beside] = tile
                 if (kind != WayKind.City) next.add(beside)
                 else if (beside > start && step > 1) {
