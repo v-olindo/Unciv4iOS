@@ -66,7 +66,7 @@ class Surface:
 
 class Bust:
     def __init__(self, skin="#c98f6c", lips="#a85a4a", flush=.5, eyes="#5a3a22", gaze=(0, 0), wrinkles=.0, stubble=0., stubble_colour="#4a4a50",
-                 scalp=None, paint=None, lashes=.35, weather=None, mood=None, under=None, kohl=0., rouge=0., **person):
+                 scalp=None, paint=None, lashes=.35, weather=None, mood=None, under=None, kohl=0., rouge=0., matte=0., **person):
         said = dict(person.pop("expression", None) or {})
         for unit_, weight in MOODS.get(mood, {}).items():
             said[unit_] = said.get(unit_, 0) + weight
@@ -113,7 +113,7 @@ class Bust:
         self.colour = colour
         # Lids and nostrils are thin: light that wanders through them would make them glow like a lantern
         thin = np.max([gauss(np.linalg.norm(p - e, axis=1), .24) for e in h.eyes], 0) + .7 * self.m["nose"] * gauss(p[:, 1] - h.nose[1] + .05, .12)
-        self.object = st.mesh("head", p, polygons, st.skin(float(np.clip((person.get("age", 45) - 22) / 42, 0, 1)) if weather is None else weather),
+        self.object = st.mesh("head", p, polygons, st.skin(float(np.clip((person.get("age", 45) - 22) / 42, 0, 1)) if weather is None else weather, matte),
                               attributes={"colour": colour, "crease": crease * .5 + .5, "wet": wet, "deep": 1 - np.clip(thin, 0, 1)})
 
         self.tree = cKDTree(p)

@@ -97,7 +97,9 @@ class LivingPortrait(private val leaderName: String, private val owner: Actor) {
         val seconds = if (hasPose) ((now - lastTick) / 1e9f).coerceAtMost(LONGEST_STEP) else 0f
         lastTick = now
         animator.frozen = LeaderAnimDebug.readPose()
+        LeaderAnimDebug.liveMood()?.let { animator.mood = it }
         animator.advance(seconds)
+        LeaderAnimDebug.noteEvents(animator)
         pose.set(weightOf)
         pose.computePositions()
         mesh.update(pose)
@@ -152,6 +154,9 @@ class LivingPortrait(private val leaderName: String, private val owner: Actor) {
  *  For screenshots of a pose. If the system property `unciv.leaderAnimPose` names a file, all living portraits take the weights in
  *  it, as [LeaderAnimator.parsePose] reads them, and stand still; the file is read again when it changes, and without the file they
  *  move as usual. Next to it, in `<file>.status`, a line says twice a second what was drawn. iOS has no such property.
+ *
+ *  For films of the movement: a file that says `live=angry` freezes nothing. Every living portrait takes that mood instead, at its
+ *  own pace, and blinks, breathes and looks about as it does in play. `<file>.events` then lists when blinks and looks aside began and ended.
  */
 internal object LeaderAnimDebug {
     private val file: File? = try {
@@ -162,6 +167,13 @@ internal object LeaderAnimDebug {
     private var checked = 0L
     private var stamp = -1L
     private var pose: Map<String, Float>? = null
+    private var live: LeaderMood? = null
+
+    /** The mood a file with `live=<mood>` asks of every portrait, which then moves freely */
+    fun liveMood(): LeaderMood? {
+        readPose()
+        return live
+    }
 
     var frameRequests = 0
     private var ticks = 0
@@ -176,12 +188,32 @@ internal object LeaderAnimDebug {
             val found = if (file.isFile) file.lastModified() * 1000 + file.length() else -1L
             if (found != stamp) {
                 stamp = found
-                pose = if (found < 0) null else LeaderAnimator.parsePose(file.readText())
+                val text = if (found < 0) null else file.readText()
+                val wanted = text?.lineSequence()?.map { it.trim() }?.firstOrNull { it.startsWith("live=") }?.substringAfter('=')?.trim()?.lowercase()
+                live = LeaderMood.entries.firstOrNull { it.key == wanted }
+                pose = if (text == null || live != null) null else LeaderAnimator.parsePose(text)
             }
         } catch (_: Exception) {
             pose = null
+            live = null
         }
         return pose
+    }
+
+    private var wasBlinking = false
+    private var wasGlancing = false
+
+    /** Writes into `<file>.events` when a blink or a look aside begins and ends, so that a film can be cut around them */
+    fun noteEvents(animator: LeaderAnimator) {
+        if (file == null || animator.isBlinking == wasBlinking && animator.isGlancing == wasGlancing) return
+        try {
+            val now = TimeUtils.millis()
+            if (animator.isBlinking != wasBlinking) File(file.path + ".events").appendText("$now blink ${if (animator.isBlinking) 1 else 0}\n")
+            if (animator.isGlancing != wasGlancing) File(file.path + ".events").appendText("$now glance ${if (animator.isGlancing) 1 else 0}\n")
+        } catch (_: Exception) {
+        }
+        wasBlinking = animator.isBlinking
+        wasGlancing = animator.isGlancing
     }
 
     fun report(leaderName: String, animator: LeaderAnimator, mesh: LeaderAnimMesh) {
