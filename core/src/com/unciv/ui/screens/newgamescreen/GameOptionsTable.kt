@@ -426,7 +426,9 @@ class GameOptionsTable(
             if (changedValue != null) selectBox.setSelected(changedValue)
         }
         onChange(selectBox.selected.value)
-        add(selectBox).fillX().minWidth(0f).row() // Three columns on a phone leave little room
+        val cell = add(selectBox).fillX()
+        if (!isPortrait) cell.minWidth(0f) // Three columns on a phone leave little room
+        cell.row()
         return selectBox
     }
 
