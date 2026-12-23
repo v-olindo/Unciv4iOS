@@ -1224,7 +1224,7 @@ internal class Map3DView(
     }
 
     /** Until the next update, which begins with [clearRanges] */
-    fun addRange(tileView: TileView, isStrike: Boolean) = scene.ranges.add(if (isStrike) RangeRings.Kind.Strike else RangeRings.Kind.Rebase, grid.indexOf(tileView))
+    fun addRange(tileView: TileView, kind: RangeRings.Kind) = scene.ranges.add(kind, grid.indexOf(tileView))
     fun clearRanges() = scene.ranges.clear()
 
     private fun updateTileColors() {

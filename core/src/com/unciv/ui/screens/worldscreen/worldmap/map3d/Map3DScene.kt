@@ -275,7 +275,9 @@ internal class Map3DScene private constructor(
             }
             if (!civView.isSpectator() && !view.isForceVisible() && !civView.canSeeTile(view)) continue
             val city = view.owningCity() ?: continue
-            val condition = CityCondition.of(city, heldHealth(tile) ?: city.getHealth())
+            val known = CityCondition.of(city, heldHealth(tile) ?: city.getHealth())
+            // Its people patch up the walls long before the land is clean again
+            val condition = if (known.damage < AFTER_NUKE && field.isBesideFallout(tile)) known.copy(damage = AFTER_NUKE) else known
             if (conditions.put(tile, condition) != condition) chunks[chunkOfTile[tile]].isUnchecked = true
         }
     }
@@ -904,6 +906,8 @@ internal class Map3DScene private constructor(
 
     companion object {
         private const val CHUNK_TILES = 8
+        /** Of the stages of a city's damage, while there is fallout around it */
+        private const val AFTER_NUKE = 2
         private const val GRID_STRENGTH = 0.20f
         /** Whoever has these levels the ground for them */
         private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")

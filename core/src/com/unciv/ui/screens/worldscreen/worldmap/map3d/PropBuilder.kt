@@ -640,6 +640,23 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         }
     }
 
+    /** What fire has left of a tree */
+    fun snag(x: Float, y: Float, z: Float, height: Float, paint: Paint, random: Random) {
+        cast(x, z, 0.03f, height)
+        val leanX = (random.nextFloat() - 0.5f) * 0.35f * height
+        val leanZ = (random.nextFloat() - 0.5f) * 0.25f * height
+        tube(x, y - 0.02f, z, height * 0.075f, x + leanX, y + height, z + leanZ, height * 0.014f, 4, paint.shade(0.8f), paint.shade(1.25f))
+        val branches = 2 + random.nextInt(3)
+        for (i in 0 until branches) {
+            val t = 0.40f + 0.45f * i / branches
+            val angle = random.nextFloat() * 2 * PI.toFloat()
+            val reach = height * (0.18f + 0.20f * random.nextFloat())
+            val fromX = x + leanX * t
+            val fromZ = z + leanZ * t
+            tube(fromX, y + height * t, fromZ, height * 0.030f, fromX + cos(angle) * reach, y + height * t + reach * 0.75f, fromZ + sin(angle) * reach * 0.8f, height * 0.006f, 3, paint, paint.shade(1.3f))
+        }
+    }
+
     fun boulder(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) {
         cast(x, z, size * 0.5f, size * 0.5f)
         blob(x, y - size * 0.15f, z, size * 0.6f, size * 0.85f, 5, paint, random.nextFloat() * 6f, 0.6f)
