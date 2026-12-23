@@ -539,7 +539,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     private fun quarry(resource: String?) {
-        val stone = if (resource == "Marble") Paint(0.84f, 0.82f, 0.79f) else Paint(0.76f, 0.67f, 0.55f)
+        val stone = if (resource == "Marble") Paint(0.88f, 0.86f, 0.83f) else Paint(0.84f, 0.79f, 0.70f)
         yard(0f, 0f, 0.56f, "spoil", stone.shade(1.12f))
         put("quarry", 0f, -0.18f, 1.75f, site.between(-0.12f, 0.12f), Tints(stone, stone, tints.paints[3], tints.paints[4]))
         track(0f, 0.24f)
@@ -551,10 +551,11 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         yard(0f, -0.10f, 0.40f, "dirt", DUST.shade(0.86f))
         val side = if (site.chance(0.5f)) 1f else -1f
         // The later ones have their logs in the yard
-        put("sawmill", if (era < 6) -0.12f * side else 0f, if (era < 6) -0.32f else -0.24f, 1.7f, 0.1f * side)
-        if (era < 6) put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
+        val isWhole = era !in 2..5
+        put("sawmill", if (isWhole) 0f else -0.12f * side, if (isWhole) -0.24f else -0.32f, 1.7f, 0.1f * side)
+        if (!isWhole) put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
         put("harvester", -0.36f * side, 0.06f, 1.4f, if (side > 0) -0.4f else 2.8f)
-        if (era in 1..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
+        if (era in 2..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
         site.scatter(5, 0.34f, 0.62f) { x, z -> if (taken.none { it.touches(x, z, 0.06f) }) put("stumps", x, z, 1.35f, site.angle(), isSmall = true) }
         track(0f, -0.02f)
         if (isBusy) walk(0.30f * side, -0.04f, -0.10f * side, -0.06f)
@@ -562,13 +563,17 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     private fun camp() {
         yard(0f, -0.16f, 0.32f, "dirt", DUST.shade(0.90f))
-        if (model("lodge").name.contains('@')) put("lodge", if (era < 6) -0.12f else 0f, if (era < 6) -0.32f else -0.24f, 1.7f, 0.2f)
+        val name = model("lodge").name
+        // All in one, but for the tents of some cultures and the huts and lodges of later times
+        val isWhole = era >= 6 || name == "works/lodge"
+        if (isWhole) put("lodge", 0f, -0.24f, 1.7f, 0f)
+        else if (name.contains('@')) put("lodge", -0.12f, -0.32f, 1.7f, 0.2f)
         else {
             put("lodge", -0.32f, -0.28f, 1.4f, 0.5f)
             put("lodge", 0.00f, -0.42f, 1.5f, 0f)
             put("lodge", 0.30f, -0.30f, 1.3f, -0.5f)
         }
-        if (era < 6) put("racks", 0.04f, -0.10f, 1.6f)
+        if (!isWhole) put("racks", 0.04f, -0.10f, 1.6f)
         val fire = aside
         put("logs", 0.40f, -0.10f, 0.9f, 0.8f, isSmall = true)
         track(0f, -0.06f)
@@ -675,7 +680,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (era < 2 && culture in CHURCHGOERS) yard(0f, -0.20f, 0.34f, "dirt", DUST) else yard(0f, -0.20f, 0.36f, "paving", Paint(1f, 0.96f, 0.88f))
         if (culture == "SouthAsia") put("holy", 0f, -0.20f, 1.75f)
         // Their temples are churches, which came later: before that a ring of stones
-        else if (era < 2 && culture in CHURCHGOERS) place(Prefabs["works/landmark"]!!, 0f, -0.22f, 1.75f, 0f, tints)
+        else if (era < 2 && culture in CHURCHGOERS) put("grove", 0f, -0.22f, 1.75f)
         // The churches of the east keep their domes until the Atomic era
         else if (culture in CHURCHGOERS && era >= (if (culture == "EastEurope") 6 else 3)) put("chapel", 0f, -0.22f, if (era >= 6) 1.75f else 1.9f)
         else place(CulturalModels(culture, era)["temple"]!!, 0f, -0.26f, 1.9f, 0f, tints)

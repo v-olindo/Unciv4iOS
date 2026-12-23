@@ -15,6 +15,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefab
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.SeaLanes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
@@ -1002,7 +1003,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private const val WALL_SCALE = 1.35f
         private const val HARBOUR_SCALE = 1.25f
         private const val LIGHTHOUSE_SCALE = 1.9f
-        private val HARBOUR_SIDES = intArrayOf(5, 3, 4, 0, 2, 1)
+        private val HARBOUR_SIDES = SeaLanes.QUAY_SIDES
         /** The corners at the front come first: a banner covers those at the back */
         val WONDER_X = floatArrayOf(0.62f, -0.62f, -0.58f, 0.58f)
         val WONDER_Z = floatArrayOf(0.22f, 0.22f, -0.34f, -0.34f)

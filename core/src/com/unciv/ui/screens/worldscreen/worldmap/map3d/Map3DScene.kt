@@ -10,6 +10,8 @@ import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.Constants
+import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings
@@ -27,6 +29,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
 import com.unciv.view.TileView
+import kotlin.math.min
 import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.hypot
@@ -356,9 +359,56 @@ internal class Map3DScene private constructor(
         fumes.finish(time, isCoarse || shaders.isEconomical, isFar, fog, puff, softSpot, traffic)
     }
 
-    private fun updateTraffic() = traffic.update(ways) { tile ->
-        val owner = tileViews[tile].getOwner()
-        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0)
+    private fun updateTraffic() = traffic.update(ways, ::isNavigable, isBusy = { tileViews[it].getShownImprovement() != null }) { tile ->
+        val view = tileViews[tile]
+        val owner = view.getOwner()
+        val city = view.owningCity()?.getCity()
+        val hasPort = city != null && city.containsBuildingUnique(UniqueType.ConnectTradeRoutes) && city.isCoastal() && !city.isBlockaded()
+        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0, if (hasPort) owner?.civName else null)
+    }
+
+    /** Sea that we know of, without ice or reefs */
+    private fun isNavigable(tile: Int) = field.isWater(tile) && fog.isExplored(tile) &&
+        tileViews[tile].let { it.naturalWonder == null && Constants.ice !in it.terrainFeatures && TerrainField.ATOLL !in it.terrainFeatures }
+
+    private var seaLanes: Mesh? = null
+    private var lanesDrawn: List<FloatArray> = emptyList()
+
+    /** The lanes merchants keep to, as a paler stripe on the water */
+    private fun drawSeaLanes(shader: ShaderProgram) {
+        if (traffic.shownLanes !== lanesDrawn) {
+            lanesDrawn = traffic.shownLanes
+            seaLanes?.dispose()
+            seaLanes = null
+            val writer = MeshWriter(4)
+            for (line in lanesDrawn) {
+                val count = line.size / 5
+                if (!writer.hasRoomFor(count * 3)) break
+                val first = writer.vertexCount
+                for (i in 0 until count) for (side in -1..1) {
+                    // Lost before the harbour
+                    val alpha = if (side == 0) LANE_ALPHA * min(1f, min(i, count - 1 - i) / 6f) else 0f
+                    writer.put(line[i * 5] - line[i * 5 + 4] * side * LANE_HALF_WIDTH)
+                    writer.put(0.022f)
+                    writer.put(line[i * 5 + 2] + line[i * 5 + 3] * side * LANE_HALF_WIDTH)
+                    writer.put(MeshWriter.packBytes(0.80f, 0.94f, 0.98f, alpha))
+                }
+                for (i in 0 until count - 1) for (side in 0..1) {
+                    val a = first + i * 3 + side
+                    writer.triangle(a, a + 1, a + 3)
+                    writer.triangle(a + 1, a + 4, a + 3)
+                }
+            }
+            seaLanes = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))
+        }
+        val mesh = seaLanes ?: return
+        // A lane that leads over the seam of the world goes on beyond it
+        val copies = if (grid.wrapWidth == 0f) 0 else 1
+        for (copy in -copies..copies) {
+            shader.set("u_offsetX", copy * grid.wrapWidth)
+            shader.set("u_shadowShift", copy * grid.wrapWidth)
+            render(mesh, shader, 0, mesh.numIndices)
+        }
     }
 
     private fun updateAtmosphere(time: Float, isCalm: Boolean) {
@@ -649,6 +699,7 @@ internal class Map3DScene private constructor(
             val count = if (!areBordersShown) scenery.decalIndicesWithoutBorders else scenery.decals?.count(false) ?: 0
             if (count > 0) scenery.decals?.let { render(it.mesh, decals, 0, count) }
         }
+        if (!isFarAway && UncivGame.Current.settings.showPixelImprovements) drawSeaLanes(decals)
         if (!isBare && !paint.isBlank && !isRangeHidden) drawRanges(camera, time, zoom)
 
         gl.glDepthMask(true)
@@ -1067,6 +1118,7 @@ internal class Map3DScene private constructor(
         isDisposed = true
         if (isNoPaintUsed) owned.add(noPaint)
         smallBuffer?.let { owned.add(it) }
+        seaLanes?.let { owned.add(it) }
         owned.add(Disposable { farMeshes.clear() })
         for (chunk in chunks) {
             chunk.ground?.let { owned.add(it) }
@@ -1094,6 +1146,8 @@ internal class Map3DScene private constructor(
         /** Buildings get all their details from this scale on */
         private const val DETAILED_PIXELS_PER_UNIT = 62f
         /** The most that is ever in view is about half of this */
+        private const val LANE_ALPHA = 0.12f
+        private const val LANE_HALF_WIDTH = 0.13f
         /** Pixels per unit from which on the lines on roads are seen, and are seen in full */
         private const val LINES_FROM = 32f
         private const val LINES_WHOLE = 60f
