@@ -1,12 +1,17 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
 import com.unciv.UncivGame
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.metadata.GameSettings.Map3DQuality
+import com.unciv.ui.components.tilegroups.citybutton.CityButton
+import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.savescreens.QuickSave
 import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.view.TileView
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -31,6 +36,7 @@ import kotlin.system.exitProcess
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile)
+ *      taps 0 -1 1.0                 (touches the map all over, and every city's name, with real touch events, and prints whether the right tile is selected)
  *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
  */
 object MapCamera {
@@ -147,12 +153,73 @@ object MapCamera {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
                     println("TIME MEMORY zoom ${words[3]}: ${onGlThread { sceneMemory() }}")
                 }
+                "taps" -> {
+                    goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
+                    checkTaps()
+                }
                 "time" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
                     println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words[3]}: ${measure()} ms, ${stats()}, ${details()}")
                 }
             }
         }
+    }
+
+    /**
+     *  Where a finger lands on the map it has to select what is seen there, whatever lies over the map. The touches go through the stage like those of a
+     *  player; asking the map itself what is at a place would miss anything that takes them on the way.
+     */
+    private fun checkTaps() {
+        fun Any.call(name: String, vararg values: Any?): Any? = javaClass.methods.first { it.name.startsWith(name) && it.parameterCount == values.size }.invoke(this, *values)
+        val stage = world().stage
+        val holder = world().mapHolder
+        var tapped = 0
+        var covered = 0
+        val wrong = ArrayList<String>()
+        fun tap(aboutX: Float, aboutY: Float, what: String, expected: (Float, Float) -> String, describe: (TileView?) -> String) {
+            onGlThread {
+                // A whole pixel, as at the edge of a tile a part of one makes a difference
+                val screen = stage.stageToScreenCoordinates(Vector2(aboutX, aboutY)).let { Vector2(it.x.toInt().toFloat(), it.y.toInt().toFloat()) }
+                val (x, y) = stage.screenToStageCoordinates(screen.cpy()).let { it.x to it.y }
+                val hit = stage.hit(x, y, true)
+                if (hit == null || !hit.isDescendantOf(holder)) covered++
+                else {
+                    // The banner of a city stands for the city, whatever is behind it
+                    val banner = generateSequence(hit) { it.parent }.firstOrNull { it is CityButton } as CityButton?
+                    val wanted = if (banner != null) describe(banner.foreignCityView.getCenterTile()) else expected(x, y)
+                    holder.call("setSelectedTile", null)
+                    stage.touchDown(screen.x.toInt(), screen.y.toInt(), 0, 0)
+                    stage.touchUp(screen.x.toInt(), screen.y.toInt(), 0, 0)
+                    val selected = holder.call("getSelectedTile") as TileView?
+                    if (describe(selected) == wanted) tapped++ else wrong.add("$what at ${x.toInt()} ${y.toInt()}: ${describe(selected)} instead of $wanted; there is ${selected?.militaryUnit?.name}")
+                    // Nothing that opened may be in the way of the next one
+                    while (true) (stage.actors.lastOrNull { it is Popup } as Popup? ?: break).close()
+                    world().call("getBottomUnitTable")!!.call("selectUnit", null, false)
+                }
+                Gdx.graphics.requestRendering()
+            }
+        }
+        for (i in 1 until 10) for (j in 1 until 8) {
+            val x = stage.width * i / 10
+            val y = stage.height * j / 8
+            fun place(tile: TileView?) = tile?.position().toString()
+            tap(x, y, "map", { atX, atY -> holder.stageToLocalCoordinates(Vector2(atX, atY)).let { place(view().call("pickTile", it.x, it.y) as TileView?) } }, ::place)
+        }
+        println("TAPS on the map: $tapped right, ${wrong.size} wrong, $covered on the user interface")
+        tapped = 0
+        covered = 0
+        val wrongOnMap = wrong.size
+        // The names as they are drawn: banners from near, plates from afar
+        val names = onGlThread { (view().call("getNames") as List<*>).map { Rectangle(it as Rectangle) } }
+        for (name in names) {
+            val x = holder.x + name.x + name.width / 2
+            val y = holder.y + name.y + name.height / 2
+            // Half off the screen, no finger gets there
+            if (x < 3f || y < 3f || x > stage.width - 3f || y > stage.height - 3f) continue
+            tap(x, y, "name", { _, _ -> "a city" }) { if (it?.isCityCenter() == true) "a city" else "no city but ${it?.position()}" }
+        }
+        println("TAPS on names of cities: $tapped right, ${wrong.size - wrongOnMap} wrong, $covered on the user interface")
+        for (line in wrong) println("TAPS wrong: $line")
     }
 
     private fun world() = UncivGame.Current.screen as WorldScreen

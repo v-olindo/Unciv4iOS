@@ -25,6 +25,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
@@ -35,6 +36,7 @@ import kotlin.math.floor
 import kotlin.math.hypot
 import kotlin.math.PI
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.pow
 import kotlin.math.round
 import kotlin.math.sign
@@ -71,6 +73,8 @@ internal class Map3DScene private constructor(
         val isFar get() = isGroundFar || scenery?.isFar == true
         /** The game has changed since it was last compared with what is shown here. That is done when it comes into view. */
         var isUnchecked = true
+        /** 0 when its scenery has just been built for the first time, 1 half a second later. See u_rise in the shaders. */
+        var rise = 1f
         /** Size of its meshes */
         var bytes = 0L
         /** Number of the last frame it was in view */
@@ -113,6 +117,8 @@ internal class Map3DScene private constructor(
     val field = TerrainField(grid)
     val stats = Stats()
     val models = own(UnitModels())
+    /** Units seen from farther away; refilled by the view */
+    val crowd = own(Crowd())
     /** Units and markers; refilled by the view */
     val sprites = own(BillboardBatch(isRefilled = true))
     val shadows = own(BillboardBatch(isRefilled = true))
@@ -477,6 +483,8 @@ internal class Map3DScene private constructor(
 
         override fun step(): Boolean {
             val scenery = steps.next() ?: return true
+            // Only what the player sees for the first time makes an entrance
+            if (chunk.scenery == null) chunk.rise = 0f
             chunk.scenery?.dispose()
             chunk.scenery = scenery
             chunk.isInWork = false
@@ -510,9 +518,8 @@ internal class Map3DScene private constructor(
         // All that is left is in view: a large map from high above. From there nobody sees details. No more than needed is given up, as it has to be built again on the way down.
         if (!isSeenFromAfar) return
         giveUpWhileFull { it.giveUpDetails() }
-        if (!isFarAway) return
-        giveUpWhileFull { it.giveUpUndergrowth() }
-        giveUpWhileFull { it.giveUpFarBuildings() }
+        if (isCoarse) giveUpWhileFull { it.giveUpUndergrowth() }
+        if (isFarAway) giveUpWhileFull { it.giveUpFarBuildings() }
     }
 
     private inline fun giveUpWhileFull(action: (ChunkScenery) -> Unit) {
@@ -609,6 +616,7 @@ internal class Map3DScene private constructor(
 
     /** As given to [prepare] */
     private var isFarAway = false
+    private var isCoarse = false
     private var viewX = 0f
     private var viewY = 0f
     private var viewWidth = 1f
@@ -816,6 +824,11 @@ internal class Map3DScene private constructor(
         stats.part = Part.Units
         val figures = begin(shaders.model, camera, time)
         drawModels(figures)
+        if (!crowd.isEmpty) {
+            if (crowd.hasTransparent) gl.glEnable(GL20.GL_BLEND)
+            drawCrowd(begin(shaders.crowd, camera, time))
+            gl.glDisable(GL20.GL_BLEND)
+        }
 
         gl.glEnable(GL20.GL_BLEND)
         gl.glDepthMask(false)
@@ -856,6 +869,7 @@ internal class Map3DScene private constructor(
         stats.callsOf.fill(0)
         isTrimmed = false
         this.isFarAway = isFarAway
+        this.isCoarse = isCoarse
         if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
         paint.uploadIfChanged()
         // Every other frame will do for what moves
@@ -864,12 +878,14 @@ internal class Map3DScene private constructor(
         wasMoving = isMoving
         collectVisible(camera)
         // Only once there is something new to cast shadows
-        if (buildVisible(camera, isFarAway)) shadowMap?.invalidate()
-        var isUnfinished = stats.staleChunks > 0 || works.isBusy
+        val hasNewLook = buildVisible(camera, isFarAway)
+        val isRising = advanceRise()
+        if (hasNewLook || isRising) shadowMap?.invalidate()
+        var isUnfinished = stats.staleChunks > 0 || works.isBusy || isRising
         if (isFarAway) {
             farMeshes.begin()
             for (i in visibleChunks.indices) visibleChunks[i].let { farMeshes.add(it.block, it.scenery, visibleOffsets[i], it.scenery == null || it.isSceneryStale && !isBuildingPaused) }
-            if (farMeshes.update(System.nanoTime() + (if (isOpening) SETTLING_BUDGET_NANOS else BUILD_BUDGET_NANOS))) isUnfinished = true
+            if (farMeshes.update(System.nanoTime() + (if (isSettling) SETTLING_BUDGET_NANOS else BUILD_BUDGET_NANOS))) isUnfinished = true
         }
         // Also where nothing had to be built, once for each view
         if (isUnfinished || isViewNew) isRoomDue = true
@@ -890,6 +906,20 @@ internal class Map3DScene private constructor(
     private var isSettling = true
     private var wasBare = false
     private var isShadowDue = false
+
+    /** @return whether something is still coming out of the ground */
+    private fun advanceRise(): Boolean {
+        val step = Gdx.graphics.deltaTime.coerceAtMost(0.1f) / RISE_SECONDS
+        var isRising = false
+        for (i in visibleChunks.indices) {
+            val chunk = visibleChunks[i]
+            if (chunk.rise >= 1f) continue
+            // Built in this very frame
+            if (chunk.rise == 0f) chunk.rise = 0.001f else chunk.rise = min(1f, chunk.rise + step)
+            isRising = true
+        }
+        return isRising
+    }
     private var wasMoving = false
 
     private fun changeQuality() {
@@ -933,6 +963,7 @@ internal class Map3DScene private constructor(
         fun begin(shader: ShaderProgram): ShaderProgram {
             shader.bind()
             shader.setUniformMatrix("u_projView", map.view)
+            shader.set("u_rise", 1f)
             shader.set("u_fog", 1)
             shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
             setTileUniforms(shader)
@@ -956,11 +987,20 @@ internal class Map3DScene private constructor(
             (if (scenery.isFar || scenery.isOnlyDistant) scenery.buildingsDistant else if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
+        if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
+    }
+
+    private fun drawCrowd(shader: ShaderProgram) {
+        models.bindSurface(shader)
+        val calls = crowd.draw(shader)
+        countDraw(crowd.triangles, crowd.vertices)
+        stats.drawCalls += calls - 1
     }
 
     private fun begin(shader: ShaderProgram, camera: Map3DCamera, time: Float): ShaderProgram {
         shader.bind()
         shader.setUniformMatrix("u_projView", camera.gdxCamera.combined)
+        shader.set("u_rise", 1f)
         shader.set("u_fog", 1)
         shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
         shader.set("u_shadow", 4)
@@ -991,8 +1031,10 @@ internal class Map3DScene private constructor(
         for (i in visibleChunks.indices) {
             shader.set("u_offsetX", visibleOffsets[i])
             shader.set("u_shadowShift", visibleOffsets[i])
+            shader.set("u_rise", smoothStep(0f, 1f, visibleChunks[i].rise))
             action(visibleChunks[i])
         }
+        shader.set("u_rise", 1f)
     }
 
     private fun render(mesh: Mesh, shader: ShaderProgram, firstIndex: Int, indexCount: Int) {
@@ -1090,15 +1132,17 @@ internal class Map3DScene private constructor(
         isOpening = false
         // As much time as drawing takes, or a slow device would take ages to fill the map
         val drawNanos = (Gdx.graphics.deltaTime * 1e9f).toLong() - stats.buildNanos
-        works.work(if (isSettling) drawNanos.coerceIn(SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS) else BUILD_BUDGET_NANOS) {
+        works.work(if (isSettling) drawNanos.coerceIn(SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS) else max(BUILD_BUDGET_NANOS, drawNanos / 4)) {
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
                 ?.let { jobFor(it, isFarAway) }
         }
+        val isStill = lastX == camera.targetX && lastZ == camera.targetZ
         lastX = camera.targetX
         lastZ = camera.targetZ
         stats.buildNanos = System.nanoTime() - start
         stats.staleChunks = visibleChunks.count { isAnythingWanted(it, isFarAway) }
-        if (stats.staleChunks == 0) isSettling = false
+        // The view may be on its way to the first unit without orders
+        if (stats.staleChunks == 0 && isStill) isSettling = false
         return hasNewLook
     }
 
@@ -1175,6 +1219,7 @@ internal class Map3DScene private constructor(
         private const val LINES_WHOLE = 60f
         /** The most that is ever in view is about half of this */
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
+        private const val RISE_SECONDS = 0.45f
         private const val BUILD_BUDGET_NANOS = 8_000_000L
         /** How far beyond the edge of the view chunks are built while it moves, in world units */
         private const val AHEAD = 7f

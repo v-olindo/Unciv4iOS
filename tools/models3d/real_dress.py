@@ -86,7 +86,7 @@ def _halved(m):
 
 def shoulder_wrap(f, color, team=PLAIN, over=0.0):
     def draw():
-        _wrap(f, color, team, 0.026 if f.armoured else 0.018 if f.dressed else 0.0)
+        _wrap(f, color, team, 0.036 if f.armoured else 0.018 if f.dressed else 0.0)
         f.wrapped = True
     f.later(1, draw)
 
@@ -138,19 +138,19 @@ def caftan(f, color=kit.WHITE, team=NATION1, trim=kit.FUR):
     """Riding coat closed over the left breast, edged with fur, skirts split for the saddle"""
     upper(f, color, team)
     _skirt_mesh(f, color, team, 1.045, 0.36, 0.174, 0.245, 8, 0.055, 620, 0.86)
-    _long_sleeves(f, color, team, 0.945, 0.071, 'coat sleeve')
-    f.put('torso', _front(0.030, 1.440, 1.055, 0.16, 0.32), trim)
+    _long_sleeves(f, color, team, 0.945, 0.072, 'coat sleeve')
+    f.put('torso', _front(0.043, 1.440, 1.055, 0.16, 0.32), trim)
     edge = melt(0.01, *[chain([(0.082 * sin(a), 1.480 - 0.022 * cos(a), -0.012 + 0.072 * cos(a), 0.020) for a in (2 * pi * i / 10 for i in range(11))])])
     f.sculpt(mesh(grow(edge, lambda p: 0.003 * np.sin(p[:, 0] * 160) * np.sin(p[:, 2] * 150)), (-0.13, 1.42, -0.13), (0.13, 1.53, 0.12), 260, 0.0075, 'fur collar'), trim, bones='torso', material=4)
-    _cuffs(f, trim, PLAIN, 0.945, 0.046)
-    f.put('hips', _lathe([(0.735, 0.232, 0.202), (0.722, 0.246, 0.214), (0.690, 0.250, 0.216), (0.680, 0.236, 0.204)]), trim)
+    _cuffs(f, trim, PLAIN, 0.945, 0.056)
+    f.put('hips', _lathe([(0.735, 0.238, 0.206), (0.722, 0.256, 0.222), (0.690, 0.260, 0.225), (0.680, 0.236, 0.204)]), trim)
 
 
 def long_robe(f, color, team=PLAIN, trim=kit.WHITE, trim_team=NATION1, sleeves=True, dots=None):
     """To the ankles, in deep folds, with wide sleeves and a bordered hem"""
     upper(f, color, team)
     _skirt_mesh(f, color, team, 1.045, 0.90, 0.174, 0.258, 9, 0.085, 900, 0.84, (0.085, trim, trim_team))
-    f.put('torso', _front(0.027, 1.425, 1.06, 0.20), trim, trim_team)
+    f.put('torso', _front(0.038, 1.425, 1.06, 0.20), trim, trim_team)
     if sleeves:
         _long_sleeves(f, color, team, 0.985, 0.078, 'robe sleeve')
         _cuffs(f, trim, trim_team, 0.985, 0.060)
@@ -204,7 +204,7 @@ def sash_panel(f, color, team=PLAIN, length=0.36):
     f.put('hips', sheet(rows, 0.006, (0, 0.8, -1)), scale(color, 0.92) if color is kit.WHITE else color, team)
 
 
-def leather_apron(f): f.later(2, lambda: _apron(f, outside(f)))
+def leather_apron(f): f.later(2, lambda: _apron(f, outside(f) + (0.024 if f.wrapped else 0.0)))
 
 
 def _apron(f, out):
@@ -437,7 +437,7 @@ def _brimmed(f, name, brim, crown, color, droop=0.0, turned=0.0, band=None):
     for k in (0.0, 0.35, 0.70, 1.0):
         rows.append([((0.094 + brim * k) * sin(a), 1.700 - droop * k * k + turned * k * k * abs(sin(a)) ** 3 * brim, -0.014 + (0.108 + brim * k) * cos(a)) for a in (2 * pi * i / 28 for i in range(29))])
     f.put('head', sheet(rows, 0.006, (0, 1.2, 0)), color)
-    f.put('head', _facing([flat(*(p for p, _ in reversed(t))) for t in skin(rows, None, False)], (0, 2.4, 0)), scale(color, 0.7))
+    f.put('head', _facing([flat(*((p[0], p[1] - 0.004, p[2]) for p, _ in reversed(t))) for t in skin(rows, None, False)], (0, 2.4, 0)), scale(color, 0.7))
     _cloth_cap(f, cut(crown, low=1.698), color, PLAIN, name, 320, rough=0.0025)
     if band: f.put('head', _lathe([(1.700, 0.097, 0.111, -0.014), (1.702, 0.101, 0.115, -0.014), (1.724, 0.099, 0.113, -0.014), (1.726, 0.093, 0.107, -0.014)]), scale(kit.WHITE, 0.94), band)
 

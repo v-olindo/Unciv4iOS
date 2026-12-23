@@ -36,9 +36,17 @@ def covered(f, color, team):
     else:
         from real import upper
         upper(f, color, team)
+    f.has_sleeves = False
+    # What a coat and trousers hide would only show as specks where a crease dips under it
+    f.later(0, lambda: _hose(f, color, team, iron, paint))
+
+
+def _hose(f, color, team, iron, paint):
     for side, s in (('R', -1), ('L', 1)):
-        if iron: f.sculpt(mesh(_sleeve(s, 0.930, 0.066, s), (min(s * 0.12, s * 0.36), 0.90, -0.12), (max(s * 0.12, s * 0.36), 1.50, 0.12), 420, 0.0075, ('mail arm', side)), paint, team, _arm(side), 3)
+        if 'arms' in f.hidden: pass
+        elif iron: f.sculpt(mesh(_sleeve(s, 0.930, 0.066, s), (min(s * 0.12, s * 0.36), 0.90, -0.12), (max(s * 0.12, s * 0.36), 1.50, 0.12), 420, 0.0075, ('mail arm', side)), paint, team, _arm(side), 3)
         else: _long_sleeves_one(f, color, team, side, s)
+        if 'legs' in f.hidden: continue
         loose = lambda p: (0.009 if iron else 0.006) + 0.003 * np.sin(p[:, 1] * 60 + 7 * np.sin(p[:, 2] * 22 + s))
         f.sculpt(mesh(cut(grow(_leg_volume(s), loose), low=0.085), (min(-s * 0.02, s * 0.23), 0.06, -0.16), (max(-s * 0.02, s * 0.23), 1.05, 0.16), 420, 0.009, ('hose', side, iron)), paint, team, _leg(side), 3 if iron else _material(color))
 

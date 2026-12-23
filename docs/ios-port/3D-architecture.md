@@ -212,12 +212,12 @@ Below zoom 0.62 (`farness` 0 to 1, complete at 0.56) the map is about nations an
 
 - **People and machines** dissolve (`Figure.presence`). Only who marches, fights or cheers is still drawn. On a huge map they were 40 to 45% of all triangles, each a few points tall.
 - **Badges for armies.** `Armies.leaders` puts units of one nation near each other into a group; the strongest shows its badge with their number. Groups go by places on the map, not on the screen, and by steps of the zoom, so they do not change while the map moves. The chosen unit has its own. Workers of others are left out. A disc behind each badge keeps it visible on land of its own colour.
-- **Names of cities** on small plates replace the banners. None covers another: capitals come first, then the player's own cities, then large ones; the rest are dots. Hurt cities show their health. A tap on a name or dot finds the city.
+- **Names of cities** on small plates replace the banners, one after the other within a quarter of a second (`nameChange`), so that a map resting halfway always has one of them. None covers another: capitals come first, then the player's own cities, then large ones; the rest are dots. Hurt cities show their health. A tap on a name finds the city even where a badge lies below it, as names are drawn over badges; beside them the nearest badge comes first, then a dot.
 - **Colours of nations** lie over their land as a glaze (`TilePaintTexture.isPolitical`), brightness kept, so hills and woods show through. A lens takes precedence.
 - **Names of nations** are written across the largest piece of their land from zoom 0.46 outwards (`Realm.find`).
 - Large and huge maps can be seen from as far as zoom 1/3 whatever "Max zoom out" says. Beyond 1/4 the whole world would be in view more than once, so that is the end in 3D.
 
-**Layers of the flat map** that the 3D map does not show (terrain, roads, borders, resources, improvements, yields, unit pictures) are no longer updated while it is on (`TileGroup.isLandDrawnElsewhere`). When it fails, the flat map is made anew with all of them.
+**Layers of the flat map** that the 3D map does not show (terrain, roads, borders, resources, improvements, yields, unit pictures) are no longer updated while it is on (`TileGroup.isLandDrawnElsewhere`). When it fails, the flat map is made anew with all of them. Checked on a huge save: after switching 3D off in the options every tile, unit, improvement, road and border has its picture, as many as in a game that never was in 3D, and a farm removed while 3D was on is gone; the same after the startup guard has gone from Balanced to Economy and to the flat map, with the game really killed four times ([pictures](screenshots/3d-world/flat-map-after-3d.jpg): switched off, never in 3D; Economy; flat).
 
 **Minimap** (`MinimapPicture`, used with the flat map too): one picture with the pixels of the screen instead of an image for every tile, border and city. A tile of a huge map is little more than a point wide, and thousands of hexagons that small left seams that hid the colours. It is painted anew only when an owner, a city or what is explored has changed.
 
@@ -247,7 +247,7 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 
 Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 
-Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)), and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
+Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there unless the city is well inside it ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)). Its banner is hidden until the city has fallen, as it has its new owner's colours already. Then the card about it comes, and only after that the view goes on to the next unit ([a capital falls](screenshots/3d/life/capital-falls.jpg)). Cards and messages wait for as long as there is a new fight at least every 30 or 10 seconds (`ReplayHold`), however slow the device. Any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
 The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
 
@@ -324,7 +324,7 @@ loaded when its unit first comes into view. glTF was rejected: libGDX core has n
 
 Rules for every model:
 
-- One draw call per figure. Vertex colours; no textures of its own.
+- One draw call per figure up close, one or two for all of them from farther away (see Crowds). Vertex colours; no textures of its own.
 - Proportions are stylised: about 4.5 heads tall with big hands, thick limbs and enlarged gear. Kit is authored for a realistic body; the rig's `_SHAPE` table
   exaggerates it per bone, so proportions of every unit are changed in one place.
 - Shading is painted into the vertex colours: lighter on top, darker below.
@@ -350,6 +350,20 @@ and build a simple version of their own for afar, as thinning out the detailed o
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
 Economy shows it only close up, from zoom 1.8, up to 25,000 triangles times the zoom.
 `UnitModels` loads details for about 6 ms a frame and drops those out of view above 48 MB.
+
+**Crowds** (`models/Crowd`). Below zoom 0.9, and up to zoom 1.3 when more than 60 units are in view, all units that are not drawn in detail go into one mesh, posed by the processor: one or two draw calls for all of them. Each has a
+shape of about half the triangles for it (`FarShape`), made when first needed (1 ms) by joining points that lie within 0.066 of each other, face the same way and belong to the same bone and material. One for each outfit, so nothing is posed that is not
+drawn. Thin things like aerials and bayonets keep their points, or they would vanish. The shader is that of single models, so the change cannot be made out ([one by one and as a crowd, zoom 1](screenshots/3d/life/crowd-before-after.jpg)). While only the map moves, the crowd is posed
+at most 25 times a second. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
+
+| Zoom | Draw calls before / now | Triangles before / now |
+|---|---|---|
+| 1 | 148 / 6 | 347,000 / 212,000 |
+| 0.82 | 148 / 3 | 314,000 / 177,000 |
+| 0.67 | 148 / 3 | 314,000 / 177,000 |
+| 0.55 and farther, to 0.33 | 0 (badges) | 0 |
+
+In Full, a frame that renews the shadow map draws all of them twice: 296 calls and 628,000 triangles before (measured), 6 and 354,000 now (twice the above, not measured by itself).
 
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
@@ -558,7 +572,7 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 - Dragging across the whole map, one tile per frame, second pass, median / 95% / worst: zoom 1 167 / 394 / 660 ms -> 144 / 313 / 365. First pass at zoom 0.5: 201 / 605 / 1413 -> 124 / 249 / 1213. The frames above a second are not the map: the first banner with new letters makes the software renderer wait in the interface's text. Whether a phone does that is not known.
 - Nothing piles up: after crossing the whole map twice the Java heap was at 130 MB (126 before) and chunks at 47 MB (47 before).
 - Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. 
-- **Opening this map**, cold / warm: the screen is there after 1.1 / 0.5 s; first picture with names and units 7.0 / 4.1 to 4.7 s -> 2.7 / 1.4 to 1.5 s; all built 7.3 / 4.5 to 5.1 -> 7.3 / 5.3 to 5.4 s. The first frame only lays the land in view, as simple as from afar (`isOpening`). Everything else follows, nearest first, in as much time per frame as drawing takes (`isSettling`).
+- **Opening this map**, cold / warm: the screen is there after 1.1 / 0.5 s; first picture with names and units 7.0 / 4.1 to 4.7 s -> 2.7 / 1.4 to 1.5 s; all built 7.3 / 4.5 to 5.1 -> 7.3 / 5.3 to 5.4 s. The first frame only lays the land in view, as simple as from afar (`isOpening`). Everything else follows, nearest first, in as much time per frame as drawing takes (`isSettling`, until the view has come to rest). What is seen for the first time grows out of the ground within half a second (`Chunk.rise`, `u_rise`) instead of popping up. [Opening it](screenshots/3d-world/gif/opening-huge.gif), in the time it takes here. The whole way from the save on the disk, cold: reading it 1.7 to 2.0 s, first picture after 4.9 to 5.5 s, all built after 12.7 to 13.4 s; that includes moving on to the first unit without orders, which is a second view to build.
 
 - **While the computer plays** (Next Turn on this save, four turns in a row, two runs, seconds): 14.0 / 7.9 / 6.3 / 6.4 -> 10.4 / 7.6 / 6.0 / 5.9. The progress bar asks for a frame per city; each redrew the whole scene. Now such frames show the last picture again when nothing on the map has changed (`isSame` in `Map3DView.drawFrame`), waves stand still, and nothing is rebuilt except land the player moves into view (`isBuildingPaused`). Replays of fights not yet seen are dropped when the turn is ended.
 - **After a turn** the ground of 0 to 3 chunks is built again instead of 10 or 11 of 15 to 18: roads in the hills used to follow every change of land anywhere in the world, now only those within two tiles (`TerrainField.versionAt`).
@@ -569,22 +583,40 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 
 ### Budgets for each part
 
-For the most crowded views of a huge map late in the game, Balanced, in thousands of triangles. Proposed by the renderer; the measured numbers are those of the save above in the middle of the continent, before the third level of buildings and fields came in. Debug option "Show FPS" and `Map3DScene.Stats.describe` tell them for any view.
+For the most crowded view of the save above, a huge map late in the game, Balanced, 852 x 393. In thousands of triangles, the measured number in brackets, with the crowds of the units session and the shared far meshes of the improvements session in place. "Show FPS" in the debug options and `Map3DScene.Stats.describe` tell them for any view.
 
-| Part | zoom 1: budget (measured) | zoom 0.6 | zoom 0.33 | Who |
+| Part | zoom 1 | zoom 0.63 | zoom 0.33 | Who |
 | --- | --- | --- | --- | --- |
-| ground | 200 (202) | 150 (157) | 190 (186) | renderer |
-| trees, wonders, small things | 210 (212) | 65 (65) | 80 (109) | renderer |
-| animals | 25 (25) | 25 (25 above 0.6, none below) | 0 | renderer |
-| roads, fields, borders | 220 (233) | 200 (318) | 130 (498) | improvements |
-| buildings, improvements | 250 (265) | 200 (317) | 150 (460) | buildings, improvements |
-| units | 300 (477) | 300 (691) | 0 (0) | units |
-| **all** | **1,200 (1,414)** | **940 (1,548)** | **550 (1,253)** | |
-| draw calls | 250 (281) | 250 (381) | 150 (197) | |
+| ground | 210 (202) | 160 (154) | 160 (146) | renderer |
+| trees, wonders, small things | 220 (212) | 65 (60) | 110 (109) | renderer |
+| animals | 25 (25) | 25 (22) | 0 | renderer |
+| roads and fields | 120 (114) | 150 (139) | 50 (43) | improvements |
+| borders and other marks on the ground | 140 (130) | 180 (176) | 70 (62) | improvements, renderer |
+| buildings, improvements | 270 (263) | 310 (308) | 120 (114) | buildings, improvements |
+| units | 320 (310) | 350 (348) | 0 | units |
+| **all** | **1,300 (1,256)** | **1,240 (1,209)** | **510 (473)** | |
+| draw calls | 150 (131) | 180 (171) | 110 (101) | |
 
-Meshes on the GPU: 48 MB at any zoom.
+Just above zoom 0.6 is the hardest place: everything is still made for a closer look, and much is in view. One step further out (0.59) it is 682,000 triangles in 76 calls. Starting that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen.
 
-With the third level and shared meshes (see `3D-improvements.md`, "From high above"), measured on the turn 281 save of playtest 11 at zoom 0.33, 51 chunks: roads, fields and borders 126, buildings and improvements 123, all 498, in 103 draw calls, meshes 51 MB. The turn 300 save, 45 chunks: 107, 152, 444, in 109, 41 MB. Another view than that of the table.
+Meshes on the GPU: the limit is 48 MB (`MESH_BUDGET_BYTES`), but what is in view has to stay. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
+
+| One after another | Playtest 11, turn 281 | Turn 300, 20 nations | What takes the room |
+| --- | --- | --- | --- |
+| zoom 0.33, just opened | 46.1 | 46.8 | shared far meshes 12, far and near buildings that are still there |
+| zoom 0.61 | **52.9** | 44.1 | buildings from afar 19, ground 15 |
+| zoom 1 | 47.9 | 44.1 | buildings from afar 15, ground 9 |
+| zoom 0.33 again | 39.7 | 37.0 | shared far meshes 12 |
+| zoom 0.33 elsewhere | 47.2 | 48.6 | shared far meshes 14 to 19 |
+| zoom 2, large cities | **50.6** | **55.1** | their buildings from near, 27 and 29 |
+
+When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, and beyond zoom 0.6 buildings from afar. Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
+
+At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
+
+## Checking touches
+
+`scripts/map3d-camera.sh <save or showcase> <orders>` with an order like `taps 0 -10 0.59` (column, row, zoom) opens the real game, touches the map at 63 places and the name of every city in view, and prints which tile was selected where it was not the right one. The touches go through the stage as those of a player do. That matters: asking `pickTile` directly missed that a layer of names took every touch. `CAMERA_WIDTH=393 CAMERA_HEIGHT=852` for portrait, `CAMERA_SCALE=1` to be quicker. Last run, on a huge save, landscape and portrait, zoom 1.4, 0.6, 0.59 and 0.33: all right.
 
 ## Benchmark
 
