@@ -1054,7 +1054,6 @@ internal class Map3DView(
         // The picture may have been given up while another screen was shown
         val isKept = isSame && lastPicture.let { it != null && it === scene.obtainSmallBuffer(width, height) }
         val isUnfinished = !isKept && scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null) { drawModels(it, isShadow = true) }
-        if (!isUnfinished) scene.isOpening = false
 
         // Economy draws small, then enlarges. The others smooth the edges on the way to the screen.
         val small = scene.obtainSmallBuffer(width, height)

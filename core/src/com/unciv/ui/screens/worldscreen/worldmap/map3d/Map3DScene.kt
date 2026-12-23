@@ -507,6 +507,8 @@ internal class Map3DScene private constructor(
         if (isDisposed || isTrimmed) return
         isTrimmed = true
         works.abandon()
+        isOpening = true
+        isSettling = true
         for (chunk in chunks) chunk.free()
         smallBuffer?.dispose()
         smallBuffer = null
@@ -797,8 +799,11 @@ internal class Map3DScene private constructor(
 
     private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / camera.detailDepth < DETAILED_PIXELS_PER_UNIT
 
-    /** Until all that is in view has been built for the first time. The loading screen can still be seen then, so the first frame may take its time. */
+    /** Until the first picture. The loading screen can still be seen then. */
     var isOpening = true
+        private set
+    /** From then on until all that is in view has been built */
+    private var isSettling = true
     private var wasBare = false
     private var isShadowDue = false
     private var wasMoving = false
@@ -990,7 +995,12 @@ internal class Map3DScene private constructor(
         hasNewLook = false
         // Too coarse by now. The other way round it may well be finished.
         if (isWorkFar && !isFarAway) works.abandon()
-        works.work(if (isOpening) OPENING_BUDGET_NANOS else BUILD_BUDGET_NANOS) {
+        // First the bare land of all that is in view, as simple as from afar. That takes a moment only, and names and units have something to stand on.
+        if (isOpening) works.work(Long.MAX_VALUE / 2) { visibleChunks.firstOrNull { it.ground == null }?.let { GroundJob(it, isFar = true) } }
+        isOpening = false
+        // As much time as drawing takes, or a slow device would take ages to fill the map
+        val drawNanos = (Gdx.graphics.deltaTime * 1e9f).toLong() - stats.buildNanos
+        works.work(if (isSettling) drawNanos.coerceIn(SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS) else BUILD_BUDGET_NANOS) {
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
                 ?.let { jobFor(it, isFarAway) }
         }
@@ -998,6 +1008,7 @@ internal class Map3DScene private constructor(
         lastZ = camera.targetZ
         stats.buildNanos = System.nanoTime() - start
         stats.staleChunks = visibleChunks.count { isAnythingWanted(it, isFarAway) }
+        if (stats.staleChunks == 0) isSettling = false
         return hasNewLook
     }
 
@@ -1071,7 +1082,9 @@ internal class Map3DScene private constructor(
         private const val BUILD_BUDGET_NANOS = 8_000_000L
         /** How far beyond the edge of the view chunks are built while it moves, in world units */
         private const val AHEAD = 7f
-        private const val OPENING_BUDGET_NANOS = 1_500_000_000L
+        /** While the map is being filled for the first time, that matters more than smooth movement */
+        private const val SETTLING_BUDGET_NANOS = 40_000_000L
+        private const val MOST_SETTLING_NANOS = 400_000_000L
         /** Barely below the paper drawn by the ground itself */
         private const val BACKDROP_HEIGHT = -0.02f
 
