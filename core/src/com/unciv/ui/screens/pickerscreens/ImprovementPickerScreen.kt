@@ -61,6 +61,7 @@ class ImprovementPickerScreen(
 
     fun accept(improvement: TileImprovement?, secondImprovement: TileImprovement? = null) {
         if (improvement == null || tileMarkedForCreatesOneImprovement) return
+        unit.automated = false // automation would replace the order, or walk away from it
         if (improvement.name == Constants.cancelImprovementOrder) {
             tile.stopWorkingOnImprovement()
             // no onAccept() - Worker can stay selected

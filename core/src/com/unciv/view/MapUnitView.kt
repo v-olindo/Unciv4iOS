@@ -128,6 +128,11 @@ class MapUnitView internal constructor(
         AirInterception.airSweep(MapUnitCombatant(unit), targetTileView.unwrap())
         return true
     }
+    /** A manual order takes the unit out of automation, which would undo the order next turn */
+    fun tryStopAutomation(): Boolean {
+        unit.automated = false
+        return true
+    }
     fun tryMoveToTile(tileView: TileView): Boolean {
         unit.movement.moveToTile(tileView.unwrap())
         return true

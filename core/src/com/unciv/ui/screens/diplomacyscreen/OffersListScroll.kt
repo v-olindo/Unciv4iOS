@@ -17,6 +17,7 @@ import com.unciv.ui.components.widgets.ExpanderTab
 import com.unciv.ui.images.IconTextButton
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.disableWithReason
 import com.unciv.view.ForeignCivView
 import kotlin.math.min
 import com.unciv.ui.components.widgets.AutoScrollPane as ScrollPane
@@ -34,6 +35,7 @@ class OffersListScroll(
 
 
     private val expanderTabs = HashMap<TradeOfferType, ExpanderTab>()
+    private val order = StableOfferOrder()
 
     init {
         fadeScrollBars=false
@@ -44,16 +46,24 @@ class OffersListScroll(
      * @param offersToDisplay The offers which should be displayed as buttons
      * @param otherSideOffers The list of other side's offers to compare with whether these offers are unique
      * @param untradableOffers Things we got from sources that we can't trade on, displayed for completeness - should be aggregated per resource to "All" origin
+     * @param ownStagedOffers For a list of what is available: what was taken from it into the offer, which keeps its row
      */
     fun update(
         offersToDisplay: TradeOffersList,
         otherSideOffers: TradeOffersList,
         untradableOffers: ResourceSupplyList = ResourceSupplyList.emptyList,
         ourCiv: ForeignCivView,
-        theirCiv: ForeignCivView
+        theirCiv: ForeignCivView,
+        ownStagedOffers: TradeOffersList? = null
     ) {
         table.clear()
         expanderTabs.clear()
+
+        // Rows stay where they are, so that a second tap in the same place takes the same thing again
+        val rows = order.arrange(offersToDisplay.sortedWith(compareBy<TradeOffer>(
+            { if (UncivGame.Current.settings.orderTradeOffersByAmount) -it.amount else 0 },
+            { if (it.type==City) it.getOfferText() else it.name.tr() }
+        )), ownStagedOffers.orEmpty())
 
         for (offerType in TradeOfferType.entries) {
             val labelName = when(offerType) {
@@ -66,7 +76,7 @@ class OffersListScroll(
                 PeaceProposal -> "Peace Proposals"
                 City -> "Cities"
             }
-            val offersOfType = offersToDisplay.filter { it.type == offerType }
+            val offersOfType = rows.filter { it.offer.type == offerType }
             if (labelName.isNotEmpty() && offersOfType.any()) {
                 expanderTabs[offerType] = ExpanderTab(labelName, persistenceID = "Trade.$persistenceID.$offerType") {
                     it.defaults().pad(5f)
@@ -75,18 +85,15 @@ class OffersListScroll(
         }
 
         for (offerType in TradeOfferType.entries) {
-            val offersOfType = offersToDisplay.filter { it.type == offerType }
-                .sortedWith(compareBy(
-                    { if (UncivGame.Current.settings.orderTradeOffersByAmount) -it.amount else 0 },
-                    { if (it.type==City) it.getOfferText() else it.name.tr() }
-                ))
+            val offersOfType = rows.filter { it.offer.type == offerType }
 
             if (expanderTabs.containsKey(offerType)) {
                 expanderTabs[offerType]!!.innerTable.clear()
                 table.add(expanderTabs[offerType]!!).row()
             }
 
-            for (offer in offersOfType) {
+            for (row in offersOfType) {
+                val offer = row.offer
                 val tradeLabel = offer.getOfferText(untradableOffers.sumBy(offer.name))
                 val tradeIcon = when (offer.type) {
                     Embassy -> ImageGetter.getImage("OtherIcons/Star")
@@ -110,7 +117,8 @@ class OffersListScroll(
                         else -> 1
                     }
 
-                if (offer.isTradable() && offer.name != Constants.peaceTreaty // can't disable peace treaty!
+                if (row.isUsedUp) tradeButton.disableWithReason("Already in the offer")
+                else if (offer.isTradable() && offer.name != Constants.peaceTreaty // can't disable peace treaty!
                     && (offer.name != Constants.researchAgreement // If we have a research agreement make sure the total gold of both Civs is higher than the total cost
                         // If both civs combined can pay for the research agreement, don't disable it. One can offer the other it's gold.
                         || (ourCiv.gold + theirCiv.gold > ourCiv.getResearchAgreementCost(theirCiv) * 2))) {
@@ -135,5 +143,31 @@ class OffersListScroll(
             }
         }
         actor = table
+    }
+}
+
+/**
+ *  Remembers in which order offers were first listed, for as long as the list lives.
+ *  Without this, taking one of a resource changes its amount, the list sorts anew, and the next tap takes something else.
+ */
+class StableOfferOrder {
+    // Not a data class: its hashCode of a Boolean is missing on iOS
+    class Row(val offer: TradeOffer, /** Listed for its place only, all of it is in the offer */ val isUsedUp: Boolean)
+
+    private val seen = LinkedHashMap<Pair<TradeOfferType, String>, TradeOffer>()
+
+    /** @param sorted What there is now, in the order for things not listed before
+     *  @param taken What was moved from this list into the offer */
+    fun arrange(sorted: List<TradeOffer>, taken: List<TradeOffer>): List<Row> {
+        val present = sorted.associateBy { it.type to it.name }
+        for ((key, offer) in present) seen[key] = offer
+        return seen.entries.mapNotNull { (key, last) ->
+            val now = present[key]
+            when {
+                now != null -> Row(now, false)
+                taken.any { it.type to it.name == key } -> Row(last.copy(amount = 0), true)
+                else -> null
+            }
+        }
     }
 }

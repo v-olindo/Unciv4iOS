@@ -196,7 +196,7 @@ def alexander():
     b = Bust(mood="bold", sex="male", age=28, weight=.42, muscle=.72, skin="#d6a27c", lips="#b2614f", flush=.4, eyes="#5c6e6a", wrinkles=.06, matte=.4,
              shape={"head-square": .2, "head-oval": .2, "nose-greek": .8, "nose-scale-vert": .15, "eye-scale": .3, "chin-prominent": .25, "mouth-lowerlip-volume": .4, "mouth-upperlip-volume": .3, "mouth-scale-horiz": -.1, "neck-scale-horiz": .2},
              expression={"mouth-compression": .15}, gaze=(-20, 5))
-    b.brows("#6e4a26", points=((.08, .118), (.20, .139), (.36, .134), (.52, .071)), width=.044, count=430)
+    b.brows("#6e4a26", points=((.08, .138), (.20, .159), (.36, .154), (.52, .091)), width=.044, count=430)   # Clear of the lid
     tawny = st.hair_material("#8a5a2a", "#b8823f", .35, rough=.34)
     line = [(0, .80), (18, .78), (36, .66), (50, .54), (60, .32), (68, .06), (76, -.22), (84, -.25), (100, -.1), (140, -.46), (180, -.6)]
     w.short_hair(b, tawny, line, length=.5, count=16000, lift=.09, rise=.9, clump=.8, clumps=70, curl=.5, frizz=.01, down=.6)

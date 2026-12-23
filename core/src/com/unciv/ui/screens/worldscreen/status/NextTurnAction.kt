@@ -96,6 +96,8 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         override fun action(worldScreen: WorldScreen) {
             worldScreen.game.pushScreen { EspionageOverviewScreen(worldScreen.selectedCiv, worldScreen) }
             worldScreen.selectedGameView.civView.tryDismissMoveSpies()
+            // Asked once per spy: opening the screen is the question, whatever stays in the hideout is meant to
+            if (GUI.isTouchPlatform) worldScreen.selectedGameView.civView.tryLeaveIdleSpies()
         }
     },
     FoundPantheon("Found Pantheon", Color.valueOf(BeliefType.Pantheon.color)) {

@@ -7,6 +7,7 @@ import numpy as np
 
 import cultures
 import houses
+import citylife
 import mesh
 import modern
 import roman
@@ -30,6 +31,7 @@ for name, make in modern.MODELS.items(): add(name, make)
 for name, make in wonders.MODELS.items(): add(name, make)
 # Those of works.py and land.py go into a file of their own: build_works.py
 for name, make in touches.MODELS.items(): add(name, make)
+for name, make in citylife.MODELS.items(): add(name, make)
 
 
 def TINTS_FOR_PREVIEW(name):
@@ -54,6 +56,7 @@ def make(name, far=False, rays=96):
     MODELS[name](m)
     a = m.arrays()
     a["ao"] = mesh.occlusion(a, rays)
+    if name.startswith("life/part-"): a["ao"][:] = 0.95    # they move, so no side of them is always in the shade
     return a
 
 

@@ -351,7 +351,9 @@ class WorldScreen(
         }
 
         if (restoreState != null) restore(restoreState)
-        if (isTouch) selectFirstDueUnit()
+        val isViewRestored = restoreState == null && restoreLastView()
+        if (isViewRestored) UncivGame.Current.lastUnitSelectionTurn = "${gameInfo.gameId}/${gameInfo.turns}/${viewingCiv.civID}"
+        else if (isTouch) selectFirstDueUnit()
 
         // don't run update() directly, because the UncivGame.worldScreen should be set so that the city buttons and tile groups
         //  know what the viewing civ is.
@@ -396,6 +398,7 @@ class WorldScreen(
     fun openSaveGameScreen() {
         // See #10353 - we don't support locally saving an online multiplayer game
         if (gameInfo.gameParameters.isOnlineMultiplayer) return
+        rememberView()
         game.pushScreen{ SaveGameScreen(gameInfo) }
     }
 
@@ -625,7 +628,10 @@ class WorldScreen(
 
         // The fight that led to it is seen first
         val isFightShown = mapHolder.map3d?.isShowingFight == true
-        if (!hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn && !Moments.showPending(this, viewingCiv)) {
+        val canShowAlerts = !hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn
+        val unmetEnemy = if (canShowAlerts) RoutineAlerts.contactBeforeWar(viewingCiv) else null
+        if (unmetEnemy != null) AlertPopup(this, unmetEnemy)
+        else if (canShowAlerts && !Moments.showPending(this, viewingCiv)) {
             val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
@@ -1019,6 +1025,23 @@ class WorldScreen(
             setSelectedCiv(gameInfo.getCivilization(restoreState.selectedCivName))
             fogOfWar = restoreState.fogOfWar
         }
+    }
+
+    /** Notes where the player looks, so that loading this game goes on there and not at the capital */
+    fun rememberView() {
+        gameInfo.lastViewCivID = viewingCiv.civID
+        gameInfo.lastViewPosition = mapHolder.getCenterPosition()
+        gameInfo.lastViewUnitID = bottomUnitTable.selectedUnit?.getUnit()?.id ?: -1
+    }
+
+    /** @return `true` if there was a remembered view of the current player */
+    private fun restoreLastView(): Boolean {
+        val position = gameInfo.lastViewPosition ?: return false
+        if (gameInfo.lastViewCivID != viewingCiv.civID || viewingCiv.isSpectator()) return false
+        val unit = viewingCiv.units.getUnitById(gameInfo.lastViewUnitID)
+        // Selecting centers on the unit, so the camera goes last
+        if (unit != null) selectUnitById(unit.id)
+        return mapHolder.setCenterPosition(position, immediately = true, selectUnit = false)
     }
 
     private suspend fun requestMultiplayerAuthentication(

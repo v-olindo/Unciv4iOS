@@ -489,6 +489,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         onlineMultiplayerOrNull?.pause()
         val curGameInfo = gameInfo
         // The save may wait behind another request and still be queued when the game resumes.
+        worldScreen?.takeIf { it.gameInfo === curGameInfo }?.rememberView()
         if (curGameInfo != null) files.autosaves.requestAutoSave(curGameInfo)
         Timers.singleton.endTiming()
         super.pause()
@@ -546,6 +547,7 @@ private fun logRunningThreads() {
     fun goToMainMenu(onScreenCreated: (MainMenuScreen) -> Unit = {}) {
         val curGameInfo = gameInfo
         if (curGameInfo != null) {
+            worldScreen?.takeIf { it.gameInfo === curGameInfo }?.rememberView()
             files.autosaves.requestAutoSave(curGameInfo) // The player may return while this save is still queued.
         }
         pushScreen(onScreenCreated) { MainMenuScreen() }

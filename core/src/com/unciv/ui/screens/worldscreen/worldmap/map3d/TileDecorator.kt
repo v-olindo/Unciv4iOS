@@ -10,6 +10,8 @@ import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityPlan
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.GroundBatch
@@ -38,10 +40,11 @@ internal class ChunkScenery(
     /** The borders come last in [decals], so that they can be left out */
     val decalIndicesWithoutBorders: Int,
     val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>,
-    /** Sails and pumps, drawn by [Movers][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers] */
+    /** Sails and pumps, banners, people and carts, drawn by [Movers][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers] */
     val movers: List<Moving>,
     /** Drawn by [Fumes][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes] */
-    val fumes: List<Fume>
+    val fumes: List<Fume>,
+    val cities: List<CityLife>
 ) {
     /** Without the few sprites */
     val bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
@@ -72,6 +75,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private lateinit var herds: ArrayList<Herd>
     private lateinit var movers: ArrayList<Moving>
     private lateinit var fumes: ArrayList<Fume>
+    private lateinit var cities: ArrayList<CityLife>
+    /** How the city on a tile fares */
+    var conditionOf: (tile: Int) -> CityCondition = { CityCondition.FINE }
     private lateinit var buildings: BuildingBatch
     private lateinit var ground: GroundBatch
     private val random get() = site.random
@@ -112,7 +118,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         add(view.roadStatus)
         if (view.roadStatus != RoadStatus.None || view.isCityCenter()) for (k in 0 until 6) neighborView(view, k).let { add(it?.roadStatus); add(it?.isCityCenter()) }
-        if (view.isCityCenter()) add(CityBuilder.signature(view.owningCity()!!))
+        if (view.isCityCenter()) {
+            add(CityBuilder.signature(view.owningCity()!!))
+            add(conditionOf(grid.indexOf(view)))
+        }
         else (suburbOf(view) ?: cityBeside(view))?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
         return hash
     }
@@ -223,6 +232,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         sprites = BillboardBatch()
         herds = ArrayList()
         movers = ArrayList()
+        cities = ArrayList()
         fumes = ArrayList()
         sprites.begin()
         // Sprites are transparent, so they have to be drawn from back to front
@@ -244,7 +254,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
         buildings.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, movers, fumes)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, movers, fumes, cities)
     }
 
     private val isSparing get() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
@@ -254,8 +264,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         anyView = view
 
         if (view.isCityCenter()) {
-            val city = CityBuilder(site, props, buildings, ground)
+            val life = CityLife(tile)
+            val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile))
             city.build(view.owningCity()!!, (0 until 6).filter { k -> ways.isRoad(tile, k) || ways.isRail(tile, k) })
+            for (part in life.parts) part.tile = tile
+            movers.addAll(life.parts)
+            cities.add(life)
             val from = city.roadsFrom
             roadworks.add { roads(view).addToCity(grid.indexOf(view), from) }
             return
