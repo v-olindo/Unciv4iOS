@@ -17,7 +17,7 @@ object WorksProbe {
         val site = Site(grid, field).apply { moveTo(tile) }
         val buildings = BuildingBatch(ShadowCasters())
         val ground = GroundBatch(field, grid)
-        val works = Works(site, buildings, ground, Countryside(grid))
+        val works = Works(site, buildings, ground, Countryside(grid, field))
         if (before != null) works.build(before, null, "EastAsia", 5, Tints.PLAIN, isDesert = false, isPillaged = false) { _, _, _, _ -> }
         val (nearBefore, farBefore) = buildings.measure()
         val (groundBefore, _) = ground.measure()
@@ -35,7 +35,7 @@ object WorksProbe {
     fun movingParts(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, resource: String?, culture: String, era: Int, isPillaged: Boolean, times: List<Float>): List<Int> {
         // As TileDecorator does
         val buildings = BuildingBatch(ShadowCasters()).apply { if (isPillaged) charring = 0.80f }
-        val works = Works(Site(grid, field).apply { moveTo(tile) }, buildings, GroundBatch(field, grid), Countryside(grid))
+        val works = Works(Site(grid, field).apply { moveTo(tile) }, buildings, GroundBatch(field, grid), Countryside(grid, field))
         works.improvementOf = { improvement }
         works.build(improvement, resource, culture, era, Tints.PLAIN, isDesert = false, isPillaged = isPillaged) { _, _, _, _ -> }
         if (works.movers.isEmpty()) return emptyList()
@@ -52,7 +52,7 @@ object WorksProbe {
      *  @return Corners of all plots in use, x and z in turn, in world coordinates close to the tile
      */
     fun plots(grid: HexGrid3D, field: TerrainField, tile: Int, improvementOf: (Int) -> String?): List<List<Float>> {
-        val country = Countryside(grid)
+        val country = Countryside(grid, field)
         val ground = GroundBatch(field, grid)
         val works = Works(Site(grid, field).apply { moveTo(tile) }, BuildingBatch(ShadowCasters()), ground, country)
         works.improvementOf = improvementOf
@@ -60,9 +60,15 @@ object WorksProbe {
         return country.plotsOf(tile).mapNotNull { fields.fitting(it) }.map { plot -> (0 until 8).map { if (it % 2 == 0) plot.x[it / 2] else plot.z[it / 2] } }
     }
 
+    /** Canals through a tile, each as x and z of both ends, relative to its middle; feeders are left out */
+    fun canals(grid: HexGrid3D, field: TerrainField): List<List<List<Float>>> {
+        val irrigation = Irrigation(grid, field)
+        return (0 until grid.size).map { tile -> irrigation.ditches(tile).filter { it.isMain }.map { listOf(it.x0, it.z0, it.x1, it.z1) } }
+    }
+
     /** Where the buildings of an improvement stand, from the middle of its tile, x and z in turn; null if there is no model for it */
     fun buildingsOf(grid: HexGrid3D, field: TerrainField, tile: Int, improvement: String, culture: String, era: Int): List<Pair<Float, Float>>? {
-        val works = Works(Site(grid, field).apply { moveTo(tile) }, BuildingBatch(ShadowCasters()), GroundBatch(field, grid), Countryside(grid))
+        val works = Works(Site(grid, field).apply { moveTo(tile) }, BuildingBatch(ShadowCasters()), GroundBatch(field, grid), Countryside(grid, field))
         works.improvementOf = { improvement }
         if (!works.build(improvement, null, culture, era, Tints.PLAIN, isDesert = false, isPillaged = false) { _, _, _, _ -> }) return null
         return works.taken.map { it.x to it.z }
@@ -73,7 +79,7 @@ object WorksProbe {
         val site = Site(grid, field).apply { moveTo(tile) }
         val buildings = BuildingBatch(ShadowCasters())
         val ground = GroundBatch(field, grid)
-        val works = Works(site, buildings, ground, Countryside(grid))
+        val works = Works(site, buildings, ground, Countryside(grid, field))
         works.improvementOf = { improvement }
         var trees = 0
         if (!works.build(improvement, resource, culture, era, Tints.PLAIN, isDesert, isPillaged) { x, y, z, size -> trees = trees * 31 + (x + y * 3 + z * 7 + size).toRawBits() }) return null

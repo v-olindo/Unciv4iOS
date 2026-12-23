@@ -228,6 +228,8 @@ class TerrainField(private val grid: HexGrid3D) {
     fun needsAllPoints(tile: Int) = isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
 
     fun hasRiver(tile: Int) = rivers[tile] != 0
+    /** @param side As in [HexGrid3D.neighbors] */
+    fun hasRiverOn(tile: Int, side: Int) = rivers[tile] and (1 shl side) != 0
     fun isMountain(tile: Int) = reliefs[tile] == Relief.Mountain
     fun isHill(tile: Int) = reliefs[tile] == Relief.Hill || reliefs[tile] == Relief.Crater
 

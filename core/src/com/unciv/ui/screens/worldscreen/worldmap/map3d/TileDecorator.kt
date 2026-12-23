@@ -55,7 +55,7 @@ internal class ChunkScenery(
 internal class TileDecorator(private val grid: HexGrid3D, private val field: TerrainField) {
     private val sample = TerrainField.Sample()
     private val site = Site(grid, field)
-    private val country = Countryside(grid)
+    private val country = Countryside(grid, field)
     /** Roads are laid over fields, so they come last */
     private val roadworks = ArrayList<() -> Unit>()
     private lateinit var props: PropBuilder

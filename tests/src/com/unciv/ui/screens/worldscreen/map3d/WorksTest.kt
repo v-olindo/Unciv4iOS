@@ -63,7 +63,7 @@ class WorksTest {
     }
 
     @Test
-    fun `plots cover the land without gaps, and each belongs to one tile`() {
+    fun `plots cover most of the land, and each belongs to one tile`() {
         for (isWrapping in listOf(false, true)) {
             val grid = map(isWrapping)
             val country = Countryside(grid)
@@ -76,7 +76,8 @@ class WorksTest {
                 area += size
             }
             val expected = grid.size * 1.5f * HexGrid3D.SQRT3
-            assertEquals("Land in all plots", expected, area, expected * 0.03f)
+            // The rest are balks between blocks
+            assertTrue("Land in all plots: $area of $expected", area in expected * 0.85f..expected)
         }
     }
 
@@ -205,20 +206,46 @@ class WorksTest {
     }
 
     @Test
-    fun `canals are not evenly spaced, and branches hang on them`() {
-        val grid = map(isWrapping = true)
-        val country = Countryside(grid)
-        val plots = (0 until grid.size).flatMap { country.plotsOf(it) }.associateBy { it.column to it.row }
-        val columns = plots.keys.maxOf { it.first } + 1
-        fun isCanal(column: Int, row: Int) = plots[column.mod(columns) to row]?.let { country.canal(it, 0) > 0f } == true
-        val canals = plots.values.filter { country.canal(it, 0) > 0f }
-        assertTrue("${canals.size} of ${plots.size}", canals.size in plots.size / 5..plots.size / 2)
-        val spaces = canals.mapNotNull { plot -> (1..8).firstOrNull { isCanal(plot.column, plot.row + it) } }.distinct()
-        assertTrue("Distances: $spaces", spaces.size >= 3)
-        val branches = plots.values.filter { country.canal(it, 3) > 0f }
-        assertTrue("No branches", branches.isNotEmpty())
-        for (plot in branches) if (plots[plot.column to plot.row - 1] != null && plots[(plot.column - 1).mod(columns) to plot.row - 1] != null)
-            assertTrue("${plot.column}, ${plot.row} leads nowhere", (0..1).any { back -> isCanal(plot.column, plot.row - back) || isCanal(plot.column - 1, plot.row - back) })
+    fun `canals are few, and all of them lead to water`() {
+        for (grid in listOf(map(), roughMap())) {
+            val field = TerrainField(grid)
+            val canals = WorksProbe.canals(grid, field)
+            val count = canals.count { it.isNotEmpty() }
+            assertTrue("$count of ${grid.size}", count <= grid.size / 3)
+            for (start in canals.indices) if (canals[start].isNotEmpty()) {
+                var tile = start
+                var steps = 0
+                while (true) {
+                    // The first is the way out
+                    val (_, _, x, z) = canals[tile].first()
+                    val side = (0 until 6).first { abs(HexGrid3D.NEIGHBOR_X[it] / 2 - x) < 0.01f && abs(HexGrid3D.NEIGHBOR_Z[it] / 2 - z) < 0.01f }
+                    val next = grid.neighbors[tile * 6 + side]
+                    if (field.hasRiverOn(tile, side) || next >= 0 && field.isWater(next)) break
+                    assertTrue("Ends in tile $tile", next >= 0 && canals[next].isNotEmpty())
+                    tile = next
+                    assertTrue("Runs in a circle", ++steps < 20)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `fields on level land are rectangles`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val country = Countryside(grid, field)
+        val plots = (0 until grid.size).flatMap { country.plotsOf(it) }
+        val straight = plots.count { plot ->
+            (0 until 4).all { i ->
+                val ax = plot.x[(i + 1) % 4] - plot.x[i]
+                val az = plot.z[(i + 1) % 4] - plot.z[i]
+                val bx = plot.x[(i + 3) % 4] - plot.x[i]
+                val bz = plot.z[(i + 3) % 4] - plot.z[i]
+                abs(ax * bx + az * bz) < 0.001f
+            }
+        }
+        // The others lie where two blocks meet
+        assertTrue("$straight of ${plots.size}", straight > plots.size * 0.6f)
     }
 
     @Test
