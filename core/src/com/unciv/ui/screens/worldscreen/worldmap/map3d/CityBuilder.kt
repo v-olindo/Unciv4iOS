@@ -153,6 +153,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         for (i in 0..4) for (side in intArrayOf(-1, 1)) {
             val v = from + i * 0.13f
             val u = side * 0.085f
+            if (CityPlan.isMuster(u * cos(turn) + v * sin(turn), -u * sin(turn) + v * cos(turn), 0.05f)) continue
             site.at(u * cos(turn) + v * sin(turn), -u * sin(turn) + v * cos(turn)) { x, y, z ->
                 when (style.trees[0]) {
                     "palm" -> if (i % 2 == 0) props.palm(x, y, z, 0.15f, site.angle())
@@ -561,7 +562,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val edge = plan.reach(atan2(localZ, localX))
             val distance = hypot(localX, localZ)
             if (distance > edge - 0.05f && distance < edge + 0.11f) return@scatter
-            if (!plan.isOpen(localX, localZ, 0.035f)) return@scatter
+            if (CityPlan.isMuster(localX, localZ, 0.05f) || !plan.isOpen(localX, localZ, 0.035f)) return@scatter
             // The gate stays in view
             if (localZ > edge && kotlin.math.abs(localX) < 0.30f) return@scatter
             if (distance > edge && site.chance(0.55f)) return@scatter
@@ -617,7 +618,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                 if (!CityPlan.isOnTile(px, pz, 0.86f) || !isLand(px, pz) || !isFree(px, pz, 0.014f)) return@scatter
             }
             reserve(CityPlan.Box(x, z, direction, width / 2, depth / 2))
-            when (random.nextInt(10)) {
+            val kind = random.nextInt(10)
+            // Offset 0: the city's own tile
+            val isClear = offsetX == 0f && offsetZ == 0f && CityPlan.isMuster(x, z, depth / 2)
+            when (if (isClear && kind in 0..4) 9 else kind) {
                 0, 1 -> if (orchards++ < 3) {
                     patch(x, z, direction, width, depth, Prefabs.strip("garden"), Paint(0.92f, 0.92f, 0.86f))
                     for (row in intArrayOf(-1, 1)) put(orchard, x + row * depth * 0.24f * s, z + row * depth * 0.24f * c, direction, leaves, width / orchard.width * 0.9f, 0.9f, 0.7f)
