@@ -97,7 +97,7 @@ class MomentContent(
             val name = moment.subject
             val title = name.tr(hideIcons = true)
             // On the 3D map the camera is there already
-            val show = moment.location?.takeIf { !worldScreen.game.settings.map3d }?.let { location ->
+            val show = moment.location?.takeIf { worldScreen.mapHolder.map3d == null }?.let { location ->
                 "Show" to {
                     closeAll()
                     worldScreen.mapHolder.setCenterPosition(location, selectUnit = false)

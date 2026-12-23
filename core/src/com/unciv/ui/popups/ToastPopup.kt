@@ -1,5 +1,6 @@
 package com.unciv.ui.popups
 
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
@@ -44,6 +45,9 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
         }).width(stageToShowOn.width / 2)
 
         open(force = stageToShowOn.actors.none { it is ToastPopup })
+        // Room for a notch is for popups that fill the screen. This one is as large as its text, which would be pushed out of it.
+        pad(0f)
+        pack()
 
         // move it to the top so its not in the middle of the screen
         // has to be done after open() because open() centers the popup
@@ -70,6 +74,9 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
         timerJob?.cancel()
         timerJob = null
     }
+
+    /** It has its place, and no padding, see above */
+    override fun onVisibleAreaChanged(visibleArea: Rectangle) = Unit
 
     override fun close() {
         stopTimer()
