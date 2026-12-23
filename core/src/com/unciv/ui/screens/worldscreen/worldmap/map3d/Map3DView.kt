@@ -137,8 +137,6 @@ internal class Map3DView(
     private val labelLayers: List<LabelLayer>
     private lateinit var flagLayer: LabelLayer
     private lateinit var cityLayer: LabelLayer
-    private lateinit var resourceLayer: LabelLayer
-    private lateinit var improvementLayer: LabelLayer
     /** Units grow a little when seen from afar, to stay recognisable */
     private var unitScale = 1f
     /** Extra actors attached to a tile, such as the "move here" button */
@@ -200,8 +198,8 @@ internal class Map3DView(
             when (layer.group) {
                 first.layerUnitFlag.parentMapLayer -> flagLayer = layer
                 first.layerCityButton.parentMapLayer -> cityLayer = layer
-                first.layerResource.parentMapLayer -> resourceLayer = layer
-                first.layerImprovement.parentMapLayer -> improvementLayer = layer
+                // Signs stand on the land instead, see [MapMarkers], and improvements can be seen
+                first.layerResource.parentMapLayer, first.layerImprovement.parentMapLayer -> layer.group.isVisible = false
             }
             // Only the city buttons react to touch
             if (layer.group !== first.layerCityButton.parentMapLayer) layer.group.touchable = Touchable.disabled
@@ -298,6 +296,8 @@ internal class Map3DView(
             scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
             tileGroups[tile].layerMisc.hideTerrainOverlayImage()
         }
+        val lens = worldScreen.lensController.active
+        scene.markers.update(views, civView, mapHolder.selectedTile?.let { grid.indexOf(it) } ?: -1, settings.showResourcesAndImprovements && lens != MapLens.Yields, lens == MapLens.Resources)
         areSpritesStale = true
         lastActivityNanos = System.nanoTime()
     }
@@ -790,17 +790,19 @@ internal class Map3DView(
         // Frames may be far apart when rendering on demand; animations should not jump
         val delta = min(Gdx.graphics.deltaTime, 0.05f)
         val isInCloseUp = advanceCloseUp(delta)
+        val isJumping = advanceJump(delta)
         updateCamera()
         val isMarching = advanceMarches(delta)
         val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta)
         placeFigures()
         val isTurning = steerFigures(delta)
-        val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isInCloseUp
+        val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isInCloseUp || isJumping
         // Then units have other shadows
         if (hadShadowMap != scene.hasShadowMap) areSpritesStale = true
         hadShadowMap = scene.hasShadowMap
         val isAmbient = isAmbientActive()
-        if (isAmbient || isAnimating) time += delta
+        // Ambient frames are up to a tenth of a second apart, and that is no jump
+        if (isAnimating) time += delta else if (isAmbient) time += min(Gdx.graphics.deltaTime, 0.12f)
         if (isAmbient && isSmokeInSight) areSpritesStale = true
         updateTileColors()
         if (areSpritesStale || isAnimating) rebuildSprites()
@@ -834,7 +836,7 @@ internal class Map3DView(
         )
         small.begin()
         try {
-            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) })
+            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }, zoom = mapHolder.scaleX)
             if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw OutOfMemoryError("broken on purpose")
         } finally {
             small.end() // Or all that follows would be drawn into it
@@ -1036,8 +1038,37 @@ internal class Map3DView(
             targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
             targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
             viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
-            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom
+            unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom * (1 - JUMP_LIFT * smoothStep(0f, 1f, jumpLift))
         )
+    }
+
+    /** 0 to 1: how far the camera has risen on its way to somewhere else on the map */
+    private var jumpLift = 0f
+    private var jumpFromX = 0f
+    private var jumpFromY = 0f
+    private var isJumping = false
+
+    /** When the map moves to a unit or city by itself, the camera rises a little on the way and comes down there. Fingers move it as it is.
+     *  @return whether it is still on its way */
+    private fun advanceJump(delta: Float): Boolean {
+        val isScrolling = mapHolder.isScrolling()
+        if (isScrolling && !isJumping) {
+            jumpFromX = mapHolder.scrollX
+            jumpFromY = mapHolder.scrollY
+        }
+        isJumping = isScrolling
+        if (!isScrolling && jumpLift == 0f) return false
+        var wanted = 0f
+        if (isScrolling) {
+            val to = mapHolder.scrollingDestination()
+            val whole = Vector2.dst(jumpFromX, jumpFromY, to.x, to.y)
+            val left = Vector2.dst(mapHolder.scrollX, mapHolder.scrollY, to.x, to.y)
+            // Not for the next tile, and in full from most of a screen away
+            if (left > whole * 0.35f) wanted = smoothStep(0.25f, 0.9f, whole / min(mapHolder.width, mapHolder.height))
+        }
+        val step = delta * (if (wanted > jumpLift) 5f else 2.6f)
+        jumpLift = if (wanted > jumpLift) min(wanted, jumpLift + step) else max(wanted, jumpLift - step)
+        return true
     }
 
     private val screenArea = Rectangle()
@@ -1479,37 +1510,10 @@ internal class Map3DView(
     //endregion
     //region 2D labels
 
-    /** From afar, resource and improvement icons would cover the land they are about. The resources lens brings them back. */
-    private fun fadeIcons() {
-        val zoom = mapHolder.scaleX
-        val isWanted = worldScreen.lensController.active == MapLens.Resources
-        fun fade(layer: LabelLayer, size: Float, alpha: Float) {
-            layer.group.setScale(if (isWanted) 0.9f else size)
-            layer.group.color.a = if (isWanted) 1f else alpha
-            layer.group.isVisible = layer.group.color.a > 0.03f
-        }
-        fade(resourceLayer, mix(0.55f, 0.85f, smoothStep(0.55f, 1.3f, zoom)), smoothStep(0.52f, 0.85f, zoom))
-        // The improvement itself can be seen
-        fade(improvementLayer, 0.66f, 0.9f * smoothStep(0.95f, 1.5f, zoom))
-    }
-
-    /**
-     *  Which resource markers can go without anything being lost, to keep a busy map readable:
-     *  - of what is being used already: the mine or field can be seen, and the marker comes back from nearby
-     *  - where a unit's flag would sit on top of it
-     *  The resources lens shows them all.
-     */
-    private fun isMarkerSpare(tile: Int, zoom: Float): Boolean {
-        if (zoom >= MARKERS_FOR_ALL_ABOVE_ZOOM) return false
-        val view = tileGroups[tile].tileView
-        return isOccupied[tile] || view.resource != null && view.getShownImprovement() != null && !view.improvementIsPillaged
-    }
-
     private fun placeLabels() {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
         flagLayer.group.setScale(FLAG_SIZE)
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
-        fadeIcons()
         overlay.follow()
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
@@ -1517,7 +1521,6 @@ internal class Map3DView(
         }
 
         val zoom = mapHolder.scaleX
-        val showsAllMarkers = worldScreen.lensController.active == MapLens.Resources
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
             val x = grid.wrapNear(grid.x[i], camera.targetX)
@@ -1531,9 +1534,8 @@ internal class Map3DView(
             } else if (group.x == OFF_SCREEN) continue
             group.setPosition(labelX, labelY)
             for (layer in labelLayers) {
-                if (layer === flagLayer || layer === cityLayer) continue
-                val isHidden = labelX == OFF_SCREEN || layer === resourceLayer && !showsAllMarkers && isMarkerSpare(i, zoom)
-                if (isHidden) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
+                if (layer === flagLayer || layer === cityLayer || !layer.group.isVisible) continue
+                if (labelX == OFF_SCREEN) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
                 else shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
             }
             if (group.layerCityButton.hasButton()) placeCityLabels(group, i, x, labelX == OFF_SCREEN)
@@ -1559,11 +1561,7 @@ internal class Map3DView(
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
     private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float, isOffScreen: Boolean) {
-        shift(group.layerImprovement, OFF_SCREEN, OFF_SCREEN) // it only says that there is a city
         if (isOffScreen) return shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
-        camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
-        val resourceScale = labelScale * resourceLayer.ratio
-        shift(group.layerResource, tmp2.x / resourceScale - group.width / 2, tmp2.y / resourceScale - group.height / 2)
         camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
         val scale = labelScale * cityLayer.ratio
         val middleX = tmp2.x
@@ -1825,7 +1823,8 @@ internal class Map3DView(
         private const val MAX_AIRCRAFT_SHOWN = 2
         /** Of other players' fights per turn, at about a second each */
         private const val MAX_STAGED = 8
-        private const val MARKERS_FOR_ALL_ABOVE_ZOOM = 1.45f
+        /** How much farther away the camera is at the top of a jump */
+        private const val JUMP_LIFT = 0.16f
         private const val ORBIT_SECONDS = 9f
         /** Radians to either side */
         private const val ORBIT_REACH = 0.32f

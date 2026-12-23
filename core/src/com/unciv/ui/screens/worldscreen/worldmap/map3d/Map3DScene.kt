@@ -93,8 +93,11 @@ internal class Map3DScene private constructor(
     /** Units and markers; refilled by the view */
     val sprites = own(BillboardBatch(isRefilled = true))
     val shadows = own(BillboardBatch(isRefilled = true))
+    /** Filled by the view */
+    val markers = own(MapMarkers(grid, field))
     private val fauna = own(Fauna(grid, field))
     private val movers = own(Movers())
+    private val atmosphere = own(Atmosphere(grid, field))
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
@@ -256,6 +259,12 @@ internal class Map3DScene private constructor(
         movers.finish(time, isCalm = isCoarse || shaders.isEconomical, fog)
     }
 
+    private fun updateAtmosphere(time: Float, isCalm: Boolean) {
+        atmosphere.begin()
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { atmosphere.add(it.stirrings, visibleOffsets[i]) }
+        atmosphere.finish(time, isCalm || shaders.isEconomical, fog, softSpot)
+    }
+
     private val partings = FloatArray(grid.size)
     /** Lets woods make way where units stand, and close again behind them.
      *  @param step How much of the change to make now, 1 for all of it
@@ -373,7 +382,7 @@ internal class Map3DScene private constructor(
      *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false, hasBorders: Boolean = !isBare) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false, hasBorders: Boolean = !isBare, zoom: Float = 1f) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -477,6 +486,12 @@ internal class Map3DScene private constructor(
             props.set("u_shadowShift", 0f)
             render(it, props, 0, it.numIndices)
         }
+        updateAtmosphere(time, isCoarse || isBare)
+        atmosphere.mesh?.let {
+            props.set("u_offsetX", 0f)
+            props.set("u_shadowShift", 0f)
+            render(it, props, 0, it.numIndices)
+        }
 
         buildingAtlas?.let { atlas ->
             atlas.bind(5)
@@ -516,6 +531,8 @@ internal class Map3DScene private constructor(
         images.set("u_up", camera.gdxCamera.up.x, camera.gdxCamera.up.y, camera.gdxCamera.up.z)
         images.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         images.set("u_offsetX", 0f)
+        images.set("u_size", 1f)
+        images.set("u_alpha", 1f)
         if (!isBare) stats.drawCalls += shadows.draw(images)
         stats.drawCalls += fauna.shadows.draw(images)
         forEachVisible(images) { chunk -> chunk.scenery?.let { stats.drawCalls += it.sprites.draw(images) } }
@@ -530,6 +547,8 @@ internal class Map3DScene private constructor(
         gl.glDepthMask(false)
         images.bind()
         images.set("u_offsetX", 0f)
+        stats.drawCalls += atmosphere.soft.draw(images)
+        if (!isBare && !paint.isBlank) stats.drawCalls += markers.draw(images, camera, zoom)
         if (!isBare) stats.drawCalls += sprites.draw(images)
 
         // Leave things as Scene2D expects them
@@ -650,6 +669,7 @@ internal class Map3DScene private constructor(
         }
         shader.set("u_view", viewX, viewY, 1f / viewWidth, 1f / viewHeight)
         shader.set("u_time", time)
+        shader.set("u_wind", cloudFrequency, time)
         return shader
     }
 

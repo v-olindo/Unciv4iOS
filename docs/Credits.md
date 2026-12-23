@@ -848,6 +848,8 @@ Used by the "Cartographer" UI skin. The licence texts are next to the fonts in `
 
 ## "Cartographer" UI skin
 
+All images in `Images.MapMarkers` are original, drawn by the scripts in `tools/markers3d`.
+
 All images in `Images.Skin/Skins/Cartographer` and `android/assets/Theme` are original, drawn by the scripts in `tools/theme`.
 
 ## Leader portraits

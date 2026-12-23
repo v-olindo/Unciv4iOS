@@ -37,6 +37,8 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
 | `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself |
+| `MapMarkers` | Signs beside resources and burnt improvements |
+| `Atmosphere` | Mist, snow, dust, birds, fish, whales |
 | `Borders` | Borders as a slim painted line on the ground |
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
@@ -79,6 +81,12 @@ Land explored before but not in view now is the same land in the dusk: darker an
 **Pictures for other screens** (`StillView`) show one city from low down or, with `looksDown`, a set of tiles from high up, as large as they fit into an area (`centerIn`; never nearer than about four tiles). `project` says where a place on a tile is seen and `tileAt` which tile is at a place, so a screen can put its own marks on top ([example](screenshots/3d-world/city-work-area.jpg), with dots at the middles and corners of a city's tiles). All of them share one buffer, which the world screen uses too: they only work on other screens, and one that becomes visible after another needs `invalidate`.
 
 **Steep faces** take their rock pattern from the side they lean to the most (`cliff`), blended where a slope lies askew, and its relief from a second reading a step higher (`ledge`). The pattern seen from above fades out there, or it would be drawn out into stripes. Only ground with hills or mountains near pays for all of this; flat land does not read the side view at all.
+
+**Signs beside resources** (`MapMarkers`) take the place of the flat map's round icons: original pictures on a seal, on a post in the ground. The seal says the kind by colour and shape: bonus a wooden disc, luxury a teal flower with a gold rim, strategic a steel hexagon, and a red square on its corner where an improvement has to be repaired. They only stand where they say something new: at luxury and strategic resources nobody uses yet, at bonus resources when seen from afar, at the selected tile, and everywhere in the resources lens (with a star where the resource is being used). Improvements have none, as they can be seen. For resources of mods the mod's own picture goes on the seal, or a sack. `tools/markers3d/tokens.py` draws them into `android/Images.MapMarkers`. [The designs tried](screenshots/3d-world/marker-options.jpg).
+
+**Small life** (`Atmosphere`, all of it a function of tile and time): [mist](screenshots/3d-world/gif/life-mist.gif) in jungle and marsh, [gusts of snow](screenshots/3d-world/gif/life-snow.gif), [dust devils](screenshots/3d-world/gif/life-dust-devil.gif), [gulls](screenshots/3d-world/gif/life-gulls.gif) along the coast, songbirds over woods, [leaping fish and spouting whales](screenshots/3d-world/gif/life-fish-and-whale.gif). In the shaders: [gusts](screenshots/3d-world/gif/life-wind.gif) that run through grass, crops and trees (`GUST`), and [waves that run up the beach](screenshots/3d-world/gif/life-surf.gif). It only goes on in frames that ambient animation draws anyway, where somebody is there to see it, and not in Economy or from far away. `TileDecorator.stir` says where. A marsh tells the shader that it is not the sea by a river value just below 1.
+
+**The camera on its way** to a unit or city [rises a little and comes down there](screenshots/3d-world/gif/camera-jump.gif) (`advanceJump`). Fingers move the map as it is.
 
 **City banners** rest on the roofs. Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
 

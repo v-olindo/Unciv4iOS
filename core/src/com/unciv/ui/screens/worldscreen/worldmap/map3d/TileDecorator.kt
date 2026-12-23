@@ -34,7 +34,7 @@ internal class ChunkScenery(
     val decals: Mesh?,
     /** The borders come last in [decals], so that they can be left out */
     val decalIndicesWithoutBorders: Int,
-    val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>,
+    val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>, val stirrings: List<Stirring>,
     /** Sails and pumps, drawn by [Movers][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers] */
     val movers: List<Mover>
 ) {
@@ -65,6 +65,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private lateinit var decals: DecalBuilder
     private lateinit var sprites: BillboardBatch
     private lateinit var herds: ArrayList<Herd>
+    private lateinit var stirrings: ArrayList<Stirring>
     private lateinit var movers: ArrayList<Mover>
     private lateinit var buildings: BuildingBatch
     private lateinit var ground: GroundBatch
@@ -183,6 +184,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         ground = GroundBatch(field, grid)
         sprites = BillboardBatch()
         herds = ArrayList()
+        stirrings = ArrayList()
         movers = ArrayList()
         sprites.begin()
         // Sprites are transparent, so they have to be drawn from back to front
@@ -204,7 +206,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         props.shade(mask, ::groundAt)
         details.shade(mask, ::groundAt)
         buildings.shade(mask, ::groundAt)
-        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, movers)
+        return ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, stirrings, movers)
     }
 
     private val isSparing get() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
@@ -227,6 +229,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val showImprovements = UncivGame.Current.settings.showPixelImprovements
         val improvement = if (showImprovements) view.getShownImprovement() else null
         val resource = if (showImprovements) view.getViewableResource(civView)?.name else null
+        stir(view, improvement, resource)
         val suburbSide = suburbOf(view)
         val works = Works(site, buildings, ground, country)
         works.improvementOf = { viewOf(it)?.getShownImprovement() }
@@ -258,6 +261,26 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val builder = CityBuilder(site, props, buildings, ground)
         if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
         builder.surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
+    }
+
+    /** What goes on here by itself, see [Atmosphere]. Not everywhere, or it would be a show. */
+    private fun stir(view: TileView, improvement: String?, resource: String?) {
+        if (view.naturalWonder != null) return
+        val chance = Noise3D.hash(tile, 3, 790)
+        val features = view.terrainFeatures
+        val kind = when {
+            resource == "Fish" -> Stirring.Kind.Fish
+            resource == "Whales" -> Stirring.Kind.Whale
+            !view.isLand -> if (chance < 0.24f && !field.isOpenSea(tile) && Constants.ice !in features) Stirring.Kind.Gulls else null
+            TerrainField.MARSH in features -> Stirring.Kind.Mist
+            Constants.jungle in features -> if (chance < 0.6f) Stirring.Kind.HighMist else null
+            Constants.forest in features -> if (chance < 0.16f) Stirring.Kind.Songbirds else null
+            view.baseTerrain == Constants.snow -> if (chance < 0.6f) Stirring.Kind.Snow else null
+            view.baseTerrain == Constants.tundra -> if (chance < 0.25f) Stirring.Kind.Snow else null
+            view.baseTerrain == Constants.desert && features.isEmpty() && improvement == null -> if (chance < 0.16f) Stirring.Kind.DustDevil else null
+            else -> null
+        }
+        if (kind != null) stirrings.add(Stirring(tile, kind))
     }
 
     private fun addSprite(location: String, scale: Float) =
@@ -408,8 +431,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     /** Dry stalks or fallen leaves among plants. From afar they are what shows that something grows there. */
-    private fun litter(localX: Float, localZ: Float, radius: Float, r: Float, g: Float, b: Float) =
-        decals.disc(tile, localX, localZ, radius, MeshWriter.packBytes(r, g, b, 0.50f), MeshWriter.packBytes(r, g, b, 0f))
+    private fun litter(localX: Float, localZ: Float, radius: Float, r: Float, g: Float, b: Float) {
+        // Economy has paler ground, on which this would be a ring
+        if (!isSparing) decals.disc(tile, localX, localZ, radius, MeshWriter.packBytes(r, g, b, 0.50f), MeshWriter.packBytes(r, g, b, 0f))
+    }
 
     /** Near the middle plants sink out of the way of a unit, like the trees of a wood */
     private fun makesWay(localX: Float, localZ: Float, y: Float) = details.partFrom(y, sqrt(localX * localX + localZ * localZ) < Flora.PARTING_RADIUS)

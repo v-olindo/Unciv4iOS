@@ -227,6 +227,15 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Whether its ground has shapes that the gentle pattern of [TerrainChunkBuilder] would lose even at the usual distance */
     fun needsAllPoints(tile: Int) = isRocky(tile) || isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
 
+    /** Water with no land next to it */
+    fun isOpenSea(tile: Int) = isWater(tile) && (0 until 6).all { k -> grid.neighbors[tile * 6 + k].let { it < 0 || isWater(it) } }
+
+    /** Whether there is water here deep enough to swim in. @param x In the same wrap period as the tile's own position */
+    fun isSwimmable(tile: Int, x: Float, z: Float, sample: Sample): Boolean {
+        sample(tile, x, z, sample, heightOnly = true)
+        return sample.height < -0.04f
+    }
+
     fun hasRiver(tile: Int) = rivers[tile] != 0
     /** @param side As in [HexGrid3D.neighbors] */
     fun hasRiverOn(tile: Int, side: Int) = rivers[tile] and (1 shl side) != 0
@@ -332,7 +341,8 @@ class TerrainField(private val grid: HexGrid3D) {
             // Pools and narrows, and wide where it comes to the sea
             width = mix(0.70f, 1.12f, smoothStep(0.3f, 0.7f, hillNoise(x, z, 17))) + 0.38f * smoothStep(0.10f, 0.0f, height)
         )
-        out.river = river
+        // Just enough for the shader to tell a marsh from the sea: no surf, no beaches
+        out.river = if (reliefs[tile] == Relief.Marsh) min(river, 0.97f) else river
         if (river < 1f && height > 0f) height = mix(min(height, 0.025f), height, smoothStep(0.36f, 0.78f, river))
         out.height = height
         if (heightOnly) return
