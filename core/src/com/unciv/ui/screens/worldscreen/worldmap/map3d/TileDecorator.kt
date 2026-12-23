@@ -119,6 +119,15 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         add(view.roadStatus)
         if (view.roadStatus != RoadStatus.None || view.isCityCenter()) for (k in 0 until 6) neighborView(view, k).let { add(it?.roadStatus); add(it?.isCityCenter()) }
+        if (isRoad(view) || view.isCityCenter()) {
+            // Whether two tiles are joined depends on others around them
+            anyView = view
+            ways.refresh()
+            val index = grid.indexOf(view)
+            val links = ways.links(index)
+            add(links)
+            if (links == 0 && isRoad(view)) add(ways.beginning(index))
+        }
         if (view.isCityCenter()) {
             add(CityBuilder.signature(view.owningCity()!!))
             add(conditionOf(grid.indexOf(view)))
@@ -224,6 +233,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     /** @param castShadows Enters the shadows of this chunk's scenery, before it is itself darkened by them */
     fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings, castShadows: (ShadowCasters) -> ShadowMask): ChunkScenery {
+        ways.refresh()
         props = PropBuilder(hasFarView = true)
         decals = DecalBuilder(field, grid)
         details = PropBuilder(props.shadows)
