@@ -63,6 +63,7 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
     private var vertexCount = 0
     private var isOutdated = true
 
+    private var lastTapped: CityTileGroup? = null
     private var tapX = 0f
     private var tapY = 0f
 
@@ -80,8 +81,12 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
                 return false
             }
         })
-        onClick { tappedTile()?.let(cityScreen::tileGroupOnClick) }
-        onDoubleClick { tappedTile()?.let(cityScreen::tileGroupOnDoubleClick) }
+        onClick {
+            lastTapped = tappedTile()
+            lastTapped?.let(cityScreen::tileGroupOnClick)
+        }
+        // The first tap may have moved the land
+        onDoubleClick { lastTapped?.let(cityScreen::tileGroupOnDoubleClick) }
         onRightClick { tappedTile()?.let(cityScreen::tileGroupOnRightClick) }
     }
 

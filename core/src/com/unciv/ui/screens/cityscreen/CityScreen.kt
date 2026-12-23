@@ -580,8 +580,13 @@ class CityScreen(
         else tileWorkedIconOnClick(tileGroup)
     }
 
+    /** The first tap has already done what a single one does */
     internal fun tileGroupOnDoubleClick(tileGroup: CityTileGroup) {
-        if (panels != null && panels.isManagingCitizens() && tileGroup.tileState == CityTileState.WORKABLE) tapWorkableTile(tileGroup)
+        if (panels == null || tileGroup.tileState != CityTileState.WORKABLE || pickTileData != null) return
+        if (panels.isManagingCitizens()) return tapWorkableTile(tileGroup)
+        if (!canCityBeChanged()) return
+        selectTile(tileGroup.tileView) // The first tap has put the card away if it was this tile's
+        tileWorkedIconDoubleClick(tileGroup)
     }
 
     internal fun tileGroupOnRightClick(tileGroup: CityTileGroup) {
