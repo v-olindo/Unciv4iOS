@@ -1634,3 +1634,221 @@ def united_nations(m):
     m.lathe([(0.024, 0.008), (0.024, 0.013), (0.021, 0.013), (0.021, 0.011), (0, 0.011)], 14, marble, -0.075, 0, 0.055, smooth=False)
     m.lathe([(0.0205, 0.0115), (0, 0.0116)], 14, POOL, -0.075, 0, 0.055, smooth=False)
     for x, z in ((0.030, 0.090), (0.070, 0.110), (0.110, 0.075), (0.150, 0.105), (-0.150, 0.020)): m.tree(x, z, 0.055, 0.008)
+
+
+def tube(m, a, b, r, paint, r1=None, sides=12, ends=None):
+    """Closed cylinder or cone between two points, in any direction"""
+    if m.far: sides = max(5, sides // 2)
+    m.bar(a, b, r, paint, r1, sides)
+    a, b = np.array(a, float), np.array(b, float)
+    along = (b - a) / np.linalg.norm(b - a)
+    side = np.cross(along, (0, 1, 0) if abs(along[1]) < 0.9 else (1, 0, 0))
+    side /= np.linalg.norm(side)
+    up = np.cross(side, along)
+    for p, radius, s in ((a, r, 1), (b, r if r1 is None else r1, -1)):
+        if radius < 0.0005: continue
+        ring = [p + (side * math.cos(s * 2 * math.pi * i / sides) + up * math.sin(s * 2 * math.pi * i / sides)) * radius for i in range(sides)]
+        m.face(ring, [(0.02 + i * 0.001, 0.5) for i in range(sides)], ends or paint, -along * s)
+
+
+def plate(m, points, thick, front, back=None, edge=None):
+    """Flat piece of any outline, counterclockwise seen from its front, with some thickness behind it. If it has a bend inwards, that comes first."""
+    p = np.array(points, float)
+    n = np.cross(p[1] - p[0], p[2] - p[0])
+    n /= np.linalg.norm(n)
+    q = p - n * thick
+    uvs = [(0.01 * i, 0.2 + 0.6 * (i % 2)) for i in range(len(p))]
+    m.face(p, uvs, front, n)
+    m.face(np.concatenate([q[:1], q[:0:-1]]), uvs, back or front, -n)
+    for i in range(len(p)):
+        j = (i + 1) % len(p)
+        m.face([q[i], q[j], p[j], p[i]], [(0, 0), (.02, 0), (.02, .3), (0, .3)], edge or front)
+
+
+def shuttle(m):
+    """Orbiter, tank and boosters on end, 1 m = 0.00536: 56 m in all, tank 46.9 by 8.4 m, boosters 45.5 by 3.7 m, orbiter 37.2 m with wings of 23.8 m"""
+    white, black = Paint("plaster", (1.10, 1.10, 1.10)), Paint("plaster", (0.17, 0.17, 0.19))
+    foam = Paint("plaster", (0.98, 0.50, 0.20))
+    m.lathe([(0.008, 0.049), (0.019, 0.053), (0.0225, 0.062), (0.0225, 0.205), (0.0205, 0.232), (0.0150, 0.262), (0.0070, 0.287), (0, 0.300)], 18, foam)
+    m.lathe([(0.0229, 0.186), (0.0229, 0.201)], 18, foam.shade(0.86))      # between the two tanks inside
+    for s in (-1, 1):
+        x = s * 0.0335
+        m.lathe([(0.0145, 0.0), (0.0100, 0.017), (0.0100, 0.218), (0.0095, 0.222), (0.0035, 0.240), (0, 0.244)], 12, white, x)
+        if m.fine:
+            for y in (0.060, 0.108, 0.156): m.lathe([(0.0103, y), (0.0103, y + 0.002)], 12, white.shade(0.72), x)
+            m.lathe([(0.0103, 0.196), (0.0103, 0.203)], 12, black, x)
+    # Orbiter: its back to the viewer, its dark belly to the tank
+    z, y0 = 0.0425, 0.026
+    def hull(y, w, d, shift=0.0):
+        """Flat below, round above"""
+        k = 7 if m.fine else 4
+        top = [(math.cos(math.pi * i / k) * w, y, z + shift + 0.002 + math.sin(math.pi * i / k) * d) for i in range(k + 1)]
+        return top[::-1] + [(w, y, z + shift - 0.013), (-w, y, z + shift - 0.013)]
+    rows = [hull(y0, 0.0145, 0.0125), hull(y0 + 0.030, 0.0145, 0.0125), hull(y0 + 0.140, 0.0142, 0.0120), hull(y0 + 0.158, 0.0128, 0.0105), hull(y0 + 0.172, 0.0105, 0.0070, -0.001), hull(y0 + 0.186, 0.0068, 0.0025, -0.003), hull(y0 + 0.194, 0.0025, -0.004, -0.004)]
+    n = len(rows[0])
+    for level, (low, high) in enumerate(zip(rows, rows[1:])):
+        for i in range(n):
+            j = (i + 1) % n
+            paint = black if i == n - 2 or level == 5 else white
+            m.sheet(low[i], low[j], high[j], high[i], paint, u0=0.1, fit=True)
+    m.face(rows[-1][::-1], [(0, 0)] * n, black, (0, 1, 0))
+    m.face(rows[0], [(0, 0)] * n, black, (0, -1, 0))
+    if m.fine:
+        def on_back(y, x0, x1, h, out, paint): m.box(x1 - x0, h, 0.0022, paint, (x0 + x1) / 2, y, z + out)
+        on_back(y0 + 0.036, -0.0011, 0.0011, 0.098, 0.0135, white.shade(0.62))        # where the doors of the hold meet
+        for y in (0.060, 0.086, 0.112): on_back(y0 + y, -0.010, 0.010, 0.0010, 0.0110, white.shade(0.80))
+        for s in (-1, 1): m.box(0.0050, 0.0050, 0.0030, black, s * 0.0036, y0 + 0.160, z + 0.0085)      # windows
+    for s in (-1, 1):       # wings, white above and dark below
+        # Begins at the bend, or it could not be cut into a fan
+        points = [(s * 0.0290, y0 + 0.068, z - 0.0085), (s * 0.0130, y0 + 0.118, z - 0.0085), (s * 0.0130, y0 + 0.004, z - 0.0085), (s * 0.0635, y0 + 0.004, z - 0.0085), (s * 0.0635, y0 + 0.024, z - 0.0085)]
+        plate(m, points if s > 0 else points[:1] + points[:0:-1], 0.0035, white, black, black)
+        m.lathe([(0.0058, 0), (0.0062, 0.018), (0.0040, 0.028), (0, 0.032)], 8, white.shade(0.96), s * 0.0098, y0 + 0.002, z + 0.0085)   # pods of the small engines
+    fin = [(0.0014, y0 + 0.046, z + 0.012), (0.0014, y0 + 0.006, z + 0.012), (0.0014, y0 - 0.004, z + 0.052), (0.0014, y0 + 0.010, z + 0.052)]
+    plate(m, fin[::-1], 0.0028, white, white, black)
+    for x, dz in ((0, 0.008), (-0.0068, -0.004), (0.0068, -0.004)): m.lathe([(0.0062, y0 - 0.014), (0.0042, y0 - 0.006), (0.0028, y0 + 0.001)], 9, Paint("metal", (0.48, 0.46, 0.46)), x, 0, z + dz)
+
+
+def hubble(m, k):
+    """The telescope itself, 1 m = [k]: 13.2 by 4.2 m, wings of 12 by 2.5 m. It looks up over the viewer's right shoulder."""
+    foil, gold = Paint("metal", (1.12, 1.14, 1.18)), Paint("metal", (1.18, 0.92, 0.42))
+    axis = np.array((0.50, 0.80, 0.30))
+    axis /= np.linalg.norm(axis)
+    wing = np.cross(axis, (0.2, 0.0, 1.0))          # to both sides, broadside to the viewer
+    wing /= np.linalg.norm(wing)
+    face = np.cross(wing, axis)
+    if face[2] < 0: face = -face
+    def at(t): return axis * t * k
+    tube(m, at(-6.6), at(-2.9), 2.1 * k, foil.shade(0.94), sides=14)
+    tube(m, at(-2.9), at(5.6), 1.55 * k, foil, sides=14, ends=DARK)
+    if m.fine:
+        for t in (-6.0, -4.3, -2.95): tube(m, at(t), at(t + 0.22), 2.16 * k, foil.shade(0.72), sides=14)
+        for t in (0.2, 2.9, 5.35): tube(m, at(t), at(t + 0.2), 1.61 * k, foil.shade(0.72), sides=14)
+    lid = at(5.6) - face * 1.5 * k                  # the open door over the mouth
+    tube(m, lid + axis * 1.5 * k - face * 0.12 * k, lid + axis * 1.5 * k + face * 0.12 * k, 1.5 * k, foil.shade(0.9), sides=12)
+    for s in (-1, 1):
+        m.bar(at(-0.6), at(-0.6) + wing * s * 2.9 * k, 0.16 * k, foil.shade(0.7), sides=4)
+        inner, outer = at(-0.6) + wing * s * 2.6 * k, at(-0.6) + wing * s * 5.0 * k
+        for a, b in ((-6.0, -0.15), (0.15, 6.0)):   # each wing two blankets, along the tube
+            q = [inner + axis * a * k, outer + axis * a * k, outer + axis * b * k, inner + axis * b * k]
+            if np.dot(np.cross(q[1] - q[0], q[2] - q[0]), face) < 0: q = q[::-1]
+            plate(m, [p + face * 0.1 * k for p in q], 0.18 * k, Paint("steel", (0.34, 0.44, 0.92)), gold, gold)
+        dish = at(-1.4) + face * s * 2.9 * k
+        m.bar(at(-1.4), dish, 0.12 * k, foil.shade(0.7), sides=3)
+        tube(m, dish, dish + axis * 0.25 * k, 0.7 * k, gold, sides=8)
+
+
+@wonder("Hubble Space Telescope")
+def hubble_launch(m):
+    """Nothing in orbit can stand in a city. So: the pad from which the shuttle took it up in 1990, and a copy of the telescope on show."""
+    concrete = Paint("concrete", (0.98, 0.97, 0.94))
+    iron, red = Paint("steel", (0.62, 0.64, 0.68)), Paint("steel", (0.78, 0.36, 0.26))
+    m.lathe([(0.198, FOOT), (0.196, 0.005), (0, 0.005)], 20, LAWN, smooth=False)
+    # The mound with its trench for the flames, the way up for the crawler
+    with m.at(-0.030, -0.045, 0.0):
+        tapered(m, 0.215, 0.180, 0.165, 0.130, 0.004, 0.026, concrete)
+        m.box(0.030, 0.0012, 0.130, DARK, 0.010, 0.0255, 0)
+        q = [(-0.022, 0.0055, 0.178), (0.042, 0.0055, 0.178), (0.042, 0.0265, 0.062), (-0.022, 0.0265, 0.062)]
+        m.face(q, [(0, 0), (.12, 0), (.12, 1), (0, 1)], Paint("dirt", (1.10, 1.04, 0.94)))
+        for s, x in ((-1, -0.022), (1, 0.042)):
+            side = [(x, 0.0, 0.178), (x, 0.0, 0.062), (x, 0.0265, 0.062), (x, 0.0055, 0.178)]
+            m.face(side if s < 0 else side[::-1], [(0, 0), (.2, 0), (.2, 1), (0, .1)], concrete.shade(0.85))
+        # Launch platform on its legs
+        for x in (-0.050, 0.070):
+            for z in (-0.045, 0.050): m.box(0.010, 0.020, 0.010, iron, x, 0.026, z)
+        m.box(0.150, 0.014, 0.116, iron.shade(1.10), 0.010, 0.044, 0.004, bottom=True, top=Paint("steel", (0.84, 0.85, 0.86)))
+        with m.at(0.012, -0.008, 0.058, 0.0): shuttle(m)
+        # The tower beside it, with arms and a mast against lightning
+        with m.at(-0.066, -0.026, 0.026):
+            w, h = 0.0165, 0.300
+            for x in (-w, w):
+                for z in (-w, w): m.bar((x, 0, z), (x, h, z), 0.0024, red, sides=4)
+            levels = 12 if m.fine else 4
+            for i in range(1, levels + 1):
+                y = h * i / levels
+                m.box(2 * w + 0.004, 0.0028, 2 * w + 0.004, iron, 0, y - 0.0028, 0, bottom=True)
+                if m.fine:
+                    low, high = h * (i - 1) / levels, y
+                    k = 1 if i % 2 else -1
+                    m.bar((-w * k, low, w), (w * k, high, w), 0.0013, red, sides=3)
+                    m.bar((w, low, -w * k), (w, high, w * k), 0.0013, red, sides=3)
+            m.box(0.014, h, 0.014, iron.shade(0.8), -0.004, 0, -0.004)        # lift
+            m.lathe([(0.0048, h), (0.0026, h + 0.066), (0, h + 0.070)], 7, WHITE, 0, 0, 0)
+            m.bar((w, 0.225, 0.006), (0.060, 0.225, 0.034), 0.0030, iron, sides=4)       # the way in for the crew
+            m.box(0.013, 0.014, 0.013, WHITE, 0.058, 0.217, 0.036, bottom=True)
+            m.bar((w, 0.322 - 0.030, 0), (0.078, 0.322 - 0.030, 0.018), 0.0024, iron, sides=4)
+            m.box(0.030, 0.0032, 0.010, iron, w + 0.012, 0.140, 0.004, bottom=True)
+    # Water against the noise, and fuel
+    for a in range(4): m.bar((0.128 + math.cos(a * 1.57 + 0.8) * 0.018, 0.004, -0.112 + math.sin(a * 1.57 + 0.8) * 0.018), (0.128 + math.cos(a * 1.57 + 0.8) * 0.008, 0.108, -0.112 + math.sin(a * 1.57 + 0.8) * 0.008), 0.0022, WHITE, sides=4)
+    m.lathe([(0.004, 0.104), (0.016, 0.110), (0.022, 0.122), (0.022, 0.130), (0.015, 0.142), (0, 0.147)], 14, WHITE, 0.128, 0, -0.112)
+    m.dome(0.022, 0.024, 0.004, WHITE, 14, -0.155, 0.050, 5)
+    # The copy of the telescope, twice as large as it would be beside the shuttle
+    m.lathe([(0.046, 0.004), (0.046, 0.010), (0.040, 0.010), (0.040, 0.016), (0, 0.016)], 16, MARBLE, 0.122, 0, 0.076, smooth=False)
+    m.bar((0.122, 0.014, 0.076), (0.122, 0.066, 0.076), 0.0050, iron, 0.0036, 6)
+    with m.at(0.122, 0.076, 0.074): hubble(m, 0.0098)
+    m.flag(-0.120, 0.004, 0.120, 0.085, 0.048)
+    for x, z in ((-0.155, 0.095), (-0.085, 0.160), (0.165, 0.010)): m.tree(x, z, 0.045, 0.004)
+
+
+@wonder("Great Firewall")
+def great_firewall(m):
+    """It has no building: filters in the exchanges of Beijing, Shanghai and Guangzhou. After its name, a Great Wall, built of the cabinets it runs on,
+    before a telephone exchange with a dish for each of the three."""
+    case, rim = Paint("metal", (0.24, 0.26, 0.31)), Paint("metal", (0.42, 0.45, 0.52))
+    lights = [Paint("cloth", c) for c in ((0.30, 1.22, 0.55), (0.30, 0.95, 1.24), (1.22, 0.42, 0.26))]
+    m.box(0.380, 0.008, 0.340, Paint("paving", (0.86, 0.87, 0.90)), foot=FOOT)
+    rng = np.random.default_rng(11)
+    def lit(w, y0, y1, z, rows, x=0.0):
+        """Rows of lamps, well before the front of the cabinet, or from afar the two would flicker into each other"""
+        if m.far: rows = 1
+        for i in range(rows):
+            y = y0 + (y1 - y0) * (i + 0.5) / rows
+            half = w * (0.30 + 0.16 * rng.random()) if m.fine else w * 0.42
+            shift = (w * 0.44 - half) * (1 if rng.random() < 0.5 else -1) if m.fine else 0
+            m.face([(x + shift - half, y - 0.0026, z), (x + shift + half, y - 0.0026, z), (x + shift + half, y + 0.0026, z), (x + shift - half, y + 0.0026, z)], [(0, 0.3), (.02, 0.3), (.02, 0.6), (0, 0.6)],
+                   lights[0] if rng.random() < 0.72 else lights[1] if rng.random() < 0.75 else lights[2])
+    # The wall, winding across the front
+    points = [(-0.172, 0.118), (-0.066, 0.076), (0.050, 0.098), (0.166, 0.040)]
+    h, t = 0.066, 0.013
+    for (x0, z0), (x1, z1) in zip(points, points[1:]):
+        le = math.hypot(x1 - x0, z1 - z0)
+        with m.at((x0 + x1) / 2, (z0 + z1) / 2, 0.008, math.atan2(-(z1 - z0), x1 - x0)):
+            n = 5 if m.fine else 1
+            w = le / n
+            for i in range(n):
+                x = -le / 2 + (i + 0.5) * w
+                m.box(w - 0.0016 if m.fine else w, h, 2 * t, case, x, 0, 0, top=rim)
+                lit(w, 0.006, h - 0.004, t + 0.0030, 4, x)
+                with m.at(x, 0, 0, math.pi): lit(w, 0.006, h - 0.004, t + 0.0030, 3)
+                if m.fine:
+                    for s in (-1, 1):
+                        for k in (-0.25, 0.25): m.box(0.0080, 0.009, 0.0036, rim, x + k * w, h, s * (t - 0.0018))
+    for i, (x, z) in enumerate(points):         # towers of taller cabinets, with the roofs of the old wall
+        tall = 0.108 if i in (1, 2) else 0.092
+        with m.at(x * 0.99, z, 0.008, 0.12):
+            m.box(0.044, tall, 0.044, case.shade(0.9), top=rim)
+            for k in range(4):
+                with turned(m, k * math.pi / 2): lit(0.042, 0.008, tall - 0.012, 0.0250, 6 if k == 0 else 4)
+            m.box(0.050, 0.004, 0.050, rim, 0, tall, 0, bottom=True)
+            roman.merlons(m, 0.050, 0.050, tall + 0.004, rim, 5, 5, 0.006, 0.007)
+            if i in (1, 2):
+                m.box(0.028, 0.016, 0.024, Paint("asian_upper", (0.98, 0.62, 0.52)), 0, tall + 0.004, 0)
+                swept(m, None, 0.032, 0.028, tall + 0.020, 0.015, 0.007, roof_paint=GREYTILE, ends=VERMILION)
+    # The exchange behind it
+    white = Paint("ribbon", (1.02, 1.04, 1.08))
+    m.box(0.250, 0.075, 0.090, white, 0.010, 0.008, -0.085, top=Paint("flat", (0.86, 0.87, 0.90)))
+    m.box(0.074, 0.165, 0.066, Paint("curtain", (0.62, 0.84, 1.05)), -0.030, 0.008, -0.090, top=Paint("flat", (0.86, 0.87, 0.90)))
+    for x, y, r in ((0.052, 0.083, 0.030), (0.108, 0.083, 0.024), (-0.092, 0.083, 0.022)):
+        m.bar((x, y, -0.080), (x, y + r * 0.75, -0.080), 0.0044, rim, 0.0030, 6)
+        axis = np.array((0.30, 0.72, 0.62)) / np.linalg.norm((0.30, 0.72, 0.62))
+        c = np.array((x, y + r * 0.85, -0.080))
+        tube(m, c, c + axis * r * 0.36, r * 0.18, Paint("plaster", (0.90, 0.91, 0.94)), r, 14, ends=Paint("plaster", (1.12, 1.12, 1.12)))
+        m.bar(c + axis * r * 0.36, c + axis * r * 1.0, 0.0012, rim, sides=3)
+        m.box(0.004, 0.004, 0.004, rim, *(c + axis * r * 1.0))
+    # Mast in the national colours of radio towers
+    n = 5 if m.fine else 1
+    for i in range(n):
+        a, b = 0.173 + 0.130 * i / n, 0.173 + 0.130 * (i + 1) / n
+        ra, rb = 0.0085 * (1 - i / n) + 0.0012, 0.0085 * (1 - (i + 1) / n) + 0.0012
+        m.bar((-0.030, a, -0.090), (-0.030, b, -0.090), ra, Paint("plaster", (0.92, 0.26, 0.20) if i % 2 == 0 else (1.08, 1.08, 1.08)), rb, 4)
+    m.flag(0.140, 0.008, 0.120, 0.085, 0.048)
+    for x, z in ((-0.150, -0.040), (-0.160, -0.120), (0.166, -0.030), (0.080, 0.145), (-0.080, 0.140)): m.tree(x, z, 0.045, 0.008)
