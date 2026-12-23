@@ -378,6 +378,36 @@ internal object GeneratedTextures {
         return texture
     }
 
+    /** Drawn with a formula, as white of varying strength: [alphaAt] gets places from -1 to 1 */
+    private inline fun createStencil(size: Int, alphaAt: (x: Float, y: Float) -> Float): Texture {
+        val pixmap = Pixmap(size, size, Pixmap.Format.RGBA8888)
+        pixmap.blending = Pixmap.Blending.None
+        for (row in 0 until size) for (column in 0 until size)
+            pixmap.drawPixel(column, row, Color.rgba8888(1f, 1f, 1f, alphaAt((column + 0.5f) / size * 2 - 1, (row + 0.5f) / size * 2 - 1).coerceIn(0f, 1f)))
+        val texture = Texture(pixmap, true)
+        texture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
+        pixmap.dispose()
+        return texture
+    }
+
+    /** Ring around the chosen unit: a fine line with a soft glow inside, open in four places */
+    fun createRing() = createStencil(256) { x, y ->
+        val far = sqrt(x * x + y * y)
+        val line = smoothStep(0.045f, 0.018f, kotlin.math.abs(far - 0.88f))
+        val glow = smoothStep(0.45f, 0.88f, far) * (if (far < 0.88f) 0.42f else 0f)
+        val along = kotlin.math.abs(kotlin.math.atan2(y, x).mod(PI.toFloat() / 2) - PI.toFloat() / 4) // 0 in the middle of each quarter
+        val open = smoothStep(PI.toFloat() / 4 - 0.05f, PI.toFloat() / 4 - 0.12f, along)
+        max(line * open, glow * 0.75f)
+    }
+
+    /** Two tracks of a tank: cross bars pressed into the ground, over their full width and length */
+    fun createTread() = createStencil(64) { x, y ->
+        val side = kotlin.math.abs(y)
+        val belt = smoothStep(0.50f, 0.56f, side) * smoothStep(0.98f, 0.92f, side)
+        val bars = 0.55f + 0.45f * kotlin.math.cos(x * PI.toFloat() * 4)
+        belt * bars
+    }
+
     /** Soft round white spot */
     fun createSoftDot(): Texture {
         val size = 64
