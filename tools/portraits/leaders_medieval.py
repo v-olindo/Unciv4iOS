@@ -165,7 +165,7 @@ def wu():
 @sitter("Oda Nobunaga", centre=(0, -.50, -.4), height=4.3)
 def nobunaga():
     b = Bust(mood="stern", sex="male", age=44, ancestry={"asian": 1}, weight=.28, muscle=.5, skin="#dfb48c", lips="#a5604f", flush=.2, eyes="#20130b", wrinkles=.30,
-             fit="Oda Nobunaga", shape={"nose-scale-depth": .3, "cheek-volume": -.4},
+             fit=("Oda Nobunaga", .5), shape={"nose-scale-depth": .3, "cheek-volume": -.4},
              scalp=([(0, 1.3), (56, 1.2), (66, .52), (74, .20), (84, -.15), (100, -.1), (140, -.4), (180, -.5)], "#3a3230"),
              expression={"mouth-compression": .4, "eyebrows-left-down": .4, "eyebrows-right-down": .4, "eyebrows-left-extern-up": .4, "eyebrows-right-extern-up": .4}, gaze=(-20, 1))
     black = st.hair_material("#14100e", rough=.25)
@@ -214,7 +214,7 @@ def nobunaga():
 
 @sitter("Suleiman I", centre=(0, -.10, -.4), height=4.9)
 def suleiman():
-    b = Bust(mood="weary", sex="male", age=52, weight=.22, muscle=.45, skin="#cb9a76", lips="#a0604f", flush=.3, eyes="#3a2618", wrinkles=.34,
+    b = Bust(mood="weary", sex="male", age=52, weight=.22, muscle=.45, skin="#cb9a76", lips="#a0604f", flush=.3, eyes="#3a2618", wrinkles=.34, lids=(.40, .88),
              shape={"head-oval": .7, "head-scale-vert": .15, "nose-hump": .9, "nose-scale-depth": .55, "nose-scale-vert": .4, "nose-point": -.6, "nose-scale-horiz": -.2, "cheek-volume": -.4, "cheek-bones": .3, "neck-scale-vert": .3, "chin-width": -.2},
              expression={"mouth-compression": .4}, gaze=(-20, 1))
     brown = st.hair_material("#3a2417", rough=.34)

@@ -24,11 +24,11 @@ def both(name, weight):
 MOODS = {
     "stern": {**both("eyebrows-*-down", .45), "mouth-depression": .30, "mouth-compression": .15, **both("eye-*-opened-up", .20)},
     "fierce": {**both("eyebrows-*-down", .60), **both("eye-*-opened-up", .55), "mouth-depression": .25, "mouth-compression": .25},
-    "shrewd": {"eyebrows-left-up": .45, "eyebrows-right-down": .30, **both("eye-*-slit", .22), "mouth-compression": .25, "mouth-retraction": .15},
-    "weary": {**both("eyebrows-*-inner-up", .50), **both("eye-*-closure", .10), "mouth-depression": .35},
+    "shrewd": {"eyebrows-left-up": .45, "eyebrows-right-down": .30, **both("eye-*-slit", .08), "mouth-compression": .25, "mouth-retraction": .15},
+    "weary": {**both("eyebrows-*-inner-up", .35), **both("eye-*-closure", .03), "mouth-depression": .30},
     "proud": {**both("eyebrows-*-up", .30), **both("eye-*-opened-up", .35), "mouth-compression": .30, "mouth-depression": .22},
     "warm": {"mouth-corner-puller": .45, **both("eye-*-slit", .14), **both("eyebrows-*-inner-up", .15)},
-    "bold": {**both("eye-*-opened-up", .50), **both("eyebrows-*-down", .20), "mouth-part-later": .15},
+    "bold": {**both("eye-*-opened-up", .50), **both("eyebrows-*-down", .20), "mouth-compression": .10},
 }
 
 

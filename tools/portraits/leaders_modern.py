@@ -101,9 +101,9 @@ def bismarck():
 
 @sitter("Gandhi", centre=(0, -.45, -.4), height=4.2)
 def gandhi():
-    b = Bust(sex="male", age=70, ancestry={"caucasian": .72, "african": .28}, weight=.22, muscle=.3, skin="#94684c", lips="#865a50", flush=.2, eyes="#2a1a10", wrinkles=.80,
-             fit="Gandhi", shape={"ear-scale": .75, "ear-wing": .8, "eye-bag": .4},
-             expression={"mouth-corner-puller": .65, "mouth-compression": .2}, gaze=(-20, 1))
+    b = Bust(sex="male", age=70, ancestry={"caucasian": .72, "african": .28}, weight=.22, muscle=.3, skin="#94684c", lips="#865a50", flush=.2, eyes="#2a1a10", wrinkles=.50,
+             fit=("Gandhi", .75), shape={"ear-scale": .75, "ear-wing": .8, "eye-bag": .4},
+             expression={"mouth-corner-puller": .65, "mouth-compression": .2, "eyebrows-left-up": .55, "eyebrows-right-up": .55, "eyebrows-left-inner-up": .3, "eyebrows-right-inner-up": .3, "eye-left-slit": .12, "eye-right-slit": .12}, gaze=(-20, 1))
     b.brows("#8d8680", points=((.09, .126), (.21, .151), (.37, .151), (.52, .084)), width=.05, count=330, second="#d6d0c8", share=.4)
     grey = st.hair_material("#b9b4ac", "#6d665f", .3, rough=.42)
     w.short_hair(b, grey, [(0, 1.3), (70, 1.2), (82, .45), (92, .1), (110, 0), (140, -.35), (180, -.45)], length=.07, count=7000, lift=.02, clump=.1, frizz=.004)
@@ -274,7 +274,7 @@ def maria_theresa():
 
 @sitter("William of Orange", centre=(0, -.45, -.4))
 def william():
-    b = Bust(mood="weary", sex="male", age=48, weight=.45, muscle=.5, skin="#d8a98a", lips="#a5604f", flush=.45, eyes="#5d5140", wrinkles=.55,
+    b = Bust(mood="weary", sex="male", age=48, weight=.45, muscle=.5, skin="#d8a98a", lips="#a5604f", flush=.45, eyes="#5d5140", wrinkles=.55, lids=(.40, .88),
              shape={"head-oval": .5, "head-scale-vert": .15, "nose-scale-vert": .3, "nose-hump": .3, "nose-scale-depth": .25, "cheek-bones": .4, "cheek-volume": -.3, "eye-bag": .5, "forehead-scale-vert": .1},
              expression={"mouth-compression": .4, "eyebrows-left-inner-up": .3, "eyebrows-right-inner-up": .3}, gaze=(-20, 1))
     b.brows("#5e4430", points=((.09, .130), (.21, .147), (.37, .143), (.52, .084)), width=.042, count=380)
@@ -308,7 +308,7 @@ def william():
 @sitter("Gustavus Adolphus", centre=(0, -.55, -.4))
 def gustavus():
     b = Bust(mood="bold", sex="male", age=36, weight=.66, muscle=.6, skin="#d8a688", lips="#a96356", flush=.65, eyes="#6f94ad", wrinkles=.40,
-             fit="Gustavus Adolphus", shape={"head-fat": .3, "nose-scale-depth": .4, "eye-bag": .25, "neck-double": .2},
+             fit=("Gustavus Adolphus", .5), shape={"head-fat": .3, "nose-scale-depth": .4, "eye-bag": .25, "neck-double": .2},
              expression={"mouth-compression": .3}, gaze=(-20, 1))
     fair = st.hair_material("#b98a4c", "#dcb878", .35, rough=.34)
     b.brows("#a37a45", points=((.09, .130), (.21, .151), (.37, .151), (.52, .092)), width=.036, count=320)
@@ -346,7 +346,7 @@ def gustavus():
 @sitter("Isabella", centre=(0, -.50, -.4))
 def isabella():
     b = Bust(mood="stern", sex="female", age=40, weight=.62, muscle=.4, skin="#e0b79c", lips="#b0605a", flush=.5, eyes="#5f7f86", wrinkles=.18, rouge=.1,
-             fit="Isabella", shape={"head-fat": .3, "chin-prominent": .1, "neck-double": .3},
+             fit=("Isabella", .45), lids=(.35, .90), shape={"head-fat": .45, "head-round": .3, "cheek-volume": .3, "chin-prominent": .1, "neck-double": .4},
              scalp=([(0, .86), (30, .80), (55, .56), (75, .30), (95, .0), (130, -.4), (180, -.6)], "#6a3d1f"), expression={"mouth-compression": .35}, gaze=(-20, 0))
     b.brows("#8a5a38", points=((.10, .134), (.22, .160), (.37, .160), (.52, .101)), width=.024, count=240, radius=.002)
     auburn = st.hair_material("#8a4a22", "#a9682f", .3, rough=.32)

@@ -73,6 +73,8 @@ def fitted(name):
     path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fits.json")
     if isinstance(name, dict):
         return name
+    if isinstance(name, tuple):   # ("Name", strength): a fit taken part of the way, where the whole of it overshoots
+        return {k: v * name[1] for k, v in fitted(name[0]).items()}
     if not name or not os.path.exists(path):
         return {}
     with open(path) as f:
