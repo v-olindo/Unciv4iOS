@@ -44,7 +44,9 @@ internal class ChunkScenery(
     val movers: List<Moving>,
     /** Drawn by [Fumes][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes] */
     val fumes: List<Fume>,
-    val cities: List<CityLife>
+    val cities: List<CityLife>,
+    /** Made for the view from afar: [details], [buildings] and all that moves are missing */
+    val isFar: Boolean
 ) {
     /** Without the few sprites */
     var bytes: Long = ((props + details).map { it.mesh } + buildings + buildingsFar + listOfNotNull(pavements, decals)).sumOf { it.bytes }
@@ -148,6 +150,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (view.isCityCenter()) {
             add(CityBuilder.signature(view.owningCity()!!))
             add(conditionOf(grid.indexOf(view)))
+            add(field.isBesideFallout(grid.indexOf(view)))
         }
         else (suburbOf(view) ?: cityBeside(view))?.let { add(CityBuilder.signature(neighborView(view, it)!!.owningCity()!!)) }
         return hash
@@ -251,9 +254,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /**
      *  Begins to build a chunk. Each step gives null, the last one the scenery. Only one chunk at a time, and nothing it looks at may change
      *  meanwhile: else [abandon] it.
+     *  @param isFar Leaves out what can only be seen from near
      *  @param mask For the shadows of this chunk's scenery, entered before it is itself darkened by them; [chunk] is its number there
      */
-    fun build(views: List<TileView>, civView: CivView, strings: TileSetStrings, mask: ShadowMask, chunk: Int): Iterator<ChunkScenery?> = iterator {
+    fun work(views: List<TileView>, civView: CivView, strings: TileSetStrings, isFar: Boolean, mask: ShadowMask, chunk: Int): Iterator<ChunkScenery?> = iterator {
         ways.refresh()
         props = PropBuilder(hasFarView = true)
         decals = DecalBuilder(field, grid)
@@ -268,6 +272,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         movers = ArrayList()
         cities = ArrayList()
         fumes = ArrayList()
+        roadworks.clear()
         sprites.begin()
         // Sprites are transparent, so they have to be drawn from back to front
         for (view in views.sortedBy { grid.z[grid.indexOf(it)] })
@@ -295,12 +300,15 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         props.shade(mask, ::groundAt)
         yield(null)
-        details.shade(mask, ::groundAt)
+        if (!isFar) details.shade(mask, ::groundAt)
         yield(null)
-        buildings.shade(mask, ::groundAt)
+        buildings.shade(mask, ::groundAt, isFarOnly = isFar)
         yield(null)
         unfinished = null
-        yield(ChunkScenery(props.toMeshes(), details.toMeshes(), buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, sprites, props.shadows, herds, stirrings, movers, fumes, cities))
+        yield(ChunkScenery(
+            props.toMeshes(), if (isFar) emptyList() else details.toMeshes(), if (isFar) emptyList() else buildings.toMeshes(), buildings.toFarMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders,
+            sprites, props.shadows, if (isFar) emptyList() else herds, stirrings, if (isFar) emptyList() else movers, if (isFar) emptyList() else fumes, cities, isFar
+        ))
     }
 
     /** What [build] has begun will not be finished */
@@ -320,7 +328,15 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         if (view.isCityCenter()) {
             val life = CityLife(tile)
             val city = CityBuilder(site, props, buildings, ground, life, conditionOf(tile))
+            // Among burnt land its gardens do not stay green
+            val isScorched = field.isBesideFallout(tile)
+            if (isScorched) {
+                ground.scorch = 1f
+                props.charring = 0.85f
+            }
             with(city) { build(view.owningCity()!!, (0 until 6).filter { k -> ways.isRoad(tile, k) || ways.isRail(tile, k) }) }
+            ground.scorch = 0f
+            props.charring = 0f
             for (part in life.parts) part.tile = tile
             movers.addAll(life.parts)
             cities.add(life)
@@ -353,6 +369,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // A little beyond the edge too, as trees stand there
         if (isRoad(view)) site.ways = works.roads + (0 until 6).filter { ways.isRoad(tile, it) || ways.isRail(tile, it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[it] * 0.56f, HexGrid3D.NEIGHBOR_Z[it] * 0.56f) }
         val isBurnt = TerrainField.FALLOUT in view.terrainFeatures
+        ground.scorch = if (isBurnt) 1f else 0f
         if (isBurnt) ashes(field.isGroundZero(grid.indexOf(view)))
         // Nothing grows wild between crops
         if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)

@@ -32,6 +32,7 @@ import kotlin.math.PI
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.round
+import kotlin.math.sign
 import kotlin.math.sqrt
 
 /**
@@ -57,9 +58,12 @@ internal class Map3DScene private constructor(
         var isSceneryStale = true
         /** Without anything explored in or next to it, the blank paper of the backdrop looks the same */
         var isKnown = false
-        /** Its new scenery is being made. The old one is drawn until then. */
+        /** Something new is being made for it. What is there is drawn until then. */
         var isInWork = false
         val isStale get() = isUnchecked || isGroundStale || isSceneryStale || isInWork
+        /** Of its [ground]: made for the view from afar */
+        var isGroundFar = false
+        val isFar get() = isGroundFar || scenery?.isFar == true
         /** The game has changed since it was last compared with what is shown here. That is done when it comes into view. */
         var isUnchecked = true
         /** Size of its meshes */
@@ -127,12 +131,16 @@ internal class Map3DScene private constructor(
     // Before all that depends on it
     private var quality = UncivGame.Current.settings.map3dQuality
     private var groundBuilder = createGroundBuilder()
+    /** A quarter of the points, the same as [groundBuilder] uses for coarse views */
+    private val farGroundBuilder = TerrainChunkBuilder(grid, field, detail = 4, isPlain = true)
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
     private val decorator = TileDecorator(grid, field, ways).apply { conditionOf = { conditions[it] ?: CityCondition.FINE } }
     private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
     private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
     private val fog = own(FogTexture(grid))
     val paint = own(TilePaintTexture(grid))
+    /** 0 to 1, how much of the nations' colours lies on their land while [TilePaintTexture.isPolitical] */
+    var politicalStrength = 0f
     private val shadowMask = own(ShadowMask(grid)).apply { isContactOnly = shadowMap != null }
     /** Movement and attack arrows; refilled by the view */
     val arrows = own(ArrowBuilder(field, grid))
@@ -388,9 +396,23 @@ internal class Map3DScene private constructor(
 
     /** Everything the map is built of. Pausing it leaves the map as it is. */
     val works = BuildQueue()
+    private var isWorkFar = false
 
-    /** What this chunk needs next, if anything */
-    private fun jobFor(chunk: Chunk): BuildQueue.Job = if (chunk.isUnchecked) CheckJob(chunk) else if (chunk.isGroundStale) GroundJob(chunk) else SceneryJob(chunk)
+    /** What was built for a closer look is good enough from afar too, if there is room for it */
+    private fun isGroundWanted(chunk: Chunk, isFarAway: Boolean) =
+        chunk.isGroundStale || if (isFarAway) !chunk.isGroundFar && meshBytes > MESH_BUDGET_BYTES else chunk.isGroundFar
+    private fun isSceneryWanted(chunk: Chunk, isFarAway: Boolean): Boolean {
+        val isMadeFar = (chunk.scenery ?: return true).isFar
+        return chunk.isSceneryStale || if (isFarAway) !isMadeFar && meshBytes > MESH_BUDGET_BYTES else isMadeFar
+    }
+    private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) = chunk.isStale || isGroundWanted(chunk, isFarAway) || isSceneryWanted(chunk, isFarAway)
+
+    /** What this chunk needs next */
+    private fun jobFor(chunk: Chunk, isFarAway: Boolean): BuildQueue.Job {
+        if (chunk.isUnchecked) return CheckJob(chunk)
+        isWorkFar = isFarAway
+        return if (isGroundWanted(chunk, isFarAway)) GroundJob(chunk, isFarAway) else SceneryJob(chunk, isFarAway)
+    }
 
     private inner class CheckJob(private val chunk: Chunk) : BuildQueue.Job {
         override fun step(): Boolean {
@@ -400,8 +422,8 @@ internal class Map3DScene private constructor(
         override fun abandon() {}
     }
 
-    private inner class GroundJob(private val chunk: Chunk) : BuildQueue.Job {
-        private val steps = groundBuilder.build(chunk.tiles)
+    private inner class GroundJob(private val chunk: Chunk, private val isFar: Boolean) : BuildQueue.Job {
+        private val steps = (if (isFar) farGroundBuilder else groundBuilder).work(chunk.tiles)
 
         init {
             chunk.isGroundStale = false
@@ -414,6 +436,7 @@ internal class Map3DScene private constructor(
             chunk.ground = built.mesh
             chunk.hexagons = built.hexagons
             chunk.mixedStart = built.mixedStart
+            chunk.isGroundFar = isFar
             chunk.isInWork = false
             finish(chunk)
             return false
@@ -425,8 +448,8 @@ internal class Map3DScene private constructor(
         }
     }
 
-    private inner class SceneryJob(private val chunk: Chunk) : BuildQueue.Job {
-        private val steps = decorator.build(chunk.tiles.map { tileViews[it] }, civView, strings, shadowMask, chunks.indexOf(chunk))
+    private inner class SceneryJob(private val chunk: Chunk, isFar: Boolean) : BuildQueue.Job {
+        private val steps = decorator.work(chunk.tiles.map { tileViews[it] }, civView, strings, isFar, shadowMask, chunks.indexOf(chunk))
 
         init {
             // Whatever changes from now on asks for another one
@@ -586,7 +609,8 @@ internal class Map3DScene private constructor(
                 val each = groundBuilder.indicesPerTile
                 val all = chunk.hexagons.sum()
                 val coarse = groundBuilder.coarseIndicesPerTile
-                when {
+                if (chunk.isGroundFar) farGroundBuilder.indicesPerTile.let { render(mesh, grounds, before * it, count * it) }
+                else when {
                     // Open water is flat, so few points will do
                     isCoarse || kind == TerrainField.Ground.Water -> render(mesh, grounds, all * each + before * coarse, count * coarse)
                     isEconomical() || nearness < 0.8f -> chunk.mixedStart.let { render(mesh, grounds, it[kind.ordinal], it[kind.ordinal + 1] - it[kind.ordinal]) }
@@ -670,7 +694,7 @@ internal class Map3DScene private constructor(
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
                 if (scenery.areDetailsGone && !isFar) chunk.isSceneryStale = true
-                (if (isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
+                (if (isFar || scenery.isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
             updateMovers(camera, time, isCoarse, isFar || isEconomical())
             movers.mesh?.let {
@@ -733,9 +757,10 @@ internal class Map3DScene private constructor(
      *  Everything that must happen before [draw], and before its viewport is set
      *  @param isMoving Whether anything that casts a shadow has moved since the last frame
      *  @param isBare As for [draw]
+     *  @param isFarAway So much is in view that what is new is built without what can only be seen from near
      *  @return whether chunks are left to build, so another frame is needed
      */
-    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, drawModels: (ShaderProgram) -> Unit): Boolean {
+    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, isFarAway: Boolean = false, drawModels: (ShaderProgram) -> Unit): Boolean {
         // One kind of view has shadows of units and gaps in the woods, the other has not
         if (isBare != wasBare) shadowMap?.invalidate()
         wasBare = isBare
@@ -752,7 +777,7 @@ internal class Map3DScene private constructor(
         wasMoving = isMoving
         collectVisible(camera)
         // Only once there is something new to cast shadows
-        if (buildVisible(camera)) shadowMap?.invalidate()
+        if (buildVisible(camera, isFarAway)) shadowMap?.invalidate()
         val isUnfinished = stats.staleChunks > 0 || works.isBusy
         shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), camera.detailFar < DETAILED_SHADOWS_BELOW, drawModels) }
         return isUnfinished
@@ -780,6 +805,7 @@ internal class Map3DScene private constructor(
         // Scenery has some of the shadows in its colours
         shadowMask.isContactOnly = shadowMap != null
         groundBuilder = createGroundBuilder()
+        works.abandon()
         for (chunk in chunks) {
             chunk.isSceneryStale = true
             // Its size tells how it was built, so the old one must not be drawn
@@ -814,6 +840,7 @@ internal class Map3DScene private constructor(
         val grounds = begin(shaders.groundDepth!!)
         forEachVisible(grounds) { chunk ->
             val mesh = chunk.ground ?: return@forEachVisible
+            if (chunk.isGroundFar) return@forEachVisible render(mesh, grounds, 0, mesh.numIndices)
             val fine = mesh.numVertices / groundBuilder.verticesPerTile * groundBuilder.indicesPerTile
             render(mesh, grounds, fine, fine / 4)
         }
@@ -822,7 +849,7 @@ internal class Map3DScene private constructor(
             val scenery = chunk.scenery ?: return@forEachVisible
             scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
             if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
-            (if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
+            (if (isCoarse || isFar || scenery.isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
     }
@@ -851,6 +878,7 @@ internal class Map3DScene private constructor(
     /** For shaders that look things up by tile */
     private fun setTileUniforms(shader: ShaderProgram) {
         shader.set("u_tiles", 3)
+        shader.set("u_wash", if (paint.isPolitical) -politicalStrength else 1f)
         shader.set("u_tilesSize", paint.sizeX, paint.sizeY)
         shader.set("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
     }
@@ -944,16 +972,39 @@ internal class Map3DScene private constructor(
     }
 
     /** Builds what is in view, nearest first, but only for as long as a frame can spare. @return whether anything looks different now */
-    private fun buildVisible(camera: Map3DCamera): Boolean {
+    private fun buildVisible(camera: Map3DCamera, isFarAway: Boolean): Boolean {
         fun distance(i: Int) = hypot(visibleChunks[i].centerX + visibleOffsets[i] - camera.targetX, visibleChunks[i].centerZ - camera.targetZ)
         val start = System.nanoTime()
         hasNewLook = false
+        // Too coarse by now. The other way round it may well be finished.
+        if (isWorkFar && !isFarAway) works.abandon()
         works.work(if (isOpening) OPENING_BUDGET_NANOS else BUILD_BUDGET_NANOS) {
-            visibleChunks.indices.filter { visibleChunks[it].isStale }.minByOrNull { distance(it) }?.let { jobFor(visibleChunks[it]) }
+            (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway))
+                ?.let { jobFor(it, isFarAway) }
         }
+        lastX = camera.targetX
+        lastZ = camera.targetZ
         stats.buildNanos = System.nanoTime() - start
-        stats.staleChunks = visibleChunks.count { it.isStale }
+        stats.staleChunks = visibleChunks.count { isAnythingWanted(it, isFarAway) }
         return hasNewLook
+    }
+
+    private var lastX = 0f
+    private var lastZ = 0f
+
+    /** While the map is moving and all that is in view is there: what will come into view next, if there is room for it */
+    private fun nextAhead(camera: Map3DCamera, isFarAway: Boolean): Chunk? {
+        val aheadX = sign(camera.targetX - lastX)
+        val aheadZ = sign(camera.targetZ - lastZ)
+        if (aheadX == 0f && aheadZ == 0f || meshBytes > MESH_BUDGET_BYTES * 3 / 4) return null
+        val next = chunks.filter { it.isKnown && it.lastVisible != frame && isAnythingWanted(it, isFarAway) }.minByOrNull {
+            val dx = grid.wrapNear(it.centerX, camera.targetX) - camera.targetX
+            val dz = it.centerZ - camera.targetZ
+            hypot(dx, dz) - (aheadX * dx + aheadZ * dz) * 0.5f
+        } ?: return null
+        if (!camera.isVisible(grid.wrapNear(next.centerX, camera.targetX), next.centerZ, next.halfWidth + AHEAD, next.halfDepth + AHEAD)) return null
+        next.lastVisible = frame - 1 // Or it would be the first to go
+        return next
     }
 
     /** The screen this scene was made for may be asked to draw once more after its successor took over */
@@ -992,6 +1043,8 @@ internal class Map3DScene private constructor(
         /** The most that is ever in view is about half of this */
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         private const val BUILD_BUDGET_NANOS = 8_000_000L
+        /** How far beyond the edge of the view chunks are built while it moves, in world units */
+        private const val AHEAD = 7f
         private const val OPENING_BUDGET_NANOS = 1_500_000_000L
         /** Barely below the paper drawn by the ground itself */
         private const val BACKDROP_HEIGHT = -0.02f

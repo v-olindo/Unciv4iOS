@@ -64,7 +64,8 @@ class FlagLayout {
         size[count++] = flagWidth
     }
 
-    fun solve() {
+    /** @param mostPushed How far a flag can be moved for others, in widths */
+    fun solve(mostPushed: Float = MOST_PUSHED) {
         for (i in 0 until count) {
             if (!isPlaced(i)) continue
             leavePlates(i)
@@ -76,7 +77,7 @@ class FlagLayout {
             for (i in 0 until count) if (isPlaced(i)) for (j in i + 1 until count) if (isPlaced(j)) pushApart(i, j)
             for (i in 0 until count) {
                 if (!isPlaced(i)) continue
-                val most = size[i] * MOST_PUSHED
+                val most = size[i] * mostPushed
                 x[i] = x[i].coerceIn(homeX[i] - most, homeX[i] + most)
                 y[i] = y[i].coerceIn(homeY[i] - most, homeY[i] + most)
                 // Last, or they would be pushed back below a plate
@@ -162,7 +163,7 @@ class FlagLayout {
     companion object {
         /** Between the middles of two flags, in widths, and how far one can be moved for it */
         const val FLAGS_APART = 1.06f
-        private const val MOST_PUSHED = 0.55f
+        const val MOST_PUSHED = 0.55f
         private const val ROUNDS = 6
     }
 }

@@ -38,6 +38,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `TerrainField` | Pure function: world (x, z) to height, colour, material. Unit tested for seams |
 | `TerrainChunkBuilder` | Ground mesh of a chunk |
 | `TileDecorator` | What stands on a tile: hands over to the files below, builds resources itself |
+| `FarView` | From afar: badges for armies, names of cities and nations |
 | `MapMarkers` | Signs beside resources and burnt improvements |
 | `Atmosphere` | Mist, snow, dust, birds, fish, whales |
 | `Borders` | Borders as a slim painted line on the ground |
@@ -89,7 +90,7 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **Yields of tiles** (`MapYields`) use pictures of the same family (`MapMarkers/Yield ...` and `Digit ...` from `tools/markers3d`), without grey discs. In the yields lens the numbers have an outline of their own, as any plate behind them hides the land once it is on every tile ([what was tried](screenshots/3d-world/yield-numbers-options.jpg)). They are not actors, which cost up to 30% of a frame: all of a stretch of 24 x 24 world units is one mesh and one draw call, worked out when it first comes into view. Below zoom 0.8 only the tiles that the player's cities can work show something, and only what they give most of, if it is 2 or more ([before and after](screenshots/3d-world/yields-far-before-after.jpg)); without a city, all tiles do. The flat map and the city screen keep the icons of the rest of the game. [Icons before and after](screenshots/3d-world/yields-before-after.jpg).
 
-**Fallout** (`TerrainField.burnt`, `Flora.burntLand`, `TileDecorator.ashes`): ash and soot instead of grass, charred trunks (`PropBuilder.snag`), a sickly haze and falling ash; what grew there is charred, herds are gone. Nobody records where a bomb came down, so the crater (`Relief.Blast`) is on the tile with the most fallout around it, unless that is a city. A city with fallout on two sides stands on burnt ground and keeps at least the second stage of damage until the land is cleaned, whatever its health. [Before and after](screenshots/3d-world/fallout-before-after.jpg), [moving](screenshots/3d-world/gif/fallout.gif).
+**Fallout** (`TerrainField.burnt`, `Flora.burntLand`, `TileDecorator.ashes`): ash and soot instead of grass, charred trunks (`PropBuilder.snag`), a sickly haze and falling ash; what grew there is charred, herds are gone. Nobody records where a bomb came down, so the crater (`Relief.Blast`) is on the tile with the most fallout around it, unless that is a city. A city with fallout on two sides stands on burnt ground and keeps at least the second stage of damage until the land is cleaned, whatever its health. Gardens, crops and trees of such a city are dead too (`GroundBatch.scorch`, [before and after](screenshots/3d-world/fallout-gardens-before-after.jpg)). [Before and after](screenshots/3d-world/fallout-before-after.jpg), [moving](screenshots/3d-world/gif/fallout.gif).
 
 **In the cold** live a few reindeer (tundra), foxes (snow) and seals (ice), on tiles with nothing else on them (`TileDecorator.coldLife`). [Picture](screenshots/3d-world/cold-life.jpg).
 
@@ -144,7 +145,9 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Memory** of what this added in Full: shadow map 12.6 MB and its depth buffer 6 to 12 MB, `Ground.png` 5.6 MB, `Water.png` 1.4 MB with mipmaps. About 26 to 32 MB. Nothing in Economy.
 
-**Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
+**Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. Zoomed out below 0.6, chunks are built **for the view from afar** (`isFar`): a quarter of the ground's points, only the simple buildings, no undergrowth, nothing that moves; none of that would be drawn from there anyway. They take about 0.7 MB instead of 2.1 on a crowded map. Coming closer, they are replaced one after the other, nearest first. Chunks built in full stay on the way out as long as there is room.
+
+**Building in small steps.** `TerrainChunkBuilder.work` and `TileDecorator.work` are iterators that stop after every tile, so a big city (up to 0.29 s in one go on the test machine) is spread over several frames of about 12 ms, or 40 while the map stands still. A change in the game discards what is half done. While the map moves and all in view is there, the chunk ahead is built before it is needed (`buildAhead`), if there is room. A map of 128 x 80 tiles seen all over takes 46 MB instead of 142. In the main menu and while a game is loaded or set up, `trimMemory` frees all chunks, the shadow map and the picture buffer.
 
 **No garbage per frame.** Units' shadows, markers, arrows and animals change in nearly every frame. Their arrays and meshes are kept and filled again (`MeshWriter.refill`, `BillboardBatch(isRefilled = true)`). An ambient frame with animals in view made 1,246 KB of garbage before and 6 KB now; with all sprites renewed 1,370 and 19. Keep it that way: nothing in the drawing path may allocate per unit or animal.
 
@@ -192,6 +195,21 @@ animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0
 **Uniforms** are only set through `ShaderProgram.set` in `Map3DShaders`, which skips those the compiler has dropped. Compilers differ in which ones they drop, and libGDX throws for a missing one.
 
 **iOS rules.** Shaders are GLSL ES 1.00 with no extensions, valid on GLES 2 and 3 and on desktop GL. No reflection, no post-Java-8 APIs.
+
+### Seen from afar: a strategic view
+
+Below zoom 0.62 (`farness` 0 to 1, complete at 0.56) the map is about nations and armies. Everything is in `FarView.kt` and the parts of `Map3DView` that use `farness`.
+
+- **People and machines** dissolve (`Figure.presence`). Only who marches, fights or cheers is still drawn. On a huge map they were 40 to 45% of all triangles, each a few points tall.
+- **Badges for armies.** `Armies.leaders` puts units of one nation near each other into a group; the strongest shows its badge with their number. Groups go by places on the map, not on the screen, and by steps of the zoom, so they do not change while the map moves. The chosen unit has its own. Workers of others are left out. A disc behind each badge keeps it visible on land of its own colour.
+- **Names of cities** on small plates replace the banners. None covers another: capitals come first, then the player's own cities, then large ones; the rest are dots. Hurt cities show their health. A tap on a name or dot finds the city.
+- **Colours of nations** lie over their land as a glaze (`TilePaintTexture.isPolitical`), brightness kept, so hills and woods show through. A lens takes precedence.
+- **Names of nations** are written across the largest piece of their land from zoom 0.46 outwards (`Realm.find`).
+- Large and huge maps can be seen from as far as zoom 1/3 whatever "Max zoom out" says. Beyond 1/4 the whole world would be in view more than once, so that is the end in 3D.
+
+**Layers of the flat map** that the 3D map does not show (terrain, roads, borders, resources, improvements, yields, unit pictures) are no longer updated while it is on (`TileGroup.isLandDrawnElsewhere`). When it fails, the flat map is made anew with all of them.
+
+**Minimap** (`MinimapPicture`, used with the flat map too): one picture with the pixels of the screen instead of an image for every tile, border and city. A tile of a huge map is little more than a point wide, and thousands of hexagons that small left seams that hid the colours. It is painted anew only when an owner, a city or what is explored has changed.
 
 ## Buildings
 
@@ -508,6 +526,26 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 |---|---|---|---|
 | 1.0 | 75-82 ms, 43 draw calls, 233,000 triangles | 83-96 ms, 85 draw calls, 320,000 triangles | 42 draw calls, 87,000 triangles |
 | 2.0 | 55 ms, 25 draw calls, 132,000 triangles | 79 ms, 67 draw calls, 219,000 triangles | same |
+
+### A huge map late in the game
+
+87 x 57 tiles (4,902), 14 nations and 14 city-states played by the AI until turn 280, 585 figures, everything revealed; Balanced, 852 x 393, software renderer. Before -> after the strategic view and the lighter chunks:
+
+| View | ms per frame | draw calls | triangles | chunks on the GPU |
+| --- | --- | --- | --- | --- |
+| zoom 2.5 | 175 -> 166 | 83 -> 83 | 627,000 -> 617,000 | |
+| zoom 1 | 245 -> 208 | 187 -> 187 | 1,000,000 -> 980,000 | |
+| zoom 0.5 | 300 -> 226 | 357 -> 152 | 1,220,000 -> 678,000 | 61 -> 47 MB |
+| zoom 0.33 (before only with "Max zoom out" 3) | 435 -> 254 | 562 -> 245 | 1,930,000 -> 1,087,000 | 103 MB -> not measured |
+| zoom 0.25 ("Max zoom out" 4) | 599 -> 332 | 764 -> 342 | 2,630,000 -> 1,495,000 | 137 -> 66 MB |
+| zoom 0.17 ("Max zoom out" 6), now ends at 0.25 | 757 | 1117 | 3,780,000 | 161 MB |
+
+- The differences at zoom 1 and 2.5 are within the noise. What broke first was the view from afar: everything in view has to be kept, whatever the budget says, and libGDX holds a second copy.
+- Dragging across the whole map, one tile per frame, second pass, median / 95% / worst: zoom 1 167 / 394 / 660 ms -> 144 / 313 / 365. First pass at zoom 0.5: 201 / 605 / 1413 -> 124 / 249 / 1213. The frames above a second are not the map: the first banner with new letters makes the software renderer wait in the interface's text. Whether a phone does that is not known.
+- Nothing piles up: after crossing the whole map twice the Java heap was at 130 MB (126 before) and chunks at 47 MB (47 before).
+- Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. Loading to the first 3D frame takes 5 to 8 seconds here, before and after.
+
+[Before and after](screenshots/3d-world/far-view-before-after.jpg), [on the way out](screenshots/3d-world/far-view.gif), [the minimap](screenshots/3d-world/minimap-huge-before-after.png).
 
 ## Benchmark
 

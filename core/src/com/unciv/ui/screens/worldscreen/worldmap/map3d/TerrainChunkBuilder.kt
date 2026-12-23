@@ -16,8 +16,9 @@ import kotlin.math.sqrt
  *  the mesh, followed by those using every other point, for zoomed-out views, and a mixture for the usual distance: all points where the ground needs
  *  them ([TerrainField.needsAllPoints]), elsewhere every other point except along the edge, so that neighbours meet without gaps.
  *
- *  @param detail Must be even for the coarse indices to reach the corners */
-internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val field: TerrainField, private val detail: Int) {
+ *  @param detail Must be even for the coarse indices to reach the corners
+ *  @param isPlain Only has the indices for the full lattice. For chunks that are never seen from near. */
+internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val field: TerrainField, private val detail: Int, val isPlain: Boolean = false) {
     val verticesPerTile = 3 * detail * detail + 3 * detail + 1
     val indicesPerTile = 6 * detail * detail * 3
     /** The same with every other point */
@@ -31,8 +32,8 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
      */
     class Result(val mesh: Mesh, val hexagons: IntArray, val mixedStart: IntArray)
 
-    /** A few tiles at a time: each step gives null, the last one the ground. Only one chunk at a time. */
-    fun build(tiles: IntArray): Iterator<Result?> = iterator {
+    /** A tile at a time: each step gives null, the last one the ground. Only one chunk at a time. */
+    fun work(tiles: IntArray): Iterator<Result?> = iterator {
         val writer = MeshWriter(FLOATS_PER_VERTEX)
         val hexagons = IntArray(TerrainField.Ground.entries.size)
         val isDetailed = ArrayList<Boolean>()
@@ -41,7 +42,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             for (tile in tiles) if (field.groundOf(tile) == ground) {
                 writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
                 isDetailed.add(field.needsAllPoints(tile))
-                if (isDetailed.size % TILES_PER_STEP == 0) yield(null)
+                yield(null)
             }
             // What lies beyond the map's edge can be anything
             if (ground == TerrainField.Ground.Shore) for (tile in tiles) for (k in grid.aprons[tile] ?: continue) {
@@ -53,12 +54,12 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         yield(null)
         val count = writer.vertexCount / verticesPerTile
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
-        for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)
+        if (!isPlain) for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)
         val mixedStart = IntArray(hexagons.size + 1)
         var next = 0
         for (kind in hexagons.indices) {
             mixedStart[kind] = writer.indexCount
-            repeat(hexagons[kind]) {
+            if (!isPlain) repeat(hexagons[kind]) {
                 if (isDetailed[next]) writeIndices(writer, next * verticesPerTile, 1) else writeGentleIndices(writer, next * verticesPerTile)
                 next++
             }
@@ -199,6 +200,10 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         }
     }
 
+    private fun Iterator<Result?>.last(): Result {
+        while (true) next()?.let { return it }
+    }
+
     private fun edgeDistance(a: Int, b: Int) = max(max(abs(a), abs(b)), abs(a + b))
 
     private inline fun forEachPoint(action: (a: Int, b: Int) -> Unit) {
@@ -214,7 +219,6 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
     private fun pointIndex(a: Int, b: Int) = pointIndices[(b + detail) * (2 * detail + 1) + a + detail]
 
     companion object {
-        private const val TILES_PER_STEP = 3
         private const val FLOATS_PER_VERTEX = 7
         /** The hexagon's corners on the lattice, one after the other */
         private val CORNER_A = intArrayOf(1, 0, -1, -1, 0, 1)

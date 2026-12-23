@@ -258,6 +258,7 @@ void main() {
         const val PAINT = """
 uniform sampler2D u_tiles;   // see TilePaintTexture. No mipmaps, so it may be read inside of branches.
 uniform float u_grid;
+uniform float u_wash;        // 1 for lens colours that lie over the land, less where they only tint it
 
 // Which of the tile's six sides a point is nearest to
 float sideOf(vec2 local) { return mod(floor(atan(-local.y, local.x) / 1.0471976 + 6.0), 6.0); }
@@ -272,7 +273,9 @@ vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
     if (marks.a < 0.5) return color;
     vec4 lens = texture2D(u_tiles, tile + vec2(0.0, 0.5));
     vec4 highlight = texture2D(u_tiles, tile);
-    color = mix(color, lens.rgb, lens.a * 0.9);
+    // From afar the colours of nations: hills and woods still show, as they would through a glaze
+    vec3 glaze = lens.rgb * (0.50 + 0.95 * dot(color, vec3(0.30, 0.59, 0.11)));
+    color = mix(color, u_wash < 0.0 ? glaze : lens.rgb, lens.a * 0.9 * abs(u_wash));
     vec4 lensLine = texture2D(u_tiles, tile + vec2(0.0, 0.75));  // a: edges to draw, hatching
     if (lensLine.a > 0.0) {
         // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
