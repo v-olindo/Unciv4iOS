@@ -30,9 +30,10 @@ shapes, colours and markings remain from general knowledge.
 | Jet Fighters | F-22, Su-27, Rafale, Eurofighter Typhoon, Gripen | Engines, fins, canards: agree |
 | China's and India's Jet Fighter | Chengdu J-10, HAL Tejas | New: one engine with canards; one engine, tailless without canards (both were a Su-27) |
 
-Six wheels on the T-90, Challenger 2 and Leclerc are from general knowledge; their articles do not say. Uniforms, warships, helicopters, infantry vehicles and launchers have not been
+Length, width and height of the tanks follow the infoboxes of their articles, except the Leclerc's and Challenger 2's, which gave no usable numbers. Six wheels on the T-90, Challenger 2 and Leclerc are from general knowledge; their articles do not say. Uniforms, warships, helicopters, infantry vehicles and launchers have not been
 checked. The rocket launcher of Russia and China is the BM-21 Grad: forty tubes on a six-wheeled lorry whose cab has a long bonnet (Ural-375D), of which China's Type 81 is a copy
-(article "BM-21 Grad"). Laced boots with canvas anklets for British and Commonwealth infantry of the Second World War are from general knowledge.
+(article "BM-21 Grad"). Infantry of 1939-45: American canvas leggings over russet shoes (article "United States Army uniforms in World War II"); lengths of the M1, Karabiner 98k, MAS-36 and Arisaka from
+their articles. Which rifle, pouches and pack go with which nation is from general knowledge, as are the Mosin-Nagant's and Lee-Enfield's lengths. Laced boots with canvas anklets for British and Commonwealth infantry of the Second World War are from general knowledge.
 
 ## Not checked
 
