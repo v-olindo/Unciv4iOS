@@ -189,6 +189,7 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | WorldScreen/ | AirUnitTable | null | |
 | WorldScreen/ | AlertToast | roundedEdgeRectangle | |
 | WorldScreen/ | BattleTable | null | |
+| WorldScreen/ | MapYields | roundedEdgeRectangleSmall | |
 | WorldScreen/ | Notification | roundedEdgeRectangle | |
 | WorldScreen/ | PickTechButton | roundedEdgeRectangle | |
 | WorldScreen/ | TileInfoTable | null | |

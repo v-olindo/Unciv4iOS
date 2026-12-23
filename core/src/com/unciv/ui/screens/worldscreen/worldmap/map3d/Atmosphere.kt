@@ -12,7 +12,7 @@ import kotlin.math.sqrt
 
 /** Something that goes on at a tile without anybody's doing */
 internal class Stirring(val tile: Int, val kind: Kind) {
-    enum class Kind { Mist, HighMist, Snow, DustDevil, Gulls, Songbirds, Fish, Whale, Geyser, Volcano, Spring;
+    enum class Kind { Mist, HighMist, Snow, DustDevil, Gulls, Songbirds, Fish, Whale, Reef, Geyser, Volcano, Spring;
 
         /** A picture without it would be incomplete, so it is there in any case, if need be standing still */
         val isLasting get() = this == Geyser || this == Volcano || this == Spring
@@ -80,6 +80,7 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
                 Stirring.Kind.Songbirds -> songbirds()
                 Stirring.Kind.Fish -> for (fish in 0..1) leap(fish)
                 Stirring.Kind.Whale -> spout()
+                Stirring.Kind.Reef -> for (shoal in 0..2) shoal(shoal)
                 Stirring.Kind.Geyser -> geyser()
                 Stirring.Kind.Volcano -> volcano()
                 Stirring.Kind.Spring -> spring()
@@ -266,6 +267,38 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
         splash(fromX + reach, fromZ, since - LEAP_SECONDS, 1f)
     }
 
+    /** Small bright fish just below the surface, turning together */
+    private fun shoal(shoal: Int) {
+        val paint = REEF_FISH[shoal % REEF_FISH.size]
+        val heading = if (shoal == 1) -1f else 1f
+        val turn = time * (0.34f + 0.08f * shoal) * heading + shoal * 2.1f
+        for (i in 0 until 9) {
+            // Loosely one behind the other on a bent ring around the lagoon
+            val angle = turn + i * 0.105f
+            val away = 0.30f + 0.12f * shoal + 0.09f * (chance(50 + shoal, i) - 0.5f) + 0.05f * sin(angle * 2f + shoal)
+            val localX = cos(angle) * away * 1.25f - 0.08f
+            val localZ = sin(angle) * away * 0.62f + 0.04f
+            if (!isWater(localX, localZ)) continue
+            val aheadX = -sin(angle) * heading
+            val aheadZ = cos(angle) * heading
+            val wag = sin(time * 9f + i * 1.7f) * 0.35f
+            builder.reserve(6)
+            val nose = fishPoint(localX, localZ, aheadX, aheadZ, 1.2f, 0f, paint)
+            val left = fishPoint(localX, localZ, aheadX, aheadZ, 0.1f, 0.42f, paint)
+            val right = fishPoint(localX, localZ, aheadX, aheadZ, 0.1f, -0.42f, paint)
+            val waist = fishPoint(localX, localZ, aheadX, aheadZ, -0.8f, wag * 0.4f, paint)
+            builder.triangle(nose, left, right)
+            builder.triangle(left, waist, right)
+            val upper = fishPoint(localX, localZ, aheadX, aheadZ, -1.5f, 0.40f + wag, paint)
+            val lower = fishPoint(localX, localZ, aheadX, aheadZ, -1.5f, -0.40f + wag, paint)
+            builder.triangle(waist, upper, lower)
+        }
+    }
+
+    private fun fishPoint(localX: Float, localZ: Float, aheadX: Float, aheadZ: Float, ahead: Float, aside: Float, paint: Paint) = builder.vertex(
+        x + localX + (aheadX * ahead - aheadZ * aside) * REEF_FISH_SIZE, 0.016f, z + localZ + (aheadZ * ahead + aheadX * aside) * REEF_FISH_SIZE, 0f, 1f, 0f, paint
+    )
+
     private fun splash(localX: Float, localZ: Float, since: Float, strength: Float) {
         val t = since / SPLASH_SECONDS
         if (t < 0f || t >= 1f) return
@@ -363,6 +396,8 @@ internal class Atmosphere(private val grid: HexGrid3D, private val field: Terrai
         private val GULL = Paint(0.97f, 0.97f, 0.96f)
         private val GULL_TIP = Paint(0.50f, 0.52f, 0.56f)
         private val SONGBIRD = Paint(0.13f, 0.12f, 0.13f)
+        private const val REEF_FISH_SIZE = 0.036f
+        private val REEF_FISH = arrayOf(Paint(1.0f, 0.62f, 0.10f), Paint(1.0f, 0.92f, 0.28f), Paint(0.24f, 0.52f, 1.0f))
         private val FISH = Paint(0.86f, 0.93f, 0.95f)
         private val FISH_BACK = Paint(0.34f, 0.52f, 0.62f)
     }

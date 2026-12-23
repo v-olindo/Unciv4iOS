@@ -330,7 +330,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 "Old Faithful" -> Stirring.Kind.Geyser
                 "Krakatoa" -> Stirring.Kind.Volcano
                 "Fountain of Youth" -> Stirring.Kind.Spring
-                "Great Barrier Reef" -> Stirring.Kind.Fish
+                "Great Barrier Reef" -> Stirring.Kind.Reef
                 else -> null
             }?.let { stirrings.add(Stirring(tile, it)) }
             return

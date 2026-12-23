@@ -40,6 +40,7 @@ import yairm210.purity.annotations.Readonly
  */
 class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: TileGroup) : Table(BaseScreen.skin) {
     companion object {
+        private val HEALTH_OUTLINE = Color(1f, 0.96f, 0.86f, 1f)
         val ColorConstruction: Color = Color.valueOf("#C48C3E")
         val ColorGrowth: Color = Color.valueOf("#82E14E")
     }
@@ -120,10 +121,15 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         healthBar = null
         val health = tileGroup.layerCityButton.heldHealth ?: foreignCityView.getHealth()
         if (!isViewable || health >= foreignCityView.getMaxHealth()) return
-        val newBar = ImageGetter.getHealthBar(health.toFloat(), foreignCityView.getMaxHealth().toFloat(), 100f, 3f)
+        val bar = ImageGetter.getHealthBar(health.toFloat(), foreignCityView.getMaxHealth().toFloat(), 100f, 5f)
+        // Its own light outline around the dark track, or red would be lost on the button of a red nation
+        val newBar = Table()
+        newBar.background = ImageGetter.getWhiteDotDrawable().tint(HEALTH_OUTLINE)
+        newBar.add(bar).pad(1f)
+        newBar.pack()
         addActor(newBar)
         newBar.center(this)
-        newBar.y = cityTable.y + cityTable.height - newBar.height - 1f
+        newBar.y = cityTable.y + cityTable.height - newBar.height / 2 - 1f // on the rim, clear of the name
         healthBar = newBar
     }
 

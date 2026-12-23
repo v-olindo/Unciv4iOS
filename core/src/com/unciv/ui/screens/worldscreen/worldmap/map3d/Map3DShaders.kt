@@ -34,6 +34,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
     val decal = compile("decal", DECAL_VERTEX, DECAL_FRAGMENT)
+    val range = compile("range", RANGE_VERTEX, RANGE_FRAGMENT)
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
     val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
@@ -692,6 +693,40 @@ void main() {
     float sunlit = mix(1.0, groundSunlitAt(v_world, up), u_shading);
     if (v_fog.r < 0.60) discard;
     gl_FragColor = vec4(finished(lit(v_color.rgb, up, sunlit, 1.0, 0.0, u_toEye), v_fog), v_color.a);
+}
+"""
+
+        /** See [RangeRings] */
+        private const val RANGE_VERTEX = """
+attribute vec3 a_position;
+attribute vec4 a_line;       // across it, how many dashes from its beginning, on which side
+uniform mat4 u_projView;
+uniform float u_offsetX;
+uniform float u_halfWidth;
+varying vec2 v_line;
+void main() {
+    float rise = risen(texture2D(u_fog, fogCoord(a_position)).r);
+    vec4 at = vec4(a_position.x + a_line.x * u_halfWidth + u_offsetX, a_position.y * rise, a_position.z + a_line.y * u_halfWidth, 1.0);
+    v_line = a_line.zw;
+    gl_Position = u_projView * at;
+    vec4 nearer = u_projView * (at + vec4(0.0, 0.22, 0.22, 0.0));
+    gl_Position.z = nearer.z / nearer.w * gl_Position.w;
+}
+"""
+        // Not dimmed where nobody is looking, as it is not part of the world
+        private const val RANGE_FRAGMENT = """
+uniform vec4 u_dash;         // its share of the way, half the line's width in dashes, how far they have marched, softness of edges
+uniform vec3 u_paint;
+uniform vec3 u_rim;
+varying vec2 v_line;
+void main() {
+    // Distance to a rod with round ends, 0 along its middle and 1 at its edge
+    float along = abs(fract(v_line.x - u_dash.z) - 0.5) - u_dash.x * 0.5 + u_dash.y;
+    float away = length(vec2(max(along, 0.0) / u_dash.y, v_line.y));
+    float soft = u_dash.w;
+    vec3 color = mix(u_paint, u_rim, smoothstep(0.42 - soft, 0.42 + soft, away));
+    color = mix(color, vec3(0.07, 0.05, 0.06), smoothstep(0.66 - soft, 0.66 + soft, away));
+    gl_FragColor = vec4(color, 0.96 * smoothstep(1.0, 1.0 - 2.0 * soft, away));
 }
 """
 

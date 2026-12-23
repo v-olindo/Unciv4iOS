@@ -18,6 +18,8 @@ import kotlin.math.pow
  *  - for bonus resources seen from afar, where the things themselves are too small
  *  - for whatever is on the selected tile, and for everything while the resources lens is on
  *  - where an improvement has to be repaired
+ *  They make way for what matters more: there is none in a city, and none beside a unit unless it was asked for. Where a unit stands on the tile in
+ *  front, whose flag would be before the sign, it moves aside, and beside a city to the side away from its houses.
  *
  *  The pictures come from tools/markers3d. Their size does not depend on the mesh, so zooming costs nothing.
  */
@@ -30,6 +32,8 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
     /** Tiles from back to front, as signs may overlap */
     private val order = (0 until grid.size).sortedBy { grid.z[it] }.toIntArray()
     private var shown = 0
+    /** Where the sign of the tile that is being dealt with goes: to the left or the right of its middle */
+    private var aside = 0f
 
     /** @param tiles By index
      *  @param selectedTile -1 for none */
@@ -40,18 +44,29 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
         if (areWanted || isLensOn) for (index in order) {
             val tile = tiles[index]
             if (!tile.isExplored() && !tile.isForceVisible()) continue
+            if (tile.isCityCenter()) continue
             val improvement = tile.getShownImprovement()
+            aside = -0.45f
             if (improvement != null && tile.improvementIsPillaged) add(firm, index, "Pillaged", isBeside = tile.resource != null)
             val resource = tile.getViewableResource(civView) ?: continue
             val isAsked = isLensOn || index == selectedTile
             val isUsed = improvement != null && !tile.improvementIsPillaged && resource.isImprovedBy(improvement)
             if (isUsed && !isAsked) continue
+            val isOccupied = hasUnit(tile)
+            if (isOccupied && !isAsked) continue
+            val isCrowded = isOccupied || neighbor(tiles, index, SOUTH)?.let { hasUnit(it) } == true
+            // Away from the houses of a city behind it
+            val isBesideCity = neighbor(tiles, index, NORTH_WEST)?.isCityCenter() == true
+            aside = (if (isCrowded) 0.76f else 0.45f) * (if (isBesideCity) 1 else -1)
             val isBonus = resource.resourceType == ResourceType.Bonus
             addResource(if (isBonus && !isAsked) quiet else firm, index, resource, tile.resourceAmount, isUsed && isLensOn)
         }
         firm.finish()
         quiet.finish()
     }
+
+    private fun neighbor(tiles: List<TileView>, tile: Int, k: Int) = tiles.getOrNull(grid.neighbors[tile * 6 + k])
+    private fun hasUnit(tile: TileView) = !tile.isCityCenter() && tile.getVisibleUnits().any { !it.isAirUnit() }
 
     private fun addResource(batch: BillboardBatch, tile: Int, resource: TileResource, amount: Int, isUsed: Boolean) {
         val kind = resource.resourceType.name
@@ -83,9 +98,9 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
         shown++
     }
 
-    /** Behind the middle and to the left, off the units and most of what is built */
+    /** Behind the middle and to one side, off the units and most of what is built */
     private inline fun place(tile: Int, isBeside: Boolean, action: (x: Float, y: Float, z: Float) -> Unit) {
-        val x = grid.x[tile] + (if (isBeside) 0.45f else -0.45f)
+        val x = grid.x[tile] + (if (isBeside) 0.45f else aside)
         val z = grid.z[tile] - 0.22f
         action(x, field.surfaceHeight(tile, x, z, sample), z)
     }
@@ -124,6 +139,9 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
 
     companion object {
         private const val FOLDER = "MapMarkers"
+        // Neighbours as the player sees them
+        private const val SOUTH = 4
+        private const val NORTH_WEST = 2
         /** World units across at zoom 1 */
         private const val SIZE = 0.74f
         /** Middle of the sign's head above the ground, in widths */
