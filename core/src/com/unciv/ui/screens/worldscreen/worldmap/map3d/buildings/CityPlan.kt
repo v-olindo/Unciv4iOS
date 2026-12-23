@@ -1,12 +1,12 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.lengthOf
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -43,7 +43,7 @@ class CityPlan(
         fun distance(atX: Float, atZ: Float): Float {
             val dx = atX - x
             val dz = atZ - z
-            return hypot(max(0f, abs(dx * c - dz * s) - halfWidth), max(0f, abs(dx * s + dz * c) - halfDepth))
+            return lengthOf(max(0f, abs(dx * c - dz * s) - halfWidth), max(0f, abs(dx * s + dz * c) - halfDepth))
         }
         /** Whether a circle touches it */
         fun touches(atX: Float, atZ: Float, radius: Float) = distance(atX, atZ) < radius
@@ -93,7 +93,7 @@ class CityPlan(
             val v = (rows[k] + rows[k + 1]) / 2
             val x = mapX(u, v)
             val z = mapZ(u, v)
-            val distance = hypot(x, z)
+            val distance = lengthOf(x, z)
             // To the sides of the avenue, where nothing hides it
             val score = distance + abs(abs(u) - 0.35f) * 0.3f - v * 0.35f
             if (score >= bestScore || distance > 0.80f) continue
@@ -151,7 +151,7 @@ class CityPlan(
         for (i in 0 until points.size - 1) {
             val (ax, az) = points[i]
             val (bx, bz) = points[i + 1]
-            taken.add(Box((ax + bx) / 2, (az + bz) / 2, atan2(bx - ax, bz - az), width / 2, hypot(bx - ax, bz - az) / 2 + 0.01f))
+            taken.add(Box((ax + bx) / 2, (az + bz) / 2, atan2(bx - ax, bz - az), width / 2, lengthOf(bx - ax, bz - az) / 2 + 0.01f))
         }
         return points
     }
@@ -255,7 +255,7 @@ class CityPlan(
         // Fills up unevenly: a quarter grows here, a field stays there
         val along = cos(2 * (atan2(z, x) - stretchAngle))
         val arms = if (character == null || character.arms == 0) 0f else character.armLength * cos(character.arms * (atan2(z, x) - stretchAngle))
-        val rank = hypot(x, z - 0.05f) * (1 - (if (arms == 0f) stretch * along else arms)) + patchiness * sin(x * 5f + phase) * cos(z * 4f + phase) + chance * (if (isWalled) 0.05f else 0.12f) + dislike
+        val rank = lengthOf(x, z - 0.05f) * (1 - (if (arms == 0f) stretch * along else arms)) + patchiness * sin(x * 5f + phase) * cos(z * 4f + phase) + chance * (if (isWalled) 0.05f else 0.12f) + dislike
         found.add(Lot(x, z, facing, plan, scaleX, scaleZ, rank))
     }
 
@@ -289,7 +289,7 @@ class CityPlan(
             if (left <= 0 || random.nextInt(8) < step - 1) continue
             val a = lane.getOrNull(step - 1) ?: continue
             val b = lane.getOrNull(step) ?: continue
-            val length = hypot(b[0] - a[0], b[1] - a[1])
+            val length = lengthOf(b[0] - a[0], b[1] - a[1])
             // To the side of the lane
             val sideX = -(b[1] - a[1]) / length * side
             val sideZ = (b[0] - a[0]) / length * side
@@ -335,7 +335,7 @@ class CityPlan(
                 u += 0.045f
                 val x = mapX(u, v)
                 val z = mapZ(u, v)
-                if (hypot(x, z) > reach(atan2(z, x)) - 0.10f || !isOnTile(x, z) || isMuster(x, z, radius) || cost(x, z) >= NOWHERE) continue
+                if (lengthOf(x, z) > reach(atan2(z, x)) - 0.10f || !isOnTile(x, z) || isMuster(x, z, radius) || cost(x, z) >= NOWHERE) continue
                 val isAcross = random.nextInt(3) == 0
                 val direction = if (isAcross) turn + PI.toFloat() / 2 else if (random.nextBoolean()) turn else turn + PI.toFloat()
                 if ((-1..1).any { !isOpen(x + cos(direction) * reach * it, z - sin(direction) * reach * it, radius) }) continue
@@ -352,7 +352,7 @@ class CityPlan(
         val chosen = ArrayList<Size>()
         var width = 0f
         // Grand houses in the middle, cottages at the edge
-        val closeness = 1.05f + density - hypot((left + right) / 2, streetV)
+        val closeness = 1.05f + density - lengthOf((left + right) / 2, streetV)
         while (true) {
             val wish = (closeness * plans.size + random.nextFloat() * 3.2f - 1.8f).toInt().coerceIn(0, plans.size - 1)
             val plan = plans[wish]
@@ -383,7 +383,7 @@ class CityPlan(
     private fun trace() {
         outline.fill(0.30f)
         fun include(x: Float, z: Float) {
-            val distance = hypot(x, z)
+            val distance = lengthOf(x, z)
             val angle = atan2(z, x)
             for (i in outline.indices) {
                 val at = i * 2 * PI.toFloat() / OUTLINE_POINTS
@@ -435,7 +435,7 @@ class CityPlan(
         points.addAll(centreBox.corners())
         for (point in points) {
             // Room for a lane along the inside
-            val distance = hypot(point[0], point[1]).coerceAtLeast(0.01f)
+            val distance = lengthOf(point[0], point[1]).coerceAtLeast(0.01f)
             val further = (distance + WALL_DISTANCE) / distance
             point[0] *= further
             point[1] *= further
@@ -463,13 +463,13 @@ class CityPlan(
         val hull = ArrayList(half(points) + half(points.asReversed()))
         // A tower every few steps would be too many: leave out short stretches, and let the walls next to them run on until they meet
         while (hull.size > 5) {
-            fun length(i: Int) = hypot(hull[(i + 1) % hull.size][0] - hull[i][0], hull[(i + 1) % hull.size][1] - hull[i][1])
+            fun length(i: Int) = lengthOf(hull[(i + 1) % hull.size][0] - hull[i][0], hull[(i + 1) % hull.size][1] - hull[i][1])
             var isDone = true
             for (i in hull.indices.sortedBy(::length)) {
                 if (length(i) > SHORTEST_WALL) break
                 val next = (i + 1) % hull.size
                 val meeting = meeting(hull[(i + hull.size - 1) % hull.size], hull[i], hull[(i + 2) % hull.size], hull[next]) ?: continue
-                if (hypot(meeting[0] - (hull[i][0] + hull[next][0]) / 2, meeting[1] - (hull[i][1] + hull[next][1]) / 2) > MAX_WALL_SHIFT) continue
+                if (lengthOf(meeting[0] - (hull[i][0] + hull[next][0]) / 2, meeting[1] - (hull[i][1] + hull[next][1]) / 2) > MAX_WALL_SHIFT) continue
                 hull[i] = meeting
                 hull.removeAt(next)
                 isDone = false
@@ -519,7 +519,7 @@ class CityPlan(
                 val dx = lane[i + 1][0] - ax
                 val dz = lane[i + 1][1] - az
                 val t = (((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)).coerceIn(0f, 1f)
-                best = min(best, hypot(x - ax - dx * t, z - az - dz * t))
+                best = min(best, lengthOf(x - ax - dx * t, z - az - dz * t))
             }
             return best
         }

@@ -148,7 +148,8 @@ internal class CityLife(val tile: Int) {
     /** One after the other to both sides of the city's name, beyond the plate with its name, which is wider than the city from the usual height, and large enough to be seen from there. If time stands still, so do they. */
     private fun fireworks(sprites: BillboardBatch, dot: TextureRegion, x: Float, y: Float, z: Float, time: Float, far: Float, isSparing: Boolean) {
         for (slot in 0 until 3) {
-            val turns = time / 3.6f + slot / 3f + 0.12f
+            // Each city in its own time
+            val turns = time / 3.6f + slot / 3f + 0.12f + tile * 0.37f % 5f
             val age = turns % 1f * 3.6f
             val round = turns.toInt() * 3 + slot
             val atX = x + (if (round % 2 == 0) -1 else 1) * (1.12f + 0.12f * (round * 7 % 4)) * far
