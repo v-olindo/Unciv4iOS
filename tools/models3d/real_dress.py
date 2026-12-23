@@ -174,12 +174,13 @@ def _strips(f, bone, path, length, color, team=PLAIN, wide=0.013, lean=0.012):
 def fringed_wrap(f, color, team=NATION1, fringe=(0.93, 0.84, 0.62)):
     """Mesopotamian robe wound round the body: its fringed edge spirals from the hem to the left shoulder"""
     upper(f, color, team)
+    f.fringed = True
     _skirt_mesh(f, color, team, 1.045, 0.56, 0.173, 0.222, 7, 0.045, 700, 0.84)
     for side, s in (('R', -1), ('L', 1)):
         f.sculpt(mesh(_sleeve(s, 1.225, 0.063, s), (min(s * 0.12, s * 0.32), 1.20, -0.10), (max(s * 0.12, s * 0.32), 1.50, 0.10), 300, 0.007, 'sleeve' + side), _dyed(color), team, _arm(side), _material(color))
     def around(y, a):
         t = max(0.0, (1.045 - y) / 0.56)
-        r = 0.176 + 0.050 * t ** 0.85
+        r = 0.184 + 0.054 * t ** 0.85
         return (r * 1.02 * sin(a), y, r * 0.86 * cos(a)) if y < 1.045 else _round_trunk(y, 0.026, a)
     steps = 30
     for start, end, a0, a1, bone in ((0.500, 0.500, 0, 2 * pi, 'hips'), (0.640, 0.900, -2.6, 2.6, 'hips'), (1.100, 1.400, -1.7, 0.95, 'torso')):
@@ -204,7 +205,7 @@ def sash_panel(f, color, team=PLAIN, length=0.36):
     f.put('hips', sheet(rows, 0.006, (0, 0.8, -1)), scale(color, 0.92) if color is kit.WHITE else color, team)
 
 
-def leather_apron(f): f.later(2, lambda: _apron(f, outside(f) + (0.024 if f.wrapped else 0.0)))
+def leather_apron(f): f.later(2, lambda: _apron(f, outside(f) + (0.024 if f.wrapped else 0.022 if getattr(f, 'fringed', False) else 0.0)))
 
 
 def _apron(f, out):
@@ -235,7 +236,7 @@ def hem_squares(f):
     """Woven squares above the hem of an unku"""
     for i in range(12):
         a = 2 * pi * (i + 0.5) / 12
-        k = 0.224
+        k = 0.240
         corners = [((k + 0.014 * (0.70 - y) / 0.05) * sin(a + d), y, (k + 0.014 * (0.70 - y) / 0.05) * 0.82 * cos(a + d)) for d, y in ((-0.17, 0.725), (0.17, 0.725), (0.17, 0.665), (-0.17, 0.665))]
         f.put('hips', _facing([flat(*corners[:3]), flat(corners[0], corners[2], corners[3])], (0, 0.70, 0)), (0.92, 0.88, 0.78) if i % 2 else (0.62, 0.20, 0.15))
 

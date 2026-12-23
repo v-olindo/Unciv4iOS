@@ -13,7 +13,7 @@ TEXELS = 32 / STOREY          # strip pixels per unit
 BAYS = 16
 WIDTH = 512
 
-PLAIN, WALL, ROOF, NATION1, NATION2 = range(5)      # what a vertex colour is multiplied with when the model is placed
+PLAIN, WALL, ROOF, NATION1, NATION2, ROYAL = range(6)      # what a vertex colour is multiplied with when the model is placed
 
 STOREYS = {"roman_upper", "roman_ground", "mud_upper", "mud_ground", "timbered_upper", "timbered_ground", "logs", "asian_upper", "asian_ground",
            "brick_upper", "brick_ground", "stucco_upper", "stucco_ground", "ribbon", "curtain", "arcade", "gothic"}

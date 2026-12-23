@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.AmountAt
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
@@ -22,8 +23,9 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /** Colours of one particular building. The order is that of the slots in tools/buildings3d/mesh.py. */
-internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint) {
-    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, nation1, nation2)
+/** @param royal For the roofs of palaces */
+internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, royal: Paint = roof) {
+    val paints = arrayOf(Paint(1f, 1f, 1f), wall, roof, nation1, nation2, royal)
 
     companion object {
         val PLAIN = Paint(1f, 1f, 1f).let { Tints(it, it, it, it) }
@@ -82,7 +84,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
     }
 
     /** Darkens what lies in the shadow of other things, where no [ShadowMap][com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowMap] does it */
-    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float, isFarOnly: Boolean = false) {
+    fun shade(mask: ShadowMask, groundAt: AmountAt, isFarOnly: Boolean = false) {
         if (mask.isContactOnly) return
         if (!isFarOnly) near.shade(mask, groundAt)
         far.shade(mask, groundAt)
@@ -134,16 +136,16 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
             writer.indicesOf(shape.indices, first)
         }
 
-        fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
+        fun shade(mask: ShadowMask, groundAt: AmountAt) {
             var groundX = Float.NaN
             var groundZ = 0f
             var ground = 0f
-            for (part in full + writer) part.recolor(5) { x, y, z, first, vertices ->
+            for (part in full + writer) part.recolor(5, MeshWriter.Recoloring { x, y, z, first, vertices ->
                 val normal = NumberUtils.floatToIntColor(vertices[first + 3])
                 fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
                 // What faces away from the sun is dark already
                 val facing = axis(0) * ShadowCasters.SUN_X + axis(8) * ShadowCasters.SUN_Y + axis(16) * ShadowCasters.SUN_Z
-                if (facing <= 0f) return@recolor 0f
+                if (facing <= 0f) return@Recoloring 0f
                 // The ground hardly changes from one corner of a thing to the next
                 if (!(abs(x - groundX) < 0.12f && abs(z - groundZ) < 0.12f)) {
                     groundX = x
@@ -151,12 +153,13 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
                     ground = groundAt(x, z)
                 }
                 smoothStep(0f, 0.35f, facing) * mask.shadeAt(x, y - ground, z)
-            }
+            })
         }
 
         fun triangles() = (full + writer).sumOf { it.indexCount } / 3
         fun fingerprint() = (full + writer).fold(0) { hash, part -> hash * 31 + part.fingerprint() }
-        fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { it.toMesh(*attributes()) }
+        /** The end of it: nothing is left here afterwards */
+        fun toMeshes(): List<Mesh> = (full + writer).mapNotNull { part -> part.toMesh(*attributes()).also { part.release() } }
     }
 
     companion object {
@@ -192,7 +195,9 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     }
 
     fun keepFarOnly() = writer.keepFarOnly()
-    fun toMesh(): PropMesh? = writer.toMesh(*BuildingBatch.attributes())?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }
+
+    /** The end of it: nothing is left here afterwards */
+    fun toMesh(): PropMesh? = writer.toMesh(*BuildingBatch.attributes())?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }.also { writer.release() }
     fun hasRoomFor(vertices: Int) = writer.hasRoomFor(vertices)
     fun height(tile: Int, localX: Float, localZ: Float) = field.surfaceHeight(tile, grid.x[tile] + localX, grid.z[tile] + localZ, sample)
     fun measure() = intArrayOf(writer.indexCount / 3, writer.fingerprint())

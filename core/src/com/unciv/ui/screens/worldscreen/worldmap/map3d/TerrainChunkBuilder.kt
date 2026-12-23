@@ -74,6 +74,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
             VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
         )!!
+        writer.release()
         yield(Result(mesh, hexagons, mixedStart))
     }
 

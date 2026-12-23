@@ -174,7 +174,7 @@ internal class BillboardBatch(
             return
         }
         dispose()
-        writers.mapTo(meshes) { it.toMesh(*attributes()) }
+        writers.mapTo(meshes) { writer -> writer.toMesh(*attributes()).also { writer.release() } }
         writers.clear()
         page = 0
     }
