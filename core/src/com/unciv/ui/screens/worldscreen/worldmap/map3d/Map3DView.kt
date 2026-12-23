@@ -2197,7 +2197,7 @@ internal class Map3DView(
         flagLayer.group.setScale(FLAG_SIZE)
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
-        names.clear()
+        flagLayout.clear()
         for (layer in labelLayers) {
             val scale = labelScale * layer.ratio
             layer.visibleArea.set(-150f, -100f, camera.gdxCamera.viewportWidth / scale + 300f, camera.gdxCamera.viewportHeight / scale + 200f)
@@ -2250,74 +2250,22 @@ internal class Map3DView(
     }
 
     private val flagsInView = ArrayList<UnitIconGroup>()
-    /** Of cities, where they are on the screen in this frame */
-    private val names = ArrayList<Rectangle>()
-    private var flagX = FloatArray(32)
-    private var flagY = FloatArray(32)
+    private val flagLayout = FlagLayout()
 
-    /** Those of units on neighbouring tiles push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
+    /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
     private fun keepFlagsApart() {
         flagsInView.clear()
+        flagLayout.clearFlags()
         val chosen = worldScreen.bottomUnitTable.selectedUnit?.id
-        var fixed: UnitIconGroup? = null
+        val scale = labelScale * flagLayer.ratio
         for (figure in figures) {
             val flag = flagOf(figure) ?: continue
             if (flag.x == OFF_SCREEN || flag.color.a < 0.05f) continue
-            if (figure.unit.id == chosen) fixed = flag
             flagsInView.add(flag)
+            flagLayout.addFlag(flag.x * scale, flag.y * scale, flag.width * scale, flag.height * scale, figure.unit.id == chosen)
         }
-        // Nor half behind the name of a city: out of there by the shortest way
-        val scale = labelScale * flagLayer.ratio
-        for (flag in flagsInView) for (name in names) {
-            val left = flag.x * scale
-            val bottom = flag.y * scale
-            val size = flag.width * scale
-            if (left + size <= name.x || left >= name.x + name.width || bottom + size <= name.y || bottom >= name.y + name.height) continue
-            val down = bottom + size - name.y
-            // Its strength is on a tab in the middle of its upper edge
-            val hasTab = abs(left + size / 2 - name.x - name.width / 2) < name.height * 1.6f
-            val up = name.y + name.height * (if (hasTab) 1.6f else 1f) - bottom
-            val toLeft = left + size - name.x
-            val toRight = name.x + name.width - left
-            when (minOf(minOf(down, up), minOf(toLeft, toRight))) {
-                down -> flag.y -= down / scale
-                up -> flag.y += up / scale
-                toLeft -> flag.x -= toLeft / scale
-                else -> flag.x += toRight / scale
-            }
-        }
-        val count = flagsInView.size
-        if (count < 2) return
-        if (flagX.size < count) {
-            flagX = FloatArray(count * 2)
-            flagY = FloatArray(count * 2)
-        }
-        for (i in 0 until count) {
-            flagX[i] = flagsInView[i].x
-            flagY[i] = flagsInView[i].y
-        }
-        repeat(4) {
-            for (i in 0 until count) for (j in i + 1 until count) {
-                val a = flagsInView[i]
-                val b = flagsInView[j]
-                val apart = (a.width + b.width) / 2 * FLAGS_APART
-                val dx = b.x - a.x
-                val dy = b.y - a.y
-                if (abs(dx) >= apart || abs(dy) >= apart) continue
-                val distance = Vector2.len(dx, dy)
-                if (distance >= apart) continue
-                val push = (apart - distance) / (if (a === fixed || b === fixed) 1f else 2f)
-                val alongX = if (distance < 0.5f) 1f else dx / distance
-                val alongY = if (distance < 0.5f) 0f else dy / distance
-                if (a !== fixed) a.moveBy(-alongX * push, -alongY * push)
-                if (b !== fixed) b.moveBy(alongX * push, alongY * push)
-            }
-        }
-        for (i in 0 until count) {
-            val flag = flagsInView[i]
-            val most = flag.width * MOST_PUSHED
-            flag.setPosition(flag.x.coerceIn(flagX[i] - most, flagX[i] + most), flag.y.coerceIn(flagY[i] - most, flagY[i] + most))
-        }
+        flagLayout.solve()
+        for (i in flagsInView.indices) flagsInView[i].setPosition(flagLayout.x[i] / scale, flagLayout.y[i] / scale)
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
@@ -2328,8 +2276,11 @@ internal class Map3DView(
         val bottomY = tmp2.y
         val lower = coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
-        val width = group.layerCityButton.buttonWidth * scale
-        names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
+        // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
+        val banner = group.layerCityButton.banner as? Group ?: return
+        val left = banner.parent.x + banner.x
+        val bottom = banner.parent.y + banner.y
+        for (part in banner.children) flagLayout.addPlate((left + part.x) * scale, (bottom + part.y) * scale, part.width * scale, part.height * scale)
     }
 
     /** How far a banner has to move down so that the units on the tiles behind it can be seen, in view units. Only so far that it still rests on its city. */
@@ -2687,9 +2638,6 @@ internal class Map3DView(
         private const val FLAG_SIZE = 0.80f
         /** See TileLayerUnitFlag */
         private const val UNIT_FLAG_SIZE = 30f
-        /** Between the middles of two flags, in widths, and how far one can be moved for it */
-        private const val FLAGS_APART = 1.06f
-        private const val MOST_PUSHED = 0.55f
         /** In stage units, one of which is about 0.6 pt on a phone */
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f
