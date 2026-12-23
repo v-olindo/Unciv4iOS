@@ -23,9 +23,9 @@ internal enum class WayKind { None, Road, Rail, City }
  *
  *  Each tile has its own part, from the middle of one edge to that of another. There every way runs straight across the edge, so parts meet without a bend.
  */
-internal class Ways(private val grid: HexGrid3D, private val field: TerrainField, private val kindOf: (tile: Int) -> WayKind) {
+internal class Ways(private val grid: HexGrid3D, private val field: TerrainField, private val brokenAt: (tile: Int) -> Boolean = { false }, private val kindOf: (tile: Int) -> WayKind) {
     /**
-     *  One curve on a tile. [points]: x and z relative to its middle, the direction there, and the height, five numbers each.
+     *  One curve on a tile. [points]: x and z relative to its middle, the direction there, the height, and 1 on a bridge or else 0, six numbers each.
      *  @param from,to Sides of the tile, or -1 where it ends on the tile
      */
     class Strand(val tile: Int, val from: Int, val to: Int, val isRail: Boolean, val points: FloatArray) {
@@ -35,9 +35,13 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         fun dx(i: Int) = points[i * STRIDE + 2]
         fun dz(i: Int) = points[i * STRIDE + 3]
         fun y(i: Int) = points[i * STRIDE + 4]
+        fun isOnBridge(i: Int) = points[i * STRIDE + 5] > 0f
     }
 
     private val sample = TerrainField.Sample()
+
+    /** Whether enemies have torn up what leads through a tile */
+    fun isBroken(tile: Int) = kind(tile) != WayKind.None && kind(tile) != WayKind.City && brokenAt(tile)
 
     fun kind(tile: Int) = if (tile < 0) WayKind.None else kindOf(tile)
     private fun beside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side]
@@ -63,7 +67,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
     private fun couldBeRail(tile: Int, side: Int): Boolean {
         val here = kind(tile)
         val there = kind(beside(tile, side))
-        return here == WayKind.Rail && (there == WayKind.Rail || there == WayKind.City) || here == WayKind.City && there == WayKind.Rail
+        // If a river runs along the walls, the station is on the other bank, or the track would end on the bridge
+        return here == WayKind.Rail && (there == WayKind.Rail || there == WayKind.City && !field.hasRiverOn(tile, side)) || here == WayKind.City && there == WayKind.Rail && !field.hasRiverOn(tile, side)
     }
 
     /**
@@ -192,14 +197,21 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         val z = NEIGHBOR_Z[side] / 2
         val endX = station.x + station.awayX * FORECOURT
         val endZ = station.z + station.awayZ * FORECOURT
-        // It keeps its direction at first
-        val turnX = x * 0.55f
-        val turnZ = z * 0.55f
+        // It keeps its direction at first, as long as it is on a bridge
+        val straight = if (field.hasRiverOn(tile, side)) STRAIGHT else 0
+        val from = if (straight > 0) 0.54f else 1f
+        val turnX = x * from * 0.55f
+        val turnZ = z * from * 0.55f
         val points = FloatArray((STEPS + 1) * STRIDE)
         for (i in 0..STEPS) {
-            val t = i / STEPS.toFloat()
-            put(points, i, endX * (1 - t) * (1 - t) + turnX * 2 * t * (1 - t) + x * t * t, endZ * (1 - t) * (1 - t) + turnZ * 2 * t * (1 - t) + z * t * t,
-                (turnX - endX) * (1 - t) + (x - turnX) * t, (turnZ - endZ) * (1 - t) + (z - turnZ) * t)
+            if (i > STEPS - straight) {
+                val at = 1 - (1 - from) * (STEPS - i) / straight
+                put(points, i, x * at, z * at, x, z)
+                continue
+            }
+            val t = i / (STEPS - straight).toFloat()
+            put(points, i, endX * (1 - t) * (1 - t) + turnX * 2 * t * (1 - t) + x * from * t * t, endZ * (1 - t) * (1 - t) + turnZ * 2 * t * (1 - t) + z * from * t * t,
+                (turnX - endX) * (1 - t) + (x * from - turnX) * t, (turnZ - endZ) * (1 - t) + (z * from - turnZ) * t)
         }
         return Strand(tile, -1, side, false, points).also { raise(it) }
     }
@@ -244,12 +256,14 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
 
     /** @param isTight Close to the middle of the tile, so that all roads of a junction meet there in one place */
     private fun curve(tile: Int, from: Int, to: Int, isRail: Boolean, isTight: Boolean = false): Strand {
+        // A bridge is straight
+        val isLate = isTight || field.hasRiverOn(tile, from) || field.hasRiverOn(tile, to)
         val points = FloatArray((STEPS + 1) * STRIDE)
         val ax = NEIGHBOR_X[from] / 2
         val az = NEIGHBOR_Z[from] / 2
         val bx = NEIGHBOR_X[to] / 2
         val bz = NEIGHBOR_Z[to] / 2
-        if (isTight) for (i in 0..STEPS) {
+        if (isLate) for (i in 0..STEPS) {
             // Straight, a short bend, and straight again
             val arm = if (i < STRAIGHT) 1 - (1 - BEND) * i / STRAIGHT else if (i > STEPS - STRAIGHT) 1 - (1 - BEND) * (STEPS - i) / STRAIGHT else 0f
             if (i < STRAIGHT) put(points, i, ax * arm, az * arm, -ax, -az)
@@ -283,7 +297,7 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         points[i * STRIDE + 3] = dz / length
     }
 
-    /** Heights: that of the ground with its hollows filled, and level over water. Depends on nothing but the place, so tracks that share a stretch lie on one bed. */
+    /** Heights: that of the ground with its hollows filled, on bridges that of the deck, and a ramp down from there. Depends on nothing but the place, so tracks that share a stretch lie on one bed. */
     private fun raise(strand: Strand) {
         val tile = strand.tile
         val bridges = (0 until 6).mapNotNull { side -> if (isRail(tile, side) || isRoad(tile, side)) bridge(tile, side)?.let { side to it } else null }
@@ -292,7 +306,18 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
             val z = strand.z(i)
             val land = ground(tile, x, z)
             var y = (land * 2 + ground(tile, x + BED, z) + ground(tile, x - BED, z) + ground(tile, x, z + BED) + ground(tile, x, z - BED)) / 6
-            for ((side, deck) in bridges) y = mix(deck, y, smoothStep(BRIDGE * 0.8f, BRIDGE * 1.35f, hypot(x - NEIGHBOR_X[side] / 2, z - NEIGHBOR_Z[side] / 2)))
+            for ((side, bridge) in bridges) {
+                val awayX = NEIGHBOR_X[side] / 2 - x
+                val awayZ = NEIGHBOR_Z[side] / 2 - z
+                val away = hypot(awayX, awayZ)
+                if (away < BRIDGE) {
+                    // From this end of it
+                    val along = (awayX * NEIGHBOR_X[side] + awayZ * NEIGHBOR_Z[side]) / HexGrid3D.SQRT3
+                    y = mix(bridge.near, bridge.far, (0.5f - along / BRIDGE / 2).coerceIn(0f, 1f))
+                    // Where the bank is higher than the deck, the way lies on the bank
+                    if (y > land - DECK) strand.points[i * STRIDE + 5] = 1f
+                } else if (away < BRIDGE + RAMP) y = max(y, mix(bridge.near, y, (away - BRIDGE) / RAMP))
+            }
             strand.points[i * STRIDE + 4] = max(y, land)
         }
     }
@@ -302,17 +327,27 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return field.surfaceHeight(there, grid.wrapNear(grid.x[tile] + x, grid.x[there]), grid.z[tile] + z, sample)
     }
 
-    /** Height of the bridge over one side of a tile, the same from both tiles; null if no water runs there */
-    fun bridge(tile: Int, side: Int): Float? {
+    /** Heights of a deck: at its end on the tile asked for, and at the other */
+    class Bridge(val near: Float, val far: Float)
+
+    /** The bridge over one side of a tile, the same from both tiles; null if no water runs there. Each end lies on its bank, but where one is much lower it is raised, or the deck would be too steep. */
+    fun bridge(tile: Int, side: Int): Bridge? {
         if (!field.hasRiverOn(tile, side)) return null
+        val there = beside(tile, side)
+        if (there in 0 until tile) return bridge(there, (side + 3) % 6)?.let { Bridge(it.far, it.near) }
         val x = NEIGHBOR_X[side] / 2
         val z = NEIGHBOR_Z[side] / 2
-        val out = BRIDGE * 1.15f / HexGrid3D.HALF_ROW
-        return max(max(ground(tile, x * (1 - out), z * (1 - out)), ground(tile, x * (1 + out), z * (1 + out))), 0.06f) + 0.012f
+        /** @param along -1 at the near end, 1 at the far one */
+        fun bank(along: Float) = ground(tile, x * (1 + along * BRIDGE / HexGrid3D.HALF_ROW), z * (1 + along * BRIDGE / HexGrid3D.HALF_ROW))
+        var near = max(bank(-1f), 0.06f)
+        var far = max(bank(1f), 0.06f)
+        near = max(near, far - STEEPEST * 2 * BRIDGE)
+        far = max(far, near - STEEPEST * 2 * BRIDGE)
+        return Bridge(near + DECK, far + DECK)
     }
 
     companion object {
-        const val STRIDE = 5
+        const val STRIDE = 6
         private const val STEPS = 16
         /** At a junction: steps before and after the bend, and where it begins, as a share of the way from the middle to the edge */
         private const val STRAIGHT = 4
@@ -324,6 +359,10 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         private const val BED = 0.07f
         /** Half the length of a bridge */
         const val BRIDGE = 0.36f
+        /** Of a deck above its banks, its steepest slope, and the length of the bank that leads up to it */
+        private const val DECK = 0.012f
+        private const val STEEPEST = 0.55f
+        private const val RAMP = 0.42f
         /** Where a track ends that leads nowhere, as a share of the way from the middle to the edge */
         const val RAIL_STOP = 0.14f
         /** Where the rails end in a city, from its middle: at its edge */
