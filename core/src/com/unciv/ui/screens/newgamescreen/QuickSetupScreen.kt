@@ -212,12 +212,7 @@ class QuickSetupScreen private constructor(
             SuggestedCounts.apply(parameters, size, ruleset, game.settings.crowdedWorld)
             showCounts()
         }
-        addChoice(rows, "World Size", MapSize.Predefined.entries.map { it.name }, { mapParameters.mapSize.name }) {
-            val isNewSize = it != mapParameters.mapSize.name
-            mapParameters.mapSize = MapSize(MapSize.Predefined.safeValueOf(it))
-            if (isNewSize) fill()
-        }
-        addChoice(rows, "World density", SuggestedCounts.densities, {
+        val density = Choice(SuggestedCounts.densities, {
             if (game.settings.crowdedWorld) SuggestedCounts.crowdedDensity else SuggestedCounts.standardDensity
         }) {
             val isCrowded = it == SuggestedCounts.crowdedDensity
@@ -227,6 +222,15 @@ class QuickSetupScreen private constructor(
                 fill()
             }
         }
+        // Held sideways there is room beside the sizes, and none for another row
+        val isUpright = isNarrowerThan4to3()
+        addChoice(rows, "World Size", MapSize.Predefined.entries.map { it.name }, { mapParameters.mapSize.name },
+            beside = density.takeIf { !isUpright }) {
+            val isNewSize = it != mapParameters.mapSize.name
+            mapParameters.mapSize = MapSize(MapSize.Predefined.safeValueOf(it))
+            if (isNewSize) fill()
+        }
+        if (isUpright) addChoice(rows, "World density", density.values, density.chosen, choose = density.choose)
         addChoice(rows, "Difficulty", ruleset.difficulties.keys.toList(), { parameters.difficulty }) {
             parameters.difficulty = it
         }
@@ -260,24 +264,19 @@ class QuickSetupScreen private constructor(
         describeSelection()
     }
 
-    /** A titled row of buttons, one of them chosen. Long rows scroll sideways. */
-    private fun addChoice(table: Table, title: String, values: List<String>, chosen: () -> String, choose: (String) -> Unit) {
+    private class Choice(val values: List<String>, val chosen: () -> String, val choose: (String) -> Unit)
+
+    /** A titled row of buttons, one of them chosen. Long rows scroll sideways.
+     *  @param beside A second, related choice on the same row */
+    private fun addChoice(table: Table, title: String, values: List<String>, chosen: () -> String,
+                          beside: Choice? = null, choose: (String) -> Unit) {
         val buttons = Table()
         buttons.left().defaults().pad(3f).minSize(buttonHeight)
-        val all = LinkedHashMap<String, TextButton>()
-        fun update() {
-            for ((value, button) in all) setChosen(button, value == chosen())
+        val all = addButtons(buttons, Choice(values, chosen, choose))
+        if (beside != null) {
+            buttons.add().minWidth(30f)
+            addButtons(buttons, beside)
         }
-        for (value in values) {
-            val button = value.toTextButton(hideIcons = true)
-            button.onClick {
-                choose(value)
-                update()
-            }
-            all[value] = button
-            buttons.add(button)
-        }
-        update()
 
         val scroll = ScrollPane(buttons)
         scroll.setOverscroll(false, false)
@@ -287,6 +286,24 @@ class QuickSetupScreen private constructor(
         scroll.validate()
         all[chosen()]?.let { scroll.scrollTo(it.x, it.y, it.width, it.height, true, false) }
         scroll.updateVisualScroll()
+    }
+
+    private fun addButtons(buttons: Table, choice: Choice): Map<String, TextButton> {
+        val all = LinkedHashMap<String, TextButton>()
+        fun update() {
+            for ((value, button) in all) setChosen(button, value == choice.chosen())
+        }
+        for (value in choice.values) {
+            val button = value.toTextButton(hideIcons = true)
+            button.onClick {
+                choice.choose(value)
+                update()
+            }
+            all[value] = button
+            buttons.add(button)
+        }
+        update()
+        return all
     }
 
     private fun addRow(table: Table, title: String, content: com.badlogic.gdx.scenes.scene2d.Actor) {
