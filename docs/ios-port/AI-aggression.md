@@ -35,6 +35,20 @@ Turns 1-100 had wars only in the last variant (0.9 at once).
 
 The unchanged numbers match the playtest (0-2 wars at each check).
 
+## Re-measured with the shipped option
+
+The same setup and measures with `GameParameters.aggressiveWorld` off and on, seeds 23, 101 and 202 for both,
+all six games to turn 275. This replaces the estimate from the experiment above for what the option does.
+
+| | turns 101-200: wars / declared / cities taken | turns 201-275: wars / declared / cities taken | Ally, turns 201-275 |
+|---|---|---|---|
+| Off | 1.1 / 2.0 / 2.2 | 1.4 / 3.3 / 3.9 | 83% |
+| On | 3.4 / 5.8 / 4.4 | 4.3 / 7.9 / 7.0 | 25% |
+
+About three times the wars and twice the cities changing hands. Turns 1-100: wars 0.3 off, 1.0 on. Majors alive at
+turn 275: 16-18 of 20 off, 15-17 on. Three games each, so treat the figures as rough: single games ranged from
+0.4 to 1.9 wars off and 2.7 to 4.8 on (turns 101-275).
+
 ## Options
 
 1. **Game option "Aggressive world" (recommended), off by default:** the two caps plus about +20 war motivation
@@ -57,8 +71,8 @@ In short: *The computer players go to war far more often.*
 It does exactly the third row of the table above, and no more:
 the opinion bonus for "declared friendship with our allies" stops at 15, the one for "signed a defensive pact
 with our ally" at 10, and war against another major civ gets +20 motivation (the human included).
-Expect: first wars before turn 100, about four times the wars in the mid game, more than twice the cities
-changing hands late, some civs wiped out, and longer replays at turn start. Code:
+Expect: more wars before turn 100, about three times the wars from then on, about twice the cities changing
+hands, some civs wiped out, and longer replays at turn start. Code:
 `logic/civilization/diplomacy/AggressiveWorld.kt`.
 
 ## Crash found while measuring (unchanged game logic)
