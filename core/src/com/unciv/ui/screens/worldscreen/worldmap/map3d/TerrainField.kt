@@ -54,6 +54,8 @@ class TerrainField(private val grid: HexGrid3D) {
     /** Bits 0-5: river on that edge. Bits 6-11: river leading away from that corner, between two neighbours. */
     private val rivers = IntArray(grid.size)
     private val signatures = IntArray(grid.size)
+    /** Farmed, or laid down by a river: as level as land gets */
+    private val isLevel = BooleanArray(grid.size)
     /** Whether any neighbour looks different */
     private val isMixed = BooleanArray(grid.size)
 
@@ -63,6 +65,7 @@ class TerrainField(private val grid: HexGrid3D) {
     private val fineNoise = PeriodicNoise(2.6f)
     private val gullyNoise = PeriodicNoise(4.9f)
     private val windNoise = PeriodicNoise(0.22f)
+    private val swellNoise = PeriodicNoise(0.40f)
 
     private inner class PeriodicNoise(frequency: Float) {
         private val period = if (grid.wrapWidth == 0f) 0 else max(1, round(grid.wrapWidth * frequency).toInt())
@@ -72,33 +75,36 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     init {
-        for (tile in grid.tileMap.tileList) readTile(tile)
+        for (tile in grid.tileMap.tileList) readTile(tile, isFarmed = false)
         for (i in 0 until grid.size) readSurroundings(i)
     }
 
-    /** Re-reads the map. Calls [onChanged] for each tile whose terrain is no longer what it was. */
-    fun refresh(tiles: List<Tile>, onChanged: (Int) -> Unit) {
+    /** Re-reads the map. Calls [onChanged] for each tile whose terrain is no longer what it was.
+     *  @param isFarmed As far as the player knows: the ground must not give away what others build */
+    fun refresh(tiles: List<Tile>, isFarmed: (Tile) -> Boolean, onChanged: (Int) -> Unit) {
         var any = false
         for (tile in tiles) {
             val i = tile.zeroBasedIndex
-            if (signatures[i] == signature(tile)) continue
-            readTile(tile)
+            val farmed = isFarmed(tile)
+            if (signatures[i] == signature(tile, farmed)) continue
+            readTile(tile, farmed)
             any = true
             onChanged(i)
         }
         if (any) for (i in 0 until grid.size) readSurroundings(i)
     }
 
-    private fun signature(tile: Tile): Int {
+    private fun signature(tile: Tile, isFarmed: Boolean): Int {
         var hash = tile.baseTerrain.hashCode()
         for (feature in tile.terrainFeatures) hash = hash * 31 + feature.hashCode()
         hash = hash * 31 + tile.naturalWonder.hashCode()
-        return hash * 8 + (if (tile.hasBottomLeftRiver) 1 else 0) + (if (tile.hasBottomRiver) 2 else 0) + (if (tile.hasBottomRightRiver) 4 else 0)
+        return hash * 16 + (if (isFarmed) 8 else 0) + (if (tile.hasBottomLeftRiver) 1 else 0) + (if (tile.hasBottomRiver) 2 else 0) + (if (tile.hasBottomRightRiver) 4 else 0)
     }
 
-    private fun readTile(tile: Tile) {
+    private fun readTile(tile: Tile, isFarmed: Boolean) {
         val i = tile.zeroBasedIndex
-        signatures[i] = signature(tile)
+        signatures[i] = signature(tile, isFarmed)
+        isLevel[i] = isFarmed || FLOOD_PLAINS in tile.terrainFeatures
         reliefs[i] = getRelief(tile)
         looks[i] = getLook(tile, reliefs[i])
 
@@ -253,6 +259,9 @@ class TerrainField(private val grid: HexGrid3D) {
     /** How ruffled the sea is, 0 to 1, in patches of many tiles */
     fun wind(x: Float, z: Float) = smoothStep(0.25f, 0.75f, 0.7f * windNoise(x, z, 41) + 0.3f * warpNoise(x, z, 42))
 
+    /** Shifts that give a line drawn along straight edges the look of having been drawn by hand, from -0.5 to 0.5 */
+    fun wander(x: Float, z: Float, axis: Int) = hillNoise(x, z, 44 + axis) - 0.5f
+
     /** Where different kinds of land meet, each has places where it gets farther into the other, and islands there */
     private fun spread(look: Look, x: Float, z: Float): Float {
         val strength = 0.10f + 1.4f * smoothStep(0.28f, 0.72f, 0.55f * hillNoise(x, z, look.seed) + 0.45f * fineNoise(x, z, look.seed))
@@ -374,12 +383,12 @@ class TerrainField(private val grid: HexGrid3D) {
             val awayZ = dz - NEIGHBOR_Z[k]
             nearness = max(nearness, smoothStep(1.75f, 1.0f, sqrt(awayX * awayX + awayZ * awayZ)))
         }
-        return height + nearness * (0.10f + 0.34f * smoothStep(0.35f, 0.85f, fineNoise(x, z, 43)))
+        return height + nearness * (if (isLevel[tile]) 0.3f else 1f) * (0.10f + 0.34f * smoothStep(0.35f, 0.85f, fineNoise(x, z, 43)))
     }
 
     private fun reliefHeight(tile: Int, x: Float, z: Float, distance: Float): Float = when (reliefs[tile]) {
-        // Rolling land: a dead level plain catches no light and looks like a table top
-        Relief.Flat -> 0.09f + 0.19f * smoothStep(0.22f, 0.85f, hillNoise(x, z, 21))
+        // A swell longer than a tile, too gentle to be taken for hills. Without any, a plain looks like a table top.
+        Relief.Flat -> 0.13f + (if (isLevel[tile]) 0.012f else 0.055f) * smoothStep(0.2f, 0.8f, swellNoise(x, z, 21))
         Relief.Hill -> 0.17f + 0.55f * smoothStep(0.2f, 0.9f, hillNoise(x, z, 22)) * smoothStep(1.25f, 0.45f, distance) + 0.12f * fineNoise(x, z, 23)
         Relief.Mountain -> 0.2f
         Relief.Island -> mix(0.10f, -0.16f, smoothStep(0.55f, 0.82f, distance + 0.2f * (fineNoise(x, z, 31) - 0.5f)))

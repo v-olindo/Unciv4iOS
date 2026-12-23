@@ -88,13 +88,35 @@ class Countryside(private val grid: HexGrid3D) {
         return Noise3D.hash(if (columns > 0) column.mod(columns) else column, row, 300 + 2 * purpose + side % 2)
     }
 
+    /**
+     *  How wide the ditch along one side of a plot is: 0 none, 1 a canal, less for a branch of it. Only for sides 0 (back) and 3 (left), as the others belong to the next plot.
+     *  Canals run from left to right for a few plots, not always at the same distance, and branches lead from them to the fields in front.
+     */
+    fun canal(plot: Plot, side: Int): Float {
+        if (side == 0) return if (hasCanal(plot.column, plot.row)) 1f else 0f
+        if (Noise3D.hash(plot.column, plot.row, 291) > 0.30f) return 0f
+        // From the canal behind, or on from there
+        if (hasCanal(plot.column, plot.row) || hasCanal(plot.column - 1, plot.row)) return 0.62f
+        val isBeyond = hasCanal(plot.column, plot.row - 1) || hasCanal(plot.column - 1, plot.row - 1)
+        return if (isBeyond && Noise3D.hash(plot.column, plot.row - 1, 291) <= 0.30f) 0.5f else 0f
+    }
+
+    private fun hasCanal(column: Int, row: Int): Boolean {
+        val key = if (columns > 0) column.mod(columns) else column
+        // Stretches of five plots, that begin somewhere else in every row
+        val stretch = (key + (Noise3D.hash(0, row, 292) * 5).toInt()).floorDiv(5)
+        fun isWanted(row: Int) = Noise3D.hash(stretch, row, 293) < 0.60f
+        // Seldom two close to each other, and here and there one ends early
+        return isWanted(row) && !(isWanted(row - 1) && Noise3D.hash(stretch, row, 295) < 0.75f) && Noise3D.hash(key, row, 294) > 0.10f
+    }
+
     companion object {
         const val WIDTH = 0.54f
         const val DEPTH = 0.46f
         /** How far the lines wander from where they would be on squared paper */
-        private const val BEND = 1.5f
-        private const val BEND_FREQUENCY = 0.27f
-        private const val SHAKE = 0.10f
+        private const val BEND = 1.0f
+        private const val BEND_FREQUENCY = 0.21f
+        private const val SHAKE = 0.08f
         private val SIDE_COLUMN = intArrayOf(0, 1, 0, -1)
         private val SIDE_ROW = intArrayOf(-1, 0, 1, 0)
     }

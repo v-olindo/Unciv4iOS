@@ -421,12 +421,19 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         cast(x, z, size * 0.34f, size * 0.7f)
         cone(x, y - 0.02f, z, size * 0.06f, size * 0.04f, size * (trunk + 0.14f), 3, TRUNK, isCapped = false, isNearOnly = true)
         // From slender to spreading
-        val girth = 0.86f + random.nextFloat() * 0.34f
-        crown(x, y + size * trunk, z, size * 0.36f * girth, size * 0.70f / girth, 6, paint, turn, random)
+        val girth = 0.74f + random.nextFloat() * 0.56f
+        crown(x, y + size * trunk, z, size * 0.36f * girth, size * 0.70f / girth, 6, paint, turn, random, lean = 0.34f)
         // A second, smaller bulge makes each one different
-        if (size < 0.31f) return
+        if (size < 0.27f) return
         val side = turn * 3f
         crown(x + cos(side) * size * 0.24f, y + size * (trunk + 0.06f), z + sin(side) * size * 0.24f, size * 0.25f, size * 0.42f, 4, paint.shade(1.08f), turn, random)
+    }
+
+    /** Slender and tall */
+    fun poplar(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
+        cast(x, z, size * 0.18f, size * 0.95f)
+        cone(x, y - 0.02f, z, size * 0.05f, size * 0.04f, size * 0.2f, 3, TRUNK, isCapped = false, isNearOnly = true)
+        crown(x, y + size * 0.10f, z, size * 0.19f, size * 0.98f, 5, paint, turn, random, lean = 0.2f)
     }
 
     /** A tree standing alone, seen better than one in a wood: a trunk that forks into several leafy masses */
@@ -495,9 +502,12 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         crown(x, y - size * 0.3f, z, size, size * 1.5f, 4, paint, random.nextFloat() * 6f, random)
 
     /** Leafy lump, uneven all around, lit from above */
-    private fun crown(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float, random: Random) {
+    private fun crown(x: Float, y: Float, z: Float, radius: Float, height: Float, sides: Int, paint: Paint, turn: Float, random: Random, lean: Float = 0f) {
         reserve(sides * 3 + 1)
         val first = writer.vertexCount
+        // The top is not above the middle
+        val leanX = if (lean == 0f) 0f else (random.nextFloat() - 0.5f) * 2 * lean * radius
+        val leanZ = if (lean == 0f) 0f else (random.nextFloat() - 0.5f) * 2 * lean * radius
         val under = paint.shade(0.50f)
         val middle = paint.shade(0.86f)
         val upper = paint.shade(1.20f)
@@ -509,9 +519,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
             val sag = height * (random.nextFloat() - 0.5f) * 0.16f
             vertex(x + nx * bulge * 0.62f, y, z + nz * bulge * 0.62f, nx * 0.8f, -0.6f, nz * 0.8f, under)
             vertex(x + nx * bulge, y + height * 0.40f + sag, z + nz * bulge, nx * 0.97f, 0.22f, nz * 0.97f, middle, paint.sway * 0.5f)
-            vertex(x + nx * bulge * 0.66f, y + height * 0.82f + sag, z + nz * bulge * 0.66f, nx * 0.6f, 0.8f, nz * 0.6f, upper, paint.sway * 0.9f)
+            vertex(x + leanX * 0.8f + nx * bulge * 0.66f, y + height * 0.82f + sag, z + leanZ * 0.8f + nz * bulge * 0.66f, nx * 0.6f, 0.8f, nz * 0.6f, upper, paint.sway * 0.9f)
         }
-        val top = vertex(x, y + height, z, 0f, 1f, 0f, paint.shade(1.32f), paint.sway)
+        val top = vertex(x + leanX, y + height, z + leanZ, 0f, 1f, 0f, paint.shade(1.32f), paint.sway)
         for (i in 0 until sides) {
             val a = first + i * 3
             val b = first + (i + 1) % sides * 3
@@ -606,6 +616,78 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         blob(x, y - size * 0.15f, z, size * 0.6f, size * 0.85f, 5, paint, random.nextFloat() * 6f, 0.6f)
     }
 
+    private val outline = FloatArray(3 * 13)
+    private val face = FloatArray(4 * 3)
+
+    /** A flat face between places in [outline], facing away from ([x], [z]). Give the last one twice for a triangle. */
+    private fun facet(a: Int, b: Int, c: Int, d: Int, x: Float, y: Float, z: Float, paint: Paint) {
+        val o = outline
+        val ux = o[b * 3] - o[a * 3]; val uy = o[b * 3 + 1] - o[a * 3 + 1]; val uz = o[b * 3 + 2] - o[a * 3 + 2]
+        val vx = o[c * 3] - o[a * 3]; val vy = o[c * 3 + 1] - o[a * 3 + 1]; val vz = o[c * 3 + 2] - o[a * 3 + 2]
+        var nx = uy * vz - uz * vy
+        var ny = uz * vx - ux * vz
+        var nz = ux * vy - uy * vx
+        val outwards = nx * (o[a * 3] - x) + ny * (o[a * 3 + 1] - y) + nz * (o[a * 3 + 2] - z)
+        val length = sqrt(nx * nx + ny * ny + nz * nz).coerceAtLeast(0.000001f) * (if (outwards < 0) -1 else 1)
+        nx /= length
+        ny /= length
+        nz /= length
+        for ((i, corner) in intArrayOf(a, b, c, d).withIndex()) for (axis in 0..2) face[i * 3 + axis] = o[corner * 3 + axis]
+        quad(face, 0, 1, 2, 3, nx, ny, nz, paint)
+    }
+
+    private fun point(index: Int, x: Float, y: Float, z: Float) {
+        outline[index * 3] = x
+        outline[index * 3 + 1] = y
+        outline[index * 3 + 2] = z
+    }
+
+    /** A broken piece of rock with flat faces and a slanting top. [veins] show on some of them. */
+    fun rock(x: Float, y: Float, z: Float, size: Float, height: Float, paint: Paint, random: Random, veins: Paint? = null) {
+        cast(x, z, size * 0.5f, height)
+        val turn = random.nextFloat() * 6f
+        val slantX = (random.nextFloat() - 0.5f) * 0.9f
+        val slantZ = (random.nextFloat() - 0.5f) * 0.9f
+        for (i in 0 until ROCK_SIDES) {
+            val angle = turn + 2 * PI.toFloat() * (i + random.nextFloat() * 0.5f) / ROCK_SIDES
+            val reach = size * (0.42f + random.nextFloat() * 0.2f)
+            val narrow = 0.48f + random.nextFloat() * 0.3f
+            val dx = cos(angle) * reach
+            val dz = sin(angle) * reach
+            point(i, x + dx, y - 0.03f, z + dz)
+            point(ROCK_SIDES + i, x + dx * narrow, y + height * 0.85f + dx * narrow * slantX + dz * narrow * slantZ, z + dz * narrow)
+        }
+        reserve(ROCK_SIDES * 4 + 4 * (ROCK_SIDES - 2))
+        val vein = random.nextInt(ROCK_SIDES)
+        for (i in 0 until ROCK_SIDES) {
+            val next = (i + 1) % ROCK_SIDES
+            val isVein = veins != null && (i - vein + ROCK_SIDES) % ROCK_SIDES % 2 == 0
+            facet(i, next, ROCK_SIDES + next, ROCK_SIDES + i, x, y, z, if (isVein) veins!! else paint.shade(0.88f + random.nextFloat() * 0.2f))
+        }
+        val lid = paint.shade(1.10f)
+        for (i in 1 until ROCK_SIDES - 1) facet(ROCK_SIDES, ROCK_SIDES + i, ROCK_SIDES + i + 1, ROCK_SIDES + i + 1, x, y, z, lid)
+    }
+
+    /** A six-sided crystal with a pointed end, leaning towards ([leanX], [leanZ]) */
+    fun crystal(x: Float, y: Float, z: Float, radius: Float, length: Float, leanX: Float, leanZ: Float, paint: Paint) {
+        val sides = 6
+        val shoulder = 0.70f
+        for (i in 0 until sides) {
+            val angle = PI.toFloat() * i / 3
+            point(i, x + cos(angle) * radius, y - 0.02f, z + sin(angle) * radius)
+            point(sides + i, x + leanX * length * shoulder + cos(angle) * radius * 0.9f, y + length * shoulder, z + leanZ * length * shoulder + sin(angle) * radius * 0.9f)
+        }
+        point(sides * 2, x + leanX * length, y + length, z + leanZ * length)
+        reserve(sides * 8)
+        for (i in 0 until sides) {
+            val next = (i + 1) % sides
+            // Light caught in some faces more than in others
+            val glint = paint.shade(if (i % 2 == 0) 0.80f else 1.16f)
+            facet(i, next, sides + next, sides + i, x + leanX * length * 0.35f, y, z + leanZ * length * 0.35f, glint)
+            facet(sides + i, sides + next, sides * 2, sides * 2, x + leanX * length * 0.5f, y, z + leanZ * length * 0.5f, glint.shade(1.18f))
+        }
+    }
+
     fun boat(x: Float, y: Float, z: Float, size: Float, turn: Float) {
         box(x, y - size * 0.05f, z, size, size * 0.2f, size * 0.34f, turn, Paint(0.45f, 0.30f, 0.18f), Paint(0.60f, 0.44f, 0.28f))
         gable(x, y + size * 0.15f, z, size * 0.06f, size * 0.85f, size * 0.62f, turn + 0.3f, Paint(0.93f, 0.89f, 0.78f), Paint(0.93f, 0.89f, 0.78f))
@@ -614,6 +696,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     companion object {
         private const val FLOATS_PER_VERTEX = 5
         private const val NORMAL_AT = 3
+        private const val ROCK_SIDES = 5
         private const val COLOR_AT = 4
         val TRUNK = Paint(0.36f, 0.26f, 0.17f)
         val PALM = Paint(0.33f, 0.50f, 0.20f)
@@ -660,6 +743,25 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
             val a = first + i * 2
             writer.triangle(a, a + 1, a + 2)
             writer.triangle(a + 1, a + 3, a + 2)
+        }
+    }
+
+    private val place = FloatArray(2)
+
+    /** Several ribbons side by side along a line of [count] points
+     *  @param colors Packed, one for each of the [columns] across
+     *  @param where Sets a point's place relative to the tile's centre */
+    inline fun band(tile: Int, count: Int, columns: Int, colors: FloatArray, where: (i: Int, column: Int, place: FloatArray) -> Unit) {
+        if (!writer.hasRoomFor(count * columns)) return
+        val first = writer.vertexCount
+        for (i in 0 until count) for (column in 0 until columns) {
+            where(i, column, place)
+            vertex(tile, place[0], place[1], colors[column])
+        }
+        for (i in 0 until count - 1) for (column in 0 until columns - 1) {
+            val a = first + i * columns + column
+            writer.triangle(a, a + 1, a + columns)
+            writer.triangle(a + 1, a + columns + 1, a + columns)
         }
     }
 
