@@ -27,6 +27,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     var improvementOf: (tile: Int) -> String? = { null }
     /** Places on the roads through this tile */
     var roads: List<FloatArray> = emptyList()
+    /** Places on roads that a track can lead to: not on railways, nor inside of hills */
+    var approaches: List<FloatArray> = emptyList()
     /** Where the way from here to the rest of the world leaves the tile, if there is one */
     var wayOut: FloatArray? = null
     /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
@@ -227,7 +229,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     /** Trodden path from a yard to the nearest road or neighbour */
     fun track(fromX: Float, fromZ: Float) {
-        val end = roads.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) } ?: wayOut ?: return
+        val end = approaches.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) } ?: wayOut ?: return
         val length = hypot(end[0] - fromX, end[1] - fromZ)
         if (length < 0.15f) return
         val bend = site.between(-0.16f, 0.16f) * length
@@ -235,7 +237,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             val t = it / 6f
             val sway = 4 * t * (1 - t) * bend
             floatArrayOf(mix(fromX, end[0], t) - (end[1] - fromZ) / length * sway, mix(fromZ, end[1], t) + (end[0] - fromX) / length * sway)
-        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (roads.isEmpty()) 0f else 0.9f, isBeaten = true)
+        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (approaches.isEmpty()) 0f else 0.9f, isBeaten = true)
     }
 
     /** @param isPlaced Others keep away from it */
@@ -488,7 +490,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             1 -> return underground("colliery", 1.7f, own)
             2 -> return underground("drift", 1.75f, own)
             // No room for a pit: an older one with a red headframe, which is still something else than those beside it
-            else -> if (isTooSteep()) return underground("mine@5", 2.2f, own)
+            else -> if (isTooSteep()) return underground("headframe", 1.8f, own)
         }
         // Before, some still work as their fathers did
         val name = if (isBrine) "brine" else if (era in 4..5 && resource == null && kind == 0) "mine@${era - 1}" else "mine"

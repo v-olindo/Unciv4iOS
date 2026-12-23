@@ -547,7 +547,9 @@ class WorksTest {
                     assertEquals(sign * HexGrid3D.NEIGHBOR_X[side] / length, end[2], 0.01f)
                     assertEquals(sign * HexGrid3D.NEIGHBOR_Z[side] / length, end[3], 0.01f)
                     val others = pieces.filter { it.tile == beside && it.isRail == piece.isRail }.flatMap { listOf(it.from to it.points.first(), it.to to it.points.last()) }.filter { it.first == (side + 3) % 6 }
-                    assertTrue("Seed $seed: nothing goes on from ${piece.tile} into $beside", others.isNotEmpty())
+                    // A road stops before a hill where all it could reach is a railway in a tunnel
+                    val isLost = !piece.isRail && field.isHill(beside) && pieces.any { it.tile == beside && it.isRail && it.points.any { point -> point[5] == 1f } }
+                    assertTrue("Seed $seed: nothing goes on from ${piece.tile} into $beside", others.isNotEmpty() || isLost)
                     for ((_, other) in others) assertEquals("Seed $seed: a step between ${piece.tile} and $beside, rail ${piece.isRail}, cities ${piece.tile in cities} ${beside in cities}, hills ${field.isHill(piece.tile)} ${field.isHill(beside)}, river ${field.hasRiverOn(piece.tile, side)}", end[4], other[4], 0.02f)
                 }
             }

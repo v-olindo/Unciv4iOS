@@ -41,9 +41,9 @@ internal class Traffic(private val grid: HexGrid3D) {
             if (kind == WayKind.City) towns[tile] = townAt(tile)
             signature = ((signature * 31 + tile) * 31 + kind.ordinal * 2 + (if (ways.isBroken(tile)) 1 else 0)) * 31 + (towns[tile]?.let { (it.culture.hashCode() * 8 + it.era) * 31 + it.port.hashCode() } ?: 0)
         }
-        ports = (0 until grid.size).filter { towns[it]?.port != null }
+        val ports = (0 until grid.size).filter { towns[it]?.port != null }
         // What has just been discovered may be a shorter way
-        if (ports.size > 1) for (tile in 0 until grid.size) if (isSea(tile)) signature = (signature * 31 + tile) * 2 + if (isBusy(tile)) 1 else 0
+        if (ports.size > 1) for (tile in 0 until grid.size) if (isSea(tile)) signature = signature * 31 + tile * 2 + if (isBusy(tile)) 1 else 0
         if (signature == known) return
         known = signature
         convoys = ArrayList()
@@ -51,6 +51,7 @@ internal class Traffic(private val grid: HexGrid3D) {
         driven.clear()
         this.ways = ways
         this.towns = towns
+        this.ports = ports
         seaLanes = SeaLanes(grid, isSea, isBusy)
         lanes = ArrayList()
         waiting = 0

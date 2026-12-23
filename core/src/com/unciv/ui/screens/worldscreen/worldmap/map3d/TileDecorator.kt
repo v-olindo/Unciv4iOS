@@ -357,6 +357,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         works.isWorked = isWorked(view, civView)
         works.isSparing = isSparing
         works.roads = roadsThrough(view)
+        works.approaches = ways.strands(grid.indexOf(view)).filter { !it.isRail }.flatMap { road -> (0 until road.size).filter { !road.isInTunnel(it) }.map { floatArrayOf(road.x(it), road.z(it)) } }
         works.wayOut = wayOut(view)
         if (suburbSide != null) {
             val city = neighborView(view, suburbSide)!!.owningCity()!!

@@ -9,7 +9,7 @@ from modern import ASPHALT, CONCRETE, FLAT, RUST, SHEET
 from roman import PAVING
 from trades import CARS, GLASSY, POOL, STONE, SMOOTH, car, pump_beam, pump_jack
 from wonders import STEEL
-from works import OLD_WOOD, WOOD, heap, log, work
+from works import OLD_WOOD, WOOD, heap, log, wheel, work
 
 GLASS = Paint("curtain", (0.84, 0.96, 1.06))
 BANDS = Paint("ribbon", (0.98, 0.98, 0.98))
@@ -178,6 +178,27 @@ def tower_mine(m):
     for i in range(4): car(m, -0.006 + i * 0.024, 0.056, math.pi / 2, CARS[i])
     truck(m, 0.128, 0.070, 0.1, 0.003)
     trees(m, ((-0.172, 0.040), (-0.148, 0.084), (0.196, 0.030), (-0.060, -0.110)), 0.052)
+
+
+@work("headframe@6")
+def old_shaft(m):
+    """An older mine kept going, close together for a steep hill: red lattice frame over the shaft, brick winding house with its stack, a small tip, a lorry"""
+    red = Paint("steel", (1.10, 0.34, 0.24))
+    m.lathe([(0.062, -0.06), (0.038, 0.030), (0.010, 0.060), (0, 0.062)], 10, Paint("dirt", (0.60, 0.55, 0.50)), -0.082, 0, -0.044)
+    for a in (-1, 1):
+        for b in (-1, 1): m.bar((-0.010 + a * 0.020, 0, -0.012 + b * 0.018), (-0.010 + a * 0.012, 0.176, -0.012 + b * 0.011), 0.0048, red, 0.0040, 4)
+        m.bar((0.066, 0, -0.012 + a * 0.020), (0.002, 0.170, -0.012 + a * 0.011), 0.0052, red, 0.0040, 4)
+    for k in range(4 if m.fine else 1):
+        y0, y1 = 0.018 + k * 0.038, 0.056 + k * 0.038
+        for b in (-1, 1): m.bar((-0.029, y0, -0.012 + b * 0.017), (0.008, y1, -0.012 + b * 0.014), 0.0014, red, sides=3); m.bar((0.009, y0, -0.012 + b * 0.017), (-0.028, y1, -0.012 + b * 0.014), 0.0014, red, sides=3)
+    m.box(0.036, 0.004, 0.030, red, -0.010, 0.174, -0.012, bottom=True)
+    for z in (-0.019, -0.005): wheel(m, -0.010, 0.192, z, 0.018, 10 if m.fine else 6, STEEL)
+    m.box(0.046, 0.026, 0.044, BRICK, -0.010, 0, -0.012, top=FLAT)
+    m.box(0.060, 0.042, 0.052, BRICK, 0.082, 0, -0.012, foot=FOOT); m.gable(0.064, 0.054, 0.042, 0.018, SLATE, BRICK, 0.003, 0.082, -0.012)
+    for x in (0.066, 0.082, 0.098): m.box(0.008, 0.016, 0.003, GLASS, x, 0.014, 0.0145)
+    m.lathe([(0.0090, FOOT), (0.0064, 0.128), (0.0076, 0.132), (0.0050, 0.132)], 9, BRICK, 0.104, 0, -0.052)
+    heap(m, -0.052, 0.040, 0.026, 0.020, ORE); truck(m, 0.012, 0.042, 0.2, 0.006)
+    trees(m, ((-0.112, 0.022), (0.124, 0.036)), 0.050)
 
 
 @work("drift@6")

@@ -22,9 +22,10 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val strands = ways.strands(tile)
         val isBroken = ways.isBroken(tile)
         for (strand in strands) embank(strand)
-        for (strand in strands) portals(strand)
+        val mouths = ArrayList<FloatArray>()
+        for (strand in strands) portals(strand, mouths)
         // Rails over roads
-        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0), isEndSoft = strand.to < 0, holes = if (isBroken) holesIn(strand) else emptyList())
+        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0) || isLost(strand, strand.from), isEndSoft = strand.to < 0 || isLost(strand, strand.to), holes = if (isBroken) holesIn(strand) else emptyList())
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
         for (side in 0 until 6) if (ways.isRail(tile, side) || ways.isRoad(tile, side)) bridge(tile, side)
         val rails = strands.filter { it.isRail }
@@ -34,6 +35,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         buildings.charring = 0f
         if (isBroken) for (strand in strands) wreck(strand)
     }
+
+    /** Where a road stops before a hill with a tunnel */
+    private fun isLost(strand: Ways.Strand, side: Int) = side >= 0 && !strand.isRail && !ways.goesOn(strand.tile, side)
 
     /** @param startAt How far from the middle its streets begin, by direction */
     fun addToCity(tile: Int, startAt: (Float) -> Float) {
@@ -127,11 +131,14 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     }
 
     /** Where a way goes into the hill */
-    private fun portals(strand: Ways.Strand) {
+    private fun portals(strand: Ways.Strand, mouths: ArrayList<FloatArray>) {
         for (i in 1 until strand.size) if (strand.isInTunnel(i) != strand.isInTunnel(i - 1)) {
             // Looking outwards
             val isOut = strand.isInTunnel(i - 1)
             val at = if (isOut) i - 1 else i
+            // At a junction several tracks come out of the same one
+            if (mouths.any { hypot(it[0] - strand.x(at), it[1] - strand.z(at)) < 0.12f }) continue
+            mouths.add(floatArrayOf(strand.x(at), strand.z(at)))
             val turn = atan2(-strand.dz(at), strand.dx(at)) + if (isOut) 0f else PI.toFloat()
             put(strand.tile, "portal", strand.x(at), strand.z(at), strand.y(at), turn, 1f)
         }
