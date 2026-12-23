@@ -43,7 +43,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `Site` | The tile being decorated: finds places on it, the same ones every time |
 | `Flora`, `Fauna` | Plants by terrain and latitude; animals that graze and wander |
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
-| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Roads`. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
+| `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Ways`: where roads and rails run; `Roads` draws them, `Traffic` drives on them. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
 | `NaturalWonders` | Landmarks |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
@@ -309,6 +309,21 @@ plume stands still. Measured in the sim, a city at 40 of 200 health in view, sec
 | Balanced, burning | 7.3 before, 8.5 after | every frame, 0.2 ms | 0 |
 | Economy, burning, before | 5.7 | every frame, 0.3 ms | 0 |
 | Economy, burning, now | 5.8 | never | 0 |
+
+**Signs of life** (`Traces.kt`, `FieldWorks.kt`, and "Small things that make them look alive" in `Map3DView.kt`). `gif/touches/`.
+
+- *Chosen unit*: a ring closes in on it, and dots on the ground follow the way it is about to take.
+- *On the march*: dust in the colour of the ground, exhaust and track marks of vehicles (gone next turn), spray at a ship's bow. Placed by distance, not by frame.
+- *Losses*: a group shows as many people as its health is worth (rounded, one at least). Those lost in a fight fall and are gone; they come back as it heals. Machines below 55 health smoke, ships
+  below 60 list, up to 15 degrees.
+- *Fortified*: stakes up to the Medieval era, baskets of earth up to the Industrial, sandbags after that. *Asleep or healing* (own units only): tents of hide, canvas or olive cloth and a fire.
+- *After a fight*: powder smoke of muskets and rifles, arrows in the ground for two turns, craters for three. Not saved: they are gone after loading.
+- *Workers* swing their tools while an improvement is being built. Winners cheer, also when promoted; what the game asks after a conquest waits for that. A new city appears out of dust.
+
+What it costs: tents, stakes, bags, arrows and rims of craters are one mesh, made anew only when one of them changes. Smoke, dust, ring, dots and tracks are sprites, all in one texture
+(`GeneratedTextures.Effects`), so they add no draw calls to those of shadows and flags. A scene with eleven busy units, Balanced: 120 draw calls at zoom 1 and 66 at 3.5, both as before; triangles
+the same within 1%. Fires, tools and smoke move with the waves, at most 10 frames a second, and stop with them 20 seconds after the last change (measured: no frame after that). They do make the
+sprites be rebuilt in each of those frames, 0.3 ms in the sim. In Economy all of it stands still, and there is no dust.
 
 **What twelve units cost.** Balanced, all in view, software renderer of the sim, unit triangles only. The budget for detail (see above) is what keeps machines in line, so nothing had to be trimmed.
 

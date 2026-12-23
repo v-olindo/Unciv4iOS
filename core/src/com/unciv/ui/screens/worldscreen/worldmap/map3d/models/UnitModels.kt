@@ -79,6 +79,9 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     /** Long models, such as ships and chariots, rest with their side to the player */
     val isBroadside = instance.getNode("broadside") != null
 
+    /** Runs on tracks: it has a row of wheels */
+    val isTracked = part.invBoneBindTransforms.keys().count { it.id.startsWith("axle") } >= 4
+
     private val bounds = measure()
     val height get() = bounds.max.y
 

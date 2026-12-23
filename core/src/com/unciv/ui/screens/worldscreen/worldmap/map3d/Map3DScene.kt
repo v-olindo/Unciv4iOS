@@ -14,7 +14,13 @@ import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.utils.Log
 import com.unciv.view.CivView
@@ -96,8 +102,12 @@ internal class Map3DScene private constructor(
     /** Filled by the view */
     val markers = own(MapMarkers(grid, field))
     private val fauna = own(Fauna(grid, field))
+    val fieldWorks = own(FieldWorks(grid, field))
     private val movers = own(Movers())
     private val atmosphere = own(Atmosphere(grid, field))
+    private val fumes = own(Fumes())
+    private val ways = Ways(grid, field) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
 
@@ -105,7 +115,7 @@ internal class Map3DScene private constructor(
     private var quality = UncivGame.Current.settings.map3dQuality
     private var groundBuilder = createGroundBuilder()
     private fun createGroundBuilder() = TerrainChunkBuilder(grid, field, detail = if (isEconomical()) 6 else 8)
-    private val decorator = TileDecorator(grid, field)
+    private val decorator = TileDecorator(grid, field).apply { conditionOf = { conditions[it] ?: CityCondition.FINE } }
     private var shadowMap: ShadowMap? = (if (quality == GameSettings.Map3DQuality.Full) ShadowMap.createOrNull() else null)?.let { own(it) }
     private var shaders = own(Map3DShaders(isEconomical(), shadowMap != null))
     private val fog = own(FogTexture(grid))
@@ -129,10 +139,12 @@ internal class Map3DScene private constructor(
         }
     }
     /** For shadows and dust */
-    val softDot = own(GeneratedTextures.createSoftDot())
-    val softSpot = TextureRegion(softDot)
+    private val effects = own(GeneratedTextures.createEffects())
+    val softSpot = effects.dot
     /** For smoke, fire and the dust of explosions */
-    val puff = TextureRegion(own(GeneratedTextures.createPuff()))
+    val puff = effects.puff
+    val ring = effects.ring
+    val tread = effects.tread
     private val detailScaleX = GeneratedTextures.detailScaleX(grid.wrapWidth)
 
     /** Where each visible unit was last seen, by unit id, to notice when it moves */
@@ -143,6 +155,11 @@ internal class Map3DScene private constructor(
     /** Where each unit looks at the moment, and how much white water is behind each ship */
     val facings = HashMap<Int, Float>()
     val wakes = HashMap<Int, Float>()
+    /** How often each unit in view had been promoted when last seen, and which tiles had a city */
+    val promotions = HashMap<Int, Int>()
+    val cityTiles = HashSet<Int>()
+    /** Left on the ground by fights and marches, oldest first */
+    val traces = ArrayDeque<Trace>()
 
     private var lastViewer: String? = null
     private var lastTurn = 0
@@ -193,7 +210,7 @@ internal class Map3DScene private constructor(
     private fun isEconomical() = quality == GameSettings.Map3DQuality.Economy
 
     /** Brings the scene up to date with the game as [civView] knows it */
-    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings) {
+    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }) {
         this.tileViews = tileViews
         this.civView = civView
         this.strings = strings
@@ -205,7 +222,12 @@ internal class Map3DScene private constructor(
             headings.clear()
             facings.clear()
             wakes.clear()
+            chronicle.forget()
+            promotions.clear()
+            cityTiles.clear()
+            traces.clear()
         }
+        val before = lastViewer
         lastViewer = viewer
         lastTurn = gameInfo.turns
 
@@ -214,7 +236,11 @@ internal class Map3DScene private constructor(
             markStale(tile)
             for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) markStale(it) }
         }
+        refreshCities(heldHealth)
+        news += chronicle.update(tileViews, civView, grid::indexOf)
         for (chunk in chunks) chunk.isUnchecked = true
+        decorator.notePillaged(tileViews, gameInfo.turns, isFirstLook = viewer != before)
+        decorator.workLength = gameInfo.speed.improvementBuildLengthModifier
         val seesEverything = civView.isSpectator()
         val isFogChanged = fog.update(
             isExplored = { tileViews[it].isForceVisible() || civView.hasExplored(tileViews[it]) },
@@ -223,7 +249,40 @@ internal class Map3DScene private constructor(
         if (isFogChanged) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
+        updateTraffic()
     }
+
+    private val conditions = HashMap<Int, CityCondition>()
+    private val chronicle = CityChronicle()
+    /** What the player's cities have achieved, for the view to celebrate and remove */
+    val news = ArrayList<CityNews>()
+
+    /** How cities fare. Those out of sight stay as they were last seen. @param heldHealth That to show for now, while a blow has not landed yet */
+    fun refreshCities(heldHealth: (tile: Int) -> Int?) {
+        for ((tile, view) in tileViews.withIndex()) {
+            if (!view.isCityCenter()) {
+                if (conditions.isNotEmpty()) conditions.remove(tile)
+                continue
+            }
+            if (!civView.isSpectator() && !view.isForceVisible() && !civView.canSeeTile(view)) continue
+            val city = view.owningCity() ?: continue
+            val condition = CityCondition.of(city, heldHealth(tile) ?: city.getHealth())
+            if (conditions.put(tile, condition) != condition) chunks[chunkOfTile[tile]].isUnchecked = true
+        }
+    }
+
+    /** What goes on in the cities in view: [action] gets each with the offset of the copy of the world it is in */
+    fun forEachCityInView(action: (CityLife, Float) -> Unit) {
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.cities?.let { cities -> for (k in cities.indices) action(cities[k], visibleOffsets[i]) }
+    }
+
+    /** Null if it has not been built yet */
+    fun cityLifeAt(tile: Int) = chunks[chunkOfTile[tile]].takeUnless { it.isUnchecked || it.isSceneryStale }?.scenery?.cities?.firstOrNull { it.tile == tile }
+
+    /** Also while the city is being rebuilt, or its smoke would jump */
+    fun burntHousesAt(tile: Int): List<FloatArray> = chunks[chunkOfTile[tile]].scenery?.cities?.firstOrNull { it.tile == tile }?.burnt ?: emptyList()
+
+    fun isInView(tile: Int) = fog.isInView(tile)
 
     /** Finds out whether anything on its tiles looks different now */
     private fun check(chunk: Chunk) {
@@ -253,10 +312,23 @@ internal class Map3DScene private constructor(
         fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
-    private fun updateMovers(time: Float, isCoarse: Boolean) {
+    private fun updateMovers(camera: Map3DCamera, time: Float, isCoarse: Boolean, isFar: Boolean) {
+        val isCalm = isCoarse || shaders.isEconomical
         movers.begin()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
-        movers.finish(time, isCalm = isCoarse || shaders.isEconomical, fog)
+        if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z -> camera.isVisible(x, z, 0.3f) }
+        movers.finish(time, isCalm, isFar, fog)
+    }
+
+    private fun updateFumes(time: Float, isCoarse: Boolean, isFar: Boolean) {
+        fumes.begin()
+        for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { fumes.add(it.fumes, visibleOffsets[i]) }
+        fumes.finish(time, isCoarse || shaders.isEconomical, isFar, fog, puff, softSpot, traffic)
+    }
+
+    private fun updateTraffic() = traffic.update(ways) { tile ->
+        val owner = tileViews[tile].getOwner()
+        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0)
     }
 
     private fun updateAtmosphere(time: Float, isCalm: Boolean) {
@@ -362,7 +434,7 @@ internal class Map3DScene private constructor(
     val textureBytes: Long get() {
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
-        return listOf(fog.texture, paint.texture, shadowMask.texture, softDot).sumOf { it.bytes(false) } +
+        return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
             (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
@@ -492,6 +564,12 @@ internal class Map3DScene private constructor(
             props.set("u_shadowShift", 0f)
             render(it, props, 0, it.numIndices)
         }
+        stats.part = Part.Units
+        if (!isBare) fieldWorks.mesh?.let {
+            props.set("u_offsetX", 0f)
+            props.set("u_shadowShift", 0f)
+            render(it, props, 0, it.numIndices)
+        }
 
         buildingAtlas?.let { atlas ->
             atlas.bind(5)
@@ -507,7 +585,7 @@ internal class Map3DScene private constructor(
                 val scenery = chunk.scenery ?: return@forEachVisible
                 for (mesh in if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
             }
-            updateMovers(time, isCoarse)
+            updateMovers(camera, time, isCoarse, isFar || isEconomical())
             movers.mesh?.let {
                 buildings.set("u_offsetX", 0f)
                 buildings.set("u_shadowShift", 0f)
@@ -549,6 +627,10 @@ internal class Map3DScene private constructor(
         images.set("u_offsetX", 0f)
         stats.drawCalls += atmosphere.soft.draw(images)
         if (!isBare && !paint.isBlank) stats.drawCalls += markers.draw(images, camera, zoom)
+        if (!isCoarse) {
+            updateFumes(time, isCoarse, isFar(camera, viewHeight))
+            stats.drawCalls += fumes.draw(images)
+        }
         if (!isBare) stats.drawCalls += sprites.draw(images)
 
         // Leave things as Scene2D expects them
@@ -724,8 +806,13 @@ internal class Map3DScene private constructor(
 
     private var frame = 0L
 
+    /** Whether other parts of the map are in view than in the frame before */
+    var isViewNew = false
+        private set
+
     private fun collectVisible(camera: Map3DCamera) {
         frame++
+        val before = visibleChunks.sumOf { (it.centerX * 31 + it.centerZ).toDouble() }
         visibleChunks.clear()
         visibleOffsets.clear()
         for (chunk in chunks) {
@@ -741,6 +828,7 @@ internal class Map3DScene private constructor(
             }
         }
         stats.chunks = visibleChunks.size
+        isViewNew = visibleChunks.sumOf { (it.centerX * 31 + it.centerZ).toDouble() } != before
     }
 
     /** Builds what is in view, nearest first, but only for as long as a frame can spare */

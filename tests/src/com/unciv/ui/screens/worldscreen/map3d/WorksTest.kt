@@ -21,6 +21,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.min
+import kotlin.random.Random
 
 /** Improvements of the land on the 3D map */
 @RunWith(GdxTestRunner::class)
@@ -135,7 +138,7 @@ class WorksTest {
             assertEquals("$improvement moves", 3, parts(false).distinct().size)
             assertEquals("$improvement is broken", 1, parts(true).distinct().size)
         }
-        assertTrue("Nothing to turn yet", WorksProbe.movingParts(grid, field, inner(grid), "Farm", null, "NorthEurope", 0, false, times).isEmpty())
+        assertTrue("Nobody left", WorksProbe.movingParts(grid, field, inner(grid), "Farm", null, "NorthEurope", 0, true, times).isEmpty())
     }
 
     /** Hills that fall to the sea and to rivers */
@@ -247,6 +250,159 @@ class WorksTest {
         }
         // The others lie where two blocks meet
         assertTrue("$straight of ${plots.size}", straight > plots.size * 0.6f)
+    }
+
+    @Test
+    fun `carts and trains keep to the way between two cities`() {
+        for (isWrapping in listOf(false, true)) {
+            val grid = map(isWrapping)
+            val field = TerrainField(grid)
+            // Five tiles in a line, across the seam of the world if it has one
+            val start = (0 until grid.size).first { abs(grid.z[it]) < 1f && grid.x[it] > grid.maxX - 3f }
+            val line = ArrayList<Int>().apply { add(start) }
+            while (line.size < 6) (if (isWrapping) intArrayOf(0, 5) else intArrayOf(3, 2)).map { grid.neighbors[line.last() * 6 + it] }.filter { it >= 0 && it !in line }.minByOrNull { abs(grid.z[it]) }!!.let { line.add(it) }
+            val ends = setOf(line.first(), line.last())
+            val times = List(400) { it * 1.3f }
+            val carts = WorksProbe.traffic(grid, field, ends, line.toSet(), emptySet(), 1, times)
+            val trains = WorksProbe.traffic(grid, field, ends, line.toSet(), line.toSet(), 5, times)
+            assertTrue("Carts: ${carts.size}", carts.size in 1..3)
+            assertEquals("Engine and three cars", 4, trains.size)
+            assertTrue("Carts are carts and trains are trains", carts.none { it.isTrain } && trains.all { it.isTrain })
+            for (vehicle in carts + trains) {
+                assertTrue("Never seen", vehicle.places.count { it != null } > times.size / 2)
+                for (place in vehicle.places.filterNotNull()) {
+                    val tile = Countryside(grid).tileAt(place.first, place.third)
+                    assertTrue("$place in $tile is off the way $line", tile in line)
+                }
+            }
+        }
+        // Nowhere to go
+        val grid = map()
+        assertTrue(WorksProbe.traffic(grid, TerrainField(grid), setOf(5), setOf(5, 6, 7), emptySet(), 1, listOf(0f)).isEmpty())
+    }
+
+    /** Roads and railways at random, over hills and rivers, some of them leading nowhere */
+    private fun network(isWrapping: Boolean, seed: Int, action: (HexGrid3D, TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>) -> Unit) {
+        val random = Random(seed)
+        val grid = map(isWrapping)
+        val tiles = grid.tileMap.tileList
+        for (tile in tiles) {
+            if (random.nextInt(6) == 0) tile.addTerrainFeature(Constants.hill)
+            if (random.nextInt(5) == 0) tile.hasBottomRiver = true
+            if (random.nextInt(5) == 0) tile.hasBottomRightRiver = true
+            if (random.nextInt(5) == 0) tile.hasBottomLeftRiver = true
+        }
+        val cities = tiles.indices.shuffled(random).take(7).toSet()
+        val roads = HashSet<Int>()
+        val rails = HashSet<Int>()
+        for (n in 0 until 8) {
+            var at = cities.random(random)
+            repeat(random.nextInt(3, 12)) {
+                at = (0 until 6).map { grid.neighbors[at * 6 + it] }.filter { it >= 0 }.random(random)
+                (if (n % 2 == 0) roads else rails).add(at)
+            }
+        }
+        action(grid, TerrainField(grid), cities, roads - rails - cities, rails - cities)
+    }
+
+    @Test
+    fun `nothing drives where no road or railway is drawn`() {
+        var trains = 0
+        var carts = 0
+        val times = List(300) { it * 1.7f }
+        for (seed in 0 until 30) for (isWrapping in listOf(false, true)) network(isWrapping, seed) { grid, field, cities, roads, rails ->
+            val pieces = WorksProbe.pieces(grid, field, cities, roads, rails)
+            fun across(x: Float) = grid.wrapNear(x, 0f)
+            for (vehicle in WorksProbe.traffic(grid, field, cities, roads, rails, 5, times)) {
+                if (vehicle.isTrain) trains++ else carts++
+                val ways = pieces.filter { it.isRail == vehicle.isTrain }
+                for ((x, y, z) in vehicle.places.filterNotNull()) {
+                    var least = Float.MAX_VALUE
+                    // On one of those that pass there: on a slope they do not all lie equally high
+                    var step = Float.MAX_VALUE
+                    val near = if (vehicle.isTrain) 0.004f else 0.036f
+                    for (way in ways) for ((a, b) in way.points.zipWithNext()) {
+                        val ax = across(x - a[0]); val az = z - a[1]
+                        val dx = b[0] - a[0]; val dz = b[1] - a[1]
+                        val t = ((ax * dx + az * dz) / (dx * dx + dz * dz)).coerceIn(0f, 1f)
+                        val away = hypot(ax - dx * t, az - dz * t)
+                        least = min(least, away)
+                        if (away < near) step = min(step, abs(a[4] + (b[4] - a[4]) * t - y))
+                    }
+                    assertTrue("Seed $seed, ${if (vehicle.isTrain) "train" else "cart"} at $x $z is $least off", least < near)
+                    assertTrue("Seed $seed, at $x $z it is $step above or below", step < 0.03f)
+                }
+            }
+        }
+        assertTrue("Trains: $trains, carts: $carts", trains > 60 && carts > 40)
+    }
+
+    @Test
+    fun `nobody builds on a road`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val tile = inner(grid)
+        val random = Random(3)
+        val counts = HashMap<String, IntArray>()
+        for (n in 0 until 40) {
+            val roads = (0 until 6).shuffled(random).take(1 + n % 3).map { grid.neighbors[tile * 6 + it] }.toSet() + tile
+            for (improvement in improvements) {
+                val (blocked, all) = WorksProbe.onRoad(grid, field, tile, improvement, cultures.random(random), n % 8, roads) ?: continue
+                counts.getOrPut(improvement) { IntArray(2) }.let { it[0] += blocked; it[1] += all }
+            }
+        }
+        println(counts.entries.joinToString { "${it.key} ${it.value[0]}/${it.value[1]}" })
+        for ((name, count) in counts) assertTrue("$name: ${count[0]} of ${count[1]} on a road", count[0] == 0)
+    }
+
+    @Test
+    fun `roads and railways run on without a bend or a step and stay dry`() {
+        for (seed in 0 until 30) for (isWrapping in listOf(false, true)) network(isWrapping, seed) { grid, field, cities, roads, rails ->
+            val pieces = WorksProbe.pieces(grid, field, cities, roads, rails)
+            for (piece in pieces) {
+                for ((a, b) in piece.points.zipWithNext()) assertTrue("Seed $seed: a bend in ${piece.tile}, from ${piece.from} to ${piece.to}", a[2] * b[2] + a[3] * b[3] > 0.80f)
+                for ((x, z, _, _, y) in piece.points) {
+                    val tile = Countryside(grid).tileAt(x, z)
+                    if (tile < 0) continue
+                    val land = field.surfaceHeight(tile, grid.wrapNear(x, grid.x[tile]), z, TerrainField.Sample())
+                    assertTrue("Seed $seed: ${piece.tile}, from ${piece.from} to ${piece.to} at $y is under water at $x $z", y > 0.005f)
+                    assertTrue("Seed $seed: ${piece.tile} lies $y, but the land $land", y > land - 0.10f)
+                }
+                for ((side, end, sign) in listOf(Triple(piece.from, piece.points.first(), -1), Triple(piece.to, piece.points.last(), 1))) if (side >= 0) {
+                    // Straight over the middle of the edge, as high as the one on the other side
+                    val beside = grid.neighbors[piece.tile * 6 + side]
+                    val length = hypot(HexGrid3D.NEIGHBOR_X[side], HexGrid3D.NEIGHBOR_Z[side])
+                    assertEquals(sign * HexGrid3D.NEIGHBOR_X[side] / length, end[2], 0.01f)
+                    assertEquals(sign * HexGrid3D.NEIGHBOR_Z[side] / length, end[3], 0.01f)
+                    val others = pieces.filter { it.tile == beside && it.isRail == piece.isRail }.flatMap { listOf(it.from to it.points.first(), it.to to it.points.last()) }.filter { it.first == (side + 3) % 6 }
+                    assertTrue("Seed $seed: nothing goes on from ${piece.tile} into $beside", others.isNotEmpty())
+                    for ((_, other) in others) assertEquals("Seed $seed: a step between ${piece.tile} and $beside", end[4], other[4], 0.02f)
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `a building site grows with every step`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        val tile = inner(grid)
+        for (improvement in listOf("Farm", "Pasture", "Plantation", "Mine", "Quarry", "Lumber mill", "Camp", "Trading post", "Fort", "Oil well", "Terrace farm", "Polder")) for ((culture, era) in listOf("Egypt" to 0, "NorthEurope" to 3, "America" to 6)) {
+            val looks = listOf(0.1f, 0.5f, 0.8f, 1f).map { WorksProbe.build(grid, field, tile, improvement, null, culture, era, progress = it)!! }
+            assertEquals("$improvement, $culture", 4, looks.map { it.fingerprint }.distinct().size)
+            assertTrue("$improvement, $culture: ${looks.map { it.near }}", looks.all { it.near <= 8000 && it.far <= 2000 })
+        }
+        assertNull(WorksProbe.build(grid, field, tile, "Moon base", null, "Egypt", 7, progress = 0.1f))
+    }
+
+    @Test
+    fun `nobody is at work where the city sends nobody`() {
+        val grid = map()
+        val field = TerrainField(grid)
+        for (improvement in listOf("Farm", "Mine", "Quarry", "Lumber mill", "Trading post")) {
+            assertTrue(improvement, WorksProbe.movingParts(grid, field, inner(grid), improvement, null, "NorthEurope", 1, false, listOf(0f)).isNotEmpty())
+            assertTrue(improvement, WorksProbe.movingParts(grid, field, inner(grid), improvement, null, "NorthEurope", 1, false, listOf(0f), isWorked = false).isEmpty())
+        }
     }
 
     @Test

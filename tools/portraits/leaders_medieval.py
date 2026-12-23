@@ -654,7 +654,7 @@ def harald():
 def pacal():
     b = Bust(mood="proud", sex="male", age=36, ancestry={"asian": .7, "caucasian": .3}, weight=.32, muscle=.56, skin="#a3663d", lips="#8c4a38", flush=.2, eyes="#1c1009", wrinkles=.12,
              shape={"head-oval": .8, "head-scale-vert": .45, "head-back-scale-depth": .2, "forehead-scale-vert": .8, "forehead-trans": -.7, "nose-hump": 1., "nose-greek": 1., "nose-scale-depth": .75, "nose-scale-vert": .6, "nose-point": -.4,
-                    "mouth-lowerlip-volume": .7, "mouth-upperlip-volume": .6, "cheek-bones": .6, "cheek-volume": -.3, "eye-eyefold-angle": .3, "chin-prominent": -.2},
+                    "mouth-lowerlip-volume": .35, "mouth-upperlip-volume": .6, "cheek-bones": .6, "cheek-volume": -.3, "eye-eyefold-angle": .3, "chin-prominent": -.2},
              expression={"mouth-part-later": .15}, gaze=(-20, 0))
     black = st.hair_material("#110d0b", rough=.25)
     b.brows("#110d0b", points=((.09, .126), (.21, .151), (.37, .151), (.52, .084)), width=.026, count=260, radius=.0021)

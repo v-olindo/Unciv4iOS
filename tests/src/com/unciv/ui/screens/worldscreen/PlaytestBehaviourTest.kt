@@ -1,0 +1,124 @@
+package com.unciv.ui.screens.worldscreen
+
+import com.badlogic.gdx.math.Rectangle
+import com.unciv.UncivGame
+import com.unciv.json.json
+import com.unciv.logic.civilization.AlertType
+import com.unciv.logic.civilization.PopupAlert
+import com.unciv.logic.civilization.managers.EspionageManager
+import com.unciv.logic.map.HexCoord
+import com.unciv.logic.trade.TradeOffer
+import com.unciv.logic.trade.TradeOfferType
+import com.unciv.models.ruleset.unique.UniqueType
+import com.unciv.testing.BaseTestRunner
+import com.unciv.testing.TestGame
+import com.unciv.ui.screens.diplomacyscreen.StableOfferOrder
+import com.unciv.ui.screens.worldscreen.status.NextTurnMenu
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@RunWith(BaseTestRunner::class)
+class PlaytestBehaviourTest {
+
+    /** [TestGame] replaces global state that other tests rely on */
+    @After
+    fun tearDown() {
+        UncivGame.Current = UncivGame()
+    }
+
+    @Test
+    fun turnMenuKeepsOffTheButtonThatOpenedIt() {
+        // Stage of a phone in landscape and in portrait, the turn button in the bottom right corner
+        for ((stageWidth, stageHeight) in listOf(1170f to 540f, 540f to 1170f)) {
+            val button = Rectangle(stageWidth - 230f, 60f, 210f, 110f)
+            for (menuHeight in listOf(150f, 280f, stageHeight - 100f)) {
+                val width = 260f
+                val center = NextTurnMenu.centerClearOf(button, stageHeight, width, menuHeight)
+                val menu = Rectangle(center.x - width / 2, center.y - menuHeight / 2, width, menuHeight)
+                assertFalse("$menu covers $button", menu.overlaps(button))
+            }
+        }
+    }
+
+    private fun offer(name: String, amount: Int) =
+        TradeOffer(name, TradeOfferType.Luxury_Resource, amount, duration = 30)
+
+    @Test
+    fun tradeRowsStayInPlaceWhileAmountsChange() {
+        val order = StableOfferOrder()
+        order.arrange(listOf(offer("Silk", 3), offer("Wine", 2)), emptyList())
+        // One Silk was offered, sorting by amount would now put Wine first
+        val after = order.arrange(listOf(offer("Wine", 2), offer("Silk", 2)), listOf(offer("Silk", 1)))
+        assertEquals(listOf("Silk", "Wine"), after.map { it.offer.name })
+        // All of it offered: the row stays, so that Wine doesn't move under the finger
+        val usedUp = order.arrange(listOf(offer("Wine", 2)), listOf(offer("Silk", 3)))
+        assertEquals(listOf("Silk" to true, "Wine" to false), usedUp.map { it.offer.name to it.isUsedUp })
+        // Gone for another reason: no row
+        assertEquals(listOf("Wine"), order.arrange(listOf(offer("Wine", 2)), emptyList()).map { it.offer.name })
+    }
+
+    @Test
+    fun spiesLeftInTheHideoutAreNotAskedAboutAgain() {
+        val game = TestGame()
+        game.gameInfo.gameParameters.espionageEnabled = true
+        game.makeHexagonalMap(3)
+        val civ = game.addCiv()
+        val other = game.addCiv()
+        game.addCity(other, game.getTile(HexCoord.Zero))
+        civ.viewableTiles = setOf()
+        game.getTile(HexCoord.Zero).setExplored(civ, true)
+        val manager: EspionageManager = civ.espionageManager
+        val spy = manager.addSpy()
+        assertTrue(manager.shouldShowMoveSpies())
+
+        manager.leaveIdleSpies()
+        assertFalse(manager.shouldShowMoveSpies())
+        val saved = json().fromJson(EspionageManager::class.java, json().toJson(manager))
+        assertEquals(setOf(spy.name), saved.spiesLeftIdle)
+        assertEquals(setOf(spy.name), manager.clone().spiesLeftIdle)
+
+        manager.addSpy() // a new one is asked about
+        assertTrue(manager.shouldShowMoveSpies())
+        manager.leaveIdleSpies()
+        spy.moveTo(null) // back from somewhere
+        assertTrue(manager.shouldShowMoveSpies())
+    }
+
+    @Test
+    fun meetingAnEnemyComesBeforeItsDeclarationOfWar() {
+        val game = TestGame()
+        val viewer = game.addCiv(isPlayer = true)
+        val cityState = game.addCiv(cityStateType = "Militaristic")
+        val stranger = game.addCiv()
+        game.makeHexagonalMap(3)
+        game.addCity(cityState, game.getTile(HexCoord.Zero)) // without one it counts as destroyed
+        viewer.popupAlerts.add(PopupAlert(AlertType.FirstContact, stranger.civID))
+        viewer.popupAlerts.add(PopupAlert(AlertType.FirstContact, cityState.civID))
+        assertNull(RoutineAlerts.contactBeforeWar(viewer))
+        viewer.popupAlerts.add(PopupAlert(AlertType.WarDeclaration, cityState.civID))
+        assertEquals(cityState.civID, RoutineAlerts.contactBeforeWar(viewer)?.value)
+    }
+
+    @Test
+    fun namingAGreatPersonIsNotShownToPlayers() {
+        assertTrue(UniqueType.OneTimeUnitGetsName.flags.any { it.name == "HiddenToUsers" })
+    }
+
+    @Test
+    fun whereThePlayerLookedIsSavedWithTheGame() {
+        val game = TestGame()
+        game.gameInfo.lastViewCivID = "Rome"
+        game.gameInfo.lastViewPosition = HexCoord(2, -1)
+        game.gameInfo.lastViewUnitID = 7
+        // Autosaves write a clone
+        val saved = game.gameInfo.clone()
+        assertEquals("Rome", saved.lastViewCivID)
+        assertEquals(HexCoord(2, -1), saved.lastViewPosition)
+        assertEquals(7, saved.lastViewUnitID)
+    }
+}

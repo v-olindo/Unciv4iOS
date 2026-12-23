@@ -57,4 +57,7 @@ Units are decimetres, the origin is between the eyes, +x is the sitter's left, +
   The detector draws the jaw along the bone, so it cannot be trusted with fat: those targets are kept out of the fit.
   A fit is a starting point, judged beside the pictures: `fit=("Name", .5)` takes it half way where the whole of it overshoots (see the table at the end of `REFERENCES.md`).
 - **Moods.** `anim.MOODS` are added to the sitter's own expression, of which most stays: brows, lids and the corners of the mouth, small amounts, closed lips stay closed.
-- **Brows and hairline.** Brow hairs are thin and scattered wider than the line they follow; hair thins out over a band at the hairline instead of starting at an edge.
+  Defeated is downcast eyes under lids that only follow them, not shut eyes: shut eyes under raised brows read as a wince. `anim.py render --only defeated` renders one mood again into the renders that are there.
+- **Mouths.** MakeHuman's `mouth-compression` purses the lips and pushes the lower one out; much of it reads as sulking on a shaven face. Keep it under .2 there and hold the lower lip in with `mouth-lowerlip-volume` and `mouth-scale-depth` instead.
+- **Brows and hairline.** A brow never lies on the lid: `Bust.brows` lifts a curve whose lower edge would come within 4 mm of the lashes, because an eye without a visible upper lid and socket looks pinched. Aim for 6 mm or more.
+  Brow hairs are thin and scattered wider than the line they follow; hair thins out over a band at the hairline instead of starting at an edge.

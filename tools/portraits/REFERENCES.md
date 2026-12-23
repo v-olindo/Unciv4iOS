@@ -51,8 +51,8 @@ the whole of it gave a face that was closer in the numbers and stranger to the e
 
 | Leader | Likeness | Bones | Flesh, hair, lids |
 | --- | --- | --- | --- |
-| George Washington | from life (Stuart, Houdon's mask) | by eye beside the pictures, starting from the fit | broad jaw, flat wide mouth, hair puffed over the ears, ruddy cheeks on pale skin |
-| Napoleon | from life (David, Ingres) | by eye, starting from the fit | the man of about forty in David's picture: full, pale and smooth, so no creases and matte skin; light brows, short forelock, hat set back |
+| George Washington | from life (Stuart, Houdon's mask) | by eye beside the pictures, starting from the fit | broad jaw, flat wide mouth with the lower lip held in, hair puffed over the ears, ruddy cheeks on pale skin |
+| Napoleon | from life (David, Ingres) | by eye alone: broad face, eyes set wide with room under the brow, short straight nose, small firm mouth, round strong chin, a short lower face. The fit (3.34 → 2.58) hooded the eyes and drooped their corners, and is not used | the man of about forty in David's picture: full, pale and smooth, so no creases and matte skin; a soft brow well clear of the upper lid; dark hair, the lock falling on the forehead from under a full-size hat worn level and low on the brow, locks brushed forward over the ears |
 | Otto von Bismarck | photographs | measured, 5.31 4.91 → 3.17 3.52 | by eye |
 | Gandhi | photographs | measured, 5.54 5.41 7.02 → 3.19 6.80 4.76 (the three pictures disagree: he smiles in one and looks down in another), taken at .75 | brow raised and lines softened: the fit read his smile lines as a frown |
 | Haile Selassie | photographs | measured, 6.24 6.69 → 4.45 5.36 | by eye |
@@ -65,7 +65,7 @@ the whole of it gave a face that was closer in the numbers and stranger to the e
 | Augustus Caesar | idealised statues of his lifetime | measured, 7.46 3.43 4.27 → 5.36 3.48 2.80, taken at .5 | by eye |
 | Ramesses II | idealised colossus | measured from one statue, 6.35 → 1.53 | by eye |
 | Oda Nobunaga | stylised portraits of his time | measured, 4.88 6.08 → 3.97 4.51, taken at .5: the pictures are drawn in line, and the whole fit bent the nose | by eye |
-| William of Orange | painted from life (Key) | by eye beside the picture | by eye; ours is younger and browner in the beard than Key's sitter |
+| William of Orange | painted from life (Key, about 1579) | by eye beside the picture: long gaunt face, long nose, eyes sunk under heavy lids | sallow, lined, dark hair and a beard going grey, as Key shows him near fifty |
 | Suleiman I | European and Ottoman portraits of his time | by eye: long thin face, hooked nose | by eye |
 | Theodora | the San Vitale mosaic, made in her lifetime | by eye: long oval, large eyes, small mouth | by eye |
 | Genghis Khan | posthumous court portrait | by eye | by eye |

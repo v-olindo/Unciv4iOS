@@ -406,12 +406,8 @@ def sawmill(m):
     log(m, (0.000, 0.026, 0.012), (0.120, 0.026, 0.012), 0.010)
     m.box(0.090, 0.012, 0.024, OLD_WOOD, 0.050, 0.006, 0.012)
     with m.at(0.040, 0.012, 0.034): m.face([(math.sin(-k * math.pi / 8) * 0.017, math.cos(k * math.pi / 8) * 0.017, 0) for k in range(16)], [(0.01, .5)] * 16, STEEL)
-    # Water wheel
-    for z in (-0.056, -0.070): wheel(m, -0.060, 0.030, z, 0.042, paint=WOOD)
-    if m.fine:
-        for i in range(12):
-            a = i * math.pi / 6
-            m.box(0.010, 0.002, 0.014, WOOD.shade(0.9), -0.060 + math.cos(a) * 0.040, 0.030 + math.sin(a) * 0.040, -0.063, bottom=True)
+    # Its water wheel is a part of its own that turns
+    m.bar((-0.060, 0.030, -0.074), (-0.060, 0.030, -0.036), 0.0036, WOOD, sides=5)
 
 
 @work("sawmill@4")

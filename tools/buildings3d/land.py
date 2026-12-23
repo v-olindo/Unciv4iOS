@@ -952,13 +952,7 @@ def agricola(m):
     frame(m, -0.030, -0.030, 0.040, 0.060, 0.0032)
     pit(m, -0.030, -0.030, 0.018)
     for y in (0.050, 0.058): m.bar((x - 0.010, y, z), (-0.030, 0.060, -0.030), 0.0009, DARK, sides=3)
-    # Launder on trestles, wheel, stamp mill
-    wheel(m, -0.128, 0.036, 0.034, 0.036, 8, WOOD.shade(1.35))
-    wheel(m, -0.128, 0.036, 0.022, 0.036, 8, WOOD.shade(1.35))
-    if m.fine:
-        for i in range(14):
-            a = i * 2 * math.pi / 14
-            with m.at(-0.128, 0.028, 0.036): m.box(0.003, 0.010, 0.012, WOOD.shade(1.2), math.cos(a) * 0.034, math.sin(a) * 0.034 - 0.005, 0)
+    # Launder on trestles, stamp mill; the wheel is a part of its own that turns
     m.box(0.012, 0.006, 0.150, planks, -0.128, 0.074, -0.050, top=Paint("pool", (1, 1, 1)), bottom=True)
     for zz in (-0.090, -0.040, 0.008): m.bar((-0.138, -0.03, zz), (-0.130, 0.074, zz), 0.0024, WOOD, sides=4); m.bar((-0.118, -0.03, zz), (-0.126, 0.074, zz), 0.0024, WOOD, sides=4)
     shed(m, 0.050, 0.050, 0.040, planks.shade(0.92), SHINGLE, 0.026, -0.086, 0.042, 0, 0.012)
@@ -986,7 +980,6 @@ def engine_house(m):
     for a in (-1, 1):
         for b in (-1, 1): m.bar((hx + a * 0.024, -0.02, hz + b * 0.020), (hx + a * 0.009, 0.098, hz + b * 0.009), 0.0034, WOOD, 0.0028, 4)
     m.bar((hx + 0.066, -0.02, hz), (hx + 0.010, 0.092, hz), 0.0032, WOOD, sides=4)
-    for s in (-1, 1): wheel(m, hx, 0.104, hz + s * 0.006, 0.016)
     m.box(0.036, 0.014, 0.034, WOOD.shade(0.85), hx, 0, hz, foot=FOOT, top=DARK)
     # Winding house, rails, tips
     shed(m, 0.052, 0.042, 0.034, stone, SLATE, 0.018, 0.118, -0.030, -0.2, over=0.004)
@@ -1014,7 +1007,6 @@ def deep_mine(m):
                 m.bar((x - 0.021, y0, z + b * 0.019), (x + 0.019, y1, z + b * 0.017), 0.0014, red, sides=3)
                 m.bar((x + 0.021, y0, z + b * 0.019), (x - 0.019, y1, z + b * 0.017), 0.0014, red, sides=3)
     m.box(0.038, 0.004, 0.032, red, x, 0.176, z, bottom=True)
-    for s in (-1, 1): wheel(m, x + 0.004, 0.196, z + s * 0.007, 0.018)
     m.box(0.050, 0.030, 0.048, BRICK, x, 0, z, foot=FOOT, top=FLAT)
     # Winding house
     with m.at(0.124, -0.040):

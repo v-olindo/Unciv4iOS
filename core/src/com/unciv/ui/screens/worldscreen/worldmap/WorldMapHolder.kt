@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.*
+import com.unciv.utils.Haptics
 import com.unciv.UncivGame
 import com.unciv.logic.map.*
 import com.unciv.logic.map.mapunit.MapUnit
@@ -231,6 +232,7 @@ class WorldMapHolder(
     fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false) {
         removeUnitActionOverlay()
         worldScreen.notificationColumn?.collapseAll()
+        val selectionBefore = worldScreen.bottomUnitTable.run { selectedUnit?.id to selectedCity?.name }
         worldScreen.battleTable.forgetFinishedFight()
         selectedTile = tileView
         unitMovementPaths.clear()
@@ -244,6 +246,7 @@ class WorldMapHolder(
         val movingSpyOnMap = unitTable.selectedSpy != null
         if (!movingSpyOnMap)
             unitTable.tileSelected(tileView, fromCityButton = fromCityButton)
+        if (worldScreen.bottomUnitTable.run { selectedUnit?.id to selectedCity?.name } != selectionBefore) Haptics.light()
         val newSelectedUnit = unitTable.selectedUnit
 
         if (previousSelectedCity != null && tileView != previousSelectedCity.getCenterTile() && !movingSpyOnMap)
@@ -418,7 +421,9 @@ class WorldMapHolder(
 
                     if (selectedUnitView.isExploring() || selectedUnitView.isMoving())
                         selectedUnitView.tryResetAction() // remove explore on manual move
+                    selectedUnitView.tryStopAutomation()
                     SoundPlayer.play(UncivSound.Whoosh)
+                    Haptics.light()
                     if (selectedUnitView.getTile() != targetTileView)
                         selectedUnitView.trySetMoveToAction(targetTileView)
                     if (selectedUnitView.hasMovement()) worldScreen.bottomUnitTable.selectUnit(selectedUnitView)
@@ -781,6 +786,18 @@ class WorldMapHolder(
 
         worldScreen.shouldUpdate = true
         return true
+    }
+
+    /** The tile in the middle of the screen */
+    fun getCenterPosition(): HexCoord? {
+        // Inverse of what setCenterPosition does
+        val x = scrollX
+        val y = maxY - scrollY
+        return tileGroups.values.minByOrNull { tileGroup ->
+            val center = map3d?.mapPosition(tileGroup.tileView)
+                ?: Vector2(tileGroup.x + tileGroup.width / 2, tileGroup.y + tileGroup.width / 2)
+            center.dst2(x, y)
+        }?.tileView?.position()
     }
 
     override fun zoom(zoomScale: Float) {
