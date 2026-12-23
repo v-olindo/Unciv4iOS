@@ -9,8 +9,8 @@ import kotlin.math.max
 import kotlin.math.sin
 
 /**
- *  What units leave standing around them: stakes, baskets of earth or sandbags where they dig in, tents and a fire where they rest, and arrows stuck in
- *  the ground. All of it is one small mesh and one draw call. It is only made anew when something of it changes, see [begin].
+ *  What units leave standing around them: stakes, baskets of earth or sandbags where they dig in, tents and a fire where they rest, arrows stuck in
+ *  the ground and the rims of craters. All of it is one small mesh and one draw call. It is only made anew when something of it changes, see [begin].
  */
 internal class FieldWorks(private val grid: HexGrid3D, private val field: TerrainField) : Disposable {
     private val sample = TerrainField.Sample()
@@ -148,6 +148,18 @@ internal class FieldWorks(private val grid: HexGrid3D, private val field: Terrai
         }
     }
 
+    /** Clods of earth thrown up around a crater */
+    fun addRim(tile: Int, x: Float, z: Float, size: Float) {
+        for (i in 0 until CLODS) {
+            val angle = i * 2 * PI.toFloat() / CLODS + hash(tile, i + 240) * 0.5f
+            val out = (0.23f + 0.09f * hash(tile, i + 280)) * size
+            val atX = x + cos(angle) * out
+            val atZ = z + sin(angle) * out * 0.86f
+            val y = ground(tile, atX, atZ)
+            if (!y.isNaN()) builder.dome(atX, y - 0.012f, atZ, (0.040f + 0.035f * hash(tile, i + 320)) * size, (0.030f + 0.030f * hash(tile, i + 360)) * size, 5, if (i % 3 == 0) DRY_EARTH else EARTH)
+        }
+    }
+
     private fun hash(tile: Int, salt: Int) = Noise3D.hash(tile, salt, 900)
 
     override fun dispose() {
@@ -164,10 +176,12 @@ internal class FieldWorks(private val grid: HexGrid3D, private val field: Terrai
         private const val BASKETS = 6
         private const val SANDBAGS = 7
         private const val ARROWS = 8
+        private const val CLODS = 13
         private val WOOD = arrayOf(Paint(0.42f, 0.30f, 0.19f), Paint(0.36f, 0.26f, 0.17f), Paint(0.47f, 0.35f, 0.23f))
         private val FRESH_WOOD = Paint(0.80f, 0.66f, 0.44f)
         private val WICKER = arrayOf(Paint(0.58f, 0.44f, 0.26f), Paint(0.52f, 0.39f, 0.23f), Paint(0.63f, 0.49f, 0.30f))
         private val EARTH = Paint(0.36f, 0.27f, 0.18f)
+        private val DRY_EARTH = Paint(0.48f, 0.37f, 0.26f)
         private val CLOTH = arrayOf(Paint(0.66f, 0.58f, 0.42f), Paint(0.60f, 0.53f, 0.38f), Paint(0.71f, 0.63f, 0.47f))
         private val HIDES = arrayOf(Paint(0.66f, 0.52f, 0.36f), Paint(0.58f, 0.44f, 0.30f), Paint(0.72f, 0.60f, 0.43f))
         private val CANVAS = Paint(0.86f, 0.81f, 0.68f)

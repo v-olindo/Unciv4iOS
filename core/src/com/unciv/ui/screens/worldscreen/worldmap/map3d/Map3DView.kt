@@ -1490,9 +1490,11 @@ internal class Map3DView(
             // Where the bow is now, as she may still be turning
             val bowX = MathUtils.sinDeg(figure.facing)
             val bowZ = MathUtils.cosDeg(figure.facing)
+            // Not while she slides sideways
+            if (bowX * alongX + bowZ * alongZ < 0.85f) return
             val x = atX + bowX * half * 0.90f + bowZ * side * 0.05f
             val z = atZ + bowZ * half * 0.90f - bowX * side * 0.05f
-            hits.add(Puff(x, figure.y + 0.01f, z, 0.26f * unitScale, Puff.SPRAY, 0.55f, 0.24f, bowZ * side * 0.45f, -bowX * side * 0.45f))
+            hits.add(Puff(x, figure.y + 0.01f, z, 0.20f * unitScale, Puff.SPRAY, 0.45f, 0.24f, bowZ * side * 0.45f, -bowX * side * 0.45f))
             return
         }
         val slot = number % figure.formation.size
@@ -1546,7 +1548,9 @@ internal class Map3DView(
         }
         // A tile has one of a kind, the latest
         scene.traces.removeAll { it.kind == kind && it.tile == fight.target }
-        scene.traces.addLast(Trace(kind, fight.target, x, z, from.x, from.y, turns, if (outcome.weapon == Weapon.Bomb) 1.3f else 1f))
+        // Beside those who stood there, or they would hide it
+        val aside = if (kind == Trace.Kind.Crater) 0.36f else 0f
+        scene.traces.addLast(Trace(kind, fight.target, x + aside * if (from.x < 0f) -1f else 1f, z + aside * 0.8f, from.x, from.y, turns, if (outcome.weapon == Weapon.Bomb) 1.3f else 1f))
     }
 
     private fun addTraces() {
@@ -1557,15 +1561,13 @@ internal class Map3DView(
             if (!camera.isVisible(x, trace.z, 0.6f)) continue
             val y = groundAt(trace.tile, x, trace.z) + 0.012f
             val fresh = trace.freshness(now)
-            for (i in 0..3) {
-                // One large scorched spot and three small ones about it
-                val size = trace.size * if (i == 0) 0.80f else 0.34f
-                val away = if (i == 0) 0f else 0.34f * trace.size
-                scene.shadows.addFlat(
-                    scene.softSpot, x + MathUtils.cos(i * 2.1f + trace.tile) * away, y, trace.z + MathUtils.sin(i * 2.1f + trace.tile) * away, size, size * 0.86f,
-                    tone.set(0.10f, 0.07f, 0.05f, 0.72f * fresh)
-                )
-            }
+            // Scorched grass, bare earth, and the dark hole in the middle of it
+            fun spot(size: Float, r: Float, g: Float, b: Float, alpha: Float) =
+                scene.shadows.addFlat(scene.softSpot, x, y, trace.z, size * trace.size, size * 0.84f * trace.size, tone.set(r, g, b, alpha * fresh))
+            spot(1.05f, 0.12f, 0.09f, 0.06f, 0.60f)
+            spot(0.62f, 0.40f, 0.29f, 0.19f, 1f)
+            spot(0.62f, 0.40f, 0.29f, 0.19f, 0.8f)
+            spot(0.36f, 0.09f, 0.06f, 0.05f, 0.95f)
         }
         for (trace in scene.traces) if (trace.kind == Trace.Kind.Tracks) {
             val x = grid.wrapNear(trace.x, camera.targetX)
@@ -1633,7 +1635,7 @@ internal class Map3DView(
             }
         }
         val turns = worldScreen.gameInfo.turns
-        for (trace in scene.traces) if (trace.kind == Trace.Kind.Arrows && trace.freshness(turns) > 0f) signature = (signature * 31 + trace.tile) * 31 + trace.turn
+        for (trace in scene.traces) if (trace.kind != Trace.Kind.Tracks && trace.freshness(turns) > 0f) signature = (signature * 31 + trace.tile) * 31 + trace.turn
         signature = signature * 31 + (camera.targetX / 8f).toInt() // another copy of a wrapping world
         if (!scene.fieldWorks.begin(signature)) return
         for (figure in figures) {
@@ -1641,7 +1643,8 @@ internal class Map3DView(
             if (figure.isAsleep) scene.fieldWorks.addCamp(figure.tile, figure.x, figure.z, roomOf(figure), scale * CAMP_SIZE, eraOf(figure.unit).let { if (figure.unit.isCivilian()) figure.unit.civ().getEraNumber() else it })
             else if (figure.isDugIn && !figure.unit.isCivilian()) scene.fieldWorks.addDefences(figure.tile, figure.x, figure.z, headingOf(figure), roomOf(figure), scale * WORKS_SIZE, eraOf(figure.unit))
         }
-        for (trace in scene.traces) if (trace.kind == Trace.Kind.Arrows) scene.fieldWorks.addArrows(trace.tile, grid.wrapNear(trace.x, camera.targetX), trace.z, trace.alongX, trace.alongZ, scale * 1.35f)
+        for (trace in scene.traces) if (trace.kind == Trace.Kind.Crater) scene.fieldWorks.addRim(trace.tile, grid.wrapNear(trace.x, camera.targetX), trace.z, trace.size * (0.6f + 0.4f * trace.freshness(turns)))
+        else if (trace.kind == Trace.Kind.Arrows) scene.fieldWorks.addArrows(trace.tile, grid.wrapNear(trace.x, camera.targetX), trace.z, trace.alongX, trace.alongZ, scale * 1.35f)
         scene.fieldWorks.finish()
     }
 

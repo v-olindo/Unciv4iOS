@@ -22,6 +22,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.PerformanceReport
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Trace
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.WorkBeat
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModelLookup
 import org.junit.Assert.assertEquals
@@ -247,6 +249,26 @@ class Map3DTests {
         assertTrue(playFight(outcome(isRanged = true)).first > 0.2f)
         // First it has to get there
         assertTrue(playFight(outcome(), way = 3).first > playFight(outcome()).first + 0.5f)
+    }
+
+    @Test
+    fun `what a fight leaves on the ground fades and is gone`() {
+        val crater = Trace(Trace.Kind.Crater, 0, 0f, 0f, 1f, 0f, turn = 10)
+        assertEquals(1f, crater.freshness(10), 0.001f)
+        assertTrue(crater.freshness(11) in 0.1f..0.9f)
+        assertEquals(0f, crater.freshness(10 + Trace.Kind.Crater.turns), 0.001f)
+        assertEquals(0f, crater.freshness(500), 0.001f)
+    }
+
+    @Test
+    fun `workers strike again and again with a pause in between`() {
+        for (seed in listOf(0, 7, 12345)) {
+            val moments = (0 until 400).map { WorkBeat.swing(it * 0.05f, seed) }
+            assertTrue("They never rest", moments.any { it < 0f })
+            assertTrue(moments.all { it < Fight3D.STRIKE_SECONDS })
+            // Twenty seconds hold about a dozen blows
+            assertTrue(moments.zipWithNext().count { (a, b) -> a < 0f && b >= 0f } in 10..13)
+        }
     }
 
     @Test

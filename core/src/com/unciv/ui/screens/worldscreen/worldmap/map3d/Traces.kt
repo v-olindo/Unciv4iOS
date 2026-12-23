@@ -57,7 +57,7 @@ internal class Puff(
 }
 
 /** Something a fight or a march has left on the ground, for a few turns */
-internal class Trace(val kind: Kind, val tile: Int, val x: Float, val z: Float, val alongX: Float, val alongZ: Float, val turn: Int, val size: Float = 1f) {
+class Trace(val kind: Kind, val tile: Int, val x: Float, val z: Float, val alongX: Float, val alongZ: Float, val turn: Int, val size: Float = 1f) {
     enum class Kind(val turns: Int) { Tracks(1), Crater(3), Arrows(2) }
 
     /** 1 when it is new */
@@ -65,7 +65,7 @@ internal class Trace(val kind: Kind, val tile: Int, val x: Float, val z: Float, 
 }
 
 /** The swing of a tool: a blow, and a moment to straighten up. All in one place follow the same beat, one after the other. */
-internal object WorkBeat {
+object WorkBeat {
     private const val SECONDS = 1.7f
     private const val SWING = 0.9f
 
