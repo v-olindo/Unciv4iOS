@@ -555,7 +555,7 @@ internal class Map3DScene private constructor(
         // All that is left is in view: a large map from high above. From there nobody sees details.
         if (total > MESH_BUDGET_BYTES && isSeenFromAfar) for (chunk in chunks) chunk.scenery?.let {
             it.giveUpDetails()
-            if (isFarAway) it.giveUpUndergrowth()
+            if (isCoarse) it.giveUpUndergrowth()
             chunk.bytes = (chunk.ground?.bytes ?: 0L) + it.bytes
         }
     }
@@ -633,6 +633,7 @@ internal class Map3DScene private constructor(
 
     /** As given to [prepare] */
     private var isFarAway = false
+    private var isCoarse = false
     private var viewX = 0f
     private var viewY = 0f
     private var viewWidth = 1f
@@ -886,6 +887,7 @@ internal class Map3DScene private constructor(
         stats.callsOf.fill(0)
         isTrimmed = false
         this.isFarAway = isFarAway
+        this.isCoarse = isCoarse
         if (quality != UncivGame.Current.settings.map3dQuality) changeQuality()
         paint.uploadIfChanged()
         // Every other frame will do for what moves

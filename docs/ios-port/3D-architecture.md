@@ -583,22 +583,25 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 
 ### Budgets for each part
 
-For the most crowded views of a huge map late in the game, Balanced, in thousands of triangles. Proposed by the renderer; the measured numbers are those of the save above in the middle of the continent, before the third level of buildings and fields came in. Debug option "Show FPS" and `Map3DScene.Stats.describe` tell them for any view.
+For the most crowded view of the save above, a huge map late in the game, Balanced, 852 x 393. In thousands of triangles, the measured number in brackets, with the crowds of the units session and the shared far meshes of the improvements session in place. "Show FPS" in the debug options and `Map3DScene.Stats.describe` tell them for any view.
 
-| Part | zoom 1: budget (measured) | zoom 0.6 | zoom 0.33 | Who |
+| Part | zoom 1 | zoom 0.63 | zoom 0.33 | Who |
 | --- | --- | --- | --- | --- |
-| ground | 200 (202) | 150 (157) | 190 (186) | renderer |
-| trees, wonders, small things | 210 (212) | 65 (65) | 80 (109) | renderer |
-| animals | 25 (25) | 25 (25 above 0.6, none below) | 0 | renderer |
-| roads, fields, borders | 220 (233) | 200 (318) | 130 (498) | improvements |
-| buildings, improvements | 250 (265) | 200 (317) | 150 (460) | buildings, improvements |
-| units | 300 (477) | 300 (691) | 0 (0) | units |
-| **all** | **1,200 (1,414)** | **940 (1,548)** | **550 (1,253)** | |
-| draw calls | 250 (281) | 250 (381) | 150 (197) | |
+| ground | 210 (202) | 160 (154) | 160 (146) | renderer |
+| trees, wonders, small things | 220 (212) | 65 (60) | 110 (109) | renderer |
+| animals | 25 (25) | 25 (22) | 0 | renderer |
+| roads and fields | 120 (114) | 150 (139) | 50 (43) | improvements |
+| borders and other marks on the ground | 140 (130) | 180 (176) | 70 (62) | improvements, renderer |
+| buildings, improvements | 270 (263) | 310 (308) | 120 (114) | buildings, improvements |
+| units | 320 (310) | 350 (348) | 0 | units |
+| **all** | **1,300 (1,256)** | **1,240 (1,209)** | **510 (473)** | |
+| draw calls | 150 (131) | 180 (171) | 110 (101) | |
 
-Meshes on the GPU: 48 MB at any zoom.
+Just above zoom 0.6 is the hardest place: everything is still made for a closer look, and much is in view. One step further out (0.59) it is 682,000 triangles in 76 calls. Starting that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen.
 
-With the third level and shared meshes (see `3D-improvements.md`, "From high above"), measured on the turn 281 save of playtest 11 at zoom 0.33, 51 chunks: roads, fields and borders 126, buildings and improvements 123, all 498, in 103 draw calls, meshes 51 MB. The turn 300 save, 45 chunks: 107, 152, 444, in 109, 41 MB. Another view than that of the table.
+Meshes on the GPU: 48 MB. What is in view has to stay, so the most crowded views reach 49 (zoom 0.63) and 50 MB (0.33).
+
+At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
 
 ## Checking touches
 
