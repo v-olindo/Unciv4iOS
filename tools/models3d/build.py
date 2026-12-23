@@ -15,22 +15,36 @@ if LEVEL == 3:
     import real
     real.install()
 import geometry
+import outfits
+from figure import OUTFITS, together
 from units import UNITS
 
-MAX_TRIANGLES = 3600  # for all figures of a unit together
+MAX_TRIANGLES = 4500  # for all figures of a unit together, with the outfits they do not wear
 OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 
 
 
+def outfit(name, k):
+    outfits.CURRENT = k
+    try: return UNITS[name]()[0].finish()
+    finally: outfits.CURRENT = 0
+
+
 def write(job):
+    try: return written(job)
+    except Exception as error: raise RuntimeError(job[0]) from error  # says which of the many
+
+
+def written(job):
     name, level = job
     geometry.set_level(0)
     figure, slots = UNITS[name]()
     figure.finish()
+    count = OUTFITS if level == 3 and len(slots) > 1 else 1
     near = None
     if level:
         geometry.set_level(min(level, 2))
-        near = UNITS[name]()[0].finish()
+        near = together([outfit(name, k) for k in range(count)])
         if not os.environ.get('NO_BAKE'):
             import bake
             coarse = near.without_fine() if level == 3 and any(v[16] for v in near.vertices) else None

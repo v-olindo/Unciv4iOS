@@ -187,7 +187,7 @@ def _gunners(f):
 
 def gatling_gun():
     f = Figure(field_gun((0, 0.72, 1.02), 0.02, [(0.20 + 0.12 * i, 0.26 + 0.12 * i) for i in range(5)], jump=1), 0.98)
-    f.broadside = True
+    f.broadside = f.painted = True
     guns.gatling(f)
     _gunners(f)
     return f, WHOLE
@@ -195,7 +195,7 @@ def gatling_gun():
 
 def artillery():
     f = Figure(field_gun((0, 1.0, 1.2), 0.24), 1.02)
-    f.broadside = True
+    f.broadside = f.painted = True
     guns.howitzer(f)
     _gunners(f)
     return f, WHOLE
@@ -204,7 +204,7 @@ def artillery():
 def ironclad():
     """Central battery steamer: iron sides, ram bow, funnel, a turret fore and aft, light masts"""
     f = Figure(ship(rowlock=(0.33, 0.24), crew_at=(0, 0.40, 0.80), crew_size=0.26, sail_at=(0, 0.4, 0), guns=[(0.30, 0.50)]), 1.10)
-    f.broadside = True
+    f.broadside = f.painted = True
     iron, light = (0.24, 0.25, 0.28), (0.80, 0.74, 0.58)
     st = [(-1.16, 0.10, 0.10, 0.38), (-0.88, 0.26, -0.04, 0.35), (-0.36, 0.33, -0.12, 0.34), (0.40, 0.33, -0.12, 0.34), (0.88, 0.22, -0.06, 0.36), (1.18, 0.03, -0.02, 0.40)]
     ships.hull(f, st, iron, kit.WHITE, NATION1, (0.42, 0.14, 0.12), (0.72, 0.60, 0.42), band_height=0.05)

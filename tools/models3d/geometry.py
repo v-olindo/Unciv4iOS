@@ -311,6 +311,15 @@ def skin(rings, close=True, caps=True):
     return out
 
 
+def outward(solid, center):
+    """Turns every triangle of a convex shape away from a point inside it"""
+    out = []
+    for t in solid:
+        n, at = t[0][1], [sum(p[k] for p, _ in t) / 3 - center[k] for k in range(3)]
+        out.append(t if dot(n, at) >= 0 else tuple((p, scale(m, -1)) for p, m in reversed(t)))
+    return out
+
+
 def loft(sections, sides=8, caps=True):
     """Rounded body along a path in the y-z plane. Sections: (height, z, half width, half height)."""
     rings = []

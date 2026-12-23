@@ -1,4 +1,5 @@
 """Hulls, rigging, oars and small crews. Lengths are those of the finished model, not of the real ship: a warship is about 2.5 long."""
+import geometry
 from math import pi, sin
 import kit
 from figure import NATION1, NATION2, PLAIN, Person
@@ -225,7 +226,7 @@ def gun_turret(f, z, y, facing=1, barrels=3, size=1.0, color=SEA_GREY, flash=Tru
     f.put(bone, tube((0, y - 0.05, z), (0, y + 0.01, z), w * 1.05, w * 1.05, 9), scale(color, 0.85))
     plan = [(-w * 0.72, l * 0.62), (w * 0.72, l * 0.62), (w, l * 0.10), (w * 0.86, -l * 0.62), (-w * 0.86, -l * 0.62), (-w, l * 0.10)]
     rows = [[(x, y, z + facing * dz) for x, dz in plan], [(x * 0.9, y + h, z + facing * (dz * 0.88 - 0.01)) for x, dz in plan]]
-    f.put(bone, skin(rows, caps=False), color)
+    f.put(bone, geometry.outward(skin(rows, caps=False), (0, y + h / 2, z)), color)
     top = rows[1]
     f.put(bone, [tuple((p, (0, 1, 0)) for p in ((0, y + h, z), a, b)) for a, b in zip(top, top[1:] + top[:1])], scale(color, 1.12))
     for i in range(barrels):

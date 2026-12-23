@@ -200,10 +200,10 @@ class Map3DTests {
         for (file in models) {
             val data = PackedModel.load(file)
             val figures = data.nodes.count { it.id.startsWith("slot") }
-            assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 3600)
+            assertTrue(file.name(), figures * data.meshes[0].parts.single().indices.size / 3 <= 4500)
             if (PackedModel.hasDetail(file)) {
                 val detail = PackedModel.loadDetail(file)
-                assertTrue(file.name(), figures * detail.parts.single().indices.size / 3 <= 40000)
+                assertTrue(file.name(), figures * detail.parts.single().indices.size / 3 <= 45000)
                 assertTrue(file.name(), detail.vertices.none { it.isNaN() })
             }
             assertTrue(file.name(), data.nodes.first { it.id == "figure" }.parts.all { it.bones.size <= Map3DShaders.MAX_BONES })
