@@ -27,7 +27,8 @@ class TutorialCard(
 ) : Table(BaseScreen.skin) {
     private companion object {
         const val secondsShown = 15f
-        const val maxHeadlineLength = 70
+        /** Only a tutorial without sentence breaks is ever cut */
+        const val maxHeadlineLength = 200
     }
 
     init {
@@ -39,14 +40,17 @@ class TutorialCard(
         touchable = Touchable.enabled
         pad(10f)
 
+        // The first sentence as a whole, the card grows to hold it
         var headline = firstStep.tr().substringBefore('\n')
+        headline = Regex("^.*?[.!?。！？](?=\\s|$)").find(headline)?.value ?: headline
         if (headline.length > maxHeadlineLength)
             headline = headline.take(maxHeadlineLength).substringBeforeLast(' ') + "..."
         val label = headline.toLabel()
         label.wrap = true
         label.setAlignment(Align.center)
         // Clear of the close button in the top right corner
-        add(label).width(screen.stage.width * 0.22f).pad(8f, 16f, 0f, 16f).row()
+        val isPortrait = screen.stage.height > screen.stage.width
+        add(label).width(screen.stage.width * if (isPortrait) 0.6f else 0.28f).pad(8f, 16f, 0f, 16f).row()
 
         val learnMore = "Learn more".toTextButton()
         learnMore.onClick {
