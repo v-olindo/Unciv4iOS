@@ -246,6 +246,7 @@ internal class Map3DView(
         overlay.addActor(damageNumbers)
         for (group in tileGroups) {
             group.layerCityButton.staysInPlace = true
+            group.layerYield.isOn3DMap = true
             // Flags are renewed all the time, and those of units out of view are not placed. They must not turn up where the 2D map had them.
             group.layerUnitFlag.tileX = OFF_SCREEN
             group.layerUnitFlag.tileY = OFF_SCREEN

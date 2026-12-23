@@ -336,6 +336,50 @@ def pillaged(a):
     return flame + inner + pick
 
 
+# What a tile yields. Larger shapes than the resources, as they are shown at a third of the size. Each keeps the colour that the rest of the game gives it.
+
+def food(a):
+    apple = a.path("M50 32 C36 18 8 26 10 54 C12 80 32 96 50 88 C68 96 88 80 90 54 C92 26 64 18 50 32Z", "#e4ff7a", "#5fbe2c", 6)
+    return apple + line("M50 34 C50 22 54 12 62 6", INK, 9) + line("M50 34 C50 22 54 12 62 6", "#8b5a2b", 4) + leaf(a, 54, 22, -20, 36) + line("M22 54 C22 44 28 38 34 36", "#f6ffd6", 6, 0.85)
+
+
+def production(a):
+    handle = line("M24 90 L60 40", INK, 21) + line("M24 90 L60 40", "#b87a3e", 12) + line("M22 88 L56 40", "#e0ac6a", 4)
+    return handle + a.path("M30 26 L48 8 C64 6 78 14 90 32 L96 42 L80 58 L70 48 L62 56 L36 36Z", "#eef3f6", "#6d7a87", 6) + line("M50 15 C62 14 72 20 80 30", "#fff", 5, 0.8)
+
+
+def coins(a):
+    def coin(x, y):
+        return a.ball(x, y + 6, 33, "#c98a1c", "#8a560e", 19, 5.5) + a.ball(x, y - 3, 33, "#fff6b4", "#ffc62e", 19, 5.5) + f'<ellipse cx="{x}" cy="{y-3}" rx="21" ry="11" fill="none" stroke="#b97a14" stroke-width="4.5"/>'
+    return coin(38, 74) + coin(62, 54) + coin(42, 32)
+
+
+def science(a):
+    glass = a.path("M38 10 L62 10 L62 38 L86 78 C90 88 84 94 76 94 L24 94 C16 94 10 88 14 78 L38 38Z", "#f2fbff", "#a9cfe6", 6)
+    fluid = '<path d="M31 58 C42 52 56 66 70 58 L80 78 C82 84 80 88 74 88 L26 88 C20 88 18 84 20 78Z" fill="#2f86e0"/>'
+    return glass + fluid + line("M33 9 L67 9", INK, 12) + line("M34 9 L66 9", "#d9ecf6", 5) + dot(42, 74, 5.5, "#bfe4ff") + dot(58, 80, 4, "#bfe4ff") + dot(57, 68, 3, "#e6f6ff") + line("M44 20 L44 40 L34 57", "#fff", 4.5, 0.9)
+
+
+def culture(a):
+    """A lyre"""
+    body = a.path("M22 12 C10 36 14 66 34 78 L34 92 L66 92 L66 78 C86 66 90 36 78 12 C74 6 64 10 68 18 C76 38 72 56 58 64 L42 64 C28 56 24 38 32 18 C36 10 26 6 22 12Z", "#e2a4ff", "#8a2fc4", 6)
+    return "".join(line(f"M{x} 28 L{x} 66", INK, 5.5) + line(f"M{x} 28 L{x} 66", "#ffe9a8", 2.6) for x in (42, 50, 58)) + body + line("M26 28 L74 28", INK, 12) + line("M27 28 L73 28", "#ffd873", 6) + line("M22 26 C18 44 22 58 32 66", "#f7e0ff", 4, 0.8)
+
+
+def happiness(a):
+    face = a.ball(50, 50, 42, "#fff3a0", "#f0a81c", width=6)
+    return face + '<ellipse cx="35" cy="42" rx="5.5" ry="8.5" fill="#4a2a0c"/><ellipse cx="65" cy="42" rx="5.5" ry="8.5" fill="#4a2a0c"/><path d="M25 58 C36 66 64 66 75 58 C72 82 28 82 25 58Z" fill="#6b2510" stroke="#4a2a0c" stroke-width="4" stroke-linejoin="round"/><path d="M31 63 C42 68 58 68 69 63 L67 68 C56 72 44 72 33 68Z" fill="#fff"/>'
+
+
+def faith(a):
+    """A dove rising"""
+    wing = a.path("M46 58 C30 48 26 24 36 6 C44 20 62 24 70 44Z", "#ffffff", "#b9cbe0", 6)
+    bird = a.path("M6 78 C18 80 26 74 32 66 C36 50 52 40 66 40 C70 30 82 28 88 36 L97 42 L88 46 C88 70 70 86 46 82 C34 90 18 90 6 78Z", "#ffffff", "#c3d2e4", 6)
+    return bird + wing + dot(79, 39, 3.4) + line("M38 74 C50 78 64 74 72 64", "#8ea6c2", 3.5, 0.8)
+
+
+YIELDS = {"Food": food, "Production": production, "Gold": coins, "Science": science, "Culture": culture, "Happiness": happiness, "Faith": faith}
+
 RESOURCES = {
     "Bonus": {"Cattle": cattle, "Sheep": sheep, "Deer": deer, "Bananas": bananas, "Wheat": wheat, "Stone": stone, "Fish": fish},
     "Strategic": {"Horses": horses, "Iron": iron, "Coal": coal, "Oil": oil, "Aluminum": aluminum, "Uranium": uranium},

@@ -10,7 +10,7 @@ Needs node with playwright, which turns SVG into PNG. The game packs the picture
 import argparse, json, os, subprocess, sys, tempfile
 from math import cos, sin, pi
 from pathlib import Path
-from pictograms import Art, INK, RESOURCES, fallback, pillaged, line, dot, placed
+from pictograms import Art, INK, RESOURCES, YIELDS, fallback, pillaged, line, dot, placed
 
 ROOT = Path(__file__).resolve().parents[2]
 WIDTH, HEIGHT = 128, 160
@@ -131,6 +131,10 @@ def main():
     add("Connected", lambda a: (connected(a), 128, 128, 0.4))
     for n in range(1, 21):
         add(f"Amount {n}", lambda a: (amount(a, n), 128, 128, 0.4))
+
+    for name, picture in YIELDS.items():
+        halo = '<circle cx="54" cy="56" r="50" fill="#0b0f16" opacity="0.13"/><circle cx="54" cy="56" r="43" fill="#0b0f16" opacity="0.18"/>'
+        add(f"Yield {name}", lambda a: (halo + placed(picture(a), 54, 54, 0.98), 108, 108, 0.5))
 
     with tempfile.TemporaryDirectory() as work:
         (Path(work) / "list.json").write_text(json.dumps(pictures))
