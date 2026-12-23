@@ -52,6 +52,7 @@ Units are decimetres, the origin is between the eyes, +x is the sitter's left, +
 - **Lids.** MakeHuman's lids cover half the eye. `Head` turns each lid about the axis of the eyeball until its edge is where `lids=(upper, lower)` says, in radii of the iris.
   Blinks and squints use the same turn, so they are true to the eyeball.
 - **Skin.** Colour is painted per vertex (`Bust._paint`): brick-red blood in cheeks, ears and nose, a paler golden brow, a cooler jaw (more so on men, where a shaven beard shows), lips in more than one shade, and the planes a painter would darken. Light wanders under the skin (`studio.skin`), less where it is thin (lids, nostrils), or those would glow.
+  `weather` is how worn the skin is and `wrinkles` how deep its lines: set them for the age in the picture, not the age at death. `matte` takes the shine off; a full, pale, smooth face (Napoleon, Elizabeth, Maria Theresa) looks like wax without it.
 - **Likeness.** For people with portraits from life, hand-set `shape` holds only what a picture cannot measure (depth of the nose, how fleshy the face is, age); the proportions come from `likeness.py`.
   The detector draws the jaw along the bone, so it cannot be trusted with fat: those targets are kept out of the fit.
   A fit is a starting point, judged beside the pictures: `fit=("Name", .5)` takes it half way where the whole of it overshoots (see the table at the end of `REFERENCES.md`).

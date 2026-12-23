@@ -52,11 +52,11 @@ the whole of it gave a face that was closer in the numbers and stranger to the e
 | Leader | Likeness | Bones | Flesh, hair, lids |
 | --- | --- | --- | --- |
 | George Washington | from life (Stuart, Houdon's mask) | by eye beside the pictures, starting from the fit | broad jaw, flat wide mouth, hair puffed over the ears, ruddy cheeks on pale skin |
-| Napoleon | from life (David, Ingres) | by eye, starting from the fit | full pale face, light brows, short forelock, hat set back |
+| Napoleon | from life (David, Ingres) | by eye, starting from the fit | the man of about forty in David's picture: full, pale and smooth, so no creases and matte skin; light brows, short forelock, hat set back |
 | Otto von Bismarck | photographs | measured, 5.31 4.91 → 3.17 3.52 | by eye |
 | Gandhi | photographs | measured, 5.54 5.41 7.02 → 3.19 6.80 4.76 (the three pictures disagree: he smiles in one and looks down in another), taken at .75 | brow raised and lines softened: the fit read his smile lines as a frown |
 | Haile Selassie | photographs | measured, 6.24 6.69 → 4.45 5.36 | by eye |
-| Elizabeth | painted from life (Darnley type) | measured, 4.46 3.85 4.15 → 2.80 2.95 3.33 | by eye |
+| Elizabeth | painted from life (Darnley type) | measured, 4.46 3.85 4.15 → 2.80 2.95 3.33 | by eye; she was 42 in the Darnley portrait, so few lines and matte, powdered skin |
 | Catherine | painted from life | measured from one picture, 3.39 → 2.19 | by eye |
 | Maria Theresa | painted from life | measured from one picture, 5.83 → 4.05 | by eye |
 | Isabella | painted in her lifetime | measured, 6.10 6.67 → 2.53 2.86, taken at .45 | full cheeks and chin and heavy lids by eye: the measure cannot see fat and made her gaunt |
