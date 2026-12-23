@@ -29,6 +29,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fight3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Weapon
 import com.unciv.utils.Concurrency
 import com.unciv.view.CombatantView
+import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.MapUnitCombatantView
 import com.unciv.view.TileView
 
@@ -200,6 +201,24 @@ object BattleTableHelpers {
         if (!isRanged) return if (unit.unitType == "Armored" || unit.isWaterUnit && hasGuns) Weapon.Shell else if (hasGuns) Weapon.Bullet else Weapon.Blade
         if (unit.isProbablySiegeUnit() || unit.isWaterUnit) return if (hasGuns) Weapon.Shell else Weapon.Stone
         return if (hasGuns) Weapon.Bullet else Weapon.Arrow
+    }
+
+    /** Call right after it. On the flat map there is only the notification. */
+    fun WorldScreen.showAirSweep(attacker: ForeignMapUnitView) {
+        val map3d = mapHolder.map3d ?: return
+        val meeting = gameInfo.attackLog.lastInterception
+        val isDown = attacker.getUnit().isDestroyed
+        // After the map has been updated, as for attacks
+        Concurrency.runOnGLThread {
+            map3d.showFight(
+                Fight3D.Outcome(
+                    meeting?.damage ?: 0, 0, attackerDies = isDown, defenderDies = false, isRanged = true, advances = false, isGunpowder = true, weapon = Weapon.Bullet,
+                    interceptDamage = meeting?.damage ?: 0,
+                    sweep = Fight3D.Sweep(meeting?.damageToInterceptor ?: 0, meeting?.interceptor?.isDestroyed == true)
+                ),
+                meeting?.interceptor
+            )
+        }
     }
 
     fun WorldScreen.cancelBattleAnimation() {

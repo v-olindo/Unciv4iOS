@@ -210,7 +210,7 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 2. `showFight` plays the timeline of `Fight3D` with them: approach, blow or shot, reaction with damage number and new health bar, answer, death, return or advance.
 3. `endFight` hands over to the units as the game has them now.
 
-Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. Up to two of the aircraft based in a city or on a carrier circle over it.
+Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 
 Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
@@ -242,6 +242,16 @@ Same idea as `TileSetStrings.getUnitImageLocation`. For unit `U` of nation `N`:
 5. No model: the 2D sprite as a billboard
 
 So every unit is playable from day one, and each model added is a pure asset drop. The base rulesets leave `style` empty, hence `Cultures.json`.
+
+**Dress of the time.** Workers, settlers and great generals serve in every era, so from some point on they have other models (`UnitModelLookup.LATER_DRESS`, `tools/models3d/later_life.py`):
+
+| | Until | From the Renaissance | From the Industrial era | From the Modern era | From the Atomic era |
+|---|---|---|---|---|---|
+| Worker | dress of the culture | | flat cap, waistcoat, pickaxe | | hard hat, safety vest, shovel |
+| Settler | dress of the culture | | hat, overcoat, suitcase | | |
+| Great General | antique commander on horseback | two-cornered hat, on horseback | | service dress in the cloth of the nation's army, field glasses, maps | |
+
+These are made for six groups of cultures, generals of the Modern era for seven nations as well; `UnitModelLookup.SIMILAR` says who shares. The era is that of the owner. The other great people still wear the first set. Pictures of this and of the other changes after playtest 10: `gif/playtest10-fixes/`.
 
 ### Format
 
@@ -314,8 +324,8 @@ Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires thre
 **Fire** (`Hit.flames`) is two painted sets of tongues (`GeneratedTextures.drawFlame`), shown in turns and mirrored, three to a fire, with sparks and a faint glow. Shelled, razed and rebelling cities
 and damaged machines share it.
 
-**Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag half behind a
-name drops below it. Flags closer than their width push each other aside, by about half a width at most. In close
+**Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag that
+touches a name leaves it by the shortest way. Flags closer than their width push each other aside, by about half a width at most. In close
 combat the flags of the two sides, and their damage numbers, lean out to either side of the fight (`leanInFight`), as flags stay as large as they are when people get smaller. Signs of resources
 make room for units by themselves. Before and after: `gif/playtest9-fixes/`.
 

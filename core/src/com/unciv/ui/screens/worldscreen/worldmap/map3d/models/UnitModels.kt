@@ -35,13 +35,29 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
      *  @param style The nation's style from the ruleset, which wins over the built-in culture groups. May be empty.
      *  @return Name of a model, or `null` if the unit has none and needs its sprite
      */
-    fun find(unit: String, nation: String, style: String, replaces: String?): String? {
+    fun find(unit: String, nation: String, style: String, replaces: String?, era: Int = 0): String? {
         val culture = style.ifEmpty { cultureOf(nation) }
         for (name in listOfNotNull(unit, replaces)) {
+            // Workers, settlers and generals dress for their time. Their models are made for fewer cultures.
+            for ((since, suffix) in LATER_DRESS[name].orEmpty()) {
+                if (era < since || !exists("$name-$suffix")) continue
+                return listOfNotNull("$name-$suffix-$nation", culture?.let { "$name-$suffix-$it" }, SIMILAR[culture]?.let { "$name-$suffix-$it" }).firstOrNull(exists) ?: "$name-$suffix"
+            }
             val candidates = listOfNotNull("$name-$nation", culture?.let { "$name-$it" }, name)
             candidates.firstOrNull(exists)?.let { return it }
         }
         return null
+    }
+
+    companion object {
+        /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/later_life.py. */
+        private val LATER_DRESS = mapOf(
+            "Worker" to listOf(6 to "Modern", 4 to "Industrial"),
+            "Settler" to listOf(4 to "Industrial"),
+            "Great General" to listOf(5 to "Modern", 3 to "Powder")
+        )
+        /** Where people look much the same, for models that are not made for each culture */
+        private val SIMILAR = mapOf("Steppe" to "EastAsia", "Egypt" to "NearEast", "NorthAmerica" to "Andes", "Mesoamerica" to "Andes", "Oceania" to "Andes")
     }
 }
 
@@ -51,6 +67,10 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
     private val controller = AnimationController(instance)
     private val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
     private val boneValues = FloatArray(part.bones.size * 16)
+    private val passing = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
+    /** Those of them that wait under the ground. Shots do fly far. */
+    private val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
+    private val place = Vector3()
 
     private var hasDetail = PackedModel.hasDetail(file)
     private var detail: Mesh? = null
@@ -104,6 +124,13 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
         controller.current.time = time.mod(found.duration)
         controller.update(0f)
         for ((i, bone) in part.bones.withIndex()) System.arraycopy(bone.`val`, 0, boneValues, i * 16, 16)
+        // What waits for its moment does so far below. That is not deep enough for what flies, is drawn small or rolls over: it has no size then.
+        for (i in waiting) {
+            val node = part.invBoneBindTransforms.getKeyAt(i)
+            if (node.localTransform.getTranslation(place).dst2(node.translation) < BURIED * BURIED) continue
+            boneValues.fill(0f, i * 16, i * 16 + 15)
+            boneValues[i * 16 + 15] = 1f
+        }
     }
 
     fun draw(shader: ShaderProgram, world: Matrix4, inDetail: Boolean) {
@@ -120,7 +147,7 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
 
     /** Size at rest, without what only appears for a moment: flashes, smoke and shots */
     private fun measure(): BoundingBox {
-        val hidden = part.bones.indices.filter { part.invBoneBindTransforms.getKeyAt(it).id in PASSING }
+        val hidden = passing
         val mesh = part.meshPart.mesh
         val stride = mesh.vertexSize / 4
         val vertices = FloatArray(mesh.numVertices * stride)
@@ -148,6 +175,8 @@ class UnitModel(private val model: Model, private val file: FileHandle) : Dispos
 
     private companion object {
         val PASSING = setOf("flash", "smoke", "shot")
+        /** Away from its place: a good deal less than the 6 metres of `BURIED` in tools/models3d/rigs.py, as models are written smaller than life */
+        const val BURIED = 2f
     }
 }
 
@@ -216,8 +245,9 @@ class UnitModels : Disposable {
 
     private fun get(base: String, unit: ForeignMapUnitView, nation: String, replaces: String?): UnitModel? {
         // Both remember what is not there, too: getOrPut would look for it again every time
-        val key = "$base-$nation"
-        if (key !in names) names[key] = lookup.find(base, nation, unit.civ().getStyle(), replaces)
+        val era = unit.civ().getEraNumber()
+        val key = "$base-$nation-$era"
+        if (key !in names) names[key] = lookup.find(base, nation, unit.civ().getStyle(), replaces, era)
         val name = names[key] ?: return null
         if (name !in models) models[name] = load(name)
         return models[name]

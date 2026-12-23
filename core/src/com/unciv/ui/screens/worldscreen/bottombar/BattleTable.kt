@@ -39,6 +39,7 @@ import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.battleAnima
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.cancelBattleAnimation
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.getHealthBar
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.prepareBattleAnimation
+import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers.showAirSweep
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.theme.dimWithReason
 import com.unciv.view.AttackableTileView
@@ -676,7 +677,9 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
         if (sweepReason == null) {
             attackButton.onClick(attacker.getAttackSound()) {
+                worldScreen.mapHolder.map3d?.prepareFight(attackerView, attackerView.getTile(), null, targetTileView)
                 attackerView.tryAirSweep(targetTileView)
+                worldScreen.showAirSweep(attackerView)
                 worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
                 worldScreen.shouldUpdate = true
             }
