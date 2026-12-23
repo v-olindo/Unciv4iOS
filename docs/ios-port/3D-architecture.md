@@ -100,7 +100,7 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **Bombs and sweeps** can go to any tile, so not every tile has a target mark: the line shows the reach, a yellow one what a bomb would destroy, and marked are only enemies the player can see, enemy cities, and the tile that was chosen. [Before and after](screenshots/3d-world/nuke-sweep-targets-before-after.jpg).
 
-**Opening a game:** the first frame builds all that is in view (`isOpening`, up to 1.5 s), while the loading screen can still be seen. Should that not be enough, names, flags, units and signs wait for the rest. [Before and after](screenshots/3d-world/load-before-after.jpg).
+**Opening a game:** the first frame lays the bare land of all that is in view (`isOpening`), while the loading screen can still be seen. Then the rest is built, see "A huge map late in the game". [Before and after](screenshots/3d-world/load-before-after.jpg).
 
 **The camera on its way** to a unit or city [rises a little and comes down there](screenshots/3d-world/gif/camera-jump.gif) (`advanceJump`). Fingers move the map as it is.
 
@@ -210,7 +210,7 @@ animation is on. Ambient frames come from a timer capped by `map3dAmbientFps` (0
 
 ### Seen from afar: a strategic view
 
-Below zoom 0.62 (`farness` 0 to 1, complete at 0.56) the map is about nations and armies. Everything is in `FarView.kt` and the parts of `Map3DView` that use `farness`.
+Below zoom 0.62 (`farness` 0 to 1, complete at 0.56) the map is about nations and armies. Everything is in `FarView.kt` and the parts of `Map3DView` that use `farness`. However quick the fingers, the change takes at least a quarter of a second. Banners go while plates come (`NameChange`), so that every city has a name all the time. [Both ways, slowed down](screenshots/3d-world/gif/names-cross-fade.gif).
 
 - **People and machines** dissolve (`Figure.presence`). Only who marches, fights or cheers is still drawn. On a huge map they were 40 to 45% of all triangles, each a few points tall.
 - **Badges for armies.** `Armies.leaders` puts units of one nation near each other into a group; the strongest shows its badge with their number. Groups go by places on the map, not on the screen, and by steps of the zoom, so they do not change while the map moves. The chosen unit has its own. Workers of others are left out. A disc behind each badge keeps it visible on land of its own colour.
@@ -574,7 +574,25 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 - Dragging across the whole map, one tile per frame, second pass, median / 95% / worst: zoom 1 167 / 394 / 660 ms -> 144 / 313 / 365. First pass at zoom 0.5: 201 / 605 / 1413 -> 124 / 249 / 1213. The frames above a second are not the map: the first banner with new letters makes the software renderer wait in the interface's text. Whether a phone does that is not known.
 - Nothing piles up: after crossing the whole map twice the Java heap was at 130 MB (126 before) and chunks at 47 MB (47 before).
 - Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. 
-- **Opening this map**, cold / warm: the screen is there after 1.1 / 0.5 s; first picture with names and units 7.0 / 4.1 to 4.7 s -> 2.7 / 1.4 to 1.5 s; all built 7.3 / 4.5 to 5.1 -> 7.3 / 5.3 to 5.4 s. The first frame only lays the land in view, as simple as from afar (`isOpening`). Everything else follows, nearest first, in as much time per frame as drawing takes (`isSettling`, until the view has come to rest). What is seen for the first time grows out of the ground within half a second (`Chunk.rise`, `u_rise`) instead of popping up. [Opening it](screenshots/3d-world/gif/opening-huge.gif), in the time it takes here. The whole way from the save on the disk, cold: reading it 1.7 to 2.0 s, first picture after 4.9 to 5.5 s, all built after 12.7 to 13.4 s; that includes moving on to the first unit without orders, which is a second view to build.
+- **Opening this map**, cold / warm: the screen is there after 1.1 / 0.5 s; first picture with names and units 7.0 / 4.1 to 4.7 s -> 2.7 / 1.4 to 1.5 s; all built 7.3 / 4.5 to 5.1 -> 7.3 / 5.3 to 5.4 s. The first frame only lays the land in view, as simple as from afar (`isOpening`). Everything else follows, nearest first, in as much time per frame as drawing takes (`isSettling`, until the view has come to rest). What is seen for the first time grows out of the ground within half a second (`Chunk.rise`, `u_rise`) instead of popping up. [Opening it](screenshots/3d-world/gif/opening-huge.gif), in the time it takes here.
+- **From the tap on Resume**, the same map, reading the save included. Old and new measured in turns, as the machine is not always equally fast:
+
+  | | read | first picture | all built |
+  | --- | --- | --- | --- |
+  | cold, before | 1.3 to 1.7 s | 4.0 to 5.0 s | 10.0 to 11.6 s |
+  | cold, now | 1.4 to 1.7 s | 3.6 to 4.2 s | 7.9 to 8.7 s |
+  | warm, before | 0.3 to 0.9 s | 1.8 to 2.7 s | 6.0 to 7.7 s |
+  | warm, now | 0.4 to 0.7 s | 1.1 to 1.5 s | 4.3 to 5.1 s |
+
+  "Cold" is right after the start of the desktop build, where Java still has to compile what it runs. The iOS build is compiled beforehand, so "warm" (world and textures freed, code known) should be closer to it. Not measured on a device. The aims, 3 and 7 s cold, are not reached in the sim.
+
+  Where the time went, and what was done:
+  1. Reading the save: `GameInfo.updateCivilizationState` summed up the whole civilization once for each of its cities. Now once before and once after; happiness and yields of all cities and nations of six saves are the same.
+  2. The models of all units in the world: now those near the start only, read by two threads while the screen is made (`MapPreloader.startModels`). The others when they come near (`Figure.isUnread`).
+  3. The first ground: without shade and without what roads and works do to it (`isRough`, `finishGround`), a third of the time. The signs of resources far away stand where the land would be without any works until the view gets there (`MapMarkers.isRoughNear`).
+  4. Large pictures and the shapes of buildings: read by another thread while the save is being read (`MapPreloader`); the tables of the fog by four.
+  5. Scenery no longer starts in the first frame.
+  6. The view begins at the first unit without orders instead of moving there, so one view is built, not two. While nothing moves, building gets twice the time that drawing takes.
 
 - **While the computer plays** (Next Turn on this save, four turns in a row, two runs, seconds): 14.0 / 7.9 / 6.3 / 6.4 -> 10.4 / 7.6 / 6.0 / 5.9. The progress bar asks for a frame per city; each redrew the whole scene. Now such frames show the last picture again when nothing on the map has changed (`isSame` in `Map3DView.drawFrame`), waves stand still, and nothing is rebuilt except land the player moves into view (`isBuildingPaused`). Replays of fights not yet seen are dropped when the turn is ended.
 - **After a turn** the ground of 0 to 3 chunks is built again instead of 10 or 11 of 15 to 18: roads in the hills used to follow every change of land anywhere in the world, now only those within two tiles (`TerrainField.versionAt`).
@@ -589,17 +607,19 @@ For the most crowded view of the save above, a huge map late in the game, Balanc
 
 | Part | zoom 1 | zoom 0.63 | zoom 0.33 | Who |
 | --- | --- | --- | --- | --- |
-| ground | 210 (202) | 160 (154) | 160 (146) | renderer |
+| ground | 210 (202) | 150 (134) | 160 (146) | renderer |
 | trees, wonders, small things | 220 (212) | 65 (60) | 110 (109) | renderer |
 | animals | 25 (25) | 25 (22) | 0 | renderer |
-| roads and fields | 120 (114) | 150 (139) | 50 (43) | improvements |
-| borders and other marks on the ground | 140 (130) | 180 (176) | 70 (62) | improvements, renderer |
-| buildings, improvements | 270 (263) | 310 (308) | 120 (114) | buildings, improvements |
-| units | 320 (310) | 350 (348) | 0 | units |
-| **all** | **1,300 (1,256)** | **1,240 (1,209)** | **510 (473)** | |
-| draw calls | 150 (131) | 180 (171) | 110 (101) | |
+| roads and fields | 120 (114) | 35 (28) | 50 (43) | improvements |
+| borders and other marks on the ground | 140 (120) | 45 (36) | 70 (62) | improvements, renderer |
+| buildings, improvements | 270 (269) | 320 (313) | 120 (114) | buildings, improvements |
+| units | 320 (303) | 350 (339) | 0 | units |
+| **all** | **1,300 (1,245)** | **990 (932)** | **510 (474)** | |
+| draw calls | 150 (128) | 180 (168) | 110 (101) | |
 
-Just above zoom 0.6 is the hardest place: everything is still made for a closer look, and much is in view. One step further out (0.59) it is 682,000 triangles in 76 calls. Starting that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen.
+Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen.
+
+These budgets are agreed between the renderer, units and improvements sessions.
 
 Meshes on the GPU: the limit is 48 MB (`MESH_BUDGET_BYTES`), but what is in view has to stay. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
 
@@ -611,6 +631,8 @@ Meshes on the GPU: the limit is 48 MB (`MESH_BUDGET_BYTES`), but what is in view
 | zoom 0.33 again | 39.7 | 37.0 | shared far meshes 12 |
 | zoom 0.33 elsewhere | 47.2 | 48.6 | shared far meshes 14 to 19 |
 | zoom 2, large cities | **50.6** | **55.1** | their buildings from near, 27 and 29 |
+
+Since then, on the first of these saves: the ground of a coarse view (below zoom 0.75) keeps only the points drawn there once memory is short, as it already did below 0.6. One after another: zoom 0.33 39 MB, 0.61 **39**, 1 46, 0.33 again 37, 0.33 elsewhere 42, 0.61 again 46, zoom 2 49. The limits: 48 MB up to zoom 1, 56 MB from zoom 2 over large cities until a device says otherwise.
 
 When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, and beyond zoom 0.6 buildings from afar. Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
@@ -662,7 +684,7 @@ Nothing has to be switched on. Start with a small map, then a large one. Keep th
 1. **Shaders under MetalANGLE.** If a message says that the 3D map does not work, a shader did not compile or the device lacks something. Look in the log for
    `Cannot start the 3D map, falling back to 2D`; the shader's name and the compiler's message follow. Send that text. If the game closes instead, send the crash log. The next start must show the flat map and say why; then try Options > Display > "Try 3D again".
 2. **Terrain:** hills and mountains stand up (vertex texture reads work). If everything is flat or all parchment, they do not.
-3. **Opening a game:** the first frame builds all that is in view, for up to 1.5 s (`OPENING_BUDGET_NANOS`), while the loading screen stands still. Time it from the end of the loading animation until the map appears, on a small and a large map. Names or units standing on blank paper mean that the time was not enough.
+3. **Opening a game:** time it from the tap on Resume until the map appears, and until nothing grows any more, on a small and a huge map. The sim has about 4 and 8 s for the huge one just after starting, 1.5 and 5 s later on.
 4. **Frame rate:** Options > Display > "Run benchmark", then "Copy results", and send the text. iOS is set to 30 frames a second (`IOSLauncher`), so a frame may take 33 ms. All figures in this document come from a software renderer and say nothing about a phone's speed.
 5. **Edge to edge:** the map is drawn under the notch and the home bar by default ("Extend to fullscreen"), which was 10 to 35% more work per frame in the software renderer. Run the benchmark with it on and off. Nothing to be read or tapped may be under the notch or the home bar, in both orientations.
 6. **Heat and battery** after 15 minutes of play, once in Balanced and once in Economy. Untouched, the map must come to rest after about 20 seconds; a phone that stays warm then points to something that keeps drawing.
