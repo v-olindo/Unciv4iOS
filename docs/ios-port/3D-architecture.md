@@ -286,11 +286,20 @@ stains of tanks would be as large as a gun turret here. Foam lies round every sh
 shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
 
 **Hits** (`Hits3D.kt`). `Weapon` says what strikes: blade, arrow, stone, bullet, shell or bomb. Shells and bombs burst in fire, black smoke and flying rubble, several times over a city, stones and
-arrows raise dust. A city that has lost more than 35% of its health smokes, with fires from 55%, until it recovers. All of it is camera-facing images made of one generated billow of smoke
-(`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage; the player's own losses are red. When the attacker moves in, the dead are
+arrows raise dust. A city that has lost more than a quarter of its health smokes, with fires from 45%, until it recovers. All of it is camera-facing images made of one generated billow of smoke
+(`GeneratedTextures.createPuff`), fewer in Economy. Damage numbers have a dark outline and stand over whoever took the damage. When the attacker moves in, the dead are
 gone first (1.35 s) and so is their flag. Aircraft circle their base 1.75 tiles out and well above the roofs, leave for a raid from there and rejoin the circle; what a raid cost them is told on the way
 home. Before and after, side by side: `gif/fights/`.
 Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires three of them in a ripple; a machine gun fires eight rounds. Numbers for a city stand above its banner, clear of the smoke.
+
+**Damage numbers** (`DamageNumbers.kt`) belong to a point in the world and are projected in every frame, so they move with the map. They are part of the map's overlay, so all of the user interface is
+drawn over them. Out of view they are dropped, and when the view moves on by itself (next unit, not a drag or flick) they fade within 0.16 seconds. One rule for the colour, in 2D too: red is what the
+player has lost, pale is what anyone else has. It goes by who owned the unit or city before the attack, not by what the player can see of it.
+
+**Seen from afar.** `Map3DView.effectScale` enlarges shots, muzzle fire, explosions and smoke below zoom 3.2, up to 2.1 times at the usual zoom of 1. The name of a city covers its whole tile there, so
+its smoke rises to well above the name, wherever that ends on the screen (`heightOfBanner`). Smoke begins at a quarter of the health lost, open fire and black smoke at 45%. Shells are a dark body with a glow
+and a trail that stays in the air for a moment. Ships and tanks that attack at close quarters fire them too, and ships turn their sides to each other; the other side answers in kind. Aircraft fly from one
+base to another with vapour behind them. `gif/readable/` (before on the left or on top) and `half-health.jpg`.
 
 **What a burning city costs.** It asks for no frames of its own. Smoke moves with the waves and people (at most 10 frames a second) and stops with them after 20 seconds without input; in Economy the
 plume stands still. Measured in the sim, a city at 40 of 200 health in view, seconds 4 to 19 after the last touch, then 25 to 40:

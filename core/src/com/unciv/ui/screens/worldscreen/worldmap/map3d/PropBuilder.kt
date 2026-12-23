@@ -899,14 +899,14 @@ internal class ArrowBuilder(private val field: TerrainField, private val grid: H
 
     /** An arrow or bullet in flight, as a short streak
      *  @param t How much of the way it has covered */
-    fun addShot(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, t: Float, rise: Float, color: Color) {
+    fun addShot(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, t: Float, rise: Float, color: Color, size: Float = 1f) {
         if (!writer.hasRoomFor(4)) return
         val length = sqrt((x1 - x0) * (x1 - x0) + (z1 - z0) * (z1 - z0)).coerceAtLeast(0.1f)
-        val sideX = -(z1 - z0) / length * SHOT_HALF_WIDTH
-        val sideZ = (x1 - x0) / length * SHOT_HALF_WIDTH
+        val sideX = -(z1 - z0) / length * SHOT_HALF_WIDTH * size
+        val sideZ = (x1 - x0) / length * SHOT_HALF_WIDTH * size
         val packed = MeshWriter.packBytes(color.r, color.g, color.b, color.a)
         val first = writer.vertexCount
-        for (at in floatArrayOf(t, (t + SHOT_LENGTH / length).coerceAtMost(1f))) for (side in intArrayOf(-1, 1)) {
+        for (at in floatArrayOf(t, (t + SHOT_LENGTH * size / length).coerceAtMost(1f))) for (side in intArrayOf(-1, 1)) {
             writer.put(mix(x0, x1, at) + sideX * side)
             writer.put(mix(y0, y1, at) + rise * length * at * (1 - at))
             writer.put(mix(z0, z1, at) + sideZ * side)

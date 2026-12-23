@@ -15,12 +15,13 @@ enum class Weapon { Blade, Arrow, Stone, Bullet, Shell, Bomb }
 internal interface Effect {
     /** @return whether there is more to show */
     fun advance(delta: Float): Boolean
-    fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean)
+    /** @param far Grows with the distance of the camera, for things to be seen from there */
+    fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float)
 }
 
 /** Fire from the mouth of a big gun and the cloud that rolls out behind it, in the direction ([alongX], [alongZ]). [delay]: seconds until it goes off. */
 internal class MuzzleBlast(
-    private val x: Float, private val y: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val size: Float, private val delay: Float
+    private val x: Float, private val y: Float, private val z: Float, private val alongX: Float, private val alongZ: Float, private val usualSize: Float, private val delay: Float
 ) : Effect {
     private var time = 0f
     private val color = Color()
@@ -30,9 +31,10 @@ internal class MuzzleBlast(
         return time < delay + SECONDS
     }
 
-    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         val t = time - delay
         if (t < 0f) return
+        val size = usualSize * far
         val fade = smoothStep(SECONDS, SECONDS * 0.2f, t)
         val spread = 1 - exp(-4f * t)
         val puffs = if (isEconomical) 3 else 6
@@ -63,7 +65,9 @@ internal class MuzzleBlast(
 }
 
 /** What a blow leaves for a moment: sparks, dust, flying rubble, fire and smoke. Everything is a function of [time], so frames can be dropped. */
-internal class Hit(private val weapon: Weapon, private val x: Float, private val y: Float, private val z: Float, private val isCity: Boolean) : Effect {
+internal class Hit(private val weapon: Weapon, private val x: Float, private val y: Float, private val z: Float, private val isCity: Boolean, private val isAtSea: Boolean = false,
+                   /** How high smoke has to rise to be seen above the name of a city */
+                   private val clearHeight: Float = 0f) : Effect {
     private var time = 0f
     private val bursts = when {
         !isCity -> 1
@@ -78,7 +82,7 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         return time < SECONDS + bursts * DELAY
     }
 
-    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean) {
+    override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         for (i in 0 until bursts) {
             val since = time - i * DELAY
             if (since < 0f || since > SECONDS) continue
@@ -89,14 +93,14 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
             val atZ = z + MathUtils.sin(angle) * out * 0.9f
             val atY = y + if (isCity) 0.16f + 0.05f * (i % 3) else 0.10f
             when (weapon) {
-                Weapon.Shell -> explode(sprites, ground, dot, puff, atX, atY, atZ, since, i, if (isCity) 0.85f else 0.72f, isEconomical)
-                Weapon.Bomb -> explode(sprites, ground, dot, puff, atX, atY, atZ, since, i, if (isCity) 1.2f else 1f, isEconomical)
-                Weapon.Stone -> crumble(sprites, dot, puff, atX, atY, atZ, since, i, 1f)
+                Weapon.Shell -> explode(sprites, ground, dot, puff, atX, atY, atZ, since, i, far * if (isCity) 0.85f else 0.72f, isEconomical)
+                Weapon.Bomb -> explode(sprites, ground, dot, puff, atX, atY, atZ, since, i, far * if (isCity) 1.2f else 1f, isEconomical)
+                Weapon.Stone -> crumble(sprites, dot, puff, atX, atY, atZ, since, i, far)
                 Weapon.Bullet -> {
-                    if (since < 0.14f) sprites.add(dot, atX, atY, atZ, 0.20f, 0.20f, 0f, 0f, 1.5f, color.set(1f, 0.88f, 0.55f, 0.95f * (1 - since / 0.14f)))
-                    crumble(sprites, dot, puff, atX, atY, atZ, since * 1.3f, i, 0.58f)
+                    if (since < 0.14f) sprites.add(dot, atX, atY, atZ, 0.20f * far, 0.20f * far, 0f, 0f, 1.5f, color.set(1f, 0.88f, 0.55f, 0.95f * (1 - since / 0.14f)))
+                    crumble(sprites, dot, puff, atX, atY, atZ, since * 1.3f, i, 0.58f * far)
                 }
-                else -> crumble(sprites, dot, puff, atX, atY, atZ, since * 1.2f, i, 0.62f)
+                else -> crumble(sprites, dot, puff, atX, atY, atZ, since * 1.2f, i, 0.62f * far)
             }
         }
     }
@@ -106,22 +110,23 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
     ) {
         val fade = smoothStep(SECONDS, SECONDS * 0.35f, t)
         // Scorched ground
-        ground.addFlat(dot, x, y - 0.06f, z, 0.9f * size, 0.9f * size, color.set(0.05f, 0.04f, 0.03f, 0.5f * fade))
+        if (!isAtSea) ground.addFlat(dot, x, y - 0.06f, z, 0.9f * size, 0.9f * size, color.set(0.05f, 0.04f, 0.03f, 0.5f * fade))
         // Black smoke that rolls upwards
         val puffs = if (isEconomical) 3 else 6
         val rise = 1 - exp(-1.5f * t)
+        val height = max(size * 0.95f, clearHeight + 0.5f)
         for (i in 0 until puffs) {
             val share = i / (puffs - 1f)
             val sway = 0.13f * MathUtils.sin(seed * 2.1f + i * 2.6f)
             val wide = size * (0.34f + 0.46f * rise + 0.14f * share)
             val shade = 0.36f + 0.12f * MathUtils.sin(i * 1.9f + seed) + 0.22f * share
             sprites.add(
-                puff, x + sway + 0.22f * t * share, y + size * rise * (0.10f + 0.95f * share), z, wide, wide, 0f, 0f, 1.5f,
+                puff, x + sway + 0.22f * t * share, y + rise * (size * 0.10f + height * share), z, wide, wide, 0f, 0f, 1.5f,
                 color.set(shade * 1.05f, shade, shade * 0.94f, 0.92f * fade * smoothStep(0f, 0.12f, t))
             )
         }
         rubble(sprites, dot, x, y, z, t, seed, size, if (isEconomical) 4 else 9)
-        // Dust along the ground
+        // Dust along the ground, or water thrown up
         for (i in 0 until if (isEconomical) 3 else 6) {
             // Uneven, or it would look like a flower
             val angle = i * 1.047f + seed + 0.5f * MathUtils.sin(i * 4.3f + seed)
@@ -130,7 +135,7 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
             val wide = size * (0.26f + 0.40f * rise) * uneven
             sprites.add(
                 puff, x + MathUtils.cos(angle) * out, y, z + MathUtils.sin(angle) * out * 0.7f, wide, wide * 0.7f, 0f, 0.02f, 1.2f,
-                color.set(1f, 0.90f, 0.74f, 0.52f * fade)
+                if (isAtSea) color.set(0.94f, 0.98f, 1f, 0.70f * fade) else color.set(1f, 0.90f, 0.74f, 0.52f * fade)
             )
         }
         // Fire, brightest at first
@@ -184,28 +189,33 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         private const val SECONDS = 2.4f
         /** Between one burst and the next */
         private const val DELAY = 0.13f
+        /** Share of the health gone from which there is fire, and more than one */
+        private const val FIRES = 0.45f
+        private const val MANY_FIRES = 0.42f
         private val color = Color()
 
-        /** Smoke over a city that has suffered. [damage]: share of its health that is gone. */
-        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean, size: Float = 1f) {
-            val columns = if (damage > 0.75f) 3 else if (damage > 0.55f) 2 else 1
-            val puffs = if (isEconomical) 4 else 7
+        /** Smoke over a city that has suffered. [damage]: share of its health that is gone. [height]: up to where the smoke rises. */
+        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean, size: Float = 1f, height: Float = 1.25f * size) {
+            val columns = if (damage > 0.75f) 3 else if (damage > MANY_FIRES) 2 else 1
+            // The higher, the more it takes to leave no gaps
+            val puffs = ((if (isEconomical) 4 else 7) * (0.5f + 0.4f * height / size)).toInt().coerceIn(4, 14)
             for (column in 0 until columns) {
                 val angle = seed * 1.7f + column * 2.3f
                 val atX = x + MathUtils.cos(angle) * 0.36f * size
                 val atZ = z + MathUtils.sin(angle) * 0.32f * size
-                if (damage > 0.55f) for (i in 0 until 2) {
+                if (damage > FIRES) for (i in 0 until 2) {
                     val flicker = 0.75f + 0.25f * MathUtils.sin(time * 11f + i * 2f + column * 4f)
-sprites.add(puff, atX + 0.06f * i * size, y + 0.15f * size, atZ, 0.22f * flicker * size, 0.30f * flicker * size, 0f, 0.03f, 1f, color.set(1f, 0.58f + 0.30f * i, 0.16f, 0.95f))
+                    sprites.add(puff, atX + 0.06f * i * size, y + 0.15f * size, atZ, 0.22f * flicker * size, 0.30f * flicker * size, 0f, 0.03f, 1f, color.set(1f, 0.58f + 0.30f * i, 0.16f, 0.95f))
                     sprites.add(dot, atX + 0.06f * i * size, y + 0.13f * size, atZ, 0.34f * flicker * size, 0.36f * flicker * size, 0f, 0.03f, 1.1f, color.set(1f, 0.55f, 0.12f, 0.75f))
                 }
                 for (i in 0 until puffs) {
-                    val age = (time * 0.17f + (i + column * 0.4f) / puffs) % 1f
+                    val age = (time * 0.21f / height.coerceAtLeast(1f) + (i + column * 0.4f) / puffs) % 1f
                     val wide = (0.20f + 0.62f * age) * size
-                    val shade = 0.34f + 0.34f * age
+                    // Black over open fire
+                    val shade = (if (damage > FIRES) 0.15f else 0.30f) + 0.26f * age
                     sprites.add(
-                        puff, atX + (0.42f * age * age + 0.03f * MathUtils.sin(time + i)) * size, y + (0.20f + 1.25f * age) * size, atZ, wide, wide, 0f, 0f, 1.5f,
-                        color.set(shade, shade * 0.97f, shade * 0.93f, 0.80f * sin(age.pow(0.55f) * PI.toFloat()).coerceAtLeast(0f))
+                        puff, atX + (0.42f * age * age + 0.03f * MathUtils.sin(time + i)) * size, y + 0.20f * size + height * age, atZ, wide, wide, 0f, 0f, 1.5f,
+                        color.set(shade, shade * 0.97f, shade * 0.93f, 0.90f * smoothStep(0f, 0.10f, age) * smoothStep(1f, 0.55f, age))
                     )
                 }
             }

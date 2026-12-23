@@ -434,7 +434,7 @@ class WorldMapHolder(
                         if (selectedUnitView.isEscorting()) {
                             animateMovement(previousTileView, selectedUnitView.getOtherEscortUnit()!!, tileToMoveToView, pathToTileViews)
                         }
-                    }
+                    } else if (selectedUnitView.isAirUnit()) map3d?.animateMovement(selectedUnitView, previousTileView, listOf(selectedUnitView.getTile()))
 
                     if (selectedUnits.size > 1) { // We have more tiles to move
                         moveUnitToTargetTile(selectedUnits.subList(1, selectedUnits.size), targetTileView)
