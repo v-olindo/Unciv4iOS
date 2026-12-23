@@ -95,7 +95,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             add(isRoad(it))
             add(it.isCityCenter())
         }
-        if (owner != null) for (k in 0 until 6) add(ownerOf(neighborView(view, k)))
+        if (owner != null) {
+            anyView = view
+            add(borders.signature(grid.indexOf(view)))
+        }
         add(view.roadStatus)
         if (view.roadStatus != RoadStatus.None) for (k in 0 until 6) add(neighborView(view, k)?.roadStatus)
         if (view.isCityCenter()) add(CityBuilder.signature(view.owningCity()!!))
@@ -129,7 +132,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun canBeBuiltOver(view: TileView) = view.isLand && !view.isCityCenter() && view.naturalWonder == null && view.baseTerrain != Constants.mountain &&
         !view.improvementIsPillaged && view.terrainFeatures.all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
 
-    private lateinit var borders: Borders
+    private val borders = Borders(grid, field) { index -> viewOf(index)?.let { ownerOf(it) ?: "" } }
     private lateinit var anyView: TileView
     private fun viewOf(index: Int): TileView? {
         val view = anyView.tileMapView.getTile(grid.tileMap.tileList[index])
@@ -187,7 +190,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         for (work in roadworks) work()
         roadworks.clear()
         val decalIndicesWithoutBorders = decals.indexCount
-        borders = Borders(grid, field, decals)
         for (view in views) if (view.isExplored() || view.isForceVisible()) {
             site.moveTo(grid.indexOf(view))
             addBorders(view)
@@ -472,12 +474,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun addBorders(view: TileView) {
         val owner = view.getOwner() ?: return
-        for (k in 0 until 6) borderSides[k] = neighborView(view, k).let {
-            if (it == null) Borders.Side.Unknown else if (ownerOf(it) == owner.civName) Borders.Side.Ours else Borders.Side.Foreign
-        }
-        borders.add(tile, borderSides, owner.getOuterColor(), owner.getInnerColor())
+        borders.add(tile, owner.getOuterColor(), owner.getInnerColor(), decals)
     }
-    private val borderSides = Array(6) { Borders.Side.Unknown }
 
     //endregion
 

@@ -366,7 +366,7 @@ internal class Map3DScene private constructor(
      *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false, hasBorders: Boolean = !isBare) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -446,7 +446,7 @@ internal class Map3DScene private constructor(
         decals.set("u_shading", 1f)
         forEachVisible(decals) { chunk -> 
             val scenery = chunk.scenery ?: return@forEachVisible
-            val count = if (isBare || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
+            val count = if (!hasBorders || paint.isBlank) scenery.decalIndicesWithoutBorders else scenery.decals?.numIndices ?: 0
             if (count > 0) scenery.decals?.let { render(it, decals, 0, count) }
         }
 
@@ -633,7 +633,7 @@ internal class Map3DScene private constructor(
         shader.set("u_fogRect", fog.originX, fog.originZ, fog.scaleX, fog.scaleZ)
         shader.set("u_shadow", 4)
         shader.set("u_shadowRect", shadowMask.originX, shadowMask.originZ, shadowMask.scaleX, shadowMask.scaleZ)
-        shader.set("u_clouds", cloudFrequency, time * 0.012f)
+        shader.set("u_clouds", cloudFrequency, time * 0.030f)
         shader.set("u_shadowShift", 0f)
         shader.set("u_toEye", -camera.gdxCamera.direction.x, -camera.gdxCamera.direction.y, -camera.gdxCamera.direction.z)
         shadowMap?.let {
