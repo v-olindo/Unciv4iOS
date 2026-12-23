@@ -82,7 +82,7 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **City banners** rest on the roofs. Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
 
-**Wild crops** (resources without an improvement) are ears on stems, canes with hanging leaves, and bushes with flowers, bolls or berries (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
+**Wild crops** (resources without an improvement) are dense clumps of ears on stems, thickets of canes, and bushes with flowers, bolls or berries, fewer of them in Economy. Corn and canes sink out of the way of units, like trees (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
 
 **Trees and ores** differ in size, girth, lean and colour, and trees of a kind stand together (`Flora.wood`). Minerals are broken rock with flat faces and veins (`PropBuilder.rock`), gems are clusters of crystals. [Before and after](screenshots/3d-world/trees-and-ores-before-after.jpg).
 Every shader samples it. Unexplored land is flattened in the vertex shader and drawn as parchment; explored-but-unseen land fades to a sepia map.
