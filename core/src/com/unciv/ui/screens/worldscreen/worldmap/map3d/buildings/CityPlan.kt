@@ -170,7 +170,7 @@ class CityPlan(
     }
 
     private fun isFree(x: Float, z: Float, radius: Float, centreMargin: Float = 0.015f): Boolean {
-        if (centreBox.touches(x, z, radius + centreMargin)) return false
+        if (centreBox.touches(x, z, radius + centreMargin) || isMuster(x, z, radius)) return false
         // The avenue
         val u = x * cos(turn) - z * sin(turn)
         val v = x * sin(turn) + z * cos(turn)
@@ -299,7 +299,7 @@ class CityPlan(
             val out = LANE / 2 + plan.depth / 2 + 0.02f + random.nextFloat() * 0.03f
             val x = mix(a[0], b[0], shift) + sideX * out
             val z = mix(a[1], b[1], shift) + sideZ * out
-            if (!isOnTile(x, z) || cost(x, z) >= NOWHERE || !isOpen(x, z, plan.width / 2) || gardens.any { it.touches(x, z, plan.width / 2) } || lanes.any { isNearLane(it, x, z, plan.depth / 2) }) continue
+            if (!isOnTile(x, z) || isMuster(x, z, plan.width / 2) || cost(x, z) >= NOWHERE || !isOpen(x, z, plan.width / 2) || gardens.any { it.touches(x, z, plan.width / 2) } || lanes.any { isNearLane(it, x, z, plan.depth / 2) }) continue
             if (!isDry(x, z, facing, plan.width, plan.depth)) continue
             lots.add(Lot(x, z, facing, plan, 0.95f, 0.95f, 1f))
             left--
@@ -335,7 +335,7 @@ class CityPlan(
                 u += 0.045f
                 val x = mapX(u, v)
                 val z = mapZ(u, v)
-                if (hypot(x, z) > reach(atan2(z, x)) - 0.10f || !isOnTile(x, z) || cost(x, z) >= NOWHERE) continue
+                if (hypot(x, z) > reach(atan2(z, x)) - 0.10f || !isOnTile(x, z) || isMuster(x, z, radius) || cost(x, z) >= NOWHERE) continue
                 val isAcross = random.nextInt(3) == 0
                 val direction = if (isAcross) turn + PI.toFloat() / 2 else if (random.nextBoolean()) turn else turn + PI.toFloat()
                 if ((-1..1).any { !isOpen(x + cos(direction) * reach * it, z - sin(direction) * reach * it, radius) }) continue
@@ -523,6 +523,10 @@ class CityPlan(
             }
             return best
         }
+
+        /** Where the garrison stands before the gate (GARRISON_POSTS of the units): nothing tall is to hide it, fields are welcome. Reaches onto the next
+         *  tile, for before walls they stand further out. From the middle of the city. */
+        fun isMuster(x: Float, z: Float, radius: Float) = z + radius > 0.72f && z - radius < 1.15f && x + radius > -0.75f && x - radius < 0.60f
 
         /** Clear of the tile's edges, the nearest of which are 0.87 away */
         fun isOnTile(x: Float, z: Float, reach: Float = MAX_REACH) = max(abs(z), abs(x) * HexGrid3D.HALF_ROW + abs(z) / 2) < reach

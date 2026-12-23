@@ -186,14 +186,16 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         private const val DELAY = 0.13f
         private val color = Color()
 
-        /** Smoke over a city that has suffered. [damage]: share of its health that is gone. */
-        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean, size: Float = 1f) {
+        /** Smoke over a city that has suffered. [damage]: share of its health that is gone. [burnt]: x and z of burnt houses, seen from [x] and [z]. */
+        fun smolder(sprites: BillboardBatch, dot: TextureRegion, puff: TextureRegion, x: Float, y: Float, z: Float, time: Float, damage: Float, seed: Int, isEconomical: Boolean, size: Float = 1f, burnt: List<FloatArray> = emptyList()) {
             val columns = if (damage > 0.75f) 3 else if (damage > 0.55f) 2 else 1
             val puffs = if (isEconomical) 4 else 7
             for (column in 0 until columns) {
                 val angle = seed * 1.7f + column * 2.3f
-                val atX = x + MathUtils.cos(angle) * 0.36f * size
-                val atZ = z + MathUtils.sin(angle) * 0.32f * size
+                // Over houses that have burnt, if there are any, and spread over the town
+                val house = if (burnt.size < columns) null else burnt[column * burnt.size / columns]
+                val atX = if (house != null) x + house[0] else x + MathUtils.cos(angle) * 0.36f * size
+                val atZ = if (house != null) z + house[1] else z + MathUtils.sin(angle) * 0.32f * size
                 if (damage > 0.55f) for (i in 0 until 2) {
                     val flicker = 0.75f + 0.25f * MathUtils.sin(time * 11f + i * 2f + column * 4f)
 sprites.add(puff, atX + 0.06f * i * size, y + 0.15f * size, atZ, 0.22f * flicker * size, 0.30f * flicker * size, 0f, 0.03f, 1f, color.set(1f, 0.58f + 0.30f * i, 0.16f, 0.95f))
