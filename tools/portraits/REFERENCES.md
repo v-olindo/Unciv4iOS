@@ -42,3 +42,33 @@ Looked at to learn what each person looked like and wore. Nothing was copied int
 | Wu Zetian | Wu Zetian | No picture from life. Later paintings and a statue shown there, and the Vairocana of Longmen, by tradition carved with her features: broad forehead, full cheeks, long eyes, small mouth. Reconstruction: a court lady of about fifty, powdered and rouged, high Tang hairdress, painted flower on the brow. Measuring from the statue was tried and dropped: seen from below, it gave a pinched face |
 
 Checked against general knowledge rather than a picture: details of dress without a source in the last column.
+
+## How each face was set
+
+Every painting was judged beside the faces cut from its reference pictures, at the same size (sheets in `docs/ios-port/screenshots/portraits/faces-*-beside-references.jpg`).
+"Measured" numbers are distances to each picture before → after fitting, in the unit explained above. A fit taken "at .5" is half of what the measurement asked for:
+the whole of it gave a face that was closer in the numbers and stranger to the eye (eyes pushed up under the brow, a long chin), which several fits shared and is therefore the tool's error, not the person.
+
+| Leader | Likeness | Bones | Flesh, hair, lids |
+| --- | --- | --- | --- |
+| George Washington | from life (Stuart, Houdon's mask) | by eye beside the pictures, starting from the fit | broad jaw, flat wide mouth, hair puffed over the ears, ruddy cheeks on pale skin |
+| Napoleon | from life (David, Ingres) | by eye, starting from the fit | full pale face, light brows, short forelock, hat set back |
+| Otto von Bismarck | photographs | measured, 5.31 4.91 → 3.17 3.52 | by eye |
+| Gandhi | photographs | measured, 5.54 5.41 7.02 → 3.19 6.80 4.76 (the three pictures disagree: he smiles in one and looks down in another), taken at .75 | brow raised and lines softened: the fit read his smile lines as a frown |
+| Haile Selassie | photographs | measured, 6.24 6.69 → 4.45 5.36 | by eye |
+| Elizabeth | painted from life (Darnley type) | measured, 4.46 3.85 4.15 → 2.80 2.95 3.33 | by eye |
+| Catherine | painted from life | measured from one picture, 3.39 → 2.19 | by eye |
+| Maria Theresa | painted from life | measured from one picture, 5.83 → 4.05 | by eye |
+| Isabella | painted in her lifetime | measured, 6.10 6.67 → 2.53 2.86, taken at .45 | full cheeks and chin and heavy lids by eye: the measure cannot see fat and made her gaunt |
+| Gustavus Adolphus | painted from life | measured, 3.56 4.60 → 2.92 3.99, taken at .5 | by eye |
+| Kamehameha I | painted from life (Choris, 1816) | measured, 4.83 6.14 4.54 → 3.76 3.23 3.15 | by eye |
+| Augustus Caesar | idealised statues of his lifetime | measured, 7.46 3.43 4.27 → 5.36 3.48 2.80, taken at .5 | by eye |
+| Ramesses II | idealised colossus | measured from one statue, 6.35 → 1.53 | by eye |
+| Oda Nobunaga | stylised portraits of his time | measured, 4.88 6.08 → 3.97 4.51, taken at .5: the pictures are drawn in line, and the whole fit bent the nose | by eye |
+| William of Orange | painted from life (Key) | by eye beside the picture | by eye; ours is younger and browner in the beard than Key's sitter |
+| Suleiman I | European and Ottoman portraits of his time | by eye: long thin face, hooked nose | by eye |
+| Theodora | the San Vitale mosaic, made in her lifetime | by eye: long oval, large eyes, small mouth | by eye |
+| Genghis Khan | posthumous court portrait | by eye | by eye |
+| Sejong, Pacal | a modern standard portrait; a stucco head from the tomb | by eye | by eye |
+| Alexander | damaged mosaic in near profile, later busts | by eye; measuring was not possible | by eye |
+| Wu Zetian, Montezuma I, and all others | no likeness | reconstruction, plausible for the time, place and age | — |
