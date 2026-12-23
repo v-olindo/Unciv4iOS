@@ -1363,7 +1363,8 @@ internal class Map3DView(
     /** Just over the heads. Weapons may reach higher, and mostly do. */
     private fun flagHeight(figure: Figure): Float {
         val height = figure.model?.height ?: return SPRITE_FLAG_HEIGHT
-        return if (figure.model.isBroadside || height > GIANT_HEIGHT) height else min(height, HEAD_HEIGHT)
+        // Vehicles and ships reach back as far as they are long, which looks like height from above
+        return if (figure.model.isBroadside) height + 0.12f else if (height > GIANT_HEIGHT) height else min(height, HEAD_HEIGHT)
     }
 
     /** Adds an actor that was positioned relative to [group] and keeps it there while the camera moves */

@@ -22,6 +22,7 @@ def _pieces(points, triangles):
 
 def thinned(figure, count):
     """A figure with the same bones and looks and at most [count] triangles"""
+    if len(figure.indices) // 3 <= count: return figure
     smallest, aim = SMALLEST, count
     while True:
         out = _thinned(figure, aim, smallest)

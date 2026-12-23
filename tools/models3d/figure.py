@@ -246,6 +246,7 @@ def together(figures):
             if corners not in masks: order.append(corners)
             masks[corners] = masks.get(corners, 0) | 1 << k
     out = figures[0].copy_empty()
+    out.far = getattr(figures[0], 'far', None)  # builds its own version for the mesh that is seen from afar
     for corners in order:
         for v in corners:
             v = v[:15] + (masks[corners] if len(figures) > 1 else ALL,) + v[16:]
