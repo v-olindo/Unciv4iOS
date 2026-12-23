@@ -475,15 +475,18 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val dirty = if (resource == "Coal" && era >= 3) Paint(0.80f, 0.76f, 0.72f) else Paint(0.94f, 0.84f, 0.72f)
         val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
         // A late country has mines on every other hill. If all of them were pits, it would look like the moon.
-        if (era >= 6 && (resource == null || resource == "Coal")) {
-            val roll = if (resource == "Coal") 0.5f else lot()
-            if (roll > 0.25f) return if (roll < 0.63f) underground("colliery", 1.7f, own) else underground("drift", 1.75f, own)
+        val wish = UNDERGROUND[resource] ?: if (resource != null) 0 else kind
+        if (era >= 6 && !isBrine) when (if (wish == 0 && isTooSteep()) 1 + (site.tile and 1) else wish) {
+            1 -> return underground("colliery", 1.7f, own)
+            2 -> return underground("drift", 1.75f, own)
         }
+        // Before, some still work as their fathers did
+        val name = if (isBrine) "brine" else if (era in 4..5 && resource == null && kind == 0) "mine@${era - 1}" else "mine"
         // One patch only: blended ground is dearer than anything standing on it
         yard(0f, -0.02f, 0.60f, "spoil", ore.towards(dirty, 0.86f).shade(1.04f))
         // Each age by what is seen of it from far away: rings of pale rock, straw cones in a row, wheels, a tall engine house, a red tower
         val isPitted = !isBrine && (era == 0 || era == 2)
-        put(if (isBrine) "brine" else "mine", 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
+        put(name, 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
         if (isPitted) for ((i, at) in (if (era == 0) PITS else SEAM).withIndex()) {
             val x = at.first + site.between(-0.04f, 0.04f)
             val z = at.second + site.between(-0.04f, 0.04f)
@@ -498,12 +501,14 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         }
     }
 
-    /** From 0 to 1. The first number out of [site] is much the same for tiles side by side, and here it is the neighbours that have to differ. */
-    private fun lot(): Float {
-        var hash = (site.tile + 1) * -0x61c88647
-        hash = (hash xor (hash ushr 15)) * -0x7a143589
-        return ((hash xor (hash ushr 13)) and 0xffff) / 65536f
+    /** For a pit: its rim would stand out of the slope */
+    private fun isTooSteep(): Boolean {
+        val around = floatArrayOf(ground(-0.44f, -0.10f), ground(0.44f, -0.10f), ground(0f, 0.06f), ground(-0.3f, -0.4f), ground(0.3f, -0.4f))
+        return around.maxOrNull()!! - around.minOrNull()!! > PIT_SLOPE
     }
+
+    /** One of three, and never the same for two tiles side by side */
+    private val kind: Int get() = site.grid.tileMap.tileList[site.tile].position.let { (it.x + it.y).mod(3) }
 
     /** What is dug out leaves through a shaft, and the hill keeps its grass */
     private fun underground(name: String, scale: Float, own: Tints) {
@@ -583,7 +588,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val side = if (site.chance(0.5f)) 1f else -1f
         yard(0f, -0.14f, 0.44f, "dirt", DUST.shade(0.92f))
         // Later there are so many of them side by side that they may not all be the same
-        if (era >= 6) put(if (lot() < 0.36f) "market" else if (era > 6 && lot() < 0.62f) "retail" else "post", 0.06f * side, -0.18f, 1.6f, site.between(-0.5f, 0.5f))
+        if (era >= 6) put(when (kind) { 0 -> "market"; 1 -> "retail"; else -> "post" }, 0.06f * side, -0.18f, 1.6f, site.between(-0.5f, 0.5f))
         else put("post", 0.06f * side, -0.22f, 1.6f, site.between(-0.12f, 0.12f))
         if (era in 1..5) {
             house(if (era < 3) "house" else "row", -0.44f * side, -0.26f, 0.35f * side, 1.35f)
@@ -753,6 +758,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private class Part(val name: String, val x: Float, val y: Float, val z: Float, val motion: Mover.Motion, val turn: Float = 0f)
 
     companion object {
+        private const val PIT_SLOPE = 0.17f
+        /** Which of the late mines, for what is not dug in an open pit */
+        private val UNDERGROUND = mapOf("Coal" to 1, "Gems" to 2, "Salt" to 2, "Uranium" to 2)
         private val IN_PLACE = floatArrayOf(0f, 0f, 1f)
         private val SHARES = floatArrayOf(1f, 0.85f, 0.72f, 0.60f, 0.50f)
         /** By the model that carries them. The numbers are those of tools/buildings3d. */

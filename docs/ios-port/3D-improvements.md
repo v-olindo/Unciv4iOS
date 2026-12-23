@@ -12,7 +12,7 @@ What farms, mines, pastures and all other works look like on the 3D map, by era 
 - **Pastures:** up to four animals walk inside their paddocks (`Herd.paddocks`), the others are part of the scenery.
 - **Economy:** smaller patches of bare ground, half the trees, fewer animals, no tint on grazed land.
 - **Moving parts** (`Movers.kt`): sails of mills, the wheel of wind pumps and the beams of pump jacks. They turn only in frames that are drawn anyway, never ask for one, and stand still from afar, in Economy and when pillaged. [Mills](screenshots/3d-improvements/gif/mills.gif), [pump jacks](screenshots/3d-improvements/gif/pump-jacks.gif).
-- Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai), `life.py` (what moves, building sites) and `trades.py` (the rest), written by `build_works.py` into `Models3D/Works.bin`.
+- Models: `tools/buildings3d/land.py` (farm, pasture, mine), `ruins.py` (camps, ruins, moai), `life.py` (what moves, building sites) `trades.py` (the rest) and `late.py` (what changes again from the Atomic era on), written by `build_works.py` into `Models3D/Works.bin`.
 
 ## Life on the land
 
@@ -28,7 +28,7 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 | **Traffic** | `Traffic`: between cities that follow each other on a road or railway, up to 14 tiles apart. Ox carts, waggons from the Renaissance, lorries from the Modern era; camels in the Near East, Egypt and on the steppe, llamas in the Andes, porters where there were no draught animals. Trains go to and fro between the ends of the rails, slow down, stand five seconds at the platform and are pushed back; where rails end half way, carts take over. See below | [train, before and after](screenshots/3d-improvements/gif/train-before-after.gif), [arrival](screenshots/3d-improvements/gif/train-arrives.gif), [carts](screenshots/3d-improvements/gif/carts.gif) |
 | **Pillaged** | Burns for two turns after we saw it happen, then smoulders. In repair it loses its soot step by step, between poles | [fire](screenshots/3d-improvements/gif/pillaged.gif) |
 
-[Before and after](screenshots/3d-improvements/life-before-after.jpg). Cost: one more draw call for smoke; everything that moves shares the one for mills. Smoke is limited to 60 plumes in a view, vehicles to 90 on the map.
+[Before and after](screenshots/3d-improvements/life-before-after.jpg). Cost: one more draw call for smoke; everything that moves shares the one for mills. Smoke is limited to 60 plumes in a view, vehicles to 90 in a view (`Traffic.MOST`; a train comes whole or not at all, and which ones are left out never changes) and 1,200 on the map. Before, it was 90 on the whole map, and on a Huge one the first cities in the list had them all.
 
 ## Roads and railways
 
@@ -37,6 +37,7 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 ![Junction with a station, level crossing, railway bridge, rail that ends where a road begins, terminus, timber and stone bridges](screenshots/3d-improvements/ways.jpg)
 
 - **Curves:** every way crosses the edge of a tile straight and in its middle, so parts meet without a bend. At a junction each side is joined by a curve with all that lie across from it. Rails count a whole number of sleepers per tile, and are as wide apart as the wheels.
+- **Surface by era** ([all eight](screenshots/3d-improvements/roads-by-era.jpg)): beaten earth (0), stone slabs between kerbs (1 to 3), broken stone (4), asphalt with lines (5 on). It is the era of who owns the land, or on nobody's land of who built the road.
 - **Where many lie side by side** ([before and after](screenshots/3d-improvements/junctions-before-after.jpg)) not all neighbours are joined: of every ring of three or four tiles the least useful link is left out (`Ways.isNeedless`). Rails stay before roads, links to a city before others, straight ways before bends. Everything stays connected, rings around other land stay, and it depends on nearby tiles only. In the game all of these tiles are joined still. Three or more roads meet in one place in the middle of the tile.
 - **Alone:** a road or track without neighbours is a short piece that points to the nearest city within 12 units, about seven tiles.
 - **Ends:** rails lead up to every city and end there at a buffer stop. The last tile before a city has a station (`Ways.station`: the place with most room), and so has a track that ends in the open or is met by a road, which then leads to its forecourt. Brick with an awning; a tiled hall in East Asia; concrete and glass from the Atomic era.
@@ -44,7 +45,8 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 - **Torn up by enemies** ([before and after](screenshots/3d-improvements/bridges-torn-before-after.jpg)): holes in the road or track with craters, bent rails and loose sleepers, or stones and a broken cart, slabs of asphalt from the Modern era. Nothing drives on a route that leads over such a tile.
 - **Hills** ([before and after](screenshots/3d-improvements/hills-before-after.jpg), [train in a tunnel](screenshots/3d-improvements/gif/train-tunnel.gif)): `Ways.detours` compares about a hundred ways through a hill tile and takes the one with the least to dig that keeps 0.32 away from the top. Roads rise at most 0.30 per unit, railways 0.16. All meet the edge in its middle; where the top is right beside it, they pass in a cut at least 0.16 below it. Ancient roads have no hairpins: a tile has room for one bend around a hill, not for two above each other. ([Refined, and in desert, snow and with cities on hills](screenshots/3d-improvements/hills-refined.jpg), [tunnel under a ridge](screenshots/3d-improvements/gif/train-ridge-tunnel.gif).)
 - **Earthworks:** the ground itself changes. `TerrainField.groundworks` is asked at the end of every sample on tiles near such a way; `Earthworks` levels the bed, cuts at 1.45 and heaps up at 1.0 per unit, and colours what is fresh. Steeper cuts would stand at the angle of the sun and get ragged shadows. `nudge` moves the points of the ground mesh sideways onto the foot and the rim of a cut, so these are clean lines without more points. A tile is planned when its ground is built, and routes of vehicles in slices of 3 ms, so large maps do not stop for it. Planning uses `naturalHeight`, the land before that.
-- **Tunnels:** a railway goes under a ridge between two hills if it is 0.20 deep there, and through a single hill at 0.32. Roads only through what is twice as deep. The hill is left as it is in between, so trains vanish in it by themselves.
+- **Mountains** ([picture](screenshots/3d-improvements/roads-over-mountains.jpg)), where a ruleset allows it: a road goes around the foot, or through if there is no room; a railway goes through.
+- **Tunnels:** a railway goes under a ridge between two hills if it is 0.20 deep there, and through a single hill at 0.32. Roads only through what is twice as deep. The hill is left as it is in between, so trains vanish in it by themselves. Over each portal earth is heaped up as high as its front (`Earthworks.cover`), or it would stand out above a low ridge. Two tunnels less than 0.6 apart are one if the land between is 0.12 deep, across the edge of a tile too (`Ways.join`).
 - **Clear of everything:** trees do not grow on ways (`Site.ways`), and what an improvement puts down moves aside, or is built smaller, until it stands beside the road (`Works.makeRoom`).
 
 ## What each era shows
@@ -55,18 +57,22 @@ Eras: 0 Ancient, 1 Classical, 2 Medieval, 3 Renaissance, 4 Industrial, 5 Modern,
 |---|---|---|---|---|---|---|---|
 | **Farm** | small plots between wild land, wattle hurdles, round house, store on four posts | regular plots, plank barn | open field: long strips, one in five plots fallow, barn with a porch | hedged fields, brick barn, windmill | larger hedged fields, engine house and stack | tractor, hay barn with bent iron roof, tower silo, rape | fields four times as large, few hedges, wheel tracks, steel hall and grain bins, combine, round bales; irrigators in deserts |
 | **Pasture** | hurdles, herder's hut, fold | stone fold, turf byre | rails, byre, cottage | hedges, stone barn, pens | long brick cow house, wind pump | wire, barn with silos, steel pens | open cow sheds, blue silos, wrapped bales |
-| **Mine** | pits, short adit, fire at the rock face, baskets | walled adit, washing floor with basins, furnace | bell pits with windlasses, clay furnaces | horse whim, water wheel and stamps, trucks on boards | beam engine house with round stack, wooden headframe, trams | steel headframe, winding house, washery over sidings, tip | open pit with benches, haul trucks, crusher |
-| **Quarry** | rock levered loose, sledge | wedges, treadwheel crane | same | same | derricks, stone trucks on rails | same | smooth sawn benches, loader, gantry |
-| **Lumber mill** | saw pit, oxen | same | water mill | same | steam mill, stack, sawdust | same | steel mill, harvester |
-| **Camp** | tents (tipi, bark lodge, ger or leaf hut by culture) | same | log cabin, store on stilts | same | hunting lodge | same | ranger station, watch tower |
+| **Mine** | pits, short adit, fire at the rock face, baskets | walled adit, washing floor with basins, furnace | bell pits with windlasses, clay furnaces | horse whim, water wheel and stamps, trucks on boards | beam engine house with round stack, wooden headframe, trams | steel headframe, winding house, washery over sidings, tip | open pit with haul trucks; shaft with a tall winding tower; road into the hillside with washery and dome (see below) |
+| **Quarry** | rock levered loose, sledge | wedges, treadwheel crane | same | same | derricks, stone trucks on rails | same | deep smooth walls, green water, excavator, blocks under a gantry |
+| **Lumber mill** | saw pit, oxen | same | water mill | same | steam mill, stack, sawdust | same | timber works under a curved roof, log gantry, chip heap |
+| **Camp** | tents (tipi, bark lodge, ger or leaf hut by culture) | same | log cabin, store on stilts | same | hunting lodge | same | timber lodge with a glass front, cabins, watch tower, jeep |
 | **Plantation** | rows on stakes, treading floor | lever press, sunk jars | same | stone press house; sugar windmill | wire trellis, brick works with stack | same | film tunnels, tank hall |
-| **Trading post** | goods on mats | portico and stalls; khan, camel market or market street by culture | market hall on posts | trading company's yard | shop fronts, water tower | filling station, diner | shopping centre, car park |
+| **Trading post** | goods on mats | portico and stalls; khan, camel market or market street by culture | market hall on posts | trading company's yard | shop fronts, water tower | filling station, diner | market under a wavy roof; retail park with filling station; from 7 also a logistics hall |
 | **Fort** | bank and stockade | rectangular camp with towers | stone castle | star fort | polygonal fort | bunkers, trenches | bunkers; from 7 walls of filled baskets |
 | **Fishing boats** | dugout, weir | sail (felucca, junk or outrigger by culture) | same | herring buss | steam trawler | side trawler | stern trawler, fish cages |
-| **Oil well** | wooden derrick up to 4 | | | | | steel derrick, pump jacks, tanks | pad with pump jacks, tanks, flare |
-| **Platform** | small deck on piles up to 5 | | | | | | steel jacket; from 7 concrete shafts |
+| **Oil well** | wooden derrick up to 4 | | | | | steel derrick, pump jacks, tanks | field with three large pump jacks, tanks, treater, flare |
+| **Platform** | small deck on piles up to 5 | | | | | steel jacket; from 7 twin platform joined by a bridge |
 
 Great people's works change in the same way (school under a tree, stoa, college, campus; kilns, guild works, mill, plant; toll post, counting house, container yard; stone circle, column, arch). Citadels are castles in eras 2 to 4, or the culture's own fort.
+
+**All of them** ([21 improvements in 8 eras](screenshots/3d-improvements/all-improvements-by-era.jpg)). The ten weakest were all of the last two eras and were made again ([before and after](screenshots/3d-improvements/late-era-before-after.jpg)): oil well, offshore platform, quarry, trading post, camp, lumber mill, academy, landmark, holy site, customs house. The ruleset has no solar or wind works; an unknown one from a mod keeps its sprite.
+
+**Many side by side** ([a Huge map after 300 turns](screenshots/3d-improvements/huge-map-before-after.jpg), [the save of playtest 11](screenshots/3d-improvements/playtest-mines-before-after.jpg)). A late country has mines on every other hill, and all as pits it looked like the moon. From the Atomic era on there are three kinds of mine and of trading post, chosen by the place of the tile so that neighbours differ (`Works.kind`). Coal has the shaft; gems, salt and uranium the hillside; other ores the pit. A pit is dug only where the ground is level enough for its rim (`isTooSteep`), otherwise there is one of the other two, and then neighbours can be alike. In the Industrial and Modern era one mine in three still works as in the era before. Pillaged fields are burnt in patches and trampled elsewhere, no longer black squares ([war zone](screenshots/3d-improvements/huge-map-war-zone.jpg)).
 
 **Nobody's works**, whatever the era, vary with the land instead:
 
@@ -233,6 +239,22 @@ The quieter boundaries came after that; Full measured again, two runs each: 142 
 - **Texture memory:** unchanged. Two materials (flooded field, broken rock) went into free rows of `Buildings.png`.
 - **Download:** 0.7 MB more: `Works.bin` is 0.89 MB, `Buildings.bin` lost the 0.23 MB of the old improvements, `Buildings.png` grew by 0.07 MB.
 - **Blended ground is what costs**, not triangles: keep bare patches small and do not stack them.
+
+### A Huge map late in the game
+
+20 nations, 24 city-states, turn 300, 130 cities, 464 tiles with roads or rails, 1,741 improvements, 1,288 units. Made by `LateGameMaker`, which `scripts/map3d-camera.sh` accepts in place of a description. Balanced, everything explored; to know what something costs, it was taken out of the save.
+
+| | Farthest out, 27 chunks | Default zoom, 13 chunks |
+|---|---|---|
+| All | 492 draw calls, 1,837,000 triangles | 226 draw calls, 1,014,000 triangles |
+| of these roads and rails | 14,000 triangles, no draw call | 35,000 triangles, no draw call |
+| of these improvements | 326,000 triangles, 6 draw calls | 68,000 triangles more than the wild plants that would grow there, no draw call |
+| Vehicles | none (too far away) | 61, before 14 |
+| Meshes in memory | 51.0 MB, of these roads 0.3 and improvements 2.8 | the same |
+
+Against the version before (85a9149f): 1.1 to 1.4 % more triangles, 1.5 MB more, 0 to 1 draw calls more. Three runs each in turns: 352 to 358 ms farthest out, 302 to 292 ms at the default zoom, with up to 80 ms between runs of the same build, so no difference that could be measured. The atlas `Buildings.png` now is full: another material needs a larger one, which would double its memory.
+
+There are no sea routes on the map: harbours are part of the city, and connections over sea are not drawn.
 
 ## Only a device can tell
 
