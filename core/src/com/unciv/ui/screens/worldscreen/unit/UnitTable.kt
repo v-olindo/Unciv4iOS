@@ -112,6 +112,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         promotionsTable.touchable = Touchable.enabled
 
         closeButton = addRoundCloseButton(this) {
+            worldScreen.mapHolder.clearMovementOffer()
             selectUnit()
             worldScreen.shouldUpdate = true
         }
@@ -172,7 +173,11 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     fun update() {
         closeButton.isVisible = true
 
-        if (!presenter.shouldBeShown()) presenter = summaryPresenter
+        if (!presenter.shouldBeShown()) {
+            // Whoever could have moved there is gone
+            if (presenter == unitPresenter) worldScreen.mapHolder.clearMovementOffer()
+            presenter = summaryPresenter
+        }
         presenter.update()
 
         // With no units of our own (e.g. spectators, or a civ that lost all units), the summary

@@ -149,6 +149,16 @@ class WorldScreen(
         game.onlineMultiplayer.pendingTurnUploadStateFor(gameInfo)
     } else PendingTurnUploadState()
 
+    // Declared before the init block, which already sets some of these: declared after it, their initial
+    // values would be written over what it set.
+    /** Cards are held back until the map has shown what happened; with a limit, so that they can never be lost */
+    private val showingHold = ReplayHold(30_000)
+    private var isAlertWaiting = false
+    private var isUnitCyclePending = false
+    private var unitBeforeCycle: Int? = null
+    private var cityBeforeCycle: String? = null
+    private var isCycleSkippingUnit = true
+
     /** Defers reopening an unfulfilled free-Great-Person choice until the player requests it. */
     internal var deferFreeGreatPersonPicker = false
 
@@ -637,8 +647,10 @@ class WorldScreen(
         }
 
         // The fight that led to it is seen first
-        val isFightShown = mapHolder.map3d?.isShowingFight == true
-        val canShowAlerts = !hasOpenPopups() && !isFightShown && !autoPlay.isAutoPlaying() && isPlayersTurn
+        // Your own action first, then what the others did, then the cards about either
+        val isStillShowing = isStillShowing()
+        val canShowAlerts = !hasOpenPopups() && !isStillShowing && !autoPlay.isAutoPlaying() && isPlayersTurn
+        isAlertWaiting = isStillShowing
         val unmetEnemy = if (canShowAlerts) RoutineAlerts.contactBeforeWar(viewingCiv) else null
         if (unmetEnemy != null) AlertPopup(this, unmetEnemy)
         else if (canShowAlerts && !Moments.showPending(this, viewingCiv)) {
@@ -918,7 +930,7 @@ class WorldScreen(
         if (isTouch && gameInfo.turns > 0) TurnRibbon.show(this)
         if (!viewingCiv.units.getDueUnits().any()) return
         // In 3D the others' fights are played back first, where the camera is now
-        if (mapHolder.map3d != null) cycleUnitWhenSeen() else switchToNextUnit(resetDue = false)
+        if (mapHolder.map3d != null) cycleUnitWhenSeen(isSkippingUnit = false) else switchToNextUnit(resetDue = false)
     }
 
     /** Highest free y coordinate for a toast: below the top bar, the tutorial banner and, on touch, the chip row */
@@ -1425,13 +1437,15 @@ class WorldScreen(
         selectUnit(selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView() ?: return)
     }
 
-    private var isUnitCyclePending = false
-    private var unitBeforeCycle: Int? = null
-    private var cityBeforeCycle: String? = null
+    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis())
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
      *  great person did, and that was closed. Else the camera would be gone before it is seen. */
-    internal fun cycleUnitWhenSeen() {
+    internal fun cycleUnitWhenSeen(
+        /** Whether the unit selected now is done for this turn. Not so when a turn begins. */
+        isSkippingUnit: Boolean = true
+    ) {
+        isCycleSkippingUnit = isSkippingUnit
         isUnitCyclePending = true
         unitBeforeCycle = bottomUnitTable.selectedUnit?.id
         cityBeforeCycle = bottomUnitTable.selectedCity?.name
@@ -1445,7 +1459,7 @@ class WorldScreen(
         val selected = bottomUnitTable.selectedUnit
         // A city may well have been selected from the start, as the capital is when a turn begins
         if (bottomUnitTable.selectedCity?.name == cityBeforeCycle && (selected == null || selected.id == unitBeforeCycle))
-            switchToNextUnit()
+            switchToNextUnit(resetDue = isCycleSkippingUnit)
     }
 
     fun switchToNextUnit(resetDue: Boolean = true) {
@@ -1572,6 +1586,7 @@ class WorldScreen(
 
         super.render(delta)
         // Nothing else asks for an update when a replay ends
+        if (!shouldUpdate && isAlertWaiting && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
     }
 
