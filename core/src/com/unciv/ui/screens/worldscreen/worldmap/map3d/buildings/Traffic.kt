@@ -6,6 +6,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGH
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Noise3D
 import kotlin.math.hypot
 import kotlin.math.max
+import kotlin.math.min
 
 /**
  *  Carts on the roads and trains on the railways between cities that lie next to each other on them. They go to and fro along [Ways], where these are drawn and nowhere else:
@@ -16,16 +17,18 @@ internal class Traffic(private val grid: HexGrid3D) {
     /** Whose city it is */
     class Town(val culture: String, val era: Int)
 
-    private var vehicles = ArrayList<Walker>()
-    private var engines = ArrayList<Walker>()
+    /** What goes to and fro on one stretch: a train, or some carts. Never farther than [reach] from the middle. */
+    private class Convoy(val vehicles: List<Walker>, val x: Float, val z: Float, val reach: Float, val hasEngine: Boolean, val rank: Float)
+
+    private var convoys = ArrayList<Convoy>()
     /** Those of before, until all of the new ones are known */
-    private var shownVehicles = vehicles
-    private var shownEngines = engines
+    private var shown = convoys
+    private var count = 0
     private val driven = HashSet<Long>()
     private var known = 0
 
-    val engineCount get() = shownEngines.size
-    val all: List<Walker> get() = shownVehicles
+    val engineCount get() = shown.count { it.hasEngine }
+    val all: List<Walker> get() = shown.flatMap { it.vehicles }
 
     /** To be called when anything may have changed */
     fun update(ways: Ways, townAt: (Int) -> Town?) {
@@ -40,8 +43,8 @@ internal class Traffic(private val grid: HexGrid3D) {
         }
         if (signature == known) return
         known = signature
-        vehicles = ArrayList()
-        engines = ArrayList()
+        convoys = ArrayList()
+        count = 0
         driven.clear()
         this.ways = ways
         this.towns = towns
@@ -52,22 +55,21 @@ internal class Traffic(private val grid: HexGrid3D) {
     private var towns = arrayOfNulls<Town>(0)
     /** The next city whose ways have to be looked at */
     private var waiting = 0
-    val isComplete get() = waiting >= towns.size || vehicles.size >= MOST
+    val isComplete get() = waiting >= towns.size || count >= MOST_KNOWN
 
     /** Finds the routes of some more cities, as many as fit into this time. All at once would take too long on a large map. */
     fun advance(milliseconds: Int) {
-        if (shownVehicles === vehicles && isComplete) return
+        if (shown === convoys && isComplete) return
         val ways = ways ?: return
         val end = System.nanoTime() + milliseconds * 1000000L
         while (!isComplete && System.nanoTime() < end) {
             val tile = waiting++
             if (towns[tile] == null) continue
-            for (route in routesFrom(tile, ways)) if (vehicles.size < MOST) send(route, ways, towns)
+            for (route in routesFrom(tile, ways)) if (count < MOST_KNOWN) send(route, ways, towns)
         }
-        if (isComplete || shownVehicles.isEmpty()) {
-            shownVehicles = vehicles
-            shownEngines = engines
-        }
+        // Where there are too many, some from everywhere are left out, always the same
+        if (isComplete) convoys.sortBy { it.rank }
+        if (isComplete || shown.isEmpty()) shown = convoys
     }
 
     /** The shortest way to each city that is reached before any other, as tiles from one to the other. Only to those counted later, or each would be found twice. */
@@ -142,6 +144,17 @@ internal class Traffic(private val grid: HexGrid3D) {
         return line.toFloatArray()
     }
 
+    private fun add(vehicles: List<Walker>, line: FloatArray, hasEngine: Boolean, rank: Float) {
+        var least = Float.MAX_VALUE; var most = -Float.MAX_VALUE
+        var near = Float.MAX_VALUE; var far = -Float.MAX_VALUE
+        for (i in 0 until line.size / 5) {
+            least = min(least, line[i * 5]); most = max(most, line[i * 5])
+            near = min(near, line[i * 5 + 2]); far = max(far, line[i * 5 + 2])
+        }
+        convoys.add(Convoy(vehicles, (least + most) / 2, (near + far) / 2, hypot(most - least, far - near) / 2, hasEngine, rank))
+        count += vehicles.size
+    }
+
     private fun model(name: String, home: Town, era: Int) = Prefabs[Works.MODELS.find(name, home.culture, era)!!]!!
 
     /** An engine and up to three cars, as many as the stretch has room for */
@@ -154,10 +167,9 @@ internal class Traffic(private val grid: HexGrid3D) {
         // Between the buffers, with the last car at one end and the engine at the other
         val rear = 0.145f + if (cars > 0) 0.012f + cars * CAR else 0f
         val front = way.copyOf()
-        fun add(name: String, lag: Float) = Walker(model(name, home, era), Tints.PLAIN, Roads.GAUGE, front, 0.36f, 8f + 12f * chance, isSmall = false, shuttle = rear, lag = lag + 0.135f).also { vehicles.add(it) }
-        val engine = add("engine", 0f)
-        if (era < 6) engines.add(engine)
-        for (i in 1..cars) add(if (chance < 0.5f) "car" else "truckload", 0.012f + i * CAR)
+        fun vehicle(name: String, lag: Float) = Walker(model(name, home, era), Tints.PLAIN, Roads.GAUGE, front, 0.36f, 8f + 12f * chance, isSmall = false, shuttle = rear, lag = lag + 0.135f)
+        val train = List(cars + 1) { i -> if (i == 0) vehicle("engine", 0f) else vehicle(if (chance < 0.5f) "car" else "truckload", 0.012f + i * CAR) }
+        add(train, line, hasEngine = era < 6, rank = Noise3D.hash(seed, way.size, 409))
     }
 
     private fun runCarts(line: FloatArray, home: Town, era: Int, route: IntArray, first: Int, last: Int, ways: Ways) {
@@ -183,9 +195,9 @@ internal class Traffic(private val grid: HexGrid3D) {
         if (to > 0f) { hidden.add(half - to); hidden.add(half + turn + to) }
         if (from > 0f) { hidden.add(whole - turn - from); hidden.add(whole + 1f) }
         val chance = Noise3D.hash(route[first], route[last], 402)
-        for (i in 0..minOf(2, (last - first) / 4)) vehicles.add(Walker(
+        add(List(min(2, (last - first) / 4) + 1) { i -> Walker(
             model("cart", home, era), Tints.PLAIN, SCALE, way, if (era >= 5) 0.20f else 0.09f, (0.10f + 0.12f * chance + i * 0.29f) * whole, hidden = hidden.toFloatArray()
-        ))
+        ) }, line, hasEngine = false, rank = Noise3D.hash(route[first], route[last], 410))
     }
 
     private fun lengthOf(way: FloatArray, from: Int, to: Int): Float {
@@ -195,34 +207,45 @@ internal class Traffic(private val grid: HexGrid3D) {
     }
 
     private val inSight = ArrayList<Walker>()
-    private var sightOffsets = FloatArray(8)
+    private var sightOffsets = FloatArray(MOST + 8)
+    private val steaming = HashSet<Walker>()
 
     /** Enters those in view with [movers], each at the copy of the world that is seen */
-    fun show(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float) -> Boolean) {
+    fun show(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float, margin: Float) -> Boolean) {
         inSight.clear()
-        for (i in shownVehicles.indices) {
-            val vehicle = shownVehicles[i]
-            vehicle.find(vehicle.distance(time))
-            val near = grid.wrapNear(vehicle.foundX, targetX)
-            if (!isVisible(near, vehicle.foundZ)) continue
-            val tile = grid.tileAt(grid.wrapNear(vehicle.foundX, (grid.minX + grid.maxX) / 2), vehicle.foundZ)
-            if (tile < 0 || !fog.isInView(tile)) continue
-            vehicle.tile = tile
-            inSight.add(vehicle)
-            if (inSight.size > sightOffsets.size) sightOffsets = sightOffsets.copyOf(sightOffsets.size * 2)
-            sightOffsets[inSight.size - 1] = near - vehicle.foundX
-            movers.add(vehicle, near - vehicle.foundX)
+        steaming.clear()
+        for (i in shown.indices) {
+            val convoy = shown[i]
+            // A train comes whole or not at all
+            if (inSight.size >= MOST) break
+            if (!isVisible(grid.wrapNear(convoy.x, targetX), convoy.z, convoy.reach + 0.3f)) continue
+            for (k in convoy.vehicles.indices) {
+                val vehicle = convoy.vehicles[k]
+                vehicle.find(vehicle.distance(time))
+                val near = grid.wrapNear(vehicle.foundX, targetX)
+                if (!isVisible(near, vehicle.foundZ, 0.3f)) continue
+                val tile = grid.tileAt(grid.wrapNear(vehicle.foundX, (grid.minX + grid.maxX) / 2), vehicle.foundZ)
+                if (tile < 0 || !fog.isInView(tile)) continue
+                vehicle.tile = tile
+                inSight.add(vehicle)
+                if (k == 0 && convoy.hasEngine) steaming.add(vehicle)
+                if (inSight.size > sightOffsets.size) sightOffsets = sightOffsets.copyOf(sightOffsets.size * 2)
+                sightOffsets[inSight.size - 1] = near - vehicle.foundX
+                movers.add(vehicle, near - vehicle.foundX)
+            }
         }
     }
 
     /** Those of the last [show] that burn coal */
     fun eachEngine(time: Float, action: (Walker, Float) -> Unit) {
-        for (i in inSight.indices) if (inSight[i] in shownEngines && !inSight[i].isHidden(time)) action(inSight[i], sightOffsets[i])
+        for (i in inSight.indices) if (inSight[i] in steaming && !inSight[i].isHidden(time)) action(inSight[i], sightOffsets[i])
     }
 
     companion object {
-        /** On the whole map */
-        private const val MOST = 90
+        /** In view at once */
+        const val MOST = 90
+        /** On the whole map: a huge one with a hundred cities in the last era has about 400 */
+        private const val MOST_KNOWN = 1200
         /** In tiles */
         private const val LONGEST = 14
         private const val SCALE = 1.35f

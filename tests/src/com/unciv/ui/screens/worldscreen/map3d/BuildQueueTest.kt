@@ -33,19 +33,6 @@ class BuildQueueTest {
     }
 
     @Test
-    fun `nothing happens while it is paused, and then it goes on`() {
-        val queue = BuildQueueProbe()
-        queue.wanted += "chunk" to 2
-        queue.frame(budget = 1)
-        queue.isPaused = true
-        queue.frame(budget = 10)
-        assertEquals(emptyList<String>(), queue.log)
-        queue.isPaused = false
-        queue.frame(budget = 10)
-        assertEquals(listOf("chunk"), queue.log)
-    }
-
-    @Test
     fun `what is abandoned is told so once and begun anew`() {
         val queue = BuildQueueProbe()
         queue.wanted += "chunk" to 3

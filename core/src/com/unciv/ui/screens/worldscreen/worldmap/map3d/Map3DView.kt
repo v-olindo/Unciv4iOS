@@ -973,13 +973,17 @@ internal class Map3DView(
         // By now the first complete picture has been shown, and the driver has survived it
         if (isBuilt && !scene.isOpening) guard.running()
         // Frames may be far apart when rendering on demand; animations should not jump
-        val delta = min(Gdx.graphics.deltaTime, 0.05f)
+        // Except while the computer plays: then whatever is still going on, such as the smoke of the last fight, should be over in time
+        val isWaiting = worldScreen.isNextTurnUpdateRunning()
+        val delta = min(Gdx.graphics.deltaTime, if (isWaiting) 0.5f else 0.05f)
         val isInCloseUp = advanceCloseUp(delta)
         val isJumping = advanceJump(delta)
         updateCamera()
         updateFarness()
         celebrate()
         val isMarching = advanceMarches(delta)
+        // Who has ended the turn has seen enough of what happened before it
+        if (isWaiting && (stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty())) dropStagedFights()
         val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceTag(delta) or advanceCheers(delta)
         val isRingGrowing = advanceRing(delta)
         placeFigures()
@@ -989,11 +993,16 @@ internal class Map3DView(
         // Then units have other shadows
         if (hadShadowMap != scene.hasShadowMap) areSpritesStale = true
         hadShadowMap = scene.hasShadowMap
-        val isAmbient = isAmbientActive()
+        // The computer needs the processor more than the waves do
+        scene.isBuildingPaused = isWaiting
+        val isAmbient = isAmbientActive() && !isWaiting
         // Ambient frames are up to a tenth of a second apart, and that is no jump
         if (isAnimating) time += delta else if (isAmbient) time += min(Gdx.graphics.deltaTime, 0.12f)
         if (isAmbient && (isSmokeInSight || isWorkInSight)) areSpritesStale = true
         updateTileColors()
+        // Frames in which only the user interface has something new to show, such as how far the turn is, get the last picture again
+        val isSame = isWaiting && isBuilt && !isAnimating && !areSpritesStale && !isCameraMoving && farness == lastFarness && !isUpdateDue
+        lastFarness = farness
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
         placeTag()
@@ -1001,7 +1010,7 @@ internal class Map3DView(
 
         val start = System.nanoTime()
         batch.end()
-        val isUnfinished = drawScene(batch, isAnimating)
+        val isUnfinished = drawScene(batch, isAnimating, isSame)
         // Then there is smoke from more chimneys
         val isNew = !isBuilt || isUnfinished || scene.isViewNew || isNewsDue()
         if (isNew) areSpritesStale = true
@@ -1013,23 +1022,29 @@ internal class Map3DView(
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
 
-    /** Leaves the batch begun. @return whether another frame is needed to finish building the scene */
-    private fun drawScene(batch: Batch, isAnimating: Boolean): Boolean {
+    private var lastFarness = 0f
+    /** Holds what was drawn last */
+    private var lastPicture: FrameBuffer? = null
+
+    /** Leaves the batch begun. @param isSame Nothing has changed since the last frame. @return whether another frame is needed to finish building the scene */
+    private fun drawScene(batch: Batch, isAnimating: Boolean, isSame: Boolean): Boolean {
         val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM && closeUp == null
         val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
-        val isUnfinished = scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null) { drawModels(it, isShadow = true) }
-        if (!isUnfinished) scene.isOpening = false
         val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         val scale = if (isEconomical) ECONOMY_RENDER_SCALE else 1f
+        val width = (HdpiUtils.toBackBufferX(area.width.toInt()) * scale).toInt()
+        val height = (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
+        // The picture may have been given up while another screen was shown
+        val isKept = isSame && lastPicture.let { it != null && it === scene.obtainSmallBuffer(width, height) }
+        val isUnfinished = !isKept && scene.prepare(camera, isCoarse, isAnimating, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null) { drawModels(it, isShadow = true) }
+        if (!isUnfinished) scene.isOpening = false
 
         // Economy draws small, then enlarges. The others smooth the edges on the way to the screen.
-        val small = scene.obtainSmallBuffer(
-            (HdpiUtils.toBackBufferX(area.width.toInt()) * scale).toInt(),
-            (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
-        )
-        small.begin()
-        try {
+        val small = scene.obtainSmallBuffer(width, height)
+        lastPicture = small
+        if (!isKept) small.begin()
+        if (!isKept) try {
             scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }, isBare = scene.isOpening, zoom = mapHolder.scaleX)
             if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw OutOfMemoryError("broken on purpose")
         } finally {
@@ -1267,7 +1282,7 @@ internal class Map3DView(
     }
 
     /** Whoever is doing something is shown from any distance */
-    private fun isBusy(figure: Figure) = figure.clip != "idle" || figure.heading != null || figure.deathTime >= 0f || figure.cheerTime >= 0f || isInFight(figure.unit.id)
+    private fun isBusy(figure: Figure) = figure.clip != "idle" || figure.heading != null && !figure.isAircraft || figure.deathTime >= 0f || figure.cheerTime >= 0f || isInFight(figure.unit.id)
 
     /** Which badges stand for whom. Changes with the game and in steps with the zoom, not while the map moves. */
     private fun groupArmies() {
@@ -1434,6 +1449,8 @@ internal class Map3DView(
     private fun placeAircraft(figure: Figure) {
         val moment = if (settings.map3dQuality == GameSettings.Map3DQuality.Economy) 0f else time
         val angle = figure.unit.id * 2.4f + moment * 0.35f
+        val oldX = figure.x
+        val oldZ = figure.z
         // Around the name of the city, which would hide them: wide enough to pass beside it, high enough to pass above it
         val radius = 1.75f + (figure.unit.id % 3) * 0.18f
         val depth = radius * 0.74f
@@ -1460,8 +1477,8 @@ internal class Map3DView(
             val isUnderWay = smoothStep(0f, 0.2f, t) * smoothStep(1f, 0.8f, t)
             figure.size = mix(if (figure.isInCity) PATROL_SIZE else 1f, 1.1f * effectScale.pow(0.5f), isUnderWay)
         } ?: run { figure.size = if (figure.isInCity) PATROL_SIZE else 1f }
-        // Its shadow moves with it
-        if (camera.isVisible(figure.x, figure.z, 1f)) areSpritesStale = true
+        // Its shadow moves with it. While time stands still nothing does.
+        if ((figure.x != oldX || figure.z != oldZ) && camera.isVisible(figure.x, figure.z, 1f)) areSpritesStale = true
     }
 
     /** White vapour behind aircraft on their way to another base, or their camouflage would do its work */
@@ -2331,8 +2348,8 @@ internal class Map3DView(
         flagLayer.group.setScale(mix(FLAG_SIZE, FAR_FLAG_SIZE, farness))
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
-        flagLayout.clear()
         names.clear()
+        flagLayout.clear()
         farLabels.begin()
         val isFar = farness > 0.5f
         for (layer in labelLayers) {
@@ -2341,40 +2358,20 @@ internal class Map3DView(
         }
 
         val zoom = mapHolder.scaleX
-        for (i in tileGroups.indices) {
-            val group = tileGroups[i]
-            val x = grid.wrapNear(grid.x[i], camera.targetX)
-            var labelX = OFF_SCREEN
-            var labelY = OFF_SCREEN
-            if (camera.isVisible(x, grid.z[i], 1.5f)) {
-                val isCity = group.layerCityButton.hasButton()
-                camera.project(x, scene.groundHeight(i, sample) + (if (isCity) CITY_LABEL_HEIGHT else 0f), grid.z[i], tmp2)
-                labelX = tmp2.x / labelScale - group.width / 2
-                labelY = tmp2.y / labelScale - group.height / 2
-            } else if (group.x == OFF_SCREEN) continue
-            group.setPosition(labelX, labelY)
-            for (layer in labelLayers) {
-                // Those without anything to show move away too: what they are given while the tile is out of view, like the banner of a city
-                // just discovered, would otherwise stand in the middle of the screen until the tile comes into view
-                if (labelX == OFF_SCREEN) {
-                    if (layer !== flagLayer) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
-                    continue
-                }
-                if (layer === flagLayer || layer === cityLayer || !layer.group.isVisible) continue
-                shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
-            }
-            if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
-            else if (group.layerCityButton.hasButton()) {
-                if (farness < 0.5f) placeCityLabels(group, i, x)
-                if (farness > 0f) {
-                    camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
-                    farLabels.placeCity(i, tmp2.x, tmp2.y)
-                }
-            }
-        }
+        // Of all the others only those that were in view until now have to go
+        placing++
+        val before = placedCount
+        placedCount = 0
+        if (placing == 1) for (i in tileGroups.indices) place(i) else scene.forEachTileNear(camera) { place(it) }
+        for (i in 0 until before) if (placedIn[lastPlaced[i]] != placing) place(lastPlaced[i])
+        val swap = lastPlaced
+        lastPlaced = nowPlaced
+        nowPlaced = swap
+
         if (farness > 0f) {
             if (isFar) names.clear()
             placeFarLabels(if (isFar) names else ArrayList())
+            if (isFar) for (name in names) flagLayout.addPlate(name.x, name.y, name.width, name.height)
         }
 
         for (figure in figures) {
@@ -2389,7 +2386,7 @@ internal class Map3DView(
         if (farness > 0f) for (figure in figures) {
             if (figure.leader !== figure || !isFar) continue
             val flag = flagOf(figure) ?: continue
-            if (flag.x == OFF_SCREEN) continue
+            if (isAway(flag)) continue
             val scale = labelScale * flagLayer.ratio
             val nation = figure.unit.civ()
             farLabels.addArmy(figure.groupSize, (flag.x + flag.width / 2) * scale, (flag.y + flag.height / 2) * scale, flag.width / 2 * scale, nation.getOuterColor(), nation.getInnerColor())
@@ -2404,10 +2401,54 @@ internal class Map3DView(
         overlay.preventCulling()
     }
 
+    /** Counts frames */
+    private var placing = 0
+    /** The last frame in which each tile was in view */
+    private val placedIn = IntArray(grid.size)
+    private var lastPlaced = IntArray(256)
+    private var nowPlaced = IntArray(256)
+    private var placedCount = 0
+
+    /** Puts what belongs to a tile where that is on the screen, or away if it is not in view */
+    private fun place(i: Int) {
+        val group = tileGroups[i]
+        val x = grid.wrapNear(grid.x[i], camera.targetX)
+        var labelX = OFF_SCREEN
+        var labelY = OFF_SCREEN
+        if (camera.isVisible(x, grid.z[i], 1.5f)) {
+            val isCity = group.layerCityButton.hasButton()
+            camera.project(x, scene.groundHeight(i, sample) + (if (isCity) CITY_LABEL_HEIGHT else 0f), grid.z[i], tmp2)
+            labelX = tmp2.x / labelScale - group.width / 2
+            labelY = tmp2.y / labelScale - group.height / 2
+            if (nowPlaced.size == placedCount) nowPlaced = nowPlaced.copyOf(placedCount * 2)
+            nowPlaced[placedCount++] = i
+            placedIn[i] = placing
+        } else if (group.x == OFF_SCREEN) return
+        group.setPosition(labelX, labelY)
+        for (layer in labelLayers) {
+            // Those without anything to show move away too: what they are given while the tile is out of view, like the banner of a city
+            // just discovered, would otherwise stand in the middle of the screen until the tile comes into view
+            if (labelX == OFF_SCREEN) {
+                if (layer !== flagLayer) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
+                continue
+            }
+            if (layer === flagLayer || layer === cityLayer || !layer.group.isVisible) continue
+            shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
+        }
+        if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
+        else if (group.layerCityButton.hasButton()) {
+            if (farness < 0.5f) placeCityLabels(group, i, x)
+            if (farness > 0f) {
+                camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
+                farLabels.placeCity(i, tmp2.x, tmp2.y)
+            }
+        }
+    }
+
     private val flagsInView = ArrayList<UnitIconGroup>()
-    private val flagLayout = FlagLayout()
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
+    private val flagLayout = FlagLayout()
 
     /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
     private fun keepFlagsApart() {
@@ -2417,13 +2458,12 @@ internal class Map3DView(
         val scale = labelScale * flagLayer.ratio
         for (figure in figures) {
             val flag = flagOf(figure) ?: continue
-            if (flag.x == OFF_SCREEN || flag.color.a < 0.05f) continue
+            if (isAway(flag) || flag.color.a < 0.05f) continue
             flagsInView.add(flag)
             flagLayout.addFlag(flag.x * scale, flag.y * scale, flag.width * scale, flag.height * scale, figure.unit.id == chosen)
         }
-        if (farness > 0.5f) for (name in names) flagLayout.addPlate(name.x, name.y, name.width, name.height)
-        // From afar they only have to be about the right place
-        flagLayout.solve(mix(FlagLayout.MOST_PUSHED, MOST_PUSHED_FAR, farness))
+        flagLayout.reach = mix(1f, 2.4f, farness) // From afar a badge only has to be about the right place
+        flagLayout.solve()
         for (i in flagsInView.indices) flagsInView[i].setPosition(flagLayout.x[i] / scale, flagLayout.y[i] / scale)
     }
 
@@ -2439,6 +2479,8 @@ internal class Map3DView(
         val bottomY = tmp2.y
         val lower = coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
+        val width = group.layerCityButton.buttonWidth * scale
+        names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
         val banner = group.layerCityButton.banner as? Group ?: return
         val left = banner.parent.x + banner.x
@@ -2520,6 +2562,9 @@ internal class Map3DView(
         if (fight?.isFighting(figure.unit.id) != true) return null
         return tileGroups[grid.indexOf(figure.unit.getTile())].layerUnitFlag.getIcon(figure.unit)?.also { lentFlags.add(it) }
     }
+
+    /** Out of view. New flags are put near [OFF_SCREEN], not quite there. */
+    private fun isAway(flag: UnitIconGroup) = flag.x < OFF_SCREEN / 2
 
     /** Just over the heads. Weapons may reach higher, and mostly do. */
     private fun flagHeight(figure: Figure): Float {
@@ -2621,7 +2666,7 @@ internal class Map3DView(
         var bestDistance = Float.MAX_VALUE
         for (figure in figures) {
             val flag = flagOf(figure) ?: continue
-            if (flag.x == OFF_SCREEN) continue
+            if (isAway(flag)) continue
             val dx = (flag.x + flag.width / 2) * scale - viewX
             val dy = (flag.y + flag.height / 2) * scale - viewY
             val distance = dx * dx + dy * dy
@@ -2884,8 +2929,6 @@ internal class Map3DView(
         private const val FAR_FLAG_SIZE = 1.0f
         /** See TileLayerUnitFlag */
         private const val UNIT_FLAG_SIZE = 30f
-        /** How far a flag can be moved for another seen from afar, in widths */
-        private const val MOST_PUSHED_FAR = 1.3f
         /** In stage units, one of which is about 0.6 pt on a phone */
         private const val FLAG_TOUCH_RADIUS = 24f
         private const val FIGURE_HALF_WIDTH = 0.24f

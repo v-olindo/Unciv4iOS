@@ -270,7 +270,7 @@ internal class Map3DScene private constructor(
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
         ways.refresh()
-        earthworks.update(ways, field.version, ::markStaleAround)
+        earthworks.update(ways, field, ::markStaleAround)
         updateTraffic()
     }
 
@@ -349,7 +349,7 @@ internal class Map3DScene private constructor(
         movers.begin()
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { movers.add(it.movers, visibleOffsets[i]) }
         traffic.advance(milliseconds = 3)
-        if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z -> camera.isVisible(x, z, 0.3f) }
+        if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z, margin -> camera.isVisible(x, z, margin) }
         movers.finish(time, isCalm, isFar, fog)
     }
 
@@ -397,18 +397,14 @@ internal class Map3DScene private constructor(
     /** How much something above the ground is in the shadow of scenery */
     fun shadeAt(x: Float, above: Float, z: Float) = shadowMask.shadeAt(x, above, z)
 
-    /** Everything the map is built of. Pausing it leaves the map as it is. */
+    /** Everything the map is built of. */
     val works = BuildQueue()
     private var isWorkFar = false
 
-    /** What was built for a closer look is good enough from afar too, if there is room for it */
-    private fun isGroundWanted(chunk: Chunk, isFarAway: Boolean) =
-        chunk.isGroundStale || if (isFarAway) !chunk.isGroundFar && meshBytes > MESH_BUDGET_BYTES else chunk.isGroundFar
-    private fun isSceneryWanted(chunk: Chunk, isFarAway: Boolean): Boolean {
-        val isMadeFar = (chunk.scenery ?: return true).isFar
-        return chunk.isSceneryStale || if (isFarAway) !isMadeFar && meshBytes > MESH_BUDGET_BYTES else isMadeFar
-    }
-    private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) = chunk.isStale || isGroundWanted(chunk, isFarAway) || isSceneryWanted(chunk, isFarAway)
+    /** What was built for a closer look is good enough from afar too. If there is no room for it, see [makeRoom]. */
+    private fun isGroundWanted(chunk: Chunk, isFarAway: Boolean) = chunk.isGroundStale || !isFarAway && chunk.isGroundFar
+    private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) =
+        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || !isFarAway && chunk.isFar
 
     /** What this chunk needs next */
     private fun jobFor(chunk: Chunk, isFarAway: Boolean): BuildQueue.Job {
@@ -697,7 +693,7 @@ internal class Map3DScene private constructor(
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
                 if (scenery.areDetailsGone && !isFar) chunk.isSceneryStale = true
-                (if (isFar || scenery.isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
+                (if (isFar || isEconomical() || scenery.isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
             updateMovers(camera, time, isCoarse, isFar || isEconomical())
             movers.mesh?.let {
@@ -982,7 +978,7 @@ internal class Map3DScene private constructor(
         // Too coarse by now. The other way round it may well be finished.
         if (isWorkFar && !isFarAway) works.abandon()
         works.work(if (isOpening) OPENING_BUDGET_NANOS else BUILD_BUDGET_NANOS) {
-            (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway))
+            (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
                 ?.let { jobFor(it, isFarAway) }
         }
         lastX = camera.targetX
@@ -994,6 +990,20 @@ internal class Map3DScene private constructor(
 
     private var lastX = 0f
     private var lastZ = 0f
+
+    /** Set while the computer plays: it needs all the time there is, and at the end of the turn everything is compared once more anyway.
+     *  Only where nothing has been built yet something will be, for a player who looks around meanwhile. */
+    var isBuildingPaused = false
+
+    /** All tiles of the chunks that may be in view, and some around them */
+    fun forEachTileNear(camera: Map3DCamera, action: (Int) -> Unit) {
+        for (i in chunks.indices) {
+            val chunk = chunks[i]
+            var isNear = camera.isVisible(chunk.centerX, chunk.centerZ, chunk.halfWidth + 1f, chunk.halfDepth + 1f)
+            if (grid.wrapWidth > 0f) for (copy in -1..1 step 2) isNear = isNear || camera.isVisible(chunk.centerX + copy * grid.wrapWidth, chunk.centerZ, chunk.halfWidth + 1f, chunk.halfDepth + 1f)
+            if (isNear) for (tile in chunk.tiles) action(tile)
+        }
+    }
 
     /** While the map is moving and all that is in view is there: what will come into view next, if there is room for it */
     private fun nextAhead(camera: Map3DCamera, isFarAway: Boolean): Chunk? {

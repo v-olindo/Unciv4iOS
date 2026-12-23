@@ -10,7 +10,6 @@ class BuildQueueProbe {
     val log = ArrayList<String>()
     val abandoned = ArrayList<String>()
     val isBusy get() = queue.isBusy
-    var isPaused by queue::isPaused
 
     fun abandon() = queue.abandon()
 

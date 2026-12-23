@@ -473,12 +473,20 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         val ore = ORE[resource] ?: Paint(0.62f, 0.54f, 0.48f)
         val own = Tints(WHITE, ore, tints.paints[3], tints.paints[4])
         val dirty = if (resource == "Coal" && era >= 3) Paint(0.80f, 0.76f, 0.72f) else Paint(0.94f, 0.84f, 0.72f)
+        val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
+        // A late country has mines on every other hill. If all of them were pits, it would look like the moon.
+        val wish = UNDERGROUND[resource] ?: if (resource != null) 0 else kind
+        if (era >= 6 && !isBrine) when (if (wish == 0 && isTooSteep()) 1 + (site.tile and 1) else wish) {
+            1 -> return underground("colliery", 1.7f, own)
+            2 -> return underground("drift", 1.75f, own)
+        }
+        // Before, some still work as their fathers did
+        val name = if (isBrine) "brine" else if (era in 4..5 && resource == null && kind == 0) "mine@${era - 1}" else "mine"
         // One patch only: blended ground is dearer than anything standing on it
         yard(0f, -0.02f, 0.60f, "spoil", ore.towards(dirty, 0.86f).shade(1.04f))
-        val isBrine = resource == "Salt" && culture == "EastAsia" && era < 5
         // Each age by what is seen of it from far away: rings of pale rock, straw cones in a row, wheels, a tall engine house, a red tower
         val isPitted = !isBrine && (era == 0 || era == 2)
-        put(if (isBrine) "brine" else "mine", 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
+        put(name, 0f, if (isPitted) -0.28f else -0.12f, if (isBrine) 2.05f else if (isPitted) 1.7f else if (era in 1..5) 2.5f else 2.2f, site.between(-0.12f, 0.12f), own)
         if (isPitted) for ((i, at) in (if (era == 0) PITS else SEAM).withIndex()) {
             val x = at.first + site.between(-0.04f, 0.04f)
             val z = at.second + site.between(-0.04f, 0.04f)
@@ -491,6 +499,22 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             walk(-0.04f, 0.06f, 0.30f, 0.20f)
             walk(0.05f, 0.10f, -0.32f, 0.22f)
         }
+    }
+
+    /** For a pit: its rim would stand out of the slope */
+    private fun isTooSteep(): Boolean {
+        val around = floatArrayOf(ground(-0.44f, -0.10f), ground(0.44f, -0.10f), ground(0f, 0.06f), ground(-0.3f, -0.4f), ground(0.3f, -0.4f))
+        return around.maxOrNull()!! - around.minOrNull()!! > PIT_SLOPE
+    }
+
+    /** One of three, and never the same for two tiles side by side */
+    private val kind: Int get() = site.grid.tileMap.tileList[site.tile].position.let { (it.x + it.y).mod(3) }
+
+    /** What is dug out leaves through a shaft, and the hill keeps its grass */
+    private fun underground(name: String, scale: Float, own: Tints) {
+        yard(0f, -0.04f, 0.36f, "dirt", DUST.shade(0.90f))
+        put(name, 0f, -0.14f, scale, site.between(-0.4f, 0.4f), own)
+        track(0f, 0.12f)
     }
 
     /** A row of plants or a tunnel, made half a unit long */
@@ -516,8 +540,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private fun lumberMill() {
         yard(0f, -0.10f, 0.40f, "dirt", DUST.shade(0.86f))
         val side = if (site.chance(0.5f)) 1f else -1f
-        put("sawmill", -0.12f * side, -0.32f, 1.7f, 0.1f * side)
-        put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
+        // The later ones have their logs in the yard
+        put("sawmill", if (era < 6) -0.12f * side else 0f, if (era < 6) -0.32f else -0.24f, 1.7f, 0.1f * side)
+        if (era < 6) put("logs", 0.36f * side, -0.18f, 1.4f, 0.3f)
         put("harvester", -0.36f * side, 0.06f, 1.4f, if (side > 0) -0.4f else 2.8f)
         if (era in 1..5) put("planks", 0.18f * side, -0.06f, 1.5f, 0.2f)
         site.scatter(5, 0.34f, 0.62f) { x, z -> if (taken.none { it.touches(x, z, 0.06f) }) put("stumps", x, z, 1.35f, site.angle(), isSmall = true) }
@@ -527,7 +552,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     private fun camp() {
         yard(0f, -0.16f, 0.32f, "dirt", DUST.shade(0.90f))
-        if (model("lodge").name.contains('@')) put("lodge", -0.12f, -0.32f, 1.7f, 0.2f)
+        if (model("lodge").name.contains('@')) put("lodge", if (era < 6) -0.12f else 0f, if (era < 6) -0.32f else -0.24f, 1.7f, 0.2f)
         else {
             put("lodge", -0.32f, -0.28f, 1.4f, 0.5f)
             put("lodge", 0.00f, -0.42f, 1.5f, 0f)
@@ -562,7 +587,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private fun tradingPost() {
         val side = if (site.chance(0.5f)) 1f else -1f
         yard(0f, -0.14f, 0.44f, "dirt", DUST.shade(0.92f))
-        put("post", 0.06f * side, -0.22f, 1.6f, site.between(-0.12f, 0.12f))
+        // Later there are so many of them side by side that they may not all be the same
+        if (era >= 6) put(when (kind) { 0 -> "market"; 1 -> "retail"; else -> "post" }, 0.06f * side, -0.18f, 1.6f, site.between(-0.5f, 0.5f))
+        else put("post", 0.06f * side, -0.22f, 1.6f, site.between(-0.12f, 0.12f))
         if (era in 1..5) {
             house(if (era < 3) "house" else "row", -0.44f * side, -0.26f, 0.35f * side, 1.35f)
             house("house", 0.48f * side, -0.20f, -0.4f * side, 1.3f)
@@ -605,6 +632,10 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             // Low in front of the units, and with a view of the thing
             if (z > 0.45f || !isFree(x, z) || isOnRoad(x, z, 0.20f) || taken.any { it.touches(x, z, 0.15f) }) continue
             built++
+            if (era >= 6) {
+                put("home", x, z, 1.45f, atan2(-x, -(z + 0.2f)) * 0.6f)
+                continue
+            }
             yard(x, z, 0.15f, "dirt", DUST.shade(0.92f))
             house(if (era in 3..5 && site.chance(0.5f)) "house" else "cottage", x, z, atan2(-x, -(z + 0.2f)) * 0.6f, 1.25f)
         }
@@ -635,6 +666,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
         if (culture == "SouthAsia") put("holy", 0f, -0.20f, 1.75f)
         // Their temples are churches, which came later: before that a ring of stones
         else if (era < 2 && culture in CHURCHGOERS) place(Prefabs["works/landmark"]!!, 0f, -0.22f, 1.75f, 0f, tints)
+        // The churches of the east keep their domes until the Atomic era
+        else if (culture in CHURCHGOERS && era >= (if (culture == "EastEurope") 6 else 3)) put("chapel", 0f, -0.22f, if (era >= 6) 1.75f else 1.9f)
         else place(CulturalModels(culture, era)["temple"]!!, 0f, -0.26f, 1.9f, 0f, tints)
         track(0f, 0f)
         for (i in 0..8) {
@@ -725,6 +758,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private class Part(val name: String, val x: Float, val y: Float, val z: Float, val motion: Mover.Motion, val turn: Float = 0f)
 
     companion object {
+        private const val PIT_SLOPE = 0.17f
+        /** Which of the late mines, for what is not dug in an open pit */
+        private val UNDERGROUND = mapOf("Coal" to 1, "Gems" to 2, "Salt" to 2, "Uranium" to 2)
         private val IN_PLACE = floatArrayOf(0f, 0f, 1f)
         private val SHARES = floatArrayOf(1f, 0.85f, 0.72f, 0.60f, 0.50f)
         /** By the model that carries them. The numbers are those of tools/buildings3d. */
@@ -740,7 +776,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             "works/trough@4" to listOf(Part("works/part-vanes", 0f, 0.122f, 0.010f, Mover.Motion.Vanes)),
             "works/oil@5" to listOf(Part("works/part-beam", 0.052f, 0.046f, 0.040f, Mover.Motion.Nod, 0.2f), Part("works/part-beam", -0.052f, 0.046f, 0.073f, Mover.Motion.Nod, 2.8f)),
             "works/oil@6" to listOf(
-                Part("works/part-beam-blue", -0.086f, 0.046f, 0.040f, Mover.Motion.Nod), Part("works/part-beam-red", 0.002f, 0.046f, 0.040f, Mover.Motion.Nod), Part("works/part-beam-blue", 0.090f, 0.046f, 0.040f, Mover.Motion.Nod)
+Part("works/part-jack-blue", -0.117f, 0.076f, 0.060f, Mover.Motion.Nod), Part("works/part-jack-red", 0.013f, 0.076f, 0.088f, Mover.Motion.Nod), Part("works/part-jack-blue", 0.133f, 0.076f, 0.044f, Mover.Motion.Nod)
             ),
         )
         /** A place on a model from which smoke comes */

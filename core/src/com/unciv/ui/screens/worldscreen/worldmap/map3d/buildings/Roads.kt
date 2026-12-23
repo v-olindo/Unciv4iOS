@@ -53,9 +53,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val across = if (strand.isRail) RAIL_ACROSS else ROAD_ACROSS
         val columns = across.size
         if (!ground.hasRoomFor(strand.size * columns)) return
-        val strip = Prefabs.strip(if (strand.isRail) "rails" else "road")
-        // Beaten sand is darker than what the wind has blown there
-        val paint = if (!strand.isRail && grid.tileMap.tileList[strand.tile].baseTerrain == Constants.desert) ON_SAND else PAINT
+        val strip = Prefabs.strip(if (strand.isRail) "rails" else if (era >= 5) "asphalt" else if (era in 1..3) "stoneroad" else "road")
+        // Beaten sand is darker than what the wind has blown there. In the age of coal roads are of broken stone.
+        val paint = if (!strand.isRail && era == 4) BROKEN_STONE else if (!strand.isRail && era == 0 && grid.tileMap.tileList[strand.tile].baseTerrain == Constants.desert) ON_SAND else PAINT
         val repeats = GroundBatch.repeatsPerUnit(if (strand.isRail) 0.15f else RoadPaths.HALF_WIDTH * 2)
         var length = 0f
         for (i in 1 until strand.size) length += hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1))
@@ -196,6 +196,7 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         private val RAIL_PLACES = floatArrayOf(-0.085f, -0.058f, -0.030f, 0.030f, 0.058f, 0.085f)
         private val PAINT = Paint(1f, 1f, 1f)
         private val ON_SAND = Paint(0.74f, 0.66f, 0.58f)
+        private val BROKEN_STONE = Paint(0.80f, 0.86f, 0.98f)
         private val EARTH = Paint(0.74f, 0.74f, 0.52f)
         private val CHURNED = Paint(0.56f, 0.47f, 0.38f)
         /** Less than this above the land needs no bank */

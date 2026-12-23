@@ -545,6 +545,11 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 - Nothing piles up: after crossing the whole map twice the Java heap was at 130 MB (126 before) and chunks at 47 MB (47 before).
 - Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. Loading to the first 3D frame takes 5 to 8 seconds here, before and after.
 
+- **While the computer plays** (Next Turn on this save, four turns in a row, two runs, seconds): 14.0 / 7.9 / 6.3 / 6.4 -> 10.4 / 7.6 / 6.0 / 5.9. The progress bar asks for a frame per city; each redrew the whole scene. Now such frames show the last picture again when nothing on the map has changed (`isSame` in `Map3DView.drawFrame`), waves stand still, and nothing is rebuilt except land the player moves into view (`isBuildingPaused`). Replays of fights not yet seen are dropped when the turn is ended.
+- **After a turn** the ground of 0 to 3 chunks is built again instead of 10 or 11 of 15 to 18: roads in the hills used to follow every change of land anywhere in the world, now only those within two tiles (`TerrainField.versionAt`).
+- **Labels** cost 6.1 / 5.5 / 2.3 ms of each frame at zoom 0.5 / 1 / 2.5, now 2.3 / 0.7 / 0.2: only tiles near the view are looked at, and flags out of view no longer take part in making room for each other.
+- Very wide maps: the shadows of things on the ground get softer beyond 137 columns (`ShadowMask` ends at 2048 pixels: 15.7 per world unit on a huge map, 10.7 at 128 columns, less than 10 from there on), the edge of the fog only beyond 239 (`FogTexture` ends at 1024). `BillboardBatch` starts another mesh when one is full; what else could run out of room says so in the log (`MeshWriter.noteDropped`).
+
 [Before and after](screenshots/3d-world/far-view-before-after.jpg), [on the way out](screenshots/3d-world/far-view.gif), [the minimap](screenshots/3d-world/minimap-huge-before-after.png).
 
 ## Benchmark

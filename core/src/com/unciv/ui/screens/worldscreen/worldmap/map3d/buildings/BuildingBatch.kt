@@ -223,7 +223,8 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     /** A lane along some points of a tile, fading out at its ends.
      *  @param isBeaten Only a track, that is lost where it gets steep */
     fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float, lift: Float = 0f, isSoft: Boolean = true, isBeaten: Boolean = false) {
-        if (points.size < 2 || !hasRoomFor(points.size * 4)) return
+        if (points.size < 2) return
+        if (!hasRoomFor(points.size * 4)) return MeshWriter.noteDropped("roads and fields")
         var u = 0f
         val first = writer.vertexCount
         for ((i, point) in points.withIndex()) {

@@ -1046,9 +1046,11 @@ def truck(m, x, z, turn, y=0.0):
 @work("mine@6")
 def open_pit(m):
     """Benches around a hole, haul trucks, a shovel, crusher and conveyor"""
-    faces = [CLIFF.shade(0.90), EARTH.shade(1.02), CLIFF, EARTH.shade(1.06), CLIFF.shade(1.08), EARTH, SPOIL]
+    # Greyer than ploughland, or it glares from far away
+    bench = Paint("dirt", (0.78, 0.74, 0.68))
+    faces = [CLIFF.shade(0.90), bench.shade(1.02), CLIFF, bench.shade(1.06), CLIFF.shade(1.08), bench, SPOIL, SPOIL.shade(0.9)]
     # From the floor of the pit up to its rim and down the outside
-    steps = [(0.075, 0.002), (0.082, 0.026), (0.108, 0.027), (0.115, 0.052), (0.142, 0.053), (0.150, 0.080), (0.172, 0.080), (0.235, -0.040)]
+    steps = [(0.075, 0.002), (0.082, 0.026), (0.108, 0.027), (0.115, 0.052), (0.142, 0.053), (0.150, 0.080), (0.170, 0.080), (0.196, 0.0), (0.206, -0.150)]
     parts = 16
     if m.far: parts = 8
     def at(a, r, h, k):
@@ -1057,11 +1059,17 @@ def open_pit(m):
         return (math.cos(a - 0.25) * r * 1.12 * wobble, h * low if h > 0 else h, 0.030 - math.sin(a - 0.25) * r * 0.86 * wobble)
     for i in range(parts):
         a, b = 1.16 * math.pi * i / parts, 1.16 * math.pi * (i + 1) / parts
-        for k in range(7):
+        for k in range(8):
             (r0, h0), (r1, h1) = steps[k], steps[k + 1]
             q = [at(b, r0, h0, k), at(a, r0, h0, k), at(a, r1, h1, k), at(b, r1, h1, k)]
             if k == 0 or np.linalg.norm(np.cross(np.subtract(q[1], q[0]), np.subtract(q[3], q[0]))) > 1e-7: m.sheet(*q, faces[k])
-    m.lathe([(0.088, 0.003), (0, 0.004)], 14, EARTH.shade(0.80), 0.0, 0, 0.030)
+    # Closed at both ends and in front, down into the ground
+    for a in (0.0, 1.16 * math.pi):
+        near, far = at(a, 0.060, 0, 0), at(a, 0.206, 0, 0)
+        if near[0] > far[0]: near, far = far, near
+        low = lambda q: (q[0], -0.150, q[2] + 0.030)
+        m.sheet(low(near), low(far), far, near, SPOIL)
+    m.lathe([(0.096, -0.150), (0.088, 0.003), (0, 0.004)], 14, bench.shade(0.80), 0.0, 0, 0.030)
     truck(m, 0.030, 0.044, 0.3, 0.004)
     truck(m, -0.050, 0.092, 2.6, 0.0)
     # Shovel

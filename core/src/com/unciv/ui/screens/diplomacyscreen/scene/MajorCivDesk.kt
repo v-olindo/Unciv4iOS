@@ -58,12 +58,15 @@ internal class MajorCivDesk(private val scene: DiplomacyScene, private val other
             if (civs.isEmpty()) return
             addSection(title)
             val row = Table()
-            for (civ in civs) {
+            // As many as fit: with many civilizations one row would push the whole panel off its edge
+            val perRow = ((scene.deskWidth - 16f) / style.touch).toInt().coerceAtLeast(1)
+            for ((index, civ) in civs.withIndex()) {
                 val button = Table()
                 button.touchable = Touchable.enabled
                 button.add(ImageGetter.getNationPortrait(civ.nation, style.icon - 6f))
                 button.onClick { scene.select(civ) }
                 row.add(button).size(style.touch)
+                if ((index + 1) % perRow == 0) row.row()
             }
             table.add(row.left()).row()
         }

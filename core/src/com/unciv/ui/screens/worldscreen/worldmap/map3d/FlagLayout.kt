@@ -23,6 +23,8 @@ class FlagLayout {
     private var homeX = FloatArray(32)
     private var homeY = FloatArray(32)
     private var fixed = -1
+    /** How far flags can be moved, compared with usual */
+    var reach = 1f
 
     private var foundX = 0f
     private var foundY = 0f
@@ -64,8 +66,7 @@ class FlagLayout {
         size[count++] = flagWidth
     }
 
-    /** @param mostPushed How far a flag can be moved for others, in widths */
-    fun solve(mostPushed: Float = MOST_PUSHED) {
+    fun solve() {
         for (i in 0 until count) {
             if (!isPlaced(i)) continue
             leavePlates(i)
@@ -77,7 +78,7 @@ class FlagLayout {
             for (i in 0 until count) if (isPlaced(i)) for (j in i + 1 until count) if (isPlaced(j)) pushApart(i, j)
             for (i in 0 until count) {
                 if (!isPlaced(i)) continue
-                val most = size[i] * mostPushed
+                val most = size[i] * MOST_PUSHED * reach
                 x[i] = x[i].coerceIn(homeX[i] - most, homeX[i] + most)
                 y[i] = y[i].coerceIn(homeY[i] - most, homeY[i] + most)
                 // Last, or they would be pushed back below a plate

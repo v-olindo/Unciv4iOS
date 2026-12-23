@@ -12,8 +12,6 @@ internal class BuildQueue(private val now: () -> Long = System::nanoTime) {
         fun abandon()
     }
 
-    /** Nothing is built meanwhile. For when the processor has more important things to do. */
-    var isPaused = false
     private var job: Job? = null
     val isBusy get() = job != null
 
@@ -23,7 +21,6 @@ internal class BuildQueue(private val now: () -> Long = System::nanoTime) {
      *  @param next Asked whenever something is finished, as what matters most may have changed
      */
     fun work(budget: Long, next: () -> Job?) {
-        if (isPaused) return
         val deadline = now() + budget
         do {
             val current = job ?: next() ?: break

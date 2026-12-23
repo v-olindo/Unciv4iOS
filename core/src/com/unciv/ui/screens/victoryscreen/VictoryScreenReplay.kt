@@ -4,6 +4,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.Timer
+import com.badlogic.gdx.scenes.scene2d.Stage
 import com.unciv.models.UncivSound
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.YearTextUtil
@@ -18,7 +19,9 @@ import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
 class VictoryScreenReplay(
-    worldScreen: WorldScreen
+    worldScreen: WorldScreen,
+    /** Of the screen it is shown on: the world screen's own is wider */
+    stage: Stage
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val gameInfo = worldScreen.gameInfo
 
@@ -37,10 +40,10 @@ class VictoryScreenReplay(
         // yearLabel should be OK with 80f, Label("4000 BC").prefWidth is nearly 78f.
         // The 190f is twice (that plus space=15f). The minimum 120f should never happen, just in case.
         val firstTurn = gameInfo.historyStartTurn
-        val maxSliderPercent = if (worldScreen.isPortrait()) 0.75f else 0.5f
+        val maxSliderPercent = if (stage.height > stage.width) 0.75f else 0.5f
         val sliderWidth = ((finalTurn - firstTurn) * 15f + 60f)
-            .coerceAtMost(worldScreen.stage.width * maxSliderPercent)
-            .coerceAtMost(worldScreen.stage.width - 190f)
+            .coerceAtMost(stage.width * maxSliderPercent)
+            .coerceAtMost(stage.width - 190f)
             .coerceAtLeast(120f)
         slider = UncivSlider(
             firstTurn.toFloat(), finalTurn.toFloat(), 1f,
@@ -52,8 +55,10 @@ class VictoryScreenReplay(
         replayMap = ReplayMap(
             gameInfo.tileMap,
             worldScreen.selectedGameView.civView.getCiv(),
-            worldScreen.stage.width - 50,
-            worldScreen.stage.height - 250  // Empiric: `stage.height - pager.contentScroll_field.height` after init is 244.
+            stage.width - 50,
+            // Empiric: `stage.height - pager.contentScroll_field.height` after init is 244.
+            // With the game over the bar at the bottom holds a sentence too.
+            stage.height - if (gameInfo.victoryData != null || !worldScreen.selectedGameView.civView.getCiv().isAlive()) 310 else 250
         )
 
         playImage.setSize(24f)

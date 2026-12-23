@@ -125,6 +125,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         add(owner?.civName)
         // Farms and mines, bridges and stations look different in later times
         if (owner != null && (view.getShownImprovement() != null || view.roadStatus != RoadStatus.None)) add(owner.getEraNumber())
+        if (owner == null && view.roadStatus != RoadStatus.None) add(grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner()?.getEraNumber())
         // Fields run on into the neighbour's, tracks lead to it
         if (settings.showPixelImprovements && view.getShownImprovement() != null) for (k in 0 until 6) neighborView(view, k)?.let {
             add(it.getShownImprovement())
@@ -801,9 +802,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
 
     private fun roads(view: TileView): Roads {
         anyView = view
-        // As good as those who own the land could build it
-        val owner = view.getOwner()
-        return Roads(ground, buildings, grid, ways, owner?.getEraNumber() ?: 4, CityBuilder.cultureOf(owner?.civName))
+        // As good as those who own the land could build it, or on nobody's land those who built it
+        val owner = view.getOwner() ?: return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner().let { Roads(ground, buildings, grid, ways, it?.getEraNumber() ?: 4, CityBuilder.cultureOf(it?.civName)) }
+        return Roads(ground, buildings, grid, ways, owner.getEraNumber(), CityBuilder.cultureOf(owner.civName))
     }
 
     private fun addBorders(view: TileView) {

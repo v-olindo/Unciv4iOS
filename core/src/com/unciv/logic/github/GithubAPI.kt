@@ -60,7 +60,7 @@ object GithubAPI {
     /**
      * Add a bearer token here if needed
      *
-     * @see <a href="https://github.com/jerry8870/Unciv4iOS">#13951 (comment)</a>
+     * @see <a href="https://github.com/v-olindo/Unciv4iOS">#13951 (comment)</a>
      */
     const val bearerToken = ""
 
@@ -224,7 +224,7 @@ object GithubAPI {
         var stargazers_count = 0
         var default_branch = ""
         var html_url = ""
-        var pushed_at = "" // don't use updated_at - see https://github.com/jerry8870/Unciv4iOS
+        var pushed_at = "" // don't use updated_at - see https://github.com/v-olindo/Unciv4iOS
         var size = 0
         var topics = mutableListOf<String>()
         //var stargazers_url = ""

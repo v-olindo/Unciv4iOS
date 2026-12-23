@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Photographs and times places of the 3D map in the real game, always from the same spot, in an iPhone-16-shaped window.
 #
-#   scripts/map3d-camera.sh <showcase.txt> <orders.txt>
+#   scripts/map3d-camera.sh <showcase.txt or saved game> <orders.txt>
 #
 # The first file describes the map (see ShowcaseMaker.kt), the second what to look at (see MapCamera.kt, both in tests/).
 # Overwrites the autosave of the desktop build. Needs Xvfb and ImageMagick. CAMERA_SCALE: pixels per point, default 2.
@@ -23,8 +23,11 @@ allprojects { afterEvaluate {
 } }
 G
 cd "$ROOT"
+# A saved game instead of a description, for instance from LateGameMaker
+MAKE=(:tests:test --tests '*ShowcaseMaker*' --rerun)
+if [ "$(head -c 1 "$SPEC")" = "{" ]; then MAKE=(); mkdir -p android/assets/SaveFiles; cp "$SPEC" android/assets/SaveFiles/Autosave; fi
 SHOWCASE_SPEC="$SPEC" SHOWCASE_OUT="$ROOT/android/assets/SaveFiles/Autosave" CAMERA_CP="$WORK/cp" \
-    ./gradlew -q --no-configuration-cache -I "$WORK/cp.gradle" :desktop:cameraClasspath :tests:cameraClasspath :tests:test --tests '*ShowcaseMaker*' --rerun >"$WORK/log" 2>&1 || { grep -v "^Picked up" "$WORK/log"; exit 1; }
+    ./gradlew -q --no-configuration-cache -I "$WORK/cp.gradle" :desktop:cameraClasspath :tests:cameraClasspath "${MAKE[@]}" >"$WORK/log" 2>&1 || { grep -v "^Picked up" "$WORK/log"; exit 1; }
 python3 - "$ROOT/android/assets/GameSettings.json" $W $H <<'P'
 import json, os, sys
 path = sys.argv[1]

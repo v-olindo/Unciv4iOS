@@ -14,7 +14,7 @@ import com.unciv.ui.theme.ThemeStyles
 import com.unciv.view.ForeignCityView
 
 /** Which building is which: those of a city that have a model of their own, under a finger or by name */
-internal object BuildingNames {
+object BuildingNames {
     /** How far a touch may be from the middle of a building, in view units. About 22 pt on a phone. */
     private const val REACH = 38f
     /** Of the size of the models themselves */
