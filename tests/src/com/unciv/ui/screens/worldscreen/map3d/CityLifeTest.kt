@@ -31,6 +31,8 @@ class CityLifeTest {
         owner = game.addCiv(isPlayer = true)
         other = game.addCiv()
         city = game.addCity(owner, game.tileMap[0, 0], initialPopulation = 5)
+        // The cached ruleset has its costs worked out only if a test before this one happened to do so
+        game.ruleset.buildings["The Great Library"]!!.cost = 185
     }
 
     private fun seenBy(viewer: Civilization): ForeignCityView = GameView(game.gameInfo, viewer).getForeignCityView(city)

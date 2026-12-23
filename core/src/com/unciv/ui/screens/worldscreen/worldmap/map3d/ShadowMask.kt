@@ -84,31 +84,36 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
         setWrap(if (grid.wrapWidth > 0f) TextureWrap.Repeat else TextureWrap.ClampToEdge, TextureWrap.ClampToEdge)
     }
 
-    /** Replaces the shadows of one chunk */
-    fun set(chunk: Int, casters: ShadowCasters) {
+    /** Replaces the shadows of one chunk, a few at a time. It is done when nothing is left to iterate over. */
+    fun set(chunk: Int, casters: ShadowCasters): Iterator<Unit> = iterator {
         val old = chunks.put(chunk, casters)
-        if (old != null && old.size > 0) redraw(old)
-        if (casters.size > 0) redraw(casters)
+        // The old ones have to go from wherever they were
+        val both = listOfNotNull(old, casters).filter { it.size > 0 }
+        if (both.isNotEmpty()) redraw(both.minOf { it.minX }, both.maxOf { it.maxX }, both.minOf { it.minZ }, both.maxOf { it.maxZ })
     }
 
-    private fun redraw(area: ShadowCasters) {
-        val left = column(area.minX)
-        val right = min(column(area.maxX) + 1, left + width - 1)
-        val top = max(0, row(area.minZ))
-        val bottom = min(height - 1, row(area.maxZ) + 1)
+    private suspend fun SequenceScope<Unit>.redraw(minX: Float, maxX: Float, minZ: Float, maxZ: Float) {
+        val left = column(minX)
+        val right = min(column(maxX) + 1, left + width - 1)
+        val top = max(0, row(minZ))
+        val bottom = min(height - 1, row(maxZ) + 1)
         if (bottom < top) return
         for (y in top..bottom) for (x in left..right) {
             val at = y * width + x.mod(width)
             pixels.put(at, 0)
             reaches[at] = 0
         }
+        yield(Unit)
         // Shadows from next door reach in here too
         for (casters in chunks.values) {
-            if (casters.maxZ < area.minZ || casters.minZ > area.maxZ) continue
-            for (i in 0 until casters.size step 4)
+            if (casters.maxZ < minZ || casters.minZ > maxZ) continue
+            for (i in 0 until casters.size step 4) {
                 draw(casters.values[i], casters.values[i + 1], casters.values[i + 2], casters.values[i + 3], left, right, top, bottom)
+                if (i % 400 == 396) yield(Unit)
+            }
         }
 
+        yield(Unit)
         // Whole rows, so that they are one piece of memory
         texture.bind()
         pixels.position(top * width)
@@ -130,10 +135,13 @@ internal class ShadowMask(private val grid: HexGrid3D) : Disposable {
         val outer = radius * 1.12f + SOFTNESS
         val inner = radius * 0.75f
         // The foot alone
-        val fromColumn = max(left, column(min(x - CONTACT, endX) - outer))
-        val toColumn = min(right, column(max(x + CONTACT, endX) + outer) + 1)
-        val fromRow = max(top, row(min(z - CONTACT, endZ) - outer))
-        val toRow = min(bottom, row(max(z + CONTACT, endZ) + outer) + 1)
+        val farX = if (isContactOnly) x else endX
+        val farZ = if (isContactOnly) z else endZ
+        val fromColumn = max(left, column(min(x - CONTACT, farX) - outer))
+        val toColumn = min(right, column(max(x + CONTACT, farX) + outer) + 1)
+        val fromRow = max(top, row(min(z - CONTACT, farZ) - outer))
+        val toRow = min(bottom, row(max(z + CONTACT, farZ) + outer) + 1)
+        if (fromColumn > toColumn || fromRow > toRow) return
         for (rowIndex in fromRow..toRow) {
             val pz = originZ + (rowIndex + 0.5f) / height * worldHeight
             for (columnIndex in fromColumn..toColumn) {

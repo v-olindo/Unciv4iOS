@@ -31,7 +31,8 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
      */
     class Result(val mesh: Mesh, val hexagons: IntArray, val mixedStart: IntArray)
 
-    fun build(tiles: IntArray): Result {
+    /** A few tiles at a time: each step gives null, the last one the ground. Only one chunk at a time. */
+    fun build(tiles: IntArray): Iterator<Result?> = iterator {
         val writer = MeshWriter(FLOATS_PER_VERTEX)
         val hexagons = IntArray(TerrainField.Ground.entries.size)
         val isDetailed = ArrayList<Boolean>()
@@ -40,6 +41,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             for (tile in tiles) if (field.groundOf(tile) == ground) {
                 writeTile(writer, tile, grid.x[tile], grid.z[tile], isBeyond = false)
                 isDetailed.add(field.needsAllPoints(tile))
+                if (isDetailed.size % TILES_PER_STEP == 0) yield(null)
             }
             // What lies beyond the map's edge can be anything
             if (ground == TerrainField.Ground.Shore) for (tile in tiles) for (k in grid.aprons[tile] ?: continue) {
@@ -48,6 +50,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             }
             hexagons[ground.ordinal] = (writer.vertexCount - before) / verticesPerTile
         }
+        yield(null)
         val count = writer.vertexCount / verticesPerTile
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 1)
         for (first in 0 until count) writeIndices(writer, first * verticesPerTile, 2)
@@ -61,11 +64,12 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             }
         }
         mixedStart[hexagons.size] = writer.indexCount
+        yield(null)
         val mesh = writer.toMesh(
             MeshWriter.position(), MeshWriter.bytes("a_shape"), MeshWriter.bytes("a_color"), MeshWriter.bytes("a_material"),
             VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_tile")
         )!!
-        return Result(mesh, hexagons, mixedStart)
+        yield(Result(mesh, hexagons, mixedStart))
     }
 
     /** @param isBeyond This is not the tile itself but a hexagon next to it, beyond the map's edge */
@@ -210,6 +214,7 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
     private fun pointIndex(a: Int, b: Int) = pointIndices[(b + detail) * (2 * detail + 1) + a + detail]
 
     companion object {
+        private const val TILES_PER_STEP = 3
         private const val FLOATS_PER_VERTEX = 7
         /** The hexagon's corners on the lattice, one after the other */
         private val CORNER_A = intArrayOf(1, 0, -1, -1, 0, 1)

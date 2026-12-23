@@ -189,6 +189,12 @@ class CityPlan(
 
     /** Lines the streets with houses. To be called after everything else has its place. */
     fun settle() {
+        lineStreets()
+        fillUp()
+    }
+
+    /** The first half of [settle], as all of it takes a while in a large city */
+    fun lineStreets() {
         val found = ArrayList<Lot>()
         if (character?.layout == CityCharacter.Layout.Radial) rings(found)
         else for (i in 0 until columns.size - 1) for (k in 0 until rows.size - 1) {
@@ -206,7 +212,13 @@ class CityPlan(
         for (lot in found.take(count)) lots.add(Lot(lot.x, lot.z, lot.turn, lot.house, lot.scaleX, lot.scaleZ, lot.rank / edge))
         trace()
         // Filling up would make every town round
-        if (!isShaped) fillGaps()
+        hasGaps = !isShaped
+    }
+
+    private var hasGaps = false
+    /** After [lineStreets]: small houses in the gaps, and along the ways out */
+    fun fillUp() {
+        if (hasGaps) fillGaps()
         if (!isWalled) outskirts()
     }
 
