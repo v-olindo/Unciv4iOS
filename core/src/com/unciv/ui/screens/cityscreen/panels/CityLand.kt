@@ -94,7 +94,7 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
         var best: CityTileGroup? = null
         var bestDistance = tileWidth // Beyond that is land that isn't known
         for ((tile, group) in groups) {
-            view.positionOf(tile, point)
+            find(tile)
             var distance = hypot(point.x - x - tapX, (point.y - y - tapY) / FORESHORTENING)
             if (group.tileState == CityTileState.NONE && !group.tileView.isCityCenter()) distance += tileWidth * 0.15f
             if (distance >= bestDistance) continue
@@ -104,13 +104,22 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
         return best
     }
 
-    private fun getTileWidth() = 2 * view.positionOf(city.getCenterTile(), point)
+    private fun getTileWidth(): Float {
+        val right = find(city.getCenterTile(), 1f, 0f).x
+        return right - find(city.getCenterTile(), -1f, 0f).x
+    }
+
+    /** Where a point of the ground is seen on the stage, given as an offset from the tile's middle. Sets [point]. */
+    private fun find(tile: Tile, offsetX: Float = 0f, offsetZ: Float = 0f): Vector2 {
+        view.project(tile.zeroBasedIndex, offsetX, offsetZ, point)
+        return point.add(x, y)
+    }
 
     /** Whether a button could be there without covering any of [tiles] */
     fun isFree(area: Rectangle, tiles: List<Tile>): Boolean {
         val tileWidth = getTileWidth()
         return tiles.none {
-            view.positionOf(it, point)
+            find(it)
             point.x + tileWidth * 0.4f > area.x && point.x - tileWidth * 0.4f < area.x + area.width &&
                 point.y + tileWidth * 0.35f > area.y && point.y - tileWidth * 0.35f < area.y + area.height
         }
@@ -164,7 +173,7 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
         val scale = (getTileWidth() / HEXAGON_WIDTH).coerceIn(MIN_SCALE, MAX_SCALE)
         // Those nearer to the viewer above those behind them
         for ((tile, group) in groups.entries.sortedByDescending { it.key.position.x + it.key.position.y }) {
-            view.positionOf(tile, point)
+            find(tile)
             val source = group.markers ?: continue
             val marker = source.getMarker(group)
             if (source.showsYields(group)) {
@@ -215,7 +224,7 @@ class CityLand(private val cityScreen: CityScreen, private val view: StillView, 
         val cornersY = FloatArray(6)
         fun findCorners(tile: Tile) {
             for (i in 0 until 6) {
-                view.positionOf(tile, HexGrid3D.CORNER_X[i], HexGrid3D.CORNER_Z[i], point)
+                find(tile, HexGrid3D.CORNER_X[i], HexGrid3D.CORNER_Z[i])
                 cornersX[i] = point.x
                 cornersY[i] = point.y
             }

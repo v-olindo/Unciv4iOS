@@ -58,7 +58,7 @@ class CityPanels(private val cityScreen: CityScreen) {
     /** The city as it looks in the 3D world, in place of the map while no tiles are to be chosen */
     private val picture = StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile())
     /** The land its citizens can work, seen from above. Both pictures share one place in memory, so only one can be shown. */
-    private val landPicture = picture?.let { StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile(), StillView.Aim.WorkArea) }
+    private val landPicture = picture?.let { StillView.createOrNull(cityScreen.cityView.getCity().civ.gameInfo, cityScreen.cityView.getCity().getCenterTile(), looksDown = true) }
     private val land = landPicture?.let { CityLand(cityScreen, it, ::removeOldPicture) }
     private val pictureSwitch = Table()
     private var needsTiles = false
@@ -282,16 +282,17 @@ class CityPanels(private val cityScreen: CityScreen) {
             pictureSwitch.setPosition(x, mapArea.y, align)
         }
         if (aimedFor == Triple(mapArea, margin, tiles)) return placeSwitch(switchAlign)
+        val indices = tiles.map { it.zeroBasedIndex }
         aimedFor = Triple(Rectangle(mapArea), margin, tiles)
         if (style.isPortrait) {
-            landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - margin), tiles)
+            landPicture.centerIn(Rectangle(mapArea.x, mapArea.y, mapArea.width, mapArea.height - margin), indices)
             for (align in listOf(Align.bottomRight, Align.bottomLeft)) {
                 placeSwitch(align)
                 if (land.isFree(Rectangle(pictureSwitch.x, pictureSwitch.y, pictureSwitch.width, pictureSwitch.height), tiles)) return
             }
         }
         placeSwitch(Align.bottom)
-        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch - margin), tiles)
+        landPicture.centerIn(Rectangle(mapArea.x, mapArea.y + style.touch, mapArea.width, mapArea.height - style.touch - margin), indices)
     }
 
     /** While the wanted picture is being made, the other one is still in the memory they share, and stays */
