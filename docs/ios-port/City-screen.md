@@ -111,7 +111,7 @@ After a purchase the card keeps showing what was bought and ignores taps for 0.7
 If the world is shown in 3D, so is the city: a still picture of it and its land is behind the panels. "Tiles", or a tap on the picture, switches
 to a second picture that looks down on the land its citizens can work, "City view" back. The tiles also come by themselves while citizens are
 managed or a tile has to be picked, and stay while tiles are being bought. A tap on a wonder, the palace or a public building tells its name instead
-(a tap on that opens its card), and choosing a building in the list shows its name over it. The pictures have no units and do not move.
+(a tap on that opens its card), and choosing a building in the list shows its name over it. The list marks which buildings can be seen there. The pictures have no units and do not move.
 
 - `CityLand` draws everything about the tiles on top of the second picture: citizens, yields, prices and outlines, and it
   dims what this city can't work. It is above the picture, so no model can hide a marker. The borders are part of the picture. The markers are those of the flat map (`CityTileMarkers`).

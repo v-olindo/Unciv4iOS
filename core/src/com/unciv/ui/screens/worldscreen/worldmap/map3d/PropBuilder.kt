@@ -54,11 +54,11 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     fun cast(x: Float, z: Float, radius: Float, height: Float) = shadows.add(x, z, radius, height)
 
     /** Darkens what lies in the shadow of other things. Shadows must have been entered in the [mask]. */
-    fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
+    fun shade(mask: ShadowMask, groundAt: AmountAt) {
         var groundX = Float.NaN
         var groundZ = 0f
         var ground = 0f
-        for (part in full + writer) part.recolor(COLOR_AT) { x, y, z, first, vertices ->
+        for (part in full + writer) part.recolor(COLOR_AT, MeshWriter.Recoloring { x, y, z, first, vertices ->
             // The ground hardly changes from one corner of a thing to the next
             if (!(abs(x - groundX) < 0.12f && abs(z - groundZ) < 0.12f)) {
                 groundX = x
@@ -67,17 +67,22 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
             }
             val normal = NumberUtils.floatToIntColor(vertices[first + NORMAL_AT])
             fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
-            if (mask.isContactOnly) return@recolor mask.crowdingAt(x, y - ground, z) * 0.7f
+            if (mask.isContactOnly) return@Recoloring mask.crowdingAt(x, y - ground, z) * 0.7f
             // What faces away from the sun is dark already
             val facing = axis(0) * ShadowCasters.SUN_X + axis(8) * ShadowCasters.SUN_Y + axis(16) * ShadowCasters.SUN_Z
             if (facing <= 0f) 0f else smoothStep(0f, 0.35f, facing) * mask.shadeAt(x, y - ground, z)
-        }
+        })
     }
 
     /** For land that is only seen from high above */
     fun keepFarOnly() { for (part in full + writer) part.keepFarOnly() }
 
-    fun toMeshes(): List<PropMesh> = (full + writer).mapNotNull { part -> part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount) } }
+    /** The end of it: nothing is left here afterwards */
+    fun toMeshes(): List<PropMesh> = (full + writer).mapNotNull { part ->
+        val mesh = part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount) }
+        part.release()
+        mesh
+    }
 
     private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
 
@@ -844,7 +849,9 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
     val farIndexCount get() = writer.farIndexCount
 
     fun keepFarOnly() = writer.keepFarOnly()
-    fun toMesh(): PropMesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }
+
+    /** The end of it: nothing is left here afterwards */
+    fun toMesh(): PropMesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }.also { writer.release() }
 
     private fun vertex(tile: Int, localX: Float, localZ: Float, color: Float) {
         val x = grid.x[tile] + localX

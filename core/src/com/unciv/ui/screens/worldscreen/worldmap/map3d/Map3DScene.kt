@@ -577,6 +577,7 @@ internal class Map3DScene private constructor(
         isOpening = true
         isSettling = true
         for (chunk in chunks) chunk.free()
+        ArrayPool.clear()
         farMeshes.clear()
         smallBuffer?.dispose()
         smallBuffer = null
@@ -1130,9 +1131,10 @@ internal class Map3DScene private constructor(
         // First the bare land of all that is in view, as simple as from afar. That takes a moment only, and names and units have something to stand on.
         if (isOpening) works.work(Long.MAX_VALUE / 2) { visibleChunks.firstOrNull { it.ground == null }?.let { GroundJob(it, isFar = true) } }
         isOpening = false
-        // As much time as drawing takes, or a slow device would take ages to fill the map
+        // As much time as drawing takes, or a slow device would take ages to fill the map. Later on a little more where drawing is slow, but never much:
+        // the time since the last frame may have been a long rest, or the turn of the others.
         val drawNanos = (Gdx.graphics.deltaTime * 1e9f).toLong() - stats.buildNanos
-        works.work(if (isSettling) drawNanos.coerceIn(SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS) else max(BUILD_BUDGET_NANOS, drawNanos / 4)) {
+        works.work(if (isSettling) drawNanos.coerceIn(SETTLING_BUDGET_NANOS, MOST_SETTLING_NANOS) else (drawNanos / 4).coerceIn(BUILD_BUDGET_NANOS, MOST_BUILD_NANOS)) {
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
                 ?.let { jobFor(it, isFarAway) }
         }
@@ -1221,6 +1223,7 @@ internal class Map3DScene private constructor(
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         private const val RISE_SECONDS = 0.45f
         private const val BUILD_BUDGET_NANOS = 8_000_000L
+        private const val MOST_BUILD_NANOS = 10_000_000L
         /** How far beyond the edge of the view chunks are built while it moves, in world units */
         private const val AHEAD = 7f
         /** While the map is being filled for the first time, that matters more than smooth movement */
