@@ -231,6 +231,28 @@ a `Timer` that requests the frame where it is due. Sim timings for a 4 s toast (
 
 "About 3 fps" is a temporary 300 ms sleep per frame.
 
+## Playtest 8
+
+Phone, both orientations. Before and after: `screenshots/playtest8/portrait-before-after.jpg` (top row before) and
+`screenshots/playtest8/landscape-before-after.jpg` (left column before). Columns/rows: long unit name, city stats,
+battle table, Golden Age, natural wonder, advanced new game, free great person.
+
+1. Buttons anchored to the map (move confirm, aircraft) stay outside the HUD and inside the safe area (`HudClearTable`).
+2. Unit panel arrows keep their place and long names are cut with an ellipsis. On touch, renaming takes a long press.
+3. City stats, spy table, great person choice, promotion tree and improvement picker fit a portrait phone.
+4. The phone battle table is compact (modifiers behind "Details") and docks clear of both fighters, the turn button,
+   the HUD and city banners. It was also left half faded in (`clear()` cancelled the fade), which is fixed.
+5. Messages move aside from city banners; notification icons over a banner turn translucent.
+6. Advanced new game in landscape fits its three columns.
+7. The map is drawn under the safe areas by default.
+8. Banner text is lightened or darkened only as far as needed for 4.5:1 on the civ's colour.
+9. Tutorial cards show their first sentence in full, use touch wording and drop the old 2D screenshots. The Golden
+   Age and natural wonder banners use themed emblems.
+
+Not done: the main menu still shows the 2D map. A live 3D still (`StillView`) needs a loaded game and its 3D scene.
+It would take either a scene and frame buffer built for the menu's generated map, or a picture pre-rendered with our
+own renderer, shown when 3D is on (cheaper: one texture, one wide and one tall crop to compose).
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

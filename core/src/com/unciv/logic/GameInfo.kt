@@ -16,6 +16,7 @@ import com.unciv.logic.achievements.AchievementGameState
 import com.unciv.logic.automation.civilization.BarbarianManager
 import com.unciv.logic.battle.AttackLog
 import com.unciv.logic.city.City
+import com.unciv.logic.map.HexCoord
 import com.unciv.logic.civilization.*
 import com.unciv.logic.civilization.managers.TechManager
 import com.unciv.logic.civilization.managers.TurnManager
@@ -124,6 +125,10 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
 
     /** Maps a civ to the civ they voted for - `null` on the value side means they abstained */
     var diplomaticVictoryVotesCast = HashMap<String, String?>()
+    /** Where the player was looking when the game was left or saved, see `WorldScreen.rememberView` */
+    var lastViewCivID = ""
+    var lastViewPosition: HexCoord? = null
+    var lastViewUnitID = -1
     // Set to false whenever the results still need te be processed
     var diplomaticVictoryVotesProcessed = false
 
@@ -220,6 +225,9 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
         toReturn.gameParameters = gameParameters
         toReturn.gameId = gameId
         toReturn.diplomaticVictoryVotesCast.putAll(diplomaticVictoryVotesCast)
+        toReturn.lastViewCivID = lastViewCivID
+        toReturn.lastViewPosition = lastViewPosition
+        toReturn.lastViewUnitID = lastViewUnitID
         toReturn.oneMoreTurnMode = oneMoreTurnMode
         toReturn.customSaveLocation = customSaveLocation
         toReturn.victoryData = victoryData?.copy()
@@ -391,6 +399,8 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
      *  @param shouldGainTime on a multiplayer game, if true, makes the player whose turn is ended recover time to play before risking getting forced to resign, 'false' by default 
      */
     fun nextTurn(progressBar: NextTurnProgress? = null, shouldGainTime: Boolean = false): Unit = timeThis("GameInfo.nextTurn") {
+        lastViewPosition = null // the next turn starts on what needs attention
+
         var player = currentPlayerCiv
         var playerIndex = civilizations.indexOf(player)
 

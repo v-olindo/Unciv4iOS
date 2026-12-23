@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -58,6 +59,8 @@ class PromotionPickerScreen private constructor(
             unit.promotions.canBePromoted() &&
             unit.hasMovement() && unit.attacksThisTurn == 0
 
+    private val isNarrow get() = Display.isPhoneSized() && isNarrowerThan4to3()
+
     // Logic
     private val tree = PromotionTree(unit)
 
@@ -97,12 +100,13 @@ class PromotionPickerScreen private constructor(
         }
 
         // Create all buttons without placing them yet, measure
-        buttonCellMaxWidth = ((stage.width - 80f) / tree.getMaxColumns())
-            .coerceIn(190f, 300f)
+        // Portrait phones: all columns at once, with the icons above the names
+        buttonCellMaxWidth = if (isNarrow) ((stage.width - 16f) / tree.getMaxColumns() - 12f).coerceIn(110f, 220f)
+            else ((stage.width - 80f) / tree.getMaxColumns()).coerceIn(190f, 300f)
         for (node in tree.allNodes())
             promotionToButton[node.promotion.name] = getButton(tree, node)
         buttonCellMinWidth = (promotionToButton.values.maxOfOrNull { it.prefWidth + 10f } ?: 0f)
-            .coerceIn(190f, buttonCellMaxWidth)
+            .coerceIn(minOf(190f, buttonCellMaxWidth), buttonCellMaxWidth)
 
         fillTable()
 
@@ -160,7 +164,7 @@ class PromotionPickerScreen private constructor(
                 // If place is free - we place button
                 if (isTherePlace(row, col, node.levels)) {
                     cellMatrix[row][col].setActor(promotionToButton[name])
-                        .pad(5f).padRight(20f)
+                        .pad(5f).padRight(if (isNarrow) 7f else 20f)
                         .minWidth(buttonCellMinWidth).maxWidth(buttonCellMaxWidth)
                     placedButtons += name
                 }
@@ -226,7 +230,8 @@ class PromotionPickerScreen private constructor(
             (!node.pathIsAmbiguous || node.distanceToAdopted == 1) &&
             tree.canBuyUpTo(node.promotion)
 
-        val button = PromotionButton(node, isPickable, promotedLabelStyle, buttonCellMaxWidth - 60f)
+        val button = PromotionButton(node, isPickable, promotedLabelStyle,
+            if (isNarrow) buttonCellMaxWidth - 10f else buttonCellMaxWidth - 60f, isNarrow)
 
         button.onClick {
             selectedPromotion = button

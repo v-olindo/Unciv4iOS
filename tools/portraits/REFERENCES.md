@@ -52,7 +52,7 @@ the whole of it gave a face that was closer in the numbers and stranger to the e
 | Leader | Likeness | Bones | Flesh, hair, lids |
 | --- | --- | --- | --- |
 | George Washington | from life (Stuart, Houdon's mask) | by eye beside the pictures, starting from the fit | broad jaw, flat wide mouth with the lower lip held in, hair puffed over the ears, ruddy cheeks on pale skin |
-| Napoleon | from life (David, Ingres) | by eye alone: broad face, eyes set wide with room under the brow, short straight nose, small firm mouth, round strong chin. The fit (3.34 → 2.58) hooded the eyes and drooped their corners, and is not used | the man of about forty in David's picture: full, pale and smooth, so no creases and matte skin; the lock of hair falling on the forehead from under a full-size hat worn level, low on the brow |
+| Napoleon | from life (David, Ingres) | by eye alone: broad face, eyes set wide with room under the brow, short straight nose, small firm mouth, round strong chin, a short lower face. The fit (3.34 → 2.58) hooded the eyes and drooped their corners, and is not used | the man of about forty in David's picture: full, pale and smooth, so no creases and matte skin; a soft brow well clear of the upper lid; dark hair, the lock falling on the forehead from under a full-size hat worn level and low on the brow, locks brushed forward over the ears |
 | Otto von Bismarck | photographs | measured, 5.31 4.91 → 3.17 3.52 | by eye |
 | Gandhi | photographs | measured, 5.54 5.41 7.02 → 3.19 6.80 4.76 (the three pictures disagree: he smiles in one and looks down in another), taken at .75 | brow raised and lines softened: the fit read his smile lines as a frown |
 | Haile Selassie | photographs | measured, 6.24 6.69 → 4.45 5.36 | by eye |

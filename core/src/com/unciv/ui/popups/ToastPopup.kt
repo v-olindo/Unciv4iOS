@@ -49,7 +49,14 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
         // has to be done after open() because open() centers the popup
         // On a touch world screen it goes below the chip row instead of covering it
         val worldScreen = if (GUI.isTouchPlatform) GUI.getWorldScreenIfActive()?.takeIf { it.stage === stageToShowOn } else null
-        y = if (worldScreen != null) worldScreen.getToastTop() - height else stageToShowOn.height - (height + 20f)
+        if (worldScreen == null) y = stageToShowOn.height - (height + 20f)
+        else {
+            // The popup itself is as large as its content here, place what shows
+            innerTable.pack()
+            val position = worldScreen.getToastPosition(innerTable.width, innerTable.height)
+            x += position.x - (x + innerTable.x)
+            y += position.y - (y + innerTable.y)
+        }
     }
 
     private fun startTimer() {

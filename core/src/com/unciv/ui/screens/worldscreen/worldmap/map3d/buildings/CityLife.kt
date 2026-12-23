@@ -50,8 +50,8 @@ data class CityCondition(
             )
         }
 
-        /** @param lost Share of the health that is gone */
-        fun damageOf(lost: Float) = if (lost > 0.75f) 3 else if (lost > 0.55f) 2 else if (lost >= 0.35f) 1 else 0
+        /** Begins with the smoke of [Hit.smolder][com.unciv.ui.screens.worldscreen.worldmap.map3d.Hit]; ruins begin with its open fire. @param lost Share of the health that is gone */
+        fun damageOf(lost: Float) = if (lost > 0.75f) 3 else if (lost > 0.45f) 2 else if (lost >= 0.25f) 1 else 0
     }
 }
 

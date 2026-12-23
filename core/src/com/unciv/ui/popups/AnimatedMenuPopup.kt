@@ -188,10 +188,14 @@ open class AnimatedMenuPopup private constructor (stage: Stage) : Popup(stage, S
         }
     }
 
-    private fun createAndShow(position: Vector2) {
+    /** Where the center of a menu of this size goes, before it is clamped to the stage */
+    protected open fun placeCenter(position: Vector2, width: Float, height: Float): Vector2 = position
+
+    private fun createAndShow(target: Vector2) {
         val newInnerTable = createContentTable()
             ?: return  // Special case - we don't want the context menu after all. If cleanup should become necessary in that case, add here.
         newInnerTable.pack()
+        val position = placeCenter(target, newInnerTable.width, newInnerTable.height)
         container.actor = newInnerTable
         container.touchable = Touchable.childrenOnly
         container.isTransform = true

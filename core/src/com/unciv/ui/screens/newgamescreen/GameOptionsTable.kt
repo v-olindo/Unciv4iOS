@@ -36,6 +36,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.multiplayerscreens.MultiplayerHelpers
+import com.unciv.utils.Display
 import com.unciv.utils.ONLINE_MULTIPLAYER_UNAVAILABLE
 import kotlin.reflect.KMutableProperty0
 import kotlin.reflect.KMutableProperty1
@@ -363,10 +364,16 @@ class GameOptionsTable(
         }
         maxSlider.isDisabled = locked
 
-        add(minText.toLabel()).left().expandX()
+        addSliderLabel(minText)
         add(minSlider).padTop(10f).row()
-        add(maxText.toLabel()).left().expandX()
+        addSliderLabel(maxText)
         add(maxSlider).padTop(10f).row()
+    }
+
+    /** Beside the slider, or above it where three columns on a phone have no room for both */
+    private fun Table.addSliderLabel(text: String) {
+        add(text.toLabel()).left().expandX()
+        if (!isPortrait && Display.isPhoneSized()) row()
     }
 
     private fun Table.addMinMaxPlayersSliders() {
@@ -388,7 +395,7 @@ class GameOptionsTable(
         val cityStatesAvailable = numberOfCityStates()
         if (cityStatesAvailable == 0) return
 
-        add("{City-States}:".toLabel()).left().expandX()
+        addSliderLabel("{City-States}:")
         val slider = UncivSlider(0f, cityStatesAvailable.toFloat(), 1f, initial = gameParameters.numberOfCityStates.toFloat()) {
             gameParameters.numberOfCityStates = it.toInt()
         }
@@ -400,7 +407,7 @@ class GameOptionsTable(
         if (gameParameters.victoryTypes.none { ruleset.victories[it]?.enablesMaxTurns() == true })
             return null
 
-        add("{Max Turns}:".toLabel()).left().expandX()
+        addSliderLabel("{Max Turns}:")
         val slider = UncivSlider(100f, 1500f, 5f, initial = gameParameters.maxTurns.toFloat()) {
             gameParameters.maxTurns = it.toInt()
         }
@@ -419,7 +426,9 @@ class GameOptionsTable(
             if (changedValue != null) selectBox.setSelected(changedValue)
         }
         onChange(selectBox.selected.value)
-        add(selectBox).fillX().row()
+        val cell = add(selectBox).fillX()
+        if (!isPortrait) cell.minWidth(0f) // Three columns on a phone leave little room
+        cell.row()
         return selectBox
     }
 

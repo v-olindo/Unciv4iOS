@@ -247,7 +247,7 @@ class NewGameScreen(
 
     internal fun getColumnWidth() = floor(
         if (isStacked()) stage.width
-        else (stage.width - 2f) / 3f
+        else (safeAreaBoundsInWorld().width - 2f) / 3f
     )
 
     internal fun refreshExampleMap() {

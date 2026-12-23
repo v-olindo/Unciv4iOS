@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.moments
 
+import com.unciv.ui.components.extensions.surroundWithCircle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
@@ -55,6 +56,11 @@ class MomentContent(
                 setSize(size, size)
                 if (color != null) this.color = color.cpy()
             }
+
+        /** An icon in a brass ring, for what has no picture of its own in the theme */
+        private fun emblem(path: String): Actor = image(path, artSize * 0.55f, BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD))
+            .surroundWithCircle(artSize, false, BaseScreen.skinStrings.skinConfig.baseColor)
+            .surroundWithCircle(artSize + 8f, false, BaseScreen.skinStrings.getNamedColor("brass-800", Color.BROWN))
 
         /** The slot for pictures of wonders, filled by mods with `WonderImages/<name>`. About 3:1, the edges may get cut off. */
         fun wonderPicture(wonder: String): Drawable? =
@@ -132,10 +138,7 @@ class MomentContent(
                     count = if (moment.number > 1) moment.number to "cities".tr() else null, sound = UncivSound.MomentCityFounded)
                 MomentKind.NaturalWonderFound -> {
                     val terrain = ruleset.terrains[name]
-                    MomentContent("Natural wonder discovered".tr(), title,
-                        if (ImageGetter.imageExists("TileSets/${worldScreen.game.settings.tileSet}/Tiles/$name"))
-                            ImageGetter.getImage("TileSets/${worldScreen.game.settings.tileSet}/Tiles/$name").apply { setSize(1.2f * artSize, 1.2f * artSize * height / width) }
-                        else image("OtherIcons/Terrains"),
+                    MomentContent("Natural wonder discovered".tr(), title, emblem("OtherIcons/Terrains"),
                         listOfNotNull(terrain?.let { Stats().apply { add(it) }.toString() }?.takeIf { it.isNotBlank() }) +
                             terrain?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() }.take(3).map { it.getDisplayText().tr() },
                         button = show, sound = UncivSound.Chimes)
@@ -154,12 +157,12 @@ class MomentContent(
                     listOf("Our civilization enters a new age.".tr()),
                     ruleset.policyBranches.values.filter { it.era == name }.map { icon("PolicyBranchIcons/" + it.name) to it.name.tr(hideIcons = true) },
                     sound = UncivSound.MomentEra, bannerColor = eraColor(civ, name))
-                MomentKind.GoldenAgeBegun -> MomentContent("The people rejoice".tr(), "Golden Age".tr(), image("StatIcons/Happiness", bannerArtSize, null),
+                MomentKind.GoldenAgeBegun -> MomentContent("The people rejoice".tr(), "Golden Age".tr(), ImageGetter.getNationPortrait(civ.nation, bannerArtSize),
                     listOf("Your citizens have been happy with your rule for so long that the empire enters a Golden Age!".tr()),
                     count = moment.number to "turns".tr() + " " + Fonts.turn, sound = UncivSound.MomentGoldenAge,
                     music = civ.civName to listOf(MusicMood.Golden), bannerColor = Color(1f, 0.72f, 0.2f, 1f))
                 MomentKind.GoldenAgeEnded -> MomentContent("The celebrations fade".tr(), "Our Golden Age has ended".tr(),
-                    image("StatIcons/Happiness", color = Color(1f, 1f, 1f, 0.4f)), sound = UncivSound.MomentGoldenAgeEnd)
+                    ImageGetter.getNationPortrait(civ.nation, artSize).apply { color.a = 0.6f }, sound = UncivSound.MomentGoldenAgeEnd)
                 MomentKind.PolicyBranchCompleted -> {
                     val bonus = ruleset.policies[name + Policy.branchCompleteSuffix]
                     MomentContent("Policy branch completed".tr(), title, image("PolicyBranchIcons/$name"),
