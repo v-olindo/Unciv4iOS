@@ -559,9 +559,9 @@ internal class Map3DScene private constructor(
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
-            for (part in scenery.props) render(part.mesh, props, part.first(areDetailsLost), part.count(areDetailsLost))
+            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(areDetailsLost), part.count(areDetailsLost)) }
             stats.part = Part.Details
-            if (!areDetailsLost) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
+            if (!areDetailsLost) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
         }
 
         stats.part = Part.Animals
@@ -596,7 +596,7 @@ internal class Map3DScene private constructor(
             gl.glEnable(GL20.GL_CULL_FACE)
             forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                for (mesh in if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings) render(mesh, buildings, 0, mesh.numIndices)
+                (if (isFar || isEconomical()) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
             updateMovers(camera, time, isCoarse, isFar || isEconomical())
             movers.mesh?.let {
@@ -740,9 +740,9 @@ internal class Map3DScene private constructor(
         val props = begin(shaders.propDepth!!)
         forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            for (part in scenery.props) render(part.mesh, props, part.first(!isNear), part.count(!isNear))
-            if (isNear) for (part in scenery.details) render(part.mesh, props, 0, part.count(false))
-            for (mesh in if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings) render(mesh, props, 0, mesh.numIndices)
+            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
+            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
+            (if (isCoarse || isFar) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
     }
@@ -883,6 +883,11 @@ internal class Map3DScene private constructor(
         /** Whoever has these levels the ground for them */
         private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")
         /** Grass and flowers cast shadows when this much of the land is in view, or less. World units. */
+        /** Every frame and for every chunk, so without an iterator */
+        private inline fun <T> List<T>.forEachPart(action: (T) -> Unit) {
+            for (i in indices) action(this[i])
+        }
+
         private const val DETAILED_SHADOWS_BELOW = 10f
         /** Buildings get all their details from this scale on */
         private const val DETAILED_PIXELS_PER_UNIT = 62f

@@ -2113,12 +2113,17 @@ internal class Map3DView(
             } else if (group.x == OFF_SCREEN) continue
             group.setPosition(labelX, labelY)
             for (layer in labelLayers) {
+                // Those without anything to show move away too: what they are given while the tile is out of view, like the banner of a city
+                // just discovered, would otherwise stand in the middle of the screen until the tile comes into view
+                if (labelX == OFF_SCREEN) {
+                    if (layer !== flagLayer) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
+                    continue
+                }
                 if (layer === flagLayer || layer === cityLayer || !layer.group.isVisible) continue
-                if (labelX == OFF_SCREEN) shift(layer.of(group), OFF_SCREEN, OFF_SCREEN)
-                else shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
+                shift(layer.of(group), tmp2.x / labelScale / layer.ratio - group.width / 2, tmp2.y / labelScale / layer.ratio - group.height / 2)
             }
-            if (group.layerCityButton.hasButton()) placeCityLabels(group, i, x, labelX == OFF_SCREEN)
             if (labelX == OFF_SCREEN) group.layerUnitFlag.forEachOwnedActor { it.setPosition(OFF_SCREEN, OFF_SCREEN) }
+            else if (group.layerCityButton.hasButton()) placeCityLabels(group, i, x)
         }
 
         for (figure in figures) {
@@ -2139,8 +2144,7 @@ internal class Map3DView(
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
-    private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float, isOffScreen: Boolean) {
-        if (isOffScreen) return shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
+    private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float) {
         camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmp2)
         val scale = labelScale * cityLayer.ratio
         val middleX = tmp2.x

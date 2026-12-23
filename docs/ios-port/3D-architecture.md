@@ -45,6 +45,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `CityBuilder`, `Wonders` | Cities by culture, era, population and buildings; world wonders inside them |
 | `buildings/` | `CityPlan`: streets, lots and walls of a city (pure, unit tested). `Works`, `Fields`, `Countryside`: improvements, see [3D-improvements.md](3D-improvements.md). `Ways`: where roads and rails run; `Roads` draws them, `Traffic` drives on them. `Prefabs`: models made by `tools/buildings3d`. `BuildingBatch`, `GroundBatch`: meshes |
 | `NaturalWonders` | Landmarks |
+| `RangeRings` | How far aircraft reach |
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
 | `Fight3D` | Timeline of one attack |
@@ -86,9 +87,13 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **Small life** (`Atmosphere`, all of it a function of tile and time): [mist](screenshots/3d-world/gif/life-mist.gif) in jungle and marsh, [gusts of snow](screenshots/3d-world/gif/life-snow.gif), [dust devils](screenshots/3d-world/gif/life-dust-devil.gif), [gulls](screenshots/3d-world/gif/life-gulls.gif) along the coast, songbirds over woods, [leaping fish and spouting whales](screenshots/3d-world/gif/life-fish-and-whale.gif). In the shaders: [gusts](screenshots/3d-world/gif/life-wind.gif) that run through grass, crops and trees (`GUST`), and [waves that run up the beach](screenshots/3d-world/gif/life-surf.gif). It only goes on in frames that ambient animation draws anyway, where somebody is there to see it, and not in Economy or from far away. `TileDecorator.stir` says where. A marsh tells the shader that it is not the sea by a river value just below 1.
 
+**Reach of aircraft** (`RangeRings`): one soft line around where they can strike (red) and one around where they can move to (pale), drawn like a border, instead of a colour on every tile, which hid half the world once a bomber was selected. Cities and carriers it can move to are marked. The lines are hidden while weapons fly. The blast of a nuclear weapon is still filled, and so are the few tiles a land or sea unit can reach. [Before and after](screenshots/3d-world/bomber-range-before-after.jpg), [with a strike](screenshots/3d-world/gif/bomber-range.gif).
+
 **The camera on its way** to a unit or city [rises a little and comes down there](screenshots/3d-world/gif/camera-jump.gif) (`advanceJump`). Fingers move the map as it is.
 
-**City banners** rest on the roofs. Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
+**City banners** rest on the roofs. While a tile is out of view all its labels are kept far off the screen, also those of layers that have nothing to show yet: a city discovered there used to get its banner at the place it has on the flat map, in the middle of the screen, until its tile came into view ([before and after](screenshots/3d-world/banner-discovered-before-after.jpg)). Where a unit stands behind the city, the banner moves down until its feet can be seen, by half its height at most (`coveredFeet`), and aircraft are counted beside the strength instead of above it. [Before and after](screenshots/3d-world/banner-before-after.jpg).
+
+**Oil** seeps out in tarry pools with stones around them, or as a film on the sea; **salt** is one crusted pan with heaps. Both are irregular patches (`DecalBuilder.blot`), as round ones look like holes or frost. [Before and after](screenshots/3d-world/crops-oil-salt-before-after.jpg).
 
 **Wild crops** (resources without an improvement) are dense clumps of ears on stems, thickets of canes, and bushes with flowers, bolls or berries, fewer of them in Economy. Corn and canes sink out of the way of units, like trees (`PropBuilder.stem`, `TileDecorator.shrubs`). [Before and after](screenshots/3d-world/wild-crops-before-after.jpg). What grows on farms and plantations is in `buildings/Works`.
 
@@ -109,7 +114,7 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Snow** lies on the top third of mountains, and lower the nearer they are to the poles (`u_latitude`). Steep rock stays bare. Snow and ice tiles have drifts, stones that stick out, and cracks.
 
-**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 x zoom^-0.35: a foot soldier (1.15 in his model) is about 0.9 high at the usual distance (zoom 1), 0.7 at zoom 2 and 0.6 at 3.5. On the way in he grows on the screen, but the world around him grows faster. Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
+**Scale.** One world unit is the corner radius of a tile. Houses are 0.15 to 0.20 wide, trees 0.2 to 0.35 high. People are symbols first and larger than that, or nobody could tell them apart on a phone. `unitScale` is 0.80 at the usual distance (zoom 1), x zoom^-0.35 further out and x zoom^-0.65 further in: a foot soldier (1.15 in his model) is about 0.9 high at zoom 1, 0.6 at zoom 2 and 0.4 at 3.5. On the way in he grows on the screen, but the world around him grows faster, so that he does not stand beside a city as tall as its blocks. The figures give way and not the houses, as these fill their tile already. [Close to a city, before and after](screenshots/3d-world/figures-close-before-after.jpg). Garrisons are at 0.58 of that. [Before and after](screenshots/3d-world/world-scale-before-after.jpg), zoom 1, 2 and 3.5.
 
 **Where kinds of land meet,** each has its own noise that lets it get farther into the other in places (`TerrainField.spread`), so that borders do not follow the hexagons. The sea near the coast has sandbanks, channels and meadows of seagrass. [Before and after](screenshots/3d-world/land-and-sea-before-after.jpg).
 
@@ -214,6 +219,7 @@ A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lan
 
 - **A world wonder, a house, an improvement:** a function in `tools/buildings3d`, see the README there, then run its `build.py`. World wonders are found by their name in the ruleset, city buildings through `CityBuilder.CIVIC`, improvements through `Works.build`.
 - **A building style:** `STYLES` in `tools/buildings3d/cultures.py` for shapes and `CityBuilder.STYLES` for colours, streets and trees, under the culture's name in `Cultures.json`. The founder's culture decides, so conquered cities keep their look. City-states are listed at the end of `CityBuilder`.
+- **All 17 natural wonders** of the base rulesets are models. What moves in them (`Stirring.Kind.Geyser`, `Volcano`, `Spring`) belongs to `Atmosphere`, and stands still in Economy. The Great Barrier Reef is a shape of the sea's bed (`Relief.Reef`), so the water colours and breaks over it by itself. [Four of them before and after](screenshots/3d-world/four-wonders-before-after.jpg).
 - **A natural wonder:** a case in `NaturalWonders.build`, and its ground in `TerrainField.WONDER_GROUNDS`. Unknown ones (from mods) keep their sprite.
 - **An animal:** an entry in `Species`, named like the resource.
 - Whatever is tall calls `cast`, or it has no shadow.

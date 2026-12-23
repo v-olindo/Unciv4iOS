@@ -536,7 +536,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
                 for (k in 0 until points) {
                     val around = 6.2832f * k / points + 0.3f * random.nextFloat()
                     val reach = radius * site.between(0.92f, 1.16f)
-                    details.rock(x + cos(around) * reach, y - 0.004f, z + sin(around) * reach * 0.8f, site.between(0.035f, 0.075f), site.between(0.018f, 0.040f), if (k % 3 == 0) tar.shade(2.2f) else Paint(0.40f, 0.34f, 0.28f), random)
+                    details.rock(x + cos(around) * reach, y - 0.004f, z + sin(around) * reach * 0.8f, site.between(0.028f, 0.055f), site.between(0.012f, 0.026f), if (k % 3 == 0) tar.shade(2.2f) else Paint(0.40f, 0.34f, 0.28f), random)
                 }
                 props.slick(x, y + 0.012f, z, radius, radius * 0.8f, random)
                 // Gas comes up in slow bubbles
