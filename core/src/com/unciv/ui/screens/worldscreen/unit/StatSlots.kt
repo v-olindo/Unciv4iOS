@@ -1,0 +1,31 @@
+package com.unciv.ui.screens.worldscreen.unit
+
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.utils.Align
+
+/**
+ *  The stats of the selected unit in slots of one width, wrapped into as many rows as they need.
+ *  Nothing can be wider than [width]: the panel sits between the screen edge and the turn button.
+ */
+internal class StatSlots(private val table: Table, width: Float) {
+    val columns = (width / slotWidth).toInt().coerceAtLeast(2)
+    private var used = 0
+
+    /** @param span Number of slots, for the wider entries */
+    fun add(actor: Actor, span: Int = 1) {
+        if (used + span > columns) {
+            table.row()
+            used = 0
+        }
+        val entry = Table()
+        entry.add(actor)
+        table.add(entry).colspan(span).width(span * slotWidth).height(rowHeight).align(Align.left)
+        used += span
+    }
+
+    companion object {
+        const val slotWidth = 64f
+        const val rowHeight = 24f
+    }
+}

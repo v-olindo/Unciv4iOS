@@ -172,7 +172,7 @@ class WorldMapHolder(
     private fun findTarget(x: Float, y: Float): MapTarget? {
         val view = map3d
         val hit = if (view == null) hitMap(x, y) ?: return null
-            else view.hitLabel(x, y) ?: return view.pickTile(x, y)?.let { MapTarget(it, false) }
+            else labelAt(view, x, y) ?: return view.pickTile(x, y)?.let { MapTarget(it, false) }
         // Parts of a city button can be hit on their own - without this such taps would be lost
         for (actor in generateSequence(hit) { it.parent }) {
             if (actor is CityButton) return MapTarget(actor.foreignCityView.getCenterTile(), true)
@@ -185,6 +185,11 @@ class WorldMapHolder(
         // ActivationListener-like listener to allow us to create only one listener for the entire worldmapholder instead of one per tile
         val listener = object : UncivActorGestureListener() {
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
+                // Meant for the replay, not for whatever happens to be under the finger
+                if (map3d?.skipReplay() == true) {
+                    worldScreen.shouldUpdate = true
+                    return
+                }
                 val target = findTarget(x, y) ?: return
                 if (target.isCityButton) { // the city button can be below the tilegroup, since it moves down when first clicked
                     onTileClicked(target.tileView, fromCityButton = true)
@@ -922,7 +927,25 @@ class WorldMapHolder(
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {
         val view = map3d ?: return super.hit(x, y, touchable)
         if (x < 0 || y < 0 || x >= width || y >= height) return null
-        return view.hitLabel(x, y) ?: this
+        return labelAt(view, x, y) ?: this
+    }
+
+    /**
+     *  The label under a finger on the 3D map. A city's name plate hangs over the tiles behind the city:
+     *  where the selected unit could go to such a tile this turn, the tap is meant for the tile.
+     *  Nothing moves without the arrow being tapped, and the city is still there to tap on its own tile.
+     */
+    private fun labelAt(view: Map3DView, x: Float, y: Float): Actor? {
+        val label = view.hitLabel(x, y) ?: return null
+        val unitTable = worldScreen.bottomUnitTable
+        val unit = unitTable.selectedUnit ?: return label
+        if (!unit.hasMovement()) return label
+        val plate = generateSequence(label) { it.parent }.filterIsInstance<CityButton>().firstOrNull() ?: return label
+        val city = plate.foreignCityView.getCenterTile()
+        if (unit.getTile() == city || unitTable.selectedCity == plate.foreignCityView) return label
+        val under = view.pickTile(x, y) ?: return label
+        if (under == city || under == unit.getTile()) return label
+        return if (unit.canReach(under) && unit.getTileToMoveToThisTurn(under) == under) null else label
     }
 
     override fun act(delta: Float) = super.act(delta)

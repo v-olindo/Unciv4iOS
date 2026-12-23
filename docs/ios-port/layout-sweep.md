@@ -212,7 +212,7 @@ Screenshots: `screenshots/playtest7/`.
 | Black icons on dark discs | unit icons in the notification column are white; "Choose a promotion" gets a light disc (its art is black) |
 | Espionage: bare table, 33pt arrows | themed panels and headings, 44pt Move, arrow and coup buttons |
 | "the the production" | fixed in the key, the template and every translation file |
-| `ui-sim.sh stop` killed every sim | each sim's app is tagged `-Dunciv.simId`; state and display per `UI_SIM_DISPLAY` |
+| `ui-sim.sh stop` killed every sim | each sim's app is tagged `-Dunciv.simId`; each checkout takes its own free display (`UI_SIM_ID` to split further) |
 
 ## Toast time-out under on-demand rendering
 
@@ -308,6 +308,40 @@ Phone, 3D map, both orientations. Screenshots: `screenshots/audit-leftovers/`.
 - **Top bar (audit 7):** the expanded row shows the current era.
 - **Clipping (audit 6):** "Last refreshed" in multiplayer is whole (stacked with the state in portrait). Seen with
   nothing to fix: diplomatic vote and its result, enhance religion, city-state, unit upgrade, defeat speech.
+
+## Playtest 10
+
+Before pictures are in `screenshots/playtest10/`, after pictures in `screenshots/playtest10-layout/`.
+
+| Problem | Fix |
+|---|---|
+| Notification column drawn over the tile and settler cards, X dead | the column only moves to just below the battle table (`moveJustBelow`); side cards dock beside it; X is 44pt. `CardHitOrderTest` |
+| Toasts were empty boxes (3D world's fix) | a popup that does not fill the screen gets no safe area padding. `PopupSafeAreaTest` |
+| Unit stats cut off or running under the turn button | fixed slots that wrap (`StatSlots`), health as bar and number; long names shrink before they are cut |
+| Tech banner centred over the tree | centred on the screen when its text fits beside the panel |
+| Nuke table X on the name | name row keeps clear of the corner |
+| Tutorial sentence cut at 200 characters, card counted as seen unseen | never cut (smaller, wider when long); seen once it was on screen with no popup over it |
+| "Reassign worked tiles" never completed | freeing a tile counts too |
+| Empty action slots and faint disabled buttons | empty slots invisible (and tappable through), disabled buttons solid with faded content |
+| "a 8-turn" | "an" before 8, 11, 18, 8x in English |
+| 3D map under "Experimental" at the bottom | first section of Display |
+| Taps near a city hit its name plate | with a unit that can reach the tile under the plate this turn, the tap goes to the tile |
+| Two sims on `:99` | `ui-sim.sh` takes a free display, refuses one in use |
+
+## Big maps (stress test)
+
+Before pictures are in `screenshots/bigmap/`, after pictures in `screenshots/bigmap-fixes/` (20 civilizations,
+invented history: the lines are straight and drop to the live value at the last turn).
+
+| Problem | Fix |
+|---|---|
+| Every quick turn kept the old world screen and its game (heap 588 MB after 39 turns, Large map) | waits go through `ScreenTimer`, which never reschedules for a screen that is not shown (69 MB after 40). `ScreenTimerTest` |
+| 19 chart lines that cannot be told apart | names at the line ends, a tap on one highlights it; own line double width with a light outline; others fade with more than 8. Portrait puts the chart above the list |
+| Own civilization lost among 20 | own entry pinned under each title in Rankings, and on top of the Politics table on phones |
+| Big maps started with 6 city-states | choosing a size sets civilizations and city-states as in Civ V (4/8, 6/12, 8/16, 10/20, 12/24); both can still be changed |
+| Custom sizes above Huge | a note about turn time and memory |
+| Lots of civilizations wanted | "World density" beside the size, remembered: Crowded is 6/10, 9/14, 12/18, 16/24, 20/30 (Tiny to Huge), as far as the ruleset has nations; random civilizations fill the places |
+| A city plate under a map button | one rule for buttons and notification icons (`overBannerAlpha`): they stay and keep their taps, and turn faint where they hide more than 15% of a plate |
 
 ## Phone detection
 

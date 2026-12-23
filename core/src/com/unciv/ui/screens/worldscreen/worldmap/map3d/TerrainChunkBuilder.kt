@@ -83,9 +83,17 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
         val shadeSteps = if (isBeyond) 0 else shadeSteps(tile)
         // Beyond the map there is nothing to paint on
         val tileCoord = Float.fromBits(if (isBeyond) grid.rows shl 16 else (grid.row[tile] shl 16) or grid.column[tile])
+        val works = field.groundworks?.takeIf { !isBeyond && it.isNear(tile) }
         forEachPoint { a, b ->
-            val x = centerX + (a + b * 0.5f) / detail
-            val z = centerZ - b * HexGrid3D.HALF_ROW / detail
+            var x = centerX + (a + b * 0.5f) / detail
+            var z = centerZ - b * HexGrid3D.HALF_ROW / detail
+            if (works != null) {
+                works.nudge(tile, x - centerX, z - centerZ, field.naturalHeight(tile, x, z, sample), 0.5f / detail, shift)
+                // Along the edge only, or there would be a gap to the next tile; and corners stay
+                if (edgeDistance(a, b) == detail) keepOnEdge(a, b)
+                x += shift[0]
+                z += shift[1]
+            }
             sample(x, z, sample)
             sample(x + SLOPE_STEP, z, slope, heightOnly = true)
             val slopeX = (visibleHeight(slope) - visibleHeight(sample)) / SLOPE_STEP
@@ -101,6 +109,24 @@ internal class TerrainChunkBuilder(private val grid: HexGrid3D, private val fiel
             writer.put(MeshWriter.packBytes(sample.grass, sample.sand, sample.rock, sample.snow))
             writer.put(tileCoord)
         }
+    }
+
+    private val shift = FloatArray(2)
+
+    private fun keepOnEdge(a: Int, b: Int) {
+        for (side in 0 until 6) {
+            val dx = CORNER_A[(side + 1) % 6] - CORNER_A[side]
+            val dz = CORNER_B[(side + 1) % 6] - CORNER_B[side]
+            for (along in 1 until detail) if (CORNER_A[side] * detail + dx * along == a && CORNER_B[side] * detail + dz * along == b) {
+                val x = dx + dz * 0.5f
+                val z = -dz * HexGrid3D.HALF_ROW
+                val length = shift[0] * x + shift[1] * z
+                shift[0] = x * length
+                shift[1] = z * length
+                return
+            }
+        }
+        shift.fill(0f)
     }
 
     /** On land how sunny it is; under water how ruffled the surface is */

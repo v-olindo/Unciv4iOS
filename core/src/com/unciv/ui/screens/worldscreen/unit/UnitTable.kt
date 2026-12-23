@@ -206,24 +206,43 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         shouldUpdate = false
     }
 
-    /**
-     *  On touch devices the arrows stay where they are whatever is selected: a second tap must not hit something else.
-     *  The name gets a fixed width between them and is cut off where it is longer.
-     */
-    private fun layoutHeader() {
-        if (!GUI.isTouchPlatform) return
+    /** A long name ("Great War Infantry") gets smaller print first, and is cut only if that is not enough */
+    private fun fitName(space: Float) {
+        // The font's own scale is what "normal size" means here
+        val normal = unitNameLabel.style.font.data.scaleX
+        unitNameLabel.setEllipsis(false)
+        unitNameLabel.setFontScale(normal)
+        val needed = unitNameLabel.prefWidth
+        if (needed > space) unitNameLabel.setFontScale(normal * (space / needed).coerceAtLeast(0.65f))
+        unitNameLabel.setEllipsis(true)
+    }
+
+    private fun nameWidth(): Float {
         val stage = worldScreen.stage
         val room = if (stage.height > stage.width)
             // The turn button is on the same row, and the close button sticks out on the right.
             // From its width, which is fixed: it may not have been placed yet.
             worldScreen.safeAreaBoundsInWorld().width - TurnCluster.width - 36f
         else stage.width * 0.3f
-        val nameWidth = (room - 2 * arrowWidth).coerceIn(120f, if (stage.height > stage.width) 240f else 180f)
+        return (room - 2 * arrowWidth).coerceIn(120f, if (stage.height > stage.width) 240f else 180f)
+    }
+
+    /** As wide as the header above it, so the stats never widen the panel */
+    internal fun statsWidth() = nameWidth() + 2 * arrowWidth
+
+    /**
+     *  On touch devices the arrows stay where they are whatever is selected: a second tap must not hit something else.
+     *  The name gets a fixed width between them and is cut off where it is longer.
+     */
+    private fun layoutHeader() {
+        if (!GUI.isTouchPlatform) return
+        val nameWidth = nameWidth()
         headerCells[0].width(arrowWidth)
         headerCells[1].width(nameWidth)
         headerCells[2].width(arrowWidth)
-        unitNameLabel.setEllipsis(true)
-        unitIconNameGroup.getCell(unitNameLabel).width(nameWidth - 34f).minWidth(0f)
+        val space = nameWidth - 34f
+        fitName(space)
+        unitIconNameGroup.getCell(unitNameLabel).width(space).minWidth(0f)
         unitIconNameGroup.invalidateHierarchy()
     }
 

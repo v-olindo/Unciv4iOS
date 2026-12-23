@@ -13,7 +13,7 @@ import kotlin.math.max
 class CityNews(
     val cityTile: Int,
     /** What was finished, a wonder last */
-    val building: String?, val isWonder: Boolean, val hasGrown: Boolean,
+    val building: String?, /** Of the world or of the nation */ val isWonder: Boolean, val hasGrown: Boolean,
     /** That now belong to it */
     val newTiles: List<Int>
 )
@@ -37,10 +37,10 @@ class CityChronicle {
                 val id = city.getCity().id
                 seen.add(id)
                 val before = records.put(id, now) ?: continue
-                val finished = built.filter { it.name !in before.buildings }.sortedBy { it.isWonder }.lastOrNull()
+                val finished = built.filter { it.name !in before.buildings }.sortedBy { if (it.isWonder) 2 else if (it.isNationalWonder) 1 else 0 }.lastOrNull()
                 val newTiles = now.tiles.filter { it !in before.tiles }
                 val hasGrown = now.population > before.population
-                if (finished != null || hasGrown || newTiles.isNotEmpty()) news.add(CityNews(tile, finished?.name, finished?.isWonder == true, hasGrown, newTiles))
+                if (finished != null || hasGrown || newTiles.isNotEmpty()) news.add(CityNews(tile, finished?.name, finished?.isAnyWonder() == true, hasGrown, newTiles))
             }
         }
         records.keys.retainAll(seen)
@@ -61,7 +61,7 @@ internal class Unveiling(private val x: Float, private val y: Float, private val
     override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
         val t = time - delay
         if (t < 0f) return
-        val size = if (isWonder) 1.5f else 0.85f
+        val size = (if (isWonder) 1.5f else 0.85f) * far
         val spread = 1 - exp(-2.6f * t)
         // The scaffold comes down
         val dust = smoothStep(1.5f, 0.2f, t)
@@ -84,30 +84,30 @@ internal class Unveiling(private val x: Float, private val y: Float, private val
             val high = size * (0.55f + 0.09f * (i % 5)) * since - 0.42f * size * since * since
             spark(sprites, dot, x + MathUtils.cos(angle) * out, max(groundY, y + high), z + MathUtils.sin(angle) * out * 0.7f, 0.030f * size, i, fade)
         }
-        if (isWonder) for (rocket in 0 until if (isEconomical) 2 else 5) firework(sprites, dot, rocket, t - 0.35f - rocket * 0.55f, isEconomical)
+        if (isWonder) for (rocket in 0 until if (isEconomical) 2 else 5) firework(sprites, dot, rocket, t - 0.35f - rocket * 0.55f, isEconomical, far)
     }
 
-    private fun firework(sprites: BillboardBatch, dot: TextureRegion, seed: Int, t: Float, isEconomical: Boolean) {
+    private fun firework(sprites: BillboardBatch, dot: TextureRegion, seed: Int, t: Float, isEconomical: Boolean, far: Float) {
         if (t < 0f || t > 1.9f) return
-        val atX = x + 0.34f * MathUtils.sin(seed * 2.3f + 0.6f)
-        val top = y + 0.42f + 0.13f * (seed % 3)
+        val atX = x + 0.34f * far * MathUtils.sin(seed * 2.3f + 0.6f)
+        val top = y + (0.42f + 0.13f * (seed % 3)) * far
         val rise = 0.35f
         if (t < rise) {
             val share = t / rise
-            sprites.add(dot, atX, mix(y, top, 1 - (1 - share) * (1 - share)), z, 0.05f, 0.15f, 0f, 0f, 1.5f, color.set(1f, 0.88f, 0.60f, 0.9f))
+            sprites.add(dot, atX, mix(y, top, 1 - (1 - share) * (1 - share)), z, 0.05f * far, 0.15f * far, 0f, 0f, 1.5f, color.set(1f, 0.88f, 0.60f, 0.9f))
             return
         }
         val since = t - rise
         val fade = smoothStep(1.45f, 0.45f, since)
-        val out = 0.32f * (1 - exp(-3.2f * since))
+        val out = 0.32f * far * (1 - exp(-3.2f * since))
         val count = if (isEconomical) 9 else 20
-        if (since < 0.16f) sprites.add(dot, atX, top, z, 0.70f, 0.70f, 0f, 0f, 1.5f, color.set(1f, 0.96f, 0.82f, 0.8f * (1 - since / 0.16f)))
+        if (since < 0.16f) sprites.add(dot, atX, top, z, 0.70f * far, 0.70f * far, 0f, 0f, 1.5f, color.set(1f, 0.96f, 0.82f, 0.8f * (1 - since / 0.16f)))
         for (i in 0 until count) {
             // As if on a ball
             val angle = i * 2.39996f
             val height = 1 - 2 * (i + 0.5f) / count
             val around = kotlin.math.sqrt(1 - height * height)
-            spark(sprites, dot, atX + MathUtils.cos(angle) * around * out, top + height * out - 0.13f * since * since, z + MathUtils.sin(angle) * around * out, 0.034f, if (i % 4 == 0) seed + 1 else seed, fade * (0.75f + 0.25f * MathUtils.sin(since * 30f + i)))
+            spark(sprites, dot, atX + MathUtils.cos(angle) * around * out, top + height * out - 0.13f * since * since, z + MathUtils.sin(angle) * around * out, 0.034f * far, if (i % 4 == 0) seed + 1 else seed, fade * (0.75f + 0.25f * MathUtils.sin(since * 30f + i)))
         }
     }
 

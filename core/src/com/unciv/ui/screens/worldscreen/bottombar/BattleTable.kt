@@ -588,7 +588,8 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         val attackerLabel = attacker.getCombatantName().toLabel(hideIcons = true)
         attackerNameWrapper.add(getIcon(attacker)).padRight(5f)
         attackerNameWrapper.add(attackerLabel)
-        add(attackerNameWrapper)
+        // The close button sits on the top right corner: keep the name clear of it
+        add(attackerNameWrapper).colspan(2).padLeft(28f).padRight(28f)
 
         val canNuke = attackerView.mayUseNuke(targetTileView)
 

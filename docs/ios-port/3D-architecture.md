@@ -96,7 +96,7 @@ Land explored before but not in view now is the same land in the dusk: darker an
 
 **Small life** (`Atmosphere`, all of it a function of tile and time): [mist](screenshots/3d-world/gif/life-mist.gif) in jungle and marsh, [gusts of snow](screenshots/3d-world/gif/life-snow.gif), [dust devils](screenshots/3d-world/gif/life-dust-devil.gif), [gulls](screenshots/3d-world/gif/life-gulls.gif) along the coast, songbirds over woods, [leaping fish and spouting whales](screenshots/3d-world/gif/life-fish-and-whale.gif). In the shaders: [gusts](screenshots/3d-world/gif/life-wind.gif) that run through grass, crops and trees (`GUST`), and [waves that run up the beach](screenshots/3d-world/gif/life-surf.gif). It only goes on in frames that ambient animation draws anyway, where somebody is there to see it, and not in Economy or from far away. `TileDecorator.stir` says where. A marsh tells the shader that it is not the sea by a river value just below 1.
 
-**Reach of aircraft** (`RangeRings`): a line of dashes around where they can strike (orange-red with a light rim) and one around where they can move to (pale blue), instead of a colour on every tile, which hid half the world once a bomber was selected. Borders may have any colour, so the form tells them apart: dashes, each with a dark outline, marching on while the map is alive. The mesh holds only the middle of the line; its width and dashes are made in the shader (`RANGE_FRAGMENT`), so zooming costs nothing. They are not dimmed in the fog of war, hidden while weapons fly, and end at the edge of the world. Cities and carriers it can move to are marked. The blast of a nuclear weapon is still filled, and so are the few tiles a land or sea unit can reach. [Before and after](screenshots/3d-world/range-dashes-before-after.jpg), [marching](screenshots/3d-world/gif/range-dashes.gif), [with a strike, still with plain lines](screenshots/3d-world/gif/bomber-range.gif).
+**Reach of aircraft** (`RangeRings`): a line of dashes around where they can strike (orange-red with a light rim) and one around where they can move to (pale blue), instead of a colour on every tile, which hid half the world once a bomber was selected. Borders may have any colour, so the form tells them apart: dashes, each with a dark outline, marching on while the map is alive. The mesh holds only the middle of the line; its width and dashes are made in the shader (`RANGE_FRAGMENT`), so zooming costs nothing. They are not dimmed in the fog of war, hidden while weapons fly, and end at the edge of the world. Cities and carriers it can move to are marked. The blast of a nuclear weapon is filled and has a line of its own, yellow. Such a weapon may be aimed at any tile, so only seen enemies and the chosen tile are marked as targets ([with marks on every tile, and now](screenshots/3d/life/gif/big-battles/nuke-aim-before-after.jpg)). Filled too are the few tiles a land or sea unit can reach. [Before and after](screenshots/3d-world/range-dashes-before-after.jpg), [marching](screenshots/3d-world/gif/range-dashes.gif), [with a strike, still with plain lines](screenshots/3d-world/gif/bomber-range.gif).
 
 **Bombs and sweeps** can go to any tile, so not every tile has a target mark: the line shows the reach, a yellow one what a bomb would destroy, and marked are only enemies the player can see, enemy cities, and the tile that was chosen. [Before and after](screenshots/3d-world/nuke-sweep-targets-before-after.jpg).
 
@@ -237,13 +237,32 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 
 Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 
-Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed, waiting for popups and for the view to come to rest. Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
+Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Fights off screen are skipped, and any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
 The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
 
 A city's health bar (`TileLayerCityButton.heldHealth`) changes when the blow lands.
 
 2D is unchanged. Clips used: `attack` (blow lands at 0.42 s, arrow leaves at 0.5 s), `hit`, `die`. Fights of other players during their turn are not shown, and a city's health bar still drops at once.
+
+**Big battles.** Measured on a Huge map (4902 tiles, 32 civilizations), 18 French against 18 German units around Paris, 29 of them in view at the default zoom, 9 attacks in one turn, at the full resolution of an iPhone 16 with software rendering. So the times of the processor are those of the machine used, and nothing is known about the frame rate on a phone:
+
+| | Draw calls at rest / most in fights | Triangles at rest / most in fights | Moving, colours, sprites, labels together (sum of the medians) |
+|---|---|---|---|
+| Balanced, landscape | 118 / 126 | 485,000 / 526,000 | 1.1 ms |
+| Balanced, portrait | 113 / 117 | 475,000 / 491,000 | 1.2 ms |
+| Economy, landscape | 105 / 113 | 249,000 / 275,000 | 1.3 ms |
+
+A world war on the same map, eight nations, 80 units in view, 67 to 71 in the fights:
+
+| | Draw calls at rest / most in fights | Triangles at rest / most in fights | Moving, colours, sprites, labels together (sum of the medians in fights) |
+|---|---|---|---|
+| Balanced, landscape | 221 / 193 | 712,000 / 659,000 | 1.8 ms |
+| Economy, landscape | 208 / 184 | 472,000 / 420,000 | 1.8 ms |
+
+Flags stay readable and the cap on puffs is reached. The first battle measured again after the merge: 118 / 124 draw calls, 486,000 / 512,000 triangles, 1.6 ms. The machine was slower at the time, drawing took about a fifth longer even at rest.
+
+Only one fight is shown at a time, with at most 8 a turn (the player's own first), 90 puffs and 160 traces; at most 15 effects were alive at once. Single steps of the work above peaked at 4 to 8 ms, rarely. What suffers first is not the frame rate but the player's patience: the replay took 14 s before `speedOfOthers`, 8 s now. Next, the view goes to the next idle unit while it runs, so some fights happen at the edge or behind the panels. [In motion](screenshots/3d/life/gif/big-battles/big-battle.gif), [sweep by another player](screenshots/3d/life/gif/big-battles/sweep-by-others.gif).
 
 ## Adding scenery
 
@@ -268,20 +287,29 @@ Same idea as `TileSetStrings.getUnitImageLocation`. For unit `U` of nation `N`:
 
 So every unit is playable from day one, and each model added is a pure asset drop. The base rulesets leave `style` empty, hence `Cultures.json`.
 
-**Dress of the time.** Workers, settlers and great generals serve in every era, so from some point on they have other models (`UnitModelLookup.LATER_DRESS`, `tools/models3d/later_life.py`):
+**Dress of the time.** Civilians, generals and admirals serve in every era, so from some point on they have other models (`UnitModelLookup.LATER_DRESS`, `tools/models3d/later_life.py`, `later_people.py`). Before that they wear the dress of their culture:
 
-| | Until | From the Renaissance | From the Industrial era | From the Modern era | From the Atomic era |
-|---|---|---|---|---|---|
-| Worker | dress of the culture | | flat cap, waistcoat, pickaxe | | hard hat, safety vest, shovel |
-| Settler | dress of the culture | | hat, overcoat, suitcase | | |
-| Great General | antique commander on horseback | two-cornered hat, on horseback | | service dress in the cloth of the nation's army, field glasses, maps | |
+| | From the Renaissance | From the Industrial era | From the Modern era |
+|---|---|---|---|
+| Worker | | flat cap, waistcoat, pickaxe | hard hat, safety vest, shovel |
+| Settler | | hat, overcoat, suitcase | |
+| Great General | two-cornered hat, on horseback | | service dress in the cloth of the nation's army, field glasses, maps |
+| Great Admiral | ship of the line | ironclad | battleship, each under a large banner in the nation's colours |
+| Great Artist | | smock, beret, palette | dungarees with paint on them, glasses, beret, palette |
+| Great Scientist | | frock coat, spectacles, armillary sphere | white laboratory coat, flask, notes |
+| Great Merchant | | frock coat, top hat, cane, money bag | suit, tie, case, portable telephone |
+| Great Engineer | | bowler, waistcoat, set square, plans | jacket, tie, hard hat, set square, plans |
+| Great Prophet | | | white linen, shawl in the nation's colour, staff |
+| Missionary | | long black coat, broad hat, satchel, book | shirt, tie, rucksack, book |
+| Inquisitor | | long coat and cape, broad hat, lantern, book | |
+| Work Boats | | steam drifter | stern trawler |
 
-These are made for six groups of cultures, generals of the Modern era for seven nations as well; `UnitModelLookup.SIMILAR` says who shares. The era is that of the owner. The other great people still wear the first set. Pictures of this and of the other changes after playtest 10: `gif/playtest10-fixes/`.
+People are made for six groups of cultures (the prophet and the inquisitor for one), generals of the Modern era for seven nations as well; `UnitModelLookup.SIMILAR` says who shares. The era is that of the owner. The rulesets have no caravans or cargo ships. Pictures: `gif/playtest10-fixes/`, `gif/big-battles/`.
 
 ### Format
 
 Generated models use **`.u3d`**, a small packed file written by `tools/models3d/figure.py` and read by `PackedModel.kt` into libGDX's `ModelData` (no reflection, so safe
-under RoboVM). A file is two gzip blocks (skeleton, clips and plain mesh; detailed mesh) of delta-coded columns, about a third of the size of plain binary. On the GPU a vertex takes 28 bytes. A model is
+under RoboVM). A file is two gzip blocks (skeleton, clips and plain mesh; detailed mesh) of delta-coded columns, about a third of the size of plain binary. Most are stored as what sets them apart from a base of their family (see Files below). On the GPU a vertex takes 28 bytes. A model is
 loaded when its unit first comes into view. glTF was rejected: libGDX core has no loader, so it needs a third-party library for no gain here.
 
 Rules for every model:
@@ -349,8 +377,10 @@ Big guns belch fire and a rolling cloud (`MuzzleBlast`); a battleship fires thre
 **Fire** (`Hit.flames`) is two painted sets of tongues (`GeneratedTextures.drawFlame`), shown in turns and mirrored, three to a fire, with sparks and a faint glow. Shelled, razed and rebelling cities
 and damaged machines share it.
 
-**Flags keep clear of each other** (`Map3DView.keepFlagsApart`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. A flag that
-touches a name leaves it by the shortest way. Flags closer than their width push each other aside, by about half a width at most. In close
+**Flags keep clear of each other** (`Map3DView.keepFlagsApart`, `FlagLayout`; signs in `MapMarkers.update`). In this order: the name of a city, the flag of the chosen unit, other flags, signs of resources. `FlagLayout` finds the places. Every part
+of a city's plate (name, strength, influence, state) is in the way, as plates are drawn over flags. A flag that touches one leaves by the shortest way. Flags closer than their width push each other aside, by about half
+a width at most, and leaving the plates always comes last. Measured with a crowd in and around two cities at zoom 0.5 to 3.5, both ways up: no flag under any part of a plate in 379 frames; before, up to three at once, by up to 27% of
+a flag. 40 flags and 12 cities take 0.03 ms on the machine used. [Before and after](screenshots/3d/life/gif/big-battles/flags-clear-of-names-before-after.jpg). In close
 combat the flags of the two sides, and their damage numbers, lean out to either side of the fight (`leanInFight`), as flags stay as large as they are when people get smaller. Signs of resources
 make room for units by themselves. Before and after: `gif/playtest9-fixes/`.
 
@@ -428,7 +458,12 @@ Measured again later with refined machines and details in Economy, on a containe
 Triangles count the outfits that are stored but not shown. Before outfits and the stronger materials the same scene took 148, 123 and 67 ms at zoom 1.0. `idle-strip.jpg` shows the
 waiting group second by second: it moves for 20 seconds after the last touch.
 
-**Files.** `U3D5`, written by `figure.py` and `pack.py`, read by `PackedModel`. Clips are only 3% of a file, so there is nothing to gain from sharing them. What counted were vertices:
+**Files.** `U3D6`, written by `figure.py`, `pack.py` and `share.py`, read by `PackedModel`. The soldiers of all nations and the people of all cultures share bodies, gear, skeletons and clips. So `share.py` keeps
+one to six models of each family whole, as bases, and stores each of the others as stretches copied from one of those and the bytes that are new. This is lossless, which `share.py` checks for each file it writes. The
+687 models take 30.7 MB instead of 46.6 MB, `Models3D` 35.9 MB instead of 51.8 MB. It costs reading a second file: on the machine used, a model takes 1.9 ms instead of 0.7 ms, its details 2.6 ms instead of 2.2 ms, once each.
+Models are read when first seen and stay: 193 more of them, about what 20 civilizations field, took 16 MB of heap, 16 MB of vertices and 0.5 s in all. Only details are freed, beyond 48 MB.
+
+What counted before that were vertices:
 places are now stored once however many looks they have, triangles follow each other like a strip, and each corner is stored as the difference from a guess. That halved the files
 without any visible loss. All 564 models with their outfits take 36 MB.
 
@@ -510,6 +545,11 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 - Nothing piles up: after crossing the whole map twice the Java heap was at 130 MB (126 before) and chunks at 47 MB (47 before).
 - Everything that happens on a tap (`updateTiles`): 65 -> 44 ms once warm, about 125 -> 72 when cold. Loading to the first 3D frame takes 5 to 8 seconds here, before and after.
 
+- **While the computer plays** (Next Turn on this save, four turns in a row, two runs, seconds): 14.0 / 7.9 / 6.3 / 6.4 -> 10.4 / 7.6 / 6.0 / 5.9. The progress bar asks for a frame per city; each redrew the whole scene. Now such frames show the last picture again when nothing on the map has changed (`isSame` in `Map3DView.drawFrame`), waves stand still, and nothing is rebuilt except land the player moves into view (`isBuildingPaused`). Replays of fights not yet seen are dropped when the turn is ended.
+- **After a turn** the ground of 0 to 3 chunks is built again instead of 10 or 11 of 15 to 18: roads in the hills used to follow every change of land anywhere in the world, now only those within two tiles (`TerrainField.versionAt`).
+- **Labels** cost 6.1 / 5.5 / 2.3 ms of each frame at zoom 0.5 / 1 / 2.5, now 2.3 / 0.7 / 0.2: only tiles near the view are looked at, and flags out of view no longer take part in making room for each other.
+- Very wide maps: the shadows of things on the ground get softer beyond 137 columns (`ShadowMask` ends at 2048 pixels: 15.7 per world unit on a huge map, 10.7 at 128 columns, less than 10 from there on), the edge of the fog only beyond 239 (`FogTexture` ends at 1024). `BillboardBatch` starts another mesh when one is full; what else could run out of room says so in the log (`MeshWriter.noteDropped`).
+
 [Before and after](screenshots/3d-world/far-view-before-after.jpg), [on the way out](screenshots/3d-world/far-view.gif), [the minimap](screenshots/3d-world/minimap-huge-before-after.png).
 
 ## Benchmark
@@ -583,6 +623,8 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 - Sprites do not play attack frames in 3D; models do.
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
+- **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Towers before it stay low.
+- **Memory of cities:** about 0.9 MB of meshes for a large one, three quarters of it for the view from nearby. Economy does not build that part. If all that is in view exceeds `MESH_BUDGET_BYTES` from high above, it is given up (`ChunkScenery.giveUpDetails`) until the map is seen from nearby again.
 - World wonders: all 40 have a model, and so have the 12 national wonders (`CityBuilder.NATIONAL`, at most four more public buildings per city). A city shows the last four built.
 - Models and sprites are loaded from the base game only; mods cannot add 3D models yet.
 - The city screen shows a still picture of the city in 3D (`StillView`, see [City-screen.md](City-screen.md)), the main menu a photograph of the 3D world made beforehand (`ExtraImages/Menu3D-*.jpg`). Only the map editor is all 2D.

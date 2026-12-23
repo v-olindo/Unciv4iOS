@@ -164,7 +164,7 @@ internal class CityDetails(
 
     companion object {
         private const val MAX_HEARTHS = 9
-        private const val STREET_LIFT = 0.012f
+        private const val STREET_LIFT = 0.018f
         private const val FLOOR = 0.10f
         private val CLOTHES = listOf(Paint(0.92f, 0.86f, 0.72f), Paint(0.76f, 0.30f, 0.22f), Paint(0.30f, 0.42f, 0.62f), Paint(0.44f, 0.52f, 0.30f), Paint(0.88f, 0.66f, 0.28f), Paint(0.58f, 0.44f, 0.34f), Paint(0.96f, 0.95f, 0.92f))
     }

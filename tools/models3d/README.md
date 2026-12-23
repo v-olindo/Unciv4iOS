@@ -14,6 +14,9 @@
 - `cultures.py`: everyday dress, tools and arms of each culture
 - `classical.py` and so on: units of the later eras
 - `later_life.py`: workers, settlers and generals from the age of gunpowder on
+- `later_people.py`: great people, clergy, admirals and work boats from the Renaissance or the Industrial era on
+- `civil_cloth.py`: their coats, sleeves and trousers. Each garment has a cut and a seed, so no two have the same folds
+- `share.py`: stores the models of a family as what sets them apart from one of them; `build.py` does it at the end. Lossless
 - `units.py`: one short function per model, named like the file it produces: `Unit`, `Unit-Culture` or `Unit-Nation`
 - `figure.py`: file writer
 - `preview.py`: contact sheet of all models without starting the game: `preview.py out.ppm [parts of names, comma separated] [clip] [seconds]`

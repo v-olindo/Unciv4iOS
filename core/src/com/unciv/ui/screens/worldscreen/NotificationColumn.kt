@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
+import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Image
@@ -12,7 +13,6 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.ActorGestureListener
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.TimeUtils
-import com.badlogic.gdx.utils.Timer
 import com.unciv.ui.components.feel.Appear
 import com.unciv.logic.civilization.Notification
 import com.unciv.models.translations.tr
@@ -23,6 +23,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
 import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.ScreenTimer
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import java.util.Collections
 import java.util.IdentityHashMap
@@ -33,17 +34,17 @@ import java.util.IdentityHashMap
  *  The newest ones show their text for a few seconds by themselves.
  */
 class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
-    private companion object {
-        /** 44pt */
+    internal companion object {
+        /** 44pt, also the width of the strip of icons */
         const val rowHeight = 72f
-        const val circleSize = 58f
-        const val iconSize = 34f
-        const val textWidth = 300f
-        const val announced = 2
-        const val secondsAnnounced = 6f
-        const val swipeDistance = 25f
+        private const val circleSize = 58f
+        private const val iconSize = 34f
+        private const val textWidth = 300f
+        private const val announced = 2
+        private const val secondsAnnounced = 6f
+        private const val swipeDistance = 25f
 
-        val memory = NotificationMemory()
+        private val memory = NotificationMemory()
     }
 
     private fun identitySet(): MutableSet<Notification> = Collections.newSetFromMap(IdentityHashMap())
@@ -74,6 +75,9 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         worldScreen.shouldUpdate = true
     }
     private val iconButtons = HashSet<Actor>()
+    private val announcedAt = IdentityHashMap<Notification, Long>()
+    // A Timer, not an Action: actions would keep the screen rendering while they wait
+    private val countdown = ScreenTimer({ worldScreen.game.screen === worldScreen }, ::countDown)
     private val clock = AnnouncementClock((secondsAnnounced * 1000).toLong())
 
     init {
@@ -117,23 +121,34 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             rebuild(visible, rows)
         }
         setPosition(right - width, top - height)
-        if (opened != null) toFront() // asked for, so it may cover the tutorial banner
+        // Asked for, so it may cover the tutorial banner. Never a card: its close button has to stay free.
+        if (opened != null) moveJustBelow(worldScreen.battleTable)
     }
 
     private fun announce(notification: Notification) {
         announcing.add(notification)
-        val announcedAt = TimeUtils.millis()
-        // A Timer, not an Action: actions would keep the screen rendering while they wait
-        Timer.schedule(object : Timer.Task() {
-            override fun run() {
-                if (notification !in announcing) return
-                val now = TimeUtils.millis()
-                clock.observe(isCovered(), now)
-                val left = clock.millisLeft(announcedAt, now)
-                if (left <= 0) collapse(notification)
-                else Timer.schedule(this, left / 1000f)
-            }
-        }, secondsAnnounced)
+        announcedAt[notification] = TimeUtils.millis()
+        countdown.schedule(secondsAnnounced)
+    }
+
+    /** Closes the texts whose time is up. @return seconds until the next one is due */
+    private fun countDown(): Float? {
+        val now = TimeUtils.millis()
+        clock.observe(isCovered(), now)
+        for (notification in announcing.toList())
+            if (clock.millisLeft(announcedAt[notification] ?: 0L, now) <= 0) collapse(notification)
+        return nextDue(now)
+    }
+
+    private fun nextDue(now: Long): Float? =
+        announcing.minOfOrNull { clock.millisLeft(announcedAt[it] ?: 0L, now) }
+            ?.let { it.coerceAtLeast(100L) / 1000f }
+
+    /** The screen was replaced */
+    fun dispose() {
+        countdown.dispose()
+        announcing.clear()
+        announcedAt.clear()
     }
 
     /** Icons that sit on a city's banner turn translucent, so the banner can be read */
@@ -143,7 +158,7 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             if (child !in iconButtons) continue
             val corner = child.localToStageCoordinates(Vector2())
             val area = Rectangle(corner.x, corner.y, child.width, child.height)
-            child.color.a = if (banners.any { it.overlaps(area) }) 0.4f else 1f
+            child.color.a = overBannerAlpha(area, banners)
         }
         super.draw(batch, parentAlpha)
     }
@@ -161,7 +176,10 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             holding = isHolding
             worldScreen.shouldUpdate = true
         }
-        clock.observe(isCovered(), TimeUtils.millis())
+        val now = TimeUtils.millis()
+        clock.observe(isCovered(), now)
+        // Back from another screen, where the wait ended
+        if (!countdown.isScheduled) nextDue(now)?.let { countdown.schedule(it) }
     }
 
     private fun collapse(notification: Notification) {
@@ -258,4 +276,25 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
         })
         return button
     }
+}
+
+/** Draws and taps this under [other], wherever it had moved to. Both have to be in the same group. */
+fun Actor.moveJustBelow(other: Actor) {
+    val group = other.parent ?: return
+    if (parent !== group || zIndex == other.zIndex - 1) return
+    // Not addActorBefore: it leaves an actor where it is when the group already holds it
+    zIndex = if (zIndex < other.zIndex) other.zIndex - 1 else other.zIndex
+}
+
+/**
+ *  The one rule for the buttons and icons that lie on the map: they stay where they are and keep their taps,
+ *  and turn faint where they hide a fair part of a city's name plate, so that the name is what is read.
+ *  A sliver of overlap leaves them as they are.
+ */
+fun overBannerAlpha(button: Rectangle, banners: List<Rectangle>): Float {
+    val common = Rectangle()
+    val isHiding = banners.any {
+        Intersector.intersectRectangles(button, it, common) && common.width * common.height > 0.15f * it.width * it.height
+    }
+    return if (isHiding) 0.3f else 1f
 }

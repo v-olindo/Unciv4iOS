@@ -337,7 +337,7 @@ def _man_of_war(size, decks, st, hull_color, stripe, masts, yards):
     x_at = ships.width_at(st)
     for y in decks:
         for s in (-1, 1):
-            rows = [[(s * (x_at(z) + 0.004), y - 0.055, z), (s * (x_at(z) + 0.006), y + 0.055, z)] for z in (-0.92, -0.70, -0.30, 0.30, 0.70, 0.92)]
+            rows = [[(s * (x_at(z) + 0.004), y - 0.055, z), (s * (x_at(z) + 0.006), y + 0.055, z)] for z in sorted({-0.92, 0.92} | {at[0] for at in st[1:-1]})]
             f.put('hull', kit.skin(rows, close=False, caps=False), *stripe)
         ships.gun_deck(f, [-0.66 + 0.19 * i for i in range(8)], x_at, y, 0.050)
         if y == decks[len(decks) // 2]: ships.broadside(f, (-0.45, 0.0, 0.45), x_at, y)

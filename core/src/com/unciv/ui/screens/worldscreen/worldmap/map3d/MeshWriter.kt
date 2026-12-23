@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.Mesh
 import com.badlogic.gdx.graphics.VertexAttribute
 import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
+import com.unciv.utils.Log
 import kotlin.math.max
 
 /** Growable vertex and index arrays that turn into a [Mesh]: once, or again and again */
@@ -22,6 +23,25 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     fun put(value: Float) {
         if (floatCount == vertices.size) vertices = vertices.copyOf(vertices.size * 2)
         vertices[floatCount++] = value
+    }
+
+    /** Room for so many floats at once, to be filled in by the caller. @return the array to write into, from [reservedAt] on */
+    fun reserve(floats: Int): FloatArray {
+        if (floatCount + floats > vertices.size) vertices = vertices.copyOf(max(vertices.size * 2, floatCount + floats))
+        reservedAt = floatCount
+        floatCount += floats
+        return vertices
+    }
+    var reservedAt = 0
+        private set
+
+    /** The triangles of a model whose first vertex is number [first] here */
+    fun indicesOf(model: ShortArray, first: Int) {
+        if (indexCount + model.size > indices.size) indices = indices.copyOf(max(indices.size * 2, indexCount + model.size))
+        val target = indices
+        val at = indexCount
+        for (i in model.indices) target[at + i] = (first + (model[i].toInt() and 0xFFFF)).toShort()
+        indexCount += model.size
     }
 
     fun index(vertex: Int) {
@@ -115,6 +135,12 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         private const val SHADE_G = 0.44f
         private const val SHADE_B = 0.54f
         private const val MAX_VERTICES = 65000
+
+        private val dropped = HashSet<String>()
+        /** To be called by whoever leaves something out because there is no room, so that it does not go unnoticed. Told once for each [what]. */
+        fun noteDropped(what: String) {
+            if (dropped.add(what)) Log.error("The 3D map had no room left for all of: %s", what)
+        }
 
         fun packBytes(r: Float, g: Float, b: Float, a: Float): Float =
             NumberUtils.intToFloatColor((byte(a) shl 24) or (byte(b) shl 16) or (byte(g) shl 8) or byte(r))

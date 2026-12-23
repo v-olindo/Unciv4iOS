@@ -6,6 +6,7 @@ import industrial
 import information
 import kit
 import later_life
+import later_people
 import life  # noqa: adds clips to the rigs
 import medieval
 import modern
@@ -918,4 +919,4 @@ for _make in (hoplite, persian_immortal, pictish_warrior, marauder, maori_warrio
 for _role in (settler, worker, scout, archer, spearman, warrior, missionary, great_artist, great_scientist, great_merchant, great_engineer):
     for _culture in CULTURES:
         UNITS.setdefault(_role.__name__.replace('_', ' ').title() + _culture, lambda role=_role, culture=_culture: role(culture))
-for _era in (classical, medieval, renaissance, industrial, modern, atomic, information, later_life): UNITS.update(_era.UNITS)
+for _era in (classical, medieval, renaissance, industrial, modern, atomic, information, later_life, later_people): UNITS.update(_era.UNITS)

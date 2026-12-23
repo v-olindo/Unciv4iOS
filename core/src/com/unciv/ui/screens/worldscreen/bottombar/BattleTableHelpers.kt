@@ -188,6 +188,7 @@ object BattleTableHelpers {
             isGunpowder = era >= FIRST_ERA_OF_GUNS, isExpended = attacker?.hasUnique(UniqueType.SelfDestructs) == true,
             weapon = weaponOf(attacker?.baseUnit, attack.isRanged, era),
             interceptDamage = attack.interception?.damage ?: 0,
+            sweep = if (attack.isSweep) Fight3D.Sweep(attack.interception?.damageToInterceptor ?: 0, attack.interception?.interceptor?.isDestroyed == true) else null,
             answer = weaponOf(attack.defender?.baseUnit, false, attack.defender?.baseUnit?.era(gameInfo.ruleset)?.eraNumber ?: attack.defenderCiv.getEraNumber())
         )
     }

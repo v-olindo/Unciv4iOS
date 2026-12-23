@@ -116,7 +116,8 @@ class GlobalPoliticsOverviewTable(
             },
             PhoneColumn("Relations", { civ -> us.getKnownCivs().count { civ.isAtWarWith(it) } }) { relations[it] })
         add(PhoneSortableTable(columns, civs, Unit, PhoneColumn.SortState(name), viewingPlayer, 40f,
-            overviewScreen.stage.width - 8f, overviewScreen.centerAreaHeight - 100f
+            overviewScreen.stage.width - 8f, overviewScreen.centerAreaHeight - 100f,
+            pinned = us.takeIf { !viewingPlayer.isSpectator() }
         ) { civ ->
             if (civ != us && !civ.isDefeated() && !viewingPlayer.isSpectator())
                 UncivGame.Current.pushScreen { DiplomacyScreen(viewingPlayer, viewingPlayer.gameView.getForeignCivView(civ)) }

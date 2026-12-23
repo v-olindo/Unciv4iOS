@@ -521,7 +521,7 @@ def star_fort(m):
         a = i * 2 * math.pi / 5
         for da, r in ((-0.30, 0.092), (-0.17, 0.118), (0, 0.145), (0.17, 0.118), (0.30, 0.092)): points.append((math.sin(a + da) * r, math.cos(a + da) * r))
     m.walls(points, 0, 0.034, Paint("brick", (0.96, 0.66, 0.54)), below=0.10)
-    m.cover(points, 0.034, GRASS)
+    m.star_cover(points, 0.034, GRASS)
     for x, z, t in ((-0.026, -0.016, 0.2), (0.030, -0.010, -0.5), (0.0, 0.034, 1.4)):
         with m.at(x, z, 0.034, t):
             m.box(0.044, 0.018, 0.020, STONE)

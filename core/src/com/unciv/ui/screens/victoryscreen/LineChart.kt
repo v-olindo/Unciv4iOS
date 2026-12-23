@@ -5,6 +5,7 @@ import com.badlogic.gdx.math.MathUtils.lerp
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.WidgetGroup
 import com.badlogic.gdx.utils.Align
+import com.unciv.Constants
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toLabel
@@ -23,6 +24,27 @@ import kotlin.math.sqrt
 
 data class DataPoint<T>(val x: T, val y: T, val civ: Civilization)
 
+/**
+ *  Moves [wanted] positions, sorted ascending, apart until [gap] lies between neighbors, staying within
+ *  [min] and [max]. Where there is not room for all of them, the gap shrinks.
+ */
+fun spreadApart(wanted: List<Float>, gap: Float, min: Float, max: Float): List<Float> {
+    if (wanted.isEmpty()) return wanted
+    val space = if (wanted.size == 1) gap else minOf(gap, (max - min) / (wanted.size - 1))
+    val result = wanted.toMutableList()
+    var lowest = min
+    for (i in result.indices) {
+        result[i] = maxOf(result[i], lowest)
+        lowest = result[i] + space
+    }
+    var highest = max
+    for (i in result.indices.reversed()) {
+        result[i] = minOf(result[i], highest)
+        highest = result[i] - space
+    }
+    return result
+}
+
 class LineChart(
     private val viewingCiv: Civilization
 ) : WidgetGroup() {
@@ -35,6 +57,9 @@ class LineChart(
     private val chartLineWidth = 3f
     private val orientationLineWidth = 1f
     private val orientationLineColor = Color.LIGHT_GRAY
+    private val endLabelGap = 14f
+    private val labelledFrom = 4
+    private val crowdedFrom = 8
 
     /** This should not be changed lightly. There's code (e.g. for generating the labels) that
      * assumes multiples of 10. Also please note, that the real number of labels is `maxLabels + 1`
@@ -48,6 +73,11 @@ class LineChart(
 
     private var dataPoints = emptyList<DataPoint<Int>>()
     private var selectedCiv = viewingCiv
+
+    /** The names at the ends of the lines: where they are, for taps */
+    private var endLabels = emptyList<Pair<Civilization, Float>>()
+    /** Width kept free right of the lines for the names */
+    private var endLabelWidth = 0f
 
     //region Layout kludge
     private var preparedForWidth = 0f
@@ -146,6 +176,7 @@ class LineChart(
 
     private fun prepareForDraw() {
         clearChildren()
+        endLabels = emptyList()
 
         if (xLabels.isEmpty() || yLabels.isEmpty()) return
 
@@ -196,12 +227,19 @@ class LineChart(
         val lastXAxisLabelWidth = xLabelsAsLabels.last().width
         val xAxisLabelMinX =
                 widestYLabelWidth + axisToLabelPadding + axisLineWidth / 2
-        val xAxisLabelMaxX = width - lastXAxisLabelWidth / 2
+        val names = createEndLabels(lastTurnDataPoints.keys)
+        endLabelWidth = if (names.isEmpty()) 0f
+            else (names.values.maxOf { it.prefWidth } + endLabelGap).coerceAtMost(width * 0.25f)
+        val rightMargin = max(lastXAxisLabelWidth / 2, endLabelWidth)
+        val xAxisLabelMaxX = width - rightMargin
         val xAxisLabelXRange = xAxisLabelMaxX - xAxisLabelMinX
         xLabelsAsLabels.forEachIndexed { index, label ->
             val xPos = xAxisLabelMinX + index * (xAxisLabelXRange / (xLabels.size - 1))
             label.setPosition(xPos - label.width / 2, 0f)
-            addActor(label)
+            // Numbers that would run into each other are left out, their lines stay
+            val spacing = xAxisLabelXRange / (xLabels.size - 1).coerceAtLeast(1)
+            val every = ceil((xLabelsAsLabels.last().width + 4f) / spacing).toInt().coerceAtLeast(1)
+            if (index % every == 0) addActor(label)
 
             // Draw x-axis orientation lines and y-axis
             drawLine(
@@ -216,7 +254,7 @@ class LineChart(
 
         // Draw line charts for each color
         val linesMinX = widestYLabelWidth + axisToLabelPadding + axisLineWidth
-        val linesMaxX = width - lastXAxisLabelWidth / 2
+        val linesMaxX = width - rightMargin
         val linesMinY = yAxisLowestOrientationLinePosition + labelHeight + axisToLabelPadding + axisLineWidth
         val linesMaxY = height - labelHeight / 2
         val minXLabel = xLabels.min()
@@ -234,8 +272,13 @@ class LineChart(
             .toMutableList()
         // We want the current player civ to be drawn last, so it is never overlapped by another player.
         // (The current player might be a spectator - but the spectator has no data points).
+        if (civIterationOrder.remove(viewingCiv))
+            civIterationOrder.add(viewingCiv)
         if (civIterationOrder.remove(selectedCiv))
             civIterationOrder.add(selectedCiv)
+        // With many civilizations the other lines step back, so the chosen one and your own can be followed
+        val isCrowded = pointsByCiv.size > crowdedFrom
+        val lineEnds = HashMap<Civilization, Pair<Float, Float>>()
         for (civ in civIterationOrder) {
             val points = pointsByCiv[civ]!!
             val scaledPoints : List<DataPoint<Float>> = points.map {
@@ -247,7 +290,8 @@ class LineChart(
             val simplifiedScaledPoints = douglasPeucker(scaledPoints, 1f)
             // Draw a background line for the selected civ. We need to do this before all other
             // lines of the selected civ, but after all lines of other civs.
-            if (civ == selectedCiv) {
+            // Your own keeps it while another is looked at: some nations' lines are nearly black
+            if (civ == selectedCiv || civ == viewingCiv) {
                 val selectedCivBackgroundColor =
                     if (useActualColor(civ)) civ.nation.getInnerColor() else Color.LIGHT_GRAY
                 for (i in 1 until simplifiedScaledPoints.size) {
@@ -259,11 +303,15 @@ class LineChart(
                     )
                 }
             }
-            val civLineColor = if (useActualColor(civ)) civ.nation.getOuterColor() else Color.DARK_GRAY
+            var civLineColor = if (useActualColor(civ)) civ.nation.getOuterColor() else Color.DARK_GRAY
+            val isMarked = civ == selectedCiv || civ == viewingCiv
+            if (isCrowded && !isMarked) civLineColor = civLineColor.cpy().apply { a = 0.55f }
+            val lineWidth = if (civ == viewingCiv) chartLineWidth * 2 else chartLineWidth
+            simplifiedScaledPoints.lastOrNull()?.let { lineEnds[civ] = it.x to it.y }
             for (i in 1 until simplifiedScaledPoints.size) {
                 val a = simplifiedScaledPoints[i - 1]
                 val b = simplifiedScaledPoints[i]
-                drawLine(a.x, a.y, b.x, b.y, civLineColor, chartLineWidth)
+                drawLine(a.x, a.y, b.x, b.y, civLineColor, lineWidth)
 
                 // Draw the selected Civ icon on its last datapoint
                 if (i == simplifiedScaledPoints.size - 1 && selectedCiv == civ && selectedCiv in lastTurnDataPoints) {
@@ -277,8 +325,51 @@ class LineChart(
             }
         }
 
+        placeEndLabels(names, lineEnds, linesMaxX, linesMinY, linesMaxY)
+
         preparedForWidth = width
         preparedForHeight = height
+    }
+
+    private fun createEndLabels(civs: Collection<Civilization>): Map<Civilization, Label> {
+        if (civs.size <= labelledFrom) return emptyMap()
+        return civs.associateWith { civ ->
+            val name = if (useActualColor(civ)) civ.civName else Constants.unknownNationName
+            val color = if (useActualColor(civ)) readable(civ.nation.getOuterColor(), civ.nation.getInnerColor()) else Color.LIGHT_GRAY
+            val fontSize = if (civ == viewingCiv || civ == selectedCiv) 17 else 14
+            name.toLabel(color, fontSize, hideIcons = true).apply { setEllipsis(true) }
+        }
+    }
+
+    /** Of the two colors of a nation the one that can be read on the dark background */
+    private fun readable(outer: Color, inner: Color): Color {
+        fun light(color: Color) = 0.3f * color.r + 0.6f * color.g + 0.1f * color.b
+        return if (light(outer) >= light(inner)) outer else inner
+    }
+
+    private fun placeEndLabels(
+        names: Map<Civilization, Label>, lineEnds: Map<Civilization, Pair<Float, Float>>,
+        linesMaxX: Float, minY: Float, maxY: Float
+    ) {
+        val civs = names.keys.filter { it in lineEnds }.sortedBy { lineEnds[it]!!.second }
+        val ys = spreadApart(civs.map { lineEnds[it]!!.second }, 18f, minY, maxY)
+        val x = linesMaxX + endLabelGap
+        endLabels = civs.zip(ys)
+        for ((civ, y) in endLabels) {
+            val label = names[civ]!!
+            val end = lineEnds[civ]!!
+            label.setSize(width - x, label.prefHeight)
+            label.setPosition(x, y - label.height / 2)
+            // Leads the eye from a line to a name that had to move, or whose line ends early
+            drawLine(end.first, end.second, x - 3f, y, label.style.fontColor.cpy().apply { a = 0.6f }, 1f)
+            addActor(label)
+        }
+    }
+
+    /** @return The civilization whose name is at this spot of the chart, if any */
+    fun getCivAt(x: Float, y: Float): Civilization? {
+        if (x < width - endLabelWidth) return null
+        return endLabels.minByOrNull { abs(it.second - y) }?.takeIf { abs(it.second - y) <= 22f }?.first
     }
 
     private fun useActualColor(civ: Civilization) : Boolean {
@@ -382,7 +473,7 @@ class LineChart(
         if (xLabels.isEmpty() || xLabelsAsLabels.isEmpty() || yLabelsAsLabels.isEmpty()) return null
         val widestYLabelWidth = yLabelsAsLabels.maxOf { it.width }
         val linesMinX = widestYLabelWidth + axisToLabelPadding + axisLineWidth
-        val linesMaxX = width - xLabelsAsLabels.last().width / 2
+        val linesMaxX = width - max(xLabelsAsLabels.last().width / 2, endLabelWidth)
         if (linesMinX.compareTo(linesMaxX) == 0) return (xLabels.first()..xLabels.last())
         val ratio = (x - linesMinX) / (linesMaxX - linesMinX)
         val turn = lerp(xLabels.first().toFloat(), xLabels.last().toFloat(), ratio).toInt().coerceAtLeast(1)

@@ -30,7 +30,8 @@ internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint) {
 }
 
 /** Copies buildings into meshes: one draw call for all of a chunk, in two levels of detail. */
-internal class BuildingBatch(private val shadows: ShadowCasters) {
+/** @param hasDetails Not needed where only the view from afar is ever drawn, and by far the larger part */
+internal class BuildingBatch(private val shadows: ShadowCasters, private val hasDetails: Boolean = true) {
     private val near = Output()
     private val far = Output()
     /** How burnt everything added from now on looks, 0 to 1 */
@@ -46,7 +47,7 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
      */
     /** @param slope Rises by this along its x, while all that is upright stays upright: for bridges */
     fun add(prefab: Prefab, x: Float, y: Float, z: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, isSmall: Boolean = false, isCasting: Boolean = true, standIn: Prefab? = null, slope: Float = 0f) {
-        near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
+        if (hasDetails) near.copy(prefab.near, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (standIn != null) far.copy(standIn.far, x, y, z, turn, tints, scaleX * prefab.width / standIn.width, scaleY * prefab.height / standIn.height, scaleZ * prefab.depth / standIn.depth, standIn.height * rise)
         else if (!isSmall) far.copy(prefab.far, x, y, z, turn, tints, scaleX, scaleY, scaleZ, prefab.height * rise, slope)
         if (isCasting) cast(prefab, x, z, turn, scaleX, scaleY, scaleZ)
@@ -94,27 +95,30 @@ internal class BuildingBatch(private val shadows: ShadowCasters) {
             val c = cos(turn)
             val s = sin(turn)
             val first = writer.vertexCount
+            val target = writer.reserve(shape.x.size * FLOATS_PER_VERTEX)
+            var at = writer.reservedAt
+            val bright = (1 - 0.72f * charring) / 127.5f / COLOR_RANGE
             for (i in shape.x.indices) {
                 val localX = shape.x[i] * Prefab.UNIT * scaleX
                 val localZ = shape.z[i] * Prefab.UNIT * scaleZ
-                writer.put(x + localX * c + localZ * s)
-                writer.put(y + min(shape.y[i] * Prefab.UNIT, top) * scaleY + localX * slope)
-                writer.put(z - localX * s + localZ * c)
+                val height = shape.y[i] * Prefab.UNIT
+                target[at] = x + localX * c + localZ * s
+                target[at + 1] = y + min(height, top) * scaleY + localX * slope
+                target[at + 2] = z - localX * s + localZ * c
                 val nx = shape.normalX[i] / 254f
                 val nz = shape.normalZ[i] / 254f
-                writer.put(MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, 0f))
+                target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, 0f)
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
-                writer.put(Float.fromBits(shape.uv[i]))
+                target[at + 4] = Float.fromBits(shape.uv[i])
                 // Where it ends for now there are joists and boards, whatever will be above
-                val isOpen = shape.y[i] * Prefab.UNIT > top + 0.0005f
+                val isOpen = height > top + 0.0005f
                 val tint = if (isOpen) BOARDS else tints.paints[shape.slot[i].toInt()]
-                val bright = (1 - 0.72f * charring) / 127.5f / COLOR_RANGE
-                writer.put(MeshWriter.packBytes(
-                    (if (isOpen) 127f else (shape.red[i].toInt() and 0xFF).toFloat()) * bright * tint.r, (if (isOpen) 127f else (shape.green[i].toInt() and 0xFF).toFloat()) * bright * tint.g, (if (isOpen) 127f else (shape.blue[i].toInt() and 0xFF).toFloat()) * bright * tint.b,
-                    (shape.occlusion[i].toInt() and 0xFF) / 255f
-                ))
+                val occlusion = (shape.occlusion[i].toInt() and 0xFF) / 255f
+                target[at + 5] = if (isOpen) MeshWriter.packBytes(127f * bright * tint.r, 127f * bright * tint.g, 127f * bright * tint.b, occlusion)
+                    else MeshWriter.packBytes((shape.red[i].toInt() and 0xFF) * bright * tint.r, (shape.green[i].toInt() and 0xFF) * bright * tint.g, (shape.blue[i].toInt() and 0xFF) * bright * tint.b, occlusion)
+                at += FLOATS_PER_VERTEX
             }
-            for (index in shape.indices) writer.index(first + index)
+            writer.indicesOf(shape.indices, first)
         }
 
         fun shade(mask: ShadowMask, groundAt: (x: Float, z: Float) -> Float) {
@@ -219,7 +223,8 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     /** A lane along some points of a tile, fading out at its ends.
      *  @param isBeaten Only a track, that is lost where it gets steep */
     fun lane(tile: Int, points: List<FloatArray>, strip: Prefabs.Strip, halfWidth: Float, paint: Paint, alphaFrom: Float, alphaTo: Float, lift: Float = 0f, isSoft: Boolean = true, isBeaten: Boolean = false) {
-        if (points.size < 2 || !hasRoomFor(points.size * 4)) return
+        if (points.size < 2) return
+        if (!hasRoomFor(points.size * 4)) return MeshWriter.noteDropped("roads and fields")
         var u = 0f
         val first = writer.vertexCount
         for ((i, point) in points.withIndex()) {

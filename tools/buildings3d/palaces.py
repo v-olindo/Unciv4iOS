@@ -613,3 +613,14 @@ def iolani(m):
     for s in (-1, 1): m.tree(s * 0.180, 0.110, 0.150, 0.010, kind="palm"), m.tree(s * 0.105, 0.150, 0.140, 0.010, kind="palm"), m.tree(s * 0.185, -0.130, 0.090, 0.010)
     m.flag(0, 0.180, z, 0.090, 0.060)
     standards(m, 0.052, 0.085, 0.120)
+
+
+@palace("common/podium")
+def podium(m):
+    """What a palace stands on in its city: two broad steps of stone, 0.5 by 0.44, stretched to measure"""
+    stone = Paint("ashlar", (1.06, 1.0, 0.90))
+    m.box(0.500, 0.022, 0.440, stone.shade(0.94), foot=-0.12, top=PAVING)
+    m.box(0.468, 0.022, 0.408, stone, 0, 0.022, 0, top=PAVING)
+    m.stairs(0.150, 0, 0, 0.044, 0.262, 0.204, stone.shade(1.06), 5)
+    if m.fine:
+        for s in (-1, 1): m.box(0.014, 0.034, 0.066, stone.shade(1.08), s * 0.082, 0, 0.232)
