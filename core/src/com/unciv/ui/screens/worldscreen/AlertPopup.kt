@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.unciv.ui.screens.worldscreen.moments.Moments
 import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.utils.Align
@@ -719,6 +720,8 @@ class AlertPopup(
         val button = "Liberate (city returns to [originalOwner])".fillPlaceholders(city.foundingCivObject!!.civName).toTextButton()
         button.onActivation {
             city.liberateCity(conqueringCiv)
+            Moments.announceLiberation(conqueringCiv, city)
+            worldScreen.shouldUpdate = true
             close()
         }
         button.keyShortcuts.add('l')

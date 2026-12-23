@@ -463,7 +463,7 @@ class WorldMapHolder(
         pendingUnitCycle = AfterMoveAction({ map3d?.isMarching ?: (movingSprites > 0) }) {
             // Unless the player has already gone on to something else
             if (unitTable.selectedUnit?.id == selectedId && unitTable.selectedCity == null)
-                worldScreen.switchToNextUnit()
+                worldScreen.cycleUnitWhenSeen()
         }
         addAction(pendingUnitCycle)
     }

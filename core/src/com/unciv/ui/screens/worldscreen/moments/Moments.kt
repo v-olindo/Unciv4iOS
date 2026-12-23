@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.moments
 
 import com.unciv.UncivGame
+import com.unciv.logic.city.City
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.Civilization
 import com.unciv.ui.screens.worldscreen.AlertToast
@@ -9,6 +10,10 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
 /** Celebrates milestones on the world screen. See docs/ios-port/Reward-moments.md. */
 object Moments {
     private val tracker = MomentTracker()
+
+    /** A city the player gave back to its founder, which never stays among their own */
+    fun announceLiberation(civ: Civilization, city: City) =
+        tracker.announce(civ, Moment(MomentKind.CityLiberated, city.name, city.foundingCivObject!!.civName, city.location))
 
     /**
      *  Shows what [civ] achieved since the last call, the way the player wants it.

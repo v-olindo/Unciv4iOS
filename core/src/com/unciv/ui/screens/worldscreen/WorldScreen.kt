@@ -663,6 +663,8 @@ class WorldScreen(
             if (!hasOpenPopups()) RoutineAlerts.showPending(this, viewingCiv)
         }
 
+        cycleUnitIfPending()
+
         updateGameplayButtons()
         // A message placed before a card opened moves out of its way
         stage.actors.filterIsInstance<AlertToast>().forEach { it.place(this) }
@@ -1400,6 +1402,26 @@ class WorldScreen(
     internal fun selectUnitById(unitId: Int) {
         val unit = viewingCiv.units.getCivUnits().firstOrNull { it.id == unitId } ?: return
         selectUnit(selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView() ?: return)
+    }
+
+    private var isUnitCyclePending = false
+    private var unitBeforeCycle: Int? = null
+
+    /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
+     *  great person did, and that was closed. Else the camera would be gone before it is seen. */
+    internal fun cycleUnitWhenSeen() {
+        isUnitCyclePending = true
+        unitBeforeCycle = bottomUnitTable.selectedUnit?.id
+        shouldUpdate = true
+    }
+
+    private fun cycleUnitIfPending() {
+        if (!isUnitCyclePending || hasOpenPopups() || mapHolder.map3d?.isShowingFight == true) return
+        isUnitCyclePending = false
+        // Unless the player has already gone on to something else
+        val selected = bottomUnitTable.selectedUnit
+        if (bottomUnitTable.selectedCity == null && (selected == null || selected.id == unitBeforeCycle))
+            switchToNextUnit()
     }
 
     fun switchToNextUnit(resetDue: Boolean = true) {

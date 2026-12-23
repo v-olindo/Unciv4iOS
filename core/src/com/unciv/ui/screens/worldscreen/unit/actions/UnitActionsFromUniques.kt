@@ -499,7 +499,7 @@ object UnitActionsFromUniques {
             action = {
                 GUI.pushScreen{ ImprovementPickerScreen(tile, unit) {
                     if (GUI.getSettings().autoUnitCycle)
-                        GUI.getWorldScreen().switchToNextUnit()
+                        GUI.getWorldScreen().cycleUnitWhenSeen()
                 } }
             }.takeIf { couldConstruct }
         ))
