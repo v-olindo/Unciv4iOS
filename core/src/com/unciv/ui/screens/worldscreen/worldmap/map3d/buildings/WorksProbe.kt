@@ -79,11 +79,12 @@ object WorksProbe {
 
     private fun ways(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, broken: Set<Int> = emptySet()) =
         Ways(grid, field, broken::contains) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
-            .also { ways -> field.groundworks = Earthworks(grid).apply { update(ways) {} } }
+            .also { ways -> field.groundworks = Earthworks(grid).apply { update(ways, field.version) {} } }
 
     fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>, broken: Set<Int> = emptySet()): List<Vehicle> {
         val traffic = Traffic(grid)
         traffic.update(ways(grid, field, cities, roads, rails, broken)) { Traffic.Town("NorthEurope", era) }
+        while (!traffic.isComplete) traffic.advance(100)
         return traffic.all.map { vehicle -> Vehicle(vehicle.isTrain, times.map { time ->
             vehicle.find(vehicle.distance(time))
             if (vehicle.isHidden(time)) null else Triple(vehicle.foundX, vehicle.foundY, vehicle.foundZ)
@@ -111,8 +112,8 @@ object WorksProbe {
         } }
     }
 
-    /** A way on a hill: [summit] is the least distance to its top outside of tunnels, [steepest] its slope, [step] the most the ground beside and under it differs from its bed, [tunnel] how many points are inside, [depth] of the deepest cut */
-    class Pass(val tile: Int, val isRail: Boolean, val summit: Float, val steepest: Float, val step: Float, val tunnel: Int, val depth: Float, val isEven: Boolean, val topAt: Float, val ways: Int)
+    /** A way on a hill: [summit] is the least distance to its top outside of tunnels, [steepest] its slope, [step] the most the ground beside and under it differs from its bed, [tunnel] how many points are inside, [depth] of the deepest cut, [below] how far under the top it is where it comes closest */
+    class Pass(val tile: Int, val isRail: Boolean, val summit: Float, val steepest: Float, val step: Float, val tunnel: Int, val depth: Float, val isEven: Boolean, val topAt: Float, val ways: Int, val below: Float)
 
     fun passes(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>): List<Pass> {
         val ways = ways(grid, field, cities, roads, rails)
@@ -137,7 +138,8 @@ object WorksProbe {
                     if (i in 2 until strand.size - 2) for (side in listOf(-0.08f, 0f, 0.08f)) step = maxOf(step, kotlin.math.abs(field.surfaceHeight(tile, grid.x[tile] + strand.x(i) - strand.dz(i) * side, grid.z[tile] + strand.z(i) + strand.dx(i) * side, sample) - strand.y(i)))
                     depth = maxOf(depth, field.naturalHeight(tile, grid.x[tile] + strand.x(i), grid.z[tile] + strand.z(i), sample) - strand.y(i))
                 }
-                Pass(tile, strand.isRail, summit, steepest, step, tunnel, depth, top - low < 0.14f, kotlin.math.hypot(topX, topZ), ways.strands(tile).size)
+                Pass(tile, strand.isRail, summit, steepest, step, tunnel, depth, top - low < 0.14f, kotlin.math.hypot(topX, topZ), ways.strands(tile).size,
+                    (0 until strand.size).filter { !strand.isInTunnel(it) }.minByOrNull { kotlin.math.hypot(strand.x(it) - topX, strand.z(it) - topZ) }?.let { top - strand.y(it) } ?: 9f)
             }
         }
     }

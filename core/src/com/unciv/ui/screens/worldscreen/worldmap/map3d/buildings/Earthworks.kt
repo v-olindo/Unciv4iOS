@@ -7,6 +7,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGH
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sqrt
@@ -16,35 +17,42 @@ import kotlin.math.sqrt
  *  here it is only applied to the ground, for [TerrainField] and so for everything that stands on it.
  */
 internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
-    /** What was there at the last [update] */
-    private val beds = HashMap<Int, List<Ways.Strand>>()
+    private var ways: Ways? = null
+    /** What there was at the last [update], 0 for nothing */
+    private val keys = LongArray(grid.size)
+    private val versions = IntArray(grid.size)
     /** By tile, the pieces of way on it and just beyond its edges, [STRIDE] numbers each, relative to its middle: both ends as x, z and height, then whether it is a bridge, and the portal nearby as x, z and the direction into the hill, or 0 */
     private val pieces = arrayOfNulls<FloatArray>(grid.size)
+    /** Of which [pieces] have to be found again. That is done when somebody asks for that piece of land, so a large map is not planned at once. */
+    private val isStale = BooleanArray(grid.size)
 
     /** Calls [onChanged] for each tile whose own way has changed. The ground is then different on those next to it too. */
-    fun update(ways: Ways, onChanged: (Int) -> Unit) {
-        val changed = ArrayList<Int>()
+    fun update(ways: Ways, version: Int, onChanged: (Int) -> Unit) {
+        this.ways = ways
         for (tile in 0 until grid.size) {
-            val now = if (ways.isGraded(tile)) ways.beds(tile) else null
-            // The same list as long as nothing is different
-            if (now === beds[tile]) continue
-            if (now == null) beds.remove(tile) else beds[tile] = now
-            changed.add(tile)
+            val key = if (ways.isGraded(tile)) ways.keyOf(tile) else 0L
+            if (key == keys[tile] && (key == 0L || versions[tile] == version)) continue
+            keys[tile] = key
+            versions[tile] = version
+            isStale[tile] = true
+            for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) isStale[it] = true }
+            onChanged(tile)
         }
-        val touched = LinkedHashSet<Int>()
-        for (tile in changed) {
-            touched.add(tile)
-            for (k in 0 until 6) grid.neighbors[tile * 6 + k].let { if (it >= 0) touched.add(it) }
-        }
-        for (tile in touched) collect(tile)
-        changed.forEach(onChanged)
     }
 
-    private fun collect(tile: Int) {
+    private fun piecesOf(tile: Int): FloatArray? {
+        if (isStale[tile]) {
+            isStale[tile] = false
+            collect(tile, ways!!)
+        }
+        return pieces[tile]
+    }
+
+    private fun collect(tile: Int, ways: Ways) {
         val found = ArrayList<Float>()
         for (k in -1 until 6) {
             val from = if (k < 0) tile else grid.neighbors[tile * 6 + k]
-            val strands = if (from < 0) null else beds[from]
+            val strands = if (from < 0 || keys[from] == 0L) null else ways.beds(from)
             val shiftX = if (k < 0) 0f else NEIGHBOR_X[k]
             val shiftZ = if (k < 0) 0f else NEIGHBOR_Z[k]
             if (strands != null) for (strand in strands) for (i in 1 until strand.size) {
@@ -67,7 +75,7 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
 
     private fun isNear(x: Float, z: Float) = x * x + z * z < 1.45f * 1.45f
 
-    override fun isNear(tile: Int) = pieces[tile] != null
+    override fun isNear(tile: Int) = piecesOf(tile) != null
 
     override fun shape(tile: Int, localX: Float, localZ: Float, out: TerrainField.Sample, heightOnly: Boolean) {
         val lines = pieces[tile] ?: return
@@ -125,6 +133,39 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
         out.snow = mix(out.snow, 0f, share)
     }
 
+    override fun nudge(tile: Int, localX: Float, localZ: Float, natural: Float, most: Float, out: FloatArray) {
+        out.fill(0f)
+        val lines = pieces[tile] ?: return
+        var least = 0.62f
+        var awayX = 0f
+        var awayZ = 0f
+        var bed = 0f
+        var i = 0
+        while (i < lines.size) {
+            if (lines[i + 6] == 0f) {
+                val dx = lines[i + 3] - lines[i]
+                val dz = lines[i + 4] - lines[i + 1]
+                val t = (((localX - lines[i]) * dx + (localZ - lines[i + 1]) * dz) / max(0.000001f, dx * dx + dz * dz)).coerceIn(0f, 1f)
+                val offX = localX - lines[i] - dx * t
+                val offZ = localZ - lines[i + 1] - dz * t
+                val away = sqrt(offX * offX + offZ * offZ)
+                if (away < least) {
+                    least = away
+                    awayX = offX
+                    awayZ = offZ
+                    bed = mix(lines[i + 2], lines[i + 5], t)
+                }
+            }
+            i += STRIDE
+        }
+        if (least > 0.61f || least < 0.02f || abs(natural - bed) < 0.03f) return
+        val rim = LEVEL + if (natural > bed) (natural - bed) / CUT else (bed - natural) / FILL
+        val target = if (abs(least - LEVEL) < abs(least - rim)) LEVEL else rim
+        if (abs(target - least) > most) return
+        out[0] = awayX / least * (target - least)
+        out[1] = awayZ / least * (target - least)
+    }
+
     companion object {
         private const val STRIDE = 11
         /** As many pieces from a portal, their cuts could reach behind it */
@@ -132,7 +173,7 @@ internal class Earthworks(private val grid: HexGrid3D) : Groundworks {
         /** Half the width of the level ground: more than the way itself, as the points of the ground lie an eighth apart */
         const val LEVEL = 0.165f
         /** How steep a cut and a bank are */
-        const val CUT = 2.2f
+        const val CUT = 1.45f
         const val FILL = 1.0f
         private const val DRY = 0.035f
         /** Farther away nothing changes */

@@ -24,6 +24,7 @@ import kotlin.system.exitProcess
  *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
  *      turns 3 2 4                   (left for what is being built there, 0: finished)
  *      pillage 3 2                   (now, so that it still burns)
+ *      work 3 2                      (the unit there finishes what it builds; then the time of the frames)
  *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
@@ -91,6 +92,23 @@ object MapCamera {
                     world().gameInfo.tileMap.values.first { it.getColumn() == words[1].toInt() && it.getRow() == words[2].toInt() }.improvementIsPillaged = true
                     world().shouldUpdate = true
                     Gdx.graphics.requestRendering()
+                }
+                // Whoever is on a tile works there until it is done, as at the end of each turn. Then how long the frames take, the first three and the longest.
+                "work" -> {
+                    val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[1].toInt() && it.getRow() == words[2].toInt() }
+                    fun frames() = List(60) { val start = System.nanoTime(); onGlThread { Gdx.gl.glFinish(); Gdx.graphics.requestRendering() }; (System.nanoTime() - start) / 1000000 }
+                    frames()
+                    val before = frames()
+                    onGlThread {
+                        val worker = tile.civilianUnit!!
+                        var turns = 0
+                        while (tile.improvementInProgress != null && turns++ < 20) com.unciv.logic.map.mapunit.UnitTurnManager(worker).endTurn()
+                        println("TIME done after $turns turns: ${tile.roadStatus}")
+                        world().shouldUpdate = true
+                        Gdx.graphics.requestRendering()
+                    }
+                    val after = frames()
+                    println("TIME before: ${before.take(3)}, longest ${before.max()} ms, middle ${before.sorted()[30]}; after: ${after.take(12)}, longest ${after.max()} ms, middle ${after.sorted()[30]}")
                 }
                 "again" -> {
                     // A touch wakes the scenery up, and it needs a moment to move
