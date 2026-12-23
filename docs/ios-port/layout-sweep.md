@@ -200,6 +200,20 @@ Measured touch areas (portrait / landscape): slider +/- 47x47 / 51x51pt, tab arr
 Not changed: notification icons can cover a city banner near the right edge. Banners belong to the map and move
 with it, so panning clears them.
 
+## Playtest 7 (modern-era war)
+
+Screenshots: `screenshots/playtest7/`.
+
+| Finding | Fix |
+|---|---|
+| City capture: Raze below the fold | phones lay the choices out side by side (landscape) or compactly (portrait), all visible |
+| Tutorial cards over controls, returning | cards of other screens wait for the map; a shown card counts as seen |
+| Policy panel over a column | phones show whole columns beside the panel, with arrows that page them |
+| Black icons on dark discs | unit icons in the notification column are white; "Choose a promotion" gets a light disc (its art is black) |
+| Espionage: bare table, 33pt arrows | themed panels and headings, 44pt Move, arrow and coup buttons |
+| "the the production" | fixed in the key, the template and every translation file |
+| `ui-sim.sh stop` killed every sim | each sim's app is tagged `-Dunciv.simId`; state and display per `UI_SIM_DISPLAY` |
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

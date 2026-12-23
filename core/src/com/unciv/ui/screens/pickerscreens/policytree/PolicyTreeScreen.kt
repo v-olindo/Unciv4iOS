@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.pickerscreens.policytree
 
+import kotlin.math.roundToInt
+import com.unciv.utils.Display
+import com.unciv.ui.components.widgets.SidewaysHint
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Label
@@ -59,6 +62,9 @@ class PolicyTreeScreen private constructor(
     private val style = PolicyStyle()
     private val isBesideTree = !isPortrait()
     private val panelWidth = min(maxPanelWidth, stage.width * 0.42f)
+    /** On phones whole columns fill what the panel and the arrows leave, so none is cut off */
+    private val columnsInView: Int
+    private val columnWidth: Float
     private val root = Table()
     private val panel = Table()
     private val cards = ArrayList<PolicyBranchCard>()
@@ -66,6 +72,9 @@ class PolicyTreeScreen private constructor(
     private lateinit var selected: Policy
 
     init {
+        val treeWidth = stage.width - (if (isBesideTree) panelWidth else 0f) - 2 * SidewaysHint.arrowWidth
+        columnsInView = max(1, (treeWidth / (cardWidth + cardGap)).roundToInt())
+        columnWidth = if (Display.isPhoneSized()) treeWidth / columnsInView - cardGap else cardWidth
         root.setFillParent(true)
         stage.addActor(root)
 
@@ -75,7 +84,9 @@ class PolicyTreeScreen private constructor(
 
         val tree = Table()
         tree.add(toolbar()).growX().height(barHeight).row()
-        tree.add(scroll).grow()
+        if (Display.isPhoneSized())
+            tree.add(SidewaysHint(scroll, columnsInView * (columnWidth + cardGap))).grow()
+        else tree.add(scroll).grow()
         root.add(tree).grow()
         panel.background = skinStrings.getUiBackground("PolicyScreen/DetailPanel", skinStrings.roundedEdgeRectangleShape, Color(0.05f, 0.12f, 0.14f, 1f))
         panel.touchable = Touchable.enabled
@@ -117,7 +128,7 @@ class PolicyTreeScreen private constructor(
         val cardRows = max(1, (available / (PolicyBranchCard.heightFor(policyRows) + cardGap)).toInt())
         val perRow = (branches.size + cardRows - 1) / cardRows
         for ((index, branch) in branches.withIndex()) {
-            val width = PolicyBranchCard.widthFor(model, branch, cardWidth)
+            val width = PolicyBranchCard.widthFor(model, branch, columnWidth)
             val card = PolicyBranchCard(model, style, branch, width, policyRows, ::select)
             cards += card
             table.add(card)
@@ -174,8 +185,13 @@ class PolicyTreeScreen private constructor(
     private fun showCardOf(policy: Policy) {
         val card = cards.firstOrNull { it.branch === policy.branch } ?: return
         scroll.scrollTo(card.x, card.y, card.width, card.height, true, false)
+        if (Display.isPhoneSized()) {
+            // Start at the edge of a column
+            val columnStep = columnWidth + cardGap
+            scroll.scrollX = ((card.x - cardGap / 2) / columnStep).roundToInt() * columnStep
+        }
         // Cards of mods may be larger than the screen: start at their upper left
-        scroll.scrollX = min(scroll.scrollX, card.x - cardGap / 2)
+        scroll.scrollX = min(scroll.scrollX, min(card.x - cardGap / 2, scroll.maxX))
         scroll.scrollY = min(scroll.scrollY, scroll.actor.height - card.y - card.height)
     }
 

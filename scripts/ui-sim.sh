@@ -16,6 +16,10 @@
 #                                                  start it with & and click while it runs. Needs ffmpeg.
 #   scripts/ui-sim.sh stop                         stop the app and the virtual display
 #
+# Two sims can run side by side: give the second one UI_SIM_DISPLAY=:100. `stop` ends only the sim of its display
+# (and state directory, UI_SIM_STATE). They still share android/assets, so GameSettings.json and saves are common:
+# start them one after the other, as each start writes its window size there.
+#
 # UI_SIM_SCALE (default 2) renders at that many pixels per iOS point, like a Retina screen. Unciv lays out
 # against a fixed virtual height, so the layout is the same at any scale; only sharpness changes.
 # Safe-area insets are emulated (see DesktopDisplay), so layout around the notch and home bar can be checked.
@@ -25,9 +29,11 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-STATE="${UI_SIM_STATE:-${TMPDIR:-/tmp}/unciv-ui-sim}"
 DISPLAY_NUM="${UI_SIM_DISPLAY:-:99}"
+STATE="${UI_SIM_STATE:-${TMPDIR:-/tmp}/unciv-ui-sim${DISPLAY_NUM#:}}"
 export DISPLAY="$DISPLAY_NUM"
+# Marks the app's command line, so that stop finds this sim's app and no other
+SIM_ID="$(printf '%s %s' "$STATE" "$DISPLAY_NUM" | cksum | cut -d' ' -f1)"
 mkdir -p "$STATE"
 
 window_id() { xdotool search --sync --name '^Unciv$' | head -1; }
@@ -61,7 +67,7 @@ EOF
     Xvfb "$DISPLAY_NUM" -screen 0 "${width}x${height}x24" >"$STATE/xvfb.log" 2>&1 &
     echo $! >"$STATE/xvfb.pid"
     sleep 1
-    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet" -PrecordOrder="$STATE/record") >"$STATE/app.log" 2>&1 &
+    (cd "$ROOT" && exec ./gradlew --console=plain :desktop:run -PsimId="$SIM_ID" -PsafeInsets="$insets" -PsimulateMobile="$mobile" -PsimulateTablet="$tablet" -PrecordOrder="$STATE/record") >"$STATE/app.log" 2>&1 &
     echo $! >"$STATE/app.pid"
 
     echo "Waiting for the Unciv window (log: $STATE/app.log)..."
@@ -109,10 +115,14 @@ scroll() {
 }
 
 stop() {
+    # The app is a child of the Gradle daemon, not of the client in app.pid. End it first, while it has a display
+    local app="-Dunciv\.simId=$SIM_ID( |\$)"
+    pkill -f -- "$app" 2>/dev/null || true
+    for _ in 1 2 3 4 5 6; do pgrep -f -- "$app" >/dev/null || break; sleep 0.5; done
+    pkill -9 -f -- "$app" 2>/dev/null || true  # it can hang while shutting down
     for name in app xvfb; do
         if [ -f "$STATE/$name.pid" ]; then kill "$(cat "$STATE/$name.pid")" 2>/dev/null || true; rm -f "$STATE/$name.pid"; fi
     done
-    pkill -f 'com.unciv.app.desktop.DesktopLauncher' 2>/dev/null || true
     echo "Stopped"
 }
 

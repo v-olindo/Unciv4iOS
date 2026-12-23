@@ -60,8 +60,13 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         }
     }
 
+    /** The disc behind the icon of [action] */
+    fun getDiscColor(action: NextTurnAction): Color =
+        if (action.hasDarkIcon) BaseScreen.skinStrings.getNamedColor("brass-200", Color.WHITE)
+        else BaseScreen.skinStrings.getNamedColor("teal-600", Color.DARK_GRAY)
+
     private fun getBadge(action: NextTurnAction): Table {
-        val background = BaseScreen.skinStrings.getNamedColor("teal-600", Color.DARK_GRAY)
+        val background = getDiscColor(action)
         val rim = BaseScreen.skinStrings.getNamedColor("brass-400", Color.WHITE)
         val badge = getIcon(action, badgeSize - 36f)
             .surroundWithCircle(badgeSize - 24f, false, background)

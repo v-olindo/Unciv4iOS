@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.screens.basescreen.TutorialController
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.badlogic.gdx.utils.TimeUtils
@@ -818,6 +819,7 @@ class WorldScreen(
     private fun displayTutorialsOnUpdate() {
 
         displayTutorial(TutorialTrigger.Introduction)
+        for (tutorial in TutorialController.takeDeferred()) displayTutorial(tutorial)
 
         displayTutorial(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit) {
             viewingCiv.diplomacy.values.asSequence()
