@@ -322,7 +322,7 @@ def _facing(solid, center):
 def cloak(f, color, team=PLAIN, length=0.80):
     """Nobody wears two: the last one counts"""
     f.cloaks = mine = getattr(f, 'cloaks', 0) + 1
-    f.later(2, lambda: _cloak(f, color, team, length, (0.010 if f.armoured else 0.0) + (0.042 if f.wrapped else 0.0)) if mine == f.cloaks else None)
+    f.later(2, lambda: _cloak(f, color, team, length, (0.010 if f.armoured else 0.0) + (0.054 if f.wrapped else 0.0)) if mine == f.cloaks else None)
 
 
 def _cloak(f, color, team, length, out):
@@ -339,8 +339,8 @@ def _cloak(f, color, team, length, out):
         rows.append(row)
     f.put('torso', smooth(_facing(skin(rows, None, False), (0, 1.1, 0.0))), color, team)
     collar = cut(grow(melt(0.06, _TORSO, *both(lambda s: ell((s * 0.19, 1.395, 0), 0.062, 0.066, 0.066))), lambda p: 0.030 + out + 0.008 * np.sin(p[:, 1] * 95 + p[:, 0] * 16 * np.sign(p[:, 2]) + 3 * np.sin(p[:, 0] * 14))),
-                 low=lambda p: 1.372 + 0.05 * (p[:, 2] > 0) * np.clip(p[:, 2] / 0.08, 0, 1) - 0.30 * np.abs(p[:, 0] + 0.03) * (p[:, 2] < 0.05), high=lambda p: 1.515 - 0.25 * np.clip(p[:, 2], 0, 1))
-    f.sculpt(mesh(collar, (-0.30, 1.28, -0.20), (0.30, 1.55, 0.18), 480, 0.0085, ('cloak collar', out)), _dyed(color), team, 'torso', getattr(color, 'material', 0))
+                 low=lambda p: 1.372 + 0.05 * (p[:, 2] > 0) * np.clip(p[:, 2] / 0.08, 0, 1) - 0.30 * np.abs(p[:, 0] + 0.03) * (p[:, 2] < 0.05), high=lambda p: 1.515 + (0.9 * max(out - 0.030, 0)) - 0.25 * np.clip(p[:, 2], 0, 1))
+    f.sculpt(mesh(collar, (-0.33, 1.28, -0.23), (0.33, 1.58, 0.22), 480, 0.0085, ('cloak collar', out)), _dyed(color), team, 'torso', getattr(color, 'material', 0))
     f.put('torso', moved(plate(ring_points(0.024, 0.024, 10), 0.008, 0.010), multiply(translation((-0.105, 1.432, 0.134 + out)), rotation(-28, -14, 0))), BRASS)
 
 
