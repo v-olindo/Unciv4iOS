@@ -1,5 +1,8 @@
 package com.unciv.ui
 
+import com.unciv.ui.screens.worldscreen.ReplayHold
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import com.unciv.UncivGame
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
@@ -46,6 +49,22 @@ class GameFeelTest {
         val late = game.addCiv()
         game.addCity(late, game.getTile(0, 2))
         assertEquals(listOf(cityState, late), NextTurnProgress.thinkers(game.gameInfo).filter { it != rome })
+    }
+
+    @Test
+    fun theCountNeverPassesItsTotalAndLongReplaysAreWaitedFor() {
+        val game = TestGame()
+        game.addCiv(isPlayer = true)
+        val rome = game.addCiv()
+        val gone = game.addCiv()
+        game.makeHexagonalMap(3)
+        game.addCity(rome, game.getTile(1, 0))
+        assertEquals("One who has died is not counted", "1/1", NextTurnProgress.count(game.gameInfo, rome))
+        assertNull(NextTurnProgress.count(game.gameInfo, gone))
+
+        val hold = ReplayHold(1000)
+        for (step in 0..10) assertTrue("Still getting on after $step s", hold.isHolding(true, step * 900L, step))
+        assertFalse("Stuck", hold.isHolding(true, 10 * 900L + 1001, 10))
     }
 
     @Test

@@ -1461,7 +1461,8 @@ class WorldScreen(
     }
 
     private var hadReplay = false
-    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis())
+    private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis(),
+        mapHolder.map3d?.replayStep ?: 0)
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
      *  great person did, and that was closed. Else the camera would be gone before it is seen. */
@@ -1476,8 +1477,14 @@ class WorldScreen(
         shouldUpdate = true
     }
 
+    /** The player has moved the map: wherever they went, they stay */
+    internal fun cancelPendingUnitCycle() {
+        isUnitCyclePending = false
+    }
+
     private fun cycleUnitIfPending() {
-        if (!isUnitCyclePending || hasOpenPopups() || mapHolder.map3d?.isReplaying == true) return
+        // The same wait as for cards, so that the camera does not set off before a card takes it elsewhere
+        if (!isUnitCyclePending || hasOpenPopups() || isStillShowing()) return
         isUnitCyclePending = false
         // Unless the player has already gone on to something else
         val selected = bottomUnitTable.selectedUnit
