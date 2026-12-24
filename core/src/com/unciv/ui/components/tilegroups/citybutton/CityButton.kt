@@ -253,11 +253,15 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
         if (isCrowdedOut) null else super.hit(x, y, touchable)
 
-    /** Stands aside from its city, clear of a fixed button, with a line leading back to where it belongs */
-    fun slideTo(x: Float, y: Float): Boolean {
-        if (slid.epsilonEquals(x, y, 0.5f)) return false
+    /** The line back to the city would run under a button, so there is none */
+    private var isTetherCovered = false
+
+    /** Stands aside from its city, clear of a fixed button, with a short tether to where it belongs */
+    fun slideTo(x: Float, y: Float, isTetherCovered: Boolean = false): Boolean {
+        if (slid.epsilonEquals(x, y, 0.5f) && this.isTetherCovered == isTetherCovered) return false
         moveBy(x - slid.x, y - slid.y)
         slid.set(x, y)
+        this.isTetherCovered = isTetherCovered
         addLeader()
         return true
     }
@@ -265,7 +269,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     private fun addLeader() {
         leader?.remove()
         leader = null
-        if (slid.isZero) return
+        if (slid.isZero || isTetherCovered) return
         val (x, y) = slid.x to slid.y
         // From the edge of the plate, not across the name, to the middle of where it stood
         val towardsX = -x / scaleX
@@ -276,11 +280,11 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         line.touchable = Touchable.disabled
         val endX = width / 2 + towardsX
         val endY = height / 2 + towardsY
-        for ((thickness, color) in listOf(9f to ImageGetter.CHARCOAL, 4f to Color.WHITE)) {
-            line.addActor(ImageGetter.getLine(width / 2 + towardsX * edge, height / 2 + towardsY * edge, endX, endY, thickness)
-                .apply { this.color = color })
-            line.addActor(ImageGetter.getCircle(color, thickness * 2.5f).apply { setPosition(endX, endY, Align.center) })
-        }
+        // Thin and faint, in the plate's own color: it says whose plate this is, and nothing else
+        val color = foreignCityView.owningCiv().getOuterColor().cpy().apply { a = 0.55f }
+        line.addActor(ImageGetter.getLine(width / 2 + towardsX * edge, height / 2 + towardsY * edge, endX, endY, 3f)
+            .apply { this.color = color })
+        line.addActor(ImageGetter.getCircle(color, 6f).apply { setPosition(endX, endY, Align.center) })
         addActor(line)
         leader = line
     }

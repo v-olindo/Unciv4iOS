@@ -432,6 +432,24 @@ Left: in landscape the policy cards shrink "Representation" to about 9.5pt and l
 low (taller cards push "Close" off the screen, wider names collide); the leader's introduction and the
 civilization cards scroll to show the rest, as before.
 
+## Playtest 14
+
+Before pictures are in `screenshots/playtest14/`, after pictures in `screenshots/playtest14-fixes/`.
+
+| Problem | Fix |
+|---|---|
+| City plates on long white sticks | a thin faint tether in the city's color, never longer than the plate is wide (beyond that the plate is hidden), none where it would run under a button |
+| Plate under the top buttons sideways | fixed in the 3D world branch (a refreshed plate jumped back); seen gone |
+| Badges piling up around battles | with more than 16 unit flags in view all are drawn at 0.68, until 12 or less; the chosen unit and the enemies it can reach (range, or movement + 1) stay full size |
+| Religion tab cut off, Stats a narrow column | religion icons wrap; upright, each table of figures runs across the screen |
+| Civilopedia in two half columns upright | list above, text below |
+| Policy names at 9.5pt sideways | narrower detail panel, two lines at 11pt, cards scroll if they get too high |
+| Victory screen sideways: speed and turns cut off | with difficulty at the start of the header |
+| Card captions with nothing under them | left out |
+
+The other screens (map editor, mods, multiplayer, game setup, victory pages, espionage, religion, great person)
+were looked at with the larger text in both orientations: `other-screens-*`.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

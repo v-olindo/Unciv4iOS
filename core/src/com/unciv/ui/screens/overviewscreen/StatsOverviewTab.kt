@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.Constants
@@ -68,26 +69,33 @@ class StatsOverviewTab(
             yield(scoreTable)
         }
 
-        var optimumColumns = 1
-        for (numColumns in allStatTables.count() downTo 1) {
-            val totalWidth = allStatTables.withIndex()
-                .groupBy { it.index % numColumns }
-                .mapNotNull { col ->
-                    // `col` goes by column and lists the statTables in that column
-                    // as Map.Entry<Int, <List<IndexedValue<Table>>>
-                    col.value.maxOfOrNull {  // `it` is the IndexedValue<Table> from allStatTables.withIndex()
-                        it.value.prefWidth + tablePadding * 2
-                    }
-                }.sum()
-            if (totalWidth < overviewScreen.stage.width) {
-                optimumColumns = numColumns
-                break
+        // Upright on a phone: each table across the screen, names at one side and figures at the other
+        if (Display.isPhoneSized() && overviewScreen.stage.height > overviewScreen.stage.width) {
+            defaults().pad(10f).fillX()
+            goldAndSliderTable.cells.first().growX()
+            for (table in allStatTables) add(table).width(overviewScreen.stage.width - 40f).row()
+        } else {
+            var optimumColumns = 1
+            for (numColumns in allStatTables.count() downTo 1) {
+                val totalWidth = allStatTables.withIndex()
+                    .groupBy { it.index % numColumns }
+                    .mapNotNull { col ->
+                        // `col` goes by column and lists the statTables in that column
+                        // as Map.Entry<Int, <List<IndexedValue<Table>>>
+                        col.value.maxOfOrNull {  // `it` is the IndexedValue<Table> from allStatTables.withIndex()
+                            it.value.prefWidth + tablePadding * 2
+                        }
+                    }.sum()
+                if (totalWidth < overviewScreen.stage.width) {
+                    optimumColumns = numColumns
+                    break
+                }
             }
-        }
 
-        for (entry in allStatTables.withIndex()) {
-            if (entry.index % optimumColumns == 0) row()
-            add(entry.value)
+            for (entry in allStatTables.withIndex()) {
+                if (entry.index % optimumColumns == 0) row()
+                add(entry.value)
+            }
         }
     }
 
@@ -110,7 +118,7 @@ class StatsOverviewTab(
     private fun Table.addLabeledValue(label: String, value: Float) {
         val roundedValue = value.roundToInt()
         if (roundedValue == 0) return
-        add(label.toLabel(hideIcons = true)).left()
+        add(label.toLabel(hideIcons = true)).left().expandX()
         add(roundedValue.toLabel()).right().row()
     }
     private fun Table.addTotal(value: Float) {

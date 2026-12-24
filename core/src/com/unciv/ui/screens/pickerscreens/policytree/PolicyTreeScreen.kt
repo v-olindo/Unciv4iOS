@@ -53,6 +53,7 @@ class PolicyTreeScreen private constructor(
             else PolicyTreeScreen(civ, canChangeState, select)
 
         private const val maxPanelWidth = 372f
+        private const val maxPhonePanelWidth = 280f
         private const val barHeight = 72f
         private const val cardWidth = 336f
         private const val cardGap = 8f
@@ -61,7 +62,8 @@ class PolicyTreeScreen private constructor(
     private val model = PolicyTreeModel(civ, canChangeState)
     private val style = PolicyStyle()
     private val isBesideTree = !isPortrait()
-    private val panelWidth = min(maxPanelWidth, stage.width * 0.42f)
+    // Narrower on a phone, so that the cards are wide enough for the longest names at a readable size
+    private val panelWidth = min(if (Display.isPhoneSized()) maxPhonePanelWidth else maxPanelWidth, stage.width * 0.42f)
     /** On phones whole columns fill what the panel and the arrows leave, so none is cut off */
     private val columnsInView: Int
     private val columnWidth: Float
@@ -85,9 +87,9 @@ class PolicyTreeScreen private constructor(
         val tree = Table()
         tree.add(toolbar()).growX().height(barHeight).row()
         if (Display.isPhoneSized())
-            tree.add(SidewaysHint(scroll, columnsInView * (columnWidth + cardGap))).grow()
-        else tree.add(scroll).grow()
-        root.add(tree).grow()
+            tree.add(SidewaysHint(scroll, columnsInView * (columnWidth + cardGap))).grow().minHeight(0f)
+        else tree.add(scroll).grow().minHeight(0f)
+        root.add(tree).grow().minHeight(0f)
         panel.background = skinStrings.getUiBackground("PolicyScreen/DetailPanel", skinStrings.roundedEdgeRectangleShape, Color(0.05f, 0.12f, 0.14f, 1f))
         panel.touchable = Touchable.enabled
         if (isBesideTree) root.add(panel).width(panelWidth).growY()

@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
+import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -939,15 +940,23 @@ class WorldScreen(
             // A city that is itself out of sight needs no name; one in sight gets its whole name or none
             val isCityInSight = screen.contains(area.x + area.width / 2, area.y + area.height / 2)
                 || buttons.any { it.contains(area.x + area.width / 2, area.y + area.height / 2) }
+            // Never further from its city than the plate is wide: beyond that it is hidden, not tethered
+            val reach = minOf(plateReach, area.width)
             val shift = if (!isCityInSight) null
-                else plateShift(area, buttons, plateReach, notInto = bar + taken.filterKeys { it !== plate }.values, screen = screen)
+                else plateShift(area, buttons, reach, notInto = bar + taken.filterKeys { it !== plate }.values, screen = screen)
+                    ?.takeIf { it.len() <= area.width }
             if (shift != null) taken[plate] = Rectangle(area.x + shift.x, area.y + shift.y, area.width, area.height)
             else taken.remove(plate)
             if (plate.banner.isCrowdedOut != (shift == null)) {
                 plate.banner.isCrowdedOut = shift == null
                 isChanged = true
             }
-            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale)) isChanged = true
+            val isTetherCovered = shift != null && !shift.isZero && run {
+                val home = Vector2(area.x + area.width / 2, area.y + area.height / 2)
+                val now = Vector2(home).add(shift)
+                buttons.any { it.contains(home) || Intersector.intersectSegmentRectangle(home, now, it) }
+            }
+            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale, isTetherCovered)) isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
     }

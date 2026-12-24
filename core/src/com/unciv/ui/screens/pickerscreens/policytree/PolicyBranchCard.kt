@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.pickerscreens.policytree
 
+import com.unciv.ui.components.fonts.Fonts
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -63,7 +64,9 @@ internal class PolicyStyle {
                 // Unless set, a label uses whatever scale the font happens to have
                 Label(word, label.style).apply { setFontScale(1f) }.prefWidth
             }
-            if (longest * label.fontScaleX > space) label.setFontScale(maxOf(space / longest, label.fontScaleX * 0.67f))
+            // On a phone never below the smallest size that is read there, see Fonts.legible
+            val least = maxOf(label.fontScaleX * 0.67f, Fonts.legible(13) / Fonts.ORIGINAL_FONT_SIZE)
+            if (longest * label.fontScaleX > space) label.setFontScale(maxOf(space / longest, minOf(least, label.fontScaleX)))
         }
 
         /** Wraps the text, and cuts it off after a word where it would get higher than [height].
@@ -102,6 +105,8 @@ internal class PolicyBranchCard(
     companion object {
         private const val padding = 9f
         private const val nameTop = 4f
+        /** The longest names are a few letters wider than their column; neighbors are a column apart */
+        private const val nameOverhang = 6f
         private const val headerHeight = 72f
         private const val completionHeight = 72f
 
@@ -200,10 +205,15 @@ internal class PolicyBranchCard(
             node.addActor(tick)
         }
         val name = policy.name.toLabel(style.textColor(state), 16, Align.top or Align.center, hideIcons = true)
-        PolicyStyle.fitWords(name, nodeWidth)
+        // Only a single word too long for its column reaches past it; names of several words wrap
+        val longestWord = policy.name.tr(hideIcons = true).split(' ').maxOf { word ->
+            Label(word, name.style).apply { setFontScale(name.fontScaleX) }.prefWidth
+        }
+        val overhang = if (longestWord > nodeWidth * 0.96f) nameOverhang else 0f
+        PolicyStyle.fitWords(name, nodeWidth + 2 * overhang)
         name.wrap = true
         name.setAlignment(Align.top, Align.center)
-        name.setBounds(0f, 0f, nodeWidth, PolicyBranchLayout.nameHeight - nameTop)
+        name.setBounds(-overhang, 0f, nodeWidth + 2 * overhang, PolicyBranchLayout.nameHeight - nameTop)
         name.validate()
         spaceBelowName[policy.name] = (PolicyBranchLayout.nameHeight - nameTop - 3f - name.prefHeight).coerceAtLeast(0f)
         node.addActor(name)
