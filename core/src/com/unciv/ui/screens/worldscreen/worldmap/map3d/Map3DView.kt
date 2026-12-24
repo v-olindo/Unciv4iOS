@@ -814,7 +814,9 @@ internal class Map3DView(
         val figure = scene.models.find(weapon)?.let { Figure(weapon, from, 0f, 0f, it) }
         figure?.formation = ALONE
         blast = Blast3D(
-            figure, grid.wrapNear(grid.x[from], toX), grid.z[from], toX, grid.z[to], scene.groundHeight(to, sample), (radius + 0.6f) * 2 * HexGrid3D.HALF_ROW
+            figure, grid.wrapNear(grid.x[from], toX), grid.z[from], toX, grid.z[to], scene.groundHeight(to, sample), (radius + 0.6f) * 2 * HexGrid3D.HALF_ROW,
+            // The strongest of the base game is 2
+            girth = 1 + 0.20f * ((weapon.getBaseUnit().getMatchingUniques(UniqueType.NuclearWeapon).maxOfOrNull { it.params[0].toInt() } ?: 1) - 1).coerceIn(0, 1)
         )
         blastTile = to
         blastReach = radius
@@ -867,6 +869,8 @@ internal class Map3DView(
     private fun isCloudCramped(tile: Int): Boolean {
         val x = grid.wrapNear(grid.x[tile], camera.targetX)
         val at = camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
+        // The cloud would be cut off at the side
+        if (at.x !in camera.gdxCamera.viewportWidth * 0.32f..camera.gdxCamera.viewportWidth * 0.68f) return true
         at.y = min(at.y, min(worldScreen.topBar.y - mapHolder.y, camera.gdxCamera.viewportHeight) * cloudFoot)
         return isBehind(worldScreen.getHudRects(), at)
     }
@@ -894,7 +898,11 @@ internal class Map3DView(
     private fun fullHeight(blast: Blast3D): Float {
         val foot = cloudCamera.project(blast.toX, blast.groundY, blast.toZ, tmp2).y
         val rise = cloudCamera.project(blast.toX, blast.groundY + 1f, blast.toZ - Mushroom.LEAN, tmp2).y - foot
-        return max(blast.radius * 1.5f, min(cloudCamera.gdxCamera.viewportHeight, cloudCamera.gdxCamera.viewportWidth) * SMALLEST_CLOUD / rise / Mushroom.TOP)
+        // Even smaller where there are only names and badges, not to hide half of them
+        val afar = smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX)
+        val smallest = mix(SMALLEST_CLOUD, SMALLEST_CLOUD_AFAR, afar)
+        // The stronger the weapon, the higher. From afar it is only broader.
+        return mix(blast.girth, 1f, afar) * max(blast.radius * 1.5f, min(cloudCamera.gdxCamera.viewportHeight, cloudCamera.gdxCamera.viewportWidth) * smallest / rise / Mushroom.topOf(1f))
     }
 
     /** As high as it can be with its cap still on the screen as [cloudCamera] sees it, below the top bar, and between the sides. Close by it would be a pillar without a top. */
@@ -903,12 +911,13 @@ internal class Map3DView(
         if (!cloudCamera.isVisible(blast.toX, blast.toZ, 0f)) return highest
         val ceiling = min(worldScreen.topBar.y - mapHolder.y, cloudCamera.gdxCamera.viewportHeight) * 0.97f
         fun fits(height: Float): Boolean {
-            val top = height * Mushroom.TOP
+            val top = height * Mushroom.topOf(blast.girth)
+            val aside = height * Mushroom.WIDTH * blast.girth / 2
             // Nothing above or behind the camera can be seen, and it would be found in the wrong place
             if (blast.groundY + top * 1.3f > cloudCamera.gdxCamera.position.y) return false
             if (cloudCamera.project(blast.toX, blast.groundY + top, blast.toZ - top * Mushroom.LEAN, tmp2).y > ceiling) return false
-            val left = cloudCamera.project(blast.toX - height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x
-            return cloudCamera.project(blast.toX + height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x - left < cloudCamera.gdxCamera.viewportWidth * 0.9f
+            val left = cloudCamera.project(blast.toX - aside, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x
+            return cloudCamera.project(blast.toX + aside, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x - left < cloudCamera.gdxCamera.viewportWidth * 0.9f
         }
         if (fits(highest)) return highest
         var low = LOWEST_CLOUD
@@ -1242,8 +1251,8 @@ internal class Map3DView(
             val tiles = worldScreen.gameInfo.tileMap
             val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
             // At an edge or behind a panel it would be seconds of nothing happening. A strike on us is worth
-            // going to, another is let be.
-            if ((!isInSight(target) || isCloudCramped(target)) && strike !== strikeGoneTo && isWorthAVisit(strike, civView.getCiv())) {
+            // going to, another is let be. If it is in sight, it is brought to where there is room for all of it.
+            if (strike !== strikeGoneTo && if (isInSight(target)) isCloudCramped(target) else isWorthAVisit(strike, civView.getCiv())) {
                 strikeGoneTo = strike
                 stillSeconds = 0f
                 flyTo(target)
@@ -1258,7 +1267,7 @@ internal class Map3DView(
             fallingStrike = strike
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
             blast?.speed = REPLAY_BLAST_SPEED
-            isViewOnOwnOutcome = strike === strikeGoneTo
+            isViewOnOwnOutcome = strike === strikeGoneTo && isWorthAVisit(strike, civView.getCiv())
             return true
         }
         while (stagedFights.isNotEmpty()) {
@@ -1577,7 +1586,8 @@ internal class Map3DView(
             if (outcome.attackerDies) fight.attacker?.let { founder(it, fight, isAttacker = true) }
             if (!outcome.isRanged) addPowderSmoke(fight.defender, fight)
             if (fight.isAnswering) fight.attacker?.let { if (outcome.attackerDies && it.isAfloat) addFatalHit(outcome.answer, it, fight) else hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
-            announce(outcome.answeredDamage, fight.attacker, fight.attackFrom)
+            // That a missile is used up is no blow by the other side
+            if (!fight.isMissile) announce(outcome.answeredDamage, fight.attacker, fight.attackFrom)
             if (outcome.attackerDies) fight.attacker?.let(::markLoss)
         }
         return true
@@ -1717,7 +1727,7 @@ internal class Map3DView(
         val x = fight.defender?.x ?: grid.wrapNear(grid.x[fight.target], camera.targetX)
         val z = fight.defender?.z ?: grid.z[fight.target]
         hits.add(Hit(outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null, isAtSea = fight.cityHealth == null && scene.field.isWater(fight.target),
-            clearHeight = if (fight.cityHealth != null) heightOfBanner(fight.target) else 0f))
+            clearHeight = if (fight.cityHealth != null) heightOfBanner(fight.target) else 0f, isMissile = fight.isMissile))
     }
 
     /** At the end of a ship that is going down first, and over soon: the other end is to be seen as it rises */
@@ -2418,7 +2428,12 @@ internal class Map3DView(
         fight.unitScale = unitScale
         fight.attacker?.takeIf { it.isAircraft }?.let {
             placeAircraft(it)
-            fight.home.set(it.x, it.z)
+            // It leaves its circle once and for all, or its smoke would swing round with it
+            if (fight.isMissile) {
+                if (missileFight !== fight) missileStart.set(it.x, it.y, it.z)
+                missileFight = fight
+                fight.home.set(missileStart.x, missileStart.z)
+            } else fight.home.set(it.x, it.z)
         }
         fight.interceptor?.let {
             placeFigure(it)
@@ -2427,6 +2442,7 @@ internal class Map3DView(
         fight.place()
         // Away from the city it can be seen better, and has nothing to be measured against
         fight.attacker?.takeIf { it.isAircraft && it.isInCity }?.let { it.size = mix(PATROL_SIZE, 1.45f * effectScale.pow(0.5f), fight.approach) }
+        if (fight.isMissile) fight.attacker?.let { it.size = mix(it.size, 1.9f * effectScale.pow(0.5f), smoothStep(0f, 0.25f, fight.missileProgress)) }
         // Small as it is, it is what matters now
         fight.interceptor?.takeIf { it.isAircraft }?.let { it.size = mix(it.size, 1.5f * effectScale.pow(0.5f), fight.pursuit) }
         for (fighter in fight.fighters) {
@@ -2439,6 +2455,10 @@ internal class Map3DView(
             // Aircraft do not follow every hill
             fighter.y = if (fighter.isAircraft) mix(fighter.y, max(0f, groundAt(fight.target, grid.x[fight.target], grid.z[fight.target])) + STRIKE_HEIGHT, fight.approach) else groundAt(if (tile < 0) fighter.tile else tile, fighter.x, fighter.z)
             if (fighter.isAircraft) fighter.y += 0.45f * fight.sweepHeight
+            if (fight.isMissile && fighter === fight.attacker) {
+                val ground = groundAt(fight.target, grid.x[fight.target], grid.z[fight.target])
+                fighter.y = missileHeight(fight.missileProgress, ground)
+            }
             fighter.formation = fighter.looseFormation
         }
     }
@@ -2492,6 +2512,41 @@ internal class Map3DView(
         } ?: run { figure.size = if (figure.isInCity) PATROL_SIZE else 1f }
         // Its shadow moves with it. While time stands still nothing does.
         if ((figure.x != oldX || figure.z != oldZ) && camera.isVisible(figure.x, figure.z, 1f)) areSpritesStale = true
+    }
+
+    private val missileStart = Vector3()
+    private var missileFight: Fight3D? = null
+    /** It climbs, and comes down on its target */
+    private fun missileHeight(share: Float, ground: Float) = mix(missileStart.y, ground + 0.15f, share * share) + 1.1f * MathUtils.sin(share * MathUtils.PI)
+
+    /** Smoke all the way behind a missile, and its flame. Else it is a speck that nobody notices. */
+    private fun addMissileTrail() {
+        val fight = fight ?: return
+        val missile = fight.attacker ?: return
+        if (missileFight !== fight || fight.time < 0f) return
+        val targetX = grid.wrapNear(grid.x[fight.target], missileStart.x)
+        val targetZ = grid.z[fight.target]
+        val ground = groundAt(fight.target, targetX, targetZ)
+        val far = Vector2.len(targetX - missileStart.x, targetZ - missileStart.z).coerceAtLeast(0.1f)
+        // The model floats above its place
+        val lift = 0.60f * missile.size * unitScale
+        val puffs = (far * if (isEconomy) 4f else 9f).toInt().coerceIn(6, if (isEconomy) 40 else 110)
+        for (i in 0 until puffs) {
+            val share = (i + 0.5f) / puffs
+            if (share > fight.missileProgress) break
+            val left = fight.trailAt(share)
+            if (left <= 0f) continue
+            val wide = (0.13f + 0.20f * (1 - left)) * effectScale
+            val sway = 0.05f * effectScale * (1 - left) * MathUtils.sin(i * 2.7f)
+            scene.sprites.add(scene.puff, mix(missileStart.x, targetX, share), missileHeight(share, ground) + lift * smoothStep(0f, 0.1f, share) + sway, mix(missileStart.z, targetZ, share) + sway,
+                if (i % 2 == 0) wide else -wide, wide, 0f, 0f, 0.6f, tone.set(1f, 0.98f, 0.95f, 0.85f * left))
+        }
+        if (fight.missileProgress >= 1f || missile.alpha <= 0f) return
+        val tail = (missile.model?.outline(tmp2)?.y ?: 0.5f) * 0.45f * missile.size * unitScale
+        for (i in 0..1) {
+            val wide = (0.34f - 0.16f * i) * effectScale
+            scene.sprites.add(scene.softSpot, missile.x - (targetX - missileStart.x) / far * tail, missile.y + lift, missile.z - (targetZ - missileStart.z) / far * tail, wide, wide, 0f, 0f, 0.7f, tone.set(1f, 0.62f + 0.32f * i, 0.20f + 0.55f * i, 0.9f))
+        }
     }
 
     /** White vapour behind aircraft on their way to another base, or their camouflage would do its work */
@@ -2714,6 +2769,7 @@ internal class Map3DView(
             addRingAndPath()
         }
         addVapour()
+        addMissileTrail()
         for (hit in hits) hit.draw(sprites, scene.shadows, scene.softSpot, scene.puff, isEconomical, effectScale)
         for (cloud in clouds) cloud.draw(sprites, scene.shadows, scene.softSpot, scene.puff, isEconomical)
         scene.arrows.finish()
@@ -4231,6 +4287,7 @@ internal class Map3DView(
         private const val LOOK_BACK_SECONDS = 1.1f
         /** Of the shorter side of the map on the screen */
         private const val SMALLEST_CLOUD = 0.42f
+        private const val SMALLEST_CLOUD_AFAR = 0.28f
         private const val LOWEST_CLOUD = 1.2f
         private const val PLATES_BACK_SECONDS = 1.6f
         /** This far from one of the player's cities is still home */
