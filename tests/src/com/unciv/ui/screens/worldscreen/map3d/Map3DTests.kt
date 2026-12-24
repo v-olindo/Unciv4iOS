@@ -213,6 +213,23 @@ class Map3DTests {
         assertEquals("Inquisitor-Industrial", lookup.find("Inquisitor", "Rome", "", null, era = 8))
     }
 
+    @Test
+    fun `great people of every nation and era find a fitting model`() {
+        val files = Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION).mapTo(HashSet()) { it.nameWithoutExtension() }
+        val cultures = JsonReader().parse(Gdx.files.internal("Models3D/Cultures.json")).flatMap { culture -> culture.map { it.asString() to culture.name } }.toMap()
+        val lookup = UnitModelLookup(files::contains, cultures::get)
+        fun general(nation: String) = (0..7).map { lookup.find("Great General", nation, "", null, it)!!.removePrefix("Great General").removePrefix("-") }
+        assertEquals(listOf("", "", "Medieval", "Renaissance", "Industrial", "Modern", "Modern", "Modern"), general("Rome"))
+        assertEquals(listOf("NorthEurope", "NorthEurope", "Medieval", "Renaissance", "Industrial-Germany", "Modern-Germany"), general("Germany").take(6))
+        assertEquals(listOf("EastAsia", "EastAsia", "Medieval-Japan", "Renaissance-Japan", "Industrial-Japan", "Modern-Japan"), general("Japan").take(6))
+        assertEquals("No knights in Mexico, and no horses", listOf("Mesoamerica", "Mesoamerica", "Mesoamerica", "Mesoamerica", "Industrial-Andes", "Modern-Andes"), general("Aztecs").take(6))
+        assertEquals("Of a mod", "Great General-Medieval", lookup.find("Great General", "Atlantis", "", null, 2))
+        assertEquals("Of a mod", "Great General-Medieval", lookup.find("Great General", "Atlantis", "Lost continents", null, 2))
+        assertEquals("Great Artist-Renaissance", lookup.find("Great Artist", "France", "", null, 3))
+        assertEquals("Great Artist-EastAsia", lookup.find("Great Artist", "China", "", null, 3))
+        assertEquals("Great Admiral-Medieval", lookup.find("Great Admiral", "China", "", null, 2))
+    }
+
     /** In playtest 11 one unit without a height took the flags of all others and the names of cities with it */
     @Test
     fun `there is ground everywhere on the map of a long game, with its roads and railways`() {

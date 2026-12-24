@@ -39,9 +39,11 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
         val culture = style.ifEmpty { cultureOf(nation) }
         for (name in listOfNotNull(unit, replaces)) {
             // Civilians and generals dress for their time. Their models are made for fewer cultures.
-            for ((since, suffix) in LATER_DRESS[name].orEmpty()) {
+            for ((since, suffix, isWestern) in LATER_DRESS[name].orEmpty()) {
                 if (era < since || !exists("$name-$suffix")) continue
-                return listOfNotNull("$name-$suffix-$nation", culture?.let { "$name-$suffix-$it" }, SIMILAR[culture]?.let { "$name-$suffix-$it" }).firstOrNull(exists) ?: "$name-$suffix"
+                listOfNotNull("$name-$suffix-$nation", culture?.let { "$name-$suffix-$it" }, SIMILAR[culture]?.let { "$name-$suffix-$it" }).firstOrNull(exists)?.let { return it }
+                // Nobody else ever wore that: they keep what they had in the era before
+                if (!isWestern || culture !in ELSEWHERE) return "$name-$suffix"
             }
             val candidates = listOfNotNull("$name-$nation", culture?.let { "$name-$it" }, name)
             candidates.firstOrNull(exists)?.let { return it }
@@ -50,20 +52,24 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
     }
 
     companion object {
-        /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/later_life.py and later_people.py. */
+        /** @param isWestern Worn in Europe and by those who came from there. Those [ELSEWHERE] only change into it if there is one of their own. */
+        private data class Dress(val since: Int, val suffix: String, val isWestern: Boolean = false)
+        private val ELSEWHERE = setOf("EastAsia", "SouthAsia", "Oceania", "Steppe", "NearEast", "Egypt", "SubSaharan", "NorthAmerica", "Mesoamerica", "Andes")
+        private val GREAT_PEOPLE = listOf(Dress(5, "Modern"), Dress(4, "Industrial"), Dress(3, "Renaissance", true), Dress(2, "Medieval", true))
+        /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/commanders.py, later_life.py and later_people.py. */
         private val LATER_DRESS = mapOf(
-            "Worker" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Settler" to listOf(4 to "Industrial"),
-            "Great General" to listOf(5 to "Modern", 3 to "Powder"),
-            "Great Admiral" to listOf(5 to "Modern", 4 to "Industrial", 3 to "Powder"),
-            "Great Artist" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Scientist" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Merchant" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Engineer" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Prophet" to listOf(5 to "Modern"),
-            "Missionary" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Inquisitor" to listOf(4 to "Industrial"),
-            "Work Boats" to listOf(5 to "Modern", 4 to "Industrial")
+            "Worker" to listOf(Dress(5, "Modern"), Dress(4, "Industrial")),
+            "Settler" to listOf(Dress(4, "Industrial")),
+            "Great General" to listOf(Dress(5, "Modern"), Dress(4, "Industrial"), Dress(3, "Renaissance", true), Dress(2, "Medieval", true)),
+            "Great Admiral" to listOf(Dress(5, "Modern"), Dress(4, "Industrial"), Dress(3, "Powder"), Dress(2, "Medieval")),
+            "Great Artist" to GREAT_PEOPLE,
+            "Great Scientist" to GREAT_PEOPLE,
+            "Great Merchant" to GREAT_PEOPLE,
+            "Great Engineer" to GREAT_PEOPLE,
+            "Great Prophet" to listOf(Dress(5, "Modern")),
+            "Missionary" to listOf(Dress(5, "Modern"), Dress(4, "Industrial")),
+            "Inquisitor" to listOf(Dress(4, "Industrial")),
+            "Work Boats" to listOf(Dress(5, "Modern"), Dress(4, "Industrial"))
         )
         /** Where people look much the same, for models that are not made for each culture */
         private val SIMILAR = mapOf("Steppe" to "EastAsia", "Egypt" to "NearEast", "NorthAmerica" to "Andes", "Mesoamerica" to "Andes", "Oceania" to "Andes")
@@ -155,8 +161,12 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
     val formation: List<Vector3> = body!!.instance.nodes.filter { it.id.startsWith("slot") }.map { Vector3(it.translation) }.ifEmpty { listOf(Vector3()) }
 
+    private val hasFlag = hasFlag(body!!)
+    /** One person with a flag that must not disappear behind the unit's badge */
+    val isUnderFlag = formation.size == 1 && hasFlag
+
     /** Who of a group carries its flag, below 0 if nobody does. Always the one farthest to the right: on the left the unit's badge would hide it. */
-    val flagBearer = if (formation.size < 2 || !hasFlag(body!!)) -1 else formation.indices.maxByOrNull { formation[it].x }!!
+    val flagBearer = if (formation.size < 2 || !hasFlag) -1 else formation.indices.maxByOrNull { formation[it].x }!!
 
     /** Long models, such as ships and chariots, rest with their side to the player */
     val isBroadside = body!!.instance.getNode("broadside") != null
