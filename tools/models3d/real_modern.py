@@ -225,16 +225,9 @@ def _patch(f):
 
 def _pennant(f):
     """One of the group has the company's flag on a short staff behind the shoulder"""
-    f.put('torso', tube((0.125, 1.18, -0.285), (0.150, 2.080, -0.315), 0.0075, 0.0055, 7), Leather((0.46, 0.34, 0.20)))
-    f.put('torso', ball((0.150, 2.085, -0.315), 0.011, 0.014, 0.011, 8, 5), BRASS)
-    top, high = 2.065, 0.150
-    def cloth(y0, y1, color, team):
-        rows = []
-        for t in np.linspace(0, 1, 7):
-            tail = 1 - 0.26 * (1 - abs(2 * (y0 + y1) / 2 - 1)) * t  # swallow tail
-            rows.append([(0.150 + 0.022 * sin(5.5 * t) * t + 0.03 * t, top - high * y - 0.030 * t * t, -0.322 - 0.270 * t * tail) for y in (y0, (y0 + y1) / 2, y1)])
-        f.put('torso', sheet(rows, 0.003, (0.05, 2.0, -0.45), back=True), color, team)
-    cloth(0.0, 0.34, CLOTH, NATION1); cloth(0.34, 0.66, CLOTH, NATION2); cloth(0.66, 1.0, CLOTH, NATION1)
+    f.put('torso', tube((0.125, 1.18, -0.285), (0.155, 2.230, -0.318), 0.0080, 0.0060, 7), Leather((0.46, 0.34, 0.20)))
+    f.put('torso', ball((0.155, 2.236, -0.318), 0.012, 0.015, 0.012, 8, 5), BRASS)
+    f.flag('torso', (0.155, 2.215, -0.322), (0.03, -0.02, -0.490), (0, -0.310, 0.004))
 
 
 # --- Headgear

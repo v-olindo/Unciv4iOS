@@ -504,7 +504,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         fun isFree(x: Float, z: Float, distance: Float) = works.taken.none { it.touches(x, z, distance) } && roads.none { CityPlan.laneDistance(it, x, z) < RoadPaths.HALF_WIDTH * 0.8f + distance }
         val builder = CityBuilder(site, props, buildings, ground)
         if (suburbSide != null) builder.suburb(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
-        builder.surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) }
+        yield(null)
+        with(builder) { surroundings(city, grid.neighbors[tile * 6 + citySide], (citySide + 3) % 6, ::isFree) { works.taken.add(it) } }
     }
 
     /** What goes on here by itself, see [Atmosphere]. Not everywhere, or it would be a show. */

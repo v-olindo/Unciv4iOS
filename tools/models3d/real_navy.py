@@ -44,6 +44,8 @@ class Afloat(Figure):
 
     def put(self, bone, solid, *a, **k): super().put(bone, moved(solid, self.DEEP), *a, **k)
 
+    def flag(self, bone, hoist, fly, down): super().flag(bone, (hoist[0], hoist[1] - 0.040, hoist[2]), fly, down)
+
     def sculpt(self, mesh, *a, **k): super().sculpt(Mesh(mesh.points + np.array((0, -0.040, 0)), mesh.normals, mesh.triangles), *a, **k)
 
 
@@ -302,13 +304,11 @@ class Ship:
     def ensign(self, z, y=None, high=0.17, w=0.15, h=0.085):
         """The nation's flag at the stern, waving"""
         y = self.deck(z) if y is None else y
+        # Large enough for its emblem to be told from afar
+        w, h = w * 2.8, h * 3.1
+        high = max(high, h + 0.085)
         self.put(tube((0, y, z), (0, y + high, z - 0.020), 0.0036, 0.0028, 5), scale(self.color, 0.8))
-        def at(t, k): return 0.012 * sin(t * 7.0) * t, y + high - 0.006 - k * h - 0.014 * t, z - 0.020 - w * t
-        n = 3 if self.far else 7
-        for i in range(n):
-            for k in range(3):
-                p = [at((i + a) / n, (k + b) / 3) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0))]
-                self.put(_two_sided([(p[0], p[1], p[2]), (p[0], p[2], p[3])]), WHITE, NATION2 if k == 1 else NATION1)
+        self.f.flag('hull', (0, y + high - 0.004, z - 0.020), (0, -0.016, -w), (0, -h, 0.004))
 
     def boat(self, x, z, y, long=0.085, color=None, canvas=(0.52, 0.52, 0.48)):
         c = color or scale(self.color, 0.92)

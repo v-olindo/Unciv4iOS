@@ -112,7 +112,7 @@ internal class MajorCivDesk(private val scene: DiplomacyScene, private val other
                 item.touchable = Touchable.enabled
                 item.onClick { scene.showTrade(other, Trade().also { getSide(it).add(offer.copy(amount = 1)) }) }
             }
-            row.add(item).width(scene.deskWidth / perRow - 16f).height(style.touch * 0.75f).padLeft(10f)
+            row.add(item).width(scene.deskWidth / perRow - 16f).height(if (scene.canAct) style.touch else style.touch * 0.75f).padLeft(10f)
             if ((index + 1) % perRow == 0) row.row()
         }
         table.add(row.left()).row()

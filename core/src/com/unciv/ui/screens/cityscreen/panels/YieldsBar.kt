@@ -45,7 +45,7 @@ class YieldsBar(private val cityScreen: CityScreen, private val style: PanelStyl
                     cityScreen.updateAsync()
                 }
             }
-            add(cell).width(width / columnsUsed).height(style.touch - if (style.isPhone) 8f else 4f)
+            add(cell).width(width / columnsUsed).height(style.touch - if (style.isPhone) 0f else 4f)
             if ((index + 1) % columnsUsed == 0) row()
         }
     }

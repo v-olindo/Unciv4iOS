@@ -36,9 +36,11 @@ import com.unciv.ui.components.tilegroups.WorldTileGroup
 import com.unciv.ui.components.tilegroups.layers.TileLayer
 import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.popups.activePopup
+import com.unciv.ui.screens.worldscreen.ReplayOrder
 import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
@@ -66,7 +68,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Where its people stand */
     var formation: List<Vector3> = emptyList()
     /** One for each place of the model's formation */
-    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it) }
+    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it, model!!.flagBearer) }
     /** The model's formation, not quite in line. Archers and scouts keep more room than those who fight side by side. */
     val looseFormation: List<Vector3> = if (model == null || people.size < 2) model?.formation ?: emptyList() else {
         val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f
@@ -693,7 +695,7 @@ internal class Map3DView(
             val own = lost + (attacks.filter { it.defenderCiv == civ } - lost.toSet())
             val chosen = (own + (attacks - own.toSet())).take(MAX_STAGED).toSet()
             attacks.filter { it in chosen }
-        }
+        }.let { chosen -> ReplayOrder.lossesLast(chosen, { isLoss(it, civ) }, { it.target }, { listOfNotNull(it.attacker, it.defender, it.interception?.interceptor) }) }
         if (shown.size < attacks.size) {
             ReplayOverflow.tell(civ, attacks, shown)
             worldScreen.shouldUpdate = true // to show the notification
@@ -1173,6 +1175,7 @@ internal class Map3DView(
         // The picture may have been given up while another screen was shown
         val isKept = isSame && lastPicture.let { it != null && it === scene.obtainSmallBuffer(width, height) }
         if (!isKept) {
+            scene.models.flags.prepare(nations)
             chooseDetailed()
             gatherCrowd(isAnimating)
         }
@@ -2416,6 +2419,7 @@ internal class Map3DView(
     /** Units are out of proportion to buildings, and would stand in front of what the camera has come to see */
     private val areUnitsHidden get() = closeUp?.isBare == true
 
+    private val nations by lazy { worldScreen.gameInfo.civilizations.map { it.nation } }
     private val candidates = ArrayList<Figure>()
 
     /** Up close, the units nearest to the middle of the view are drawn in detail, as many as the quality setting can afford */
@@ -2554,7 +2558,7 @@ internal class Map3DView(
             member.scale = unitScale
             poseOne(figure, model, i, turnShareOf(figure), leanOf(figure))
             if (alpha == 0f) world.setToScaling(0f, 0f, 0f)
-            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, figure.flash)
+            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, scene.models.flags.cellOf(civ.civName), figure.flash)
         }
         if (lastInTurn >= 0) nextInCrowd = lastInTurn + 1
         lastInTurn = -1
@@ -2609,13 +2613,17 @@ internal class Map3DView(
     private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
         if (areUnitsHidden) return
         if (!isShadow) scene.models.bindSurface(shader)
+        shader.set("u_flagSize", FlagTexture.sizeAt(mapHolder.scaleX))
         for (figure in figures) {
             val model = figure.model ?: continue
             val alpha = figure.alpha * figure.presence
             if (figure.isInCrowd || alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             if (isShadow && alpha < 0.7f) continue
-            if (!isShadow) UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+            if (!isShadow) {
+                UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+                scene.models.flags.cellOf(civ.civName).let { shader.set("u_flag", it[0], it[1], it[2], it[3]) }
+            }
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
             shader.set("u_alpha", alpha)
             shader.set("u_sunlit", if (isShadow) 1f else sunOn(figure))
@@ -2644,6 +2652,7 @@ internal class Map3DView(
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         names.clear()
+        plates.clear()
         flagLayout.clear()
         farLabels.begin()
         val isFar = farness >= 0.5f
@@ -2669,6 +2678,7 @@ internal class Map3DView(
             if (isFar) for (name in names) flagLayout.addPlate(name.x, name.y, name.width, name.height)
         }
 
+        placedFlags.begin()
         for (figure in figures) {
             placeFlag(figure)
             // Workers and settlers of others matter less than their armies
@@ -2677,6 +2687,7 @@ internal class Map3DView(
                 flag.color.a = settings.unitIconOpacity * smoothStep(0.55f, 1.25f, zoom).coerceAtLeast(0.35f)
         }
 
+        placedFlags.hideOthers(flagLayer.group) { it is UnitIconGroup }
         keepFlagsApart()
         if (farness > 0f) for (figure in figures) {
             if (figure.leader !== figure || !isFar) continue
@@ -2734,7 +2745,7 @@ internal class Map3DView(
         else if (group.layerCityButton.hasButton()) {
             if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
             else if (nameChange < 1f) placeCityLabels(group, i, x)
-            if ((farness > 0f || nameChange > 0f) && !group.layerCityButton.isPutAway) {
+            if ((farness > 0f || nameChange > 0f) && !isAboutToFall(i) && !group.layerCityButton.isPutAway) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
@@ -2748,8 +2759,11 @@ internal class Map3DView(
     }
 
     private val flagsInView = ArrayList<UnitIconGroup>()
+    private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
+    /** Those that can be read, where they are drawn */
+    private val plates = ArrayList<Rectangle>()
     private val flagLayout = FlagLayout()
 
     /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
@@ -2776,13 +2790,18 @@ internal class Map3DView(
 
     private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
     private val seen = Rectangle()
+    private val view = Rectangle()
     private val tmpTop = Vector2()
 
     /** Where the lower edge of a city's banner is, unless something makes it move */
     private fun projectBanner(tile: Int, x: Float, out: Vector2) {
         camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, out)
         val palace = (if (isCapital[tile]) scene.palaceAt(tile) else null) ?: return
-        out.y = max(out.y, camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE)
+        // At the upper edge of the map the name comes down again, or it would be hidden behind the bar there while its city is in full view
+        val edge = worldScreen.topBar.y - mapHolder.y - tileGroups[tile].layerCityButton.buttonHeight * labelScale * cityLayer.ratio
+        val clear = camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE
+        val usual = camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmpTop).y
+        out.y = max(min(max(out.y, clear), edge), usual)
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
@@ -2802,10 +2821,13 @@ internal class Map3DView(
         val slid = group.layerCityButton.banner?.slid ?: Vector2.Zero
         names.add(Rectangle(middleX - width / 2 + slid.x * scale, bottomY - lower + slid.y * scale, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
-        val banner = group.layerCityButton.banner as? Group ?: return
+        val banner = group.layerCityButton.banner ?: return
         val left = banner.parent.x + banner.x
         val bottom = banner.parent.y + banner.y
         names.add(Rectangle(left * scale, bottom * scale, banner.width * scale, banner.height * scale))
+        // Hidden, as there is no room for it. Else it may have moved aside for a button, and is where it is now.
+        if (banner.isCrowdedOut) return
+        plates.add(names.last())
         for (part in banner.children) flagLayout.addPlate((left + part.x) * scale, (bottom + part.y) * scale, part.width * scale, part.height * scale)
     }
 
@@ -2840,11 +2862,7 @@ internal class Map3DView(
     private fun placeFlag(figure: Figure) {
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
-        if (group.x == OFF_SCREEN && figure.clip == "idle") {
-            // The others moved away with their tile
-            figure.heldFlag?.setPosition(OFF_SCREEN, OFF_SCREEN)
-            return
-        }
+        if (group.x == OFF_SCREEN && figure.clip == "idle") return
         if (farness >= 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
@@ -2854,7 +2872,7 @@ internal class Map3DView(
         val scale = labelScale * flagLayer.ratio
         val x = tmp2.x / scale - flag.width / 2 + leanInFight(figure)
         val y = tmp2.y / scale
-        if (x.isFinite() && y.isFinite()) flag.setPosition(x, y) else flag.setPosition(OFF_SCREEN, OFF_SCREEN)
+        placedFlags.place(flag, x, y)
     }
 
     /** Flags do not get smaller with their people. Where two sides come together each leans out to its own side, or they would cover the fight. In widths of the flag layer. */
@@ -2933,6 +2951,7 @@ internal class Map3DView(
 
     private var tag: BuildingTag? = null
     private var tagPlace: BuildingPlace? = null
+    private var tagNeighbors = emptyList<BuildingPlace>()
     private var tagSeconds = 0f
 
     /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
@@ -2951,7 +2970,7 @@ internal class Map3DView(
             val places = BuildingNames.known(city, scene.buildingPlaces(at) ?: continue)
             val names = BuildingNames.at(viewX, viewY, places, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX, projection)
             if (names.isEmpty()) continue
-            tagPlace = places[names.first()]
+            tagPlace = places.getValue(names.first()).also { own -> tagNeighbors = places.values.filter { !it.isSame(own) } }
             tag = BuildingTag(names, TAG_FONT_SIZE).also { overlay.addActor(it) }
             tagSeconds = TAG_SECONDS
             Gdx.graphics.requestRendering()
@@ -2974,7 +2993,8 @@ internal class Map3DView(
         camera.project(grid.wrapNear(place.x, camera.targetX), place.roof, place.z, tmp2)
         shown.isTransform = true
         shown.setScale(1f / labelScale)
-        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, names, null, 1f, tmp2)
+        val taken = plates + worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
+        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, taken, tagNeighbors.map { it.boundsIn(projection, Rectangle()) }, view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight), 1f, tmp2)
         shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
@@ -2982,6 +3002,7 @@ internal class Map3DView(
         tag?.remove()
         tag = null
         tagPlace = null
+        tagNeighbors = emptyList()
     }
 
     /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */

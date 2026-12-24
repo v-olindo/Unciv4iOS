@@ -568,6 +568,7 @@ def work_boats():
     p.hold('foreR', kit.tube((x - 0.10, y + 0.62, z + 0.62), (x - 0.10, y - 0.55, z + 0.78), 0.005, 0.005, 3), (0.9, 0.9, 0.85))
     ships.steersman(f, (0, 0.10, -0.66), 0.48, cloth=kit.LINEN, team=PLAIN)
     ships.steering_oars(f, 0.13, 0.20, -0.72, both=False)
+    props.standard(f, 'hull', (0, 0.34, -0.86), 0.82, 0.18)
     return f, WHOLE
 
 
@@ -593,6 +594,7 @@ def galley():
     armour.great_club(p)
     ships.steersman(f, (0, 0.20, -0.82), 0.42, cloth=(0.34, 0.26, 0.20), team=PLAIN)
     ships.steering_oars(f, 0.17, 0.28, -0.88)
+    props.standard(f, 'hull', (0, 0.44, -0.98), 1.06, 0.22)
     return f, WHOLE
 
 
@@ -620,6 +622,7 @@ def trireme():
     for z in (0.32, -0.36): ships.deckhand(f, (0, 0.33, z), 0.40, cloth=kit.WHITE, team=NATION1)
     ships.steersman(f, (0, 0.36, -0.86), 0.40, cloth=kit.LINEN, team=PLAIN)
     ships.steering_oars(f, 0.17, 0.36, -0.94)
+    props.standard(f, 'hull', (0, 0.50, -1.02), 1.10, 0.24)
     return f, WHOLE
 
 
@@ -651,6 +654,7 @@ def quinquereme():
     for x, z in ((-0.12, 0.20), (0.13, 0.12), (-0.10, -0.42)): ships.deckhand(f, (x, 0.43, z), 0.40, cloth=kit.WHITE, team=NATION1, helmet=kit.BRONZE)
     ships.steersman(f, (0, 0.46, -0.90), 0.40, cloth=kit.LINEN, team=PLAIN)
     ships.steering_oars(f, 0.23, 0.44, -0.98)
+    props.standard(f, 'hull', (0, 0.58, -1.06), 1.18, 0.26)
     return f, WHOLE
 
 
@@ -680,6 +684,7 @@ def dromon():
     ships.deckhand(f, (0.0, 0.63, -0.10), 0.38, cloth=kit.WHITE, team=NATION1, helmet=armour.SILVER)
     ships.steersman(f, (0, 0.45, -0.90), 0.40, cloth=kit.LINEN, team=PLAIN)
     ships.steering_oars(f, 0.21, 0.42, -0.96)
+    props.standard(f, 'hull', (0, 0.56, -1.06), 1.14, 0.24)
     return f, WHOLE
 
 
@@ -865,6 +870,7 @@ def transport(military):
         ships.deckhand(f, (0.02, 0.15, 0.30), 0.42, cloth=kit.LINEN, team=PLAIN)
     ships.steersman(f, (0, 0.26, -0.72), 0.44, cloth=kit.LINEN, team=PLAIN)
     ships.steering_oars(f, 0.24, 0.36, -0.78)
+    props.standard(f, 'hull', (0, 0.60, -0.90), 1.02, 0.22)
     return f, WHOLE
 
 
@@ -898,6 +904,7 @@ def voyaging_canoe():
     armour.taiaha(p)
     ships.steersman(f, (0, 0.22, -0.62), 0.46, skin=brown, cloth=kit.WHITE, team=NATION1)
     ships.steering_oars(f, 0.10, 0.28, -0.84, both=False)
+    props.standard(f, 'hull', (0, 0.22, -0.92), 0.80, 0.20)
     return f, WHOLE
 
 
@@ -939,6 +946,7 @@ def war_canoe():
     armour.taiaha(p)
     kit.feather_band(p, kit.WHITE)
     ships.steersman(f, (0, 0.14, -0.90), 0.42, skin=brown, cloth=kit.WHITE, team=NATION1)
+    props.standard(f, 'hull', (0, 0.16, -0.74), 0.94, 0.20)
     return f, WHOLE
 
 

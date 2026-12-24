@@ -1,5 +1,6 @@
 package com.unciv.ui.components.extensions
 
+import com.unciv.GUI
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.Pixmap
@@ -319,13 +320,27 @@ fun getCloseButton(
     iconSize: Float = size - 20f,
     circleColor: Color = BaseScreen.skinStrings.skinConfig.baseColor,
     overColor: Color = Color.RED,
+    widenTouch: Boolean = true,
     action: () -> Unit
 ): Group {
     val closeButton = "OtherIcons/Close".toImageButton(iconSize, size, circleColor, overColor)
     closeButton.onActivation(action)
     closeButton.keyShortcuts.add(KeyCharAndCode.BACK)
+    if (widenTouch) closeButton.widenTouch()
     return closeButton
 }
+
+/** On touch screens a small button takes taps from a 44pt square around it, without growing in the layout.
+ *  [shiftX]/[shiftY] move that square off the middle, away from a neighbour that needs its own taps. */
+fun Group.widenTouch(shiftX: Float = 0f, shiftY: Float = 0f) {
+    if (!GUI.isTouchPlatform) return
+    val target = Actor()
+    target.setSize(maxOf(width, TOUCH_SIZE), maxOf(height, TOUCH_SIZE))
+    target.setPosition(width / 2 + shiftX, height / 2 + shiftY, Align.center)
+    addActorAt(0, target)
+}
+
+private const val TOUCH_SIZE = 72f
 
 /**
  * Adds a white-circled (x) close button to [parent], positioned to the top right,
@@ -336,9 +351,11 @@ fun addRoundCloseButton(
     action: () -> Unit
 ): Group {
     val size = 30f
-    val button = getCloseButton(size, size-15f, Color.CLEAR, Color.RED, action = action)
+    val button = getCloseButton(size, size-15f, Color.CLEAR, Color.RED, widenTouch = false, action = action)
         .surroundWithCircle(size, false, BaseScreen.clearColor)
         .surroundWithCircle(size+4f, false, Color.WHITE)
+    // It sits on a corner: the taps go outwards, not over what is inside the panel
+    button.widenTouch(shiftX = 18f, shiftY = 12f)
     parent.addActor(button)
     button.setPosition(parent.width - button.width*3/4, parent.height - button.height*3/4)
     return button
