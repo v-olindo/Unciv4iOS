@@ -13,12 +13,12 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
 import com.unciv.ui.components.extensions.center
-import com.unciv.ui.components.extensions.centerX
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.components.tilegroups.TileGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.screens.worldscreen.centerAside
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityReligionInfoTable
 import com.unciv.ui.screens.cityscreen.CityScreen
@@ -111,9 +111,8 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         updateHealthBar()
 
         setOrigin(Align.center)
-        centerX(tileGroup)
         // Where it has slid to it stays, or it would be under a button again, and all that is worked out from [slid] would be wrong
-        moveBy(slid.x, 0f)
+        centerAside(this, tileGroup.width, slid)
         addLeader()
 
         updateHiddenUnitMarkers(isCityViewable)
