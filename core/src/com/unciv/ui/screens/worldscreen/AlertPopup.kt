@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.logic.civilization.managers.GoldenAgeManager
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.components.input.onClick
 import com.badlogic.gdx.scenes.scene2d.ui.Container
@@ -16,6 +17,7 @@ import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.battle.BattleUnitCapture
 import com.unciv.logic.city.City
+import com.unciv.logic.city.managers.ConquestForecast
 import com.unciv.logic.city.managers.OccupationForecast
 import com.unciv.logic.civilization.AlertType
 import com.unciv.logic.civilization.Civilization
@@ -257,6 +259,7 @@ class AlertPopup(
             }
         } else {
             val mayAnnex = !conqueringCiv.hasUnique(UniqueType.MayNotAnnexCities)
+            conquest = ConquestForecast.of(conqueringCiv, city, mayAnnex)
             nextOption()
             addAnnexOption(city, mayAnnex = mayAnnex) {
                 city.puppetCity(conqueringCiv)
@@ -467,7 +470,7 @@ class AlertPopup(
     private fun addGoldenAge() {
         addGoodSizedLabel("GOLDEN AGE")
         addSeparator().padBottom(SEPARATOR_LINE_TO_TEXT_PADDING)
-        addGoodSizedLabel("Your citizens have been happy with your rule for so long that the empire enters a Golden Age!").row()
+        addGoodSizedLabel(if (popupAlert.value == GoldenAgeManager.EARNED) GoldenAgeManager.EARNED_TEXT else GoldenAgeManager.BROUGHT_TEXT).row()
         addCloseButton()
         music.chooseTrack(viewingCiv.civName, MusicMood.Golden, MusicTrackChooserFlags.setSpecific)
     }
@@ -684,14 +687,13 @@ class AlertPopup(
     /**
      *  On a phone a choice is read at a glance: one line, what it does to happiness as a number, and the rest
      *  behind the (i). All text added after this goes there.
-     *  @param isPuppet as for [addHappinessForecast]; no number if [city] is `null`
+     *  @param afterwards the happiness after this choice, `null` if it changes nothing worth a number
      */
-    private fun addOptionSummary(line: String, city: City? = null, isPuppet: Boolean? = null) {
+    private fun addOptionSummary(line: String, afterwards: Int? = null) {
         val column = optionColumn ?: return
         val row = Table()
-        if (city != null) {
-            val civ = gameInfo.getCurrentPlayerCivilization()
-            val change = if (isPuppet == null) 0 else OccupationForecast.getHappiness(civ, city, isPuppet) - civ.getHappiness()
+        if (afterwards != null) {
+            val change = afterwards - gameInfo.getCurrentPlayerCivilization().getHappiness()
             val chip = Table()
             chip.background = BaseScreen.skinStrings.getUiBackground("WorldScreen/ChoiceChip",
                 BaseScreen.skinStrings.roundedEdgeRectangleSmallShape,
@@ -733,10 +735,15 @@ class AlertPopup(
     }
 
     /** @param isPuppet `null` if the city won't be ours */
-    private fun addHappinessForecast(city: City, isPuppet: Boolean?) {
-        val civ = gameInfo.getCurrentPlayerCivilization()
-        val now = civ.getHappiness()
-        val afterwards = if (isPuppet == null) now else OccupationForecast.getHappiness(civ, city, isPuppet)
+    /** Of a city just conquered, tried out on a copy of the game. Other questions about a city get an estimate. */
+    private var conquest: ConquestForecast? = null
+
+    private fun happinessAfter(city: City, isPuppet: Boolean) =
+        conquest?.let { if (isPuppet) it.puppet else it.annex }
+            ?: OccupationForecast.getHappiness(gameInfo.getCurrentPlayerCivilization(), city, isPuppet)
+
+    private fun addHappinessForecast(afterwards: Int) {
+        val now = gameInfo.getCurrentPlayerCivilization().getHappiness()
         val text = if (afterwards == now) "Your happiness will stay at [$now]." else "Your happiness will change from [$now] to [$afterwards]."
         addOptionText(text, if (afterwards < 0 && afterwards < now) LIGHTER_RED_COLOR else Color.WHITE)
     }
@@ -767,8 +774,8 @@ class AlertPopup(
         }
         addOptionButton(button)
         if (mayAnnex) {
-            addOptionSummary("Yours to run.", city, isPuppet = false)
-            addHappinessForecast(city, isPuppet = false)
+            addOptionSummary("Yours to run.", happinessAfter(city, isPuppet = false))
+            addHappinessForecast(happinessAfter(city, isPuppet = false))
             addOptionText("Annexed cities become part of your regular empire.")
             addOptionText("Their citizens generate 2x the unhappiness, unless you build a courthouse.")
         } else {
@@ -785,8 +792,8 @@ class AlertPopup(
         }
         button.keyShortcuts.add('p')
         addOptionButton(button)
-        addOptionSummary("Runs itself.", city, isPuppet = true)
-        addHappinessForecast(city, isPuppet = true)
+        addOptionSummary("Runs itself.", happinessAfter(city, isPuppet = true))
+        addHappinessForecast(happinessAfter(city, isPuppet = true))
         addOptionText("Puppeted cities do not increase your tech or policy cost.")
         addOptionText("You have no control over the production of puppeted cities.")
         addOptionText("Puppeted cities also generate 25% less Science and Culture.")
@@ -803,8 +810,7 @@ class AlertPopup(
         }
         button.keyShortcuts.add('l')
         addOptionButton(button)
-        addOptionSummary("Back to its founder, with their thanks.", city, isPuppet = null)
-        addHappinessForecast(city, isPuppet = null)
+        addOptionSummary("Back to its founder, with their thanks.")
         addOptionText("Liberating a city returns it to its original owner, giving you a massive relationship boost with them!")
     }
 
@@ -825,8 +831,8 @@ class AlertPopup(
         }
         addOptionButton(button)
         if (canRaze) {
-            addOptionSummary("Burns until nothing is left.", city, isPuppet = !mayAnnex)
-            addHappinessForecast(city, isPuppet = !mayAnnex)
+            addOptionSummary("Burns until nothing is left.", conquest!!.raze)
+            addHappinessForecast(conquest!!.raze)
             if (mayAnnex) {
                 addOptionText("Razing the city annexes it, and starts burning the city to the ground.")
             } else {

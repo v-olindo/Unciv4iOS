@@ -33,6 +33,20 @@ class MomentTracker {
     }
 
     private val snapshots = HashMap<String, Snapshot>()
+    private val lineages = HashMap<String, Any>()
+
+    /** A save that has been loaded is compared with nothing: what is missing from it has not been lost */
+    private fun forgetIfLoaded(civ: Civilization) {
+        // Online, every turn of the others arrives as a new file
+        if (civ.gameInfo.gameParameters.isOnlineMultiplayer) return
+        val key = civ.gameInfo.gameId + civ.civID
+        val before = lineages.put(key, civ.gameInfo.lineage)
+        if (before == null || before === civ.gameInfo.lineage) return
+        snapshots.remove(key)
+        announced.remove(key)
+        toldConquests.removeAll { it.startsWith(key) }
+        endedGames.remove(key)
+    }
     private val endedGames = HashSet<String>()
 
     /** Those we are at war with since the last [update], also by our own doing, about which there is no alert */
@@ -41,6 +55,7 @@ class MomentTracker {
 
     /** @return what [civ] achieved since the last call. Nothing for the first call, or if that was not in this or the last turn. */
     fun update(civ: Civilization): List<Moment> {
+        forgetIfLoaded(civ)
         val key = civ.gameInfo.gameId + civ.civID
         val told = announced.remove(key).orEmpty()
         val now = Snapshot(civ)
@@ -56,7 +71,10 @@ class MomentTracker {
 
     /** A conquest is celebrated before the player says what becomes of the city, so it is not announced again when it
      *  joins. @return `true` only the first time */
-    fun tellConquest(civ: Civilization, city: City) = toldConquests.add(civ.gameInfo.gameId + civ.civID + city.id)
+    fun tellConquest(civ: Civilization, city: City): Boolean {
+        forgetIfLoaded(civ)
+        return toldConquests.add(civ.gameInfo.gameId + civ.civID + city.id)
+    }
 
     /** For what no comparison can tell, to be returned by the next [update] */
     fun announce(civ: Civilization, moment: Moment) {

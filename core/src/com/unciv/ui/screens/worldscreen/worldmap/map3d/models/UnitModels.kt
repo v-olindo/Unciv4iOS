@@ -337,20 +337,21 @@ class UnitModels : Disposable {
     }
 
     /** Whether [find] would have to read files for this unit */
-    fun isUnread(unit: ForeignMapUnitView): Boolean {
-        val name = nameOf(unit)
+    fun isUnread(unit: ForeignMapUnitView, isAboard: Boolean = unit.isEmbarked()): Boolean {
+        val name = nameOf(unit, isAboard)
         return name != null && name !in models
     }
 
-    fun find(unit: ForeignMapUnitView): UnitModel? {
+    /** @param isAboard Whether it is to be seen in its boat, wherever it is in the game */
+    fun find(unit: ForeignMapUnitView, isAboard: Boolean = unit.isEmbarked()): UnitModel? {
         // Both remember what is not there, too: getOrPut would look for it again every time
-        val name = nameOf(unit) ?: return null
+        val name = nameOf(unit, isAboard) ?: return null
         if (name !in models) models[name] = load(name)
         return models[name]
     }
 
-    private fun nameOf(unit: ForeignMapUnitView): String? =
-        names.find(unit.name, unit.getBaseUnit().replaces, unit.civName, unit.civ().getStyle(), unit.civ().getEraNumber(), unit.isEmbarked(), unit.isCivilian())
+    private fun nameOf(unit: ForeignMapUnitView, isAboard: Boolean): String? =
+        names.find(unit.name, unit.getBaseUnit().replaces, unit.civName, unit.civ().getStyle(), unit.civ().getEraNumber(), isAboard, unit.isCivilian())
 
     private fun load(name: String): UnitModel? = try {
         UnitModel(fileOf(name), clock)

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.unit.actions
 
+import com.unciv.ui.popups.ToastPopup
 import com.unciv.Constants
 import com.unciv.GUI
 import com.unciv.UncivGame
@@ -189,7 +190,11 @@ object UnitActionsFromUniques {
             useFrequency = useFrequency,
             action = {
                 if (unit.isPreparingAirSweep()) unit.action = null
-                else unit.action = UnitActionType.AirSweep.value
+                else {
+                    unit.action = UnitActionType.AirSweep.value
+                    // Nothing else shows that the next tap picks where to
+                    if (GUI.isWorldLoaded()) ToastPopup("Tap a tile to sweep", GUI.getWorldScreen())
+                }
             }.takeIf {
                 unit.canAttack()
             }

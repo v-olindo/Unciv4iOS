@@ -4,6 +4,9 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
@@ -47,9 +50,37 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
             }
             add(badgeTable).right().padBottom(badgeLift).row()
         }
+        getShortcut()?.let { add(it).right().height(badgeSize).padBottom(4f + if (badges.isEmpty()) badgeLift else 0f).row() }
         add(button).width(Companion.width).height(buttonHeight)
         pack()
         setPosition(safeArea.x + safeArea.width - getWidth() - margin, safeArea.y + margin)
+    }
+
+    /** One tap for what would otherwise be a tap for every unit */
+    private fun getShortcut(): TextButton? {
+        if (!worldScreen.canChangeState) return null
+        val civ = worldScreen.selectedGameView.civView.getCiv()
+        val button = when {
+            worldScreen.nextTurnButton.isNextUnitAction() && civ.units.getDueUnits().drop(3).any() -> "Skip all".toTextButton().apply {
+                onClick { askToSkipAll() }
+            }
+            worldScreen.nextTurnButton.isPromotionAction() -> "Later".toTextButton().apply {
+                onClick { NextTurnAction.postponePromotions(worldScreen) }
+            }
+            else -> return null
+        }
+        button.pad(4f, 20f, 4f, 20f)
+        return button
+    }
+
+    private fun askToSkipAll() {
+        val civ = worldScreen.selectedGameView.civView.getCiv()
+        val count = civ.units.getDueUnits().count()
+        ConfirmPopup(worldScreen, "Skip all [$count] units that still need orders this turn?", "Skip all") {
+            for (unit in civ.units.getDueUnits().toList()) unit.due = false
+            worldScreen.bottomUnitTable.selectUnit()
+            worldScreen.shouldUpdate = true
+        }.open()
     }
 
     /** The action's icon in its own color, for use on a dark circle */

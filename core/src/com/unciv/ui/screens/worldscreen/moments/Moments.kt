@@ -100,7 +100,7 @@ object Moments {
         for (alert in civ.popupAlerts.toList()) {
             moments += when (alert.type) {
                 AlertType.TechResearched -> if (alert.value in gameInfo.ruleset.technologies) Moment(MomentKind.TechResearched, alert.value) else null
-                AlertType.GoldenAge -> Moment(MomentKind.GoldenAgeBegun, location = civ.getCapital()?.location, number = civ.goldenAges.turnsLeftForCurrentGoldenAge)
+                AlertType.GoldenAge -> Moment(MomentKind.GoldenAgeBegun, subject = alert.value, location = civ.getCapital()?.location, number = civ.goldenAges.turnsLeftForCurrentGoldenAge)
                 AlertType.WonderBuilt -> wonderBuilt(civ, alert.value)
                 AlertType.WarDeclaration ->
                     if (gameInfo.getCivilization(alert.value).isDefeated()) null

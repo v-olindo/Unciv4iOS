@@ -17,6 +17,13 @@ class GoldenAgeManager : IsPartOfGameInfoSerialization {
     @Transient
     lateinit var civInfo: Civilization
 
+    companion object {
+        /** The value of the alert of a Golden Age earned by happiness */
+        const val EARNED = "Earned"
+        const val EARNED_TEXT = "Your citizens have been happy with your rule for so long that the empire enters a Golden Age!"
+        const val BROUGHT_TEXT = "Our empire enters a time of splendour."
+    }
+
     var storedHappiness = 0
     private var numberOfGoldenAges = 0
     var turnsLeftForCurrentGoldenAge = 0
@@ -53,12 +60,14 @@ class GoldenAgeManager : IsPartOfGameInfoSerialization {
         return turnsToGoldenAge.toInt()
     }
 
-    fun enterGoldenAge(unmodifiedNumberOfTurns: Int = 10): Unit = AchievementTracker.action(civInfo.gameInfo) {
+    fun enterGoldenAge(unmodifiedNumberOfTurns: Int = 10,
+                       /** Earned by a contented people, not brought on by a great person or the like */
+                       isEarned: Boolean = false): Unit = AchievementTracker.action(civInfo.gameInfo) {
         turnsLeftForCurrentGoldenAge += calculateGoldenAgeLength(unmodifiedNumberOfTurns)
         civInfo.addNotification("You have entered a Golden Age!",
             CivilopediaAction("Tutorial/Golden Age"),
             NotificationCategory.General, "StatIcons/Happiness")
-        civInfo.popupAlerts.add(PopupAlert(AlertType.GoldenAge, ""))
+        civInfo.popupAlerts.add(PopupAlert(AlertType.GoldenAge, if (isEarned) EARNED else ""))
 
         civInfo.forEachTriggeredUnique(UniqueType.TriggerUponEnteringGoldenAge, ignoreCities = false) { unique ->
             UniqueTriggerActivation.triggerUnique(unique, civInfo)
@@ -84,7 +93,7 @@ class GoldenAgeManager : IsPartOfGameInfoSerialization {
                 
         else if (storedHappiness >= happinessRequiredForNextGoldenAge()) {
             storedHappiness -= happinessRequiredForNextGoldenAge()
-            enterGoldenAge()
+            enterGoldenAge(isEarned = true)
             numberOfGoldenAges++
         }
     }

@@ -55,6 +55,9 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
     var tileView: TileView? = null
         private set
     private var isFull = false
+    /** Who was selected when the card first showed. It is about that moment, and goes with it. */
+    private var openedFor: Pair<Int?, String?>? = null
+    private fun whoIsSelected() = worldScreen.bottomUnitTable.run { selectedUnit?.id to selectedCity?.name }
     val isShowingFull get() = isVisible && isFull
 
     init {
@@ -70,11 +73,13 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
     /** Takes effect with the next [update], as the active lens may depend on what else the same tap changed */
     fun showLens(tileView: TileView) {
         this.tileView = tileView
+        openedFor = null
         isFull = false
     }
 
     fun showFull(tileView: TileView) {
         this.tileView = tileView
+        openedFor = null
         isFull = true
     }
 
@@ -94,6 +99,9 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         val civView = worldScreen.getGameViewConsideringForOfWar().civView
         // A retained tile may still carry the previous spectator or civilization perspective
         val tileView = tileView?.let { civView.gameView.getTile(it) } ?: return hide()
+        // Another unit or city has been picked up since: the card would only be in its way
+        val who = whoIsSelected()
+        if (openedFor == null) openedFor = who else if (openedFor != who) return hide()
         val lensTile = worldScreen.lensController.overlay[tileView.position()]?.takeIf { it.reasons.isNotEmpty() }
         // While an attack is being weighed up, its card says who the other side is
         val strangers = if (worldScreen.battleTable.isVisible) emptyList() else ForeignIdentity.of(tileView)
@@ -158,11 +166,18 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
     private fun chooseDock(tileView: TileView, wantedHeight: Float): Rectangle {
         val tileArea = getStageArea(tileView)
         val tileCenter = tileArea.getCenter(Vector2())
+        val civView = worldScreen.getGameViewConsideringForOfWar().civView
         val minimapArea = worldScreen.minimapWrapper.run { Rectangle(x, y, width, height) }
         val docks = worldScreen.getCardDocks(cardWidth).map { it.fit(wantedHeight) }
         val banner = worldScreen.openTutorialBanner()
+        // Nor what the player has in hand
+        val inHand = (worldScreen.bottomUnitTable.selectedUnit?.getUnit()?.currentTile
+            ?: worldScreen.bottomUnitTable.selectedCity?.getCenterTile()?.let { worldScreen.gameInfo.tileMap[it.position()] })
+            ?.let { tile -> civView.gameView.tileMapView.getTile(tile.position) }?.let { getStageArea(it) }
+        fun covers(dock: Rectangle, area: Rectangle?) = area != null && dock.overlaps(Rectangle(area.x, area.y, area.width, area.height * 1.5f))
         return docks.maxWithOrNull(
-            compareBy<Rectangle> { !it.overlaps(tileArea) }
+            compareBy<Rectangle> { !covers(it, tileArea) }
+                .thenBy { !covers(it, inHand) }
                 .thenBy { banner == null || !it.overlaps(banner) }
                 .thenBy { it.height } // Rather no scrolling. If it fits all are equally high.
                 .thenBy { !it.overlaps(minimapArea) }

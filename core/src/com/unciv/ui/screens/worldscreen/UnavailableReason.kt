@@ -34,6 +34,10 @@ object UnavailableReason {
         if (!TargetHelper.containsAttackableEnemy(target, attacker)) return "This unit cannot attack that target"
         if (unit.hasUnique(UniqueType.MustSetUp) && !unit.isSetUpForSiege() && unit.currentMovement <= 1f)
             return "Needs a turn to set up"
+        // In the fog: near enough for aircraft, but nobody can say what is to be hit
+        if (target !in unit.civ.viewableTiles
+                && (!unit.baseUnit.isAirUnit() || unit.getTile().aerialDistanceTo(target) <= unit.getRange()))
+            return "None of our units can see it"
         return "Out of range"
     }
 

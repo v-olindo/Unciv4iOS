@@ -1642,6 +1642,9 @@ class WorldScreen(
 
     /** The player has moved the map: wherever they went, they stay */
     internal fun cancelPendingUnitCycle() {
+        // The view moves away from what these are about
+        if (tileInspectionCard.isVisible) tileInspectionCard.hide()
+        notificationColumn?.closeOpened()
         UncivGame.Current.returnView.forget()
         isUnitCyclePending = false
     }
@@ -1705,6 +1708,7 @@ class WorldScreen(
     }
 
     fun switchToNextUnit(resetDue: Boolean = true, isAtOnce: Boolean = false) {
+        notificationColumn?.closeOpened()
         // Try to select something new if we already have the next pending unit selected.
         if (bottomUnitTable.selectedUnit != null && resetDue)
             bottomUnitTable.selectedUnit!!.getUnit().due = false
