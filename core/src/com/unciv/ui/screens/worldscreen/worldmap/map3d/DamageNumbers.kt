@@ -2,6 +2,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -20,6 +21,8 @@ internal class DamageNumbers : Group() {
         var age = 0f
         /** Seconds since the view began to go elsewhere, negative if it has not */
         var leaving = -1f
+        /** How far it has made way for buttons and panels */
+        val nudge = Vector2()
     }
     private val numbers = ArrayList<Number>()
     private val at = Vector2()
@@ -58,9 +61,10 @@ internal class DamageNumbers : Group() {
 
     /** @param width,height Of the map on the screen
      *  @param top Where the bar at the top of the screen begins
+     *  @param hud What lies over the map: buttons, panels, the minimap. In the same coordinates.
      *  @param projectX Finds the copy of a place in a wrapping world that is in view
      */
-    fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, scale: Float, projectX: (Float) -> Float) {
+    fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, scale: Float, hud: () -> List<Rectangle>, projectX: (Float) -> Float) {
         if (numbers.isEmpty()) return
         setScale(scale)
         // Once out of sight it is over. It would be a riddle when coming back.
@@ -68,6 +72,8 @@ internal class DamageNumbers : Group() {
             camera.project(projectX(it.x), it.y, it.z, at)
             at.x < 0f || at.y < 0f || at.x > width || at.y > height
         }
+        val taken = hud().toMutableList()
+        area.set(0f, 0f, width, height)
         for ((i, number) in numbers.withIndex()) {
             camera.project(projectX(number.x), number.y, number.z, at)
             // Rather a little lower than hidden behind the bar, as long as what it is about can be seen
@@ -81,11 +87,30 @@ internal class DamageNumbers : Group() {
                 if (abs(number.label.x - other.x) >= WIDTH || abs(dy) >= HEIGHT) continue
                 number.label.y = other.y + if (dy < 0f) -HEIGHT else HEIGHT
             }
+            makeWay(number, taken)
             number.label.isVisible = true
             // Fully there for most of the time, as there may be smoke behind it
             val fade = smoothStep(SECONDS, SECONDS * 0.7f, number.age)
             number.label.color.a = if (number.leaving < 0f) fade else fade * (1f - number.leaving / LEAVING_SECONDS)
         }
+    }
+
+    private val area = Rectangle()
+    private val spot = Vector2()
+
+    /** Beside whatever would cover it. It stays there while it rises, rather than looking for a nearer place in every frame. */
+    private fun makeWay(number: Number, taken: MutableList<Rectangle>) {
+        val risen = RISE * number.age / SECONDS
+        // With the room it will need on its way up
+        val box = Rectangle(number.label.x - WIDTH / 2, number.label.y - risen - HEIGHT / 2, WIDTH, HEIGHT + RISE)
+        if (taken.none { it.overlaps(box) }) number.nudge.setZero()
+        else {
+            box.setPosition(box.x + number.nudge.x, box.y + number.nudge.y)
+            number.nudge.add(ClearOfHud.nudge(box, taken, area, spot))
+            box.setPosition(box.x + spot.x, box.y + spot.y)
+        }
+        number.label.moveBy(number.nudge.x, number.nudge.y)
+        taken.add(box)
     }
 
     private inline fun removeIf(crossinline isOver: (Number) -> Boolean) {
