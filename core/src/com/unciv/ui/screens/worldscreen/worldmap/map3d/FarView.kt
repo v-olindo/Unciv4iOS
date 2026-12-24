@@ -28,6 +28,12 @@ import kotlin.math.sqrt
  *  between them, or no tap would reach the ground. @param farness 0 near, 1 from afar, where the names are found by [FarLabels.cityAt] */
 fun bannerTouch(farness: Float): Touchable = if (farness < 0.5f) Touchable.childrenOnly else Touchable.disabled
 
+/** How a city's banner gives way to its plate. One comes while the other goes, so that its name can be read all the time. @param change 0 banner, 1 plate */
+object NameChange {
+    fun bannerAt(change: Float) = 1f - smoothStep(0.4f, 1f, change)
+    fun plateAt(change: Float) = smoothStep(0f, 0.6f, change)
+}
+
 /** Units of a nation close to each other, shown as one badge with their number */
 object Armies {
     /** @param rank Who speaks for the group: the highest does
@@ -289,6 +295,9 @@ internal class FarLabels : Group() {
         label.draw(batch, alpha)
     }
 
+    /** What lies under something would shine through while that is still half transparent, so it comes last */
+    private fun rimAt(alpha: Float) = alpha * alpha * alpha * alpha
+
     override fun draw(batch: Batch, parentAlpha: Float) {
         val alpha = strength * parentAlpha
         if (alpha <= 0f) return
@@ -302,8 +311,9 @@ internal class FarLabels : Group() {
                 continue
             }
             val b = city.bounds
-            batch.setColor(1f, 1f, 1f, alpha)
+            batch.setColor(1f, 1f, 1f, rimAt(alpha))
             city.rim.draw(batch, b.x - 1.5f, b.y - 1.5f, b.width + 3f, b.height + 3f)
+            batch.setColor(1f, 1f, 1f, alpha)
             city.plate.draw(batch, b.x, b.y, b.width, b.height)
             var x = b.x + PAD
             if (city.isCapital) {
@@ -337,10 +347,10 @@ internal class FarLabels : Group() {
     private fun drawDiscs(batch: Batch, alpha: Float) {
         if (alpha <= 0f) return
         for (i in 0 until armyCount) {
-            fun disc(color: Color, radius: Float) = paint(batch, dot, color, alpha, armyX[i] - radius, armyY[i] - radius, 2 * radius, 2 * radius)
-            disc(SHADE, armyRadius + 3f)
-            disc(armyInner[i]!!, armyRadius + 1.5f)
-            disc(armyOuter[i]!!, armyRadius - 0.5f)
+            fun disc(color: Color, radius: Float, alpha: Float) = paint(batch, dot, color, alpha, armyX[i] - radius, armyY[i] - radius, 2 * radius, 2 * radius)
+            disc(SHADE, armyRadius + 3f, rimAt(alpha))
+            disc(armyInner[i]!!, armyRadius + 1.5f, rimAt(alpha))
+            disc(armyOuter[i]!!, armyRadius - 0.5f, alpha)
         }
         batch.color = Color.WHITE
     }

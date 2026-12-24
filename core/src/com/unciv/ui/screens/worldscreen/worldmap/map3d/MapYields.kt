@@ -31,7 +31,7 @@ internal class MapYields(private val grid: HexGrid3D, private val field: Terrain
     }
 
     private val cells: List<Cell> = (0 until grid.size)
-        .groupBy { ((grid.x[it] - grid.minX) / CELL_SIZE).toInt() to ((grid.z[it] - grid.z.min()) / CELL_SIZE).toInt() }.values
+        .groupBy { ((grid.x[it] - grid.minX) / CELL_SIZE).toInt() to ((grid.z[it] - grid.minZ) / CELL_SIZE).toInt() }.values
         .map { tiles ->
             val sorted = tiles.sortedBy { grid.z[it] }.toIntArray() // from back to front, as they may overlap
             val minX = tiles.minOf { grid.x[it] }

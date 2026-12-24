@@ -6,16 +6,17 @@ object BuildBudget {
     const val MOST = 10_000_000L
     /** While the map is being filled for the first time, that matters more than smooth movement */
     const val SETTLING = 40_000_000L
-    const val MOST_SETTLING = 400_000_000L
+    const val MOST_SETTLING = 600_000_000L
 
     /**
      *  As much time as drawing takes while the map fills, or a slow device would take ages. Later on a little more where drawing is slow, but never much:
      *  the time since the last frame may have been a long rest, or the turn of the others.
+     *  Nobody minds a few long frames while the map fills and nothing moves ([isStill]), and it is over sooner: the less often it is drawn meanwhile, the better.
      *  @param sinceLastFrame What building took of it is [lastBuild]
      */
-    fun of(sinceLastFrame: Long, lastBuild: Long, isSettling: Boolean): Long {
+    fun of(sinceLastFrame: Long, lastBuild: Long, isSettling: Boolean, isStill: Boolean = false): Long {
         val drawing = sinceLastFrame - lastBuild
-        return if (isSettling) drawing.coerceIn(SETTLING, MOST_SETTLING) else (drawing / 4).coerceIn(USUAL, MOST)
+        return if (isSettling) (drawing.coerceIn(SETTLING, MOST_SETTLING) * (if (isStill) 2 else 1)).coerceAtMost(MOST_SETTLING) else (drawing / 4).coerceIn(USUAL, MOST)
     }
 }
 

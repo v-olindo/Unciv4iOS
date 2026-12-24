@@ -20,7 +20,7 @@ class BuildBudgetTest {
 
     @Test
     fun `it has a limit while the map fills too`() {
-        for (time in times) assertTrue(BuildBudget.of(time, 0, isSettling = true) in 40 * milli..400 * milli)
+        for (time in times) for (isStill in listOf(false, true)) assertTrue(BuildBudget.of(time, 0, isSettling = true, isStill) in 40 * milli..600 * milli)
     }
 
     @Test

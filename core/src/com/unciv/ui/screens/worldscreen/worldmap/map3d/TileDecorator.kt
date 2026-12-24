@@ -41,6 +41,7 @@ internal class ChunkScenery(
     val decals: PropMesh?,
     /** The borders come last in [decals], so that they can be left out */
     val decalIndicesWithoutBorders: Int,
+    val farDecalIndicesWithoutBorders: Int,
     val sprites: BillboardBatch, val shadowCasters: ShadowCasters, val herds: List<Herd>, val stirrings: List<Stirring>,
     /** Sails and pumps, banners, people and carts, drawn by [Movers][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers] */
     val movers: List<Moving>,
@@ -332,7 +333,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             yield(null)
         }
         roadworks.clear()
-        val decalIndicesWithoutBorders = if (isFar) decals.farIndexCount else decals.indexCount
+        val farDecalIndicesWithoutBorders = decals.farIndexCount
+        val decalIndicesWithoutBorders = if (isFar) farDecalIndicesWithoutBorders else decals.indexCount
         for (view in views) if (view.isExplored() || view.isForceVisible()) {
             site.moveTo(grid.indexOf(view))
             addBorders(view)
@@ -358,7 +360,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         yield(null)
         unfinished = null
         yield(ChunkScenery(
-            props.toMeshes(), if (isFar) emptyList() else details.toMeshes(), if (isFar) emptyList() else buildings.toMeshes(), buildings.toFarMeshes(), buildings.toDistantMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders,
+            props.toMeshes(), if (isFar) emptyList() else details.toMeshes(), if (isFar) emptyList() else buildings.toMeshes(), buildings.toFarMeshes(), buildings.toDistantMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, farDecalIndicesWithoutBorders,
             sprites, props.shadows, if (isFar) emptyList() else herds, stirrings, if (isFar) emptyList() else movers, if (isFar) emptyList() else fumes, cities, isFar
         ))
     }

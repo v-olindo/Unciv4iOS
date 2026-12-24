@@ -95,7 +95,9 @@ internal object Prefabs {
         return models.keys
     }
 
-    private fun load() {
+    /** Also called ahead of time by [MapPreloader][com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader], on another thread */
+    @Synchronized
+    fun load() {
         if (models.isNotEmpty()) return
         read("Buildings.bin")
         // Improvements of the land are made by themselves

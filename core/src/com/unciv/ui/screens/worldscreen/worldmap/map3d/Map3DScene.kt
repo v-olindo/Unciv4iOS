@@ -70,7 +70,6 @@ internal class Map3DScene private constructor(
         val isStale get() = isUnchecked || isGroundStale || isSceneryStale || isInWork
         /** Of its [ground]: made for the view from afar */
         var isGroundFar = false
-        val isFar get() = isGroundFar || scenery?.isFar == true
         /** The game has changed since it was last compared with what is shown here. That is done when it comes into view. */
         var isUnchecked = true
         /** 0 when its scenery has just been built for the first time, 1 half a second later. See u_rise in the shaders. */
@@ -135,7 +134,7 @@ internal class Map3DScene private constructor(
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
     private val ways = Ways(grid, field, { tileViews[it].roadIsPillaged }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
-    private val earthworks = Earthworks(grid).also { field.groundworks = it }
+    private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
     private val visibleHerds = ArrayList<Pair<Herd, Float>>()
@@ -162,14 +161,14 @@ internal class Map3DScene private constructor(
     private val detail = own(GeneratedTextures.createDetail())
     /** Made by tools/terrain3d. Not needed in Economy quality. */
     private var groundTextures: List<Texture> = emptyList()
-    private fun loadGround() = listOf("Ground", "Water").map { name ->
-        own(Texture(Gdx.files.internal("Terrain3D/$name.png"), true)).apply {
+    private fun loadGround() = listOf(MapPreloader.GROUND, MapPreloader.WATER).map { name ->
+        own(MapPreloader.texture(name)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
         }
     }
     private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
-        own(Texture(it, true)).apply {
+        own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.ClampToEdge)
         }
@@ -437,18 +436,19 @@ internal class Map3DScene private constructor(
     val works = BuildQueue()
     private var isWorkFar = false
 
-    /** What was built for a closer look is good enough from afar too. If there is no room for it, see [makeRoom]. */
-    private fun isGroundWanted(chunk: Chunk, isFarAway: Boolean) = chunk.isGroundStale || (if (isFarAway) isCrowded && !chunk.isGroundFar else chunk.isGroundFar)
+    /** What was built for a closer look is good enough from afar too. If there is no room for it, see [makeRoom]; and the ground, of which only every
+     *  other point is drawn in a coarse view, makes way for one that has no more than those. */
+    private fun isGroundWanted(chunk: Chunk) = chunk.isGroundStale || (if (isCoarse) isCrowded && !chunk.isGroundFar else chunk.isGroundFar)
     /** Then the ground of those built for a closer look is made simpler too */
     private var isCrowded = false
     private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) =
-        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk, isFarAway) || !isFarAway && chunk.isFar
+        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk) || !isFarAway && chunk.scenery?.isFar == true
 
     /** What this chunk needs next */
     private fun jobFor(chunk: Chunk, isFarAway: Boolean): BuildQueue.Job {
         if (chunk.isUnchecked) return CheckJob(chunk)
         isWorkFar = isFarAway
-        return if (isGroundWanted(chunk, isFarAway)) GroundJob(chunk, isFarAway) else SceneryJob(chunk, isFarAway)
+        return if (isGroundWanted(chunk)) GroundJob(chunk, isFar = isFarAway || isCoarse && isCrowded) else SceneryJob(chunk, isFarAway)
     }
 
     private inner class CheckJob(private val chunk: Chunk) : BuildQueue.Job {
@@ -460,7 +460,7 @@ internal class Map3DScene private constructor(
     }
 
     private inner class GroundJob(private val chunk: Chunk, private val isFar: Boolean) : BuildQueue.Job {
-        private val steps = (if (isFar) farGroundBuilder else groundBuilder).work(chunk.tiles)
+        private val steps = (if (isFar) farGroundBuilder else groundBuilder).work(chunk.tiles, isRough)
 
         init {
             chunk.isGroundStale = false
@@ -590,6 +590,7 @@ internal class Map3DScene private constructor(
         isTrimmed = true
         works.abandon()
         isOpening = true
+        field.groundworks = null
         isSettling = true
         for (chunk in chunks) chunk.free()
         ArrayPool.clear()
@@ -676,6 +677,7 @@ internal class Map3DScene private constructor(
             groundTextures[1].bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
         }
+        MapPreloader.forget()
         stats.part = Part.Ground
         val nearness = smoothStep(12.6f, 7f, camera.detailFar)
         fun beginGround(shader: ShaderProgram) = begin(shader, camera, time).also { grounds ->
@@ -737,7 +739,7 @@ internal class Map3DScene private constructor(
             val asphalt = Prefabs.strip("asphalt")
             pavements.set("u_asphalt", (asphalt.top + asphalt.bottom) / 2, abs(asphalt.bottom - asphalt.top) * 0.37f, smoothStep(LINES_FROM, LINES_WHOLE, viewHeight / camera.detailDepth))
             if (isFarAway) renderFar(FarMeshes.Layer.Pavements, pavements)
-            else forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it.mesh, pavements, 0, it.count(false)) } }
+            else forEachVisible(pavements) { chunk -> chunk.scenery?.pavements?.let { render(it.mesh, pavements, it.first(isCoarse), it.count(isCoarse)) } }
         }
         stats.part = Part.Borders
         val decals = begin(shaders.decal, camera, time)
@@ -746,8 +748,11 @@ internal class Map3DScene private constructor(
         if (isFarAway && areBordersShown) renderFar(FarMeshes.Layer.Decals, decals)
         else forEachVisible(decals) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            val count = if (!areBordersShown) scenery.decalIndicesWithoutBorders else scenery.decals?.count(false) ?: 0
-            if (count > 0) scenery.decals?.let { render(it.mesh, decals, 0, count) }
+            val lines = scenery.decals ?: return@forEachVisible
+            // Of chunks built for a view from afar, the far ones are all there are
+            val first = lines.first(isCoarse)
+            val count = if (areBordersShown) lines.count(isCoarse) else if (first > 0) scenery.farDecalIndicesWithoutBorders else scenery.decalIndicesWithoutBorders
+            if (count > 0) render(lines.mesh, decals, first, count)
         }
         if (!isBare && !paint.isBlank && !isRangeHidden) drawRanges(camera, time, zoom)
 
@@ -919,6 +924,15 @@ internal class Map3DScene private constructor(
     /** Until the first picture. The loading screen can still be seen then. */
     var isOpening = true
         private set
+    /** The land without the beds of roads and the like, and without shade. Good enough for the first picture, and there in half the time. */
+    private val isRough get() = field.groundworks == null
+    /** To be called before each picture. @return whether the land is no longer what it was, so what stands on it may have to move */
+    fun finishGround(): Boolean {
+        if (isOpening || !isRough) return false
+        field.groundworks = earthworks
+        for (chunk in chunks) if (chunk.ground != null) chunk.isGroundStale = true
+        return true
+    }
     /** From then on until all that is in view has been built */
     private var isSettling = true
     private var wasBare = false
@@ -926,7 +940,7 @@ internal class Map3DScene private constructor(
 
     /** @return whether something is still coming out of the ground */
     private fun advanceRise(): Boolean {
-        val step = Gdx.graphics.deltaTime.coerceAtMost(0.1f) / RISE_SECONDS
+        val step = Gdx.graphics.deltaTime.coerceAtMost(0.2f) / RISE_SECONDS
         var isRising = false
         for (i in visibleChunks.indices) {
             val chunk = visibleChunks[i]
@@ -1141,17 +1155,19 @@ internal class Map3DScene private constructor(
         val start = System.nanoTime()
         hasNewLook = false
         // With some room to spare, or a chunk more or less would start it all over
-        isCrowded = isFarAway && meshBytes > MESH_BUDGET_BYTES * (if (isCrowded) 9 else 10) / 10
+        isCrowded = isCoarse && meshBytes > MESH_BUDGET_BYTES * (if (isCrowded) 9 else 10) / 10
         // Too coarse by now. The other way round it may well be finished.
         if (isWorkFar && !isFarAway) works.abandon()
         // First the bare land of all that is in view, as simple as from afar. That takes a moment only, and names and units have something to stand on.
         if (isOpening) works.work(Long.MAX_VALUE / 2) { visibleChunks.firstOrNull { it.ground == null }?.let { GroundJob(it, isFar = true) } }
+        val isFirstPicture = isOpening
         isOpening = false
-        works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling)) {
+        val isStill = lastX == camera.targetX && lastZ == camera.targetZ
+        // The first picture does not have to wait for anything else
+        if (!isFirstPicture) works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling, isStill)) {
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
                 ?.let { jobFor(it, isFarAway) }
         }
-        val isStill = lastX == camera.targetX && lastZ == camera.targetZ
         lastX = camera.targetX
         lastZ = camera.targetZ
         stats.buildNanos = System.nanoTime() - start
@@ -1241,6 +1257,8 @@ internal class Map3DScene private constructor(
         private const val BACKDROP_HEIGHT = -0.02f
 
         private var current: Map3DScene? = null
+        /** Then everything has been read already */
+        val isThere get() = current != null
 
         /** The scene for this game and viewer. Must be called on the GL thread. */
         fun obtain(gameInfo: GameInfo): Map3DScene {
