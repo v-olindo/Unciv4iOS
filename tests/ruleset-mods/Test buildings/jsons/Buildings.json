@@ -1,0 +1,49 @@
+[
+  {
+    "name": "Crystal Spire",
+    "culture": 3,
+    "isWonder": true,
+    "cost": 300,
+    "requiredTech": "Philosophy"
+  },
+  {
+    "name": "Hall of Echoes",
+    "culture": 1,
+    "isNationalWonder": true,
+    "cost": 125,
+    "requiredTech": "Philosophy"
+  },
+  {
+    "name": "Moon Temple",
+    "replaces": "Temple",
+    "uniqueTo": "Rome",
+    "faith": 3,
+    "cost": 90,
+    "requiredTech": "Philosophy"
+  },
+  {
+    "name": "Golden Throne",
+    "replaces": "Palace",
+    "uniqueTo": "Rome",
+    "isNationalWonder": true,
+    "production": 4,
+    "gold": 4,
+    "cost": 0,
+    "uniques": [
+      "Indicates the capital city"
+    ]
+  },
+  {
+    "name": "Library",
+    "science": 5,
+    "cost": 60,
+    "maintenance": 0,
+    "requiredTech": "Writing"
+  },
+  {
+    "name": "Monument",
+    "culture": 4,
+    "isNationalWonder": true,
+    "cost": 80
+  }
+]
