@@ -253,22 +253,26 @@ class CityPanels(private val cityScreen: CityScreen) {
     private inner class TagHolder : Group() {
         var building: String? = null
         private val roof = Vector2()
+        private val seen = Rectangle()
+        private val taken = listOf(Rectangle(), Rectangle())
 
         /** The picture may only be there after some frames */
         override fun act(delta: Float) {
             super.act(delta)
             val name = building
             val isWanted = name != null && picture?.isVisible == true && !needsTiles
-            if (!isWanted || !picture!!.projectRoof(name!!, roof)) return clearChildren()
+            if (!isWanted || !picture!!.findBuilding(name!!, seen, roof)) return clearChildren()
             if (!hasChildren()) {
                 val tag = BuildingTag(picture.namesBeside(name), style.small)
                 tag.touchable = Touchable.enabled
                 tag.onClick { cityScreen.cityView.getCity().getRuleset().buildings[name]?.let { showConstruction(it) } }
                 addActor(tag)
             }
-            val tag = children.first()
-            val x = (picture.x + roof.x - tag.width / 2).coerceIn(mapArea.x, (mapArea.x + mapArea.width - tag.width).coerceAtLeast(mapArea.x))
-            tag.setPosition(x, picture.y + roof.y + BuildingTag.POINTER)
+            val tag = children.first() as BuildingTag
+            seen.setPosition(seen.x + picture.x, seen.y + picture.y)
+            for ((i, actor) in arrayOf(chips, pictureSwitch).withIndex()) if (actor.isVisible) taken[i].set(actor.x, actor.y, actor.width, actor.height) else taken[i].set(0f, 0f, 0f, 0f)
+            tag.findRoom(seen, picture.x + roof.x, picture.y + roof.y, taken, mapArea, 1f, roof)
+            tag.setPosition(roof.x, roof.y)
         }
 
         fun show(name: String?) {

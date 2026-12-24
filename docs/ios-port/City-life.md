@@ -13,15 +13,15 @@ after); the films are beside it.
 | Barricades and fires | resistance | all |
 | The founder's colours below the ruler's | puppet | all |
 | Many burnt houses, fires | being razed | all |
-| Fireworks to both sides of the city's name, larger from afar; high flags all around, bunting, confetti, twice as many people | "We love the king day" | all |
+| Fireworks at zoom 0.8 and closer: a rocket with a trail from the middle of the town, bursting right above the city's name into streaks that fall and go out ([still](screenshots/3d-buildings/life/fireworks.jpg), [film at zoom 1](screenshots/3d-buildings/life/fireworks-zoom-1.gif)); high flags all around, bunting, confetti, twice as many people | "We love the king day" | all |
 | Dust and sparks at a new building, fireworks for a wonder, a ring for growth, the nation's colour over new land | after an update of the map | the owner |
 
 **Where.** `CityCondition`: what may be known, part of a tile's signature, so a change builds the city anew. `CityDetails`: places everything.
-`CityLife`: smoke, fires, confetti. `CityMovers.kt`: banners, people, cranes, on the base `Moving` and in the one mesh of `Movers`, shared with the improvements. `Flourish.kt`: compares cities with the last update
+`CityLife`: smoke, fires, confetti. `Fireworks`: rockets, for festivals and wonders. `CityMovers.kt`: banners, people, cranes, on the base `Moving` and in the one mesh of `Movers`, shared with the improvements. `Flourish.kt`: compares cities with the last update
 and celebrates. Models: `tools/buildings3d/citylife.py`.
 
 **Battery.** Nothing asks for frames of its own, except celebrations for 2 to 6 seconds. All else moves with the waves, at most ten times a second, and stops with
-them 20 seconds after the last touch. Economy: banners and fires stand still, no people, no chimney smoke, no confetti, fireworks of a festival stand still, smaller celebrations. In the
+them 20 seconds after the last touch. Economy: banners and fires stand still, no people, no chimney smoke, no confetti, no fireworks at a festival (they would hang still), smaller celebrations. In the
 fog everything stands still. Celebrations wait until no window covers the map; what happens out of view or zoomed far out is not shown.
 
 **Left out.** Lit windows and torches: the game has no night, and a passing cloud is too weak a reason.
