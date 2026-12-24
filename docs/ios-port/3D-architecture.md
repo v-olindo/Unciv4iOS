@@ -641,15 +641,15 @@ Meshes on the GPU: **at most 48 MB at zoom 1 and farther out** (`MESH_BUDGET_BYT
 
 **Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short this goes, in this order and only as long as it is needed: from near the buildings for farther away, shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway.
 
-**Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, before coarse views had simpler ground, on the build machine, whose software renderer takes about 310 ms for a frame anyway:
+**Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, on the build machine, whose software renderer takes 240 to 280 ms for a frame anyway:
 
 | From, to | Building in all | Frames | Longest frame | The most of it for building |
 | --- | --- | --- | --- | --- |
-| 0.61 to 1 | 2.0 s | 184 | 367 ms | 20 ms |
-| 0.33 to 1 | 2.4 s | 231 | 403 ms | 20 ms |
-| 0.33 to 0.61 | 1.2 s | 115 | 398 ms | 18 ms |
+| 0.61 to 1 | 1.7 s | 159 | 346 ms | 16 ms |
+| 0.33 to 1 | 1.8 s | 176 | 304 ms | 15 ms |
+| 0.33 to 0.61 | 0.4 s | 39 | 244 ms | 12 ms |
 
-That many frames are 2 to 4 seconds at 60 a second, if a phone's processor is as fast as this one. A frame gives about 10 ms to building and finishes the step it has begun. The longest step of scenery used to be 36 ms, the shading of a large city in one go; now that is done in pieces, and meshes are handed over one by one. Only a device can tell whether the rest is felt.
+That many frames are 1 to 3 seconds at 60 a second, if a phone's processor is as fast as this one. A frame gives about 10 ms to building and finishes the step it has begun. The longest step of scenery used to be 36 ms, the shading of a large city in one go; now that is done in pieces, and meshes are handed over one by one. Only a device can tell whether the rest is felt.
 
 Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
