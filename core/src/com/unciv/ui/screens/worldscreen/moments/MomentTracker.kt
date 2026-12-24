@@ -13,7 +13,7 @@ import kotlin.math.abs
  *  This keeps them out of the game logic and out of saves.
  */
 class MomentTracker {
-    private class LostCity(val name: String, val location: HexCoord, val isCapital: Boolean)
+    private class LostCity(val name: String, val location: HexCoord, val isCapital: Boolean, val isBeingRazed: Boolean)
 
     private class Snapshot(civ: Civilization) {
         val turn = civ.gameInfo.turns
@@ -22,7 +22,7 @@ class MomentTracker {
         val cities = civ.cities.mapTo(HashSet()) { it.id }
         val enemies = civ.getCivsAtWarWith().filterNot { it.isBarbarian }.mapTo(LinkedHashSet()) { it.civID }
         /** What would be told if one of them were lost */
-        val lostWithThem = civ.cities.associate { it.id to LostCity(it.name, it.location, it.isCapital()) }
+        val lostWithThem = civ.cities.associate { it.id to LostCity(it.name, it.location, it.isCapital(), it.isBeingRazed) }
         val completedBranches = civ.policies.getAdoptedPolicies().filterTo(HashSet()) { Policy.isBranchCompleteByName(it) }
         val religionState = civ.religionManager.religionState
         val naturalWonders = civ.naturalWonders.toHashSet()
@@ -106,6 +106,8 @@ class MomentTracker {
         for (id in before.cities - now.cities) {
             val lost = before.lostWithThem[id]!!
             val city = civ.gameInfo.getCities().firstOrNull { it.id == id }
+            // We were burning it down ourselves: the notification says that it is done, no scene of defeat
+            if (city == null && lost.isBeingRazed) continue
             // One given away or traded is no news, one gone altogether was destroyed
             if (city != null && !civ.isAtWarWith(city.civ)) continue
             moments += Moment(MomentKind.CityLost, lost.name, city?.civ?.civName.orEmpty(), lost.location,

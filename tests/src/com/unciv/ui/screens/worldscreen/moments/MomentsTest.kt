@@ -78,6 +78,15 @@ class MomentsTest {
         assertEquals(com.unciv.logic.civilization.managers.GoldenAgeManager.EARNED, civ.popupAlerts.last { it.type == AlertType.GoldenAge }.value)
     }
 
+    @Test
+    fun `a city we have razed ourselves is no city lost`() {
+        val second = testGame.addCity(civ, testGame.getTile(3, 0))
+        second.isBeingRazed = true
+        update()
+        second.destroyCity(true)
+        assertTrue(update().none { it.first == MomentKind.CityLost })
+    }
+
     private fun update() = tracker.update(civ).map { it.kind to it.subject }
     private fun kinds(vararg moments: Moment) = MomentQueue.ordered(moments.toList()).map { it.kind }
 
