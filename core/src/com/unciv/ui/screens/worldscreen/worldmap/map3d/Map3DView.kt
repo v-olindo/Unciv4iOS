@@ -39,6 +39,7 @@ import com.unciv.ui.popups.activePopup
 import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
@@ -2456,44 +2457,93 @@ internal class Map3DView(
         if (zoom >= CROWD_BELOW_ZOOM && !isCrowded || closeUp != null || areUnitsHidden) {
             crowd.clear()
             crowdMadeAt = 0L
+            areFiguresNew = true
             for (figure in figures) figure.isInCrowd = false
             return
         }
-        // While the map moves under a finger, those standing about on it need not breathe at sixty frames per second
         val now = System.nanoTime()
-        if (!isAnimating && !areFiguresNew && farness == crowdFarness && unitScale == crowdScale && now - crowdMadeAt < CROWD_NANOS &&
-            abs(camera.targetX - crowdX) < CROWD_MARGIN / 2 && abs(camera.targetZ - crowdZ) < CROWD_MARGIN / 2) return
-        crowdMadeAt = now
+        val isMoved = abs(camera.targetX - crowdX) > CROWD_MARGIN / 2 || abs(camera.targetZ - crowdZ) > CROWD_MARGIN / 2
+        // The others keep their place in it and are not looked at in every frame
+        if (areFiguresNew || isMoved || isCrowded != wasCrowded || isCrowded || farness > 0f) assembleCrowd()
+        wasCrowded = isCrowded
+
+        val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
+        // Those who stand about take turns: nobody needs to breathe at sixty frames per second
+        val isBeat = now - crowdMadeAt >= CROWD_NANOS
+        // When frames are rare each has to do more
+        var turns = if (!isBeat) 0 else if (now - crowdMadeAt > CROWD_NANOS * 2) CROWD_TURNS_WHEN_CALM else CROWD_TURNS
+        if (isBeat) crowdMadeAt = now
+        val size = crowdMembers.size
+        if (size > 0) nextInCrowd %= size
+        for (step in 0 until size) {
+            val at = (nextInCrowd + step) % size
+            val figure = crowdFigures[at]
+            val member = crowdMembers[at]
+            val i = crowdNumbers[at]
+            member.owner = figure.unit.civName
+            val alpha = if (figure.isGone(i)) 0f else figure.alpha * figure.presence
+            // With zoom and distance people fade and grow a little. That may take a few frames to get round.
+            val isChanged = member.isStale || figure.x != member.x || figure.z != member.z || abs(figure.facing - member.facing) > 0.5f || (alpha == 0f) != (member.alpha == 0f) ||
+                figure.clip != "idle" || figure.flash > 0f || figure.cheerTime >= 0f || figure.deathTime >= 0f || figure.isAircraft || figure.fallenFrom != Int.MAX_VALUE ||
+                isBeat && figure.isWorking && !isStill
+            if (!isChanged) {
+                if (turns <= 0 || isStill && alpha == member.alpha && member.scale == unitScale) continue
+                turns--
+                lastInTurn = at
+            }
+            val model = figure.model!!
+            val person = figure.people[i]
+            val civ = figure.unit.civ()
+            if (isChanged || member.sunlitAt != figure.tile) member.sunlit = sunOn(figure)
+            member.sunlitAt = figure.tile
+            member.x = figure.x
+            member.z = figure.z
+            member.facing = figure.facing
+            member.alpha = alpha
+            member.scale = unitScale
+            poseOne(figure, model, i, turnShareOf(figure), leanOf(figure))
+            if (alpha == 0f) world.setToScaling(0f, 0f, 0f)
+            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, figure.flash)
+        }
+        if (lastInTurn >= 0) nextInCrowd = lastInTurn + 1
+        lastInTurn = -1
+        crowd.upload()
+    }
+
+    private val crowdFigures = ArrayList<Figure>()
+    private val crowdMembers = ArrayList<Crowd.Member>()
+    private val crowdNumbers = com.badlogic.gdx.utils.IntArray()
+    private var nextInCrowd = 0
+    private var lastInTurn = -1
+    private var wasCrowded = false
+
+    /** Decides who belongs to the crowd */
+    private fun assembleCrowd() {
+        val crowd = scene.crowd
         crowdX = camera.targetX
         crowdZ = camera.targetZ
-        crowdFarness = farness
-        crowdScale = unitScale
         areFiguresNew = false
-        crowd.clear()
+        crowdFigures.clear()
+        crowdMembers.clear()
+        crowdNumbers.clear()
+        crowd.begin()
         for (figure in figures) {
             figure.isInCrowd = false
             val model = figure.model ?: continue
-            val alpha = figure.alpha * figure.presence
-            if (figure.isDetailed || alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f + CROWD_MARGIN)) continue
+            if (figure.isDetailed || figure.alpha * figure.presence == 0f || !camera.isVisible(figure.x, figure.z, 1f + CROWD_MARGIN)) continue
             if (!scene.models.obtainFarShape(model)) { areFiguresNew = true; continue }
             figure.isInCrowd = true
-            val civ = figure.unit.civ()
-            val turnShare = turnShareOf(figure)
-            val lean = leanOf(figure)
-            val sunlit = sunOn(figure)
-            crowd.setUnit(alpha)
             for (i in figure.formation.indices) {
-                if (figure.isGone(i)) continue
-                poseOne(figure, model, i, turnShare, lean)
-                crowd.setPerson(civ.getOuterColor(), civ.getInnerColor(), figure.people[i], figure.flash, sunlit)
-                model.join(crowd, world, figure.people[i])
+                val shape = model.farShape(figure.people[i]) ?: continue
+                crowdFigures.add(figure)
+                crowdNumbers.add(i)
+                crowdMembers.add(crowd.join(figure.unit.id * 16L + i, shape))
             }
         }
-        crowd.upload()
+        crowd.arrange()
     }
+
     private var isCrowded = false
-    private var crowdFarness = 0f
-    private var crowdScale = 0f
     /** Since the crowd was last gathered, others have come, or some could not join it yet */
     private var areFiguresNew = true
 
@@ -3123,7 +3173,10 @@ internal class Map3DView(
         private const val CROWDED = 60
         /** World units around the view for which there is a crowd already */
         private const val CROWD_MARGIN = 1.5f
-        private const val CROWD_NANOS = 40_000_000L
+        private const val CROWD_NANOS = 33_000_000L
+        /** How many of those who stand about are posed at a time */
+        private const val CROWD_TURNS = 24
+        private const val CROWD_TURNS_WHEN_CALM = 36
         private const val ROOF_HEIGHT = 0.56f
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */

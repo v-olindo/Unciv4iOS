@@ -6,6 +6,7 @@ import guns
 import industrial
 import kit
 import modern
+import modern_dress
 import props
 import renaissance
 import ships
@@ -135,16 +136,32 @@ def artist_industrial(face):
 
 
 def artist_modern(face):
-    """Dark pullover, dungarees with splashes of paint"""
+    """Dark pullover, dungarees with splashes of paint. Elsewhere what painters of the time wore there, see modern_dress.py."""
     f = Figure(HUMANOID)
+    if face in ('-EastAsia', '-SouthAsia'):
+        # The long gown of a scholar; a long shirt with a shawl
+        color = (0.25, 0.31, 0.42) if face == '-EastAsia' else (0.93, 0.89, 0.80)
+        _jacket(f, face, color, INK if face == '-EastAsia' else LINEN, shirt=color, length=0.86 if face == '-EastAsia' else 0.44, open_=False, buttons=5, loose=True, seed=3)
+        if face == '-SouthAsia': kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
+        kit.cropped_hair(f, _hair(face))
+        if face == '-SouthAsia': armour.moustache(f, _hair(face))
+        _glasses(f)
+        props.palette_and_brush(f)
+        return f, SINGLE
     denim = (0.32, 0.42, 0.58)
     _dress(f, face, INK, PLAIN, INK, PLAIN, denim, Leather((0.50, 0.33, 0.19)), cut='LOOSE', seed=3)
     _bib(f, denim)
-    for i, (x, y, z, c) in enumerate(((-0.07, 1.30, 0.190, (0.90, 0.25, 0.18)), (0.06, 1.22, 0.190, (0.95, 0.80, 0.22)), (0.02, 1.36, 0.186, (0.92, 0.92, 0.90)), (-0.03, 1.15, 0.186, (0.25, 0.66, 0.42)))):
-        f.put('torso', ball((x, y, z), 0.018, 0.022, 0.008, 7, 3), c)
+    if face != '-Andes': # they would show through the poncho
+        for i, (x, y, z, c) in enumerate(((-0.07, 1.30, 0.190, (0.90, 0.25, 0.18)), (0.06, 1.22, 0.190, (0.95, 0.80, 0.22)), (0.02, 1.36, 0.186, (0.92, 0.92, 0.90)), (-0.03, 1.15, 0.186, (0.25, 0.66, 0.42)))):
+            f.put('torso', ball((x, y, z), 0.018, 0.022, 0.008, 7, 3), c)
     kit.cropped_hair(f, _hair(face))
     _glasses(f)
-    props.beret(f)
+    if face == '-NearEast': guns.fez(f)
+    elif face == '-SubSaharan': modern_dress.round_cap(f)
+    elif face == '-Andes':
+        kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
+        armour.felt_hat(f)
+    else: props.beret(f)
     props.palette_and_brush(f)
     return f, SINGLE
 
@@ -185,8 +202,13 @@ def merchant_industrial(face):
 
 def merchant_modern(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.20, 0.23, 0.32), (0.20, 0.23, 0.32), seed=7)
+    cloth = {'-SouthAsia': (0.88, 0.84, 0.74), '-SubSaharan': (0.36, 0.30, 0.25), '-EastAsia': (0.30, 0.33, 0.36)}.get(face, (0.20, 0.23, 0.32))
+    if face in ('-EastAsia', '-SouthAsia'):
+        _jacket(f, face, cloth, cloth, shirt=cloth, open_=False, buttons=5, seed=7)
+        modern_dress.pockets(f, cloth, low=face == '-EastAsia')
+    else: _jacket(f, face, cloth, cloth, seed=7)
     kit.cropped_hair(f, _hair(face))
+    {'-NearEast': guns.fez, '-SouthAsia': modern_dress.cotton_cap, '-SubSaharan': modern_dress.round_cap, '-Andes': armour.felt_hat}.get(face, lambda f: None)(f)
     _suitcase(f)
     # A telephone
     x, y, z = kit.HAND_R
@@ -212,9 +234,20 @@ def engineer_industrial(face):
 
 def engineer_modern(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.46, 0.43, 0.38), (0.26, 0.27, 0.31), seed=9)
+    if face in ('-EastAsia', '-SubSaharan'):
+        # Closed to the neck; the safari jacket worn open over a shirt without a tie
+        cloth = (0.34, 0.39, 0.45) if face == '-EastAsia' else (0.72, 0.62, 0.45)
+        _jacket(f, face, cloth, (0.26, 0.27, 0.31) if face == '-EastAsia' else scale(cloth, 0.94), shirt=cloth, open_=False, buttons=5, length=0.20, seed=9)
+        modern_dress.pockets(f, cloth)
+        if face == '-SubSaharan': kit.belt(f, cloth)
+    else: _jacket(f, face, (0.46, 0.43, 0.38), (0.26, 0.27, 0.31), seed=9)
     kit.cropped_hair(f, _hair(face))
-    _hard_hat(f)
+    if face == '-SouthAsia':
+        armour.moustache(f, _hair(face))
+        armour.turban(f, kit.WHITE, NATION1)
+    elif face == '-NearEast': guns.fez(f)
+    elif face == '-Andes': armour.felt_hat(f)
+    else: _hard_hat(f)
     _glasses(f)
     props.set_square(f)
     props.rolled_plans(f)
