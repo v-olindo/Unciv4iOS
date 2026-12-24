@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.logic.civilization.AlertType
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.badlogic.gdx.graphics.g2d.Batch
@@ -656,7 +657,8 @@ class WorldScreen(
         // Your own action first, then what the others did, then the cards about either
         val isStillShowing = isStillShowing()
         val canShowAlerts = !hasOpenPopups() && !isStillShowing && !autoPlay.isAutoPlaying() && isPlayersTurn
-        isAlertWaiting = isStillShowing
+        // Closing a popup asks for no update of its own: what waits behind one has to be fetched
+        isAlertWaiting = isStillShowing || hasOpenPopups() && viewingCiv.popupAlerts.isNotEmpty()
         val unmetEnemy = if (canShowAlerts) RoutineAlerts.contactBeforeWar(viewingCiv) else null
         if (unmetEnemy != null) AlertPopup(this, unmetEnemy)
         else if (canShowAlerts && !Moments.showPending(this, viewingCiv)) {
@@ -1046,7 +1048,8 @@ class WorldScreen(
 
     private fun displayTutorialsOnUpdate() {
 
-        displayTutorial(TutorialTrigger.Introduction)
+        // The leader speaks first, before anything can be done. The welcome to the game waits for that.
+        if (viewingCiv.popupAlerts.none { it.type == AlertType.StartIntro }) displayTutorial(TutorialTrigger.Introduction)
         for (tutorial in TutorialController.takeDeferred()) displayTutorial(tutorial)
 
         displayTutorial(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit) {
@@ -1706,7 +1709,7 @@ class WorldScreen(
         super.render(delta)
         placePlates()
         // Nothing else asks for an update when a replay ends
-        if (!shouldUpdate && isAlertWaiting && !isStillShowing()) shouldUpdate = true
+        if (!shouldUpdate && isAlertWaiting && !hasOpenPopups() && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
         // The turn button offers to skip a replay for as long as there is one
         val hasReplay = mapHolder.map3d?.hasUnseenReplay == true
