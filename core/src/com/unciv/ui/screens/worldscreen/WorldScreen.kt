@@ -671,7 +671,7 @@ class WorldScreen(
             Moments.showRewardsFirst(this, viewingCiv)
         val unmetEnemy = if (canShowAlerts) RoutineAlerts.contactBeforeWar(viewingCiv) else null
         if (unmetEnemy != null) AlertPopup(this, unmetEnemy)
-        else if (canShowAlerts && !Moments.showPending(this, viewingCiv)) {
+        else if (canShowAlerts && !Moments.showConquestFirst(this, viewingCiv) && !Moments.showPending(this, viewingCiv)) {
             val nextModalAlert = viewingCiv.popupAlerts.firstOrNull { !RoutineAlerts.isRoutine(it, viewingCiv) }
             when {
                 viewingCiv.shouldShowDiplomaticVotingResults() ->
