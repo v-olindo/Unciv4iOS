@@ -95,15 +95,15 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
         val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }
 
-        /** For the crowd, once asked for */
-        var far: List<FarShape>? = null
-        fun makeFar(): List<FarShape> {
+        /** For the crowd, once asked for: usual ones, and simpler ones for farther away */
+        val far = arrayOfNulls<List<FarShape>>(2)
+        fun makeFar(isFarther: Boolean) {
             val mesh = part.meshPart.mesh
             val vertices = FloatArray(mesh.numVertices * mesh.vertexSize / 4)
             mesh.getVertices(vertices)
             val indices = ShortArray(mesh.numIndices)
             mesh.getIndices(indices)
-            return FarShape.of(vertices, indices, passing).also { far = it }
+            far[if (isFarther) 1 else 0] = FarShape.of(vertices, indices, passing, if (isFarther) FarShape.FARTHER_CELL else FarShape.CELL)
         }
 
         override fun dispose() = model.dispose()
@@ -126,8 +126,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     }
     private var canRead = true
 
-    internal val hasFarShape get() = body?.far != null
-    internal fun makeFarShape() { body()?.makeFar() }
+    internal fun hasFarShape(isFarther: Boolean) = body?.far?.get(if (isFarther) 1 else 0) != null
+    internal fun makeFarShape(isFarther: Boolean) { body()?.makeFar(isFarther) }
 
     private var hasDetail = PackedModel.hasDetail(file)
     private var detail: Mesh? = null
@@ -194,7 +194,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     private var isFleetingSeen = false
 
     /** The simple shape in the outfit of [person], if there is one already */
-    internal fun farShape(person: Individual) = body()?.far?.get(person.outfit)
+    internal fun farShape(person: Individual, isFarther: Boolean) = body()?.far?.get(if (isFarther) 1 else 0)?.get(person.outfit)
 
     /** The same as [draw], but into the [crowd] */
     internal fun poseIn(crowd: Crowd, member: Crowd.Member, world: Matrix4, outer: Color, inner: Color, person: Individual, flag: FloatArray, flash: Float) {
@@ -320,14 +320,14 @@ class UnitModels : Disposable {
     }
 
     /** Whether a model has the simple shape it needs to join the [Crowd]. Those are made a few per frame, too. */
-    fun obtainFarShape(model: UnitModel): Boolean {
-        if (model.hasFarShape) return true
+    fun obtainFarShape(model: UnitModel, isFarther: Boolean): Boolean {
+        if (model.hasFarShape(isFarther)) return true
         if (loading < SHAPING_NANOS) {
             val start = System.nanoTime()
-            model.makeFarShape()
+            model.makeFarShape(isFarther)
             loading += System.nanoTime() - start
         } else Gdx.graphics.requestRendering()
-        return model.hasFarShape
+        return model.hasFarShape(isFarther)
     }
 
     init {

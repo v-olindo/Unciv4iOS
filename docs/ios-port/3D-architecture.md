@@ -378,6 +378,10 @@ Milliseconds of the processor per frame for posing and handing over the crowd, m
 
 At rest that is ten times a second, so about as much per second as 1.1 ms at 60 frames. Longer frames, up to 26 ms, come one or two at a time when a turn begins; 1 to 9 ms of them is work of this thread, the rest garbage collection and waiting for other threads.
 
+**Fewer triangles in the crowd.** Faces that point down (within 37 degrees) are left out, as the camera never sees them. Below zoom 0.70 everybody changes to a simpler shape whose points were joined within 0.088 instead of 0.066, which is as many pixels
+as the other at zoom 0.9; nobody disappears while changing. The crowd reaches 0.7 instead of 1.5 tiles beyond the view, and whoever has left it is no longer drawn once the map rests. Playtest 11, everything visible, zoom 0.67, Balanced, the same
+seven views: at most 466,000 before, 316,000 now ([side by side](screenshots/3d/life/crowd-farther-before-after.jpg)). Milliseconds stayed as in the table above.
+
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
 Two reads of one 256 x 256 texture (`Surface.png`, texture unit 5, about 0.35 MB on the GPU). Nation colours are toned down to dye and paint. Economy does without all this.

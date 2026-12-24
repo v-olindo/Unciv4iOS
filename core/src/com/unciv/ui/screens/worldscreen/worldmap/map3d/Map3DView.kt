@@ -2519,7 +2519,10 @@ internal class Map3DView(
         sinceBeat += Gdx.graphics.deltaTime
         val isMoved = abs(camera.targetX - crowdX) > CROWD_MARGIN / 2 || abs(camera.targetZ - crowdZ) > CROWD_MARGIN / 2
         // The others keep their place in it and are not looked at in every frame
-        if (areFiguresNew || isMoved || isCrowded != wasCrowded || isCrowded || farness > 0f) assembleCrowd()
+        val isFarther = zoom < (if (isCrowdFarther) FARTHER_BELOW_ZOOM + 0.05f else FARTHER_BELOW_ZOOM)
+        if (isFarther != isCrowdFarther) areFiguresNew = true
+        isCrowdFarther = isFarther
+        if (areFiguresNew || isMoved || isCrowded != wasCrowded || isCrowded || farness > 0f || !isCameraMoving && crowd.hasHoles) assembleCrowd()
         wasCrowded = isCrowded
 
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
@@ -2589,24 +2592,40 @@ internal class Map3DView(
             if (figure.isDetailed || figure.alpha * figure.presence == 0f || !camera.isVisible(figure.x, figure.z, 1f + CROWD_MARGIN)) continue
             // Not all in one frame. Until they have joined they are drawn one by one.
             val isNew = !crowd.knows(figure.unit.id * 16L)
-            if (isNew && newcomers >= MOST_NEWCOMERS || !scene.models.obtainFarShape(model)) {
+            // Where they have not got the shape for this distance yet, the other will do
+            val isReady = scene.models.obtainFarShape(model, isCrowdFarther)
+            if (!isReady || isNew && newcomers >= MOST_NEWCOMERS) {
                 areFiguresNew = true
                 Gdx.graphics.requestRendering()
-                continue
+                if (isNew) continue
             }
             if (isNew) newcomers += figure.formation.size
             figure.isInCrowd = true
             for (i in figure.formation.indices) {
-                val shape = model.farShape(figure.people[i]) ?: continue
+                var shape = model.farShape(figure.people[i], isCrowdFarther)
+                if (!isNew) {
+                    val present = crowd.shapeOf(figure.unit.id * 16L + i)
+                    if (present != null && present !== shape && present === model.farShape(figure.people[i], !isCrowdFarther)) {
+                        // Changing takes as long as joining
+                        if (shape == null || newcomers >= MOST_NEWCOMERS) {
+                            areFiguresNew = true
+                            Gdx.graphics.requestRendering()
+                            shape = present
+                        } else newcomers++
+                    }
+                }
+                if (shape == null) continue
                 crowdFigures.add(figure)
                 crowdNumbers.add(i)
                 crowdMembers.add(crowd.join(figure.unit.id * 16L + i, shape))
             }
         }
-        crowd.arrange()
+        crowd.arrange(isAtRest = !isCameraMoving)
     }
 
     private var isCrowded = false
+    /** Everybody in it has the simpler shape, or is about to get it */
+    private var isCrowdFarther = false
     /** Since the crowd was last gathered, others have come, or some could not join it yet */
     private var areFiguresNew = true
 
@@ -3271,12 +3290,14 @@ internal class Map3DView(
         /** So many units in view are a crowd at the usual zoom, too */
         private const val CROWDED = 60
         /** World units around the view for which there is a crowd already */
-        private const val CROWD_MARGIN = 1.5f
+        private const val CROWD_MARGIN = 0.7f
         private const val CROWD_SECONDS = 0.030f
         /** How many of those who stand about are posed at a time */
         private const val CROWD_TURNS = 24
         /** People who may join it in one frame */
         private const val MOST_NEWCOMERS = 18
+        /** From here on out people in the crowd are so small that a simpler shape will do */
+        private const val FARTHER_BELOW_ZOOM = 0.70f
         private const val ROOF_HEIGHT = 0.56f
         /** Between the top of a palace and the name of the city, in view units */
         private const val ABOVE_PALACE = 4f
