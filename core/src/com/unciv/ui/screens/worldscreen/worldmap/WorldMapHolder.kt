@@ -59,6 +59,19 @@ class WorldMapHolder(
     internal val tileMap: TileMap
 ) : ZoomableScrollPane(20f, 20f) {
     internal var selectedTile: TileView? = null
+        set(value) {
+            field = value
+            selectedTileChooser = whoIsSelected()
+        }
+    /** Who was selected when [selectedTile] was chosen */
+    private var selectedTileChooser: Pair<Int?, String?>? = null
+    private fun whoIsSelected() = worldScreen.bottomUnitTable.run { selectedUnit?.id to selectedCity?.name }
+
+    /**
+     *  [selectedTile] as a target: only for whoever was selected when it was chosen. Picking another unit, from
+     *  a list or with the arrows, must not open an attack on a tile somebody else was sent to look at.
+     */
+    internal val targetTile get() = selectedTile.takeIf { selectedTileChooser == whoIsSelected() }
     val tileGroups = HashMap<TileView, WorldTileGroup>()
 
     /** Holds buttons created by [OverlayButtonData] implementations */
