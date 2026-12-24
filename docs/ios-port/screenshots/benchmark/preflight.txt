@@ -1,0 +1,206 @@
+== Unit tests and the check for iOS (22:15)
+== PASS  1747 tests, 23 skipped, 0 failed, and 1 in LocalModTransferServerTest, which depends on the machine
+== PASS  RoboVM knows all that is used
+== Benchmark (22:17)
+PASS  build/preflight/landscape/benchmark-20261224-221724.json
+722e79a7b392648bf203281d47673e530f9e687c, landscape 852x393 points, 852x393 pixels, llvmpipe (LLVM 20.1.2, 256 bits), 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5, 737.5 s
+
+Does not depend on the speed of the device: the highest value of each scene (! over the warning level, !! over the limit)
+scene         quality  calls  triangles  shaders  textures  mesh MB  tex MB  heap MB  GL err  verdict
+shaders       Economy                                                           17.3       0     PASS
+early         Economy     94    183,875       15        27      7.7     8.4     39.7       0     PASS
+late-open     Economy    136    782,890       16        31     29.9    15.3      117       0     PASS
+late-far      Economy    186    724,030       12        28     47.7    15.3      124       0     PASS
+late-middle   Economy    188    930,357       16        31     47.9    15.3    134.2       0     PASS
+late-near     Economy    133    725,977       15        28       48    15.3    133.9       0     PASS
+late-zoom     Economy    183    794,171       16        31     47.2    15.3      138       0     PASS
+screens       Economy     19     37,826        4        21                     141.4       0     PASS
+turn-281      Economy    134    771,277       16        31     47.6    15.3    161.3       0     PASS
+turn-282      Economy    135    803,136       16        30     47.6    15.3      158       0     PASS
+stress        Economy    104    403,873       15        22     32.8    23.4     89.3       0     PASS
+shaders      Balanced                                                           89.1       0     PASS
+early        Balanced    104    372,518       16        32     13.4    15.1     56.7       0     PASS
+late-open    Balanced    144    940,454       17        35     44.5      22    133.4       0     PASS
+late-far     Balanced    186    796,705       13        31     47.7      22    127.7       0     PASS
+late-middle  Balanced    193  1,182,635       17        34     47.7      22    144.5       0     PASS
+late-near    Balanced    131    847,178       16        31     45.6      22    144.3       0     PASS
+late-zoom    Balanced    181    936,680       17        35     47.5      22    150.9       0     PASS
+screens      Balanced     19     37,826        4        21                     148.4       0     PASS
+turn-281     Balanced    146    928,886       17        34       42      22    166.8       0     PASS
+turn-282     Balanced    148    963,126       17        34     45.4      22      169       0     PASS
+stress       Balanced    119    788,789       16        26     43.7    30.1       96       0     PASS
+shaders          Full                                                           95.8       0     PASS
+early            Full    104    372,498       16        33     13.4    39.1     57.6       0     PASS
+late-open        Full    145    940,194       17        35     44.5      46    135.2       0     PASS
+late-far         Full    186    796,705       13        32     47.7      46    129.8       0     PASS
+late-middle      Full    194  1,181,330       17        35     46.5      46    145.5       0     PASS
+late-near        Full    131    945,042       16        32     45.6      46    145.7       0     PASS
+late-zoom        Full    182    997,055       17        36     47.5      46    151.6       0     PASS
+screens          Full     19     37,826        4        21                     148.7       0     PASS
+turn-281         Full    188  1,380,700       21        37       42      46    160.8       0     PASS
+turn-282         Full    190  1,436,505       21        38     47.9      46    170.7       0     PASS
+stress           Full    121    864,922       16        27       45    54.1     92.6       0     PASS
+
+Milliseconds per frame, only comparable on the same machine
+scene         quality          path  frames   mean    p50    p95    p99    max  >33  >50  shown >50
+early         Economy           pan      30   35.3   34.7   43.3   49.4   49.4   19    0          1
+late-far      Economy           pan      30  135.0  126.9  180.3  182.8  182.8   30   30         30
+late-middle   Economy           pan      30  117.2  117.1  154.6  161.8  161.8   30   30         30
+late-near     Economy           pan      30   73.2   72.9   99.4  100.6  100.6   30   30         30
+late-zoom     Economy          zoom      30  117.0  106.5  153.4  486.4  486.4   30   30         30
+turn-281      Economy  whileWaiting     508   19.9   18.5   30.7   42.5  397.9   16    1          3
+turn-281      Economy        replay      66  196.4  182.5  289.0  555.6  555.6   66   66         66
+turn-282      Economy  whileWaiting      47  185.0  167.7  273.5  333.5  333.5   47   47         47
+turn-282      Economy        replay     290  155.8  146.7  226.7  294.6  906.5  290  290        290
+stress        Economy           pan      30   89.0   87.7  103.9  112.2  112.2   30   30         30
+early        Balanced           pan      30  132.8  127.9  180.1  241.3  241.3   30   30         30
+late-far     Balanced           pan      30  193.2  178.5  258.7  279.2  279.2   30   30         30
+late-middle  Balanced           pan      30  172.2  169.8  219.8  228.5  228.5   30   30         30
+late-near    Balanced           pan      30  123.4  121.0  162.6  168.0  168.0   30   30         30
+late-zoom    Balanced          zoom      30  162.0  161.6  213.9  216.5  216.5   30   30         30
+turn-281     Balanced  whileWaiting      43  330.3  319.1  411.1  414.7  414.7   43   43         43
+turn-281     Balanced        replay      91  349.5  303.7  603.2  814.6  814.6   91   91         91
+turn-282     Balanced  whileWaiting      33  270.3  270.1  359.5  369.5  369.5   33   33         33
+turn-282     Balanced        replay     304  255.8  236.1  412.8  535.6  733.0  304  304        304
+stress       Balanced           pan      30  176.2  174.9  231.8  240.1  240.1   30   30         30
+early            Full           pan      30  155.0  127.3  193.3  860.3  860.3   30   30         30
+late-far         Full           pan      30  230.2  226.4  327.1  329.2  329.2   30   30         30
+late-middle      Full           pan      30  291.7  286.7  394.7  415.2  415.2   30   30         30
+late-near        Full           pan      30  172.7  163.3  246.5  265.9  265.9   30   30         30
+late-zoom        Full          zoom      30  257.9  264.0  343.3  345.1  345.1   30   30         30
+turn-281         Full  whileWaiting      30  341.9  342.8  386.8  406.5  406.5   30   30         30
+turn-281         Full        replay      92  338.9  332.7  471.3  781.9  781.9   92   92         92
+turn-282         Full  whileWaiting      21  378.2  386.7  508.1  527.9  527.9   21   21         21
+turn-282         Full        replay     305  301.1  300.5  437.4  497.7  688.1  305  305        305
+stress           Full           pan      30  129.5  108.9  188.3  189.1  189.1   30   30         30
+
+Milliseconds, only comparable on the same machine
+shaders Economy: compile 68
+early Economy: makeGame 352, screenAfterTap 1,019, pictureAfterTap 1,820, completeAfterTap 2,228
+late-open Economy: makeGame 1,165, screenAfterTap 1,435, pictureAfterTap 5,180, completeAfterTap 8,666
+screens Economy: city first 1,481, city closed first 391, overview first 1,140, overview closed first 269, techTree first 517, techTree closed first 199, diplomacy first 1,064, diplomacy closed first 702, leader first 302, leader closed first 240, city again 936, city closed again 189, overview again 399, overview closed again 256, techTree again 390, techTree closed again 248, diplomacy again 383, diplomacy closed again 185, leader again 421, leader closed again 201
+turn-281 Economy: computersTurn 11,288, screenAfterTap 11,710
+turn-282 Economy: computersTurn 9,100, screenAfterTap 9,163
+stress Economy: makeGame 1,419, screenAfterTap 2,250, pictureAfterTap 2,623, completeAfterTap 3,270
+shaders Balanced: compile 62
+early Balanced: makeGame 215, screenAfterTap 668, pictureAfterTap 1,676, completeAfterTap 2,954
+late-open Balanced: makeGame 1,243, screenAfterTap 1,822, pictureAfterTap 5,262, completeAfterTap 12,115
+screens Balanced: city first 410, city closed first 621, overview first 264, overview closed first 504, techTree first 59, techTree closed first 485, diplomacy first 164, diplomacy closed first 448, leader first 130, leader closed first 411, city again 230, city closed again 352, overview again 154, overview closed again 385, techTree again 24, techTree closed again 361, diplomacy again 120, diplomacy closed again 393, leader again 95, leader closed again 339
+turn-281 Balanced: computersTurn 14,662, screenAfterTap 14,707
+turn-282 Balanced: computersTurn 9,174, screenAfterTap 9,227
+stress Balanced: makeGame 1,853, screenAfterTap 2,395, pictureAfterTap 2,648, completeAfterTap 3,467
+shaders Full: compile 89
+early Full: makeGame 145, screenAfterTap 458, pictureAfterTap 1,260, completeAfterTap 2,505
+late-open Full: makeGame 786, screenAfterTap 994, pictureAfterTap 5,069, completeAfterTap 13,220
+screens Full: city first 544, city closed first 771, overview first 352, overview closed first 688, techTree first 42, techTree closed first 379, diplomacy first 185, diplomacy closed first 654, leader first 79, leader closed first 397, city again 322, city closed again 477, overview again 106, overview closed again 362, techTree again 27, techTree closed again 298, diplomacy again 61, diplomacy closed again 290, leader again 68, leader closed again 331
+turn-281 Full: computersTurn 10,712, screenAfterTap 10,831
+turn-282 Full: computersTurn 8,336, screenAfterTap 8,389
+stress Full: makeGame 859, screenAfterTap 1,244, pictureAfterTap 1,512, completeAfterTap 1,963
+== PASS  Benchmark, landscape: all within the limits, 0 scenes with warnings
+PASS  build/preflight/portrait/benchmark-20261224-221746.json
+722e79a7b392648bf203281d47673e530f9e687c, portrait 393x852 points, 393x852 pixels, llvmpipe (LLVM 20.1.2, 256 bits), 4.5 (Compatibility Profile) Mesa 25.2.8-0ubuntu0.24.04.5, 687.2 s
+
+Does not depend on the speed of the device: the highest value of each scene (! over the warning level, !! over the limit)
+scene         quality  calls  triangles  shaders  textures  mesh MB  tex MB  heap MB  GL err  verdict
+shaders       Economy                                                           17.3       0     PASS
+early         Economy     71    121,651       15        26        7     8.4     39.4       0     PASS
+late-open     Economy    181    751,326       15        29     25.3    15.3    106.8       0     PASS
+late-far      Economy    123    430,786       12        27     47.7    15.3      113       0     PASS
+late-middle   Economy    170    806,080       16        30       48    15.3    134.2       0     PASS
+late-near     Economy    114    581,169       15        28       48    15.3    134.3       0     PASS
+late-zoom     Economy    159    616,935       16        30     47.4    15.3    136.8       0     PASS
+screens       Economy     17     37,820        4        21                       146       0     PASS
+turn-281      Economy    196    774,573       15        29     43.8    15.3    151.6       0     PASS
+turn-282      Economy    123    698,049       16        31     44.1    15.3    157.8       0     PASS
+stress        Economy     85    340,533       15        22     31.1    23.4     84.7       0     PASS
+shaders      Balanced                                                           82.4       0     PASS
+early        Balanced     80    295,358       16        29     11.8    15.1     56.5       0     PASS
+late-open    Balanced    192    935,987       16        32     33.4      22    120.9       0     PASS
+late-far     Balanced    123    466,099       13        30       48      22    118.1       0     PASS
+late-middle  Balanced    178  1,040,789       17        34     46.7      22    146.7       0     PASS
+late-near    Balanced    119    705,723       16        31     45.6      22    142.8       0     PASS
+late-zoom    Balanced    157    742,388       17        34     44.1      22    146.1       0     PASS
+screens      Balanced     17     37,820        4        21                     146.5       0     PASS
+turn-281     Balanced    205    958,769       16        32     47.9      22    161.9       0     PASS
+turn-282     Balanced    136    889,218       17        34     46.9      22    166.6       0     PASS
+stress       Balanced     90    491,426       16        26     45.5    30.1     90.5       0     PASS
+shaders          Full                                                           89.6       0     PASS
+early            Full     80    295,568       16        31     11.8    39.1     56.3       0     PASS
+late-open        Full    191    998,583       16        33     33.4      46    121.2       0     PASS
+late-far         Full    123    466,099       13        31       48      46    116.8       0     PASS
+late-middle      Full    178  1,079,065       17        35     46.7      46    146.3       0     PASS
+late-near        Full    118    794,950       16        32       46      46    142.4       0     PASS
+late-zoom        Full    156    788,842       17        35     44.5      46    146.2       0     PASS
+screens          Full     17     37,820        4        21                     146.5       0     PASS
+turn-281         Full    205  1,021,515       16        34     47.9      46    161.3       0     PASS
+turn-282         Full    177  1,269,555       21        37     46.9      46    166.5       0     PASS
+stress           Full     92    589,287       16        28     46.7    54.1       97       0     PASS
+
+Milliseconds per frame, only comparable on the same machine
+scene         quality          path  frames   mean    p50    p95     p99     max  >33  >50  shown >50
+early         Economy           pan      30   52.0   52.0   72.4    75.2    75.2   30   17         19
+late-far      Economy           pan      30  109.8  103.4  166.9   167.4   167.4   30   30         30
+late-middle   Economy           pan      30  104.1   93.6  143.7   549.6   549.6   30   27         29
+late-near     Economy           pan      30   64.5   64.3   84.4    85.3    85.3   30   27         27
+late-zoom     Economy          zoom      30  164.9  133.1  277.2   785.2   785.2   30   30         30
+turn-281      Economy  whileWaiting     556   18.7   16.0   29.8    40.8   270.7   15    3          4
+turn-281      Economy        replay     103  185.9  155.0  299.5   903.7  1001.2  103  103        103
+turn-282      Economy  whileWaiting     327   18.7   15.0   26.9    43.4   394.2    7    3          3
+turn-282      Economy        replay     261  144.5  135.3  223.9   318.0   363.4  261  261        261
+stress        Economy           pan      30   98.7   96.1  131.6   134.9   134.9   30   30         30
+early        Balanced           pan      30  195.1  119.0  684.8   953.5   953.5   30   30         30
+late-far     Balanced           pan      30  139.9  136.7  164.6   166.6   166.6   30   30         30
+late-middle  Balanced           pan      30  157.3  156.3  312.5   577.3   577.3   30   28         28
+late-near    Balanced           pan      30  122.6  123.2  162.8   170.6   170.6   30   30         30
+late-zoom    Balanced          zoom      30  292.9  283.8  373.5   391.7   391.7   30   30         30
+turn-281     Balanced  whileWaiting      38  319.2  302.2  414.8   644.2   644.2   38   38         38
+turn-281     Balanced        replay      89  275.1  258.6  524.2   811.8   811.8   89   89         89
+turn-282     Balanced  whileWaiting      33  280.4  280.1  354.2   362.9   362.9   33   33         33
+turn-282     Balanced        replay     250  225.9  221.0  307.2   421.6   559.9  250  250        250
+stress       Balanced           pan      30  156.2  158.2  187.1   189.1   189.1   30   30         30
+early            Full           pan      30  139.3  131.4  207.3   219.1   219.1   30   30         30
+late-far         Full           pan      30  214.4  197.8  320.8   330.7   330.7   30   30         30
+late-middle      Full           pan      30  215.1  224.5  375.7   394.3   394.3   30   30         30
+late-near        Full           pan      30  161.8  156.1  218.0   235.7   235.7   30   30         30
+late-zoom        Full          zoom      30  241.8  243.0  332.0   342.5   342.5   30   30         30
+turn-281         Full  whileWaiting      28  342.0  324.6  443.0   499.4   499.4   28   28         28
+turn-281         Full        replay      89  363.4  345.2  575.6  1216.3  1216.3   89   89         89
+turn-282         Full  whileWaiting      23  308.2  295.1  423.4   505.5   505.5   23   23         23
+turn-282         Full        replay     248  312.9  313.1  468.6   637.4   736.0  248  248        248
+stress           Full           pan      30  165.2  142.0  251.4   303.6   303.6   30   30         30
+
+Milliseconds, only comparable on the same machine
+shaders Economy: compile 129
+early Economy: makeGame 510, screenAfterTap 1,387, pictureAfterTap 2,443, completeAfterTap 3,044
+late-open Economy: makeGame 1,596, screenAfterTap 2,065, pictureAfterTap 4,956, completeAfterTap 7,045
+screens Economy: city first 760, city closed first 452, overview first 613, overview closed first 262, techTree first 131, techTree closed first 329, diplomacy first 593, diplomacy closed first 344, leader first 88, leader closed first 295, city again 432, city closed again 239, overview again 154, overview closed again 204, techTree again 30, techTree closed again 189, diplomacy again 67, diplomacy closed again 195, leader again 63, leader closed again 191
+turn-281 Economy: computersTurn 11,628, screenAfterTap 12,079
+turn-282 Economy: computersTurn 7,001, screenAfterTap 7,052
+stress Economy: makeGame 1,392, screenAfterTap 2,098, pictureAfterTap 3,162, completeAfterTap 4,550
+shaders Balanced: compile 82
+early Balanced: makeGame 108, screenAfterTap 712, pictureAfterTap 2,970, completeAfterTap 4,874
+late-open Balanced: makeGame 920, screenAfterTap 1,527, pictureAfterTap 5,194, completeAfterTap 8,802
+screens Balanced: city first 617, city closed first 738, overview first 248, overview closed first 567, techTree first 67, techTree closed first 449, diplomacy first 231, diplomacy closed first 654, leader first 172, leader closed first 385, city again 220, city closed again 426, overview again 159, overview closed again 426, techTree again 62, techTree closed again 377, diplomacy again 167, diplomacy closed again 266, leader again 74, leader closed again 284
+turn-281 Balanced: computersTurn 12,429, screenAfterTap 12,478
+turn-282 Balanced: computersTurn 9,578, screenAfterTap 9,640
+stress Balanced: makeGame 1,472, screenAfterTap 2,345, pictureAfterTap 3,102, completeAfterTap 3,561
+shaders Full: compile 71
+early Full: makeGame 90, screenAfterTap 377, pictureAfterTap 1,037, completeAfterTap 1,819
+late-open Full: makeGame 860, screenAfterTap 1,238, pictureAfterTap 4,272, completeAfterTap 8,383
+screens Full: city first 228, city closed first 359, overview first 136, overview closed first 271, techTree first 49, techTree closed first 231, diplomacy first 123, diplomacy closed first 554, leader first 94, leader closed first 416, city again 293, city closed again 378, overview again 80, overview closed again 270, techTree again 24, techTree closed again 276, diplomacy again 43, diplomacy closed again 308, leader again 96, leader closed again 294
+turn-281 Full: computersTurn 10,019, screenAfterTap 10,059
+turn-282 Full: computersTurn 7,353, screenAfterTap 7,384
+stress Full: makeGame 1,181, screenAfterTap 1,683, pictureAfterTap 2,023, completeAfterTap 2,560
+== PASS  Benchmark, portrait: all within the limits, 0 scenes with warnings
+== Shaders (22:29)
+glslang: 62 of 62 programs compile and link as GLSL ES 1.00
+ANGLE: 62 of 62 programs compile and link (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver))
+== PASS  Shaders: ANGLE: 62 of 62 programs compile and link (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver))
+
+Preflight of f422717, 2026-12-24T22:29Z
+PASS  1747 tests, 23 skipped, 0 failed, and 1 in LocalModTransferServerTest, which depends on the machine
+PASS  RoboVM knows all that is used
+PASS  Benchmark, landscape: all within the limits, 0 scenes with warnings
+PASS  Benchmark, portrait: all within the limits, 0 scenes with warnings
+PASS  Shaders: ANGLE: 62 of 62 programs compile and link (ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver))
+READY as far as this can tell. Not checked here: the native build, MetalANGLE, speed, memory and heat of a phone.

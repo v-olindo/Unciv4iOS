@@ -169,13 +169,14 @@ Measured in the sim, Balanced, landscape, all from the same state of the code: t
 
 | | Difference between runs |
 |---|---|
-| Draw calls, shader switches, 3D textures, GL errors | none; in the turns 1 draw call of 146 and of 148 |
-| Triangles | up to 0.2%: animals and vehicles stand still for the count, but where they happen to be |
+| Shader switches, 3D textures, GL errors | none |
+| Draw calls | none in the three runs of the map scenes; over all runs that day 1 of up to 194. Not traced |
+| Triangles | up to 0.2% (`stress`: below): animals and vehicles stand still for the count, but where they happen to be |
 | Texture bindings | up to 1 of 35. Not traced |
 | Meshes | mostly none, up to 7 MB below the limit: which chunks out of view are still kept depends on when they were built |
 | Java heap | up to 6%, after turns 12% |
 | Fights and strikes shown | none: 2 in turn 281, 8 and one nuclear strike in turn 282. Not guaranteed, see [Performance.md](Performance.md#why-the-same-turn-does-not-always-come-out-the-same) |
-| `stress` | 3% of the triangles, 2 of 120 draw calls: another game each time, see "Scenes" |
+| `stress` | 4% of the triangles, 3 of 120 draw calls: another game each time, see "Scenes" |
 
 One and two pixels per point give the same counts, so a phone with three should not differ either; that is not checked. Running only some of the scenes gives the same as running all.
 
@@ -195,3 +196,7 @@ One and two pixels per point give the same counts, so a phone with three should 
 `#ifdef GL_ES` is taken as on the phone in both. Shaders are only seen if they are compiled: the scene `shaders` compiles all of the 3D map, the living portraits and the veil of the flat map. Not covered: a mod's or a new part's shader which the benchmark never reaches, and the number of texture units, which libGDX writes into its own shader (32 in the sim).
 
 **What it cannot tell:** whether the native build and signing work, what MetalANGLE makes of a valid shader when it turns it into Metal, speed, memory limits, heat, touch and sound. The iOS simulator covers the first two in part, only a phone the rest.
+
+## Evidence
+
+From the preflight of commit 722e79a, about 14 minutes on 4 cores, all passed: [all it printed](screenshots/benchmark/preflight.txt), [the landscape result](screenshots/benchmark/sample-result.json), the results screen in [landscape](screenshots/benchmark/results-landscape.jpg) and [portrait](screenshots/benchmark/results-portrait.jpg). [With a shader broken on purpose](screenshots/benchmark/results-broken-shader.jpg). [The nuclear strike of `turn-282`](screenshots/benchmark/turn-282-nuclear-strike.jpg) while it is played.
