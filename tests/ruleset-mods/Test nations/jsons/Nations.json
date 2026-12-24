@@ -1,0 +1,83 @@
+[
+  {
+    "name": "Atlantis",
+    "leaderName": "Leader of Atlantis",
+    "adjective": [
+      "Atlantis"
+    ],
+    "outerColor": [
+      128,
+      128,
+      128
+    ],
+    "cities": [
+      "Atlantis City",
+      "Atlantis Port"
+    ]
+  },
+  {
+    "name": "Lemuria",
+    "leaderName": "Leader of Lemuria",
+    "adjective": [
+      "Lemuria"
+    ],
+    "outerColor": [
+      30,
+      160,
+      90
+    ],
+    "cities": [
+      "Lemuria City",
+      "Lemuria Port"
+    ],
+    "innerColor": [
+      250,
+      240,
+      120
+    ],
+    "style": "Crystal"
+  },
+  {
+    "name": "New Memphis",
+    "leaderName": "Leader of New Memphis",
+    "adjective": [
+      "New Memphis"
+    ],
+    "outerColor": [
+      200,
+      90,
+      160
+    ],
+    "cities": [
+      "New Memphis City",
+      "New Memphis Port"
+    ],
+    "innerColor": [
+      255,
+      255,
+      255
+    ],
+    "style": "Egypt"
+  },
+  {
+    "name": "Egypt",
+    "leaderName": "Leader of Egypt",
+    "adjective": [
+      "Egypt"
+    ],
+    "outerColor": [
+      10,
+      10,
+      10
+    ],
+    "cities": [
+      "Egypt City",
+      "Egypt Port"
+    ],
+    "innerColor": [
+      250,
+      250,
+      250
+    ]
+  }
+]
