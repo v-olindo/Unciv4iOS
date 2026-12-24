@@ -1,6 +1,7 @@
 package com.unciv.logic.map.mapunit.movement
 
 
+import com.badlogic.gdx.utils.IntFloatMap
 import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.logic.automation.Timers.Companion.timeThis
@@ -79,7 +80,7 @@ class UnitMovement(val unit: MapUnit) {
         considerZoneOfControl: Boolean = true,
         tilesToIgnoreBitset: BitSet? = null,
         canPassThroughCache: ArrayList<Boolean?> = ArrayList(),
-        movementCostCache: HashMap<Int, Float> = HashMap(),
+        movementCostCache: IntFloatMap = IntFloatMap(),
         includeOtherEscortUnit: Boolean = true
     ): PathsToTilesWithinTurn = timeThis("getMovementToTilesAtPosition") {
         if (UncivGame.Current.settings.useAStarPathfinding) {
@@ -115,7 +116,9 @@ class UnitMovement(val unit: MapUnit) {
             for (tileToCheck in tilesToCheck) {
                 // Loop-invariant across this tile's neighbors: was looked up twice per neighbor below.
                 val tileToCheckMovement = distanceToTiles[tileToCheck]!!.totalMovement
-                for (neighbor in tileToCheck.neighbors) {
+                val neighbors = tileToCheck.neighborList
+                for (i in neighbors.indices) {
+                    val neighbor = neighbors[i]
                     // ignore this tile
                     if (tilesToIgnoreBitset != null && tilesToIgnoreBitset.get(neighbor.zeroBasedIndex)) continue // ignore this tile
                     var totalDistanceToTile: Float = when {
@@ -130,8 +133,11 @@ class UnitMovement(val unit: MapUnit) {
                         // cities and units goes kaput.
                         else -> {
                             val key = HexMath.tilesAndNeighborUniqueIndex(tileToCheck, neighbor)
-                            val movementCost = movementCostCache.getOrPut(key) {
-                                MovementCost.getMovementCostBetweenAdjacentTilesEscort(unit, tileToCheck, neighbor, considerZoneOfControl, includeOtherEscortUnit)
+                            // Not a HashMap, which would box key and value
+                            var movementCost = movementCostCache.get(key, Float.NaN)
+                            if (movementCost.isNaN()) {
+                                movementCost = MovementCost.getMovementCostBetweenAdjacentTilesEscort(unit, tileToCheck, neighbor, considerZoneOfControl, includeOtherEscortUnit)
+                                movementCostCache.put(key, movementCost)
                             }
                             tileToCheckMovement + movementCost
                         }
@@ -202,7 +208,7 @@ class UnitMovement(val unit: MapUnit) {
         val civilization = unit.civ
 
         val passThroughCacheNew = ArrayList<Boolean?>(currentTile.tileMap.tileList.size)
-        val movementCostCache = HashMap<Int, Float>()
+        val movementCostCache = IntFloatMap()
         val thinksItCanMoveToCache = HashMap<Tile, Boolean>()
 
         while (true) {
@@ -1080,19 +1086,18 @@ class UnitMovement(val unit: MapUnit) {
             && !tile.isCityCenter())
             return CannotMoveToReason.BoatCannotGoOnLand
 
-        val unitSpecificAllowOcean: Boolean by lazy {
-            unit.civ.tech.specificUnitsCanEnterOcean &&
-                unit.civ.getMatchingUniques(UniqueType.UnitsMayEnterOcean)
-                    .any { unit.matchesFilter(it.params[0]) }
-        }
+        // A function, not a lazy value: this runs for every tile a path search looks at
+        fun unitSpecificAllowOcean() = unit.civ.tech.specificUnitsCanEnterOcean &&
+            unit.civ.getMatchingUniques(UniqueType.UnitsMayEnterOcean)
+                .any { unit.matchesFilter(it.params[0]) }
         if (tile.isWater && unit.baseUnit.isLandUnit && !unit.cache.canMoveOnWater) {
             if (!unit.civ.tech.unitsCanEmbark) return CannotMoveToReason.CannotEmbark
             if (unit.cache.cannotEmbark) return CannotMoveToReason.CannotEmbark
-            if (tile.isOcean && !unit.civ.tech.embarkedUnitsCanEnterOcean && !unitSpecificAllowOcean)
+            if (tile.isOcean && !unit.civ.tech.embarkedUnitsCanEnterOcean && !unitSpecificAllowOcean())
                 return CannotMoveToReason.CannotEnterOcean
         }
         if (tile.isOcean && !unit.civ.tech.allUnitsCanEnterOcean) { // Apparently all Polynesian naval units can enter oceans
-            if (!unitSpecificAllowOcean && unit.cache.cannotEnterOceanTiles) return CannotMoveToReason.CannotEnterOcean
+            if (!unitSpecificAllowOcean() && unit.cache.cannotEnterOceanTiles) return CannotMoveToReason.CannotEnterOcean
         }
 
         if (unit.cache.canEnterCityStates && tile.getOwner()?.isCityState == true)
@@ -1136,7 +1141,7 @@ class UnitMovement(val unit: MapUnit) {
     fun getDistanceToTiles(
         considerZoneOfControl: Boolean = true,
         passThroughCacheNew: ArrayList<Boolean?>? = null,
-        movementCostCache: HashMap<Int, Float>? = null,
+        movementCostCache: IntFloatMap? = null,
         includeOtherEscortUnit: Boolean = true
     ): PathsToTilesWithinTurn {
         if (UncivGame.Current.settings.useAStarPathfinding) {
@@ -1152,7 +1157,7 @@ class UnitMovement(val unit: MapUnit) {
             considerZoneOfControl,
             null,
             passThroughCacheNew ?: ArrayList(unit.getTile().tileMap.tileList.size),
-            movementCostCache ?: HashMap(),
+            movementCostCache ?: IntFloatMap(),
             includeOtherEscortUnit
         )
 

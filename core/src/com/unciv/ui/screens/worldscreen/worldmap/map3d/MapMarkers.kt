@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
+import com.badlogic.gdx.utils.IntArray
 import com.unciv.models.ruleset.tile.ResourceType
 import com.unciv.models.ruleset.tile.TileResource
 import com.unciv.ui.images.ImageGetter
@@ -37,7 +38,9 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
 
     /** @param tiles By index
      *  @param selectedTile -1 for none */
-    fun update(tiles: List<TileView>, civView: CivView, selectedTile: Int, areWanted: Boolean, isLensOn: Boolean) {
+    fun update(tiles: List<TileView>, civView: CivView, selectedTile: Int, areWanted: Boolean, isLensOn: Boolean, isNear: (tile: Int) -> Boolean) {
+        this.isNear = isNear
+        rough.clear()
         firm.begin()
         quiet.begin()
         shown = 0
@@ -102,7 +105,22 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
     private inline fun place(tile: Int, isBeside: Boolean, action: (x: Float, y: Float, z: Float) -> Unit) {
         val x = grid.x[tile] + (if (isBeside) 0.45f else aside)
         val z = grid.z[tile] - 0.22f
-        action(x, field.surfaceHeight(tile, x, z, sample), z)
+        // What has been dug and raised there takes much longer to find out, and nobody sees it yet
+        val y = if (isNear(tile)) field.surfaceHeight(tile, x, z, sample) else {
+            rough.add(tile)
+            field.naturalHeight(tile, x, z, sample)
+        }
+        action(x, y, z)
+    }
+
+    private var isNear: (tile: Int) -> Boolean = { true }
+    /** Tiles whose signs stand where the land would be without anything built */
+    private val rough = IntArray()
+
+    /** Whether [update] is due because the view has come closer to some that were out of sight */
+    fun isRoughNear(): Boolean {
+        for (i in 0 until rough.size) if (isNear(rough[i])) return true
+        return false
     }
 
     /** @return number of draw calls. The shader must be ready to use. */

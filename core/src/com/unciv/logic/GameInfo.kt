@@ -864,6 +864,10 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
                 )
             }
 
+            // Working this out again for the whole civilization after each city took a sixth of the time it takes to load a large game.
+            // Only what a city is to build next may depend on the cities before it.
+            val isOnceEnough = civInfo.cities.isNotEmpty() && civInfo.cities.none { it.cityConstructions.constructionQueue.isEmpty() }
+            if (isOnceEnough) civInfo.updateStatsForNextTurn()
             for (city in civInfo.cities) {
                 /** We remove constructions from the queue that aren't defined in the ruleset.
                  * This can lead to situations where the city is puppeted and had its construction removed, and there's no way to user-set it
@@ -878,8 +882,9 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
                     city.demandedResource = ""
 
                 // No uniques have changed since the cache was created, so we can still use it
-                city.cityStats.update()
+                city.cityStats.update(updateCivStats = !isOnceEnough)
             }
+            if (isOnceEnough) civInfo.updateStatsForNextTurn()
         }
     }
 

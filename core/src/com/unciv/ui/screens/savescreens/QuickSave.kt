@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.savescreens
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.logic.UncivShowableException
@@ -62,6 +63,7 @@ object QuickSave {
 
     fun autoLoadGame(screen: MainMenuScreen) {
         val loadingPopup = LoadingPopup(screen)
+        MapPreloader.start()
         Concurrency.run("autoLoadGame") {
             // Load game from file to class on separate thread to avoid ANR...
             fun outOfMemory() {
