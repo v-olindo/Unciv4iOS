@@ -4,6 +4,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.unciv.view.CivView
+import com.unciv.view.ForeignCityView
 import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.unciv.ui.components.tilegroups.TileGroup
 import com.unciv.ui.components.tilegroups.WorldTileGroup
@@ -43,6 +44,17 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
             cityButton?.updatePopulation()
         }
 
+    /** Set by the 3D map: a city that is gone, while the bomb that wiped it out is still on its way. It cannot be tapped. */
+    internal var heldCity: ForeignCityView? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            // Another button for whatever is there now
+            cityButtonWrapper?.let { removeOwnedActor(it) }
+            cityButtonWrapper = null
+            cityButton = null
+        }
+
     fun moveUp() {
         cityButton?.moveButtonUp()
     }
@@ -73,7 +85,7 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
     override fun doUpdate(viewingCiv: CivView?) {
         if (tileGroup !is WorldTileGroup) return
 
-        val cityView = tileGroup.tileView.owningCity()
+        val cityView = heldCity ?: tileGroup.tileView.owningCity()
 
         // There used to be a city here but it was razed
         if (cityView == null && cityButtonWrapper != null) {
@@ -83,13 +95,13 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
         }
 
         if (viewingCiv == null) return
-        if (cityView == null || !tileGroup.tileView.isCityCenter()) return
+        if (cityView == null || heldCity == null && !tileGroup.tileView.isCityCenter()) return
 
         // Create wrapper + city button if not yet present
         if (cityButton == null) {
             cityButtonWrapper = Group().apply {
                 isTransform = false
-                touchable = Touchable.childrenOnly
+                touchable = if (heldCity == null) Touchable.childrenOnly else Touchable.disabled
                 setPosition(tileX, tileY)
                 setOrigin(size / 2f, size / 2f)
             }

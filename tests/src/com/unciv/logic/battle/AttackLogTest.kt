@@ -164,6 +164,7 @@ class AttackLogTest {
         assertEquals(mapOf(city.location.toHexCoord() to health), strike.cityHealth)
         assertFalse(city in human.cities)
         assertTrue(strike.razed.containsAll(lands))
+        assertSame(city, strike.lostCities.single())
         assertTrue(improved.position in strike.razed)
         val fallen = strike.fallen.single()
         assertSame(dies, fallen.unit)
