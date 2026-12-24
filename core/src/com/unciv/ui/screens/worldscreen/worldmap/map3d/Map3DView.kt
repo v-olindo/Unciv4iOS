@@ -3392,6 +3392,14 @@ internal class Map3DView(
         return if (tile < 0) null else tileGroups[tile].tileView
     }
 
+    /** Whether a tap there, seen from afar, is on a city's name, or on no unit's badge: then it is about the city */
+    fun isFarCityTap(x: Float, y: Float): Boolean {
+        if (farness < 0.5f) return false
+        val viewX = x * mapHolder.scaleX
+        val viewY = y * mapHolder.scaleY
+        return farLabels.cityAt(viewX, viewY, isExact = true) >= 0 || pickFlag(viewX, viewY) == null
+    }
+
     /** Whose flag a finger is on, at a point given in the holder's coordinates */
     fun flagUnitAt(x: Float, y: Float): ForeignMapUnitView? =
         if (farness >= 0.5f) null else pickFlag(x * mapHolder.scaleX, y * mapHolder.scaleY)?.unit

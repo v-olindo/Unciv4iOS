@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap
 
+import com.unciv.ui.screens.cityscreen.CityScreen
+import com.unciv.GUI
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.utils.Display
 import com.unciv.ui.components.tilegroups.citybutton.AirUnitTable
@@ -220,6 +222,7 @@ class WorldMapHolder(
                 Concurrency.runOnGLThread("Sound") { SoundPlayer.play(UncivSound.Click) }
 
                 if (button == 0) { // Regular click
+                    if (map3d?.isFarCityTap(x, y) == true && openSelectedCity(target.tileView)) return
                     onTileClicked(target.tileView, flagUnit = target.flagUnit)
                     map3d?.nameBuildingAt(x, y)
                 }
@@ -262,6 +265,17 @@ class WorldMapHolder(
         }
         return tileGroups.values.minByOrNull(::distanceSquared)
             ?.takeIf { distanceSquared(it) <= TileGroupMap.groupSize * TileGroupMap.groupSize }
+    }
+
+    /** Far out the city's name is painted on the map, so the second tap on it arrives here and not at a plate:
+     *  it opens the city, as the second tap on a plate does, and does not go on to the garrison. */
+    private fun openSelectedCity(tileView: TileView): Boolean {
+        if (!GUI.isTouchPlatform) return false
+        val unitTable = worldScreen.bottomUnitTable
+        val city = unitTable.selectedCity?.takeIf { unitTable.selectedUnit == null && it.getCenterTile() == tileView } ?: return false
+        val cityView = city.tryGetCityView() ?: return false
+        GUI.pushScreen { CityScreen(cityView) }
+        return true
     }
 
     /** @param flagUnit Whose badge was tapped: of the units sharing a tile, that one is meant */
