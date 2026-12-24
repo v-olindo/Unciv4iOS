@@ -141,6 +141,8 @@ For all scenes:
 | Java heap, MB (desktop Java with 2 GB, judged on desktop only; finds leaks) | 170 | 188 | 213 |
 | GL errors | 0 | | 0 |
 
+Not budgeted, but good to know: the atlases of the user interface and the flat map take 119 MB of textures (`interfaceTexturesMB`), more than twice what the 3D map needs. They are loaded at the start and stay.
+
 The budgets are in `BenchmarkBudgets.kt`. After a change that is worth what it costs: run `scripts/benchmark.sh landscape all` and `portrait all`, let `scripts/benchmark-table.py --budgets <both results>` print the rows, put them there and update this table.
 
 ## Budgets for time: to be calibrated on the owner's iPhone
