@@ -158,6 +158,8 @@ class WorldScreen(
     // Declared before the init block, which already sets some of these: declared after it, their initial
     // values would be written over what it set.
     /** Cards are held back until the map has shown what happened; with a limit, so that they can never be lost */
+    /** A unit this close to what is in view is picked up when a turn begins */
+    private val NEAR_UNIT_TILES get() = 6
     private val showingHold = ReplayHold(30_000)
     private var isAlertWaiting = false
     private var isUnitCyclePending = false
@@ -631,9 +633,10 @@ class WorldScreen(
 
         mapHolder.updateTiles(getGameViewConsideringForOfWar().civView)
 
-        topBar.update(selectedCiv)
+        // What a bomb has done is not told while it is still going off
+        if (mapHolder.map3d?.isBlasting != true) topBar.update(selectedCiv)
         if (techPolicyAndDiplomacy.update())
-            displayTutorial(TutorialTrigger.OtherCivEncountered)
+            tip(TutorialTrigger.OtherCivEncountered)
         if (tutorialTaskTable.isVisible) positionTutorialTask()
 
         if (uiEnabled) {
@@ -670,7 +673,12 @@ class WorldScreen(
                     game.pushScreen{ VictoryScreen(this) }
                 hasPendingFreeGreatPerson() && !deferFreeGreatPersonPicker ->
                     openGreatPersonPicker()
-                nextModalAlert != null -> AlertPopup(this, nextModalAlert)
+                nextModalAlert != null -> {
+                    val denouncements = viewingCiv.popupAlerts.filter { it.type == AlertType.Denounced }
+                    if (nextModalAlert.type == AlertType.Denounced && denouncements.size >= DenouncementsPopup.FROM)
+                        DenouncementsPopup(this, denouncements).open()
+                    else AlertPopup(this, nextModalAlert)
+                }
                 viewingCiv.tradeRequests.isNotEmpty() -> {
                     // In the meantime this became invalid, perhaps because we accepted previous trades
                     for (tradeRequest in viewingCiv.tradeRequests.toList())
@@ -992,8 +1000,10 @@ class WorldScreen(
         && actor.y < tutorialTaskTable.top && actor.top > tutorialTaskTable.y
 
     /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes: clear of the unit panel and its actions */
-    internal fun getTutorialCardPosition(cardWidth: Float): Vector2 {
+    internal fun getTutorialCardPosition(cardWidth: Float, cardHeight: Float): Vector2 {
         val safeArea = safeAreaBoundsInWorld()
+        // Upright, just above the unit panel is the middle of the map: below the chips it covers nothing much
+        if (isTouch && stage.height > stage.width) return Vector2(safeArea.x + 4f, getToastTop() - cardHeight)
         if (isTouch) {
             val x = safeArea.x + 4f
             var y = maxOf(bottomUnitTable.y + bottomUnitTable.height, unitActionBar.y + unitActionBar.height) + 4f
@@ -1049,10 +1059,11 @@ class WorldScreen(
     private fun displayTutorialsOnUpdate() {
 
         // The leader speaks first, before anything can be done. The welcome to the game waits for that.
-        if (viewingCiv.popupAlerts.none { it.type == AlertType.StartIntro }) displayTutorial(TutorialTrigger.Introduction)
+        if (viewingCiv.popupAlerts.none { it.type == AlertType.StartIntro } && !FirstTimeTips.isLateGame(gameInfo.gameId, gameInfo.turns))
+            displayTutorial(TutorialTrigger.Introduction)
         for (tutorial in TutorialController.takeDeferred()) displayTutorial(tutorial)
 
-        displayTutorial(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit) {
+        tip(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit) {
             viewingCiv.diplomacy.values.asSequence()
                     .filter { it.diplomaticStatus == DiplomaticStatus.War }
                     .map { it.otherCiv } // we're now lazily enumerating over CivilizationInfo's we're at war with
@@ -1064,11 +1075,11 @@ class WorldScreen(
                     //    no matter whether civilian, air or ranged, tell user he needs melee
                     .any { it.getUnits().any { unit -> unit.civ == viewingCiv } }
         }
-        displayTutorial(TutorialTrigger.AfterConquering) { viewingCiv.cities.any { it.hasJustBeenConquered } }
+        tip(TutorialTrigger.AfterConquering) { viewingCiv.cities.any { it.hasJustBeenConquered } }
 
-        displayTutorial(TutorialTrigger.InjuredUnits) { gameInfo.getCurrentPlayerCivilization().units.getCivUnits().any { it.health < 100 } }
+        tip(TutorialTrigger.InjuredUnits) { gameInfo.getCurrentPlayerCivilization().units.getCivUnits().any { it.health < 100 } }
 
-        displayTutorial(TutorialTrigger.Workers) {
+        tip(TutorialTrigger.Workers) {
             gameInfo.getCurrentPlayerCivilization().units.getCivUnits().any {
                 it.cache.hasUniqueToBuildImprovements && it.isCivilian() && !it.isGreatPerson()
             }
@@ -1081,7 +1092,8 @@ class WorldScreen(
             tutorialTaskTable.clearChildren() // not clear(), that would remove the tap listener
             tutorialTaskTableHash = 0
         }
-        if (!game.settings.showTutorials || viewingCiv.isDefeated()) return setInvisible()
+        // Beginner's tasks too: whoever is three hundred turns in has moved a unit
+        if (!game.settings.showTutorials || viewingCiv.isDefeated() || FirstTimeTips.isLateGame(gameInfo.gameId, gameInfo.turns)) return setInvisible()
         val tutorialTask = getCurrentTutorialTask() ?: return setInvisible()
 
         // On touch devices the collapsed button is a chip, which brings its own background
@@ -1560,7 +1572,6 @@ class WorldScreen(
 
     /** After a card about a place the camera stays there, and the next unit is the one nearest to it */
     internal fun stayAt(place: HexCoord) {
-        isUnitCyclePending = false
         nextUnitNear = place
     }
 
@@ -1577,7 +1588,19 @@ class WorldScreen(
         val selected = bottomUnitTable.selectedUnit
         // A city may well have been selected from the start, as the capital is when a turn begins
         if (bottomUnitTable.selectedCity?.name == cityBeforeCycle && (selected == null || selected.id == unitBeforeCycle))
-            switchToNextUnit(resetDue = isCycleSkippingUnit)
+            if (isCycleSkippingUnit) return switchToNextUnit(resetDue = true)
+        // A turn begins: the view is where the player left it, or where the last thing happened, and it stays there.
+        // A unit is picked up if one needs orders close by, never one across the map.
+        val anchor = (nextUnitNear ?: mapHolder.getCenterPosition() ?: return).let { gameInfo.tileMap[it] }
+        val isNear = viewingCiv.units.getDueUnits().any { it.currentTile.aerialDistanceTo(anchor) <= NEAR_UNIT_TILES }
+        if (isNear) {
+            nextUnitNear = anchor.position
+            switchToNextUnit(resetDue = false)
+        } else {
+            nextUnitNear = null
+            bottomUnitTable.selectUnit()
+            shouldUpdate = true
+        }
     }
 
     fun switchToNextUnit(resetDue: Boolean = true, isAtOnce: Boolean = false) {
@@ -1585,7 +1608,9 @@ class WorldScreen(
         if (bottomUnitTable.selectedUnit != null && resetDue)
             bottomUnitTable.selectedUnit!!.getUnit().due = false
         mapHolder.clearMovementOffer()
-        val near = nextUnitNear?.let { gameInfo.tileMap[it] }
+        // With nothing selected there is no unit to go on from: the nearest to what is in view
+        val near = (nextUnitNear ?: mapHolder.getCenterPosition().takeIf { bottomUnitTable.selectedUnit == null && !isAtOnce })
+            ?.let { gameInfo.tileMap[it] }
         nextUnitNear = null
         val nextDueUnit = near?.let { anchor -> viewingCiv.units.getDueUnits().minByOrNull { it.currentTile.aerialDistanceTo(anchor) } }
             ?: viewingCiv.units.cycleThroughDueUnits(bottomUnitTable.selectedUnit?.getUnit())
@@ -1720,27 +1745,32 @@ class WorldScreen(
     }
 
 
+    /** A first-time tip, unless what it is about is old news in this game, see [FirstTimeTips] */
+    private fun tip(trigger: TutorialTrigger, test: () -> Boolean = { true }) {
+        if (FirstTimeTips.isNews(gameInfo.gameId, gameInfo.turns, trigger, test)) displayTutorial(trigger, test)
+    }
+
     private fun showTutorialsOnNextTurn() {
         if (!game.settings.showTutorials || autoPlay.isAutoPlaying()) return
-        displayTutorial(TutorialTrigger.SlowStart)
-        displayTutorial(TutorialTrigger.CityExpansion) { viewingCiv.cities.any { it.expansion.tilesClaimed() > 0 } }
-        displayTutorial(TutorialTrigger.BarbarianEncountered) { viewingCiv.viewableTiles.any { it.getUnits().any { unit -> unit.civ.isBarbarian } } }
-        displayTutorial(TutorialTrigger.RoadsAndRailroads) { viewingCiv.cities.size > 2 }
-        displayTutorial(TutorialTrigger.Happiness) { viewingCiv.getHappiness() < 5 }
-        displayTutorial(TutorialTrigger.Unhappiness) { viewingCiv.getHappiness() < 0 }
-        displayTutorial(TutorialTrigger.GoldenAge) { viewingCiv.goldenAges.isGoldenAge() }
-        displayTutorial(TutorialTrigger.IdleUnits) { gameInfo.turns >= 50 && game.settings.checkForDueUnits }
-        displayTutorial(TutorialTrigger.ContactMe) { gameInfo.turns >= 100 }
+        tip(TutorialTrigger.SlowStart)
+        tip(TutorialTrigger.CityExpansion) { viewingCiv.cities.any { it.expansion.tilesClaimed() > 0 } }
+        tip(TutorialTrigger.BarbarianEncountered) { viewingCiv.viewableTiles.any { it.getUnits().any { unit -> unit.civ.isBarbarian } } }
+        tip(TutorialTrigger.RoadsAndRailroads) { viewingCiv.cities.size > 2 }
+        tip(TutorialTrigger.Happiness) { viewingCiv.getHappiness() < 5 }
+        tip(TutorialTrigger.Unhappiness) { viewingCiv.getHappiness() < 0 }
+        tip(TutorialTrigger.GoldenAge) { viewingCiv.goldenAges.isGoldenAge() }
+        tip(TutorialTrigger.IdleUnits) { gameInfo.turns >= 50 && game.settings.checkForDueUnits }
+        tip(TutorialTrigger.ContactMe) { gameInfo.turns >= 100 }
         val resources = viewingCiv.detailedCivResources.asSequence().filter { it.origin == "All" }  // Avoid full list copy
-        displayTutorial(TutorialTrigger.LuxuryResource) { resources.any { it.resource.resourceType == ResourceType.Luxury } }
-        displayTutorial(TutorialTrigger.StrategicResource) { resources.any { it.resource.resourceType == ResourceType.Strategic } }
-        displayTutorial(TutorialTrigger.EnemyCity) {
+        tip(TutorialTrigger.LuxuryResource) { resources.any { it.resource.resourceType == ResourceType.Luxury } }
+        tip(TutorialTrigger.StrategicResource) { resources.any { it.resource.resourceType == ResourceType.Strategic } }
+        tip(TutorialTrigger.EnemyCity) {
             viewingCiv.getKnownCivs().filter { viewingCiv.isAtWarWith(it) }
                     .flatMap { it.cities.asSequence() }.any { viewingCiv.hasExplored(it.getCenterTile()) }
         }
-        displayTutorial(TutorialTrigger.Embarking) { viewingCiv.hasUnique(UniqueType.LandUnitEmbarkation) }
-        displayTutorial(TutorialTrigger.NaturalWonders) { viewingCiv.naturalWonders.size > 0 }
-        displayTutorial(TutorialTrigger.WeLoveTheKingDay) { viewingCiv.cities.any { it.demandedResource != "" } }
+        tip(TutorialTrigger.Embarking) { viewingCiv.hasUnique(UniqueType.LandUnitEmbarkation) }
+        tip(TutorialTrigger.NaturalWonders) { viewingCiv.naturalWonders.size > 0 }
+        tip(TutorialTrigger.WeLoveTheKingDay) { viewingCiv.cities.any { it.demandedResource != "" } }
     }
 
     private fun backButtonAndESCHandler() {

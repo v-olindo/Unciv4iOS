@@ -95,6 +95,10 @@ class NotificationColumn(private val worldScreen: WorldScreen) : Table() {
             worldScreen.notificationsScroll.oneTimeNotification = null
         }
 
+        // Asked here too: on the first update of a turn nothing has drawn yet, and news of a fight
+        // still to be shown would be out before it
+        holding = worldScreen.isHoldingMessages()
+
         val gameInfo = worldScreen.gameInfo
         memory.startTurn("${gameInfo.gameId}/${gameInfo.turns}/${gameInfo.currentPlayer}")
         keys = memory.keysOf(notifications)

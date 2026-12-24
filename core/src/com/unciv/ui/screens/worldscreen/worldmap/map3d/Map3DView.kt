@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.ui.popups.popups
+import com.unciv.ui.popups.ToastPopup
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
@@ -670,6 +672,7 @@ internal class Map3DView(
         if (!blast.advance(delta)) this.blast = null
         if (wasFlying && blast.hasGoneOff) worldScreen.shouldUpdate = true
         if (this.blast == null) {
+            worldScreen.shouldUpdate = true // for what was held back
             showPlates()
             collectFigures()
         }
@@ -681,6 +684,10 @@ internal class Map3DView(
 
     /** The player lost a city by it. The view goes there, wherever that is. */
     private fun isLoss(attack: AttackLog.Entry, civ: Civilization) = attack.takesCity && attack.defenderCiv == civ
+
+    /** By or against the player's own, or on their land */
+    private fun isOurConcern(attack: AttackLog.Entry, civ: Civilization) = attack.defenderCiv == civ
+        || attack.attacker?.civ == civ || worldScreen.gameInfo.tileMap[attack.target].getOwner() == civ
 
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks() {
@@ -721,7 +728,9 @@ internal class Map3DView(
             }
             val fight = Fight3D(
                 figureOf(attack.attacker, start, attack.attackerHealth), figureOf(attack.defender, target, attack.defenderHealth), from, target,
-                if (attack.defender == null && !attack.isSweep) attack.defenderHealth else null, Fight3D.speedOfOthers(shown.size),
+                if (attack.defender == null && !attack.isSweep) attack.defenderHealth else null,
+                // Fights the player has no part in pass quickly
+                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ)) 1f else FOREIGN_SPEED,
                 isOwnCity = attack.defender == null && !attack.isSweep && attack.defenderCiv == civ
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
@@ -735,8 +744,8 @@ internal class Map3DView(
     /** Begins the next fight when the last is over and the player can see it. @return whether there is something to wait for */
     private fun advanceStagedFights(delta: Float): Boolean {
         if (stagedFights.isEmpty() && stagedStrikes.isEmpty() || fight != null || blast != null) return false
-        // Closing a popup draws a new frame by itself
-        if (worldScreen.activePopup != null) return false
+        // Closing a popup draws a new frame by itself. A toast covers little and goes by itself: no reason to wait.
+        if (worldScreen.popups.any { it.isVisible && it !is ToastPopup }) return false
         // The view moves to the first unit when a turn begins
         stillSeconds = if (isCameraMoving) 0f else stillSeconds + delta
         if (stillSeconds < STILL_BEFORE_FIGHT) return true
@@ -747,6 +756,7 @@ internal class Map3DView(
             val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
             if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) continue
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
+            blast?.speed = REPLAY_BLAST_SPEED
             return true
         }
         while (stagedFights.isNotEmpty()) {
@@ -760,7 +770,9 @@ internal class Map3DView(
                     next.mayGoThere = false
                     stagedFights.addFirst(next)
                     stillSeconds = 0f
-                    mapHolder.panTo(tileGroups[target].tileView.position(), immediately = false)
+                    // A flight across the world shows nothing and takes long: far away, the view is just there
+                    val isFar = Vector2.len(grid.wrapNear(grid.x[target], camera.targetX) - camera.targetX, grid.z[target] - camera.targetZ) > FLY_NO_FURTHER
+                    mapHolder.panTo(tileGroups[target].tileView.position(), immediately = isFar)
                     return true
                 }
                 next.fight.fighters.forEach(::releaseFlag)
@@ -809,6 +821,8 @@ internal class Map3DView(
     private var stagedFight: Fight3D? = null
 
     val isBombInFlight get() = blast?.hasGoneOff == false
+    /** A strike is being shown, from the launch until the smoke is gone */
+    val isBlasting get() = blast != null
 
     /** Tiles whose city name is put away while a bomb goes off over them */
     private val platesHidden = ArrayList<Int>()
@@ -819,7 +833,10 @@ internal class Map3DView(
     }
 
     /** Changes whenever the replay gets on */
-    val replayStep get() = (stagedFights.size + stagedStrikes.size) * 4 + (if (fight != null) 1 else 0) + (if (blast != null) 2 else 0)
+    val replayStep get() = (stagedFights.size + stagedStrikes.size) * 4 + (if (fight != null) 1 else 0) + (if (blast != null) 2 else 0) +
+        // And with the second the show has reached: where few frames are drawn, one fight or blast takes longer than
+        // the limit that is there for a replay that got stuck
+        256 * ((fight?.time?.toInt() ?: 0) + (blast?.time?.toInt() ?: 0) * 64)
 
     /** Fights of the others that have not been shown yet, or are being shown now */
     val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight)
@@ -3385,6 +3402,12 @@ internal class Map3DView(
         private const val MAX_DIRECTION = 2.6f
         private const val CLEAR_VIEW_DISTANCE = 3.6f
         private const val STILL_BEFORE_FIGHT = 0.3f
+        /** How much faster fights go by that are none of the player's concern */
+        private const val FOREIGN_SPEED = 2.5f
+        /** A strike seen after the fact, not one just ordered */
+        private const val REPLAY_BLAST_SPEED = 2f
+        /** In world units. Further than this the view jumps to a lost city. */
+        private const val FLY_NO_FURTHER = 14f
         private const val MAX_MARCH_SECONDS = 1.6f
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
