@@ -98,7 +98,7 @@ open class TabbedPager(
         private set
 
     private val header = Table(BaseScreen.skin)
-    val headerScroll = LinkedScrollPane(horizontalOnly = true, header)
+    val headerScroll = LinkedScrollPane(horizontalOnly = true, header).apply { isTabStrip = true }
     protected var headerHeight = 0f
     private val headerDecorationRightCell: Cell<Actor?>
 
@@ -236,6 +236,8 @@ open class TabbedPager(
     ) : AutoScrollPane(widget, BaseScreen.skin) {
         val linkedScrolls = mutableSetOf<LinkedScrollPane>()
         var enableSync = true
+        /** For a strip of tabs, see [hideCutCaptions] */
+        var isTabStrip = false
 
         init {
             if (horizontalOnly)
@@ -319,6 +321,7 @@ open class TabbedPager(
             val wasFlinging = isFlinging
             super.act(delta)
             if (wasFlinging) sync()
+            if (isTabStrip) hideCutCaptions()
         }
     }
 

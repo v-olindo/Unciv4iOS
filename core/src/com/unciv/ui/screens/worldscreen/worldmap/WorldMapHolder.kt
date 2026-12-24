@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap
 
+import com.unciv.ui.components.tilegroups.citybutton.AirUnitTable
 import com.unciv.ui.screens.worldscreen.NotificationColumn
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
@@ -177,6 +178,8 @@ class WorldMapHolder(
             else labelAt(view, x, y) ?: return view.pickTile(x, y)?.let { MapTarget(it, false) }
         // Parts of a city button can be hit on their own - without this such taps would be lost
         for (actor in generateSequence(hit) { it.parent }) {
+            // The plane count has its own list to open
+            if (actor is AirUnitTable) return null
             if (actor is CityButton) return MapTarget(actor.foreignCityView.getCenterTile(), true)
             if (actor is WorldTileGroup) return MapTarget(actor.tileView, false)
         }
@@ -284,7 +287,9 @@ class WorldMapHolder(
                 }
             }
 
-            if (isTileDifferent && isPlayerTurn && canPerformActionsOnTile && existsUnitNotPreparingAirSweep) {
+            // A tap on one of our city plates selects the city and nothing else: no move to its tile is offered
+            val isPlateSelection = fromCityButton && unitTable.selectedCity != null
+            if (!isPlateSelection && isTileDifferent && isPlayerTurn && canPerformActionsOnTile && existsUnitNotPreparingAirSweep) {
                 when {
                     previousSelectedUnitIsSwapping -> addTileOverlaysWithUnitSwapping(previousSelectedUnitViews.first(), tileView)
                     previousSelectedUnitIsConnectingRoad -> addTileOverlaysWithUnitRoadConnecting(previousSelectedUnitViews.first(), tileView)
@@ -942,15 +947,14 @@ class WorldMapHolder(
     }
 
     /**
-     *  The label under a finger on the 3D map. A city's name plate hangs over the tiles behind the city:
-     *  where the selected unit could go to such a tile this turn, the tap is meant for the tile.
-     *  Nothing moves without the arrow being tapped, and the city is still there to tap on its own tile.
+     *  The label under a finger on the 3D map. A tap on a city's name plate selects the city. Only where the
+     *  selected unit could attack something on the tile behind it this turn, the tap is meant for that tile.
      */
     private fun labelAt(view: Map3DView, x: Float, y: Float): Actor? {
         val label = view.hitLabel(x, y) ?: return null
         val unitTable = worldScreen.bottomUnitTable
         val unit = unitTable.selectedUnit ?: return label
-        if (!unit.hasMovement()) return label
+        if (!unit.hasMovement() || generateSequence(label) { it.parent }.any { it is AirUnitTable }) return label
         val plate = generateSequence(label) { it.parent }.filterIsInstance<CityButton>().firstOrNull() ?: return label
         val city = plate.foreignCityView.getCenterTile()
         if (unit.getTile() == city || unitTable.selectedCity == plate.foreignCityView) return label

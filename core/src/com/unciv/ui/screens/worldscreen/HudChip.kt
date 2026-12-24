@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.utils.Align
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.extensions.wrapByWords
 import com.unciv.ui.screens.basescreen.BaseScreen
 
 /** A small labelled HUD button for touch devices: icon above a short text, at least 44pt each way */
@@ -32,7 +33,7 @@ class HudChip(icon: Actor, text: String) : Button(Button.ButtonStyle()) {
         add(icon).size(naturalSize).pad((iconSize - naturalSize).coerceAtLeast(0f) / 2).row()
 
         val label = text.toLabel(Color.WHITE, 13, Align.center, hideIcons = true)
-        label.wrap = true
+        label.wrapByWords(chipWidth - 6f)
         add(label).width(chipWidth - 6f).padTop(1f)
         setSize(chipWidth, chipHeight)
     }

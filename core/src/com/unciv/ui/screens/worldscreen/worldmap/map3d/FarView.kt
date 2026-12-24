@@ -64,6 +64,41 @@ object NamePlaces {
     private const val BESIDE = 9f
 }
 
+/** Where the name of a nation can go: about the middle of its land, moved up, down or aside, and smaller if it must be */
+object NationPlaces {
+    private val SCALES = floatArrayOf(1f, 0.8f, 0.62f)
+    private val UP = floatArrayOf(0f, 0.8f, -0.8f, 1.6f, -1.6f)
+    private val ACROSS = floatArrayOf(0f, 0.2f, -0.2f, 0.4f, -0.4f)
+    val COUNT = SCALES.size * UP.size * ACROSS.size
+    fun scaleAt(place: Int) = SCALES[place / (UP.size * ACROSS.size)]
+    fun acrossAt(place: Int) = ACROSS[place / UP.size % ACROSS.size]
+    fun upAt(place: Int) = UP[place % UP.size]
+
+    /**
+     *  @param last Where it was, -1 for nowhere. There it stays as long as it can be read whole, unless there is plenty of room in the middle again.
+     *  @param blockers What it must not touch, the first [count] of them
+     *  @param taken Gets the place of its letters
+     *  @return -1 if there is no room for it anywhere
+     */
+    fun choose(last: Int, x: Float, y: Float, width: Float, height: Float, blockers: List<Rectangle>, count: Int, screen: Rectangle, taken: Rectangle): Int {
+        fun isFree(place: Int, margin: Float): Boolean {
+            val scale = scaleAt(place)
+            // Above and below the letters there is some room in the font
+            taken.set(x + acrossAt(place) * width - width * scale / 2, y + (upAt(place) - 0.36f * scale) * height, width * scale, 0.72f * height * scale)
+            if (!NamePlaces.isWhole(taken, screen)) return false
+            for (i in 0 until count) {
+                val b = blockers[i]
+                if (b.x < taken.x + taken.width + margin && b.x + b.width + margin > taken.x && b.y < taken.y + taken.height + margin && b.y + b.height + margin > taken.y) return false
+            }
+            return true
+        }
+        if (last != 0 && isFree(0, 8f)) return 0
+        if (last >= 0 && isFree(last, 0f)) return last
+        for (place in 0 until COUNT) if (isFree(place, 3f)) return place
+        return -1
+    }
+}
+
 /** Units of a nation close to each other, shown as one badge with their number */
 object Armies {
     /** @param rank Who speaks for the group: the highest does
@@ -177,11 +212,8 @@ internal class FarLabels : Group() {
         val shade: Label = text.toLabel(SHADE, NATION_FONT_SIZE).apply { pack() }
         val fullWidth = label.width
         val fullHeight = label.height
-        /** How far it has moved to be clear of the names of cities, in its own widths and heights */
-        var across = 0f
-        var up = 0f
-        /** Not if it would be behind the name of a city wherever it goes */
-        var isClear = true
+        /** One of [NationPlaces], -1 where it could not be read whole */
+        var place = 0
     }
 
     private val cities = HashMap<Int, City>()
@@ -236,7 +268,7 @@ internal class FarLabels : Group() {
 
     /** @param colorOf How a nation is painted on this map */
     fun setRealms(realms: List<Realm>, colorOf: (nation: String) -> Color) {
-        nations = realms.map { realm -> Nation(realm, realm.nation.tr(hideIcons = true).uppercase().toList().joinToString(" "), colorOf(realm.nation).cpy().lerp(Color.WHITE, 0.72f)) }
+        nations = realms.sortedByDescending { it.width }.map { realm -> Nation(realm, realm.nation.tr(hideIcons = true).uppercase().toList().joinToString(" "), colorOf(realm.nation).cpy().lerp(Color.WHITE, 0.72f)) }
     }
 
     fun begin() {
@@ -282,7 +314,6 @@ internal class FarLabels : Group() {
             NamePlaces.set(city.bounds, max(0, city.place), city.at.x, city.at.y, city.width, HEIGHT)
             if (city.isShown) taken.add(city.bounds)
         }
-        if (nationStrength > 0f) for (nation in nations) keepClear(nation)
     }
 
     private var buttons: List<Rectangle> = emptyList()
@@ -302,46 +333,39 @@ internal class FarLabels : Group() {
 
     private fun scaleOf(nation: Nation) = (nation.realm.width * unitsPerWorldUnit * 0.80f / nation.fullWidth).coerceIn(0.42f, 1.15f)
 
-    /** Moves a nation's name up or down to where the names of cities hide the least of it. Where it is it stays, unless elsewhere is clearly better.
-     *  Where it cannot be read whole it is left out. */
-    private fun keepClear(nation: Nation) {
-        val scale = scaleOf(nation)
-        val width = nation.fullWidth * scale
-        val height = nation.fullHeight * scale
-        var least = Float.MAX_VALUE
-        var isClear = false
-        var bestAcross = 0f
-        var bestUp = 0f
-        for (toSide in ACROSS) for (rise in UP) {
-            val middle = nation.at.x + toSide * width
-            val bottom = nation.at.y - height / 2 + rise * height
-            var hidden = abs(rise) * 0.08f + abs(toSide) * 0.25f - (if (rise == nation.up && toSide == nation.across) 0.12f else 0f)
-            var behind = 0f
-            // What of it is cut off counts like what is hidden
-            val inside = min(screen.x + screen.width, middle + width / 2) - max(screen.x, middle - width / 2)
-            if (inside < width) behind += 1f - max(0f, inside) / width
-            if (bottom + height * 0.1f < screen.y || bottom + height * 0.9f > screen.y + screen.height) behind += 1f
-            for (b in buttons) {
-                val across = min(b.x + b.width, middle + width / 2) - max(b.x, middle - width / 2)
-                val up = min(b.y + b.height, bottom + height * 0.8f) - max(b.y, bottom + height * 0.2f)
-                if (across > 0f && up > 0f) behind += across * up / (width * height * 0.6f)
-            }
-            for (city in inView) if (city.isShown) {
-                val b = city.bounds
-                val across = min(b.x + b.width, middle + width / 2) - max(b.x, middle - width / 2)
-                val up = min(b.y + b.height, bottom + height * 0.8f) - max(b.y, bottom + height * 0.2f)
-                if (across > 0f && up > 0f) behind += across * up / (width * height * 0.6f)
-            }
-            hidden += behind * 3
-            if (hidden >= least) continue
-            isClear = behind < 0.01f
-            least = hidden
-            bestAcross = toSide
-            bestUp = rise
+    /** Names of nations make way for everything else. Call after all of that has its place. */
+    fun placeNationNames() {
+        if (nationStrength <= 0f) return
+        blockerCount = 0
+        for (button in buttons) block(button.x, button.y, button.width, button.height)
+        for (city in inView) if (city.isShown) {
+            val bar = if (city.health < 1f) 8f else 0f // below the name
+            block(city.bounds.x, city.bounds.y - bar, city.bounds.width, city.bounds.height + bar)
         }
-        nation.across = bestAcross
-        nation.up = bestUp
-        nation.isClear = isClear
+        for (i in 0 until armyCount) {
+            val around = armyRadius + 3f
+            block(armyX[i] - around, armyY[i] - around, 2 * around + (if (armySize[i] > 1) armyRadius * 0.8f else 0f), 2 * around)
+        }
+        // Large ones first, and none across another
+        for (nation in nations) {
+            val scale = scaleOf(nation)
+            val width = nation.fullWidth * scale
+            val height = nation.fullHeight * scale
+            if (nation.at.x < -width || nation.at.x > screen.x + screen.width + width) {
+                nation.place = -1
+                continue
+            }
+            nation.place = NationPlaces.choose(nation.place, nation.at.x, nation.at.y, width, height, blockers, blockerCount, screen, taken)
+            if (nation.place >= 0) block(taken.x, taken.y, taken.width, taken.height)
+        }
+    }
+
+    private val taken = Rectangle()
+    private val blockers = ArrayList<Rectangle>()
+    private var blockerCount = 0
+    private fun block(x: Float, y: Float, width: Float, height: Float) {
+        if (blockerCount == blockers.size) blockers.add(Rectangle())
+        blockers[blockerCount++].set(x, y, width, height)
     }
 
     /** @param x,y Middle of the badge of its leader
@@ -382,12 +406,10 @@ internal class FarLabels : Group() {
     private fun drawNations(batch: Batch, parentAlpha: Float) {
         if (nationStrength <= 0f) return
         for (nation in nations) {
-            val at = nation.at
-            val scale = scaleOf(nation)
-            val width = nation.fullWidth * scale
-            if (!nation.isClear || at.x < -width || at.x > stage.width + width) continue
-            val left = at.x + (nation.across - 0.5f) * width
-            val bottom = at.y + (nation.up - 0.5f) * nation.fullHeight * scale
+            if (nation.place < 0) continue
+            val scale = scaleOf(nation) * NationPlaces.scaleAt(nation.place)
+            val left = nation.at.x + NationPlaces.acrossAt(nation.place) * nation.fullWidth * scaleOf(nation) - nation.fullWidth * scale / 2
+            val bottom = nation.at.y + NationPlaces.upAt(nation.place) * nation.fullHeight * scaleOf(nation) - nation.fullHeight * scale / 2
             write(batch, nation.shade, scale, left + 1.5f, bottom - 1.5f, nationStrength * parentAlpha * 0.75f)
             write(batch, nation.label, scale, left, bottom, nationStrength * parentAlpha)
         }
@@ -470,8 +492,6 @@ internal class FarLabels : Group() {
     }
 
     companion object {
-        private val UP = floatArrayOf(0f, 0.8f, -0.8f, 1.6f, -1.6f, 2.4f, -2.4f)
-        private val ACROSS = floatArrayOf(0f, 0.2f, -0.2f, 0.4f, -0.4f)
         private const val CITY_FONT_SIZE = 17
         private const val NATION_FONT_SIZE = 44
         private const val COUNT_FONT_SIZE = 14

@@ -19,7 +19,6 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
-import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -122,8 +121,6 @@ fun multiplayerUploadFailureReason(exception: Exception): String =
     if (exception is UncivShowableException) exception.localizedMessage else "Unknown".tr()
 
 /** Farther than this a plate would not be taken for its city's */
-private const val plateReach = 160f
-private const val plateReachWithArrow = 420f
 
 /**
  * Do not create this screen without seriously thinking about the implications: this is the single most memory-intensive class in the application.
@@ -856,7 +853,7 @@ class WorldScreen(
         if (isTouch) unitActionBar.y + unitActionBar.height else 0f)
 
     /** What the HUD covers of the map, in stage coordinates */
-    internal fun getHudRects(except: Actor? = null): List<Rectangle> {
+    internal fun getHudRects(except: Actor? = null, withCards: Boolean = true): List<Rectangle> {
         val rects = ArrayList<Rectangle>()
         fun add(actor: Actor) {
             if (actor === except || !actor.isVisible || actor.stage == null) return
@@ -870,8 +867,9 @@ class WorldScreen(
             rects.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
         }
         for (actor in listOfNotNull(topBar, techPolicyAndDiplomacy, tutorialTaskTable, statusButtons, notificationColumn,
-            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper, bottomTileInfoTable, battleTable, tileInspectionCard))
+            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper))
             add(actor)
+        if (withCards) for (actor in listOfNotNull(bottomTileInfoTable, battleTable, tileInspectionCard)) add(actor)
         return rects
     }
 
@@ -910,8 +908,9 @@ class WorldScreen(
      */
     private fun placePlates() {
         if (!GUI.isTouchPlatform) return
-        // Under the top bar a plate is simply off the map
-        val buttons = getHudRects(except = topBar).toMutableList()
+        // Under the top bar a plate is off the map. Cards that come for a moment (attack, tile) may lie over
+        // plates, so that these do not change while one is open.
+        val buttons = getHudRects(except = topBar, withCards = false).toMutableList()
         // It sticks out of the unit card, so the card's own bounds miss it
         bottomUnitTable.closeButton.let {
             if (bottomUnitTable.isVisible && it.isVisible) {
@@ -919,68 +918,41 @@ class WorldScreen(
                 buttons.add(Rectangle(corner.x, corner.y, it.width, it.height))
             }
         }
-        val canSlide = mapHolder.map3d != null
-        val bar = topBar.localToStageCoordinates(Vector2()).let { listOf(Rectangle(it.x, it.y, topBar.width, topBar.height)) }
+        val isFixed = mapHolder.map3d != null
         var isChanged = false
-        val origin = Vector2()
-        val unit = Vector2()
-        /** A plate where its city is, with the stage units in one of its parent's */
-        class Plate(val banner: CityButton, val area: Rectangle, val scale: Float)
-        val plates = ArrayList<Plate>()
+        val banners = ArrayList<CityButton>()
+        val requests = ArrayList<PlateRequest>()
         for (tileGroup in mapHolder.tileGroups.values) {
             val banner = tileGroup.layerCityButton.banner ?: continue
             // One put away while a bomb goes off takes no room from the others
-            if (!tileGroup.layerCityButton.isVisible) continue
-            val parent = banner.parent ?: continue
-            val bottomLeft = banner.localToStageCoordinates(Vector2())
-            val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))
-            val area = Rectangle(bottomLeft.x, bottomLeft.y, topRight.x - bottomLeft.x, topRight.y - bottomLeft.y)
-            if (!canSlide) {
-                val alpha = if (isPlateHidden(area, buttons)) 0.35f else 1f
+            if (!tileGroup.layerCityButton.isVisible || banner.parent == null) continue
+            val full = stageBounds(banner, 0f, 0f, banner.width, banner.height)
+            if (!isFixed) {
+                val alpha = if (isPlateHidden(full, buttons)) 0.35f else 1f
                 if (banner.color.a == alpha) continue
                 banner.color.a = alpha
                 isChanged = true
                 continue
             }
-            parent.localToStageCoordinates(origin.setZero())
-            val scale = parent.localToStageCoordinates(unit.set(1f, 0f)).x - origin.x
-            if (scale <= 0f) continue
-            // Where it would be if it had not moved
-            area.x -= banner.slid.x * scale
-            area.y -= banner.slid.y * scale
-            plates.add(Plate(banner, area, scale))
+            val chip = banner.chipBounds.let { stageBounds(banner, it.x, it.y, it.width, it.height) }
+            val city = banner.foreignCityView
+            banners.add(banner)
+            requests.add(PlateRequest(full, chip, full.x + full.width / 2, full.y,
+                plateRank(city.isCapital(), city.isOwnedByViewer(), city.getPopulationCount())))
         }
-        // Where each plate is going to be, so that one which moves does not land on another
-        val taken = plates.associateTo(HashMap()) { it to it.area }
-        val screen = Rectangle(0f, 0f, stage.width, topBar.y)
-        for (plate in plates) {
-            val area = plate.area
-            // A city that is itself out of sight needs no name; one in sight gets its whole name or none
-            val isCityInSight = screen.contains(area.x + area.width / 2, area.y + area.height / 2)
-                || buttons.any { it.contains(area.x + area.width / 2, area.y + area.height / 2) }
-            val others = bar + taken.filterKeys { it !== plate }.values
-            // Within its own width of the city it is tied to it by a line
-            val near = if (!isCityInSight) null
-                else plateShift(area, buttons, minOf(plateReach, area.width), notInto = others, screen = screen)
-                    ?.takeIf { it.len() <= area.width }
-            // Better further away and pointing back than a city without a name
-            val shift = near ?: if (!isCityInSight) null
-                else plateShift(area, buttons, plateReachWithArrow, notInto = others, screen = screen)
-            if (shift != null) taken[plate] = Rectangle(area.x + shift.x, area.y + shift.y, area.width, area.height)
-            else taken.remove(plate)
-            if (plate.banner.isCrowdedOut != (shift == null)) {
-                plate.banner.isCrowdedOut = shift == null
-                isChanged = true
-            }
-            val isArrow = shift != null && !shift.isZero && (near == null || run {
-                val home = Vector2(area.x + area.width / 2, area.y + area.height / 2)
-                val now = Vector2(home).add(shift)
-                buttons.any { it.contains(home) || Intersector.intersectSegmentRectangle(home, now, it) }
-            })
-            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale,
-                    if (isArrow) CityButton.Tether.Arrow else CityButton.Tether.Line)) isChanged = true
+        val states = arrangePlates(requests, buttons, Rectangle(0f, 0f, stage.width, topBar.y))
+        for ((banner, state) in banners.zip(states)) {
+            if (banner.state == state) continue
+            banner.state = state
+            isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
+    }
+
+    private fun stageBounds(actor: Actor, x: Float, y: Float, width: Float, height: Float): Rectangle {
+        val low = actor.localToStageCoordinates(Vector2(x, y))
+        val high = actor.localToStageCoordinates(Vector2(x + width, y + height))
+        return Rectangle(low.x, low.y, high.x - low.x, high.y - low.y)
     }
 
     /** Where a message of this size goes on a phone: centered below the top bar, moved aside
