@@ -115,16 +115,29 @@ object FlagColors {
         val field = Color(outer.r, outer.g, outer.b, 1f)
         val emblem = Color(inner.r, inner.g, inner.b, 1f)
         val isLight = brightness(emblem) >= brightness(field)
+        if (isLight) lighten(field, emblem)
         // The emblem gives way first, and the field only when it is as light or dark as can be
         part(emblem, field, if (isLight) Color.WHITE else Color.BLACK)
         part(field, emblem, if (isLight) Color.BLACK else Color.WHITE)
         return field to emblem
     }
 
+    /** On a small flag in the open, navy, maroon and dark green all look black. The hue stays; black itself takes on a little of the emblem's. */
+    private fun lighten(field: Color, emblem: Color) {
+        if (max(field.r, max(field.g, field.b)) < 0.12f) field.lerp(emblem, 0.16f).add(0.04f, 0.04f, 0.04f, 0f)
+        var steps = 0
+        while (brightness(field) < LEAST_BRIGHTNESS && steps++ < 40) {
+            // Brighter as it is, then paler where a channel is at its end
+            if (max(field.r, max(field.g, field.b)) < 0.80f) field.mul(1.06f, 1.06f, 1.06f, 1f) else field.lerp(Color.WHITE, 0.03f)
+        }
+    }
+
     private fun part(color: Color, from: Color, towards: Color) {
         var steps = 0
         while (contrast(color, from) < LEAST_CONTRAST && steps++ < 40) color.lerp(towards, 0.06f)
     }
+
+    private const val LEAST_BRIGHTNESS = 0.075f
 
     fun contrast(a: Color, b: Color): Float {
         val first = brightness(a) + 0.05f
