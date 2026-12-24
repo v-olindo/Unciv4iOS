@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
@@ -63,7 +64,8 @@ class RenderEvent(
     private fun addTouchLines(lines: List<FormattedLine>) {
         for (line in TouchWording.reword(lines)) {
             val widgets = TouchTutorialArt.forImage(line.extraImage)
-            if (widgets != null) add(widgets).row()
+            // A phone's banner is slim: the words say which button, a picture of it takes the map's room
+            if (widgets != null) { if (!Display.isPhoneSized()) add(widgets).row() }
             else add(MarkupRenderer.render(listOf(line), wrapWidth, linkAction = ::openCivilopedia)).row()
         }
     }

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.basescreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -55,7 +56,7 @@ class TutorialCard(
         label.setAlignment(Align.center)
         // Clear of the close button in the top right corner
         val isPortrait = screen.stage.height > screen.stage.width
-        val widthShare = if (isPortrait) 0.6f else if (isLong) 0.38f else 0.28f
+        val widthShare = if (isPortrait) 0.52f else if (isLong) 0.38f else 0.28f
         add(label).width(screen.stage.width * widthShare).pad(8f, 16f, 0f, 16f).row()
 
         val learnMore = "Learn more".toTextButton()
@@ -106,9 +107,14 @@ class TutorialCard(
         screen.getTutorialCardPosition(width, height).let { setPosition(it.x, it.y) }
         // It gives way to what the player asked for in the same corner, and to the banner on small screens
         isVisible = !screen.tileInspectionCard.isVisible && !screen.battleTable.isVisible
-            && !screen.isUnderTutorialBanner(this)
+            // On a phone the banner gives way instead, see WorldScreen.showTaskBanner
+            && (Display.isPhoneSized() || !screen.isUnderTutorialBanner(this))
+            && isFirstCard()
         seen()
     }
+
+    /** One card at a time: a later one waits its turn, its countdown not running */
+    private fun isFirstCard() = stage.actors.firstOrNull { it is TutorialCard } === this
 
     private fun seen() {
         if (!isVisible || screen.hasOpenPopups()) return

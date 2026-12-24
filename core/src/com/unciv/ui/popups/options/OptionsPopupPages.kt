@@ -26,7 +26,7 @@ enum class OptionsPopupPages(
             !UncivGame.isCurrentInitialized() || UncivGame.Current.platformCapabilities.onlineMultiplayer
     },
     Keys("Keys", "OtherIcons/Keyboard", { KeyBindingsTab(this, tabMinWidth - 40f) }) {   // 40 = padding
-        override fun visible(withDebug: Boolean) = GUI.keyboardAvailable
+        override fun visible(withDebug: Boolean) = GUI.keyboardAvailable && !com.unciv.utils.Display.isPhoneSized()
     },
     Advanced("Advanced", "OtherIcons/Settings", { AdvancedTab(this) }),
     ModCheck("Locate mod errors", "OtherIcons/Mods", { ModCheckTab(this) }) {

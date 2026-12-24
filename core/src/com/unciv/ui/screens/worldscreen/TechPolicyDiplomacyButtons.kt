@@ -122,7 +122,7 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         button.add(getChip(ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }, label)).pad(0f).padRight(6f)
     }
 
-    private fun getChip(icon: Actor, label: String) = HudChip(icon, label)
+    private fun getChip(icon: Actor, label: String, second: String? = null) = HudChip(icon, label, second)
 
     fun update(): Boolean {
         updateFogOfWarButton()
@@ -159,7 +159,7 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
                 val chip = if (currentTech == null)
                     getChip(ImageGetter.getImage("StatIcons/Science").apply { setSize(30f, 30f) }, "Technologies")
                 else getChip(ImageGetter.getTechIconPortrait(currentTech, 30f),
-                    "{$currentTech} ${viewingCiv.turnsToTech(currentTech)}${Fonts.turn}")
+                    "{$currentTech}", "${viewingCiv.turnsToTech(currentTech)}${Fonts.turn}")
                 techButtonHolder.actor = Table().apply { add(chip).padRight(6f) }
             }
         } else if (currentTech != null) {

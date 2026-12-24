@@ -316,6 +316,8 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
     /** While the name of one of its buildings is shown, which may lie over it */
     var isDimmed = false
+    /** It lies over the unit the player has selected, which is what matters then */
+    var isOverSelection = false
 
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
         if (state == PlateState.Hidden) null else super.hit(x, y, touchable)
@@ -384,7 +386,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     }
 
     override fun draw(batch: Batch?, parentAlpha: Float) {
-        if (state != PlateState.Hidden) super.draw(batch, if (isDimmed) parentAlpha * 0.3f else parentAlpha)
+        if (state != PlateState.Hidden) super.draw(batch, if (isDimmed || isOverSelection) parentAlpha * 0.3f else parentAlpha)
     }
 
     override fun act(delta: Float) {

@@ -95,7 +95,7 @@ class ReligiousBeliefsPickerScreen (
 
         fun changeDisplayedReligionName(newReligionName: String) {
             displayName = newReligionName
-            rightSideButton.label = "Found [$newReligionName]".toLabel()
+            rightSideButton.setText("Found [$newReligionName]".tr())
             descriptionLabel.setText(newReligionName.tr())
         }
 
@@ -184,7 +184,8 @@ class ReligiousBeliefsPickerScreen (
         for (belief in currentReligion.getAllBeliefsOrdered()) {
             val beliefButton = getBeliefButton(belief)
             leftChosenBeliefs.add(beliefButton).row()
-            beliefButton.disable(Color.GREEN)
+            // Chosen earlier: theirs, and it looks it
+            Selection().switch(beliefButton)
         }
 
         for ((index, entry) in beliefsToChoose.withIndex()) {
@@ -258,6 +259,7 @@ class ReligiousBeliefsPickerScreen (
 
     private fun addChoosableBeliefButton(belief: Belief?, beliefType: BeliefType, index: Int) {
         val newBeliefButton = getBeliefButton(belief, beliefType)
+        if (belief != null) newBeliefButton.style = chosenStyle()
 
         if (index == leftSelectedIndex) {
             leftSelection.switch(newBeliefButton)
