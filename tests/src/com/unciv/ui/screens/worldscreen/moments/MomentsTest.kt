@@ -85,7 +85,9 @@ class MomentsTest {
         second.isBeingRazed = true
         update()
         second.destroyCity(true)
-        assertTrue(update().none { it.first == MomentKind.CityLost })
+        val told = update()
+        assertTrue(told.none { it.first == MomentKind.CityLost })
+        assertTrue(told.any { it.first == MomentKind.CityRazed })
     }
 
     @Test

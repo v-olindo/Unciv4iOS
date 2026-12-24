@@ -127,8 +127,11 @@ class MomentTracker {
         for (id in before.cities - now.cities) {
             val lost = before.lostWithThem[id]!!
             val city = civ.gameInfo.getCities().firstOrNull { it.id == id }
-            // We were burning it down ourselves: the notification says that it is done, no scene of defeat
-            if (city == null && lost.isBeingRazed) continue
+            // We were burning it down ourselves: that is no defeat
+            if (city == null && lost.isBeingRazed) {
+                moments += Moment(MomentKind.CityRazed, lost.name, location = lost.location)
+                continue
+            }
             // One given away or traded is no news, one gone altogether was destroyed
             if (city != null && !civ.isAtWarWith(city.civ)) continue
             moments += Moment(MomentKind.CityLost, lost.name, city?.civ?.civName.orEmpty(), lost.location,

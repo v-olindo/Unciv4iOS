@@ -11,6 +11,8 @@ enum class MomentKind {
     /** A settler, a worker or a great person of ours in enemy hands: [Moment.place] names the unit that took them,
      *  [Moment.number] is 1 if they were killed instead */
     CivilianLost,
+    /** A city the player has had burnt down: done as ordered, so told quietly */
+    CityRazed,
     WarDeclared,
     CityCaptured,
     /** Won back, or freed for its founder: [Moment.place] then names who it was returned to */

@@ -51,7 +51,8 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         /** What an upright screen keeps free at its top: the safe area and some air */
         const val TOP_BAR_ROOM = 90f
         val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured,
-            MomentKind.CityLiberated, MomentKind.CityLost, MomentKind.CivilianLost)
+            MomentKind.CityLiberated, MomentKind.CityLost, MomentKind.CivilianLost,
+            MomentKind.CityRazed)
     }
 
     private var shownAt = 0L

@@ -93,6 +93,7 @@ class MomentContent(
             MomentKind.CivilianLost ->
                 if (moment.number == 1) "An enemy [${moment.place}] has destroyed our [${moment.subject}]"
                 else "An enemy [${moment.place}] has captured our [${moment.subject}]"
+            MomentKind.CityRazed -> "[${moment.subject}] has been razed to the ground!"
             MomentKind.CityLiberated ->
                 if (moment.place.isEmpty() || moment.place == moment.subject) "We have taken back our city of [${moment.subject}]!"
                 else "We have freed [${moment.subject}] and returned it to [${moment.place}]!"
@@ -164,6 +165,8 @@ class MomentContent(
                     image("OtherIcons/Pillage"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentWar)
                 MomentKind.CivilianLost -> MomentContent((if (moment.number == 1) "[$name] destroyed" else "[$name] captured").tr(), title,
                     ImageGetter.getConstructionPortrait(name, artSize), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentWonderLost)
+                MomentKind.CityRazed -> MomentContent("City razed".tr(), title,
+                    image("OtherIcons/Fire"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.Notification1)
                 MomentKind.CityLiberated -> MomentContent("City liberated".tr(), title,
                     image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentCityCaptured)
                 MomentKind.CityCaptured -> MomentContent("City captured".tr(), title,
