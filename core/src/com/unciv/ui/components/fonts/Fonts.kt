@@ -1,5 +1,6 @@
 package com.unciv.ui.components.fonts
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.g2d.BitmapFont
 import com.badlogic.gdx.graphics.g2d.TextureRegion
@@ -60,6 +61,17 @@ object Fonts {
             it.data.down *= themeLineSpacing
             displayFontOrNull = it
         }
+    }
+
+    /**
+     *  The size text of a wanted size is drawn in. On a phone 18 units are under 12pt, so there the default
+     *  body text is 20 (13pt) and smaller running text at least 17 (11pt). Badge numbers under 13 stay.
+     */
+    fun legible(fontSize: Int) = when {
+        !Display.isPhoneSized() || fontSize < 13 -> fontSize
+        fontSize < 17 -> 17
+        fontSize == Constants.defaultFontSize -> 20
+        else -> fontSize
     }
 
     /** The font for text of a given size */

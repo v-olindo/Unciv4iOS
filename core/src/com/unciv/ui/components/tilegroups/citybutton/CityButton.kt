@@ -13,12 +13,12 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
 import com.unciv.ui.components.extensions.center
-import com.unciv.ui.components.extensions.centerX
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.components.tilegroups.TileGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.screens.worldscreen.centerAside
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityReligionInfoTable
 import com.unciv.ui.screens.cityscreen.CityScreen
@@ -111,7 +111,9 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         updateHealthBar()
 
         setOrigin(Align.center)
-        centerX(tileGroup)
+        // Where it has slid to it stays, or it would be under a button again, and all that is worked out from [slid] would be wrong
+        centerAside(this, tileGroup.width, slid)
+        addLeader()
 
         updateHiddenUnitMarkers(isCityViewable)
     }
@@ -256,14 +258,20 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         if (slid.epsilonEquals(x, y, 0.5f)) return false
         moveBy(x - slid.x, y - slid.y)
         slid.set(x, y)
+        addLeader()
+        return true
+    }
+
+    private fun addLeader() {
         leader?.remove()
         leader = null
-        if (slid.isZero) return true
+        if (slid.isZero) return
+        val (x, y) = slid.x to slid.y
         // From the edge of the plate, not across the name, to the middle of where it stood
         val towardsX = -x / scaleX
         val towardsY = -y / scaleY
         val edge = minOf(width / 2 / maxOf(abs(towardsX), 1f), height / 2 / maxOf(abs(towardsY), 1f))
-        if (edge >= 1f) return true // the city is still behind the plate
+        if (edge >= 1f) return // the city is still behind the plate
         val line = Group()
         line.touchable = Touchable.disabled
         val endX = width / 2 + towardsX
@@ -275,7 +283,6 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         }
         addActor(line)
         leader = line
-        return true
     }
 
     fun moveButtonDown() {

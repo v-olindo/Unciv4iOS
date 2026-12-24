@@ -1489,7 +1489,13 @@ internal class Map3DView(
             }
             farLabels.placeNations(MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) { realm, out -> camera.project(grid.wrapNear(realm.x, camera.targetX), 0f, realm.z, out) }
         }
-        farLabels.arrange(names)
+        // They come in stage coordinates
+        val buttons = worldScreen.getHudRects()
+        for (button in buttons) {
+            button.x -= mapHolder.x
+            button.y -= mapHolder.y
+        }
+        farLabels.arrange(names, buttons)
     }
 
     /** 0 to 1: how far the camera has risen on its way to somewhere else on the map */
@@ -1545,12 +1551,15 @@ internal class Map3DView(
         scene.paint.isBlank = areUnitsHidden
         scene.isRangeHidden = isReplaying
         val highlight = Color()
+        val chosen = (worldScreen.tileInspectionCard.tileView ?: mapHolder.selectedTile)?.let { grid.indexOf(it) } ?: -1
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
             val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
             if (color == null) scene.paint.setHighlight(i, null)
             // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
-            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(1f, color.a * 1.7f)))
+            // All of it is only for the chosen tile, which looks different
+            else if (i == chosen && color.r == 1f && color.g == 1f && color.b == 1f) scene.paint.setHighlight(i, Color.WHITE)
+            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
         }
     }
 
@@ -2736,7 +2745,7 @@ internal class Map3DView(
         else if (group.layerCityButton.hasButton()) {
             if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
             else if (nameChange < 1f) placeCityLabels(group, i, x)
-            if ((farness > 0f || nameChange > 0f) && !isAboutToFall(i)) {
+            if ((farness > 0f || nameChange > 0f) && !isAboutToFall(i) && !group.layerCityButton.isPutAway) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
@@ -2807,7 +2816,10 @@ internal class Map3DView(
         val lower = if (palace != null) 0f else coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
         val width = group.layerCityButton.buttonWidth * scale
-        names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
+        // It may have slid aside, clear of a button, or have been left out
+        if (group.layerCityButton.banner?.isCrowdedOut == true || group.layerCityButton.isPutAway) return
+        val slid = group.layerCityButton.banner?.slid ?: Vector2.Zero
+        names.add(Rectangle(middleX - width / 2 + slid.x * scale, bottomY - lower + slid.y * scale, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
         val banner = group.layerCityButton.banner ?: return
         val left = banner.parent.x + banner.x

@@ -361,6 +361,9 @@ fun addRoundCloseButton(
     return button
 }
 
+/** For labels that live on the map, where the zoom decides what can be read: exactly [size], see [Fonts.legible] */
+fun Label.atMapSize(size: Int = Constants.defaultFontSize): Label = apply { setFontScale(size / Fonts.ORIGINAL_FONT_SIZE) }
+
 /** Translate a [String] and make a [Label] widget from it */
 fun String.toLabel() = Label(this.tr(), BaseScreen.skin)
 /** Make a [Label] widget containing this [Int] as text */
@@ -381,7 +384,7 @@ fun String.toLabel(fontColor: Color = Color.WHITE,
     }
     val translatedText = this.tr(hideIcons) 
     return Label(translatedText, labelStyle).apply {
-        setFontScale(fontSize / Fonts.ORIGINAL_FONT_SIZE)
+        setFontScale(Fonts.legible(fontSize) / Fonts.ORIGINAL_FONT_SIZE)
         setAlignment(alignment)
     }
 }
@@ -413,7 +416,7 @@ fun Label.setFontSize(size: Int): Label {
     style = Label.LabelStyle(style)
     style.font = Fonts.forSize(size)
     @Suppress("UsePropertyAccessSyntax") setStyle(style)
-    setFontScale(size / Fonts.ORIGINAL_FONT_SIZE)
+    setFontScale(Fonts.legible(size) / Fonts.ORIGINAL_FONT_SIZE)
     return this
 }
 

@@ -7,6 +7,7 @@ import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.utils.NumberUtils
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.AmountAt
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DCamera
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.PropMesh
@@ -37,8 +38,9 @@ internal class Tints(wall: Paint, roof: Paint, nation1: Paint, nation2: Paint, r
  *  @param isDistant Only for the view from high above */
 internal class BuildingBatch(private val shadows: ShadowCasters, private val hasDetails: Boolean = true, private val isDistant: Boolean = false) {
     private val near = Output()
-    private val far = Output()
-    private val distant = Output()
+    // Where there are no detailed ones, these are drawn from near as well, and from there all sides may be seen
+    private val far = Output(isTrimmed = hasDetails)
+    private val distant = Output(isTrimmed = hasDetails)
     /** How burnt everything added from now on looks, 0 to 1 */
     var charring = 0f
     /** How much of the height of everything added from now on is built already. Walls end level at that height, roofs are not on yet. */
@@ -98,7 +100,8 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
     fun toFarMeshes() = far.toMeshes()
     fun toDistantMeshes() = distant.toMeshes()
 
-    private inner class Output {
+    /** @param isTrimmed Without the faces that can never be seen, see [isEverSeen] */
+    private inner class Output(private val isTrimmed: Boolean = false) {
         private var writer = MeshWriter(FLOATS_PER_VERTEX)
         private val full = ArrayList<MeshWriter>()
 
@@ -109,31 +112,60 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
             }
             val c = cos(turn)
             val s = sin(turn)
-            val first = writer.vertexCount
-            val target = writer.reserve(shape.x.size * FLOATS_PER_VERTEX)
-            var at = writer.reservedAt
-            val bright = (1 - 0.72f * charring) / 127.5f / COLOR_RANGE
-            for (i in shape.x.indices) {
+            val count = shape.x.size
+            val corners = places(count * 3)
+            for (i in 0 until count) {
                 val localX = shape.x[i] * Prefab.UNIT * scaleX
                 val localZ = shape.z[i] * Prefab.UNIT * scaleZ
-                val height = shape.y[i] * Prefab.UNIT
-                target[at] = x + localX * c + localZ * s
-                target[at + 1] = y + min(height, top) * scaleY + localX * slope
-                target[at + 2] = z - localX * s + localZ * c
+                corners[i * 3] = x + localX * c + localZ * s
+                corners[i * 3 + 1] = y + min(shape.y[i] * Prefab.UNIT, top) * scaleY + localX * slope
+                corners[i * 3 + 2] = z - localX * s + localZ * c
+            }
+            // Where each of its points goes, or -1 if nothing that can be seen needs it
+            val numbers = numbers(count)
+            var kept = count
+            val faces = shape.indices
+            var faceCount = 0
+            val seen = faces(faces.size)
+            if (isTrimmed) {
+                numbers.fill(-1, 0, count)
+                kept = 0
+            }
+            for (face in faces.indices step 3) {
+                if (isTrimmed && !isEverSeen(corners, faces, face)) continue
+                for (k in 0..2) {
+                    val corner = faces[face + k].toInt() and 0xFFFF
+                    seen[faceCount++] = corner
+                    if (isTrimmed && numbers[corner] < 0) {
+                        numbers[corner] = 0
+                        kept++
+                    }
+                }
+            }
+            var next = writer.vertexCount
+            val target = writer.reserve(kept * FLOATS_PER_VERTEX)
+            var at = writer.reservedAt
+            val bright = (1 - 0.72f * charring) / 127.5f / COLOR_RANGE
+            for (i in 0 until count) {
+                if (isTrimmed && numbers[i] < 0) continue
+                numbers[i] = next++
+                target[at] = corners[i * 3]
+                target[at + 1] = corners[i * 3 + 1]
+                target[at + 2] = corners[i * 3 + 2]
                 val nx = shape.normalX[i] / 254f
                 val nz = shape.normalZ[i] / 254f
                 target[at + 3] = MeshWriter.packBytes(nx * c + nz * s + 0.5f, shape.normalY[i] / 254f + 0.5f, -nx * s + nz * c + 0.5f, 0f)
                 // The upper half stays far below 0x7F80, so this is never read as "not a number", which some hardware would alter
                 target[at + 4] = Float.fromBits(shape.uv[i])
                 // Where it ends for now there are joists and boards, whatever will be above
-                val isOpen = height > top + 0.0005f
+                val isOpen = shape.y[i] * Prefab.UNIT > top + 0.0005f
                 val tint = if (isOpen) BOARDS else tints.paints[shape.slot[i].toInt()]
                 val occlusion = (shape.occlusion[i].toInt() and 0xFF) / 255f
                 target[at + 5] = if (isOpen) MeshWriter.packBytes(127f * bright * tint.r, 127f * bright * tint.g, 127f * bright * tint.b, occlusion)
                     else MeshWriter.packBytes((shape.red[i].toInt() and 0xFF) * bright * tint.r, (shape.green[i].toInt() and 0xFF) * bright * tint.g, (shape.blue[i].toInt() and 0xFF) * bright * tint.b, occlusion)
                 at += FLOATS_PER_VERTEX
             }
-            writer.indicesOf(shape.indices, first)
+            for (i in 0 until faceCount) writer.index(numbers[seen[i]])
         }
 
         fun shade(part: MeshWriter, from: Int, to: Int, mask: ShadowMask, groundAt: AmountAt) {
@@ -165,12 +197,48 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
     }
 
     companion object {
+        private var places = FloatArray(0)
+        private fun places(size: Int): FloatArray {
+            if (places.size < size) places = FloatArray(size * 2)
+            return places
+        }
+        private var numbers = IntArray(0)
+        private fun numbers(size: Int): IntArray {
+            if (numbers.size < size) numbers = IntArray(size * 2)
+            return numbers
+        }
+        private var faces = IntArray(0)
+        private fun faces(size: Int): IntArray {
+            if (faces.size < size) faces = IntArray(size * 2)
+            return faces
+        }
+
+        /**
+         *  Whether a face is more than a speck, and the camera can ever be in front of it, wherever on the screen that is: it looks north and down, except in close views.
+         *  Faces seen from behind are not drawn anyway. The shadow map does without them too: it has both sides of all others, and what is in
+         *  the shadow of the back of a building is also in that of its front.
+         *  @param corners x, y and z of each point
+         */
+        fun isEverSeen(corners: FloatArray, indices: ShortArray, face: Int): Boolean {
+            val a = (indices[face].toInt() and 0xFFFF) * 3
+            val b = (indices[face + 1].toInt() and 0xFFFF) * 3
+            val c = (indices[face + 2].toInt() and 0xFFFF) * 3
+            val abX = corners[b] - corners[a]; val abY = corners[b + 1] - corners[a + 1]; val abZ = corners[b + 2] - corners[a + 2]
+            val acX = corners[c] - corners[a]; val acY = corners[c + 1] - corners[a + 1]; val acZ = corners[c + 2] - corners[a + 2]
+            val east = abY * acZ - abZ * acY
+            val up = abZ * acX - abX * acZ
+            val south = abX * acY - abY * acX
+            return east * east + up * up + south * south > SMALLEST_FACE * SMALLEST_FACE && Map3DCamera.canSee(east, up, south)
+        }
+
         private val BOARDS = Paint(0.86f, 0.66f, 0.44f)
         internal const val FLOATS_PER_VERTEX = 6
         /** Points. That takes about a millisecond. */
         private const val SHADED_AT_ONCE = 4000
         /** What is not even this wide is not drawn from high above */
         private const val SMALLEST = 0.06f
+        /** Twice the area of the smallest face worth drawing from afar: about a pixel on a phone where these shapes are first seen */
+        private const val SMALLEST_FACE = 0.0001f
         /** Colours up to this bright fit into a byte. Also in the shader. */
         const val COLOR_RANGE = 1.25f
 

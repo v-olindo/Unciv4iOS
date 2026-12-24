@@ -32,7 +32,7 @@ class WrappableLabel(
             style.fontColor = fontColor
             if (fontSize != Constants.defaultFontSize) {
                 style.font = Fonts.font
-                setFontScale(fontSize / Fonts.ORIGINAL_FONT_SIZE)
+                setFontScale(Fonts.legible(fontSize) / Fonts.ORIGINAL_FONT_SIZE)
             }
             setStyle(style)
         }

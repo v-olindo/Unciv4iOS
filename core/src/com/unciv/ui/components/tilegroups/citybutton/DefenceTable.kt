@@ -1,5 +1,6 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import com.unciv.ui.components.extensions.atMapSize
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
@@ -34,7 +35,7 @@ internal class DefenceTable(cityView: ForeignCityView, selectedCiv: Civilization
 
         val cityStrength = cityView.getDefendingStrength()
         val cityStrengthLabel = "${Fonts.strength}$cityStrength"
-            .toLabel(fontSize = 12, alignment = Align.center)
+            .toLabel(fontSize = 12, alignment = Align.center).atMapSize(12)
         add(cityStrengthLabel).grow().center()
     }
 }

@@ -37,7 +37,7 @@ class LoadingScreen(
         val bounds = (stage.viewport as SafeAreaViewport).drawingBounds
         image.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
         stage.addActor(image)
-        if (wasWaiting) loadingPopup = LoadingPopup(this)
+        if (wasWaiting) loadingPopup = LoadingPopup(this, isAtOnce = true)
         else stage.addAction(Actions.sequence(
             Actions.delay(1000f),
             Actions.run {

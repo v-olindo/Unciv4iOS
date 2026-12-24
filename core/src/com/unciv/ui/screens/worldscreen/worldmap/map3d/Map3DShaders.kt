@@ -296,15 +296,22 @@ vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
         color = mix(color, lensLine.rgb, line);
     }
     color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
+    // The one the player has chosen: a bright line between two dark ones, to be found on any land
+    float chosen = step(0.995, highlight.a);
     float rim = smoothstep(0.925, 0.955, edge);
     float outline = 0.0;
     float range = 0.0;
-    if (rim > 0.0) {
+    if (rim > 0.0 || chosen > 0.0) {
         float side = sideOf(local);
         outline = hasEdge(marks.r, side);
         range = hasEdge(marks.b, side);
     }
     mark = vec4(highlight.rgb, highlight.a * (0.24 + 0.50 * rim * outline));
+    if (chosen > 0.0) {
+        float line = smoothstep(0.865, 0.885, edge) * smoothstep(0.970, 0.950, edge) * outline;
+        color = mix(color, vec3(0.05, 0.06, 0.08), smoothstep(0.80, 0.86, edge) * outline * 0.70);
+        mark.a = max(0.06, line);
+    }
     color = mix(color, mark.rgb, mark.a);
     return mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
 }
@@ -582,13 +589,54 @@ void main() {
     gl_Position = u_projView * vec4(a_position, 1.0);
 }
 """
-        private const val BACKDROP_FRAGMENT = """
+        private const val BACKDROP_FRAGMENT = PAINT + """
 uniform sampler2D u_detail;
 uniform vec2 u_detailScale;
+uniform sampler2D u_land;    // see LandPicture
+uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;  // as for the ground
+uniform vec2 u_around;       // least x of the world and its width, 0 if it does not wrap around
 varying vec2 v_at;
+
+// The middle of the tile of a column that is nearest to a place, and its row
+vec3 tileIn(float column, vec2 at) {
+    float first = u_tilesOrigin.y + mod(column + u_tilesOrigin.z, 2.0);
+    float row = floor((-at.y / 0.8660254 - first) * 0.5 + 0.5);
+    return vec3(u_tilesOrigin.x + 1.5 * column, -0.8660254 * (first + 2.0 * row), row);
+}
+
 void main() {
     vec2 at = v_at * u_detailScale;
-    gl_FragColor = vec4(aired(paper(fineDetail(at, u_detail), broadDetail(at, u_detail))), 1.0);
+    vec4 fine = fineDetail(at, u_detail);
+    vec4 broad = broadDetail(at, u_detail);
+    vec2 place = (v_at - u_fogRect.xy) * u_fogRect.zw;
+    vec4 land = texture2D(u_land, place);
+    vec2 fog = texture2D(u_fog, place).rg;
+    vec3 color = paper(fine, broad);
+    float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
+    if (known > 0.56) {
+        vec3 world = vec3(v_at.x, 0.0, v_at.y);
+        vec3 ground = land.rgb * (0.90 + 0.24 * broad.a) * (0.94 + 0.12 * fine.r);
+        ground = toned(lit(ground, vec3(0.0, 1.0, 0.0), clouds(world), 1.0, 0.0, u_toEye));
+        vec3 shown = remembered(mix(land.rgb * (0.94 + 0.12 * broad.a), ground, smoothstep(0.42, 0.58, land.a + (broad.a - 0.5) * 0.12)), fog.g);
+        // Which tile this is: the nearest of two columns
+        vec2 inside = v_at;
+        if (u_around.y > 0.0) inside.x = u_around.x + mod(inside.x - u_around.x, u_around.y);
+        float column = floor((inside.x - u_tilesOrigin.x) / 1.5);
+        vec3 left = tileIn(column, inside);
+        vec3 right = tileIn(column + 1.0, inside);
+        bool isLeft = distance(left.xy, inside) < distance(right.xy, inside);
+        vec3 tile = isLeft ? left : right;
+        vec2 local = inside - tile.xy;
+        vec2 folded = abs(local);
+        float edge = max(folded.y, dot(folded, vec2(0.8660254, 0.5))) / 0.8660254;
+        if (!isLeft) column += 1.0;
+        if (u_around.y > 0.0) column = mod(column, floor(u_around.y / 1.5 + 0.5));
+        vec4 mark;
+        shown = painted(shown, (vec2(column, tile.z) + 0.5) / u_tilesSize, local, edge, mark);
+        color = mix(color * 0.70, shown, smoothstep(0.56, 0.66, known));
+    }
+    gl_FragColor = vec4(aired(color), 1.0);
 }
 """
 

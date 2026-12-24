@@ -411,6 +411,27 @@ Nothing was found outside the safe area. Left as they are: the unit card's small
 the Civilopedia and renaming), the status column's sort header in the city table (36pt wide, 53pt high), the era
 band in the tech tree (24pt, a shortcut only), and wide tables that scroll sideways.
 
+## Early-game sweep, second pass (both orientations)
+
+Sheets in `screenshots/sweep-early-2/`, eight screens per image at phone size: `before-portrait-*`,
+`after-portrait-*`, `before-landscape-*`, `after-landscape-*`.
+
+**Text size** (`Fonts.legible`): on phones body text is 20 units (13pt), other running text at least 17 (11pt);
+badge numbers under 13 and labels on the map (`atMapSize`) are unchanged. This touches every screen with
+default-size text; great person descriptions were also raised from secondary to body size.
+
+| Found | Fix |
+|---|---|
+| Overview tables: a few rows on an empty page, scrolling sideways | `PhoneSortableTable` shows cards upright, and sideways when its columns do not fit; "Sort by" replaces the headers there (Cities, Units, Wonders, Resources, Trades, Politics) |
+| Load game: two narrow columns upright | one list across, the chosen save below; rebuilt on rotation |
+| Unit card arrows, portrait and name under 44pt | header row 68 units, card 160 high, still one height for everything |
+| Era band in the tech tree 24pt; unit and building rows in its panel 37pt; pictures in city cards | 44pt |
+| Narrow sort headers in the landscape tables | at least 44pt wide |
+
+Left: in landscape the policy cards shrink "Representation" to about 9.5pt and let two-line names run slightly
+low (taller cards push "Close" off the screen, wider names collide); the leader's introduction and the
+civilization cards scroll to show the rest, as before.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

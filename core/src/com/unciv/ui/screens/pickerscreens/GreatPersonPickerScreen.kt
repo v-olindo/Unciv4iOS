@@ -51,7 +51,7 @@ class GreatPersonPickerScreen(val worldScreen: WorldScreen, val civInfo: Civiliz
                     val texts = Table()
                     texts.defaults().left()
                     texts.add(unit.name.toLabel(skinStrings.getNamedColor("brass-200", Color.GOLD), 24, hideIcons = true)).row()
-                    val description = unit.getShortDescription().toLabel(fontSize = 17)
+                    val description = unit.getShortDescription().toLabel()
                     description.wrap = true
                     description.setAlignment(Align.topLeft)
                     texts.add(description).width(cardWidth - 90f)

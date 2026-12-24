@@ -1,5 +1,6 @@
 package com.unciv.ui.components.tilegroups.layers
 
+import com.unciv.ui.components.extensions.atMapSize
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -344,14 +345,14 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
             val label = tileGroup.tileView.position().toPrettyString()
             val tileW = tileGroup.width
             val tileH = tileGroup.height
-            startingLocationIcons.add(label.toLabel(ImageGetter.CHARCOAL.cpy().apply { a = 0.7f }, 14).apply {
+            startingLocationIcons.add(label.toLabel(ImageGetter.CHARCOAL.cpy().apply { a = 0.7f }, 14).atMapSize(14).apply {
                 touchable = Touchable.disabled
                 setOrigin(Align.center)
                 x = tileX + (tileW - width) / 2 + 15.4f
                 y = tileY + (tileH - height) / 2 - 0.6f
                 tileGroup.layerMisc.addOwnedActor(this)
             })
-            startingLocationIcons.add(label.toLabel(Color.FIREBRICK, 14).apply {
+            startingLocationIcons.add(label.toLabel(Color.FIREBRICK, 14).atMapSize(14).apply {
                 touchable = Touchable.disabled
                 setOrigin(Align.center)
                 x = tileX + (tileW - width) / 2 + 15f
@@ -366,7 +367,7 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
                 val label = score.roundToInt().toString()
                 val tileW = tileGroup.width
                 val tileH = tileGroup.height
-                startingLocationIcons.add(label.toLabel(Color.GOLD, 14).apply {
+                startingLocationIcons.add(label.toLabel(Color.GOLD, 14).atMapSize(14).apply {
                     touchable = Touchable.disabled
                     setOrigin(Align.center)
                     x = tileX + (tileW - width) / 2 + 15f
@@ -411,14 +412,14 @@ class TileLayerMisc(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, si
         // Add a Label with the total count for this tile
         if (nations.size > 3) {
             // Tons of locations for this tile - display number in red, behind the top three
-            startingLocationIcons.add(nations.size.tr().toLabel(ImageGetter.CHARCOAL.cpy().apply { a = 0.7f }, 14).apply {
+            startingLocationIcons.add(nations.size.tr().toLabel(ImageGetter.CHARCOAL.cpy().apply { a = 0.7f }, 14).atMapSize(14).apply {
                 touchable = Touchable.disabled
                 setOrigin(Align.center)
                 x = tileX + (tileGroup.width - width) / 2 + 14.4f
                 y = tileY + (tileGroup.height - height) / 2 - 9f
                 tileGroup.layerMisc.addOwnedActor(this)
             })
-            startingLocationIcons.add(nations.size.tr().toLabel(Color.FIREBRICK, 14).apply {
+            startingLocationIcons.add(nations.size.tr().toLabel(Color.FIREBRICK, 14).atMapSize(14).apply {
                 touchable = Touchable.disabled
                 setOrigin(Align.center)
                 x = tileX + (tileGroup.width - width) / 2 + 14f
