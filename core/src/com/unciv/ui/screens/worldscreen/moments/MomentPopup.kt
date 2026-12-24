@@ -48,6 +48,8 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
     private companion object {
         /** Taps right after the card appears were meant for what was there before */
         const val ignoreTapsMillis = 250L
+        /** What an upright screen keeps free at its top: the safe area and some air */
+        const val TOP_BAR_ROOM = 90f
         val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured,
             MomentKind.CityLiberated, MomentKind.CityLost)
     }
@@ -103,7 +105,10 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
 
     private fun showCurrent() {
         val moment = queue.current ?: return
-        if (moment.kind == MomentKind.CityLost) isStayingThere = true
+        if (moment.kind == MomentKind.CityLost) {
+            isStayingThere = true
+            moment.location?.let(worldScreen::stayAt)
+        }
         val content = MomentContent.of(moment, civ, worldScreen, ::skipAll)
         shownAt = System.currentTimeMillis()
 
@@ -149,12 +154,15 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         val music = UncivGame.Current.musicController
         content.music?.let { (prefix, moods) -> music.chooseTrack(prefix, moods, MusicTrackChooserFlags.setSpecific) }
         content.voice?.let { music.playVoice(it) }
-        // On the 3D map the camera goes low and close to what can be seen there (landscape only)
+        // On the 3D map the camera goes low and close to what can be seen there
         val map3d = worldScreen.mapHolder.map3d
         // Only the view moves: a tile selected by it would make a battle forecast from whatever unit is selected
         if (place != null) worldScreen.mapHolder.panTo(place, immediately = false)
         val tile = place?.let { location -> worldScreen.mapHolder.tileGroups.keys.firstOrNull { it.position() == location } }
-        if (map3d != null && tile != null && moment.kind in closeUpKinds && !isPortrait) map3d.startCloseUp(tile, wonder = moment.subject)
+        // Upright the card lies below, and the place belongs in the middle of what is left above it
+        val cardTop = innerTable.prefHeight + worldScreen.safeAreaBoundsInWorld().y
+        val raise = if (isPortrait) (cardTop + (stage.height - cardTop - TOP_BAR_ROOM) / 2) / stage.height - 0.5f else 0f
+        if (map3d != null && tile != null && moment.kind in closeUpKinds) map3d.startCloseUp(tile, wonder = moment.subject, raise = raise)
         else map3d?.endCloseUp()
     }
 

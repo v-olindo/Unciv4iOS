@@ -646,6 +646,15 @@ internal class Map3DView(
         blast = Blast3D(
             figure, grid.wrapNear(grid.x[from], toX), grid.z[from], toX, grid.z[to], scene.groundHeight(to, sample), (radius + 0.6f) * 2 * HexGrid3D.HALF_ROW
         )
+        showPlates()
+        val map = worldScreen.gameInfo.tileMap
+        val target = map[tileGroups[to].tileView.position()]
+        for (index in tileGroups.indices) {
+            if (!tileGroups[index].layerCityButton.hasButton()
+                || map[tileGroups[index].tileView.position()].aerialDistanceTo(target) > radius) continue
+            tileGroups[index].layerCityButton.isPutAway = true
+            platesHidden.add(index)
+        }
         collectFigures()
         Gdx.graphics.requestRendering()
     }
@@ -656,7 +665,10 @@ internal class Map3DView(
         val wasFlying = !blast.hasGoneOff
         if (!blast.advance(delta)) this.blast = null
         if (wasFlying && blast.hasGoneOff) worldScreen.shouldUpdate = true
-        if (this.blast == null) collectFigures()
+        if (this.blast == null) {
+            showPlates()
+            collectFigures()
+        }
         areSpritesStale = true
         return true
     }
@@ -791,6 +803,16 @@ internal class Map3DView(
     }
 
     private var stagedFight: Fight3D? = null
+
+    val isBombInFlight get() = blast?.hasGoneOff == false
+
+    /** Tiles whose city name is put away while a bomb goes off over them */
+    private val platesHidden = ArrayList<Int>()
+
+    private fun showPlates() {
+        for (tile in platesHidden) tileGroups[tile].layerCityButton.isPutAway = false
+        platesHidden.clear()
+    }
 
     /** Changes whenever the replay gets on */
     val replayStep get() = (stagedFights.size + stagedStrikes.size) * 4 + (if (fight != null) 1 else 0) + (if (blast != null) 2 else 0)
@@ -1024,8 +1046,11 @@ internal class Map3DView(
                 val place = life.places[event.building]
                 // The camera goes there first, see MomentPopup
                 if (event.isWonder) delay = 1.4f
-                val atX = if (place == null) x else grid.wrapNear(place[0], camera.targetX)
-                hits.add(Unveiling(atX, place?.get(1) ?: (y + 0.22f), place?.get(2) ?: (z + 0.12f), if (place == null) y else groundAt(event.cityTile, atX, place[2]), event.isWonder, civView.getCiv().nation.getOuterColor(), delay))
+                val atX = if (place == null) x else grid.wrapNear(place.x, camera.targetX)
+                hits.add(Unveiling(atX, place?.roof ?: (y + 0.22f), place?.z ?: (z + 0.12f), if (place == null) y else groundAt(event.cityTile, atX, place.z), event.isWonder, civView.getCiv().nation.getOuterColor(), delay, camera.gdxCamera.up) {
+                    // The camera may be close by for this, and then there are no names
+                    if (closeUp != null) 0f else y + heightOfBanner(event.cityTile)
+                })
                 delay += if (event.isWonder) 3f else 0.9f
             }
             if (event.hasGrown) {
@@ -1226,7 +1251,10 @@ internal class Map3DView(
         /** How high the middle of what is shown is above the ground */
         val lift: Float,
         /** Where the camera is halfway around, in radians from due south */
-        val direction: Float
+        val direction: Float,
+        val raise: Float,
+        /** Of the land the place stands on */
+        val ground: Float
     ) {
         /** How far it has got there, 0 to 1 */
         var amount = 0f
@@ -1242,18 +1270,22 @@ internal class Map3DView(
      *  Goes near a tile and slowly part of the way around it, until [endCloseUp]. It is shown left of the middle, to leave room for a card on the right.
      *  @param wonder Look at this one in particular, if the tile is a city that has it
      */
-    fun startCloseUp(tileView: TileView, wonder: String? = null) {
+    fun startCloseUp(
+        tileView: TileView, wonder: String? = null,
+        /** For an upright screen with a card below: how far above the middle the place is to stand, as part of the height */
+        raise: Float = 0f
+    ) {
         val tile = grid.indexOf(tileView)
         val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
         // Where it stands once it is built, else where they usually do
         val place = if (slot < 0) null else scene.cityLifeAt(tile)?.places?.get(wonder)
-        val x = place?.get(0) ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
-        val z = place?.get(2) ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
+        val x = place?.x ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
+        val z = place?.z ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
         // A tower needs more room than a low hall, which would be lost in it
         val wonderHeight = if (slot < 0) 0f else Wonders.model(wonder!!)?.height ?: 0.5f
         val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f)
+            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f), raise, scene.groundHeight(tile, sample)
         )
         overlay.isVisible = false
         Gdx.graphics.requestRendering()
@@ -1357,15 +1389,24 @@ internal class Map3DView(
             val amount = smoothStep(0f, 1f, it.amount)
             val viewHeight = mapHolder.height * zoom
             val usualUnits = MAP_UNITS_PER_WORLD_UNIT * zoom
-            val units = mix(usualUnits, max(usualUnits, viewHeight / it.height), amount)
+            val isUpright = mapHolder.height > mapHolder.width
+            // Upright there is little width: further off, or a city would not fit between the sides
+            val height = if (isUpright) max(it.height * UPRIGHT_CLOSE_UP_DISTANCE, UPRIGHT_CLOSE_UP_HEIGHT) else it.height
+            val units = mix(usualUnits, max(usualUnits, viewHeight / height), amount)
             val scrolledX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT
             val scrolledZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT
             // Ground behind it that is in line with its middle
-            val behind = it.lift * MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH)
+            // Over a wonder the view aims a little high, for air above it. Upright there is air enough, and the card below.
+            val aim = if (isUpright) max(min(it.lift, 0.15f), it.lift - 0.3f) else it.lift
+            val behind = aim * MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH)
             val aside = if (mapHolder.width > mapHolder.height) mapHolder.width * zoom / units * 0.225f else 0f
+            // Looking at a point nearer to us lets the place stand higher on the screen
+            // Upright the height of the hill it stands on counts too, or it would end up under the top edge
+            val hill = if (isUpright) max(0f, it.ground) * MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH) else 0f
+            val back = it.raise * viewHeight / units / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH) - behind - hill
             camera.update(
-                targetX = mix(scrolledX, grid.wrapNear(it.x, scrolledX) + MathUtils.cos(it.yaw) * aside - MathUtils.sin(it.yaw) * behind, amount),
-                targetZ = mix(scrolledZ, it.z - MathUtils.sin(it.yaw) * aside - MathUtils.cos(it.yaw) * behind, amount),
+                targetX = mix(scrolledX, grid.wrapNear(it.x, scrolledX) + MathUtils.cos(it.yaw) * aside + MathUtils.sin(it.yaw) * back, amount),
+                targetZ = mix(scrolledZ, it.z - MathUtils.sin(it.yaw) * aside + MathUtils.cos(it.yaw) * back, amount),
                 viewWidth = mapHolder.width * zoom, viewHeight = viewHeight, unitsToView = units, closeUp = amount, yaw = it.yaw
             )
             return
@@ -1445,7 +1486,13 @@ internal class Map3DView(
             }
             farLabels.placeNations(MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) { realm, out -> camera.project(grid.wrapNear(realm.x, camera.targetX), 0f, realm.z, out) }
         }
-        farLabels.arrange(names)
+        // They come in stage coordinates
+        val buttons = worldScreen.getHudRects()
+        for (button in buttons) {
+            button.x -= mapHolder.x
+            button.y -= mapHolder.y
+        }
+        farLabels.arrange(names, buttons)
     }
 
     /** 0 to 1: how far the camera has risen on its way to somewhere else on the map */
@@ -1839,7 +1886,7 @@ internal class Map3DView(
         }
         scene.forEachCityInView { life, offsetX ->
             if (!life.isEmpty && scene.isInView(life.tile))
-                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness, effectScale)
+                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness, if (life.isFestive) heightOfBanner(life.tile) else 0f, effectScale.pow(0.85f), camera.gdxCamera.up)
         }
     }
 
@@ -2205,7 +2252,8 @@ internal class Map3DView(
         val x = grid.wrapNear(grid.x[tile], camera.targetX)
         val low = camera.project(x, ground, grid.z[tile], tmp2).y
         val perUnit = (camera.project(x, ground + 1f, grid.z[tile], tmp2).y - low).coerceAtLeast(1f)
-        return (roofHeight(tile) + BANNER_HEIGHT * labelScale * cityLayer.ratio / perUnit).coerceAtMost(MAX_SMOKE_HEIGHT)
+        projectBanner(tile, x, tmp2)
+        return ((tmp2.y - low + BANNER_HEIGHT * labelScale * cityLayer.ratio) / perUnit).coerceAtMost(MAX_SMOKE_HEIGHT)
     }
 
     private fun addCitySmoke(isEconomical: Boolean) {
@@ -2443,7 +2491,7 @@ internal class Map3DView(
     /** All look at their opponent */
     private fun turnShareOf(figure: Figure) = if (figure.heading != null) figure.turnShare * 0.2f else figure.turnShare
 
-    private var crowdMadeAt = 0L
+    private var sinceBeat = 0f
     private var crowdX = 0f
     private var crowdZ = 0f
 
@@ -2459,12 +2507,12 @@ internal class Map3DView(
         isCrowded = inView > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
         if (zoom >= CROWD_BELOW_ZOOM && !isCrowded || closeUp != null || areUnitsHidden) {
             crowd.clear()
-            crowdMadeAt = 0L
+            sinceBeat = 0f
             areFiguresNew = true
             for (figure in figures) figure.isInCrowd = false
             return
         }
-        val now = System.nanoTime()
+        sinceBeat += Gdx.graphics.deltaTime
         val isMoved = abs(camera.targetX - crowdX) > CROWD_MARGIN / 2 || abs(camera.targetZ - crowdZ) > CROWD_MARGIN / 2
         // The others keep their place in it and are not looked at in every frame
         if (areFiguresNew || isMoved || isCrowded != wasCrowded || isCrowded || farness > 0f) assembleCrowd()
@@ -2472,10 +2520,10 @@ internal class Map3DView(
 
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         // Those who stand about take turns: nobody needs to breathe at sixty frames per second
-        val isBeat = now - crowdMadeAt >= CROWD_NANOS
-        // When frames are rare each has to do more
-        var turns = if (!isBeat) 0 else if (now - crowdMadeAt > CROWD_NANOS * 2) CROWD_TURNS_WHEN_CALM else CROWD_TURNS
-        if (isBeat) crowdMadeAt = now
+        val isBeat = sinceBeat >= CROWD_SECONDS
+        // When nothing else happens frames are rare, and there is time for all in each
+        var turns = if (!isBeat) 0 else if (isAnimating || isCameraMoving || areFiguresNew) CROWD_TURNS else Int.MAX_VALUE
+        if (isBeat) sinceBeat = 0f
         val size = crowdMembers.size
         if (size > 0) nextInCrowd %= size
         for (step in 0 until size) {
@@ -2530,11 +2578,19 @@ internal class Map3DView(
         crowdMembers.clear()
         crowdNumbers.clear()
         crowd.begin()
+        var newcomers = 0
         for (figure in figures) {
             figure.isInCrowd = false
             val model = figure.model ?: continue
             if (figure.isDetailed || figure.alpha * figure.presence == 0f || !camera.isVisible(figure.x, figure.z, 1f + CROWD_MARGIN)) continue
-            if (!scene.models.obtainFarShape(model)) { areFiguresNew = true; continue }
+            // Not all in one frame. Until they have joined they are drawn one by one.
+            val isNew = !crowd.knows(figure.unit.id * 16L)
+            if (isNew && newcomers >= MOST_NEWCOMERS || !scene.models.obtainFarShape(model)) {
+                areFiguresNew = true
+                Gdx.graphics.requestRendering()
+                continue
+            }
+            if (isNew) newcomers += figure.formation.size
             figure.isInCrowd = true
             for (i in figure.formation.indices) {
                 val shape = model.farShape(figure.people[i]) ?: continue
@@ -2683,7 +2739,7 @@ internal class Map3DView(
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
                     // It comes from where the banner is
-                    camera.project(x, scene.groundHeight(i, sample) + roofHeight(i), grid.z[i] - 0.25f, tmp2)
+                    projectBanner(i, x, tmp2)
                     bottom = mix(tmp2.y, bottom, smoothStep(0f, 1f, nameChange))
                 }
                 farLabels.placeCity(i, tmp2.x, bottom)
@@ -2718,16 +2774,31 @@ internal class Map3DView(
     private fun roofHeight(tile: Int) =
         if (isCapital[tile]) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
 
+    private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
+    private val seen = Rectangle()
+    private val tmpTop = Vector2()
+
+    /** Where the lower edge of a city's banner is, unless something makes it move */
+    private fun projectBanner(tile: Int, x: Float, out: Vector2) {
+        camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, out)
+        val palace = (if (isCapital[tile]) scene.palaceAt(tile) else null) ?: return
+        out.y = max(out.y, camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE)
+    }
+
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
     private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float) {
-        camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, tmp2)
+        projectBanner(tile, x, tmp2)
         val scale = labelScale * cityLayer.ratio
         val middleX = tmp2.x
         val bottomY = tmp2.y
-        val lower = coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
+        val palace = if (isCapital[tile]) scene.palaceAt(tile) else null
+        // The flags of units keep clear of a palace as they do of names, and the name is never lowered onto it
+        if (palace != null) palace.boundsIn(projection, seen).let { flagLayout.addPlate(it.x + it.width * 0.15f, it.y + it.height * 0.3f, it.width * 0.7f, bottomY - it.y - it.height * 0.3f) }
+        val lower = if (palace != null) 0f else coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
         val width = group.layerCityButton.buttonWidth * scale
-        // It may have slid aside, clear of a button
+        // It may have slid aside, clear of a button, or have been left out
+        if (group.layerCityButton.banner?.isCrowdedOut == true) return
         val slid = group.layerCityButton.banner?.slid ?: Vector2.Zero
         names.add(Rectangle(middleX - width / 2 + slid.x * scale, bottomY - lower + slid.y * scale, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
@@ -2861,7 +2932,7 @@ internal class Map3DView(
     }
 
     private var tag: BuildingTag? = null
-    private var tagPlace: FloatArray? = null
+    private var tagPlace: BuildingPlace? = null
     private var tagSeconds = 0f
 
     /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
@@ -2878,9 +2949,7 @@ internal class Map3DView(
             if (at < 0) continue
             val city = tileGroups[at].tileView.takeIf { it.isCityCenter() }?.owningCity() ?: continue
             val places = BuildingNames.known(city, scene.buildingPlaces(at) ?: continue)
-            val names = BuildingNames.at(viewX, viewY, places, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) { worldX, worldY, worldZ, out ->
-                camera.project(grid.wrapNear(worldX, camera.targetX), worldY, worldZ, out)
-            }
+            val names = BuildingNames.at(viewX, viewY, places, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX, projection)
             if (names.isEmpty()) continue
             tagPlace = places[names.first()]
             tag = BuildingTag(names, TAG_FONT_SIZE).also { overlay.addActor(it) }
@@ -2902,10 +2971,11 @@ internal class Map3DView(
     private fun placeTag() {
         val shown = tag ?: return
         val place = tagPlace ?: return
-        camera.project(grid.wrapNear(place[0], camera.targetX), place[1], place[2], tmp2)
+        camera.project(grid.wrapNear(place.x, camera.targetX), place.roof, place.z, tmp2)
         shown.isTransform = true
         shown.setScale(1f / labelScale)
-        shown.setPosition(tmp2.x / labelScale - shown.width / 2, (tmp2.y + BuildingTag.POINTER) / labelScale)
+        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, names, null, 1f, tmp2)
+        shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
     private fun removeTag() {
@@ -3155,6 +3225,9 @@ internal class Map3DView(
         private const val MAX_STAGED = 8
         /** How much farther away the camera is at the top of a jump */
         private const val JUMP_LIFT = 0.16f
+        private const val UPRIGHT_CLOSE_UP_DISTANCE = 1.4f
+        /** Never nearer than this upright: what is shown must fit between the sides, wherever on its tile it stands */
+        private const val UPRIGHT_CLOSE_UP_HEIGHT = 3.4f
         private const val ORBIT_SECONDS = 9f
         /** Radians to either side */
         private const val ORBIT_REACH = 0.32f
@@ -3178,11 +3251,14 @@ internal class Map3DView(
         private const val CROWDED = 60
         /** World units around the view for which there is a crowd already */
         private const val CROWD_MARGIN = 1.5f
-        private const val CROWD_NANOS = 33_000_000L
+        private const val CROWD_SECONDS = 0.030f
         /** How many of those who stand about are posed at a time */
         private const val CROWD_TURNS = 24
-        private const val CROWD_TURNS_WHEN_CALM = 36
+        /** People who may join it in one frame */
+        private const val MOST_NEWCOMERS = 18
         private const val ROOF_HEIGHT = 0.56f
+        /** Between the top of a palace and the name of the city, in view units */
+        private const val ABOVE_PALACE = 4f
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */
         private const val NAMES_FROM_ZOOM = 0.9f

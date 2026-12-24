@@ -341,7 +341,10 @@ internal class Map3DScene private constructor(
     }
 
     /** Where buildings of the city that is drawn now stand, even if a new look for it is on its way */
-    fun buildingPlaces(tile: Int) = chunks[chunkOfTile[tile]].scenery?.cities?.firstOrNull { it.tile == tile }?.places
+    fun buildingPlaces(tile: Int) = lifeIn(tile)?.places
+    /** Of a capital, once it has been built */
+    fun palaceAt(tile: Int) = lifeIn(tile)?.palace
+    private fun lifeIn(tile: Int) = chunks[chunkOfTile[tile]].scenery?.cities?.firstOrNull { it.tile == tile }
     fun cityAt(tile: Int) = tileViews[tile].takeIf { it.isCityCenter() }?.owningCity()
     fun cityLifeAt(tile: Int) = chunks[chunkOfTile[tile]].takeUnless { it.isUnchecked || it.isSceneryStale || it.isInWork }?.scenery?.cities?.firstOrNull { it.tile == tile }
 

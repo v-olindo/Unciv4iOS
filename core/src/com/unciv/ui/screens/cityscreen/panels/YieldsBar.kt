@@ -30,6 +30,8 @@ class YieldsBar(private val cityScreen: CityScreen, private val style: PanelStyl
             content.add(ImageGetter.getStatIcon(stat.name)).size(style.inline + 2f).padRight(5f)
             val rounded = amount.roundToInt()
             content.add(style.text(rounded.tr(), style.value, if (rounded < 0) style.bad else Color.WHITE)).padTopDescent()
+            // The top bar shows the empire's happiness, this is what the city adds to or takes from it
+            if (stat == Stat.Happiness) content.add(style.text("City", style.small - 2, style.muted)).padLeft(4f)
 
             val focus = CityFocus.safeValueOf(stat)
             val isFocus = focus == cityView.getCityFocus() && focus != CityFocus.NoFocus

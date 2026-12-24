@@ -286,8 +286,14 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun waysOut(view: TileView): List<FloatArray> {
         val tile = grid.indexOf(view)
         fun towards(k: Int, reach: Float) = floatArrayOf(HexGrid3D.NEIGHBOR_X[k] * reach, HexGrid3D.NEIGHBOR_Z[k] * reach)
-        fun best(isGoal: (TileView) -> Boolean) = (0 until 6).firstOrNull { k -> neighborView(view, k)?.let(isGoal) == true }
-        val main = best { it.isCityCenter() }?.let { towards(it, 0.56f) } ?: best { isRoad(it) && it.isLand }?.let { towards(it, 0.80f) }
+        val city = (0 until 6).firstOrNull { k -> neighborView(view, k)?.isCityCenter() == true }
+        // To where the road really is: on a hill that is hardly ever the middle
+        fun toRoad(k: Int): List<FloatArray> {
+            val neighbor = neighborView(view, k)
+            if (neighbor == null || !neighbor.isLand || neighbor.isCityCenter() || !isRoad(neighbor)) return emptyList()
+            return ways.strands(grid.neighbors[tile * 6 + k]).filter { !it.isRail }.flatMap { road -> (0 until road.size).filter { !road.isInTunnel(it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[k] + road.x(it), HexGrid3D.NEIGHBOR_Z[k] + road.z(it)) } }
+        }
+        val main = city?.let { towards(it, 0.56f) } ?: (0 until 6).flatMap(::toRoad).minByOrNull { it[0] * it[0] + it[1] * it[1] }
         val lanes = (0 until 6).filter { k ->
             val neighbor = neighborView(view, k)
             neighbor != null && neighbor.isLand && !isRoad(neighbor) && !neighbor.isCityCenter() && neighbor.getShownImprovement() != null &&

@@ -1,44 +1,103 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
+import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.math.Vector3
+import com.unciv.logic.city.City
+import com.unciv.logic.civilization.Civilization
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BuildingNames
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.BuildingPlace
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.CityProbe
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Projection
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
 import com.unciv.view.GameView
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(GdxTestRunner::class)
 class BuildingNamesTest {
-    /** x, roof, z, ground */
-    private val places = mapOf(
-        "Palace" to floatArrayOf(0f, 0.4f, 0f, 0f), "Library" to floatArrayOf(0.5f, 0.2f, 0f, 0f), "Public School" to floatArrayOf(0.5f, 0.2f, 0f, 0f),
-        "The Great Library" to floatArrayOf(-0.5f, 0.3f, 0f, 0f), "Temple" to floatArrayOf(0f, 0.2f, 0.5f, 0f)
-    )
+    private val game = TestGame().apply { makeHexagonalMap(4) }
+    private val owner = game.addCiv(game.ruleset.nations["Spain"]!!, isPlayer = true)
+    private val city = game.addCity(owner, game.tileMap[0, 0], initialPopulation = 20).also { city ->
+        for (name in listOf("Palace", "Library", "Public School", "Temple", "Market", "University", "Amphitheater", "The Great Library", "Hanging Gardens"))
+            if (!city.cityConstructions.isBuilt(name)) city.cityConstructions.addBuilding(name)
+    }
 
-    /** Seen from the south and above */
-    private fun at(x: Float, y: Float) = BuildingNames.at(x, y, places, 100f) { worldX, worldY, worldZ, out -> out.set(worldX * 100, worldY * 70 - worldZ * 70) }
+    private fun view(city: City, viewer: Civilization) = GameView(game.gameInfo, viewer).getForeignCityView(city)
+    private val places: Map<String, BuildingPlace> by lazy {
+        val grid = HexGrid3D(game.tileMap)
+        val field = TerrainField(grid).apply { refresh(game.tileMap.tileList, { false }) {} }
+        CityProbe.build(grid, field, city.getCenterTile().zeroBasedIndex, view(city, owner)).places
+    }
+
+    /** From the south and above, 300 units for one of the world */
+    private val projection: Projection = { x, y, z, out -> out.set(x * 300, y * 210 - z * 210, -y - z) }
+    private fun at(x: Float, y: Float) = BuildingNames.at(x, y, places, 300f, projection)
+    private fun boundsOf(name: String) = places.getValue(name).boundsIn(projection, Rectangle())
 
     @Test
-    fun `a touch finds the building under it, or none`() {
-        assertEquals(listOf("Palace"), at(3f, 25f))
-        assertEquals(listOf("The Great Library"), at(-55f, 5f))
-        assertEquals(emptyList<String>(), at(-120f, 5f))
+    fun `the whole of the palace is the palace, up to its roof`() {
+        val palace = places.getValue("Palace")
+        val base = Vector3().also { projection(palace.x, palace.ground, palace.z, it) }
+        val roof = Vector3().also { projection(palace.x, palace.roof, palace.z, it) }
+        // The roof hides what stands behind it, however near the middle of that is
+        for (share in listOf(0.1f, 0.3f, 0.5f, 0.6f)) assertEquals("At $share", listOf("Palace"), at(base.x, base.y + (roof.y - base.y) * share))
+        // Left and right of the middle as well
+        val bounds = boundsOf("Palace")
+        for (side in listOf(0.35f, 0.65f)) assertEquals("At $side", listOf("Palace"), at(bounds.x + bounds.width * side, base.y + (roof.y - base.y) * 0.35f))
     }
 
     @Test
-    fun `one building may stand for several`() = assertEquals(listOf("Library", "Public School"), at(50f, 5f))
+    fun `every building can be found somewhere, and nothing where there is none`() {
+        for (name in places.keys) {
+            val bounds = boundsOf(name)
+            var hits = 0
+            for (i in 1..19) for (k in 1..19) if (name in at(bounds.x + bounds.width * i / 20, bounds.y + bounds.height * k / 20)) hits++
+            assertTrue("$name is never found", hits > 0)
+        }
+        assertEquals(emptyList<String>(), at(-900f, 5f))
+    }
+
+    @Test
+    fun `one building may stand for several`() {
+        assertTrue(places.getValue("Library").isSame(places.getValue("Public School")))
+        val bounds = boundsOf("Library")
+        val found = HashSet<Set<String>>()
+        for (i in 1..19) for (k in 1..19) at(bounds.x + bounds.width * i / 20, bounds.y + bounds.height * k / 20).takeIf { "Library" in it }?.let { found.add(it.toSet()) }
+        assertEquals(setOf(setOf("Library", "Public School")), found)
+    }
 
     @Test
     fun `of the cities of others only wonders and the palace have names`() {
-        val game = TestGame()
-        game.makeHexagonalMap(4)
-        val owner = game.addCiv(isPlayer = true)
         val other = game.addCiv()
-        val city = game.addCity(owner, game.tileMap[0, 0])
-        for (name in listOf("Palace", "Library", "The Great Library")) if (!city.cityConstructions.isBuilt(name)) city.cityConstructions.addBuilding(name)
-        fun namesFor(viewer: com.unciv.logic.civilization.Civilization) = BuildingNames.known(GameView(game.gameInfo, viewer).getForeignCityView(city), places).keys
-        assertEquals(setOf("Palace", "Library", "The Great Library"), namesFor(owner))
-        assertEquals(setOf("Palace", "The Great Library"), namesFor(other))
+        assertTrue(BuildingNames.known(view(city, owner), places).keys.containsAll(listOf("Palace", "Library", "The Great Library")))
+        assertEquals(setOf("Palace", "The Great Library", "Hanging Gardens"), BuildingNames.known(view(city, other), places).keys)
+    }
+
+    @Test
+    fun `a name covers nothing that is to be read`() {
+        val building = Rectangle(100f, 100f, 60f, 80f)
+        val out = Vector2()
+        fun spot(taken: List<Rectangle>, within: Rectangle? = null) = BuildingNames.spotFor(50f, 20f, 10f, building, 130f, 180f, taken, within, out)
+        fun room() = Rectangle(out.x, out.y, 50f, 20f)
+        assertEquals("Above", spot(emptyList()))
+        assertEquals(Vector2(105f, 190f), out)
+        // The name of the city is there
+        val plate = Rectangle(60f, 185f, 140f, 25f)
+        assertEquals("Below", spot(listOf(plate)))
+        assertTrue(!room().overlaps(plate) && !room().overlaps(building))
+        // And a button where it would go next
+        val button = Rectangle(90f, 60f, 80f, 30f)
+        assertEquals("Right", spot(listOf(plate, button)))
+        assertTrue(!room().overlaps(plate) && !room().overlaps(button) && !room().overlaps(building))
+        // At the edge of what can be seen it moves along
+        assertEquals("Above", spot(emptyList(), Rectangle(120f, 0f, 200f, 400f)))
+        assertEquals(120f, out.x, 0f)
+        assertEquals("Below", spot(emptyList(), Rectangle(0f, 0f, 300f, 200f)))
     }
 }

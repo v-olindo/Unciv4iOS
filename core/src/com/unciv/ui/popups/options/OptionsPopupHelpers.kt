@@ -1,5 +1,6 @@
 package com.unciv.ui.popups.options
 
+import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.CheckBox
@@ -35,6 +36,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlin.reflect.KMutableProperty0
 import kotlin.time.Duration.Companion.milliseconds
+
+/** Counts [OptionsPopupHelpers.reloadWorldAndOptions] calls, so only the newest one reopens the popup */
+private var latestReload = 0
 
 /**
  *  Helper library for [OptionsPopup] and its tabs.
@@ -314,6 +318,11 @@ internal interface OptionsPopupHelpers {
 
     /** Reload the [OptionsPopup] after major changes (resolution, tileset, language, font) */
     fun reloadWorldAndOptions() {
+        // On a big save this takes long enough for another tap, and each reload used to open its own popup:
+        // the one left underneath looked as if the options had come back by themselves
+        (UncivGame.Current.screen?.activePopup as? OptionsPopup)?.touchable = Touchable.disabled
+        val ticket = ++latestReload
+        val page = activePage
         Concurrency.run("Reload from options") {
             withGLContext {
                 // We have to run setSkin before the screen is rebuild else changing skins
@@ -329,7 +338,10 @@ internal interface OptionsPopupHelpers {
                 }
             }
             withGLContext {
-                UncivGame.Current.screen?.openOptionsPopup(activePage)
+                if (ticket != latestReload) return@withGLContext
+                val current = UncivGame.Current.screen ?: return@withGLContext
+                current.stage.actors.filterIsInstance<OptionsPopup>().forEach { it.close() }
+                current.openOptionsPopup(page)
             }
         }
     }

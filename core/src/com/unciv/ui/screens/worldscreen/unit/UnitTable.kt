@@ -37,6 +37,8 @@ import com.unciv.view.TileView
 class UnitTable(val worldScreen: WorldScreen) : Table() {
     /** Arrows, then icon and name between them */
     private val headerCells = ArrayList<Cell<*>>()
+    /** The name, the promotions and two rows of stats */
+    private val touchHeight = 145f
     private val arrowWidth = 72f // 44pt on a landscape phone
     private val prevIdleUnitButton =
         IdleUnitButton(this, worldScreen.mapHolder, true, KeyboardBinding.PrevIdleButton)
@@ -144,7 +146,10 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
                     )
                 }
             }
-        }).expand()
+        }).expand().also {
+            // Hung from the top on touch devices, so the header and its arrows never move with what is under them
+            if (GUI.isTouchPlatform) it.top()
+        }
 
     }
 
@@ -321,9 +326,10 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         fun shouldBeShown(): Boolean { return true}
     }
 
-    /** On touch devices the action bar sits on this panel, so it has one height for all units to keep the buttons still */
+    /** On touch devices the action bar and the arrows sit on this panel: one height for everything it shows,
+     *  so that they stay where the finger expects them */
     override fun getPrefHeight(): Float =
-        if (GUI.isTouchPlatform && selectedUnit != null) maxOf(super.getPrefHeight(), 112f) else super.getPrefHeight()
+        if (GUI.isTouchPlatform) maxOf(super.getPrefHeight(), touchHeight) else super.getPrefHeight()
 
     override fun act(delta: Float) = super.act(delta)
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
