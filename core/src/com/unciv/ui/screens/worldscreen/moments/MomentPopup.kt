@@ -51,7 +51,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         /** What an upright screen keeps free at its top: the safe area and some air */
         const val TOP_BAR_ROOM = 90f
         val closeUpKinds = setOf(MomentKind.WonderBuilt, MomentKind.NaturalWonderFound, MomentKind.CityFounded, MomentKind.CityCaptured,
-            MomentKind.CityLiberated, MomentKind.CityLost)
+            MomentKind.CityLiberated, MomentKind.CityLost, MomentKind.CivilianLost)
     }
 
     private var shownAt = 0L
@@ -105,7 +105,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
 
     private fun showCurrent() {
         val moment = queue.current ?: return
-        if (moment.kind == MomentKind.CityLost) {
+        if (moment.kind == MomentKind.CityLost || moment.kind == MomentKind.CivilianLost) {
             isStayingThere = true
             UncivGame.Current.returnView.forget()
             moment.location?.let(worldScreen::stayAt)
@@ -149,7 +149,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         when (moment.kind) {
             MomentKind.Victory, MomentKind.CityCaptured, MomentKind.CityLiberated, MomentKind.WonderBuilt,
             MomentKind.EraEntered, MomentKind.GoldenAgeBegun -> Haptics.celebrate()
-            MomentKind.Defeat, MomentKind.CityLost, MomentKind.WarDeclared -> Haptics.heavy()
+            MomentKind.Defeat, MomentKind.CityLost, MomentKind.CivilianLost, MomentKind.WarDeclared -> Haptics.heavy()
             else -> Haptics.light()
         }
         val music = UncivGame.Current.musicController

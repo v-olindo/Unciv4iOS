@@ -90,6 +90,9 @@ class MomentContent(
                 moment.number == 1 -> "Our capital [${moment.subject}] has fallen to [${moment.place}]!"
                 else -> "Our city of [${moment.subject}] has fallen to [${moment.place}]!"
             }
+            MomentKind.CivilianLost ->
+                if (moment.number == 1) "An enemy [${moment.place}] has destroyed our [${moment.subject}]"
+                else "An enemy [${moment.place}] has captured our [${moment.subject}]"
             MomentKind.CityLiberated ->
                 if (moment.place.isEmpty() || moment.place == moment.subject) "We have taken back our city of [${moment.subject}]!"
                 else "We have freed [${moment.subject}] and returned it to [${moment.place}]!"
@@ -159,6 +162,8 @@ class MomentContent(
                 }
                 MomentKind.CityLost -> MomentContent((if (moment.number == 1) "Capital lost" else "City lost").tr(), title,
                     image("OtherIcons/Pillage"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentWar)
+                MomentKind.CivilianLost -> MomentContent((if (moment.number == 1) "[$name] destroyed" else "[$name] captured").tr(), title,
+                    ImageGetter.getConstructionPortrait(name, artSize), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentWonderLost)
                 MomentKind.CityLiberated -> MomentContent("City liberated".tr(), title,
                     image("OtherIcons/Cities"), listOf(toastText(moment, civ).tr()), button = show, sound = UncivSound.MomentCityCaptured)
                 MomentKind.CityCaptured -> MomentContent("City captured".tr(), title,

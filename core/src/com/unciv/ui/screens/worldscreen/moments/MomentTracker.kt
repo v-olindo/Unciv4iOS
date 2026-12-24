@@ -15,6 +15,8 @@ import kotlin.math.abs
 class MomentTracker {
     private class LostCity(val name: String, val location: HexCoord, val isCapital: Boolean, val isBeingRazed: Boolean)
 
+    private class Civilian(val name: String, val location: HexCoord)
+
     private class Snapshot(civ: Civilization) {
         val turn = civ.gameInfo.turns
         val era = civ.getEra()
@@ -27,6 +29,7 @@ class MomentTracker {
         val religionState = civ.religionManager.religionState
         val naturalWonders = civ.naturalWonders.toHashSet()
         val greatPeople = civ.units.getCivUnits().filter { it.isGreatPerson() }.mapTo(HashSet()) { it.id }
+        val civilians = civ.units.getCivUnits().filter { it.isCivilian() }.associate { it.id to Civilian(it.name, it.currentTile.position) }
         /** Wonders our cities have put production into */
         val unfinishedWonders = civ.cities.flatMap { it.cityConstructions.inProgressConstructions.filterValues { done -> done > 0 }.keys }
             .filterTo(HashSet()) { civ.gameInfo.ruleset.buildings[it]?.isWonder == true }
@@ -67,6 +70,8 @@ class MomentTracker {
 
     private val announced = HashMap<String, ArrayList<Moment>>()
 
+    private fun captureReport(unit: String) = Regex("""An enemy \[(.+)] has (captured|destroyed) our \[${Regex.escape(unit)}]""")
+
     private val toldConquests = HashSet<String>()
 
     /** A conquest is celebrated before the player says what becomes of the city, so it is not announced again when it
@@ -102,6 +107,16 @@ class MomentTracker {
         }
 
         newEnemies = (now.enemies - before.enemies).toList()
+
+        // One that is gone may have founded a city or been spent: only the game's own report tells that it was taken
+        val reports = civ.notifications.mapTo(ArrayList()) { it.text }
+        for (id in before.civilians.keys - now.civilians.keys) {
+            val civilian = before.civilians[id]!!
+            val report = reports.firstOrNull { captureReport(civilian.name).matches(it) } ?: continue
+            reports.remove(report) // one report, one of them
+            val (captor, deed) = captureReport(civilian.name).matchEntire(report)!!.destructured
+            moments += Moment(MomentKind.CivilianLost, civilian.name, captor, civilian.location, if (deed == "destroyed") 1 else 0)
+        }
 
         for (id in before.cities - now.cities) {
             val lost = before.lostWithThem[id]!!
