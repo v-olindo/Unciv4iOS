@@ -375,4 +375,34 @@ class MomentsTest {
         assertEquals(forecast.map { it.civID }.toSet(),
             civ.getCivsAtWarWith().filterNot { it.isBarbarian }.map { it.civID }.toSet())
     }
+
+    /** Who joins as a partner is not declared on again, so their own partners stay out */
+    @Test
+    fun theStrikeForecastPassesOverThoseAlreadyIn() {
+        val target = testGame.addCiv()
+        val partner = testGame.addCiv()
+        val partnersPartner = testGame.addCiv()
+        testGame.addCity(civ, testGame.getTile(-4, 0))
+        testGame.addCity(target, testGame.getTile(3, 0))
+        testGame.addCity(partner, testGame.getTile(3, 2))
+        testGame.addCity(partnersPartner, testGame.getTile(-4, -4))
+        for (other in listOf(target, partner, partnersPartner)) civ.diplomacyFunctions.makeCivilizationsMeet(other)
+        for ((a, b) in listOf(target to partner, partner to partnersPartner)) {
+            a.diplomacyFunctions.makeCivilizationsMeet(b)
+            a.getDiplomacyManager(b)!!.diplomaticStatus = DiplomaticStatus.DefensivePact
+            b.getDiplomacyManager(a)!!.diplomaticStatus = DiplomaticStatus.DefensivePact
+        }
+        testGame.getTile(3, 0).setExplored(civ, true)
+        testGame.getTile(3, 2).setExplored(civ, true)
+        val bomb = testGame.addUnit("Atomic Bomb", civ, testGame.getTile(-4, 0))
+
+        // Both cities are within reach
+        val strikeAt = testGame.getTile(3, 0)
+        val forecast = WarForecast.ofNuke(civ, strikeAt, 2)
+        Nuke.NUKE(MapUnitCombatant(bomb), strikeAt)
+
+        assertEquals(civ.getCivsAtWarWith().filterNot { it.isBarbarian }.map { it.civID }.toSet(),
+            forecast.map { it.civID }.toSet())
+        assertTrue(partnersPartner !in forecast)
+    }
 }

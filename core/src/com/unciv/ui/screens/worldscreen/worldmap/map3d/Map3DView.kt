@@ -652,7 +652,7 @@ internal class Map3DView(
         for (index in tileGroups.indices) {
             if (!tileGroups[index].layerCityButton.hasButton()
                 || map[tileGroups[index].tileView.position()].aerialDistanceTo(target) > radius) continue
-            tileGroups[index].layerCityButton.isVisible = false
+            tileGroups[index].layerCityButton.isPutAway = true
             platesHidden.add(index)
         }
         collectFigures()
@@ -810,7 +810,7 @@ internal class Map3DView(
     private val platesHidden = ArrayList<Int>()
 
     private fun showPlates() {
-        for (tile in platesHidden) tileGroups[tile].layerCityButton.isVisible = true
+        for (tile in platesHidden) tileGroups[tile].layerCityButton.isPutAway = false
         platesHidden.clear()
     }
 

@@ -22,12 +22,15 @@ class WarForecast(val against: List<Civilization>, val withUs: List<Civilization
             val tiles = target.getTilesInDistance(blastRadius).toList()
             val hit = tiles.filter { it.isExplored(attacker) }.mapNotNull { it.getOwner() } +
                 tiles.filter { it in attacker.viewableTiles }.flatMap { tile -> tile.getUnits().map { it.civ }.toList() }
-            return hit.distinct()
-                .filter { it != attacker && !it.isDefeated() && it.knows(attacker) && !it.isAtWarWith(attacker) }
-                .flatMap { listOf(it) + of(attacker, it).against }
-                .filter { !it.isAtWarWith(attacker) }
-                .distinct()
-                .sortedBy { it.isCityState }
+            // War is declared on one after the other. Who is in already by then is passed over, and with them their
+            // partners, whom only a declaration on them would have called in.
+            val enemies = LinkedHashSet<Civilization>()
+            for (civ in hit.distinct()) {
+                if (civ == attacker || civ.isDefeated() || !civ.knows(attacker) || civ.isAtWarWith(attacker) || civ in enemies) continue
+                enemies.add(civ)
+                enemies.addAll(of(attacker, civ).against)
+            }
+            return enemies.sortedBy { it.isCityState }
         }
 
         @Readonly
