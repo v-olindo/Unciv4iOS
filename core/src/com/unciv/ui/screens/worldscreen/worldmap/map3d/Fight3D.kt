@@ -47,7 +47,7 @@ class Fight3D(
         val answer: Weapon = Weapon.Blade,
         /** Of [damageToAttacker], what an aircraft suffered on the way */
         val interceptDamage: Int = 0,
-        /** The defender slipped away: said in words, as there is no damage to tell */
+        /** The defender slipped away before it came to blows, see [refuge]. Said in words, as there is no damage to tell. */
         val isWithdrawal: Boolean = false,
         val sweep: Sweep? = null
     ) {
@@ -61,6 +61,17 @@ class Fight3D(
     var garrison: Figure? = null
     /** Aircraft that attacks the attacker on its way, if any. Those who shoot from the ground stay there. */
     var interceptor: Figure? = null
+    /** Where a defender that withdraws goes, as seen from the target. To be set before [begin]. */
+    var refuge: Vector2? = null
+    /** It is lost from sight on the way there */
+    var isRefugeHidden = false
+    private var slipStart = 0f
+    private var slipFrom = Float.NaN
+    /** Whether the defender is turning away or on its way */
+    val isSlippingAway get() = outcome?.isWithdrawal == true && time > slipStart && time < slipStart + SLIP_SECONDS * 0.85f
+    /** The blow that finds nobody there any more */
+    var isMissed = false
+    val hasMissed get() = outcome?.isWithdrawal == true && time >= impact
     /** Where the garrison meets those who storm the city, from the middle of it. `null` if it stays at its post. */
     private var sally: Vector2? = null
     /** How near to the middle of a city its attackers get */
@@ -185,7 +196,7 @@ class Fight3D(
         if (isStopped) answerImpact = interceptAt
         val lastBlow = if (isStopped) interceptAt else if (answerImpact < Float.MAX_VALUE) answerImpact else impact
         // Nobody walks over those who are still falling
-        deathSeconds = if (outcome.advances) QUICK_DEATH_SECONDS else DEATH_SECONDS
+        deathSeconds = deathSecondsOf(defender ?: garrison, outcome.advances)
         returnStart = if (outcome.advances) max(lastBlow + 0.4f, impact + DEATH_DELAY + deathSeconds - 0.1f) else lastBlow + 0.5f
         end = when {
             outcome.attackerDies || outcome.isRanged -> lastBlow + 0.5f
@@ -198,8 +209,21 @@ class Fight3D(
         if (defender?.wouldLose(outcome.damageToDefender) == true) end = max(end, impact + DEATH_DELAY + QUICK_DEATH_SECONDS)
         if (attacker?.wouldLose(outcome.damageToAttacker) == true) end = max(end, answerImpact + DEATH_DELAY + QUICK_DEATH_SECONDS)
         if (outcome.advances && garrison != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
-        if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + DEATH_SECONDS)
+        if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + deathSecondsOf(attacker, isQuick = false))
+        if (outcome.isWithdrawal) {
+            // It has seen them coming, and is under way when the blow lands
+            slipStart = max(0.05f, impact - 0.75f)
+            slipFrom = Float.NaN
+            end = max(end, slipStart + SLIP_SECONDS)
+        }
     }
+
+    private fun deathSecondsOf(figure: Figure?, isQuick: Boolean) =
+        if (figure?.isAfloat == true) Sinking.seconds(isQuick, speed) else if (isQuick) QUICK_DEATH_SECONDS else DEATH_SECONDS
+
+    /** Of the one that goes down, for what is seen around it. [isAttacker]: or else the defender. */
+    fun sinkingSeconds(isAttacker: Boolean) = if (isAttacker) deathSecondsOf(attacker, isQuick = false) else deathSeconds
+    val pace get() = speed
 
     private fun beginSweep(outcome: Outcome, sweep: Sweep) {
         strikeStart = Float.MAX_VALUE
@@ -316,7 +340,7 @@ class Fight3D(
         figure.z = wayZ.last() + towards.y * reach
         if (hasAttackerBeenHit) {
             figure.lose(outcome.damageToAttacker, time - answerImpact)
-            figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y, DEATH_SECONDS)
+            figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y, deathSecondsOf(figure, isQuick = false))
         }
     }
 
@@ -424,6 +448,7 @@ class Fight3D(
         figure.z = targetZ + figure.offsetZ
         // Turns round when it sees them coming
         if (time < 0f) return
+        if (outcome.isWithdrawal) return slipAway(figure)
         figure.heading = heading + 180f + if (outcome.answer == Weapon.Shell && figure.unit.getBaseUnit().isWaterUnit) BROADSIDE else 0f
         if (time >= answerStart && time < answerStart + STRIKE_SECONDS) {
             figure.clip = "attack"
@@ -433,6 +458,21 @@ class Fight3D(
             figure.lose(outcome.damageToDefender, time - impact)
             figure.react(time - impact, outcome.defenderDies, towards.x, towards.y, deathSeconds)
         }
+    }
+
+    /** Puts the helm over, then makes off */
+    private fun slipAway(figure: Figure) {
+        val refuge = refuge ?: return
+        val t = ((time - slipStart) / SLIP_SECONDS).coerceIn(0f, 1f)
+        if (slipFrom.isNaN()) slipFrom = figure.facing
+        var turn = (MathUtils.atan2(refuge.x, refuge.y) * MathUtils.radiansToDegrees - slipFrom).mod(360f)
+        if (turn > 180f) turn -= 360f
+        figure.heading = slipFrom + turn * smoothStep(0f, 0.5f, t)
+        val way = smoothStep(0.10f, 1f, t)
+        figure.x += (refuge.x - figure.offsetX) * way
+        figure.z += (refuge.y - figure.offsetZ) * way
+        if (t > 0f && t < 1f) figure.clip = "walk"
+        if (isRefugeHidden) figure.alpha = 1f - smoothStep(0.6f, 0.95f, t)
     }
 
     /** Runs to the side of the town that is attacked, strikes back and returns. Archers do so from where they are. */
@@ -474,6 +514,8 @@ class Fight3D(
         const val QUICK_DEATH_SECONDS = 1.35f
         private const val HIT_CLIP_SECONDS = 0.5f
         private const val DEATH_DELAY = 0.1f
+        /** For a defender that withdraws to turn and get to the next tile */
+        const val SLIP_SECONDS = 1.7f
         /** Of an aircraft, over its target */
         private const val TURN_SECONDS = 0.7f
         private const val SECONDS_PER_TILE = 0.35f
@@ -510,7 +552,9 @@ class Fight3D(
             if (dies) {
                 deathTime = max(0f, since - DEATH_DELAY)
                 clip = "die"
-                alpha = smoothStep(deathSeconds, deathSeconds - 0.45f, deathTime)
+                sinkSeconds = deathSeconds
+                // The sea closes over ships
+                alpha = if (isAfloat) smoothStep(deathSeconds, deathSeconds - 0.08f, deathTime) else smoothStep(deathSeconds, deathSeconds - 0.45f, deathTime)
                 return
             }
             // Unless it is striking back already

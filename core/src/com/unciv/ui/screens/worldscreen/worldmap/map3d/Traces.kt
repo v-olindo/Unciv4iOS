@@ -39,6 +39,8 @@ internal class Puff(
         val EXHAUST = Color(0.34f, 0.33f, 0.33f, 0.95f)
         val SPRAY = Color(1f, 1f, 1f, 0.85f)
         val POWDER = Color(0.97f, 0.96f, 0.93f, 0.80f)
+        /** Made to hide behind */
+        val SCREEN = Color(0.86f, 0.87f, 0.88f, 1f)
         private val GRASS = Color(1f, 0.92f, 0.70f, 0.80f)
         private val PLAINS = Color(1f, 0.90f, 0.66f, 0.90f)
         private val DESERT = Color(1f, 0.95f, 0.80f, 1f)
