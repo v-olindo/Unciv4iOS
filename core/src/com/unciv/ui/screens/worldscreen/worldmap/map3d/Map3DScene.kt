@@ -271,10 +271,11 @@ internal class Map3DScene private constructor(
         this.tileViews = tileViews
         this.civView = civView
         this.strings = strings
+        val isOtherCopy = grid.tileMap !== gameInfo.tileMap
         grid.tileMap = gameInfo.tileMap
-        // Seen by someone else, or in an older save of the same game: then nobody has walked from where they were before
+        // Seen by someone else, or in another save of the same game: then nobody has walked from where they were before
         val viewer = civView.getCiv().civID
-        if (viewer != lastViewer || gameInfo.turns !in lastTurn..lastTurn + 1) {
+        if (viewer != lastViewer || gameInfo.turns !in lastTurn..lastTurn + 1 || isOtherCopy && gameInfo.turns == lastTurn) {
             unitTiles.clear()
             headings.clear()
             facings.clear()
