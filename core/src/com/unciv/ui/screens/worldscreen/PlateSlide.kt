@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen
 import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.unciv.ui.screens.worldscreen.worldmap.HudClearTable
 
 /** Whether a fair part of the name plate is under one of the [buttons]. A sliver of overlap does not count. */
@@ -49,4 +50,9 @@ fun plateShift(
     if (blockers.any { it.overlaps(spot) }) return null
     if (screen != null && !screen.holds(Rectangle(plate.x + spot.x - padded.x, plate.y + spot.y - padded.y, plate.width, plate.height))) return null
     return Vector2(spot.x - padded.x, spot.y - padded.y)
+}
+
+/** Puts a refreshed plate, which may have another width now, back over the middle of its tile, or as far aside as it has [slid]: whoever moves it next counts on that */
+fun centerAside(plate: Actor, tileWidth: Float, slid: Vector2) {
+    plate.x = (tileWidth - plate.width) / 2 + slid.x
 }
