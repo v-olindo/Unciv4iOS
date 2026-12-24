@@ -87,7 +87,7 @@ internal class Unveiling(private val x: Float, private val y: Float, private val
         }
         if (isWonder) for (rocket in 0 until if (isEconomical) 2 else 5) Fireworks.draw(
             sprites, dot, cameraUp, x, y, z, x + 0.34f * far * MathUtils.sin(rocket * 2.3f + 0.6f), max(y + 0.45f * far, clearHeight() + 0.25f * far) + 0.14f * (rocket % 3) * far, 0.36f * far, t - rocket * 0.55f,
-            if (rocket % 3 == 0) nation else CityLife.SPARKS[rocket % CityLife.SPARKS.size], CityLife.SPARKS[(rocket + 1) % CityLife.SPARKS.size], if (isEconomical) 12 else 28, 0.036f * far, 1f
+            if (rocket % 3 == 0) nation else CityLife.SPARKS[rocket % CityLife.SPARKS.size], CityLife.SPARKS[(rocket + 1) % CityLife.SPARKS.size], if (isEconomical) 12 else 28, 0.036f * far, far, 1f
         )
     }
 

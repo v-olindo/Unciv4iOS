@@ -40,4 +40,18 @@ class NamePlacesTest {
         assertFalse(places[0].overlaps(places[1]))
         assertFalse(places[2].overlaps(places[3]))
     }
+
+    @Test fun `at the edge of the screen a name is whole or not there`() {
+        val screen = Rectangle(0f, 0f, 850f, 390f)
+        fun at(x: Float, y: Float) = NamePlaces.choose(0) { place, _ ->
+            val bounds = Rectangle()
+            NamePlaces.set(bounds, place, x, y, 80f, 23f)
+            NamePlaces.isWhole(bounds, screen)
+        }
+        assertEquals(0, at(400f, 200f))
+        assertEquals("beside it, towards the middle", 2, at(5f, 200f))
+        assertEquals(3, at(845f, 200f))
+        assertEquals("below it", 1, at(400f, 380f))
+        assertEquals(-1, at(-60f, 200f))
+    }
 }
