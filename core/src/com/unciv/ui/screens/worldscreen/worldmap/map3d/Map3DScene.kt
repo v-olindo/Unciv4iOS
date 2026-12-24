@@ -597,6 +597,8 @@ internal class Map3DScene private constructor(
     }
 
     private var isSeenFromAfar = false
+    /** Whether something in view has turned out to be too simple for it, or gone, and has to be built again */
+    val isAnythingLacking get() = visibleChunks.any { it.isSceneryStale || it.isGroundStale }
     private var isRoomDue = false
 
     /** Memory taken by all chunks on the GPU. libGDX keeps a copy of it outside of the GPU. */
@@ -896,7 +898,8 @@ internal class Map3DScene private constructor(
         stats.part = Part.Units
         val figures = begin(shaders.model, camera, time)
         drawModels(figures)
-        if (!crowd.isEmpty) {
+        // Those of the world map are still in there when the city screen draws its picture of the same land
+        if (!crowd.isEmpty && !isBare) {
             if (crowd.hasTransparent) gl.glEnable(GL20.GL_BLEND)
             drawCrowd(begin(shaders.crowd, camera, time))
             gl.glDisable(GL20.GL_BLEND)
@@ -1087,7 +1090,7 @@ internal class Map3DScene private constructor(
             (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
-        if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
+        if (!crowd.isEmpty && !wasBare) drawCrowd(begin(shaders.crowdDepth!!))
     }
 
     private fun drawCrowd(shader: ShaderProgram) {

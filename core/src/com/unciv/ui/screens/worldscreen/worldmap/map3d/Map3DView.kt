@@ -62,6 +62,7 @@ import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.MapUnitView
 import com.unciv.view.TileView
 import kotlin.math.abs
+import kotlin.math.atan
 import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
@@ -1461,7 +1462,7 @@ internal class Map3DView(
         val wonderHeight = if (slot < 0) 0f else Wonders.heightOf(wonder!!) ?: 0.5f
         val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, if (place == null) null else scene.cityLifeAt(tile)), raise, aside, scene.groundHeight(tile, sample),
+            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile)), raise, aside, scene.groundHeight(tile, sample),
             tile, wonder.takeIf { slot >= 0 && place == null }
         )
         scene.wonderTile = if (slot >= 0) tile else -1
@@ -1472,9 +1473,13 @@ internal class Map3DView(
     /**
      *  From where a place can be seen best: as near to the usual view from the south as possible, with no mountain or wood in the way
      *  @param from Distance at which the surroundings begin
+     *  @param aside See [startCloseUp]
      *  @param life For a wonder: the city around it. Nothing high is to stand right behind it, where the two would look like one, or before it.
      */
-    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float, life: CityLife? = null): Float {
+    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float, aside: Float, life: CityLife? = null): Float {
+        // Beside a card it is not in the middle of the view, so it is seen from a little further around than the camera looks
+        val skew = if (mapHolder.height > mapHolder.width) 0f
+            else atan(-aside * mapHolder.width / mapHolder.height * 2 * MathUtils.sinDeg(Map3DCamera.FIELD_OF_VIEW / 2) / MathUtils.cosDeg(Map3DCamera.FIELD_OF_VIEW / 2) / MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH))
         val eye = scene.groundHeight(tile, sample) + lift
         val rise = MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH)
         fun hiddenFrom(direction: Float): Float {
@@ -1495,18 +1500,22 @@ internal class Map3DView(
             }
             return hidden
         }
-        val top = life?.solids?.filter { Vector2.len(it.x - x, it.z - z) < 0.05f }?.maxOfOrNull { it.height } ?: 0f
+        val wonder = life?.solids?.filter { Vector2.len(it.x - x, it.z - z) < 0.05f }?.maxByOrNull { it.height }
+        val top = wonder?.height ?: 0f
+        /** How much of the height of the wonder has something right behind or before it. The upper part, which is to stand out, counts more. */
         fun inLine(direction: Float): Float {
-            if (top <= 0f) return 0f
+            if (wonder == null) return 0f
             var worst = 0f
-            for (other in life?.solids ?: return 0f) {
+            for (other in life.solids) {
                 // Towards the camera, and across
                 val along = (other.x - x) * MathUtils.sin(direction) + (other.z - z) * MathUtils.cos(direction)
                 val across = abs((other.x - x) * MathUtils.cos(direction) - (other.z - z) * MathUtils.sin(direction))
-                if (abs(along) < 0.05f && across < 0.05f || along < -1.2f) continue
-                // How much of the height of the wonder it takes: what is nearer appears lower down
-                val share = if (along > 0f) (other.height - along * rise) / top else (other.height - 0.35f * top) / top
-                worst = max(worst, share.coerceIn(0f, 1f) * smoothStep(other.halfWidth + 0.20f, other.halfWidth + 0.06f, across))
+                if (abs(along) < 0.05f && across < 0.05f) continue
+                // As seen from above at a slant, what is further back appears higher up
+                val foot = other.y - wonder.y - along * rise
+                val head = foot + other.height
+                fun covered(from: Float) = (min(head, top) - max(foot, from)).coerceAtLeast(0f) / (top - from)
+                worst = max(worst, (0.4f * covered(0f) + 0.6f * covered(0.55f * top)) * smoothStep(other.halfWidth + 0.16f, other.halfWidth + 0.03f, across))
             }
             return worst
         }
@@ -1515,9 +1524,10 @@ internal class Map3DView(
         for (step in 0..DIRECTIONS * 2) {
             // 0, then further and further to both sides
             val direction = (step + 1) / 2 * (if (step % 2 == 0) 1 else -1) * MAX_DIRECTION / DIRECTIONS
-            val hidden = hiddenFrom(direction - ORBIT_REACH) + hiddenFrom(direction) * 2 + hiddenFrom(direction + ORBIT_REACH)
+            val seen = direction + skew
+            val hidden = hiddenFrom(seen - ORBIT_REACH) + hiddenFrom(seen) * 2 + hiddenFrom(seen + ORBIT_REACH)
             // Where it comes to rest counts most
-            val score = hidden + abs(direction) * 0.15f + inLine(direction - ORBIT_REACH) * 0.4f + inLine(direction) * 0.6f + inLine(direction + ORBIT_REACH) * 1.6f
+            val score = hidden + abs(direction) * 0.15f + inLine(seen - ORBIT_REACH) * 0.4f + inLine(seen) * 0.6f + inLine(seen + ORBIT_REACH) * 1.6f
             if (score < bestScore) {
                 bestScore = score
                 best = direction
@@ -1552,7 +1562,7 @@ internal class Map3DView(
         val found = closeUp.wonder?.let { scene.cityLifeAt(closeUp.tile)?.places?.get(it) }
         if (found != null) {
             closeUp.wonder = null
-            closeUp.towards = floatArrayOf(found.x, found.z, clearestDirection(closeUp.tile, found.x, found.z, closeUp.lift, from = 0.35f, scene.cityLifeAt(closeUp.tile)))
+            closeUp.towards = floatArrayOf(found.x, found.z, clearestDirection(closeUp.tile, found.x, found.z, closeUp.lift, from = 0.35f, closeUp.aside, scene.cityLifeAt(closeUp.tile)))
         }
         closeUp.towards?.let {
             val share = 1f - exp(-3.5f * delta)
@@ -3536,7 +3546,7 @@ internal class Map3DView(
         /** Radians to either side */
         private const val ORBIT_REACH = 0.32f
         /** Directions to try on each side for the clearest view */
-        private const val DIRECTIONS = 8
+        private const val DIRECTIONS = 16
         private const val MAX_DIRECTION = 2.6f
         private const val CLEAR_VIEW_DISTANCE = 3.6f
         private const val STILL_BEFORE_FIGHT = 0.3f

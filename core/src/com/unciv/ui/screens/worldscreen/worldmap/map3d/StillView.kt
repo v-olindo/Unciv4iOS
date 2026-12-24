@@ -81,6 +81,7 @@ class StillView private constructor(
         picture = null
         shownIn = null // The buffer may be the same one again
         framesNeeded = 0
+        retakes = 0
         nanosNeeded = 0L
         Gdx.graphics.requestRendering()
     }
@@ -95,6 +96,8 @@ class StillView private constructor(
         Gdx.graphics.requestRendering()
     }
     private var isOutdated = false
+    /** Of the same view. Where memory is short, something may never come. */
+    private var retakes = 0
 
     /** Whether the picture is there. Until then only what lies below this actor is seen. */
     val isReady get() = picture != null
@@ -239,12 +242,13 @@ class StillView private constructor(
                 buffer.end() // Or all that follows would be drawn into it
             }
             picture = buffer
-            isOutdated = false
+            // What the map had given up to be seen from afar is missed only now: this picture will do until it is there again
+            isOutdated = scene.isAnythingLacking && retakes++ < MOST_RETAKES
             shownIn = null
         }
         nanosNeeded += System.nanoTime() - start
-        if (picture == null) Gdx.graphics.requestRendering()
-        else Log.debug("Still 3D view: %s x %s after %s frames, %s ms", picture!!.width, picture!!.height, framesNeeded, nanosNeeded / 1_000_000)
+        if (picture == null || isOutdated) Gdx.graphics.requestRendering()
+        if (picture != null) Log.debug("Still 3D view: %s x %s after %s frames, %s ms", picture!!.width, picture!!.height, framesNeeded, nanosNeeded / 1_000_000)
     }
 
     private fun isEconomical() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
@@ -336,6 +340,7 @@ class StillView private constructor(
         private const val LAND_IN_DEPTH = 2.7f
         /** How far the camera has gone down to look along the ground, see [Map3DCamera.update] */
         private const val LOWERED = 0.6f
+        private const val MOST_RETAKES = 2
         // Looking down: never nearer than four tiles, in world units
         private const val NEAREST_ACROSS = 6.5f
         private const val NEAREST_DEPTH = 6.2f
