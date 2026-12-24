@@ -336,6 +336,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
         val own = Tints(colour, colour, colour, colour)
         val spacing = if (plant == "orchard" || plant == "palms") 0.20f else 0.135f
         val border = if (culture in STONY) "drystone" else if (culture == "NorthEurope" && era in 3..5) "hedge" else null
+        works.reserveTracks(localX(yard.middleX), localZ(yard.middleZ))
         for (plot in plots) {
             if (isYard(plot, yard)) continue
             val fit = fitting(plot) ?: continue

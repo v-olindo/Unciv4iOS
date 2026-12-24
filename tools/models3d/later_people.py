@@ -5,6 +5,7 @@ import geometry
 import guns
 import industrial
 import kit
+import medieval
 import modern
 import modern_dress
 import props
@@ -170,6 +171,128 @@ def artist_modern(face):
         armour.felt_hat(f)
     else: props.beret(f)
     props.palette_and_brush(f)
+    return f, SINGLE
+
+
+# Of Europe only: elsewhere what people wear in cultures.py went on until the Industrial era
+
+def _gown(f, color, team=PLAIN, trim=kit.FUR, trim_team=PLAIN):
+    kit.body(f, SKIN[''], color, team, shoes=SHOES, covered=True)
+    armour.long_robe(f, color, team, trim=trim, trim_team=trim_team)
+
+
+def _doublet(f, color, team, hose, seed):
+    """Padded doublet to the hips, close breeches and stockings, white collar"""
+    kit.body(f, SKIN[''], color, team, shoes=SHOES, covered=True)
+    guns.tunic_uniform(f, color, team, trousers=hose, boots=hose, belt=Leather((0.26, 0.17, 0.10)), collar=LINEN, collar_team=PLAIN, length=0.16, pack=False)
+
+
+def _chaperon(f, team=NATION1):
+    """Rolled cloth round the head with an end hanging down"""
+    f.put('head', tube((0, 1.690, -0.004), (0, 1.755, -0.004), 0.140, 0.136, 14, 1.06), kit.WHITE, team)
+    f.put('head', ball((0.02, 1.765, -0.01), 0.112, 0.050, 0.116, 12, 4), kit.scale(kit.WHITE, 0.86), team)
+    f.put('head', tube((0.125, 1.74, -0.03), (0.150, 1.50, -0.05), 0.030, 0.044, 7), kit.WHITE, team)
+
+
+def artist_medieval():
+    """Painter of a guild: short belted gown over hose, coif"""
+    f = Figure(HUMANOID)
+    kit.body(f, SKIN[''], (0.56, 0.42, 0.28), shoes=SHOES, covered=True)
+    kit.trousers(f, (0.42, 0.24, 0.20))
+    kit.tunic(f, (0.56, 0.42, 0.28), 0.44, trim=kit.WHITE, trim_team=NATION1)
+    kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
+    kit.belt(f, kit.LEATHER)
+    kit.bobbed_hair(f, BROWN)
+    _chaperon(f)
+    props.palette_and_brush(f)
+    return f, SINGLE
+
+
+def artist_renaissance():
+    f = Figure(HUMANOID)
+    _doublet(f, kit.WHITE, NATION1, (0.24, 0.20, 0.22), 21)
+    kit.cloak(f, (0.24, 0.18, 0.16), length=0.50)
+    kit.bobbed_hair(f, BROWN)
+    kit.beard(f, BROWN)
+    props.beret(f)
+    props.palette_and_brush(f)
+    return f, SINGLE
+
+
+def scientist_medieval():
+    """Doctor of a university: long dark gown edged in the nation's colour, red hood"""
+    f = Figure(HUMANOID)
+    _gown(f, (0.26, 0.22, 0.27), trim=kit.WHITE, trim_team=NATION1)
+    props.long_hood(f, (0.50, 0.13, 0.15))
+    kit.beard(f, GREY_HAIR)
+    props.armillary_sphere(f)
+    props.book(f, (0.48, 0.18, 0.12))
+    return f, SINGLE
+
+
+def scientist_renaissance():
+    """Astronomer: black gown with a fur edge, square cap, long beard"""
+    f = Figure(HUMANOID)
+    _gown(f, (0.18, 0.17, 0.19))
+    f.put('torso', tube((0, 1.455, 0.006), (0, 1.505, 0.004), 0.118, 0.096, 14, 0.95), LINEN)
+    kit.cropped_hair(f, GREY_HAIR)
+    props.white_beard(f, (0.80, 0.78, 0.74))
+    f.put('head', tube((0, 1.700, -0.006), (0, 1.752, -0.006), 0.118, 0.150, 4, 1.05), kit.WHITE, NATION1)
+    props.armillary_sphere(f)
+    props.open_scroll(f)
+    return f, SINGLE
+
+
+def merchant_medieval():
+    f = Figure(HUMANOID)
+    _gown(f, kit.WHITE, NATION1)
+    kit.belt(f, armour.GOLD)
+    kit.bobbed_hair(f, BROWN)
+    _chaperon(f, NATION2)
+    props.scales(f)
+    props.money_bag(f)
+    return f, SINGLE
+
+
+def merchant_renaissance():
+    """Fur-lined coat over a doublet, flat cap, golden chain"""
+    f = Figure(HUMANOID)
+    _doublet(f, (0.42, 0.14, 0.13), PLAIN, (0.20, 0.17, 0.18), 24)
+    kit.cloak(f, kit.WHITE, NATION1, 0.72)
+    kit.shoulder_fur(f, kit.FUR)
+    kit.necklace(f, armour.GOLD, y=1.43, drop=0.060)
+    kit.beard(f, BROWN)
+    kit.cropped_hair(f, BROWN)
+    _flat_cap(f, (0.18, 0.15, 0.16))
+    props.scales(f)
+    props.money_bag(f)
+    return f, SINGLE
+
+
+def engineer_medieval():
+    """Master mason: wool tunic, leather apron, felt hat"""
+    f = Figure(HUMANOID)
+    kit.body(f, SKIN[''], kit.WHITE, NATION1, shoes=kit.LEATHER, covered=True)
+    kit.trousers(f, (0.40, 0.34, 0.27))
+    kit.tunic(f, kit.WHITE, 0.40, NATION1)
+    props.leather_apron(f)
+    kit.beard(f, BROWN)
+    kit.bobbed_hair(f, BROWN)
+    armour.felt_hat(f)
+    props.set_square(f)
+    props.rolled_plans(f)
+    return f, SINGLE
+
+
+def engineer_renaissance():
+    f = Figure(HUMANOID)
+    _doublet(f, (0.36, 0.27, 0.20), PLAIN, (0.46, 0.40, 0.32), 26)
+    armour.bandolier(f, kit.WHITE, NATION1, wide=0.085)
+    kit.bobbed_hair(f, GREY_HAIR)
+    props.white_beard(f, (0.80, 0.78, 0.74))
+    props.beret(f)
+    props.set_square(f)
+    props.rolled_plans(f)
     return f, SINGLE
 
 
@@ -361,6 +484,7 @@ def _flagship(make, foot, top, size, pole=0.016):
     return banner(f), slots
 
 
+def admiral_medieval(): return _flagship(medieval.galleass, (0, 0.90, -1.14), 1.62, 0.46)
 def admiral_powder(): return _flagship(renaissance.ship_of_the_line, (0, 0.80, -1.12), 1.50, 0.52)
 def _turret_ship():
     """Like HMS Devastation of 1871: low iron hull, a twin turret at each end of the breastwork, two funnels one behind the other and a single mast without sails"""
@@ -479,10 +603,12 @@ def work_boats_modern():
     return f, WHOLE
 
 
-UNITS = {'Inquisitor-Industrial': inquisitor_industrial, 'Great Prophet-Modern': prophet_modern, 'Great Admiral-Powder': admiral_powder, 'Great Admiral-Industrial': admiral_industrial,
+UNITS = {'Great Admiral-Medieval': admiral_medieval, 'Inquisitor-Industrial': inquisitor_industrial, 'Great Prophet-Modern': prophet_modern, 'Great Admiral-Powder': admiral_powder, 'Great Admiral-Industrial': admiral_industrial,
          'Great Admiral-Modern': admiral_modern, 'Work Boats-Industrial': work_boats_steam, 'Work Boats-Modern': work_boats_modern}
 for _face in FACES:
     for _name, _make in (('Great Artist-Industrial', artist_industrial), ('Great Artist-Modern', artist_modern), ('Great Scientist-Industrial', scientist_industrial), ('Great Scientist-Modern', scientist_modern),
                          ('Great Merchant-Industrial', merchant_industrial), ('Great Merchant-Modern', merchant_modern), ('Great Engineer-Industrial', engineer_industrial), ('Great Engineer-Modern', engineer_modern),
                          ('Missionary-Industrial', missionary_industrial), ('Missionary-Modern', missionary_modern)):
         UNITS[_name + _face] = lambda make=_make, face=_face: make(face)
+for _role, _makes in (('Artist', (artist_medieval, artist_renaissance)), ('Scientist', (scientist_medieval, scientist_renaissance)), ('Merchant', (merchant_medieval, merchant_renaissance)), ('Engineer', (engineer_medieval, engineer_renaissance))):
+    for _era, _make in zip(('Medieval', 'Renaissance'), _makes): UNITS[f'Great {_role}-{_era}'] = _make

@@ -27,12 +27,15 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     var improvementOf: (tile: Int) -> String? = { null }
     /** Places on the roads through this tile */
     var roads: List<FloatArray> = emptyList()
-    /** Places on roads that a track can lead to: not on railways, nor inside of hills */
-    var approaches: List<FloatArray> = emptyList()
     /** Where the way from here to the rest of the world leaves the tile, if there is one */
     var wayOut: FloatArray? = null
-    /** Where tracks do if there is no road here */
-    var waysOut: List<FloatArray> = emptyList()
+    /** The tracks that begin at a place, see [Tracks.from] */
+    var tracksFrom: (x: Float, z: Float) -> List<List<FloatArray>> = { _, _ -> emptyList() }
+        set(value) {
+            field = value
+            tracks = null
+        }
+    private var tracks: List<List<FloatArray>>? = null
     /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
     val paddocks = ArrayList<FloatArray>()
     /** Parts that turn go here instead of into the buildings */
@@ -229,21 +232,15 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             plantTree(site.x + localX, ground(localX, localZ), site.z + localZ, size)
     }
 
-    /** Trodden paths from a yard to the nearest road, or to all neighbours that have one to here */
-    fun track(fromX: Float, fromZ: Float) {
-        val road = approaches.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) }
-        if (road != null) track(fromX, fromZ, road) else for (end in waysOut) track(fromX, fromZ, end)
+    /** Keeps the tracks from a yard free of what is planted from now on */
+    fun reserveTracks(fromX: Float, fromZ: Float) {
+        tracks = tracksFrom(fromX, fromZ).also { roads = roads + it.flatten() }
     }
 
-    private fun track(fromX: Float, fromZ: Float, end: FloatArray) {
-        val length = hypot(end[0] - fromX, end[1] - fromZ)
-        if (length < 0.15f) return
-        val bend = site.between(-0.16f, 0.16f) * length
-        ground.lane(site.tile, (0..6).map {
-            val t = it / 6f
-            val sway = 4 * t * (1 - t) * bend
-            floatArrayOf(mix(fromX, end[0], t) - (end[1] - fromZ) / length * sway, mix(fromZ, end[1], t) + (end[0] - fromX) / length * sway)
-        }, Prefabs.strip("road"), 0.050f, TRACK, 0.2f, 0.8f, isBeaten = true)
+    /** Trodden paths from a yard to the nearest road, or to neighbours that have one to here */
+    fun track(fromX: Float, fromZ: Float) {
+        for (points in tracks ?: tracksFrom(fromX, fromZ)) ground.lane(site.tile, points, Prefabs.strip("road"), 0.050f, TRACK, 0.2f, 0.8f, isBeaten = true)
+        tracks = null
     }
 
     /** @param isPlaced Others keep away from it */
@@ -537,8 +534,27 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     /** A row of plants or a tunnel, made half a unit long */
     fun row(name: String, localX: Float, localZ: Float, turn: Float, length: Float, scale: Float, own: Tints, isSmall: Boolean = false) {
-        if (!isFree(localX, localZ) || isOnRoad(localX, localZ)) return
         if (progress < BEGUN) return
+        // Where a road leads through there is a gap
+        val pieces = (length / ROW_PIECE + 0.5f).toInt().coerceIn(1, 8)
+        fun isClear(i: Int): Boolean {
+            val along = ((i + 0.5f) / pieces - 0.5f) * length
+            val x = localX + along * cos(turn)
+            val z = localZ - along * sin(turn)
+            return isFree(x, z) && !isOnRoad(x, z, 0.13f + length / pieces / 2)
+        }
+        var first = 0
+        while (first < pieces) {
+            if (!isClear(first)) { first++; continue }
+            var end = first + 1
+            while (end < pieces && isClear(end)) end++
+            val middle = ((first + end) / 2f / pieces - 0.5f) * length
+            plant(name, localX + middle * cos(turn), localZ - middle * sin(turn), turn, length * (end - first) / pieces, scale, own, isSmall)
+            first = end
+        }
+    }
+
+    private fun plant(name: String, localX: Float, localZ: Float, turn: Float, length: Float, scale: Float, own: Tints, isSmall: Boolean) {
         // Planted young
         val rise = buildings.rise
         buildings.rise = 1f
@@ -823,6 +839,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private class Part(val name: String, val x: Float, val y: Float, val z: Float, val motion: Mover.Motion, val turn: Float = 0f)
 
     companion object {
+        /** Of a row, to be left out where a road is */
+        private const val ROW_PIECE = 0.12f
         /** Of trodden earth, not of sand */
         val TRACK = Paint(0.80f, 0.78f, 0.72f)
         private val TERRACE_CROPS = listOf("crops" to Paint(0.94f, 0.98f, 0.88f), "garden" to Paint(0.82f, 0.92f, 0.76f), "wheat" to Paint(0.96f, 0.86f, 0.84f), "crops" to Paint(0.80f, 0.92f, 0.86f), "soil" to Paint(1f, 1f, 1f))
