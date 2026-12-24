@@ -346,7 +346,7 @@ Rules for every model:
 All 687 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
 (`real*.py`, `planes.py`). The twelve battle tanks (`real_tanks.py`) are volumes between planes with rounded edges, to the scale of the real ones,
 and build a simple version of their own for afar, as thinning out the detailed one tore tracks and guns apart. Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
-`screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/`. How they are made: `tools/models3d/README.md`.
+`screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/` (what is made for one nation in its colours and under its flag, the rest in grey-blue and cream). How they are made: `tools/models3d/README.md`.
 
 **Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
@@ -396,6 +396,12 @@ uniform. Field guns, anti-tank and anti-aircraft guns and machine guns (`real_gu
 Illustrious, submarines Gato, B1, T class and the Soviet S class). Length and beam follow the real ones, with the beam a fifth and heights half as
 much again. Wires, railings and halyards thinner than a pixel come out as a row of dots, so railings are covered with canvas and the rest is left out. Material 5 is smooth paint, because the
 stains of tanks would be as large as a gun turret here. Foam lies round every ship and a wake behind her when she is under way (`addFoam`). `warships-in-game.jpg`, `machines-in-game.jpg`.
+
+**Flags** (`models/FlagTexture`, material 6). Every ship from the galley to the submarine, every admiral and general and one man of each company from the Great War to the marines carries the flag of its owner: the emblem of the
+nation's icon in the inner colour on a field of the outer one, with a border, as on the plates of its cities. The flags of all nations in the game are drawn side by side into one texture (1024 wide, 128 high for up to
+ten nations, texture unit 7, with mipmaps) when the first units appear, by the lookup the rest of the game uses, so nations of mods have theirs as well. The points of a flag say in their colour how far from the pole and how far down they
+are, and how long it is; the shaders let it wave and darken its folds from that, for single models and crowds alike. They cost no draw calls of their own.
+[Before and now, four nations at the default zoom](screenshots/3d/life/flags.jpg), [waving](screenshots/3d/life/gif/flags.gif).
 
 **Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
 

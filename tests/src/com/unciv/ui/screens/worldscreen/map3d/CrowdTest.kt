@@ -72,7 +72,7 @@ class CrowdTest {
     private val file get() = Gdx.files.internal("${UnitModels.FOLDER}/Units/Warrior.${PackedModel.EXTENSION}")
     private val bones = FloatArray(24 * 16).also { for (i in it.indices) if (i % 16 % 5 == 0) it[i] = 1f } // everyone stands as built
     private fun Crowd.standAt(member: Crowd.Member, x: Float) =
-        pose(member, bones, Matrix4().setToTranslation(x, 0f, 0f), Color.RED, Color.BLUE, Individual(1, 0), 0f, false)
+        pose(member, bones, Matrix4().setToTranslation(x, 0f, 0f), Color.RED, Color.BLUE, Individual(1, 0), FloatArray(4), 0f, false)
 
     @Test
     fun peopleKeepTheirVerticesWhenOthersComeAndGo() {
@@ -141,5 +141,25 @@ class CrowdTest {
         assertFalse(member.isStale)
         member.owner = "Egypt"
         assertTrue(member.isStale)
+    }
+
+    @Test
+    fun flagsCanBeReadWhicheverWayAShipLies() {
+        val data = PackedModel.load(Gdx.files.internal("${UnitModels.FOLDER}/Units/Battleship-England.${PackedModel.EXTENSION}"))
+        val shape = FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, emptyList())[0]
+        val onFlag = (0 until shape.vertexCount).filter { shape.kinds[it * 4 + 2].toInt() == FarShape.FLAG }
+        assertTrue("${onFlag.size} points", onFlag.size >= 24)
+        // Bow to every neighbouring tile
+        for (degrees in listOf(0f, 60f, 120f, 180f, 240f, 300f)) {
+            val crowd = Crowd()
+            crowd.begin()
+            val ship = crowd.join(1, shape)
+            crowd.arrange()
+            crowd.pose(ship, bones, Matrix4().setToRotation(0f, 1f, 0f, degrees), Color.RED, Color.BLUE, Individual(1, 0), FloatArray(4), 0f, false)
+            val places = crowd.placesOf(ship)
+            val across = onFlag.maxOf { places[it * 3] } - onFlag.minOf { places[it * 3] }
+            val away = onFlag.maxOf { places[it * 3 + 2] } - onFlag.minOf { places[it * 3 + 2] }
+            assertTrue("$degrees: $across wide, $away deep", across > away * 0.95f)
+        }
     }
 }

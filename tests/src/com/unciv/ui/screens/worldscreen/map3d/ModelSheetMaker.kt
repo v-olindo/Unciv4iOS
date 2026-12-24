@@ -11,6 +11,7 @@ import com.badlogic.gdx.math.Vector3
 import com.unciv.models.metadata.BaseRuleset
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.testing.GdxTestRunner
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FarShape
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -36,8 +37,24 @@ import kotlin.math.pow
 @RunWith(GdxTestRunner::class)
 class ModelSheetMaker {
     private val sun = Vector3(-0.45f, 0.75f, 0.65f).nor()
-    private val nation1 = floatArrayOf(0.55f, 0.07f, 0.09f)
-    private val nation2 = floatArrayOf(0.96f, 0.74f, 0.24f)
+
+    /** Whose colours a model is shown in. Without [name] a pair that belongs to nobody, for models that several nations share. */
+    private class Owner(val name: String?, val outer: FloatArray, val inner: FloatArray) {
+        private val emblem = name?.let { File("../../android/Images.NationIcons/NationIcons/$it.png") }?.takeIf { it.exists() }?.let(ImageIO::read)
+
+        /** The same as FlagTexture draws. [u]: away from the pole, [v]: down, both 0 to 1 */
+        fun flagAt(u: Float, v: Float): FloatArray {
+            val x = u * 94
+            val y = v * 62
+            if (x < 4 || x > 90 || y < 4 || y > 58) return inner
+            val left = (x - 20) / 54
+            val top = (y - 4) / 54
+            if (emblem == null || left !in 0f..0.999f || top !in 0f..0.999f) return outer
+            val ink = (emblem.getRGB((left * emblem.width).toInt(), (top * emblem.height).toInt()) ushr 24) / 255f
+            return FloatArray(3) { outer[it] + (inner[it] - outer[it]) * ink }
+        }
+    }
+    private val nobody = Owner(null, floatArrayOf(0.36f, 0.42f, 0.50f), floatArrayOf(0.90f, 0.85f, 0.70f))
 
     @Test
     fun make() {
@@ -60,8 +77,14 @@ class ModelSheetMaker {
         }
         val files = Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION)
             .filter { file -> only == null || only.any { it in file.nameWithoutExtension() } }
+        val owners = HashMap<String, Owner>()
+        fun ownerOf(name: String): Owner {
+            val nation = name.substringAfterLast('-', "").takeIf { it in ruleset.nations } ?: ruleset.units[name.substringBefore('-')]?.uniqueTo?.takeIf { it in ruleset.nations } ?: return nobody
+            fun rgb(color: com.badlogic.gdx.graphics.Color) = floatArrayOf(color.r, color.g, color.b)
+            return owners.getOrPut(nation) { ruleset.nations[nation]!!.let { Owner(nation, rgb(it.getOuterColor()), rgb(it.getInnerColor())) } }
+        }
         for ((era, all) in files.groupBy { eraOf(it.nameWithoutExtension()) }.toSortedMap()) for ((page, some) in all.sortedBy { it.nameWithoutExtension() }.chunked(columns * rows).withIndex()) {
-            val sheet = BufferedImage(columns * width, ceil(some.size / columns.toFloat()).toInt() * height, BufferedImage.TYPE_INT_RGB)
+            val sheet = BufferedImage(columns * width, ceil(some.size / columns.toFloat()).toInt() * height + CAPTION, BufferedImage.TYPE_INT_RGB)
             val graphics = sheet.createGraphics()
             graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR)
             graphics.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
@@ -69,18 +92,21 @@ class ModelSheetMaker {
             for ((i, file) in some.withIndex()) {
                 val x = i % columns * width
                 val y = i / columns * height
-                graphics.drawImage(draw(file, clip[0], clip[1].toFloat(), width * 2, height * 2), x, y, width, height, null)
+                graphics.drawImage(draw(file, clip[0], clip[1].toFloat(), width * 2, height * 2, ownerOf(file.nameWithoutExtension())), x, y, width, height, null)
                 graphics.color = Color.WHITE
                 graphics.drawString(file.nameWithoutExtension(), x + 5, y + height - 6)
             }
+            graphics.color = Color.WHITE
+            graphics.font = Font(Font.SANS_SERIF, Font.PLAIN, 13)
+            graphics.drawString("Models made for one nation are shown in its colours and under its flag. Grey-blue and cream: shared by several; in the game they wear the colours and the flag of whoever owns them.", 8, sheet.height - 9)
             graphics.dispose()
             ImageIO.write(sheet, "png", File(folder, "${era}-${eras[era].substringBefore(' ')}-${page + 1}.png"))
         }
     }
 
-    private class Point(val x: Float, val y: Float, val z: Float, val r: Float, val g: Float, val b: Float)
+    private class Point(val x: Float, val y: Float, val z: Float, val r: Float, val g: Float, val b: Float, /** On a flag, or negative */ val u: Float = -1f, val v: Float = 0f)
 
-    private fun draw(file: FileHandle, clip: String, seconds: Float, width: Int, height: Int): BufferedImage {
+    private fun draw(file: FileHandle, clip: String, seconds: Float, width: Int, height: Int, owner: Owner): BufferedImage {
         val data = PackedModel.load(file)
         val mesh = if (PackedModel.hasDetail(file)) PackedModel.loadDetail(file) else data.meshes[0]
         val bones = pose(data, clip, seconds)
@@ -116,10 +142,11 @@ class ModelSheetMaker {
                 normal.rot(bones[first]).lerp(other, 1 - weight).nor()
                 val c = java.lang.Float.floatToRawIntBits(v[i * 7 + 4])
                 val team = (c ushr 24 and 0xFF) / 255f
-                val dye = if (team > 0.75f) floatArrayOf(1f, 1f, 1f) else if (team > 0.25f) nation1 else nation2
+                val dye = if (team > 0.75f) floatArrayOf(1f, 1f, 1f) else if (team > 0.25f) owner.outer else owner.inner
                 val light = 0.34f + 0.16f * (normal.y + 1) / 2 + 0.72f * max(0f, normal.dot(sun))
                 fun shade(k: Int) = ((c ushr 8 * k and 0xFF) / 255f * dye[k]).pow(2.2f) * light
-                points[i] = Point(at.x, at.y, at.z, shade(0), shade(1), shade(2))
+                points[i] = if ((packed ushr 24) and 7 == FarShape.FLAG) Point(at.x, at.y, at.z, light, light, light, (c and 0xFF) / 252f, (c ushr 8 and 0xFF) / 252f)
+                    else Point(at.x, at.y, at.z, shade(0), shade(1), shade(2))
                 left = min(left, at.x)
                 right = max(right, at.x)
             }
@@ -128,11 +155,11 @@ class ModelSheetMaker {
             for (t in indices.indices step 3) {
                 val corners = Array(3) { points[indices[t + it].toInt() and 0xFFFF] }
                 if (corners.any { it == null }) continue
-                triangles.add(Array(3) { k -> corners[k]!!.run { Point(x + shift, y, z, r, g, b) } })
+                triangles.add(Array(3) { k -> corners[k]!!.run { Point(x + shift, y, z, r, g, b, u, v) } })
             }
             offset = right + shift + 0.03f
         }
-        return rasterize(triangles, width, height)
+        return rasterize(triangles, width, height, owner)
     }
 
     private inline fun forEachVertex(mesh: ModelMesh, action: (index: Int, packed: Int) -> Unit) {
@@ -161,7 +188,7 @@ class ModelSheetMaker {
         return data.nodes.first { it.id == "figure" }.parts[0].bones.let { map -> List(map.size) { Matrix4(placed[map.getKeyAt(it)]!!).mul(Matrix4(map.getValueAt(it)).inv()) } }
     }
 
-    private fun rasterize(triangles: List<Array<Point>>, width: Int, height: Int): BufferedImage {
+    private fun rasterize(triangles: List<Array<Point>>, width: Int, height: Int, owner: Owner): BufferedImage {
         val image = BufferedImage(width, height, BufferedImage.TYPE_INT_RGB)
         val pixels = IntArray(width * height) { 0x6F8566 }
         val depth = FloatArray(width * height) { -Float.MAX_VALUE }
@@ -194,10 +221,18 @@ class ModelSheetMaker {
                     if (z <= depth[at]) continue
                     depth[at] = z
                     fun channel(p: Float, q: Float, r: Float) = ((u * p + v * q + w * r).coerceIn(0f, 1f).pow(1 / 2.2f) * 255).toInt()
+                    if (a.u >= 0) {
+                        val cloth = owner.flagAt(u * a.u + v * b.u + w * c.u, u * a.v + v * b.v + w * c.v)
+                        fun lit(k: Int) = ((cloth[k].pow(2.2f) * (u * a.r + v * b.r + w * c.r)).coerceIn(0f, 1f).pow(1 / 2.2f) * 255).toInt()
+                        pixels[at] = lit(0) shl 16 or (lit(1) shl 8) or lit(2)
+                        continue
+                    }
                     pixels[at] = channel(a.r, b.r, c.r) shl 16 or (channel(a.g, b.g, c.g) shl 8) or channel(a.b, b.b, c.b)
                 }
         }
         image.setRGB(0, 0, width, height, pixels, 0, width)
         return image
     }
+
+    private companion object { const val CAPTION = 28 }
 }

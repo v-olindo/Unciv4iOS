@@ -40,6 +40,7 @@ import com.unciv.ui.screens.worldscreen.ReplayOrder
 import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
@@ -67,7 +68,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Where its people stand */
     var formation: List<Vector3> = emptyList()
     /** One for each place of the model's formation */
-    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it) }
+    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it, model!!.flagBearer) }
     /** The model's formation, not quite in line. Archers and scouts keep more room than those who fight side by side. */
     val looseFormation: List<Vector3> = if (model == null || people.size < 2) model?.formation ?: emptyList() else {
         val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f
@@ -1174,6 +1175,7 @@ internal class Map3DView(
         // The picture may have been given up while another screen was shown
         val isKept = isSame && lastPicture.let { it != null && it === scene.obtainSmallBuffer(width, height) }
         if (!isKept) {
+            scene.models.flags.prepare(nations)
             chooseDetailed()
             gatherCrowd(isAnimating)
         }
@@ -2392,6 +2394,7 @@ internal class Map3DView(
     /** Units are out of proportion to buildings, and would stand in front of what the camera has come to see */
     private val areUnitsHidden get() = closeUp?.isBare == true
 
+    private val nations by lazy { worldScreen.gameInfo.civilizations.map { it.nation } }
     private val candidates = ArrayList<Figure>()
 
     /** Up close, the units nearest to the middle of the view are drawn in detail, as many as the quality setting can afford */
@@ -2530,7 +2533,7 @@ internal class Map3DView(
             member.scale = unitScale
             poseOne(figure, model, i, turnShareOf(figure), leanOf(figure))
             if (alpha == 0f) world.setToScaling(0f, 0f, 0f)
-            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, figure.flash)
+            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, scene.models.flags.cellOf(civ.civName), figure.flash)
         }
         if (lastInTurn >= 0) nextInCrowd = lastInTurn + 1
         lastInTurn = -1
@@ -2585,13 +2588,17 @@ internal class Map3DView(
     private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
         if (areUnitsHidden) return
         if (!isShadow) scene.models.bindSurface(shader)
+        shader.set("u_flagSize", FlagTexture.sizeAt(mapHolder.scaleX))
         for (figure in figures) {
             val model = figure.model ?: continue
             val alpha = figure.alpha * figure.presence
             if (figure.isInCrowd || alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             if (isShadow && alpha < 0.7f) continue
-            if (!isShadow) UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+            if (!isShadow) {
+                UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+                scene.models.flags.cellOf(civ.civName).let { shader.set("u_flag", it[0], it[1], it[2], it[3]) }
+            }
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
             shader.set("u_alpha", alpha)
             shader.set("u_sunlit", if (isShadow) 1f else sunOn(figure))
