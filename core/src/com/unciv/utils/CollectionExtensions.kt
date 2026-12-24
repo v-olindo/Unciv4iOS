@@ -121,7 +121,7 @@ fun <KT, ET> HashMap<KT, HashSet<ET>>.contains(key: KT, element: ET) =
 
 
 /** This is for arraylists that replace hashmaps - they contain nulls where we don't know the answer yet */
-fun <T> ArrayList<T?>.getOrPut(index: Int, getValue: () -> T): T {
+inline fun <T> ArrayList<T?>.getOrPut(index: Int, getValue: () -> T): T {
     val currentValue = getOrNull(index)
     if (currentValue != null) return currentValue
 

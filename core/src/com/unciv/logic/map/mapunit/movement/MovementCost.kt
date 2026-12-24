@@ -195,7 +195,9 @@ object MovementCost {
 
     @Readonly
     private fun anyTilesExertingZoneOfControl(unit: MapUnit, from: Tile, to:Tile): Boolean {
-        for (neighbor in from.neighbors) {
+        val neighbors = from.neighborList
+        for (i in neighbors.indices) {
+            val neighbor = neighbors[i]
             if (neighbor.isCityCenter()) {
                 if (neighbor.aerialDistanceTo(to) == 1
                     && unit.civ.isAtWarWith(neighbor.getOwner()!!))

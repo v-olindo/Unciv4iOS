@@ -132,6 +132,17 @@ open class UniqueMap() {
     fun hasMatchingUnique(uniqueType: UniqueType, state: GameContext = GameContext.EmptyState) = 
         getUniques(uniqueType).any { it.conditionalsApply(state) }
 
+    /** Whether [getMatchingUniques] would yield anything, without building the sequence */
+    @Readonly
+    fun hasAnyMatch(uniqueType: UniqueType, state: GameContext): Boolean {
+        val list = typedUniqueMap[uniqueType] ?: return false
+        for (i in 0..< list.size) {
+            val unique = list[i]
+            if (!unique.isTimedTriggerable && unique.conditionalsApply(state) && unique.getUniqueMultiplier(state) > 0) return true
+        }
+        return false
+    }
+
     @Readonly
     fun hasMatchingTagUnique(uniqueTag: String, state: GameContext = GameContext.EmptyState): Boolean {
         val tagUniques = tagUniqueMap[uniqueTag] ?: return false

@@ -6,6 +6,7 @@ import armour
 import geometry
 import guns
 import kit
+import modern_dress
 import mounts
 import props
 from figure import NATION1, NATION2, PLAIN, SINGLE, WHOLE, Figure
@@ -197,7 +198,11 @@ def general_modern(key):
         armour.moustache(f, BLACK)
         armour.turban(f, kit.WHITE, NATION1)
     elif key == '-France': guns.kepi(f, (0.16, 0.18, 0.26), PLAIN)
+    elif key == '-NearEast': modern_dress.headcloth(f)
+    elif key == '-SubSaharan': guns.slouch_hat(f, scale(color, 0.80), kit.WHITE, NATION1)
+    elif key == '-Andes': guns.kepi(f, color, PLAIN)
     else: guns.peaked_cap(f, color, PLAIN)
+    if key == '-Japan': modern_dress.long_sword(f)
     props.rolled_plans(f)
     f.hold('foreR', tube((0, -0.10, 0), (0, 0.34, 0), 0.013, 0.009, 6), Leather((0.36, 0.20, 0.10)), at=kit._in_right_hand((30, -20, 6)))
     props.standard(f, 'hips', (-0.02, 0.62, -0.30), 2.30)
