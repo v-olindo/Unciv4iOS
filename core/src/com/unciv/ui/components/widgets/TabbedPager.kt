@@ -1,5 +1,6 @@
 package com.unciv.ui.components.widgets
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.EventListener
@@ -713,6 +714,7 @@ open class TabbedPager(
             buttonCell = header.add(page.button)
         }
         if (stackedHeader) buttonCell.fillY() // One row of tabs of one height, whatever their icons measure
+        if (Display.isPhoneSized()) buttonCell.minWidth(72f) // A short word is still a whole finger wide
         page.buttonX = if (newIndex == 0) 0f else pages[newIndex-1].run { buttonX + buttonW }
         page.buttonW = buttonCell.run { prefWidth + padLeft + padRight }
         for (i in newIndex + 1 until pages.size)

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
@@ -153,7 +154,7 @@ class NotificationsOverviewTable(
 
                 for ((index, notification) in categoryNotifications) {
                     val notificationTable = getNotificationTable(index, notification, doHighlight)
-                    turnTable.add(notificationTable).padTop(5f).row()
+                    turnTable.add(notificationTable).padTop(5f).minHeight(if (Display.isPhoneSized()) 72f else 0f).row()
                 }
             }
         }
