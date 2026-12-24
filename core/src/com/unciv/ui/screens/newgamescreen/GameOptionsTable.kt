@@ -131,6 +131,7 @@ class GameOptionsTable(
             it.addNoCityRazingCheckbox()
             it.addNoBarbariansCheckbox()
             it.addRagingBarbariansCheckbox()
+            it.addAggressiveWorldCheckbox()
             it.addOneCityChallengeCheckbox()
             it.addNuclearWeaponsCheckbox()
             it.addEnableEspionageCheckbox()
@@ -188,6 +189,13 @@ class GameOptionsTable(
     private fun Table.addRagingBarbariansCheckbox() =
             addCheckbox("Raging Barbarians", gameParameters.ragingBarbarians)
             { gameParameters.ragingBarbarians = it }
+
+    private fun Table.addAggressiveWorldCheckbox() {
+        addCheckbox("Aggressive World", gameParameters.aggressiveWorld)
+        { gameParameters.aggressiveWorld = it }
+        add("The computer players go to war far more often".toLabel(fontSize = 14).apply { wrap = true })
+            .colspan(2).growX().padLeft(30f).row()
+    }
 
     private fun Table.addOneCityChallengeCheckbox() =
             addCheckbox("One City Challenge", gameParameters.oneCityChallenge)

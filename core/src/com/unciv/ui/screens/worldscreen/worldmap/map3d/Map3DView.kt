@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.models.translations.tr
 import com.unciv.logic.map.tile.Tile
 import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
 import com.badlogic.gdx.utils.Align
@@ -638,25 +639,19 @@ internal class Map3DView(
     fun showFight(outcome: Fight3D.Outcome, interceptor: MapUnit? = null) {
         val fight = fight ?: return
         fight.interceptor = interceptor?.let(::interceptorFigure)
-        val attacker = fight.attacker
-        val defender = fight.defender
-        if (attacker != null && defender != null && !outcome.isRanged && isHarmless(outcome) && !defender.unit.getUnit().isDestroyed) {
-            val refuge = grid.indexOf(defender.unit.getTile())
-            if (refuge != fight.target) return beginWithdrawal(fight, outcome, refuge)
+        if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null) {
+            val refuge = fight.defender?.let { grid.indexOf(it.unit.getTile()) } ?: fight.target
+            // Taken prisoner, or there is nothing to be seen of one of them
+            if (!outcome.isWithdrawal || refuge == fight.target || fight.attacker == null) {
+                if (outcome.isWithdrawal && (refuge != fight.target || fight.defender == null)) announceWithdrawal(fight.defender, fight.target)
+                return endFight()
+            }
+            setRefuge(fight, refuge)
         }
-        // Taken prisoner
-        if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null) return endFight()
         begin(fight, outcome)
     }
 
-    private fun isHarmless(outcome: Fight3D.Outcome) = outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null
-
-    /** The defender goes to [refuge] before the blow lands */
-    private fun beginWithdrawal(fight: Fight3D, outcome: Fight3D.Outcome, refuge: Int) {
-        setRefuge(fight, refuge)
-        begin(fight, BattleTableHelpers.run { outcome.asWithdrawal() })
-    }
-
+    /** Where the defender goes before the blow lands */
     private fun setRefuge(fight: Fight3D, refuge: Int) {
         val target = fight.target
         fight.refuge = Vector2(grid.wrapNear(grid.x[refuge], grid.x[target]) - grid.x[target], grid.z[refuge] - grid.z[target])
@@ -864,7 +859,7 @@ internal class Map3DView(
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks(strikes: List<AttackLog.Strike>) {
         val civ = civView.getCiv()
-        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity || it.withdrawsTo != null }
+        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity || it.withdrew }
         replayTest?.record(strikes, attacks, scene.unitTiles, mapHolder.scrollX, mapHolder.scrollY)
         stage(attacks)
     }
@@ -954,10 +949,10 @@ internal class Map3DView(
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            attack.withdrawsTo?.let { place ->
-                val refuge = grid.indexOf(gameView.getTile(tiles[place]))
+            if (attack.withdrew && attack.defender != null) {
+                val refuge = grid.indexOf(gameView.getTile(tiles[ReplayOrder.refugeOf(attack, attacks, { it.defender }, { it.target }, now = attack.defender.getTile().position)]))
                 setRefuge(fight, refuge)
-                attack.defender?.let { lastTiles[it.id] = refuge }
+                lastTiles[attack.defender.id] = refuge
             }
             stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ),
                 isOwnOutcome = isOwnOutcome(attack, civ)))
@@ -1258,8 +1253,9 @@ internal class Map3DView(
         if (fight.hasMissed && !fight.isMissed) {
             fight.isMissed = true
             missShots(fight)
+            announceWithdrawal(fight.defender, fight.target)
             addPowderSmoke(fight.attacker, fight)
-        } else if (!outcome.withdraws && fight.hasDefenderBeenHit && !fight.isDefenderHit) {
+        } else if (!outcome.isWithdrawal && fight.hasDefenderBeenHit && !fight.isDefenderHit) {
             fight.isDefenderHit = true
             // The dead have no flag, the others show what is left of them
             if (outcome.defenderDies) fight.defender?.let(::dropFlag) else fight.defender?.let(::releaseFlag)
@@ -1356,6 +1352,12 @@ internal class Map3DView(
             damage, isOwn, figure.x, figure.y + flagHeight(figure) * unitScale * figure.size, figure.z,
             lift = if (figure.isAircraft) 16f else UNIT_FLAG_SIZE * scale + 14f, aside = leanInFight(figure) * scale
         )
+    }
+
+    private fun announceWithdrawal(figure: Figure?, tile: Int) {
+        val y = if (figure == null) scene.groundHeight(tile, sample) else figure.y + flagHeight(figure) * unitScale * figure.size
+        damageNumbers.add("Withdrew".tr(), DamageNumbers.OTHERS_LOSS, figure?.x ?: grid.x[tile], y, figure?.z ?: grid.z[tile],
+            lift = UNIT_FLAG_SIZE * labelScale * flagLayer.ratio + 14f)
     }
 
     private val hits = ArrayList<Effect>()
@@ -3500,6 +3502,14 @@ internal class Map3DView(
         }
         val tile = grid.tileAt(point.x, point.z)
         return if (tile < 0) null else tileGroups[tile].tileView
+    }
+
+    /** Whether a tap there, seen from afar, is on a city's name, or on no unit's badge: then it is about the city */
+    fun isFarCityTap(x: Float, y: Float): Boolean {
+        if (farness < 0.5f) return false
+        val viewX = x * mapHolder.scaleX
+        val viewY = y * mapHolder.scaleY
+        return farLabels.cityAt(viewX, viewY, isExact = true) >= 0 || pickFlag(viewX, viewY) == null
     }
 
     /** Whose flag a finger is on, at a point given in the holder's coordinates */

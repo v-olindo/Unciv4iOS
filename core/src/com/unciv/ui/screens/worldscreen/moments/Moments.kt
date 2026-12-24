@@ -49,6 +49,28 @@ object Moments {
         return true
     }
 
+    /**
+     *  The victory is seen before the question what to do with the city.
+     *  @return `true` if this opened a popup; the question stays waiting behind it
+     */
+    fun showConquestFirst(worldScreen: WorldScreen, civ: Civilization): Boolean {
+        if (civ.isSpectator() || UncivGame.Current.settings.rewardMoments != MomentSetting.Full) return false
+        val conquest = nextConquest(civ) ?: return false
+        MomentPopup(worldScreen, civ, MomentQueue(listOf(conquest)))
+        return true
+    }
+
+    /** @return the first conquest awaiting its decision that has not been told yet */
+    fun nextConquest(civ: Civilization, tracker: MomentTracker = this.tracker): Moment? {
+        for (alert in civ.popupAlerts) {
+            if (alert.type != AlertType.CityConquered) continue
+            val city = civ.gameInfo.getCities().firstOrNull { it.id == alert.value } ?: continue
+            if (!tracker.tellConquest(civ, city)) continue
+            return Moment(MomentKind.CityCaptured, city.name, city.name, city.location, civ.cities.size + 1)
+        }
+        return null
+    }
+
     private fun wonderBuilt(civ: Civilization, wonder: String): Moment {
         val city = civ.cities.firstOrNull { it.cityConstructions.isBuilt(wonder) }
         return Moment(MomentKind.WonderBuilt, wonder, city?.name.orEmpty(), city?.location)

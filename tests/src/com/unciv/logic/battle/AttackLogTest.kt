@@ -186,25 +186,24 @@ class AttackLogTest {
     }
 
     @Test
-    fun `whoever withdraws before it comes to blows is told with where it went`() {
-        val shy = testGame.createBaseUnit("Sword", "Withdraws before melee combat").apply { strength = 8; movement = 2 }
-        val victim = testGame.addUnit(shy.name, human, testGame.getTile(0, 0))
-        val attacker = testGame.addUnit("Swordsman", computer, testGame.getTile(1, 0))
-        human.cache.updateViewableTiles()
-        Battle.attack(MapUnitCombatant(attacker), MapUnitCombatant(victim))
-
-        val entry = log.take(human).single()
-        assertEquals(0, entry.damageToDefender)
-        assertFalse(entry.defenderDies)
-        assertFalse(entry.advances)
-        assertEquals(testGame.getTile(0, 0).position, entry.target)
-        assertEquals(victim.getTile().position, entry.withdrawsTo)
-        assertFalse(entry.withdrawsTo == entry.target)
-
-        // Whoever stands is not said to have gone anywhere
-        val brave = testGame.addUnit("Warrior", human, testGame.getTile(-3, 0))
-        human.cache.updateViewableTiles()
-        Battle.attack(MapUnitCombatant(testGame.addUnit("Archer", computer, testGame.getTile(-3, 2))), MapUnitCombatant(brave))
-        assertEquals(null, log.take(human).single().withdrawsTo)
+    fun `a withdrawal is known beforehand and told afterwards`() {
+        val water = (-6..6).flatMap { x -> (-6..6).map { y -> x to y } }
+        for ((x, y) in water) testGame.tileMap.getOrNull(x, y)?.apply { baseTerrain = "Coast"; setTerrainFeatures(emptyList()); setTransients() }
+        var seen = false
+        // By chance, so it is tried in several places
+        for ((i, x) in listOf(-4, -1, 2).withIndex()) for (y in listOf(-2, 0, 2)) {
+            val victim = testGame.addUnit("Caravel", human, testGame.getTile(x, y))
+            val attacker = testGame.addUnit("Trireme", computer, testGame.getTile(x + 1, y))
+            assertEquals(80, Battle.withdrawalChance(MapUnitCombatant(attacker), MapUnitCombatant(victim)))
+            human.cache.updateViewableTiles()
+            val before = victim.getTile()
+            Battle.attack(MapUnitCombatant(attacker), MapUnitCombatant(victim))
+            val entry = log.take(human).single()
+            assertEquals(victim.getTile() != before, entry.withdrew)
+            if (entry.withdrew) { seen = true; assertEquals(0, entry.damageToDefender) }
+            victim.destroy()
+            attacker.destroy()
+        }
+        assertTrue(seen)
     }
 }

@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.bottombar
 
+import com.unciv.logic.battle.MapUnitCombatant
+import com.unciv.logic.battle.Battle
 import com.unciv.logic.civilization.diplomacy.WarForecast
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
@@ -414,6 +416,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             if (minRemainingLifeDefender == maxRemainingLifeDefender) add("$defenderHealth → $maxRemainingLifeDefender ($avgDamageToDefender)".toLabel())
             else add("$defenderHealth → $minRemainingLifeDefender-$maxRemainingLifeDefender (~$avgDamageToDefender)".toLabel())
 
+            // Then nothing of the above happens, and the attack is spent all the same
+            val withdrawalChance = if (attacker is MapUnitCombatantView && defender is MapUnitCombatantView)
+                Battle.withdrawalChance(MapUnitCombatant(attacker.getUnitView().getUnit()), MapUnitCombatant(defender.getUnitView().getUnit()))
+                else null
+            if (withdrawalChance != null) {
+                row()
+                add("May withdraw ([$withdrawalChance]%)".toLabel(Color.ORANGE, 16)).colspan(2)
+            }
             // Each side's forecast is by itself, but a melee ends as soon as one side falls: "enemy dies" may not happen
             val isAttackerAtRisk = mayBothFall(attackerHealth, maxDamageToAttacker, defenderHealth, maxDamageToDefender,
                 defenderFallsAt = if (defender.isCity()) 1 else 0)

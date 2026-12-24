@@ -84,7 +84,7 @@ class SinkingTest {
         val fight = Fight3D(null, null, 0, 1)
         fight.refuge = com.badlogic.gdx.math.Vector2(1.5f, 0f)
         fight.begin(
-            Fight3D.Outcome(0, 0, attackerDies = false, defenderDies = false, isRanged = false, advances = false, isGunpowder = true, weapon = Weapon.Shell, withdraws = true),
+            Fight3D.Outcome(0, 0, attackerDies = false, defenderDies = false, isRanged = false, advances = false, isGunpowder = true, weapon = Weapon.Shell, isWithdrawal = true),
             floatArrayOf(0f), floatArrayOf(0f), 1.5f, 0f
         )
         var slips: Float? = null

@@ -31,16 +31,19 @@ class DamageNumbers : Group() {
     }
 
     /** @param lift,aside How far above and to the right of the point, in units of the stage */
-    fun add(damage: Int, isOwnLoss: Boolean, x: Float, y: Float, z: Float, lift: Float, aside: Float = 0f) {
+    fun add(damage: Int, isOwnLoss: Boolean, x: Float, y: Float, z: Float, lift: Float, aside: Float = 0f) =
+        add((-damage).tr(), if (isOwnLoss) OWN_LOSS else OTHERS_LOSS, x, y, z, lift, aside)
+
+    /** For what has no number, such as "Withdrew" */
+    fun add(text: String, textColor: Color, x: Float, y: Float, z: Float, lift: Float, aside: Float = 0f) {
         val label = Group()
-        val text = (-damage).tr()
         fun add(color: Color, x: Float, y: Float) = label.addActor(text.toLabel(color, FONT_SIZE).also {
             it.pack()
             it.setPosition(x - it.width / 2, y - it.height / 2)
         })
         // Bright with a dark outline, to be read on sand, grass and snow alike
         for (i in 0 until 8) add(OUTLINE, MathUtils.cosDeg(i * 45f) * 2.2f, MathUtils.sinDeg(i * 45f) * 2.2f)
-        add(if (isOwnLoss) OWN_LOSS else OTHERS_LOSS, 0f, 0f)
+        add(textColor, 0f, 0f)
         label.isVisible = false // until it is in its place
         addActor(label)
         numbers.add(Number(label, x, y, z, lift, aside))

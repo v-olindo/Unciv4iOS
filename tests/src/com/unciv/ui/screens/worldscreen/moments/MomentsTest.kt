@@ -40,6 +40,23 @@ class MomentsTest {
         UncivGame.Current = UncivGame()
     }
 
+    @Test
+    fun `a conquest is celebrated before the decision, and not again after it`() {
+        val enemy = testGame.addCiv()
+        civ.diplomacyFunctions.makeCivilizationsMeet(enemy)
+        civ.getDiplomacyManager(enemy)!!.declareWar()
+        val city = testGame.addCity(enemy, testGame.getTile(3, 0))
+        update()
+        civ.popupAlerts.add(PopupAlert(AlertType.CityConquered, city.id))
+
+        assertEquals(MomentKind.CityCaptured, Moments.nextConquest(civ, tracker)?.kind)
+        assertNull(Moments.nextConquest(civ, tracker))
+        assertEquals("the question still waits", 1, civ.popupAlerts.count { it.type == AlertType.CityConquered })
+
+        city.puppetCity(civ)
+        assertTrue(update().none { it.first == MomentKind.CityCaptured })
+    }
+
     private fun update() = tracker.update(civ).map { it.kind to it.subject }
     private fun kinds(vararg moments: Moment) = MomentQueue.ordered(moments.toList()).map { it.kind }
 

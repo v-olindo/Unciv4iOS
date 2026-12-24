@@ -338,7 +338,8 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
 
     private fun addConstructionButtons(construction: IConstruction, isBuilt: Boolean, queueIndex: Int, body: Table, buttons: MutableList<Actor>) {
         if (isBuilt) {
-            if (construction is Building && construction.isSellable()) addSellButton(construction, buttons)
+            // Not right after buying it: Sell would lie just where Buy was. It is there when the card is opened again.
+            if (construction is Building && construction.isSellable() && bought == null) addSellButton(construction, buttons)
             return
         }
         if (!cityScreen.canChangeState) return

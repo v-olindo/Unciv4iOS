@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.bottombar
 
+import com.unciv.ui.components.UnitMovementMemoryType
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.math.Vector2
@@ -188,15 +189,11 @@ object BattleTableHelpers {
             isGunpowder = era >= FIRST_ERA_OF_GUNS, isExpended = attacker?.hasUnique(UniqueType.SelfDestructs) == true,
             weapon = weaponOf(attacker?.baseUnit, attack.isRanged, era),
             interceptDamage = attack.interception?.damage ?: 0,
+            isWithdrawal = attack.withdrew,
             sweep = if (attack.isSweep) Fight3D.Sweep(attack.interception?.damageToInterceptor ?: 0, attack.interception?.interceptor?.isDestroyed == true) else null,
-            answer = weaponOf(attack.defender?.baseUnit, false, attack.defender?.baseUnit?.era(gameInfo.ruleset)?.eraNumber ?: attack.defenderCiv.getEraNumber()),
-            withdraws = attack.withdrawsTo != null
+            answer = weaponOf(attack.defender?.baseUnit, false, attack.defender?.baseUnit?.era(gameInfo.ruleset)?.eraNumber ?: attack.defenderCiv.getEraNumber())
         )
     }
-
-    /** The same attack, but the defender was gone before it came to blows */
-    internal fun Fight3D.Outcome.asWithdrawal() =
-        Fight3D.Outcome(0, 0, attackerDies = false, defenderDies = false, isRanged = false, advances = false, isGunpowder = isGunpowder, weapon = weapon, answer = answer, withdraws = true)
 
     /** @param unit `null` for a city */
     private fun weaponOf(unit: BaseUnit?, isRanged: Boolean, era: Int): Weapon {
@@ -237,6 +234,9 @@ object BattleTableHelpers {
     ) {
         val map3d = mapHolder.map3d
         val interception = gameInfo.attackLog.lastInterception
+        // No damage to either side, and the defender has just moved of its own accord
+        val isWithdrawal = damageToDefender == 0 && damageToAttacker == 0 && !attacker.isRanged() && !defender.isDefeated()
+            && (defender as? MapUnitCombatantView)?.getUnitView()?.getMostRecentMoveType() == UnitMovementMemoryType.UnitWithdrew
         if (map3d != null) return map3d.showFight(
             Fight3D.Outcome(
                 damageToAttacker, damageToDefender, attackerDies = attacker.isDefeated(), defenderDies = defender.isDefeated(),
@@ -245,6 +245,7 @@ object BattleTableHelpers {
                 isExpended = attacker is MapUnitCombatantView && attacker.hasUnique(UniqueType.SelfDestructs),
                 weapon = weaponOf((attacker as? MapUnitCombatantView)?.getUnitView()?.getBaseUnit(), attacker.isRanged(), eraOf(attacker)),
                 interceptDamage = interception?.damage ?: 0,
+                isWithdrawal = isWithdrawal,
                 answer = weaponOf((defender as? MapUnitCombatantView)?.getUnitView()?.getBaseUnit(), false, eraOf(defender))
             ),
             interception?.interceptor
@@ -286,6 +287,8 @@ object BattleTableHelpers {
                 MoveActorsAction(actorsToMove, attackVectorWorldCoords),
                 Actions.run {
                     createDamageLabel(damageToAttacker, attackerGroup, isOwnLoss(attacker))
+                    if (isWithdrawal) createTextLabel("Withdrew".tr(), defenderGroup.stage,
+                        defenderGroup.run { localToStageCoordinates(Vector2(width, height * 0.5f)) }, DamageNumbers.OTHERS_LOSS)
                     if (!hideDefenderDamage)
                         createDamageLabel(damageToDefender, defenderGroup, isOwnLoss(defender) && !isOwnLoss(attacker)) // it may have been conquered since
                 },
@@ -320,8 +323,11 @@ object BattleTableHelpers {
         createDamageLabel(damage, target.stage, target.run { localToStageCoordinates(Vector2(width, height * 0.5f)) }, isOwnLoss)
     }
 
-    internal fun createDamageLabel(damage: Int, stage: Stage, position: Vector2, isOwnLoss: Boolean) {
-        val container = ShadowedLabel((-damage).tr(), damageLabelFontSize, if (isOwnLoss) DamageNumbers.OWN_LOSS else DamageNumbers.OTHERS_LOSS)
+    internal fun createDamageLabel(damage: Int, stage: Stage, position: Vector2, isOwnLoss: Boolean) =
+        createTextLabel((-damage).tr(), stage, position, if (isOwnLoss) DamageNumbers.OWN_LOSS else DamageNumbers.OTHERS_LOSS)
+
+    private fun createTextLabel(text: String, stage: Stage, position: Vector2, color: Color) {
+        val container = ShadowedLabel(text, damageLabelFontSize, color)
         container.setPosition(position.x, position.y, Align.center)
         stage.addActor(container)
 

@@ -47,9 +47,9 @@ class Fight3D(
         val answer: Weapon = Weapon.Blade,
         /** Of [damageToAttacker], what an aircraft suffered on the way */
         val interceptDamage: Int = 0,
-        val sweep: Sweep? = null,
-        /** The defender got away before it came to blows. See [refuge]. */
-        val withdraws: Boolean = false
+        /** The defender slipped away before it came to blows, see [refuge]. Said in words, as there is no damage to tell. */
+        val isWithdrawal: Boolean = false,
+        val sweep: Sweep? = null
     ) {
         /** What the target itself did to the attacker */
         val answeredDamage get() = damageToAttacker - interceptDamage
@@ -68,10 +68,10 @@ class Fight3D(
     private var slipStart = 0f
     private var slipFrom = Float.NaN
     /** Whether the defender is turning away or on its way */
-    val isSlippingAway get() = outcome?.withdraws == true && time > slipStart && time < slipStart + SLIP_SECONDS * 0.85f
+    val isSlippingAway get() = outcome?.isWithdrawal == true && time > slipStart && time < slipStart + SLIP_SECONDS * 0.85f
     /** The blow that finds nobody there any more */
     var isMissed = false
-    val hasMissed get() = outcome?.withdraws == true && time >= impact
+    val hasMissed get() = outcome?.isWithdrawal == true && time >= impact
     /** Where the garrison meets those who storm the city, from the middle of it. `null` if it stays at its post. */
     private var sally: Vector2? = null
     /** How near to the middle of a city its attackers get */
@@ -210,7 +210,7 @@ class Fight3D(
         if (attacker?.wouldLose(outcome.damageToAttacker) == true) end = max(end, answerImpact + DEATH_DELAY + QUICK_DEATH_SECONDS)
         if (outcome.advances && garrison != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
         if (outcome.attackerDies) end = max(end, answerImpact + DEATH_DELAY + deathSecondsOf(attacker, isQuick = false))
-        if (outcome.withdraws) {
+        if (outcome.isWithdrawal) {
             // It has seen them coming, and is under way when the blow lands
             slipStart = max(0.05f, impact - 0.75f)
             slipFrom = Float.NaN
@@ -448,7 +448,7 @@ class Fight3D(
         figure.z = targetZ + figure.offsetZ
         // Turns round when it sees them coming
         if (time < 0f) return
-        if (outcome.withdraws) return slipAway(figure)
+        if (outcome.isWithdrawal) return slipAway(figure)
         figure.heading = heading + 180f + if (outcome.answer == Weapon.Shell && figure.unit.getBaseUnit().isWaterUnit) BROADSIDE else 0f
         if (time >= answerStart && time < answerStart + STRIKE_SECONDS) {
             figure.clip = "attack"
