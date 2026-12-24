@@ -752,6 +752,10 @@ object Battle {
             city.puppetCity(attackerCiv)
             //Although in Civ5 Venice is unable to re-annex their capital, that seems a bit silly. No check for May not annex cities here.
             city.annexCity()
+        } else if (attackerCiv.isHuman() && city.foundingCivObject == attackerCiv) {
+            // A city of our own comes back as it was: nothing to decide. MomentTracker shows it as liberated.
+            city.puppetCity(attackerCiv)
+            if (!attackerCiv.hasUnique(UniqueType.MayNotAnnexCities)) city.annexCity()
         } else if (attackerCiv.isHuman() && UncivGame.Current.worldScreen?.autoPlay?.isAutoPlayingAndFullAutoPlayAI() == false) {
             // we're not taking our former capital
             attackerCiv.popupAlerts.add(PopupAlert(AlertType.CityConquered, city.id))

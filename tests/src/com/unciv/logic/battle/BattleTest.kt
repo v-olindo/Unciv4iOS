@@ -1,5 +1,7 @@
 package com.unciv.logic.battle
 
+import com.unciv.logic.civilization.AlertType
+import com.unciv.logic.civilization.PlayerType
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
@@ -278,6 +280,24 @@ class BattleTest(private val pathfindingAlgorithm: PathfindingAlgorithm) {
         assertEquals(attackerCiv, defenderCity.civ)
         assertEquals(defenderCiv.civID, defenderCity.previousOwner)
         assertEquals(defenderCiv, defenderCity.foundingCivObject)
+    }
+
+    @Test
+    fun `a human gets a city of their own back without being asked what to do with it`() {
+        attackerCiv.playerType = PlayerType.Human
+        testGame.addCity(attackerCiv, testGame.getTile(-3, 0))
+        val city = testGame.addCity(attackerCiv, testGame.getTile(0, 1), initialPopulation = 2)
+        city.moveToCiv(defenderCiv)
+        city.health = 1
+        // Not the player on turn, or the capture is noted as done in the settings, which tests don't have
+        testGame.gameInfo.currentPlayerCiv = testGame.addCiv()
+        testGame.gameInfo.currentPlayer = testGame.gameInfo.currentPlayerCiv.civID
+
+        Battle.attack(MapUnitCombatant(defaultAttackerUnit), CityCombatant(city))
+
+        assertEquals(attackerCiv, city.civ)
+        assertFalse(city.isPuppet)
+        assertTrue(attackerCiv.popupAlerts.none { it.type == AlertType.CityConquered })
     }
 
     @Test

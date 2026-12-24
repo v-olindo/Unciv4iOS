@@ -117,12 +117,12 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             val attacker = attackerUnitView.asCombatant()
             if (isFinished(attacker)) return hide()
             if (attackerUnitView.isNuclearWeapon()) {
-                val selectedTileView = worldScreen.mapHolder.selectedTile
+                val selectedTileView = worldScreen.mapHolder.targetTile
                     ?: return hide() // no selected tile
                 if (selectedTileView == attackerUnitView.getTile()) return hide() // mayUseNuke would test this again, but not actually seeing the nuke-yourself table just by selecting the nuke is nicer
                 simulateNuke(attacker, selectedTileView)
             } else if (attackerUnitView.isPreparingAirSweep()) {
-                val selectedTileView = worldScreen.mapHolder.selectedTile
+                val selectedTileView = worldScreen.mapHolder.targetTile
                     ?: return hide() // no selected tile
                 simulateAirsweep(attacker, selectedTileView)
             } else {
@@ -237,7 +237,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
 
     @Readonly
     private fun tryGetDefender(): CombatantView? {
-        val selectedTileView = worldScreen.mapHolder.selectedTile ?: return null // no selected tile
+        val selectedTileView = worldScreen.mapHolder.targetTile ?: return null // no selected tile
         return tryGetDefenderAtTile(selectedTileView, false)
     }
 

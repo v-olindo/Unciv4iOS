@@ -219,7 +219,9 @@ internal class Map3DView(
     private var fight: Fight3D? = null
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
     /** @param isLoss see [isLoss] */
-    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isWorthAVisit: Boolean = false) {
+    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isWorthAVisit: Boolean = false,
+                         /** A loss or a win of the player's own */
+                         val isOwnOutcome: Boolean = false) {
         /** Whether the view may still go there. Once is enough: at the edge of the world it may not get any closer. */
         var mayGoThere = true
     }
@@ -514,6 +516,8 @@ internal class Map3DView(
                 else if (staged !== fight) fighter.heldFlag?.remove() // its turn comes later
             }
         blast?.weapon?.let { newFigures.add(it) }
+        // Those a strike has killed stand there until it lands
+        for (strike in listOfNotNull(fallingStrike.takeIf { isBombInFlight }) + stagedStrikes) newFigures.addAll(doomed.getOrPut(strike) { doomedBy(strike) })
         for (fighter in fighters) {
             newFigures.add(fighter)
             // Its flag has just been replaced by one that tells the outcome
@@ -692,6 +696,7 @@ internal class Map3DView(
         if (!blast.advance(delta)) this.blast = null
         if (wasFlying && blast.hasGoneOff) {
             holdCityHealth()
+            collectFigures()
             worldScreen.shouldUpdate = true
         }
         // The names come back as the fireball fades: that is when one wants to see what is left of a city
@@ -709,6 +714,18 @@ internal class Map3DView(
 
     /** The player lost a city by it. The view goes there, wherever that is. */
     private fun isLoss(attack: AttackLog.Entry, civ: Civilization) = attack.takesCity && attack.defenderCiv == civ
+
+    /** The player's city or unit is lost, or a unit of theirs has beaten off an attacker for good */
+    private fun isOwnOutcome(attack: AttackLog.Entry, civ: Civilization): Boolean {
+        if (isLoss(attack, civ)) return true
+        if (attack.defenderCiv != civ) return false
+        val outcome = BattleTableHelpers.run { worldScreen.outcomeOf(attack) }
+        return outcome.defenderDies || outcome.attackerDies
+    }
+
+    /** Whether the last thing the replay showed was the player's own loss or win */
+    var isViewOnOwnOutcome = false
+        private set
 
     /**
      *  For timing the replay, never in a shipped build (`-Dunciv.replayTest=true`): the recorded turn is played
@@ -812,6 +829,15 @@ internal class Map3DView(
         stage(attacks)
     }
 
+    private val doomed = HashMap<AttackLog.Strike, List<Figure>>()
+
+    private fun doomedBy(strike: AttackLog.Strike): List<Figure> {
+        val gameView = worldScreen.selectedGameView
+        return strike.units.filter { (_, unit) -> unit.isDestroyed && !unit.baseUnit.isAirUnit() && unit != strike.weapon }.map { (place, unit) ->
+            figureOf(gameView.getForeignMapUnitView(unit)!!, grid.indexOf(gameView.getTile(worldScreen.gameInfo.tileMap[place])), 0f, isInCity = false)
+        }
+    }
+
     /** What the bombs have done there is not to be seen before they fall. Whoever takes one from [stagedStrikes] sees to it that there is an update. */
     private fun struckUnseen(): Set<Int> {
         if (stagedStrikes.isEmpty()) return emptySet()
@@ -825,6 +851,7 @@ internal class Map3DView(
 
     private fun stage(attacks: List<AttackLog.Entry>) {
         val civ = civView.getCiv()
+        isViewOnOwnOutcome = false
         if (attacks.isEmpty()) return
         val tiles = worldScreen.gameInfo.tileMap
         val gameView = worldScreen.selectedGameView
@@ -866,7 +893,8 @@ internal class Map3DView(
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ)))
+            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ),
+                isOwnOutcome = isOwnOutcome(attack, civ)))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -902,6 +930,7 @@ internal class Map3DView(
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
             blast?.speed = REPLAY_BLAST_SPEED
             fallingStrike = strike
+            isViewOnOwnOutcome = strike === strikeGoneTo
             return true
         }
         while (stagedFights.isNotEmpty()) {
@@ -924,6 +953,7 @@ internal class Map3DView(
             }
             fight = next.fight
             stagedFight = next.fight
+            isViewOnOwnOutcome = next.isOwnOutcome
             begin(next.fight, next.outcome)
             break
         }
@@ -1011,6 +1041,7 @@ internal class Map3DView(
         stagedStrikes.clear()
         if (hadStrikes) {
             holdCityHealth()
+            collectFigures()
             worldScreen.shouldUpdate = true
         }
         if (stagedFights.isEmpty()) return
