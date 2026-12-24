@@ -19,6 +19,7 @@ import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
 import com.badlogic.gdx.utils.Timer
+import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.ruleset.unique.UniqueType
@@ -1495,8 +1496,10 @@ internal class Map3DView(
             button.x -= mapHolder.x
             button.y -= mapHolder.y
         }
-        farLabels.arrange(names, buttons)
+        farLabels.arrange(names, buttons, wholeView.set(2f - mapHolder.x, 2f - mapHolder.y, worldScreen.stage.width - 4f, worldScreen.stage.height - 4f))
     }
+
+    private val wholeView = Rectangle()
 
     /** 0 to 1: how far the camera has risen on its way to somewhere else on the map */
     private var jumpLift = 0f
@@ -1552,15 +1555,21 @@ internal class Map3DView(
         scene.isRangeHidden = isReplaying
         val highlight = Color()
         val chosen = (worldScreen.tileInspectionCard.tileView ?: mapHolder.selectedTile)?.let { grid.indexOf(it) } ?: -1
+        val ringedBefore = ringedTile
+        ringedTile = -1
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
             val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
             if (color == null) scene.paint.setHighlight(i, null)
             // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
             // All of it is only for the chosen tile, which looks different
-            else if (i == chosen && color.r == 1f && color.g == 1f && color.b == 1f) scene.paint.setHighlight(i, Color.WHITE)
+            else if (i == chosen && color.r == 1f && color.g == 1f && color.b == 1f) {
+                scene.paint.setHighlight(i, Color.WHITE)
+                ringedTile = i
+            }
             else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
         }
+        if (ringedTile != ringedBefore) areSpritesStale = true
     }
 
     private fun placeFigures() {
@@ -1869,6 +1878,7 @@ internal class Map3DView(
         if (!areUnitsHidden) {
             addSignsOfLife(isEconomical)
             addTraces()
+            addRingOverWoods()
             addRingAndPath()
         }
         addVapour()
@@ -2198,6 +2208,31 @@ internal class Map3DView(
         ringGrowth = min(1f, ringGrowth + delta * 4.5f)
         areSpritesStale = true
         return true
+    }
+
+    /** The chosen tile, -1 for none */
+    private var ringedTile = -1
+
+    /** Woods would hide the ring painted on the ground, so there it lies over the tops of the trees too */
+    private fun addRingOverWoods() {
+        val tile = ringedTile
+        if (tile < 0 || grid.tileMap.tileList[tile].terrainFeatures.none { it == Constants.forest || it == Constants.jungle }) return
+        val middleX = grid.wrapNear(grid.x[tile], camera.targetX)
+        if (!camera.isVisible(middleX, grid.z[tile], 1.5f)) return
+        for (layer in 0..1) for (k in 0 until 6) {
+            val next = (k + 1) % 6
+            val x0 = middleX + HexGrid3D.CORNER_X[k] * RING_REACH
+            val z0 = grid.z[tile] + HexGrid3D.CORNER_Z[k] * RING_REACH
+            val x1 = middleX + HexGrid3D.CORNER_X[next] * RING_REACH
+            val z1 = grid.z[tile] + HexGrid3D.CORNER_Z[next] * RING_REACH
+            // First the dark edges, then the bright line between them
+            if (layer == 0) tone.set(0.05f, 0.06f, 0.08f, 0.75f) else tone.set(Color.WHITE)
+            val wide = if (layer == 0) 0.20f else 0.11f
+            scene.sprites.addBand(
+                scene.softSpot, camera.gdxCamera.up, x0, groundAt(tile, x0, z0) + 0.02f, z0, x1, groundAt(tile, x1, z1) + 0.02f, z1,
+                wide, wide, tone, tone, ABOVE_TREES + layer * 0.02f
+            )
+        }
     }
 
     /** A ring on the ground around the chosen unit, and dots along the way it is about to take */
@@ -3260,6 +3295,10 @@ internal class Map3DView(
         private const val MAX_MARCH_SECONDS = 1.6f
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f
+        /** Of the ring around the chosen tile, in radii of a tile */
+        private const val RING_REACH = 0.93f
+        /** Closer to the eye than the tallest of them */
+        private const val ABOVE_TREES = 0.9f
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val DETAILED_UNITS_ZOOM = 0.9f

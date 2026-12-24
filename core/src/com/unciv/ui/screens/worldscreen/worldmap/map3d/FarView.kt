@@ -56,6 +56,9 @@ object NamePlaces {
         }
     }
 
+    fun isWhole(bounds: Rectangle, screen: Rectangle) =
+        bounds.x >= screen.x && bounds.y >= screen.y && bounds.x + bounds.width <= screen.x + screen.width && bounds.y + bounds.height <= screen.y + screen.height
+
     const val COUNT = 4
     const val ROOM_TO_RETURN = 3f
     private const val BESIDE = 9f
@@ -252,9 +255,11 @@ internal class FarLabels : Group() {
     }
 
     /** Drops names that would cover others: capitals stay, then the player's own cities, then the large ones. @param taken gets the places of those that are left
-     *  @param buttons No name goes under them */
-    fun arrange(taken: MutableList<Rectangle>, buttons: List<Rectangle>) {
+     *  @param buttons No name goes under them
+     *  @param screen Nor beyond it: a name is there whole or not at all */
+    fun arrange(taken: MutableList<Rectangle>, buttons: List<Rectangle>, screen: Rectangle) {
         this.buttons = buttons
+        this.screen.set(screen)
         for (city in inView) city.rank = (if (city.isOwn) 200 else 0) + (if (city.isCapital) 100 else 0) + city.population + (if (city.isShown) 25 else 0)
         for (i in inView.indices) {
             // The best of those left. There are few, and sorting would need another list for the tiles.
@@ -281,9 +286,11 @@ internal class FarLabels : Group() {
     }
 
     private var buttons: List<Rectangle> = emptyList()
+    private val screen = Rectangle()
 
     /** Of the names that matter more than number [i], and of buttons */
     private fun isFree(i: Int, bounds: Rectangle, margin: Float): Boolean {
+        if (!NamePlaces.isWhole(bounds, screen)) return false
         for (k in buttons.indices) if (buttons[k].overlaps(bounds)) return false
         for (k in 0 until i) {
             val other = inView[k]
@@ -310,11 +317,14 @@ internal class FarLabels : Group() {
             val bottom = nation.at.y - height / 2 + rise * height
             var hidden = abs(rise) * 0.08f + abs(toSide) * 0.25f - (if (rise == nation.up && toSide == nation.across) 0.12f else 0f)
             var behind = 0f
-            // Where there is no more than a sliver of it left it would not be read
+            // What of it is cut off counts like what is hidden
+            val inside = min(screen.x + screen.width, middle + width / 2) - max(screen.x, middle - width / 2)
+            if (inside < width) behind += 1f - max(0f, inside) / width
+            if (bottom + height * 0.1f < screen.y || bottom + height * 0.9f > screen.y + screen.height) behind += 1f
             for (b in buttons) {
                 val across = min(b.x + b.width, middle + width / 2) - max(b.x, middle - width / 2)
                 val up = min(b.y + b.height, bottom + height * 0.8f) - max(b.y, bottom + height * 0.2f)
-                if (across > 0f && up > 0f) hidden += across * up / (width * height * 0.6f)
+                if (across > 0f && up > 0f) behind += across * up / (width * height * 0.6f)
             }
             for (city in inView) if (city.isShown) {
                 val b = city.bounds
