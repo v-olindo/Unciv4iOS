@@ -898,7 +898,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     suspend fun SequenceScope<ChunkScenery?>.surroundings(city: ForeignCityView, cityTile: Int, side: Int, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val tints = usualTints(culture, Paint(city.getNationOuterColor()), Paint(city.getCivInnerColor()))
-        plots(HexGrid3D.NEIGHBOR_X[side], HexGrid3D.NEIGHBOR_Z[side], farmedReach(city.getPopulationCount()), CulturalModels(culture, city.owningCiv().getEraNumber()), tints, characterOf(city).turn, isFree, reserve)
+        plots(HexGrid3D.NEIGHBOR_X[side], HexGrid3D.NEIGHBOR_Z[side], farmedReach(city.getPopulationCount()), CulturalModels(culture, city.owningCiv().getEraNumber().coerceAtLeast(0)), tints, characterOf(city).turn, isFree, reserve)
     }
 
     /** @param offsetX,offsetZ From the city to this tile
