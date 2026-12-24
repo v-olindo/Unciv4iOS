@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.basescreen
 
+import com.unciv.ui.screens.worldscreen.FirstTimeTips
 import com.unciv.ui.screens.worldscreen.TouchWording
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.Constants
@@ -54,7 +55,11 @@ class TutorialController(private val screen: BaseScreen) {
 
     private fun showTutorialIfNeeded() {
         if (!UncivGame.Current.settings.showTutorials) return
-        val tutorial = tutorialQueue.firstOrNull()
+        // The welcome goes before any tip: a card that got in first kept it back, and it then
+        // opened over the game seconds after the player had started to look around
+        val welcome = tutorialQueue.firstOrNull { it == TutorialTrigger.Introduction }
+        if (welcome == null && isBeforeWelcome()) return
+        val tutorial = welcome ?: tutorialQueue.firstOrNull()
         if (tutorial == null) {
             allTutorialsShowedCallback?.invoke()
         } else if (!isTutorialShowing) {
@@ -65,6 +70,14 @@ class TutorialController(private val screen: BaseScreen) {
                 removeTutorial(tutorial)
             }
         }
+    }
+
+    /** On the map of a young game whose welcome has not been closed yet. It is asked for by the screen itself,
+     *  see [WorldScreen] */
+    private fun isBeforeWelcome(): Boolean {
+        val gameInfo = (screen as? WorldScreen)?.gameInfo ?: return false
+        return TutorialTrigger.Introduction.name !in UncivGame.Current.settings.tutorialsShown
+            && !FirstTimeTips.isLateGame(gameInfo.gameId, gameInfo.turns)
     }
 
     @Readonly
