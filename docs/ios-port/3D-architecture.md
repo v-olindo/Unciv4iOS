@@ -631,21 +631,21 @@ Measured on two saves, playtest 11 (turn 281, 20 nations, the whole map revealed
 
 | Part | zoom 1 | zoom 0.8 | zoom 0.63 | zoom 0.33 | Who |
 | --- | --- | --- | --- | --- | --- |
-| ground | 210 (205, 202) | 275 (274) | 155 (146, 134) | 160 (146) | renderer |
-| trees, wonders, small things | 200 (160, 212) | 165 (163) | 65 (60) | 110 (109) | renderer |
+| ground | 210 (205, 202) | 275 (274) | 155 (149, 134) | 175 (172, 146) | renderer |
+| trees, wonders, small things | 200 (160, 212) | 165 (163) | 70 (68, 60) | 110 (109, 109) | renderer |
 | animals | 25 | 25 | 25 | 0 | renderer |
-| roads and fields | 130 (130, 114) | 120 (119) | 45 (44, 28) | 50 (43) | improvements |
-| borders and other marks on the ground | 130 (128, 120) | 115 (114) | 55 (52, 36) | 70 (62) | improvements, renderer |
-| buildings, improvements | 300 (256; second save before the cut 269) | 300 (277) | 300 (209; second save before the cut 313) | 120 (114, before the cut) | buildings, improvements |
-| units | 320 (310, 303) | 320 (321) | 350 (339) | 0 | units |
-| **all** | **1,300 (1,088, 1,245)** | **1,320 (1,298)** | **990 (946, 932)** | **510 (474)** | |
-| draw calls | 150 (130) | 180 (157) | 180 (173) | 110 (101) | |
+| roads and fields | 130 (130, 114) | 120 (119) | 45 (44, 28) | 60 (57, 43) | improvements |
+| borders and other marks on the ground | 130 (128, 120) | 115 (114) | 55 (53, 36) | 80 (79, 62) | improvements, renderer |
+| buildings, improvements | 300 (256; second save before the cut 269) | 300 (277) | 250 (230; second save before the cut 313) | 120 (116; second save before the cut 114) | buildings, improvements |
+| units | 320 (310, 303) | 320 (322) | 400 (394, 339) | 0 | units |
+| **all** | **1,300 (1,088, 1,245)** | **1,320 (1,294)** | **990 (941, 932)** | **545 (534, 474)** | |
+| draw calls | 150 (130) | 180 (157) | 180 (173) | 130 (124) | |
 
-The parts at zoom 1 are the most of any view, so they do not add up. Before, playtest 11 had 1,425,000 at zoom 1 and 1,697,000 at zoom 0.8. What brought it down: whether the simple shapes of roads, fields, borders and trees will do is decided for each chunk by how large it looks (`Chunk.isSmall`, and `isBare` for what grows on the ground), not for the whole view. The far rows of a tilted view are as small as everything is farther out. Buildings came down from 326,000 at zoom 1 and 351,000 at 0.8, [with no difference to be seen](screenshots/3d-buildings/fewer-faces-zoom-1-and-0.8.jpg) (before on the left). Their simple shapes are now made without faces that cannot be seen (`BuildingBatch.isEverSeen`): those that look away from wherever the camera may be, as it always looks north and down except in close views, which have the detailed shapes; and those smaller than about a pixel. Economy, which draws the simple shapes from near as well, keeps all of them.
+The parts are the most of any view measured, so they do not always add up. (For a while the table had 755,000 for playtest 11 at zoom 0.63: that was without the whole map revealed.) Before, playtest 11 had 1,425,000 at zoom 1 and 1,697,000 at zoom 0.8. What brought it down: whether the simple shapes of roads, fields, borders and trees will do is decided for each chunk by how large it looks (`Chunk.isSmall`, and `isBare` for what grows on the ground), not for the whole view. The far rows of a tilted view are as small as everything is farther out. Buildings came down from 326,000 at zoom 1 and 351,000 at 0.8, [with no difference to be seen](screenshots/3d-buildings/fewer-faces-zoom-1-and-0.8.jpg) (before on the left). Their simple shapes are now made without faces that cannot be seen (`BuildingBatch.isEverSeen`): those that look away from wherever the camera may be, as it always looks north and down except in close views, which have the detailed shapes; and those smaller than about a pixel. Economy, which draws the simple shapes from near as well, keeps all of them.
 
 Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen. What works is to start it where it is far away: chunks so far behind the centre that they look as small as all does at 0.60 have their buildings drawn as from high above (`Chunk.isDistant`, `Map3DCamera.sizeAt`), and no difference could be seen.
 
-These budgets are agreed between the renderer, units and improvements sessions.
+These budgets are agreed between the sessions; at zoom 0.63, 50,000 have since moved from buildings to units.
 
 Meshes on the GPU: **at most 48 MB, in every view** (`MESH_BUDGET_BYTES`, 48 x 1024 x 1024 bytes; so are the MB in this table). Beyond it, whatever is not needed goes. Nothing measured on the merged code is above it, so the 50 and 56 MB once allowed close to large cities are no longer needed. Two reservations: from near, what is in view always stays, so a place denser than those below could exceed it; and a number just below the limit says that the rule works, not how much room is left, as no more is given up than needed. It holds until a device says otherwise.
 
