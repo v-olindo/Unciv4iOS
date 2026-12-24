@@ -256,6 +256,8 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
             throw UncivShowableException("You are not allowed to spectate!")
         }
 
+        // Not between turns, which hand on what the last screen was doing
+        if (autoPlay !== worldScreen?.autoPlay) Map3DView.forgetFailure()
         MapPreloader.start()
         initializeResources(newGameInfo)
         gameInfo = newGameInfo
