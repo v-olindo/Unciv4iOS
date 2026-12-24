@@ -29,15 +29,16 @@ class BuildingNamesTest {
     }
 
     private fun view(city: City, viewer: Civilization) = GameView(game.gameInfo, viewer).getForeignCityView(city)
-    private val places: Map<String, BuildingPlace> by lazy {
+    private val built by lazy {
         val grid = HexGrid3D(game.tileMap)
         val field = TerrainField(grid).apply { refresh(game.tileMap.tileList, { false }) {} }
-        CityProbe.build(grid, field, city.getCenterTile().zeroBasedIndex, view(city, owner)).places
+        CityProbe.build(grid, field, city.getCenterTile().zeroBasedIndex, view(city, owner))
     }
+    private val places: Map<String, BuildingPlace> get() = built.places
 
     /** From the south and above, 300 units for one of the world */
     private val projection: Projection = { x, y, z, out -> out.set(x * 300, y * 210 - z * 210, -y - z) }
-    private fun at(x: Float, y: Float) = BuildingNames.at(x, y, places, 300f, projection)
+    private fun at(x: Float, y: Float) = BuildingNames.at(x, y, places, built.everything, 300f, projection)
     private fun boundsOf(name: String) = places.getValue(name).boundsIn(projection, Rectangle())
 
     @Test
@@ -61,6 +62,21 @@ class BuildingNamesTest {
             assertTrue("$name is never found", hits > 0)
         }
         assertEquals(emptyList<String>(), at(-900f, 5f))
+    }
+
+    @Test
+    fun `a house in front does not give the name of what is behind it`() {
+        val around = built.everything.boundsIn(projection, Rectangle())
+        var nameless = 0
+        for (i in 1..79) for (k in 1..79) {
+            val x = around.x + around.width * i / 80
+            val y = around.y + around.height * k / 80
+            val first = built.everything.touch(x, y, 0f, projection) ?: continue
+            val isNamed = places.values.any { place -> place.touch(x, y, 0f, projection).let { it != null && it.depth <= first.depth + 1e-5f } }
+            assertEquals("At $x, $y", isNamed, at(x, y).isNotEmpty())
+            if (!isNamed) nameless++
+        }
+        assertTrue("There are houses", nameless > 100)
     }
 
     @Test

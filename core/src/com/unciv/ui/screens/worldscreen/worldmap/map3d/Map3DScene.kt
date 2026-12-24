@@ -346,6 +346,8 @@ internal class Map3DScene private constructor(
 
     /** Where buildings of the city that is drawn now stand, even if a new look for it is on its way */
     fun buildingPlaces(tile: Int) = lifeIn(tile)?.places
+    /** See [CityLife.everything] */
+    fun allThatStandsAt(tile: Int) = lifeIn(tile)?.everything
     /** Of a capital, once it has been built */
     fun palaceAt(tile: Int) = lifeIn(tile)?.palace
     private fun lifeIn(tile: Int) = chunks[chunkOfTile[tile]].scenery?.cities?.firstOrNull { it.tile == tile }
@@ -386,6 +388,9 @@ internal class Map3DScene private constructor(
         fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
+    /** The city whose wonder is looked at from close by, or -1. Its flags for a festival make way then. */
+    var wonderTile = -1
+
     private fun updateMovers(camera: Map3DCamera, time: Float, isCoarse: Boolean, isFar: Boolean) {
         val isCalm = isCoarse || shaders.isEconomical
         movers.begin()
@@ -393,7 +398,7 @@ internal class Map3DScene private constructor(
         traffic.advance(milliseconds = 3)
         if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z, margin -> camera.isVisible(x, z, margin) }
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { scenery ->
-            for (k in scenery.movers.indices) scenery.movers[k].let { if (camera.isVisible(grid.x[it.tile] + visibleOffsets[i], grid.z[it.tile], 1.6f)) movers.add(it, visibleOffsets[i]) }
+            for (k in scenery.movers.indices) scenery.movers[k].let { if (!(it.isFestive && it.tile == wonderTile) && camera.isVisible(grid.x[it.tile] + visibleOffsets[i], grid.z[it.tile], 1.6f)) movers.add(it, visibleOffsets[i]) }
         }
         movers.finish(time, isCalm, isFar, fog)
     }

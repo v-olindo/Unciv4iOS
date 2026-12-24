@@ -18,6 +18,8 @@ internal abstract class Moving(shape: Prefab.Shape, scale: Float, tints: Tints, 
     var tile = 0
     /** Too small to be drawn from afar */
     open val isSmall get() = false
+    /** Only there while the city celebrates, and in the way of who looks at a wonder from close by */
+    open val isFestive get() = false
     /** Has it gone somewhere out of sight? */
     open fun isHidden(time: Float) = false
 

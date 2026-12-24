@@ -24,6 +24,8 @@ and celebrates. Models: `tools/buildings3d/citylife.py`.
 them 20 seconds after the last touch. Economy: banners and fires stand still, no people, no chimney smoke, no confetti, no fireworks at a festival (they would hang still), smaller celebrations. In the
 fog everything stands still. Celebrations wait until no window covers the map; what happens out of view or zoomed far out is not shown.
 
+Fireworks and confetti do not freeze with the rest, or they would hang in the air: from the moment the clock is about to stop no rocket starts, the clock runs on until the last is out (two seconds), and confetti fades (`Festivity`, [film](screenshots/3d-buildings/life/fireworks-end-when-idle.gif)). Whatever else flies one day needs the same. In the close-up of a wonder the flags of a festival are put away, as they hide it.
+
 **Left out.** Lit windows and torches: the game has no night, and a passing cloud is too weak a reason.
 
 **To look at it.** `ShowcaseMaker` has lines `state` (health, resisting, festive, puppet, razed, founder, work, done) and `player`.
