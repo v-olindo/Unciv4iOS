@@ -61,6 +61,34 @@ state hash after every turn. This needs `-XX:hashCode=2` (otherwise the order of
 choices, differs between two runs of the same code) and leaving out the random names of great people and the great
 person a quest asks for. The Huge save cannot be compared like that: it is too slow with constant hashes.
 
+Pinned by `AllocationShortcutsTest`: `MapUnit.hasUnique` against `getMatchingUniques(...).any()`, and
+`GameContext`'s relevant values against the `by lazy` definitions they replaced.
+
+## Why the same turn does not always come out the same
+
+Found while comparing states. All of it is upstream behaviour, there with or without the change above; nothing
+here was altered.
+
+Traced to their source:
+
+- **Great person a quest asks for.** `GreatPersonManager.getGreatPeople` returns a `HashSet`; the quest picks from
+  it with seeded random (`QuestTargetHelpers`), so the same seed picks by whatever order the set has in this run.
+- **Names of great people.** `UniqueTriggerActivation` takes `.shuffled().firstOrNull()` without a seed; the name
+  is saved on the unit and in `unitNamesTaken`.
+- **Clocks:** `currentTurnStartTime`, `totalTurnTimeSeconds`.
+
+Observed, down to the kind of cause only:
+
+- **Order of the places in the "enemy units were spotted" notification** differed between runs, and stopped
+  differing with repeatable object hashes (`-XX:hashCode=3`): the order of a hash collection.
+- **Huge save, second turn onwards, and single turns replayed from a file:** worked tiles, gold, stored food and a
+  unit count differed between two runs of the same code, even with `-XX:hashCode=3`. Which collection or random
+  draw causes it was **not traced**. That object hashes are involved is inferred from the Small game repeating
+  exactly once they are constant (`-XX:hashCode=2`).
+
+Seen in the code but not shown to have mattered here: `AirInterception` shuffles civilizations without a seed, and
+`Tile.setTileResource` defaults to `Random.Default`.
+
 ## Autosave
 
 `Autosaves.requestAutoSave` clones, then serializes on a background thread. `SaveFileWriter` writes a
