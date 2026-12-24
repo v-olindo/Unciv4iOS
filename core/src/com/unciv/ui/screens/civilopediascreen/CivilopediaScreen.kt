@@ -27,6 +27,7 @@ import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.screens.basescreen.RecreateOnResize
+import com.unciv.ui.components.widgets.hideCutCaptions
 import com.unciv.ui.components.widgets.AutoScrollPane as ScrollPane
 
 /** Screen displaying the Civilopedia
@@ -265,7 +266,12 @@ class CivilopediaScreen(
         }
 
         buttonTable.pack()
-        buttonTableScroll = ScrollPane(buttonTable)
+        buttonTableScroll = object : ScrollPane(buttonTable) {
+            override fun act(delta: Float) {
+                super.act(delta)
+                hideCutCaptions()
+            }
+        }
         buttonTableScroll.setScrollingDisabled(x = false, y = true)
 
         val searchButton = "OtherIcons/Search".toImageButton(imageSize - 16f, imageSize, skinStrings.skinConfig.baseColor, Color.GOLD)

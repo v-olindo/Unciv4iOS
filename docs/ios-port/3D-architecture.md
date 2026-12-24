@@ -698,8 +698,23 @@ The chosen tile has a bright ring with dark edges. In woods and cities it lies o
 
 ### Names that stay
 
-- **Near:** the layout decides where plates go (`WorldScreen.placePlates`). A refreshed button (`CityButton.update`) keeps the place it has slid to, and its line.
+- **Near:** see "City name plates" below.
 - **From afar:** a name goes above its city, below or beside it (`NamePlaces`), and moves only if it must. The player's own cities come first, then capitals, then large ones. A name is there whole or not at all, also at the edges of the screen. Names of nations make way for everything: buttons, names and health bars of cities, badges. They move aside, then get smaller, and are left out where there is no room (`NationPlaces`). [Picture](screenshots/3d-world/far-names.jpg).
+
+### City name plates
+
+The rule for the near view, on the 3D map (`PlateLayout.arrangePlates`, applied each frame by `WorldScreen.placePlates`). It belongs to the ui-layout-sweep session; ask there before changing it.
+
+1. A plate sits directly above its city, always. No sliding, no lines, no arrows, no lowering for units behind it, no raising for the label of a building (which lies over it, the plate dimmed). The one exception is straight up: a capital's plate is never lower than the roof of its palace (`projectBanner`). It never moves because of a card, a popup or another plate.
+2. No plate for a city whose spot is off the screen.
+3. Plates take their places one after the other: capitals, then the player's own cities, then larger ones.
+4. A plate which would reach over the edge of the screen, under the top bar or another part of the HUD, or into a plate already placed, is shown as a chip (emblem and name only) in the same place. If the chip does not fit either, it is hidden.
+5. Cards that come for a moment (attack, tile) do not count as HUD: they may lie over plates.
+6. A tap on a plate selects the city, also with a unit selected. The exception is a tile under the plate that the unit can attack this turn (`PlateTap`). The count of aircraft on a plate lists them.
+
+So a city near the edge of the screen or under a button can have no name until the map is moved. A test draws 500 random views of a late game in each orientation (`PlateLayoutTest`).
+
+How much of the tiles a plate hides, as measured in the sim on T281wonder (Washington and Sigtuna, portrait and landscape, by asking which tile each point of the screen shows): a full plate hides 11 to 19% of its city's tile on average and 78 to 87% of the most covered tile behind it; a chip 0 to 5% and 24 to 45%. Flags of units keep clear of plates and take taps there.
 
 ### What to expect on the first run on a phone
 

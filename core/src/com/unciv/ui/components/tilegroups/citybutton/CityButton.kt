@@ -1,10 +1,15 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
-import kotlin.math.sqrt
-import com.badlogic.gdx.math.MathUtils
-import kotlin.math.abs
+import com.unciv.models.translations.tr
+import com.unciv.ui.components.extensions.disable
+import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.components.extensions.widenTouch
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.extensions.atMapSize
+import com.unciv.ui.components.extensions.centerX
+import com.unciv.ui.screens.worldscreen.PlateState
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Group
-import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.math.Interpolation
@@ -20,7 +25,6 @@ import com.unciv.ui.components.input.onRightClick
 import com.unciv.ui.components.tilegroups.TileGroup
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.Popup
-import com.unciv.ui.screens.worldscreen.centerAside
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityReligionInfoTable
 import com.unciv.ui.screens.cityscreen.CityScreen
@@ -81,6 +85,11 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         // If any air units in the city - add number indicator
         val visibleAirUnits = tileGroup.tileView.getVisibleUnits().filter { it.isAirUnit() }
         val airUnits = if (isCityViewable && visibleAirUnits.isNotEmpty()) AirUnitTable(foreignCityView, visibleAirUnits.size) else null
+        airUnits?.apply {
+            touchable = Touchable.enabled
+            onClick { listAirUnits() }
+            widenTouch()
+        }
         val defence = DefenceTable(foreignCityView, selectedPlayer)
         if (airUnits != null && tileGroup.layerCityButton.staysInPlace) {
             // On the 3D map units stand right behind the button, so it should not tower up. The strength stays in the middle.
@@ -113,11 +122,32 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         updateHealthBar()
 
         setOrigin(Align.center)
-        // Where it has slid to it stays, or it would be under a button again, and all that is worked out from [slid] would be wrong
-        centerAside(this, tileGroup.width, slid)
-        addLeader()
+        centerX(tileGroup)
 
         updateHiddenUnitMarkers(isCityViewable)
+        addChip()
+        showState()
+    }
+
+    /** The planes counted on top of the plate: one of one's own is selected from the list */
+    private fun listAirUnits() {
+        val worldScreen = GUI.getWorldScreen()
+        val units = tileGroup.tileView.getVisibleUnits().filter { it.isAirUnit() }.toList()
+        val popup = Popup(worldScreen)
+        popup.add(foreignCityView.name.toLabel(hideIcons = true)).padBottom(10f).row()
+        for (unit in units) {
+            val own = unit.tryGetMapUnitView()
+            val row = "${unit.name} (${unit.unitHealth.tr()})".toTextButton()
+            if (own == null) row.disable()
+            else row.onClick {
+                popup.close()
+                worldScreen.bottomUnitTable.selectUnit(own)
+                worldScreen.shouldUpdate = true
+            }
+            popup.add(row).growX().minHeight(72f).padBottom(4f).row()
+        }
+        popup.addCloseButton()
+        popup.open()
     }
 
     private var healthBar: Actor? = null
@@ -138,6 +168,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         newBar.center(this)
         newBar.y = cityTable.y + cityTable.height - newBar.height / 2 - 1f // on the rim, clear of the name
         healthBar = newBar
+        newBar.isVisible = state == PlateState.Full
     }
 
     private enum class HiddenUnitMarkerPosition {Left, Center, Right}
@@ -245,73 +276,44 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
             moveButtonUp()
     }
 
-    /** How far the button stands from its city's spot, in its parent's units, see [slideTo] */
-    val slid = Vector2()
-    private var leader: Actor? = null
+    /** As the world screen decided, see [com.unciv.ui.screens.worldscreen.arrangePlates] */
+    var state = PlateState.Full
+        set(value) {
+            field = value
+            showState()
+        }
 
-    /** There is no place where the name could be read whole: then it is not shown at all, and takes no taps */
-    var isCrowdedOut = false
+    /** The compact plate: emblem and name, resting where the name row of the full one does */
+    private var chip: Table? = null
+
+    private fun addChip() {
+        val civ = foreignCityView.owningCiv()
+        val table = Table()
+        table.background = BaseScreen.skinStrings.getUiBackground("WorldScreen/CityButton/Chip",
+            BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, civ.getOuterColor().cpy())
+        table.pad(2f, 6f, 2f, 8f)
+        table.add(ImageGetter.getNationPortrait(civ.getNation(), 18f)).padRight(5f)
+        table.add(foreignCityView.name.toLabel(civ.getInnerColor().cpy(), 18, hideIcons = true).atMapSize())
+        table.pack()
+        table.setPosition((width - table.width) / 2, cityTable.y + (cityTable.height - table.height) / 2)
+        table.touchable = Touchable.enabled
+        addActor(table)
+        chip = table
+    }
+
+    private fun showState() {
+        for (child in children) child.isVisible = state == PlateState.Full
+        chip?.isVisible = state == PlateState.Chip
+    }
+
+    /** The compact plate within this button, in its units */
+    val chipBounds: Rectangle get() = chip?.let { Rectangle(it.x, it.y, it.width, it.height) } ?: Rectangle(0f, 0f, width, height)
+
     /** While the name of one of its buildings is shown, which may lie over it */
     var isDimmed = false
 
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
-        if (isCrowdedOut) null else super.hit(x, y, touchable)
-
-    /** What says where a plate that stands aside belongs: a line to the city, or only an arrow pointing to it */
-    enum class Tether { Line, Arrow }
-
-    private var tether = Tether.Line
-
-    /** Stands aside from its city, clear of a fixed button */
-    fun slideTo(x: Float, y: Float, tether: Tether = Tether.Line): Boolean {
-        if (slid.epsilonEquals(x, y, 0.5f) && this.tether == tether) return false
-        moveBy(x - slid.x, y - slid.y)
-        slid.set(x, y)
-        this.tether = tether
-        addLeader()
-        return true
-    }
-
-    private fun addLeader() {
-        leader?.remove()
-        leader = null
-        if (slid.isZero) return
-        val (x, y) = slid.x to slid.y
-        // From the edge of the plate, not across the name, to the city: a button's height under where the plate stood
-        val towardsX = -x / scaleX
-        val towardsY = -y / scaleY - height
-        val edge = minOf(width / 2 / maxOf(abs(towardsX), 1f), height / 2 / maxOf(abs(towardsY), 1f))
-        if (edge >= 1f) return // the city is still behind the plate
-        val line = Group()
-        line.touchable = Touchable.disabled
-        val color = foreignCityView.owningCiv().getOuterColor().cpy()
-        val fromX = width / 2 + towardsX * edge
-        val fromY = height / 2 + towardsY * edge
-        if (tether == Tether.Arrow) {
-            // Just outside the plate. The arrow of the image points left.
-            val angle = MathUtils.atan2(towardsY, towardsX) * MathUtils.radiansToDegrees
-            val length = sqrt(towardsX * towardsX + towardsY * towardsY)
-            // In the plate's two colors, so that one of them shows on any ground
-            for ((size, tint) in listOf(24f to foreignCityView.owningCiv().getInnerColor().cpy(), 16f to color)) {
-                val arrow = ImageGetter.getImage("OtherIcons/BackArrow")
-                arrow.setSize(size, size)
-                arrow.setOrigin(Align.center)
-                arrow.rotation = angle + 180f
-                arrow.color = tint
-                arrow.setPosition(fromX + towardsX / length * 13f, fromY + towardsY / length * 13f, Align.center)
-                line.addActor(arrow)
-            }
-        } else {
-            // Thin and faint, in the plate's own color: it says whose plate this is, and nothing else
-            color.a = 0.8f
-            val endX = width / 2 + towardsX
-            val endY = height / 2 + towardsY
-            line.addActor(ImageGetter.getLine(fromX, fromY, endX, endY, 4f).apply { this.color = color })
-            line.addActor(ImageGetter.getCircle(color, 9f).apply { setPosition(endX, endY, Align.center) })
-        }
-        addActor(line)
-        leader = line
-    }
+        if (state == PlateState.Hidden) null else super.hit(x, y, touchable)
 
     fun moveButtonDown() {
         if (isButtonMoved)
@@ -377,7 +379,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     }
 
     override fun draw(batch: Batch?, parentAlpha: Float) {
-        if (!isCrowdedOut) super.draw(batch, if (isDimmed) parentAlpha * 0.3f else parentAlpha)
+        if (state != PlateState.Hidden) super.draw(batch, if (isDimmed) parentAlpha * 0.3f else parentAlpha)
     }
 
     override fun act(delta: Float) {

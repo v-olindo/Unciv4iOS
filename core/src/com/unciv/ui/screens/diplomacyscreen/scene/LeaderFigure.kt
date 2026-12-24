@@ -237,6 +237,7 @@ class LeaderStrip(
         leader.mood = mood
         val figure = add(leader).size(figureSize).pad(4f, 6f, 4f, if (stacked) 6f else 16f)
         if (stacked) figure.row()
+        else figure.top() // A long speech scrolls: beside its middle, the face would be cut in half at first
         texts.defaults().width(textWidth).left()
         addText(civ.getLeaderDisplayName(), 26, PaperInk.text)
         add(texts).growX().left().padTop(6f).padBottom(6f)

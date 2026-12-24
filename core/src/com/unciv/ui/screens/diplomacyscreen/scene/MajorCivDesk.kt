@@ -60,14 +60,25 @@ internal class MajorCivDesk(private val scene: DiplomacyScene, private val other
             val row = Table()
             // As many as fit: with many civilizations one row would push the whole panel off its edge
             val perRow = ((scene.deskWidth - 16f) / style.touch).toInt().coerceAtLeast(1)
-            for ((index, civ) in civs.withIndex()) {
-                val button = Table()
-                button.touchable = Touchable.enabled
-                button.add(ImageGetter.getNationPortrait(civ.nation, style.icon - 6f))
-                button.onClick { scene.select(civ) }
-                row.add(button).size(style.touch)
-                if ((index + 1) % perRow == 0) row.row()
+            // One row, as more rows would end up half under the buttons: the rest opens with a tap
+            fun fill(shown: Int) {
+                row.clearChildren()
+                for ((index, civ) in civs.take(shown).withIndex()) {
+                    val button = Table()
+                    button.touchable = Touchable.enabled
+                    button.add(ImageGetter.getNationPortrait(civ.nation, style.icon - 6f))
+                    button.onClick { scene.select(civ) }
+                    row.add(button).size(style.touch)
+                    if ((index + 1) % perRow == 0) row.row()
+                }
+                if (shown >= civs.size) return
+                val more = Table()
+                more.touchable = Touchable.enabled
+                more.add(style.text("+${(civs.size - shown).tr()}", style.body))
+                more.onClick { fill(civs.size) }
+                row.add(more).size(style.touch)
             }
+            fill(if (civs.size <= perRow) civs.size else perRow - 1)
             table.add(row.left()).row()
         }
         addCivs("Common enemies", summary.commonEnemies)

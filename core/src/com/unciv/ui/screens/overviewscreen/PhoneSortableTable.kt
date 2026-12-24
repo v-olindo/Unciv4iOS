@@ -201,9 +201,11 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
     }
 
     private fun captionOf(column: CT): String {
+        // A column with no header is nameless: a picture that belongs to its neighbour
+        val header = column.getHeaderActor(iconSize) ?: return ""
         val tip = column.headerTip.substringBefore('\n')
         if (tip.isNotEmpty()) return tip.tr(hideIcons = true, hideStats = true)
-        return (column.getHeaderActor(iconSize) as? Label)?.text?.toString() ?: ""
+        return (header as? Label)?.text?.toString() ?: ""
     }
 
     private fun rebuildCards(items: List<IT>, rows: List<List<Actor?>>, totals: List<Actor?>) {

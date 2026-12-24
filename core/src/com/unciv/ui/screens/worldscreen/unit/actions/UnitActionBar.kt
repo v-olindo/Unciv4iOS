@@ -14,6 +14,7 @@ import com.unciv.models.UpgradeUnitAction
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.extensions.wrapByWords
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.keyShortcuts
 import com.unciv.ui.components.input.onActivation
@@ -101,10 +102,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         button.add(icon).size(naturalSize).pad((iconSize - naturalSize).coerceAtLeast(0f) / 2).row()
         val label = text.toLabel(textColor, fontSize, Align.center, hideIcons = true)
         if (isPrimary) label.color = textColor
-        // A long word ("Manufactory") gets smaller rather than broken in two
-        val longestWord = text.tr().split(' ', '\n').maxOf { it.toLabel(textColor, fontSize, hideIcons = true).prefWidth }
-        if (longestWord > slotWidth - 8f) label.setFontScale(label.fontScaleX * (slotWidth - 8f) / longestWord)
-        label.wrap = true
+        label.wrapByWords(slotWidth - 8f) // "Manufactory" gets smaller rather than broken in two
         button.add(label).width(slotWidth - 8f).padTop(2f)
         return button
     }

@@ -3,7 +3,6 @@ package com.unciv.ui.screens.worldscreen.bottombar
 import com.unciv.logic.civilization.diplomacy.WarForecast
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
-import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -33,6 +32,7 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.utils.Display
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.clearUndoCheckpoints
@@ -85,6 +85,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     /** Call when the player taps the map, which may ask for the forecast again */
     fun forgetFinishedFight() {
         finishedFight = null
+        outOfReach = null
     }
 
     /** Combatants are made anew for each question, units and cities are not */
@@ -140,6 +141,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             simulateBattle(attacker, defender, attacker.getTile())
         }
 
+        if (!hasChildren()) return // Nothing to say but a toast
         val isNew = !isVisible
         isVisible = true
         worldScreen.collapseLensBar() // an attack is being weighed up
@@ -160,7 +162,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }
         if (isCompact) {
             enlargeTouchArea(close)
-            dockClearOf(attackerUnitView?.getTile() ?: attackerCityView!!.asCombatant().getTile(), isNew)
+            dockAboveUnitPanel()
             if (isNew) Appear.play(this)
             return
         }
@@ -193,65 +195,37 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         close.toFront()
     }
 
-    /** Where this covers neither the fighters nor, as far as possible, the HUD. Low is preferred, within reach of a thumb. */
-    private fun dockClearOf(attackerTile: TileView, isNew: Boolean) {
+    override fun act(delta: Float) {
+        super.act(delta)
+        // The unit panel and its actions are filled in after this card is
+        if (isVisible && isCompact && !isNukePreview) dockAboveUnitPanel()
+    }
+
+    /** On a phone the card has one place, just above the unit panel and its actions, whatever the target:
+     *  its button is where the thumb last found it. It may cover the map and its plates. */
+    private fun dockAboveUnitPanel() {
         val safeArea = worldScreen.safeAreaBoundsInWorld()
         val margin = 8f
-        val fighters = listOfNotNull(attackerTile, worldScreen.mapHolder.selectedTile).mapNotNull { getStageArea(it) }
-        val turnCluster = worldScreen.turnCluster.run { Rectangle(x, y, width, height) }
-        val hud = worldScreen.getHudRects(except = this)
-        val banners = worldScreen.getCityBannerRects()
-        fun overlap(a: Rectangle, b: Rectangle) =
-            (min(a.x + a.width, b.x + b.width) - max(a.x, b.x)).coerceAtLeast(0f) *
-                (min(a.y + a.height, b.y + b.height) - max(a.y, b.y)).coerceAtLeast(0f)
-
-        val minX = safeArea.x + margin
-        val minY = safeArea.y + margin
-        val rangeX = (safeArea.width - width - 2 * margin).coerceAtLeast(0f)
-        // Below the top bar where there is room for that: the menu and the treasury are there
-        val ceiling = minOf(safeArea.y + safeArea.height, worldScreen.topBar.y)
-        val rangeY = (ceiling - safeArea.y - height - 2 * margin - 15f).coerceAtLeast(0f) // The close button sticks out on top
-        fun score(x: Float, y: Float): Float {
-            val area = Rectangle(x, y, width, height)
-            var score = 0f
-            for (tile in fighters) score += 100f * overlap(area, tile)
-            score += 100f * overlap(area, turnCluster) // Must always stay reachable
-            for (rect in hud) score += overlap(area, rect)
-            for (banner in banners) score += 10f * overlap(area, banner)
-            return score + 2f * (y - minY)
-        }
-        val steps = 12
-        var bestX = minX
-        var bestY = minY
-        var best = Float.MAX_VALUE
-        for (i in 0..steps) for (j in 0..steps) {
-            val x = minX + rangeX * i / steps
-            val y = minY + rangeY * j / steps
-            val candidate = score(x, y)
-            if (candidate < best) {
-                best = candidate
-                bestX = x
-                bestY = y
-            }
-        }
-        // Don't jump about for a small gain
-        val keep = !isNew && lastPosition != null
-            && score(lastPosition!!.x, lastPosition!!.y) <= best + width * height * 0.05f
-        if (keep) setPosition(lastPosition!!.x, lastPosition!!.y) else setPosition(bestX, bestY)
-        lastPosition = Vector2(x, y)
+        val x = safeArea.x + margin
+        var y = worldScreen.getBottomLeftTop() + margin
+        // The turn button must always stay reachable
+        val turnButton = worldScreen.turnCluster
+        if (x + width > turnButton.x) y = max(y, turnButton.y + turnButton.height + margin)
+        // Below the top bar, the close button sticking out on top included. A tall card comes down over the actions
+        val ceiling = min(safeArea.y + safeArea.height, worldScreen.topBar.y) - 15f
+        setPosition(x, max(min(y, ceiling - height), safeArea.y + margin))
     }
 
-    private var lastPosition: Vector2? = null
-
-    private fun getStageArea(tileView: TileView): Rectangle? {
-        val tileGroup = worldScreen.mapHolder.tileGroups[tileView] ?: return null
-        val bottomLeft = tileGroup.localToStageCoordinates(Vector2(0f, 0f))
-        val topRight = tileGroup.localToStageCoordinates(Vector2(tileGroup.width, tileGroup.height))
-        // What stands on the tile, its flag and the ring around a target reach well beyond that
-        val width = maxOf((topRight.x - bottomLeft.x) * 1.6f, FIGHTER_AREA)
-        val height = maxOf((topRight.y - bottomLeft.y) * 1.6f, FIGHTER_AREA)
-        return Rectangle((bottomLeft.x + topRight.x - width) / 2, (bottomLeft.y + topRight.y - height) / 2, width, height)
+    /** A target that cannot be reached gets one line, not a card with a button that does not work */
+    private fun hideOutOfReach(attacker: CombatantView, target: TileView) {
+        val asked = fighterOf(attacker) to target
+        if (outOfReach != asked) ToastPopup("Out of range", worldScreen)
+        outOfReach = asked
+        hide()
     }
+
+    /** What [hideOutOfReach] last told about, so that redrawing the screen does not repeat it */
+    private var outOfReach: Pair<View<*>, TileView>? = null
 
     /** The selected unit, if it's eligible to attack (purely cosmetic checks - hide the battle table otherwise). */
     @Readonly
@@ -312,9 +286,6 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     }
 
     companion object {
-        /** Stage units, about 120pt: the room a fighter takes on the screen */
-        private const val FIGHTER_AREA = 200f
-
         /** Whether a fight could end either way: each side can take enough damage to fall */
         @Pure
         fun mayBothFall(attackerHealth: Int, maxDamageToAttacker: Int,
@@ -503,13 +474,14 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             if (!worldScreen.isPlayersTurn || attackableTileView == null) {
                 val tileMap = worldScreen.gameInfo.tileMap
                 val target = tileMap[defender.getTile().position()]
-                addUnavailableButton(attackButton, detailsButton,
-                    if (!worldScreen.isPlayersTurn) "It is not your turn" else when (attacker) {
-                        is MapUnitCombatantView -> UnavailableReason.forAttack(
-                            attacker.getUnitView().tryGetMapUnitView()!!.getUnit(), target)
-                        is CityCombatantView -> UnavailableReason.forBombard(
-                            tileMap[attacker.getTile().position()].getCity()!!, target)
-                    })
+                val reason = if (!worldScreen.isPlayersTurn) "It is not your turn" else when (attacker) {
+                    is MapUnitCombatantView -> UnavailableReason.forAttack(
+                        attacker.getUnitView().tryGetMapUnitView()!!.getUnit(), target)
+                    is CityCombatantView -> UnavailableReason.forBombard(
+                        tileMap[attacker.getTile().position()].getCity()!!, target)
+                }
+                if (isCompact && reason == "Out of range") return hideOutOfReach(attacker, defender.getTile())
+                addUnavailableButton(attackButton, detailsButton, reason)
             } else {
                 attackButton.onClick(UncivSound.Silent) {  // onAttackButtonClicked will do the sound
                     onAttackButtonClicked(attacker, defender, attackableTileView)
@@ -747,6 +719,7 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 worldScreen.shouldUpdate = true
             }
             add(attackButton).colspan(2)
-        } else addUnavailableButton(attackButton, null, sweepReason)
+        } else if (isCompact && sweepReason == "Out of range") hideOutOfReach(attacker, targetTileView)
+        else addUnavailableButton(attackButton, null, sweepReason)
     }
 }

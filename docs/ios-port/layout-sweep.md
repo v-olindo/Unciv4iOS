@@ -438,7 +438,7 @@ Before pictures are in `screenshots/playtest14/`, after pictures in `screenshots
 
 | Problem | Fix |
 |---|---|
-| City plates on long white sticks | a thin tether in the city's color to the city, while the plate is within its own width of it; further off, or where a line would run under a button, an arrow at the plate pointing to the city (`tether-and-arrow-forced.jpg`) |
+| City plates on long white sticks | (replaced in playtest 15) a thin tether in the city's color to the city, while the plate is within its own width of it; further off, or where a line would run under a button, an arrow at the plate pointing to the city (`tether-and-arrow-forced.jpg`) |
 | Plate under the top buttons sideways | fixed in the 3D world branch (a refreshed plate jumped back); seen gone |
 | Badges piling up around battles | with more than 16 unit flags in view all are drawn at 0.68, until 12 or less; the chosen unit and the enemies it can reach (range, or movement + 1) stay full size |
 | Religion tab cut off, Stats a narrow column | religion icons wrap; upright, each table of figures runs across the screen |
@@ -449,6 +449,24 @@ Before pictures are in `screenshots/playtest14/`, after pictures in `screenshots
 
 The other screens (map editor, mods, multiplayer, game setup, victory pages, espionage, religion, great person)
 were looked at with the larger text in both orientations: `other-screens-*`.
+
+## Playtest 15
+
+Pictures in `screenshots/playtest15-fixes/`; `plates-*` are before and after (left and right upright, top and bottom sideways).
+
+| Finding | Done |
+|---|---|
+| Plates on long sticks, pointing the wrong way, jumping when a card opens, far from their city | new rule, see "City name plates" in `3D-architecture.md`: directly above the city, else a chip, else hidden |
+| Plates cover units behind them | chips cover far less; numbers in the same section |
+| A plate tap offered a move; the plane count did nothing | plate tap selects the city (still attacks a target behind it); the count lists the aircraft |
+| Attack card at a new place for every target; full card for "Out of range" | one place above the unit panel; a one-line message instead of the card |
+| Leader's face cut in half at the start of a game sideways | at the top of the speech |
+| "Technologi / es" | words are never broken on the HUD chips and unit actions |
+| "ConstructionIcon" on the city cards | no caption |
+| Second row of allies cut off | one row, the rest behind "+N" |
+| Tab strips cut within a word | a tab cut at the edge has no caption |
+
+Hidden plates are the price of the rule: with a unit selected, a city under its action buttons has no name.
 
 ## Phone detection
 
