@@ -17,6 +17,7 @@ import com.unciv.logic.GameInfo
 import com.unciv.logic.trade.TradeOfferType
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
@@ -431,7 +432,7 @@ internal class Map3DScene private constructor(
         val owner = view.getOwner()
         val city = view.owningCity()?.getCity()
         val canLand = city != null && city.isCoastal() && !city.isBlockaded()
-        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0,
+        Traffic.Town(CityBuilder.cultureOf(owner?.civName), Eras.shown(owner?.getEraNumber()),
             port = if (canLand && city!!.containsBuildingUnique(UniqueType.ConnectTradeRoutes)) owner?.civID else null,
             roads = if (canLand && city!!.isCapital()) owner?.civID else null,
             flag = if (owner == null) Tints.PLAIN else Paint(1f, 1f, 1f).let { Tints(it, it, Paint(owner.getOuterColor()), Paint(owner.getInnerColor())) })

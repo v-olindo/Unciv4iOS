@@ -129,9 +129,9 @@ object WorksProbe {
     }
 
     /** Sea lanes between harbours of one owner, as places in the world, and where ships are at some moments; null while one lies in a harbour */
-    fun shipping(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, ice: Set<Int>, times: List<Float>): Pair<List<List<Pair<Float, Float>>>, List<Pair<Float, Float>?>> {
+    fun shipping(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, ice: Set<Int>, times: List<Float>, eraNumber: Int = 5): Pair<List<List<Pair<Float, Float>>>, List<Pair<Float, Float>?>> {
         val traffic = Traffic(grid)
-        traffic.update(ways(grid, field, cities, emptySet(), emptySet()), isSea = { field.isWater(it) && it !in ice }) { Traffic.Town("NorthEurope", 5, "Us") }
+        traffic.update(ways(grid, field, cities, emptySet(), emptySet()), isSea = { field.isWater(it) && it !in ice }) { Traffic.Town("NorthEurope", Eras.shown(eraNumber), "Us") }
         while (!traffic.isComplete) traffic.advance(100)
         return traffic.shownLanes.map { line -> List(line.size / 5) { line[it * 5] to line[it * 5 + 2] } } to
             traffic.all.flatMap { ship -> times.map { time ->

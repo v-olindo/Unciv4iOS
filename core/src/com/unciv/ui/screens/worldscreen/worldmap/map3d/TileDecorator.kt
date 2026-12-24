@@ -9,6 +9,7 @@ import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNER_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.BuildingBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
@@ -859,7 +860,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         // Burnt, and still smoking. As it is repaired, less and less of that is seen.
         val isInRepair = works.progress < 1f && isPillaged(view)
         if (isPillaged(view)) buildings.charring = if (isInRepair) 0.70f * (1 - works.progress) else 0.80f
-        val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, isPillaged(view) && !isInRepair, plantTree(view, culture))
+        val isBuilt = works.build(name, resource, culture, Eras.shown(owner?.getEraNumber()), tints, view.baseTerrain == Constants.desert, isPillaged(view) && !isInRepair, plantTree(view, culture))
         buildings.charring = 0f
         if (works.paddocks.isNotEmpty() && works.progress >= 1f) Species.of(resource ?: "")?.let { herds.add(Herd(tile, it, works.paddocks)) }
         if (isBuilt && isPillaged(view) && !isInRepair) works.smolder(isBurning(view))
@@ -907,8 +908,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private fun roads(view: TileView): Roads {
         anyView = view
         // As good as those who own the land could build it, or on nobody's land those who built it
-        val owner = view.getOwner() ?: return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner().let { Roads(ground, buildings, grid, ways, it?.getEraNumber() ?: 4, CityBuilder.cultureOf(it?.civName)) }
-        return Roads(ground, buildings, grid, ways, owner.getEraNumber(), CityBuilder.cultureOf(owner.civName))
+        val owner = view.getOwner() ?: return grid.tileMap.tileList[grid.indexOf(view)].getRoadOwner().let { Roads(ground, buildings, grid, ways, if (it == null) 4 else Eras.shown(it.getEraNumber()), CityBuilder.cultureOf(it?.civName)) }
+        return Roads(ground, buildings, grid, ways, Eras.shown(owner.getEraNumber()), CityBuilder.cultureOf(owner.civName))
     }
 
     private fun addBorders(view: TileView) {

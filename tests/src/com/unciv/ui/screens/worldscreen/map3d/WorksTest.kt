@@ -6,10 +6,12 @@ import com.unciv.logic.map.MapSize
 import com.unciv.logic.map.TileMap
 import com.unciv.models.metadata.BaseRuleset
 import com.unciv.testing.GdxTestRunner
+import com.unciv.logic.civilization.managers.TechManager
 import com.unciv.testing.TestGame
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Countryside
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Eras
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WorkModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WorksProbe
 import org.junit.Assert.assertEquals
@@ -455,6 +457,27 @@ class WorksTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun `a nation without any technology has ships of the first era`() {
+        val civ = TestGame().run {
+            makeHexagonalMap(2)
+            addCiv()
+        }
+        civ.tech.era = TechManager().era // The test game gives a first technology to everybody
+        assertEquals("What this is about", -1, civ.getEraNumber())
+        assertEquals(0, Eras.shown(civ.getEraNumber()))
+        assertEquals(0, Eras.shown(null))
+        assertEquals(6, Eras.shown(6))
+        // Two harbours at opposite ends of a sea
+        val grid = map(isWrapping = false, terrain = Constants.coast)
+        val tiles = grid.tileMap.tileList
+        val cities = listOf(tiles.indices.minByOrNull { grid.x[it] }!!, tiles.indices.maxByOrNull { grid.x[it] }!!)
+        for (city in cities) tiles[city].baseTerrain = Constants.grassland
+        for (tile in tiles) tile.setTerrainTransients()
+        val (lanes, _) = WorksProbe.shipping(grid, TerrainField(grid), cities.toSet(), emptySet(), listOf(0f), eraNumber = civ.getEraNumber())
+        assertTrue("No ship sails, so this tests nothing", lanes.isNotEmpty())
     }
 
     @Test
