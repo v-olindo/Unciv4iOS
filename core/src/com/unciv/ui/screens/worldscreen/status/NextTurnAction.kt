@@ -159,7 +159,11 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
                 // the next tap would only close again - that is what holding the button is for
                 worldScreen.bottomUnitTable.selectedUnit?.let { worldScreen.mapHolder.pointOut(it.getTile()) }
                 worldScreen.pointOutUnitActions()
-            } else worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+            } else {
+                // Asked for the next one: no message is left lying over it
+                worldScreen.notificationColumn?.collapseAll()
+                worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+            }
         }
         override fun getSubText(worldScreen: WorldScreen): String? =
             getIdleUnitsText(worldScreen)
