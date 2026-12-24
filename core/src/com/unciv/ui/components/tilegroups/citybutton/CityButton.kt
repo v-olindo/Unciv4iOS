@@ -10,6 +10,7 @@ import com.unciv.ui.components.extensions.widenTouch
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.atMapSize
 import com.unciv.ui.components.extensions.centerX
+import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.screens.worldscreen.PlateState
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -19,6 +20,7 @@ import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
+import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
@@ -52,6 +54,8 @@ import yairm210.purity.annotations.Readonly
  */
 class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: TileGroup) : Table(BaseScreen.skin) {
     companion object {
+        private val REBASE_COLOR = Color(0.45f, 0.95f, 1f, 1f)
+        private const val MARK_OUTSET = 4f
         private val HEALTH_OUTLINE = Color(1f, 0.96f, 0.86f, 1f)
         val ColorConstruction: Color = Color.valueOf("#C48C3E")
         val ColorGrowth: Color = Color.valueOf("#82E14E")
@@ -319,11 +323,44 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         table.touchable = Touchable.enabled
         addActor(table)
         chip = table
+        fullMark = rebaseMark(cityTable)
+        chipMark = rebaseMark(table)
     }
+
+    /** A ring around [plate] with an aircraft on it. The highlight of the tile below is out of sight
+     *  under the city's buildings on the 3D map */
+    private fun rebaseMark(plate: Actor): Actor {
+        val mark = Group()
+        mark.touchable = Touchable.disabled
+        mark.setBounds(plate.x - MARK_OUTSET, plate.y - MARK_OUTSET,
+            plate.width + 2 * MARK_OUTSET, plate.height + 2 * MARK_OUTSET)
+        mark.addActor(Image(BaseScreen.skinStrings.getUiBackground("WorldScreen/CityButton/RebaseMark",
+            BaseScreen.skinStrings.roundedEdgeRectangleMidBorderShape, REBASE_COLOR.cpy())).apply {
+            setSize(mark.width, mark.height)
+        })
+        val badge = ImageGetter.getImage("OtherIcons/Aircraft").apply { color = ImageGetter.CHARCOAL }
+            .surroundWithCircle(20f, color = REBASE_COLOR)
+        badge.setPosition(0f, mark.height, Align.center)
+        mark.addActor(badge)
+        addActor(mark)
+        return mark
+    }
+
+    private var fullMark: Actor? = null
+    private var chipMark: Actor? = null
+
+    /** The selected aircraft can move here */
+    var isRebaseTarget = false
+        set(value) {
+            field = value
+            showState()
+        }
 
     private fun showState() {
         for (child in children) child.isVisible = state == PlateState.Full
         chip?.isVisible = state == PlateState.Chip
+        fullMark?.isVisible = isRebaseTarget && state == PlateState.Full
+        chipMark?.isVisible = isRebaseTarget && state == PlateState.Chip
     }
 
     /** The compact plate within this button, in its units */

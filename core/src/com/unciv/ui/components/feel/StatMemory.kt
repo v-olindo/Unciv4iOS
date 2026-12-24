@@ -7,6 +7,7 @@ import com.badlogic.gdx.scenes.scene2d.actions.TemporalAction
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
+import com.unciv.logic.civilization.Civilization
 import kotlin.math.roundToInt
 
 /**
@@ -17,6 +18,14 @@ class StatMemory {
     companion object {
         const val COUNT_SECONDS = 0.7f
         private const val PULSE_SCALE = 1.45f
+
+        /** A game that has been loaded or newly started is another one, whatever its id: its numbers
+         *  are simply there. Online every turn arrives as a new file, and counting goes on. */
+        fun keyOf(civ: Civilization): String {
+            val game = civ.gameInfo
+            val which = if (game.gameParameters.isOnlineMultiplayer) "" else System.identityHashCode(game.lineage).toString()
+            return "${game.gameId}/${civ.civID}/$which"
+        }
     }
 
     private var game: String? = null

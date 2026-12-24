@@ -21,7 +21,7 @@
             {"text":"Select the Settler → Click on 'Found city'."},
 		],
         "uniques": [
-            "Only available <if tutorials are enabled> <when number of [[Settler] Units] is more than [0]>",
+            "Only available <if tutorials are enabled> <when number of [[Settler] Units] is more than [0]> <when number of [Cities] is less than [1]>",
             "Unavailable <if tutorial [Found city] is completed>"
         ]
     },

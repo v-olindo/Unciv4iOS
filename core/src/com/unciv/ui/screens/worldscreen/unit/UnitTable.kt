@@ -186,6 +186,12 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     }
 
 
+    /** Fills the panel anew though the selection is the same: what it is to tell has changed */
+    fun refresh() {
+        shouldUpdate = true
+        update()
+    }
+
     fun update() {
         closeButton.isVisible = true
 

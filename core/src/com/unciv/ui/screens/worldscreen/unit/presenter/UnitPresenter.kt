@@ -106,11 +106,11 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
             add(value.toLabel())
         }, if (value.length > 3) 2 else 1) // "1,000" does not fit one slot
 
-        if (unit.unitHealth < 100 && GUI.isTouchPlatform) {
-            val color = if (unit.unitHealth > 66) Color.GREEN else if (unit.unitHealth > 33) Color.ORANGE else Color.RED
+        if (shownHealth(unit) < 100 && GUI.isTouchPlatform) {
+            val color = if (shownHealth(unit) > 66) Color.GREEN else if (shownHealth(unit) > 33) Color.ORANGE else Color.RED
             slots.add(Table().apply {
-                add(ImageGetter.getHealthBar(unit.unitHealth.toFloat(), 100f, 64f, 10f)).padRight(8f)
-                add(unit.unitHealth.tr().toLabel(color))
+                add(ImageGetter.getHealthBar(shownHealth(unit).toFloat(), 100f, 64f, 10f)).padRight(8f)
+                add(shownHealth(unit).tr().toLabel(color))
             }, 2)
         }
         stat(Fonts.movement + unit.getMovementString())
@@ -182,4 +182,7 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
         return nameLabelText
     }
 
+
+    /** Before the bomb that is on its way in the replay has done what the game already knows */
+    private fun shownHealth(unit: MapUnitView) = worldScreen.mapHolder.map3d?.heldUnitHealth(unit.id) ?: unit.unitHealth
 }

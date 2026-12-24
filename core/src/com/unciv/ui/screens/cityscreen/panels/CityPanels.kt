@@ -229,6 +229,11 @@ class CityPanels(private val cityScreen: CityScreen) {
             if (isOpen || isCollapsed) face.add(style.arrow(if (isOpen) Align.bottom else Align.top, 18f)).padLeft(12f)
             val button = style.tab(face, isOpen)
             button.onClick {
+                // A card about something on the other side would look like it belongs to this one
+                if (city != isShowingCity) {
+                    closeCard()
+                    tagHolder.show(null)
+                }
                 val wasCollapsed = isSheetCollapsed
                 isSheetCollapsed = isOpen
                 isShowingCity = city

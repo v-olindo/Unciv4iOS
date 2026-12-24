@@ -258,6 +258,8 @@ internal class Map3DView(
     private val farLabels = FarLabels()
     /** 0 where people can be seen, 1 where there are only badges */
     private var farness = 0f
+    /** Not before the first picture */
+    private var isFarnessKnown = false
     /** 0 while cities have their banners, 1 when they have plates */
     private var nameChange = 0f
     private var areRealmsStale = true
@@ -805,16 +807,36 @@ internal class Map3DView(
         val foot = cloudCamera.project(blast.toX, blast.groundY, blast.toZ, tmp2).y
         val pixels = cloudCamera.project(blast.toX, blast.groundY, blast.toZ - 1f, tmp2).y - foot
         // Never so far that the place itself comes near the lower edge, where the panels are
-        val wanted = high * (if (mapHolder.height > mapHolder.width) CLOUD_FOOT_UPRIGHT else CLOUD_FOOT)
-        val most = ((foot - wanted) / pixels).coerceAtLeast(0f)
+        val most = ((foot - high * cloudFoot) / pixels).coerceAtLeast(0f)
+        val panels = worldScreen.getHudRects()
         // No further than the cloud needs. From afar there is room as it is.
         var ahead = 0f
         for (step in 0..LOOK_STEPS) {
-            ahead = most * step / LOOK_STEPS
-            lookFromScroll(cloudCamera, ahead)
+            val next = most * step / LOOK_STEPS
+            lookFromScroll(cloudCamera, next)
+            // A panel at the side may reach higher
+            if (step > 0 && isBehind(panels, cloudCamera.project(blast.toX, blast.groundY, blast.toZ, tmp2))) break
+            ahead = next
             if (cloudHeight(blast) >= fullHeight(blast)) break
         }
         cloudLook.goTo(ahead, LOOK_UP_SECONDS)
+    }
+
+    /** How high on the screen the place of a strike is to be at least, as a share of what is below the top bar */
+    private val cloudFoot get() = if (mapHolder.height > mapHolder.width) CLOUD_FOOT_UPRIGHT else CLOUD_FOOT
+
+    /** @param at as [Map3DCamera.project] gives it, is changed */
+    private fun isBehind(panels: List<Rectangle>, at: Vector2): Boolean {
+        mapHolder.localToStageCoordinates(at.scl(1f / mapHolder.scaleX, 1f / mapHolder.scaleY))
+        return panels.any { it.contains(at) }
+    }
+
+    /** Whether [lookUpAt] would bring the tile behind a panel, so that there is no good view of a strike on it from here */
+    private fun isCloudCramped(tile: Int): Boolean {
+        val x = grid.wrapNear(grid.x[tile], camera.targetX)
+        val at = camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
+        at.y = min(at.y, min(worldScreen.topBar.y - mapHolder.y, camera.gdxCamera.viewportHeight) * cloudFoot)
+        return isBehind(worldScreen.getHudRects(), at)
     }
 
     /** By fingers, the wheel or a flick */
@@ -1176,7 +1198,7 @@ internal class Map3DView(
             val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
             // At an edge or behind a panel it would be seconds of nothing happening. A strike on us is worth
             // going to, another is let be.
-            if (!isInSight(target) && strike !== strikeGoneTo && isWorthAVisit(strike, civView.getCiv())) {
+            if ((!isInSight(target) || isCloudCramped(target)) && strike !== strikeGoneTo && isWorthAVisit(strike, civView.getCiv())) {
                 strikeGoneTo = strike
                 stillSeconds = 0f
                 flyTo(target)
@@ -1352,11 +1374,6 @@ internal class Map3DView(
         citiesHeld.addAll(held.keys)
         // Now the walls break
         if (hasBeenUpdated) scene.refreshCities(::heldHealth)
-        // The card of a city below tells the same, and was made before
-        if (worldScreen.bottomUnitTable.selectedCity != null) worldScreen.bottomUnitTable.run {
-            shouldUpdate = true
-            update()
-        }
     }
 
     private val populationsHeld = HashSet<Int>()
@@ -1371,7 +1388,12 @@ internal class Map3DView(
         }
         populationsHeld.clear()
         populationsHeld.addAll(held.keys)
+        // The panel at the bottom may be about one of them, and was filled in before this was known
+        worldScreen.bottomUnitTable.refresh()
     }
+
+    /** The health a unit is to be told with while a bomb is yet to hurt it, else `null` */
+    fun heldUnitHealth(id: Int) = strikesUnseen().firstNotNullOfOrNull { strike -> strike.wounded.firstOrNull { it.unit.id == id }?.health }
 
     private fun heldHealth(tile: Int) = tileGroups[tile].layerCityButton.heldHealth
 
@@ -2140,14 +2162,17 @@ internal class Map3DView(
         val target = if (closeUp != null) 0f else smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX)
         // Quick fingers are past all of it within a frame or two, and it should be seen to change
         val step = min(Gdx.graphics.deltaTime, 0.05f) / FAR_CHANGE_SECONDS
-        farness = if (scene.isOpening || closeUp != null) target else target.coerceIn(farness - step, farness + step)
+        // Every turn has a new view, and the map may have been far away all along
+        val isAtOnce = scene.isOpening || !isFarnessKnown
+        isFarnessKnown = true
+        farness = if (isAtOnce || closeUp != null) target else target.coerceIn(farness - step, farness + step)
         if (farness != target) Gdx.graphics.requestRendering()
         if (farness != before) areSpritesStale = true
         scene.politicalStrength = farness
         scene.paint.isPolitical = farness > 0f && worldScreen.lensController.active == MapLens.None
         // One comes while the other goes, so there is always a name. A map may rest halfway, but not with both.
         val wanted = if (farness >= 0.5f) 1f else 0f
-        nameChange = if (scene.isOpening) wanted else wanted.coerceIn(nameChange - step, nameChange + step)
+        nameChange = if (isAtOnce) wanted else wanted.coerceIn(nameChange - step, nameChange + step)
         if (nameChange != wanted) Gdx.graphics.requestRendering()
         farLabels.strength = NameChange.plateAt(nameChange)
         farLabels.nationStrength = if (closeUp != null) 0f else 0.85f * smoothStep(NATIONS_FROM_ZOOM, NATIONS_FULL_ZOOM, mapHolder.scaleX)

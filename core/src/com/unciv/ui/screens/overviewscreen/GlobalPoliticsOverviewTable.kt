@@ -353,6 +353,8 @@ class GlobalPoliticsOverviewTable(
     //endregion
     //region Diagram View ("Ball of Yarn")
 
+    private val diagramPad = 8f
+
     // Refresh content and determine landscape/portrait layout
     private fun updateDiagram() {
         persistableData.showDiagram = true
@@ -401,8 +403,15 @@ class GlobalPoliticsOverviewTable(
         if (showDiplomacyGroup) {
             val diplomacySize = (overviewScreen.stage.width - (if (portraitMode) 0f else civTable.minWidth))
                 .coerceAtMost(overviewScreen.centerAreaHeight)
-            val diplomacyGroup = GlobalPoliticsDiagramGroup(undefeatedCivs, diplomacySize)
-            table.add(diplomacyGroup).top()
+            if (Display.isPhoneSized()) {
+                // On a card like everything else in the overview
+                val card = Table()
+                card.background = PanelStyle(true).card()
+                // The card's own edges and a margin beside it come off the width
+                val inner = diplomacySize - card.padLeft - card.padRight - 4 * diagramPad
+                card.add(GlobalPoliticsDiagramGroup(undefeatedCivs, inner)).pad(diagramPad)
+                table.add(card).top()
+            } else table.add(GlobalPoliticsDiagramGroup(undefeatedCivs, diplomacySize)).top()
         }
 
         if (portraitMode) {

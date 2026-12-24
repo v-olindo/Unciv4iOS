@@ -97,7 +97,7 @@ class AttackLog {
         /** One that was there, as it was before */
         class Hit internal constructor(val unit: MapUnit, val place: HexCoord, val health: Int)
 
-        /** Of the cities in reach, by where they are, before it went off */
+        /** Those in reach, as they were before it went off */
         val cities: List<CityBefore> = tiles.filter { it.isCityCenter() }.mapNotNull { it.getCity() }.map { CityBefore(it) }
         /** Not the aircraft and what else is carried */
         var fallen = emptyList<Hit>()
