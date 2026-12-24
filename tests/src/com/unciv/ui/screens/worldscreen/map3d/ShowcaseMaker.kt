@@ -3,6 +3,10 @@ package com.unciv.ui.screens.worldscreen.map3d
 import com.unciv.Constants
 import com.unciv.logic.battle.CityCombatant
 import com.unciv.logic.city.CityFlags
+import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
+import com.unciv.logic.trade.Trade
+import com.unciv.logic.trade.TradeOffer
+import com.unciv.logic.trade.TradeOfferType
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PlayerType
 import com.unciv.logic.files.UncivFiles
@@ -33,6 +37,7 @@ import java.io.File
  *      land 3 3 Mine - building 2    (not finished yet: turns that are left; "laying 2": a road; after "pillaged": in repair)
  *      unit 0 1 Rome Warrior
  *      state 0 0 health=60 resisting festive puppet razed founder=Greece work=The_Great_Library done=70    (of a city; health in percent, done in production)
+ *      trade Rome China              (one sends the other a luxury for gold)
  *      player Rome                   (instead of a spectator)
  */
 @RunWith(GdxTestRunner::class)
@@ -114,6 +119,17 @@ class ShowcaseMaker {
         for (line in lines) if (line[0] == "unit") game.addUnit(line[4].replace('_', ' '), civ(line[3]), tileAt(line)!!)
         for (tile in map.values) for (civ in game.gameInfo.civilizations) tile.setExplored(civ, true)
         for (first in civs.values) for (second in civs.values) if (first != second && !first.knows(second)) first.diplomacyFunctions.makeCivilizationsMeet(second)
+
+        for (line in lines) if (line[0] == "trade") civ(line[1]).getDiplomacyManager(civ(line[2]))!!.run {
+            val trade = Trade().apply {
+                ourOffers.add(TradeOffer("Silk", TradeOfferType.Luxury_Resource, duration = 30))
+                theirOffers.add(TradeOffer("Gold per turn", TradeOfferType.Gold_Per_Turn, 5, 30))
+            }
+            diplomaticStatus = DiplomaticStatus.Peace
+            otherCivDiplomacy().diplomaticStatus = DiplomaticStatus.Peace
+            trades.add(trade)
+            otherCivDiplomacy().trades.add(trade.reverse())
+        }
 
         val info = game.gameInfo
         info.currentPlayer = watcher.civID

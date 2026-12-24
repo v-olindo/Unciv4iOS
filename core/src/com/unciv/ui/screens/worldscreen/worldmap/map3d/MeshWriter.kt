@@ -108,8 +108,8 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     }
 
     /** Changes the colour of vertices that begin with a position, by a factor for each */
-    fun recolor(colorAt: Int, change: Recoloring) {
-        for (first in 0 until floatCount step floatsPerVertex) {
+    fun recolor(colorAt: Int, fromVertex: Int = 0, toVertex: Int = vertexCount, change: Recoloring) {
+        for (first in fromVertex * floatsPerVertex until toVertex * floatsPerVertex step floatsPerVertex) {
             val shade = change.shadeAt(vertices[first], vertices[first + 1], vertices[first + 2], first, vertices)
             if (shade <= 0.01f) continue
             val color = NumberUtils.floatToIntColor(vertices[first + colorAt])

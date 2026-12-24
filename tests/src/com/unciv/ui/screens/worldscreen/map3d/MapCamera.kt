@@ -153,6 +153,32 @@ object MapCamera {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
                     println("TIME MEMORY zoom ${words[3]}: ${onGlThread { sceneMemory() }}")
                 }
+                // Out and back in: how long until all is as it should be, and how long a frame takes meanwhile
+                "return" -> {
+                    goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
+                    val before = onGlThread { sceneMemory() }
+                    onGlThread { world().mapHolder.zoom(words[4].toFloat()); Gdx.graphics.requestRendering() }
+                    val frames = ArrayList<Float>()
+                    val builds = ArrayList<Float>()
+                    var last = System.nanoTime()
+                    var isDone: Boolean
+                    do {
+                        // All in one go, as each of these takes a frame
+                        isDone = onGlThread {
+                            Gdx.gl.glFinish()
+                            val now = System.nanoTime()
+                            frames.add((now - last) / 1e6f)
+                            last = now
+                            Gdx.graphics.requestRendering()
+                            val stats = sceneStats()
+                            builds.add((stats.javaClass.getMethod("getBuildNanos").invoke(stats) as Long) / 1e6f)
+                            "(0 to build)" in stats.toString()
+                        }
+                    } while (!isDone || frames.size < 4)
+                    val settled = measure()
+                    println("TIME RETURN zoom ${words[3]} to ${words[4]}: ${frames.size} frames, ${frames.sum().toInt()} ms, longest ${frames.max()}, " +
+                        "building: longest ${builds.max()}, total ${builds.sum().toInt()}; afterwards a frame takes $settled; before $before; after ${onGlThread { sceneMemory() }}")
+                }
                 "taps" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
                     checkTaps()
@@ -239,6 +265,8 @@ object MapCamera {
         // As text, before the next frame changes it
         return onGlThread { scene.javaClass.getMethod("getStats").invoke(scene).toString() }
     }
+
+    private fun sceneStats(): Any = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view()).let { it.javaClass.getMethod("getStats").invoke(it) }
 
     private fun sceneMemory() = view().javaClass.getDeclaredField("scene").apply { isAccessible = true }.get(view()).let { it.javaClass.getMethod("describeMemory").invoke(it) }
 

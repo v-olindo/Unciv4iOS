@@ -12,10 +12,12 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.IntArray
-import com.badlogic.gdx.utils.NumberUtils
+import com.badlogic.gdx.utils.LongMap
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import kotlin.math.abs
 import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sqrt
 
 /**
@@ -143,7 +145,7 @@ class FarShape private constructor(
                 val bones = looks(vertices, first, 5)
                 kinds[to * 4] = bones.toByte()
                 kinds[to * 4 + 1] = (bones shr 8).toByte()
-                kinds[to * 4 + 2] = ((bones ushr 24) and 7).toByte()
+                kinds[to * 4 + 2] = ((bones ushr 24) and 7).coerceAtMost(5).toByte()
                 kinds[to * 4 + 3] = ownerOf(looks(vertices, first, 4)).toByte()
                 weights[to] = (bones ushr 16 and 0xFF) / 255f
                 textures[to] = vertices[first * STRIDE + 6]
@@ -186,40 +188,132 @@ class FarShape private constructor(
 
 /**
  *  All people of all units in one mesh, posed here and not by the graphics chip: a hundred units then take one or two draw calls instead of three or more each.
- *  Pays off as long as each has few points, see [FarShape].
+ *  Everybody keeps their place in it from one frame to the next, so only those who have moved have to be posed again.
+ *
+ *  For each frame: [begin], [join] for each person, [arrange], [pose] for those that are new or changed, [upload].
  */
 class Crowd : Disposable {
-    private val writers = ArrayList<MeshWriter>()
-    private val meshes = ArrayList<Mesh?>()
+    /** The place of one person in the mesh */
+    class Member internal constructor(internal val key: Long, internal val shape: FarShape) {
+        internal var part = -1
+        internal var first = 0
+        internal var frame = 0
+        internal var isFleetingHidden = false
+        /** The opacity its colours were written with, or negative */
+        internal var colored = -1f
+        /** Has never been posed, or has to be again for another reason */
+        var isStale = true
+        /** For the caller to tell whether something has changed since */
+        var x = 0f
+        var z = 0f
+        var facing = 0f
+        var alpha = 1f
+        var sunlit = 1f
+        var sunlitAt = -1
+        var scale = 0f
+        /** Whose colours it has. Units can be captured and given away. */
+        var owner: String? = null
+            set(value) {
+                if (value != field) isStale = true
+                field = value
+            }
+    }
+
+    /** One mesh. Indices have 16 bits, so there may have to be more. */
+    private class Part {
+        var vertices = FloatArray(0)
+        var spare = FloatArray(0)
+        var indices = ShortArray(0)
+        var vertexCount = 0
+        var spareCount = 0
+        var indexCount = 0
+        var isChanged = false
+        /** The stretch of vertices that is not in [mesh] yet */
+        var dirtyFrom = Int.MAX_VALUE
+        var dirtyTo = 0
+        var areIndicesChanged = false
+        var mesh: Mesh? = null
+    }
+
+    private val parts = ArrayList<Part>()
+    private val byKey = LongMap<Member>()
+    private var members = ArrayList<Member>()
+    private var before = ArrayList<Member>()
+    private var frame = 0
     private var filled = 0
-    var triangles = 0
-        private set
-    var vertices = 0
-        private set
-    var hasTransparent = false
-        private set
-    val isEmpty get() = filled == 0
+    val isEmpty get() = members.isEmpty()
+    val triangles get() = (0 until filled).sumOf { parts[it].indexCount } / 3
+    val vertices get() = (0 until filled).sumOf { parts[it].vertexCount }
+    val hasTransparent get() = members.any { it.alpha < 1f }
+
+    fun clear() {
+        if (members.isEmpty() && byKey.isEmpty) return
+        members.clear()
+        before.clear()
+        byKey.clear()
+        filled = 0
+    }
+
+    fun begin() {
+        frame++
+        val swap = before
+        before = members
+        members = swap
+        members.clear()
+    }
+
+    /** @param key the same for the same person in every frame */
+    fun join(key: Long, shape: FarShape): Member {
+        val known = byKey[key]
+        val member = if (known != null && known.frame == frame) Member(key, shape) // twice in one frame: only one of them can be remembered
+            else if (known != null && known.shape === shape) known else Member(key, shape).also { byKey.put(key, it) }
+        member.frame = frame
+        members.add(member)
+        return member
+    }
+
+    /** Gives everyone their place. Those who were there before take their vertices with them. */
+    fun arrange() {
+        if (members == before) return
+        for (member in before) if (member.frame != frame && byKey[member.key] === member) byKey.remove(member.key)
+        for (part in parts) {
+            val swap = part.vertices
+            part.vertices = part.spare
+            part.spare = swap
+            part.spareCount = part.vertexCount
+            part.vertexCount = 0
+            part.indexCount = 0
+        }
+        filled = 0
+        for (member in members) {
+            val shape = member.shape
+            if (filled == 0 || parts[filled - 1].vertexCount + shape.vertexCount > MAX_VERTICES) {
+                if (filled == parts.size) parts.add(Part())
+                parts[filled++].let { it.isChanged = true; it.areIndicesChanged = true }
+            }
+            val part = parts[filled - 1]
+            val first = part.vertexCount
+            val floats = shape.vertexCount * STRIDE
+            if ((first + shape.vertexCount) * STRIDE > part.vertices.size) part.vertices = part.vertices.copyOf(max(part.vertices.size * 3 / 2, first * STRIDE + floats))
+            if (member.part >= 0) System.arraycopy(parts[member.part].spare, member.first * STRIDE, part.vertices, first * STRIDE, floats)
+            else member.isStale = true
+            member.part = filled - 1
+            member.first = first
+            part.vertexCount += shape.vertexCount
+            val indices = shape.indices
+            if (part.indexCount + indices.size > part.indices.size) part.indices = part.indices.copyOf(max(part.indices.size * 3 / 2, part.indexCount + indices.size))
+            val target = part.indices
+            val at = part.indexCount
+            for (i in indices.indices) target[at + i] = (first + (indices[i].toInt() and 0xFFFF)).toShort()
+            part.indexCount += indices.size
+        }
+    }
 
     /** For each owner of a colour and each material, what its colour is multiplied by */
     private val factors = FloatArray(3 * MATERIALS * 3)
-    private var opacity = 1f
-
-    fun clear() {
-        for (writer in writers) writer.clear()
-        filled = 0
-        triangles = 0
-        vertices = 0
-        hasTransparent = false
-    }
-
-    /** What the members of a unit have in common */
-    fun setUnit(alpha: Float) {
-        opacity = alpha
-        if (alpha < 1f) hasTransparent = true
-    }
 
     /** The same as in the shader for models, see `MODEL_VERTEX` */
-    fun setPerson(outer: Color, inner: Color, person: Individual, flash: Float, sunlit: Float) {
+    private fun mix(outer: Color, inner: Color, person: Individual) {
         for (owner in 0..2) {
             val nation = if (owner == 1) outer else inner
             val light = nation.r * 0.30f + nation.g * 0.59f + nation.b * 0.11f
@@ -234,111 +328,168 @@ class Crowd : Disposable {
                 factors[(owner * MATERIALS + material) * 3 + k] = factor * COLOR_SCALE
             }
         }
-        this.flash = flash
-        this.sunlit = sunlit
     }
-    private var flash = 0f
-    private var sunlit = 1f
-    private fun packLooks(material: Float, flash: Float, sunlit: Float) = MeshWriter.packBytes(material / 255f, flash, sunlit, 0f)
 
     private val joined = FloatArray(MAX_BONES * 12)
     private val stateOf = FloatArray(MATERIALS)
 
-    /** Adds one person as the bones are now. @param bones sixteen floats for each */
-    fun add(shape: FarShape, bones: FloatArray, world: Matrix4, isFleetingSeen: Boolean) {
-        val count = if (isFleetingSeen) shape.vertexCount else shape.lastingVertices
-        val indices = if (isFleetingSeen) shape.indices else shape.lastingIndices
-        if (count == 0) return
-        if (filled == 0 || !writers[filled - 1].hasRoomFor(count)) {
-            if (filled == writers.size) { writers.add(MeshWriter(STRIDE)); meshes.add(null) }
-            filled++
-        }
-        val writer = writers[filled - 1]
+    /**
+     *  Writes the vertices of one person as the bones are now
+     *  @param bones sixteen floats for each
+     *  @param flash how much they are reddened
+     *  @param isFleetingSeen whether there is a flash, smoke or a shot
+     */
+    fun pose(member: Member, bones: FloatArray, world: Matrix4, outer: Color, inner: Color, person: Individual, flash: Float, isFleetingSeen: Boolean) {
+        val shape = member.shape
+        val part = parts[member.part]
+        part.dirtyFrom = min(part.dirtyFrom, member.first)
+        part.dirtyTo = max(part.dirtyTo, member.first + shape.vertexCount)
+        if (member.isStale) member.colored = -1f
+        member.isStale = false
         val w = world.`val`
         for (bone in 0 until bones.size / 16) {
             val from = bone * 16
             val to = bone * 12
             // Rows of world * bone
-            for (row in 0..2) for (column in 0..3) {
-                val at = from + column * 4
-                joined[to + row * 4 + column] = w[row] * bones[at] + w[row + 4] * bones[at + 1] + w[row + 8] * bones[at + 2] + if (column == 3) w[row + 12] else 0f
+            for (row in 0..2) {
+                val a = w[row]
+                val b = w[row + 4]
+                val c = w[row + 8]
+                for (column in 0..3) {
+                    val at = from + column * 4
+                    joined[to + row * 4 + column] = a * bones[at] + b * bones[at + 1] + c * bones[at + 2]
+                }
+                joined[to + row * 4 + 3] += w[row + 12]
             }
         }
-        for (material in 0 until MATERIALS) stateOf[material] = packLooks(material.toFloat(), flash, sunlit)
-        val first = writer.vertexCount
-        val out = writer.reserve(count * STRIDE)
-        var at = writer.reservedAt
+        for (material in 0 until MATERIALS) stateOf[material] = MeshWriter.packBytes(material / 255f, flash, member.sunlit, 0f)
+        val out = part.vertices
+        val count = if (isFleetingSeen) shape.vertexCount else shape.lastingVertices
+        transform(shape, count, out, member.first * STRIDE)
+        if (isFleetingSeen && member.isFleetingHidden) member.colored = -1f
+        if (member.colored != member.alpha) {
+            mix(outer, inner, person)
+            color(shape, out, member.first * STRIDE, ((member.alpha * 127).toInt() and 0x7F) shl 25)
+            member.colored = member.alpha
+        }
+        if (isFleetingSeen) member.isFleetingHidden = false
+        else if (!member.isFleetingHidden) {
+            // All in one point
+            for (i in (member.first + count) * STRIDE until (member.first + shape.vertexCount) * STRIDE) out[i] = 0f
+            member.isFleetingHidden = true
+        }
+    }
+
+    /** The innermost loop: some hundred points for each of a hundred people. No calls, no loops within. */
+    private fun transform(shape: FarShape, count: Int, out: FloatArray, start: Int) {
         val places = shape.places
         val kinds = shape.kinds
-        val alpha = ((opacity * 127).toInt() and 0x7F) shl 25
+        val weights = shape.weights
+        val m = joined
+        var at = start
+        var from = 0
         for (i in 0 until count) {
-            val x = places[i * 6]
-            val y = places[i * 6 + 1]
-            val z = places[i * 6 + 2]
-            val nx = places[i * 6 + 3]
-            val ny = places[i * 6 + 4]
-            val nz = places[i * 6 + 5]
-            val a = (kinds[i * 4].toInt() and 0xFF) * 12
-            val b = (kinds[i * 4 + 1].toInt() and 0xFF) * 12
-            val share = shape.weights[i]
-            var normalX = 0f
-            var normalY = 0f
-            var normalZ = 0f
-            for (row in 0..2) {
-                val p = a + row * 4
-                var place = joined[p] * x + joined[p + 1] * y + joined[p + 2] * z + joined[p + 3]
-                var normal = joined[p] * nx + joined[p + 1] * ny + joined[p + 2] * nz
-                if (share < 0.99f) {
-                    val q = b + row * 4
-                    place = place * share + (joined[q] * x + joined[q + 1] * y + joined[q + 2] * z + joined[q + 3]) * (1 - share)
-                    normal = normal * share + (joined[q] * nx + joined[q + 1] * ny + joined[q + 2] * nz) * (1 - share)
-                }
-                out[at + row] = place
-                if (row == 0) normalX = normal else if (row == 1) normalY = normal else normalZ = normal
+            val x = places[from]
+            val y = places[from + 1]
+            val z = places[from + 2]
+            val nx = places[from + 3]
+            val ny = places[from + 4]
+            val nz = places[from + 5]
+            from += 6
+            val kind = i * 4
+            val a = kinds[kind] * 12
+            var px = m[a] * x + m[a + 1] * y + m[a + 2] * z + m[a + 3]
+            var py = m[a + 4] * x + m[a + 5] * y + m[a + 6] * z + m[a + 7]
+            var pz = m[a + 8] * x + m[a + 9] * y + m[a + 10] * z + m[a + 11]
+            var qx = m[a] * nx + m[a + 1] * ny + m[a + 2] * nz
+            var qy = m[a + 4] * nx + m[a + 5] * ny + m[a + 6] * nz
+            var qz = m[a + 8] * nx + m[a + 9] * ny + m[a + 10] * nz
+            val share = weights[i]
+            if (share < 0.99f) {
+                val b = kinds[kind + 1] * 12
+                val rest = 1f - share
+                px = px * share + (m[b] * x + m[b + 1] * y + m[b + 2] * z + m[b + 3]) * rest
+                py = py * share + (m[b + 4] * x + m[b + 5] * y + m[b + 6] * z + m[b + 7]) * rest
+                pz = pz * share + (m[b + 8] * x + m[b + 9] * y + m[b + 10] * z + m[b + 11]) * rest
+                qx = qx * share + (m[b] * nx + m[b + 1] * ny + m[b + 2] * nz) * rest
+                qy = qy * share + (m[b + 4] * nx + m[b + 5] * ny + m[b + 6] * nz) * rest
+                qz = qz * share + (m[b + 8] * nx + m[b + 9] * ny + m[b + 10] * nz) * rest
             }
-            val scale = 126f / sqrt(normalX * normalX + normalY * normalY + normalZ * normalZ).coerceAtLeast(1e-6f)
-            out[at + 3] = java.lang.Float.intBitsToFloat(((normalX * scale).toInt() and 0xFF) or (((normalY * scale).toInt() and 0xFF) shl 8) or (((normalZ * scale).toInt() and 0xFF) shl 16))
-            val material = kinds[i * 4 + 2].toInt().coerceAtMost(MATERIALS - 1)
-            val factor = (kinds[i * 4 + 3] * MATERIALS + material) * 3
-            val colors = shape.colors
-            out[at + 4] = NumberUtils.intBitsToFloat(channel(colors[i * 3] * factors[factor]) or (channel(colors[i * 3 + 1] * factors[factor + 1]) shl 8) or (channel(colors[i * 3 + 2] * factors[factor + 2]) shl 16) or alpha)
-            out[at + 5] = stateOf[material]
+            val square = qx * qx + qy * qy + qz * qz
+            val scale = if (square > 1e-12f) 126f / sqrt(square) else 0f
+            out[at] = px
+            out[at + 1] = py
+            out[at + 2] = pz
+            out[at + 3] = java.lang.Float.intBitsToFloat(((qx * scale).toInt() and 0xFF) or (((qy * scale).toInt() and 0xFF) shl 8) or (((qz * scale).toInt() and 0xFF) shl 16))
+            out[at + 5] = stateOf[kinds[kind + 2].toInt()]
+            at += STRIDE
+        }
+    }
+
+    /** What stays the same while someone moves */
+    private fun color(shape: FarShape, out: FloatArray, start: Int, alpha: Int) {
+        val kinds = shape.kinds
+        val colors = shape.colors
+        var at = start
+        for (i in 0 until shape.vertexCount) {
+            val factor = (kinds[i * 4 + 3] * MATERIALS + kinds[i * 4 + 2]) * 3
+            var r = (colors[i * 3] * factors[factor] * 255f + 0.5f).toInt()
+            var g = (colors[i * 3 + 1] * factors[factor + 1] * 255f + 0.5f).toInt()
+            var b = (colors[i * 3 + 2] * factors[factor + 2] * 255f + 0.5f).toInt()
+            if (r > 255) r = 255
+            if (g > 255) g = 255
+            if (b > 255) b = 255
+            out[at + 4] = java.lang.Float.intBitsToFloat(r or (g shl 8) or (b shl 16) or alpha)
             out[at + 6] = shape.textures[i]
             at += STRIDE
         }
-        writer.indicesOf(indices, first)
-        triangles += indices.size / 3
-        vertices += count
     }
 
-    private fun channel(value: Float) = (value * 255f + 0.5f).toInt().coerceIn(0, 255)
-
-    /** Hands everything added since [clear] to the graphics chip */
+    /** Hands what has changed to the graphics chip */
     fun upload() {
-        for (i in 0 until filled) meshes[i] = writers[i].refill(meshes[i]) {
-            arrayOf(MeshWriter.position(), VertexAttribute(Usage.Normal, 4, GL20.GL_BYTE, true, ShaderProgram.NORMAL_ATTRIBUTE),
-                MeshWriter.bytes("a_color"), MeshWriter.bytes("a_looks"),
-                VertexAttribute(Usage.TextureCoordinates, 2, GL20.GL_SHORT, true, ShaderProgram.TEXCOORD_ATTRIBUTE + 0))
+        for (i in 0 until filled) {
+            val part = parts[i]
+            var mesh = part.mesh
+            if (mesh == null || mesh.maxVertices < part.vertexCount || mesh.maxIndices < part.indexCount) {
+                mesh?.dispose()
+                mesh = Mesh(false, max(64, part.vertexCount * 5 / 4).coerceAtMost(MAX_VERTICES), max(128, part.indexCount * 5 / 4),
+                    MeshWriter.position(), VertexAttribute(Usage.Normal, 4, GL20.GL_BYTE, true, ShaderProgram.NORMAL_ATTRIBUTE),
+                    MeshWriter.bytes("a_color"), MeshWriter.bytes("a_looks"),
+                    VertexAttribute(Usage.TextureCoordinates, 2, GL20.GL_SHORT, true, ShaderProgram.TEXCOORD_ATTRIBUTE + 0))
+                part.mesh = mesh
+                part.isChanged = true
+                part.areIndicesChanged = true
+            }
+            if (part.isChanged) mesh.setVertices(part.vertices, 0, part.vertexCount * STRIDE)
+            else if (part.dirtyTo > part.dirtyFrom) mesh.updateVertices(part.dirtyFrom * STRIDE, part.vertices, part.dirtyFrom * STRIDE, (part.dirtyTo - part.dirtyFrom) * STRIDE)
+            part.dirtyFrom = Int.MAX_VALUE
+            part.dirtyTo = 0
+            if (part.areIndicesChanged) mesh.setIndices(part.indices, 0, part.indexCount)
+            part.isChanged = false
+            part.areIndicesChanged = false
         }
     }
 
     /** @return number of draw calls */
     fun draw(shader: ShaderProgram): Int {
-        for (i in 0 until filled) meshes[i]?.render(shader, GL20.GL_TRIANGLES)
+        for (i in 0 until filled) parts[i].mesh?.render(shader, GL20.GL_TRIANGLES)
         return filled
     }
 
+    /** For tests: x, y, z of the points of someone */
+    fun placesOf(member: Member) = FloatArray(member.shape.vertexCount * 3) { parts[member.part].vertices[(member.first + it / 3) * STRIDE + it % 3] }
+
     override fun dispose() {
-        for (mesh in meshes) mesh?.dispose()
-        meshes.clear()
-        writers.clear()
-        filled = 0
+        for (part in parts) part.mesh?.dispose()
+        parts.clear()
+        clear()
     }
 
     companion object {
         private const val STRIDE = 7
         private const val MATERIALS = 6
         private const val MAX_BONES = 24
+        private const val MAX_VERTICES = 65000
         /** So that what is a little brighter than white still fits */
         const val COLOR_SCALE = 0.8f
         private val FADED = floatArrayOf(0.92f, 0.86f, 0.74f)

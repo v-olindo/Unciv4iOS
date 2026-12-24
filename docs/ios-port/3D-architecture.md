@@ -249,7 +249,7 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 
 Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 
-Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Where a button or a panel lies over one of the two, the view goes there first (`isCovered`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there unless the city is well inside it ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)). Its banner is hidden until the city has fallen, as it has its new owner's colours already. Then the card about it comes, and only after that the view goes on to the next unit ([a capital falls](screenshots/3d/life/capital-falls.jpg)). Cards and messages wait for as long as there is a new fight at least every 30 or 10 seconds (`ReplayHold`), however slow the device. Any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
+Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Where a button or a panel lies over one of the two, the view goes there first (`isCovered`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there unless the city is well inside it ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)). Its banner is hidden until the city has fallen, as it has its new owner's colours already. Then the card about it comes, and only after that the view goes on to the next unit (a capital falls, [landscape](screenshots/3d/life/gif/capital-falls/landscape.gif) and [portrait](screenshots/3d/life/gif/capital-falls/portrait.gif)). Cards and messages wait for as long as there is a new fight at least every 30 or 10 seconds (`ReplayHold`), however slow the device. Any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
 The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
 
@@ -355,8 +355,8 @@ Economy shows it only close up, from zoom 1.8, up to 25,000 triangles times the 
 
 **Crowds** (`models/Crowd`). Below zoom 0.9, and up to zoom 1.3 when more than 60 units are in view, all units that are not drawn in detail go into one mesh, posed by the processor: one or two draw calls for all of them. Each has a
 shape of about half the triangles for it (`FarShape`), made when first needed (1 ms) by joining points that lie within 0.066 of each other, face the same way and belong to the same bone and material. One for each outfit, so nothing is posed that is not
-drawn. Thin things like aerials and bayonets keep their points, or they would vanish. The shader is that of single models, so the change cannot be made out ([one by one and as a crowd, zoom 1](screenshots/3d/life/crowd-before-after.jpg)). While only the map moves, the crowd is posed
-at most 25 times a second. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
+drawn. Thin things like aerials and bayonets keep their points, or they would vanish. The shader is that of single models, so the change cannot be made out ([one by one and as a crowd, zoom 1](screenshots/3d/life/crowd-before-after.jpg)). Everybody keeps their place in the mesh, so in each frame only those who
+move, fight or have changed are posed again. Those who stand about take turns, 24 or 36 of them at most every 33 ms; in Economy they stand still and cost nothing. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
 
 | Zoom | Draw calls before / now | Triangles before / now |
 |---|---|---|
@@ -365,7 +365,14 @@ at most 25 times a second. From about zoom 0.6 on there are badges instead. 80 u
 | 0.67 | 148 / 3 | 314,000 / 174,000 |
 | 0.55 and farther, to 0.33 | 0 (badges) | 0 |
 
-In Full, a frame that renews the shadow map draws all of them twice: 296 calls and 628,000 triangles before (measured), 6 and 347,000 now (twice the above, not measured by itself). Posing the crowd took 6 ms of the machine used, each time; not known for a phone.
+In Full, a frame that renews the shadow map draws all of them twice: at zoom 0.82 296 calls and 628,000 triangles before; now 12 and 391,000 at zoom 1, 6 and 356,000 at 0.67, while the map moves. In a fight at zoom 1 up to 26 calls, as some units are then drawn in detail.
+
+Milliseconds of the processor per frame for posing and handing over the crowd, median (95% stay below), on the machine used:
+
+| | Posing everybody | Only who has changed |
+|---|---|---|
+| Zoom 1: at rest / map moving / fights | 5.7 (8.2) / 5.5 (6.5) / 4.3 (6.2) | 1.4 (1.7) / 1.4 (4.1) / 1.5 (2.8) |
+| Zoom 0.67: at rest / map moving / fights | 5.9 (8.7) / 6.5 (8.5) / 4.6 (6.9) | 1.4 (2.2) / 1.5 (2.1) / 1.5 (2.9) |
 
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
@@ -617,26 +624,38 @@ For the most crowded view of the save above, a huge map late in the game, Balanc
 | **all** | **1,300 (1,245)** | **990 (932)** | **510 (474)** | |
 | draw calls | 150 (128) | 180 (168) | 110 (101) | |
 
-Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen.
+Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen. What works is to start it where it is far away: chunks so far behind the centre that they look as small as all does at 0.60 have their buildings drawn as from high above (`Chunk.isDistant`, `Map3DCamera.sizeAt`), and no difference could be seen.
 
 These budgets are agreed between the renderer, units and improvements sessions.
 
-Meshes on the GPU: the limit is 48 MB (`MESH_BUDGET_BYTES`), but what is in view has to stay. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
+Meshes on the GPU: **at most 48 MB at zoom 1 and farther out** (`MESH_BUDGET_BYTES`, beyond which whatever is not needed goes), **and at most 56 MB close to large cities, zoom 2 and nearer**, where what is in view has to stay. Both hold until a device says otherwise. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
 
 | One after another | Playtest 11, turn 281 | Turn 300, 20 nations | What takes the room |
 | --- | --- | --- | --- |
-| zoom 0.33, just opened | 46.1 | 46.8 | shared far meshes 12, far and near buildings that are still there |
-| zoom 0.61 | **52.9** | 44.1 | buildings from afar 19, ground 15 |
-| zoom 1 | 47.9 | 44.1 | buildings from afar 15, ground 9 |
-| zoom 0.33 again | 39.7 | 37.0 | shared far meshes 12 |
-| zoom 0.33 elsewhere | 47.2 | 48.6 | shared far meshes 14 to 19 |
-| zoom 2, large cities | **50.6** | **55.1** | their buildings from near, 27 and 29; since then less, see below |
+| zoom 0.33, just opened | 43.0 | 29.8 | shared far meshes 12 |
+| zoom 0.61 | 41.3 | 45.9 | buildings from afar 20, roads and fields 5; 52.9 before |
+| zoom 1 | 45.7 | 42.8 | buildings from afar 15, ground 9 |
+| zoom 0.33 again | 47.4 | 46.6 | shared far meshes 12 |
+| zoom 0.33 elsewhere | 47.0 | 47.6 | shared far meshes 13 to 18 |
+| zoom 2, large cities | 47.6 | 47.9 | their buildings from near, 27 and 29; 50.6 and 55.1 before |
 
-Since then, on the first of these saves: the ground of a coarse view (below zoom 0.75) keeps only the points drawn there once memory is short, as it already did below 0.6. One after another: zoom 0.33 39 MB, 0.61 **39**, 1 46, 0.33 again 37, 0.33 elsewhere 42, 0.61 again 46, zoom 2 49. The limits: 48 MB up to zoom 1, 56 MB from zoom 2 over large cities until a device says otherwise.
+**Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short this goes, in this order and only as long as it is needed: from near the buildings for farther away, shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway.
 
-**Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short they are given up (`ChunkScenery.giveUpSimpleBuildings`), and when the view moves away the detailed ones stand in for them until they have been built again. Around Beijing in the save of playtest 11 (zoom 2, nine chunks) that is 48.9 MB instead of 62.1.
+**Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, on the build machine, whose software renderer takes 240 to 280 ms for a frame anyway:
 
-When memory is short this goes, in this order and only as long as it is needed: from near the buildings for farther away, shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, and beyond zoom 0.6 buildings from afar. Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
+Since then, on the first of these saves: the ground of a coarse view (below zoom 0.75) keeps only the points drawn there once memory is short, as it already did below 0.6. One after another: zoom 0.33 39 MB, 0.61 **39**, 1 46, 0.33 again 37, 0.33 elsewhere 42, 0.61 again 46, zoom 2 49. The limits: 48 MB up to zoom 1, 50 MB from zoom 2 over large cities until a device says otherwise.
+
+**Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short they are given up (`ChunkScenery.giveUpSimpleBuildings`), and when the view moves away the detailed ones stand in for them until they have been built again. Around Beijing in the save of playtest 11 (zoom 2, nine chunks) that is 48.9 MB instead of 62.1. Other large cities there, at zoom 2: Medina 49.0, Cuzco 47.6, the densest region 46.6, Mecca 46.2, Karakorum 45.9, Washington 45.8, Persepolis 44.9.
+
+| From, to | Building in all | Frames | Longest frame | The most of it for building |
+| --- | --- | --- | --- | --- |
+| 0.61 to 1 | 1.7 s | 159 | 346 ms | 16 ms |
+| 0.33 to 1 | 1.8 s | 176 | 304 ms | 15 ms |
+| 0.33 to 0.61 | 0.4 s | 39 | 244 ms | 12 ms |
+
+That many frames are 1 to 3 seconds at 60 a second, if a phone's processor is as fast as this one. A frame gives about 10 ms to building and finishes the step it has begun. The longest step of scenery used to be 36 ms, the shading of a large city in one go; now that is done in pieces, and meshes are handed over one by one. Only a device can tell whether the rest is felt.
+
+Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
 
@@ -716,7 +735,8 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
 - **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Its roofs are painted in a colour of the nation, or in gold if both are grey or much like the roofs of the people (`CityBuilder.royalColour`; imperial yellow in China). Towers before it stay low, those beside it below its roof, and the name of the city hangs higher than over other cities.
-- **Names of buildings** (`BuildingNames`): a tap on a wonder, palace or public building tells its name, on the map (from zoom 0.9) and in the city screen, whose list of buildings points at them too. `CityLife.places` knows where they stand. Of others' cities only wonders and the palace are named. A city shows its last four wonders, all of up to four national wonders, and up to 8 other public buildings as far as there is room; the list in the city screen marks those with the sign of the city view. Whatever else is chosen there gets a place at the cost of another one (`Map3DScene.wish`), until the game is loaded again.
+- **Names of buildings** (`BuildingNames`): a tap on a wonder, palace or public building tells its name, on the map (from zoom 0.9) and in the city screen, whose list of buildings points at them too. `CityLife.places` knows where they stand. Of others' cities only wonders and the palace are named. A city shows its last four wonders, all of up to four national wonders, and up to 8 other public buildings as far as there is room; the list in the city screen marks those with the sign of the city view. Whatever else is chosen there gets a place at the cost of another one (`Map3DScene.wish`), until the game is loaded again; for a wonder the oldest of those shown makes room.
+- **Mods** (`ModCitiesTest`, with two small mods of our own in `tests/ruleset-mods`; no others have been tried): a building in place of another one has its model and its own name; buildings nobody has a model for are left out, and choosing them only opens their card. Nations have the style their mod gives them if it is known here, else Mediterranean cities; grey or black ones get gilded palaces.
 - **Wonders at the water** (`CityPlan.wonderSites`): one whose usual place is in a river or the sea moves to the nearest dry one, else to any behind the palace, if need be a little smaller, or stands on a quay if there is none.
 - **Memory of cities:** about 0.9 MB of meshes for a large one, three quarters of it for the view from nearby. Economy does not build that part. If all that is in view exceeds `MESH_BUDGET_BYTES` from high above, it is given up (`ChunkScenery.giveUpDetails`) until the map is seen from nearby again.
 - World wonders: all 40 have a model, and so have the 12 national wonders (`CityBuilder.NATIONAL`, at most four more public buildings per city). A city shows the last four built.

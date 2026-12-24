@@ -37,7 +37,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
             culture == "Andes" -> listOf(MAIZE, ROOTS, ROOTS, PALE, SOIL)
             culture == "SubSaharan" -> listOf(MILLET, MILLET, BEANS, SOIL, MILLET)
             isDesert -> listOf(GREEN, PALE, GREEN, BEANS, SOIL)
-            era >= 5 -> listOf(RIPE, GREEN, PALE, RAPE, SOIL, GREEN)
+            era >= 5 -> listOf(RIPE, GREEN, PALE, SOIL, LEAFY, BEANS, RAPE, GREEN)
             era >= 3 -> listOf(RIPE, GREEN, PALE, ROOTS, SOIL, BEANS)
             else -> listOf(RIPE, PALE, GREEN, SOIL, BEANS)
         }
@@ -159,6 +159,7 @@ internal class Fields(private val site: Site, private val works: Works, private 
             if (site.chance(0.5f)) works.put("barn", x, z - 0.03f, 1.15f, turn + site.between(-0.1f, 0.1f))
             else works.house("cottage", x, z - 0.03f, turn + site.between(-0.1f, 0.1f), 1.25f)
             if (era <= 4) works.put("haystack", u(0.12f, 0.10f), v(0.12f, 0.10f), 1.1f, turn, isSmall = true)
+            works.track(x, z)
             return
         }
         works.yard(x, z, 0.29f, "dirt", if (isDesert) SANDY else TRODDEN)
@@ -172,6 +173,8 @@ internal class Fields(private val site: Site, private val works: Works, private 
         if (culture == "Egypt" || culture == "NearEast" || isDesert) works.put("shaduf", u(-0.17f * side, 0.14f), v(-0.17f * side, 0.14f), 1.4f, turn)
         else if (era <= 5) works.put("well", u(-0.10f * side, 0.12f), v(-0.10f * side, 0.12f), 1.2f, isSmall = true)
         if (era in 2..4 && (culture in MILLERS) && (resource == "Wheat" || site.chance(0.25f))) works.put("windmill-body", u(0.27f * side, 0.10f), v(0.27f * side, 0.10f), 1.35f, 0.2f)
+        // A row of trees against the wind
+        if (era >= 5 && !isDesert) for (i in 0..2) works.tree(u(-0.24f + i * 0.17f, -0.21f), v(-0.24f + i * 0.17f, -0.21f), site.between(0.17f, 0.22f))
         works.track(x, z)
     }
 
@@ -673,21 +676,21 @@ internal class Fields(private val site: Site, private val works: Works, private 
         return best
     }
 
-    /** Wheels always take the same two lines through the crop */
+    /** Wheels always take the same lines through the crop. As one line for both, as narrower ones would be dashes from the usual distance. */
     private fun tramlines(plot: Countryside.Plot, isAcross: Boolean) {
-        for (at in floatArrayOf(0.30f, 0.38f, 0.70f, 0.78f)) {
-            if (isAcross) bank(plot.xAt(at, 0f), plot.zAt(at, 0f), plot.xAt(at, 1f), plot.zAt(at, 1f), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f), isSmall = true)
-            else bank(plot.xAt(0f, at), plot.zAt(0f, at), plot.xAt(1f, at), plot.zAt(1f, at), 0.005f, "dirt", Paint(0.70f, 0.66f, 0.46f), isSmall = true)
+        for (at in floatArrayOf(0.32f, 0.70f)) {
+            if (isAcross) bank(plot.xAt(at, 0f), plot.zAt(at, 0f), plot.xAt(at, 1f), plot.zAt(at, 1f), 0.011f, "dirt", Paint(0.80f, 0.74f, 0.50f), isSmall = true, alpha = 0.55f)
+            else bank(plot.xAt(0f, at), plot.zAt(0f, at), plot.xAt(1f, at), plot.zAt(1f, at), 0.011f, "dirt", Paint(0.80f, 0.74f, 0.50f), isSmall = true, alpha = 0.55f)
         }
     }
 
-    private fun bank(fromX: Float, fromZ: Float, toX: Float, toZ: Float, half: Float, material: String, paint: Paint, isSmall: Boolean = false) {
+    private fun bank(fromX: Float, fromZ: Float, toX: Float, toZ: Float, half: Float, material: String, paint: Paint, isSmall: Boolean = false, alpha: Float = 1f) {
         val length = hypot(toX - fromX, toZ - fromZ).coerceAtLeast(0.001f)
         val x = -(toZ - fromZ) / length * half
         val z = (toX - fromX) / length * half
         if (!works.isFree(localX(fromX), localZ(fromZ)) || !works.isFree(localX(toX), localZ(toZ)) || !isPassable(fromX, fromZ, toX, toZ)) return
         val strip = Countryside.Plot(0, 0, floatArrayOf(fromX - x, toX - x, toX + x, fromX + x), floatArrayOf(fromZ - z, toZ - z, toZ + z, fromZ + z))
-        patch(strip, 0f, 1f, 0f, 1f, false, material, paint, 0f, isSmall = isSmall)
+        patch(strip, 0f, 1f, 0f, 1f, false, material, paint, 0f, alpha, isSmall)
     }
 
     /**
@@ -769,18 +772,20 @@ internal class Fields(private val site: Site, private val works: Works, private 
         /** From mods */
         private val PADDY_CROPS = setOf("Rice", "Taro")
 
-        private val RIPE = Crop("wheat", Paint(1f, 1f, 1f), "stooks")
-        private val PALE = Crop("wheat", Paint(1.06f, 1.10f, 1.16f), "stooks")
-        private val GREEN = Crop("crops", Paint(0.94f, 0.98f, 0.88f))
+        private val RIPE = Crop("wheat", Paint(0.98f, 0.87f, 0.84f), "stooks")
+        private val PALE = Crop("wheat", Paint(1.02f, 0.99f, 1.14f), "stooks")
+        private val GREEN = Crop("crops", Paint(0.90f, 0.95f, 0.88f))
         private val SOIL = Crop("soil", Paint(1f, 1f, 1f))
         private val BEANS = Crop("garden", Paint(0.82f, 0.92f, 0.76f))
         private val ROOTS = Crop("crops", Paint(0.86f, 0.98f, 1.04f))
-        private val RAPE = Crop("wheat", Paint(1.0f, 1.05f, 0.88f))
+        private val RAPE = Crop("wheat", Paint(1.0f, 1.04f, 0.80f))
+        /** Beet, potatoes, clover */
+        private val LEAFY = Crop("crops", Paint(0.74f, 0.88f, 0.80f))
         private val SCORCHED = Paint(0.52f, 0.50f, 0.50f)
         private val TRAMPLED = Paint(0.80f, 0.68f, 0.52f)
         private val TULIPS = Crop("crops", Paint(1.22f, 0.62f, 0.72f))
         private val WHITE_TULIPS = Crop("crops", Paint(1.22f, 1.12f, 0.80f))
-        private val MAIZE = Crop("crops", Paint(1.18f, 1.18f, 0.80f))
+        private val MAIZE = Crop("crops", Paint(1.02f, 1.02f, 0.80f))
         private val MILLET = Crop("wheat", Paint(0.96f, 0.80f, 0.66f), "stooks")
         /** Flooded, planted, green, ripening */
         private val RICE = listOf(Crop("paddy", Paint(1f, 1f, 1f)), Crop("paddy", Paint(0.92f, 1.0f, 0.90f)), Crop("crops", Paint(0.80f, 0.96f, 0.72f)), Crop("crops", Paint(0.92f, 1.02f, 0.72f)), Crop("wheat", Paint(0.94f, 0.98f, 0.76f), "stooks"))

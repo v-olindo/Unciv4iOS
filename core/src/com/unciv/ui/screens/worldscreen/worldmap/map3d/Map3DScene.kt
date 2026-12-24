@@ -14,6 +14,7 @@ import com.unciv.Constants
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
+import com.unciv.logic.trade.TradeOfferType
 import com.unciv.models.metadata.GameSettings
 import com.unciv.ui.components.tilegroups.TileSetStrings
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityCondition
@@ -22,6 +23,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Fumes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Movers
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Earthworks
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Prefabs
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tints
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Traffic
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
@@ -63,6 +65,8 @@ internal class Map3DScene private constructor(
         var scenery: ChunkScenery? = null
         var isGroundStale = true
         var isSceneryStale = true
+        /** So far behind the centre of the view that its buildings are no larger than all are from high above */
+        var isDistant = false
         /** Without anything explored in or next to it, the blank paper of the backdrop looks the same */
         var isKnown = false
         /** Something new is being made for it. What is there is drawn until then. */
@@ -387,12 +391,23 @@ internal class Map3DScene private constructor(
         fumes.finish(time, isCoarse || shaders.isEconomical, isFar, fog, puff, softSpot, traffic)
     }
 
-    private fun updateTraffic() = traffic.update(ways, ::isNavigable, isBusy = { tileViews[it].getShownImprovement() != null }) { tile ->
+    private fun updateTraffic() = traffic.update(ways, ::isNavigable, isBusy = { tileViews[it].getShownImprovement() != null }, trade = tradeOverseas()) { tile ->
         val view = tileViews[tile]
         val owner = view.getOwner()
         val city = view.owningCity()?.getCity()
-        val hasPort = city != null && city.containsBuildingUnique(UniqueType.ConnectTradeRoutes) && city.isCoastal() && !city.isBlockaded()
-        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0, if (hasPort) owner?.civName else null)
+        val canLand = city != null && city.isCoastal() && !city.isBlockaded()
+        Traffic.Town(CityBuilder.cultureOf(owner?.civName), owner?.getEraNumber() ?: 0,
+            port = if (canLand && city!!.containsBuildingUnique(UniqueType.ConnectTradeRoutes)) owner?.civID else null,
+            roads = if (canLand && city!!.isCapital()) owner?.civID else null,
+            flag = if (owner == null) Tints.PLAIN else Paint(1f, 1f, 1f).let { Tints(it, it, Paint(owner.getOuterColor()), Paint(owner.getInnerColor())) })
+    }
+
+    /** Whom the viewer sends goods to or gets some from. What others trade with each other is none of their business. */
+    private fun tradeOverseas(): Traffic.Trade? {
+        if (civView.isSpectator()) return null
+        val viewer = civView.getCiv()
+        val partners = viewer.diplomacy.values.filter { it.trades.any { trade -> (trade.ourOffers + trade.theirOffers).any { offer -> offer.type in GOODS } } }.map { it.otherCiv.civID }
+        return if (partners.isEmpty()) null else Traffic.Trade(viewer.civID, partners.sorted())
     }
 
     /** Sea that we know of, without ice or reefs */
@@ -442,7 +457,10 @@ internal class Map3DScene private constructor(
     /** Then the ground of those built for a closer look is made simpler too */
     private var isCrowded = false
     private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) =
-        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk) || !isFarAway && chunk.scenery?.isFar == true
+        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk) || (if (isFarAway) isCrowded && isLeftover(chunk) else chunk.scenery?.isFar == true)
+
+    /** It has to be built again before it is seen from near, so the rest of what can only be seen from there is of no use */
+    private fun isLeftover(chunk: Chunk) = chunk.scenery?.isOnlyDistant == true
 
     /** What this chunk needs next */
     private fun jobFor(chunk: Chunk, isFarAway: Boolean): BuildQueue.Job {
@@ -534,15 +552,23 @@ internal class Map3DScene private constructor(
         if (!isSeenFromAfar) return
         giveUpWhileFull { it.giveUpDetails() }
         if (isCoarse) giveUpWhileFull { it.giveUpUndergrowth() }
+        // The farthest first, as they are the last to be needed again
+        for (chunk in chunks.filter { it.isDistant && it.lastVisible == frame }.sortedBy { it.centerZ }) {
+            if (meshBytes <= MESH_BUDGET_BYTES) return
+            giveUp(chunk) { it.giveUpFarBuildings() }
+        }
         if (isFarAway) giveUpWhileFull { it.giveUpFarBuildings() }
     }
 
     private inline fun giveUpWhileFull(action: (ChunkScenery) -> Unit) {
         if (meshBytes <= MESH_BUDGET_BYTES) return
-        for (chunk in chunks) chunk.scenery?.let {
-            action(it)
-            chunk.bytes = (chunk.ground?.bytes ?: 0L) + it.bytes
-        }
+        for (chunk in chunks) giveUp(chunk, action)
+    }
+
+    private inline fun giveUp(chunk: Chunk, action: (ChunkScenery) -> Unit) {
+        val scenery = chunk.scenery ?: return
+        action(scenery)
+        chunk.bytes = (chunk.ground?.bytes ?: 0L) + scenery.bytes
     }
 
     private var isSeenFromAfar = false
@@ -807,8 +833,8 @@ internal class Map3DScene private constructor(
             if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
             else forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                if (scenery.areDetailsGone && !isFar || scenery.isOnlyDistant || scenery.areSimpleGone && isFar) chunk.isSceneryStale = true
-                (if (scenery.isFar || scenery.isOnlyDistant) scenery.buildingsDistant else if (isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
+                if (scenery.areDetailsGone && !isFar || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && isFar) chunk.isSceneryStale = true
+                (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
             updateMovers(camera, time, isCoarse, isFar || isEconomical())
             movers.mesh?.let {
@@ -877,9 +903,10 @@ internal class Map3DScene private constructor(
      *  @param isMoving Whether anything that casts a shadow has moved since the last frame
      *  @param isBare As for [draw]
      *  @param isFarAway So much is in view that what is new is built without what can only be seen from near
+     *  @param zoom That of the map. With it, what is far behind the centre is drawn as simple as from high above.
      *  @return whether chunks are left to build, so another frame is needed
      */
-    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, isFarAway: Boolean = false, drawModels: (ShaderProgram) -> Unit): Boolean {
+    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, isFarAway: Boolean = false, zoom: Float = Float.MAX_VALUE, drawModels: (ShaderProgram) -> Unit): Boolean {
         // One kind of view has shadows of units and gaps in the woods, the other has not
         if (isBare != wasBare) shadowMap?.invalidate()
         wasBare = isBare
@@ -898,6 +925,7 @@ internal class Map3DScene private constructor(
         if (isMoving && isShadowDue || wasMoving && !isMoving) shadowMap?.invalidate()
         wasMoving = isMoving
         collectVisible(camera)
+        for (chunk in visibleChunks) chunk.isDistant = zoom * camera.sizeAt(chunk.centerZ) < Map3DView.FAR_CHUNKS_BELOW_ZOOM
         // Only once there is something new to cast shadows
         val hasNewLook = buildVisible(camera, isFarAway)
         val isRising = advanceRise()
@@ -914,6 +942,8 @@ internal class Map3DScene private constructor(
         else if (isRoomDue) {
             isRoomDue = false
             makeRoom()
+            // What is still too much is made simpler from the next frame on
+            if (isCoarse && !isCrowded && meshBytes > MESH_BUDGET_BYTES) isUnfinished = true
         }
         shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), camera.detailFar < DETAILED_SHADOWS_BELOW, drawModels) }
         return isUnfinished
@@ -1015,7 +1045,7 @@ internal class Map3DScene private constructor(
             val scenery = chunk.scenery ?: return@forEachVisible
             scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
             if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
-            (if (scenery.isFar || scenery.isOnlyDistant) scenery.buildingsDistant else if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
+            (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         drawModels(begin(shaders.modelDepth!!))
         if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
@@ -1249,6 +1279,8 @@ internal class Map3DScene private constructor(
         private const val LINES_FROM = 32f
         private const val LINES_WHOLE = 60f
         /** The most that is ever in view is about half of this */
+        /** What needs ships to get there. Treaties and open borders do not. */
+        private val GOODS = setOf(TradeOfferType.Luxury_Resource, TradeOfferType.Strategic_Resource, TradeOfferType.Gold_Per_Turn)
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
         private const val RISE_SECONDS = 0.45f
         /** How far beyond the edge of the view chunks are built while it moves, in world units */

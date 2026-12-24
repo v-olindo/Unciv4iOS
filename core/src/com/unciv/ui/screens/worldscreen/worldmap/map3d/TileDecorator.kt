@@ -25,6 +25,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -279,6 +281,21 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         return lanesThrough(index).flatten() + station
     }
 
+    /** Where tracks leave the tile: one to a city or road next to us, and some to others who work the land. Both sides agree on those, so that no track ends at the
+     *  edge of a tile. That depends on nothing else, or a change would reach tiles that do not know of it. */
+    private fun waysOut(view: TileView): List<FloatArray> {
+        val tile = grid.indexOf(view)
+        fun towards(k: Int, reach: Float) = floatArrayOf(HexGrid3D.NEIGHBOR_X[k] * reach, HexGrid3D.NEIGHBOR_Z[k] * reach)
+        fun best(isGoal: (TileView) -> Boolean) = (0 until 6).firstOrNull { k -> neighborView(view, k)?.let(isGoal) == true }
+        val main = best { it.isCityCenter() }?.let { towards(it, 0.56f) } ?: best { isRoad(it) && it.isLand }?.let { towards(it, 0.80f) }
+        val lanes = (0 until 6).filter { k ->
+            val neighbor = neighborView(view, k)
+            neighbor != null && neighbor.isLand && !isRoad(neighbor) && !neighbor.isCityCenter() && neighbor.getShownImprovement() != null &&
+                grid.neighbors[tile * 6 + k].let { Noise3D.hash(min(tile, it), max(tile, it), 431) } < NEIGHBORLY
+        }.map { towards(it, 0.5f) }
+        return listOfNotNull(main) + lanes
+    }
+
     /** Towards the city if it is next to us, or else a road, or else others who work the land */
     private fun wayOut(view: TileView): FloatArray? {
         fun rank(k: Int): Int {
@@ -335,9 +352,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         roadworks.clear()
         val farDecalIndicesWithoutBorders = decals.farIndexCount
         val decalIndicesWithoutBorders = if (isFar) farDecalIndicesWithoutBorders else decals.indexCount
-        for (view in views) if (view.isExplored() || view.isForceVisible()) {
+        for ((i, view) in views.withIndex()) if (view.isExplored() || view.isForceVisible()) {
             site.moveTo(grid.indexOf(view))
             addBorders(view)
+            if (i % 16 == 15) yield(null)
         }
         sprites.finish()
         yield(null)
@@ -356,11 +374,32 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         yield(null)
         if (!isFar) details.shade(mask, ::groundAt)
         yield(null)
-        buildings.shade(mask, ::groundAt, isFarOnly = isFar)
+        for (step in buildings.shade(mask, ::groundAt, isFarOnly = isFar)) yield(null)
+        yield(null)
+        // One after the other, as handing over all of a large city at once takes longer than a frame
+        fun List<PropMesh>.noted() = onEach { made.add(it.mesh) }
+        val propMeshes = props.toMeshes().noted()
+        yield(null)
+        val detailMeshes = if (isFar) emptyList() else details.toMeshes().noted()
+        yield(null)
+        val near = ArrayList<Mesh>()
+        if (!isFar) for (mesh in buildings.detailedMeshes()) {
+            near.add(mesh)
+            made.add(mesh)
+            yield(null)
+        }
+        val far = buildings.toFarMeshes().also { made.addAll(it) }
+        yield(null)
+        val distant = buildings.toDistantMeshes().also { made.addAll(it) }
+        yield(null)
+        val pavements = ground.toMesh()?.also { made.add(it.mesh) }
+        yield(null)
+        val marks = decals.toMesh()?.also { made.add(it.mesh) }
         yield(null)
         unfinished = null
+        made.clear()
         yield(ChunkScenery(
-            props.toMeshes(), if (isFar) emptyList() else details.toMeshes(), if (isFar) emptyList() else buildings.toMeshes(), buildings.toFarMeshes(), buildings.toDistantMeshes(), ground.toMesh(), decals.toMesh(), decalIndicesWithoutBorders, farDecalIndicesWithoutBorders,
+            propMeshes, detailMeshes, near, far, distant, pavements, marks, decalIndicesWithoutBorders, farDecalIndicesWithoutBorders,
             sprites, props.shadows, if (isFar) emptyList() else herds, stirrings, if (isFar) emptyList() else movers, if (isFar) emptyList() else fumes, cities, isFar
         ))
     }
@@ -370,7 +409,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         roadworks.clear()
         unfinished?.dispose()
         unfinished = null
+        for (mesh in made) mesh.dispose()
+        made.clear()
     }
+    /** Meshes of a chunk that is not finished */
+    private val made = ArrayList<Mesh>()
     private var unfinished: BillboardBatch? = null
 
     private val isSparing get() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
@@ -417,6 +460,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         works.roads = roadsThrough(view)
         works.approaches = ways.strands(grid.indexOf(view)).filter { !it.isRail }.flatMap { road -> (0 until road.size).filter { !road.isInTunnel(it) }.map { floatArrayOf(road.x(it), road.z(it)) } }
         works.wayOut = wayOut(view)
+        works.waysOut = waysOut(view)
         if (suburbSide != null) {
             val city = neighborView(view, suburbSide)!!.owningCity()!!
             works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
@@ -869,6 +913,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
+        /** Share of neighbours with a track between them */
+        private const val NEIGHBORLY = 0.36f
         /** Null: nobody has been there */
         fun kindOf(view: TileView?) = when {
             view == null || !view.isExplored() && !view.isForceVisible() -> WayKind.None

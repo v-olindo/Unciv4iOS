@@ -163,6 +163,17 @@ class Map3DTests {
     }
 
     @Test
+    fun `things far behind the centre of the view look smaller by as much as the camera says`() {
+        val camera = Map3DCamera()
+        camera.update(3f, -2f, 1000f, 460f, 40f)
+        for (z in listOf(-9f, -2f, 1f)) {
+            val width = camera.project(3.1f, 0f, z, Vector2()).x - camera.project(2.9f, 0f, z, Vector2()).x
+            assertEquals(width / (0.2f * 40f), camera.sizeAt(z), 0.01f)
+        }
+        assertTrue(camera.sizeAt(-9f) < 1f && camera.sizeAt(1f) > 1f)
+    }
+
+    @Test
     fun `mountains hide what is behind them from a tap`() {
         val camera = Map3DCamera()
         camera.update(0f, 0f, 1000f, 460f, 40f)

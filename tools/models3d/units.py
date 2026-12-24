@@ -901,11 +901,52 @@ def voyaging_canoe():
     return f, WHOLE
 
 
+def war_canoe():
+    """Maori war canoe: one long hull, a tall carved stern post with feathers, a figurehead, warriors at the paddles and one standing to call the stroke"""
+    f = Figure(ship(rowlock=(0.24, 0.18), crew_at=(0, 0.20, 0.16), crew_size=0.44, sail_at=(0, 0.3, 0)), 1.05)
+    f.broadside = True
+    red = (0.45, 0.17, 0.11)
+    rows = [[(x, y, z) for x, y in ((-w, top), (-w * 0.94, 0.05), (-w * 0.5, keel), (w * 0.5, keel), (w * 0.94, 0.05), (w, top))]
+            for z, w, keel, top in ((-1.14, 0.03, 0.10, 0.34), (-0.90, 0.13, -0.03, 0.26), (-0.40, 0.21, -0.09, 0.20), (0.35, 0.21, -0.09, 0.20), (0.86, 0.13, -0.03, 0.24), (1.12, 0.03, 0.08, 0.30))]
+    f.put('hull', kit.skin(rows, close=False, caps=False), (0.36, 0.21, 0.13))
+    f.put('hull', kit.skin([[(row[5][0], row[5][1] - 0.05, row[5][2]), (row[0][0], row[0][1] - 0.05, row[0][2])] for row in rows], close=False, caps=False), (0.58, 0.43, 0.27))
+    # Washboards along the sides, painted, with tufts of white feathers
+    for s in (-1, 1):
+        for a, b in zip(rows, rows[1:]):
+            (xa, ya, za), (xb, yb, zb) = a[5], b[5]
+            f.put('hull', kit.tube((s * (xa + 0.008), ya, za), (s * (xb + 0.008), yb, zb), 0.026, 0.026, 5), kit.WHITE, NATION1)
+        for i in range(9): f.put('hull', kit.ball((s * 0.236, 0.165, -0.56 + 0.14 * i), 0.012, 0.026, 0.015, 5, 3), (0.94, 0.93, 0.89))
+    for z in (-0.62, -0.32, -0.02, 0.44, 0.70): f.put('hull', kit.box((0, 0.165, z), 0.36, 0.022, 0.070), kit.DARK_WOOD)
+    # Stern post: an openwork board of two ribs and spirals
+    for inner in (0.0, 0.06):
+        path = [(0.26, -1.08 + inner), (0.52, -1.20 + inner), (0.80, -1.25 + inner * 0.8), (1.02, -1.20 + inner * 0.4)]
+        for (y0, z0), (y1, z1) in zip(path, path[1:]): f.put('hull', kit.tube((0, y0, z0), (0, y1, z1), 0.022, 0.016, 6), red)
+    for y, z in ((0.40, -1.10), (0.56, -1.17), (0.72, -1.20), (0.86, -1.20)): f.put('hull', kit.moved(kit.plate(kit.ring_points(0.050, 0.050, 9), 0.022), kit.multiply(kit.translation((0, y, z)), kit.rotation(0, 90, 0))), red)
+    for i in range(3): f.put('hull', kit.tube((0, 1.00 - 0.10 * i, -1.22), (0, 0.90 - 0.13 * i, -1.44 - 0.02 * i), 0.012, 0.024, 4), (0.94, 0.93, 0.89))
+    # Figurehead with its tongue out, breaking waves behind it
+    f.put('hull', kit.tube((0, 0.22, 1.02), (0, 0.33, 1.34), 0.050, 0.034, 6), red)
+    f.put('hull', kit.ball((0, 0.37, 1.38), 0.052, 0.058, 0.066, 8, 5), red)
+    f.put('hull', kit.tube((0, 0.350, 1.43), (0, 0.320, 1.49), 0.018, 0.010, 5), red)
+    for s in (-1, 1): f.put('hull', kit.ball((s * 0.034, 0.392, 1.420), 0.013, 0.013, 0.010, 6, 4), (0.80, 0.90, 0.86))
+    f.put('hull', kit.box((0, 0.30, 1.02), 0.24, 0.13, 0.030), red)
+    ships.oars(f, [-0.50, -0.20, 0.10, 0.56], (0.24, 0.20), 0.36, reach=0.8, color=(0.52, 0.32, 0.19))
+    brown = (0.58, 0.39, 0.26)
+    for z in (-0.62, -0.32, -0.02, 0.44):
+        for s in (-1, 1): ships.sailor(ships.Person(f, 'hull', (s * 0.092, -0.06, z), 0.36, pose=ships.ROWING), brown, brown, PLAIN, legs=False)
+    p = ships.leader(f, (0, 0.18, 0.20), 0.46)
+    ships.sailor(p, brown, brown, PLAIN)
+    armour.flax_skirt(p)
+    armour.taiaha(p)
+    kit.feather_band(p, kit.WHITE)
+    ships.steersman(f, (0, 0.14, -0.90), 0.42, skin=brown, cloth=kit.WHITE, team=NATION1)
+    return f, WHOLE
+
+
 UNITS = {
     'EmbarkedUnit-Civilian': lambda: transport(False),
     'EmbarkedUnit-Military': lambda: transport(True),
     'EmbarkedUnit-Civilian-Oceania': voyaging_canoe,
-    'EmbarkedUnit-Military-Oceania': voyaging_canoe,
+    'EmbarkedUnit-Military-Oceania': war_canoe,
     'Warrior': warrior_generic,
     'Warrior-Egypt': warrior_egypt,
     'Warrior-EastAsia': warrior_east_asia,
