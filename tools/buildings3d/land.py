@@ -440,17 +440,38 @@ def dutch_barn(m):
     m.dome(0.0205, 0.014, 0.112, Paint("sheet", (0.86, 0.90, 0.94)), 12, 0.104, -0.012, 3)
 
 
+def clear_span(m, wall, roof, bins, w=0.170, d=0.090, h=0.046, rise=0.030):
+    """Clear span of sheet steel with a pitched roof, skylights and tall doors, bins for the grain beside it. The colours are what tells it from a lorry."""
+    skin = Paint("corrugated", wall)
+    top = Paint("corrugated", roof)
+    m.box(w, h, d, skin, foot=FOOT)
+    m.gable(w, d, h, rise, top, skin, 0.006)
+    for x in (-0.045, 0.035): m.sheet((x - 0.022, 0, d / 2 + 0.0008), (x + 0.022, 0, d / 2 + 0.0008), (x + 0.022, 0.036, d / 2 + 0.0008), (x - 0.022, 0.036, d / 2 + 0.0008), Paint("planks", (0.34, 0.30, 0.26)), fit=True)
+    m.lean(0.070, 0.040, 0.022, 0.034, top, skin, -0.030, -d / 2 - 0.020, math.pi)
+    for z in bins:
+        m.lathe([(0.021, FOOT), (0.021, 0.060)], 12, Paint("corrugated", (0.74, 0.76, 0.74)), 0.114, 0, z)
+        m.lathe([(0.022, 0.060), (0.004, 0.078), (0, 0.078)], 12, Paint("sheet", (0.62, 0.65, 0.66)), 0.114, 0, z)
+    if m.fine and len(bins) > 1: m.bar((0.114, 0.084, bins[0]), (0.114, 0.084, bins[-1]), 0.0026, IRON, sides=4)
+
+
 @work("barn@6")
-def steel_barn(m):
-    """Clear span of sheet steel, a row of bins for the grain"""
-    skin = Paint("corrugated", (0.66, 0.74, 0.70))
-    m.box(0.170, 0.050, 0.100, skin, foot=FOOT)
-    m.gable(0.170, 0.100, 0.050, 0.018, Paint("sheet", (0.80, 0.84, 0.86)), skin, 0.004)
-    for x in (-0.045, 0.035): m.sheet((x - 0.022, 0, 0.0508), (x + 0.022, 0, 0.0508), (x + 0.022, 0.038, 0.0508), (x - 0.022, 0.038, 0.0508), Paint("sheet", (0.96, 0.98, 1.0)), fit=True)
-    for i, z in enumerate((-0.034, 0.012, 0.058)):
-        m.lathe([(0.021, FOOT), (0.021, 0.066)], 12, Paint("corrugated", (0.98, 1.0, 1.02)), 0.118, 0, z)
-        m.lathe([(0.022, 0.066), (0.004, 0.082), (0, 0.082)], 12, Paint("sheet", (0.90, 0.93, 0.96)), 0.118, 0, z)
-    m.bar((0.118, 0.090, -0.040), (0.118, 0.090, 0.064), 0.0026, IRON, sides=4)
+def steel_barn(m): clear_span(m, (0.44, 0.52, 0.42), (0.52, 0.40, 0.33), (-0.020, 0.026))
+
+
+@work("NorthEurope/barn@6", "EastEurope/barn@6")
+def timbered_barn(m): clear_span(m, (0.60, 0.46, 0.34), (0.40, 0.44, 0.45), (0.010,))
+
+
+@work("America/barn@6", "NorthAmerica/barn@6")
+def pole_barn(m): clear_span(m, (0.72, 0.27, 0.21), (0.50, 0.52, 0.52), (-0.034, 0.012, 0.058))
+
+
+@work("EastAsia/barn@6", "SouthAsia/barn@6", "Oceania/barn@6")
+def blue_roof(m): clear_span(m, (0.76, 0.72, 0.62), (0.26, 0.42, 0.60), (0.004,), 0.140, 0.080)
+
+
+@work("Mediterranean/barn@6", "NearEast/barn@6", "Egypt/barn@6", "SubSaharan/barn@6", "Andes/barn@6", "Mesoamerica/barn@6")
+def dry_land_barn(m): clear_span(m, (0.80, 0.68, 0.50), (0.68, 0.40, 0.29), (0.010,), 0.150, 0.080)
 
 
 # --- stores of other parts of the world ---

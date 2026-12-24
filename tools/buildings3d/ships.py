@@ -2,7 +2,6 @@
 import math
 from cultures import WHITE
 from houses import DARK, TIMBER
-from land import RED
 from mesh import Paint
 from trades import hull, sail
 from wonders import STEEL
@@ -27,6 +26,11 @@ def square(m, x, low, high, w0, w1, belly=0.010, paint=CLOTH):
     m.bar((x + 0.002, high, -w1 - 0.004), (x + 0.002, high, w1 + 0.004), 0.0014, TIMBER, sides=3)
 
 
+def ensign(m, x, y, h, size, aft=False):
+    """Flag of whoever sends the ship. It flies with the wind that fills the sails, and behind those that make their own."""
+    with m.at(x, 0, y, math.pi if aft else 0): m.flag(0, 0, 0, h, size)
+
+
 @work("trader")
 def galley(m):
     """Low hull, a ram and a curled stern, one large sail, a row of oars on each side"""
@@ -38,6 +42,7 @@ def galley(m):
     for i in range(8 if m.fine else 4):
         x = -0.062 + i * (0.016 if m.fine else 0.034)
         for s in (-1, 1): m.bar((x, 0.018, s * 0.014), (x - 0.014, -0.003, s * 0.046), 0.0011, WOOD, sides=3)
+    ensign(m, 0.010, 0.100, 0.043, 0.062)
     for x in (-0.050, -0.066): m.box(0.012, 0.012, 0.014, Paint("cloth", (0.80, 0.40, 0.28)), x, 0.018, 0)
 
 
@@ -54,6 +59,7 @@ def cog(m):
     square(m, 0.002, 0.056, 0.128, 0.044, 0.044, 0.016)
     m.box(0.014, 0.010, 0.014, WOOD, 0.003, 0.136, 0, bottom=True)
     m.bar((0.060, 0.050, 0), (0.092, 0.066, 0), 0.0016, TIMBER, sides=3)
+    ensign(m, 0.002, 0.144, 0.048, 0.067)
 
 
 @work("NearEast/trader@1", "Egypt/trader@1", "SubSaharan/trader@1", "SouthAsia/trader@1", "NearEast/trader@2", "Egypt/trader@2", "SubSaharan/trader@2", "SouthAsia/trader@2",
@@ -62,6 +68,7 @@ def dhow(m):
     """Raking bow, square stern, two lateen sails on long yards"""
     hull(m, 0.180, 0.044, 0.024, Paint("planks", (0.76, 0.58, 0.40)), sheer=0.75, stern=0.7)
     m.box(0.036, 0.014, 0.034, Paint("planks", (0.66, 0.46, 0.32)), -0.066, 0.034, 0)
+    ensign(m, -0.084, 0.044, 0.062, 0.062, aft=True)
     for x, h, k in ((0.026, 0.110, 1.0), (-0.044, 0.080, 0.70)):
         pole(m, x, h, 0.0024, 0.008)
         m.bar((x + 0.066 * k, 0.034, 0.003), (x - 0.050 * k, h + 0.052 * k, 0.003), 0.0016, TIMBER, sides=3)
@@ -74,6 +81,7 @@ def ocean_junk(m):
     hull(m, 0.190, 0.054, 0.030, Paint("planks", (0.56, 0.38, 0.28)), sheer=0.62, stern=0.95)
     m.box(0.046, 0.018, 0.044, Paint("planks", (0.74, 0.34, 0.24)), -0.066, 0.040, 0)
     mat = Paint("wattle", (0.98, 0.62, 0.42))
+    ensign(m, 0.004, 0.148, 0.043, 0.064)
     for x, h, w in ((0.004, 0.152, 0.036), (0.062, 0.106, 0.026), (-0.058, 0.112, 0.026)):
         pole(m, x, h, 0.0026)
         n = 5 if m.fine else 1
@@ -98,7 +106,7 @@ def fluyt(m):
         square(m, x, 0.060 + (h - 0.06) * 0.52, h - 0.010, w * 0.82, w * 0.62, 0.010)
     pole(m, -0.054, 0.116)
     sail(m, (-0.038, 0.062, 0.002), (-0.094, 0.070, 0.006), (-0.070, 0.118, 0.004), (-0.070, 0.118, 0.004))
-    m.box(0.012, 0.007, 0.001, RED, -0.004, 0.166, 0)
+    ensign(m, 0.004, 0.162, 0.043, 0.064)
 
 
 @work("trader@4")
@@ -114,6 +122,7 @@ def clipper(m):
             a, b = i / rows, (i + 0.90) / rows
             square(m, x, 0.040 + (h - 0.046) * a, 0.040 + (h - 0.046) * b, w * (1 - 0.52 * a), w * (1 - 0.52 * b), 0.008)
     for k in (0.0, 0.020): sail(m, (0.150 - k, 0.050 - k * 0.3, 0), (0.086 - k, 0.050, 0.004), (0.062, 0.144 - k * 2, 0), (0.062, 0.144 - k * 2, 0))
+    ensign(m, 0.000, 0.180, 0.043, 0.064)
     sail(m, (-0.062, 0.042, 0.002), (-0.112, 0.044, 0.006), (-0.098, 0.096, 0.004), (-0.062, 0.084, 0.002))
 
 
@@ -130,6 +139,7 @@ def tramp_steamer(m):
         for d in (-1, 1): m.bar((x, 0.042, 0), (x + d * 0.032, 0.082, d * 0.010), 0.0014, STEEL, sides=3)
         for d in (-0.022, 0.022): m.box(0.026, 0.006, 0.022, Paint("cloth", (0.50, 0.46, 0.34)), x + d, 0.030, 0)
     for s in (-1, 1): m.box(0.014, 0.005, 0.006, WHITE, -0.024, 0.050, s * 0.018)
+    ensign(m, -0.112, 0.034, 0.070, 0.067, aft=True)
 
 
 @work("trader@6")
@@ -147,3 +157,4 @@ def container_carrier(m):
             h = 0.012 * (2 + (i * 2 + k * 3) % 3 - (1 if i == 6 else 0))
             w = 0.048 if i < 6 else 0.036
             m.box(0.0240, h, w / rows - 0.0008, Paint("corrugated", colours[(i * 3 + k * 2) % 6]), x, 0.030, (k - (rows - 1) / 2) * w / rows)
+    ensign(m, -0.140, 0.034, 0.075, 0.073, aft=True)

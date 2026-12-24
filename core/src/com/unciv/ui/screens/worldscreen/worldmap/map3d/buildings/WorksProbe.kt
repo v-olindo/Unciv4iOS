@@ -1,6 +1,8 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
+import kotlin.math.hypot
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Paint
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MeshWriter
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.ShadowCasters
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Site
@@ -110,6 +112,20 @@ object WorksProbe {
             for (i in 0..grid.size) if (!traffic.isComplete) traffic.advance(100)
             if (traffic.hasFailed) null else traffic.shownLanes.size
         }
+    }
+
+    /** @param nations Whose each city is
+     *  @param capitals Those where ships from abroad can land
+     *  @return the first and the last city of each lane, and how many ships fly the flag of each nation */
+    fun overseas(grid: HexGrid3D, field: TerrainField, nations: Map<Int, String>, ports: Set<Int>, capitals: Set<Int>, home: String?, partners: List<String>): Pair<List<Pair<Int, Int>>, Map<String, Int>> {
+        val flags = nations.values.distinct().associateWith { Tints(Paint(1f, 1f, 1f), Paint(1f, 1f, 1f), Paint(1f, 0f, 0f), Paint(1f, 0f, 0f)) }
+        val traffic = Traffic(grid)
+        traffic.update(ways(grid, field, nations.keys, emptySet(), emptySet()), isSea = { field.isWater(it) }, trade = home?.let { Traffic.Trade(it, partners) }) { tile ->
+            nations[tile]?.let { Traffic.Town("NorthEurope", 3, port = if (tile in ports) it else null, roads = if (tile in capitals) it else null, flag = flags.getValue(it)) }
+        }
+        for (i in 0..grid.size) if (!traffic.isComplete) traffic.advance(100)
+        fun cityAt(x: Float, z: Float) = nations.keys.minByOrNull { hypot(grid.wrapNear(x, grid.x[it]) - grid.x[it], z - grid.z[it]) }!!
+        return traffic.shownLanes.map { cityAt(it[0], it[2]) to cityAt(it[it.size - 5], it[it.size - 3]) } to flags.mapValues { (_, flag) -> traffic.all.count { it.tints === flag } }
     }
 
     fun traffic(grid: HexGrid3D, field: TerrainField, cities: Set<Int>, roads: Set<Int>, rails: Set<Int>, era: Int, times: List<Float>, broken: Set<Int> = emptySet()): List<Vehicle> {

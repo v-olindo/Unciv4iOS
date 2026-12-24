@@ -15,8 +15,14 @@ import kotlin.math.min
  *  Nothing of this means anything in the game: it shows which cities are connected.
  */
 internal class Traffic(private val grid: HexGrid3D) {
-    /** Whose city it is. @param port Whoever owns it, if it has a harbour that connects it with others, or null */
-    class Town(val culture: String, val era: Int, val port: String? = null)
+    /** Whose city it is.
+     *  @param port Whoever owns it, if it has a harbour that connects it with others, or null
+     *  @param roads Whoever owns it, if it is a capital where ships from abroad can land, with a harbour or without
+     *  @param flag Of the nation, for its ships */
+    class Town(val culture: String, val era: Int, val port: String? = null, val roads: String? = null, val flag: Tints = Tints.PLAIN)
+
+    /** Whom [home] trades with overseas */
+    class Trade(val home: String, val partners: List<String>)
 
     /** What goes to and fro on one stretch: a train, or some carts. Never farther than [reach] from the middle. */
     private class Convoy(val vehicles: List<Walker>, val x: Float, val z: Float, val reach: Float, val hasEngine: Boolean, val rank: Float, val shipLength: Float)
@@ -54,19 +60,19 @@ internal class Traffic(private val grid: HexGrid3D) {
     }
 
     /** To be called when anything may have changed */
-    fun update(ways: Ways, isSea: (Int) -> Boolean = { false }, isBusy: (Int) -> Boolean = { false }, townAt: (Int) -> Town?) = guarded { lookAt(ways, isSea, isBusy, townAt) }
+    fun update(ways: Ways, isSea: (Int) -> Boolean = { false }, isBusy: (Int) -> Boolean = { false }, trade: Trade? = null, townAt: (Int) -> Town?) = guarded { lookAt(ways, isSea, isBusy, trade, townAt) }
 
-    private fun lookAt(ways: Ways, isSea: (Int) -> Boolean, isBusy: (Int) -> Boolean, townAt: (Int) -> Town?) {
+    private fun lookAt(ways: Ways, isSea: (Int) -> Boolean, isBusy: (Int) -> Boolean, trade: Trade?, townAt: (Int) -> Town?) {
         ways.refresh()
         val towns = arrayOfNulls<Town>(grid.size)
-        var signature = 1
+        var signature = if (trade == null) 1 else trade.home.hashCode() * 31 + trade.partners.hashCode()
         for (tile in 0 until grid.size) {
             val kind = ways.kind(tile)
             if (kind == WayKind.None) continue
             if (kind == WayKind.City) towns[tile] = townAt(tile)
-            signature = ((signature * 31 + tile) * 31 + kind.ordinal * 2 + (if (ways.isBroken(tile)) 1 else 0)) * 31 + (towns[tile]?.let { (it.culture.hashCode() * 8 + it.era) * 31 + it.port.hashCode() } ?: 0)
+            signature = ((signature * 31 + tile) * 31 + kind.ordinal * 2 + (if (ways.isBroken(tile)) 1 else 0)) * 31 + (towns[tile]?.let { ((it.culture.hashCode() * 8 + it.era) * 31 + it.port.hashCode()) * 31 + it.roads.hashCode() } ?: 0)
         }
-        val ports = (0 until grid.size).filter { towns[it]?.port != null }
+        val ports = (0 until grid.size).filter { towns[it]?.port != null || towns[it]?.roads != null }
         // What has just been discovered may be a shorter way
         if (ports.size > 1) for (tile in 0 until grid.size) if (isSea(tile)) signature = signature * 31 + tile * 2 + if (isBusy(tile)) 1 else 0
         if (signature == known) return
@@ -80,7 +86,12 @@ internal class Traffic(private val grid: HexGrid3D) {
         seaLanes = SeaLanes(grid, isSea, isBusy)
         lanes = ArrayList()
         waiting = 0
+        abroad = if (trade == null) emptyList() else trade.partners.map { trade.home to it }
+        abroadDone = 0
     }
+
+    private var abroad = emptyList<Pair<String, String>>()
+    private var abroadDone = 0
 
     private var ports = emptyList<Int>()
     private var seaLanes: SeaLanes? = null
@@ -93,7 +104,7 @@ internal class Traffic(private val grid: HexGrid3D) {
     private var towns = arrayOfNulls<Town>(0)
     /** The next city whose ways have to be looked at */
     private var waiting = 0
-    val isComplete get() = waiting >= towns.size || count >= MOST_KNOWN
+    val isComplete get() = waiting >= towns.size && abroadDone >= abroad.size || count >= MOST_KNOWN
 
     /** Finds the routes of some more cities, as many as fit into this time. All at once would take too long on a large map. */
     fun advance(milliseconds: Int) = guarded { findRoutes(milliseconds) }
@@ -103,6 +114,11 @@ internal class Traffic(private val grid: HexGrid3D) {
         val ways = ways ?: return
         val end = System.nanoTime() + milliseconds * 1000000L
         while (!isComplete && System.nanoTime() < end) {
+            // First of all, as these are few and mean the most
+            if (abroadDone < abroad.size) {
+                abroad[abroadDone++].let { (home, partner) -> sailAbroad(home, partner) }
+                continue
+            }
             val tile = waiting++
             if (towns[tile] == null) continue
             for (route in routesFrom(tile, ways)) if (count < MOST_KNOWN) send(route, ways, towns)
@@ -144,25 +160,49 @@ internal class Traffic(private val grid: HexGrid3D) {
 
     /** Ships to the nearest harbours of the same owner */
     private fun sail(city: Int, towns: Array<Town?>) {
-        val home = towns[city]!!
-        val owner = home.port ?: return
+        val owner = towns[city]!!.port ?: return
         val lanes = seaLanes!!
         for (way in lanes.from(city, ports.filter { it != city && towns[it]!!.port == owner })) {
             val other = way.last()
-            if (!driven.add((min(city, other).toLong() shl 32) or max(city, other).toLong() or Long.MIN_VALUE)) continue
-            val line = lanes.line(way)
-            this.lanes.add(line)
-            val era = max(home.era, towns[other]!!.era)
-            val chance = Noise3D.hash(city, other, 411)
-            val track = roundTrip(line, SEA_LANE)
-            val count = if (way.size > 11) 2 else 1
-            val hidden = floatArrayOf(-1f, HARBOUR, track.half - HARBOUR, track.half + track.turn + HARBOUR, track.whole - track.turn - HARBOUR, track.whole + 1f)
-            val ship = model("trader", home, era)
-            val scale = SHIP_SCALES[min(era, SHIP_SCALES.size - 1)]
-            add(List(count) { i -> Walker(
-                ship, Tints.PLAIN, scale, track.way, SHIP_SPEEDS[min(era, SHIP_SPEEDS.size - 1)], (0.08f + 0.40f * chance + i * 0.5f) * track.whole, sway = 0.05f, isSmall = false, hidden = hidden
-            ) }, line, hasEngine = false, rank = Noise3D.hash(city, other, 412), shipLength = ship.width * scale)
+            if (driven.add((min(city, other).toLong() shl 32) or max(city, other).toLong() or Long.MIN_VALUE)) launch(way, listOf(towns[city]!!).let { if (way.size > 11) it + it else it }, max(towns[city]!!.era, towns[other]!!.era))
         }
+    }
+
+    /** Where a nation's ships from abroad land: at its capital, or failing that at any of its harbours */
+    private fun landings(owner: String) = ports.filter { towns[it]!!.roads == owner }.ifEmpty { ports.filter { towns[it]!!.port == owner } }
+
+    /** Between two nations that trade: one ship of theirs and one of ours */
+    private fun sailAbroad(home: String, partner: String) {
+        val from = landings(home)
+        val to = landings(partner)
+        // Of all our harbours only the one with the shortest way
+        val way = from.mapNotNull { seaLanes!!.from(it, to, nearest = 1, longest = OVERSEAS).firstOrNull() }.minByOrNull { it.size } ?: return
+        launch(way, listOf(towns[way.last()]!!, towns[way[0]]!!), era = null)
+    }
+
+    /** @param homes Of each ship, which has the looks and the flag of that nation
+     *  @param era Of all ships, or each has that of its nation */
+    private fun launch(way: IntArray, homes: List<Town>, era: Int?) {
+        val city = way[0]
+        val other = way.last()
+        val lanes = seaLanes!!
+        val line = lanes.line(way)
+        this.lanes.add(line)
+        val chance = Noise3D.hash(city, other, 411)
+        val track = roundTrip(line, SEA_LANE)
+        val hidden = floatArrayOf(-1f, HARBOUR, track.half - HARBOUR, track.half + track.turn + HARBOUR, track.whole - track.turn - HARBOUR, track.whole + 1f)
+        var length = 0f
+        // The slower one sets the pace, or one would sail through the other
+        val speed = homes.minOf { SHIP_SPEEDS[min(era ?: it.era, SHIP_SPEEDS.size - 1)] }
+        val ships = homes.mapIndexed { i, home ->
+            val years = era ?: home.era
+            val ship = model("trader", home, years)
+            val scale = SHIP_SCALES[min(years, SHIP_SCALES.size - 1)]
+            length = max(length, ship.width * scale)
+            Walker(ship, home.flag, scale, track.way, speed, (0.08f + 0.40f * chance + i * 0.5f) * track.whole, sway = 0.05f, isSmall = false, hidden = hidden)
+        }
+        // Those from abroad are never among those left out
+        add(ships, line, hasEngine = false, rank = if (era == null) -1f else Noise3D.hash(city, other, 412), shipLength = length)
     }
 
     private class RoundTrip(val way: FloatArray, val half: Float, val turn: Float, val whole: Float)
@@ -345,6 +385,8 @@ internal class Traffic(private val grid: HexGrid3D) {
         private const val CAR = 0.216f
         private const val LANE = 0.030f
         private const val SEA_LANE = 0.22f
+        /** The longest way to another nation, see [SeaLanes.from] */
+        private const val OVERSEAS = 90f
         /** So far from the quay ships are out of sight: those that lie there are part of the city */
         private const val HARBOUR = 0.70f
         /** By era: larger than life, like all that moves, or they would be specks at the usual distance */

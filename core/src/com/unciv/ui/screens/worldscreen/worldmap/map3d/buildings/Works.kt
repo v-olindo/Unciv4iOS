@@ -31,6 +31,8 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     var approaches: List<FloatArray> = emptyList()
     /** Where the way from here to the rest of the world leaves the tile, if there is one */
     var wayOut: FloatArray? = null
+    /** Where tracks do if there is no road here */
+    var waysOut: List<FloatArray> = emptyList()
     /** Fenced land where animals may walk, see [Herd][com.unciv.ui.screens.worldscreen.worldmap.map3d.Herd] */
     val paddocks = ArrayList<FloatArray>()
     /** Parts that turn go here instead of into the buildings */
@@ -227,9 +229,13 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             plantTree(site.x + localX, ground(localX, localZ), site.z + localZ, size)
     }
 
-    /** Trodden path from a yard to the nearest road or neighbour */
+    /** Trodden paths from a yard to the nearest road, or to all neighbours that have one to here */
     fun track(fromX: Float, fromZ: Float) {
-        val end = approaches.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) } ?: wayOut ?: return
+        val road = approaches.minByOrNull { hypot(it[0] - fromX, it[1] - fromZ) }
+        if (road != null) track(fromX, fromZ, road) else for (end in waysOut) track(fromX, fromZ, end)
+    }
+
+    private fun track(fromX: Float, fromZ: Float, end: FloatArray) {
         val length = hypot(end[0] - fromX, end[1] - fromZ)
         if (length < 0.15f) return
         val bend = site.between(-0.16f, 0.16f) * length
@@ -237,7 +243,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
             val t = it / 6f
             val sway = 4 * t * (1 - t) * bend
             floatArrayOf(mix(fromX, end[0], t) - (end[1] - fromZ) / length * sway, mix(fromZ, end[1], t) + (end[0] - fromX) / length * sway)
-        }, Prefabs.strip("road"), 0.055f, WHITE, 0.2f, if (approaches.isEmpty()) 0f else 0.9f, isBeaten = true)
+        }, Prefabs.strip("road"), 0.050f, TRACK, 0.2f, 0.8f, isBeaten = true)
     }
 
     /** @param isPlaced Others keep away from it */
@@ -722,24 +728,38 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     }
 
     private fun terraces() {
-        // Walls and strips of crops around the slope, open towards the viewer
+        // Walls and strips of crops that follow the slope, open somewhere towards the viewer. No two hills are alike.
+        val open = site.between(-0.75f, 0.75f)
+        val bulge = site.angle()
+        val dent = site.angle()
+        fun reach(a: Float) = 1f + 0.10f * sin(2 * a + bulge) + 0.06f * sin(3 * a + dent)
+        val crops = if (era >= 5) TERRACE_CROPS else TERRACE_CROPS.reversed()
+        var radius = site.between(0.78f, 0.84f)
         for (ring in 0..3) {
-            val radius = 0.82f - ring * 0.17f
             val count = 13 - ring * 2
+            // Some go farther round than others
+            val start = PI.toFloat() * (1.5f - site.between(0.44f, 0.60f)) - open
+            val end = PI.toFloat() * (1.5f + site.between(0.44f, 0.60f)) - open
+            val first = random.nextInt(crops.size)
+            // How many beds a family has
+            val share = 2 + random.nextInt(3)
             for (i in 0 until count) {
-                val from = PI.toFloat() * (0.93f + 1.14f * i / count)
-                val to = PI.toFloat() * (0.93f + 1.14f * (i + 1) / count)
-                fun x(a: Float, r: Float) = cos(a) * r
-                fun z(a: Float, r: Float) = sin(a) * r * 0.88f
+                val from = mix(start, end, i / count.toFloat())
+                val to = mix(start, end, (i + 1f) / count)
+                fun x(a: Float, r: Float) = cos(a) * r * reach(a)
+                fun z(a: Float, r: Float) = sin(a) * r * reach(a) * 0.88f
                 piece("drystone", x(from, radius), z(from, radius), x(to, radius), z(to, radius), 1.9f)
+                if (random.nextInt(12) == 0) continue
                 val middle = (from + to) / 2
                 val inside = radius - 0.075f
-                field(x(middle, inside), z(middle, inside), atan2(-(z(to, inside) - z(from, inside)), x(to, inside) - x(from, inside)), hypot(x(to, inside) - x(from, inside), z(to, inside) - z(from, inside)) * 1.04f, 0.115f,
-                    if ((ring + i / 3) % 3 == 0) "wheat" else "crops", WHITE)
+                val (material, paint) = crops[(first + i / share) % crops.size]
+                field(x(middle, inside), z(middle, inside), atan2(-(z(to, inside) - z(from, inside)), x(to, inside) - x(from, inside)), hypot(x(to, inside) - x(from, inside), z(to, inside) - z(from, inside)) * 1.04f, 0.115f, material, paint)
             }
+            radius -= site.between(0.155f, 0.185f)
         }
         house("cottage", 0.12f, -0.08f, 0.2f, 1.3f)
         put("barn", -0.18f, -0.04f, 1.1f, -0.2f)
+        track(0f, 0f)
     }
 
     /** Streets between burnt shells, the great hall in the middle, the wall breached and the gate down */
@@ -803,6 +823,9 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
     private class Part(val name: String, val x: Float, val y: Float, val z: Float, val motion: Mover.Motion, val turn: Float = 0f)
 
     companion object {
+        /** Of trodden earth, not of sand */
+        val TRACK = Paint(0.80f, 0.78f, 0.72f)
+        private val TERRACE_CROPS = listOf("crops" to Paint(0.94f, 0.98f, 0.88f), "garden" to Paint(0.82f, 0.92f, 0.76f), "wheat" to Paint(0.96f, 0.86f, 0.84f), "crops" to Paint(0.80f, 0.92f, 0.86f), "soil" to Paint(1f, 1f, 1f))
         private const val PIT_SLOPE = 0.17f
         /** Which of the late mines, for what is not dug in an open pit */
         private val UNDERGROUND = mapOf("Coal" to 1, "Gems" to 2, "Salt" to 2, "Uranium" to 2)

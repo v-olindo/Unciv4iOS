@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -159,6 +160,7 @@ class WorldScreen(
     private val showingHold = ReplayHold(30_000)
     private var isAlertWaiting = false
     private var isUnitCyclePending = false
+    private var nextUnitNear: HexCoord? = null
     private var unitBeforeCycle: Int? = null
     private var cityBeforeCycle: String? = null
     private var isCycleSkippingUnit = true
@@ -929,11 +931,20 @@ class WorldScreen(
         }
         // Where each plate is going to be, so that one which moves does not land on another
         val taken = plates.associateTo(HashMap()) { it to it.area }
+        val screen = Rectangle(0f, 0f, stage.width, topBar.y)
         for (plate in plates) {
             val area = plate.area
-            val isOnScreen = area.x < stage.width && area.y < stage.height && area.x + area.width > 0f && area.y + area.height > 0f
-            val shift = if (isOnScreen) plateShift(area, buttons, plateReach, notInto = bar + taken.filterKeys { it !== plate }.values) else null
+            // A city that is itself out of sight needs no name; one in sight gets its whole name or none
+            val isCityInSight = screen.contains(area.x + area.width / 2, area.y + area.height / 2)
+                || buttons.any { it.contains(area.x + area.width / 2, area.y + area.height / 2) }
+            val shift = if (!isCityInSight) null
+                else plateShift(area, buttons, plateReach, notInto = bar + taken.filterKeys { it !== plate }.values, screen = screen)
             if (shift != null) taken[plate] = Rectangle(area.x + shift.x, area.y + shift.y, area.width, area.height)
+            else taken.remove(plate)
+            if (plate.banner.isCrowdedOut != (shift == null)) {
+                plate.banner.isCrowdedOut = shift == null
+                isChanged = true
+            }
             if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale)) isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
@@ -1362,6 +1373,11 @@ class WorldScreen(
         val autoPlayAuthorized = fromAutoPlay && autoPlay.consumeTurnEndAuthorization()
         if (!isPlayersTurn && !failedUpload && !autoPlayAuthorized) return
         if (!pendingTurnUploadState.tryStartTurnProcessing()) return
+        // A city left selected would have its strength panel come up unasked in the new turn
+        if (isTouch && bottomUnitTable.selectedCity != null) {
+            bottomUnitTable.selectUnit()
+            mapHolder.selectedTile = null
+        }
         isPlayersTurn = false
         shouldUpdate = true
         val progressBar = try {
@@ -1527,6 +1543,22 @@ class WorldScreen(
         shouldUpdate = true
     }
 
+    /** Pulses the unit's action buttons, and says what the turn button does when held */
+    internal fun pointOutUnitActions() {
+        unitActions.clearActions()
+        unitActions.color.a = 1f
+        unitActions.addAction(Actions.repeat(3, Actions.sequence(Actions.alpha(0.2f, 0.22f), Actions.alpha(1f, 0.22f))))
+        Gdx.graphics.requestRendering()
+        if (stage.actors.none { it is ToastPopup })
+            ToastPopup("Give the unit an order. To end the turn anyway, hold this button.", this)
+    }
+
+    /** After a card about a place the camera stays there, and the next unit is the one nearest to it */
+    internal fun stayAt(place: HexCoord) {
+        isUnitCyclePending = false
+        nextUnitNear = place
+    }
+
     /** The player has moved the map: wherever they went, they stay */
     internal fun cancelPendingUnitCycle() {
         isUnitCyclePending = false
@@ -1548,7 +1580,10 @@ class WorldScreen(
         if (bottomUnitTable.selectedUnit != null && resetDue)
             bottomUnitTable.selectedUnit!!.getUnit().due = false
         mapHolder.clearMovementOffer()
-        val nextDueUnit = viewingCiv.units.cycleThroughDueUnits(bottomUnitTable.selectedUnit?.getUnit())
+        val near = nextUnitNear?.let { gameInfo.tileMap[it] }
+        nextUnitNear = null
+        val nextDueUnit = near?.let { anchor -> viewingCiv.units.getDueUnits().minByOrNull { it.currentTile.aerialDistanceTo(anchor) } }
+            ?: viewingCiv.units.cycleThroughDueUnits(bottomUnitTable.selectedUnit?.getUnit())
         if (nextDueUnit != null) {
             mapHolder.setCenterPosition(
                 nextDueUnit.currentTile.position,
@@ -1654,7 +1689,8 @@ class WorldScreen(
     override fun render(delta: Float) {
         //  This is so that updates happen in the MAIN THREAD, where there is a GL Context,
         //    otherwise images will not load properly!
-        if (shouldUpdate && resizeDeferTimer == null) {
+        // The panels do not tell what a bomb has done before it is there; going off asks for this update again
+        if (shouldUpdate && resizeDeferTimer == null && mapHolder.map3d?.isBombInFlight != true) {
             shouldUpdate = false
 
             // Since updating the worldscreen can take a long time, *especially* the first time, we disable input processing to avoid ANRs

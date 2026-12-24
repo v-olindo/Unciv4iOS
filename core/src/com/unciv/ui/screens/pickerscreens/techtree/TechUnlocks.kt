@@ -60,12 +60,13 @@ class TechUnlocks(private val civ: Civilization) {
     }
 
     private fun collect(tech: Technology) = sequence {
-        for (unit in index.enabledUnitsByTech[tech.name].orEmpty())
+        // What this game's settings rule out, like a shrine without religion, is not on offer
+        for (unit in index.enabledUnitsByTech[tech.name].orEmpty().filterNot { it.isUnavailableBySettings(civ.gameInfo) })
             yield(TechUnlock(TechUnlock.Kind.Unit, unit.name, unit.makeLink(), listOfNotNull(unit.replaces),
                 { unit.getShortDescription(uniqueExclusionFilter = tech::uniqueIsRequirementForThisTech).tr() },
                 { ImageGetter.getConstructionPortrait(unit.name, it) }))
 
-        for (building in index.enabledBuildingsByTech[tech.name].orEmpty()) {
+        for (building in index.enabledBuildingsByTech[tech.name].orEmpty().filterNot { it.isUnavailableBySettings(civ.gameInfo) }) {
             val isTaken = building.isWonder && !civ.tech.isResearched(tech.name) && building.name in wondersBuiltByOthers
             yield(TechUnlock(if (building.isAnyWonder()) TechUnlock.Kind.Wonder else TechUnlock.Kind.Building,
                 building.name, building.makeLink(), listOfNotNull(building.replaces),

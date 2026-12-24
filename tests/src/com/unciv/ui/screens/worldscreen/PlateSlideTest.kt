@@ -32,4 +32,15 @@ class PlateSlideTest {
     @Test fun withNothingFreeNearbyItStays() {
         assertNull(plateShift(plate, listOf(Rectangle(-500f, -500f, 1500f, 1500f)), 160f))
     }
+
+    @Test fun aPlateCutByTheScreenEdgeMovesBackInWhole() {
+        val screen = Rectangle(130f, 0f, 600f, 600f)
+        val shift = plateShift(plate, emptyList(), 160f, screen = screen)!!
+        assertTrue(plate.x + shift.x >= screen.x)
+        assertTrue(plate.x + shift.x + plate.width <= screen.x + screen.width)
+    }
+
+    @Test fun aPlateThatCannotBeWholeOnTheScreenHasNoPlace() {
+        assertNull(plateShift(plate, emptyList(), 160f, screen = Rectangle(0f, 0f, 150f, 600f)))
+    }
 }

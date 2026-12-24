@@ -108,6 +108,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val wonderSites = plan.wonderSites(wonders.size + (if (newWonder != null) 1 else 0))
         yield(null)
         val civic = ArrayList<Pair<Prefab, FloatArray>>()
+        /** What each of them stands for */
+        val civicNames = ArrayList<List<String>>()
         var newCivicIndex = -1
         // Those there is only one of in a nation come on top of what any city has
         val most = MAX_CIVIC + min(MAX_NATIONAL, NATIONAL.count { (_, names) -> names.any { it in owned } })
@@ -123,11 +125,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                 if (prefab == newCivic) newCivicIndex = civic.size
                 placedCivic.add(names)
                 civic.add(model to floatArrayOf(at[0], at[1], at[2], scale))
-                for (name in names) if (name in owned) {
-                    noteplace(name, at, model.height * scale)
-                    // The one of this nation that takes its place
-                    for (own in builtHere) if (own.replaces == name) noteplace(own.name, at, model.height * scale)
-                }
+                // Also the one of this nation that takes its place
+                civicNames.add(names.filter { it in owned }.flatMap { name -> listOf(name) + builtHere.filter { it.replaces == name }.map { it.name } })
                 return
             }
         }
@@ -161,9 +160,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val x = palaceV * sin(turn)
             val z = centreZ + palaceV * cos(turn)
             val podium = Prefabs["common/podium"]!!
-            put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
-            put(centre, x, z, turn, Tints(wallPaints[0], roofs[0], first, second, if (city.getNationName() == "China") IMPERIAL_YELLOW else royalColour(first, second, roofs)), centreScale, centreScale * PALACE_LOFT, lift = PODIUM_HEIGHT * 0.94f)
-            for (own in builtHere) if (own.name == BuildingNames.PALACE || own.replaces == BuildingNames.PALACE) noteplace(own.name, floatArrayOf(x, z), centre.height * centreScale * PALACE_LOFT + PODIUM_HEIGHT)
+            val steps = put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
+            val palace = put(centre, x, z, turn, Tints(wallPaints[0], roofs[0], first, second, if (city.getNationName() == "China") IMPERIAL_YELLOW else royalColour(first, second, roofs, isEarly = era < 2)), centreScale, centreScale * PALACE_LOFT, lift = PODIUM_HEIGHT * 0.94f)
+            for (own in builtHere) if (own.name == BuildingNames.PALACE || own.replaces == BuildingNames.PALACE) noteplace(own.name, floatArrayOf(x, z), centre.height * centreScale * PALACE_LOFT + PODIUM_HEIGHT, listOf(palace, steps))
         } else put(centre, 0f, centreZ, turn, plain, centreScale, centreScale * 1.10f)
         val founder = city.getCity().foundingCivObject?.nation?.takeIf { it.name != city.getNationName() }?.let { Tints(plain.paints[1], plain.paints[2], Paint(it.getOuterColor()), Paint(it.getInnerColor())) }
         val details = life?.let { CityDetails(site, buildings, it, condition, era, plain, founder) }
@@ -171,7 +170,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val (model, at) = placed
             val isNew = i == newCivicIndex
             val scale = at[3]
-            put(model, at[0], at[1], at[2], plain, scale, built = if (isNew && details != null) details.builtShare else 1f)
+            val part = put(model, at[0], at[1], at[2], plain, scale, built = if (isNew && details != null) details.builtShare else 1f)
+            for (name in civicNames[i]) noteplace(name, at, model.height * scale, listOf(part))
             if (isNew) details?.buildingSite(at[0], at[1], at[2], model.width * scale, model.depth * scale, model.height * scale, hasCrane = true)
             else SMOKING[model.name.substringAfter('/').substringBefore('@')]?.let { details?.chimney(at[0], at[1], model.height * scale, if (era < 4) CityLife.Smoke.Hearth else CityLife.Smoke.Stack, it) }
         }
@@ -179,8 +179,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val model = Wonders.model(wonder)!!
             val (x, z, size) = wonderSites[slot]
             quay(model, x, z, plain, size)
-            put(model, x, z, 0f, plain, size)
-            noteplace(wonder, wonderSites[slot], model.height * size)
+            noteplace(wonder, wonderSites[slot], model.height * size, listOf(put(model, x, z, 0f, plain, size)))
         }
         if (newWonder != null && details != null) {
             val (x, z, size) = wonderSites[wonders.size]
@@ -248,9 +247,11 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         if ("causeway" in landmarks.names) causeway(plain)
     }
 
-    private fun noteplace(building: String, at: FloatArray, height: Float) {
+    private fun noteplace(building: String, at: FloatArray, height: Float, parts: List<BuildingPlace.Part>) {
         val ground = site.ground(at[0], at[1])
-        life?.places?.put(building, floatArrayOf(site.x + at[0], ground + height, site.z + at[1], ground))
+        val place = BuildingPlace(site.x + at[0], ground + height, site.z + at[1], ground, parts)
+        life?.places?.put(building, place)
+        if (building == BuildingNames.PALACE || parts.size > 1) life?.palace = place
     }
 
     /** Smoke, banners, people, and how the city fares */
@@ -317,14 +318,18 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** The colour of the palace's roofs: one of the nation's, unless it is grey or much like the roofs of the people. Then they are gilded. */
-    private fun royalColour(first: Paint, second: Paint, roofs: List<Paint>): Paint {
+    /** @param isEarly Then even palaces have thatch or shingles, on which red is dark and gets lost among red tiles. A white roof will do too, as there are no grey towers yet. */
+    private fun royalColour(first: Paint, second: Paint, roofs: List<Paint>, isEarly: Boolean): Paint {
         fun strength(paint: Paint) = max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))
         fun contrast(paint: Paint) = roofs.minOf { kotlin.math.abs(it.r - paint.r) + kotlin.math.abs(it.g - paint.g) + kotlin.math.abs(it.b - paint.b) }
         // Wood, clay and sand are everywhere
         fun isEarthy(paint: Paint) = paint.r >= paint.g && paint.g >= paint.b && strength(paint) < 0.6f * paint.r
         // As bright as a painted roof in the sun
         fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.14f)
-        return listOf(first, second).filter { !isEarthy(it) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f } ?: GILDED
+        fun isRed(paint: Paint) = paint.g < 0.35f * paint.r && paint.b < 0.35f * paint.r
+        val areRoofsRed = roofs.first().let { it.g < 0.70f * it.r }
+        listOf(first, second).filter { !isEarthy(it) && !(isEarly && areRoofsRed && isRed(it)) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f }?.let { return it }
+        return if (isEarly && min(second.r, min(second.g, second.b)) > 0.75f && contrast(LIMED) > 0.8f) LIMED else GILDED
     }
 
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */
@@ -532,11 +537,12 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         buildings.add(wall, site.x + x, QUAY_FOOT, site.z + z, 0f, tints, (reachX * 2 + QUAY_RIM) / wall.width, (top - QUAY_FOOT) / wall.height, (reachZ * 2 + QUAY_RIM) / wall.depth)
     }
 
-    private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f) {
+    private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f): BuildingPlace.Part {
         val level = levelFor(localX, localZ, prefab.width * scaleX * 0.4f, prefab.depth * scaleZ * 0.4f, turn)
         buildings.rise = built
         buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, tints, scaleX, scaleY, scaleZ, standIn = standIn)
         buildings.rise = 1f
+        return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ)
     }
 
     /** Buildings stand level, on a height between that of their corners */
@@ -1138,6 +1144,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private val GILDED = Paint(1.16f, 0.86f, 0.30f)
         /** Glazed tiles in the emperor's colour, which nobody else might use */
         private val IMPERIAL_YELLOW = Paint(1.16f, 0.80f, 0.24f)
+        private val LIMED = Paint(1.16f, 1.14f, 1.06f)
         private val WEATHERED = Paint(0.62f, 0.58f, 0.52f)
         val MUDBRICK = Paint(0.70f, 0.54f, 0.37f)
         val VERMILION = Paint(0.66f, 0.19f, 0.13f)

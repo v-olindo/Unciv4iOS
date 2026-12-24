@@ -146,6 +146,9 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         abs(size.x - width) + abs(size.y - height)
     }
 
+    /** How large the map would be at this size setting */
+    fun sizeFor(minimapSize: Int) = calcMinimapSize(minimapSize)
+
     private fun calcMinimapSize(minimapSize: Int): Vector2 {
         val minimapTileSize = calcMinTileSize(minimapSize)
         var height: Float
@@ -210,7 +213,9 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
             }
 
             override fun tap(event: InputEvent?, x: Float, y: Float, count: Int, button: Int) {
-                mapHolder.setCenterPosition(tileAt(x, y)?.position ?: return)
+                // On touch this only looks there: choosing that tile would open an attack card for a selected city
+                val position = tileAt(x, y)?.position ?: return
+                mapHolder.setCenterPosition(position, selectUnit = !GUI.isTouchPlatform, markTile = !GUI.isTouchPlatform)
             }
         }
         addListener(listener)

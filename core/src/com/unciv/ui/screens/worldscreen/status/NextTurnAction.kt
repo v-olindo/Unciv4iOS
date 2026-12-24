@@ -155,9 +155,10 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
             val selected = worldScreen.bottomUnitTable.selectedUnit?.getUnit()
             val onlyDueUnit = worldScreen.selectedGameView.civView.getCiv().units.getDueUnits().singleOrNull()
             if (GUI.isTouchPlatform && selected != null && selected == onlyDueUnit) {
-                // There is no other unit to go to: show this one again and offer what can be done with it
+                // There is no other unit to go to: point at this one and at what it can do. No menu on a tap, which
+                // the next tap would only close again - that is what holding the button is for
                 worldScreen.bottomUnitTable.selectedUnit?.let { worldScreen.mapHolder.pointOut(it.getTile()) }
-                NextTurnMenu(worldScreen.stage, worldScreen.nextTurnButton, worldScreen).open()
+                worldScreen.pointOutUnitActions()
             } else worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
         }
         override fun getSubText(worldScreen: WorldScreen): String? =

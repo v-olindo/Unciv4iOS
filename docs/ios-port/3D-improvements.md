@@ -51,11 +51,15 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 - **Tunnels:** a railway goes under a ridge between two hills if it is 0.20 deep there, and through a single hill at 0.32. Roads only through what is twice as deep. The hill is left as it is in between, so trains vanish in it by themselves. Over each portal earth is heaped up as high as its front (`Earthworks.cover`), or it would stand out above a low ridge. Two tunnels less than 0.6 apart are one if the land between is 0.12 deep, across the edge of a tile too (`Ways.join`). Tracks of a junction share one mouth.
 - **Clear of everything:** trees do not grow on ways (`Site.ways`), and what an improvement puts down moves aside, or is built smaller, until it stands beside the road (`Works.makeRoom`).
 
+**Where roads end** ([before above, after below](screenshots/3d-improvements/road-ends-before-after.jpg)): a road that just stops narrows and wears out over the last half unit, measured along the road, as its points lie closer together on hills. That goes for every end that is neither at the edge of the tile, nor where other ways begin, nor at a station (`Roads.endsAlone`), so also beside the end of a railway. A road of a single tile that leads to no city, or from one tile to the next only, is a farm track from the age of coal on (`Roads.isLeftover`): nobody would lay asphalt for it. Tracks to a road on the next tile go to where it really runs.
+
 ## Sea routes
 
 [Overview](screenshots/3d-improvements/sea-routes.jpg), [film](screenshots/3d-improvements/gif/sea-routes.gif).
 
-- **Where** (`SeaLanes`): from each city with a harbour that connects cities (`ConnectTradeRoutes`) and is not blockaded to the two nearest ones of the same owner, at most 30 tiles away. That is the game's own rule for connections by sea, except that it has no such limit. Trade with other nations is not shown.
+- **Where** (`SeaLanes`): from each city with a harbour that connects cities (`ConnectTradeRoutes`) and is not blockaded to the two nearest ones of the same owner, at most 30 tiles away. That is the game's own rule for connections by sea, except that it has no such limit.
+- **Trade with other nations** ([film](screenshots/3d-improvements/gif/sea-trade.gif)): while the player sends goods or gold per turn to another nation or gets some (a treaty or open borders alone do not count), two ships go between the two capitals, one of theirs and one of ours, each as its nation builds them in its era. A capital needs the sea and no blockade, not a harbour building; if it lies inland, the nation's harbours do. Of our harbours the one with the shortest way is taken, at most some 80 tiles over known sea. What others trade with each other is not shown, as the player cannot know it. These ships are the first to be entered, within the same limit of 90.
+- **Flags:** every merchant ship flies the colours of its nation, at the mast ahead of the wind, on steamers and later ships at the stern.
 - **How:** the cheapest way over sea we know of, where the three tiles nearest to a shore cost more, and so do fishing grounds and platforms; then straight wherever that is no dearer, with a wide bend around each cape (`SeaLanes.line`). Never over land, ice, atolls or natural wonders. `WorksTest` checks courses and ships on 40 random maps.
 - **Ships** (`tools/buildings3d/ships.py`): galley, cog (Medieval), fluyt (Renaissance), clipper (Industrial), steamer (Modern), container ship (Atomic on); dhows and junks up to the Renaissance. One on each course, two on long ones, within the limit of 90 vehicles in a view. No line is drawn: each has a short wake that follows its course and fades (`Fumes.wake`), in the draw call of the smoke.
 - **If anything goes wrong** in carts, trains or ships, there are none from then on and the log says why; the map goes on (`Traffic.guarded`, `Movers`). In close views of large cities they are entered before the people in the streets, as the mesh for all that moves has room for 65,000 points: before, they could be missing there.
@@ -268,6 +272,16 @@ The quieter boundaries came after that; Full measured again, two runs each: 142 
 Against the version before (85a9149f): 1.1 to 1.4 % more triangles, 1.5 MB more, 0 to 1 draw calls more. Three runs each in turns: 352 to 358 ms farthest out, 302 to 292 ms at the default zoom, with up to 80 ms between runs of the same build, so no difference that could be measured. The atlas `Buildings.png` now is full: another material needs a larger one, which would double its memory.
 
 This table is from before the far view below; the default zoom has hardly changed since.
+
+### The five weakest things at the default zoom
+
+Seen in the save of playtest 11, zoom 1, portrait and landscape, and changed ([landscape](screenshots/3d-improvements/review-landscape.jpg), before above and after below; [portrait](screenshots/3d-improvements/review-portrait.jpg), before on the left):
+
+1. **Barns that looked like parked lorries.** Every farm of the last three eras had the same white shed beside a white bin. Now with pitched roofs in the colours usual in five parts of the world, and a row of trees against the wind.
+2. **Fields like stitched cloth.** The lines that wheels leave were narrower than a pixel and broke up into dashes; now one softer line for both wheels. Less lemon yellow: ripe wheat is golden, and half of the modern crops are green.
+3. **Tracks that ended in the grass** at the edge of their tile. Now neighbours who work the land agree on whether there is a track between them (`TileDecorator.waysOut`), and those to a road reach it.
+4. **Asphalt cut off in the middle of a field**, where a road ends or stops before a hill with a tunnel. It now narrows and wears out over its last quarter.
+5. **Terraced hills all alike**, half circles open to the south. Now each follows a slope of its own, open in another direction, with beds of different length and crops.
 
 ### From high above
 

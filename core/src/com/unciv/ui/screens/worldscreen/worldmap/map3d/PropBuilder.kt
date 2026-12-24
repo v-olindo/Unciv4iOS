@@ -58,7 +58,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         var groundX = Float.NaN
         var groundZ = 0f
         var ground = 0f
-        for (part in full + writer) part.recolor(COLOR_AT, MeshWriter.Recoloring { x, y, z, first, vertices ->
+        for (part in full + writer) part.recolor(COLOR_AT, change = MeshWriter.Recoloring { x, y, z, first, vertices ->
             // The ground hardly changes from one corner of a thing to the next
             if (!(abs(x - groundX) < 0.12f && abs(z - groundZ) < 0.12f)) {
                 groundX = x
