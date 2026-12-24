@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.ui.components.extensions.toTextButton
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -209,6 +210,11 @@ class VictoryScreen(
             newGameSetupInfo.mapParameters.reseed()
             game.pushScreen{ QuickSetupScreen.newGameScreen(newGameSetupInfo) }
         }
+
+        // Leaving a finished game without playing on
+        val mainMenu = "Main menu".toTextButton()
+        mainMenu.onClick { game.goToMainMenu() }
+        rightSideGroup.addActorAt(0, mainMenu)
 
         closeButton.setText("One more turn...!".tr())
         closeButton.onClick {

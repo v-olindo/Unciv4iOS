@@ -125,7 +125,7 @@ class StillView private constructor(
     }
 
     /** What of the city's buildings has a model of its own, and may be named. Nothing until the picture is there. */
-    private fun knownPlaces(): Map<String, FloatArray> {
+    private fun knownPlaces(): Map<String, BuildingPlace> {
         if (!isAimed || !isReady || scene.isDisposed) return emptyMap()
         return BuildingNames.known(scene.cityAt(tileIndex) ?: return emptyMap(), scene.buildingPlaces(tileIndex) ?: return emptyMap())
     }
@@ -143,19 +143,20 @@ class StillView private constructor(
 
     /** The names of what one building at a place in this actor's own coordinates stands for */
     fun buildingsAt(atX: Float, atY: Float): List<String> =
-        BuildingNames.at(atX, atY, knownPlaces(), unitLength(), ::projectWorld)
+        BuildingNames.at(atX, atY, knownPlaces(), unitLength(), projection)
 
     /** All that the same model stands for as this building does */
     fun namesBeside(building: String): List<String> {
         val places = knownPlaces()
         val place = places[building] ?: return emptyList()
-        return listOf(building) + places.filter { (name, at) -> name != building && at[0] == place[0] && at[2] == place[2] }.keys
+        return listOf(building) + places.filter { (name, at) -> name != building && at.isSame(place) }.keys
     }
 
-    /** Where the roof of a building is seen, in this actor's own coordinates. @return `false` if it cannot be */
-    fun projectRoof(building: String, out: Vector2): Boolean {
+    /** Where a building and the top of its roof are seen, in this actor's own coordinates. @return `false` if it cannot be */
+    fun findBuilding(building: String, bounds: Rectangle, roof: Vector2): Boolean {
         val place = knownPlaces()[building] ?: return false
-        projectWorld(place[0], place[1], place[2], out)
+        place.boundsIn(projection, bounds)
+        camera.project(place.x, place.roof, place.z, roof)
         return true
     }
 
@@ -168,9 +169,7 @@ class StillView private constructor(
         return to.x - from.x
     }
 
-    private fun projectWorld(worldX: Float, worldY: Float, worldZ: Float, out: Vector2) {
-        camera.project(worldX, worldY, worldZ, out)
-    }
+    private val projection: Projection = { x, y, z, out -> camera.project(x, y, z, out) }
 
     /** The tile seen at a place in this actor's own coordinates, or -1 */
     fun tileAt(atX: Float, atY: Float): Int {

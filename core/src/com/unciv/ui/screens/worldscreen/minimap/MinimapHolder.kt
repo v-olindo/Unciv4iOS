@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.minimap
 
+import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
@@ -28,12 +29,19 @@ import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
     private companion object {
         /** 44pt in total, mostly outside the minimap */
+        const val defaultSize = 6
+        const val maxSize = 30
+        /** Border and background around the map itself */
+        const val frame = 12f
+        /** The lens button, or two chips with a lens in use */
+        const val lensRoom = 215f
+        /** The unit panel in landscape */
+        const val unitPanelRoom = 360f
         const val RESIZE_OUTSIDE = 48f
         const val RESIZE_INSIDE = 24f
     }
     private val worldScreen = mapHolder.worldScreen
     private var minimapSize = Int.MIN_VALUE
-    private var maximized = false
     private var lastCutoutSetting = false
     lateinit var minimap: Minimap
     private lateinit var minimapStack: Stack
@@ -56,7 +64,6 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         if (newMinimapSize == minimapSize && civ?.exploredRegion?.shouldUpdateMinimap() != true && cutoutSetting == lastCutoutSetting) return
         lastCutoutSetting = cutoutSetting
         minimapSize = newMinimapSize
-        maximized = false
         rebuild(civ)
         // The new minimap's view frame is not placed until it hears about the viewport
         mapHolder.onViewportChanged()
@@ -66,6 +73,11 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         this.clear()
         if (::minimap.isInitialized) minimap.dispose()
         minimap = Minimap(mapHolder, minimapSize, civInfo)
+        val fitting = largestFitting()
+        if (minimapSize > fitting) {
+            minimap.dispose()
+            minimap = Minimap(mapHolder, fitting, civInfo)
+        }
         val wrappedMinimap = getWrappedMinimap()
         add(lensBar).bottom().padRight(5f)
 
@@ -104,33 +116,28 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         }
     }
 
+    /** Each tap on the arrows: the next of three sizes, up to the largest that fits. It is remembered. */
     private fun getMaximizeToggleButton(civInfo: Civilization?, alignment: Int): Actor {
-
-        // when maximized, collapse map when a location was clicked
-        if (maximized) {
-            minimap.onClick { maximized = false }
-        }
-
+        val largest = largestFitting()
+        val small = minOf(defaultSize, largest)
+        val sizes = listOf(small, (small + largest) / 2, largest).distinct()
         val toggle = fun() {
-            maximized = !maximized
-            minimapSize = if (maximized && stage!=null) {
-                minimap.getClosestMinimapSize(Vector2(stage.width, stage.height), touchInside = true)
-            } else {
-                worldScreen.game.settings.minimapSize
-            }
+            val next = sizes.firstOrNull { it > minimapSize } ?: sizes.first()
+            worldScreen.game.settings.minimapSize = next
+            minimapSize = next
             rebuildAndUpdateMap(civInfo)
         }
 
         val table = Table()
         if (shouldShowMapButtons()) {
             // table provides larger click area. we want the resize icon to be small to not cover the map
-            val name = if (maximized) "Reduce" else "Increase"
+            val name = if (minimapSize >= largest) "Reduce" else "Increase"
             val image = ImageGetter.getImage("OtherIcons/$name")
             table.add(image).expand().size(20f).pad(8f).align(alignment)
             table.touchable = Touchable.enabled
             table.onActivation(toggle)
         } else {
-            // map is really small: use whole MinimapHolder as click area to maximize map
+            // map is really small: use whole MinimapHolder as click area to enlarge it
             table.isVisible = false
             minimap.touchable = Touchable.disabled
             touchable = Touchable.enabled
@@ -139,10 +146,25 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         return table
     }
 
+    /** The room beside the lens button and whatever else has its place on that row: on a phone the minimap may not
+     *  push them off the screen or onto each other */
+    private fun roomForMinimap(): Vector2 {
+        val safeArea = worldScreen.safeAreaBoundsInWorld()
+        if (!GUI.isTouchPlatform) return Vector2(safeArea.width, safeArea.height)
+        val isUpright = safeArea.height > safeArea.width
+        val beside = if (isUpright) lensRoom else lensRoom + TurnCluster.width + unitPanelRoom
+        return Vector2(safeArea.width - beside, safeArea.height * if (isUpright) 0.4f else 0.6f)
+    }
+
+    private fun largestFitting(): Int {
+        val room = roomForMinimap()
+        return (maxSize downTo 0).firstOrNull { minimap.sizeFor(it).let { size -> size.x + frame <= room.x && size.y + frame <= room.y } } ?: 0
+    }
+
     private fun getCornerHandleIcon(): Image {
         return ImageGetter.getImage("OtherIcons/Corner").apply {
             touchable = Touchable.disabled
-            isVisible = !maximized && shouldShowMapButtons()
+            isVisible = shouldShowMapButtons()
         }
     }
 
@@ -196,7 +218,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
 
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {
         // The corner reaches beyond the holder's own bounds
-        if (GUI.isTouchPlatform && !maximized && isVisible && shouldShowMapButtons()
+        if (GUI.isTouchPlatform && isVisible && shouldShowMapButtons()
                 && isResizeCorner(Vector2(x - minimapCell.actorX, y - minimapCell.actorY))
                 && minimapCell.actor != null)
             return this
@@ -219,12 +241,12 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
 
         override fun touchDragged(event: InputEvent, x: Float, y: Float, pointer: Int) {
             super.touchDragged(event, x, y, pointer)
-            if (!isDragging || maximized)
+            if (!isDragging)
                 return
             dragged = true
             // The size follows the finger: what it was, plus how far the corner was pulled out
-            val newMinimapSize = minimap.getNearestMinimapSize(
-                startSize.x + start.x - event.stageX, startSize.y + event.stageY - start.y)
+            val newMinimapSize = minOf(largestFitting(), minimap.getNearestMinimapSize(
+                startSize.x + start.x - event.stageX, startSize.y + event.stageY - start.y))
             if (newMinimapSize == minimapSize) return
 
             minimapSize = newMinimapSize

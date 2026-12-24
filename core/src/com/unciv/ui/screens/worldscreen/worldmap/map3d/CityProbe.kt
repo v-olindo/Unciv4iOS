@@ -8,7 +8,7 @@ import com.unciv.view.ForeignCityView
 /** Builds single cities without a screen, for tests */
 object CityProbe {
     /** @param places Of its buildings that have a model, see [CityLife.places] */
-    class Built(val near: Int, val far: Int, val fingerprint: Int, val places: Map<String, FloatArray>)
+    class Built(val near: Int, val far: Int, val fingerprint: Int, val places: Map<String, BuildingPlace>)
 
     /** @param wish See [Map3DScene.wish] */
     fun build(grid: HexGrid3D, field: TerrainField, tile: Int, city: ForeignCityView, wish: String? = null): Built {

@@ -159,7 +159,9 @@ class ProductionPanel(private val cityScreen: CityScreen, private val style: Pan
         queueStrip.background = if (isShowingQueue) style.rowSelected() else style.row()
         val waiting = queue.drop(1)
         if (waiting.isEmpty())
-            queueStrip.add(style.text(if (isShowingQueue) "Queue" else "Queue empty", color = style.muted)).expandX().left().padLeft(12f)
+            queueStrip.add(style.text(
+                if (isShowingQueue) "Queue" else if (queue.isEmpty()) "Queue empty" else "Nothing queued after it",
+                color = style.muted)).expandX().left().padLeft(12f)
         else {
             val iconSize = style.icon - 6f
             val width = if (style.isPortrait) contentWidth / 2 else contentWidth
