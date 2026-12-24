@@ -700,9 +700,9 @@ internal class Map3DScene private constructor(
      *  Draws into the current viewport, whose place in pixels must be given too.
      *  @param time Drives ambient animation; may stand still
      *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
-     *  @param drawModels Draws the unit models with the given shader and returns the number of draw calls
+     *  @param drawModels Draws the unit models with the given shader. `null` for a picture without units: then the [crowd] is left out, too, which is still there from the map
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: (ShaderProgram) -> Unit, isBare: Boolean = false, hasBorders: Boolean = !isBare, zoom: Float = 1f) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: ((ShaderProgram) -> Unit)?, isBare: Boolean = false, hasBorders: Boolean = !isBare, zoom: Float = 1f) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -894,9 +894,8 @@ internal class Map3DScene private constructor(
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
         stats.part = Part.Units
-        val figures = begin(shaders.model, camera, time)
-        drawModels(figures)
-        if (!crowd.isEmpty) {
+        if (drawModels != null) drawModels(begin(shaders.model, camera, time))
+        if (drawModels != null && !crowd.isEmpty) {
             if (crowd.hasTransparent) gl.glEnable(GL20.GL_BLEND)
             drawCrowd(begin(shaders.crowd, camera, time))
             gl.glDisable(GL20.GL_BLEND)
@@ -931,7 +930,7 @@ internal class Map3DScene private constructor(
      *  @param zoom That of the map. With it, what is far behind the centre is drawn as simple as from high above.
      *  @return whether chunks are left to build, so another frame is needed
      */
-    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, isFarAway: Boolean = false, zoom: Float = Float.MAX_VALUE, drawModels: (ShaderProgram) -> Unit): Boolean {
+    fun prepare(camera: Map3DCamera, isCoarse: Boolean, isMoving: Boolean, isBare: Boolean = false, isFarAway: Boolean = false, zoom: Float = Float.MAX_VALUE, drawModels: ((ShaderProgram) -> Unit)?): Boolean {
         // One kind of view has shadows of units and gaps in the woods, the other has not
         if (isBare != wasBare) shadowMap?.invalidate()
         wasBare = isBare
@@ -1046,7 +1045,7 @@ internal class Map3DScene private constructor(
         }
     }
 
-    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: ((ShaderProgram) -> Unit)?) {
         stats.part = Part.Shadows
         map.begin()
         try {
@@ -1056,7 +1055,7 @@ internal class Map3DScene private constructor(
         }
     }
 
-    private fun drawCasters(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: (ShaderProgram) -> Unit) {
+    private fun drawCasters(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: ((ShaderProgram) -> Unit)?) {
         (if (wasBare) noPaint else paint.texture).bind(3)
         fog.texture.bind(1)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
@@ -1086,6 +1085,7 @@ internal class Map3DScene private constructor(
             if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
             (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
+        if (drawModels == null) return
         drawModels(begin(shaders.modelDepth!!))
         if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
     }
