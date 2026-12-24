@@ -41,6 +41,11 @@ class AttackLog {
         val defenderHealth = defender?.getHealth() ?: 0
         /** `null` for a unit */
         val cityBefore: CityBefore? = (defender as? CityCombatant)?.let { CityBefore(it.city) }
+        /** What the defenders see, before the attack */
+        private val sight: Set<Int> = if (defender == null) emptySet()
+            else sightOf(targetTile.getUnits().filter { it.civ == defender.getCivInfo() }) + cityBefore?.sight.orEmpty()
+        /** Tiles that whoever was attacked may see no longer, as they have died, left or lost their city */
+        val lostSight get() = if (defenderDies || withdrew || takesCity) sight else emptySet()
         val isRanged = attacker.isRanged()
         var damageToAttacker = 0
             private set
@@ -109,11 +114,16 @@ class AttackLog {
         var razed = emptySet<HexCoord>()
             private set
 
+        /** Tiles that whoever has lost units or a city may see no longer */
+        var lostSight = emptySet<Int>()
+            private set
+
         /** Wiped out */
         var lostCities = emptyList<CityBefore>()
             private set
 
         private val improved = tiles.filter { it.improvement != null }
+        private val sights = tiles.flatMap { it.getUnits() }.filter { it.civ.isHuman() }.associateWith { sightOf(sequenceOf(it)) }
         private val units = tiles.flatMap { tile -> tile.getUnits().filter { it !== weapon && !it.baseUnit.isAirUnit() && !it.isTransported }.map { Hit(it, tile.position, it.health) } }
 
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
@@ -127,6 +137,7 @@ class AttackLog {
             lostCities = cities.filter { !it.city.getCenterTile().isCityCenter() }
             for (city in lostCities) lost.addAll(city.lands)
             razed = lost
+            lostSight = lostCities.flatMapTo(HashSet()) { it.sight } + sights.filterKeys { it.isDestroyed }.values.flatten()
         }
     }
 
@@ -194,6 +205,8 @@ class AttackLog {
     }
 
     private companion object {
+        /** Nobody else watches */
+        fun sightOf(units: Sequence<MapUnit>): Set<Int> = units.filter { it.civ.isHuman() }.flatMap { it.viewableTiles }.mapTo(HashSet()) { it.zeroBasedIndex }
         /** Long automated games have no use for more */
         const val MAX_ENTRIES = 40
         const val MAX_STRIKES = 4

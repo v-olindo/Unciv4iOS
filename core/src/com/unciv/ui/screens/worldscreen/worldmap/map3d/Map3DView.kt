@@ -243,7 +243,7 @@ internal class Map3DView(
                          /** A loss or a win of the player's own */
                          val isOwnOutcome: Boolean = false,
                          /** If it was a city that was attacked */
-                         val city: CityBefore? = null, val takesCity: Boolean = false) {
+                         val city: CityBefore? = null, val takesCity: Boolean = false, val lostSight: Set<Int> = emptySet()) {
         /** Whether the view may still go there. Once is enough: at the edge of the world it may not get any closer. */
         var mayGoThere = true
     }
@@ -398,16 +398,18 @@ internal class Map3DView(
         if (blast?.hasGoneOff == false) return
         this.civView = civView
         val views = tileGroups.map { it.tileView }
+        val attacks = takeAttacks(civView.getCiv())
+        arriving = attacks
         val strikes = worldScreen.gameInfo.attackLog.takeStrikes(civView.getCiv())
         if (strikes.isNotEmpty()) {
             stagedStrikes.addAll(strikes)
             holdCityHealth()
         }
-        val attacks = takeAttacks(civView.getCiv())
         // They are staged only after the scene is up to date, but it must not show what came of them
         holdLostCities(attacks.filter { it.takesCity }.mapNotNull { it.cityBefore })
         val razed = razedUnseen()
-        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth, struckUnseen(), razed)
+        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth, struckUnseen(), razed, sightUnseen())
+        arriving = emptyList()
 
         stageAttacks(strikes, attacks)
         collectFigures()
@@ -576,15 +578,27 @@ internal class Map3DView(
         return true
     }
 
+    /** In land the player has lost sight of but does not know it yet. Only who has not moved since, or it would tell more than was seen. */
+    private fun lingering(unit: MapUnit?, tile: Int): ForeignMapUnitView? {
+        if (unit == null || scene.unitTiles[unit.id] != tile) return null
+        lingerers[unit.id] = unit.health
+        return worldScreen.selectedGameView.getForeignMapUnitView(unit)
+    }
+    /** Their health by their id. The flat map has no flags for them, so [holdWounds] makes some. */
+    private val lingerers = HashMap<Int, Int>()
+
     private fun collectFigures() {
+        lingerers.clear()
         lookFromScroll(seenFrom)
         val newFigures = ArrayList<Figure>()
         val fight = fight
         for (tile in tileGroups.indices) {
-            if (!scene.isExplored(tile) || !tileGroups[tile].isViewable(civView)) continue
+            if (!scene.isExplored(tile)) continue
+            val isLost = !tileGroups[tile].isViewable(civView)
+            if (isLost && !scene.isInView(tile)) continue
             val view = tileGroups[tile].tileView
-            val military = view.militaryUnit
-            val civilian = view.civilianUnit
+            val military = if (isLost) lingering(worldScreen.gameInfo.tileMap.tileList[tile].militaryUnit, tile) else view.militaryUnit
+            val civilian = if (isLost) lingering(worldScreen.gameInfo.tileMap.tileList[tile].civilianUnit, tile) else view.civilianUnit
             // Side by side when both are there
             val side = if (military != null && civilian != null) 0.28f else 0f
             fun add(unit: ForeignMapUnitView, offsetX: Float) {
@@ -595,6 +609,7 @@ internal class Map3DView(
             }
             if (civilian != null) add(civilian, -side * 2f)
             if (military != null) add(military, side)
+            if (isLost) continue
             // A few of the aircraft based here. Their number is on the banner or the carrier's flag.
             view.getVisibleUnits().filter { it.isAirUnit() }.sortedByDescending { plane -> marches.any { it.unitId == plane.id } }.take(MAX_AIRCRAFT_SHOWN).forEach { if (!isNearView(tile) && scene.models.isUnread(it) || scene.models.find(it) != null) add(it, 0f) }
         }
@@ -1047,6 +1062,18 @@ internal class Map3DView(
     /** Of those staged, all whose blow has not been seen yet */
     private fun fightsUnseen() = listOfNotNull(currentStaged?.takeIf { it.fight === fight && !it.fight.isDefenderHit }) + stagedFights
 
+    /** Not in [stagedFights] yet */
+    private var arriving = emptyList<AttackLog.Entry>()
+
+    /** Tiles the player has lost sight of by something that is still to be seen */
+    private fun sightUnseen(): Set<Int> {
+        val sight = HashSet<Int>()
+        for (strike in strikesUnseen()) sight.addAll(strike.lostSight)
+        for (staged in fightsUnseen()) sight.addAll(staged.lostSight)
+        for (attack in arriving) sight.addAll(attack.lostSight)
+        return sight
+    }
+
     /** Land that changes hands in something that is still to be seen */
     private val heldLands = HashMap<Int, CityBefore>()
     fun heldLand(tile: Int) = heldLands[tile]
@@ -1072,7 +1099,7 @@ internal class Map3DView(
         val gameView = worldScreen.selectedGameView
         strike.fallen.mapNotNull { fallen ->
             val tile = worldScreen.gameInfo.tileMap[fallen.place].zeroBasedIndex
-            if (!scene.isExplored(tile) || !tileGroups[tile].isViewable(civView) || !fallen.unit.isVisibleTo(civView.getCiv())) return@mapNotNull null
+            if (!scene.isExplored(tile) || !scene.isInView(tile) || !fallen.unit.isVisibleTo(civView.getCiv())) return@mapNotNull null
             val isPair = strike.fallen.any { it !== fallen && it.place == fallen.place }
             val view = gameView.getForeignMapUnitView(fallen.unit)
             figureOf(view, tile, if (!isPair) 0f else if (view.isCivilian()) -0.56f else 0.28f, isInCity = strike.cities.any { it.place == fallen.place }).also {
@@ -1087,6 +1114,7 @@ internal class Map3DView(
     private fun holdWounds(figures: List<Figure>) {
         val health = HashMap<Int, Int>()
         for (strike in strikesUnseen()) for (unit in strike.wounded) if (unit.unit.id !in health) health[unit.unit.id] = unit.health
+        for ((id, now) in lingerers) health.getOrPut(id) { now }
         if (health.isEmpty() && woundedFlags.isEmpty()) return
         val flags = woundedFlags.entries.iterator()
         while (flags.hasNext()) flags.next().let {
@@ -1177,7 +1205,7 @@ internal class Map3DView(
                 lastTiles[attack.defender.id] = refuge
             }
             stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ),
-                isOwnOutcome = isOwnOutcome(attack, civ), city = attack.cityBefore, takesCity = attack.takesCity))
+                isOwnOutcome = isOwnOutcome(attack, civ), city = attack.cityBefore, takesCity = attack.takesCity, lostSight = attack.lostSight))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -1378,7 +1406,11 @@ internal class Map3DView(
         citiesHeld.clear()
         citiesHeld.addAll(held.keys)
         // Now the walls break
-        if (hasBeenUpdated) scene.refreshCities(::heldHealth)
+        if (hasBeenUpdated) {
+            scene.refreshCities(::heldHealth)
+            // Whoever stood there goes with it
+            if (scene.holdSight(sightUnseen())) worldScreen.shouldUpdate = true
+        }
     }
 
     private val populationsHeld = HashSet<Int>()

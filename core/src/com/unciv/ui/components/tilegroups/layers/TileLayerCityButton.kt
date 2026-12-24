@@ -119,7 +119,7 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
             addOwnedActor(cityButtonWrapper!!)
         }
 
-        cityButton!!.update(DebugUtils.VISIBLE_MAP || isViewable(viewingCiv))
+        cityButton!!.update(DebugUtils.VISIBLE_MAP || heldCity != null || isViewable(viewingCiv))
     }
 
     override fun determineVisibility() {

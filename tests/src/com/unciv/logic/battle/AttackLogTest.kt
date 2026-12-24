@@ -134,6 +134,7 @@ class AttackLogTest {
             Battle.attack(MapUnitCombatant(archer), MapUnitCombatant(scout))
         }
         city.health = 1
+        val seen = human.viewableTiles.map { it.zeroBasedIndex }.toSet()
         Battle.attack(MapUnitCombatant(testGame.addUnit("Swordsman", computer, testGame.getTile(1, 0))), CityCombatant(city))
         assertSame(computer, city.civ)
 
@@ -144,6 +145,11 @@ class AttackLogTest {
         assertSame(human, told.last().cityBefore!!.owner)
         assertTrue(told.last().cityBefore!!.lands.isNotEmpty())
         assertFalse(told.first().takesCity)
+        human.cache.updateViewableTiles()
+        val unseen = seen - human.viewableTiles.map { it.zeroBasedIndex }.toSet()
+        assertTrue(unseen.isNotEmpty())
+        assertTrue("What is out of sight now is out of sight by this", told.last().lostSight.containsAll(unseen))
+        assertTrue("Whoever survives sees as before", told.first().lostSight.isEmpty())
     }
 
     @Test
@@ -160,6 +166,7 @@ class AttackLogTest {
         human.diplomacyFunctions.makeCivilizationsMeet(computer)
         human.cache.updateViewableTiles()
 
+        val seen = human.viewableTiles.map { it.zeroBasedIndex }.toSet()
         Nuke.NUKE(MapUnitCombatant(missile), city.getCenterTile())
 
         val strike = log.takeStrikes(human).single()
@@ -169,6 +176,10 @@ class AttackLogTest {
         assertSame(city, strike.lostCities.single().city)
         assertEquals(human, strike.lostCities.single().owner)
         assertTrue(improved.position in strike.razed)
+        human.cache.updateViewableTiles()
+        val unseen = seen - human.viewableTiles.map { it.zeroBasedIndex }.toSet()
+        assertTrue(unseen.isNotEmpty())
+        assertTrue("What is out of sight now is out of sight by this", strike.lostSight.containsAll(unseen))
         val fallen = strike.fallen.single()
         assertSame(dies, fallen.unit)
         assertEquals(40, fallen.health)

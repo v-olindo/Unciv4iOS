@@ -266,8 +266,9 @@ internal class Map3DScene private constructor(
 
     /** Brings the scene up to date with the game as [civView] knows it
      *  @param struck Tiles hit by strikes that the player has yet to see. They stay as they were.
-     *  @param razed Those where the game no longer knows how it was. There nothing is built anew until then. */
-    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }, struck: Set<Int> = emptySet(), razed: Set<Int> = emptySet()) {
+     *  @param razed Those where the game no longer knows how it was. There nothing is built anew until then.
+     *  @param sight Those the player has lost sight of in a way they have yet to see */
+    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }, struck: Set<Int> = emptySet(), razed: Set<Int> = emptySet(), sight: Set<Int> = emptySet()) {
         works.abandon()
         this.tileViews = tileViews
         this.civView = civView
@@ -301,17 +302,32 @@ internal class Map3DScene private constructor(
         for (tile in field.held.released) chunks[chunkOfTile[tile]].let { if (it.scenery != null) it.lacks() }
         decorator.notePillaged(tileViews, gameInfo.turns, isFirstLook = viewer != before)
         decorator.workLength = gameInfo.speed.improvementBuildLengthModifier
-        val seesEverything = civView.isSpectator()
-        val isFogChanged = fog.update(
-            isExplored = { tileViews[it].isForceVisible() || civView.hasExplored(tileViews[it]) },
-            isVisible = { seesEverything || tileViews[it].isForceVisible() || civView.canSeeTile(tileViews[it]) }
-        )
-        if (isFogChanged) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
+        // Whoever plays now has not seen what the one before saw
+        heldSight = if (viewer == before) sight else emptySet()
+        if (updateFog()) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
         ways.refresh()
         earthworks.update(ways, field, ::markStaleAround)
         updateTraffic()
+    }
+
+    private var heldSight = emptySet<Int>()
+
+    /** Lets the fog close over what is no longer in [sight]. See [update]. @return whether it did */
+    fun holdSight(sight: Set<Int>): Boolean {
+        if (sight == heldSight) return false
+        heldSight = sight
+        return updateFog()
+    }
+
+    private fun updateFog(): Boolean {
+        val seesEverything = civView.isSpectator()
+        return fog.update(
+            isExplored = { tileViews[it].isForceVisible() || civView.hasExplored(tileViews[it]) },
+            isVisible = { seesEverything || tileViews[it].isForceVisible() || civView.canSeeTile(tileViews[it]) },
+            heldSight
+        )
     }
 
     private fun markLandChanged(tile: Int) {

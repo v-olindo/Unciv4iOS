@@ -15,4 +15,6 @@ class CityBefore internal constructor(val city: City) {
     val attackingStrength = CityCombatant(city).getAttackingStrength()
     /** The tiles that belonged to it */
     val lands: Set<HexCoord> = city.tiles.mapTo(HashSet()) { it.toHexCoord() }
+    /** What its owner sees by it: [com.unciv.logic.map.tile.Tile.zeroBasedIndex]. Only for those who watch. */
+    val sight: Set<Int> = if (!owner.isHuman()) emptySet() else city.getTiles().flatMap { it.getTilesInDistance(1) }.mapTo(HashSet()) { it.zeroBasedIndex }
 }
