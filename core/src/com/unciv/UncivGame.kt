@@ -85,6 +85,8 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
     /** Units already shown by "Unit needs orders" in the turn named; kept here as screens come and go */
     var dueUnitsSeenTurn = ""
     val dueUnitsSeen = HashSet<Int>()
+    /** The turn, named as [dueUnitsSeenTurn] is, in which the player has put promotions off */
+    var promotionsPostponedTurn = ""
 
     /** The view at "Next turn", for the screen of the turn after to go back to */
     val returnView = com.unciv.ui.screens.worldscreen.ReturnView()
