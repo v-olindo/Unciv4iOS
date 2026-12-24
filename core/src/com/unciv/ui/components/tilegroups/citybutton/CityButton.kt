@@ -245,6 +245,12 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     val slid = Vector2()
     private var leader: Actor? = null
 
+    /** There is no place where the name could be read whole: then it is not shown at all, and takes no taps */
+    var isCrowdedOut = false
+
+    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
+        if (isCrowdedOut) null else super.hit(x, y, touchable)
+
     /** Stands aside from its city, clear of a fixed button, with a line leading back to where it belongs */
     fun slideTo(x: Float, y: Float): Boolean {
         if (slid.epsilonEquals(x, y, 0.5f)) return false
@@ -335,8 +341,9 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         popup.open()
     }
 
-    // For debugging purposes
-    override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
+    override fun draw(batch: Batch?, parentAlpha: Float) {
+        if (!isCrowdedOut) super.draw(batch, parentAlpha)
+    }
 
     override fun act(delta: Float) {
         return // actions should only be for the CityButtonLayerGroup
