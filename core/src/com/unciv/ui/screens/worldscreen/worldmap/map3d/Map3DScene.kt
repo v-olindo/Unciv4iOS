@@ -444,7 +444,10 @@ internal class Map3DScene private constructor(
     /** Then the ground of those built for a closer look is made simpler too */
     private var isCrowded = false
     private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) =
-        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk, isFarAway) || !isFarAway && chunk.isFar
+        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk, isFarAway) || (if (isFarAway) isCrowded && isLeftover(chunk) else chunk.isFar)
+
+    /** It has to be built again before it is seen from near, so the rest of what can only be seen from there is of no use */
+    private fun isLeftover(chunk: Chunk) = chunk.scenery?.isOnlyDistant == true
 
     /** What this chunk needs next */
     private fun jobFor(chunk: Chunk, isFarAway: Boolean): BuildQueue.Job {
@@ -918,6 +921,8 @@ internal class Map3DScene private constructor(
         else if (isRoomDue) {
             isRoomDue = false
             makeRoom()
+            // What is still too much is made simpler from the next frame on
+            if (isFarAway && !isCrowded && meshBytes > MESH_BUDGET_BYTES) isUnfinished = true
         }
         shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), camera.detailFar < DETAILED_SHADOWS_BELOW, drawModels) }
         return isUnfinished

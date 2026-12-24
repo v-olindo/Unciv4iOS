@@ -605,14 +605,14 @@ Meshes on the GPU: **at most 48 MB at zoom 1 and farther out** (`MESH_BUDGET_BYT
 
 | One after another | Playtest 11, turn 281 | Turn 300, 20 nations | What takes the room |
 | --- | --- | --- | --- |
-| zoom 0.33, just opened | 46.1 | 46.8 | shared far meshes 12, far and near buildings that are still there |
+| zoom 0.33, just opened | 44.5 | 29.8 | shared far meshes 12, buildings that are still there |
 | zoom 0.61 | 47.8 | 44.0 | buildings from afar 13, ground 15; 52.9 before those far behind the centre were given up |
 | zoom 1 | 45.7 | 44.0 | buildings from afar 15, ground 9 |
-| zoom 0.33 again | 39.7 | 37.0 | shared far meshes 12 |
-| zoom 0.33 elsewhere | 47.2 | 48.6 | shared far meshes 14 to 19 |
+| zoom 0.33 again | 43.2 | 45.9 | shared far meshes 12 |
+| zoom 0.33 elsewhere | 47.6 | 46.7 | shared far meshes 14 to 19 |
 | zoom 2, large cities | 51.2 | 55.2 | their buildings from near, 27 and 29 |
 
-When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks.
+When memory is short this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway.
 
 **Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, on the build machine, whose software renderer takes about 310 ms for a frame anyway:
 
@@ -624,7 +624,7 @@ When memory is short this goes, in this order and only as long as it is needed: 
 
 That many frames are 2 to 4 seconds at 60 a second, if a phone's processor is as fast as this one. A frame gives about 10 ms to building and finishes the step it has begun. The longest step of scenery used to be 36 ms, the shading of a large city in one go; now that is done in pieces, and meshes are handed over one by one. Only a device can tell whether the rest is felt.
 
- Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
+Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
 
