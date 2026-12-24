@@ -632,16 +632,16 @@ Meshes on the GPU: **at most 48 MB at zoom 1 and farther out** (`MESH_BUDGET_BYT
 
 | One after another | Playtest 11, turn 281 | Turn 300, 20 nations | What takes the room |
 | --- | --- | --- | --- |
-| zoom 0.33, just opened | 44.5 | 29.8 | shared far meshes 12, buildings that are still there |
-| zoom 0.61 | 47.8 | 44.0 | buildings from afar 13, ground 15; 52.9 before those far behind the centre were given up |
-| zoom 1 | 45.7 | 44.0 | buildings from afar 15, ground 9 |
-| zoom 0.33 again | 43.2 | 45.9 | shared far meshes 12 |
-| zoom 0.33 elsewhere | 47.6 | 46.7 | shared far meshes 14 to 19 |
-| zoom 2, large cities | 51.2 | 55.2 | their buildings from near, 27 and 29 |
+| zoom 0.33, just opened | 43.0 | 29.8 | shared far meshes 12 |
+| zoom 0.61 | 41.3 | 45.9 | buildings from afar 20, roads and fields 5; 52.9 before |
+| zoom 1 | 45.7 | 42.8 | buildings from afar 15, ground 9 |
+| zoom 0.33 again | 47.4 | 46.6 | shared far meshes 12 |
+| zoom 0.33 elsewhere | 47.0 | 47.6 | shared far meshes 13 to 18 |
+| zoom 2, large cities | 47.6 | 47.9 | their buildings from near, 27 and 29; 50.6 and 55.1 before |
 
 **Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short this goes, in this order and only as long as it is needed: from near the buildings for farther away, shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway.
 
-**Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, on the build machine, whose software renderer takes about 310 ms for a frame anyway:
+**Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, before coarse views had simpler ground, on the build machine, whose software renderer takes about 310 ms for a frame anyway:
 
 | From, to | Building in all | Frames | Longest frame | The most of it for building |
 | --- | --- | --- | --- | --- |
