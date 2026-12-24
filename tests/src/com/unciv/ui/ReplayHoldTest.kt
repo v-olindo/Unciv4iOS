@@ -28,4 +28,14 @@ class ReplayHoldTest {
         // Stuck in the third
         assertFalse(hold.isHolding(true, 27_000, step = 3))
     }
+
+    @Test
+    fun timeBehindACardDoesNotCount() {
+        val hold = ReplayHold(10_000)
+        assertTrue(hold.isHolding(true, 0, step = 1))
+        assertTrue(hold.isHolding(true, 60_000, step = 1, isPaused = true))
+        // The card is closed, the replay has not moved yet
+        assertTrue(hold.isHolding(true, 69_000, step = 1))
+        assertFalse(hold.isHolding(true, 70_000, step = 1))
+    }
 }

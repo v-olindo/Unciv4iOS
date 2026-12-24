@@ -104,6 +104,21 @@ save, turn 283 (15 recorded fights and one nuclear strike):
 The computers' turn before it took about 9 s. "Animation" is what a device drawing 20 frames a second or more would
 show; no device was measured.
 
+Which fights the view goes to was then narrowed, and reward cards were moved ahead of the replay. Same switch and save,
+now comparing "go to every fight that involves the player" with the narrow rule (the player's units, cities and land
+within 6 tiles of one of their cities, and a friend's city falling); "flights" are the camera's trips to a fight that
+was out of view. Speeds are the same in both.
+
+| turn, view | flights before / after | on the clock before / after | animation before / after |
+|---|---|---|---|
+| 282, landscape | 4 / 1 | 49.3 s / 15.2 s | 7.9 s / 2.5 s |
+| 282, portrait | 4 / 1 | 46.5 s / 15.8 s | 7.9 s / 2.5 s |
+| 283, landscape | 2 / 2 | 66.8 s / 68.5 s | 11.6 s / 11.6 s |
+| 283, portrait | 3 / 3 | 73.3 s / 77.0 s | 12.5 s / 12.5 s |
+
+Turn 283 does not get shorter: its flights in portrait go 1, 2 and 4 tiles from an American city, one with a nuclear
+strike in the turn. The wonder card of turn 282 no longer waits for any of this; it opens when the turn begins.
+
 ## Autosave
 
 `Autosaves.requestAutoSave` clones, then serializes on a background thread. `SaveFileWriter` writes a

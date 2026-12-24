@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.logic.map.tile.Tile
+import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.utils.TimeUtils
 import com.unciv.ui.popups.popups
@@ -215,7 +217,7 @@ internal class Map3DView(
     private var fight: Fight3D? = null
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
     /** @param isLoss see [isLoss] */
-    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isOurs: Boolean = false) {
+    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isWorthAVisit: Boolean = false) {
         /** Whether the view may still go there. Once is enough: at the edge of the world it may not get any closer. */
         var mayGoThere = true
     }
@@ -698,7 +700,8 @@ internal class Map3DView(
 
     /**
      *  For timing the replay, never in a shipped build (`-Dunciv.replayTest=true`): the recorded turn is played
-     *  twice from the same view, at one speed for all and then as the game does it, and each is timed.
+     *  twice from the same view, going to every fight that involves the player and then only as the game does,
+     *  and each is timed.
      */
     private inner class ReplayTest {
         private var strikes = emptyList<AttackLog.Strike>()
@@ -709,7 +712,8 @@ internal class Map3DView(
         private var pass = 2
         private var started = 0L
         private var shownSeconds = 0f
-        val isPlain get() = pass == 0
+        val isOldRule get() = pass == 0
+        var visits = 0
 
         fun record(strikes: List<AttackLog.Strike>, attacks: List<AttackLog.Entry>, unitTiles: Map<Int, Int>, scrollX: Float, scrollY: Float) {
             if (strikes.isEmpty() && attacks.isEmpty()) return
@@ -725,6 +729,7 @@ internal class Map3DView(
         private fun begin() {
             started = TimeUtils.millis()
             shownSeconds = 0f
+            visits = 0
         }
 
         fun step(delta: Float) {
@@ -733,9 +738,10 @@ internal class Map3DView(
                 shownSeconds += delta
                 return
             }
-            println("REPLAY ${if (isPlain) "1x" else "as played"}: ${(TimeUtils.millis() - started) / 1000f} s clock, $shownSeconds s animation, ${attacks.size} fights, ${strikes.size} strikes")
+            println("REPLAY ${if (isOldRule) "visiting all of ours" else "as played"}: $visits visits, ${(TimeUtils.millis() - started) / 1000f} s clock, $shownSeconds s animation, ${attacks.size} fights, ${strikes.size} strikes")
             if (++pass > 1) return
             // Once more, at once, so that no card comes in between
+            strikeGoneTo = null
             mapHolder.scrollX = scrollX
             mapHolder.scrollY = scrollY
             mapHolder.updateVisualScroll()
@@ -751,14 +757,35 @@ internal class Map3DView(
 
     /** A flight across the world shows nothing and takes long: far away, the view is just there */
     private fun flyTo(tile: Int) {
+        replayTest?.let { it.visits++ }
         val isFar = Vector2.len(grid.wrapNear(grid.x[tile], camera.targetX) - camera.targetX, grid.z[tile] - camera.targetZ) > FLY_NO_FURTHER
         mapHolder.panTo(tileGroups[tile].tileView.position(), immediately = isFar)
     }
 
-    /** A strike with something of the player's within its reach */
-    private fun isOurConcern(strike: AttackLog.Strike, civ: Civilization) =
-        worldScreen.gameInfo.tileMap[strike.target].getTilesInDistance(strike.radius)
-            .any { tile -> tile.getOwner() == civ || tile.getUnits().any { it.civ == civ } }
+    /**
+     *  Whether the view goes to a fight it does not show already. Narrow on purpose: in a world war there is
+     *  somebody of the player's in fights all over the map. Home, and the fall of a friend's city, are worth it.
+     */
+    private fun isWorthAVisit(attack: AttackLog.Entry, civ: Civilization): Boolean {
+        if (replayTest?.isOldRule == true) return isOurConcern(attack, civ)
+        val target = worldScreen.gameInfo.tileMap[attack.target]
+        if (attack.takesCity && isFriend(attack.defenderCiv, civ)) return true
+        if (attack.defender == null && !attack.isSweep && attack.defenderCiv == civ) return true // our city
+        return isOurConcern(attack, civ) && isNearHome(target, civ)
+    }
+
+    private fun isWorthAVisit(strike: AttackLog.Strike, civ: Civilization): Boolean {
+        val tiles = worldScreen.gameInfo.tileMap[strike.target].getTilesInDistance(strike.radius)
+        val hitsUs = tiles.any { tile -> tile.getOwner() == civ || tile.getUnits().any { it.civ == civ } }
+        if (replayTest?.isOldRule == true) return hitsUs
+        return hitsUs && isNearHome(worldScreen.gameInfo.tileMap[strike.target], civ)
+    }
+
+    private fun isNearHome(tile: Tile, civ: Civilization) =
+        civ.cities.any { it.getCenterTile().aerialDistanceTo(tile) <= HOME_TILES }
+
+    private fun isFriend(other: Civilization, civ: Civilization) = other != civ && (other.allyCiv == civ
+        || civ.getDiplomacyManager(other)?.diplomaticStatus == DiplomaticStatus.DefensivePact)
 
     /** By or against the player's own, or on their land */
     private fun isOurConcern(attack: AttackLog.Entry, civ: Civilization) = attack.defenderCiv == civ
@@ -772,6 +799,8 @@ internal class Map3DView(
         replayTest?.record(strikes, attacks, scene.unitTiles, mapHolder.scrollX, mapHolder.scrollY)
         stage(strikes, attacks)
     }
+
+    internal val isBeingTimed get() = replayTest != null
 
     private val replayTest = if (System.getProperty("unciv.replayTest") == null) null else ReplayTest()
 
@@ -814,12 +843,12 @@ internal class Map3DView(
                 figureOf(attack.attacker, start, attack.attackerHealth), figureOf(attack.defender, target, attack.defenderHealth), from, target,
                 if (attack.defender == null && !attack.isSweep) attack.defenderHealth else null,
                 // Fights the player has no part in pass quickly
-                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ) || replayTest?.isPlain == true) 1f else FOREIGN_SPEED,
+                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ)) 1f else FOREIGN_SPEED,
                 isOwnCity = attack.defender == null && !attack.isSweep && attack.defenderCiv == civ
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isOurs = isOurConcern(attack, civ)))
+            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ)))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -840,7 +869,7 @@ internal class Map3DView(
             val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
             // At an edge or behind a panel it would be seconds of nothing happening. A strike on us is worth
             // going to, another is let be.
-            if (!isInSight(target) && strike !== strikeGoneTo && isOurConcern(strike, civView.getCiv())) {
+            if (!isInSight(target) && strike !== strikeGoneTo && isWorthAVisit(strike, civView.getCiv())) {
                 strikeGoneTo = strike
                 stillSeconds = 0f
                 flyTo(target)
@@ -849,7 +878,7 @@ internal class Map3DView(
             stagedStrikes.removeFirst()
             if (strike !== strikeGoneTo && !isInSight(target)) continue
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
-            blast?.speed = if (replayTest?.isPlain == true) 1f else REPLAY_BLAST_SPEED
+            blast?.speed = REPLAY_BLAST_SPEED
             return true
         }
         while (stagedFights.isNotEmpty()) {
@@ -858,7 +887,7 @@ internal class Map3DView(
             // Nobody should learn from a list that a city is gone, and what concerns the player is gone to. A fight
             // of others is shown where it can be seen: at an edge or behind a panel it is seconds of nothing.
             val isSeen = isInSight(target)
-            if (!isSeen && next.mayGoThere && (next.isLoss || next.isOurs)) {
+            if (!isSeen && next.mayGoThere && (next.isLoss || next.isWorthAVisit)) {
                 next.mayGoThere = false
                 stagedFights.addFirst(next)
                 stillSeconds = 0f
@@ -3533,6 +3562,8 @@ internal class Map3DView(
         private const val FOREIGN_SPEED = 2.5f
         /** A strike seen after the fact, not one just ordered */
         private const val REPLAY_BLAST_SPEED = 2f
+        /** This far from one of the player's cities is still home */
+        private const val HOME_TILES = 6
         /** In world units. Further than this the view jumps to a lost city. */
         private const val FLY_NO_FURTHER = 14f
         private const val MAX_MARCH_SECONDS = 1.6f
