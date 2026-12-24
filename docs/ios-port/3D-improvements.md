@@ -51,6 +51,8 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 - **Tunnels:** a railway goes under a ridge between two hills if it is 0.20 deep there, and through a single hill at 0.32. Roads only through what is twice as deep. The hill is left as it is in between, so trains vanish in it by themselves. Over each portal earth is heaped up as high as its front (`Earthworks.cover`), or it would stand out above a low ridge. Two tunnels less than 0.6 apart are one if the land between is 0.12 deep, across the edge of a tile too (`Ways.join`). Tracks of a junction share one mouth.
 - **Clear of everything:** trees do not grow on ways (`Site.ways`), and what an improvement puts down moves aside, or is built smaller, until it stands beside the road (`Works.makeRoom`).
 
+**Where roads end** ([before above, after below](screenshots/3d-improvements/road-ends-before-after.jpg)): a road that just stops narrows and wears out over the last half unit, measured along the road, as its points lie closer together on hills. That goes for every end that is neither at the edge of the tile, nor where other ways begin, nor at a station (`Roads.endsAlone`), so also beside the end of a railway. A road of a single tile that leads to no city, or from one tile to the next only, is a farm track from the age of coal on (`Roads.isLeftover`): nobody would lay asphalt for it. Tracks to a road on the next tile go to where it really runs.
+
 ## Sea routes
 
 [Overview](screenshots/3d-improvements/sea-routes.jpg), [film](screenshots/3d-improvements/gif/sea-routes.gif).
