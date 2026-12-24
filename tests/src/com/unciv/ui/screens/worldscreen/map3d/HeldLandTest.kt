@@ -42,6 +42,7 @@ class HeldLandTest {
         assertTrue("Ashes of an older strike must not go away", field.held.hasFallout(before))
 
         assertTrue(hit.zeroBasedIndex in look(emptySet()))
+        assertEquals(struck, field.held.released.toSet())
         assertTrue(field.held.hasFallout(hit))
         assertTrue(field.held.isPillaged(hit))
     }

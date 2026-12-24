@@ -81,6 +81,8 @@ internal class Map3DScene private constructor(
         var isKnown = false
         /** Something new is being made for it. What is there is drawn until then. */
         var isInWork = false
+        /** What is there stays, if there is anything, until the player has seen what destroys it */
+        var isHeld = false
         val isStale get() = isUnchecked || isGroundStale || isSceneryStale || isInWork
         /** Of its [ground]: made for the view from afar */
         var isGroundFar = false
@@ -262,8 +264,9 @@ internal class Map3DScene private constructor(
     private fun isEconomical() = quality == GameSettings.Map3DQuality.Economy
 
     /** Brings the scene up to date with the game as [civView] knows it
-     *  @param struck Tiles hit by strikes that the player has yet to see. They stay as they were. */
-    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }, struck: Set<Int> = emptySet()) {
+     *  @param struck Tiles hit by strikes that the player has yet to see. They stay as they were.
+     *  @param razed Those where the game no longer knows how it was. There nothing is built anew until then. */
+    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }, struck: Set<Int> = emptySet(), razed: Set<Int> = emptySet()) {
         works.abandon()
         this.tileViews = tileViews
         this.civView = civView
@@ -289,7 +292,11 @@ internal class Map3DScene private constructor(
         field.refresh(gameInfo.tileMap.tileList, isFarmed = { tileViews[it.zeroBasedIndex].getShownImprovement() in FARMED }, ::markLandChanged) // The change also reaches into the neighbours
         refreshCities(heldHealth)
         news += chronicle.update(tileViews, civView, grid::indexOf)
-        for (chunk in chunks) chunk.isUnchecked = true
+        for (chunk in chunks) {
+            chunk.isUnchecked = true
+            chunk.isHeld = razed.isNotEmpty() && chunk.tiles.any { it in razed }
+        }
+        for (tile in field.held.released) chunks[chunkOfTile[tile]].let { if (it.scenery != null) it.lacks() }
         decorator.notePillaged(tileViews, gameInfo.turns, isFirstLook = viewer != before)
         decorator.workLength = gameInfo.speed.improvementBuildLengthModifier
         val seesEverything = civView.isSpectator()
@@ -480,11 +487,11 @@ internal class Map3DScene private constructor(
 
     /** What was built for a closer look is good enough from afar too. If there is no room for it, see [makeRoom]; and the ground, of which only every
      *  other point is drawn in a coarse view, makes way for one that has no more than those. */
-    private fun isGroundWanted(chunk: Chunk) = chunk.isGroundStale || (if (isCoarse) isCrowded && !chunk.isGroundFar else chunk.isGroundFar)
+    private fun isGroundWanted(chunk: Chunk) = if (chunk.isHeld) chunk.ground == null else chunk.isGroundStale || (if (isCoarse) isCrowded && !chunk.isGroundFar else chunk.isGroundFar)
     /** Then the ground of those built for a closer look is made simpler too */
     private var isCrowded = false
     private fun isAnythingWanted(chunk: Chunk, isFarAway: Boolean) =
-        if (isBuildingPaused) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk) || (if (isFarAway) isCrowded && isLeftover(chunk) else chunk.scenery?.isFar == true)
+        if (isBuildingPaused || chunk.isHeld) chunk.ground == null || chunk.scenery == null else chunk.isStale || isGroundWanted(chunk) || (if (isFarAway) isCrowded && isLeftover(chunk) else chunk.scenery?.isFar == true)
 
     /** It has to be built again before it is seen from near, so the rest of what can only be seen from there is of no use */
     private fun isLeftover(chunk: Chunk) = chunk.scenery?.isOnlyDistant == true
@@ -968,7 +975,7 @@ internal class Map3DScene private constructor(
         if (isFarAway) {
             farMeshes.begin()
             for (chunk in visibleChunks) if (chunk.scenery?.areSimpleGone == true) chunk.lacks()
-            for (i in visibleChunks.indices) visibleChunks[i].let { farMeshes.add(it.block, it.scenery, visibleOffsets[i], it.scenery == null || (it.isSceneryStale || it.scenery!!.areSimpleGone) && !isBuildingPaused) }
+            for (i in visibleChunks.indices) visibleChunks[i].let { farMeshes.add(it.block, it.scenery, visibleOffsets[i], it.scenery == null || (it.isSceneryStale || it.scenery!!.areSimpleGone) && !isBuildingPaused && !it.isHeld) }
             // While nothing moves this may take as long as building does. A few of them a frame would take a slow device many frames.
             val budget = BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isStill, isStill) - stats.buildNanos
             if (farMeshes.update(System.nanoTime() + max(BuildBudget.USUAL, budget))) isUnfinished = true
