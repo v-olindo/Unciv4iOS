@@ -1,0 +1,211 @@
+package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
+
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Noise3D
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
+import java.util.PriorityQueue
+import kotlin.math.PI
+import kotlin.math.abs
+import kotlin.math.hypot
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+/**
+ *  Trodden tracks from the yards of those who work the land: to the road through their tile, or else to a city or road next to them and to some of their neighbours.
+ *  In the hills they go around the summit and never climb more than they have to; where there is no such way there is no track.
+ *  @param isWorked Whether somebody who has a yard works a tile, as far as the player knows
+ */
+internal class Tracks(private val grid: HexGrid3D, private val field: TerrainField, private val ways: Ways, private val isWorked: (tile: Int) -> Boolean) {
+    private val sample = TerrainField.Sample()
+
+    /** All tracks from a place on a tile, as x and z of their points relative to its middle */
+    fun from(tile: Int, x: Float, z: Float): List<List<FloatArray>> {
+        val own = roadPoints(tile, 0f, 0f)
+        if (own.isNotEmpty()) {
+            // Where a road just stops, it is because of this place
+            val goal = ways.strands(tile).firstNotNullOfOrNull { deadEnd(it) } ?: own.nearest(x, z)
+            return listOfNotNull(route(tile, x, z, goal[0], goal[1]))
+        }
+        val lanes = (0 until 6).filter { isLane(tile, it) }.mapNotNull { k ->
+            val endX = NEIGHBOR_X[k] / 2
+            val endZ = NEIGHBOR_Z[k] / 2
+            route(tile, x, z, endX, endZ) ?: route(tile, NOMINAL_X, NOMINAL_Z, endX, endZ)
+        }
+        // Two of them would be a way over the hill
+        if (isHilly(tile) && lanes.isNotEmpty()) return lanes
+        return listOfNotNull(toRoad(tile, x, z)) + lanes
+    }
+
+    /** To a city or a road on the next tile */
+    private fun toRoad(tile: Int, x: Float, z: Float): List<FloatArray>? {
+        val open = (0 until 6).filter { beside(tile, it) >= 0 && !field.hasRiverOn(tile, it) }
+        open.firstOrNull { ways.kind(beside(tile, it)) == WayKind.City }?.let { k -> return route(tile, x, z, NEIGHBOR_X[k] * 0.56f, NEIGHBOR_Z[k] * 0.56f) }
+        val points = open.flatMap { k -> roadPoints(beside(tile, k), NEIGHBOR_X[k], NEIGHBOR_Z[k]) }
+        if (points.isEmpty()) return null
+        return points.nearest(0f, 0f).let { route(tile, x, z, it[0], it[1]) }
+    }
+
+    /** Whether there is a track over one side of a tile. The same from both, or it would end at the edge. It depends on these two tiles only, or a change would reach tiles that do not know of it. */
+    private fun isLane(tile: Int, side: Int): Boolean {
+        val there = beside(tile, side)
+        if (there < 0 || field.hasRiverOn(tile, side) || !isWorked(tile) || !isWorked(there) || hasRoad(tile) || hasRoad(there)) return false
+        return Noise3D.hash(min(tile, there), max(tile, there), 431) < NEIGHBORLY && isOpen(tile, side) && isOpen(there, (side + 3) % 6)
+    }
+
+    private class Known(val version: Int, val sides: Int)
+    private val known = HashMap<Int, Known>()
+
+    /** Whether the middle of a side can be reached. From a hill only the easiest one counts. */
+    private fun isOpen(tile: Int, side: Int): Boolean {
+        val version = field.versionAt(tile)
+        var last = known[tile]
+        if (last == null || last.version != version) {
+            val lengths = FloatArray(6) { k -> route(tile, NOMINAL_X, NOMINAL_Z, NEIGHBOR_X[k] / 2, NEIGHBOR_Z[k] / 2)?.let(::lengthOf) ?: Float.MAX_VALUE }
+            val best = lengths.indices.minByOrNull { lengths[it] }!!
+            last = Known(version, lengths.indices.filter { lengths[it] < Float.MAX_VALUE && (it == best || !isHilly(tile)) }.sumOf { 1 shl it })
+            known[tile] = last
+        }
+        return last.sides and (1 shl side) != 0
+    }
+
+    private fun beside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side]
+    private fun hasRoad(tile: Int) = ways.kind(tile) == WayKind.Road || ways.kind(tile) == WayKind.City || ways.roadSides(tile).isNotEmpty()
+    private fun isHilly(tile: Int) = tile >= 0 && (field.isHill(tile) || field.isMountain(tile))
+    private fun List<FloatArray>.nearest(x: Float, z: Float) = minByOrNull { hypot(it[0] - x, it[1] - z) }!!
+    private fun lengthOf(points: List<FloatArray>) = points.zipWithNext().sumOf { (a, b) -> hypot(b[0] - a[0], b[1] - a[1]).toDouble() }.toFloat()
+
+    private fun roadPoints(tile: Int, x: Float, z: Float): List<FloatArray> =
+        if (ways.kind(tile) == WayKind.City || ways.kind(tile) == WayKind.None) emptyList()
+        else ways.strands(tile).filter { !it.isRail }.flatMap { road -> (0 until road.size).filter { !road.isInTunnel(it) && !road.isOnBridge(it) }.map { floatArrayOf(x + road.x(it), z + road.z(it)) } }
+
+    private fun deadEnd(strand: Ways.Strand): FloatArray? = if (ways.endsAlone(strand, 0)) floatArrayOf(strand.x(0), strand.z(0)) else if (ways.endsAlone(strand, strand.size - 1)) floatArrayOf(strand.x(strand.size - 1), strand.z(strand.size - 1)) else null
+
+    /** Null if there is no gentle way */
+    private fun route(tile: Int, fromX: Float, fromZ: Float, toX: Float, toZ: Float): List<FloatArray>? {
+        val length = hypot(toX - fromX, toZ - fromZ)
+        if (length < 0.15f) return null
+        bent(tile, fromX, fromZ, toX, toZ, length).let { if (isGentle(tile, it)) return it }
+        return Search(tile, fromX, fromZ, toX, toZ).find()?.takeIf { isGentle(tile, it) }
+    }
+
+    /** Nobody walks quite straight */
+    private fun bent(tile: Int, fromX: Float, fromZ: Float, toX: Float, toZ: Float, length: Float): List<FloatArray> {
+        val bend = (Noise3D.hash(tile, (toX * 100).roundToInt(), (toZ * 100).roundToInt()) * 0.32f - 0.16f) * length
+        return (0..6).map {
+            val t = it / 6f
+            val sway = sin(t * PI.toFloat()) * bend
+            floatArrayOf(mix(fromX, toX, t) - (toZ - fromZ) / length * sway, mix(fromZ, toZ, t) + (toX - fromX) / length * sway)
+        }
+    }
+
+    private fun height(tile: Int, x: Float, z: Float): Float {
+        val worldX = grid.wrapNear(grid.x[tile] + x, (grid.minX + grid.maxX) / 2)
+        val there = grid.tileAt(worldX, grid.z[tile] + z)
+        return if (there < 0) Float.NaN else field.surfaceHeight(there, grid.wrapNear(worldX, grid.x[there]), grid.z[tile] + z, sample)
+    }
+
+    /** Neither steep anywhere nor higher than where it has to go */
+    fun isGentle(tile: Int, points: List<FloatArray>): Boolean {
+        val most = max(height(tile, points[0][0], points[0][1]), height(tile, points.last()[0], points.last()[1])) + CLIMB
+        for ((a, b) in points.zipWithNext()) {
+            val length = hypot(b[0] - a[0], b[1] - a[1])
+            val steps = (length / 0.025f).toInt() + 1
+            var before = height(tile, a[0], a[1])
+            for (i in 1..steps) {
+                val here = height(tile, mix(a[0], b[0], i / steps.toFloat()), mix(a[1], b[1], i / steps.toFloat()))
+                // Also not a number
+                if (!(here > SHORE && here <= most && abs(here - before) <= length / steps * STEEPEST + 0.0006f)) return false
+                before = here
+            }
+        }
+        return true
+    }
+
+    /** The easiest way over a grid of places */
+    private inner class Search(private val tile: Int, private val fromX: Float, private val fromZ: Float, private val toX: Float, private val toZ: Float) {
+        private val heights = FloatArray(SIZE * SIZE) { Float.POSITIVE_INFINITY }
+        private fun x(n: Int) = (n % SIZE - SIZE / 2) * CELL
+        private fun z(n: Int) = (n / SIZE - SIZE / 2) * CELL
+        private fun place(x: Float, z: Float) = (x / CELL).roundToInt().coerceIn(-SIZE / 2, SIZE / 2) + SIZE / 2 + ((z / CELL).roundToInt().coerceIn(-SIZE / 2, SIZE / 2) + SIZE / 2) * SIZE
+        private fun heightAt(n: Int): Float {
+            if (heights[n] == Float.POSITIVE_INFINITY) heights[n] = height(tile, x(n), z(n))
+            return heights[n]
+        }
+
+        private inner class Step(val place: Int, val cost: Float)
+
+        fun find(): List<FloatArray>? {
+            val start = place(fromX, fromZ)
+            val goal = place(toX, toZ)
+            val most = max(height(tile, fromX, fromZ), height(tile, toX, toZ)) + CLIMB
+            val costs = FloatArray(SIZE * SIZE) { Float.MAX_VALUE }
+            val before = IntArray(SIZE * SIZE) { -1 }
+            val open = PriorityQueue<Step>(64) { a, b -> a.cost.compareTo(b.cost) }
+            costs[start] = 0f
+            open.add(Step(start, 0f))
+            while (open.isNotEmpty()) {
+                val step = open.poll()!!
+                if (step.place == goal) break
+                if (step.cost > costs[step.place]) continue
+                val column = step.place % SIZE
+                val row = step.place / SIZE
+                for (move in MOVES) {
+                    val c = column + move[0]
+                    val r = row + move[1]
+                    if (c !in 0 until SIZE || r !in 0 until SIZE) continue
+                    val next = c + r * SIZE
+                    val height = heightAt(next)
+                    // Not a number where the world ends
+                    if (!(height > SHORE && height <= most)) continue
+                    val length = hypot(move[0].toFloat(), move[1].toFloat()) * CELL
+                    val slope = abs(height - heightAt(step.place)) / length
+                    // The middle of a long step may be higher
+                    if (slope > STEEPEST * 0.85f || abs(height((x(next) + x(step.place)) / 2, (z(next) + z(step.place)) / 2) - (height + heightAt(step.place)) / 2) > 0.02f) continue
+                    val cost = step.cost + length * (1f + 9f * slope * slope)
+                    if (cost >= costs[next]) continue
+                    costs[next] = cost
+                    before[next] = step.place
+                    open.add(Step(next, cost))
+                }
+            }
+            if (before[goal] < 0) return null
+            val places = ArrayList<FloatArray>()
+            places.add(floatArrayOf(toX, toZ))
+            var at = before[goal]
+            while (at != start && at >= 0) { places.add(floatArrayOf(x(at), z(at))); at = before[at] }
+            places.add(floatArrayOf(fromX, fromZ))
+            places.reverse()
+            return smooth(places)
+        }
+
+        private fun height(x: Float, z: Float) = height(tile, x, z)
+
+        /** Without the corners, as far as the land allows it */
+        private fun smooth(places: List<FloatArray>): List<FloatArray> {
+            val soft = List(places.size) { i -> if (i == 0 || i == places.size - 1) places[i] else FloatArray(2) { (places[i - 1][it] + 2 * places[i][it] + places[i + 1][it]) / 4 } }
+            return if (isGentle(tile, soft)) soft else places
+        }
+    }
+
+    companion object {
+        /** Share of neighbours with a track between them */
+        private const val NEIGHBORLY = 0.36f
+        /** Rise per length */
+        const val STEEPEST = 0.45f
+        /** Above the higher one of its ends */
+        const val CLIMB = 0.05f
+        private const val SHORE = 0.03f
+        /** About where a yard is, to find out whether there is a way at all */
+        private const val NOMINAL_X = 0f
+        private const val NOMINAL_Z = 0.12f
+        private const val CELL = 0.10f
+        /** Reaches onto the next tiles */
+        private const val SIZE = 35
+        private val MOVES = (-2..2).flatMap { x -> (-2..2).map { z -> intArrayOf(x, z) } }.filter { (x, z) -> (x != 0 || z != 0) && !(x % 2 == 0 && z % 2 == 0) }
+    }
+}

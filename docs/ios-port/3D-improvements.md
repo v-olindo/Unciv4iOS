@@ -51,7 +51,11 @@ None of this asks for a frame. It moves with the waves, at most ten times a seco
 - **Tunnels:** a railway goes under a ridge between two hills if it is 0.20 deep there, and through a single hill at 0.32. Roads only through what is twice as deep. The hill is left as it is in between, so trains vanish in it by themselves. Over each portal earth is heaped up as high as its front (`Earthworks.cover`), or it would stand out above a low ridge. Two tunnels less than 0.6 apart are one if the land between is 0.12 deep, across the edge of a tile too (`Ways.join`). Tracks of a junction share one mouth.
 - **Clear of everything:** trees do not grow on ways (`Site.ways`), and what an improvement puts down moves aside, or is built smaller, until it stands beside the road (`Works.makeRoom`).
 
-**Where roads end** ([before above, after below](screenshots/3d-improvements/road-ends-before-after.jpg)): a road that just stops narrows and wears out over the last half unit, measured along the road, as its points lie closer together on hills. That goes for every end that is neither at the edge of the tile, nor where other ways begin, nor at a station (`Roads.endsAlone`), so also beside the end of a railway. A road of a single tile that leads to no city, or from one tile to the next only, is a farm track from the age of coal on (`Roads.isLeftover`): nobody would lay asphalt for it. Tracks to a road on the next tile go to where it really runs.
+**Where roads end**: a road that just stops (`Ways.endsAlone`: neither at the edge of the tile, nor where other ways begin, nor at a station) ends in full width at a place where carts can turn, and from there a track goes on to whoever works the tile. Only where a tile or its neighbour has been pillaged it narrows and wears out instead ([before above, after below](screenshots/3d-improvements/road-ends-before-after.jpg)). A road of a single tile that leads to no city, or from one tile to the next only, is a farm track from the age of coal on (`Roads.isLeftover`).
+
+**Tracks** (`Tracks`) go to the road through their tile, or else to a city or road next to it and to some neighbours who work the land. They look for a way that is nowhere steeper than 0.45 and never higher than the higher one of its ends by more than 0.05; from a hill only the easiest one is drawn, as two would be a way over the top, and where there is none there is no track ([before and after](screenshots/3d-improvements/tracks-hills-before-after.jpg)). `Map3DTests` checks every road, railway and track of two saves.
+
+**Nothing planted on a road:** rows of plants and greenhouses have gaps where a road, railway or track leads through, also one of the next tile ([before and after](screenshots/3d-improvements/road-greenhouses-before-after.jpg)).
 
 ## Sea routes
 
@@ -279,8 +283,8 @@ Seen in the save of playtest 11, zoom 1, portrait and landscape, and changed ([l
 
 1. **Barns that looked like parked lorries.** Every farm of the last three eras had the same white shed beside a white bin. Now with pitched roofs in the colours usual in five parts of the world, and a row of trees against the wind.
 2. **Fields like stitched cloth.** The lines that wheels leave were narrower than a pixel and broke up into dashes; now one softer line for both wheels. Less lemon yellow: ripe wheat is golden, and half of the modern crops are green.
-3. **Tracks that ended in the grass** at the edge of their tile. Now neighbours who work the land agree on whether there is a track between them (`TileDecorator.waysOut`), and those to a road reach it.
-4. **Asphalt cut off in the middle of a field**, where a road ends or stops before a hill with a tunnel. It now narrows and wears out over its last quarter.
+3. **Tracks that ended in the grass** at the edge of their tile. Now neighbours who work the land agree on whether there is a track between them (`Tracks.isLane`), and those to a road reach it.
+4. **Asphalt cut off in the middle of a field**, where a road ends or stops before a hill with a tunnel. It now ends where a track goes on, see above.
 5. **Terraced hills all alike**, half circles open to the south. Now each follows a slope of its own, open in another direction, with beds of different length and crops.
 
 ### From high above

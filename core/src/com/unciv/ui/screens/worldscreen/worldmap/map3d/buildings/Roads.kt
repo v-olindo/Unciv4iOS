@@ -27,7 +27,19 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         for (strand in strands) portals(strand, mouths)
         // Rails over roads
         val station = ways.station(tile)
-        for (strand in strands.sortedBy { it.isRail }) ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0) || isLost(strand, strand.from), isEndSoft = strand.to < 0 || isLost(strand, strand.to), holes = if (isBroken) holesIn(strand) else emptyList(), isStartDead = endsAlone(strand, 0, strand.from, strands, station), isEndDead = endsAlone(strand, strand.size - 1, strand.to, strands, station), isTrack = !strand.isRail && isLeftover(strand))
+        val isTorn = ways.isWarTorn(tile)
+        for (strand in strands.sortedBy { it.isRail }) {
+            val isStartDead = ways.endsAlone(strand, 0)
+            val isEndDead = ways.endsAlone(strand, strand.size - 1)
+            val isTrack = !strand.isRail && isLeftover(strand)
+            // Torn up by a war it is lost in the grass. Else it ends where carts can turn, and from there a track goes on to whoever lives here.
+            if (!isTorn) {
+                if (isStartDead) turningPlace(strand, 0, isTrack)
+                if (isEndDead) turningPlace(strand, strand.size - 1, isTrack)
+            }
+            ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0) && (isTorn || !isStartDead), isEndSoft = strand.to < 0 && (isTorn || !isEndDead),
+                holes = if (isBroken) holesIn(strand) else emptyList(), isStartDead = isTorn && isStartDead, isEndDead = isTorn && isEndDead, isTrack = isTrack)
+        }
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
         for (side in 0 until 6) if (ways.isRail(tile, side) || ways.isRoad(tile, side)) bridge(tile, side)
         val rails = strands.filter { it.isRail }
@@ -38,15 +50,6 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         if (isBroken) for (strand in strands) wreck(strand)
     }
 
-    /** Whether a road just stops at this point: neither at the edge of the tile, nor where other ways begin, nor at a station */
-    private fun endsAlone(strand: Ways.Strand, at: Int, side: Int, all: List<Ways.Strand>, station: Ways.Station?): Boolean {
-        if (strand.isRail) return false
-        if (side >= 0) return isLost(strand, side)
-        val x = strand.x(at)
-        val z = strand.z(at)
-        return (station == null || hypot(station.x - x, station.z - z) > AT_STATION) && all.none { it !== strand && (0 until it.size).any { i -> hypot(it.x(i) - x, it.z(i) - z) < MEETING } }
-    }
-
     /** A road that leads no farther than from one tile to the next. Nobody would lay asphalt for that. */
     private fun isLeftover(strand: Ways.Strand): Boolean {
         if (strand.from >= 0 && strand.to >= 0) return false
@@ -55,9 +58,6 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val beside = grid.neighbors[strand.tile * 6 + side]
         return ways.kind(beside) != WayKind.City && ways.roadSides(strand.tile).size == 1 && ways.roadSides(beside).size == 1
     }
-
-    /** Where a road stops before a hill with a tunnel */
-    private fun isLost(strand: Ways.Strand, side: Int) = side >= 0 && !strand.isRail && !ways.goesOn(strand.tile, side)
 
     /** @param startAt How far from the middle its streets begin, by direction */
     fun addToCity(tile: Int, startAt: (Float) -> Float) {
@@ -188,16 +188,18 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         }
     }
 
+    private fun turningPlace(strand: Ways.Strand, at: Int, isTrack: Boolean) = patch(strand.tile, strand.x(at), strand.z(at), strand.y(at), if (isTrack) 1.1f else 2.0f, GRAVEL)
+
     /** Churned earth */
-    private fun patch(tile: Int, x: Float, z: Float, y: Float) {
+    private fun patch(tile: Int, x: Float, z: Float, y: Float, size: Float = 1f, paint: Paint = CHURNED) {
         if (!ground.hasRoomFor(PATCH + 1)) return
         val strip = Prefabs.strip("dirt")
         val repeats = GroundBatch.repeatsPerUnit(0.36f)
-        fun corner(dx: Float, dz: Float, alpha: Float) = ground.vertex(tile, x + dx, z + dz, strip, (dx + 1f) * repeats, 0.5f + dz / 0.40f, CHURNED, alpha, max(0f, y - ground.height(tile, x + dx, z + dz)) + 0.009f)
+        fun corner(dx: Float, dz: Float, alpha: Float) = ground.vertex(tile, x + dx, z + dz, strip, (dx + 1f) * repeats, 0.5f + dz / 0.40f / size, paint, alpha, max(0f, y - ground.height(tile, x + dx, z + dz)) + 0.009f)
         val middle = corner(0f, 0f, 1f)
         for (i in 0 until PATCH) {
             val angle = i * 2 * PI.toFloat() / PATCH
-            val reach = 0.15f + 0.045f * Noise3D.hash(tile, i, (x * 100).toInt())
+            val reach = size * (0.15f + 0.045f * Noise3D.hash(tile, i, (x * 100).toInt()))
             corner(cos(angle) * reach, sin(angle) * reach, 0f)
         }
         for (i in 0 until PATCH) ground.nearTriangle(middle, middle + 1 + (i + 1) % PATCH, middle + 1 + i)
@@ -237,9 +239,8 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     companion object {
         /** Length over which a road that just stops wears out */
         private const val WORN = 0.48f
-        /** Closer than this, two ways meet */
-        private const val MEETING = 0.15f
-        private const val AT_STATION = 0.35f
+        /** Of a place where carts turn */
+        private val GRAVEL = Paint(0.80f, 0.77f, 0.72f)
         private val ROAD_ACROSS = floatArrayOf(0f, 0.16f, 0.84f, 1f)
         private val ROAD_PLACES = FloatArray(4) { (ROAD_ACROSS[it] * 2 - 1) * RoadPaths.HALF_WIDTH }
         /** Edge of the ballast, ends of the sleepers, rails */
