@@ -2440,7 +2440,7 @@ internal class Map3DView(
     /** All look at their opponent */
     private fun turnShareOf(figure: Figure) = if (figure.heading != null) figure.turnShare * 0.2f else figure.turnShare
 
-    private var crowdMadeAt = 0L
+    private var sinceBeat = 0f
     private var crowdX = 0f
     private var crowdZ = 0f
 
@@ -2456,12 +2456,12 @@ internal class Map3DView(
         isCrowded = inView > (if (isCrowded) CROWDED * 3 / 4 else CROWDED)
         if (zoom >= CROWD_BELOW_ZOOM && !isCrowded || closeUp != null || areUnitsHidden) {
             crowd.clear()
-            crowdMadeAt = 0L
+            sinceBeat = 0f
             areFiguresNew = true
             for (figure in figures) figure.isInCrowd = false
             return
         }
-        val now = System.nanoTime()
+        sinceBeat += Gdx.graphics.deltaTime
         val isMoved = abs(camera.targetX - crowdX) > CROWD_MARGIN / 2 || abs(camera.targetZ - crowdZ) > CROWD_MARGIN / 2
         // The others keep their place in it and are not looked at in every frame
         if (areFiguresNew || isMoved || isCrowded != wasCrowded || isCrowded || farness > 0f) assembleCrowd()
@@ -2469,10 +2469,10 @@ internal class Map3DView(
 
         val isStill = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         // Those who stand about take turns: nobody needs to breathe at sixty frames per second
-        val isBeat = now - crowdMadeAt >= CROWD_NANOS
-        // When frames are rare each has to do more
-        var turns = if (!isBeat) 0 else if (now - crowdMadeAt > CROWD_NANOS * 2) CROWD_TURNS_WHEN_CALM else CROWD_TURNS
-        if (isBeat) crowdMadeAt = now
+        val isBeat = sinceBeat >= CROWD_SECONDS
+        // When nothing else happens frames are rare, and there is time for all in each
+        var turns = if (!isBeat) 0 else if (isAnimating || isCameraMoving || areFiguresNew) CROWD_TURNS else Int.MAX_VALUE
+        if (isBeat) sinceBeat = 0f
         val size = crowdMembers.size
         if (size > 0) nextInCrowd %= size
         for (step in 0 until size) {
@@ -2527,11 +2527,19 @@ internal class Map3DView(
         crowdMembers.clear()
         crowdNumbers.clear()
         crowd.begin()
+        var newcomers = 0
         for (figure in figures) {
             figure.isInCrowd = false
             val model = figure.model ?: continue
             if (figure.isDetailed || figure.alpha * figure.presence == 0f || !camera.isVisible(figure.x, figure.z, 1f + CROWD_MARGIN)) continue
-            if (!scene.models.obtainFarShape(model)) { areFiguresNew = true; continue }
+            // Not all in one frame. Until they have joined they are drawn one by one.
+            val isNew = !crowd.knows(figure.unit.id * 16L)
+            if (isNew && newcomers >= MOST_NEWCOMERS || !scene.models.obtainFarShape(model)) {
+                areFiguresNew = true
+                Gdx.graphics.requestRendering()
+                continue
+            }
+            if (isNew) newcomers += figure.formation.size
             figure.isInCrowd = true
             for (i in figure.formation.indices) {
                 val shape = model.farShape(figure.people[i]) ?: continue
@@ -3173,10 +3181,11 @@ internal class Map3DView(
         private const val CROWDED = 60
         /** World units around the view for which there is a crowd already */
         private const val CROWD_MARGIN = 1.5f
-        private const val CROWD_NANOS = 33_000_000L
+        private const val CROWD_SECONDS = 0.030f
         /** How many of those who stand about are posed at a time */
         private const val CROWD_TURNS = 24
-        private const val CROWD_TURNS_WHEN_CALM = 36
+        /** People who may join it in one frame */
+        private const val MOST_NEWCOMERS = 18
         private const val ROOF_HEIGHT = 0.56f
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */

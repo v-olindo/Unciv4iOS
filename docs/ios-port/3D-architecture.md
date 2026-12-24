@@ -356,7 +356,7 @@ Economy shows it only close up, from zoom 1.8, up to 25,000 triangles times the 
 **Crowds** (`models/Crowd`). Below zoom 0.9, and up to zoom 1.3 when more than 60 units are in view, all units that are not drawn in detail go into one mesh, posed by the processor: one or two draw calls for all of them. Each has a
 shape of about half the triangles for it (`FarShape`), made when first needed (1 ms) by joining points that lie within 0.066 of each other, face the same way and belong to the same bone and material. One for each outfit, so nothing is posed that is not
 drawn. Thin things like aerials and bayonets keep their points, or they would vanish. The shader is that of single models, so the change cannot be made out ([one by one and as a crowd, zoom 1](screenshots/3d/life/crowd-before-after.jpg)). Everybody keeps their place in the mesh, so in each frame only those who
-move, fight or have changed are posed again. Those who stand about take turns, 24 or 36 of them at most every 33 ms; in Economy they stand still and cost nothing. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
+move, fight or have changed are posed again. Those who stand about take turns while the map moves or units fight, 24 of them at most every 30 ms. When the map rests there are only about ten frames a second, and then all are posed in each: with a part of them it could be seen to jerk ([before](screenshots/3d/life/gif/crowd-idle/before.gif), [now](screenshots/3d/life/gif/crowd-idle/now.gif)). In Economy they stand still and cost nothing. Not more than 18 people and about one new shape join it per frame, the others are drawn one by one until then; whoever leaves leaves a hole, and only when a fifth of the mesh is holes does everybody move up. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
 
 | Zoom | Draw calls before / now | Triangles before / now |
 |---|---|---|
@@ -371,8 +371,10 @@ Milliseconds of the processor per frame for posing and handing over the crowd, m
 
 | | Posing everybody | Only who has changed |
 |---|---|---|
-| Zoom 1: at rest / map moving / fights | 5.7 (8.2) / 5.5 (6.5) / 4.3 (6.2) | 1.4 (1.7) / 1.4 (4.1) / 1.5 (2.8) |
-| Zoom 0.67: at rest / map moving / fights | 5.9 (8.7) / 6.5 (8.5) / 4.6 (6.9) | 1.4 (2.2) / 1.5 (2.1) / 1.5 (2.9) |
+| Zoom 1: at rest / map moving / fights | 5.7 (8.2) / 5.5 (6.5) / 4.3 (6.2) | 4.6 (5.3) / 1.1 (1.9) / 1.1 (1.9) |
+| Zoom 0.67: at rest / map moving / fights | 5.9 (8.7) / 6.5 (8.5) / 4.6 (6.9) | 4.8 (5.7) / 1.2 (1.5) / 1.0 (1.9) |
+
+At rest that is ten times a second, so about as much per second as 1.1 ms at 60 frames. Longer frames, up to 26 ms, come one or two at a time when a turn begins; 1 to 9 ms of them is work of this thread, the rest garbage collection and waiting for other threads.
 
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
