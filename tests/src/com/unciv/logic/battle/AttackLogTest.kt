@@ -185,4 +185,26 @@ class AttackLogTest {
 
         assertEquals(8, log.takeStrikes(human).single().cityPopulation[city.location])
     }
+
+    @Test
+    fun `a withdrawal is known beforehand and told afterwards`() {
+        val water = (-6..6).flatMap { x -> (-6..6).map { y -> x to y } }
+        for ((x, y) in water) testGame.tileMap.getOrNull(x, y)?.apply { baseTerrain = "Coast"; setTerrainFeatures(emptyList()); setTransients() }
+        var seen = false
+        // By chance, so it is tried in several places
+        for ((i, x) in listOf(-4, -1, 2).withIndex()) for (y in listOf(-2, 0, 2)) {
+            val victim = testGame.addUnit("Caravel", human, testGame.getTile(x, y))
+            val attacker = testGame.addUnit("Trireme", computer, testGame.getTile(x + 1, y))
+            assertEquals(80, Battle.withdrawalChance(MapUnitCombatant(attacker), MapUnitCombatant(victim)))
+            human.cache.updateViewableTiles()
+            val before = victim.getTile()
+            Battle.attack(MapUnitCombatant(attacker), MapUnitCombatant(victim))
+            val entry = log.take(human).single()
+            assertEquals(victim.getTile() != before, entry.withdrew)
+            if (entry.withdrew) { seen = true; assertEquals(0, entry.damageToDefender) }
+            victim.destroy()
+            attacker.destroy()
+        }
+        assertTrue(seen)
+    }
 }

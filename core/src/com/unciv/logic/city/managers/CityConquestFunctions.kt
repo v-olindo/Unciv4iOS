@@ -127,7 +127,7 @@ class CityConquestFunctions(val city: City) {
         // Gain gold for plundering city
         val goldPlundered = getGoldForCapturingCity(conqueringCiv)
         conqueringCiv.addGold(goldPlundered)
-        conqueringCiv.addNotification("Received [$goldPlundered] Gold for capturing [${city.name}]",
+        if (goldPlundered > 0) conqueringCiv.addNotification("Received [$goldPlundered] Gold for capturing [${city.name}]",
             city.getCenterTile().position, NotificationCategory.General, NotificationIcon.Gold)
 
         val reconqueredCityWhileStillInResistance = city.previousOwner == receivingCiv.civID && city.isInResistance()

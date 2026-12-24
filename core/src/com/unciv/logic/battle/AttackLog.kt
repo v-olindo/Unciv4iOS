@@ -4,6 +4,7 @@ import com.unciv.logic.battle.Battle.DamageDealt
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.ui.components.UnitMovementMemoryType
 import com.unciv.logic.map.tile.Tile
 
 /**
@@ -47,6 +48,9 @@ class AttackLog {
             private set
         var defenderDies = false
             private set
+        /** The defender slipped away before the blow: nobody was hurt */
+        var withdrew = false
+            private set
         /** Whether the attacker took the place of the defender */
         var advances = false
             private set
@@ -77,6 +81,8 @@ class AttackLog {
             defenderDies = defender.isDefeated()
             advances = attacker is MapUnitCombatant && !attackerDies && attacker.getTile().position == target
             takesCity = defender is CityCombatant && defender.city.civ != defenderCiv
+            withdrew = defender is MapUnitCombatant && !defenderDies && defender.getTile().position != target
+                && defender.unit.mostRecentMoveType == UnitMovementMemoryType.UnitWithdrew
         }
     }
 

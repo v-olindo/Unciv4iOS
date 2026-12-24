@@ -7,6 +7,9 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.GUI
+import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.screens.diplomacyscreen.DiplomacyScreen
 import com.unciv.utils.Display
 import com.unciv.ui.components.feel.Appear
 import com.unciv.logic.lens.LensColors
@@ -92,11 +95,14 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         // A retained tile may still carry the previous spectator or civilization perspective
         val tileView = tileView?.let { civView.gameView.getTile(it) } ?: return hide()
         val lensTile = worldScreen.lensController.overlay[tileView.position()]?.takeIf { it.reasons.isNotEmpty() }
-        if (!(tileView.isForceVisible() || civView.hasExplored(tileView)) || !isFull && lensTile == null) return hide()
+        // While an attack is being weighed up, its card says who the other side is
+        val strangers = if (worldScreen.battleTable.isVisible) emptyList() else ForeignIdentity.of(tileView)
+        if (!(tileView.isForceVisible() || civView.hasExplored(tileView)) || !isFull && lensTile == null && strangers.isEmpty()) return hide()
 
         clearChildren()
         // One narrow column, so the card fits beside the tile it is about
         val content = Table().apply { defaults().top().left().width(columnWidth).pad(margin) }
+        for (stranger in strangers) content.add(getIdentityColumn(stranger)).row()
         if (isFull) {
             content.add(getYieldColumn(tileView)).row()
             content.add(getDescriptionColumn(tileView)).row()
@@ -121,6 +127,28 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         isVisible = true
         setPosition(dock.x, dock.y)
         if (isNew) Appear.play(this)
+    }
+
+    private fun getIdentityColumn(who: ForeignIdentity): Table {
+        val civView = worldScreen.getGameViewConsideringForOfWar().civView
+        val civ = who.owner.getCiv()
+        val column = Table().apply { defaults().left().padBottom(4f) }
+        val header = Table()
+        header.add(ImageGetter.getNationPortrait(civ.nation, 36f)).padRight(8f)
+        val names = Table().apply { defaults().left() }
+        names.add(who.name.toLabel(fontSize = 24, hideIcons = true)).row()
+        names.add(civ.civName.toLabel(hideIcons = true))
+        header.add(names)
+        column.add(header).row()
+        if (who.strength > 0) column.add(("{Strength}: " + who.strength.tr()
+            + if (who.rangedStrength > 0) "  {Ranged strength}: ${who.rangedStrength.tr()}" else "").toLabel()).row()
+        column.add("{Health}: ${who.health.tr()}/${who.maxHealth.tr()}".toLabel()).row()
+        if (!civ.isBarbarian && !civView.isSpectator() && civView.getKnownCivs().any { it.getCiv() == civ }) {
+            val button = "Diplomacy".toTextButton()
+            button.onClick { GUI.pushScreen { DiplomacyScreen(civView, who.owner) } }
+            column.add(button).minHeight(closeButtonSize).row()
+        }
+        return column
     }
 
     /** @return the area for a card of [wantedHeight]: on the side away from [tileView], and never covering it */

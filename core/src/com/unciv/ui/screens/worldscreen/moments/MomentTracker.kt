@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.moments
 
+import com.unciv.logic.city.City
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.managers.ReligionState
@@ -51,6 +52,12 @@ class MomentTracker {
 
     private val announced = HashMap<String, ArrayList<Moment>>()
 
+    private val toldConquests = HashSet<String>()
+
+    /** A conquest is celebrated before the player says what becomes of the city, so it is not announced again when it
+     *  joins. @return `true` only the first time */
+    fun tellConquest(civ: Civilization, city: City) = toldConquests.add(civ.gameInfo.gameId + civ.civID + city.id)
+
     /** For what no comparison can tell, to be returned by the next [update] */
     fun announce(civ: Civilization, moment: Moment) {
         announced.getOrPut(civ.gameInfo.gameId + civ.civID) { ArrayList() }.add(moment)
@@ -72,6 +79,7 @@ class MomentTracker {
                     if (city.foundingCivObject == civ) MomentKind.CityLiberated else MomentKind.CityCaptured
                 else -> continue
             }
+            if (kind == MomentKind.CityCaptured && civ.gameInfo.gameId + civ.civID + city.id in toldConquests) continue
             moments += Moment(kind, city.name, city.name, city.location, civ.cities.size)
         }
 
