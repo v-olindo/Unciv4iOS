@@ -99,6 +99,8 @@ class BuildingNamesTest {
         val plate = Rectangle(60f, 185f, 140f, 80f)
         assertEquals("Below", spot(listOf(plate)))
         assertTrue(!room().overlaps(plate) && !room().overlaps(building))
+        // A low one leaves room above it, but the stem would run across it
+        assertEquals("Below", spot(listOf(Rectangle(60f, 185f, 140f, 12f))))
         // And a button where it would go next
         val button = Rectangle(90f, 60f, 80f, 30f)
         assertEquals("Right", spot(listOf(plate, button)))

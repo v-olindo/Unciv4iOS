@@ -134,7 +134,8 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
                     if (shareX <= 0f || shareY <= 0f) 0.0 else (shareX * shareY).toDouble()
                 }
                 val above = LIFTS.map { Rectangle(alongX, roofY + gap * (it + 1), width, height) }
-                val best = above.filter(::isFree).minByOrNull(::covered)
+                // The stem crosses nothing either
+                val best = above.filter { room -> isFree(room) && taken.none { it.overlaps(Rectangle(roofX - 1f, roofY, 2f, room.y - roofY)) } }.minByOrNull(::covered)
                 if (best != null) {
                     out.set(best.x, best.y)
                     return Above
