@@ -38,15 +38,24 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     /** Arrows, then icon and name between them */
     private val headerCells = ArrayList<Cell<*>>()
     /** The name, the promotions and two rows of stats */
-    private val touchHeight = 145f
+    private val touchHeight = 160f
     private val arrowWidth = 72f // 44pt on a landscape phone
+    private val headerHeight = 68f
     private val prevIdleUnitButton =
         IdleUnitButton(this, worldScreen.mapHolder, true, KeyboardBinding.PrevIdleButton)
     private val nextIdleUnitButton =
         IdleUnitButton(this, worldScreen.mapHolder, false, KeyboardBinding.NextIdleButton)
     internal val unitIconHolder = Table()
     internal val unitNameLabel = "".toLabel(fontSize = 24).apply { setAlignment(Align.center) }
-    internal val unitIconNameGroup = Table()
+    /** The portrait leads to the Civilopedia and the name to renaming: both take a finger that misses the low row */
+    internal val unitIconNameGroup: Table = object : Table() {
+        override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {
+            super.hit(x, y, touchable)?.let { return it }
+            val extra = maxOf(0f, 72f - height) / 2
+            if (!GUI.isTouchPlatform || !isVisible || y < -extra || y >= height + extra || x < -20f || x >= width) return null
+            return if (x < unitNameLabel.x) unitIconHolder else unitNameLabel
+        }
+    }
     internal val promotionsTable = Table().apply { defaults().padRight(5f) }
     internal val descriptionTable = Table(BaseScreen.skin)
     internal val closeButton: Actor
@@ -240,6 +249,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         headerCells[0].width(arrowWidth)
         headerCells[1].width(nameWidth)
         headerCells[2].width(arrowWidth)
+        for (cell in headerCells) cell.height(headerHeight)
         val space = nameWidth - 34f
         unitNameLabel.fitName(space)
         unitIconNameGroup.getCell(unitNameLabel).width(space).minWidth(0f)

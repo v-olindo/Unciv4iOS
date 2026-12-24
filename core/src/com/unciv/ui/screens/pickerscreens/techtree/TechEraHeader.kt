@@ -1,6 +1,6 @@
 package com.unciv.ui.screens.pickerscreens.techtree
 
-import com.badlogic.gdx.scenes.scene2d.Actor
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.InputEvent
@@ -37,11 +37,8 @@ class TechEraHeader(private val model: TechTreeModel, private val canvas: TechTr
         })
     }
 
-    override fun getPrefHeight() = 38f
-
-    /** A tap on an era's name may miss the low band a little, above it */
-    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
-        super.hit(x, y, touchable) ?: this.takeIf { isVisible && x >= 0f && x < width && y >= height && y < 72f }
+    /** A tap on an era's name goes to it, so on a phone the band is as high as a finger needs */
+    override fun getPrefHeight() = if (Display.isPhoneSized()) 72f else 38f
 
     private fun startOf(era: Era) = era.band.x * canvas.zoom + canvas.offsetX - view.visualScrollX
     private fun endOf(era: Era) = era.band.right * canvas.zoom + canvas.offsetX - view.visualScrollX

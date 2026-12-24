@@ -147,7 +147,7 @@ class TechDetailPanel(private val model: TechTreeModel, private val actions: Act
             row.touchable = Touchable.enabled
             row.onClick { action() }
         }
-        content.add(row).left().minHeight(52f).padTop(4f).padBottom(6f).row()
+        content.add(row).left().minHeight(72f).padTop(4f).padBottom(2f).row()
     }
 
     private fun addUnlocks(tech: Technology) {

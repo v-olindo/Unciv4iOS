@@ -71,7 +71,7 @@ class NativeBitmapFontData(
         val spaceGlyph = getGlyph(' ')
         spaceXadvance = spaceGlyph.xadvance.toFloat()
 
-        setScale(Constants.defaultFontSize / Fonts.ORIGINAL_FONT_SIZE)
+        setScale(Fonts.legible(Constants.defaultFontSize) / Fonts.ORIGINAL_FONT_SIZE)
     }
 
     override fun getGlyph(ch: Char): BitmapFont.Glyph = super.getGlyph(ch) ?: createAndCacheGlyph(ch)
