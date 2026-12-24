@@ -1116,6 +1116,9 @@ class WorldScreen(
             }
             if (hasMovedAUnit) game.settings.addCompletedTutorialTask("Move unit")
         }
+        // However the research was chosen, there is nothing left to teach
+        if (viewingCiv.tech.currentTechnology() != null && !game.settings.tutorialTasksCompleted.contains("Pick technology"))
+            game.settings.addCompletedTutorialTask("Pick technology")
         val stateForConditionals = viewingCiv.state
         return gameInfo.ruleset.events.values.firstOrNull {
             it.presentation == Event.Presentation.Floating &&

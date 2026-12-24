@@ -108,7 +108,8 @@ abstract class ReligionPickerScreenCommon(
                 beliefType == BeliefType.Any ->
                     add("Choose any belief!".toLabel())
                 beliefType != null ->
-                    add("Choose a [$beliefType] belief!".toLabel())
+                    add((if (beliefType == BeliefType.Enhancer) "Choose an [$beliefType] belief!"
+                        else "Choose a [$beliefType] belief!").toLabel())
                 else -> throw(IllegalArgumentException("getBeliefButton must have one non-null parameter"))
             }
         }
