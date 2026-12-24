@@ -156,7 +156,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val roofs = style.roofs.indices.map { shifted(style.roofs[(it + character.mainColour) % style.roofs.size], character.roofShift) }
         val wallPaints = style.walls.indices.map { shifted(style.walls[(it + character.mainColour) % style.walls.size], character.wallShift) }
         val plain = Tints(wallPaints[0], roofs[0], first, second)
-        for ((model, at, scale) in landmarks.placed) put(model, at[0], at[1], at[2], plain, scale)
+        // What is there already and what is on its way: x, z and height
+        val tops = (wonders.map { Wonders.model(it)!! } + listOfNotNull(newWonder)).mapIndexed { i, model -> wonderSites[i].let { floatArrayOf(it[0], it[1], model.height * it[2] * Wonders.SCALE * Wonders.loft(model)) } }
+        for ((model, at, scale) in landmarks.placed) put(model, at[0], at[1], at[2], plain, scale, scale * (skyline(tops, at[0], at[1]) / (model.height * scale)).coerceIn(0.6f, 1f))
         for (canal in landmarks.canals) canal(canal)
         if (hasSquare) {
             square(character, centreZ)
@@ -184,15 +186,17 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         }
         for ((slot, wonder) in wonders.withIndex()) {
             val model = Wonders.model(wonder)!!
-            val (x, z, size) = wonderSites[slot]
+            val (x, z) = wonderSites[slot]
+            val size = wonderSites[slot][2] * Wonders.SCALE
             quay(model, x, z, plain, size)
-            noteplace(wonder, wonderSites[slot], model.height * size, listOf(put(model, x, z, 0f, plain, size)))
+            noteplace(wonder, wonderSites[slot], model.height * size * Wonders.loft(model), listOf(put(model, x, z, 0f, plain, size, size * Wonders.loft(model))))
         }
         if (newWonder != null && details != null) {
-            val (x, z, size) = wonderSites[wonders.size]
+            val (x, z) = wonderSites[wonders.size]
+            val size = wonderSites[wonders.size][2] * Wonders.SCALE
             quay(newWonder, x, z, plain, size)
-            put(newWonder, x, z, 0f, plain, size, built = details.builtShare)
-            details.buildingSite(x, z, 0f, newWonder.width * size, newWonder.depth * size, newWonder.height * size, hasCrane = true)
+            put(newWonder, x, z, 0f, plain, size, size * Wonders.loft(newWonder), built = details.builtShare)
+            details.buildingSite(x, z, 0f, newWonder.width * size, newWonder.depth * size, newWonder.height * size * Wonders.loft(newWonder), hasCrane = true)
         }
         for ((model, at, scale) in landmarks.placed) if (model.name == "touch/chimneys") details?.chimney(at[0], at[1], model.height * scale, CityLife.Smoke.Stack)
         // Anything else is built somewhere in the town: at a house near the middle, on the side that is seen
@@ -217,7 +221,14 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val height = (if (isTower) between(0.62f, 0.86f) + (0.45f + min(population, 40) * 0.012f) * (1 - lot.rank) else between(0.88f, 1.06f) + 0.10f * (1 - lot.rank)) *
                 // Nothing stands in the way of who looks at the palace, and nobody builds as high as the ruler
                 (if (!hasPrecinct) 1f else if (isTower) towerShare(lot.x, lot.z) else 0.78f)
-            val model = Prefabs[lot.house.name]!!
+            val limit = skyline(tops, lot.x, lot.z)
+            // Rather another house than a tower pressed flat
+            val isTooHigh = isTower && limit < Prefabs[lot.house.name]!!.height * HOUSE_SCALE * height * 0.5f
+            val model = if (isTooHigh) set["courtyard"]!! else Prefabs[lot.house.name]!!
+            val scaleX = (if (isTooHigh) lot.house.width / model.width else HOUSE_SCALE) * lot.scaleX
+            val scaleZ = (if (isTooHigh) lot.house.depth / model.depth else HOUSE_SCALE) * lot.scaleZ
+            val usual = HOUSE_SCALE * (if (isTooHigh) min(height, 0.9f) else height)
+            val scaleY = usual * (limit / (model.height * usual)).coerceIn(0.5f, 1f)
             // Fire takes some and leaves others. Always the same ones, so that a wound can heal.
             val luck = luckOf(lot)
             val isOpened = lot in opened
@@ -225,15 +236,15 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             // At first they stand blackened, which is seen better than rubble between houses
             val isBroken = luck < worst * 0.45f && (condition.isRazed || condition.damage > 1)
             if (isOpened || isBroken && !isTower) {
-                put(Prefabs["life/ruin"]!!, lot.x, lot.z, lot.turn, tints, model.width * HOUSE_SCALE * lot.scaleX / 0.13f, HOUSE_SCALE, model.depth * HOUSE_SCALE * lot.scaleZ / 0.10f)
+                put(Prefabs["life/ruin"]!!, lot.x, lot.z, lot.turn, tints, model.width * scaleX / 0.13f, HOUSE_SCALE, model.depth * scaleZ / 0.10f)
                 if (condition.isRazed && luck < 0.12f) details?.fire(lot.x, lot.z, 0.02f)
                 continue
             }
             buildings.charring = if (luck < worst) 0.85f else 0f
-            put(model, lot.x, lot.z, lot.turn, tints, HOUSE_SCALE * lot.scaleX, HOUSE_SCALE * height, HOUSE_SCALE * lot.scaleZ, standIn = if (isTower || lot.rank < 0.4f) null else standIn(culture),
+            put(model, lot.x, lot.z, lot.turn, tints, scaleX, scaleY, scaleZ, standIn = if (isTower || lot.rank < 0.4f) null else standIn(culture),
                 built = if (isBroken) 0.38f + luck else 1f)    // the top of a tower has come down
-            if (luck >= worst && !isTower) homes.add(floatArrayOf(lot.x, lot.z, model.height * HOUSE_SCALE * height * 0.94f))
-            if (lot === houseInWork) details?.buildingSite(lot.x, lot.z, lot.turn, model.width * HOUSE_SCALE * lot.scaleX, model.depth * HOUSE_SCALE * lot.scaleZ, model.height * HOUSE_SCALE * height, hasCrane = false)
+            if (luck >= worst && !isTower) homes.add(floatArrayOf(lot.x, lot.z, model.height * scaleY * 0.94f))
+            if (lot === houseInWork) details?.buildingSite(lot.x, lot.z, lot.turn, model.width * scaleX, model.depth * scaleZ, model.height * scaleY, hasCrane = false)
             buildings.charring = 0f
         }
         if (character.silhouette == CityCharacter.Silhouette.Avenue && era < 6) avenue(style, turn, centreZ + (if (hasSquare) character.squareDepth else centre.depth * centreScale) / 2 + 0.06f)
@@ -322,6 +333,21 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val aside = smoothStep(0.36f, 0.72f, kotlin.math.abs(x))
         val behind = smoothStep(-0.22f, -0.46f, z)
         return mix(TOWER_BEFORE_PALACE, 1f, max(behind, aside * 0.45f))
+    }
+
+    /**
+     *  How high houses, towers and landmarks may be at a place, so that a wonder is what is seen first in its city: nothing is as high as the highest, and
+     *  around each the town steps down. Before it, as seen on the map, that begins further off, as what stands there would hide it.
+     *  @param tops x, z and height of each wonder
+     */
+    private fun skyline(tops: List<FloatArray>, x: Float, z: Float): Float {
+        if (tops.isEmpty()) return Float.MAX_VALUE
+        var limit = max(LEAST_SKYLINE, tops.maxOf { it[2] } * 0.75f)
+        for ((topX, topZ, height) in tops) {
+            val distance = lengthOf(x - topX, (z - topZ) * (if (z > topZ) 0.62f else 1f))
+            limit = min(limit, mix(max(0.16f, height * 0.55f), limit, smoothStep(0.34f, 0.72f, distance)))
+        }
+        return limit
     }
 
     /** The colour of the palace's roofs: one of the nation's, unless it is grey or much like the roofs of the people. Then they are gilded. */
@@ -1086,6 +1112,8 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
         /** Larger than life, to be told apart on a phone */
         private const val HOUSE_SCALE = 1.34f
+        /** Towers may be this high even if no wonder of the city is */
+        private const val LEAST_SKYLINE = 0.44f
         private const val CIVIC_SCALE = 1.22f
         private const val PALACE_SCALE = 1.30f
         /** How much higher than wide palaces are drawn, so that they are seen above the roofs */
