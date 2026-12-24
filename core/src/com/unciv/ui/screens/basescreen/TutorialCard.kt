@@ -122,7 +122,7 @@ class TutorialCard(
         onSeen = null
     }
 
-    private fun dismiss() {
+    internal fun dismiss() {
         remove()
         onDismiss()
     }

@@ -1150,7 +1150,7 @@ class WorldScreen(
             displayTutorial(TutorialTrigger.Introduction)
         for (tutorial in TutorialController.takeDeferred()) displayTutorial(tutorial)
 
-        tip(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit) {
+        val isCityToStorm = {
             viewingCiv.diplomacy.values.asSequence()
                     .filter { it.diplomaticStatus == DiplomaticStatus.War }
                     .map { it.otherCiv } // we're now lazily enumerating over CivilizationInfo's we're at war with
@@ -1162,6 +1162,8 @@ class WorldScreen(
                     //    no matter whether civilian, air or ranged, tell user he needs melee
                     .any { it.getUnits().any { unit -> unit.civ == viewingCiv } }
         }
+        tip(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit, isCityToStorm)
+        dropStaleTip(TutorialTrigger.EnemyCityNeedsConqueringWithMeleeUnit, isCityToStorm)
         tip(TutorialTrigger.AfterConquering) { viewingCiv.cities.any { it.hasJustBeenConquered } }
 
         tip(TutorialTrigger.InjuredUnits) { gameInfo.getCurrentPlayerCivilization().units.getCivUnits().any { it.health < 100 } }
@@ -1890,6 +1892,12 @@ class WorldScreen(
     /** A first-time tip, unless what it is about is old news in this game, see [FirstTimeTips] */
     private fun tip(trigger: TutorialTrigger, test: () -> Boolean = { true }) {
         if (FirstTimeTips.isNews(gameInfo.gameId, gameInfo.turns, trigger, test)) displayTutorial(trigger, test)
+    }
+
+    /** A card about something that can be done goes away when that has been done */
+    private fun dropStaleTip(trigger: TutorialTrigger, test: () -> Boolean) {
+        val card = stage.actors.firstOrNull { it is TutorialCard && it.name == Constants.tutorialPopupNamePrefix + trigger.name } ?: return
+        if (!test()) (card as TutorialCard).dismiss()
     }
 
     private fun showTutorialsOnNextTurn() {
