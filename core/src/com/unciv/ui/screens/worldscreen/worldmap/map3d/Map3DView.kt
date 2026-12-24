@@ -1112,7 +1112,7 @@ internal class Map3DView(
             if (tile == fight.target) fight.isOwnCity else tileGroups[tile].tileView.owningCity()?.owningCiv()?.getCiv() == civView.getCiv()
         // Above the banner of a city, clear of the smoke
         if (figure == null) return damageNumbers.add(
-            damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
+            damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
         )
         // What an air strike has cost the plane is told at the target too: it flies home, and home may be out of sight
         if (figure === fight.attacker && figure.isAircraft && fight.attackFrom != fight.target) return damageNumbers.add(
@@ -3052,25 +3052,16 @@ internal class Map3DView(
         return unit.getTile().aerialDistanceTo(chosen.getTile()) <= reach
     }
 
-    /** Of a city. The palace of a capital stands higher than what is around it, and is not to be hidden behind the name. */
+    /** Of a city: the flags of units keep clear of its palace */
     private val isCapital = BooleanArray(grid.size)
-    private fun roofHeight(tile: Int) =
-        if (isCapital[tile]) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
 
     private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
     private val seen = Rectangle()
     private val view = Rectangle()
-    private val tmpTop = Vector2()
 
-    /** Where the lower edge of a city's banner is, unless something makes it move */
+    /** Where the lower edge of a city's banner is: the same for every city, capital or not */
     private fun projectBanner(tile: Int, x: Float, out: Vector2) {
-        camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, out)
-        val palace = (if (isCapital[tile]) scene.palaceAt(tile) else null) ?: return
-        // At the upper edge of the map the name comes down again, or it would be hidden behind the bar there while its city is in full view
-        val edge = worldScreen.topBar.y - mapHolder.y - tileGroups[tile].layerCityButton.buttonHeight * labelScale * cityLayer.ratio
-        val clear = camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE
-        val usual = camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmpTop).y
-        out.y = max(min(max(out.y, clear), edge), usual)
+        camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, out)
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
@@ -3081,7 +3072,11 @@ internal class Map3DView(
         val bottomY = tmp2.y
         val palace = if (isCapital[tile]) scene.palaceAt(tile) else null
         // The flags of units keep clear of a palace as they do of names
-        if (palace != null) palace.boundsIn(projection, seen).let { flagLayout.addPlate(it.x + it.width * 0.15f, it.y + it.height * 0.3f, it.width * 0.7f, bottomY - it.y - it.height * 0.3f) }
+        if (palace != null) palace.boundsIn(projection, seen).let {
+            // Up to the name, which is added below
+            val height = bottomY - it.y - it.height * 0.3f
+            if (height > 0f) flagLayout.addPlate(it.x + it.width * 0.15f, it.y + it.height * 0.3f, it.width * 0.7f, height)
+        }
         shift(group.layerCityButton, middleX / scale - group.width / 2, bottomY / scale)
         val banner = group.layerCityButton.banner ?: return
         // Left out for want of room, or put away
@@ -3549,9 +3544,6 @@ internal class Map3DView(
         /** From here on out people in the crowd are so small that a simpler shape will do */
         private const val FARTHER_BELOW_ZOOM = 0.70f
         private const val ROOF_HEIGHT = 0.56f
-        /** Between the top of a palace and the name of the city, in view units */
-        private const val ABOVE_PALACE = 4f
-        private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */
         private const val NAMES_FROM_ZOOM = 0.9f
         private const val TAG_FONT_SIZE = 20
