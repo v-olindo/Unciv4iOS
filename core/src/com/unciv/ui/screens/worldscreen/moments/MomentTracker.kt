@@ -1,10 +1,13 @@
 package com.unciv.ui.screens.worldscreen.moments
 
+import com.unciv.logic.civilization.Notification
 import com.unciv.logic.city.City
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.managers.ReligionState
 import com.unciv.models.ruleset.Policy
+import java.util.Collections
+import java.util.IdentityHashMap
 import kotlin.math.abs
 
 /**
@@ -30,6 +33,9 @@ class MomentTracker {
         val naturalWonders = civ.naturalWonders.toHashSet()
         val greatPeople = civ.units.getCivUnits().filter { it.isGreatPerson() }.mapTo(HashSet()) { it.id }
         val civilians = civ.units.getCivUnits().filter { it.isCivilian() }.associate { it.id to Civilian(it.name, it.currentTile.position) }
+        /** Those there are now: what one of them reports has been looked at. They stay until the turn ends. */
+        val reports: MutableSet<Notification> = Collections.newSetFromMap(IdentityHashMap<Notification, Boolean>())
+            .apply { addAll(civ.notifications) }
         /** Wonders our cities have put production into */
         val unfinishedWonders = civ.cities.flatMap { it.cityConstructions.inProgressConstructions.filterValues { done -> done > 0 }.keys }
             .filterTo(HashSet()) { civ.gameInfo.ruleset.buildings[it]?.isWonder == true }
@@ -109,7 +115,7 @@ class MomentTracker {
         newEnemies = (now.enemies - before.enemies).toList()
 
         // One that is gone may have founded a city or been spent: only the game's own report tells that it was taken
-        val reports = civ.notifications.mapTo(ArrayList()) { it.text }
+        val reports = civ.notifications.filter { it !in before.reports }.mapTo(ArrayList()) { it.text }
         for (id in before.civilians.keys - now.civilians.keys) {
             val civilian = before.civilians[id]!!
             val report = reports.firstOrNull { captureReport(civilian.name).matches(it) } ?: continue

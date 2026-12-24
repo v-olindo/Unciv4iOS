@@ -99,6 +99,18 @@ class MomentsTest {
     }
 
     @Test
+    fun `one report of a capture is told once, not again when another settler is used up`() {
+        val captured = testGame.addUnit("Settler", civ, testGame.getTile(3, 0))
+        val founder = testGame.addUnit("Settler", civ, testGame.getTile(-3, 0))
+        update()
+        civ.addNotification("An enemy [Brute] has captured our [Settler]", NotificationCategory.War)
+        captured.destroy()
+        assertTrue(update().any { it.first == MomentKind.CivilianLost })
+        founder.destroy()
+        assertTrue(update().none { it.first == MomentKind.CivilianLost })
+    }
+
+    @Test
     fun `a settler that has founded a city is not lost`() {
         val settler = testGame.addUnit("Settler", civ, testGame.getTile(3, 0))
         update()
