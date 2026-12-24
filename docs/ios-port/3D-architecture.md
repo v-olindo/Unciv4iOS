@@ -52,6 +52,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
 | `Fight3D` | Timeline of one attack |
+| `FlagCrowd` | Whether so many flags are in view that all are drawn smaller. Laid out twice a frame at most: asking until size and number agree never ended where they could not |
 | `Sinking` | How ships go down, and what the sea shows of it |
 | `Map3DTextures` | Fog and highlight textures, generated ground patterns |
 | `Map3DShaders` | All GLSL |
@@ -249,6 +250,8 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 3. `endFight` hands over to the units as the game has them now.
 
 **Ships go down** (`Sinking.kt`). Whatever is afloat and dies, ships of every kind and land units aboard their transport, is moved by the code rather than by the `die` clip of its model: it leans over where it was hit, one end floods (`Way.Stern`, or `Way.Bow` for one in three) and drags it under, and the other end rises and is the last to be seen. Submarines tip forward and glide into the deep (`Way.Dive`). That takes 2.4 s, or 1.8 s if the victor wants the place, a little more in fights that are played faster. The hit is put at the end that goes first and is smaller and shorter than others (`Hit.haste`), so that its smoke does not hide the rest. `Foundering` draws what the sea shows of it: foam along the hull, spray, a dark shape under water, bubbles, then planks, or oil and rafts for ships of the 20th century. [Destroyer](screenshots/3d/life/gif/sinking/destroyer.gif), [carrier](screenshots/3d/life/gif/sinking/carrier.gif), [trireme](screenshots/3d/life/gif/sinking/trireme.gif), [submarine](screenshots/3d/life/gif/sinking/submarine.gif), [transport](screenshots/3d/life/gif/sinking/transport.gif).
+
+**At a shore** land units get into a boat, or out of it, where the water ends, not when the move is ordered (`Map3DView.changeAtShores`): `Figure.isAboard` follows the place on the way (`tileOnWay`, then the height of the ground), also in replays and on the way to an attack. [Into the boat](screenshots/3d/life/gif/shore/embark.gif), [ashore](screenshots/3d/life/gif/shore/land.gif).
 
 **Whoever withdraws** (caravels, destroyers, scouts and slingers with the ability) is seen to do so: the attacker comes on and strikes, but the defender has put the helm over and makes off to its new tile, ships behind a smoke screen, others in a cloud of dust, and the shells raise water where it was (`Fight3D.Outcome.isWithdrawal`, `Fight3D.refuge`, `Splash`). "Withdrew" goes up as the blow misses. If the same unit gets away twice in a turn, the replay takes the place of the second attack for where it went first (`ReplayOrder.refugeOf`). [A caravel gets away](screenshots/3d/life/gif/sinking/withdraws.gif), [two ships lost and one that gets away, in the replay](screenshots/3d/life/gif/sinking/replay-by-others.gif).
 

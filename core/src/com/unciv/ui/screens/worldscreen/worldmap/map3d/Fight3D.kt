@@ -3,9 +3,20 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Vector2
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
+
+object Shore {
+    /** So near to the middle of a water tile, in steps, everybody is in a boat, even if there is an island in it */
+    const val ALWAYS_AFLOAT = 0.22f
+    /** Steps from the middle of the nearest tile of a way to [progress] on it */
+    fun awayFrom(progress: Float) = abs(progress - (progress + 0.5f).toInt())
+}
+
+/** The tile somebody stands on who has gone [progress] steps along [tiles]: it changes at the edge between two of them */
+fun tileOnWay(tiles: IntArray, progress: Float) = tiles[(progress + 0.5f).toInt().coerceIn(0, tiles.size - 1)]
 
 /**
  *  One attack as it is shown on the 3D map.
@@ -17,7 +28,7 @@ import kotlin.math.sin
  */
 class Fight3D(
     /** `null` for a city */
-    val attacker: Figure?,
+    var attacker: Figure?,
     /** `null` for a city */
     val defender: Figure?,
     val attackFrom: Int,
@@ -295,6 +306,18 @@ class Fight3D(
     fun answerProgress(later: Float) = (time - answerImpact - later) / POINT_BLANK_SECONDS + 1f
     val hasDefenderBeenHit get() = outcome != null && time >= impact && !isStopped
     val hasAttackerBeenHit get() = time >= answerImpact
+
+    /** The tiles the attacker crosses on its way to where it attacks, both included */
+    var way = IntArray(0)
+    /** Steps it has gone along [way] */
+    val wayProgress get() = (time / SECONDS_PER_TILE + way.size - 1).coerceIn(0f, max(0f, way.size - 1f))
+    /** The one under the attacker, -1 as long as nothing has begun */
+    val attackerTile: Int get() {
+        val outcome = outcome
+        if (outcome == null || way.isEmpty()) return -1
+        if (time < 0f) return tileOnWay(way, wayProgress)
+        return if (outcome.advances && time > returnStart + RETURN_SECONDS / 2) target else way.last()
+    }
 
     /** Puts both sides where they are now, except for the height of the ground */
     fun place() {

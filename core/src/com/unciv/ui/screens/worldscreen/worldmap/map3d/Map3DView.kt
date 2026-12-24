@@ -76,7 +76,9 @@ private const val PATROL_SIZE = 0.62f
 
 /** A unit as it stands on the map
  *  @param isInCity It has its post before the town, at the given offset from the middle of the tile */
-class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val offsetZ: Float, val model: UnitModel?, val isInCity: Boolean = false) {
+class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, val offsetZ: Float, val model: UnitModel?, val isInCity: Boolean = false,
+             /** Land units on water sit in a boat. While they are on their way it depends on where they have got to, not on where they are in the game. */
+             val isAboard: Boolean = unit.isEmbarked()) {
     var x = 0f
     var y = 0f
     var z = 0f
@@ -93,7 +95,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     val turnShare = if (people.size < 2) 0f else if (model!!.isBroadside) 0.35f else 1f
     val isAircraft = unit.isAirUnit()
     /** A ship, or people aboard one */
-    val isAfloat = !isAircraft && (unit.getBaseUnit().isWaterUnit || unit.isEmbarked())
+    val isAfloat = !isAircraft && (unit.getBaseUnit().isWaterUnit || isAboard)
     /** How long it takes to go down once [deathTime] runs */
     var sinkSeconds = Sinking.seconds(isQuick = false, speed = 1f)
     val wayDown = Sinking.wayOf(unit.getBaseUnit().unitType == "Submarine", unit.id)
@@ -223,6 +225,8 @@ internal class Map3DView(
                         val isOrdered: Boolean) {
         val length get() = Vector2.len(xs.last() - xs.first(), zs.last() - zs.first())
         var progress = 0f
+        /** Under its feet */
+        val tileNow: Int get() = tileOnWay(tiles, progress)
         /** Distance until it stirs up the next cloud and leaves the next piece of track */
         var untilPuff = 0f
         var untilTrack = 0f
@@ -449,11 +453,11 @@ internal class Map3DView(
 
     /** @param aside To make room for another one on the tile
      *  @param isNeeded Even if its model has to be read first and it is far away */
-    private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean, isNeeded: Boolean = false): Figure {
+    private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean, isNeeded: Boolean = false, isAboard: Boolean = isAboardAt(unit, tile)): Figure {
         // Reading the models of a whole world takes a while, and most of it is out of sight
-        if (!isNeeded && !isNearView(tile) && scene.models.isUnread(unit)) return Figure(unit, tile, aside, 0f, null, isInCity).also { it.isUnread = true }
-        val model = scene.models.find(unit)
-        if (!isInCity) return Figure(unit, tile, aside, 0f, model)
+        if (!isNeeded && !isNearView(tile) && scene.models.isUnread(unit, isAboard)) return Figure(unit, tile, aside, 0f, null, isInCity, isAboard).also { it.isUnread = true }
+        val model = scene.models.find(unit, isAboard)
+        if (!isInCity) return Figure(unit, tile, aside, 0f, model, isAboard = isAboard)
         if (unit.isAirUnit()) return Figure(unit, tile, 0f, 0f, model, isInCity = true)
         val isShip = unit.getBaseUnit().isWaterUnit
         val post = garrisonPost(tile, isShip)
@@ -480,6 +484,60 @@ internal class Map3DView(
     private fun isFit(tile: Int, isShip: Boolean, x: Float, z: Float): Boolean {
         scene.field.sample(tile, grid.x[tile] + x, grid.z[tile] + z, sample, heightOnly = true)
         return if (isShip) sample.height < -0.02f else sample.height > 0.03f && sample.river > 0.60f
+    }
+
+    private fun isAboardAt(unit: ForeignMapUnitView, tile: Int) =
+        unit.getBaseUnit().isLandUnit && !unit.getUnit().cache.canMoveOnWater && grid.tileMap.tileList[tile].isWater
+
+    /** The same for somebody who has gone [progress] steps along [tiles]: into the boat where the sand ends, which may be well beyond the edge between the two tiles */
+    private fun isAboardOn(unit: ForeignMapUnitView, tiles: IntArray, progress: Float): Boolean {
+        val tile = tileOnWay(tiles, progress)
+        if (!isAboardAt(unit, tile)) return false
+        val leg = progress.toInt().coerceIn(0, max(0, tiles.size - 2))
+        val other = if (tiles[leg] == tile) tiles[min(leg + 1, tiles.size - 1)] else tiles[leg]
+        val away = Shore.awayFrom(progress)
+        // Islands off shore are nothing to get out for
+        if (away < Shore.ALWAYS_AFLOAT || isAboardAt(unit, other)) return true
+        val x = grid.x[tile] + (grid.wrapNear(grid.x[other], grid.x[tile]) - grid.x[tile]) * away
+        val z = grid.z[tile] + (grid.z[other] - grid.z[tile]) * away
+        return scene.field.sample(tile, x, z, sample, heightOnly = true).let { sample.height < 0f }
+    }
+
+    /** Whoever crosses a shore gets into a boat or out of it there. @return whether anyone did */
+    private fun changeAtShores(): Boolean {
+        var hasChanged = false
+        for (march in marches) {
+            if (march.isFlight) continue
+            val figure = figures.firstOrNull { it.unit.id == march.unitId } ?: continue
+            if (figure.isAboard == isAboardOn(figure.unit, march.tiles, march.progress)) continue
+            hasChanged = true
+            splash(figure)
+        }
+        val fight = fight
+        val attacker = fight?.attacker
+        if (attacker != null && !attacker.isAircraft && attacker.deathTime < 0f && fight.attackerTile >= 0) {
+            val isAboard = if (fight.time < 0f) isAboardOn(attacker.unit, fight.way, fight.wayProgress) else isAboardAt(attacker.unit, fight.attackerTile)
+            if (attacker.isAboard != isAboard) {
+                fight.attacker = figureOf(attacker.unit, attacker.tile, if (attacker.isInCity) 0f else attacker.offsetX, attacker.isInCity, isNeeded = true, isAboard = isAboard).also {
+                    it.heldFlag = attacker.heldFlag
+                    it.health = attacker.health
+                    it.facing = attacker.facing
+                }
+                hasChanged = true
+                splash(attacker)
+            }
+        }
+        if (hasChanged) collectFigures()
+        return hasChanged
+    }
+
+    private fun splash(figure: Figure) {
+        if (isEconomy || !camera.isVisible(figure.x, figure.z, 0.5f)) return
+        for (i in 0..4) {
+            val angle = i * 1.26f
+            hits.add(Puff(figure.x + 0.16f * unitScale * MathUtils.cos(angle), max(0f, figure.y) + 0.01f, figure.z + 0.12f * unitScale * MathUtils.sin(angle),
+                0.24f * unitScale, Puff.SPRAY, 0.55f, 0.22f, MathUtils.cos(angle) * 0.25f, MathUtils.sin(angle) * 0.2f))
+        }
     }
 
     private var hasUnread = false
@@ -524,7 +582,9 @@ internal class Map3DView(
             val side = if (military != null && civilian != null) 0.28f else 0f
             fun add(unit: ForeignMapUnitView, offsetX: Float) {
                 if (isInFight(unit.id)) return
-                newFigures.add(figureOf(unit, tile, offsetX, view.isCityCenter()).also { it.isWorking = isWorking(it, view) })
+                val march = marches.firstOrNull { it.unitId == unit.id && !it.isFlight }
+                val isAboard = if (march == null) isAboardAt(unit, tile) else isAboardOn(unit, march.tiles, march.progress)
+                newFigures.add(figureOf(unit, tile, offsetX, view.isCityCenter(), isAboard = isAboard).also { it.isWorking = isWorking(it, view) })
             }
             if (civilian != null) add(civilian, -side * 2f)
             if (military != null) add(military, side)
@@ -698,6 +758,7 @@ internal class Map3DView(
             fight.garrison = null
             collectFigures()
         }
+        fight.way = way
         fight.begin(outcome, xs, FloatArray(way.size) { grid.z[way[it]] }, grid.wrapNear(grid.x[fight.target], xs.last()), grid.z[fight.target])
         Gdx.graphics.requestRendering()
     }
@@ -1604,6 +1665,7 @@ internal class Map3DView(
             areRealmsStale = true
         }
         if (seesNewLand() && readFiguresAhead()) areSpritesStale = true
+        if (changeAtShores()) areSpritesStale = true
         placeFigures()
         for (figure in figures) figure.presence = if (farness == 0f || isBusy(figure)) 1f else 1f - farness
         val isTurning = steerFigures(delta)
@@ -2291,7 +2353,7 @@ internal class Map3DView(
         } else {
             val leg = min(march.progress.toInt(), march.tiles.size - 2)
             val t = march.progress - leg
-            tile = march.tiles[if (t < 0.5f) leg else leg + 1]
+            tile = march.tileNow
             val x = mix(march.xs[leg], march.xs[leg + 1], t)
             figure.x = grid.wrapNear(x, camera.targetX)
             figure.z = mix(march.zs[leg], march.zs[leg + 1], t)
@@ -3306,8 +3368,15 @@ internal class Map3DView(
     //region 2D labels
 
     private fun placeLabels() {
+        flagCrowd.settle(::placeLabels)
+        keepFlagsApart()
+        finishLabels()
+    }
+
+    /** @return how many flags are in view, 0 from afar, where they are badges */
+    private fun placeLabels(isCrowded: Boolean): Int {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
-        flagLayer.group.setScale(mix(FLAG_SIZE, FAR_FLAG_SIZE, farness) * if (isCrowdedWithFlags) CROWDED_FLAG_SIZE else 1f)
+        flagLayer.group.setScale(mix(FLAG_SIZE, FAR_FLAG_SIZE, farness) * if (isCrowded) CROWDED_FLAG_SIZE else 1f)
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         names.clear()
@@ -3346,7 +3415,11 @@ internal class Map3DView(
         }
 
         placedFlags.hideOthers(flagLayer.group) { it is UnitIconGroup }
-        if (!keepFlagsApart()) return // everything has been placed again, with smaller flags
+        return if (gatherFlags() && farness < 0.5f) flagsInView.size else 0
+    }
+
+    private fun finishLabels() {
+        val isFar = farness >= 0.5f
         if (farness > 0f) for (figure in figures) {
             if (figure.leader !== figure || !isFar) continue
             val flag = flagOf(figure) ?: continue
@@ -3419,38 +3492,33 @@ internal class Map3DView(
 
     private val flagsInView = ArrayList<UnitIconGroup>()
     private val figuresOfFlags = ArrayList<Figure>()
-    private var isCrowdedWithFlags = false
-    private var isPlacingAgain = false
+    private val flagCrowd = FlagCrowd()
     private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
     private val flagLayout = FlagLayout()
 
-    /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
-    private fun keepFlagsApart(): Boolean {
+    /** Those that can be seen. @return whether there are any */
+    private fun gatherFlags(): Boolean {
         flagsInView.clear()
         figuresOfFlags.clear()
+        val scale = labelScale * flagLayer.ratio
         for (figure in figures) {
             val flag = flagOf(figure) ?: continue
             if (isAway(flag) || flag.color.a < 0.05f) continue
+            if (!FlagCrowd.isInView((flag.x + flag.width / 2) * scale, flag.y * scale, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight)) continue
             flagsInView.add(flag)
             figuresOfFlags.add(figure)
         }
-        // With many of them all shrink, but for those that are being looked at. Two limits, or it would flicker between the two.
-        val isCrowded = farness < 0.5f && flagsInView.size > if (isCrowdedWithFlags) FEW_FLAGS else MANY_FLAGS
-        // Once only: should the second pass count differently again, it keeps what it was given. Going on
-        // until both agree overflowed the stack and cost the player the 3D map (playtest 18).
-        if (isCrowded != isCrowdedWithFlags && !isPlacingAgain) {
-            isCrowdedWithFlags = isCrowded
-            isPlacingAgain = true
-            try {
-                placeLabels() // once more with the other size
-            } finally {
-                isPlacingAgain = false
-            }
-            return false
-        }
+        return flagsInView.isNotEmpty()
+    }
 
+    /**
+     *  They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are.
+     *  The chosen unit's stays. With many of them all are smaller, but for those that are being looked at.
+     */
+    private fun keepFlagsApart() {
+        val isCrowded = flagCrowd.isCrowded
         flagLayout.clearFlags()
         val chosen = worldScreen.bottomUnitTable.selectedUnit
         val scale = labelScale * flagLayer.ratio
@@ -3471,7 +3539,6 @@ internal class Map3DView(
         for (i in flagsInView.indices) flagsInView[i].run {
             setPosition(flagLayout.x[i] / scale + width * (scaleX - 1f) / 2, flagLayout.y[i] / scale + height * (scaleY - 1f) / 2)
         }
-        return true
     }
 
     /** An enemy that [chosen] could get at from where it stands */
@@ -4018,10 +4085,8 @@ internal class Map3DView(
         private const val FLAG_SIZE = 0.80f
         /** From afar there are fewer, each for a whole group */
         private const val FAR_FLAG_SIZE = 1.0f
-        /** With more than [MANY_FLAGS] in view they are drawn smaller, until there are [FEW_FLAGS] or less */
+        /** See [FlagCrowd] */
         private const val CROWDED_FLAG_SIZE = 0.68f
-        private const val MANY_FLAGS = 16
-        private const val FEW_FLAGS = 12
         /** See TileLayerUnitFlag */
         private const val UNIT_FLAG_SIZE = 30f
         /** In stage units, one of which is about 0.6 pt on a phone */
