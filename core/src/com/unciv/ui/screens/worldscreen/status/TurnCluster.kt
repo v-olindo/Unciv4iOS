@@ -61,7 +61,7 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         if (!worldScreen.canChangeState) return null
         val civ = worldScreen.selectedGameView.civView.getCiv()
         val button = when {
-            worldScreen.nextTurnButton.isNextUnitAction() && civ.units.getDueUnits().drop(1).any() -> "Skip all".toTextButton().apply {
+            worldScreen.nextTurnButton.isNextUnitAction() && civ.units.getDueUnits().drop(3).any() -> "Skip all".toTextButton().apply {
                 onClick { askToSkipAll() }
             }
             worldScreen.nextTurnButton.isPromotionAction() -> "Later".toTextButton().apply {
