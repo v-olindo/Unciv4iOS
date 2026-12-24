@@ -1,6 +1,5 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
-import com.unciv.logic.battle.AttackLog
 import com.unciv.Constants
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.ruleset.tile.TerrainType
@@ -24,8 +23,8 @@ import kotlin.math.sqrt
  *  no cracks and no visible hexagons.
  */
 class TerrainField(private val grid: HexGrid3D) {
-    /** By tile: what a strike yet to be shown has changed, as it was before */
-    var held: Map<Int, AttackLog.TileBefore> = emptyMap()
+    /** Where the land is shown as it was before a strike */
+    val held = HeldLand(grid.size)
 
     /** Result of [sample]. Reused by callers to avoid allocation. */
     class Sample {
@@ -118,19 +117,13 @@ class TerrainField(private val grid: HexGrid3D) {
 
     private fun signature(tile: Tile, isFarmed: Boolean): Int {
         var hash = tile.baseTerrain.hashCode()
-        for (feature in featuresOf(tile)) hash = hash * 31 + feature.hashCode()
+        for (feature in held.features(tile)) hash = hash * 31 + feature.hashCode()
         hash = hash * 31 + tile.naturalWonder.hashCode()
         if (hasFallout(tile) || tile.isCityCenter()) hash = hash * 31 + (if (isGroundZero(tile)) 2 else 0) + (if (isBesideFallout(tile)) 1 else 0)
         return hash * 16 + (if (isFarmed) 8 else 0) + (if (tile.hasBottomLeftRiver) 1 else 0) + (if (tile.hasBottomRiver) 2 else 0) + (if (tile.hasBottomRightRiver) 4 else 0)
     }
 
-    /** @param now as the game has it, used unless the tile is [held] */
-    fun featuresOf(tile: Int, now: List<String>) = held[tile]?.features ?: now
-    fun isImprovementPillaged(tile: Int, now: Boolean) = held[tile]?.isImprovementPillaged ?: now
-    fun isRoadPillaged(tile: Int, now: Boolean) = held[tile]?.isRoadPillaged ?: now
-    private fun featuresOf(tile: Tile) = featuresOf(tile.zeroBasedIndex, tile.terrainFeatures)
-
-    private fun hasFallout(tile: Tile) = FALLOUT in featuresOf(tile)
+    private fun hasFallout(tile: Tile) = held.hasFallout(tile)
     private fun falloutAround(tile: Tile) = tile.neighbors.count { hasFallout(it) }
     /** A city that was hit, going by the land around it. It has no fallout itself. */
     fun isBesideFallout(tile: Tile) = falloutAround(tile) >= 2
@@ -153,7 +146,7 @@ class TerrainField(private val grid: HexGrid3D) {
     private fun readTile(tile: Tile, isFarmed: Boolean) {
         val i = tile.zeroBasedIndex
         signatures[i] = signature(tile, isFarmed)
-        isLevel[i] = isFarmed || FLOOD_PLAINS in featuresOf(tile)
+        isLevel[i] = isFarmed || FLOOD_PLAINS in tile.terrainFeatures
         reliefs[i] = getRelief(tile)
         looks[i] = getLook(tile, reliefs[i])
 
@@ -184,7 +177,7 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     private fun getRelief(tile: Tile): Relief {
-        val features = featuresOf(tile)
+        val features = held.features(tile)
         return when {
             Constants.ice in features -> Relief.Ice
             ATOLL in features -> Relief.Atoll
@@ -218,7 +211,7 @@ class TerrainField(private val grid: HexGrid3D) {
             Relief.Plinth -> WONDER_GROUNDS[tile.naturalWonder] ?: LOOKS[tile.baseTerrain] ?: moddedLook(tile)
             else -> LOOKS[tile.baseTerrain] ?: moddedLook(tile)
         }
-        val features = featuresOf(tile)
+        val features = held.features(tile)
         return when {
             FALLOUT in features -> burnt(base, 0.94f)
             tile.isCityCenter() && isBesideFallout(tile) -> burnt(base, 0.70f)

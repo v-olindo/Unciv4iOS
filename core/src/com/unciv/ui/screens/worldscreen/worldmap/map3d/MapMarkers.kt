@@ -49,11 +49,12 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
             if (!tile.isExplored() && !tile.isForceVisible()) continue
             if (tile.isCityCenter()) continue
             val improvement = tile.getShownImprovement()
+            val isPillaged = field.held.isPillaged(grid.tileMap.tileList[index])
             aside = -0.45f
-            if (improvement != null && tile.improvementIsPillaged) add(firm, index, "Pillaged", isBeside = tile.resource != null)
+            if (improvement != null && isPillaged) add(firm, index, "Pillaged", isBeside = tile.resource != null)
             val resource = tile.getViewableResource(civView) ?: continue
             val isAsked = isLensOn || index == selectedTile
-            val isUsed = improvement != null && !tile.improvementIsPillaged && resource.isImprovedBy(improvement)
+            val isUsed = improvement != null && !isPillaged && resource.isImprovedBy(improvement)
             if (isUsed && !isAsked) continue
             val isOccupied = hasUnit(tile)
             if (isOccupied && !isAsked) continue

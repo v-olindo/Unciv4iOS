@@ -39,7 +39,8 @@ class HudClearTable(private val worldScreen: WorldScreen) : Table() {
         shift.setZero()
         validate()
         val anchored = buttonBounds() ?: return
-        val box = clearSpot(anchored, worldScreen.safeAreaBoundsInWorld(), worldScreen.getHudRects())
+        // Nor on a city's name, which is as much in the way as a button
+        val box = clearSpot(anchored, worldScreen.safeAreaBoundsInWorld(), worldScreen.getHudRects() + worldScreen.getCityBannerRects())
         if (box.x == anchored.x && box.y == anchored.y) return
         parent.stageToLocalCoordinates(corner.set(anchored.x, anchored.y))
         parent.stageToLocalCoordinates(far.set(box.x, box.y))

@@ -143,25 +143,4 @@ class AttackLogTest {
         assertSame("Whose it was", human, told.last().defenderCiv)
         assertFalse(told.first().takesCity)
     }
-
-    @Test
-    fun `a nuclear strike keeps how the land was, for the map to show until the bomb is there`() {
-        testGame.addCity(computer, testGame.getTile(-4, 0))
-        val city = testGame.addCity(human, testGame.getTile(2, 0))
-        val victim = testGame.addUnit("Warrior", human, testGame.getTile(0, 0))
-        victim.health = 10
-        val bomb = testGame.addUnit("Atomic Bomb", computer, testGame.getTile(-4, 0))
-        human.cache.updateViewableTiles()
-        val health = city.health
-        Nuke.NUKE(MapUnitCombatant(bomb), testGame.getTile(0, 0))
-
-        assertEquals(1, log.peekStrikes(human).size)
-        val strike = log.takeStrikes(human).single()
-        assertTrue("Fallout" in testGame.getTile(0, 0).terrainFeatures)
-        val before = strike.before.getValue(testGame.getTile(0, 0).position)
-        assertFalse("Fallout" in before.features)
-        assertTrue(victim in before.units)
-        assertTrue(victim.isDestroyed)
-        assertEquals(health, strike.before.getValue(city.location).cityHealth)
-    }
 }

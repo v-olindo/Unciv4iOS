@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.unit
 
+import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.Gdx
 import com.unciv.ui.components.extensions.fitName
@@ -343,5 +344,13 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
 
     override fun act(delta: Float) = super.act(delta)
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
-    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? = super.hit(x, y, touchable)
+    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {
+        val hit = super.hit(x, y, touchable) ?: return null
+        // The close button on the corner takes taps around it: not those on a city's name lying there
+        val isOnPanel = x >= 0f && x < width && y >= 0f && y < height
+        val isOnButton = x >= closeButton.x && x < closeButton.x + closeButton.width
+            && y >= closeButton.y && y < closeButton.y + closeButton.height
+        if (!isOnPanel && !isOnButton && worldScreen.isOnCityName(localToStageCoordinates(Vector2(x, y)))) return null
+        return hit
+    }
 }

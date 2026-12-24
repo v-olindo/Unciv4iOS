@@ -22,7 +22,7 @@ internal class Flora(private val site: Site, private val props: PropBuilder, pri
 
     /** @param hasClearing Something is on the tile that needs the space in its middle for good */
     fun plant(view: TileView, hasClearing: Boolean) {
-        val features = site.field.featuresOf(site.tile, view.terrainFeatures)
+        val features = site.field.held.features(site.tile.let { site.grid.tileMap.tileList[it] })
         if (site.field.hasRiver(site.tile)) riverBanks(view)
         if (TerrainField.FALLOUT in features) return burntLand(hasClearing, site.field.isGroundZero(site.tile))
         when {

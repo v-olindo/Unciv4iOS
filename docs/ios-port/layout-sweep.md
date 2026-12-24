@@ -468,6 +468,25 @@ Pictures in `screenshots/playtest15-fixes/`; `plates-*` are before and after (le
 
 Hidden plates are the price of the rule: with a unit selected, a city under its action buttons has no name.
 
+## Playtest 16
+
+Pictures in `screenshots/playtest16-fixes/`.
+
+| Finding | Done |
+|---|---|
+| A plate above the minimap took no taps | unseen touch areas (minimap's resize corner, unit panel's close button) give way to a city's name |
+| Unit bubbles over city names | bubbles keep off plates as off buttons; more than 4 units go in a strip above the unit panel |
+| Chips partly under the minimap | its frame counts as HUD |
+| No name for seconds after a bomb | plates come back as the fireball fades |
+| Minimap, Lenses and round buttons jumped when a unit was selected | upright they always leave room for the row of actions |
+| A worker's badge selected the tank below it | a badge selects its own unit |
+| "Trade routes", "Create M..." cut | two lines; "Create" |
+| Intro went on below the edge without saying so | scroll bar |
+| Damage numbers under the round buttons | they step aside, towards the middle (`damage-numbers-beside-buttons.jpg`) |
+| Capital plates against palaces | at three zooms the dome stays in view (`capitals-three-zooms.jpg`) |
+
+A name missing beside the round buttons or under the top bar is the rule: centred over its city, not even the chip fits there.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

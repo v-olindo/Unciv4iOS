@@ -153,15 +153,19 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private val random get() = site.random
     private val tile get() = site.tile
 
+    private fun tileOf(view: TileView) = grid.tileMap.tileList[grid.indexOf(view)]
+    private fun features(view: TileView) = field.held.features(tileOf(view))
+    private fun isPillaged(view: TileView) = field.held.isPillaged(tileOf(view))
+
     /** Changes whenever the tile's scenery would look different */
     fun signature(view: TileView, civView: CivView): Int {
         if (!view.isExplored() && !view.isForceVisible()) return 0
         val settings = UncivGame.Current.settings
         var hash = 1
         fun add(value: Any?) { hash = hash * 31 + value.hashCode() }
-        for (feature in featuresOf(view)) add(feature)
+        for (feature in features(view)) add(feature)
         add(view.naturalWonder)
-        if (TerrainField.FALLOUT in featuresOf(view)) add(field.isGroundZero(grid.indexOf(view)))
+        if (TerrainField.FALLOUT in features(view)) add(field.isGroundZero(grid.indexOf(view)))
         add(settings.tileSet)
         if (settings.showPixelImprovements) {
             add(view.getShownImprovement())
@@ -197,7 +201,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val index = grid.indexOf(view)
             val links = ways.links(index)
             add(links)
-            add(field.isRoadPillaged(grid.indexOf(view), view.roadIsPillaged))
+            add(field.held.isRoadPillaged(tileOf(view)))
             if (links == 0 && isRoad(view)) add(ways.beginning(index))
         }
         if (view.isCityCenter()) {
@@ -212,10 +216,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** How much longer or shorter work takes at the speed of the game */
     var workLength = 1f
     private var turn = -1
-    /** As the map is to show them, see [TerrainField.held] */
-    private fun featuresOf(view: TileView) = field.featuresOf(grid.indexOf(view), view.terrainFeatures)
-    private fun isPillaged(view: TileView) = field.isImprovementPillaged(grid.indexOf(view), view.improvementIsPillaged)
-
     /** By tile, the turn in which we first saw it pillaged */
     private val pillagedSince = HashMap<Int, Int>()
 
@@ -265,7 +265,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     private fun canBeBuiltOver(view: TileView) = view.isLand && !view.isCityCenter() && view.naturalWonder == null && view.baseTerrain != Constants.mountain &&
-        !isPillaged(view) && featuresOf(view).all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
+        !isPillaged(view) && features(view).all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
 
     private val borders = Borders(grid, field) { index -> viewOf(index)?.let { ownerOf(it) ?: "" } }
     private lateinit var anyView: TileView
@@ -316,7 +316,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     fun canopyHeight(view: TileView) = when {
         view.isCityCenter() -> 0.35f
         view.naturalWonder != null && view.isLand -> 0.45f
-        Constants.forest in featuresOf(view) || Constants.jungle in featuresOf(view) -> 0.45f
+        Constants.forest in view.terrainFeatures || Constants.jungle in view.terrainFeatures -> 0.45f
         else -> 0f
     }
 
@@ -472,11 +472,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         // A little beyond the edge too, as trees stand there
         if (isRoad(view)) site.ways = works.roads + (0 until 6).filter { ways.isRoad(tile, it) || ways.isRail(tile, it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[it] * 0.56f, HexGrid3D.NEIGHBOR_Z[it] * 0.56f) }
-        val isBurnt = TerrainField.FALLOUT in featuresOf(view)
+        val isBurnt = TerrainField.FALLOUT in features(view)
         ground.scorch = if (isBurnt) 1f else 0f
         if (isBurnt) ashes(field.isGroundZero(grid.indexOf(view)))
         // Nothing grows wild between crops
-        if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || featuresOf(view).any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
+        if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || features(view).any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (isBurnt) {
             props.charring = 0.85f
             details.charring = 0.85f
@@ -520,7 +520,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             return
         }
         val chance = Noise3D.hash(tile, 3, 790)
-        val features = featuresOf(view)
+        val features = features(view)
         val kind = when {
             TerrainField.FALLOUT in features -> if (field.isGroundZero(grid.indexOf(view))) Stirring.Kind.GroundZero else Stirring.Kind.Fallout
             resource == "Fish" -> Stirring.Kind.Fish
@@ -541,7 +541,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** Who lives in the snow, here and there */
     private fun coldLife(view: TileView): Species? {
         val chance = Noise3D.hash(tile, 5, 791)
-        val features = featuresOf(view)
+        val features = features(view)
         return when {
             TerrainField.FALLOUT in features -> null
             Constants.ice in features -> if (chance < 0.22f) Species.Seals else null
@@ -882,14 +882,14 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     private fun plantTree(view: TileView, culture: String): (Float, Float, Float, Float) -> Unit = { x, y, z, size ->
-        if (view.baseTerrain == Constants.desert || culture in PALM_COUNTRIES || Constants.jungle in featuresOf(view)) props.palm(x, y, z, size * 1.3f, angle())
+        if (view.baseTerrain == Constants.desert || culture in PALM_COUNTRIES || Constants.jungle in view.terrainFeatures) props.palm(x, y, z, size * 1.3f, angle())
         else props.broadleaf(x, y, z, size, if (culture == "Mediterranean") Flora.OLIVE else Flora.OAK, angle(), random)
     }
 
     private fun landOf(view: TileView) = when {
         view.baseTerrain == Constants.desert -> Works.Land.Desert
         view.baseTerrain == Constants.tundra || view.baseTerrain == Constants.snow -> Works.Land.Cold
-        Constants.jungle in featuresOf(view) -> Works.Land.Jungle
+        Constants.jungle in view.terrainFeatures -> Works.Land.Jungle
         else -> Works.Land.Mild
     }
 

@@ -520,6 +520,7 @@ class AlertPopup(
         addSpeech(civInfo.nation.startIntroPart1)
         addSpeech(civInfo.nation.startIntroPart2)
         addCloseButton("Let's begin!")
+        showScrollBar()
 
         // Since there's introduction text, play the startIntroPart1 voice hook with the nation's theme.
         val music = UncivGame.Current.musicController
@@ -604,6 +605,16 @@ class AlertPopup(
     //region Helpers
 
     /** What the leader says */
+    /** A speech longer than the screen says so: there is a bar beside it from the start */
+    private fun showScrollBar() {
+        val scroll = getScrollPane() ?: return
+        val style = ScrollPane.ScrollPaneStyle(scroll.style)
+        style.vScrollKnob = ImageGetter.getWhiteDotDrawable().tint(Color.LIGHT_GRAY).also { it.minWidth = 6f }
+        scroll.style = style
+        scroll.fadeScrollBars = false
+        scroll.setScrollbarsVisible(true)
+    }
+
     private fun addSpeech(text: String) {
         val strip = leaderStrip
         if (strip != null) strip.say(text)

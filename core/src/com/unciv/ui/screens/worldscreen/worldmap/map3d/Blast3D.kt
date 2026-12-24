@@ -27,6 +27,9 @@ internal class Blast3D(
     private val flight = (sqrt((toX - fromX) * (toX - fromX) + (toZ - fromZ) * (toZ - fromZ)) * 0.13f).coerceIn(0.7f, 1.6f)
     val hasGoneOff get() = time >= 0f
 
+    /** Only smoke is left, thin enough to read a name over it */
+    val isBurntOut get() = time > FIREBALL_SECONDS
+
     init { time = -flight }
 
     /** @return whether there is more to show */
@@ -104,5 +107,7 @@ internal class Blast3D(
 
     companion object {
         private const val SECONDS = 5f
+        /** Until it no longer glows, see `heat` */
+        private const val FIREBALL_SECONDS = 1.6f
     }
 }

@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap
 
+import com.unciv.view.ForeignMapUnitView
+import com.unciv.utils.Display
 import com.unciv.ui.components.tilegroups.citybutton.AirUnitTable
 import com.unciv.ui.screens.worldscreen.NotificationColumn
 import com.badlogic.gdx.Application
@@ -178,17 +180,19 @@ class WorldMapHolder(
         }
     }
 
+    private val MOST_BUBBLES = 4
+
     private var clickListener: UncivActorGestureListener? = null
 
     /** What a touch on the map landed on: a tile, or a city's button */
-    private class MapTarget(val tileView: TileView, val isCityButton: Boolean)
+    private class MapTarget(val tileView: TileView, val isCityButton: Boolean, val flagUnit: ForeignMapUnitView? = null)
 
     /** The same for the 2D and the 3D map, so that both react alike. Coordinates are those of the actor [addClickListener] listens to.
      *  @return `null` for anything else, such as the button to move here */
     private fun findTarget(x: Float, y: Float): MapTarget? {
         val view = map3d
         val hit = if (view == null) hitMap(x, y) ?: return null
-            else labelAt(view, x, y) ?: return view.pickTile(x, y)?.let { MapTarget(it, false) }
+            else labelAt(view, x, y) ?: return view.pickTile(x, y)?.let { MapTarget(it, false, view.flagUnitAt(x, y)) }
         // Parts of a city button can be hit on their own - without this such taps would be lost
         for (actor in generateSequence(hit) { it.parent }) {
             // The plane count has its own list to open
@@ -216,7 +220,7 @@ class WorldMapHolder(
                 Concurrency.runOnGLThread("Sound") { SoundPlayer.play(UncivSound.Click) }
 
                 if (button == 0) { // Regular click
-                    onTileClicked(target.tileView)
+                    onTileClicked(target.tileView, flagUnit = target.flagUnit)
                     map3d?.nameBuildingAt(x, y)
                 }
                 else if (button == 1) { // Right button click = move unit to tile
@@ -260,7 +264,8 @@ class WorldMapHolder(
             ?.takeIf { distanceSquared(it) <= TileGroupMap.groupSize * TileGroupMap.groupSize }
     }
 
-    fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false) {
+    /** @param flagUnit Whose badge was tapped: of the units sharing a tile, that one is meant */
+    fun onTileClicked(tileView: TileView, fromCityButton: Boolean = false, flagUnit: ForeignMapUnitView? = null) {
         removeUnitActionOverlay()
         worldScreen.notificationColumn?.collapseAll()
         val selectionBefore = worldScreen.bottomUnitTable.run { selectedUnit?.id to selectedCity?.name }
@@ -276,7 +281,7 @@ class WorldMapHolder(
         val previousSelectedUnitIsConnectingRoad = unitTable.selectedUnitIsConnectingRoad
         val movingSpyOnMap = unitTable.selectedSpy != null
         if (!movingSpyOnMap)
-            unitTable.tileSelected(tileView, fromCityButton = fromCityButton)
+            unitTable.tileSelected(tileView, flagUnit?.tryGetMapUnitView(), fromCityButton)
         if (worldScreen.bottomUnitTable.run { selectedUnit?.id to selectedCity?.name } != selectionBefore) Haptics.light()
         val newSelectedUnit = unitTable.selectedUnit
 
@@ -667,7 +672,7 @@ class WorldMapHolder(
     }
 
     private fun addTileOverlays(tileView: TileView, buttonDto: OverlayButtonData? = null) {
-        val table = HudClearTable(worldScreen).apply { defaults().pad(10f) }
+        var table: Table = HudClearTable(worldScreen).apply { defaults().pad(10f) }
         if (buttonDto != null && worldScreen.canChangeState)
             table.add(buttonDto.createButton(this))
 
@@ -680,8 +685,17 @@ class WorldMapHolder(
         }
 
         // A row that does not fit beside the icon column would end under it, where it cannot be tapped
-        val room = worldScreen.safeAreaBoundsInWorld().width - 2 * NotificationColumn.rowHeight
-        val perRow = (room / (68f + 2 * 10f)).toInt().coerceAtLeast(2)
+        var room = worldScreen.safeAreaBoundsInWorld().width - 2 * NotificationColumn.rowHeight
+        var pad = 10f
+        // Many bubbles around a tile cover the neighbors and their names: they go in a strip above the unit panel
+        val isStrip = buttonDto == null && unitList.size > MOST_BUBBLES && Display.isPhoneSized()
+        if (isStrip) {
+            table = UnitStrip(worldScreen)
+            pad = 4f
+            table.defaults().pad(pad)
+            room = worldScreen.getStripWidth()
+        }
+        val perRow = (room / (68f + 2 * pad)).toInt().coerceAtLeast(2)
         for (unitView in unitList) {
             if (table.cells.size % perRow == 0 && table.cells.size > 0) table.row()
             val unitIconGroup = UnitIconGroup(unitView, 48f).surroundWithCircle(68f, resizeActor = false)
@@ -697,6 +711,12 @@ class WorldMapHolder(
             table.add(unitIconGroup)
         }
 
+        if (isStrip) {
+            table.pack()
+            worldScreen.stage.addActor(table)
+            unitActionOverlays.add(table)
+            return
+        }
         addOverlayOnTileGroup(tileGroups[tileView]!!, table)
         if (UncivGame.Current.settings.unitMovementButtonAnimation) {
             table.color.a = 0f
