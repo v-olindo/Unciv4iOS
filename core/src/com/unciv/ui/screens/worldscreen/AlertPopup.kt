@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.components.input.onClick
+import com.badlogic.gdx.scenes.scene2d.ui.Container
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
@@ -71,6 +74,9 @@ import kotlin.text.ifEmpty
  * add*Button methods - for a good exception see `addCityConquered`.
  * That also means colspan is independent for top and bottom, and you need no row() between them.
  */
+private val CHIP_LOSS = Color(0.55f, 0.16f, 0.13f, 1f)
+private val CHIP_EVEN = Color(0.18f, 0.36f, 0.26f, 1f)
+
 class AlertPopup(
     private val worldScreen: WorldScreen,
     private val popupAlert: PopupAlert
@@ -95,6 +101,8 @@ class AlertPopup(
 
     /** The column the option being built goes into, `null` to add it to the popup itself */
     private var optionColumn: Table? = null
+    /** Of the option being built, what only the (i) shows */
+    private var optionDetails: Table? = null
     private val optionColumns = ArrayList<Table>()
 
     /** A phone has no height for the choices one below the other: all have to be seen when this opens */
@@ -649,11 +657,13 @@ class AlertPopup(
             return
         }
         optionColumn = Table().apply { top() }.also { optionColumns += it }
+        optionDetails = null
     }
 
     private fun finishOptions() {
         if (!useOptionColumns) return
         optionColumn = null
+        optionDetails = null
         val options = Table()
         for (column in optionColumns) {
             options.add(column).width(optionWidth).top().pad(4f, 8f, 4f, 8f)
@@ -671,8 +681,44 @@ class AlertPopup(
         }
     }
 
+    /**
+     *  On a phone a choice is read at a glance: one line, what it does to happiness as a number, and the rest
+     *  behind the (i). All text added after this goes there.
+     *  @param isPuppet as for [addHappinessForecast]; no number if [city] is `null`
+     */
+    private fun addOptionSummary(line: String, city: City? = null, isPuppet: Boolean? = null) {
+        val column = optionColumn ?: return
+        val row = Table()
+        if (city != null) {
+            val civ = gameInfo.getCurrentPlayerCivilization()
+            val change = if (isPuppet == null) 0 else OccupationForecast.getHappiness(civ, city, isPuppet) - civ.getHappiness()
+            val chip = Table()
+            chip.background = BaseScreen.skinStrings.getUiBackground("WorldScreen/ChoiceChip",
+                BaseScreen.skinStrings.roundedEdgeRectangleSmallShape,
+                if (change < 0) CHIP_LOSS else CHIP_EVEN)
+            chip.pad(4f, 8f, 4f, 8f)
+            chip.add(ImageGetter.getStatIcon("Happiness")).size(20f).padRight(4f)
+            chip.add((if (change > 0) "+${change.tr()}" else change.tr()).toLabel(fontSize = 20))
+            row.add(chip).padRight(8f)
+        }
+        val label = line.toLabel(fontSize = 18)
+        label.wrap = true
+        row.add(label).growX().left()
+        val details = Table()
+        val holder = Container<Table>().fill()
+        val more = "i".toTextButton()
+        more.onClick {
+            holder.actor = if (holder.actor == null) details else null
+            holder.invalidateHierarchy()
+        }
+        row.add(more).size(PanelStyle.minTouchSize).padLeft(8f)
+        column.add(row).width(optionWidth).padBottom(4f).row()
+        column.add(holder).width(optionWidth).row()
+        optionDetails = details
+    }
+
     private fun addOptionText(text: String, color: Color = Color.WHITE) {
-        val column = optionColumn
+        val column = optionDetails ?: optionColumn
         if (column == null) {
             addGoodSizedLabel(text, color = color).row()
             return
@@ -699,6 +745,7 @@ class AlertPopup(
         }
         button.keyShortcuts.add('d')
         addOptionButton(button)
+        addOptionSummary("Gone at once.")
         addOptionText("Destroying the city instantly razes the city to the ground.")
     }
 
@@ -716,6 +763,7 @@ class AlertPopup(
         }
         addOptionButton(button)
         if (mayAnnex) {
+            addOptionSummary("Yours to run.", city, isPuppet = false)
             addHappinessForecast(city, isPuppet = false)
             addOptionText("Annexed cities become part of your regular empire.")
             addOptionText("Their citizens generate 2x the unhappiness, unless you build a courthouse.")
@@ -733,6 +781,7 @@ class AlertPopup(
         }
         button.keyShortcuts.add('p')
         addOptionButton(button)
+        addOptionSummary("Runs itself.", city, isPuppet = true)
         addHappinessForecast(city, isPuppet = true)
         addOptionText("Puppeted cities do not increase your tech or policy cost.")
         addOptionText("You have no control over the production of puppeted cities.")
@@ -750,6 +799,7 @@ class AlertPopup(
         }
         button.keyShortcuts.add('l')
         addOptionButton(button)
+        addOptionSummary("Back to its founder, with their thanks.", city, isPuppet = null)
         addHappinessForecast(city, isPuppet = null)
         addOptionText("Liberating a city returns it to its original owner, giving you a massive relationship boost with them!")
     }
@@ -771,6 +821,7 @@ class AlertPopup(
         }
         addOptionButton(button)
         if (canRaze) {
+            addOptionSummary("Burns until nothing is left.", city, isPuppet = !mayAnnex)
             addHappinessForecast(city, isPuppet = !mayAnnex)
             if (mayAnnex) {
                 addOptionText("Razing the city annexes it, and starts burning the city to the ground.")

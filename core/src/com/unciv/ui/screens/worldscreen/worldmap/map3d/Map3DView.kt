@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.models.translations.tr
 import com.unciv.logic.map.tile.Tile
 import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
 import com.badlogic.gdx.utils.Align
@@ -627,7 +628,10 @@ internal class Map3DView(
         val fight = fight ?: return
         fight.interceptor = interceptor?.let(::interceptorFigure)
         // Taken prisoner or got away
-        if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null) return endFight()
+        if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null) {
+            if (outcome.isWithdrawal) announceWithdrawal(fight.defender, fight.target)
+            return endFight()
+        }
         begin(fight, outcome)
     }
 
@@ -832,7 +836,7 @@ internal class Map3DView(
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks(strikes: List<AttackLog.Strike>) {
         val civ = civView.getCiv()
-        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity }
+        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity || it.withdrew }
         replayTest?.record(strikes, attacks, scene.unitTiles, mapHolder.scrollX, mapHolder.scrollY)
         stage(attacks)
     }
@@ -1225,6 +1229,7 @@ internal class Map3DView(
             addPowderSmoke(fight.attacker, fight)
             leaveTraces(fight)
             announce(outcome.damageToDefender, fight.defender, fight.target)
+            if (outcome.isWithdrawal) announceWithdrawal(fight.defender, fight.target)
             holdCityHealth()
         }
         if (fight.hasAttackerBeenHit && !fight.isAttackerHit) {
@@ -1266,6 +1271,12 @@ internal class Map3DView(
             damage, isOwn, figure.x, figure.y + flagHeight(figure) * unitScale * figure.size, figure.z,
             lift = if (figure.isAircraft) 16f else UNIT_FLAG_SIZE * scale + 14f, aside = leanInFight(figure) * scale
         )
+    }
+
+    private fun announceWithdrawal(figure: Figure?, tile: Int) {
+        val y = if (figure == null) scene.groundHeight(tile, sample) else figure.y + flagHeight(figure) * unitScale * figure.size
+        damageNumbers.add("Withdrew".tr(), DamageNumbers.OTHERS_LOSS, figure?.x ?: grid.x[tile], y, figure?.z ?: grid.z[tile],
+            lift = UNIT_FLAG_SIZE * labelScale * flagLayer.ratio + 14f)
     }
 
     private val hits = ArrayList<Effect>()
@@ -3390,6 +3401,14 @@ internal class Map3DView(
         }
         val tile = grid.tileAt(point.x, point.z)
         return if (tile < 0) null else tileGroups[tile].tileView
+    }
+
+    /** Whether a tap there, seen from afar, is on a city's name, or on no unit's badge: then it is about the city */
+    fun isFarCityTap(x: Float, y: Float): Boolean {
+        if (farness < 0.5f) return false
+        val viewX = x * mapHolder.scaleX
+        val viewY = y * mapHolder.scaleY
+        return farLabels.cityAt(viewX, viewY, isExact = true) >= 0 || pickFlag(viewX, viewY) == null
     }
 
     /** Whose flag a finger is on, at a point given in the holder's coordinates */
