@@ -53,11 +53,13 @@ class LensTile(
 /** Explains one color or marker of a lens.
  *  @property label Translatable
  *  @property color null for the entry explaining [LensTile.isHighlighted] */
-data class LensLegendEntry(val label: String, val color: ImmutableColor?, val isHatched: Boolean = false) {
-    val isMarker get() = color == null
+data class LensLegendEntry(val label: String, val color: ImmutableColor?, val isHatched: Boolean = false,
+    /** The stat whose icon stands for it, in place of a color */
+    val stat: String? = null) {
+    val isMarker get() = color == null && stat == null
 
     // The generated one would use Boolean.hashCode(boolean), which RoboVM doesn't have
-    override fun hashCode() = 31 * (31 * label.hashCode() + (color?.hashCode() ?: 0)) + if (isHatched) 1231 else 1237
+    override fun hashCode() = 31 * (31 * label.hashCode() + (color?.hashCode() ?: 0)) + (stat?.hashCode() ?: 0) + if (isHatched) 1231 else 1237
 }
 
 /**

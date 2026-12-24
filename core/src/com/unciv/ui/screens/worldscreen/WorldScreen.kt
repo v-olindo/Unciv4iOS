@@ -755,6 +755,7 @@ class WorldScreen(
             if (stage.height > stage.width) {
                 // Narrow: the minimap is above the turn button, and the texts would run under the chips
                 bottom = maxOf(bottom, minimapWrapper.y + minimapWrapper.height)
+                if (zoomController.isVisible) bottom = maxOf(bottom, zoomController.y + zoomController.height)
                 top = minOf(top, techPolicyAndDiplomacy.y)
             }
             val bannerOpen = tutorialTaskTable.isVisible && !UncivGame.Current.isTutorialTaskCollapsed
@@ -767,7 +768,11 @@ class WorldScreen(
             isTileInfoBesideMinimap() && bottomTileInfoTable.isVisible -> bottomTileInfoTable.x
             else -> minimapWrapper.x
         }
-        zoomController.setPosition(zoomRightEdge - 10f, safeAreaBoundsInWorld().y + 10f, Align.bottomRight)
+        if (isTouch) {
+            // Beside the unit panel there is no room: above the lens chips and the minimap
+            zoomController.setPosition(minimapWrapper.x + minimapWrapper.width - 4f,
+                minimapWrapper.y + minimapWrapper.height + 6f, Align.bottomRight)
+        } else zoomController.setPosition(zoomRightEdge - 10f, safeAreaBoundsInWorld().y + 10f, Align.bottomRight)
     }
 
     private fun positionMinimap() {
@@ -902,7 +907,7 @@ class WorldScreen(
             rects.add(Rectangle(corner.x, corner.y, actor.width, actor.height))
         }
         for (actor in listOfNotNull(topBar, techPolicyAndDiplomacy, tutorialTaskTable, statusButtons, notificationColumn,
-            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper))
+            bottomUnitTable, unitActionBar, turnCluster, minimapWrapper, zoomController))
             add(actor)
         // The frame of the minimap takes no taps itself, so its parts alone would leave a rim uncovered
         minimapWrapper.getFrame()?.takeIf { minimapWrapper.isVisible && minimapWrapper !== except }?.let {
@@ -1041,9 +1046,7 @@ class WorldScreen(
         val banners = getCityBannerRects()
         val hud = getHudRects(withCards = false)
         // A card is there to be read right now, a city name can wait the two seconds
-        val cards = listOfNotNull(bottomTileInfoTable, battleTable, tileInspectionCard)
-            .filter { it.isVisible && it.stage != null && it.width > 0f && it.height > 0f }
-            .map { actor -> actor.localToStageCoordinates(Vector2()).let { Rectangle(it.x, it.y, actor.width, actor.height) } }
+        val cards = getOpenCardRects()
         val area = Rectangle(0f, 0f, width, height)
         val common = Rectangle()
         fun overlap(others: List<Rectangle>) = others.sumOf {
@@ -1067,36 +1070,48 @@ class WorldScreen(
         return best
     }
 
+    /** The cards that are up, in stage coordinates */
+    internal fun getOpenCardRects(): List<Rectangle> = listOfNotNull(bottomTileInfoTable, battleTable, tileInspectionCard)
+        .filter { it.isVisible && it.stage != null && it.width > 0f && it.height > 0f }
+        .map { actor -> actor.localToStageCoordinates(Vector2()).let { Rectangle(it.x, it.y, actor.width, actor.height) } }
+
     /** Whether the tutorial banner lies over part of [actor] */
     internal fun isUnderTutorialBanner(actor: Actor) = tutorialTaskTable.isVisible
         && actor.x < tutorialTaskTable.right && actor.right > tutorialTaskTable.x
         && actor.y < tutorialTaskTable.top && actor.top > tutorialTaskTable.y
 
-    /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes: clear of the unit panel and its actions */
+    /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes. On touch devices there is one place for each way
+     *  of holding it, at the top: across beside the buttons for tech and policies, upright below them. The unit panel,
+     *  the lens and turn buttons are at the bottom, and the selected unit is in the middle of the map */
     internal fun getTutorialCardPosition(cardWidth: Float, cardHeight: Float): Vector2 {
+        if (!isTouch) return Vector2(bottomUnitTable.x + bottomUnitTable.width + 10f, 5f)
         val safeArea = safeAreaBoundsInWorld()
-        // Upright it lies low, above the unit panel and its actions: the selected unit is in the middle of the map
-        if (isTouch && stage.height > stage.width) {
-            var y = getReservedBottomLeftTop() + 4f
-            // The legend of a lens, as for a settler, stands above the lens chips and reaches this far left
-            if (minimapWrapper.isVisible && lensController.overlay.legend.isNotEmpty() && safeArea.x + 4f + cardWidth > minimapWrapper.x)
-                y = maxOf(y, minimapWrapper.y + minimapWrapper.height + 4f)
-            return Vector2(safeArea.x + 4f, y)
-        }
-        if (isTouch) {
-            val x = safeArea.x + 4f
-            var y = maxOf(bottomUnitTable.y + bottomUnitTable.height, unitActionBar.y + unitActionBar.height) + 4f
-            // In portrait the minimap and lens chips reach into this height
-            if (minimapWrapper.isVisible && x + cardWidth > minimapWrapper.x && stage.height > stage.width)
-                y = maxOf(y, minimapWrapper.y + minimapWrapper.height + 4f)
-            // Across, a long tip would reach up to the buttons for tech and policies: it goes beside them
-            val buttons = techPolicyAndDiplomacy
-            if (stage.width > stage.height && y + cardHeight > buttons.y && x < buttons.x + buttons.width)
-                // With room for the close button, which sticks out on top
-                return Vector2(buttons.x + buttons.width + 8f, topBar.y - cardHeight - 26f)
-            return Vector2(x, y)
-        }
-        return Vector2(bottomUnitTable.x + bottomUnitTable.width + 10f, 5f)
+        val buttons = techPolicyAndDiplomacy
+        // With room for the close button, which sticks out on top
+        return if (stage.width > stage.height)
+            Vector2(maxOf(safeArea.x, buttons.x + buttons.width) + 8f, topBar.y - cardHeight - 24f)
+        else Vector2(safeArea.x + 4f, minOf(buttons.y, topBar.y) - cardHeight - 24f)
+    }
+
+    /** How wide that place is: up to the notification icons */
+    internal fun getTutorialCardWidth(): Float {
+        val safeArea = safeAreaBoundsInWorld()
+        val left = if (stage.width > stage.height) techPolicyAndDiplomacy.x + techPolicyAndDiplomacy.width + 8f
+            else safeArea.x + 4f
+        return (safeArea.x + safeArea.width - NotificationColumn.rowHeight - 20f - left).coerceIn(300f, 640f)
+    }
+
+    /** Whether [area] lies over the unit or city the player has selected */
+    internal fun coversSelection(area: Rectangle): Boolean {
+        val unit = bottomUnitTable.selectedUnit?.getUnit()
+        val tile = unit?.currentTile
+            ?: bottomUnitTable.selectedCity?.getCenterTile()?.let { gameInfo.tileMap[it.position()] } ?: return false
+        // In 3D the flag shows where the unit is: a tile group there is placed for its labels, above the figure
+        unit?.let { mapHolder.map3d?.unitArea(it.id) }?.let { return it.overlaps(area) }
+        val group = mapHolder.tileGroups.entries.firstOrNull { it.key.position() == tile.position }?.value ?: return false
+        val from = group.localToStageCoordinates(Vector2(0f, 0f))
+        val to = group.localToStageCoordinates(Vector2(group.width, group.height))
+        return area.overlaps(Rectangle(from.x, from.y, to.x - from.x, to.y - from.y))
     }
 
     /** Each turn starts on the first unit that needs orders. Once per turn, so a rebuilt screen keeps the selection */

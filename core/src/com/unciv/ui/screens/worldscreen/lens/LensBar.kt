@@ -5,6 +5,7 @@ import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
+import com.unciv.utils.Display
 import com.unciv.ui.components.feel.Appear
 import com.unciv.GUI
 import com.unciv.logic.lens.MapLens
@@ -120,6 +121,8 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
 
     private fun getLensChip(lens: MapLens) = getChip(lens.label, lens.iconName, controller.active == lens) {
         controller.toggle(lens)
+        // On a phone the open menu would lie over the very map it just changed
+        if (Display.isPhoneSized()) collapse()
     }
 
     private fun getChip(label: String, iconName: String, isActive: Boolean, action: () -> Unit): Table {

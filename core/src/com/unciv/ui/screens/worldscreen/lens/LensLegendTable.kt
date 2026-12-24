@@ -29,7 +29,9 @@ class LensLegendTable(entries: List<LensLegendEntry>, lens: MapLens) : Table() {
         )
         pad(5f)
         for ((index, entry) in entries.withIndex()) {
+            val stat = entry.stat
             val icon = when {
+                stat != null -> ImageGetter.getStatIcon(stat)
                 entry.isMarker -> ImageGetter.getImage(TileLayerOverlay.getLensMarkerImageName(lens))
                 entry.isHatched -> ImageGetter.getImage("OtherIcons/Close").apply { color = Color.LIGHT_GRAY }
                 // Opaque, as there is no terrain below to mix with

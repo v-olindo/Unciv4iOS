@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.basescreen
 
+import com.badlogic.gdx.math.Rectangle
 import com.unciv.utils.Display
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -56,15 +57,27 @@ class TutorialCard(
         label.setAlignment(Align.center)
         // Clear of the close button in the top right corner
         val isPortrait = screen.stage.height > screen.stage.width
-        val widthShare = if (isPortrait) 0.52f else if (isLong) 0.38f else 0.28f
-        add(label).width(screen.stage.width * widthShare).pad(8f, 16f, 0f, 16f).row()
-
         val learnMore = "Learn more".toTextButton()
         learnMore.onClick {
             remove()
             onLearnMore()
         }
-        add(learnMore).minHeight(50f).padTop(8f)
+        // Across there is little height above the middle of the map: the button goes beside the text
+        val isBeside = !isPortrait && screen is WorldScreen
+        if (screen is WorldScreen) {
+            val width = screen.getTutorialCardWidth()
+            if (isBeside) {
+                add(label).width(width - learnMore.prefWidth - 76f).pad(4f, 12f, 4f, 12f)
+                add(learnMore).minHeight(60f).padRight(20f)
+            } else {
+                add(label).width(width - 52f).pad(8f, 16f, 0f, 16f).row()
+                add(learnMore).minHeight(50f).padTop(8f)
+            }
+        } else {
+            val widthShare = if (isPortrait) 0.52f else if (isLong) 0.38f else 0.28f
+            add(label).width(screen.stage.width * widthShare).pad(8f, 16f, 0f, 16f).row()
+            add(learnMore).minHeight(50f).padTop(8f)
+        }
         pack()
         val closeButton = addRoundCloseButton(this) { dismiss() }
         closeButton.keyShortcuts.clear() // Escape / Back belong to the screen
@@ -110,6 +123,8 @@ class TutorialCard(
             // On a phone the banner gives way instead, see WorldScreen.showTaskBanner
             && (Display.isPhoneSized() || !screen.isUnderTutorialBanner(this))
             && isFirstCard()
+            // Panned under it, the selected unit is what the player wants to see
+            && !screen.coversSelection(Rectangle(x, y, width, height))
         seen()
     }
 

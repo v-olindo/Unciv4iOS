@@ -252,7 +252,8 @@ class PolicyTreeScreen private constructor(
     private fun addSection(table: Table, title: String?, lines: List<String>, width: Float, isTranslated: Boolean = false) {
         if (lines.isEmpty()) return
         if (title != null)
-            table.add(plain(if (isTranslated) title else title.tr(), style.brass)).left().padTop(12f).padBottom(2f).row()
+            table.add(plain(if (isTranslated) title else title.tr(), style.brass).apply { wrap = true })
+                .width(width).left().padTop(12f).padBottom(2f).row()
         for (line in lines) {
             val row = Table()
             row.add(plain("•", style.brass)).top().width(18f)
