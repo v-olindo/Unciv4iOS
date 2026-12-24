@@ -202,9 +202,8 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
         }
         presenter.update()
 
-        // With no units of our own (e.g. spectators, or a civ that lost all units), the summary
-        // (idle/skipping units) is meaningless - hide the whole table instead of showing an empty round artifact.
-        isVisible = presenter != summaryPresenter || worldScreen.selectedGameView.civView.getUnits().isNotEmpty()
+        // The summary counts idle and skipping units. With none of either it would be an empty card.
+        isVisible = presenter != summaryPresenter || worldScreen.selectedGameView.civView.hasIdleUnits()
 
         // more efficient to do this check once for both
         if (worldScreen.selectedGameView.civView.hasIdleUnits()) {

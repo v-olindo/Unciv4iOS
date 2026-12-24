@@ -8,6 +8,9 @@ enum class MomentKind {
     Defeat,
     /** The gravest news there is short of the end: [Moment.place] names who took it, [Moment.number] is 1 for our capital */
     CityLost,
+    /** A settler, a worker or a great person of ours in enemy hands: [Moment.place] names the unit that took them,
+     *  [Moment.number] is 1 if they were killed instead */
+    CivilianLost,
     WarDeclared,
     CityCaptured,
     /** Won back, or freed for its founder: [Moment.place] then names who it was returned to */

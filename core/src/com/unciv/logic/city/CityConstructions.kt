@@ -896,6 +896,11 @@ class CityConstructions : IsPartOfGameInfoSerialization {
     @Readonly fun isQueueEmptyOrIdle() = currentConstructionName().isEmpty()
         ||  currentConstructionName() == PerpetualConstruction.Idle.name
 
+    /** Whether the city builds nothing without having been told to: it is new, or its queue has been emptied.
+     *  Choosing "Nothing" is a decision, and is left alone. */
+    @Readonly fun isLeftIdle() = currentConstructionName().isEmpty()
+        || currentConstructionName() == PerpetualConstruction.Idle.name && !currentConstructionIsUserSet
+
     /** Add [construction] to the end or top (controlled by [addToTop]) of the queue with all checks (does nothing if not possible)
      *
      *  @param tile Supports [UniqueType.CreatesOneImprovement] the tile to place the improvement from that unique on.

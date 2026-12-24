@@ -245,7 +245,7 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
         private fun getCityWithNoProductionSet(worldScreen: WorldScreen) =
             worldScreen.selectedGameView.civView.cities()
             .firstOrNull {
-                !it.isPuppet() && it.currentConstructionName().isEmpty()
+                !it.isPuppet() && it.isLeftIdle()
             }
 
         private fun openReligionPicker(

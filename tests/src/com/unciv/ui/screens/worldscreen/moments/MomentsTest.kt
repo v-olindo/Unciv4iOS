@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.moments
 
+import com.unciv.logic.civilization.NotificationCategory
 import com.unciv.logic.battle.MapUnitCombatant
 import com.unciv.logic.battle.Nuke
 import com.unciv.logic.civilization.diplomacy.WarForecast
@@ -76,6 +77,33 @@ class MomentsTest {
         civ.goldenAges.storedHappiness = civ.goldenAges.happinessRequiredForNextGoldenAge()
         civ.goldenAges.endTurn(0)
         assertEquals(com.unciv.logic.civilization.managers.GoldenAgeManager.EARNED, civ.popupAlerts.last { it.type == AlertType.GoldenAge }.value)
+    }
+
+    @Test
+    fun `a city we have razed ourselves is no city lost`() {
+        val second = testGame.addCity(civ, testGame.getTile(3, 0))
+        second.isBeingRazed = true
+        update()
+        second.destroyCity(true)
+        assertTrue(update().none { it.first == MomentKind.CityLost })
+    }
+
+    @Test
+    fun `a settler taken from us is told, and before what has been researched`() {
+        val settler = testGame.addUnit("Settler", civ, testGame.getTile(3, 0))
+        update()
+        civ.addNotification("An enemy [Brute] has captured our [Settler]", NotificationCategory.War)
+        settler.destroy()
+        assertTrue(update().any { it.first == MomentKind.CivilianLost })
+        assertTrue(MomentKind.CivilianLost < MomentKind.TechResearched)
+    }
+
+    @Test
+    fun `a settler that has founded a city is not lost`() {
+        val settler = testGame.addUnit("Settler", civ, testGame.getTile(3, 0))
+        update()
+        settler.destroy()
+        assertTrue(update().none { it.first == MomentKind.CivilianLost })
     }
 
     private fun update() = tracker.update(civ).map { it.kind to it.subject }
