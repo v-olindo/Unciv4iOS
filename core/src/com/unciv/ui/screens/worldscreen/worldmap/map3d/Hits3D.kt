@@ -8,6 +8,7 @@ import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.sqrt
 
 /** What strikes the target, which decides what is seen there */
 enum class Weapon { Blade, Arrow, Stone, Bullet, Shell, Bomb }
@@ -67,7 +68,9 @@ internal class MuzzleBlast(
 /** What a blow leaves for a moment: sparks, dust, flying rubble, fire and smoke. Everything is a function of [time], so frames can be dropped. */
 internal class Hit(private val weapon: Weapon, private val x: Float, private val y: Float, private val z: Float, private val isCity: Boolean, private val isAtSea: Boolean = false,
                    /** How high smoke has to rise to be seen above the name of a city */
-                   private val clearHeight: Float = 0f) : Effect {
+                   private val clearHeight: Float = 0f,
+                   /** If more than 1, smaller and over that much sooner, so as not to hide what comes of it */
+                   private val haste: Float = 1f) : Effect {
     private var time = 0f
     private val bursts = when {
         !isCity -> 1
@@ -78,11 +81,12 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
     }
 
     override fun advance(delta: Float): Boolean {
-        time += delta
+        time += delta * haste
         return time < SECONDS + bursts * DELAY
     }
 
     override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
+        val far = if (haste > 1f) 0.7f * sqrt(far) else far
         for (i in 0 until bursts) {
             val since = time - i * DELAY
             if (since < 0f || since > SECONDS) continue
