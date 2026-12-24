@@ -482,6 +482,7 @@ Pictures in `screenshots/playtest16-fixes/`.
 | A worker's badge selected the tank below it | a badge selects its own unit |
 | "Trade routes", "Create M..." cut | two lines; "Create" |
 | Intro went on below the edge without saying so | scroll bar |
+| Damage numbers under the round buttons | they step aside, towards the middle (`damage-numbers-beside-buttons.jpg`) |
 | Capital plates against palaces | at three zooms the dome stays in view (`capitals-three-zooms.jpg`) |
 
 A name missing beside the round buttons or under the top bar is the rule: centred over its city, not even the chip fits there.
