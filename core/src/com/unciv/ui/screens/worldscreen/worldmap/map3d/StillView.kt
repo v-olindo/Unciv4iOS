@@ -15,6 +15,7 @@ import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.metadata.GameSettings
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.utils.Log
 import kotlin.math.max
 import kotlin.math.min
@@ -226,7 +227,12 @@ class StillView private constructor(
     private fun make() {
         val start = System.nanoTime()
         // Builds for as long as a frame can spare
-        val isUnfinished = scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = null, isBare = true)
+        scene.isAwaited = true
+        val isUnfinished = try {
+            scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = null, isBare = true)
+        } finally {
+            scene.isAwaited = false
+        }
         framesNeeded++
         if (!isUnfinished) {
             val area = findScreenArea()
@@ -235,9 +241,10 @@ class StillView private constructor(
                 (HdpiUtils.toBackBufferX(area.width.toInt()) * scale).toInt(),
                 (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
             )
+            kindle()
             buffer.begin()
             try {
-                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = null, isBare = true, hasBorders = looksDown)
+                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = null, isBare = true, hasBorders = looksDown, fires = fires, soot = soot)
             } finally {
                 buffer.end() // Or all that follows would be drawn into it
             }
@@ -249,6 +256,45 @@ class StillView private constructor(
         nanosNeeded += System.nanoTime() - start
         if (picture == null || isOutdated) Gdx.graphics.requestRendering()
         if (picture != null) Log.debug("Still 3D view: %s x %s after %s frames, %s ms", picture!!.width, picture!!.height, framesNeeded, nanosNeeded / 1_000_000)
+    }
+
+    /** Where a city burns on the map, it burns here too, but without moving */
+    private fun kindle() {
+        val burning = ArrayList<Triple<CityLife, Float, Float>>()
+        scene.forEachCityInView { life, offset ->
+            val city = scene.cityAt(life.tile)
+            val lost = if (city == null || !scene.isInView(life.tile)) 0f else 1f - city.getHealth().toFloat() / city.getMaxHealth()
+            if (lost >= SMOKE_FROM) burning.add(Triple(life, offset, lost))
+        }
+        if (burning.isEmpty()) return douse()
+        val flames = fires ?: BillboardBatch(isRefilled = true).also { fires = it }
+        val stains = soot ?: BillboardBatch(isRefilled = true).also { soot = it }
+        flames.begin()
+        stains.begin()
+        for ((life, offset, lost) in burning) {
+            val x = scene.grid.x[life.tile] + offset
+            val z = scene.grid.z[life.tile]
+            val y = scene.groundHeight(life.tile, sample)
+            Hit.smolder(flames, scene.softSpot, scene.puff, scene.flames, x, y, z, STILL_MOMENT, lost, life.tile, isEconomical(), size = FIRE_SIZE, height = SMOKE_HEIGHT, burnt = life.burnt)
+            stains.addFlat(scene.softSpot, x, y + 0.03f, z, 2.9f, 2.6f, Color(0.05f, 0.04f, 0.03f, 0.25f + 0.40f * smoothStep(SMOKE_FROM, 0.9f, lost)))
+        }
+        flames.finish()
+        stains.finish()
+    }
+
+    private var fires: BillboardBatch? = null
+    private var soot: BillboardBatch? = null
+    private fun douse() {
+        fires?.dispose()
+        soot?.dispose()
+        fires = null
+        soot = null
+    }
+
+    /** Off its screen it needs no memory. If it comes back, the picture is made anew. */
+    override fun setStage(stage: com.badlogic.gdx.scenes.scene2d.Stage?) {
+        super.setStage(stage)
+        if (stage == null) douse()
     }
 
     private fun isEconomical() = UncivGame.Current.settings.map3dQuality == GameSettings.Map3DQuality.Economy
@@ -341,6 +387,11 @@ class StillView private constructor(
         /** How far the camera has gone down to look along the ground, see [Map3DCamera.update] */
         private const val LOWERED = 0.6f
         private const val MOST_RETAKES = 2
+        /** As on the map, see `addCitySmoke` */
+        private const val SMOKE_FROM = 0.25f
+        private const val STILL_MOMENT = 3f
+        private const val FIRE_SIZE = 0.9f
+        private const val SMOKE_HEIGHT = 1.7f
         // Looking down: never nearer than four tiles, in world units
         private const val NEAREST_ACROSS = 6.5f
         private const val NEAREST_DEPTH = 6.2f

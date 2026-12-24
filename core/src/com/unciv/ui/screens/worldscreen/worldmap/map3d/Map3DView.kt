@@ -523,6 +523,7 @@ internal class Map3DView(
             newFigures.add(figure)
             figure.heldFlag?.let { if (it.parent == null) flagLayer.group.addActor(it) }
         }
+        holdWounds(newFigures)
         for (fighter in fighters) {
             newFigures.add(fighter)
             // Its flag has just been replaced by one that tells the outcome
@@ -694,6 +695,14 @@ internal class Map3DView(
         Gdx.graphics.requestRendering()
     }
 
+    private val clouds = ArrayList<Mushroom>()
+    private fun advanceClouds(delta: Float): Boolean {
+        if (clouds.isEmpty()) return false
+        clouds.removeAll { !it.advance(delta) }
+        areSpritesStale = true
+        return true
+    }
+
     /** @return whether a strike is being shown */
     private fun advanceBlast(delta: Float): Boolean {
         val blast = blast ?: return false
@@ -703,12 +712,13 @@ internal class Map3DView(
             fallingStrike = null
         }
         if (wasFlying && blast.hasGoneOff) {
+            clouds.add(blast.cloud())
             holdCityHealth()
             collectFigures()
             worldScreen.shouldUpdate = true
         }
         // The names come back as the fireball fades: that is when one wants to see what is left of a city
-        if (blast.time >= PLATES_BACK_SECONDS) showPlates()
+        if (blast.secondsSince >= PLATES_BACK_SECONDS) showPlates()
         if (this.blast == null) {
             worldScreen.shouldUpdate = true // for what was held back
             showPlates()
@@ -853,6 +863,29 @@ internal class Map3DView(
                 it.heldFlag = UnitIconGroup(view, 30f, fallen.health).apply { setPosition(OFF_SCREEN, OFF_SCREEN) }
                 it.health = fallen.health
             }
+        }
+    }
+
+    private val woundedFlags = HashMap<Int, UnitIconGroup>()
+    /** The flags of those a bomb has hurt tell how they were before, until it has fallen */
+    private fun holdWounds(figures: List<Figure>) {
+        val health = HashMap<Int, Int>()
+        for (strike in strikesUnseen()) for (unit in strike.wounded) if (unit.unit.id !in health) health[unit.unit.id] = unit.health
+        if (health.isEmpty() && woundedFlags.isEmpty()) return
+        val flags = woundedFlags.entries.iterator()
+        while (flags.hasNext()) flags.next().let {
+            if (it.key !in health) {
+                it.value.remove()
+                flags.remove()
+            }
+        }
+        for (figure in figures) {
+            if (figure.isAircraft || figure.heldFlag != null) continue
+            val before = health[figure.unit.id] ?: continue
+            val flag = woundedFlags.getOrPut(figure.unit.id) { UnitIconGroup(figure.unit, 30f, before).apply { setPosition(OFF_SCREEN, OFF_SCREEN) } }
+            figure.heldFlag = flag
+            figure.health = before
+            if (flag.parent == null) flagLayer.group.addActor(flag)
         }
     }
 
@@ -1379,6 +1412,8 @@ internal class Map3DView(
         scene.flight = if (!mapHolder.isScrolling()) null
             else mapHolder.scrollingDestination().let { to -> flightCamera.also { lookFromScroll(it, to.x, to.y) } }
         if (isPictureHeld()) return drawHeldPicture(batch)
+        // A bomb takes as long as it should, even where building what it has destroyed takes long frames
+        val clock = min(Gdx.graphics.deltaTime, 0.25f)
         val isInCloseUp = advanceCloseUp(delta)
         updateCamera()
         updateFarness()
@@ -1386,7 +1421,7 @@ internal class Map3DView(
         val isMarching = advanceMarches(delta)
         // Who has ended the turn has seen enough of what happened before it
         if (isWaiting && (stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty())) dropStagedFights()
-        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceTag(delta) or advanceCheers(delta)
+        val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(clock) or advanceClouds(clock) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceTag(delta) or advanceCheers(delta)
         replayTest?.step(delta) // right after what ends a replay, so that the second one follows before any card
         val isRingGrowing = advanceRing(delta)
         if (scene.finishGround()) {
@@ -2264,7 +2299,7 @@ internal class Map3DView(
         }
         addVapour()
         for (hit in hits) hit.draw(sprites, scene.shadows, scene.softSpot, scene.puff, isEconomical, effectScale)
-        blast?.draw(sprites, scene.shadows, scene.softSpot, isEconomical)
+        for (cloud in clouds) cloud.draw(sprites, scene.shadows, scene.softSpot, scene.puff, isEconomical)
         scene.arrows.finish()
         scene.shadows.finish()
         sprites.finish()

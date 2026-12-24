@@ -86,14 +86,17 @@ class AttackLog {
         /** What is in its reach, before it goes off */
         tiles: List<Tile>
     ) {
-        /** One that did not survive it, as it was before */
-        class Fallen internal constructor(val unit: MapUnit, val place: HexCoord, val health: Int)
+        /** One that was there, as it was before */
+        class Hit internal constructor(val unit: MapUnit, val place: HexCoord, val health: Int)
 
         /** Of the cities in reach, by where they are, before it went off */
         val cityHealth: Map<HexCoord, Int>
         val cityPopulation: Map<HexCoord, Int>
         /** Not the aircraft and what else is carried */
-        var fallen = emptyList<Fallen>()
+        var fallen = emptyList<Hit>()
+            private set
+        /** Those who have survived it, but not unharmed */
+        var wounded = emptyList<Hit>()
             private set
         /** Land that has lost an improvement altogether, or the city it belonged to */
         var razed = emptySet<HexCoord>()
@@ -102,7 +105,7 @@ class AttackLog {
         private val cities = tiles.filter { it.isCityCenter() }.mapNotNull { it.getCity() }
         private val lands = cities.map { city -> city.tiles.toList() }
         private val improved = tiles.filter { it.improvement != null }
-        private val units = tiles.flatMap { tile -> tile.getUnits().filter { it !== weapon && !it.baseUnit.isAirUnit() && !it.isTransported }.map { Fallen(it, tile.position, it.health) } }
+        private val units = tiles.flatMap { tile -> tile.getUnits().filter { it !== weapon && !it.baseUnit.isAirUnit() && !it.isTransported }.map { Hit(it, tile.position, it.health) } }
 
         init {
             cityHealth = cities.associate { it.location to it.health }
@@ -114,6 +117,7 @@ class AttackLog {
         /** To be called after it */
         internal fun settle() {
             fallen = units.filter { it.unit.isDestroyed }
+            wounded = units.filter { !it.unit.isDestroyed && it.unit.health < it.health }
             val lost = HashSet<HexCoord>()
             improved.filter { it.improvement == null }.mapTo(lost) { it.position }
             for ((i, city) in cities.withIndex()) if (!city.getCenterTile().isCityCenter()) lands[i].mapTo(lost) { it.toHexCoord() }
