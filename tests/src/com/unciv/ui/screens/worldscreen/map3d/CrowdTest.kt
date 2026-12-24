@@ -162,4 +162,26 @@ class CrowdTest {
             assertTrue("$degrees: $across wide, $away deep", across > away * 0.95f)
         }
     }
+
+    /** What is hidden lies in one point far away, so a triangle that is half there would be a line across the map */
+    @Test
+    fun nothingThatLastsHangsOnAShotOrSmoke() {
+        val problems = ArrayList<String>()
+        for (file in Gdx.files.internal("${UnitModels.FOLDER}/Units").list(PackedModel.EXTENSION)) {
+            val data = PackedModel.load(file)
+            val names = data.nodes.first { it.id == "figure" }.parts[0].bones.keys().toList()
+            val passing = names.indices.filter { names[it] in setOf("flash", "smoke", "shot") }
+            for (mesh in listOfNotNull(data.meshes[0], if (PackedModel.hasDetail(file)) PackedModel.loadDetail(file) else null)) {
+                val torn = mesh.parts[0].indices.toList().chunked(3).count { corners -> corners.map { PackedModel.boneOf(mesh.vertices, (it.toInt() and 0xFFFF) * 7) in passing }.distinct().size > 1 }
+                if (torn > 0) problems.add("${file.nameWithoutExtension()}: $torn triangles in the model")
+            }
+            for ((outfit, shape) in FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, passing).withIndex()) {
+                val indices = shape.indices.map { it.toInt() and 0xFFFF }
+                val mixed = indices.chunked(3).count { corners -> corners.any { it < shape.lastingVertices } && corners.any { it >= shape.lastingVertices } }
+                val strayed = (0 until shape.vertexCount).count { v -> v < shape.lastingVertices && (shape.kinds[v * 4].toInt() in passing || shape.weights[v] < 0.99f && shape.kinds[v * 4 + 1].toInt() in passing) }
+                if (mixed + strayed > 0) problems.add("${file.nameWithoutExtension()} $outfit: $mixed triangles, $strayed points")
+            }
+        }
+        assertTrue(problems.joinToString("\n"), problems.isEmpty())
+    }
 }

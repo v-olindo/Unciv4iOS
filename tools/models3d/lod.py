@@ -3,6 +3,7 @@ import numpy as np
 
 GRID = 0.026  # of a tile
 SMALLEST = 0.030  # of the figure's metres: rivets, buttons and laces are gone at this distance
+PASSING = ('flash', 'smoke', 'shot')  # bones of what appears for a moment only
 
 
 def _pieces(points, triangles):
@@ -42,8 +43,10 @@ def _thinned(figure, count, smallest):
     turned = np.einsum('ij,ij->i', np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), rows[triangles][:, :, 3:6].sum(axis=1)) < 0
     triangles[turned] = triangles[turned][:, ::-1]
     # Join what only colours or creases kept apart
-    keys, first, number = np.unique(np.round(rows[:, :3] / figure.metre, 4), axis=0, return_index=True, return_inverse=True)
-    number = number.reshape(-1)
+    # But never a flash with the muzzle it touches: it is hidden far away, and would draw the muzzle along
+    passing = np.isin(rows[:, 10], [i for i, name in enumerate(figure.bones) if name in PASSING])
+    keys, first, number = np.unique(np.column_stack((np.round(rows[:, :3] / figure.metre, 4), passing)), axis=0, return_index=True, return_inverse=True)
+    keys, number = keys[:, :3], number.reshape(-1)
     points, joined = keys, number[triangles]
     # The same shape in other colours for another outfit: twins that are joined could not be thinned
     _, which, times = np.unique(np.sort(joined, axis=1), axis=0, return_inverse=True, return_counts=True)

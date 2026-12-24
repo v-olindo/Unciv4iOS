@@ -107,6 +107,9 @@ class FarShape private constructor(
                 val c = indices[t + 2].toInt() and 0xFFFF
                 val mask = maskOf(vertices, a)
                 if (mask != 0 && mask and outfit == 0) continue
+                // What only appears for a moment is hidden in one point far away. A triangle that is half of that would then lie across the map.
+                val isFleeting = (looks(vertices, a, 5) and 0xFF) in passing
+                if ((looks(vertices, b, 5) and 0xFF) in passing != isFleeting || (looks(vertices, c, 5) and 0xFF) in passing != isFleeting) continue
                 // Points on a flag say where on it they are, so none may move
                 val isFlag = (looks(vertices, a, 5) ushr 24) and 7 == FLAG
                 var i = group(a, isFlag)
@@ -123,7 +126,7 @@ class FarShape private constructor(
                 val triangle = when (least) { i -> joined(i, j, k); j -> joined(j, k, i); else -> joined(k, i, j) }
                 if (seen.get(triangle, -1) >= 0) continue
                 seen.put(triangle, 0)
-                val list = if ((looks(vertices, a, 5) and 0xFF) in passing) fleeting else lasting
+                val list = if (isFleeting) fleeting else lasting
                 list.add(i); list.add(j); list.add(k)
             }
 
