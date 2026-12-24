@@ -240,6 +240,28 @@ class Map3DTests {
         for (step in 0..40) assertTrue(field.surfaceHeight(start, grid.x[start] - step * 0.4f, grid.z[start] - step * 0.3f, sample).isFinite())
     }
 
+    /** Asked for three times: neither roads, nor railways, nor the trodden tracks of farmers and miners go over a hilltop */
+    @Test
+    fun `no way of any kind climbs over a hill`() {
+        for (name in listOf("playtest12/T281air.save", "playtest13/T281spain.save")) {
+            val save = listOf("", "../", "../../").map { File("${it}docs/ios-port/screenshots/$name") }.firstOrNull { it.exists() }
+            assumeTrue("$name is not there", save != null)
+            UncivGame.Current = UncivGame()
+            UncivGame.Current.settings = GameSettings()
+            val tileMap = UncivFiles.gameInfoFromString(save!!.readText()).tileMap
+            val grid = HexGrid3D(tileMap)
+            val tiles = tileMap.tileList
+            val kinds = tiles.map { if (it.isCityCenter()) "City" else if (it.roadStatus == RoadStatus.Railroad) "Rail" else if (it.roadStatus == RoadStatus.Road) "Road" else null }
+            val climbs = WorksProbe.climbs(grid, TerrainField(grid), kinds) { tiles[it].improvement != null && tiles[it].isLand && !tiles[it].isCityCenter() }
+            // Rise per length, and how much higher than the higher one of its ends it may come. The top of a hill is some 0.4 higher than the land around it.
+            for ((kind, slope, rise) in listOf(Triple("rail", 0.17f, 0.09f), Triple("road", 0.31f, 0.09f), Triple("track", 0.48f, 0.06f))) {
+                val all = climbs.filter { it.kind == kind }
+                assertTrue("$name: only ${all.size} of $kind", all.size > 20 && all.any { tiles[it.tile].isHill() })
+                for (climb in all) assertTrue("$name: a $kind at ${tiles[climb.tile].position}, slope ${climb.slope}, ${climb.rise} above its ends", climb.slope <= slope && climb.rise <= rise)
+            }
+        }
+    }
+
     @Test
     fun `models unused for longest are freed first, and never those in view`() {
         class Loaded(val name: String, val bytes: Int, val lastUse: Int)

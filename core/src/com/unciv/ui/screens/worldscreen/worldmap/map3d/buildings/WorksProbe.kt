@@ -83,6 +83,45 @@ object WorksProbe {
         Ways(grid, field, broken::contains) { if (it in cities) WayKind.City else if (it in rails) WayKind.Rail else if (it in roads) WayKind.Road else WayKind.None }
             .also { ways -> field.groundworks = Earthworks(grid).apply { update(ways, field) {} } }
 
+    /** One stretch of a road, a railway or a trodden track in the open: how steep it is at most, and how much higher it comes than the higher one of its ends */
+    class Climb(val tile: Int, val kind: String, val slope: Float, val rise: Float)
+
+    /** All of them on a map. [kinds]: by tile "Road", "Rail", "City" or nothing. [isWorked]: where somebody has a yard */
+    fun climbs(grid: HexGrid3D, field: TerrainField, kinds: List<String?>, isWorked: (Int) -> Boolean): List<Climb> {
+        fun all(kind: String) = kinds.indices.filter { kinds[it] == kind }.toSet()
+        val ways = ways(grid, field, all("City"), all("Road"), all("Rail"))
+        val found = ArrayList<Climb>()
+        fun add(tile: Int, kind: String, points: List<FloatArray>) {
+            var slope = 0f
+            for ((a, b) in points.zipWithNext()) slope = maxOf(slope, kotlin.math.abs(b[1] - a[1]) / hypot(b[0] - a[0], b[2] - a[2]).coerceAtLeast(0.02f))
+            found.add(Climb(tile, kind, slope, points.maxOf { it[1] } - maxOf(points[0][1], points.last()[1])))
+        }
+        val tracks = Tracks(grid, field, ways, isWorked)
+        val sample = TerrainField.Sample()
+        for (tile in kinds.indices) {
+            if (kinds[tile] == "Road" || kinds[tile] == "Rail") for (strand in ways.strands(tile)) {
+                // Inside of a hill nobody sees it
+                var points = ArrayList<FloatArray>()
+                for (i in 0..strand.size) if (i < strand.size && !strand.isInTunnel(i) && !strand.isOnBridge(i)) points.add(floatArrayOf(strand.x(i), strand.y(i), strand.z(i))) else {
+                    if (points.size > 1) add(tile, if (strand.isRail) "rail" else "road", points)
+                    points = ArrayList()
+                }
+            }
+            if (isWorked(tile)) for (track in tracks.from(tile, 0f, 0.12f)) {
+                val points = ArrayList<FloatArray>()
+                for ((a, b) in track.zipWithNext()) for (i in 0..4) {
+                    val x = a[0] + (b[0] - a[0]) * i / 5
+                    val z = a[1] + (b[1] - a[1]) * i / 5
+                    val worldX = grid.wrapNear(grid.x[tile] + x, (grid.minX + grid.maxX) / 2)
+                    val there = grid.tileAt(worldX, grid.z[tile] + z)
+                    if (there >= 0) points.add(floatArrayOf(x, field.surfaceHeight(there, grid.wrapNear(worldX, grid.x[there]), grid.z[tile] + z, sample), z))
+                }
+                add(tile, "track", points)
+            }
+        }
+        return found
+    }
+
     /** Every model with how many faces it has from afar and from high above, and whether these are in order */
     fun faces(): List<Triple<String, Pair<Int, Int>, Boolean>> = Prefabs.names().map { name ->
         val prefab = Prefabs[name]!!
