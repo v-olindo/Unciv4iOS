@@ -84,7 +84,9 @@ class AttackLog {
     class Strike internal constructor(
         val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>,
         /** Of the cities in reach, by where they are, before it went off */
-        val cityHealth: Map<HexCoord, Int>
+        val cityHealth: Map<HexCoord, Int>,
+        /** Who was where in reach, before it went off. Some of them may be gone by now. */
+        val units: List<Pair<HexCoord, MapUnit>>
     ) {
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
     }
@@ -98,7 +100,8 @@ class AttackLog {
         val witnesses = weapon.civ.gameInfo.civilizations.filter { it.isHuman() && target in it.viewableTiles }
         return if (witnesses.isEmpty()) null
             else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID },
-                target.getTilesInDistance(weapon.getNukeBlastRadius()).mapNotNull { tile -> tile.getCity()?.takeIf { tile.isCityCenter() } }.associate { it.location to it.health })
+                target.getTilesInDistance(weapon.getNukeBlastRadius()).mapNotNull { tile -> tile.getCity()?.takeIf { tile.isCityCenter() } }.associate { it.location to it.health },
+                target.getTilesInDistance(weapon.getNukeBlastRadius()).flatMap { tile -> tile.getUnits().map { tile.position to it } }.toList())
     }
 
     internal fun addStrike(strike: Strike) { strikes.add(strike) }

@@ -143,4 +143,21 @@ class AttackLogTest {
         assertSame("Whose it was", human, told.last().defenderCiv)
         assertFalse(told.first().takesCity)
     }
+
+    @Test
+    fun `a nuclear strike keeps who was there, for them to stand until the bomb is there`() {
+        testGame.addCity(computer, testGame.getTile(-4, 0))
+        val city = testGame.addCity(human, testGame.getTile(2, 0))
+        val victim = testGame.addUnit("Warrior", human, testGame.getTile(0, 0))
+        val bomb = testGame.addUnit("Atomic Bomb", computer, testGame.getTile(-4, 0))
+        human.cache.updateViewableTiles()
+        victim.health = 10
+        val health = city.health
+        Nuke.NUKE(MapUnitCombatant(bomb), testGame.getTile(0, 0))
+
+        val strike = log.takeStrikes(human).single()
+        assertTrue(victim.isDestroyed)
+        assertTrue(testGame.getTile(0, 0).position to victim in strike.units)
+        assertEquals(health, strike.cityHealth[city.location])
+    }
 }
