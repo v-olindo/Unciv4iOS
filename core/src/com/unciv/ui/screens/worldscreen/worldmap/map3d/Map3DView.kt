@@ -646,6 +646,15 @@ internal class Map3DView(
         blast = Blast3D(
             figure, grid.wrapNear(grid.x[from], toX), grid.z[from], toX, grid.z[to], scene.groundHeight(to, sample), (radius + 0.6f) * 2 * HexGrid3D.HALF_ROW
         )
+        showPlates()
+        val map = worldScreen.gameInfo.tileMap
+        val target = map[tileGroups[to].tileView.position()]
+        for (index in tileGroups.indices) {
+            if (!tileGroups[index].layerCityButton.hasButton()
+                || map[tileGroups[index].tileView.position()].aerialDistanceTo(target) > radius) continue
+            tileGroups[index].layerCityButton.isVisible = false
+            platesHidden.add(index)
+        }
         collectFigures()
         Gdx.graphics.requestRendering()
     }
@@ -656,7 +665,10 @@ internal class Map3DView(
         val wasFlying = !blast.hasGoneOff
         if (!blast.advance(delta)) this.blast = null
         if (wasFlying && blast.hasGoneOff) worldScreen.shouldUpdate = true
-        if (this.blast == null) collectFigures()
+        if (this.blast == null) {
+            showPlates()
+            collectFigures()
+        }
         areSpritesStale = true
         return true
     }
@@ -791,6 +803,16 @@ internal class Map3DView(
     }
 
     private var stagedFight: Fight3D? = null
+
+    val isBombInFlight get() = blast?.hasGoneOff == false
+
+    /** Tiles whose city name is put away while a bomb goes off over them */
+    private val platesHidden = ArrayList<Int>()
+
+    private fun showPlates() {
+        for (tile in platesHidden) tileGroups[tile].layerCityButton.isVisible = true
+        platesHidden.clear()
+    }
 
     /** Changes whenever the replay gets on */
     val replayStep get() = (stagedFights.size + stagedStrikes.size) * 4 + (if (fight != null) 1 else 0) + (if (blast != null) 2 else 0)
