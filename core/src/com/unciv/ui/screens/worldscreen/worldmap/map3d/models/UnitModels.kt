@@ -39,11 +39,12 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
         val culture = style.ifEmpty { cultureOf(nation) }
         for (name in listOfNotNull(unit, replaces)) {
             // Civilians and generals dress for their time. Their models are made for fewer cultures.
-            for ((since, suffix, isWestern) in LATER_DRESS[name].orEmpty()) {
-                if (era < since || !exists("$name-$suffix")) continue
+            for (dress in LATER_DRESS[name].orEmpty()) {
+                val suffix = dress.suffix
+                if (era < dress.since || !exists("$name-$suffix")) continue
                 listOfNotNull("$name-$suffix-$nation", culture?.let { "$name-$suffix-$it" }, SIMILAR[culture]?.let { "$name-$suffix-$it" }).firstOrNull(exists)?.let { return it }
                 // Nobody else ever wore that: they keep what they had in the era before
-                if (!isWestern || culture !in ELSEWHERE) return "$name-$suffix"
+                if (!dress.isWestern || culture !in ELSEWHERE) return "$name-$suffix"
             }
             val candidates = listOfNotNull("$name-$nation", culture?.let { "$name-$it" }, name)
             candidates.firstOrNull(exists)?.let { return it }
@@ -53,7 +54,7 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
 
     companion object {
         /** @param isWestern Worn in Europe and by those who came from there. Those [ELSEWHERE] only change into it if there is one of their own. */
-        private data class Dress(val since: Int, val suffix: String, val isWestern: Boolean = false)
+        private class Dress(val since: Int, val suffix: String, val isWestern: Boolean = false)
         private val ELSEWHERE = setOf("EastAsia", "SouthAsia", "Oceania", "Steppe", "NearEast", "Egypt", "SubSaharan", "NorthAmerica", "Mesoamerica", "Andes")
         private val GREAT_PEOPLE = listOf(Dress(5, "Modern"), Dress(4, "Industrial"), Dress(3, "Renaissance", true), Dress(2, "Medieval", true))
         /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/commanders.py, later_life.py and later_people.py. */
