@@ -495,7 +495,7 @@ Pictures in `screenshots/playtest17-fixes/`.
 |---|---|
 | Task banner, tip and site card stacked over the land | a phone shows one at a time; the tip lies low above the unit panel; the banner is slim, without the picture of the button |
 | Advanced options cut off; a Keys tab | the desktop-only translation row is not on phones, the autosave label wraps; no Keys tab on phones |
-| "Civil Service 46" out of its chip | name on one line, turns below |
+| "Civil Service 46" out of its chip, then the turns over the name | turns beside the icon, the name on up to two lines (`tech-chip-long-names.jpg`) |
 | Great Prophet's strength on their movement | a long number takes two slots |
 | Actions under Lenses beside the nuke card | no action row while that card is up |
 | City name over the selected unit | dimmed |

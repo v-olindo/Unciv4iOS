@@ -122,7 +122,7 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         button.add(getChip(ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }, label)).pad(0f).padRight(6f)
     }
 
-    private fun getChip(icon: Actor, label: String, second: String? = null) = HudChip(icon, label, second)
+    private fun getChip(icon: Actor, label: String, number: String? = null) = HudChip(icon, label, number)
 
     fun update(): Boolean {
         updateFogOfWarButton()

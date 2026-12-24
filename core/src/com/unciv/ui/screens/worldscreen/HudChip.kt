@@ -1,6 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
-import com.unciv.ui.components.fonts.Fonts
+import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -13,8 +13,8 @@ import com.unciv.ui.components.extensions.wrapByWords
 import com.unciv.ui.screens.basescreen.BaseScreen
 
 /** A small labelled HUD button for touch devices: icon above a short text, at least 44pt each way */
-/** @param second A line of its own below [text], which then has to do with one line */
-class HudChip(icon: Actor, text: String, second: String? = null) : Button(Button.ButtonStyle()) {
+/** @param number Shown beside the icon, such as the turns a research still takes */
+class HudChip(icon: Actor, text: String, number: String? = null) : Button(Button.ButtonStyle()) {
     companion object {
         const val chipWidth = 96f
         const val chipHeight = 76f
@@ -32,21 +32,17 @@ class HudChip(icon: Actor, text: String, second: String? = null) : Button(Button
         (icon as? Group)?.isTransform = true
         icon.setOrigin(naturalSize / 2, naturalSize / 2)
         icon.setScale(iconSize / naturalSize)
-        add(icon).size(naturalSize).pad((iconSize - naturalSize).coerceAtLeast(0f) / 2).row()
+        // A number goes beside the icon: below the text, two lines of a name would push it out of the chip
+        val top = Table()
+        top.add(icon).size(naturalSize).pad((iconSize - naturalSize).coerceAtLeast(0f) / 2)
+        if (number != null) top.add(number.toLabel(Color.WHITE, 13)).padLeft(3f)
+        add(top).row()
 
-        val label = text.toLabel(Color.WHITE, 13, Align.center, hideIcons = true)
         val room = chipWidth - 6f
-        if (second == null) {
-            label.wrapByWords(room)
-            add(label).width(room).padTop(1f)
-        } else {
-            // One line each: two words of the name on two lines would push the number out of the chip
-            val smallest = 13 / Fonts.ORIGINAL_FONT_SIZE
-            if (label.prefWidth > room) label.setFontScale(maxOf(label.fontScaleX * room / label.prefWidth, minOf(smallest, label.fontScaleX)))
-            label.setEllipsis(true)
-            add(label).width(room).row()
-            add(second.toLabel(Color.WHITE, 13, Align.center)).padTop(-4f)
-        }
+        val label = text.toLabel(Color.WHITE, 13, Align.center, hideIcons = true)
+        // "Industrialization" is one long word: rather a little smaller than cut off
+        label.wrapByWords(room, smallestSize = 11)
+        add(label).width(room).padTop(1f)
         setSize(chipWidth, chipHeight)
     }
 
