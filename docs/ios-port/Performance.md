@@ -26,6 +26,69 @@ The 3D scene is kept for the game and only changed tiles are rebuilt.
 The same turn took 4.8 s in the sim, where software rendering of the 3D map shares the CPU with the AI.
 How much the ambient animation costs the turn on a device is not known; worth measuring there.
 
+## Memory allocated by a turn
+
+Collector pauses hit the frames after the computers' turn, so what a turn allocates matters. Measured on the
+playtest's turn 281 Huge save (20 majors, 30 city-states), mean of 20 turns, each started from a saved state,
+desktop JVM (G1). Not measured on a device, where the collector is a different one.
+
+| | before | after |
+|---|---|---|
+| Allocated per turn | 1,817 MB | about 1,145 MB (-37%) |
+| Collections in 20 turns | 412, 431 | 267, 252 |
+| Time in the collector, 20 turns | 2.7 s | 1.9-2.0 s |
+| `GameInfo.nextTurn` | 2.96-3.13 s | 2.74-3.51 s (no measurable change) |
+
+Top allocating sites before (share of bytes, Flight Recorder samples):
+
+| share | where |
+|---|---|
+| 16% | `GameContext`: four `by lazy` per instance, one instance per road tile in `getTransportationUpkeep` (fixed) |
+| 11% | `getMovementToTilesAtPosition`: the reached tiles and their map entries (the result, kept) |
+| 9% | same: a lambda per neighbour for the pass-through cache (fixed: `getOrPut` is inline) |
+| 6% + 6% + 2% | same: the movement cost cache, a `HashMap<Int, Float>` (fixed: `IntFloatMap`) |
+| 3% | `cannotPassThroughReason`: a `lazy` per call (fixed) |
+| 3% | `UniqueMap.getMatchingUniques`: sequences |
+| 3% | neighbour iterators in path search and zone of control (fixed: `Tile.neighborList`) |
+| 6% | `MapUnit.hasUnique`: a coroutine per question (fixed) |
+
+After these, the largest cheap one was the iterator over city-state bonus maps (also fixed). What is left is mostly
+the path search's own result (`LinkedHashMap` entries and `ParentTileAndTotalMovement`); reducing it means
+changing what the search returns, or searching less often, which was not attempted.
+
+**Decisions unchanged:** a late Small game (seed 23, turn 180) played 20 more turns before and after gives the same
+state hash after every turn. This needs `-XX:hashCode=2` (otherwise the order of hash sets, and with it some
+choices, differs between two runs of the same code) and leaving out the random names of great people and the great
+person a quest asks for. The Huge save cannot be compared like that: it is too slow with constant hashes.
+
+Pinned by `AllocationShortcutsTest`: `MapUnit.hasUnique` against `getMatchingUniques(...).any()`, and
+`GameContext`'s relevant values against the `by lazy` definitions they replaced.
+
+## Why the same turn does not always come out the same
+
+Found while comparing states. All of it is upstream behaviour, there with or without the change above; nothing
+here was altered.
+
+Traced to their source:
+
+- **Great person a quest asks for.** `GreatPersonManager.getGreatPeople` returns a `HashSet`; the quest picks from
+  it with seeded random (`QuestTargetHelpers`), so the same seed picks by whatever order the set has in this run.
+- **Names of great people.** `UniqueTriggerActivation` takes `.shuffled().firstOrNull()` without a seed; the name
+  is saved on the unit and in `unitNamesTaken`.
+- **Clocks:** `currentTurnStartTime`, `totalTurnTimeSeconds`.
+
+Observed, down to the kind of cause only:
+
+- **Order of the places in the "enemy units were spotted" notification** differed between runs, and stopped
+  differing with repeatable object hashes (`-XX:hashCode=3`): the order of a hash collection.
+- **Huge save, second turn onwards, and single turns replayed from a file:** worked tiles, gold, stored food and a
+  unit count differed between two runs of the same code, even with `-XX:hashCode=3`. Which collection or random
+  draw causes it was **not traced**. That object hashes are involved is inferred from the Small game repeating
+  exactly once they are constant (`-XX:hashCode=2`).
+
+Seen in the code but not shown to have mattered here: `AirInterception` shuffles civilizations without a seed, and
+`Tile.setTileResource` defaults to `Random.Default`.
+
 ## Autosave
 
 `Autosaves.requestAutoSave` clones, then serializes on a background thread. `SaveFileWriter` writes a

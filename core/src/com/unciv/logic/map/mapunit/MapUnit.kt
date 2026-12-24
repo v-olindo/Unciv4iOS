@@ -362,7 +362,9 @@ class MapUnit : IsPartOfGameInfoSerialization {
         gameContext: GameContext = cache.state,
         checkCivInfoUniques: Boolean = false
     ): Boolean {
-        return getMatchingUniques(uniqueType, gameContext, checkCivInfoUniques).any()
+        // Asked very often: without the sequence builder, which is a coroutine
+        return tempUniquesMap.hasAnyMatch(uniqueType, gameContext)
+            || checkCivInfoUniques && civ.getMatchingUniques(uniqueType, gameContext).any()
     }
 
     @Readonly

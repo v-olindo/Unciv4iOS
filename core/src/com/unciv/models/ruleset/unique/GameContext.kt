@@ -12,6 +12,7 @@ import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.stats.Stat
 import com.unciv.utils.hashOf
+import yairm210.purity.annotations.Cache
 import yairm210.purity.annotations.Readonly
 import kotlin.random.Random
 
@@ -55,20 +56,38 @@ data class GameContext(
     )
 
 
-    val relevantUnit by lazy {
-        if (ourCombatant != null && ourCombatant is MapUnitCombatant) ourCombatant.unit
-        else unit
+    // Cached by hand, not "by lazy": the computers' turn makes millions of these, and each lazy is two more objects.
+    // Racing threads at worst work a value out twice; a single reference is never seen half written.
+    @Cache private var unitCache: Any? = NotYet
+    @Cache private var tileCache: Any? = NotYet
+    @Cache private var cityCache: Any? = NotYet
+    @Cache private var civCache: Any? = NotYet
+
+    val relevantUnit: MapUnit? get() {
+        if (unitCache === NotYet) unitCache =
+            if (ourCombatant != null && ourCombatant is MapUnitCombatant) ourCombatant.unit
+            else unit
+        return unitCache as MapUnit?
     }
 
-    val relevantTile by lazy { attackedTile
-        ?: tile
-        // We need to protect against conditionals checking tiles for units pre-placement - see #10425, #10512
-        ?: relevantUnit?.run { if (hasTile()) getTile() else null }
-        ?: city?.getCenterTileOrNull()
+    val relevantTile: Tile? get() {
+        if (tileCache === NotYet) tileCache = attackedTile
+            ?: tile
+            // We need to protect against conditionals checking tiles for units pre-placement - see #10425, #10512
+            ?: relevantUnit?.run { if (hasTile()) getTile() else null }
+            ?: city?.getCenterTileOrNull()
+        return tileCache as Tile?
     }
 
-    val relevantCity by lazy {
-        if (city != null) return@lazy city
+    val relevantCity: City? get() {
+        if (cityCache === NotYet) cityCache = findRelevantCity()
+        return cityCache as City?
+    }
+
+    @Readonly
+    @Suppress("purity") // hasTile only reads, as the lazy values this replaces did unchecked
+    private fun findRelevantCity(): City? {
+        if (city != null) return city
         // Edge case: If we attack a city, the "relevant tile" becomes the attacked tile -
         //  but we DO NOT want that city to become the relevant city because then *our* conditionals get checked against
         //  the *other civ's* cities, leading to e.g. resource amounts being defined as the *other civ's* resource amounts
@@ -76,16 +95,17 @@ data class GameContext(
         val cityForRelevantTile = relevantTileForCity?.getCity()
         if (cityForRelevantTile != null &&
             // ...and we can't use the relevantCiv here either, because that'll cause a loop
-            (cityForRelevantTile.civ == civInfo || cityForRelevantTile.civ == relevantUnit?.civ)) return@lazy cityForRelevantTile
-        else return@lazy null
+            (cityForRelevantTile.civ == civInfo || cityForRelevantTile.civ == relevantUnit?.civ)) return cityForRelevantTile
+        else return null
     }
 
-    val relevantCiv by lazy {
-        civInfo ?:
-        relevantCity?.civ ?:
-        relevantUnit?.civ
+    val relevantCiv: Civilization? get() {
+        if (civCache === NotYet) civCache = civInfo ?:
+            relevantCity?.civ ?:
+            relevantUnit?.civ
+        return civCache as Civilization?
     }
-    
+
     @Readonly
     fun stateBasedRandom(caller: String, seed: Int=31) =
         Random(hashOf(caller.hashCode(), seed, this.hashCode()))
@@ -109,6 +129,7 @@ data class GameContext(
     }
 
     companion object {
+        private val NotYet = Any()
         val IgnoreConditionals = GameContext(ignoreConditionals = true)
         val EmptyState = GameContext()
         /** When caching uniques, we need to cache them unmultiplied, and apply multiplication only on retrieval from cache

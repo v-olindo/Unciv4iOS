@@ -19,7 +19,7 @@ import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.math.collision.BoundingBox
 import com.badlogic.gdx.utils.Disposable
-import com.badlogic.gdx.utils.JsonReader
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.utils.Log
 import com.unciv.view.ForeignMapUnitView
@@ -79,7 +79,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     internal class Clock { var frame = 0 }
 
     private class Body(file: FileHandle) : Disposable {
-        private val model = Model(PackedModel.load(file))
+        private val model = Model(MapPreloader.takeModel(file) ?: PackedModel.load(file))
         val instance = ModelInstance(model)
         val controller = AnimationController(instance)
         val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
@@ -267,11 +267,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
  *  and the ones not in view go first when they take more than [DETAIL_MEMORY]. The same goes for the plain meshes and [BODY_MEMORY].
  */
 class UnitModels : Disposable {
-    private val cultures = HashMap<String, String>()
-    private val lookup = UnitModelLookup({ fileOf(it).exists() }, cultures::get)
-    private val names = HashMap<String, String?>()
+    private val names = UnitModelNames()
     private val models = HashMap<String, UnitModel?>()
-    private val surface = Texture(Gdx.files.internal("$FOLDER/Surface.png"), true)
+    private val surface = MapPreloader.texture("$FOLDER/Surface.png")
 
     private val clock = UnitModel.Clock()
     /** Nanoseconds spent loading details in this frame */
@@ -313,31 +311,23 @@ class UnitModels : Disposable {
     init {
         surface.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear)
         surface.setWrap(TextureWrap.Repeat, TextureWrap.Repeat)
-        val cultureFile = Gdx.files.internal("$FOLDER/Cultures.json")
-        if (cultureFile.exists())
-            for (culture in JsonReader().parse(cultureFile))
-                for (nation in culture) cultures[nation.asString()] = culture.name
+    }
+
+    /** Whether [find] would have to read files for this unit */
+    fun isUnread(unit: ForeignMapUnitView): Boolean {
+        val name = nameOf(unit)
+        return name != null && name !in models
     }
 
     fun find(unit: ForeignMapUnitView): UnitModel? {
-        val nation = unit.civName
-        if (unit.isEmbarked()) {
-            val base = if (unit.isCivilian()) "EmbarkedUnit-Civilian" else "EmbarkedUnit-Military"
-            val era = unit.civ().getEraNumber()
-            return get(if (era <= LAST_ERA_OF_OARS) base else if (era <= LAST_ERA_OF_SAIL) "$base-Sail" else "$base-Steam", unit, nation, null)
-        }
-        return get(unit.name, unit, nation, unit.getBaseUnit().replaces)
-    }
-
-    private fun get(base: String, unit: ForeignMapUnitView, nation: String, replaces: String?): UnitModel? {
         // Both remember what is not there, too: getOrPut would look for it again every time
-        val era = unit.civ().getEraNumber()
-        val key = "$base-$nation-$era"
-        if (key !in names) names[key] = lookup.find(base, nation, unit.civ().getStyle(), replaces, era)
-        val name = names[key] ?: return null
+        val name = nameOf(unit) ?: return null
         if (name !in models) models[name] = load(name)
         return models[name]
     }
+
+    private fun nameOf(unit: ForeignMapUnitView): String? =
+        names.find(unit.name, unit.getBaseUnit().replaces, unit.civName, unit.civ().getStyle(), unit.civ().getEraNumber(), unit.isEmbarked(), unit.isCivilian())
 
     private fun load(name: String): UnitModel? = try {
         UnitModel(fileOf(name), clock)
@@ -346,7 +336,7 @@ class UnitModels : Disposable {
         null
     }
 
-    private fun fileOf(name: String) = Gdx.files.internal("$FOLDER/Units/$name.${PackedModel.EXTENSION}")
+    private fun fileOf(name: String) = UnitModelNames.fileOf(name)
 
     override fun dispose() {
         for (model in models.values) model?.dispose()
@@ -364,8 +354,8 @@ class UnitModels : Disposable {
 
     companion object {
         const val FOLDER = "Models3D"
-        private const val LAST_ERA_OF_OARS = 2 // Medieval
-        private const val LAST_ERA_OF_SAIL = 3 // Renaissance
+        internal const val LAST_ERA_OF_OARS = 2 // Medieval
+        internal const val LAST_ERA_OF_SAIL = 3 // Renaissance
 
         /** Time per frame for loading details. No more are started once it is used up, so there is always at least one. */
         private const val LOADING_NANOS = 6_000_000L
