@@ -719,7 +719,7 @@ internal class Map3DView(
         val foot = camera.project(blast.toX, blast.groundY, blast.toZ, tmp2).y
         val pixels = camera.project(blast.toX, blast.groundY, blast.toZ - 1f, tmp2).y - foot
         // Never so far that the place itself comes near the lower edge, where the panels are
-        cloudShift = if (!camera.isVisible(blast.toX, blast.toZ, 0f) || closeUp != null) 0f else ((foot - high * CLOUD_FOOT) / pixels + shiftBefore).coerceAtLeast(0f)
+        cloudShift = if (!camera.isVisible(blast.toX, blast.toZ, 0f) || closeUp != null) 0f else ((foot - high * (if (mapHolder.height > mapHolder.width) CLOUD_FOOT_UPRIGHT else CLOUD_FOOT)) / pixels + shiftBefore).coerceAtLeast(0f)
         // It goes on from where it is
         cloudLook = if (cloudShift == 0f) 0f else unsmooth((shiftBefore / cloudShift).coerceIn(0f, 1f))
     }
@@ -3848,6 +3848,8 @@ internal class Map3DView(
         private const val REPLAY_BLAST_SPEED = 2f
         /** Where its foot is to be seen at the highest, as a share of the height of the map on the screen */
         private const val CLOUD_FOOT = 0.29f
+        /** There is more room above, and the panels reach higher */
+        private const val CLOUD_FOOT_UPRIGHT = 0.44f
         private const val LOWEST_CLOUD = 1.2f
         private const val PLATES_BACK_SECONDS = 1.6f
         /** This far from one of the player's cities is still home */
