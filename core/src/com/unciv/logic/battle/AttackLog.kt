@@ -81,8 +81,44 @@ class AttackLog {
     }
 
     /** A nuclear strike. [weapon] has been destroyed by now. */
-    class Strike internal constructor(val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>) {
+    class Strike internal constructor(
+        val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>,
+        /** What is in its reach, before it goes off */
+        tiles: List<Tile>
+    ) {
+        /** One that did not survive it, as it was before */
+        class Fallen internal constructor(val unit: MapUnit, val place: HexCoord, val health: Int)
+
+        /** Of the cities in reach, by where they are, before it went off */
+        val cityHealth: Map<HexCoord, Int>
+        val cityPopulation: Map<HexCoord, Int>
+        /** Not the aircraft and what else is carried */
+        var fallen = emptyList<Fallen>()
+            private set
+        /** Land that has lost an improvement altogether, or the city it belonged to */
+        var razed = emptySet<HexCoord>()
+            private set
+
+        private val cities = tiles.filter { it.isCityCenter() }.mapNotNull { it.getCity() }
+        private val lands = cities.map { city -> city.tiles.toList() }
+        private val improved = tiles.filter { it.improvement != null }
+        private val units = tiles.flatMap { tile -> tile.getUnits().filter { it !== weapon && !it.baseUnit.isAirUnit() && !it.isTransported }.map { Fallen(it, tile.position, it.health) } }
+
+        init {
+            cityHealth = cities.associate { it.location to it.health }
+            cityPopulation = cities.associate { it.location to it.population.population }
+        }
+
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
+
+        /** To be called after it */
+        internal fun settle() {
+            fallen = units.filter { it.unit.isDestroyed }
+            val lost = HashSet<HexCoord>()
+            improved.filter { it.improvement == null }.mapTo(lost) { it.position }
+            for ((i, city) in cities.withIndex()) if (!city.getCenterTile().isCityCenter()) lands[i].mapTo(lost) { it.toHexCoord() }
+            razed = lost
+        }
     }
 
     private val entries = ArrayList<Entry>()
@@ -93,10 +129,14 @@ class AttackLog {
         if (weapon.civ.isHuman() || strikes.size >= MAX_STRIKES) return null
         val witnesses = weapon.civ.gameInfo.civilizations.filter { it.isHuman() && target in it.viewableTiles }
         return if (witnesses.isEmpty()) null
-            else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID })
+            else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID },
+                target.getTilesInDistance(weapon.getNukeBlastRadius()).toList())
     }
 
-    internal fun addStrike(strike: Strike) { strikes.add(strike) }
+    internal fun addStrike(strike: Strike) {
+        strike.settle()
+        strikes.add(strike)
+    }
 
     /** Like [take], for nuclear strikes */
     fun takeStrikes(civ: Civilization): List<Strike> {

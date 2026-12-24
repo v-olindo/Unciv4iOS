@@ -86,6 +86,9 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
     var dueUnitsSeenTurn = ""
     val dueUnitsSeen = HashSet<Int>()
 
+    /** The view at "Next turn", for the screen of the turn after to go back to */
+    val returnView = com.unciv.ui.screens.worldscreen.ReturnView()
+
     var isTutorialTaskCollapsed = false
     var lastReadTutorialTask = ""
     /** Unit promotions the turn button has already asked about, see NextTurnAction.PickPromotion */

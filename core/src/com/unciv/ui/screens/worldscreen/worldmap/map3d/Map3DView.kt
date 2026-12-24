@@ -219,7 +219,9 @@ internal class Map3DView(
     private var fight: Fight3D? = null
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
     /** @param isLoss see [isLoss] */
-    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isWorthAVisit: Boolean = false) {
+    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isWorthAVisit: Boolean = false,
+                         /** A loss or a win of the player's own */
+                         val isOwnOutcome: Boolean = false) {
         /** Whether the view may still go there. Once is enough: at the edge of the world it may not get any closer. */
         var mayGoThere = true
     }
@@ -371,10 +373,16 @@ internal class Map3DView(
         // Nothing is destroyed before the bomb is there. It asks for an update then.
         if (blast?.hasGoneOff == false) return
         val views = tileGroups.map { it.tileView }
-        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth)
+        val strikes = worldScreen.gameInfo.attackLog.takeStrikes(civView.getCiv())
+        if (strikes.isNotEmpty()) {
+            stagedStrikes.addAll(strikes)
+            holdCityHealth()
+        }
+        val razed = razedUnseen()
+        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth, struckUnseen(), razed)
 
         this.civView = civView
-        stageAttacks()
+        stageAttacks(strikes)
         collectFigures()
         followMoves()
         noticeEvents()
@@ -387,7 +395,8 @@ internal class Map3DView(
             scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
             scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
             tileGroups[tile].layerMisc.hideTerrainOverlayImage()
-            takeOwner(tile, view)
+            // It still belongs to whoever is about to lose it
+            if (tile !in razed) takeOwner(tile, view)
         }
         areRealmsStale = true
         val lens = worldScreen.lensController.active
@@ -509,6 +518,11 @@ internal class Map3DView(
                 else if (staged !== fight) fighter.heldFlag?.remove() // its turn comes later
             }
         blast?.weapon?.let { newFigures.add(it) }
+        releaseDoomed()
+        for (strike in strikesUnseen()) for (figure in doomedOf(strike)) {
+            newFigures.add(figure)
+            figure.heldFlag?.let { if (it.parent == null) flagLayer.group.addActor(it) }
+        }
         for (fighter in fighters) {
             newFigures.add(fighter)
             // Its flag has just been replaced by one that tells the outcome
@@ -529,7 +543,7 @@ internal class Map3DView(
         // Some saves have units sharing an id. Each would be taken for the other having moved, on every update again.
         val shared = figures.groupBy { it.unit.id }.filterValues { same -> same.any { it.tile != same[0].tile } }.keys
         for (figure in figures) {
-            if (isInFight(figure.unit.id) || figure.unit.id in shared) continue
+            if (isInFight(figure.unit.id) || figure.unit.id in shared || doomed.values.any { figure in it }) continue
             val lastSeen = scene.unitTiles.put(figure.unit.id, figure.tile)
             if (isFirstLook || lastSeen == figure.tile || marches.any { it.unitId == figure.unit.id }) continue
             if (figure.isAircraft) {
@@ -684,8 +698,15 @@ internal class Map3DView(
     private fun advanceBlast(delta: Float): Boolean {
         val blast = blast ?: return false
         val wasFlying = !blast.hasGoneOff
-        if (!blast.advance(delta)) this.blast = null
-        if (wasFlying && blast.hasGoneOff) worldScreen.shouldUpdate = true
+        if (!blast.advance(delta)) {
+            this.blast = null
+            fallingStrike = null
+        }
+        if (wasFlying && blast.hasGoneOff) {
+            holdCityHealth()
+            collectFigures()
+            worldScreen.shouldUpdate = true
+        }
         // The names come back as the fireball fades: that is when one wants to see what is left of a city
         if (blast.time >= PLATES_BACK_SECONDS) showPlates()
         if (this.blast == null) {
@@ -701,6 +722,18 @@ internal class Map3DView(
 
     /** The player lost a city by it. The view goes there, wherever that is. */
     private fun isLoss(attack: AttackLog.Entry, civ: Civilization) = attack.takesCity && attack.defenderCiv == civ
+
+    /** The player's city or unit is lost, or a unit of theirs has beaten off an attacker for good */
+    private fun isOwnOutcome(attack: AttackLog.Entry, civ: Civilization): Boolean {
+        if (isLoss(attack, civ)) return true
+        if (attack.defenderCiv != civ) return false
+        val outcome = BattleTableHelpers.run { worldScreen.outcomeOf(attack) }
+        return outcome.defenderDies || outcome.attackerDies
+    }
+
+    /** Whether the last thing the replay showed was the player's own loss or win */
+    var isViewOnOwnOutcome = false
+        private set
 
     /**
      *  For timing the replay, never in a shipped build (`-Dunciv.replayTest=true`): the recorded turn is played
@@ -752,7 +785,8 @@ internal class Map3DView(
             scene.unitTiles.putAll(unitTiles)
             cheers.clear()
             begin()
-            stage(strikes, attacks)
+            stagedStrikes.addAll(strikes)
+            stage(attacks)
             collectFigures()
         }
     }
@@ -796,21 +830,56 @@ internal class Map3DView(
         || attack.attacker?.civ == civ || worldScreen.gameInfo.tileMap[attack.target].getOwner() == civ
 
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
-    private fun stageAttacks() {
+    private fun stageAttacks(strikes: List<AttackLog.Strike>) {
         val civ = civView.getCiv()
-        val strikes = worldScreen.gameInfo.attackLog.takeStrikes(civ)
         val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity }
         replayTest?.record(strikes, attacks, scene.unitTiles, mapHolder.scrollX, mapHolder.scrollY)
-        stage(strikes, attacks)
+        stage(attacks)
+    }
+
+    /** Lands whose look before the bombs fell cannot be told from the game any more */
+    private fun razedUnseen(): Set<Int> = stagedStrikes.flatMapTo(HashSet()) { strike -> strike.razed.map { worldScreen.gameInfo.tileMap[it].zeroBasedIndex } }
+
+    /** Units that the bombs have killed, still standing where they were */
+    private val doomed = HashMap<AttackLog.Strike, List<Figure>>()
+    private fun doomedOf(strike: AttackLog.Strike) = doomed.getOrPut(strike) {
+        val gameView = worldScreen.selectedGameView
+        strike.fallen.mapNotNull { fallen ->
+            val tile = worldScreen.gameInfo.tileMap[fallen.place].zeroBasedIndex
+            if (!scene.isExplored(tile) || !tileGroups[tile].isViewable(civView) || !fallen.unit.isVisibleTo(civView.getCiv())) return@mapNotNull null
+            val isPair = strike.fallen.any { it !== fallen && it.place == fallen.place }
+            val view = gameView.getForeignMapUnitView(fallen.unit)
+            figureOf(view, tile, if (!isPair) 0f else if (view.isCivilian()) -0.56f else 0.28f, isInCity = fallen.place in strike.cityHealth).also {
+                it.heldFlag = UnitIconGroup(view, 30f, fallen.health).apply { setPosition(OFF_SCREEN, OFF_SCREEN) }
+                it.health = fallen.health
+            }
+        }
+    }
+
+    /** Those of bombs that have fallen by now are gone */
+    private fun releaseDoomed() {
+        if (doomed.isEmpty()) return
+        val left = strikesUnseen()
+        val gone = doomed.keys.filter { it !in left }
+        for (strike in gone) doomed.remove(strike)!!.forEach(::dropFlag)
+    }
+
+    private fun strikesUnseen() = listOfNotNull(fallingStrike.takeIf { isBombInFlight }) + stagedStrikes
+
+    /** What the bombs have done there is not to be seen before they fall. Whoever takes one from [stagedStrikes] sees to it that there is an update. */
+    private fun struckUnseen(): Set<Int> {
+        if (stagedStrikes.isEmpty()) return emptySet()
+        val tiles = worldScreen.gameInfo.tileMap
+        return stagedStrikes.flatMapTo(HashSet()) { strike -> tiles[strike.target].getTilesInDistance(strike.radius).map { it.zeroBasedIndex } }
     }
 
     internal val isBeingTimed get() = replayTest != null
 
     private val replayTest = if (System.getProperty("unciv.replayTest") == null) null else ReplayTest()
 
-    private fun stage(strikes: List<AttackLog.Strike>, attacks: List<AttackLog.Entry>) {
+    private fun stage(attacks: List<AttackLog.Entry>) {
         val civ = civView.getCiv()
-        stagedStrikes.addAll(strikes)
+        isViewOnOwnOutcome = false
         if (attacks.isEmpty()) return
         val tiles = worldScreen.gameInfo.tileMap
         val gameView = worldScreen.selectedGameView
@@ -826,6 +895,7 @@ internal class Map3DView(
             ReplayOverflow.tell(civ, attacks, shown)
             worldScreen.shouldUpdate = true // to show the notification
         }
+        var oursBefore = 0
         for (attack in shown) {
             val from = grid.indexOf(gameView.getTile(tiles[attack.from]))
             val target = grid.indexOf(gameView.getTile(tiles[attack.target]))
@@ -847,12 +917,13 @@ internal class Map3DView(
                 figureOf(attack.attacker, start, attack.attackerHealth), figureOf(attack.defender, target, attack.defenderHealth), from, target,
                 if (attack.defender == null && !attack.isSweep) attack.defenderHealth else null,
                 // Fights the player has no part in pass quickly
-                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ)) 1f else FOREIGN_SPEED,
+                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ)) Fight3D.speedOfOurs(oursBefore++, isLoss(attack, civ)) else FOREIGN_SPEED,
                 isOwnCity = attack.defender == null && !attack.isSweep && attack.defenderCiv == civ
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ)))
+            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ),
+                isOwnOutcome = isOwnOutcome(attack, civ)))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -880,9 +951,15 @@ internal class Map3DView(
                 return true
             }
             stagedStrikes.removeFirst()
-            if (strike !== strikeGoneTo && !isInSight(target)) continue
+            if (strike !== strikeGoneTo && !isInSight(target)) {
+                holdCityHealth()
+                worldScreen.shouldUpdate = true
+                continue
+            }
+            fallingStrike = strike
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
             blast?.speed = REPLAY_BLAST_SPEED
+            isViewOnOwnOutcome = strike === strikeGoneTo
             return true
         }
         while (stagedFights.isNotEmpty()) {
@@ -905,6 +982,7 @@ internal class Map3DView(
             }
             fight = next.fight
             stagedFight = next.fight
+            isViewOnOwnOutcome = next.isOwnOutcome
             begin(next.fight, next.outcome)
             break
         }
@@ -974,13 +1052,23 @@ internal class Map3DView(
         256 * ((fight?.time?.toInt() ?: 0) + (blast?.time?.toInt() ?: 0) * 64)
 
     /** Fights of the others that have not been shown yet, or are being shown now */
-    val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight)
+    val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight) || isReplayedBlast
+    private val isReplayedBlast get() = blast != null && fallingStrike != null
 
     /** A tap while the others' fights are played back: enough. @return whether there was anything to skip */
     fun skipReplay(): Boolean {
         val current = fight != null && fight === stagedFight
-        if (!current && stagedFights.isEmpty() && stagedStrikes.isEmpty()) return false
+        if (!current && stagedFights.isEmpty() && stagedStrikes.isEmpty() && !isReplayedBlast) return false
         if (current) endFight()
+        if (isReplayedBlast) {
+            blast = null
+            fallingStrike = null
+            showPlates()
+            holdCityHealth()
+            collectFigures()
+            areSpritesStale = true
+            worldScreen.shouldUpdate = true
+        }
         dropStagedFights()
         Gdx.graphics.requestRendering()
         return true
@@ -988,7 +1076,13 @@ internal class Map3DView(
 
     /** The player is doing something, which matters more */
     private fun dropStagedFights() {
+        val hadStrikes = stagedStrikes.isNotEmpty()
         stagedStrikes.clear()
+        if (hadStrikes) {
+            holdCityHealth()
+            collectFigures()
+            worldScreen.shouldUpdate = true
+        }
         if (stagedFights.isEmpty()) return
         for (staged in stagedFights) staged.fight.fighters.forEach(::releaseFlag)
         stagedFights.clear()
@@ -998,17 +1092,33 @@ internal class Map3DView(
         areSpritesStale = true
     }
 
+    /** The last that was taken from [stagedStrikes] */
+    private var fallingStrike: AttackLog.Strike? = null
     private val citiesHeld = HashSet<Int>()
     /** Lets the banners of cities under attack show their health from before the blow */
     private fun holdCityHealth() {
         val held = HashMap<Int, Int>()
+        for (strike in strikesUnseen()) for ((place, health) in strike.cityHealth)
+            held.getOrPut(worldScreen.gameInfo.tileMap[place].zeroBasedIndex) { health }
         for (staged in listOfNotNull(fight?.takeUnless { it.isDefenderHit }) + stagedFights.map { it.fight })
             if (staged.cityHealth != null) held.getOrPut(staged.target) { staged.cityHealth }
         for (tile in citiesHeld + held.keys) tileGroups[tile].layerCityButton.heldHealth = held[tile]
+        holdPopulation()
         citiesHeld.clear()
         citiesHeld.addAll(held.keys)
         // Now the walls break
         if (hasBeenUpdated) scene.refreshCities(::heldHealth)
+    }
+
+    private val populationsHeld = HashSet<Int>()
+    /** The first strike still to land has seen the city before any of them */
+    private fun holdPopulation() {
+        val held = HashMap<Int, Int>()
+        for (strike in listOfNotNull(fallingStrike.takeIf { isBombInFlight }) + stagedStrikes) for ((place, population) in strike.cityPopulation)
+            held.getOrPut(worldScreen.gameInfo.tileMap[place].zeroBasedIndex) { population }
+        for (tile in populationsHeld + held.keys) tileGroups[tile].layerCityButton.heldPopulation = held[tile]
+        populationsHeld.clear()
+        populationsHeld.addAll(held.keys)
     }
 
     private fun heldHealth(tile: Int) = tileGroups[tile].layerCityButton.heldHealth
@@ -1265,10 +1375,11 @@ internal class Map3DView(
         // Except while the computer plays: then whatever is still going on, such as the smoke of the last fight, should be over in time
         val isWaiting = worldScreen.isNextTurnUpdateRunning()
         val delta = min(Gdx.graphics.deltaTime, if (isWaiting) 0.5f else 0.05f)
-        val isInCloseUp = advanceCloseUp(delta)
         val isJumping = advanceJump(delta)
-        scene.flight = if (!mapHolder.isScrolling() || closeUp != null) null
+        scene.flight = if (!mapHolder.isScrolling()) null
             else mapHolder.scrollingDestination().let { to -> flightCamera.also { lookFromScroll(it, to.x, to.y) } }
+        if (isPictureHeld()) return drawHeldPicture(batch)
+        val isInCloseUp = advanceCloseUp(delta)
         updateCamera()
         updateFarness()
         celebrate()
@@ -1328,6 +1439,45 @@ internal class Map3DView(
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
 
+    private var heldSince = 0L
+
+    /**
+     *  When the map goes by itself to where next to nothing has been built yet, the last picture stays until there is something to be seen, but not for long.
+     *  Else it would show bare land, or paper, and fill it before the player's eyes.
+     */
+    private fun isPictureHeld(): Boolean {
+        val isPossible = !scene.isOpening && lastPicture != null && !Gdx.input.isTouched && !mapHolder.isFlinging && !worldScreen.isNextTurnUpdateRunning()
+        val there = scene.flight ?: heldCamera.also { lookFromScroll(it) }
+        if (heldSince == 0L) {
+            if (!isPossible) return false
+            val way = Vector2.len(grid.wrapNear(there.targetX, camera.targetX) - camera.targetX, there.targetZ - camera.targetZ)
+            // The map has gone back to where it was before a card. Between there and here is half a world, and low over it nothing but a blur.
+            if (closeUp?.isLeaving == true && way > FLY_NO_FURTHER) closeUp = null
+            if (way < LEAP || !HeldPicture.isWorthIt(scene.bareness(there))) return false
+            heldSince = System.nanoTime()
+        }
+        if (isPossible) {
+            val isClose = mapHolder.scaleX >= COARSE_BELOW_ZOOM || closeUp != null
+            val bare = scene.buildAhead(there, !isClose, isFarAway = mapHolder.scaleX < FAR_CHUNKS_BELOW_ZOOM && closeUp == null)
+            if (HeldPicture.isHeld(bare, System.nanoTime() - heldSince)) return true
+        }
+        heldSince = 0L
+        // Nobody has seen it leave, so there is no need to see it arrive
+        if (!Gdx.input.isTouched) mapHolder.finishScrolling()
+        scene.flight = null
+        isJumping = false
+        jumpLift = 0f
+        areSpritesStale = true
+        return false
+    }
+    private val heldCamera = Map3DCamera()
+
+    private fun drawHeldPicture(batch: Batch) {
+        batch.end()
+        showPicture(batch, lastPicture!!)
+        Gdx.graphics.requestRendering()
+    }
+
     private var lastFarness = 0f
     private val festivity = Festivity()
     private var isFestivalInSight = false
@@ -1338,7 +1488,6 @@ internal class Map3DView(
     /** Leaves the batch begun. @param isSame Nothing has changed since the last frame. @return whether another frame is needed to finish building the scene */
     private fun drawScene(batch: Batch, isAnimating: Boolean, isSame: Boolean): Boolean {
         val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM && closeUp == null
-        val stageViewport = mapHolder.stage.viewport
         val area = findScreenArea()
         val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
         val scale = if (isEconomical) ECONOMY_RENDER_SCALE else 1f
@@ -1363,12 +1512,20 @@ internal class Map3DView(
         } finally {
             small.end() // Or all that follows would be drawn into it
         }
-        if (!isEconomical) {
+        showPicture(batch, small)
+        return isUnfinished
+    }
+
+    /** Leaves the batch begun */
+    private fun showPicture(batch: Batch, picture: FrameBuffer) {
+        val stageViewport = mapHolder.stage.viewport
+        if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) {
+            val area = findScreenArea()
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
-            scene.present(small)
+            scene.present(picture)
             HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
             batch.begin()
-            return isUnfinished
+            return
         }
         HdpiUtils.glViewport(stageViewport.screenX, stageViewport.screenY, stageViewport.screenWidth, stageViewport.screenHeight)
         batch.begin()
@@ -1376,12 +1533,11 @@ internal class Map3DView(
         batch.color = Color.WHITE
         // Frame buffers are upside down
         batch.draw(
-            small.colorBufferTexture, mapHolder.x, mapHolder.y, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY,
+            picture.colorBufferTexture, mapHolder.x, mapHolder.y, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY,
             0f, 0f, 1f, 1f
         )
         batch.flush()
         batch.enableBlending()
-        return isUnfinished
     }
 
     /** Whether the last frame showed everything in view */
@@ -3568,6 +3724,8 @@ internal class Map3DView(
         private const val HOME_TILES = 6
         /** In world units. Further than this the view jumps to a lost city. */
         private const val FLY_NO_FURTHER = 14f
+        /** Shorter ways bring little into view that is not there yet, world units */
+        private const val LEAP = 4f
         private const val MAX_MARCH_SECONDS = 1.6f
         private const val ANYWHERE = 1e6f
         private const val OFF_SCREEN = -5000f

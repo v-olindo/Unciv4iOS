@@ -153,20 +153,24 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     private val random get() = site.random
     private val tile get() = site.tile
 
+    private fun tileOf(view: TileView) = grid.tileMap.tileList[grid.indexOf(view)]
+    private fun features(view: TileView) = field.held.features(tileOf(view))
+    private fun isPillaged(view: TileView) = field.held.isPillaged(tileOf(view))
+
     /** Changes whenever the tile's scenery would look different */
     fun signature(view: TileView, civView: CivView): Int {
         if (!view.isExplored() && !view.isForceVisible()) return 0
         val settings = UncivGame.Current.settings
         var hash = 1
         fun add(value: Any?) { hash = hash * 31 + value.hashCode() }
-        for (feature in view.terrainFeatures) add(feature)
+        for (feature in features(view)) add(feature)
         add(view.naturalWonder)
-        if (TerrainField.FALLOUT in view.terrainFeatures) add(field.isGroundZero(grid.indexOf(view)))
+        if (TerrainField.FALLOUT in features(view)) add(field.isGroundZero(grid.indexOf(view)))
         add(settings.tileSet)
         if (settings.showPixelImprovements) {
             add(view.getShownImprovement())
-            add(view.improvementIsPillaged)
-            if (view.improvementIsPillaged) add(isBurning(view))
+            add(isPillaged(view))
+            if (isPillaged(view)) add(isBurning(view))
             // Built in steps, so that not every turn asks for a new look
             add(projectOn(view)?.let { it.first to (it.second * STEPS).toInt() })
             if (view.getShownImprovement() == "Farm") add(isWorked(view, civView))
@@ -197,7 +201,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val index = grid.indexOf(view)
             val links = ways.links(index)
             add(links)
-            add(view.roadIsPillaged)
+            add(field.held.isRoadPillaged(tileOf(view)))
             if (links == 0 && isRoad(view)) add(ways.beginning(index))
         }
         if (view.isCityCenter()) {
@@ -219,7 +223,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     fun notePillaged(views: List<TileView>, turn: Int, isFirstLook: Boolean) {
         this.turn = turn
         for ((i, view) in views.withIndex())
-            if (!view.improvementIsPillaged) { if (pillagedSince.isNotEmpty()) pillagedSince.remove(i) }
+            if (!isPillaged(view)) { if (pillagedSince.isNotEmpty()) pillagedSince.remove(i) }
             else if (i !in pillagedSince) pillagedSince[i] = if (isFirstLook) turn - 9 else turn
     }
 
@@ -261,7 +265,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     private fun canBeBuiltOver(view: TileView) = view.isLand && !view.isCityCenter() && view.naturalWonder == null && view.baseTerrain != Constants.mountain &&
-        !view.improvementIsPillaged && view.terrainFeatures.all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
+        !isPillaged(view) && features(view).all { it == Constants.hill || it == TerrainField.FLOOD_PLAINS }
 
     private val borders = Borders(grid, field) { index -> viewOf(index)?.let { ownerOf(it) ?: "" } }
     private lateinit var anyView: TileView
@@ -468,11 +472,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         }
         // A little beyond the edge too, as trees stand there
         if (isRoad(view)) site.ways = works.roads + (0 until 6).filter { ways.isRoad(tile, it) || ways.isRail(tile, it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[it] * 0.56f, HexGrid3D.NEIGHBOR_Z[it] * 0.56f) }
-        val isBurnt = TerrainField.FALLOUT in view.terrainFeatures
+        val isBurnt = TerrainField.FALLOUT in features(view)
         ground.scorch = if (isBurnt) 1f else 0f
         if (isBurnt) ashes(field.isGroundZero(grid.indexOf(view)))
         // Nothing grows wild between crops
-        if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || view.terrainFeatures.any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
+        if (improvement !in TILLED || !UncivGame.Current.settings.showPixelImprovements || features(view).any { it != Constants.hill && it != TerrainField.FLOOD_PLAINS }) flora.plant(view, hasClearing = improvement != null || resource != null || suburbSide != null || cityBeside(view) != null)
         if (isBurnt) {
             props.charring = 0.85f
             details.charring = 0.85f
@@ -485,7 +489,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val project = if (showImprovements) projectOn(view) else null
         if (project != null && (improvement == null || project.first == Constants.repair)) addProject(works, project.first, project.second, improvement, view, resource)
         else if (improvement != null && !addImprovement(works, improvement, view, resource)) {
-            val pillaged = if (view.improvementIsPillaged) "-Pillaged" else ""
+            val pillaged = if (isPillaged(view)) "-Pillaged" else ""
             if (!addSprite(strings.orFallback { getTile(improvement + pillaged) }, 0.8f))
                 addSprite(strings.orFallback { getTile(improvement) }, 0.8f)
         }
@@ -516,7 +520,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             return
         }
         val chance = Noise3D.hash(tile, 3, 790)
-        val features = view.terrainFeatures
+        val features = features(view)
         val kind = when {
             TerrainField.FALLOUT in features -> if (field.isGroundZero(grid.indexOf(view))) Stirring.Kind.GroundZero else Stirring.Kind.Fallout
             resource == "Fish" -> Stirring.Kind.Fish
@@ -537,7 +541,7 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** Who lives in the snow, here and there */
     private fun coldLife(view: TileView): Species? {
         val chance = Noise3D.hash(tile, 5, 791)
-        val features = view.terrainFeatures
+        val features = features(view)
         return when {
             TerrainField.FALLOUT in features -> null
             Constants.ice in features -> if (chance < 0.22f) Species.Seals else null
@@ -853,12 +857,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         val culture = CityBuilder.cultureOf(owner?.civName)
         val tints = CityBuilder.usualTints(culture, owner?.let { Paint(it.getOuterColor()) } ?: Paint(0.8f, 0.8f, 0.8f), owner?.let { Paint(it.getInnerColor()) } ?: Paint(0.5f, 0.5f, 0.5f))
         // Burnt, and still smoking. As it is repaired, less and less of that is seen.
-        val isInRepair = works.progress < 1f && view.improvementIsPillaged
-        if (view.improvementIsPillaged) buildings.charring = if (isInRepair) 0.70f * (1 - works.progress) else 0.80f
-        val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, view.improvementIsPillaged && !isInRepair, plantTree(view, culture))
+        val isInRepair = works.progress < 1f && isPillaged(view)
+        if (isPillaged(view)) buildings.charring = if (isInRepair) 0.70f * (1 - works.progress) else 0.80f
+        val isBuilt = works.build(name, resource, culture, owner?.getEraNumber() ?: 0, tints, view.baseTerrain == Constants.desert, isPillaged(view) && !isInRepair, plantTree(view, culture))
         buildings.charring = 0f
         if (works.paddocks.isNotEmpty() && works.progress >= 1f) Species.of(resource ?: "")?.let { herds.add(Herd(tile, it, works.paddocks)) }
-        if (isBuilt && view.improvementIsPillaged && !isInRepair) works.smolder(isBurning(view))
+        if (isBuilt && isPillaged(view) && !isInRepair) works.smolder(isBurning(view))
         return isBuilt
     }
 

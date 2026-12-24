@@ -23,6 +23,8 @@ import kotlin.math.sqrt
  *  no cracks and no visible hexagons.
  */
 class TerrainField(private val grid: HexGrid3D) {
+    /** Where the land is shown as it was before a strike */
+    val held = HeldLand(grid.size)
 
     /** Result of [sample]. Reused by callers to avoid allocation. */
     class Sample {
@@ -92,6 +94,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val changed = ArrayList<Int>()
         for (tile in tiles) {
             val i = tile.zeroBasedIndex
+            if (held.isHeld(i)) continue
             val farmed = isFarmed(tile)
             if (signatures[i] == signature(tile, farmed)) continue
             readTile(tile, farmed)
@@ -115,13 +118,13 @@ class TerrainField(private val grid: HexGrid3D) {
 
     private fun signature(tile: Tile, isFarmed: Boolean): Int {
         var hash = tile.baseTerrain.hashCode()
-        for (feature in tile.terrainFeatures) hash = hash * 31 + feature.hashCode()
+        for (feature in held.features(tile)) hash = hash * 31 + feature.hashCode()
         hash = hash * 31 + tile.naturalWonder.hashCode()
         if (hasFallout(tile) || tile.isCityCenter()) hash = hash * 31 + (if (isGroundZero(tile)) 2 else 0) + (if (isBesideFallout(tile)) 1 else 0)
         return hash * 16 + (if (isFarmed) 8 else 0) + (if (tile.hasBottomLeftRiver) 1 else 0) + (if (tile.hasBottomRiver) 2 else 0) + (if (tile.hasBottomRightRiver) 4 else 0)
     }
 
-    private fun hasFallout(tile: Tile) = FALLOUT in tile.terrainFeatures
+    private fun hasFallout(tile: Tile) = held.hasFallout(tile)
     private fun falloutAround(tile: Tile) = tile.neighbors.count { hasFallout(it) }
     /** A city that was hit, going by the land around it. It has no fallout itself. */
     fun isBesideFallout(tile: Tile) = falloutAround(tile) >= 2
@@ -175,7 +178,7 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     private fun getRelief(tile: Tile): Relief {
-        val features = tile.terrainFeatures
+        val features = held.features(tile)
         return when {
             Constants.ice in features -> Relief.Ice
             ATOLL in features -> Relief.Atoll
@@ -209,7 +212,7 @@ class TerrainField(private val grid: HexGrid3D) {
             Relief.Plinth -> WONDER_GROUNDS[tile.naturalWonder] ?: LOOKS[tile.baseTerrain] ?: moddedLook(tile)
             else -> LOOKS[tile.baseTerrain] ?: moddedLook(tile)
         }
-        val features = tile.terrainFeatures
+        val features = held.features(tile)
         return when {
             FALLOUT in features -> burnt(base, 0.94f)
             tile.isCityCenter() && isBesideFallout(tile) -> burnt(base, 0.70f)

@@ -365,6 +365,16 @@ open class ZoomableScrollPane(
         return if (isScrolling()) scrollingTo!! else Vector2(scrollX, scrollY)
     }
 
+    /** Be there at once, instead of on the way */
+    fun finishScrolling() {
+        if (!isScrolling()) return
+        val destination = scrollingDestination()
+        removeAction(scrollingAction)
+        scrollX = destination.x
+        scrollY = destination.y
+        updateVisualScroll()
+    }
+
     class ScrollToAction(private val zoomableScrollPane: ZoomableScrollPane) : FloatAction(0f, 1f, 0.4f) {
 
         private val originalScrollX = zoomableScrollPane.scrollX
