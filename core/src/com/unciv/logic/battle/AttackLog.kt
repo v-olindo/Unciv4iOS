@@ -99,6 +99,8 @@ class AttackLog {
         /** Of the cities in reach, by where they are, before it went off */
         val cityHealth: Map<HexCoord, Int>
         val cityPopulation: Map<HexCoord, Int>
+        /** Defending and bombarding, as the city's own card tells them */
+        val cityStrength: Map<HexCoord, Pair<Int, Int>>
         /** Not the aircraft and what else is carried */
         var fallen = emptyList<Hit>()
             private set
@@ -121,6 +123,7 @@ class AttackLog {
         init {
             cityHealth = cities.associate { it.location to it.health }
             cityPopulation = cities.associate { it.location to it.population.population }
+            cityStrength = cities.associate { it.location to (CityCombatant(it).getDefendingStrength() to CityCombatant(it).getAttackingStrength()) }
         }
 
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
