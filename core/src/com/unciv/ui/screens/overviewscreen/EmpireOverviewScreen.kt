@@ -119,11 +119,20 @@ class EmpireOverviewScreen(
         notification.execute(worldScreen)
     }
 
+    /** Called by [UncivGame.popScreen][com.unciv.UncivGame.popScreen], e.g. when a CityScreen or a picker
+     *  opened from here is closed again. Anything may have changed there, so every page is built anew */
     override fun resume() {
-        // This is called by UncivGame.popScreen - e.g. after City Tab opened a City and the user closes that CityScreen...
-        // Notify the current tab via its IPageExtensions.activated entry point so it can refresh if needed
-        val index = tabbedPager.activePage
-        val category = shownCategories.getOrNull(index) ?: return
-        pageObjects[category]?.activated(index, "", tabbedPager) // Fake caption marks this as popScreen-triggered
+        val activePage = tabbedPager.activePage
+        val scrollY = tabbedPager.getPageScrollY(activePage)
+        tabbedPager.selectPage(-1) // lets the tabs persist their sort order and scroll position
+        persistState.update(pageObjects)
+        for (category in shownCategories) {
+            val pageObject = category.createTab(viewingPlayer, this, persistState[category])
+            pageObject.pad(10f, 0f, 10f, 0f)
+            pageObjects[category] = pageObject
+            tabbedPager.replacePage(category.name, pageObject)
+        }
+        tabbedPager.selectPage(activePage)
+        tabbedPager.setPageScrollY(activePage, scrollY)
     }
 }

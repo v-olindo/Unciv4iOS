@@ -56,6 +56,8 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
         const val cellPad = 8f
         const val captionSize = 15
         const val maxCaptionWidth = 96f
+        /** Between the rows, so that each reads as a card of its own */
+        const val rowGap = 4f
         /** A card this wide or narrower stands alone in its row */
         const val widestSingleCard = 800f
         const val fieldsPerCardRow = 3
@@ -147,14 +149,16 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
             if (index == pinnedIndex) continue // it is on top already
             for ((i, actor) in row.withIndex()) {
                 val cell = dataCell(actor, columns[i], items[index])
-                if (i == 0) firstColumn.add(cell).size(widths[0], heights[index])
-                else body.add(cell).size(widths[i], heights[index])
+                cell.background = rowBackground()
+                if (i == 0) firstColumn.add(cell).size(widths[0], heights[index]).padBottom(rowGap)
+                else body.add(cell).size(widths[i], heights[index]).padBottom(rowGap)
             }
             firstColumn.row()
             body.row()
         }
         for ((i, actor) in totals.withIndex()) {
             val cell = dataCell(actor, columns[i], null)
+            if (totals.any { it != null }) cell.background = rowBackground()
             if (i == 0) firstColumn.add(cell).size(widths[0], rowHeight)
             else body.add(cell).size(widths[i], rowHeight)
         }
@@ -200,6 +204,10 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
         follow()
     }
 
+    /** What the cards are made of, upright and across */
+    private fun cardColor() = BaseScreen.skinStrings.skinConfig.baseColor.cpy().mul(0.75f, 0.75f, 0.75f, 1f)
+    private fun rowBackground() = ImageGetter.getWhiteDotDrawable().tint(cardColor())
+
     private fun captionOf(column: CT): String {
         // A column with no header is nameless: a picture that belongs to its neighbour
         val header = column.getHeaderActor(iconSize) ?: return ""
@@ -238,7 +246,7 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
     private fun card(actors: List<Actor?>, item: IT?, width: Float): Table {
         val card = Table()
         card.background = BaseScreen.skinStrings.getUiBackground("OverviewScreen/PhoneCard",
-            BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, BaseScreen.skinStrings.skinConfig.baseColor.cpy().mul(0.75f, 0.75f, 0.75f, 1f))
+            BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, cardColor())
         card.pad(10f)
         val inner = width - 20f
 

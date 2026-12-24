@@ -194,6 +194,21 @@ class ReligiousBeliefsPickerScreen (
         }
 
         equalizeAllButtons(leftChosenBeliefs)
+        scrollLeftToWhatIsOpen()
+    }
+
+    /** What is still to be chosen says why the button below is greyed out, so it has to stay in sight.
+     *  With nothing left to choose, the last choice stays in sight. */
+    private fun scrollLeftToWhatIsOpen() {
+        val index = beliefsToChoose.indexOfFirst { it.belief == null }.takeIf { it >= 0 } ?: leftSelectedIndex
+        // The new beliefs are the first rows
+        if (index < 0 || index >= leftChosenBeliefs.cells.size) return
+        val button = leftChosenBeliefs.cells[index].actor ?: return
+        if (leftScrollPane.stage == null) return // Still being built: it starts at the top
+        leftScrollPane.validate()
+        leftChosenBeliefs.validate()
+        leftScrollPane.scrollTo(0f, button.y - 10f, button.width, button.height + 20f)
+        leftScrollPane.updateVisualScroll()
     }
 
     private fun loadRightTable(beliefType: BeliefType, leftButtonIndex: Int) {
@@ -264,12 +279,7 @@ class ReligiousBeliefsPickerScreen (
         val newBeliefButton = getBeliefButton(belief, beliefType)
         if (belief != null) newBeliefButton.style = chosenStyle()
 
-        if (index == leftSelectedIndex) {
-            leftSelection.switch(newBeliefButton)
-            leftScrollPane.scrollY = leftChosenBeliefs.packIfNeeded().prefHeight -
-                    (leftScrollPane.height - (newBeliefButton.prefHeight + 20f)) / 2
-            leftScrollPane.updateVisualScroll()
-        }
+        if (index == leftSelectedIndex) leftSelection.switch(newBeliefButton)
         leftChosenBeliefs.add(newBeliefButton)
             .minHeight(if (Display.isPhoneSized()) 72f else 0f).row()
 

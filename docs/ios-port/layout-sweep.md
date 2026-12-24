@@ -522,6 +522,32 @@ Pictures in `screenshots/playtest18-fixes/`; `before-after-portrait.jpg` is the 
 
 Also fixed: a stack overflow in the badge layout that dropped the 3D map to 2D.
 
+## Playtest 19
+
+Pictures in `screenshots/playtest19-fixes/`.
+
+| Finding | Fix |
+|---|---|
+| Empire tab stale after a city visit | The Overview builds all its pages anew when it comes back, keeping tab and scroll position |
+| Far map flips at a new turn | Not fixed here: cause in `Map3DView.updateFarness`, see below |
+| Puppet card: note over the last line | The two "annex first" notes are one; a rule where scrolled text is cut off |
+| Building card stays after switching side | Switching Production / City puts the card and the name tag away |
+| Enhance religion: open choice scrolled away | The list keeps the first belief still to be chosen in sight |
+| Great Artist button overflows | "Golden Age"; any title over two lines gets smaller and ends in dots |
+| "Out of range" covers the unit card | The toast is as wide as its text on touch devices and avoids open cards |
+| "Extended R…" | A long promotion name gets smaller or a second line |
+| Rebase targets not marked | The tile rim was under the city. Target plates get a ring and an aircraft badge |
+| Old-looking tables and diagram | Cards for rankings, global status, the diagram and each row of the tables across |
+
+### Far map at a new turn
+
+A new turn builds a new world screen and with it a new `Map3DView`, whose `farness` and `nameChange` start at 0.
+They then move by at most 0.2 per frame, although the zoom is already far. A log in the sim showed the new view
+going 0.2, 0.4, 0.6, 0.8, 1.0 at an unchanged zoom of 0.33. A fix would be to set both to their targets in the
+view's first `updateFarness`.
+
+Carriers that an aircraft can move to still only have the tile rim.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

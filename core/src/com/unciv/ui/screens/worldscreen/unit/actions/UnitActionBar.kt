@@ -10,6 +10,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.models.UnitAction
 import com.unciv.models.UnitActionType
+import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.UpgradeUnitAction
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.addSeparator
@@ -43,6 +44,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         private const val slotPad = 1f
         private const val iconSize = 32f
         private const val fontSize = 13
+        /** Two lines */
+        private const val labelHeight = 40f
         private const val sheetColumns = 3
     }
 
@@ -105,7 +108,14 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         val label = text.toLabel(textColor, fontSize, Align.center, hideIcons = true)
         if (isPrimary) label.color = textColor
         label.wrapByWords(slotWidth - 8f) // "Manufactory" gets smaller rather than broken in two
-        button.add(label).width(slotWidth - 8f).padTop(2f)
+        // A title of more than two lines, from a mod or a long translation, has to stay inside the button
+        label.width = slotWidth - 8f
+        label.validate()
+        if (label.prefHeight > labelHeight) {
+            label.setFontScale(label.fontScaleX * 0.8f)
+            label.setEllipsis(true)
+        }
+        button.add(label).width(slotWidth - 8f).maxHeight(labelHeight).padTop(2f)
         return button
     }
 
@@ -133,6 +143,10 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
         UnitActionType.Promote -> "Promote"
         UnitActionType.FoundCity -> "Found city"
         UnitActionType.Skip -> "Skip"
+        // "Empire enters a 6-turn Golden Age" is a sentence, not a title
+        UnitActionType.TriggerUnique ->
+            if (action.associatedUnique?.type == UniqueType.OneTimeEnterGoldenAgeTurns) "Golden Age"
+            else action.title.removeSuffix(" (${Fonts.death})")
         // Without the "unit is used up" skull, which would need a third line. The sheet and popups keep full titles
         else -> action.title.removeSuffix(" (${Fonts.death})")
     }
