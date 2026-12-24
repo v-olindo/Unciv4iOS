@@ -597,6 +597,8 @@ internal class Map3DScene private constructor(
     }
 
     private var isSeenFromAfar = false
+    /** Whether something in view has turned out to be too simple for it, or gone, and has to be built again */
+    val isAnythingLacking get() = visibleChunks.any { it.isSceneryStale || it.isGroundStale }
     private var isRoomDue = false
 
     /** Memory taken by all chunks on the GPU. libGDX keeps a copy of it outside of the GPU. */
