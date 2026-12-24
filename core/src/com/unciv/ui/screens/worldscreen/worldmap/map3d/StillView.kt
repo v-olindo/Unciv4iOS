@@ -194,7 +194,7 @@ class StillView private constructor(
         batch.end()
         try {
             if (isOutdated && picture != null) {
-                if (scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = {}, isBare = true)) Gdx.graphics.requestRendering()
+                if (scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = null, isBare = true)) Gdx.graphics.requestRendering()
                 else picture = null
             }
             if (picture == null) make()
@@ -223,7 +223,7 @@ class StillView private constructor(
     private fun make() {
         val start = System.nanoTime()
         // Builds for as long as a frame can spare
-        val isUnfinished = scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = {}, isBare = true)
+        val isUnfinished = scene.prepare(camera, isCoarse = false, isMoving = false, drawModels = null, isBare = true)
         framesNeeded++
         if (!isUnfinished) {
             val area = findScreenArea()
@@ -234,7 +234,7 @@ class StillView private constructor(
             )
             buffer.begin()
             try {
-                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = {}, isBare = true, hasBorders = looksDown)
+                scene.draw(camera, 0f, 0f, buffer.width.toFloat(), buffer.height.toFloat(), time = 0f, isCoarse = false, drawModels = null, isBare = true, hasBorders = looksDown)
             } finally {
                 buffer.end() // Or all that follows would be drawn into it
             }
