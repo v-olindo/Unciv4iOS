@@ -34,4 +34,18 @@ class ForeignIdentityTest {
         assertTrue(at(-1, 0).isEmpty())
         assertTrue(at(-2, 0).isEmpty())
     }
+
+    @Test
+    fun `the second line says what kind of neighbour it is`() {
+        human.diplomacyFunctions.makeCivilizationsMeet(other)
+        assertEquals("{${other.civName}} ({Peace})", ForeignIdentity.describe(other, human))
+        human.getDiplomacyManager(other)!!.declareWar()
+        assertEquals("{${other.civName}} ({At war})", ForeignIdentity.describe(other, human))
+
+        val cityState = game.addCiv(cityStateType = "Militaristic")
+        human.diplomacyFunctions.makeCivilizationsMeet(cityState)
+        assertEquals("{City-State} ({Militaristic})", ForeignIdentity.describe(cityState, human))
+        cityState.allyCiv = human
+        assertEquals("{City-State} ({Militaristic}), {Ally}: {${human.civName}}", ForeignIdentity.describe(cityState, human))
+    }
 }

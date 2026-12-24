@@ -1,5 +1,6 @@
 package com.unciv.logic.automation.civilization
 
+import com.unciv.logic.civilization.diplomacy.AggressiveWorld
 import com.unciv.UncivGame
 import com.unciv.logic.battle.BattleDamage
 import com.unciv.logic.battle.CityCombatant
@@ -127,6 +128,7 @@ object MotivationToAttackAutomation {
         modifiers += getWonderBasedMotivations(targetCiv)
 
         modifiers.add(Pair("War with allies", getAlliedWarMotivation(civInfo, targetCiv)))
+        modifiers.add(Pair("Aggressive world", AggressiveWorld.warMotivation(targetCiv)))
 
         // Purely for debugging, remove modifiers that don't have an effect
         modifiers.removeAll { it.second == 0f }

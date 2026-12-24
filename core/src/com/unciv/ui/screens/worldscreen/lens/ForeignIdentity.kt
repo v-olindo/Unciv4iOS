@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.lens
 
+import com.unciv.logic.civilization.Civilization
 import com.unciv.view.ForeignCivView
 import com.unciv.view.TileView
 
@@ -18,6 +19,22 @@ class ForeignIdentity(
     val isCity: Boolean
 ) {
     companion object {
+        /** Under the name: what a city-state is and whose friend, or a nation and how it stands with [viewer].
+         *  @return text to be translated */
+        fun describe(owner: Civilization, viewer: Civilization): String {
+            if (owner.isBarbarian) return "{${owner.civName}}"
+            if (!owner.isCityState)
+                return "{${owner.civName}}" + when {
+                    !viewer.knows(owner) -> ""
+                    viewer.isAtWarWith(owner) -> " ({At war})"
+                    else -> " ({Peace})"
+                }
+            val ally = owner.allyCiv?.takeIf { it == viewer || viewer.knows(it) }
+            return "{City-State} ({${owner.cityStateType.name}})" +
+                (if (ally == null) "" else ", {Ally}: {${ally.civName}}") +
+                (if (viewer.knows(owner) && viewer.isAtWarWith(owner)) ", {At war}" else "")
+        }
+
         fun of(tile: TileView): List<ForeignIdentity> {
             if (!tile.isExplored() && !tile.isForceVisible()) return emptyList()
             val city = if (tile.isCityCenter()) tile.owningCity()?.takeIf { !it.isOwnedByViewer() } else null

@@ -170,6 +170,7 @@ class AttackLogTest {
         assertEquals(40, fallen.health)
         assertEquals(testGame.getTile(-1, 0).position, fallen.place)
         assertFalse(farAway.isDestroyed)
+        assertTrue("Out of reach", strike.wounded.isEmpty())
         assertTrue(log.takeStrikes(human).isEmpty())
     }
 
