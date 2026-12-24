@@ -208,7 +208,8 @@ object MapCamera {
                 val screen = stage.stageToScreenCoordinates(Vector2(aboutX, aboutY)).let { Vector2(it.x.toInt().toFloat(), it.y.toInt().toFloat()) }
                 val (x, y) = stage.screenToStageCoordinates(screen.cpy()).let { it.x to it.y }
                 val hit = stage.hit(x, y, true)
-                if (hit == null || !hit.isDescendantOf(holder)) covered++
+                // The count of aircraft on a banner lists them, like a button
+                if (hit == null || !hit.isDescendantOf(holder) || generateSequence(hit) { it.parent }.any { it.javaClass.simpleName == "AirUnitTable" }) covered++
                 else {
                     // The banner of a city stands for the city, whatever is behind it
                     val banner = generateSequence(hit) { it.parent }.firstOrNull { it is CityButton } as CityButton?
