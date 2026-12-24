@@ -628,24 +628,24 @@ Just above zoom 0.6 was the hardest place (1,209,000), as everything there is st
 
 These budgets are agreed between the renderer, units and improvements sessions.
 
-Meshes on the GPU: **at most 48 MB at zoom 1 and farther out** (`MESH_BUDGET_BYTES`, beyond which whatever is not needed goes), **and at most 56 MB close to large cities, zoom 2 and nearer**, where what is in view has to stay. Both hold until a device says otherwise. All of these were measured the same way: `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, one place after the other in one run, as what was seen before is kept while there is room. In MB; earlier numbers in these pages (42, 50, 51) were taken from other views and in other ways, and are replaced by these.
+Meshes on the GPU: **at most 48 MB, in every view** (`MESH_BUDGET_BYTES`, 48 x 1024 x 1024 bytes; so are the MB in this table). Beyond it, whatever is not needed goes. Nothing measured on the merged code is above it, so the 50 and 56 MB once allowed close to large cities are no longer needed. Two reservations: from near, what is in view always stays, so a place denser than those below could exceed it; and a number just below the limit says that the rule works, not how much room is left, as no more is given up than needed. It holds until a device says otherwise.
+
+Measured with `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, landscape, Balanced, one place after the other in one run, as what was seen before is kept while there is room.
 
 | One after another | Playtest 11, turn 281 | Turn 300, 20 nations | What takes the room |
 | --- | --- | --- | --- |
 | zoom 0.33, just opened | 43.0 | 29.8 | shared far meshes 12 |
-| zoom 0.61 | 41.3 | 45.9 | buildings from afar 20, roads and fields 5; 52.9 before |
+| zoom 0.61 | 41.3 | 45.9 | buildings from afar 20, roads and fields 5 |
 | zoom 1 | 45.7 | 42.8 | buildings from afar 15, ground 9 |
 | zoom 0.33 again | 47.4 | 46.6 | shared far meshes 12 |
 | zoom 0.33 elsewhere | 47.0 | 47.6 | shared far meshes 13 to 18 |
-| zoom 2, large cities | 47.6 | 47.9 | their buildings from near, 27 and 29; 50.6 and 55.1 before |
+| zoom 2, large cities | 47.6 | 47.9 | their buildings from near, 27 and 29 |
+| zoom 2, seven cities in another run (zoom 3 is the same) | Beijing 48.0, Cuzco 47.0, Karakorum 46.5, Persepolis 46.4, Washington 45.2, Mecca 44.9, Medina 42.2 | not measured | their buildings from near, 27 to 30 |
+| zoom 0.61 after these | 47.0 | not measured | buildings from afar 18, ground 12 |
 
-**Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short this goes, in this order and only as long as it is needed: from near the buildings for farther away, shared far meshes out of view (all of them nearer than zoom 0.6), chunks out of view, buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway.
+**When memory is short** this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), from near the simple buildings for farther away, which nothing draws there and which are a quarter of a large city's meshes (`ChunkScenery.giveUpSimpleBuildings`; on the way out the detailed ones stand in until they are built again), chunks out of view, and seen from afar also buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway. Below zoom 0.75 the ground then keeps only the points drawn there, as it always does below 0.6.
 
 **Coming back** goes through the same queue as all building (`BuildQueue`), nearest first; until then the simpler models stand there. Measured with `return <column> <row> <from zoom> <to zoom>` of `scripts/map3d-camera.sh`, playtest 11, landscape, on the build machine, whose software renderer takes 240 to 280 ms for a frame anyway:
-
-Since then, on the first of these saves: the ground of a coarse view (below zoom 0.75) keeps only the points drawn there once memory is short, as it already did below 0.6. One after another: zoom 0.33 39 MB, 0.61 **39**, 1 46, 0.33 again 37, 0.33 elsewhere 42, 0.61 again 46, zoom 2 49. The limits: 48 MB up to zoom 1, 50 MB from zoom 2 over large cities until a device says otherwise.
-
-**Close views of large cities** kept the simple buildings too, which nothing draws there: a quarter of their meshes. When memory is short they are given up (`ChunkScenery.giveUpSimpleBuildings`), and when the view moves away the detailed ones stand in for them until they have been built again. Around Beijing in the save of playtest 11 (zoom 2, nine chunks) that is 48.9 MB instead of 62.1. Other large cities there, at zoom 2: Medina 49.0, Cuzco 47.6, the densest region 46.6, Mecca 46.2, Karakorum 45.9, Washington 45.8, Persepolis 44.9.
 
 | From, to | Building in all | Frames | Longest frame | The most of it for building |
 | --- | --- | --- | --- | --- |
