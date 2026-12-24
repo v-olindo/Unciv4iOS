@@ -348,6 +348,9 @@ class TerrainField(private val grid: HexGrid3D) {
         if (works.isNear(tile)) works.shape(tile, x - grid.x[tile], z - grid.z[tile], out, heightOnly)
     }
 
+    /** Like [sample], before anybody has dug there */
+    fun sampleNature(tile: Int, x: Float, z: Float, out: Sample) = sampleNature(tile, x, z, out, heightOnly = false)
+
     private fun sampleNature(tile: Int, x: Float, z: Float, out: Sample, heightOnly: Boolean) {
         val localX = x - grid.x[tile]
         val localZ = z - grid.z[tile]

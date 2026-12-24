@@ -20,8 +20,8 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.cityscreen.CityScreen
-import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
-import com.unciv.ui.screens.pickerscreens.TechPickerScreen
+import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
+import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.view.CityView
 import com.unciv.view.CivView
 import kotlin.math.ceil
@@ -109,9 +109,9 @@ class EmpireGlanceTab(
     private fun openCity(city: com.unciv.logic.city.City) =
         openCity(GUI.getWorldScreen().selectedGameView.getCityView(city))
 
-    private fun openTechPicker() = overviewScreen.game.pushScreen { TechPickerScreen(civ) }
+    private fun openTechPicker() = overviewScreen.game.pushScreen { TechTreeScreen.create(civ) }
     private fun openPolicies() = overviewScreen.game.pushScreen {
-        PolicyPickerScreen(civ, GUI.getWorldScreen().canChangeState)
+        PolicyTreeScreen.create(civ, GUI.getWorldScreen().canChangeState)
     }
     private fun openTab(category: EmpireOverviewCategories) = overviewScreen.select(category, "")
 

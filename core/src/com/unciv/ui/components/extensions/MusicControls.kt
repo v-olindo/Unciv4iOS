@@ -1,5 +1,6 @@
 package com.unciv.ui.components.extensions
 
+import com.unciv.GUI
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.models.UncivSound
@@ -110,9 +111,10 @@ interface MusicControls {
     }
 
     fun Table.addSimplePlayerControls(music: MusicController) {
-        fun String.toImageButton(overColor: Color) = toImageButton(30f, 30f, Color.CLEAR, overColor)
+        val circle = if (GUI.isTouchPlatform) 72f else 30f
+        fun String.toImageButton(overColor: Color) = toImageButton(30f, circle, Color.CLEAR, overColor)
         add(Table().apply {
-            defaults().space(25f)
+            defaults().space(if (GUI.isTouchPlatform) 8f else 25f)
             add("OtherIcons/Pause".toImageButton(Color.GOLD).onClick { music.pause(0.5f) })
             add("OtherIcons/ForwardArrow".toImageButton(Color.LIME).onClick { music.resume(0.5f) })
             add("OtherIcons/Loading".toImageButton(Color.VIOLET).onClick { music.chooseTrack(flags = MusicTrackChooserFlags.none) })

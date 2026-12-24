@@ -247,6 +247,7 @@ def caravel():
         ships.mast(f, z, 0.44, top, 0.026)
         ships.lateen_sail(f, z, 0.86 if z > -0.5 else 0.98, top + 0.14, length)
     _crew(f, (0, 0.34, 0.24), [(-0.14, 0.40, 0.02), (0.14, 0.38, -0.20)], (0, 0.62, -0.74))
+    props.standard(f, 'hull', (0, 0.76, -0.94), 1.30, 0.34)
     return f, WHOLE
 
 

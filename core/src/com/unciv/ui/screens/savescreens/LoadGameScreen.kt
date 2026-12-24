@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.savescreens
 
+import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.utils.Display
 import com.badlogic.gdx.Gdx
@@ -53,7 +54,10 @@ private const val loadGameSecondaryFontSize = 18
 private const val loadGameContentFontSize = 22
 private const val loadGameCompactActionFontSize = 20
 
-class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFontSize) {
+class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFontSize), RecreateOnResize {
+    /** Upright and sideways are laid out differently */
+    override fun recreate() = LoadGameScreen()
+
     private val copySavedGameToClipboardButton = getCopyExistingSaveToClipboardButton()
     private val importSaveButton = importSave.toTextButton()
     private val cloudSaveSync = game.files.cloudSaveSync
@@ -230,8 +234,14 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
         ).coerceAtMost(bodyContentWidth * 0.48f)
         val savesWidth = bodyContentWidth - detailsWidth
         val body = Table().apply {
-            add(savesPanel).grow().width(savesWidth).minWidth(0f)
-            add(detailsPanel).grow().width(detailsWidth).minWidth(0f).padLeft(10f)
+            if (isPortrait()) {
+                // One list across the screen, what is chosen from it below
+                add(savesPanel).grow().minWidth(0f).row()
+                add(detailsPanel).growX().height(this@LoadGameScreen.stage.height * 0.38f).minWidth(0f).padTop(10f)
+            } else {
+                add(savesPanel).grow().width(savesWidth).minWidth(0f)
+                add(detailsPanel).grow().width(detailsWidth).minWidth(0f).padLeft(10f)
+            }
         }
         screenTable.add(body).grow().minWidth(0f).minHeight(0f).pad(0f, 10f, 10f, 10f)
         stage.addActor(screenTable)

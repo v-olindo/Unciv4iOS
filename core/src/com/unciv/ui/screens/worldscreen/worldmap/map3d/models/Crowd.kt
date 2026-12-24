@@ -40,6 +40,8 @@ class FarShape private constructor(
     val lastingIndices: ShortArray
 ) {
     val vertexCount get() = weights.size
+    /** Those on flags */
+    internal val flagPoints = (0 until vertexCount).filter { kinds[it * 4 + 2].toInt() == FLAG }.toIntArray()
 
     companion object {
         /** @param passing bones of what only appears for a moment */
@@ -51,6 +53,8 @@ class FarShape private constructor(
 
         private fun looks(vertices: FloatArray, vertex: Int, k: Int) = java.lang.Float.floatToRawIntBits(vertices[vertex * STRIDE + k])
         private fun maskOf(vertices: FloatArray, vertex: Int) = (looks(vertices, vertex, 5) ushr 24) shr 3
+        /** Whether anything in the vertices of a model is a flag */
+        fun hasFlag(vertices: FloatArray) = (0 until vertices.size / STRIDE).any { (looks(vertices, it, 5) ushr 24) and 7 == FLAG }
         private fun signedByte(value: Int, shift: Int) = (value shr shift).toByte() / 127f
 
         private fun build(vertices: FloatArray, indices: ShortArray, passing: List<Int>, outfit: Int, cell: Float): FarShape {
@@ -103,9 +107,14 @@ class FarShape private constructor(
                 val c = indices[t + 2].toInt() and 0xFFFF
                 val mask = maskOf(vertices, a)
                 if (mask != 0 && mask and outfit == 0) continue
-                var i = group(a)
-                var j = group(b)
-                var k = group(c)
+                // What only appears for a moment is hidden in one point far away. A triangle that is half of that would then lie across the map.
+                val isFleeting = (looks(vertices, a, 5) and 0xFF) in passing
+                if ((looks(vertices, b, 5) and 0xFF) in passing != isFleeting || (looks(vertices, c, 5) and 0xFF) in passing != isFleeting) continue
+                // Points on a flag say where on it they are, so none may move
+                val isFlag = (looks(vertices, a, 5) ushr 24) and 7 == FLAG
+                var i = group(a, isFlag)
+                var j = group(b, isFlag)
+                var k = group(c, isFlag)
                 if (i == j || j == k || i == k) {
                     // The side of an aerial, a mast or a blade: too narrow for two points, but it has to stay
                     if (maxOf(apart(vertices, a, b), apart(vertices, b, c), apart(vertices, a, c)) < cell * LONG) continue
@@ -117,7 +126,7 @@ class FarShape private constructor(
                 val triangle = when (least) { i -> joined(i, j, k); j -> joined(j, k, i); else -> joined(k, i, j) }
                 if (seen.get(triangle, -1) >= 0) continue
                 seen.put(triangle, 0)
-                val list = if ((looks(vertices, a, 5) and 0xFF) in passing) fleeting else lasting
+                val list = if (isFleeting) fleeting else lasting
                 list.add(i); list.add(j); list.add(k)
             }
 
@@ -145,7 +154,7 @@ class FarShape private constructor(
                 val bones = looks(vertices, first, 5)
                 kinds[to * 4] = bones.toByte()
                 kinds[to * 4 + 1] = (bones shr 8).toByte()
-                kinds[to * 4 + 2] = ((bones ushr 24) and 7).coerceAtMost(5).toByte()
+                kinds[to * 4 + 2] = ((bones ushr 24) and 7).coerceAtMost(FLAG).toByte()
                 kinds[to * 4 + 3] = ownerOf(looks(vertices, first, 4)).toByte()
                 weights[to] = (bones ushr 16 and 0xFF) / 255f
                 textures[to] = vertices[first * STRIDE + 6]
@@ -182,6 +191,8 @@ class FarShape private constructor(
         private const val STRIDE = 7
         /** Points in the same cube of this size may become one. A man is about 1.1 high. */
         const val CELL = 0.066f
+        /** The material of flags, see tools/models3d/figure.py */
+        const val FLAG = 6
         private const val LONG = 1.35f
     }
 }
@@ -371,10 +382,11 @@ class Crowd : Disposable {
     /**
      *  Writes the vertices of one person as the bones are now
      *  @param bones sixteen floats for each
+     *  @param flag its place in [FlagTexture]
      *  @param flash how much they are reddened
      *  @param isFleetingSeen whether there is a flash, smoke or a shot
      */
-    fun pose(member: Member, bones: FloatArray, world: Matrix4, outer: Color, inner: Color, person: Individual, flash: Float, isFleetingSeen: Boolean) {
+    fun pose(member: Member, bones: FloatArray, world: Matrix4, outer: Color, inner: Color, person: Individual, flag: FloatArray, flash: Float, isFleetingSeen: Boolean) {
         val shape = member.shape
         val part = parts[member.part]
         part.markDirty(member)
@@ -400,10 +412,11 @@ class Crowd : Disposable {
         val out = part.vertices
         val count = if (isFleetingSeen) shape.vertexCount else shape.lastingVertices
         transform(shape, count, out, member.first * STRIDE)
+        turnFlags(shape, out, member.first * STRIDE)
         if (isFleetingSeen && member.isFleetingHidden) member.colored = -1f
         if (member.colored != member.alpha) {
             mix(outer, inner, person)
-            color(shape, out, member.first * STRIDE, ((member.alpha * 127).toInt() and 0x7F) shl 25)
+            color(shape, flag, out, member.first * STRIDE, ((member.alpha * 127).toInt() and 0x7F) shl 25)
             member.colored = member.alpha
         }
         if (isFleetingSeen) member.isFleetingHidden = false
@@ -460,12 +473,50 @@ class Crowd : Disposable {
         }
     }
 
+    /** Into the wind, as the shader does for single models, see WIND there */
+    private fun turnFlags(shape: FarShape, out: FloatArray, start: Int) {
+        val m = joined
+        for (i in shape.flagPoints) {
+            val bone = shape.kinds[i * 4] * 12
+            val backX = -m[bone + 2]
+            val backY = -m[bone + 6]
+            val backZ = -m[bone + 10]
+            val scale = sqrt(backX * backX + backY * backY + backZ * backZ)
+            if (scale < 1e-6f) continue
+            var x = backX / scale + 0.3f
+            var y = backY / scale
+            var z = backZ / scale * 0.3f
+            val length = sqrt(x * x + y * y + z * z)
+            x /= length
+            y /= length
+            z /= length
+            val size = shape.colors[i * 3 + 2] * FLAG_STEPS * 2f - 1f
+            val along = abs(size) * shape.colors[i * 3] * FLAG_STEPS
+            val up = (FlagTexture.MOST - 1f) * FlagTexture.SHAPE * abs(size) * scale * (0.5f - shape.colors[i * 3 + 1] * FLAG_STEPS)
+            val at = start + i * STRIDE
+            out[at] += (x * scale * FlagTexture.MOST - backX) * along
+            out[at + 1] += (y * scale * FlagTexture.MOST - backY) * along + up
+            out[at + 2] += (z * scale * FlagTexture.MOST - backZ) * along
+            val side = if (size > 0f) 126f else -126f
+            out[at + 3] = java.lang.Float.intBitsToFloat(((-z * side).toInt() and 0xFF) or (((x * side).toInt() and 0xFF) shl 16))
+        }
+    }
+
     /** What stays the same while someone moves */
-    private fun color(shape: FarShape, out: FloatArray, start: Int, alpha: Int) {
+    private fun color(shape: FarShape, flag: FloatArray, out: FloatArray, start: Int, alpha: Int) {
         val kinds = shape.kinds
         val colors = shape.colors
         var at = start
         for (i in 0 until shape.vertexCount) {
+            if (kinds[i * 4 + 2].toInt() == FarShape.FLAG) {
+                // Where on the flag it is, for the shader to let it wave, and where on the texture
+                val across = colors[i * 3] * FLAG_STEPS
+                val down = colors[i * 3 + 1] * FLAG_STEPS
+                out[at + 4] = java.lang.Float.intBitsToFloat((colors[i * 3] * 255f + 0.5f).toInt() or ((colors[i * 3 + 1] * 255f + 0.5f).toInt() shl 8) or ((colors[i * 3 + 2] * 255f + 0.5f).toInt() shl 16) or alpha)
+                out[at + 6] = java.lang.Float.intBitsToFloat(((flag[0] + across * flag[2]) * 32767f).toInt() or (((flag[1] + down * flag[3]) * 32767f).toInt() shl 16))
+                at += STRIDE
+                continue
+            }
             val factor = (kinds[i * 4 + 3] * MATERIALS + kinds[i * 4 + 2]) * 3
             var r = (colors[i * 3] * factors[factor] * 255f + 0.5f).toInt()
             var g = (colors[i * 3 + 1] * factors[factor + 1] * 255f + 0.5f).toInt()
@@ -521,11 +572,13 @@ class Crowd : Disposable {
 
     companion object {
         private const val STRIDE = 7
-        private const val MATERIALS = 6
+        private const val MATERIALS = 7
         private const val MAX_BONES = 24
         private const val MAX_VERTICES = 65000
         /** No more than one in so many vertices may belong to nobody */
         private const val MOST_HOLES = 5
+        /** Colours in a model go up to 252 of 255 */
+        const val FLAG_STEPS = 255f / 252f
         /** So that what is a little brighter than white still fits */
         const val COLOR_SCALE = 0.8f
         private val FADED = floatArrayOf(0.92f, 0.86f, 0.74f)

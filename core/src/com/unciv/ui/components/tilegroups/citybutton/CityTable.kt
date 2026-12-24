@@ -1,5 +1,6 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import com.unciv.ui.components.extensions.atMapSize
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -90,7 +91,7 @@ internal class CityTable(
     private fun addCityPopNumber(city: ForeignCityView) {
         val textColor = readableTextColor(city)
         val popLabel = city.getPopulationCount().tr()
-            .toLabel(fontColor = textColor, fontSize = 18, alignment = Align.center)
+            .toLabel(fontColor = textColor, fontSize = 18, alignment = Align.center).atMapSize()
         add(popLabel).minWidth(26f)
     }
 
@@ -125,7 +126,7 @@ internal class CityTable(
             else -> "-"
         }
         val textColor = readableTextColor(city)
-        val turnLabel = turnLabelText.toLabel(fontColor = textColor, fontSize = 13)
+        val turnLabel = turnLabelText.toLabel(fontColor = textColor, fontSize = 13).atMapSize(13)
 
         table.add(growthBar).padRight(2f)
         table.add(turnLabel).expandY().bottom()
@@ -145,7 +146,7 @@ internal class CityTable(
             table.add(capitalIcon).size(20f).padRight(5f)
         }
 
-        val cityName = city.name.toLabel(fontColor = textColor, alignment = Align.center, hideIcons = true)
+        val cityName = city.name.toLabel(fontColor = textColor, alignment = Align.center, hideIcons = true).atMapSize()
         table.add(cityName).growY().center().padTopDescent()
 
         if (!forPopup) {
@@ -203,7 +204,7 @@ internal class CityTable(
         productionBar.setSemiProgress(CityButton.ColorConstruction.cpy().darken(0.4f), nextTurnPercentage, 1f)
         productionBar.color.a = 0.8f
 
-        progressTable.add(turns.toLabel(textColor, 13)).expandY().bottom()
+        progressTable.add(turns.toLabel(textColor, 13).atMapSize(13)).expandY().bottom()
         progressTable.add(productionBar).padLeft(2f)
 
         add(progressTable).minWidth(6f).padRight(2f)

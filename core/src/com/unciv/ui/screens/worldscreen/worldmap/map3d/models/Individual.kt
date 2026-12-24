@@ -6,7 +6,8 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram
  *  What sets one person of a group apart from the next: build, colouring, place in the group, and how it passes the time.
  *  All of it follows from the unit's id, so that everybody looks the same tomorrow. One model file serves all of them.
  */
-class Individual(unitId: Int, index: Int) {
+/** @param flagBearer which of the group carries a flag, below 0 if nobody does */
+class Individual(unitId: Int, index: Int, flagBearer: Int = -1) {
     private var seed = (unitId * 73_856_093) xor ((index + 1) * 19_349_663)
 
     /** Between -1 and 1 */
@@ -23,7 +24,7 @@ class Individual(unitId: Int, index: Int) {
     private val phase = (next() + 1f) * 30f
     private val pace = 1f + next() * 0.10f
     /** Neighbours never stand alike, but not every group is arranged the same */
-    private val stance = ((unitId * 7 / 3).mod(3) + index) % 3
+    private val stance = (if (flagBearer < 0) (unitId * 7 / 3).mod(3) + index else index - flagBearer + WITH_FLAG).mod(3)
     /** Degrees. They look about them, not all the same way. */
     val turn = TURNS[stance] + turning
     /** Seconds behind the first one when a group strikes */
@@ -55,6 +56,8 @@ class Individual(unitId: Int, index: Int) {
     fun strikeTime(time: Float) = (time - hesitation).coerceAtLeast(0f)
 
     private companion object {
+        /** The third outfit has it, see _pennant in tools/models3d/real_modern.py */
+        const val WITH_FLAG = 2
         val STANCES = arrayOf("idle", "idle2", "idle3")
         /** Their bits in a vertex's mask */
         val OUTFITS = floatArrayOf(1f, 2f, 4f)

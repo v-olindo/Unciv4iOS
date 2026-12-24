@@ -147,7 +147,7 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Memory of chunks.** A chunk takes about 0.8 MB on the GPU, more with a city, and as much again for libGDX's own copy. Those in view are always kept; beyond 48 MB on the GPU the longest unseen are freed (`makeRoom`) and built again when needed. Zoomed out below 0.6, chunks are built **for the view from afar** (`isFar`): a quarter of the ground's points, only the simple buildings, no undergrowth, nothing that moves; none of that would be drawn from there anyway. They take about 0.7 MB instead of 2.1 on a crowded map. Coming closer, they are replaced one after the other, nearest first. Chunks built in full stay on the way out as long as there is room. Beyond the budget they first lose their detailed buildings and undergrowth, then their ground is made anew as simple as that of the others.
 
-**Building in small steps.** All building goes through one queue, `Map3DScene.works` (`BuildQueue`): comparing a chunk with the game, its ground, its scenery. Each is a job of small steps, with 8 ms per frame for all of them, or up to 10 where drawing is slow (while a game opens more, see `isSettling`); what is drawn stays until its successor is complete. `TerrainChunkBuilder.work`, `TileDecorator.work`, `CityBuilder.build` and `ShadowMask.set` stop often (`yield`), a large city about ten times. Whatever is nearest to the middle of the view comes first; while the map moves and all in view is there, the chunk ahead is built before it is needed (`nextAhead`), if there is room. A change in the game abandons what is half done. While the others play (`isBuildingPaused`) only what is still blank is built. All of it runs on the render thread, as it reads the live game. New steps longer than 2 or 3 ms need a `yield` of their own.
+**Building in small steps.** All building goes through one queue, `Map3DScene.works` (`BuildQueue`): comparing a chunk with the game, its ground, its scenery. Each is a job of small steps, with 8 ms per frame for all of them, or up to 10 where drawing is slow (while a game opens more, see `isSettling`); what is drawn stays until its successor is complete. `TerrainChunkBuilder.work`, `TileDecorator.work`, `CityBuilder.build` and `ShadowMask.set` stop often (`yield`), a large city about ten times. Whatever is nearest to the middle of the view comes first; while the map moves and all in view is there, the chunk ahead is built before it is needed (`nextAhead`), if there is room. A change in the game abandons what is half done. While the others play (`isBuildingPaused`) only what is still blank is built. All of it runs on the render thread, as it reads the live game. New steps longer than 2 or 3 ms need a `yield` of their own. Measured at the end of nine turns late in the game: the longest step takes 4.3 ms of its own (fields beside a city), 7.7 before those were split. Frames in which building takes 15 to 50 ms still occur on desktop Java, about one every other turn: each time the garbage collector stopped everything for 12 to 42 ms in the middle of a step of 1 to 3 ms. No split helps against that, and the collector of iOS is another one, so only a device can tell.
 
 Longest time spent building in one frame, in the sim, garbage collector without pauses (ZGC), Huge map of 121 cities and 20 civilizations, over a crowded part:
 
@@ -346,7 +346,7 @@ Rules for every model:
 All 687 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
 (`real*.py`, `planes.py`). The twelve battle tanks (`real_tanks.py`) are volumes between planes with rounded edges, to the scale of the real ones,
 and build a simple version of their own for afar, as thinning out the detailed one tore tracks and guns apart. Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
-`screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/`. How they are made: `tools/models3d/README.md`.
+`screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/` (what is made for one nation in its colours and under its flag, the rest in grey-blue and cream). How they are made: `tools/models3d/README.md`.
 
 **Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
@@ -396,6 +396,13 @@ uniform. Field guns, anti-tank and anti-aircraft guns and machine guns (`real_gu
 Illustrious, submarines Gato, B1, T class and the Soviet S class). Length and beam follow the real ones, with the beam a fifth and heights half as
 much again. Wires, railings and halyards thinner than a pixel come out as a row of dots, so railings are covered with canvas and the rest is left out. Material 5 is smooth paint, because the
 stains of tanks would be as large as a gun turret here. Foam lies round every ship and a wake behind her when she is under way (`addFoam`). `warships-in-game.jpg`, `machines-in-game.jpg`.
+
+**Flags** (`models/FlagTexture`, material 6). Every ship from the galley to the submarine, every admiral and general and one man of each company from the Great War to the marines carries the flag of its owner: the emblem of the
+nation's icon in the inner colour on a field of the outer one, with a border, as on the plates of its cities. The flags of all nations in the game are drawn side by side into one texture (1024 wide, 128 high for up to
+ten nations, texture unit 7, with mipmaps) when the first units appear, by the lookup the rest of the game uses, so nations of mods have theirs as well. The points of a flag say in their colour how far from the pole and how far down they
+are, and how long it is; the shaders let it wave and darken its folds from that, for single models and crowds alike. They cost no draw calls of their own.
+Flags do not trail straight behind but turn into a wind across the picture (`windOf`), as they would be seen edge-on otherwise, and grow by up to 40% from zoom 1.7 to 1 (`FlagTexture.sizeAt`). Emblem and field are moved apart where their contrast is below 4.5 (`FlagColors`), and the emblem is drawn a little thicker than the icon. A nation without an icon gets a disc. In a group the flag bearer stands on the right, clear of the unit's badge.
+[Before and now, four nations at the default zoom](screenshots/3d/life/flags.jpg), [waving](screenshots/3d/life/gif/flags.gif), [companies and generals](screenshots/3d/life/flags-land.jpg), [portrait](screenshots/3d/life/flags-portrait.jpg). Frame times of the crowd stayed as in the table above.
 
 **Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
 
@@ -614,21 +621,25 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 
 For the most crowded view of the save above, a huge map late in the game, Balanced, 852 x 393. In thousands of triangles, the measured number in brackets, with the crowds of the units session and the shared far meshes of the improvements session in place. "Show FPS" in the debug options and `Map3DScene.Stats.describe` tell them for any view.
 
-| Part | zoom 1 | zoom 0.63 | zoom 0.33 | Who |
-| --- | --- | --- | --- | --- |
-| ground | 210 (202) | 150 (134) | 160 (146) | renderer |
-| trees, wonders, small things | 220 (212) | 65 (60) | 110 (109) | renderer |
-| animals | 25 (25) | 25 (22) | 0 | renderer |
-| roads and fields | 120 (114) | 35 (28) | 50 (43) | improvements |
-| borders and other marks on the ground | 140 (120) | 45 (36) | 70 (62) | improvements, renderer |
-| buildings, improvements | 270 (269) | 320 (313) | 120 (114) | buildings, improvements |
-| units | 320 (303) | 350 (339) | 0 | units |
-| **all** | **1,300 (1,245)** | **990 (932)** | **510 (474)** | |
-| draw calls | 150 (128) | 180 (168) | 110 (101) | |
+Measured on two saves, playtest 11 (turn 281, 20 nations, the whole map revealed; the first number in brackets) and the one above (the second). At zoom 0.8 only on the first.
+
+| Part | zoom 1 | zoom 0.8 | zoom 0.63 | zoom 0.33 | Who |
+| --- | --- | --- | --- | --- | --- |
+| ground | 210 (205, 202) | 275 (274) | 155 (149, 134) | 175 (172, 146) | renderer |
+| trees, wonders, small things | 200 (160, 212) | 165 (163) | 70 (68, 60) | 110 (109, 109) | renderer |
+| animals | 25 | 25 | 25 | 0 | renderer |
+| roads and fields | 130 (130, 114) | 120 (119) | 45 (44, 28) | 60 (57, 43) | improvements |
+| borders and other marks on the ground | 130 (128, 120) | 115 (114) | 55 (53, 36) | 80 (79, 62) | improvements, renderer |
+| buildings, improvements | 300 (256; second save before the cut 269) | 300 (277) | 250 (230; second save before the cut 313) | 120 (116; second save before the cut 114) | buildings, improvements |
+| units | 320 (310, 303) | 320 (322) | 400 (394, 339) | 0 | units |
+| **all** | **1,300 (1,088, 1,245)** | **1,320 (1,294)** | **990 (941, 932)** | **545 (534, 474)** | |
+| draw calls | 150 (130) | 180 (157) | 180 (173) | 130 (124) | |
+
+The parts are the most of any view measured, so they do not always add up. (For a while the table had 755,000 for playtest 11 at zoom 0.63: that was without the whole map revealed.) Before, playtest 11 had 1,425,000 at zoom 1 and 1,697,000 at zoom 0.8. What brought it down: whether the simple shapes of roads, fields, borders and trees will do is decided for each chunk by how large it looks (`Chunk.isSmall`, and `isBare` for what grows on the ground), not for the whole view. The far rows of a tilted view are as small as everything is farther out. Buildings came down from 326,000 at zoom 1 and 351,000 at 0.8, [with no difference to be seen](screenshots/3d-buildings/fewer-faces-zoom-1-and-0.8.jpg) (before on the left). Their simple shapes are now made without faces that cannot be seen (`BuildingBatch.isEverSeen`): those that look away from wherever the camera may be, as it always looks north and down except in close views, which have the detailed shapes; and those smaller than about a pixel. Economy, which draws the simple shapes from near as well, keeps all of them.
 
 Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen. What works is to start it where it is far away: chunks so far behind the centre that they look as small as all does at 0.60 have their buildings drawn as from high above (`Chunk.isDistant`, `Map3DCamera.sizeAt`), and no difference could be seen.
 
-These budgets are agreed between the renderer, units and improvements sessions.
+These budgets are agreed between the sessions; at zoom 0.63, 50,000 have since moved from buildings to units.
 
 Meshes on the GPU: **at most 48 MB, in every view** (`MESH_BUDGET_BYTES`, 48 x 1024 x 1024 bytes; so are the MB in this table). Beyond it, whatever is not needed goes. Nothing measured on the merged code is above it, so the 50 and 56 MB once allowed close to large cities are no longer needed. Two reservations: from near, what is in view always stays, so a place denser than those below could exceed it; and a number just below the limit says that the rule works, not how much room is left, as no more is given up than needed. It holds until a device says otherwise.
 
@@ -643,6 +654,7 @@ Measured with `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, lands
 | zoom 0.33 elsewhere | 47.0 | 47.6 | shared far meshes 13 to 18 |
 | zoom 2, large cities | 47.6 | 47.9 | their buildings from near, 27 and 29 |
 | zoom 2, seven cities in another run (zoom 3 is the same) | Beijing 48.0, Cuzco 47.0, Karakorum 46.5, Persepolis 46.4, Washington 45.2, Mecca 44.9, Medina 42.2 | not measured | their buildings from near, 27 to 30 |
+| zoom 0.8, whole map revealed, on its own | 47.7, before the simple shapes of buildings lost their hidden faces 50.0 | not measured | buildings from afar 13 |
 | zoom 0.61 after these | 47.0 | not measured | buildings from afar 18, ground 12 |
 
 **When memory is short** this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), from near the simple buildings for farther away, which nothing draws there and which are a quarter of a large city's meshes (`ChunkScenery.giveUpSimpleBuildings`; on the way out the detailed ones stand in until they are built again), chunks out of view, and seen from afar also buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway. Below zoom 0.75 the ground then keeps only the points drawn there, as it always does below 0.6.
@@ -660,6 +672,15 @@ That many frames are 1 to 3 seconds at 60 a second, if a phone's processor is as
 Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
+
+### Land that is not built yet
+
+Whatever the player has explored is never blank. The paper under the map (`BACKDROP_FRAGMENT`) shows the whole land as a small picture, `LandPicture`: one colour for each tile, blended like the fog, with the light, the dusk of land out of view, and everything that is painted on tiles, so also the nations' colours and the chosen tile. The ground of a chunk covers it as soon as it is there. It costs half a megabyte, 5 to 13 ms when it is needed after the land has changed, and few pixels once all is built. While more than a third of the chunks in view have no ground and nothing moves, building gets as much time as at the start (`isFilling`). Zooming all the way out right after opening a huge save (T281air), landscape / portrait: all ground after 2.3 s, complete after 3.5 to 4.1 s in the sim, counted from the last step of the zoom; playtest 13 saw blank paper for 30 / 7 s. [Zooming out for the first time](screenshots/3d-world/gif/zoom-out-new-land.gif), [a long pan](screenshots/3d-world/gif/pan-new-land.gif).
+
+### Names that stay
+
+- **Near:** the layout decides where plates go (`WorldScreen.placePlates`). A refreshed button (`CityButton.update`) keeps the place it has slid to, and its line.
+- **From afar:** a name goes above its city, below or beside it (`NamePlaces`), and moves only if it must. The player's own cities come first, then capitals, then large ones. Names of nations move to where cities hide the least of them. [Picture](screenshots/3d-world/far-names.jpg).
 
 ## Checking touches
 
@@ -737,7 +758,7 @@ World wonders are models named `wonder/...` in `Buildings.bin`. `Map3DTests` che
 - Every unit of the base ruleset has a model; `Map3DTests` checks it. Units of mods fall back to the unit they replace, then to sprites.
 - Aircraft over their base cannot be tapped, only their city or carrier.
 - **Capitals** (`CityBuilder.precinct`): the palace stands on a podium in a place of its own, free to all sides, with a pale forecourt edged in the nation's colours, which also run along the main street, and a high banner on the roof. Its roofs are painted in a colour of the nation, or in gold if both are grey or much like the roofs of the people (`CityBuilder.royalColour`; imperial yellow in China). Towers before it stay low, those beside it below its roof, and the name of the city hangs higher than over other cities.
-- **Names of buildings** (`BuildingNames`): a tap on a wonder, palace or public building tells its name, on the map (from zoom 0.9) and in the city screen, whose list of buildings points at them too. `CityLife.places` knows where they stand. What a finger meets is found by the faces of the models as they are drawn, the nearest to the viewer first (`BuildingPlace.touch`); only beside all of them the closest within about 13 pt. Ordinary houses in front are not taken into account. The name stands above the roof, or below, right or left of the building where it would cover the name of a city, the chips or the switch of the city screen (`BuildingTag.findRoom`). A capital's own plate is never lower than the roof of its palace (`projectBanner`), and the flags of units keep clear of the palace. Of others' cities only wonders and the palace are named. A city shows its last four wonders, all of up to four national wonders, and up to 8 other public buildings as far as there is room; the list in the city screen marks those with the sign of the city view. Whatever else is chosen there gets a place at the cost of another one (`Map3DScene.wish`), until the game is loaded again; for a wonder the oldest of those shown makes room.
+- **Names of buildings** (`BuildingNames`): a tap on a wonder, palace or public building tells its name, on the map (from zoom 0.9) and in the city screen, whose list of buildings points at them too. `CityLife.places` knows where they stand. What a finger meets is found by the faces of the models as they are drawn, the nearest to the viewer first (`BuildingPlace.touch`); only beside all of them the closest within about 13 pt. Ordinary houses in front are not taken into account. The name stands above the roof on a short stem, which grows as far as is needed to keep other buildings with a name clear, or below, right or left of the building where it would cover the name of a city that is shown, the buttons of the map, or the chips or the switch of the city screen (`BuildingTag.findRoom`). A capital's own plate is never lower than the roof of its palace, except at the upper edge of the map, where it would vanish behind the bar (`projectBanner`), and the flags of units keep clear of the palace. Of others' cities only wonders and the palace are named. A city shows its last four wonders, all of up to four national wonders, and up to 8 other public buildings as far as there is room; the list in the city screen marks those with the sign of the city view. Whatever else is chosen there gets a place at the cost of another one (`Map3DScene.wish`), until the game is loaded again; for a wonder the oldest of those shown makes room.
 - **Mods** (`ModCitiesTest`, with two small mods of our own in `tests/ruleset-mods`; no others have been tried): a building in place of another one has its model and its own name; buildings nobody has a model for are left out, and choosing them only opens their card. Nations have the style their mod gives them if it is known here, else Mediterranean cities; grey or black ones get gilded palaces.
 - **Wonders at the water** (`CityPlan.wonderSites`): one whose usual place is in a river or the sea moves to the nearest dry one, else to any behind the palace, if need be a little smaller, or stands on a quay if there is none.
 - **Memory of cities:** about 0.9 MB of meshes for a large one, three quarters of it for the view from nearby. Economy does not build that part. If all that is in view exceeds `MESH_BUDGET_BYTES` from high above, it is given up (`ChunkScenery.giveUpDetails`) until the map is seen from nearby again.

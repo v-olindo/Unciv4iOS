@@ -52,6 +52,11 @@ class Unique(val text: String, val sourceObjectType: UniqueTarget? = null, val s
         (type != null && type.flags.contains(flag)) ||
         (deprecatedType != null && deprecatedType.flags.contains(flag))
     @Readonly fun isHiddenToUsers() = hasFlag(UniqueFlag.HiddenToUsers) || hasModifier(UniqueType.ModifierHiddenFromUsers)
+        || isOnlyAboutGameSettings()
+
+    /** "Only available when religion is enabled" says nothing to a player: without religion the thing is not shown at all */
+    @Readonly private fun isOnlyAboutGameSettings() = type == UniqueType.OnlyAvailable && modifiers.isNotEmpty()
+        && modifiers.all { it.type == UniqueType.ConditionalReligionEnabled || it.type == UniqueType.ConditionalEspionageEnabled }
 
 
     @Readonly fun getModifiers(type: UniqueType) = modifiersMap[type] ?: emptyList()

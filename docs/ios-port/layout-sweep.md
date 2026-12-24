@@ -393,6 +393,45 @@ Before pictures are in `screenshots/playtest13/`, after pictures in `screenshots
 | New player | city happiness is marked "City"; a city selection ends with the turn; the queue strip says "Nothing queued after it"; units and buildings switched off by the game's settings are not listed in the tech tree |
 | Demographics scrolling sideways | on phones the categories are the rows |
 
+## Early-game sweep, upright phone
+
+Every screen reachable in the first 30 turns of a new game, captured before and after in
+`screenshots/sweep-early/` (`before-portrait.jpg`, `after-portrait.jpg`). Each was also checked in the sim for
+tap targets under 44pt (by probing hit points), things outside the safe area and labels that do not fit.
+
+| Found | Fix |
+|---|---|
+| Overview's Science and Culture rows opened the old pickers | they open the same tech and policy trees as the map |
+| Close and search circles 32pt, card close button 26pt, minimap arrows 26pt | a 44pt touch area around them, drawn size unchanged (`widenTouch`) |
+| Unit card arrows 29pt high, music buttons 36pt apart, Overview button 41pt | taller touch areas |
+| City yields, overview tabs, unit names, notification rows, pantheon rows, trade goods under 44pt | at least 44pt |
+| "Only available when religion is enabled" in descriptions | not shown: without religion the thing is not listed anyway |
+
+Nothing was found outside the safe area. Left as they are: the unit card's small portrait and name (they lead to
+the Civilopedia and renaming), the status column's sort header in the city table (36pt wide, 53pt high), the era
+band in the tech tree (24pt, a shortcut only), and wide tables that scroll sideways.
+
+## Early-game sweep, second pass (both orientations)
+
+Sheets in `screenshots/sweep-early-2/`, eight screens per image at phone size: `before-portrait-*`,
+`after-portrait-*`, `before-landscape-*`, `after-landscape-*`.
+
+**Text size** (`Fonts.legible`): on phones body text is 20 units (13pt), other running text at least 17 (11pt);
+badge numbers under 13 and labels on the map (`atMapSize`) are unchanged. This touches every screen with
+default-size text; great person descriptions were also raised from secondary to body size.
+
+| Found | Fix |
+|---|---|
+| Overview tables: a few rows on an empty page, scrolling sideways | `PhoneSortableTable` shows cards upright, and sideways when its columns do not fit; "Sort by" replaces the headers there (Cities, Units, Wonders, Resources, Trades, Politics) |
+| Load game: two narrow columns upright | one list across, the chosen save below; rebuilt on rotation |
+| Unit card arrows, portrait and name under 44pt | header row 68 units, card 160 high, still one height for everything |
+| Era band in the tech tree 24pt; unit and building rows in its panel 37pt; pictures in city cards | 44pt |
+| Narrow sort headers in the landscape tables | at least 44pt wide |
+
+Left: in landscape the policy cards shrink "Representation" to about 9.5pt and let two-line names run slightly
+low (taller cards push "Close" off the screen, wider names collide); the leader's introduction and the
+civilization cards scroll to show the rest, as before.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

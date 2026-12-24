@@ -44,6 +44,8 @@ class Afloat(Figure):
 
     def put(self, bone, solid, *a, **k): super().put(bone, moved(solid, self.DEEP), *a, **k)
 
+    def flag(self, bone, hoist, fly, down, staff=None): super().flag(bone, (hoist[0], hoist[1] - 0.040, hoist[2]), fly, down, staff)
+
     def sculpt(self, mesh, *a, **k): super().sculpt(Mesh(mesh.points + np.array((0, -0.040, 0)), mesh.normals, mesh.triangles), *a, **k)
 
 
@@ -299,16 +301,15 @@ class Ship:
         c, d = add(b, away), add(a, away)
         return _two_sided([(a, b, c), (a, c, d)])
 
-    def ensign(self, z, y=None, high=0.17, w=0.15, h=0.085):
+    def ensign(self, z, y=None, high=0.17, w=0.15, h=0.085, clear=0.085):
         """The nation's flag at the stern, waving"""
         y = self.deck(z) if y is None else y
+        # [clear]: from the deck to the cloth. On the tower of a submarine it would lie before the hull otherwise.
+        # Large enough for its emblem to be told from afar
+        w, h = w * 2.8, h * 3.1
+        high = max(high, h + clear)
         self.put(tube((0, y, z), (0, y + high, z - 0.020), 0.0036, 0.0028, 5), scale(self.color, 0.8))
-        def at(t, k): return 0.012 * sin(t * 7.0) * t, y + high - 0.006 - k * h - 0.014 * t, z - 0.020 - w * t
-        n = 3 if self.far else 7
-        for i in range(n):
-            for k in range(3):
-                p = [at((i + a) / n, (k + b) / 3) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0))]
-                self.put(_two_sided([(p[0], p[1], p[2]), (p[0], p[2], p[3])]), WHITE, NATION2 if k == 1 else NATION1)
+        self.f.flag('hull', (0, y + high - 0.004, z - 0.020), (0, -0.016, -w), (0, -h, 0.004))
 
     def boat(self, x, z, y, long=0.085, color=None, canvas=(0.52, 0.52, 0.48)):
         c = color or scale(self.color, 0.92)
@@ -782,7 +783,7 @@ def type_vii():
     g = 0.40; y = at(g, 2)
     s.put(tube((0, y, g), (0, y + 0.042, g), 0.020, 0.012, 7 if s.far else 12), GUNMETAL); s.put(box((0, y + 0.052, g), 0.024, 0.020, 0.050), GUNMETAL); s.put(tube((0, y + 0.056, g + 0.02), (0, y + 0.070, g + 0.190), 0.0075, 0.0052, 5 if s.far else 9), GUNMETAL); s.fine(tube((0, y + 0.0698, g + 0.186), (0, y + 0.0704, g + 0.194), 0.0070, 0.0070, 8), GUNMETAL); s.fine(tube((-0.016, y + 0.05, g - 0.012), (-0.020, y + 0.05, g - 0.012), 0.012, 0.012, 9), scale(GUNMETAL, 1.3)); guns.muzzle_flash(s.f, (0, y + 0.072, g + 0.20), 0.34)
     for a, b in (((0, 0.292, 0.150), (0, 0.185, 1.15)), ((0.030, 0.285, -0.02), (0.0, 0.130, -1.08)), ((-0.030, 0.285, -0.02), (0.0, 0.130, -1.08))): s.line([a, b], 0.0022, (0.20, 0.20, 0.21))
-    s.ensign(-0.205, 0.238, high=0.12, w=0.095, h=0.055)
+    s.ensign(-0.205, 0.238, high=0.12, w=0.095, h=0.055, clear=0.30)
     s.hands([(0.022, 0.115, 0.250), (-0.024, 0.090, 0.250), (0.0, 0.140, 0.250), (0.016, -0.180, 0.241), (0.024, 0.36, at(0.36, 2)), (-0.026, 0.38, at(0.38, 2)), (0.0, 0.33, at(0.33, 2))], ((0.20, 0.22, 0.22), (0.30, 0.33, 0.32)))
     return s.finish()
 
@@ -821,7 +822,7 @@ def _patrol(grey, half, beam, deck_y, tower, tower_h, gun, seed, dark=(0.18, 0.2
         y = at(gun, 2)
         s.put(tube((0, y, gun), (0, y + 0.042, gun), 0.020, 0.012, 7 if s.far else 12), GUNMETAL); s.put(box((0, y + 0.052, gun), 0.026, 0.020, 0.052), GUNMETAL); s.put(tube((0, y + 0.056, gun + d * 0.02), (0, y + 0.070, gun + d * 0.205), 0.0080, 0.0055, 5 if s.far else 9), GUNMETAL); guns.muzzle_flash(s.f, (0, y + 0.072, gun + d * 0.21), 0.34, toward=(0, 0.1, d))
     for p, q in (((0, top + 0.03, b), (0, at(half, 2) + 0.012, half)), ((0, top + 0.03, a + 0.02), (0.0, at(-half, 2) + 0.012, -half + 0.03))): s.line([p, q], 0.0022, (0.20, 0.20, 0.21))
-    s.ensign(a + 0.005, top, high=0.11, w=0.095, h=0.055)
+    s.ensign(a + 0.005, top, high=0.11, w=0.095, h=0.055, clear=0.30)
     s.hands([(0.020, b - 0.05, top), (-0.020, b - 0.07, top), (0.0, b - 0.035, top)] + ([(0.024, gun - 0.05, at(gun, 2)), (-0.026, gun - 0.03, at(gun, 2))] if gun is not None else []), ((0.20, 0.22, 0.22), (0.30, 0.33, 0.32)))
     if extra: extra(s, at, top)
     return s.finish()
@@ -890,7 +891,7 @@ def ohio():
     for z, h, r in ((0.500, 0.400, 0.0062), (0.470, 0.430, 0.0048), (0.430, 0.380, 0.0070), (0.400, 0.360, 0.0045)): s.put(tube((0, 0.31, z), (0, h, z), r, r * 0.85, 5 if s.far else 8), (0.36, 0.38, 0.40))
     # Seven curved blades just showing in the wash
     for i in range(7): s.fine(moved(box((0, 0.034, 0), 0.016, 0.060, 0.004), multiply(translation((0, 0.010, -1.31)), multiply(rotation(0, 0, 360 * i / 7), rotation(0, 34, 0)))), Metal((0.52, 0.40, 0.18)))
-    s.hands([(0.012, 0.535, 0.315), (-0.012, 0.525, 0.315)], ((0.16, 0.20, 0.30),)); s.ensign(0.370, 0.315, high=0.10, w=0.075, h=0.045)
+    s.hands([(0.012, 0.535, 0.315), (-0.012, 0.525, 0.315)], ((0.16, 0.20, 0.30),)); s.ensign(0.370, 0.315, high=0.10, w=0.075, h=0.045, clear=0.26)
     x, z = 0.034, -0.013
     s.f.put('flash', tube((x, 0.50, z), (x, 0.80, z), 0.022, 0.022, 10), (0.90, 0.90, 0.88)); s.f.put('flash', tube((x, 0.70, z), (x, 0.72, z), 0.0225, 0.0225, 10), WHITE, NATION1); s.f.put('flash', ball((x, 0.80, z), 0.022, 0.050, 0.022, 10, 6), (0.90, 0.90, 0.88)); s.f.put('flash', tube((x, 0.50, z), (x, 0.17, z), 0.036, 0.0, 8), guns.FIRE)
     for dx, y, r in ((0.05, 0.21, 0.075), (-0.05, 0.19, 0.085), (0.0, 0.17, 0.095)): s.f.put('flash', ball((x + dx, y, z), r, r * 0.7, r, 8, 5), guns.SMOKE)

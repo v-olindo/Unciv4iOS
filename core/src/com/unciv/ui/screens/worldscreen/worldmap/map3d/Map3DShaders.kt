@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.utils.DebugUtils
@@ -295,15 +296,22 @@ vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
         color = mix(color, lensLine.rgb, line);
     }
     color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
+    // The one the player has chosen: a bright line between two dark ones, to be found on any land
+    float chosen = step(0.995, highlight.a);
     float rim = smoothstep(0.925, 0.955, edge);
     float outline = 0.0;
     float range = 0.0;
-    if (rim > 0.0) {
+    if (rim > 0.0 || chosen > 0.0) {
         float side = sideOf(local);
         outline = hasEdge(marks.r, side);
         range = hasEdge(marks.b, side);
     }
     mark = vec4(highlight.rgb, highlight.a * (0.24 + 0.50 * rim * outline));
+    if (chosen > 0.0) {
+        float line = smoothstep(0.865, 0.885, edge) * smoothstep(0.970, 0.950, edge) * outline;
+        color = mix(color, vec3(0.05, 0.06, 0.08), smoothstep(0.80, 0.86, edge) * outline * 0.70);
+        mark.a = max(0.06, line);
+    }
     color = mix(color, mark.rgb, mark.a);
     return mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
 }
@@ -581,13 +589,54 @@ void main() {
     gl_Position = u_projView * vec4(a_position, 1.0);
 }
 """
-        private const val BACKDROP_FRAGMENT = """
+        private const val BACKDROP_FRAGMENT = PAINT + """
 uniform sampler2D u_detail;
 uniform vec2 u_detailScale;
+uniform sampler2D u_land;    // see LandPicture
+uniform vec2 u_tilesSize;
+uniform vec3 u_tilesOrigin;  // as for the ground
+uniform vec2 u_around;       // least x of the world and its width, 0 if it does not wrap around
 varying vec2 v_at;
+
+// The middle of the tile of a column that is nearest to a place, and its row
+vec3 tileIn(float column, vec2 at) {
+    float first = u_tilesOrigin.y + mod(column + u_tilesOrigin.z, 2.0);
+    float row = floor((-at.y / 0.8660254 - first) * 0.5 + 0.5);
+    return vec3(u_tilesOrigin.x + 1.5 * column, -0.8660254 * (first + 2.0 * row), row);
+}
+
 void main() {
     vec2 at = v_at * u_detailScale;
-    gl_FragColor = vec4(aired(paper(fineDetail(at, u_detail), broadDetail(at, u_detail))), 1.0);
+    vec4 fine = fineDetail(at, u_detail);
+    vec4 broad = broadDetail(at, u_detail);
+    vec2 place = (v_at - u_fogRect.xy) * u_fogRect.zw;
+    vec4 land = texture2D(u_land, place);
+    vec2 fog = texture2D(u_fog, place).rg;
+    vec3 color = paper(fine, broad);
+    float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
+    if (known > 0.56) {
+        vec3 world = vec3(v_at.x, 0.0, v_at.y);
+        vec3 ground = land.rgb * (0.90 + 0.24 * broad.a) * (0.94 + 0.12 * fine.r);
+        ground = toned(lit(ground, vec3(0.0, 1.0, 0.0), clouds(world), 1.0, 0.0, u_toEye));
+        vec3 shown = remembered(mix(land.rgb * (0.94 + 0.12 * broad.a), ground, smoothstep(0.42, 0.58, land.a + (broad.a - 0.5) * 0.12)), fog.g);
+        // Which tile this is: the nearest of two columns
+        vec2 inside = v_at;
+        if (u_around.y > 0.0) inside.x = u_around.x + mod(inside.x - u_around.x, u_around.y);
+        float column = floor((inside.x - u_tilesOrigin.x) / 1.5);
+        vec3 left = tileIn(column, inside);
+        vec3 right = tileIn(column + 1.0, inside);
+        bool isLeft = distance(left.xy, inside) < distance(right.xy, inside);
+        vec3 tile = isLeft ? left : right;
+        vec2 local = inside - tile.xy;
+        vec2 folded = abs(local);
+        float edge = max(folded.y, dot(folded, vec2(0.8660254, 0.5))) / 0.8660254;
+        if (!isLeft) column += 1.0;
+        if (u_around.y > 0.0) column = mod(column, floor(u_around.y / 1.5 + 0.5));
+        vec4 mark;
+        shown = painted(shown, (vec2(column, tile.z) + 0.5) / u_tilesSize, local, edge, mark);
+        color = mix(color * 0.70, shown, smoothstep(0.56, 0.66, known));
+    }
+    gl_FragColor = vec4(aired(color), 1.0);
 }
 """
 
@@ -789,6 +838,26 @@ bool isWorn(float packed_) {
     return mask < 0.5 || mod(floor(mask / u_outfit + 0.01), 2.0) > 0.5;
 }
 """
+        /**
+         *  Where flags point: with the wind across the picture, mostly, so that they can be read whichever way a ship lies. The same in Crowd.turnFlags.
+         *  flagMove: from where a point is in the model. back: the ship's, as long as a tile is in it. at: how far along and down the flag. size: its length.
+         */
+        private const val WIND = """
+uniform float u_flagSize;    // larger from afar
+vec3 windOf(vec3 back) { return normalize(vec3(back.x + 0.3, back.y, back.z * 0.3)); }
+vec3 flagMove(vec3 back, vec2 at, float size) {
+    float scale = length(back);
+    vec3 move = (windOf(back / scale) * scale * u_flagSize - back) * size * at.x;
+    move.y += (u_flagSize - 1.0) * ${FlagTexture.SHAPE} * size * scale * (0.5 - at.y);
+    return move;
+}
+"""
+        private const val FLAGS = """
+uniform float u_time;
+// Cloth in the wind, held at the pole. at: how far from there, how far down. size: its length, below 0 behind
+float waveOf(vec2 at, float size, float phase) { return sign(size) * abs(size) * 0.11 * at.x * sin(at.x * 7.0 + at.y * 1.3 - u_time * 5.0 + phase); }
+float foldOf(vec2 at, float size, float phase) { return 1.0 - sign(size) * 0.20 * min(at.x * 3.0, 1.0) * cos(at.x * 7.0 + at.y * 1.3 - u_time * 5.0 + phase); }
+"""
         private const val MODEL_VERTEX = """
 attribute vec3 a_position;
 attribute vec3 a_normal;
@@ -803,7 +872,8 @@ uniform vec3 u_nation2;
 uniform vec3 u_skin;         // what sets this person apart, see Individual
 uniform vec3 u_hair;
 uniform vec2 u_cloth;         // depth of the dye, how much of it has faded: 0 to 1
-${OUTFIT}varying vec3 v_color;
+uniform vec4 u_flag;         // see FlagTexture
+${OUTFIT}${FLAGS}${WIND}varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
 
@@ -812,10 +882,12 @@ vec3 dyed(vec3 color) {
     float light = dot(color, vec3(0.30, 0.59, 0.11));
     return mix(color * 0.80, vec3(0.92, 0.86, 0.74) * (light * 0.72 + 0.10), 0.46 + 0.24 * u_cloth.y) + 0.03;
 }
-#ifndef ECONOMY
-varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur, 5 paint of ships
-#endif
+varying vec3 v_surface;       // texture coordinates; material: 0 cloth, 1 skin, 2 leather and wood, 3 metal, 4 fur, 5 paint of ships, 6 flags
 void main() {
+    float material = materialOf(a_boneWeight0.w);
+    bool isFlag = material > 5.5;
+    vec3 onFlag = a_color.rgb * 1.0119; // up to 252 of 255
+    float size = onFlag.z * 2.0 - 1.0;
     int first = int(a_boneWeight0.x * 255.0 + 0.5);
     int second = int(a_boneWeight0.y * 255.0 + 0.5);
     vec3 at = mix((u_bones[second] * vec4(a_position, 1.0)).xyz, (u_bones[first] * vec4(a_position, 1.0)).xyz, a_boneWeight0.z);
@@ -823,13 +895,18 @@ void main() {
     vec3 normal = normalize((u_world * vec4(turned, 0.0)).xyz);
     vec3 nation = a_color.a > 0.25 ? u_nation1 : u_nation2;
     v_color = a_color.a > 0.75 ? a_color.rgb : a_color.rgb * dyed(nation);
-    float material = materialOf(a_boneWeight0.w);
     v_color *= material < 0.5 ? vec3(u_cloth.x) : material < 1.5 ? u_skin : material > 3.5 && material < 4.5 ? u_hair : vec3(1.0);
     v_normal = normal;
-#ifndef ECONOMY
-    v_surface = vec3(a_texCoord0 * 128.0, material);
-#endif
+    v_surface = vec3(isFlag ? u_flag.xy + onFlag.xy * u_flag.zw : a_texCoord0 * 128.0, material);
+    if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, u_world[3].x));
     vec4 placed = u_world * vec4(at, 1.0);
+    if (isFlag) {
+        vec3 back = -(u_world * vec4(u_bones[first][2].xyz, 0.0)).xyz;
+        float scale = length(back);
+        vec3 wind = windOf(back / scale);
+        v_normal = vec3(-wind.z, 0.0, wind.x) * sign(size);
+        placed.xyz += flagMove(back, onFlag.xy, abs(size)) + v_normal * scale * waveOf(onFlag.xy, size, u_world[3].x);
+    }
     v_world = placed.xyz;
     gl_Position = isWorn(a_boneWeight0.w) ? u_projView * placed : vec4(2.0, 2.0, 2.0, 1.0);
 }
@@ -845,18 +922,21 @@ varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
 varying vec3 v_state;
-#ifndef ECONOMY
 varying vec3 v_surface;
-#endif
+${FLAGS}
 void main() {
+    float material = a_looks.x * 255.0;
+    bool isFlag = material > 5.5;
+    vec3 onFlag = a_color.rgb * 1.0119;
+    float size = onFlag.z * 2.0 - 1.0;
+    vec3 place = isFlag ? a_position + a_normal * waveOf(onFlag.xy, size * 0.8, a_position.x - onFlag.x) : a_position;
     v_color = a_color.rgb * ${1 / Crowd.COLOR_SCALE};
     v_normal = a_normal;
-    v_world = a_position;
+    v_world = place;
     v_state = vec3(a_looks.y, a_looks.z, min(a_color.a * 1.004, 1.0));
-#ifndef ECONOMY
-    v_surface = vec3(a_texCoord0 * 128.0, a_looks.x * 255.0);
-#endif
-    gl_Position = u_projView * vec4(a_position, 1.0);
+    v_surface = vec3(isFlag ? a_texCoord0 : a_texCoord0 * 128.0, material);
+    if (isFlag) v_color = vec3(foldOf(onFlag.xy, size, a_position.x - onFlag.x));
+    gl_Position = u_projView * vec4(place, 1.0);
 }
 """
         private const val CROWD_DEPTH_VERTEX = """
@@ -884,12 +964,21 @@ varying vec3 v_color;
 varying vec3 v_normal;
 varying vec3 v_world;
 vec4 finished(vec3 light) { return vec4(aired(mix(toned(light), u_tint.rgb, u_tint.a)), u_alpha); }
+uniform sampler2D u_flags;
+varying vec3 v_surface;
 #ifdef ECONOMY
-void main() { gl_FragColor = finished(lit(v_color, normalize(v_normal), u_sunlit, 1.0, 0.06, u_toEye)); }
+void main() {
+    vec3 color = v_surface.z > 5.5 ? texture2D(u_flags, v_surface.xy, -1.0).rgb * v_color : v_color;
+    gl_FragColor = finished(lit(color, normalize(v_normal), u_sunlit, 1.0, 0.06, u_toEye));
+}
 #else
 uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b metal, a fur
-varying vec3 v_surface;
 void main() {
+    vec3 flag = texture2D(u_flags, v_surface.xy, -1.0).rgb;
+    if (v_surface.z > 5.5) {
+        gl_FragColor = finished(lit(flag * v_color, normalize(v_normal), u_sunlit, 1.0, 0.0, u_toEye));
+        return;
+    }
     vec4 patterns = texture2D(u_surface, v_surface.xy);
     // Towards the light: what is higher here than there is lit, the rest lies in its shade
     vec4 slopes = patterns - texture2D(u_surface, v_surface.xy + vec2(0.012, 0.009));
@@ -1004,13 +1093,20 @@ void main() {
 """
         private const val MODEL_DEPTH_VERTEX = """
 attribute vec3 a_position;
+attribute vec4 a_color;
 attribute vec4 a_boneWeight0;
 uniform mat4 u_projView;
 uniform mat4 u_world;
 uniform mat4 u_bones[$MAX_BONES];
-${OUTFIT}varying float v_depth;
+${OUTFIT}${WIND}varying float v_depth;
 void main() {
-    gl_Position = !isWorn(a_boneWeight0.w) ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * u_world * u_bones[int(a_boneWeight0.x * 255.0 + 0.5)] * vec4(a_position, 1.0);
+    int bone = int(a_boneWeight0.x * 255.0 + 0.5);
+    vec4 placed = u_world * u_bones[bone] * vec4(a_position, 1.0);
+    if (materialOf(a_boneWeight0.w) > 5.5) {
+        vec3 back = -(u_world * vec4(u_bones[bone][2].xyz, 0.0)).xyz;
+        placed.xyz += flagMove(back, a_color.rg * 1.0119, abs(a_color.b * 2.0238 - 1.0));
+    }
+    gl_Position = !isWorn(a_boneWeight0.w) ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * placed;
     v_depth = gl_Position.z * 0.5 + 0.5;
 }
 """

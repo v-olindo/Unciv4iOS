@@ -15,6 +15,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.utils.DragListener
 import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
+import com.unciv.ui.components.extensions.widenTouch
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
 import com.unciv.ui.components.InputDisabling
@@ -136,6 +137,8 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
             table.add(image).expand().size(20f).pad(8f).align(alignment)
             table.touchable = Touchable.enabled
             table.onActivation(toggle)
+            table.setSize(40f, 40f) // as its cell will be, so the wider touch area is placed by it
+            table.widenTouch(shiftX = -16f, shiftY = if (Align.isTop(alignment)) -16f else 16f)
         } else {
             // map is really small: use whole MinimapHolder as click area to enlarge it
             table.isVisible = false
