@@ -20,8 +20,8 @@ LINEN, INK, SHOES = (0.94, 0.93, 0.90), (0.15, 0.15, 0.18), Leather((0.12, 0.10,
 GREY_HAIR = (0.66, 0.64, 0.61)
 
 
-def _jacket(f, face, color, trousers, length=0.16, shirt=LINEN, tie=NATION1, open_=True, shoes=SHOES, loose=False, buttons=2, seed=1):
-    """A coat over a shirt and tie, trousers over the shoes. [length]: of the skirts below the belt."""
+def _jacket(f, face, color, trousers, length=0.16, shirt=LINEN, tie=NATION1, open_=True, shoes=SHOES, loose=False, buttons=2, seed=1, flare=0.12, collar=True, knobs=1.9):
+    """A coat over a shirt and tie, trousers over the shoes. [length]: of the skirts below the belt. [flare]: how much wider they get. [knobs]: how light the buttons are."""
     kit.body(f, SKIN[face], color, shoes=shoes, covered=True)
     if not geometry.LEVEL:
         guns.tunic_uniform(f, color, PLAIN, trousers=trousers, boots=shoes, belt=None, collar=shirt, collar_team=PLAIN, length=length, buttons=False, pack=False)
@@ -39,8 +39,8 @@ def _jacket(f, face, color, trousers, length=0.16, shirt=LINEN, tie=NATION1, ope
     real_cloth.soles(f)
     civil_cloth.coat(f, color, PLAIN, _material(color), cut, seed, skirt=True)
     civil_cloth.sleeves(f, color, PLAIN, _material(color), cut, seed)
-    _skirt_mesh(f, color, PLAIN, 1.040, length - 0.010, 0.186, 0.190 + 0.12 * length, 4 + seed % 4, 0.030 if loose else 0.016, 420, 0.82)
-    real_cloth.collar(f, shirt)
+    _skirt_mesh(f, color, PLAIN, 1.040, length - 0.010, 0.186, 0.190 + flare * length, 4 + seed % 4, 0.030 if loose else 0.016, 420, 0.82)
+    if collar: real_cloth.collar(f, shirt)
     if open_:
         def strip(rows, paint, team, lift): f.put('torso', sheet([[_onto_front(shell, x, y, lift) for x in xs] for y, xs in rows], 0.004, (0, 1.25, 0)), paint, team)
         strip([(y, (-w, -w / 2, 0.0, w / 2, w)) for y, w in ((1.460, 0.056), (1.40, 0.048), (1.33, 0.036), (1.26, 0.022), (1.20, 0.006))], shirt, PLAIN, 0.003)
@@ -48,7 +48,7 @@ def _jacket(f, face, color, trousers, length=0.16, shirt=LINEN, tie=NATION1, ope
         for s in (-1, 1): strip([(y, (s * a, s * (a + b) / 2, s * b)) for y, a, b in ((1.468, 0.054, 0.080), (1.41, 0.049, 0.096), (1.36, 0.042, 0.086), (1.28, 0.026, 0.050), (1.195, 0.004, 0.014))], scale(color, 0.84), PLAIN, 0.008)
     for i in range(buttons):
         y = 1.165 - 0.075 * i if buttons == 2 else 1.43 - 0.055 * i
-        f.put('torso', ball(_onto_front(shell, 0.012 if buttons == 2 else 0.0, y, 0.008), 0.009, 0.009, 0.006, 6, 3), scale(color, 0.5) if buttons == 2 else scale(color, 1.9))
+        f.put('torso', ball(_onto_front(shell, 0.012 if buttons == 2 else 0.0, y, 0.008), 0.009, 0.009, 0.006, 6, 3), scale(color, 0.5) if buttons == 2 else scale(color, knobs))
 
 
 def _tie(f, team):
@@ -141,11 +141,19 @@ def artist_modern(face):
     if face in ('-EastAsia', '-SouthAsia'):
         # The long gown of a scholar; a long shirt with a shawl
         color = (0.25, 0.31, 0.42) if face == '-EastAsia' else (0.93, 0.89, 0.80)
-        _jacket(f, face, color, INK if face == '-EastAsia' else LINEN, shirt=color, length=0.86 if face == '-EastAsia' else 0.44, open_=False, buttons=5, loose=True, seed=3)
+        _jacket(f, face, color, INK if face == '-EastAsia' else LINEN, shirt=color, length=0.93 if face == '-EastAsia' else 0.44, open_=False, buttons=5 if face == '-EastAsia' else 3, loose=True, seed=3, flare=0.075 if face == '-EastAsia' else 0.12, collar=face == '-EastAsia', knobs=0.6)
         if face == '-SouthAsia': kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
         kit.cropped_hair(f, _hair(face))
         if face == '-SouthAsia': armour.moustache(f, _hair(face))
         _glasses(f)
+        props.palette_and_brush(f)
+        return f, SINGLE
+    if face == '-SubSaharan':
+        # A pale coat over shirt and tie
+        _jacket(f, face, (0.86, 0.83, 0.74), (0.36, 0.30, 0.25), length=0.34, seed=3)
+        kit.cropped_hair(f, _hair(face))
+        kit.beard(f, _hair(face))
+        modern_dress.round_cap(f)
         props.palette_and_brush(f)
         return f, SINGLE
     denim = (0.32, 0.42, 0.58)
@@ -157,9 +165,8 @@ def artist_modern(face):
     kit.cropped_hair(f, _hair(face))
     _glasses(f)
     if face == '-NearEast': guns.fez(f)
-    elif face == '-SubSaharan': modern_dress.round_cap(f)
     elif face == '-Andes':
-        kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
+        modern_dress.poncho(f)
         armour.felt_hat(f)
     else: props.beret(f)
     props.palette_and_brush(f)
@@ -180,8 +187,14 @@ def scientist_industrial(face):
 
 def scientist_modern(face):
     f = Figure(HUMANOID)
-    _jacket(f, face, (0.90, 0.91, 0.92), (0.26, 0.28, 0.34), length=0.46, seed=5)
+    white = (0.90, 0.91, 0.92)
+    if face == '-EastAsia': _jacket(f, face, white, (0.26, 0.28, 0.34), shirt=white, length=0.46, open_=False, buttons=6, seed=5)
+    else: _jacket(f, face, white, (0.26, 0.28, 0.34) if face != '-SubSaharan' else (0.45, 0.37, 0.27), length=0.46, seed=5)
     _older(f, face)
+    if face == '-SouthAsia': armour.turban(f, LINEN, PLAIN)
+    elif face == '-NearEast': guns.fez(f)
+    elif face == '-SubSaharan': modern_dress.round_cap(f)
+    elif face == '-Andes': modern_dress.scarf(f)
     _glasses(f)
     _flask(f)
     _notes(f)
@@ -204,7 +217,7 @@ def merchant_modern(face):
     f = Figure(HUMANOID)
     cloth = {'-SouthAsia': (0.88, 0.84, 0.74), '-SubSaharan': (0.36, 0.30, 0.25), '-EastAsia': (0.30, 0.33, 0.36)}.get(face, (0.20, 0.23, 0.32))
     if face in ('-EastAsia', '-SouthAsia'):
-        _jacket(f, face, cloth, cloth, shirt=cloth, open_=False, buttons=5, seed=7)
+        _jacket(f, face, cloth, cloth, shirt=cloth, open_=False, buttons=5, seed=7, knobs=0.5)
         modern_dress.pockets(f, cloth, low=face == '-EastAsia')
     else: _jacket(f, face, cloth, cloth, seed=7)
     kit.cropped_hair(f, _hair(face))
@@ -237,13 +250,13 @@ def engineer_modern(face):
     if face in ('-EastAsia', '-SubSaharan'):
         # Closed to the neck; the safari jacket worn open over a shirt without a tie
         cloth = (0.34, 0.39, 0.45) if face == '-EastAsia' else (0.72, 0.62, 0.45)
-        _jacket(f, face, cloth, (0.26, 0.27, 0.31) if face == '-EastAsia' else scale(cloth, 0.94), shirt=cloth, open_=False, buttons=5, length=0.20, seed=9)
+        _jacket(f, face, cloth, (0.26, 0.27, 0.31) if face == '-EastAsia' else scale(cloth, 0.94), shirt=cloth, open_=False, buttons=5, length=0.20, seed=9, knobs=0.5)
         modern_dress.pockets(f, cloth)
         if face == '-SubSaharan': kit.belt(f, cloth)
     else: _jacket(f, face, (0.46, 0.43, 0.38), (0.26, 0.27, 0.31), seed=9)
     kit.cropped_hair(f, _hair(face))
     if face == '-SouthAsia':
-        armour.moustache(f, _hair(face))
+        kit.beard(f, _hair(face))
         armour.turban(f, kit.WHITE, NATION1)
     elif face == '-NearEast': guns.fez(f)
     elif face == '-Andes': armour.felt_hat(f)
@@ -269,7 +282,21 @@ def missionary_industrial(face):
 
 
 def missionary_modern(face):
+    """Shirt, tie and backpack; elsewhere the long gowns of the region"""
     f = Figure(HUMANOID)
+    if face in ('-EastAsia', '-NearEast', '-SubSaharan', '-SouthAsia'):
+        color, length = {'-EastAsia': ((0.47, 0.48, 0.49), 0.84), '-NearEast': ((0.92, 0.91, 0.87), 0.86), '-SubSaharan': ((0.88, 0.86, 0.80), 0.80), '-SouthAsia': ((0.90, 0.55, 0.20), 0.56)}[face]
+        _jacket(f, face, color, color, shirt=color, length=length, open_=False, buttons=3, loose=True, seed=11, flare=0.09, collar=face != '-SouthAsia', knobs=0.7)
+        if face != '-EastAsia': kit.cropped_hair(f, _hair(face))
+        if face == '-NearEast':
+            armour.moustache(f, _hair(face))
+            modern_dress.headcloth(f, check=(0.93, 0.91, 0.86))
+        elif face == '-SubSaharan': modern_dress.round_cap(f)
+        elif face == '-SouthAsia': kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
+        else: kit.shoulder_wrap(f, kit.WHITE, NATION1, 0.02)
+        _satchel(f)
+        props.book(f, INK, PLAIN)
+        return f, SINGLE
     _dress(f, face, LINEN, PLAIN, LINEN, PLAIN, (0.20, 0.21, 0.26), SHOES, cut='LOOSE', seed=11)
     _tie(f, NATION1)
     kit.cropped_hair(f, _hair(face))

@@ -300,7 +300,7 @@ class UnitModels : Disposable {
     /** Whether a model has the simple shape it needs to join the [Crowd]. Those are made a few per frame, too. */
     fun obtainFarShape(model: UnitModel): Boolean {
         if (model.hasFarShape) return true
-        if (loading < LOADING_NANOS) {
+        if (loading < SHAPING_NANOS) {
             val start = System.nanoTime()
             model.makeFarShape()
             loading += System.nanoTime() - start
@@ -359,6 +359,8 @@ class UnitModels : Disposable {
 
         /** Time per frame for loading details. No more are started once it is used up, so there is always at least one. */
         private const val LOADING_NANOS = 6_000_000L
+        /** The same for simple shapes, about 1 ms each. Until then units are drawn one by one. */
+        private const val SHAPING_NANOS = 1_000_000L
         /** Of the GPU, for details. More than one screen of different units takes, as those in view are never dropped. */
         private const val DETAIL_MEMORY = 48_000_000L
 

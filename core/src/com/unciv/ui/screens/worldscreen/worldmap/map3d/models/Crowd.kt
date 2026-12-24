@@ -225,9 +225,9 @@ class Crowd : Disposable {
         var spare = FloatArray(0)
         var indices = ShortArray(0)
         var vertexCount = 0
-        var spareCount = 0
         var indexCount = 0
-        var isChanged = false
+        /** How many vertices [mesh] has. A buffer only grows when it is filled as a whole. */
+        var handedOver = -1
         /** The stretch of vertices that is not in [mesh] yet */
         var dirtyFrom = Int.MAX_VALUE
         var dirtyTo = 0
@@ -243,6 +243,7 @@ class Crowd : Disposable {
     private var filled = 0
     val isEmpty get() = members.isEmpty()
     val triangles get() = (0 until filled).sumOf { parts[it].indexCount } / 3
+    /** With those of people who have left, as they are still handed over */
     val vertices get() = (0 until filled).sumOf { parts[it].vertexCount }
     val hasTransparent get() = members.any { it.alpha < 1f }
 
@@ -252,6 +253,7 @@ class Crowd : Disposable {
         before.clear()
         byKey.clear()
         filled = 0
+        holes = 0
     }
 
     fun begin() {
@@ -272,41 +274,74 @@ class Crowd : Disposable {
         return member
     }
 
-    /** Gives everyone their place. Those who were there before take their vertices with them. */
+    /** Whether this person is in the crowd already */
+    fun knows(key: Long) = byKey.containsKey(key)
+
+    /** Vertices of those who have left */
+    private var holes = 0
+
+    /** Gives everyone their place. Those who were there before keep it, and whoever has left leaves a hole until there are too many of them. */
     fun arrange() {
-        if (members == before) return
-        for (member in before) if (member.frame != frame && byKey[member.key] === member) byKey.remove(member.key)
+        for (member in before) if (member.frame != frame) {
+            if (byKey[member.key] === member) byKey.remove(member.key)
+            val part = parts[member.part]
+            val start = member.first * STRIDE
+            // All in one point
+            part.vertices.fill(0f, start, start + member.shape.vertexCount * STRIDE)
+            part.markDirty(member)
+            holes += member.shape.vertexCount
+        }
+        if (holes > vertices / MOST_HOLES) closeRanks()
+        for (member in members) if (member.part < 0) place(member, null, 0)
+    }
+
+    private fun Part.markDirty(member: Member) {
+        dirtyFrom = min(dirtyFrom, member.first)
+        dirtyTo = max(dirtyTo, member.first + member.shape.vertexCount)
+    }
+
+    /** Everybody anew, without holes. They take their vertices with them. */
+    private fun closeRanks() {
         for (part in parts) {
             val swap = part.vertices
-            part.vertices = part.spare
+            // At once as large as it will be, not little by little
+            part.vertices = if (part.spare.size >= swap.size) part.spare else FloatArray(swap.size)
             part.spare = swap
-            part.spareCount = part.vertexCount
             part.vertexCount = 0
             part.indexCount = 0
         }
         filled = 0
-        for (member in members) {
-            val shape = member.shape
-            if (filled == 0 || parts[filled - 1].vertexCount + shape.vertexCount > MAX_VERTICES) {
-                if (filled == parts.size) parts.add(Part())
-                parts[filled++].let { it.isChanged = true; it.areIndicesChanged = true }
+        holes = 0
+        for (member in members) if (member.part >= 0) place(member, parts[member.part].spare, member.first)
+    }
+
+    /** At the end of the last mesh, or of a new one */
+    private fun place(member: Member, from: FloatArray?, at: Int) {
+        val shape = member.shape
+        if (filled == 0 || parts[filled - 1].vertexCount + shape.vertexCount > MAX_VERTICES) {
+            if (filled == parts.size) parts.add(Part())
+            parts[filled++].let {
+                it.vertexCount = 0
+                it.indexCount = 0
             }
-            val part = parts[filled - 1]
-            val first = part.vertexCount
-            val floats = shape.vertexCount * STRIDE
-            if ((first + shape.vertexCount) * STRIDE > part.vertices.size) part.vertices = part.vertices.copyOf(max(part.vertices.size * 3 / 2, first * STRIDE + floats))
-            if (member.part >= 0) System.arraycopy(parts[member.part].spare, member.first * STRIDE, part.vertices, first * STRIDE, floats)
-            else member.isStale = true
-            member.part = filled - 1
-            member.first = first
-            part.vertexCount += shape.vertexCount
-            val indices = shape.indices
-            if (part.indexCount + indices.size > part.indices.size) part.indices = part.indices.copyOf(max(part.indices.size * 3 / 2, part.indexCount + indices.size))
-            val target = part.indices
-            val at = part.indexCount
-            for (i in indices.indices) target[at + i] = (first + (indices[i].toInt() and 0xFFFF)).toShort()
-            part.indexCount += indices.size
         }
+        val part = parts[filled - 1]
+        val first = part.vertexCount
+        val floats = shape.vertexCount * STRIDE
+        if (first * STRIDE + floats > part.vertices.size) part.vertices = part.vertices.copyOf(max(part.vertices.size * 3 / 2, first * STRIDE + floats))
+        if (from != null) System.arraycopy(from, at * STRIDE, part.vertices, first * STRIDE, floats)
+        else member.isStale = true
+        member.part = filled - 1
+        member.first = first
+        part.vertexCount += shape.vertexCount
+        val indices = shape.indices
+        if (part.indexCount + indices.size > part.indices.size) part.indices = part.indices.copyOf(max(part.indices.size * 3 / 2, part.indexCount + indices.size))
+        val target = part.indices
+        val start = part.indexCount
+        for (i in indices.indices) target[start + i] = (first + (indices[i].toInt() and 0xFFFF)).toShort()
+        part.indexCount += indices.size
+        part.areIndicesChanged = true
+        part.markDirty(member)
     }
 
     /** For each owner of a colour and each material, what its colour is multiplied by */
@@ -342,8 +377,7 @@ class Crowd : Disposable {
     fun pose(member: Member, bones: FloatArray, world: Matrix4, outer: Color, inner: Color, person: Individual, flash: Float, isFleetingSeen: Boolean) {
         val shape = member.shape
         val part = parts[member.part]
-        part.dirtyFrom = min(part.dirtyFrom, member.first)
-        part.dirtyTo = max(part.dirtyTo, member.first + shape.vertexCount)
+        part.markDirty(member)
         if (member.isStale) member.colored = -1f
         member.isStale = false
         val w = world.`val`
@@ -457,15 +491,15 @@ class Crowd : Disposable {
                     MeshWriter.bytes("a_color"), MeshWriter.bytes("a_looks"),
                     VertexAttribute(Usage.TextureCoordinates, 2, GL20.GL_SHORT, true, ShaderProgram.TEXCOORD_ATTRIBUTE + 0))
                 part.mesh = mesh
-                part.isChanged = true
+                part.handedOver = -1
                 part.areIndicesChanged = true
             }
-            if (part.isChanged) mesh.setVertices(part.vertices, 0, part.vertexCount * STRIDE)
+            if (part.vertexCount != part.handedOver) mesh.setVertices(part.vertices, 0, part.vertexCount * STRIDE)
             else if (part.dirtyTo > part.dirtyFrom) mesh.updateVertices(part.dirtyFrom * STRIDE, part.vertices, part.dirtyFrom * STRIDE, (part.dirtyTo - part.dirtyFrom) * STRIDE)
             part.dirtyFrom = Int.MAX_VALUE
             part.dirtyTo = 0
             if (part.areIndicesChanged) mesh.setIndices(part.indices, 0, part.indexCount)
-            part.isChanged = false
+            part.handedOver = part.vertexCount
             part.areIndicesChanged = false
         }
     }
@@ -490,6 +524,8 @@ class Crowd : Disposable {
         private const val MATERIALS = 6
         private const val MAX_BONES = 24
         private const val MAX_VERTICES = 65000
+        /** No more than one in so many vertices may belong to nobody */
+        private const val MOST_HOLES = 5
         /** So that what is a little brighter than white still fits */
         const val COLOR_SCALE = 0.8f
         private val FADED = floatArrayOf(0.92f, 0.86f, 0.74f)

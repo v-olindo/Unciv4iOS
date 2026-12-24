@@ -66,7 +66,34 @@ their articles. Which rifle, pouches and pack go with which nation is from gener
 From summaries of web pages only: steam drifter ([Royal Museums Greenwich](https://www.rmg.co.uk/collections/objects/rmgc-object-67335)):
 two masts, tall upright black funnel, small mizzen sail: agrees; stern trawler ([FAO](https://fao.org/docrep/pdf/007/ad961e/ad961e00.pdf)): wheelhouse forward, net drum and gantries aft: agrees, ours has no ramp.
 
-NOT checked: settlers' coat, and the dress of the six groups of cultures (turban, fez and so on) in these eras.
+### By region, Modern era
+
+`modern_dress.py`, 24 December 2026, the same way: lead pictures of English Wikipedia articles, 36 of 38 asked for.
+
+| Model | Pictures | Result |
+|---|---|---|
+| Artist, East Asia | "Qi Baishi", "Xu Beihong", "Changshan" | Dark gown, round glasses: agrees. Corrected: it flared and ended at mid-shin, now straighter and nearly to the ankles. Theirs closes at the side, ours in front, and ours has points at the collar |
+| Merchant and engineer, East Asia | "Mao suit" (a drawing) | Four pockets with flaps, five dark buttons: agrees. Corrected: the buttons were pale. The drawing has a standing collar, ours is turned down |
+| Artist, South Asia | "Kurta", "Rabindranath Tagore" | Corrected: no collar, three buttons at the neck only. Theirs reaches the knee, ours ends above it; Tagore wears a dark robe without a shawl |
+| Merchant, South Asia | "Gandhi cap" (a poster of Nehru), "Jodhpuri", "Nehru jacket" | White cap, closed coat with standing collar: agrees, but ours is pale where most of theirs are dark |
+| Scientist, South Asia | "C. V. Raman", "Satyendra Nath Bose" | Corrected: the turban is white; his is taller and comes to a point. Bose is bareheaded |
+| Engineer, South Asia | "Dastar" | Corrected: with a full beard. Theirs is larger, in slanting layers |
+| Scientist, East Asia | "Hideki Yukawa" | Glasses: agrees. He wears a suit and tie; the closed white coat is ours |
+| Artist, Andes | "Poncho", "Ruana", "Martín Chambi" | Corrected: was folded over one shoulder, now a striped poncho over both with a felt hat. Chambi himself wears a jacket and tie |
+| Artist, south of the Sahara | "Ben Enwonwu" | Corrected: were dungarees, now a pale coat over shirt and tie, with a beard. He is bareheaded |
+| Round cap | "Kufi", "Fila (hat)", "Boubou" | Low, round, plain or embroidered: agrees. Corrected: the embroidery stood out like studs. Theirs are softer and rounder at the top |
+| Missionary, south of the Sahara | "Boubou", "Samuel Ajayi Crowther" | Long and white: agrees; a boubou is much wider and embroidered at the neck |
+| Engineer, south of the Sahara | "Safari jacket" | Four pockets with flaps, belt of the same cloth, sand-coloured: agrees; theirs has an open collar |
+| General, south of the Sahara | "King's African Rifles", "Slouch hat" | Broad hat on African soldiers: agrees, with one side turned up in both pictures |
+| General, Japan | "Guntō" | Slender, slightly curved, dark brown scabbard: agrees |
+| Missionaries | "Missionary" | Long white cassocks on Pacific islands today; nothing of the groups' own dress |
+| War canoe, Oceania | "Waka (canoe)" (a print of the 1840s) | One long low hull, tall upright stern post, figurehead: agrees |
+
+NOT confirmed by a picture: the tarbush ("Fez" gave none, "Taha Hussein" is bareheaded), the headcloth with cord on officers of the Arab Legion ("John Bagot Glubb" wears a side cap, "Keffiyeh" shows
+one wound around the head), kepis in Andean armies ("Luis Miguel Sánchez Cerro" is bareheaded), the grey and orange gowns and the shawl of the missionaries, the scarf of the Andean scientist.
+These follow general knowledge.
+
+NOT checked: settlers' coat, and the dress of the groups in the Industrial era.
 
 ## Not checked
 
