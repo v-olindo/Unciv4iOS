@@ -733,6 +733,9 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 worldScreen.mapHolder.map3d?.prepareFight(attackerView, attackerView.getTile(), null, targetTileView)
                 attackerView.tryAirSweep(targetTileView)
                 worldScreen.showAirSweep(attackerView)
+                // As after an attack: no forecast of one on whoever is under the tap
+                finishedFight = fighterOf(attacker) to targetTileView
+                hide()
                 worldScreen.mapHolder.removeUnitActionOverlay() // the overlay was one of attacking
                 worldScreen.shouldUpdate = true
             }

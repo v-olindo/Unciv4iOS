@@ -1688,6 +1688,9 @@ internal class Map3DView(
         } else if (!outcome.isWithdrawal && fight.hasDefenderBeenHit && !fight.isDefenderHit) {
             fight.isDefenderHit = true
             worldScreen.shouldUpdate = true // for what was held back
+            // An air sweep that drew nobody out looks like nothing at all otherwise
+            if (outcome.sweep != null && fight.interceptor == null && outcome.interceptDamage == 0 && fight !== stagedFight)
+                announceNoInterception(fight.target)
             // The dead have no flag, the others show what is left of them
             if (outcome.defenderDies) fight.defender?.let(::dropFlag) else fight.defender?.let(::releaseFlag)
             addHit(fight)
@@ -1830,6 +1833,10 @@ internal class Map3DView(
         damageNumbers.add("Withdrew".tr(), DamageNumbers.OTHERS_LOSS, figure?.x ?: grid.x[tile], y, figure?.z ?: grid.z[tile],
             lift = UNIT_FLAG_SIZE * labelScale * flagLayer.ratio + 14f)
     }
+
+    private fun announceNoInterception(tile: Int) =
+        damageNumbers.add("No interception".tr(), DamageNumbers.OTHERS_LOSS, grid.x[tile], scene.groundHeight(tile, sample), grid.z[tile],
+            lift = UNIT_FLAG_SIZE * labelScale * flagLayer.ratio + 14f)
 
     private val hits = ArrayList<Effect>()
 
