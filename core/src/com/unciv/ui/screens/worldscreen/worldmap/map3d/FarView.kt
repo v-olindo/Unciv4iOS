@@ -203,6 +203,8 @@ internal class FarLabels : Group() {
         var rank = 0
         /** Those that were there in the last frame stay, or names would come and go as the map moves */
         var isShown = false
+        /** Not drawn, but its place stays its own */
+        var isAway = false
         /** One of [NamePlaces] */
         var place = 0
     }
@@ -278,8 +280,9 @@ internal class FarLabels : Group() {
     }
 
     /** @param x,y Where the lower edge of its name rests, in the middle */
-    fun placeCity(tile: Int, x: Float, y: Float) {
+    fun placeCity(tile: Int, x: Float, y: Float, isAway: Boolean = false) {
         val city = cities[tile] ?: return
+        city.isAway = isAway
         city.at.set(x, y)
         city.bounds.set(x - city.width / 2, y, city.width, HEIGHT)
         inView.add(city)
@@ -448,6 +451,7 @@ internal class FarLabels : Group() {
         // The most important ones last
         for (i in inView.indices.reversed()) {
             val city = inView[i]
+            if (city.isAway) continue
             if (!city.isShown) {
                 paint(batch, dot, city.inner, alpha, city.at.x - 6f, city.at.y - 6f, 12f, 12f)
                 paint(batch, dot, city.outer, alpha, city.at.x - 4f, city.at.y - 4f, 8f, 8f)

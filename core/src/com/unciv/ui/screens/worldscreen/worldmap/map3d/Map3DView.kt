@@ -777,15 +777,8 @@ internal class Map3DView(
         blast = Blast3D(
             figure, grid.wrapNear(grid.x[from], toX), grid.z[from], toX, grid.z[to], scene.groundHeight(to, sample), (radius + 0.6f) * 2 * HexGrid3D.HALF_ROW
         )
-        showPlates()
-        val map = worldScreen.gameInfo.tileMap
-        val target = map[tileGroups[to].tileView.position()]
-        for (index in tileGroups.indices) {
-            if (!tileGroups[index].layerCityButton.hasButton()
-                || map[tileGroups[index].tileView.position()].aerialDistanceTo(target) > radius) continue
-            tileGroups[index].layerCityButton.isPutAway = true
-            platesHidden.add(index)
-        }
+        blastTile = to
+        blastReach = radius
         blast?.let(::lookUpAt)
         collectFigures()
         Gdx.graphics.requestRendering()
@@ -793,49 +786,64 @@ internal class Map3DView(
 
     private val clouds = ArrayList<Mushroom>()
 
-    /** How far the camera looks beyond its usual place for now, 0 to 1 of [cloudShift], in world units. Else there would be no room for the cloud above a city in the middle. */
-    private var cloudLook = 0f
-    private var cloudShift = 0f
+    /** How far up the screen the camera looks beyond its usual place, in world units. Else there would be no room for the cloud above a city in the middle. */
+    private val cloudLook = Glide()
+
+    /** What the camera will see from there */
+    private val cloudCamera = Map3DCamera()
+    private fun lookFromScroll(camera: Map3DCamera, ahead: Float) = lookFromScroll(camera, mapHolder.visualScrollX, mapHolder.visualScrollY - ahead * MAP_UNITS_PER_WORLD_UNIT)
 
     private fun lookUpAt(blast: Blast3D) {
-        val shiftBefore = smoothStep(0f, 1f, cloudLook) * cloudShift
-        val high = min(worldScreen.topBar.y - mapHolder.y, camera.gdxCamera.viewportHeight)
-        val foot = camera.project(blast.toX, blast.groundY, blast.toZ, tmp2).y
-        val pixels = camera.project(blast.toX, blast.groundY, blast.toZ - 1f, tmp2).y - foot
+        lookFromScroll(cloudCamera, 0f)
+        if (closeUp != null || isMovedByHand() || !cloudCamera.isVisible(blast.toX, blast.toZ, 0f)) return
+        val high = min(worldScreen.topBar.y - mapHolder.y, cloudCamera.gdxCamera.viewportHeight)
+        val foot = cloudCamera.project(blast.toX, blast.groundY, blast.toZ, tmp2).y
+        val pixels = cloudCamera.project(blast.toX, blast.groundY, blast.toZ - 1f, tmp2).y - foot
         // Never so far that the place itself comes near the lower edge, where the panels are
-        cloudShift = if (!camera.isVisible(blast.toX, blast.toZ, 0f) || closeUp != null) 0f else ((foot - high * (if (mapHolder.height > mapHolder.width) CLOUD_FOOT_UPRIGHT else CLOUD_FOOT)) / pixels + shiftBefore).coerceAtLeast(0f)
-        // It goes on from where it is
-        cloudLook = if (cloudShift == 0f) 0f else unsmooth((shiftBefore / cloudShift).coerceIn(0f, 1f))
+        val wanted = high * (if (mapHolder.height > mapHolder.width) CLOUD_FOOT_UPRIGHT else CLOUD_FOOT)
+        val most = ((foot - wanted) / pixels).coerceAtLeast(0f)
+        // No further than the cloud needs. From afar there is room as it is.
+        var ahead = 0f
+        for (step in 0..LOOK_STEPS) {
+            ahead = most * step / LOOK_STEPS
+            lookFromScroll(cloudCamera, ahead)
+            if (cloudHeight(blast) >= fullHeight(blast)) break
+        }
+        cloudLook.goTo(ahead, LOOK_UP_SECONDS)
     }
 
-    private fun unsmooth(share: Float): Float {
-        var low = 0f
-        var high = 1f
-        repeat(8) { ((low + high) / 2).let { if (smoothStep(0f, 1f, it) < share) low = it else high = it } }
-        return (low + high) / 2
-    }
+    /** By fingers, the wheel or a flick */
+    private fun isMovedByHand() = mapHolder.isPanning || mapHolder.isFlinging || mapHolder.isZooming()
 
     /** @return whether the camera is on its way there or back */
     private fun advanceCloudLook(delta: Float): Boolean {
-        val wanted = if (cloudShift > 0f && closeUp == null && (blast != null || clouds.any { it.isWorthLooking })) 1f else 0f
-        if (cloudLook == wanted) return false
-        cloudLook = if (wanted > cloudLook) min(1f, cloudLook + delta / 0.45f) else max(0f, cloudLook - delta / 0.9f)
+        if (cloudLook.value == 0f && !cloudLook.isMoving) return false
+        // Whoever moves the map now goes on from what is on the screen, and nothing takes them back
+        if (isMovedByHand() || closeUp != null) {
+            mapHolder.scrollY -= cloudLook.value * MAP_UNITS_PER_WORLD_UNIT
+            mapHolder.updateVisualScroll()
+            cloudLook.stop()
+            return true
+        }
+        if (cloudLook.target != 0f && blast == null && stagedStrikes.isEmpty() && clouds.none { it.isWorthLooking }) cloudLook.goTo(0f, LOOK_BACK_SECONDS)
         areSpritesStale = true
-        return true
+        return cloudLook.advance(delta)
     }
 
-    /** As high as it can be with its cap still on the screen, below the top bar, and between the sides. Close by it would be a pillar without a top. */
+    private fun fullHeight(blast: Blast3D) = blast.radius * 1.5f
+
+    /** As high as it can be with its cap still on the screen as [cloudCamera] sees it, below the top bar, and between the sides. Close by it would be a pillar without a top. */
     private fun cloudHeight(blast: Blast3D): Float {
-        val highest = blast.radius * 1.5f
-        if (!camera.isVisible(blast.toX, blast.toZ, 0f)) return highest
-        val ceiling = min(worldScreen.topBar.y - mapHolder.y, camera.gdxCamera.viewportHeight) * 0.97f
+        val highest = fullHeight(blast)
+        if (!cloudCamera.isVisible(blast.toX, blast.toZ, 0f)) return highest
+        val ceiling = min(worldScreen.topBar.y - mapHolder.y, cloudCamera.gdxCamera.viewportHeight) * 0.97f
         fun fits(height: Float): Boolean {
             val top = height * Mushroom.TOP
             // Nothing above or behind the camera can be seen, and it would be found in the wrong place
-            if (blast.groundY + top * 1.3f > camera.gdxCamera.position.y) return false
-            if (camera.project(blast.toX, blast.groundY + top, blast.toZ - top * Mushroom.LEAN, tmp2).y > ceiling) return false
-            val left = camera.project(blast.toX - height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x
-            return camera.project(blast.toX + height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x - left < camera.gdxCamera.viewportWidth * 0.9f
+            if (blast.groundY + top * 1.3f > cloudCamera.gdxCamera.position.y) return false
+            if (cloudCamera.project(blast.toX, blast.groundY + top, blast.toZ - top * Mushroom.LEAN, tmp2).y > ceiling) return false
+            val left = cloudCamera.project(blast.toX - height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x
+            return cloudCamera.project(blast.toX + height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x - left < cloudCamera.gdxCamera.viewportWidth * 0.9f
         }
         if (fits(highest)) return highest
         var low = LOWEST_CLOUD
@@ -843,6 +851,7 @@ internal class Map3DView(
         repeat(8) { ((low + high) / 2).let { if (fits(it)) low = it else high = it } }
         return low
     }
+
     private fun advanceClouds(delta: Float): Boolean {
         if (clouds.isEmpty()) return false
         clouds.removeAll { !it.advance(delta) }
@@ -859,7 +868,9 @@ internal class Map3DView(
             fallingStrike = null
         }
         if (wasFlying && blast.hasGoneOff) {
+            lookFromScroll(cloudCamera, cloudLook.target)
             clouds.add(blast.cloud(cloudHeight(blast)))
+            putPlatesAway()
             holdCityHealth()
             collectFigures()
             worldScreen.shouldUpdate = true
@@ -1237,6 +1248,21 @@ internal class Map3DView(
 
     /** Tiles whose city name is put away while a bomb goes off over them */
     private val platesHidden = ArrayList<Int>()
+
+    private var blastTile = 0
+    private var blastReach = 0
+    /** With the flash, not before: a name that goes early would tell what is coming */
+    private fun putPlatesAway() {
+        showPlates()
+        val map = worldScreen.gameInfo.tileMap
+        val target = map[tileGroups[blastTile].tileView.position()]
+        for (index in tileGroups.indices) {
+            if (!tileGroups[index].layerCityButton.hasButton()
+                || map[tileGroups[index].tileView.position()].aerialDistanceTo(target) > blastReach) continue
+            tileGroups[index].layerCityButton.isPutAway = true
+            platesHidden.add(index)
+        }
+    }
 
     private fun showPlates() {
         for (tile in platesHidden) tileGroups[tile].layerCityButton.isPutAway = false
@@ -1666,6 +1692,8 @@ internal class Map3DView(
         }
         if (seesNewLand() && readFiguresAhead()) areSpritesStale = true
         if (changeAtShores()) areSpritesStale = true
+        // Those collected since would each have a badge for one frame
+        if (farness > 0f) groupArmies()
         placeFigures()
         for (figure in figures) figure.presence = if (farness == 0f || isBusy(figure)) 1f else 1f - farness
         val isTurning = steerFigures(delta)
@@ -2068,7 +2096,7 @@ internal class Map3DView(
         }
         camera.update(
             targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
-            targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT - smoothStep(0f, 1f, cloudLook) * cloudShift,
+            targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT - cloudLook.value,
             viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
             unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom * (1 - JUMP_LIFT * smoothStep(0f, 1f, jumpLift))
         )
@@ -3477,7 +3505,7 @@ internal class Map3DView(
         else if (group.layerCityButton.hasButton()) {
             if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
             else if (nameChange < 1f) placeCityLabels(group, i, x)
-            if ((farness > 0f || nameChange > 0f) && !isAboutToFall(i) && !group.layerCityButton.isPutAway) {
+            if ((farness > 0f || nameChange > 0f) && !isAboutToFall(i)) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
@@ -3485,7 +3513,7 @@ internal class Map3DView(
                     projectBanner(i, x, tmp2)
                     bottom = mix(tmp2.y, bottom, smoothStep(0f, 1f, nameChange))
                 }
-                farLabels.placeCity(i, tmp2.x, bottom)
+                farLabels.placeCity(i, tmp2.x, bottom, isAway = group.layerCityButton.isPutAway)
             }
         }
     }
@@ -3918,6 +3946,12 @@ internal class Map3DView(
         /** Whether it is wanted, but the flat map is shown because something went wrong */
         val isGivenUp get() = hasFailed || guard.isBlocked
 
+        /** Another game is loaded. What went wrong with the last one need not go wrong with this one, unless the device cannot do it at all. */
+        fun forgetFailure() {
+            if (!isHopeless) hasFailed = false
+        }
+        private var isHopeless = false
+
         /** The player wants to see whether it works now */
         fun tryAgain() {
             hasFailed = false
@@ -3955,7 +3989,7 @@ internal class Map3DView(
         /** For while another screen is shown that needs much memory */
         fun trimMemory() = Map3DScene.trimMemory()
 
-        /** Not tried again every turn; switching the setting off and on does */
+        /** Not tried again every turn, but with the next game that is loaded, see [forgetFailure]. Switching the setting off and on does it too. */
         private var hasFailed = false
 
         /** `null` if this device cannot show it, in which case the 2D map carries on */
@@ -3968,11 +4002,14 @@ internal class Map3DView(
         }
 
         private fun rememberFailure(message: String, ex: Throwable) {
-            Log.error(message, ex)
+            // The whole story once. It may happen again with every game.
+            if (ex.toString() == lastFailure) Log.error("%s, as before: %s", message, lastFailure!!) else Log.error(message, ex)
             hasFailed = true
+            isHopeless = ex is UnsupportedOperationException
             lastFailure = ex.toString()
             val reason = lastFailure?.takeIf { it.startsWith(UnsupportedOperationException::class.java.name) }?.substringAfter(": ")
-            untold = "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
+            untold = if (isHopeless) "{The 3D map does not work here. The flat map is shown instead.}" + (if (reason == null) "" else "\n$reason")
+                else "{The 3D map has stopped working. The flat map is shown instead.}\n{3D will be tried again with the next game you load.}"
             guard.stopped()
             Map3DScene.release()
         }
@@ -4038,6 +4075,9 @@ internal class Map3DView(
         private const val CLOUD_FOOT = 0.29f
         /** There is more room above, and the panels reach higher */
         private const val CLOUD_FOOT_UPRIGHT = 0.44f
+        private const val LOOK_STEPS = 6
+        private const val LOOK_UP_SECONDS = 0.6f
+        private const val LOOK_BACK_SECONDS = 1.1f
         private const val LOWEST_CLOUD = 1.2f
         private const val PLATES_BACK_SECONDS = 1.6f
         /** This far from one of the player's cities is still home */

@@ -32,7 +32,7 @@ class TutorialController(private val screen: BaseScreen) {
     private val tutorials by screen.getCivilopediaRuleset()::tutorials
 
     fun showTutorial(tutorial: TutorialTrigger) {
-        val isCard = GUI.isTouchPlatform && tutorial != TutorialTrigger.Introduction && tutorial != TutorialTrigger.NewGame
+        val isCard = GUI.isTouchPlatform && tutorial != TutorialTrigger.NewGame
         if (isCard && screen !is WorldScreen) {
             if (UncivGame.Current.settings.showTutorials) deferred.add(tutorial)
             return
@@ -95,8 +95,9 @@ class TutorialRender(private val screen: BaseScreen) {
     fun showTutorial(tutorial: TutorialForRender, closeAction: () -> Unit) {
         val name = tutorial.tutorial.name
         val texts = tutorial.texts
-        // On touch devices only the game-start introduction may block play
-        val isIntro = tutorial.tutorial == TutorialTrigger.Introduction || tutorial.tutorial == TutorialTrigger.NewGame
+        // On touch devices only the introduction to setting up a game may block play. The welcome comes after the
+        // leader has spoken, and a second popup on top of the first moves would be in the way.
+        val isIntro = tutorial.tutorial == TutorialTrigger.NewGame
         if (!GUI.isTouchPlatform || isIntro || texts.isEmpty()) return showDialog(name, texts, closeAction)
 
         val card = TutorialCard(screen, texts[0], onLearnMore = { showDialog(name, texts, closeAction) }, closeAction,
