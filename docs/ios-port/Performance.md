@@ -89,6 +89,21 @@ Observed, down to the kind of cause only:
 Seen in the code but not shown to have mattered here: `AirInterception` shuffles civilizations without a seed, and
 `Tile.setTileResource` defaults to `Random.Default`.
 
+## Length of the replay at turn start
+
+Timed on identical input: with `-Dunciv.replayTest=true` (desktop only, for tests) the 3D map plays a turn's recorded
+fights twice from the same view, first at one speed for all, then as the game does, and prints both. In the sim
+(software rendering, about 4 frames per second, animation capped at 0.05 s per frame) on the playtest's T281wonder
+save, turn 283 (15 recorded fights and one nuclear strike):
+
+| | on the clock | animation |
+|---|---|---|
+| one speed | 60.9 s | 10.3 s |
+| others' fights 2.5x, their strikes 2x | 41.9 s | 7.1 s |
+
+The computers' turn before it took about 9 s. "Animation" is what a device drawing 20 frames a second or more would
+show; no device was measured.
+
 ## Autosave
 
 `Autosaves.requestAutoSave` clones, then serializes on a background thread. `SaveFileWriter` writes a

@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.TimeUtils
 import com.unciv.ui.popups.popups
 import com.unciv.ui.popups.ToastPopup
 import com.badlogic.gdx.Application
@@ -197,7 +198,9 @@ internal class Map3DView(
 
     private var figures: List<Figure> = emptyList()
     private lateinit var civView: CivView
-    private class March(val unitId: Int, val xs: FloatArray, val zs: FloatArray, val tiles: IntArray, val isFlight: Boolean) {
+    private class March(val unitId: Int, val xs: FloatArray, val zs: FloatArray, val tiles: IntArray, val isFlight: Boolean,
+                        /** The player has just sent it there */
+                        val isOrdered: Boolean) {
         val length get() = Vector2.len(xs.last() - xs.first(), zs.last() - zs.first())
         var progress = 0f
         /** Distance until it stirs up the next cloud and leaves the next piece of track */
@@ -560,18 +563,18 @@ internal class Map3DView(
 
     fun animateMovement(unit: ForeignMapUnitView, from: TileView, path: List<TileView>) {
         dropStagedFights()
-        march(unit, from, path)
+        march(unit, from, path, isOrdered = true)
         // Only some of those at a base are shown, those in the air always
         if (unit.isAirUnit()) collectFigures()
     }
 
-    private fun march(unit: ForeignMapUnitView, from: TileView, path: List<TileView>) {
+    private fun march(unit: ForeignMapUnitView, from: TileView, path: List<TileView>, isOrdered: Boolean = false) {
         val tiles = (listOf(from) + path).map(grid::indexOf).toIntArray()
         if (tiles.size < 2) return
         val xs = FloatArray(tiles.size)
         for (i in tiles.indices) xs[i] = if (i == 0) grid.x[tiles[0]] else grid.wrapNear(grid.x[tiles[i]], xs[i - 1])
         marches.removeAll { it.unitId == unit.id }
-        marches.add(March(unit.id, xs, FloatArray(tiles.size) { grid.z[tiles[it]] }, tiles, unit.isAirUnit()))
+        marches.add(March(unit.id, xs, FloatArray(tiles.size) { grid.z[tiles[it]] }, tiles, unit.isAirUnit(), isOrdered))
         Gdx.graphics.requestRendering()
     }
 
@@ -687,6 +690,57 @@ internal class Map3DView(
     /** The player lost a city by it. The view goes there, wherever that is. */
     private fun isLoss(attack: AttackLog.Entry, civ: Civilization) = attack.takesCity && attack.defenderCiv == civ
 
+    /**
+     *  For timing the replay, never in a shipped build (`-Dunciv.replayTest=true`): the recorded turn is played
+     *  twice from the same view, at one speed for all and then as the game does it, and each is timed.
+     */
+    private inner class ReplayTest {
+        private var strikes = emptyList<AttackLog.Strike>()
+        private var attacks = emptyList<AttackLog.Entry>()
+        private var unitTiles = emptyMap<Int, Int>()
+        private var scrollX = 0f
+        private var scrollY = 0f
+        private var pass = 2
+        private var started = 0L
+        private var shownSeconds = 0f
+        val isPlain get() = pass == 0
+
+        fun record(strikes: List<AttackLog.Strike>, attacks: List<AttackLog.Entry>, unitTiles: Map<Int, Int>, scrollX: Float, scrollY: Float) {
+            if (strikes.isEmpty() && attacks.isEmpty()) return
+            this.strikes = strikes
+            this.attacks = attacks
+            this.unitTiles = HashMap(unitTiles)
+            this.scrollX = scrollX
+            this.scrollY = scrollY
+            pass = 0
+            begin()
+        }
+
+        private fun begin() {
+            started = TimeUtils.millis()
+            shownSeconds = 0f
+        }
+
+        fun step(delta: Float) {
+            if (pass > 1) return
+            if (isReplaying) {
+                shownSeconds += delta
+                return
+            }
+            println("REPLAY ${if (isPlain) "1x" else "as played"}: ${(TimeUtils.millis() - started) / 1000f} s clock, $shownSeconds s animation, ${attacks.size} fights, ${strikes.size} strikes")
+            if (++pass > 1) return
+            // Once more, at once, so that no card comes in between
+            mapHolder.scrollX = scrollX
+            mapHolder.scrollY = scrollY
+            mapHolder.updateVisualScroll()
+            scene.unitTiles.putAll(unitTiles)
+            cheers.clear()
+            begin()
+            stage(strikes, attacks)
+            collectFigures()
+        }
+    }
+
     /** By or against the player's own, or on their land */
     private fun isOurConcern(attack: AttackLog.Entry, civ: Civilization) = attack.defenderCiv == civ
         || attack.attacker?.civ == civ || worldScreen.gameInfo.tileMap[attack.target].getOwner() == civ
@@ -694,8 +748,17 @@ internal class Map3DView(
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks() {
         val civ = civView.getCiv()
-        stagedStrikes.addAll(worldScreen.gameInfo.attackLog.takeStrikes(civ))
+        val strikes = worldScreen.gameInfo.attackLog.takeStrikes(civ)
         val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity }
+        replayTest?.record(strikes, attacks, scene.unitTiles, mapHolder.scrollX, mapHolder.scrollY)
+        stage(strikes, attacks)
+    }
+
+    private val replayTest = if (System.getProperty("unciv.replayTest") == null) null else ReplayTest()
+
+    private fun stage(strikes: List<AttackLog.Strike>, attacks: List<AttackLog.Entry>) {
+        val civ = civView.getCiv()
+        stagedStrikes.addAll(strikes)
         if (attacks.isEmpty()) return
         val tiles = worldScreen.gameInfo.tileMap
         val gameView = worldScreen.selectedGameView
@@ -732,7 +795,7 @@ internal class Map3DView(
                 figureOf(attack.attacker, start, attack.attackerHealth), figureOf(attack.defender, target, attack.defenderHealth), from, target,
                 if (attack.defender == null && !attack.isSweep) attack.defenderHealth else null,
                 // Fights the player has no part in pass quickly
-                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ)) 1f else FOREIGN_SPEED,
+                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ) || replayTest?.isPlain == true) 1f else FOREIGN_SPEED,
                 isOwnCity = attack.defender == null && !attack.isSweep && attack.defenderCiv == civ
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
@@ -758,7 +821,7 @@ internal class Map3DView(
             val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
             if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) continue
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
-            blast?.speed = REPLAY_BLAST_SPEED
+            blast?.speed = if (replayTest?.isPlain == true) 1f else REPLAY_BLAST_SPEED
             return true
         }
         while (stagedFights.isNotEmpty()) {
@@ -1137,6 +1200,7 @@ internal class Map3DView(
         // Who has ended the turn has seen enough of what happened before it
         if (isWaiting && (stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty())) dropStagedFights()
         val isFighting = advanceFight(delta) or advanceStagedFights(delta) or advanceBlast(delta) or advanceHits(delta) or damageNumbers.advance(delta, isViewLeaving) or advanceTag(delta) or advanceCheers(delta)
+        replayTest?.step(delta) // right after what ends a replay, so that the second one follows before any card
         val isRingGrowing = advanceRing(delta)
         if (scene.finishGround()) {
             updateMarkers(tileGroups.map { it.tileView })
@@ -1378,8 +1442,11 @@ internal class Map3DView(
     private var victor = -1
     /** Whether something that happened is being shown: messages about it should wait */
     val isReplaying get() = fight != null || blast != null || stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty()
-    /** Something that happened is still on its way or being shown: cards wait for it */
-    val isBusy get() = isReplaying || isShowingFight || isMarching
+    /**
+     *  Cards wait for it: what happened is still being shown, or the player's own unit is still on its way. Not for
+     *  the winner's cheer, nor for others walking to where they are now: those go on behind a card.
+     */
+    val isBusy get() = isReplaying || marches.any { it.isOrdered }
 
     fun endCloseUp() {
         closeUp?.isLeaving = true
