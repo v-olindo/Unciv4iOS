@@ -147,12 +147,13 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
     }
 
     /** @param held Tiles that stay in sight if they were, as the player has not been shown yet how they lost sight of them
+     *  @param isRevealHeld Nothing new comes into sight for now
      *  @return whether anything changed */
-    fun update(isExplored: (Int) -> Boolean, isVisible: (Int) -> Boolean, held: Set<Int> = emptySet()): Boolean {
+    fun update(isExplored: (Int) -> Boolean, isVisible: (Int) -> Boolean, held: Set<Int> = emptySet(), isRevealHeld: Boolean = false): Boolean {
         changedTiles.clear()
         for (i in 0 until grid.size) {
-            val nowExplored = isExplored(i)
-            val nowVisible = nowExplored && (isVisible(i) || visible[i] && i in held)
+            val nowExplored = isExplored(i) && (explored[i] || !isRevealHeld)
+            val nowVisible = nowExplored && (isVisible(i) && (visible[i] || !isRevealHeld) || visible[i] && i in held)
             if (nowExplored == explored[i] && nowVisible == visible[i]) continue
             explored[i] = nowExplored
             visible[i] = nowVisible
