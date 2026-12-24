@@ -22,4 +22,14 @@ class DamageNumbersTest {
         assertEquals(524f - 31f, DamageNumbers.clearOf(560f, 460f, 600f, buttons), 0.01f)
         assertEquals(344f + 31f, DamageNumbers.clearOf(100f, 80f, 600f, buttons), 0.01f)
     }
+
+    @Test
+    fun `numbers go above the names of cities, not over them`() {
+        val plates = listOf(com.badlogic.gdx.math.Rectangle(200f, 300f, 140f, 26f), com.badlogic.gdx.math.Rectangle(220f, 350f, 100f, 26f))
+        assertEquals("Far from any", 100f, DamageNumbers.above(270f, 100f, plates), 0f)
+        assertEquals("Beside them", 310f, DamageNumbers.above(500f, 310f, plates), 0f)
+        // Above the lower one it would lie on the upper one
+        assertEquals(397f, DamageNumbers.above(270f, 310f, plates), 0.01f)
+        assertEquals("It must not rise into one either", 397f, DamageNumbers.above(270f, 260f, plates), 0.01f)
+    }
 }
