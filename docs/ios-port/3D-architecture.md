@@ -346,7 +346,7 @@ Rules for every model:
 All 687 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
 (`real*.py`, `planes.py`). The twelve battle tanks (`real_tanks.py`) are volumes between planes with rounded edges, to the scale of the real ones,
 and build a simple version of their own for afar, as thinning out the detailed one tore tracks and guns apart. Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
-`screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/`. How they are made: `tools/models3d/README.md`.
+`screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/` (what is made for one nation in its colours and under its flag, the rest in grey-blue and cream). How they are made: `tools/models3d/README.md`.
 
 **Two meshes.** One for afar, at most 4,500 triangles for all figures of a unit together (counting outfits that are not drawn), always loaded, also used for shadows and in Economy. One in detail, 5,000 to 29,000 a
 figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up to 120,000 triangles in Full and 60,000 in Balanced, times the zoom (at most 2.5).
@@ -396,6 +396,13 @@ uniform. Field guns, anti-tank and anti-aircraft guns and machine guns (`real_gu
 Illustrious, submarines Gato, B1, T class and the Soviet S class). Length and beam follow the real ones, with the beam a fifth and heights half as
 much again. Wires, railings and halyards thinner than a pixel come out as a row of dots, so railings are covered with canvas and the rest is left out. Material 5 is smooth paint, because the
 stains of tanks would be as large as a gun turret here. Foam lies round every ship and a wake behind her when she is under way (`addFoam`). `warships-in-game.jpg`, `machines-in-game.jpg`.
+
+**Flags** (`models/FlagTexture`, material 6). Every ship from the galley to the submarine, every admiral and general and one man of each company from the Great War to the marines carries the flag of its owner: the emblem of the
+nation's icon in the inner colour on a field of the outer one, with a border, as on the plates of its cities. The flags of all nations in the game are drawn side by side into one texture (1024 wide, 128 high for up to
+ten nations, texture unit 7, with mipmaps) when the first units appear, by the lookup the rest of the game uses, so nations of mods have theirs as well. The points of a flag say in their colour how far from the pole and how far down they
+are, and how long it is; the shaders let it wave and darken its folds from that, for single models and crowds alike. They cost no draw calls of their own.
+Flags do not trail straight behind but turn into a wind across the picture (`windOf`), as they would be seen edge-on otherwise, and grow by up to 40% from zoom 1.7 to 1 (`FlagTexture.sizeAt`). In a group the flag bearer stands on the right, clear of the unit's badge.
+[Before and now, four nations at the default zoom](screenshots/3d/life/flags.jpg), [waving](screenshots/3d/life/gif/flags.gif).
 
 **Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
 
@@ -614,17 +621,21 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 
 For the most crowded view of the save above, a huge map late in the game, Balanced, 852 x 393. In thousands of triangles, the measured number in brackets, with the crowds of the units session and the shared far meshes of the improvements session in place. "Show FPS" in the debug options and `Map3DScene.Stats.describe` tell them for any view.
 
-| Part | zoom 1 | zoom 0.63 | zoom 0.33 | Who |
-| --- | --- | --- | --- | --- |
-| ground | 210 (202) | 150 (134) | 160 (146) | renderer |
-| trees, wonders, small things | 220 (212) | 65 (60) | 110 (109) | renderer |
-| animals | 25 (25) | 25 (22) | 0 | renderer |
-| roads and fields | 120 (114) | 35 (28) | 50 (43) | improvements |
-| borders and other marks on the ground | 140 (120) | 45 (36) | 70 (62) | improvements, renderer |
-| buildings, improvements | 270 (269) | 320 (313) | 120 (114) | buildings, improvements |
-| units | 320 (303) | 350 (339) | 0 | units |
-| **all** | **1,300 (1,245)** | **990 (932)** | **510 (474)** | |
-| draw calls | 150 (128) | 180 (168) | 110 (101) | |
+Measured on two saves, playtest 11 (turn 281, 20 nations, the whole map revealed; the first number in brackets) and the one above (the second). At zoom 0.8 only on the first.
+
+| Part | zoom 1 | zoom 0.8 | zoom 0.63 | zoom 0.33 | Who |
+| --- | --- | --- | --- | --- | --- |
+| ground | 210 (205, 202) | 275 (274) | 155 (146, 134) | 160 (146) | renderer |
+| trees, wonders, small things | 200 (160, 212) | 165 (163) | 65 (60) | 110 (109) | renderer |
+| animals | 25 | 25 | 25 | 0 | renderer |
+| roads and fields | 130 (130, 114) | 120 (119) | 45 (44, 28) | 50 (43) | improvements |
+| borders and other marks on the ground | 130 (128, 120) | 115 (114) | 55 (52, 36) | 70 (62) | improvements, renderer |
+| buildings, improvements | 300 (326, 269) | 300 (351) | 300 (256, 313) | 120 (114) | buildings, improvements |
+| units | 320 (310, 303) | 320 (321) | 350 (339) | 0 | units |
+| **all** | **1,300 (1,245, 1,245)** | **1,320 (1,367)** | **990 (755, 932)** | **510 (474)** | |
+| draw calls | 150 (130) | 180 (157) | 180 (173) | 110 (101) | |
+
+The parts at zoom 1 are the most of any view, so they do not add up. Before, playtest 11 had 1,425,000 at zoom 1 and 1,697,000 at zoom 0.8. What brought it down: whether the simple shapes of roads, fields, borders and trees will do is decided for each chunk by how large it looks (`Chunk.isSmall`, and `isBare` for what grows on the ground), not for the whole view. The far rows of a tilted view are as small as everything is farther out. Buildings are over their number at zoom 1 and 0.8.
 
 Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen. What works is to start it where it is far away: chunks so far behind the centre that they look as small as all does at 0.60 have their buildings drawn as from high above (`Chunk.isDistant`, `Map3DCamera.sizeAt`), and no difference could be seen.
 
@@ -660,6 +671,15 @@ That many frames are 1 to 3 seconds at 60 a second, if a phone's processor is as
 Chunks built for the far view keep only the points that are drawn from there (`MeshWriter.keepFarOnly`): 51 to 45 MB in the crowded view.
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
+
+### Land that is not built yet
+
+Whatever the player has explored is never blank. The paper under the map (`BACKDROP_FRAGMENT`) shows the whole land as a small picture, `LandPicture`: one colour for each tile, blended like the fog, with the light, the dusk of land out of view, and everything that is painted on tiles, so also the nations' colours and the chosen tile. The ground of a chunk covers it as soon as it is there. It costs half a megabyte, 5 to 13 ms when it is needed after the land has changed, and few pixels once all is built. While more than a third of the chunks in view have no ground and nothing moves, building gets as much time as at the start (`isFilling`). Zooming all the way out right after opening a huge save (T281air), landscape / portrait: all ground after 2.3 s, complete after 3.5 to 4.1 s in the sim, counted from the last step of the zoom; playtest 13 saw blank paper for 30 / 7 s. [Zooming out for the first time](screenshots/3d-world/gif/zoom-out-new-land.gif), [a long pan](screenshots/3d-world/gif/pan-new-land.gif).
+
+### Names that stay
+
+- **Near:** the layout decides where plates go (`WorldScreen.placePlates`). A refreshed button (`CityButton.update`) keeps the place it has slid to, and its line.
+- **From afar:** a name goes above its city, below or beside it (`NamePlaces`), and moves only if it must. The player's own cities come first, then capitals, then large ones. Names of nations move to where cities hide the least of them. [Picture](screenshots/3d-world/far-names.jpg).
 
 ## Checking touches
 

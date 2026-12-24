@@ -54,6 +54,7 @@ How level 3 works:
 - `bake.trim` drops triangles that are never seen, `bake.bake` adds soft shadows.
 
 Colours can carry a material (`Metal`, `Leather`, `Skin`, `Fur`; plain tuples are cloth or paint), which the shader lights differently. `texture.py` writes the pattern of the materials.
+Flags are drawn with `f.flag(bone, hoist, fly, down)` (or `props.standard`, with a pole): from the top of the pole, the way to the end of the cloth and the way down. The game puts the owner's emblem on them and lets them wave.
 Levels 1 to 3 bake soft shadows into the detailed mesh. They use Blender's module and numpy, which are build-time tools only; nothing of them ships:
 
     python3 -m venv blender && blender/bin/pip install bpy     # about 1 GB, Python 3.13

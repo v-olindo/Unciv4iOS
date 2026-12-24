@@ -1,9 +1,12 @@
 package com.unciv.ui.screens.worldscreen
 
 import com.badlogic.gdx.math.Rectangle
+import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.scenes.scene2d.Actor
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlateSlideTest {
@@ -42,5 +45,20 @@ class PlateSlideTest {
 
     @Test fun aPlateThatCannotBeWholeOnTheScreenHasNoPlace() {
         assertNull(plateShift(plate, emptyList(), 160f, screen = Rectangle(0f, 0f, 150f, 600f)))
+    }
+
+    @Test fun aRefreshedPlateStaysWhereItHasSlid() {
+        val slid = Vector2(70f, -30f)
+        val button = Actor().apply { setSize(60f, 20f) }
+        centerAside(button, 100f, Vector2())
+        button.moveBy(slid.x, slid.y)
+        val place = button.x to button.y
+        // However often: it must not drift either
+        repeat(3) { centerAside(button, 100f, slid) }
+        assertEquals(place, button.x to button.y)
+        // The city has grown, and so has its plate
+        button.width = 80f
+        centerAside(button, 100f, slid)
+        assertEquals(50f + slid.x, button.x + button.width / 2, 0.01f)
     }
 }

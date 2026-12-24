@@ -155,6 +155,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
     val formation: List<Vector3> = body!!.instance.nodes.filter { it.id.startsWith("slot") }.map { Vector3(it.translation) }.ifEmpty { listOf(Vector3()) }
 
+    /** Who of a group carries its flag, below 0 if nobody does. Always the one farthest to the right: on the left the unit's badge would hide it. */
+    val flagBearer = if (formation.size < 2 || !hasFlag(body!!)) -1 else formation.indices.maxByOrNull { formation[it].x }!!
+
     /** Long models, such as ships and chariots, rest with their side to the player */
     val isBroadside = body!!.instance.getNode("broadside") != null
 
@@ -170,6 +173,13 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         require(bones <= Map3DShaders.MAX_BONES) { "Model has $bones bones, the shader takes ${Map3DShaders.MAX_BONES}" }
     }
 
+    private fun hasFlag(body: Body): Boolean {
+        val mesh = body.part.meshPart.mesh
+        val vertices = FloatArray(mesh.numVertices * mesh.vertexSize / 4)
+        mesh.getVertices(vertices)
+        return FarShape.hasFlag(vertices)
+    }
+
     /** Whether a flash, smoke or a shot can be seen in the present pose */
     private var isFleetingSeen = false
 
@@ -177,8 +187,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     internal fun farShape(person: Individual) = body()?.far?.get(person.outfit)
 
     /** The same as [draw], but into the [crowd] */
-    internal fun poseIn(crowd: Crowd, member: Crowd.Member, world: Matrix4, outer: Color, inner: Color, person: Individual, flash: Float) {
-        crowd.pose(member, body()?.boneValues ?: return, world, outer, inner, person, flash, isFleetingSeen)
+    internal fun poseIn(crowd: Crowd, member: Crowd.Member, world: Matrix4, outer: Color, inner: Color, person: Individual, flag: FloatArray, flash: Float) {
+        crowd.pose(member, body()?.boneValues ?: return, world, outer, inner, person, flag, flash, isFleetingSeen)
     }
 
     /** What the last call to [draw] drew */
@@ -271,6 +281,8 @@ class UnitModels : Disposable {
     private val models = HashMap<String, UnitModel?>()
     private val surface = MapPreloader.texture("$FOLDER/Surface.png")
 
+    val flags = FlagTexture()
+
     private val clock = UnitModel.Clock()
     /** Nanoseconds spent loading details in this frame */
     private var loading = 0L
@@ -342,10 +354,15 @@ class UnitModels : Disposable {
         for (model in models.values) model?.dispose()
         models.clear()
         surface.dispose()
+        flags.dispose()
     }
 
     /** Once per frame, before drawing any unit */
     fun bindSurface(shader: ShaderProgram) {
+        if (shader.hasUniform("u_flags")) {
+            flags.bind()
+            shader.setUniformi("u_flags", FlagTexture.UNIT)
+        }
         if (!shader.hasUniform("u_surface")) return // Economy quality does without
         surface.bind(SURFACE_UNIT)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)

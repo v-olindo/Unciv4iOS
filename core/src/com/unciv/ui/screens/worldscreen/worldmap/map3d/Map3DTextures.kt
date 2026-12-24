@@ -202,6 +202,39 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
         }
     }
 
+    val columns get() = width
+    val rows get() = height
+
+    /** Mixes something else of each tile in the same way. @param step Only every so many texels, each way
+     *  @param colors Of the tiles, as RGBA */
+    fun mix(colors: IntArray, step: Int, out: java.nio.ByteBuffer) {
+        var at = 0
+        for (row in 0 until height / step) for (column in 0 until width / step) {
+            val texel = (row * step * width + column * step) * SOURCES
+            var total = 0
+            var r = 0
+            var g = 0
+            var b = 0
+            var a = 0
+            for (i in texel until texel + SOURCES) {
+                val tile = sources[i]
+                if (tile < 0) continue
+                val weight = weights[i].toInt() and 0xFF
+                val color = colors[tile]
+                total += weight
+                r += weight * (color ushr 24)
+                g += weight * (color ushr 16 and 0xFF)
+                b += weight * (color ushr 8 and 0xFF)
+                a += weight * (color and 0xFF)
+            }
+            if (total == 0) total = 1
+            out.put(at++, (r / total).toByte())
+            out.put(at++, (g / total).toByte())
+            out.put(at++, (b / total).toByte())
+            out.put(at++, (a / total).toByte())
+        }
+    }
+
     fun isExplored(tile: Int) = explored[tile]
     fun isInView(tile: Int) = visible[tile]
 

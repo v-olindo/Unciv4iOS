@@ -11,6 +11,7 @@ METRE = 0.64  # world units; a hexagon's corner radius is 1
 PATTERN = 2.6  # repetitions of a material's pattern per metre of a figure
 OUTFITS = 3    # versions of each person in a group, see outfits.py; a triangle belongs to those whose bits are set in its mask
 ALL = 7
+FLAG = 6  # the material of flags
 PLAIN, NATION1, NATION2 = 1.0, 0.5, 0.0  # vertex alpha: own colour, nation's outer colour, nation's inner colour
 
 
@@ -67,6 +68,7 @@ class Figure:
         self.fine = False  # whether what is being added is too small to be seen from afar, see lod.py
         self.pending, self.dressed, self.armoured, self.wrapped = [], False, False, False
         self.hidden = set()
+        self.flags = []  # of the nation, see flag()
         self.tone, self.has_hair, self.has_swapped_colors, self.is_slinging = (0.8, 0.6, 0.5), False, False, False  # see outfits.py
 
     def without_fine(self):
@@ -77,8 +79,38 @@ class Figure:
 
     def copy_empty(self):
         out = Figure(self.rig)
-        out.metre, out.broadside = self.metre, self.broadside
+        out.metre, out.broadside, out.flags = self.metre, self.broadside, list(self.flags)
         return out
+
+    def flag(self, bone, hoist, fly, down):
+        """
+        The nation's flag. [hoist]: its upper corner at the pole, [fly], [down]: its two edges from there. The game paints it with the emblem and colours of its owner
+        and lets it wave, so its points only say where on the cloth they are. It takes no part in baking and thinning out.
+        """
+        self.flags.append((bone, tuple(hoist), tuple(fly), tuple(down), ALL))
+
+    def _flag_rows(self, unit_, isnear):
+        """Vertices and triangles as [pack] takes them. In place of the colour: how far from the pole, how far down, and half the length in tiles above 0.5 in front, below it behind."""
+        rows, order = [], []
+        across, along = (8, 4) if isnear else (5, 3)
+        for bone, hoist, fly, down, mask in self.flags:
+            a, b, c = (tuple(k * self.metre for k in self.rig.stylise(bone, p)) for p in (hoist, geometry.add(hoist, fly), geometry.add(hoist, down)))
+            fly_, down_ = geometry.sub(b, a), geometry.sub(c, a)
+            normal, length = unit(geometry.cross(down_, fly_)), geometry.dot(fly_, fly_) ** 0.5
+            here = self.bones.index(bone)
+            for side in (1, -1):
+                start = len(rows)
+                for i in range(across + 1):
+                    for k in range(along + 1):
+                        u, v = i / across, k / along
+                        p = [a[j] + fly_[j] * u + down_[j] * v + side * normal[j] * 0.0015 for j in range(3)]
+                        r, g, far = round(u * 63), round(v * 63), round((0.5 + side * min(1.0, length) / 2) * 63)
+                        rows.append((*(round(q / unit_) for q in p), *pack.folded(tuple(side * q for q in normal)), g, r - g, far - g, 2, here, here, 15, FLAG + 8 * (mask % ALL), 3))
+                for i in range(across):
+                    for k in range(along):
+                        n = start + i * (along + 1) + k
+                        order += [n, n + 1, n + along + 2, n, n + along + 2, n + along + 1]
+        return rows, order
 
     def later(self, order, draw):
         """Puts off drawing something that depends on what else is worn: 0 cloth on the body, 1 belts and wraps, 2 cloaks, 3 straps and loads"""
@@ -226,11 +258,11 @@ class Figure:
                     pack('H4h', round(seconds * 1000), *(round(c * 32767) for c in turn))
                     if slides: sized(lift)
         blocks = [bytes(out) + self._packed_mesh()]
-        if near: blocks.append(near._packed_mesh())
+        if near: blocks.append(near._packed_mesh(True))
         with open(path, 'wb') as file: file.write(share.container('', blocks))
-        return len(self.indices) // 3, len(self.vertices)
+        return (len(self.indices) + len(self._flag_rows(1, False)[1])) // 3, len(self.vertices)
 
-    def _packed_mesh(self):
+    def _packed_mesh(self, isnear=False):
         """See pack.py. Precision is what can be seen: half a millimetre, 64 shades, 1 degree."""
         unit = max(pack.PLACES * self.metre, max(abs(c) for v in self.vertices for c in v[:3]) / 32000)
         rows = []
@@ -238,7 +270,8 @@ class Figure:
             r, g, b = (min(63, round(c * 63)) for c in v[6:9])
             single = v[11] == v[10] or v[12] > 0.97
             rows.append((*(round(c / unit) for c in v[:3]), *pack.folded(v[3:6]), g, r - g, b - g, round(v[9] * 2), v[10], v[10] if single else v[11], 15 if single else round(v[12] * 15), v[13] + 8 * (v[15] % ALL), v[14]))
-        return pack.packed(rows, self.indices, unit, PATTERN / self.metre)
+        flags, order = self._flag_rows(unit, isnear)
+        return pack.packed(rows + flags, list(self.indices) + [len(rows) + i for i in order], unit, PATTERN / self.metre)
 
 
 def together(figures):
@@ -250,6 +283,10 @@ def together(figures):
             if corners not in masks: order.append(corners)
             masks[corners] = masks.get(corners, 0) | 1 << k
     out = figures[0].copy_empty()
+    out.flags = []
+    for flag in dict.fromkeys(flag[:4] for f in figures for flag in f.flags):
+        mask = sum(1 << k for k, f in enumerate(figures) if any(other[:4] == flag for other in f.flags))
+        out.flags.append((*flag, mask if len(figures) > 1 else ALL))
     out.far = getattr(figures[0], 'far', None)  # builds its own version for the mesh that is seen from afar
     for corners in order:
         for v in corners:

@@ -20,6 +20,7 @@ import share
 from figure import OUTFITS, together
 from units import UNITS
 
+FLAG_TRIANGLES = 60  # of one flag from afar, both sides, see Figure._flag_rows
 MAX_TRIANGLES = 4500  # for all figures of a unit together, with the outfits they do not wear
 OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 
@@ -57,7 +58,8 @@ def written(job):
                 bake.bake(f)
     if level == 3:
         import lod
-        figure = lod.thinned(coarse or near, MAX_TRIANGLES if far else min(MAX_TRIANGLES // len(slots), 3000))
+        plain = coarse or near
+        figure = lod.thinned(plain, (MAX_TRIANGLES if far else min(MAX_TRIANGLES // len(slots), 3000)) - len(plain.flags) * FLAG_TRIANGLES)
     path = os.path.join(OUTPUT, name + '.u3d')
     triangles, vertices = figure.write(path, slots, near)
     return name, triangles, triangles * len(slots), len(near.indices) // 3 if near else 0, os.path.getsize(path)

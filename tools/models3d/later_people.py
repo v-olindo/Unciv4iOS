@@ -349,13 +349,9 @@ def _flagship(make, foot, top, size, pole=0.016):
         x, y, z = foot
         f.put('hull', tube(foot, (x, top, z), pole, pole * 0.75, 6), kit.WOOD)
         f.put('hull', ball((x, top + 0.02, z), pole * 1.6, pole * 1.6, pole * 1.6, 7, 4), armour.GOLD)
-        wave = lambda t: 0.035 * sin(5.0 * t)
-        rows = [(x + wave(t), z - 0.02 - size * t) for t in (0, 0.2, 0.4, 0.6, 0.8, 1.0)]
-        high = size * 0.62
-        for part, (a, b), team in ((0, (0.0, 0.34), NATION1), (1, (0.34, 0.66), NATION2), (2, (0.66, 1.0), NATION1)):
-            for (x0, z0), (x1, z1) in zip(rows, rows[1:]):
-                p = [(x0, top - 0.02 - high * a, z0), (x0, top - 0.02 - high * b, z0), (x1, top - 0.02 - high * b, z1), (x1, top - 0.02 - high * a, z1)]
-                f.put('hull', [geometry.flat(p[0], p[1], p[2]), geometry.flat(p[0], p[2], p[3])], kit.WHITE, team)
+        long = size * 1.25
+        f.flags = []  # instead of the ship's own
+        f.flag('hull', (x, top - 0.02, z - pole), (0, -0.03 * long, -long), (0, -long * 0.64, 0))
         return f
     usual, props.standard = props.standard, lambda *a, **k: None  # the banner takes its place
     try: f, slots = make()
@@ -450,6 +446,7 @@ def work_boats_steam():
         f.put('hull', tube((x, 0.17, z), (x, 0.28, z), 0.065, 0.080, 10), armour.WICKER)
         f.put('hull', ball((x, 0.28, z), 0.070, 0.030, 0.070, 8, 4), Metal((0.66, 0.74, 0.80)))
     for at in ((0.02, 0.18, 0.30), (-0.10, 0.19, -0.10)): _seaman(f, at, 0.30, (0.86, 0.68, 0.22))
+    props.standard(f, 'hull', (0, 0.38, -0.95), 0.92, 0.18)
     return f, WHOLE
 
 
@@ -478,6 +475,7 @@ def work_boats_modern():
     _net(f, 0.0, 0.24, -0.16, 0.14)
     for x in (-0.15, 0.16): f.put('hull', box((x, 0.265, -0.34), 0.13, 0.070, 0.10), (0.30, 0.52, 0.80))
     for at in ((-0.17, 0.22, -0.06), (0.16, 0.22, -0.74)): _seaman(f, at, 0.28, (0.95, 0.50, 0.12))
+    props.standard(f, 'hull', (0, 0.80, -0.86), 1.06, 0.18)
     return f, WHOLE
 
 

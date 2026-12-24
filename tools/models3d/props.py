@@ -162,10 +162,8 @@ def curved_sabre(f, blade=(0.80, 0.81, 0.84)):
 def standard(f, bone, foot, top, pennant=0.34):
     """Banner on a pole, fixed to a mount or ship"""
     x, y, z = foot
+    long = min(pennant * 1.85, 0.70)
+    high, top = long * 0.64, top + pennant * 0.35
     f.put(bone, tube(foot, (x, top, z), 0.018, 0.014, 5), WOOD)
     f.put(bone, ball((x, top + 0.03, z), 0.030, 0.042, 0.030, 5, 3), GOLD)
-    rows = [((x, top - 0.02, z - 0.01), (x, top - 0.30, z - 0.01)), ((x + 0.03, top - 0.04, z - pennant * 0.5), (x + 0.03, top - 0.29, z - pennant * 0.5)), ((x, top - 0.08, z - pennant), (x, top - 0.24, z - pennant))]
-    for (a, b), (c, d) in zip(rows, rows[1:]): f.put(bone, [flat(a, b, d), flat(a, d, c)], WHITE, NATION1)
-    a, b, c = (x + 0.012, top - 0.10, z - 0.06), (x + 0.012, top - 0.22, z - 0.06), (x + 0.030, top - 0.16, z - 0.20)
-    f.put(bone, [flat(a, b, c)], WHITE, NATION2)
-    f.put(bone, [flat(*((2 * x - p[0] + 0.03, p[1], p[2]) for p in (a, b, c)))], WHITE, NATION2)
+    f.flag(bone, (x, top - 0.02, z - 0.012), (0, -0.03 * long, -long), (0, -high, 0))

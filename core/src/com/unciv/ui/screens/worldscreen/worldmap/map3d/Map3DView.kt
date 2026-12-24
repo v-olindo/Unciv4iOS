@@ -36,9 +36,11 @@ import com.unciv.ui.components.tilegroups.WorldTileGroup
 import com.unciv.ui.components.tilegroups.layers.TileLayer
 import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.popups.activePopup
+import com.unciv.ui.screens.worldscreen.ReplayOrder
 import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagTexture
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
@@ -66,7 +68,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Where its people stand */
     var formation: List<Vector3> = emptyList()
     /** One for each place of the model's formation */
-    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it) }
+    val people = List(model?.formation?.size ?: 0) { Individual(unit.id, it, model!!.flagBearer) }
     /** The model's formation, not quite in line. Archers and scouts keep more room than those who fight side by side. */
     val looseFormation: List<Vector3> = if (model == null || people.size < 2) model?.formation ?: emptyList() else {
         val room = if (unit.getBaseUnit().isRanged() || unit.isCivilian()) 0.10f else if (model.isBroadside) 0.04f else 0.055f
@@ -693,7 +695,7 @@ internal class Map3DView(
             val own = lost + (attacks.filter { it.defenderCiv == civ } - lost.toSet())
             val chosen = (own + (attacks - own.toSet())).take(MAX_STAGED).toSet()
             attacks.filter { it in chosen }
-        }
+        }.let { chosen -> ReplayOrder.lossesLast(chosen, { isLoss(it, civ) }, { it.target }, { listOfNotNull(it.attacker, it.defender, it.interception?.interceptor) }) }
         if (shown.size < attacks.size) {
             ReplayOverflow.tell(civ, attacks, shown)
             worldScreen.shouldUpdate = true // to show the notification
@@ -1173,6 +1175,7 @@ internal class Map3DView(
         // The picture may have been given up while another screen was shown
         val isKept = isSame && lastPicture.let { it != null && it === scene.obtainSmallBuffer(width, height) }
         if (!isKept) {
+            scene.models.flags.prepare(nations)
             chooseDetailed()
             gatherCrowd(isAnimating)
         }
@@ -1486,7 +1489,13 @@ internal class Map3DView(
             }
             farLabels.placeNations(MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) { realm, out -> camera.project(grid.wrapNear(realm.x, camera.targetX), 0f, realm.z, out) }
         }
-        farLabels.arrange(names)
+        // They come in stage coordinates
+        val buttons = worldScreen.getHudRects()
+        for (button in buttons) {
+            button.x -= mapHolder.x
+            button.y -= mapHolder.y
+        }
+        farLabels.arrange(names, buttons)
     }
 
     /** 0 to 1: how far the camera has risen on its way to somewhere else on the map */
@@ -1542,12 +1551,15 @@ internal class Map3DView(
         scene.paint.isBlank = areUnitsHidden
         scene.isRangeHidden = isReplaying
         val highlight = Color()
+        val chosen = (worldScreen.tileInspectionCard.tileView ?: mapHolder.selectedTile)?.let { grid.indexOf(it) } ?: -1
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
             val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
             if (color == null) scene.paint.setHighlight(i, null)
             // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
-            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(1f, color.a * 1.7f)))
+            // All of it is only for the chosen tile, which looks different
+            else if (i == chosen && color.r == 1f && color.g == 1f && color.b == 1f) scene.paint.setHighlight(i, Color.WHITE)
+            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
         }
     }
 
@@ -2407,6 +2419,7 @@ internal class Map3DView(
     /** Units are out of proportion to buildings, and would stand in front of what the camera has come to see */
     private val areUnitsHidden get() = closeUp?.isBare == true
 
+    private val nations by lazy { worldScreen.gameInfo.civilizations.map { it.nation } }
     private val candidates = ArrayList<Figure>()
 
     /** Up close, the units nearest to the middle of the view are drawn in detail, as many as the quality setting can afford */
@@ -2545,7 +2558,7 @@ internal class Map3DView(
             member.scale = unitScale
             poseOne(figure, model, i, turnShareOf(figure), leanOf(figure))
             if (alpha == 0f) world.setToScaling(0f, 0f, 0f)
-            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, figure.flash)
+            model.poseIn(crowd, member, world, civ.getOuterColor(), civ.getInnerColor(), person, scene.models.flags.cellOf(civ.civName), figure.flash)
         }
         if (lastInTurn >= 0) nextInCrowd = lastInTurn + 1
         lastInTurn = -1
@@ -2600,13 +2613,17 @@ internal class Map3DView(
     private fun drawModels(shader: ShaderProgram, isShadow: Boolean) {
         if (areUnitsHidden) return
         if (!isShadow) scene.models.bindSurface(shader)
+        shader.set("u_flagSize", FlagTexture.sizeAt(mapHolder.scaleX))
         for (figure in figures) {
             val model = figure.model ?: continue
             val alpha = figure.alpha * figure.presence
             if (figure.isInCrowd || alpha == 0f || !camera.isVisible(figure.x, figure.z, 1f)) continue
             val civ = figure.unit.civ()
             if (isShadow && alpha < 0.7f) continue
-            if (!isShadow) UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+            if (!isShadow) {
+                UnitModels.setNationColors(shader, civ.getOuterColor(), civ.getInnerColor())
+                scene.models.flags.cellOf(civ.civName).let { shader.set("u_flag", it[0], it[1], it[2], it[3]) }
+            }
             shader.set("u_tint", 0.95f, 0.16f, 0.10f, figure.flash)
             shader.set("u_alpha", alpha)
             shader.set("u_sunlit", if (isShadow) 1f else sunOn(figure))
@@ -2661,6 +2678,7 @@ internal class Map3DView(
             if (isFar) for (name in names) flagLayout.addPlate(name.x, name.y, name.width, name.height)
         }
 
+        placedFlags.begin()
         for (figure in figures) {
             placeFlag(figure)
             // Workers and settlers of others matter less than their armies
@@ -2669,6 +2687,7 @@ internal class Map3DView(
                 flag.color.a = settings.unitIconOpacity * smoothStep(0.55f, 1.25f, zoom).coerceAtLeast(0.35f)
         }
 
+        placedFlags.hideOthers(flagLayer.group) { it is UnitIconGroup }
         keepFlagsApart()
         if (farness > 0f) for (figure in figures) {
             if (figure.leader !== figure || !isFar) continue
@@ -2726,7 +2745,7 @@ internal class Map3DView(
         else if (group.layerCityButton.hasButton()) {
             if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
             else if (nameChange < 1f) placeCityLabels(group, i, x)
-            if (farness > 0f || nameChange > 0f) {
+            if ((farness > 0f || nameChange > 0f) && !isAboutToFall(i) && !group.layerCityButton.isPutAway) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
@@ -2740,6 +2759,7 @@ internal class Map3DView(
     }
 
     private val flagsInView = ArrayList<UnitIconGroup>()
+    private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
     /** Those that can be read, where they are drawn */
@@ -2796,7 +2816,10 @@ internal class Map3DView(
         val lower = if (palace != null) 0f else coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
         val width = group.layerCityButton.buttonWidth * scale
-        names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
+        // It may have slid aside, clear of a button, or have been left out
+        if (group.layerCityButton.banner?.isCrowdedOut == true || group.layerCityButton.isPutAway) return
+        val slid = group.layerCityButton.banner?.slid ?: Vector2.Zero
+        names.add(Rectangle(middleX - width / 2 + slid.x * scale, bottomY - lower + slid.y * scale, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
         val banner = group.layerCityButton.banner ?: return
         val left = banner.parent.x + banner.x
@@ -2839,11 +2862,7 @@ internal class Map3DView(
     private fun placeFlag(figure: Figure) {
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
-        if (group.x == OFF_SCREEN && figure.clip == "idle") {
-            // The others moved away with their tile
-            figure.heldFlag?.setPosition(OFF_SCREEN, OFF_SCREEN)
-            return
-        }
+        if (group.x == OFF_SCREEN && figure.clip == "idle") return
         if (farness >= 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
@@ -2853,7 +2872,7 @@ internal class Map3DView(
         val scale = labelScale * flagLayer.ratio
         val x = tmp2.x / scale - flag.width / 2 + leanInFight(figure)
         val y = tmp2.y / scale
-        if (x.isFinite() && y.isFinite()) flag.setPosition(x, y) else flag.setPosition(OFF_SCREEN, OFF_SCREEN)
+        placedFlags.place(flag, x, y)
     }
 
     /** Flags do not get smaller with their people. Where two sides come together each leans out to its own side, or they would cover the fight. In widths of the flag layer. */

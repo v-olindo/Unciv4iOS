@@ -236,8 +236,13 @@ object MapCamera {
         covered = 0
         val wrongOnMap = wrong.size
         // The names as they are drawn: banners from near, plates from afar
-        val names = onGlThread { (view().call("getNames") as List<*>).map { Rectangle(it as Rectangle) } }
-        for (name in names) {
+        fun names(): List<Rectangle> {
+            // Panels come and go with each tap, and plates slide clear of them
+            repeat(3) { onGlThread { Gdx.graphics.requestRendering() } }
+            return onGlThread { (view().call("getNames") as List<*>).map { Rectangle(it as Rectangle) } }
+        }
+        for (i in names().indices) {
+            val name = names().getOrNull(i) ?: break
             val x = holder.x + name.x + name.width / 2
             val y = holder.y + name.y + name.height / 2
             // Half off the screen, no finger gets there
