@@ -101,6 +101,8 @@ internal class Mushroom(
     /** Where all the billows are now. @param step 2 leaves out every other one and makes the rest larger. @return how many there are */
     private fun place(step: Int): Int {
         val t = time
+        // The stronger ones glow for longer
+        val cooled = t / (1 + 2 * (girth - 1))
         val swelling = 1 - exp(-0.95f * t)
         val risen = height * (0.10f + 0.90f * (1 - exp(-0.85f * t)))
         val cap = height * girth * (0.060f + 0.122f * swelling + 0.008f * t)
@@ -140,7 +142,7 @@ internal class Mushroom(
             val flare = (1 - up) * (1 - up) * (1 - up)
             val width = height * girth * (0.028f + 0.056f * flare + 0.016f * up) * swelling
             add(MathUtils.cos(angle) * width, risen * up * 0.96f, MathUtils.sin(angle) * width, height * girth * (0.130f + 0.050f * flare + 0.030f * up) * (0.45f + 0.55f * swelling),
-                1.05f - 0.44f * t + 0.30f * up, 0.80f - 0.22f * MathUtils.cos(angle) + 0.06f * chance(i, 3), 0.90f * smoothStep(0f, 0.06f, up), 100 + i)
+                1.05f - 0.44f * cooled + 0.30f * up, 0.80f - 0.22f * MathUtils.cos(angle) + 0.06f * chance(i, 3), 0.90f * smoothStep(0f, 0.06f, up), 100 + i)
             i += step
         }
         i = 0
@@ -154,7 +156,7 @@ internal class Mushroom(
             // Lit from the upper left, dark below, and there the fire can be seen the longest
             val lit = 0.86f + 0.20f * upwards - 0.15f * MathUtils.cos(angle) * outwards - 0.06f * MathUtils.sin(angle) * outwards
             add(MathUtils.cos(angle) * far, risen + tube * 0.70f * upwards, MathUtils.sin(angle) * far, tube * (1.60f + 0.50f * chance(i, 2)),
-                1.22f - 0.42f * t - 0.24f * upwards - 0.16f * outwards + 0.22f * (chance(i, 6) - 0.5f), lit, 0.88f, 200 + i)
+                1.22f - 0.42f * cooled - 0.24f * upwards - 0.16f * outwards + 0.22f * (chance(i, 6) - 0.5f), lit, 0.88f, 200 + i)
             i += step
         }
         // The dome over the hole in the middle
@@ -163,7 +165,7 @@ internal class Mushroom(
             val angle = i * GOLDEN
             val far = cap * 0.72f * chance(i, 8)
             add(MathUtils.cos(angle) * far, risen + tube * (0.72f + 0.30f * (1 - far / cap)), MathUtils.sin(angle) * far, tube * (1.75f + 0.40f * chance(i, 9)),
-                1.10f - 0.46f * t + 0.20f * (chance(i, 6) - 0.5f), 1.0f - 0.16f * MathUtils.cos(angle) * far / cap, 0.80f, 300 + i)
+                1.10f - 0.46f * cooled + 0.20f * (chance(i, 6) - 0.5f), 1.0f - 0.16f * MathUtils.cos(angle) * far / cap, 0.80f, 300 + i)
             i += step
         }
         return n
