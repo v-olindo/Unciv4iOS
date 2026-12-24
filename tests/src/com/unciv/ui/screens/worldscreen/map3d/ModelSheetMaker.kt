@@ -12,6 +12,7 @@ import com.unciv.models.metadata.BaseRuleset
 import com.unciv.models.ruleset.RulesetCache
 import com.unciv.testing.GdxTestRunner
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FarShape
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FlagColors
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -39,19 +40,19 @@ class ModelSheetMaker {
     private val sun = Vector3(-0.45f, 0.75f, 0.65f).nor()
 
     /** Whose colours a model is shown in. Without [name] a pair that belongs to nobody, for models that several nations share. */
-    private class Owner(val name: String?, val outer: FloatArray, val inner: FloatArray) {
+    private class Owner(val name: String?, val outer: FloatArray, val inner: FloatArray, private val field: FloatArray = outer, private val ink: FloatArray = inner) {
         private val emblem = name?.let { File("../../android/Images.NationIcons/NationIcons/$it.png") }?.takeIf { it.exists() }?.let(ImageIO::read)
 
         /** The same as FlagTexture draws. [u]: away from the pole, [v]: down, both 0 to 1 */
         fun flagAt(u: Float, v: Float): FloatArray {
             val x = u * 94
             val y = v * 62
-            if (x < 4 || x > 90 || y < 4 || y > 58) return inner
+            if (x < 4 || x > 90 || y < 4 || y > 58) return ink
             val left = (x - 20) / 54
             val top = (y - 4) / 54
-            if (emblem == null || left !in 0f..0.999f || top !in 0f..0.999f) return outer
-            val ink = (emblem.getRGB((left * emblem.width).toInt(), (top * emblem.height).toInt()) ushr 24) / 255f
-            return FloatArray(3) { outer[it] + (inner[it] - outer[it]) * ink }
+            if (emblem == null || left !in 0f..0.999f || top !in 0f..0.999f) return field
+            val share = (emblem.getRGB((left * emblem.width).toInt(), (top * emblem.height).toInt()) ushr 24) / 255f
+            return FloatArray(3) { field[it] + (ink[it] - field[it]) * share }
         }
     }
     private val nobody = Owner(null, floatArrayOf(0.36f, 0.42f, 0.50f), floatArrayOf(0.90f, 0.85f, 0.70f))
@@ -81,7 +82,10 @@ class ModelSheetMaker {
         fun ownerOf(name: String): Owner {
             val nation = name.substringAfterLast('-', "").takeIf { it in ruleset.nations } ?: ruleset.units[name.substringBefore('-')]?.uniqueTo?.takeIf { it in ruleset.nations } ?: return nobody
             fun rgb(color: com.badlogic.gdx.graphics.Color) = floatArrayOf(color.r, color.g, color.b)
-            return owners.getOrPut(nation) { ruleset.nations[nation]!!.let { Owner(nation, rgb(it.getOuterColor()), rgb(it.getInnerColor())) } }
+            return owners.getOrPut(nation) { ruleset.nations[nation]!!.let { 
+                val flag = FlagColors.of(it.getOuterColor(), it.getInnerColor())
+                Owner(nation, rgb(it.getOuterColor()), rgb(it.getInnerColor()), rgb(flag.first), rgb(flag.second))
+            } }
         }
         for ((era, all) in files.groupBy { eraOf(it.nameWithoutExtension()) }.toSortedMap()) for ((page, some) in all.sortedBy { it.nameWithoutExtension() }.chunked(columns * rows).withIndex()) {
             val sheet = BufferedImage(columns * width, ceil(some.size / columns.toFloat()).toInt() * height + CAPTION, BufferedImage.TYPE_INT_RGB)

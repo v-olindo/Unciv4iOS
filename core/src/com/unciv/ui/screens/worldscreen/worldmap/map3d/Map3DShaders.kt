@@ -920,13 +920,13 @@ uniform sampler2D u_flags;
 varying vec3 v_surface;
 #ifdef ECONOMY
 void main() {
-    vec3 color = v_surface.z > 5.5 ? texture2D(u_flags, v_surface.xy, -0.7).rgb * v_color : v_color;
+    vec3 color = v_surface.z > 5.5 ? texture2D(u_flags, v_surface.xy, -1.0).rgb * v_color : v_color;
     gl_FragColor = finished(lit(color, normalize(v_normal), u_sunlit, 1.0, 0.06, u_toEye));
 }
 #else
 uniform sampler2D u_surface; // pattern of each material: r cloth, g leather, b metal, a fur
 void main() {
-    vec3 flag = texture2D(u_flags, v_surface.xy, -0.7).rgb;
+    vec3 flag = texture2D(u_flags, v_surface.xy, -1.0).rgb;
     if (v_surface.z > 5.5) {
         gl_FragColor = finished(lit(flag * v_color, normalize(v_normal), u_sunlit, 1.0, 0.0, u_toEye));
         return;
