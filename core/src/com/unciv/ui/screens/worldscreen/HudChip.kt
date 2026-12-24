@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.components.fonts.Fonts
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -12,7 +13,8 @@ import com.unciv.ui.components.extensions.wrapByWords
 import com.unciv.ui.screens.basescreen.BaseScreen
 
 /** A small labelled HUD button for touch devices: icon above a short text, at least 44pt each way */
-class HudChip(icon: Actor, text: String) : Button(Button.ButtonStyle()) {
+/** @param second A line of its own below [text], which then has to do with one line */
+class HudChip(icon: Actor, text: String, second: String? = null) : Button(Button.ButtonStyle()) {
     companion object {
         const val chipWidth = 96f
         const val chipHeight = 76f
@@ -33,8 +35,18 @@ class HudChip(icon: Actor, text: String) : Button(Button.ButtonStyle()) {
         add(icon).size(naturalSize).pad((iconSize - naturalSize).coerceAtLeast(0f) / 2).row()
 
         val label = text.toLabel(Color.WHITE, 13, Align.center, hideIcons = true)
-        label.wrapByWords(chipWidth - 6f)
-        add(label).width(chipWidth - 6f).padTop(1f)
+        val room = chipWidth - 6f
+        if (second == null) {
+            label.wrapByWords(room)
+            add(label).width(room).padTop(1f)
+        } else {
+            // One line each: two words of the name on two lines would push the number out of the chip
+            val smallest = 13 / Fonts.ORIGINAL_FONT_SIZE
+            if (label.prefWidth > room) label.setFontScale(maxOf(label.fontScaleX * room / label.prefWidth, minOf(smallest, label.fontScaleX)))
+            label.setEllipsis(true)
+            add(label).width(room).row()
+            add(second.toLabel(Color.WHITE, 13, Align.center)).padTop(-4f)
+        }
         setSize(chipWidth, chipHeight)
     }
 

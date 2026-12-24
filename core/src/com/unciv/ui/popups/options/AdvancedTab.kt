@@ -115,7 +115,7 @@ internal class AdvancedTab(
     }
 
     private fun addAutosaveField() {
-        add("Number of autosave files stored".toLabel()).left().fillX()
+        addRowLabel("Number of autosave files stored")
 
         val autoSaveTurnsTextField = UncivTextField("", settings.maxAutosavesStored.toString())
         autoSaveTurnsTextField.maxLength = 8
@@ -221,7 +221,7 @@ internal class AdvancedTab(
     }
 
     private fun addTranslationGeneration() {
-        if (Gdx.app.type != Application.ApplicationType.Desktop) return
+        if (Gdx.app.type != Application.ApplicationType.Desktop || Display.isPhoneSized()) return
 
         val generateTranslationsButton = "Generate translation files".toTextButton()
         generateTranslationsButton.keyShortcuts.add(Input.Keys.F12)

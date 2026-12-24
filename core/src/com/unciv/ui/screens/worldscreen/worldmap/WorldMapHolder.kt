@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap
 
+import com.badlogic.gdx.math.Rectangle
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.GUI
 import com.unciv.view.ForeignMapUnitView
@@ -739,6 +740,15 @@ class WorldMapHolder(
         }
         else
             table.moveBy(0f, 48f)
+    }
+
+    /** The units and buttons offered around a tile, in stage coordinates */
+    internal fun getBubbleRects(): List<Rectangle> = unitActionOverlays.filterIsInstance<Table>().flatMap { overlay ->
+        overlay.children.map {
+            val low = it.localToStageCoordinates(Vector2(0f, 0f))
+            val high = it.localToStageCoordinates(Vector2(it.width, it.height))
+            Rectangle(low.x, low.y, high.x - low.x, high.y - low.y)
+        }
     }
 
     /** Adds [actor] as a direct child of the TileGroupMap, rendered above all layer groups. */

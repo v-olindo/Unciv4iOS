@@ -3450,6 +3450,16 @@ internal class Map3DView(
     fun flagUnitAt(x: Float, y: Float): ForeignMapUnitView? =
         if (farness >= 0.5f) null else pickFlag(x * mapHolder.scaleX, y * mapHolder.scaleY)?.unit
 
+    /** Where a unit shows, its flag and the figures under it, in stage coordinates */
+    fun unitArea(unitId: Int): Rectangle? {
+        val flag = figures.firstOrNull { it.unit.unit?.id == unitId }?.let { flagOf(it) } ?: return null
+        val low = flag.localToStageCoordinates(Vector2(0f, 0f))
+        val high = flag.localToStageCoordinates(Vector2(flag.width, flag.height))
+        val height = high.y - low.y
+        // The figures stand about two flags deep below their flag
+        return Rectangle(low.x, low.y - 2 * height, high.x - low.x, 3 * height)
+    }
+
     private var tag: BuildingTag? = null
     private var tagPlace: BuildingPlace? = null
     private var tagNeighbors = emptyList<BuildingPlace>()
@@ -3500,7 +3510,8 @@ internal class Map3DView(
         shown.isTransform = true
         shown.setScale(1f / labelScale)
         // It may lie over the name of its city, which fades for as long, but not over buttons
-        val taken = worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
+        val taken = (worldScreen.getHudRects() + mapHolder.getBubbleRects())
+            .onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
         val neighbors = tagNeighbors.map { it.boundsIn(projection, Rectangle()) }
         view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight)
         shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
@@ -3806,7 +3817,7 @@ internal class Map3DView(
         private const val MOST_NEWCOMERS = 18
         /** From here on out people in the crowd are so small that a simpler shape will do */
         private const val FARTHER_BELOW_ZOOM = 0.70f
-        private const val ROOF_HEIGHT = 0.56f
+        private const val ROOF_HEIGHT = 0.64f
         /** From here on buildings can be told apart */
         private const val NAMES_FROM_ZOOM = 0.9f
         private const val TAG_FONT_SIZE = 20
