@@ -1248,7 +1248,10 @@ internal class Map3DView(
         /** How high the middle of what is shown is above the ground */
         val lift: Float,
         /** Where the camera is halfway around, in radians from due south */
-        val direction: Float
+        val direction: Float,
+        val raise: Float,
+        /** Of the land the place stands on */
+        val ground: Float
     ) {
         /** How far it has got there, 0 to 1 */
         var amount = 0f
@@ -1264,7 +1267,11 @@ internal class Map3DView(
      *  Goes near a tile and slowly part of the way around it, until [endCloseUp]. It is shown left of the middle, to leave room for a card on the right.
      *  @param wonder Look at this one in particular, if the tile is a city that has it
      */
-    fun startCloseUp(tileView: TileView, wonder: String? = null) {
+    fun startCloseUp(
+        tileView: TileView, wonder: String? = null,
+        /** For an upright screen with a card below: how far above the middle the place is to stand, as part of the height */
+        raise: Float = 0f
+    ) {
         val tile = grid.indexOf(tileView)
         val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
         // Where it stands once it is built, else where they usually do
@@ -1275,7 +1282,7 @@ internal class Map3DView(
         val wonderHeight = if (slot < 0) 0f else Wonders.model(wonder!!)?.height ?: 0.5f
         val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f)
+            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f), raise, scene.groundHeight(tile, sample)
         )
         overlay.isVisible = false
         Gdx.graphics.requestRendering()
@@ -1379,15 +1386,24 @@ internal class Map3DView(
             val amount = smoothStep(0f, 1f, it.amount)
             val viewHeight = mapHolder.height * zoom
             val usualUnits = MAP_UNITS_PER_WORLD_UNIT * zoom
-            val units = mix(usualUnits, max(usualUnits, viewHeight / it.height), amount)
+            val isUpright = mapHolder.height > mapHolder.width
+            // Upright there is little width: further off, or a city would not fit between the sides
+            val height = if (isUpright) max(it.height * UPRIGHT_CLOSE_UP_DISTANCE, UPRIGHT_CLOSE_UP_HEIGHT) else it.height
+            val units = mix(usualUnits, max(usualUnits, viewHeight / height), amount)
             val scrolledX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT
             val scrolledZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT
             // Ground behind it that is in line with its middle
-            val behind = it.lift * MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH)
+            // Over a wonder the view aims a little high, for air above it. Upright there is air enough, and the card below.
+            val aim = if (isUpright) max(min(it.lift, 0.15f), it.lift - 0.3f) else it.lift
+            val behind = aim * MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH)
             val aside = if (mapHolder.width > mapHolder.height) mapHolder.width * zoom / units * 0.225f else 0f
+            // Looking at a point nearer to us lets the place stand higher on the screen
+            // Upright the height of the hill it stands on counts too, or it would end up under the top edge
+            val hill = if (isUpright) max(0f, it.ground) * MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH) else 0f
+            val back = it.raise * viewHeight / units / MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH) - behind - hill
             camera.update(
-                targetX = mix(scrolledX, grid.wrapNear(it.x, scrolledX) + MathUtils.cos(it.yaw) * aside - MathUtils.sin(it.yaw) * behind, amount),
-                targetZ = mix(scrolledZ, it.z - MathUtils.sin(it.yaw) * aside - MathUtils.cos(it.yaw) * behind, amount),
+                targetX = mix(scrolledX, grid.wrapNear(it.x, scrolledX) + MathUtils.cos(it.yaw) * aside + MathUtils.sin(it.yaw) * back, amount),
+                targetZ = mix(scrolledZ, it.z - MathUtils.sin(it.yaw) * aside + MathUtils.cos(it.yaw) * back, amount),
                 viewWidth = mapHolder.width * zoom, viewHeight = viewHeight, unitsToView = units, closeUp = amount, yaw = it.yaw
             )
             return
@@ -3172,6 +3188,9 @@ internal class Map3DView(
         private const val MAX_STAGED = 8
         /** How much farther away the camera is at the top of a jump */
         private const val JUMP_LIFT = 0.16f
+        private const val UPRIGHT_CLOSE_UP_DISTANCE = 1.4f
+        /** Never nearer than this upright: what is shown must fit between the sides, wherever on its tile it stands */
+        private const val UPRIGHT_CLOSE_UP_HEIGHT = 3.4f
         private const val ORBIT_SECONDS = 9f
         /** Radians to either side */
         private const val ORBIT_REACH = 0.32f

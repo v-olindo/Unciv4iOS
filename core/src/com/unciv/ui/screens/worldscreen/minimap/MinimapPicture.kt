@@ -143,6 +143,9 @@ internal class MinimapPicture(width: Float, height: Float, private val centersX:
         if (isStale) {
             isStale = false
             paint()
+            // An upload binds the texture on whatever unit was used last. The stage's batch keeps several bound and
+            // does not know, so everything from that unit's atlas would be drawn from the minimap for this frame.
+            batch.end()
             val old = texture
             // Kept in memory too, for devices that lose what is on the GPU
             if (old == null) texture = Texture(PixmapTextureData(pixmap, null, false, false, true)).apply { setFilter(Texture.TextureFilter.Linear, Texture.TextureFilter.Linear) }
@@ -152,6 +155,7 @@ internal class MinimapPicture(width: Float, height: Float, private val centersX:
                 pixmap.pixels.position(0)
                 Gdx.gl.glTexSubImage2D(old.glTarget, 0, 0, 0, columns, rows, pixmap.glFormat, pixmap.glType, pixmap.pixels)
             }
+            batch.begin()
         }
         batch.setColor(color.r, color.g, color.b, color.a * parentAlpha)
         batch.draw(texture, x, y, columns / pixelsPerUnit, rows / pixelsPerUnit)

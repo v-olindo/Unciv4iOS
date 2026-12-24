@@ -61,6 +61,9 @@ class TranslationTests {
         // Needed for .tr() to work
         UncivGame.Current = UncivGame()
         UncivGame.Current.settings = GameSettings()
+        // Global, and filled by whichever test in this JVM loaded images before: tr() would then put an icon
+        // before "America" and the like, and these tests would fail or pass by their order
+        FontRulesetIcons.rulesetObjectNameToChar.clear()
     }
 
     /** Copy all entries from [translations] to current UncivGame, so [String.tr] can be run for all languages.
