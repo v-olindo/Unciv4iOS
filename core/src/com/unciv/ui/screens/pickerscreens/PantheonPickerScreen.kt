@@ -19,7 +19,7 @@ class PantheonPickerScreen(
 
         for (belief in ruleset.beliefs.values) {
             if (belief.type != BeliefType.Pantheon) continue
-            val beliefButton = getBeliefButton(belief, withTypeLabel = false)
+            val beliefButton = getBeliefButton(belief, withTypeLabel = false, widthShare = if (stage.width < stage.height) 0.92f else 0.6f)
             if (choosingCiv.religionManager.getReligionWithBelief(belief) == null && beliefIsAllowed(belief, choosingCiv)) {
                 beliefButton.onClickSelect(selection, belief) {
                     selectedPantheon = belief

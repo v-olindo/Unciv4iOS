@@ -241,6 +241,20 @@ class WorldScreen(
 
     private fun isBannerAtSide() = isTouch && stage.width > stage.height
 
+    /** Whether there is a task to show. On a phone it may be kept back all the same, see [showTaskBanner] */
+    private var hasTask = false
+
+    /** A phone has room for one card: the open task banner waits while another is up */
+    private fun showTaskBanner() {
+        if (!Display.isPhoneSized()) return
+        val isKeptBack = !game.isTutorialTaskCollapsed && (tileInspectionCard.isVisible || battleTable.isVisible
+            || stage.actors.any { it is TutorialCard })
+        val isShown = hasTask && uiEnabled && !isKeptBack
+        if (tutorialTaskTable.isVisible == isShown) return
+        tutorialTaskTable.isVisible = isShown
+        Gdx.graphics.requestRendering()
+    }
+
     private fun positionTutorialTask() {
         tutorialTaskTable.centerX(stage)
         var top = topBar.getYForTutorialTask()
@@ -493,7 +507,7 @@ class WorldScreen(
         topBar.isVisible = uiEnabled
         statusButtons.isVisible = uiEnabled
         techPolicyAndDiplomacy.isVisible = uiEnabled
-        tutorialTaskTable.isVisible = uiEnabled
+        tutorialTaskTable.isVisible = uiEnabled && hasTask
         bottomTileInfoTable.isVisible = uiEnabled
         unitActions.isVisible = uiEnabled
         turnCluster.isVisible = uiEnabled
@@ -796,7 +810,8 @@ class WorldScreen(
 
     /** Where the tutorial banner lies while it is open, else `null` */
     internal fun openTutorialBanner(): Rectangle? =
-        if (!tutorialTaskTable.isVisible || game.isTutorialTaskCollapsed) null
+        // On a phone it gives way to any card, so it takes no room from one
+        if (Display.isPhoneSized() || !tutorialTaskTable.isVisible || game.isTutorialTaskCollapsed) null
         else tutorialTaskTable.run { Rectangle(x, y, width, height) }
 
     /** Free areas for a non-modal card of [cardWidth], clear of the HUD's buttons and panels.
@@ -917,7 +932,8 @@ class WorldScreen(
         val safeArea = safeAreaBoundsInWorld()
         bottomUnitTable.isVisible = false
         battleTable.setPosition(safeArea.x + 4f, safeArea.y + 4f)
-        unitActionBar.y = battleTable.y + battleTable.height + 4f
+        // On top of the card they would reach up into the lens button; closing the card brings them back
+        unitActionBar.isVisible = false
     }
 
     /**
@@ -959,6 +975,18 @@ class WorldScreen(
                 plateRank(city.isCapital(), city.isOwnedByViewer(), city.getPopulationCount())))
         }
         val states = arrangePlates(requests, buttons, Rectangle(0f, 0f, stage.width, topBar.y))
+        val selected = bottomUnitTable.selectedUnit?.getUnit()?.let { mapHolder.map3d?.unitArea(it.id) }
+        for ((index, banner) in banners.withIndex()) {
+            val shown = when (states[index]) {
+                PlateState.Full -> requests[index].full
+                PlateState.Chip -> requests[index].chip
+                PlateState.Hidden -> null
+            }
+            val isOver = selected != null && shown != null && shown.overlaps(selected)
+            if (banner.isOverSelection == isOver) continue
+            banner.isOverSelection = isOver
+            isChanged = true
+        }
         for ((banner, state) in banners.zip(states)) {
             if (banner.state == state) continue
             banner.state = state
@@ -1024,8 +1052,8 @@ class WorldScreen(
     /** Where a [com.unciv.ui.screens.basescreen.TutorialCard] goes: clear of the unit panel and its actions */
     internal fun getTutorialCardPosition(cardWidth: Float, cardHeight: Float): Vector2 {
         val safeArea = safeAreaBoundsInWorld()
-        // Upright, just above the unit panel is the middle of the map: below the chips it covers nothing much
-        if (isTouch && stage.height > stage.width) return Vector2(safeArea.x + 4f, getToastTop() - cardHeight)
+        // Upright it lies low, above the unit panel and its actions: the selected unit is in the middle of the map
+        if (isTouch && stage.height > stage.width) return Vector2(safeArea.x + 4f, getReservedBottomLeftTop() + 4f)
         if (isTouch) {
             val x = safeArea.x + 4f
             var y = maxOf(bottomUnitTable.y + bottomUnitTable.height, unitActionBar.y + unitActionBar.height) + 4f
@@ -1110,6 +1138,7 @@ class WorldScreen(
 
     private fun displayTutorialTaskOnUpdate() {
         fun setInvisible() {
+            hasTask = false
             tutorialTaskTable.isVisible = false
             tutorialTaskTable.clearChildren() // not clear(), that would remove the tap listener
             tutorialTaskTableHash = 0
@@ -1165,6 +1194,7 @@ class WorldScreen(
         }
         tutorialTaskTable.pack()
         positionTutorialTask()
+        hasTask = true
         tutorialTaskTable.isVisible = true
     }
 
@@ -1795,6 +1825,7 @@ class WorldScreen(
                 Gdx.input.inputProcessor = stage
         }
 
+        showTaskBanner()
         super.render(delta)
         placePlates()
         // Behind a card the replay stands still, which the limits of the holds must not count
