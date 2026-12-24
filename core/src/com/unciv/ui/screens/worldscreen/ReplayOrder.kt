@@ -20,4 +20,13 @@ object ReplayOrder {
         }
         return order
     }
+
+    /**
+     *  Where the defender of [attack] went when it withdrew: where it is attacked next, or else [now], where it has ended up.
+     *  @param attacks all of the turn, as they happened
+     */
+    fun <T, P> refugeOf(attack: T, attacks: List<T>, defenderOf: (T) -> Any?, placeOf: (T) -> P, now: P): P {
+        val unit = defenderOf(attack)
+        return attacks.drop(attacks.indexOf(attack) + 1).firstOrNull { defenderOf(it) === unit }?.let(placeOf) ?: now
+    }
 }

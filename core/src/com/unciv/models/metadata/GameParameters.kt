@@ -26,6 +26,8 @@ class GameParameters : IsPartOfGameInfoSerialization { // Default values are the
     var noCityRazing = false
     var noBarbarians = false
     var ragingBarbarians = false
+    /** The computer players go to war far more often, see docs/ios-port/AI-aggression.md. Off unless chosen. */
+    var aggressiveWorld = false
     var oneCityChallenge = false
     var godMode = false
     var nuclearWeaponsEnabled = true
@@ -87,6 +89,7 @@ class GameParameters : IsPartOfGameInfoSerialization { // Default values are the
         parameters.noCityRazing = noCityRazing
         parameters.noBarbarians = noBarbarians
         parameters.ragingBarbarians = ragingBarbarians
+        parameters.aggressiveWorld = aggressiveWorld
         parameters.oneCityChallenge = oneCityChallenge
         // godMode intentionally reset on clone
         parameters.nuclearWeaponsEnabled = nuclearWeaponsEnabled
@@ -125,6 +128,7 @@ class GameParameters : IsPartOfGameInfoSerialization { // Default values are the
             if (isOnlineMultiplayer) yield("Online Multiplayer")
             if (noBarbarians) yield("No barbs")
             if (ragingBarbarians) yield("Raging barbs")
+            if (aggressiveWorld) yield("Aggressive world")
             if (oneCityChallenge) yield("OCC")
             if (!nuclearWeaponsEnabled) yield("No nukes")
             if (godMode) yield("God mode")

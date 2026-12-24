@@ -104,7 +104,7 @@ class UnitPresenter(private val unitTable: UnitTable, private val worldScreen: W
         fun iconStat(icon: String, value: String) = slots.add(Table().apply {
             add(ImageGetter.getStatIcon(icon)).size(20f).padRight(2f)
             add(value.toLabel())
-        })
+        }, if (value.length > 3) 2 else 1) // "1,000" does not fit one slot
 
         if (unit.unitHealth < 100 && GUI.isTouchPlatform) {
             val color = if (unit.unitHealth > 66) Color.GREEN else if (unit.unitHealth > 33) Color.ORANGE else Color.RED

@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.screens.basescreen.BaseScreen
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Button
@@ -38,10 +39,14 @@ abstract class ReligionPickerScreenCommon(
     protected class Selection {
         var button: Button? = null
             private set
+        private var plainStyle: Button.ButtonStyle? = null
         fun switch(newButton: Button) {
-            button?.enable()
+            button?.let { it.style = plainStyle; it.touchable = Touchable.enabled }
             button = newButton
-            newButton.disable()
+            plainStyle = newButton.style
+            // Lit up, not greyed out: it is the one that is wanted
+            newButton.style = chosenStyle()
+            newButton.touchable = Touchable.disabled
         }
         fun clear() { button = null }
         @Readonly fun isEmpty() = button == null
@@ -77,20 +82,25 @@ abstract class ReligionPickerScreenCommon(
     protected fun getBeliefButton(
         belief: Belief? = null,
         beliefType: BeliefType? = null,
-        withTypeLabel: Boolean = true
+        withTypeLabel: Boolean = true,
+        /** Share of the stage's width the card may fill */
+        widthShare: Float = 0.5f
     ): Button {
-        val labelWidth = stage.width * 0.5f - 52f  // 32f empirically measured padding inside button, 20f outside padding
+        val labelWidth = stage.width * widthShare - 52f  // 32f empirically measured padding inside button, 20f outside padding
         return Button(skin).apply {
             when {
                 belief != null -> {
+                    // A card as in the other pickers: the name as its heading, then what it gives, from the left
+                    defaults().left().width(labelWidth)
+                    pad(10f, 16f, 10f, 16f)
                     if (withTypeLabel) {
                         val typeColor = Color.valueOf(belief.type.color)
                         // The dark red of "Founder" is hard to read on the theme's button background
                         if (Display.isPhoneSized()) typeColor.lerp(Color.WHITE, 0.45f)
-                        add(belief.type.name.toLabel(fontColor = typeColor)).row()
+                        add(belief.type.name.toLabel(typeColor, 16)).row()
                     }
-                    val nameLabel = WrappableLabel(belief.name, labelWidth, fontSize = Constants.headingFontSize)
-                    add(nameLabel.apply { wrap = true }).row()
+                    val nameColor = BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD)
+                    add(belief.name.toLabel(nameColor, Constants.headingFontSize, hideIcons = true).apply { wrap = true }).row()
                     val effectLabel = WrappableLabel(belief.uniqueObjects.filter { !it.isHiddenToUsers() }.map { it.getDisplayText() }
                         .joinToString("\n") { it.tr() }, labelWidth)
                     add(effectLabel.apply { wrap = true })
@@ -110,10 +120,11 @@ abstract class ReligionPickerScreenCommon(
             function()
             descriptionTable.clear()
             civilopediaLink = belief?.makeLink() ?: defaultLink
-            if (belief == null) return@onClick
+            // On a phone the card says it all, and the bar below has no room to say it again
+            if (belief == null || Display.isPhoneSized()) return@onClick
             descriptionScroll.scrollY = 0f
             descriptionScroll.updateVisualScroll()
-            val labelWidth = if (descriptionScroll.width < 700f) descriptionScroll.width - 40f else 0f
+            val labelWidth = if (descriptionScroll.width < 700f) descriptionScroll.width - 60f else 0f
             descriptionTable.apply {
                 add(
                     MarkupRenderer.render(
@@ -124,6 +135,16 @@ abstract class ReligionPickerScreenCommon(
             }
         }
     }
+
+    /** A word on the card for why it cannot be taken */
+    protected fun Button.addNote(note: String) {
+        row()
+        add(note.toLabel(Color.WHITE, 16, hideIcons = true).apply { wrap = true }).left().growX().padTop(4f)
+    }
+
+    /** Who has a belief or symbol, as far as the player knows them */
+    protected fun takenNote(owner: Civilization?) =
+        if (owner != null && (owner == choosingCiv || choosingCiv.knows(owner))) "Taken by [${owner.civName}]" else "Taken by another civilization"
 
     /** Disable a [Button] by setting its [touchable][Button.touchable] and the given [color] */
     protected fun Button.disable(color: Color) {
@@ -138,6 +159,14 @@ abstract class ReligionPickerScreenCommon(
     protected fun String.toLabel() = Label(this.tr(), LabelStyle(skin[LabelStyle::class.java]))
 
     protected companion object {
+        /** How a belief or symbol looks that is part of the religion */
+        fun chosenStyle(): Button.ButtonStyle {
+            val brass = BaseScreen.skinStrings.getNamedColor("brass-400", Color(0.84f, 0.68f, 0.38f, 1f))
+            val drawable = BaseScreen.skinStrings.getUiBackground("ReligionPickerScreen/Chosen",
+                BaseScreen.skinStrings.roundedEdgeRectangleShape, brass.cpy().lerp(Color.BLACK, 0.45f))
+            return Button.ButtonStyle().apply { up = drawable; down = drawable; disabled = drawable }
+        }
+
         val redDisableColor = Color.RED.darken(0.25f)
         val greenDisableColor = Color.GREEN.darken(0.25f)
         const val defaultLink = "Tutorial/Religion"

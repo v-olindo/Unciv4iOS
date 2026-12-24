@@ -47,4 +47,14 @@ class ReplayOrderTest {
         flags.hideOthers(group) { it !== noFlag }
         assertEquals(listOf(-5000f, 1f), listOf(placed, forgotten).map { it.x })
     }
+
+    @Test
+    fun `whoever withdraws twice goes first to where it is attacked again`() {
+        class Attack(val defender: Any?, val place: String)
+        val ship = Any()
+        val attacks = listOf(Attack(ship, "bay"), Attack(Any(), "hill"), Attack(ship, "cape"), Attack(null, "town"))
+        fun refuge(i: Int) = ReplayOrder.refugeOf(attacks[i], attacks, { it.defender }, { it.place }, now = "harbour")
+        assertEquals("cape", refuge(0))
+        assertEquals("harbour", refuge(2))
+    }
 }

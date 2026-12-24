@@ -137,7 +137,9 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
         header.add(ImageGetter.getNationPortrait(civ.nation, 36f)).padRight(8f)
         val names = Table().apply { defaults().left() }
         names.add(who.name.toLabel(fontSize = 24, hideIcons = true)).row()
-        names.add(civ.civName.toLabel(hideIcons = true))
+        val about = ForeignIdentity.describe(civ, civView.getCiv()).toLabel(fontSize = 18, hideIcons = true)
+        about.wrap = true
+        names.add(about).width(columnWidth - 52f)
         header.add(names)
         column.add(header).row()
         if (who.strength > 0) column.add(("{Strength}: " + who.strength.tr()
