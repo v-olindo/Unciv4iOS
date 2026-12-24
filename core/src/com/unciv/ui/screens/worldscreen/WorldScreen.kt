@@ -958,7 +958,7 @@ class WorldScreen(
         val isFixed = mapHolder.map3d != null
         var isChanged = false
         // Where the selected aircraft may rebase to
-        val flying = bottomUnitTable.selectedUnit?.getUnit()?.takeIf { it.baseUnit.isAirUnit() }
+        val flying = bottomUnitTable.selectedUnit?.getUnit()?.takeIf { it.baseUnit.isAirUnit() && it.hasMovement() }
         val banners = ArrayList<CityButton>()
         val requests = ArrayList<PlateRequest>()
         for (tileGroup in mapHolder.tileGroups.values) {
@@ -976,11 +976,15 @@ class WorldScreen(
             val chip = banner.chipBounds.let { stageBounds(banner, it.x, it.y, it.width, it.height) }
             val city = banner.foreignCityView
             banners.add(banner)
+            val isTarget = flying != null && city.isOwnedByViewer() && gameInfo.tileMap[city.getCenterTile().position()].let {
+                it != flying.currentTile && flying.currentTile.aerialDistanceTo(it) <= flying.getRange() * 2 && flying.movement.canMoveTo(it)
+            }
+            if (banner.isRebaseTarget != isTarget) {
+                banner.isRebaseTarget = isTarget
+                isChanged = true
+            }
             requests.add(PlateRequest(full, chip, full.x + full.width / 2, full.y,
-                plateRank(city.isCapital(), city.isOwnedByViewer(), city.getPopulationCount(),
-                    isTarget = flying != null && city.isOwnedByViewer() && gameInfo.tileMap[city.getCenterTile().position()].let {
-                        flying.currentTile.aerialDistanceTo(it) <= flying.getRange() * 2 && flying.movement.canMoveTo(it)
-                    })))
+                plateRank(city.isCapital(), city.isOwnedByViewer(), city.getPopulationCount(), isTarget = isTarget)))
         }
         val states = arrangePlates(requests, buttons, Rectangle(0f, 0f, stage.width, topBar.y))
         val selected = bottomUnitTable.selectedUnit?.getUnit()?.let { mapHolder.map3d?.unitArea(it.id) }
@@ -1028,7 +1032,11 @@ class WorldScreen(
         val topY = getToastTop() - height
         if (!Display.isPhoneSized()) return Vector2(centeredX, topY)
         val banners = getCityBannerRects()
-        val hud = getHudRects()
+        val hud = getHudRects(withCards = false)
+        // A card is there to be read right now, a city name can wait the two seconds
+        val cards = listOfNotNull(bottomTileInfoTable, battleTable, tileInspectionCard)
+            .filter { it.isVisible && it.stage != null && it.width > 0f && it.height > 0f }
+            .map { actor -> actor.localToStageCoordinates(Vector2()).let { Rectangle(it.x, it.y, actor.width, actor.height) } }
         val area = Rectangle(0f, 0f, width, height)
         val common = Rectangle()
         fun overlap(others: List<Rectangle>) = others.sumOf {
@@ -1041,7 +1049,7 @@ class WorldScreen(
         while (y >= safeArea.y) {
             for (x in xs) {
                 area.setPosition(x, y)
-                val score = 100f * overlap(banners) + 10f * overlap(hud) + 2f * (topY - y) + kotlin.math.abs(x - centeredX)
+                val score = 200f * overlap(cards) + 100f * overlap(banners) + 10f * overlap(hud) + 2f * (topY - y) + kotlin.math.abs(x - centeredX)
                 if (score < bestScore) {
                     bestScore = score
                     best = Vector2(x, y)

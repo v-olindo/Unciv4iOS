@@ -29,6 +29,11 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
 
     constructor(message: String, screen: BaseScreen, time: Long = 2000) : this(message, screen.stage, time)
 
+    private companion object {
+        /** Still easy to hit */
+        const val shortestWidth = 200f
+    }
+
     private var timerJob: Job? = null
 
     init {
@@ -39,10 +44,13 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
         val skinStrings = BaseScreen.skinStrings
         innerTable.background = skinStrings.getUiBackground("General/ToastPopup", tintColor = skinStrings.skinConfig.baseColor.darken(0.5f))
 
-        add(ColorMarkupLabel(message, ThemeStyles.textColorOn("General/ToastPopup")).apply {
-            wrap = true
-            setAlignment(Align.center)
-        }).width(stageToShowOn.width / 2)
+        val label = ColorMarkupLabel(message, ThemeStyles.textColorOn("General/ToastPopup"))
+        // Only as wide as the text needs, so that a short word doesn't cover half a phone's screen
+        val widest = stageToShowOn.width / 2
+        val width = if (GUI.isTouchPlatform) (label.prefWidth + 1f).coerceIn(minOf(shortestWidth, widest), widest) else widest
+        label.wrap = true
+        label.setAlignment(Align.center)
+        add(label).width(width)
 
         open(force = stageToShowOn.actors.none { it is ToastPopup })
         // Room for a notch is for popups that fill the screen. This one is as large as its text, which would be pushed out of it.

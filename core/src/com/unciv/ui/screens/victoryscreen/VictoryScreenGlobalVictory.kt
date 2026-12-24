@@ -2,6 +2,7 @@ package com.unciv.ui.screens.victoryscreen
 
 import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.theme.PanelStyle
+import com.unciv.utils.Display
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.unciv.Constants
 import com.badlogic.gdx.graphics.Color
@@ -22,7 +23,8 @@ class VictoryScreenGlobalVictory(
 ) : Table(BaseScreen.skin), TabbedPager.IPageExtensions {
     private val header = Table()
 
-    private val isStacked = stage.height > stage.width * 0.75f
+    /** Each victory on a card of its own, with its title: on phones, and wherever the screen is upright */
+    private val isStacked = Display.isPhoneSized() || stage.height > stage.width * 0.75f
 
     init {
         align(Align.top)
@@ -36,7 +38,9 @@ class VictoryScreenGlobalVictory(
         val columnWidth = (stage.width / victoriesToShow.size.coerceAtLeast(1) - 42f).coerceAtLeast(180f)
         if (isStacked) {
             val style = PanelStyle(true)
-            val blockWidth = stage.width / 2 - 14f
+            // Two beside each other upright, all of them across
+            val perRow = if (stage.height > stage.width * 0.75f) 2 else victoriesToShow.size.coerceIn(1, 4)
+            val blockWidth = stage.width / perRow - 14f
             for ((index, victory) in victoriesToShow.withIndex()) {
                 val block = Table()
                 block.background = style.card()
@@ -46,7 +50,7 @@ class VictoryScreenGlobalVictory(
                 block.add(getColumn(majorCivs, victory, civView.getCiv(), blockWidth - 16f))
                 defaults().pad(5f)
                 add(block).width(blockWidth).fillY().top()
-                if (index % 2 == 1) row()
+                if (index % perRow == perRow - 1) row()
             }
         } else {
             for (victory in victoriesToShow) {

@@ -163,7 +163,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         val nextTurn = civInfo.stats.statsForNextTurn
         val happiness = civInfo.getHappiness()
         val happinessIcon = if (happiness < 0) "Malcontent" else "Happiness"
-        statMemory.startGame("${civInfo.gameInfo.gameId}/${civInfo.civID}")
+        statMemory.startGame(StatMemory.keyOf(civInfo))
         fun stat(name: String, iconName: String, amount: Int, color: Color, format: (Int) -> String,
                  vararg more: Actor, action: () -> Unit): Actor {
             val icon = ImageGetter.getStatIcon(iconName)

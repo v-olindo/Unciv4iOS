@@ -10,6 +10,8 @@ import com.unciv.ui.components.extensions.equalizeColumns
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.models.translations.tr
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.theme.PanelStyle
+import com.unciv.utils.Display
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
 class VictoryScreenCivRankings(
@@ -44,6 +46,10 @@ class VictoryScreenCivRankings(
             header.add(textAndIcon).pad(10f)
 
             val column = Table().apply { defaults().space(10f) }
+            if (Display.isPhoneSized()) {
+                column.background = PanelStyle(true).card()
+                column.pad(8f)
+            }
             val civData = majorCivs
                 .map { VictoryScreen.CivWithStat(it, VictoryScreen.statToShow(it, category)) }
                 .sortedBy { it.civ.civName }
@@ -51,7 +57,7 @@ class VictoryScreenCivRankings(
             for (civEntry in civData) {
                 column.add(VictoryScreenCivGroup(civEntry, viewingCiv)).fillX().row()
             }
-            add(column)
+            add(column).top()
             if (isPinned) {
                 val place = civData.indexOfFirst { it.civ == viewingCiv } + 1
                 val value = if (viewingCiv.isDefeated()) "" else civData[place - 1].value.tr() + " "

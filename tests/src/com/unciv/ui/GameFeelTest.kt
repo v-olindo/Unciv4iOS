@@ -1,5 +1,6 @@
 package com.unciv.ui
 
+import org.junit.Assert.assertNotEquals
 import com.unciv.ui.screens.worldscreen.ReplayHold
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -15,6 +16,19 @@ import org.junit.runner.RunWith
 
 @RunWith(GdxTestRunner::class)
 class GameFeelTest {
+    @Test
+    fun `the top bar counts within a game, not from the one before a load`() {
+        val game = TestGame().apply { makeHexagonalMap(2) }
+        val civ = game.addCiv(isPlayer = true)
+        val key = StatMemory.keyOf(civ)
+        // The next turn is a clone of this one
+        assertEquals(game.gameInfo.lineage, game.gameInfo.clone().lineage)
+        assertEquals(key, StatMemory.keyOf(civ))
+        // Loaded: another game in memory, same id
+        game.gameInfo.lineage = Any()
+        assertNotEquals(key, StatMemory.keyOf(civ))
+    }
+
     @Test
     fun onlyAChangedStatCountsUp() {
         val memory = StatMemory()

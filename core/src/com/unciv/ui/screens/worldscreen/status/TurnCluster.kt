@@ -25,6 +25,8 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         private const val badgesPerRow = 3
         private const val buttonHeight = 96f
         private const val margin = 4f
+        /** Between "Skip all" and the turn button, so that a tap meant for one does not land on the other: 14pt */
+        private const val shortcutGap = 24f
     }
 
     init {
@@ -50,7 +52,7 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
             }
             add(badgeTable).right().padBottom(badgeLift).row()
         }
-        getShortcut()?.let { add(it).right().height(badgeSize).padBottom(4f + if (badges.isEmpty()) badgeLift else 0f).row() }
+        getShortcut()?.let { add(it).right().height(badgeSize).padBottom(shortcutGap + if (badges.isEmpty()) badgeLift else 0f).row() }
         add(button).width(Companion.width).height(buttonHeight)
         pack()
         setPosition(safeArea.x + safeArea.width - getWidth() - margin, safeArea.y + margin)

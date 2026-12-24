@@ -38,6 +38,7 @@ import com.unciv.ui.screens.cityscreen.TileBuyMenu
 import com.unciv.ui.theme.PanelStyle.Companion.blocksMap
 import com.unciv.ui.screens.civilopediascreen.FormattedLine.IconDisplay
 import com.unciv.ui.screens.civilopediascreen.MarkupRenderer
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.ui.theme.disableWithReason
 import com.unciv.view.TileView
 
@@ -201,6 +202,9 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         val paneCell = add(pane).width(contentWidth - 8f)
         row()
         val footer = Table()
+        val rule = ImageGetter.getDot(ThemeStyles.headingColor.cpy().apply { a = 0.6f }).apply { isVisible = false }
+        val ruleCell = footer.add(rule).growX().height(0f)
+        footer.row()
         for (reason in rejections) {
             val label = style.wrapped(reason, style.small, Color.ORANGE)
             label.width = contentWidth - 8f
@@ -235,7 +239,14 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
         body.width = contentWidth - 8f
         body.validate()
         body.invalidate()
-        val fixedHeight = style.touch + footer.prefHeight + padTop + padBottom
+        var fixedHeight = style.touch + footer.prefHeight + padTop + padBottom
+        if (body.prefHeight > maxHeight - fixedHeight) {
+            // The text ends in the middle of a line: a rule, so that what follows doesn't seem printed over it
+            ruleCell.height(1.5f).padTop(1f).padBottom(5f)
+            rule.isVisible = true
+            footer.invalidate()
+            fixedHeight += 7.5f
+        }
         paneCell.height(body.prefHeight.coerceAtMost(maxHeight - fixedHeight).coerceAtLeast(30f))
         setSize(width, prefHeight.coerceAtMost(maxHeight))
         validate()
@@ -363,6 +374,7 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
             buttons += button
         }
         rejections += buyButtonFactory.rejections
+        mergePuppetRejections()
         // Say what is there to spend when the answer to "why can't I" may be the price
         if (construction is INonPerpetualConstruction)
             for (stat in Stat.statsUsableToBuy.filter { cityView.canBePurchasedWithStat(construction, it) })
@@ -380,6 +392,16 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
                 }
             }
         }
+    }
+
+    /** A puppet would otherwise say twice that it has to be annexed first */
+    private fun mergePuppetRejections() {
+        val queue = "Puppets decide themselves what they build. Annex the city first."
+        val buy = "You can't buy anything in a puppet. Annex the city first."
+        if (queue !in rejections || buy !in rejections) return
+        rejections -= queue
+        rejections -= buy
+        rejections += "A puppet builds on its own and can't buy. Annex the city first."
     }
 
     /** For the entries in the middle of the queue, whose rows only have the button for up */

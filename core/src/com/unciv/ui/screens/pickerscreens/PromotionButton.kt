@@ -5,6 +5,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.utils.Align
 import com.unciv.models.ruleset.unit.Promotion
 import com.unciv.ui.components.widgets.BorderedTable
+import com.unciv.ui.components.extensions.fitName
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
@@ -49,8 +50,12 @@ internal class PromotionButton(
             add(label).width(maxWidth)
         } else {
             add(ImageGetter.getPromotionPortrait(node.promotion.name)).padRight(10f)
-            label.setEllipsis(true)
-            add(label).left().maxWidth(maxWidth)
+            if (label.prefWidth <= maxWidth) add(label).left()
+            else {
+                // A long name, "Extended Range", gets smaller or a second line rather than cut off
+                label.fitName(maxWidth)
+                add(label).left().width(maxWidth)
+            }
         }
 
         updateColor(false, emptySet(), emptySet())
