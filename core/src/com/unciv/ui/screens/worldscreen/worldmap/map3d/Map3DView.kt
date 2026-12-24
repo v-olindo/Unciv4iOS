@@ -50,6 +50,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.utils.DebugUtils
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
@@ -1425,10 +1426,10 @@ internal class Map3DView(
         val x = place?.x ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
         val z = place?.z ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
         // A tower needs more room than a low hall, which would be lost in it
-        val wonderHeight = if (slot < 0) 0f else Wonders.model(wonder!!)?.height ?: 0.5f
+        val wonderHeight = if (slot < 0) 0f else Wonders.heightOf(wonder!!) ?: 0.5f
         val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f), raise, aside, scene.groundHeight(tile, sample),
+            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, if (place == null) null else scene.cityLifeAt(tile)), raise, aside, scene.groundHeight(tile, sample),
             tile, wonder.takeIf { slot >= 0 && place == null }
         )
         scene.wonderTile = if (slot >= 0) tile else -1
@@ -1439,8 +1440,9 @@ internal class Map3DView(
     /**
      *  From where a place can be seen best: as near to the usual view from the south as possible, with no mountain or wood in the way
      *  @param from Distance at which the surroundings begin
+     *  @param life For a wonder: the city around it. Nothing high is to stand right behind it, where the two would look like one, or before it.
      */
-    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float): Float {
+    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float, life: CityLife? = null): Float {
         val eye = scene.groundHeight(tile, sample) + lift
         val rise = MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH) / MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH)
         fun hiddenFrom(direction: Float): Float {
@@ -1461,13 +1463,29 @@ internal class Map3DView(
             }
             return hidden
         }
+        val top = life?.solids?.filter { Vector2.len(it.x - x, it.z - z) < 0.05f }?.maxOfOrNull { it.height } ?: 0f
+        fun inLine(direction: Float): Float {
+            if (top <= 0f) return 0f
+            var worst = 0f
+            for (other in life?.solids ?: return 0f) {
+                // Towards the camera, and across
+                val along = (other.x - x) * MathUtils.sin(direction) + (other.z - z) * MathUtils.cos(direction)
+                val across = abs((other.x - x) * MathUtils.cos(direction) - (other.z - z) * MathUtils.sin(direction))
+                if (abs(along) < 0.05f && across < 0.05f || along < -1.2f) continue
+                // How much of the height of the wonder it takes: what is nearer appears lower down
+                val share = if (along > 0f) (other.height - along * rise) / top else (other.height - 0.35f * top) / top
+                worst = max(worst, share.coerceIn(0f, 1f) * smoothStep(other.halfWidth + 0.20f, other.halfWidth + 0.06f, across))
+            }
+            return worst
+        }
         var best = 0f
         var bestScore = Float.MAX_VALUE
         for (step in 0..DIRECTIONS * 2) {
             // 0, then further and further to both sides
             val direction = (step + 1) / 2 * (if (step % 2 == 0) 1 else -1) * MAX_DIRECTION / DIRECTIONS
             val hidden = hiddenFrom(direction - ORBIT_REACH) + hiddenFrom(direction) * 2 + hiddenFrom(direction + ORBIT_REACH)
-            val score = hidden + abs(direction) * 0.15f
+            // Where it comes to rest counts most
+            val score = hidden + abs(direction) * 0.15f + inLine(direction - ORBIT_REACH) * 0.4f + inLine(direction) * 0.6f + inLine(direction + ORBIT_REACH) * 1.6f
             if (score < bestScore) {
                 bestScore = score
                 best = direction
@@ -1502,7 +1520,7 @@ internal class Map3DView(
         val found = closeUp.wonder?.let { scene.cityLifeAt(closeUp.tile)?.places?.get(it) }
         if (found != null) {
             closeUp.wonder = null
-            closeUp.towards = floatArrayOf(found.x, found.z, clearestDirection(closeUp.tile, found.x, found.z, closeUp.lift, from = 0.35f))
+            closeUp.towards = floatArrayOf(found.x, found.z, clearestDirection(closeUp.tile, found.x, found.z, closeUp.lift, from = 0.35f, scene.cityLifeAt(closeUp.tile)))
         }
         closeUp.towards?.let {
             val share = 1f - exp(-3.5f * delta)
@@ -2867,7 +2885,6 @@ internal class Map3DView(
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         names.clear()
-        plates.clear()
         flagLayout.clear()
         farLabels.begin()
         val isFar = farness >= 0.5f
@@ -2979,8 +2996,6 @@ internal class Map3DView(
     private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
-    /** Those that can be read, where they are drawn */
-    private val plates = ArrayList<Rectangle>()
     private val flagLayout = FlagLayout()
 
     /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
@@ -3039,20 +3054,17 @@ internal class Map3DView(
     private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
     private val seen = Rectangle()
     private val view = Rectangle()
-    private val raisedPlate = Rectangle()
     private val tmpTop = Vector2()
 
     /** Where the lower edge of a city's banner is, unless something makes it move */
     private fun projectBanner(tile: Int, x: Float, out: Vector2) {
         camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, out)
-        if (tile == raisedTile) out.y += plateRaise
         val palace = (if (isCapital[tile]) scene.palaceAt(tile) else null) ?: return
         // At the upper edge of the map the name comes down again, or it would be hidden behind the bar there while its city is in full view
         val edge = worldScreen.topBar.y - mapHolder.y - tileGroups[tile].layerCityButton.buttonHeight * labelScale * cityLayer.ratio
         val clear = camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE
         val usual = camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmpTop).y
-        val raise = if (tile == raisedTile) plateRaise else 0f
-        out.y = max(min(max(out.y - raise, clear), edge), usual) + raise
+        out.y = max(min(max(out.y, clear), edge), usual)
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
@@ -3076,10 +3088,6 @@ internal class Map3DView(
         val left = banner.parent.x + banner.x
         val bottom = banner.parent.y + banner.y
         names.add(Rectangle(left * scale, bottom * scale, banner.width * scale, banner.height * scale))
-        // Hidden, as there is no room for it. Else it may have moved aside for a button, and is where it is now.
-        if (banner.isCrowdedOut) return
-        plates.add(names.last())
-        if (tile == tagTile) tagPlate = names.last()
         for (part in banner.children) flagLayout.addPlate((left + part.x) * scale, (bottom + part.y) * scale, part.width * scale, part.height * scale)
     }
 
@@ -3204,13 +3212,8 @@ internal class Map3DView(
     private var tag: BuildingTag? = null
     private var tagPlace: BuildingPlace? = null
     private var tagNeighbors = emptyList<BuildingPlace>()
-    /** Of the city it belongs to, and where its name was drawn in this frame, if it was */
+    /** Of the city it belongs to, whose own name is dimmed meanwhile */
     private var tagTile = -1
-    private var tagPlate: Rectangle? = null
-    /** How far the name of a city has moved up to leave room for that of a building, and how far it has to, in view units */
-    private var plateRaise = 0f
-    private var plateRaiseWanted = 0f
-    private var raisedTile = -1
     private var tagSeconds = 0f
 
     /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
@@ -3233,8 +3236,6 @@ internal class Map3DView(
             tag = BuildingTag(names, TAG_FONT_SIZE).also { overlay.addActor(it) }
             tagSeconds = TAG_SECONDS
             tagTile = at
-            if (raisedTile != at) plateRaise = 0f
-            raisedTile = at
             Gdx.graphics.requestRendering()
             return true
         }
@@ -3242,9 +3243,7 @@ internal class Map3DView(
     }
 
     private fun advanceTag(delta: Float): Boolean {
-        val isSettling = abs(plateRaiseWanted - plateRaise) > 0.5f
-        plateRaise = if (isSettling) mix(plateRaise, plateRaiseWanted, 1f - exp(-14f * delta)) else plateRaiseWanted
-        val shown = tag ?: return isSettling
+        val shown = tag ?: return false
         tagSeconds -= delta
         if (tagSeconds <= 0f || closeUp != null || mapHolder.scaleX < NAMES_FROM_ZOOM) removeTag()
         else shown.color.a = (tagSeconds / TAG_FADE_SECONDS).coerceAtMost(1f)
@@ -3254,29 +3253,16 @@ internal class Map3DView(
     private fun placeTag() {
         val shown = tag ?: return
         val place = tagPlace ?: return
+        // Each time, as an update of the map may have made another one
+        tileGroups[tagTile].layerCityButton.banner?.isDimmed = true
         camera.project(grid.wrapNear(place.x, camera.targetX), place.roof, place.z, tmp2)
         shown.isTransform = true
         shown.setScale(1f / labelScale)
-        val taken = plates + worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
-        val roofX = tmp2.x
-        val roofY = tmp2.y
-        place.boundsIn(projection, seen)
+        // It may lie over the name of its city, which fades for as long, but not over buttons
+        val taken = worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
         val neighbors = tagNeighbors.map { it.boundsIn(projection, Rectangle()) }
         view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight)
-        // The name of its city moves up for it, if there is room above
-        val plate = tagPlate
-        var raise = 0f
-        if (plate != null) {
-            val others = taken.filter { it !== plate }
-            val usual = plate.y - plateRaise
-            if (shown.findRoom(seen, roofX, roofY, others, neighbors, view, 1f, tmp2) == BuildingTag.Spot.Above && tmp2.x < plate.x + plate.width && tmp2.x + shown.width > plate.x) {
-                raise = max(0f, tmp2.y + shown.height + BELOW_PLATE - usual)
-                raisedPlate.set(plate.x, usual + raise, plate.width, plate.height)
-                if (raise > 0f && (raisedPlate.y + plate.height > worldScreen.topBar.y - mapHolder.y || others.any { it.overlaps(raisedPlate) })) raise = 0f
-            }
-        }
-        plateRaiseWanted = raise
-        if (raise == 0f) shown.findRoom(seen, roofX, roofY, taken, neighbors, view, 1f, tmp2)
+        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, taken, neighbors, view, 1f, tmp2)
         shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
@@ -3285,9 +3271,8 @@ internal class Map3DView(
         tag = null
         tagPlace = null
         tagNeighbors = emptyList()
+        if (tagTile >= 0) tileGroups[tagTile].layerCityButton.banner?.isDimmed = false
         tagTile = -1
-        tagPlate = null
-        plateRaiseWanted = 0f
     }
 
     /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */
@@ -3579,8 +3564,6 @@ internal class Map3DView(
         private const val ROOF_HEIGHT = 0.56f
         /** Between the top of a palace and the name of the city, in view units */
         private const val ABOVE_PALACE = 4f
-        /** Between the name of a building and that of its city above it */
-        private const val BELOW_PLATE = 6f
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */
         private const val NAMES_FROM_ZOOM = 0.9f

@@ -16,6 +16,9 @@ typealias Projection = (x: Float, y: Float, z: Float, out: Vector3) -> Unit
 class BuildingPlace internal constructor(val x: Float, val roof: Float, val z: Float, val ground: Float, private val parts: List<Part>) {
     /** A model as it was put into the mesh of the city, see `BuildingBatch.add` */
     internal class Part(val prefab: Prefab, val x: Float, val y: Float, val z: Float, val turn: Float, val scaleX: Float, val scaleY: Float, val scaleZ: Float) {
+        val height get() = prefab.height * scaleY
+        val halfWidth get() = max(prefab.width * scaleX, prefab.depth * scaleZ) / 2
+
         fun project(localX: Float, localY: Float, localZ: Float, projection: Projection, out: Vector3) {
             val alongX = localX * scaleX
             val alongZ = localZ * scaleZ
