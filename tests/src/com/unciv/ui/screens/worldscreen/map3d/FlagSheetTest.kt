@@ -41,4 +41,16 @@ class FlagSheetTest {
             assertTrue("$color", FlagColors.contrast(field, emblem) >= FlagColors.LEAST_CONTRAST)
         }
     }
+
+    @Test
+    fun darkFieldsKeepTheirHueButAreNotBlack() {
+        fun hue(color: Color) = color.toHsv(FloatArray(3))[0]
+        val navy = Color(28 / 255f, 51 / 255f, 119 / 255f, 1f)
+        val field = FlagColors.of(navy, Color.WHITE).first
+        assertTrue("$field", field.b > navy.b * 1.2f)
+        assertEquals(hue(navy), hue(field), 4f)
+        assertTrue("Not even the black of city-states", FlagColors.of(Color.BLACK, Color.CYAN).first.let { it.b > 0.25f && it.b > it.r })
+        val orange = Color(0.9f, 0.5f, 0.1f, 1f)
+        assertEquals("Others stay as they are", orange, FlagColors.of(orange, Color.BLACK).first)
+    }
 }
