@@ -1,6 +1,6 @@
 """People who are not soldiers, and commanders, once the clothes of the first ages are out of place: see UnitModelLookup for who gets them when.
 `Worker-Industrial`: shirt, waistcoat and pickaxe. `Worker-Modern`: hard hat and safety vest. `Settler-Industrial`: hat, overcoat and suitcase.
-`Great General-Powder`: on horseback with sword and two-cornered hat. `Great General-Modern`: service dress, peaked cap, field glasses and map."""
+`Great General-Modern`: service dress, peaked cap, field glasses and map."""
 from math import cos, pi, sin
 import armour
 import geometry
@@ -152,27 +152,6 @@ def settler_industrial(face):
     return f, SINGLE
 
 
-def general_powder(face):
-    f = Figure(RIDER, 1.0)
-    f.broadside = True
-    mounts.horse(f, mounts.GREY, (0.90, 0.88, 0.84))
-    mounts.saddle_cloth(f, kit.WHITE, NATION1, armour.GOLD, PLAIN)
-    mounts.bridle(f, armour.GOLD)
-    p = mounts.rider(f)
-    kit.body(p, SKIN[face], kit.WHITE, NATION1, shoes=kit.BLACK, covered=True)
-    guns.tunic_uniform(p, trousers=(0.93, 0.90, 0.82), boots=kit.BLACK, belt=None, collar=armour.GOLD, collar_team=PLAIN, length=0.20, pack=False)
-    armour.bandolier(p, kit.WHITE, NATION2, wide=0.075)
-    guns.fringed_epaulettes(p, (0.88, 0.70, 0.30))
-    kit.short_hair(p, (0.62, 0.58, 0.54) if face == '' else BLACK)
-    if face in ('-NearEast', '-SouthAsia'):
-        armour.moustache(p, BLACK)
-        armour.turban(p, kit.WHITE, NATION2)
-    else: _bicorne(p)
-    guns.sabre(p)
-    props.standard(f, 'body', (0.20, 0.95, -0.42), 2.45)
-    return f, WHOLE
-
-
 def general_modern(key):
     """In the cloth of the nation's army, see modern.SECOND_WAR"""
     face, color, _, details = SECOND_WAR.get(key, SECOND_WAR[''])
@@ -211,7 +190,7 @@ def general_modern(key):
 
 UNITS = {}
 for _face in FACES:
-    for _name, _make in (('Worker-Industrial', worker_industrial), ('Worker-Modern', worker_modern), ('Settler-Industrial', settler_industrial), ('Great General-Powder', general_powder)):
+    for _name, _make in (('Worker-Industrial', worker_industrial), ('Worker-Modern', worker_modern), ('Settler-Industrial', settler_industrial)):
         UNITS[_name + _face] = lambda make=_make, face=_face: make(face)
 for _key in ('', '-EastAsia', '-NearEast', '-Andes', '-SouthAsia', '-SubSaharan', '-England', '-Germany', '-Austria', '-France', '-Russia', '-Japan', '-China'):
     UNITS['Great General-Modern' + _key] = lambda key=_key: general_modern(key)

@@ -21,10 +21,12 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.RoadPaths
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.WayKind
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Ways
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Roads
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tracks
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.view.CivView
 import com.unciv.view.TileView
 import kotlin.math.cos
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -274,32 +276,21 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         return if (neighbor.isExplored() || neighbor.isForceVisible()) neighbor else null
     }
 
+    private val tracks = Tracks(grid, field, ways) { tile ->
+        val view = anyView.tileMapView.getTile(grid.tileMap.tileList[tile])
+        (view.isExplored() || view.isForceVisible()) && view.isLand && !view.isCityCenter() && view.getShownImprovement() != null
+    }
+
     /** Places on the roads of a tile, relative to its middle */
     private fun roadsThrough(view: TileView): List<FloatArray> {
         val index = grid.indexOf(view)
         val station = ways.station(index)?.let { s -> listOf(-0.12f, 0f, 0.12f).map { floatArrayOf(s.x + cos(s.turn) * it, s.z - sin(s.turn) * it) } } ?: emptyList()
-        return lanesThrough(index).flatten() + station
-    }
-
-    /** Where tracks leave the tile: one to a city or road next to us, and some to others who work the land. Both sides agree on those, so that no track ends at the
-     *  edge of a tile. That depends on nothing else, or a change would reach tiles that do not know of it. */
-    private fun waysOut(view: TileView): List<FloatArray> {
-        val tile = grid.indexOf(view)
-        fun towards(k: Int, reach: Float) = floatArrayOf(HexGrid3D.NEIGHBOR_X[k] * reach, HexGrid3D.NEIGHBOR_Z[k] * reach)
-        val city = (0 until 6).firstOrNull { k -> neighborView(view, k)?.isCityCenter() == true }
-        // To where the road really is: on a hill that is hardly ever the middle
-        fun toRoad(k: Int): List<FloatArray> {
-            val neighbor = neighborView(view, k)
-            if (neighbor == null || !neighbor.isLand || neighbor.isCityCenter() || !isRoad(neighbor)) return emptyList()
-            return ways.strands(grid.neighbors[tile * 6 + k]).filter { !it.isRail }.flatMap { road -> (0 until road.size).filter { !road.isInTunnel(it) }.map { floatArrayOf(HexGrid3D.NEIGHBOR_X[k] + road.x(it), HexGrid3D.NEIGHBOR_Z[k] + road.z(it)) } }
+        // Those of the next tiles too, as fields and rows reach over the edge
+        val nearby = (0 until 6).flatMap { k ->
+            val beside = grid.neighbors[index * 6 + k]
+            if (beside < 0 || ways.kind(beside) == WayKind.City) emptyList() else lanesThrough(beside).flatten().map { floatArrayOf(it[0] + HexGrid3D.NEIGHBOR_X[k], it[1] + HexGrid3D.NEIGHBOR_Z[k]) }.filter { hypot(it[0], it[1]) < 1.2f }
         }
-        val main = city?.let { towards(it, 0.56f) } ?: (0 until 6).flatMap(::toRoad).minByOrNull { it[0] * it[0] + it[1] * it[1] }
-        val lanes = (0 until 6).filter { k ->
-            val neighbor = neighborView(view, k)
-            neighbor != null && neighbor.isLand && !isRoad(neighbor) && !neighbor.isCityCenter() && neighbor.getShownImprovement() != null &&
-                grid.neighbors[tile * 6 + k].let { Noise3D.hash(min(tile, it), max(tile, it), 431) } < NEIGHBORLY
-        }.map { towards(it, 0.5f) }
-        return listOfNotNull(main) + lanes
+        return lanesThrough(index).flatten() + station + nearby
     }
 
     /** Towards the city if it is next to us, or else a road, or else others who work the land */
@@ -464,9 +455,8 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
         works.isWorked = isWorked(view, civView)
         works.isSparing = isSparing
         works.roads = roadsThrough(view)
-        works.approaches = ways.strands(grid.indexOf(view)).filter { !it.isRail }.flatMap { road -> (0 until road.size).filter { !road.isInTunnel(it) }.map { floatArrayOf(road.x(it), road.z(it)) } }
+        works.tracksFrom = { x, z -> tracks.from(grid.indexOf(view), x, z) }
         works.wayOut = wayOut(view)
-        works.waysOut = waysOut(view)
         if (suburbSide != null) {
             val city = neighborView(view, suburbSide)!!.owningCity()!!
             works.isKeptOut = { x, z -> CityBuilder.isSuburban(city, x - HexGrid3D.NEIGHBOR_X[suburbSide], z - HexGrid3D.NEIGHBOR_Z[suburbSide]) }
@@ -920,8 +910,6 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     //endregion
 
     companion object {
-        /** Share of neighbours with a track between them */
-        private const val NEIGHBORLY = 0.36f
         /** Null: nobody has been there */
         fun kindOf(view: TileView?) = when {
             view == null || !view.isExplored() && !view.isForceVisible() -> WayKind.None

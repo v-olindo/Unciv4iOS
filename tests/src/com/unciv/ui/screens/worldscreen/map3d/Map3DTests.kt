@@ -213,6 +213,23 @@ class Map3DTests {
         assertEquals("Inquisitor-Industrial", lookup.find("Inquisitor", "Rome", "", null, era = 8))
     }
 
+    @Test
+    fun `great people of every nation and era find a fitting model`() {
+        val files = Gdx.files.internal("Models3D/Units").list(PackedModel.EXTENSION).mapTo(HashSet()) { it.nameWithoutExtension() }
+        val cultures = JsonReader().parse(Gdx.files.internal("Models3D/Cultures.json")).flatMap { culture -> culture.map { it.asString() to culture.name } }.toMap()
+        val lookup = UnitModelLookup(files::contains, cultures::get)
+        fun general(nation: String) = (0..7).map { lookup.find("Great General", nation, "", null, it)!!.removePrefix("Great General").removePrefix("-") }
+        assertEquals(listOf("", "", "Medieval", "Renaissance", "Industrial", "Modern", "Modern", "Modern"), general("Rome"))
+        assertEquals(listOf("NorthEurope", "NorthEurope", "Medieval", "Renaissance", "Industrial-Germany", "Modern-Germany"), general("Germany").take(6))
+        assertEquals(listOf("EastAsia", "EastAsia", "Medieval-Japan", "Renaissance-Japan", "Industrial-Japan", "Modern-Japan"), general("Japan").take(6))
+        assertEquals("No knights in Mexico, and no horses", listOf("Mesoamerica", "Mesoamerica", "Mesoamerica", "Mesoamerica", "Industrial-Andes", "Modern-Andes"), general("Aztecs").take(6))
+        assertEquals("Of a mod", "Great General-Medieval", lookup.find("Great General", "Atlantis", "", null, 2))
+        assertEquals("Of a mod", "Great General-Medieval", lookup.find("Great General", "Atlantis", "Lost continents", null, 2))
+        assertEquals("Great Artist-Renaissance", lookup.find("Great Artist", "France", "", null, 3))
+        assertEquals("Great Artist-EastAsia", lookup.find("Great Artist", "China", "", null, 3))
+        assertEquals("Great Admiral-Medieval", lookup.find("Great Admiral", "China", "", null, 2))
+    }
+
     /** In playtest 11 one unit without a height took the flags of all others and the names of cities with it */
     @Test
     fun `there is ground everywhere on the map of a long game, with its roads and railways`() {
@@ -238,6 +255,28 @@ class Map3DTests {
         // By rail in one go: asked from the tile it left, long after it has left it
         val start = tiles.first { it.position.x == -9 && it.position.y == 12 }.zeroBasedIndex
         for (step in 0..40) assertTrue(field.surfaceHeight(start, grid.x[start] - step * 0.4f, grid.z[start] - step * 0.3f, sample).isFinite())
+    }
+
+    /** Asked for three times: neither roads, nor railways, nor the trodden tracks of farmers and miners go over a hilltop */
+    @Test
+    fun `no way of any kind climbs over a hill`() {
+        for (name in listOf("playtest12/T281air.save", "playtest13/T281spain.save")) {
+            val save = listOf("", "../", "../../").map { File("${it}docs/ios-port/screenshots/$name") }.firstOrNull { it.exists() }
+            assumeTrue("$name is not there", save != null)
+            UncivGame.Current = UncivGame()
+            UncivGame.Current.settings = GameSettings()
+            val tileMap = UncivFiles.gameInfoFromString(save!!.readText()).tileMap
+            val grid = HexGrid3D(tileMap)
+            val tiles = tileMap.tileList
+            val kinds = tiles.map { if (it.isCityCenter()) "City" else if (it.roadStatus == RoadStatus.Railroad) "Rail" else if (it.roadStatus == RoadStatus.Road) "Road" else null }
+            val climbs = WorksProbe.climbs(grid, TerrainField(grid), kinds) { tiles[it].improvement != null && tiles[it].isLand && !tiles[it].isCityCenter() }
+            // Rise per length, and how much higher than the higher one of its ends it may come. The top of a hill is some 0.4 higher than the land around it.
+            for ((kind, slope, rise) in listOf(Triple("rail", 0.17f, 0.09f), Triple("road", 0.31f, 0.09f), Triple("track", 0.48f, 0.06f))) {
+                val all = climbs.filter { it.kind == kind }
+                assertTrue("$name: only ${all.size} of $kind", all.size > 20 && all.any { tiles[it.tile].isHill() })
+                for (climb in all) assertTrue("$name: a $kind at ${tiles[climb.tile].position}, slope ${climb.slope}, ${climb.rise} above its ends", climb.slope <= slope && climb.rise <= rise)
+            }
+        }
     }
 
     @Test

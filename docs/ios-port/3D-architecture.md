@@ -299,22 +299,24 @@ Same idea as `TileSetStrings.getUnitImageLocation`. For unit `U` of nation `N`:
 
 So every unit is playable from day one, and each model added is a pure asset drop. The base rulesets leave `style` empty, hence `Cultures.json`.
 
-**Dress of the time.** Civilians, generals and admirals serve in every era, so from some point on they have other models (`UnitModelLookup.LATER_DRESS`, `tools/models3d/later_life.py`, `later_people.py`). Before that they wear the dress of their culture:
+**Dress of the time.** Civilians, generals and admirals serve in every era, so from some point on they have other models (`UnitModelLookup.LATER_DRESS`, `tools/models3d/commanders.py`, `later_life.py`, `later_people.py`), looked up by nation, then culture, then
+generic, as for all units. Before that they wear the dress of their culture. Medieval and Renaissance dress is that of Europe: who comes from elsewhere wears it only if there is a version of their own, and else keeps what they had
+([the generals of three nations in each era](screenshots/3d/life/generals-by-era.jpg)):
 
-| | From the Renaissance | From the Industrial era | From the Modern era |
-|---|---|---|---|
-| Worker | | flat cap, waistcoat, pickaxe | hard hat, safety vest, shovel |
-| Settler | | hat, overcoat, suitcase | |
-| Great General | two-cornered hat, on horseback | | service dress in the cloth of the nation's army, field glasses, maps |
-| Great Admiral | ship of the line | turret ship with two funnels | battleship, each under a large banner in the nation's colours |
-| Great Artist | | smock, beret, palette | dungarees with paint on them, glasses, beret, palette |
-| Great Scientist | | frock coat, spectacles, armillary sphere | white laboratory coat, flask, notes |
-| Great Merchant | | frock coat, top hat, cane, money bag | suit, tie, case, portable telephone |
-| Great Engineer | | bowler, waistcoat, set square, plans | jacket, tie, hard hat, set square, plans |
-| Great Prophet | | | white linen, shawl in the nation's colour, staff |
-| Missionary | | long black coat, broad hat, satchel, book | shirt, tie, rucksack, book |
-| Inquisitor | | long coat and cape, broad hat, lantern, book | |
-| Work Boats | | steam drifter | stern trawler |
+| | Medieval | From the Renaissance | From the Industrial era | From the Modern era |
+|---|---|---|---|---|
+| Worker | | | flat cap, waistcoat, pickaxe | hard hat, safety vest, shovel |
+| Settler | | | hat, overcoat, suitcase | |
+| Great General: 13 versions in the Ancient and Classical eras, four of them on foot, as there were no horses | crowned helmet, surcoat, horse in his colours; prince of the Rus; six more, Japan its own | breastplate, sash, plumed hat, baton; hetman; five more | tunic, epaulettes, sabre; hat by army, 13 versions | on foot, service dress in the cloth of the nation's army, field glasses, maps |
+| Great Admiral | galleass | ship of the line | turret ship with two funnels | battleship, each under a large banner in the nation's colours |
+| Great Artist | short gown, rolled hood | doublet, short cloak, beret | smock, beret, palette | dungarees with paint on them, glasses, beret, palette |
+| Great Scientist | doctor's gown, hood | black gown, square cap | frock coat, spectacles, armillary sphere | white laboratory coat, flask, notes |
+| Great Merchant | long gown, golden belt | doublet, fur, golden chain | frock coat, top hat, cane, money bag | suit, tie, case, portable telephone |
+| Great Engineer | tunic, leather apron, felt hat | doublet, sash, beret | bowler, waistcoat, set square, plans | jacket, tie, hard hat, set square, plans |
+| Great Prophet | | | | white linen, shawl in the nation's colour, staff |
+| Missionary | | | long black coat, broad hat, satchel, book | shirt, tie, rucksack, book |
+| Inquisitor | | | long coat and cape, broad hat, lantern, book | |
+| Work Boats | | | steam drifter | stern trawler |
 
 People are made for six groups of cultures (the prophet and the inquisitor for one), generals of the Modern era for seven nations as well; `UnitModelLookup.SIMILAR` says who shares. The era is that of the owner. The rulesets have no caravans or cargo ships. Pictures: `gif/playtest10-fixes/`, `gif/big-battles/`.
 
@@ -343,7 +345,7 @@ Rules for every model:
 
 ### Realistic units
 
-All 687 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
+All 730 unit models are built in the realistic style: true proportions, sculpted bodies and kit. People, tanks, aircraft and steel ships are done piece by piece
 (`real*.py`, `planes.py`). The twelve battle tanks (`real_tanks.py`) are volumes between planes with rounded edges, to the scale of the real ones,
 and build a simple version of their own for afar, as thinning out the detailed one tore tracks and guns apart. Pictures: `screenshots/3d/life/` (`nations.jpg`: the same unit for six nations) and, for the three looks the owner chose from,
 `screenshots/3d/detail/`. All of them, as the game reads them: `screenshots/3d/sheets/` (what is made for one nation in its colours and under its flag, the rest in grey-blue and cream). How they are made: `tools/models3d/README.md`.
@@ -376,6 +378,10 @@ Milliseconds of the processor per frame for posing and handing over the crowd, m
 
 At rest that is ten times a second, so about as much per second as 1.1 ms at 60 frames. Longer frames, up to 26 ms, come one or two at a time when a turn begins; 1 to 9 ms of them is work of this thread, the rest garbage collection and waiting for other threads.
 
+**Fewer triangles in the crowd.** Faces that point down (within 37 degrees) are left out, as the camera never sees them. Below zoom 0.70 everybody changes to a simpler shape whose points were joined within 0.088 instead of 0.066, which is as many pixels
+as the other at zoom 0.9; nobody disappears while changing. The crowd reaches 0.7 instead of 1.5 tiles beyond the view, and whoever has left it is no longer drawn once the map rests. Playtest 11, everything visible, zoom 0.67, Balanced, the same
+seven views: at most 466,000 before, 316,000 now ([side by side](screenshots/3d/life/crowd-farther-before-after.jpg)). Milliseconds stayed as in the table above.
+
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.
 Two reads of one 256 x 256 texture (`Surface.png`, texture unit 5, about 0.35 MB on the GPU). Nation colours are toned down to dye and paint. Economy does without all this.
@@ -401,8 +407,9 @@ stains of tanks would be as large as a gun turret here. Foam lies round every sh
 nation's icon in the inner colour on a field of the outer one, with a border, as on the plates of its cities. The flags of all nations in the game are drawn side by side into one texture (1024 wide, 128 high for up to
 ten nations, texture unit 7, with mipmaps) when the first units appear, by the lookup the rest of the game uses, so nations of mods have theirs as well. The points of a flag say in their colour how far from the pole and how far down they
 are, and how long it is; the shaders let it wave and darken its folds from that, for single models and crowds alike. They cost no draw calls of their own.
-Flags do not trail straight behind but turn into a wind across the picture (`windOf`), as they would be seen edge-on otherwise, and grow by up to 40% from zoom 1.7 to 1 (`FlagTexture.sizeAt`). Emblem and field are moved apart where their contrast is below 4.5 (`FlagColors`), and the emblem is drawn a little thicker than the icon. A nation without an icon gets a disc. In a group the flag bearer stands on the right, clear of the unit's badge.
+Flags do not trail straight behind but turn into a wind across the picture (`windOf`), as they would be seen edge-on otherwise, and grow by up to 40% from zoom 3.2 to 1.8 (`FlagTexture.sizeAt`). Emblem and field are moved apart where their contrast is below 4.5 (`FlagColors`), and the emblem is drawn a little thicker than the icon. A nation without an icon gets a disc. In a group the flag bearer stands on the right, clear of the unit's badge.
 [Before and now, four nations at the default zoom](screenshots/3d/life/flags.jpg), [waving](screenshots/3d/life/gif/flags.gif), [companies and generals](screenshots/3d/life/flags-land.jpg), [portrait](screenshots/3d/life/flags-portrait.jpg). Frame times of the crowd stayed as in the table above.
+In portrait at the usual zoom a ship's flag is about 11 points wide and a company's 8 ([three zooms, in real pixels](screenshots/3d/life/flags-three-zooms.jpg)): the colour can be told at a glance, simple emblems (cross, lily, column) on ships and generals when one looks for them, detailed ones and those of companies not. Coming closer does not help, as units keep their size on the screen.
 
 **Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
 

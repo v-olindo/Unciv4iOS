@@ -13,7 +13,8 @@
 - `vehicles.py`, `planes.py`: tanks and other tracked vehicles; aircraft and missiles
 - `cultures.py`: everyday dress, tools and arms of each culture
 - `classical.py` and so on: units of the later eras
-- `later_life.py`: workers, settlers and generals from the age of gunpowder on
+- `later_life.py`: workers and settlers from the Industrial era on, staff officers from the Modern era on
+- `commanders.py`: Great Generals of each era before that, by part of the world
 - `later_people.py`: great people, clergy, admirals and work boats from the Renaissance or the Industrial era on
 - `modern_dress.py`: what tells the great people of the Modern era apart by region: tarbush, headcloth, cotton cap, round cap, closed jackets
 - `civil_cloth.py`: their coats, sleeves and trousers. Each garment has a cut and a seed, so no two have the same folds
