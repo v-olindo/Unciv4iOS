@@ -110,6 +110,7 @@ class FarShape private constructor(
                 // What only appears for a moment is hidden in one point far away. A triangle that is half of that would then lie across the map.
                 val isFleeting = (looks(vertices, a, 5) and 0xFF) in passing
                 if ((looks(vertices, b, 5) and 0xFF) in passing != isFleeting || (looks(vertices, c, 5) and 0xFF) in passing != isFleeting) continue
+                if (!isFleeting && isFacingDown(vertices, a, b, c)) continue
                 // Points on a flag say where on it they are, so none may move
                 val isFlag = (looks(vertices, a, 5) ushr 24) and 7 == FLAG
                 var i = group(a, isFlag)
@@ -163,6 +164,12 @@ class FarShape private constructor(
             return FarShape(places, colors, kinds, weights, textures, lastingIndices + ShortArray(fleeting.size) { order[fleeting[it]].toShort() }, lastingVertices, lastingIndices)
         }
 
+        /** The soles of feet, the bellies of horses and the bottoms of tanks: nobody ever sees them on the map, as it is always looked at from above */
+        private fun isFacingDown(vertices: FloatArray, a: Int, b: Int, c: Int): Boolean {
+            fun down(vertex: Int) = signedByte(looks(vertices, vertex, 3), 8)
+            return down(a) < DOWN && down(b) < DOWN && down(c) < DOWN
+        }
+
         private fun joined(a: Int, b: Int, c: Int) = a.toLong() or (b.toLong() shl 20) or (c.toLong() shl 40)
 
         /** From numbers of 64 bits to small ones, without an object for each. Never full, as it knows how many will come at most. */
@@ -191,6 +198,10 @@ class FarShape private constructor(
         private const val STRIDE = 7
         /** Points in the same cube of this size may become one. A man is about 1.1 high. */
         const val CELL = 0.066f
+        /** The same from farther away, where it takes up as many pixels as the other at the zoom from which on there is a crowd */
+        const val FARTHER_CELL = 0.088f
+        /** How far normals of hidden surfaces point down: up to 37 degrees off. The camera looks down by 44 degrees or more, and by at least 30 in the farthest rows, where the rest is seen edge-on. */
+        private const val DOWN = -0.80f
         /** The material of flags, see tools/models3d/figure.py */
         const val FLAG = 6
         private const val LONG = 1.35f
@@ -285,14 +296,19 @@ class Crowd : Disposable {
         return member
     }
 
+    /** The shape this person has in the crowd at present */
+    fun shapeOf(key: Long): FarShape? = byKey[key]?.shape
+
     /** Whether this person is in the crowd already */
     fun knows(key: Long) = byKey.containsKey(key)
 
     /** Vertices of those who have left */
     private var holes = 0
+    /** Whether it is worth closing them when there is time */
+    val hasHoles get() = holes > vertices / FEW_HOLES
 
     /** Gives everyone their place. Those who were there before keep it, and whoever has left leaves a hole until there are too many of them. */
-    fun arrange() {
+    fun arrange(isAtRest: Boolean = false) {
         for (member in before) if (member.frame != frame) {
             if (byKey[member.key] === member) byKey.remove(member.key)
             val part = parts[member.part]
@@ -302,7 +318,7 @@ class Crowd : Disposable {
             part.markDirty(member)
             holes += member.shape.vertexCount
         }
-        if (holes > vertices / MOST_HOLES) closeRanks()
+        if (holes > vertices / MOST_HOLES || isAtRest && hasHoles) closeRanks()
         for (member in members) if (member.part < 0) place(member, null, 0)
     }
 
@@ -577,6 +593,8 @@ class Crowd : Disposable {
         private const val MAX_VERTICES = 65000
         /** No more than one in so many vertices may belong to nobody */
         private const val MOST_HOLES = 5
+        /** While the map rests, where they would be drawn in vain for a long time */
+        private const val FEW_HOLES = 40
         /** Colours in a model go up to 252 of 255 */
         const val FLAG_STEPS = 255f / 252f
         /** So that what is a little brighter than white still fits */

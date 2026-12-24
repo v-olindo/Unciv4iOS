@@ -552,6 +552,21 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         return strands(there).any { it.from == (side + 3) % 6 || it.to == (side + 3) % 6 }
     }
 
+    /** Whether a road just stops at its first or last point: neither where it goes on, nor where other ways begin, nor at a station */
+    fun endsAlone(strand: Strand, at: Int): Boolean {
+        if (strand.isRail) return false
+        val side = if (at == 0) strand.from else strand.to
+        if (side >= 0) return !goesOn(strand.tile, side)
+        val x = strand.x(at)
+        val z = strand.z(at)
+        val station = station(strand.tile)
+        return (station == null || hypot(station.x - x, station.z - z) > AT_STATION) &&
+            strands(strand.tile).none { it !== strand && (0 until it.size).any { i -> hypot(it.x(i) - x, it.z(i) - z) < MEETING } }
+    }
+
+    /** Whether it is because of enemies that a road stops here */
+    fun isWarTorn(tile: Int) = isBroken(tile) || (0 until 6).any { isBroken(beside(tile, it)) }
+
     /** The point of a way that is nearest to another, and how high that is there, if they touch */
     private fun nearest(strand: Strand, other: Strand): Pair<Int, Float>? {
         var least = 0.09f
@@ -834,6 +849,9 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
         private const val LOWEST = 0.05f
         /** From the middle of a city: farther in, the land is not changed */
         private const val CITY_EDGE = 0.45f
+        /** Closer than this, two ways meet */
+        private const val MEETING = 0.15f
+        private const val AT_STATION = 0.35f
         /** Between two tunnels */
         private const val SHORTEST_GAP = 0.6f
         /** So near to a track a road has arrived at it */

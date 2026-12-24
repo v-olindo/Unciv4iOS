@@ -39,9 +39,12 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
         val culture = style.ifEmpty { cultureOf(nation) }
         for (name in listOfNotNull(unit, replaces)) {
             // Civilians and generals dress for their time. Their models are made for fewer cultures.
-            for ((since, suffix) in LATER_DRESS[name].orEmpty()) {
-                if (era < since || !exists("$name-$suffix")) continue
-                return listOfNotNull("$name-$suffix-$nation", culture?.let { "$name-$suffix-$it" }, SIMILAR[culture]?.let { "$name-$suffix-$it" }).firstOrNull(exists) ?: "$name-$suffix"
+            for (dress in LATER_DRESS[name].orEmpty()) {
+                val suffix = dress.suffix
+                if (era < dress.since || !exists("$name-$suffix")) continue
+                listOfNotNull("$name-$suffix-$nation", culture?.let { "$name-$suffix-$it" }, SIMILAR[culture]?.let { "$name-$suffix-$it" }).firstOrNull(exists)?.let { return it }
+                // Nobody else ever wore that: they keep what they had in the era before
+                if (!dress.isWestern || culture !in ELSEWHERE) return "$name-$suffix"
             }
             val candidates = listOfNotNull("$name-$nation", culture?.let { "$name-$it" }, name)
             candidates.firstOrNull(exists)?.let { return it }
@@ -50,20 +53,24 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
     }
 
     companion object {
-        /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/later_life.py and later_people.py. */
+        /** @param isWestern Worn in Europe and by those who came from there. Those [ELSEWHERE] only change into it if there is one of their own. */
+        private class Dress(val since: Int, val suffix: String, val isWestern: Boolean = false)
+        private val ELSEWHERE = setOf("EastAsia", "SouthAsia", "Oceania", "Steppe", "NearEast", "Egypt", "SubSaharan", "NorthAmerica", "Mesoamerica", "Andes")
+        private val GREAT_PEOPLE = listOf(Dress(5, "Modern"), Dress(4, "Industrial"), Dress(3, "Renaissance", true), Dress(2, "Medieval", true))
+        /** From which era on (its number) there is another model of the same unit, latest first. See tools/models3d/commanders.py, later_life.py and later_people.py. */
         private val LATER_DRESS = mapOf(
-            "Worker" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Settler" to listOf(4 to "Industrial"),
-            "Great General" to listOf(5 to "Modern", 3 to "Powder"),
-            "Great Admiral" to listOf(5 to "Modern", 4 to "Industrial", 3 to "Powder"),
-            "Great Artist" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Scientist" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Merchant" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Engineer" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Great Prophet" to listOf(5 to "Modern"),
-            "Missionary" to listOf(5 to "Modern", 4 to "Industrial"),
-            "Inquisitor" to listOf(4 to "Industrial"),
-            "Work Boats" to listOf(5 to "Modern", 4 to "Industrial")
+            "Worker" to listOf(Dress(5, "Modern"), Dress(4, "Industrial")),
+            "Settler" to listOf(Dress(4, "Industrial")),
+            "Great General" to listOf(Dress(5, "Modern"), Dress(4, "Industrial"), Dress(3, "Renaissance", true), Dress(2, "Medieval", true)),
+            "Great Admiral" to listOf(Dress(5, "Modern"), Dress(4, "Industrial"), Dress(3, "Powder"), Dress(2, "Medieval")),
+            "Great Artist" to GREAT_PEOPLE,
+            "Great Scientist" to GREAT_PEOPLE,
+            "Great Merchant" to GREAT_PEOPLE,
+            "Great Engineer" to GREAT_PEOPLE,
+            "Great Prophet" to listOf(Dress(5, "Modern")),
+            "Missionary" to listOf(Dress(5, "Modern"), Dress(4, "Industrial")),
+            "Inquisitor" to listOf(Dress(4, "Industrial")),
+            "Work Boats" to listOf(Dress(5, "Modern"), Dress(4, "Industrial"))
         )
         /** Where people look much the same, for models that are not made for each culture */
         private val SIMILAR = mapOf("Steppe" to "EastAsia", "Egypt" to "NearEast", "NorthAmerica" to "Andes", "Mesoamerica" to "Andes", "Oceania" to "Andes")
@@ -89,15 +96,15 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
         val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }
 
-        /** For the crowd, once asked for */
-        var far: List<FarShape>? = null
-        fun makeFar(): List<FarShape> {
+        /** For the crowd, once asked for: usual ones, and simpler ones for farther away */
+        val far = arrayOfNulls<List<FarShape>>(2)
+        fun makeFar(isFarther: Boolean) {
             val mesh = part.meshPart.mesh
             val vertices = FloatArray(mesh.numVertices * mesh.vertexSize / 4)
             mesh.getVertices(vertices)
             val indices = ShortArray(mesh.numIndices)
             mesh.getIndices(indices)
-            return FarShape.of(vertices, indices, passing).also { far = it }
+            far[if (isFarther) 1 else 0] = FarShape.of(vertices, indices, passing, if (isFarther) FarShape.FARTHER_CELL else FarShape.CELL)
         }
 
         override fun dispose() = model.dispose()
@@ -120,8 +127,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     }
     private var canRead = true
 
-    internal val hasFarShape get() = body?.far != null
-    internal fun makeFarShape() { body()?.makeFar() }
+    internal fun hasFarShape(isFarther: Boolean) = body?.far?.get(if (isFarther) 1 else 0) != null
+    internal fun makeFarShape(isFarther: Boolean) { body()?.makeFar(isFarther) }
 
     private var hasDetail = PackedModel.hasDetail(file)
     private var detail: Mesh? = null
@@ -155,8 +162,12 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Where each figure of the unit stands, relative to the unit. Set by the model's "slot" nodes. */
     val formation: List<Vector3> = body!!.instance.nodes.filter { it.id.startsWith("slot") }.map { Vector3(it.translation) }.ifEmpty { listOf(Vector3()) }
 
+    private val hasFlag = hasFlag(body!!)
+    /** One person with a flag that must not disappear behind the unit's badge */
+    val isUnderFlag = formation.size == 1 && hasFlag
+
     /** Who of a group carries its flag, below 0 if nobody does. Always the one farthest to the right: on the left the unit's badge would hide it. */
-    val flagBearer = if (formation.size < 2 || !hasFlag(body!!)) -1 else formation.indices.maxByOrNull { formation[it].x }!!
+    val flagBearer = if (formation.size < 2 || !hasFlag) -1 else formation.indices.maxByOrNull { formation[it].x }!!
 
     /** Long models, such as ships and chariots, rest with their side to the player */
     val isBroadside = body!!.instance.getNode("broadside") != null
@@ -184,7 +195,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     private var isFleetingSeen = false
 
     /** The simple shape in the outfit of [person], if there is one already */
-    internal fun farShape(person: Individual) = body()?.far?.get(person.outfit)
+    internal fun farShape(person: Individual, isFarther: Boolean) = body()?.far?.get(if (isFarther) 1 else 0)?.get(person.outfit)
 
     /** The same as [draw], but into the [crowd] */
     internal fun poseIn(crowd: Crowd, member: Crowd.Member, world: Matrix4, outer: Color, inner: Color, person: Individual, flag: FloatArray, flash: Float) {
@@ -310,14 +321,14 @@ class UnitModels : Disposable {
     }
 
     /** Whether a model has the simple shape it needs to join the [Crowd]. Those are made a few per frame, too. */
-    fun obtainFarShape(model: UnitModel): Boolean {
-        if (model.hasFarShape) return true
+    fun obtainFarShape(model: UnitModel, isFarther: Boolean): Boolean {
+        if (model.hasFarShape(isFarther)) return true
         if (loading < SHAPING_NANOS) {
             val start = System.nanoTime()
-            model.makeFarShape()
+            model.makeFarShape(isFarther)
             loading += System.nanoTime() - start
         } else Gdx.graphics.requestRendering()
-        return model.hasFarShape
+        return model.hasFarShape(isFarther)
     }
 
     init {

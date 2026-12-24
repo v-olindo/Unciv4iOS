@@ -184,4 +184,25 @@ class CrowdTest {
         }
         assertTrue(problems.joinToString("\n"), problems.isEmpty())
     }
+
+    @Test
+    fun nobodyIsDrawnInVainWhileTheMapRests() {
+        val data = PackedModel.load(file)
+        val (near, far) = listOf(FarShape.CELL, FarShape.FARTHER_CELL).map { FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, emptyList(), it)[0] }
+        assertTrue("From farther away they are simpler", far.indices.size < near.indices.size * 0.95f)
+        val crowd = Crowd()
+        fun gather(people: LongRange, isAtRest: Boolean) {
+            crowd.begin()
+            for (key in people) crowd.join(key, near)
+            crowd.arrange(isAtRest)
+        }
+        gather(1L..20L, false)
+        gather(1L..18L, false)
+        assertEquals("While it moves there is no time", 20 * near.indices.size / 3, crowd.triangles)
+        assertTrue(crowd.hasHoles)
+        gather(1L..18L, true)
+        assertEquals(18 * near.indices.size / 3, crowd.triangles)
+        assertSame(near, crowd.shapeOf(5L))
+        assertEquals(null, crowd.shapeOf(20L))
+    }
 }
