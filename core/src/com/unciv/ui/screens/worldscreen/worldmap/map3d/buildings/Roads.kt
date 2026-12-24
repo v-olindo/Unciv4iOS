@@ -33,12 +33,12 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
             val isEndDead = ways.endsAlone(strand, strand.size - 1)
             val isTrack = !strand.isRail && isLeftover(strand)
             // Torn up by a war it is lost in the grass. Else it ends where carts can turn, and from there a track goes on to whoever lives here.
+            ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0) && (isTorn || !isStartDead), isEndSoft = strand.to < 0 && (isTorn || !isEndDead),
+                holes = if (isBroken) holesIn(strand) else emptyList(), isStartDead = isTorn && isStartDead, isEndDead = isTorn && isEndDead, isTrack = isTrack)
             if (!isTorn) {
                 if (isStartDead) turningPlace(strand, 0, isTrack)
                 if (isEndDead) turningPlace(strand, strand.size - 1, isTrack)
             }
-            ribbon(strand, isStartSoft = strand.from < 0 && (!strand.isRail || strand.to < 0) && (isTorn || !isStartDead), isEndSoft = strand.to < 0 && (isTorn || !isEndDead),
-                holes = if (isBroken) holesIn(strand) else emptyList(), isStartDead = isTorn && isStartDead, isEndDead = isTorn && isEndDead, isTrack = isTrack)
         }
         for (strand in strands) if (strand.isRail && strand.from < 0 && strand.to >= 0) buffer(strand)
         for (side in 0 until 6) if (ways.isRail(tile, side) || ways.isRoad(tile, side)) bridge(tile, side)
@@ -77,10 +77,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         val across = if (strand.isRail) RAIL_ACROSS else ROAD_ACROSS
         val columns = across.size
         if (!ground.hasRoomFor(strand.size * columns)) return
-        val strip = Prefabs.strip(if (strand.isRail) "rails" else if (era >= 5 && !isTrack) "asphalt" else if (era in 1..3) "stoneroad" else "road")
-        // Beaten sand is darker than what the wind has blown there. In the age of coal roads are of broken stone.
+        val (material, paint) = surface(strand.isRail, isTrack, strand.tile)
+        val strip = Prefabs.strip(material)
         val isDirt = isTrack && era >= 4
-        val paint = if (isDirt) Works.TRACK else if (!strand.isRail && era == 4) BROKEN_STONE else if (!strand.isRail && era == 0 && grid.tileMap.tileList[strand.tile].baseTerrain == Constants.desert) ON_SAND else PAINT
         val repeats = GroundBatch.repeatsPerUnit(if (strand.isRail) 0.15f else RoadPaths.HALF_WIDTH * 2)
         var length = 0f
         for (i in 1 until strand.size) length += hypot(strand.x(i) - strand.x(i - 1), strand.z(i) - strand.z(i - 1))
@@ -188,7 +187,59 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
         }
     }
 
-    private fun turningPlace(strand: Ways.Strand, at: Int, isTrack: Boolean) = patch(strand.tile, strand.x(at), strand.z(at), strand.y(at), if (isTrack) 1.1f else 2.0f, GRAVEL)
+    /** A round place with the surface of the road and a line around it, on gravel, and what shows that it is meant to end here */
+    private fun turningPlace(strand: Ways.Strand, at: Int, isTrack: Boolean) {
+        val tile = strand.tile
+        val x = strand.x(at)
+        val z = strand.z(at)
+        val y = strand.y(at)
+        // Where the road comes from
+        val back = if (at == 0) atan2(strand.dz(0), strand.dx(0)) else atan2(-strand.dz(at), -strand.dx(at))
+        val radius = if (isTrack) Ways.TURNING * 0.6f else Ways.TURNING
+        patch(tile, x, z, y, radius / 0.11f, GRAVEL)
+        if (!ground.hasRoomFor(ROUND * 3 + 1)) return
+        // Before asphalt a yard of trodden earth
+        val isPaved = era >= 5 && !isTrack
+        val (material, paint) = if (isPaved) surface(false, isTrack, tile) else "dirt" to GRAVEL
+        val strip = Prefabs.strip(material)
+        val repeats = GroundBatch.repeatsPerUnit(RoadPaths.HALF_WIDTH * 2)
+        fun corner(angle: Float, reach: Float, across: Float, alpha: Float): Int {
+            val dx = cos(angle) * reach
+            val dz = sin(angle) * reach
+            return ground.vertex(tile, x + dx, z + dz, strip, (dx + 1f) * repeats, if (isPaved) across else 0.5f + dz / 0.6f, paint, alpha, max(0f, y - ground.height(tile, x + dx, z + dz)) + 0.011f)
+        }
+        // The line at the rim is that beside the road, and open where the road comes in
+        val middle = corner(0f, 0f, PLAIN, 1f)
+        for (i in 0 until ROUND) {
+            val angle = back + (i + 0.5f) * 2 * PI.toFloat() / ROUND
+            corner(angle, radius * 0.84f, PLAIN, 1f)
+            corner(angle, radius, if (!isPaved || cos(angle - back) > 0.90f) PLAIN else 0.16f, if (isPaved) 1f else 0.7f)
+            corner(angle, radius + if (isPaved) 0.03f else 0.07f, if (isPaved) 0f else PLAIN, 0f)
+        }
+        for (i in 0 until ROUND) {
+            val a = middle + 1 + i * 3
+            val b = middle + 1 + (i + 1) % ROUND * 3
+            ground.nearTriangle(middle, b, a)
+            for (ring in 0..1) {
+                ground.nearTriangle(a + ring, b + ring, a + ring + 1)
+                ground.nearTriangle(b + ring, b + ring + 1, a + ring + 1)
+            }
+        }
+        if (isTrack) return
+        // Tracks come from the middle of other tiles, so it stands between two of these directions: of those ahead the one nearer to the viewer, as houses are farther back
+        val ahead = back + PI.toFloat()
+        val aside = (0 until 6).map { atan2(NEIGHBOR_Z[it], NEIGHBOR_X[it]) + PI.toFloat() / 6 }.filter { cos(it - ahead) > 0.5f }.maxByOrNull { sin(it) } ?: ahead
+        val reach = radius + 0.045f
+        put(tile, "roadend", x + cos(aside) * reach, z + sin(aside) * reach, max(y, ground.height(tile, x + cos(aside) * reach, z + sin(aside) * reach)), atan2(-cos(aside), -sin(aside)), SCALE)
+    }
+
+    /** Material and colour of a way */
+    private fun surface(isRail: Boolean, isTrack: Boolean, tile: Int): Pair<String, Paint> {
+        val material = if (isRail) "rails" else if (era >= 5 && !isTrack) "asphalt" else if (era in 1..3) "stoneroad" else "road"
+        // Beaten sand is darker than what the wind has blown there. In the age of coal roads are of broken stone.
+        val paint = if (isTrack && era >= 4) Works.TRACK else if (!isRail && era == 4) BROKEN_STONE else if (!isRail && era == 0 && grid.tileMap.tileList[tile].baseTerrain == Constants.desert) ON_SAND else PAINT
+        return material to paint
+    }
 
     /** Churned earth */
     private fun patch(tile: Int, x: Float, z: Float, y: Float, size: Float = 1f, paint: Paint = CHURNED) {
@@ -239,6 +290,9 @@ internal class Roads(private val ground: GroundBatch, private val buildings: Bui
     companion object {
         /** Length over which a road that just stops wears out */
         private const val WORN = 0.48f
+        /** Corners of a turning place, and what part of a road's surface has no lines */
+        private const val ROUND = 18
+        private const val PLAIN = 0.42f
         /** Of a place where carts turn */
         private val GRAVEL = Paint(0.80f, 0.77f, 0.72f)
         private val ROAD_ACROSS = floatArrayOf(0f, 0.16f, 0.84f, 1f)

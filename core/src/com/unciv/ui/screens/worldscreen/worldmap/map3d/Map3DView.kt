@@ -112,7 +112,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Whether number [index] of the group is not there any more */
     fun isGone(index: Int) = index >= strength || index >= fallenFrom && fallTime > Fight3D.QUICK_DEATH_SECONDS
     /** Whoever is in a city is drawn smaller, not to dwarf it, but large enough to be found from afar */
-    var size = if (!isInCity) 1f else if (isAircraft) PATROL_SIZE else 0.82f
+    var size = if (!isInCity || model?.isUnderFlag == true && !model.isBroadside) 1f else if (isAircraft) PATROL_SIZE else 0.82f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
     var clip = "idle"
     var clipTime = 0f
@@ -413,10 +413,11 @@ internal class Map3DView(
         farLabels.setCity(tile, city.name, owner!!.civName, city.getNationOuterColor(), city.getCivInnerColor(), city.isCapital(), city.owner() === civView.getCiv(), city.getPopulationCount(), health)
     }
 
-    /** @param aside To make room for another one on the tile */
-    private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean): Figure {
+    /** @param aside To make room for another one on the tile
+     *  @param isNeeded Even if its model has to be read first and it is far away */
+    private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean, isNeeded: Boolean = false): Figure {
         // Reading the models of a whole world takes a while, and most of it is out of sight
-        if (!isNearView(tile) && scene.models.isUnread(unit)) return Figure(unit, tile, aside, 0f, null, isInCity).also { it.isUnread = true }
+        if (!isNeeded && !isNearView(tile) && scene.models.isUnread(unit)) return Figure(unit, tile, aside, 0f, null, isInCity).also { it.isUnread = true }
         val model = scene.models.find(unit)
         if (!isInCity) return Figure(unit, tile, aside, 0f, model)
         if (unit.isAirUnit()) return Figure(unit, tile, 0f, 0f, model, isInCity = true)
@@ -586,7 +587,7 @@ internal class Map3DView(
         dropStagedFights()
         endFight()
         fun take(unit: ForeignMapUnitView?): Figure? {
-            val figure = figures.firstOrNull { it.unit.id == unit?.id } ?: return null
+            val figure = (if (unit?.isAirUnit() == true) aircraftFigure(unit) else figures.firstOrNull { it.unit.id == unit?.id }) ?: return null
             figure.heldFlag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)
             return figure
         }
@@ -619,10 +620,14 @@ internal class Map3DView(
 
     /** As it is now, or a new one if there were too many at its base for it to be shown. `null` if the player cannot know who it was. */
     private fun interceptorFigure(unit: MapUnit): Figure? {
-        figures.firstOrNull { it.unit.id == unit.id }?.let { return it }
-        if (unit.civ != civView.getCiv() && unit.currentTile !in civView.getCiv().viewableTiles) return null
-        val gameView = worldScreen.selectedGameView
-        return figureOf(gameView.getForeignMapUnitView(unit), grid.indexOf(gameView.getTile(unit.currentTile)), 0f, unit.currentTile.isCityCenter()).takeIf { it.model != null }
+        if (figures.none { it.unit.id == unit.id } && unit.civ != civView.getCiv() && unit.currentTile !in civView.getCiv().viewableTiles) return null
+        return aircraftFigure(worldScreen.selectedGameView.getForeignMapUnitView(unit))
+    }
+
+    /** Only a few of the aircraft at a base are shown, and those far from the view may not have been read yet. Whoever flies into a fight has to be seen all the same. */
+    private fun aircraftFigure(unit: ForeignMapUnitView): Figure? = Fighters.shownOrNew(figures, { it.unit.id == unit.id }, { it.model != null }) {
+        val base = unit.getTile()
+        figureOf(unit, grid.indexOf(base), 0f, base.isCityCenter(), isNeeded = true).also(::placeAircraft)
     }
 
     private fun begin(fight: Fight3D, outcome: Fight3D.Outcome) {
@@ -798,7 +803,7 @@ internal class Map3DView(
             val target = grid.indexOf(gameView.getTile(tiles[attack.target]))
             fun figureOf(unit: MapUnit?, tile: Int, health: Int): Figure? {
                 val view = gameView.getForeignMapUnitView(unit ?: return null)
-                return figureOf(view, tile, 0f, isInCity = tiles[attack.target].isCityCenter() && tile == target).also {
+                return figureOf(view, tile, 0f, isInCity = tiles[attack.target].isCityCenter() && tile == target, isNeeded = view.isAirUnit()).also {
                     it.heldFlag = UnitIconGroup(view, 30f, health).apply { setPosition(OFF_SCREEN, OFF_SCREEN) } // until it has a place
                     it.health = health
                 }
