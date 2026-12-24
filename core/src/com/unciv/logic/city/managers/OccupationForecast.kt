@@ -6,7 +6,36 @@ import com.unciv.logic.civilization.Civilization
 import com.unciv.models.ruleset.tile.ResourceType
 import kotlin.math.roundToInt
 
-/** What taking or annexing a city does to happiness. Changes nothing. */
+/**
+ *  Happiness after each thing that can be done with a conquered city. Not estimated: the game is copied, and
+ *  the conqueror does to the city in the copy what the choice would do, one after the other.
+ */
+class ConquestForecast private constructor(val puppet: Int, val annex: Int, val raze: Int) {
+    companion object {
+        /** Takes a while on a large game, so ask once. Changes nothing outside the copy. */
+        fun of(civ: Civilization, city: City, mayAnnex: Boolean): ConquestForecast {
+            val game = civ.gameInfo.clone()
+            game.achievements = null // nothing done here is achieved
+            game.setTransients()
+            val conqueror = game.getCivilization(civ.civID)
+            val taken = game.getCities().first { it.id == city.id }
+            fun happiness(): Int {
+                conqueror.cache.updateCivResources()
+                conqueror.updateStatsForNextTurn()
+                return conqueror.getHappiness()
+            }
+            taken.puppetCity(conqueror)
+            val puppet = happiness()
+            if (mayAnnex) taken.annexCity()
+            val annex = happiness()
+            taken.isBeingRazed = true
+            taken.cityStats.update()
+            return ConquestForecast(puppet, annex, happiness())
+        }
+    }
+}
+
+/** What annexing a puppet of one's own does to happiness, estimated. Changes nothing. */
 object OccupationForecast {
     /**
      *  The happiness of [civ] once [city] is its puppet, or a full part of its empire. The city can still belong to its previous owner.
