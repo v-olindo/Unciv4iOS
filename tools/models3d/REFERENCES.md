@@ -48,7 +48,7 @@ their articles. Which rifle, pouches and pack go with which nation is from gener
 | Model | Pictures | Result |
 |---|---|---|
 | General, Modern era | "Ferdinand Foch", "John J. Pershing", "Erich Ludendorff", "Bernard Montgomery", "Aleksei Brusilov", "Service dress uniform", "Peaked cap" | Tunic with standing or open collar, pleated pockets with flaps, ribbons over the left one, shoulder straps: agrees. Corrected: strap over the shoulder added; France wears a kepi; red tabs on the collar only for the British, Germans and Austrians. Ours have a plain cap where some wore a spiked helmet or a beret |
-| General, age of powder | "Bicorne" | Brim turned up front and back, cockade at the side: agrees |
+| General, Industrial era | "Bicorne" | Brim turned up front and back, cockade at the side: agrees |
 | Admiral, age of powder | "HMS Victory", "Ship of the line" | Three rows of ports in ochre bands on a black hull, three masts, spanker: agrees; ours is much shorter |
 | Admiral, Industrial era | "HMS Devastation (1871)", "HMS Warrior (1860)" | Corrected: was a ship with one funnel and two masts with yards; now low, a twin turret at each end, two funnels in line, one mast |
 | Admiral, Modern era | "USS Iowa (BB-61)" | Two triple turrets before and one behind the superstructure, wooden deck: agrees |
@@ -94,6 +94,10 @@ one wound around the head), kepis in Andean armies ("Luis Miguel Sánchez Cerro"
 These follow general knowledge.
 
 NOT checked: settlers' coat, and the dress of the groups in the Industrial era.
+
+`commanders.py` (generals from the Ancient to the Industrial era) and the medieval and Renaissance artists, scholars, merchants and engineers in `later_people.py` follow general knowledge and wear pieces made for
+the soldiers of their time and region, which are described above. They have NOT been checked against pictures. Most worth checking: the broad hat, sash and baton of the Thirty Years' War, Ottoman, Mughal and Ming
+commanders of the Renaissance, chaperon and doctor's gown.
 
 ## Not checked
 

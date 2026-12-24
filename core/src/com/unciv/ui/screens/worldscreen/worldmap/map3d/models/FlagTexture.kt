@@ -97,7 +97,7 @@ class FlagTexture : Disposable {
         /** How much larger flags are from afar than close up, and always in a [Crowd] */
         const val MOST = 1.4f
         /** The same whichever way they are drawn, where one takes over from the other */
-        fun sizeAt(zoom: Float) = 1f + (MOST - 1f) * ((1.7f - zoom) / 0.7f).coerceIn(0f, 1f)
+        fun sizeAt(zoom: Float) = 1f + (MOST - 1f) * ((3.2f - zoom) / 1.4f).coerceIn(0f, 1f)
         private const val BORDER = 4f
         private const val EMBLEM = 52f
         private const val DISC = 28f

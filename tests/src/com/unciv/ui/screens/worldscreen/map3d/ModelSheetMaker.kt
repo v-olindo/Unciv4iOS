@@ -70,7 +70,8 @@ class ModelSheetMaker {
         val eras = ruleset.eras.keys.toList()
         fun eraOf(name: String): Int {
             val parts = name.split('-')
-            if ("Powder" in parts) return 3
+            if ("Medieval" in parts) return 2
+            if ("Powder" in parts || "Renaissance" in parts) return 3
             if ("Industrial" in parts) return 4
             if ("Modern" in parts) return 5
             val unit = ruleset.units[name] ?: (parts.size - 1 downTo 1).firstNotNullOfOrNull { ruleset.units[parts.take(it).joinToString("-")] }
