@@ -33,7 +33,11 @@ internal class DefenceTable(cityView: ForeignCityView, selectedCiv: Civilization
             else -> ImageGetter.CHARCOAL
         }
 
-        val cityStrength = cityView.getDefendingStrength()
+        showStrength(cityView.getDefendingStrength())
+    }
+
+    fun showStrength(cityStrength: Int) {
+        clearChildren()
         val cityStrengthLabel = "${Fonts.strength}$cityStrength"
             .toLabel(fontSize = 12, alignment = Align.center).atMapSize(12)
         add(cityStrengthLabel).grow().center()

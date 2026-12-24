@@ -1,6 +1,7 @@
 package com.unciv.view
 
 import com.unciv.logic.GameInfo
+import com.unciv.logic.battle.CityBefore
 import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.diplomacy.DiplomacyManager
@@ -22,6 +23,7 @@ class GameView(gameInfo: GameInfo, override val viewer: Civilization, spectatorM
     @Readonly fun getCivView(civ: Civilization): CivView = CivView(civ, viewer, spectatorMode, this)
     @Readonly fun getCityView(city: City): CityView = CityView(city, viewer, spectatorMode, this)
     @Readonly fun getForeignCityView(city: City): ForeignCityView = ForeignCityView(city, viewer, spectatorMode, this)
+    @Readonly internal fun getFormerCityView(city: CityBefore): ForeignCityView = FormerCityView(city, viewer, spectatorMode, this)
     @Readonly fun getForeignMapUnitView(unit: MapUnit): ForeignMapUnitView = ForeignMapUnitView(unit, viewer, spectatorMode, this)
     @Readonly fun getMapUnitView(unit: MapUnit): MapUnitView = MapUnitView(unit, viewer, spectatorMode, this)
     @Readonly fun getForeignCivView(civ: Civilization): ForeignCivView = ForeignCivView(civ, viewer, spectatorMode, this)

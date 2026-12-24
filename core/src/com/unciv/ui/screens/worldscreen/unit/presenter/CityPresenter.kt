@@ -33,7 +33,10 @@ class CityPresenter(private val unitTable: UnitTable, private val unitPresenter:
         separator.isVisible = true
         val city = selectedCity!!
         var nameLabelText = city.name.tr()
-        if (city.getHealth() < city.getMaxHealth()) nameLabelText += " (${city.getHealth().tr()})"
+        // While the attacks of the others are being shown, the map holds back what is still to come. This card must not tell it either.
+        val held = worldScreen.mapHolder.tileGroups[city.getCenterTile()]?.layerCityButton
+        val health = held?.heldHealth ?: city.getHealth()
+        if (health < city.getMaxHealth()) nameLabelText += " (${health.tr()})"
 
         if (!unitNameLabel.text.equalsString(nameLabelText)) {
             unitNameLabel.setText(nameLabelText)
@@ -54,9 +57,9 @@ class CityPresenter(private val unitTable: UnitTable, private val unitPresenter:
         descriptionTable.clear()
         descriptionTable.defaults().pad(2f).padRight(5f)
         descriptionTable.add("Strength".tr())
-        descriptionTable.add(city.getDefendingStrength().tr()).row()
+        descriptionTable.add((held?.heldStrength ?: city.getDefendingStrength()).tr()).row()
         descriptionTable.add("Bombard strength".tr())
-        descriptionTable.add(city.getAttackingStrength().tr()).row()
+        descriptionTable.add((held?.heldBombardStrength ?: city.getAttackingStrength()).tr()).row()
 
         shouldUpdate = true
 

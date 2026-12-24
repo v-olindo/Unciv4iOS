@@ -141,6 +141,8 @@ class AttackLogTest {
         assertTrue("Not everything", told.size < 60)
         assertTrue(told.last().takesCity)
         assertSame("Whose it was", human, told.last().defenderCiv)
+        assertSame(human, told.last().cityBefore!!.owner)
+        assertTrue(told.last().cityBefore!!.lands.isNotEmpty())
         assertFalse(told.first().takesCity)
     }
 
@@ -161,10 +163,11 @@ class AttackLogTest {
         Nuke.NUKE(MapUnitCombatant(missile), city.getCenterTile())
 
         val strike = log.takeStrikes(human).single()
-        assertEquals(mapOf(city.location.toHexCoord() to health), strike.cityHealth)
+        assertEquals(listOf(city.location.toHexCoord() to health), strike.cities.map { it.place to it.health })
         assertFalse(city in human.cities)
         assertTrue(strike.razed.containsAll(lands))
-        assertSame(city, strike.lostCities.single())
+        assertSame(city, strike.lostCities.single().city)
+        assertEquals(human, strike.lostCities.single().owner)
         assertTrue(improved.position in strike.razed)
         val fallen = strike.fallen.single()
         assertSame(dies, fallen.unit)
@@ -184,7 +187,7 @@ class AttackLogTest {
         human.cache.updateViewableTiles()
         Nuke.NUKE(MapUnitCombatant(bomb), testGame.getTile(0, 0))
 
-        assertEquals(8, log.takeStrikes(human).single().cityPopulation[city.location])
+        assertEquals(8, log.takeStrikes(human).single().cities.single { it.place == city.location }.population)
     }
 
     @Test

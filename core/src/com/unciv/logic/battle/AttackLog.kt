@@ -1,7 +1,6 @@
 package com.unciv.logic.battle
 
 import com.unciv.logic.battle.Battle.DamageDealt
-import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.map.mapunit.MapUnit
@@ -40,6 +39,8 @@ class AttackLog {
         val target: HexCoord = targetTile.position
         val attackerHealth = attacker.getHealth()
         val defenderHealth = defender?.getHealth() ?: 0
+        /** `null` for a unit */
+        val cityBefore: CityBefore? = (defender as? CityCombatant)?.let { CityBefore(it.city) }
         val isRanged = attacker.isRanged()
         var damageToAttacker = 0
             private set
@@ -97,8 +98,7 @@ class AttackLog {
         class Hit internal constructor(val unit: MapUnit, val place: HexCoord, val health: Int)
 
         /** Of the cities in reach, by where they are, before it went off */
-        val cityHealth: Map<HexCoord, Int>
-        val cityPopulation: Map<HexCoord, Int>
+        val cities: List<CityBefore> = tiles.filter { it.isCityCenter() }.mapNotNull { it.getCity() }.map { CityBefore(it) }
         /** Not the aircraft and what else is carried */
         var fallen = emptyList<Hit>()
             private set
@@ -110,18 +110,11 @@ class AttackLog {
             private set
 
         /** Wiped out */
-        var lostCities = emptyList<City>()
+        var lostCities = emptyList<CityBefore>()
             private set
 
-        private val cities = tiles.filter { it.isCityCenter() }.mapNotNull { it.getCity() }
-        private val lands = cities.map { city -> city.tiles.toList() }
         private val improved = tiles.filter { it.improvement != null }
         private val units = tiles.flatMap { tile -> tile.getUnits().filter { it !== weapon && !it.baseUnit.isAirUnit() && !it.isTransported }.map { Hit(it, tile.position, it.health) } }
-
-        init {
-            cityHealth = cities.associate { it.location to it.health }
-            cityPopulation = cities.associate { it.location to it.population.population }
-        }
 
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
 
@@ -131,8 +124,8 @@ class AttackLog {
             wounded = units.filter { !it.unit.isDestroyed && it.unit.health < it.health }
             val lost = HashSet<HexCoord>()
             improved.filter { it.improvement == null }.mapTo(lost) { it.position }
-            lostCities = cities.filter { !it.getCenterTile().isCityCenter() }
-            for ((i, city) in cities.withIndex()) if (city in lostCities) lands[i].mapTo(lost) { it.toHexCoord() }
+            lostCities = cities.filter { !it.city.getCenterTile().isCityCenter() }
+            for (city in lostCities) lost.addAll(city.lands)
             razed = lost
         }
     }
