@@ -34,14 +34,16 @@ import com.unciv.ui.theme.dimWithReason
  *  See docs/ios-port/Turn-flow.md.
  */
 class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
-    private companion object {
+    companion object {
+        /** What the bar takes above the unit panel */
+        const val rowHeight = 82f
         /** A bit more than 44pt */
-        const val slotWidth = 76f
-        const val slotHeight = 80f
-        const val slotPad = 1f
-        const val iconSize = 32f
-        const val fontSize = 13
-        const val sheetColumns = 3
+        private const val slotWidth = 76f
+        private const val slotHeight = 80f
+        private const val slotPad = 1f
+        private const val iconSize = 32f
+        private const val fontSize = 13
+        private const val sheetColumns = 3
     }
 
     init {
@@ -120,6 +122,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
     /** Titles are written for wide buttons, the slots need one or two short words */
     private fun shortTitle(action: UnitAction) = when (action.type) {
         UnitActionType.ConstructImprovement -> "Build"
+        // "Create [Manufactory]" would be cut off; the icon says what
+        UnitActionType.CreateImprovement -> "Create"
         // "Fortification 40%" breaks within the word
         UnitActionType.Fortify, UnitActionType.FortifyUntilHealed ->
             if (action.title.endsWith("%")) "{Fortify} ${action.title.substringAfterLast(' ')}"

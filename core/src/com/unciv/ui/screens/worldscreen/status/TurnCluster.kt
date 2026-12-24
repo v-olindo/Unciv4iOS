@@ -32,10 +32,11 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         val button = worldScreen.nextTurnButton
         clearChildren()
         val safeArea = worldScreen.safeAreaBoundsInWorld()
-        // In portrait the action bar reaches into this column, so badges go above it
+        // In portrait the action bar reaches into this column, so badges go above it. Above where it would be
+        // while there is none, too: they stay put when a unit is selected.
         val isPortrait = worldScreen.stage.height > worldScreen.stage.width
         val badgeLift = if (!isPortrait) 0f
-            else (worldScreen.getBottomLeftTop() - (safeArea.y + margin + buttonHeight)).coerceAtLeast(0f)
+            else (worldScreen.getReservedBottomLeftTop() - (safeArea.y + margin + buttonHeight)).coerceAtLeast(0f)
         val badges = button.badges
         if (badges.isNotEmpty()) {
             val badgeTable = Table()

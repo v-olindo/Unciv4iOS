@@ -685,6 +685,8 @@ internal class Map3DView(
         val wasFlying = !blast.hasGoneOff
         if (!blast.advance(delta)) this.blast = null
         if (wasFlying && blast.hasGoneOff) worldScreen.shouldUpdate = true
+        // The names come back as the fireball fades: that is when one wants to see what is left of a city
+        if (blast.time >= PLATES_BACK_SECONDS) showPlates()
         if (this.blast == null) {
             worldScreen.shouldUpdate = true // for what was held back
             showPlates()
@@ -3221,6 +3223,10 @@ internal class Map3DView(
         return if (tile < 0) null else tileGroups[tile].tileView
     }
 
+    /** Whose flag a finger is on, at a point given in the holder's coordinates */
+    fun flagUnitAt(x: Float, y: Float): ForeignMapUnitView? =
+        if (farness >= 0.5f) null else pickFlag(x * mapHolder.scaleX, y * mapHolder.scaleY)?.unit
+
     private var tag: BuildingTag? = null
     private var tagPlace: BuildingPlace? = null
     private var tagNeighbors = emptyList<BuildingPlace>()
@@ -3544,6 +3550,7 @@ internal class Map3DView(
         private const val FOREIGN_SPEED = 2.5f
         /** A strike seen after the fact, not one just ordered */
         private const val REPLAY_BLAST_SPEED = 2f
+        private const val PLATES_BACK_SECONDS = 1.6f
         /** This far from one of the player's cities is still home */
         private const val HOME_TILES = 6
         /** In world units. Further than this the view jumps to a lost city. */

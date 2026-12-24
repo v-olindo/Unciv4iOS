@@ -760,10 +760,15 @@ class WorldScreen(
             stage.width > stage.height && !minimapWrapper.isLensBarRaised() ->
                 minimapWrapper.setPosition(right - TurnCluster.width - 8f, safeArea.y)
             stage.width > stage.height -> minimapWrapper.setPosition(right, turnCluster.y + turnCluster.height + 5f)
+            // With or without a unit selected: what is here does not jump when one is
             else -> minimapWrapper.setPosition(right, maxOf(
-                turnCluster.y + turnCluster.height, unitActionBar.y + unitActionBar.height) + 5f)
+                turnCluster.y + turnCluster.height, getReservedBottomLeftTop()) + 5f)
         }
     }
+
+    /** Where the unit panel and the row of actions end when a unit is selected */
+    internal fun getReservedBottomLeftTop() = safeAreaBoundsInWorld().y +
+        maxOf(bottomUnitTable.height, bottomUnitTable.prefHeight) + UnitActionBar.rowHeight
 
     /** On landscape phones there is no height to stack the tile info box above the minimap */
     private fun isTileInfoBesideMinimap() = Display.isPhoneSized() && !isNarrowerThan4to3()
@@ -844,6 +849,13 @@ class WorldScreen(
         game.pushScreen { GreatPersonPickerScreen(this, viewingCiv) }
     }
 
+    /** The room for a strip above the unit panel: in portrait the minimap reaches down beside it */
+    internal fun getStripWidth(): Float {
+        val safeArea = safeAreaBoundsInWorld()
+        return if (stage.height > stage.width && minimapWrapper.isVisible) minimapWrapper.x - safeArea.x - 16f
+            else safeArea.width * 0.6f
+    }
+
     /** Right edge of whatever shows bottom left: unit panel and, on touch devices, the action bar */
     internal fun getBottomLeftWidth() =
         maxOf(bottomUnitTable.width, if (isTouch) unitActionBar.width else 0f)
@@ -869,6 +881,11 @@ class WorldScreen(
         for (actor in listOfNotNull(topBar, techPolicyAndDiplomacy, tutorialTaskTable, statusButtons, notificationColumn,
             bottomUnitTable, unitActionBar, turnCluster, minimapWrapper))
             add(actor)
+        // The frame of the minimap takes no taps itself, so its parts alone would leave a rim uncovered
+        minimapWrapper.getFrame()?.takeIf { minimapWrapper.isVisible && minimapWrapper !== except }?.let {
+            val corner = it.localToStageCoordinates(Vector2())
+            rects.add(Rectangle(corner.x, corner.y, it.width, it.height))
+        }
         if (withCards) for (actor in listOfNotNull(bottomTileInfoTable, battleTable, tileInspectionCard)) add(actor)
         return rects
     }
@@ -953,6 +970,17 @@ class WorldScreen(
         val low = actor.localToStageCoordinates(Vector2(x, y))
         val high = actor.localToStageCoordinates(Vector2(x + width, y + height))
         return Rectangle(low.x, low.y, high.x - low.x, high.y - low.y)
+    }
+
+    /** Whether a city's name shows there. Touch areas that reach beyond what is seen of a button give way to it. */
+    internal fun isOnCityName(stagePoint: Vector2) = mapHolder.tileGroups.values.any {
+        val banner = it.layerCityButton.banner
+        // As it shows right now, whole or compact
+        banner != null && it.layerCityButton.isVisible && banner.state != PlateState.Hidden && banner.parent != null
+            && banner.stageToLocalCoordinates(Vector2(stagePoint)).let { at ->
+                if (banner.state == PlateState.Chip) banner.chipBounds.contains(at)
+                else at.x >= 0f && at.x < banner.width && at.y >= 0f && at.y < banner.height
+            }
     }
 
     /** Where a message of this size goes on a phone: centered below the top bar, moved aside

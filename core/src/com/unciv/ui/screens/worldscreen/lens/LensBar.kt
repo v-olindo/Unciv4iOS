@@ -12,6 +12,7 @@ import com.unciv.ui.screens.worldscreen.status.TurnCluster
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.extensions.setSize
 import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.extensions.wrapByWords
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
@@ -135,7 +136,9 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         // Stat icons bring their own colors
         if (!iconName.startsWith("StatIcons/")) icon.color = color
         chip.add(icon).size(iconSize).row()
-        chip.add(label.toLabel(color, fontSize, Align.center, hideIcons = true)).padTop(2f)
+        val text = label.toLabel(color, fontSize, Align.center, hideIcons = true)
+        text.wrapByWords(chipWidth - 6f)
+        chip.add(text).width(chipWidth - 6f).padTop(2f)
         chip.touchable = Touchable.enabled
         chip.onClick(action)
         return chip

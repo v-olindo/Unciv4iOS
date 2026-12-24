@@ -223,10 +223,13 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         // The corner reaches beyond the holder's own bounds
         if (GUI.isTouchPlatform && isVisible && shouldShowMapButtons()
                 && isResizeCorner(Vector2(x - minimapCell.actorX, y - minimapCell.actorY))
-                && minimapCell.actor != null)
+                && minimapCell.actor != null && !worldScreen.isOnCityName(localToStageCoordinates(Vector2(x, y))))
             return this
         return super.hit(x, y, touchable)
     }
+
+    /** What shows of the minimap, frame included, or `null` while it has stepped aside */
+    internal fun getFrame(): Actor? = if (::minimapCell.isInitialized) minimapCell.actor else null
 
     inner class ResizeDragListener(val civInfo: Civilization?): DragListener() {
         private var dragged = false
