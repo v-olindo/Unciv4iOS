@@ -2,12 +2,14 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.unciv.ui.components.extensions.toLabel
 import kotlin.math.abs
 import com.unciv.models.translations.tr
+import yairm210.purity.annotations.Readonly
 
 /**
  *  What each blow has cost, told over the place where it landed.
@@ -15,7 +17,7 @@ import com.unciv.models.translations.tr
  *  Every number belongs to a point in the world and is put where that is on the screen in every frame, so it goes along when the map moves.
  *  This is a part of the map, so everything of the user interface is drawn over it.
  */
-internal class DamageNumbers : Group() {
+class DamageNumbers : Group() {
     private class Number(val label: Group, val x: Float, val y: Float, val z: Float, val lift: Float, val aside: Float) {
         var age = 0f
         /** Seconds since the view began to go elsewhere, negative if it has not */
@@ -58,9 +60,10 @@ internal class DamageNumbers : Group() {
 
     /** @param width,height Of the map on the screen
      *  @param top Where the bar at the top of the screen begins
+     *  @param buttons Of the screen, in the same coordinates: a number steps aside from under them
      *  @param projectX Finds the copy of a place in a wrapping world that is in view
      */
-    fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, scale: Float, projectX: (Float) -> Float) {
+    internal fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, buttons: List<Rectangle>, scale: Float, projectX: (Float) -> Float) {
         if (numbers.isEmpty()) return
         setScale(scale)
         // Once out of sight it is over. It would be a riddle when coming back.
@@ -73,7 +76,8 @@ internal class DamageNumbers : Group() {
             // Rather a little lower than hidden behind the bar, as long as what it is about can be seen
             val usual = at.y + number.lift
             val y = if (at.y < top) minOf(usual, maxOf(top - HALF_HEIGHT - RISE, at.y)) else usual
-            number.label.setPosition(at.x + number.aside, y + RISE * number.age / SECONDS)
+            // Decided for the whole way it rises, so that it does not jump aside half way
+            number.label.setPosition(clearOf(at.x + number.aside, y, width, buttons), y + RISE * number.age / SECONDS)
             // Two on top of each other on the screen, though not in the world: the later one goes where there is room
             for (j in 0 until i) {
                 val other = numbers[j].label
@@ -105,5 +109,22 @@ internal class DamageNumbers : Group() {
         /** One rule everywhere: red is what the player has lost, pale is what anyone else has */
         val OWN_LOSS = Color(1f, 0.30f, 0.24f, 1f)
         val OTHERS_LOSS = Color(1f, 0.95f, 0.72f, 1f)
+
+        /** Where across the map a number whose middle would be at [x],[y] goes, to lie under none of the [buttons]:
+         *  beside the one in the way, towards the middle of the map of [width] */
+        @Readonly
+        fun clearOf(x: Float, y: Float, width: Float, buttons: List<Rectangle>): Float {
+            var at = x
+            // Stepping aside from one may lead under the next, such as from a column of buttons onto a panel
+            repeat(3) {
+                val button = buttons.firstOrNull {
+                    at + WIDTH / 2 > it.x && at - WIDTH / 2 < it.x + it.width
+                        && y + HALF_HEIGHT + RISE > it.y && y - HALF_HEIGHT < it.y + it.height
+                } ?: return at
+                at = if (button.x + button.width / 2 > width / 2) button.x - WIDTH / 2
+                    else button.x + button.width + WIDTH / 2
+            }
+            return at
+        }
     }
 }

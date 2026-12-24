@@ -1308,7 +1308,10 @@ internal class Map3DView(
         if (areSpritesStale || isAnimating) rebuildSprites()
         placeLabels()
         placeTag()
-        damageNumbers.place(camera, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY, worldScreen.topBar.y - mapHolder.y, 1f / labelScale) { grid.wrapNear(it, camera.targetX) }
+        // The top bar has its own rule, the other buttons of the screen are stepped around
+        val buttons = if (damageNumbers.hasChildren()) worldScreen.getHudRects(except = worldScreen.topBar)
+            .onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) } else emptyList()
+        damageNumbers.place(camera, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY, worldScreen.topBar.y - mapHolder.y, buttons, 1f / labelScale) { grid.wrapNear(it, camera.targetX) }
 
         val start = System.nanoTime()
         batch.end()
