@@ -39,5 +39,7 @@ P
 Xvfb "$D" -screen 0 "${W}x${H}x24" >/dev/null 2>&1 & XVFB=$!
 sleep 1
 cd android/assets
-DISPLAY="$D" timeout "${CAMERA_TIMEOUT:-300}" java -cp "$(cat "$WORK/cp-tests"):$(cat "$WORK/cp-desktop")" -Dunciv.safeInsets="$((59 * SCALE)),0,$((59 * SCALE)),$((21 * SCALE))" -Dunciv.simulateMobile=true \
+# As in ui-sim.sh: the notch is at the top of an upright phone
+if [ "$W" -gt "$H" ]; then INSETS="$((59 * SCALE)),0,$((59 * SCALE)),$((21 * SCALE))"; else INSETS="0,$((59 * SCALE)),0,$((34 * SCALE))"; fi
+DISPLAY="$D" timeout "${CAMERA_TIMEOUT:-300}" java -cp "$(cat "$WORK/cp-tests"):$(cat "$WORK/cp-desktop")" -Dunciv.safeInsets="$INSETS" -Dunciv.simulateMobile=true \
     com.unciv.ui.screens.worldscreen.map3d.MapCamera "$ORDERS" 2>&1 | grep -E "^TIME|^TAPS|Exception|Error|at com.unciv" || true
