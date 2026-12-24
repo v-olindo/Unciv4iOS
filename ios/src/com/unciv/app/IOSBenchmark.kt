@@ -18,30 +18,27 @@ class IOSBenchmark : BenchmarkProbe() {
     override val buildDate = IOSSourceRevision.BUILT
 
     override fun device(): Map<String, String> {
-        val device = UIDevice.getCurrentDevice()
-        device.isBatteryMonitoringEnabled = true
-        val screen = UIScreen.getMainScreen()
+        val facts = LinkedHashMap<String, String>()
+        // One by one, so that a question that fails takes no other with it
+        fun note(name: String, answer: () -> Any?) { ask { answer()?.toString() }?.let { facts[name] = it } }
         val process = NSProcessInfo.getSharedProcessInfo()
         // The simulator says what it runs on, and only its environment says what it plays
-        val simulated = process.environment["SIMULATOR_MODEL_IDENTIFIER"]?.toString()
-        return linkedMapOf(
-            "model" to (if (simulated == null) HWMachine.getMachineString() else "Simulator of $simulated"),
-            "ios" to device.systemVersion,
-            "memoryMB" to (process.physicalMemory / 1048576).toString(),
-            "nativePixels" to "${screen.nativeBounds.width.toInt()}x${screen.nativeBounds.height.toInt()}",
-            "scale" to screen.scale.toString(),
-            "nativeScale" to screen.nativeScale.toString(),
-            "refreshRate" to screen.maximumFramesPerSecond.toString(),
-            "framesPerSecondLimit" to IOSLauncher.FRAMES_PER_SECOND.toString()
-        )
+        note("model") { process.environment["SIMULATOR_MODEL_IDENTIFIER"]?.let { "Simulator of $it" } ?: HWMachine.getMachineString() }
+        note("ios") { UIDevice.getCurrentDevice().systemVersion }
+        note("memoryMB") { process.physicalMemory / 1048576 }
+        note("nativePixels") { UIScreen.getMainScreen().nativeBounds.let { "${it.width.toInt()}x${it.height.toInt()}" } }
+        note("scale") { UIScreen.getMainScreen().scale }
+        note("nativeScale") { UIScreen.getMainScreen().nativeScale }
+        note("refreshRate") { UIScreen.getMainScreen().maximumFramesPerSecond }
+        note("framesPerSecondLimit") { IOSLauncher.FRAMES_PER_SECOND }
+        ask { UIDevice.getCurrentDevice().isBatteryMonitoringEnabled = true }
+        return facts
     }
 
     override fun thermalState(): String? = NSProcessInfo.getSharedProcessInfo().thermalState?.name
     // -1 in the simulator
     override fun batteryPercent() = (UIDevice.getCurrentDevice().batteryLevel * 100).toInt().takeIf { it >= 0 }
     override fun batteryState(): String? = UIDevice.getCurrentDevice().batteryState?.name
-    override fun footprintBytes() = IOSMemory.footprint().takeIf { it > 0 }
-    override fun availableBytes() = IOSMemory.available().takeIf { it > 0 }
 
     /** In Documents, which the Files app and a computer can see (UIFileSharingEnabled in Info.plist.xml) */
     override fun folder(): FileHandle = Gdx.files.external("Benchmarks")

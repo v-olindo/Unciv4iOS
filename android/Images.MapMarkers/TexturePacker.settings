@@ -1,0 +1,11 @@
+{
+    "paddingX":8,
+    "paddingY":8,
+    "duplicatePadding":true,
+    "maxWidth":2048,
+    "maxHeight":2048,
+    "filterMin":"MipMapLinearLinear",
+    "filterMag":"Linear",
+    "fast":true,
+    "combineSubdirectories":true
+}

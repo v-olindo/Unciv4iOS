@@ -101,7 +101,7 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 
 - `drawCalls`, `shaderSwitches`, `textureBindings`, `triangles`: all of a frame, with user interface and shadow maps, by libGDX's `GLProfiler`
 - `meshMB`: meshes of the 3D map on the GPU; libGDX keeps a copy of them in memory
-- `textureMB`: textures of the 3D map, computed from their sizes. Without the buffer it draws into, which depends on the screen (8 bytes a pixel, 23 MB on an iPhone 16, `screenBufferMB` in the facts) and without the atlases of the user interface (`interfaceTexturesMB` under `device`)
+- `textureMB`: textures of the 3D map, computed from their sizes. Without the buffer it draws into, which depends on the screen (8 bytes a pixel, 23 MB on an iPhone 16, `screenBufferMB` in the facts) and without the atlases of the user interface, see below
 - `heapMB`: Java heap in use after two collections, at the end of the scene
 - `glErrors`: errors OpenGL reported
 
@@ -111,7 +111,9 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 - `interval...`: from frame to frame, as seen by the player. iOS shows at most 30 a second (`IOSLauncher`), so 33 ms is the best there can be and `intervalsOver50` counts frames that were dropped.
 - `millis`: loading (`makeGame`: file read; `screenAfterTap`, `pictureAfterTap`, `completeAfterTap`: until the screen is there, the map can be seen, nothing grows any more), `computersTurn` (to the next frame), screens (building them and their first frame; `first` and `again`)
 
-**On iOS also**, before and after each scene: thermal state, battery, `footprintMB` (what the system counts against the app, as Xcode shows it) and `availableMB` (how much is left until the system ends it). RoboVM has bindings for all but the last two; those are our own (`IOSMemory`) and have never run. If they do not work, the figures are missing and the rest goes on.
+**On iOS also**, before and after each scene: thermal state and battery; once for each run: model, iOS version, memory of the device, screen. All of it with bindings that come with RoboVM. Each question is asked on its own, and whatever Java can catch only makes that figure missing. What cannot be caught is an error inside iOS itself; all calls used exist since iOS 11 or earlier, and the app needs iOS 15.
+
+Missing on iOS: how much memory the system counts against the app, and how much is left. RoboVM has no binding for it. Our own is on the branch `claude/benchmark-ios-memory` until it has been tried on a simulator. Until then: Xcode's memory gauge.
 
 A scene is **FAIL** if a value is over its limit, if something did not work or the 3D map gave up; **WARN** if a value is over the warning level, the phone was hot (Serious or Critical), the game was in the background or a wait took too long. Budgets are for phones; on an iPad, which shows more land, nothing is judged.
 
@@ -141,7 +143,27 @@ For all scenes:
 | Java heap, MB (desktop Java with 2 GB, judged on desktop only; finds leaks) | 170 | 188 | 213 |
 | GL errors | 0 | | 0 |
 
-Not budgeted, but good to know: the atlases of the user interface and the flat map take 119 MB of textures (`interfaceTexturesMB`), more than twice what the 3D map needs. They are loaded at the start and stay.
+### Textures of the user interface and the flat map: 119 MB, not budgeted
+
+`interfaceTexturesMB`. More than twice what the 3D map needs. All are loaded at the start and stay, also with the 3D map on. Computed from width x height x 4 bytes, a third more where there are smaller copies (mipmaps).
+
+| Atlas | Pixels | MB |
+|---|---|---|
+| `Tilesets` | 2048 x 2048 | 21.3 |
+| `AbsoluteUnits` | 2048 x 2048 | 21.3 |
+| `ConstructionIcons` | 2048 x 2048 | 21.3 |
+| `Icons` | 2048 x 2048 | 21.3 |
+| `Tech` | 2048 x 1024 | 10.7 |
+| `Flags` | 1024 x 1024 | 5.3 |
+| `MapMarkers` (ours) | 2048 x 512 | 5.3 |
+| `NationIcons` | 2048 x 512 | 5.3 |
+| `Skin` | 2048 x 256, no mipmaps | 2.0 |
+| `EasterEggs`, `PolicyIcons`, `ReligionIcons`, `UnitPromotionIcons` | 2048 x 128 each | 1.3 each |
+| Together | | 119.3 |
+
+`Tilesets` and `AbsoluteUnits`, 43 MB, are pictures for the flat map. What else uses them while the 3D map is on was not looked into.
+
+**The GL error at the start** (`glErrorsBefore`, not counted for any scene): `Tilesets`, `AbsoluteUnits`, `Tech`, `Flags` and `EasterEggs` ask for a mipmap filter for magnifying, which OpenGL does not have. It refuses with GL_INVALID_ENUM, and libGDX's `Nearest` from before stays, so these pictures get blocky when enlarged. That is upstream (the image packer, since 2021), with a comment there that `Linear` gave strange results, so it was left. `MapMarkers` had the same and is ours: now `Linear`.
 
 The budgets are in `BenchmarkBudgets.kt`. After a change that is worth what it costs: run `scripts/benchmark.sh landscape all` and `portrait all`, let `scripts/benchmark-table.py --budgets <both results>` print the rows, put them there and update this table.
 
@@ -159,7 +181,6 @@ The budgets are in `BenchmarkBudgets.kt`. After a change that is worth what it c
 | The computers' turn, `turn-281` | `millis.computersTurn` | to be calibrated | to be calibrated |
 | Opening a screen, `screens` | `millis.city again` and the others | to be calibrated | to be calibrated |
 | Making the largest game, `stress` | `millis.makeGame` | to be calibrated | to be calibrated |
-| Memory left, any scene | `facts.availableMBEnd` | to be calibrated | to be calibrated |
 
 To calibrate: two runs with `--benchmark=all` on the phone, compared with each other for what is noise; then decide what is good enough to play, and add it to `BenchmarkBudgets.kt`, for that model of iPhone only.
 

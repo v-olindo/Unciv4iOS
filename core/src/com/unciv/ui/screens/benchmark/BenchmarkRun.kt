@@ -23,6 +23,7 @@ import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.crashhandling.CrashScreen
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.worldscreen.moments.MomentSetting
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
@@ -52,14 +53,15 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
     private val graphics = FixedStepGraphics(Gdx.graphics)
     private val wasMapAlive = DebugUtils.KEEP_MAP_ALIVE
     private val wasMapVisible = DebugUtils.VISIBLE_MAP
-    private val profiler: GLProfiler
+    private val profiler = GLProfiler(graphics.real)
     private val started = System.nanoTime()
     private val width = Gdx.graphics.width
     private val height = Gdx.graphics.height
 
-    val report: BenchmarkReport
-    private val file = BenchmarkProbe.current.folder().child("benchmark-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.json")
-    private val script: Iterator<Unit>
+    lateinit var report: BenchmarkReport
+        private set
+    private val file = (BenchmarkProbe.ask { folder() } ?: game.files.getLocalFile("Benchmarks")).child("benchmark-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.json")
+    private lateinit var script: Iterator<Unit>
     private val overlay = Stage(ScreenViewport())
     private val status = "".toLabel()
     private val panel = Table()
@@ -282,20 +284,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         report.isFinished = failure == null
         if (failure == null) report.running = null
         save()
-        // The profiler has put itself in place of the GL functions
-        isCounting = false
-        recorder = null
-        profiler.disable()
-        Gdx.graphics = graphics.real
-        Gdx.app.removeLifecycleListener(lifecycle)
-        DebugUtils.KEEP_MAP_ALIVE = wasMapAlive
-        DebugUtils.VISIBLE_MAP = wasMapVisible
-        Map3DView.guard.isSuspended = false
-        game.settings = playersSettings
-        Gdx.graphics.isContinuousRendering = playersSettings.isContinuousRenderingNow
-        game.musicController.setVolume(playersSettings.musicVolume)
-        game.musicController.chooseTrack(suffixes = listOf(MusicMood.Menu, MusicMood.Ambient), flags = EnumSet.of(MusicTrackChooserFlags.SuffixMustMatch))
-        if (options.orientation != null) Display.setOrientation(playersSettings.displayOrientation)
+        restore()
         current = null
         Gdx.app.log("Benchmark", "finished: ${report.verdict} ${failure ?: ""} ${file.file().absolutePath}")
         // The crash screen has more to say
@@ -312,6 +301,24 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         Concurrency.runOnGLThread { overlay.dispose() }
     }
 
+    /** The game as it was before. Also after a start that went wrong halfway. */
+    private fun restore() {
+        // The profiler has put itself in place of the GL functions
+        isCounting = false
+        recorder = null
+        profiler.disable()
+        Gdx.graphics = graphics.real
+        Gdx.app.removeLifecycleListener(lifecycle)
+        DebugUtils.KEEP_MAP_ALIVE = wasMapAlive
+        DebugUtils.VISIBLE_MAP = wasMapVisible
+        Map3DView.guard.isSuspended = false
+        game.settings = playersSettings
+        Gdx.graphics.isContinuousRendering = playersSettings.isContinuousRenderingNow
+        game.musicController.setVolume(playersSettings.musicVolume)
+        game.musicController.chooseTrack(suffixes = listOf(MusicMood.Menu, MusicMood.Ambient), flags = EnumSet.of(MusicTrackChooserFlags.SuffixMustMatch))
+        if (options.orientation != null) Display.setOrientation(playersSettings.displayOrientation)
+    }
+
     /** Once the results have been on the screen, for a picture of them */
     private fun exitSoon() = com.badlogic.gdx.utils.Timer.schedule(object : com.badlogic.gdx.utils.Timer.Task() {
         override fun run() = Gdx.app.exit()
@@ -319,13 +326,12 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
 
     //endregion
 
-    // After all properties, as the first scene may begin at once
     /** Apps do not end themselves on iOS */
     private val exits = options.exits && Gdx.app.type == Application.ApplicationType.Desktop
 
-    init {
+    /** From here on everything is as the benchmark needs it, until [restore] */
+    private fun prepare() {
         Gdx.graphics = graphics
-        profiler = GLProfiler(graphics.real)
         profiler.listener = GLErrorListener(::countError)
         takeErrors()
         game.settings = settings
@@ -381,11 +387,16 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
 
         private fun begin(game: UncivGame, options: BenchmarkOptions) {
             if (current != null) return
-            val before = Gdx.graphics
-            current = try { BenchmarkRun(game, options) } catch (ex: Throwable) {
-                Gdx.graphics = before
+            var run: BenchmarkRun? = null
+            try {
+                run = BenchmarkRun(game, options)
+                run.prepare()
+                current = run
+            } catch (ex: Throwable) {
+                // The game goes on as if nobody had asked
                 Gdx.app.error("Benchmark", "finished: FAIL, it did not start", ex)
-                throw ex
+                run?.restore()
+                game.screen?.let { ToastPopup("The benchmark could not be started.", it) }
             }
             Gdx.graphics.requestRendering()
         }

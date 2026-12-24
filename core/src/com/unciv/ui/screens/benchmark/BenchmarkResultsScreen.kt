@@ -136,7 +136,7 @@ class BenchmarkResultsScreen(private val report: BenchmarkReport, private val fi
 
     /** With the file chooser of the system, on iOS to anywhere the Files app can reach */
     private fun saveFile() = UncivFiles.saverLoader.saveGame(report.toJson(), false, file.name(),
-        { tell("Saved.") }, { if (it !is PlatformSaverLoader.Cancelled) tell("Could not save the file: ${it.message}") })
+        { tell("Saved.") }, { if (it !is PlatformSaverLoader.Cancelled) Log.error("Could not save the results", it); tell("Could not save the file!") })
 
     private fun tell(text: String) = Concurrency.runOnGLThread { ToastPopup(text, this@BenchmarkResultsScreen) }
 

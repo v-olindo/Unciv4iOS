@@ -40,7 +40,7 @@ open class BenchmarkProbe {
 
         /** A failing question to the system must never end a run */
         inline fun <T> ask(question: BenchmarkProbe.() -> T?): T? = try { current.question() } catch (ex: Throwable) {
-            Gdx.app.error("Benchmark", "The system does not answer", ex)
+            Gdx.app?.error("Benchmark", "The system does not answer", ex)
             null
         }
     }

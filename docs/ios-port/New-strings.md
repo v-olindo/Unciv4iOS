@@ -1,6 +1,6 @@
 # New texts to translate
 
-The 222 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
+The 231 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
 Until they are translated, other languages show them in English. `[...]` are placeholders and stay as they are.
 Names of Unciv's own content (techs, wonders, eras) are translated already.
 
@@ -82,6 +82,18 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 ## Gameplay tab
 
 - `Move units with a right click`
+
+## Advanced tab
+
+- `Plays fixed scenes by itself and writes down how the game performs`
+- `Full benchmark`
+- `Takes some minutes for each quality of the 3D map. Your game is saved first. Do not turn the device or leave the game meanwhile.`
+- `With the current quality`
+- `With all three qualities`
+- `The benchmark could not be started.`
+- `Save file`
+- `Saved.`
+- `Could not save the file!`
 
 ## Skip = is under WorldScreen UI (unit action)
 
