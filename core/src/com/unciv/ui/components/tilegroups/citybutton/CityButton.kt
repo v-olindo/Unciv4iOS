@@ -251,6 +251,8 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
     /** There is no place where the name could be read whole: then it is not shown at all, and takes no taps */
     var isCrowdedOut = false
+    /** While the name of one of its buildings is shown, which may lie over it */
+    var isDimmed = false
 
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
         if (isCrowdedOut) null else super.hit(x, y, touchable)
@@ -375,7 +377,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     }
 
     override fun draw(batch: Batch?, parentAlpha: Float) {
-        if (!isCrowdedOut) super.draw(batch, parentAlpha)
+        if (!isCrowdedOut) super.draw(batch, if (isDimmed) parentAlpha * 0.3f else parentAlpha)
     }
 
     override fun act(delta: Float) {

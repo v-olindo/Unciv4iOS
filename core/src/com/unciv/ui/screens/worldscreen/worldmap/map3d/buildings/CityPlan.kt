@@ -164,6 +164,7 @@ class CityPlan(
                     ?.let { floatArrayOf(it[0], it[1], if (size < 0.7f) 0.76f else 1f) }
             if (found != null) sites[i] = found else reserve(sites[i][0], sites[i][1], 0f, WONDER_WIDTH, WONDER_DEPTH)
         }
+        for ((x, z, _) in sites) reserve(x, z + (WONDER_DEPTH + WONDER_APRON) / 2, 0f, WONDER_WIDTH, WONDER_APRON)
         return sites
     }
 
@@ -548,8 +549,10 @@ class CityPlan(
 
     companion object {
         /** Room for a wonder */
-        private const val WONDER_WIDTH = 0.40f
-        private const val WONDER_DEPTH = 0.38f
+        private const val WONDER_WIDTH = 0.44f
+        private const val WONDER_DEPTH = 0.42f
+        /** Open ground before it, so that no house hides its foot */
+        private const val WONDER_APRON = 0.09f
         /** At most, for a dry place */
         private const val WONDER_MOVES = 0.55f
         const val OUTLINE_POINTS = 36
