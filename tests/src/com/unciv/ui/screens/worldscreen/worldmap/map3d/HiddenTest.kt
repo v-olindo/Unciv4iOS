@@ -33,4 +33,11 @@ class HiddenTest {
         val slope = { _: Float, z: Float -> 0.3f * -z }
         assertFalse(Hidden.isBehindLand(0f, 0.45f, -1f, 0f, 12f, 11f, 2.2f) { x, z -> slope(x, z) })
     }
+
+    @Test
+    fun `a good part hidden is enough to be lost from sight`() {
+        assertFalse(Hidden.isLostFromSight(1, 5))
+        assertTrue(Hidden.isLostFromSight(2, 5))
+        assertTrue(Hidden.isLostFromSight(5, 5))
+    }
 }

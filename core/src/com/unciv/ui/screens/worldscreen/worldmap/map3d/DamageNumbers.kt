@@ -75,9 +75,10 @@ class DamageNumbers : Group() {
     /** @param width,height Of the map on the screen
      *  @param top Where the bar at the top of the screen begins
      *  @param buttons Of the screen, in the same coordinates: a number steps aside from under them
+     *  @param plates Names of cities: numbers go above them
      *  @param projectX Finds the copy of a place in a wrapping world that is in view
      */
-    internal fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, buttons: List<Rectangle>, scale: Float, projectX: (Float) -> Float) {
+    internal fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, buttons: List<Rectangle>, plates: List<Rectangle>, scale: Float, projectX: (Float) -> Float) {
         if (numbers.isEmpty() && marks.isEmpty()) return
         setScale(scale)
         for (mark in marks) {
@@ -95,7 +96,8 @@ class DamageNumbers : Group() {
             camera.project(projectX(number.x), number.y, number.z, at)
             // Rather a little lower than hidden behind the bar, as long as what it is about can be seen
             val usual = at.y + number.lift
-            val y = if (at.y < top) minOf(usual, maxOf(top - HALF_HEIGHT - RISE, at.y)) else usual
+            val clear = above(at.x + number.aside, usual, plates)
+            val y = if (at.y < top) minOf(clear, maxOf(top - HALF_HEIGHT - RISE, at.y)) else clear
             // Decided for the whole way it rises, so that it does not jump aside half way
             number.label.setPosition(clearOf(at.x + number.aside, y, width, buttons), y + RISE * number.age / SECONDS)
             // Two on top of each other on the screen, though not in the world: the later one goes where there is room
@@ -103,7 +105,8 @@ class DamageNumbers : Group() {
                 val other = numbers[j].label
                 val dy = number.label.y - other.y
                 if (abs(number.label.x - other.x) >= WIDTH || abs(dy) >= HEIGHT) continue
-                number.label.y = other.y + if (dy < 0f) -HEIGHT else HEIGHT
+                val below = other.y - HEIGHT
+                number.label.y = if (dy < 0f && above(number.label.x, below, plates) == below) below else other.y + HEIGHT
             }
             number.label.isVisible = true
             // Fully there for most of the time, as there may be smoke behind it
@@ -129,6 +132,20 @@ class DamageNumbers : Group() {
         /** One rule everywhere: red is what the player has lost, pale is what anyone else has */
         val OWN_LOSS = Color(1f, 0.30f, 0.24f, 1f)
         val OTHERS_LOSS = Color(1f, 0.95f, 0.72f, 1f)
+
+        /** How high a number at [x],[y] has to be to cover none of the [plates], while it rises */
+        @Readonly
+        fun above(x: Float, y: Float, plates: List<Rectangle>): Float {
+            var at = y
+            // Above one there may be the next
+            repeat(3) {
+                val plate = plates.firstOrNull {
+                    x + WIDTH / 2 > it.x && x - WIDTH / 2 < it.x + it.width && at + HALF_HEIGHT + RISE > it.y && at - HALF_HEIGHT < it.y + it.height
+                } ?: return at
+                at = plate.y + plate.height + HALF_HEIGHT + 1f
+            }
+            return at
+        }
 
         /** Where across the map a number whose middle would be at [x],[y] goes, to lie under none of the [buttons]:
          *  beside the one in the way, towards the middle of the map of [width] */

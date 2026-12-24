@@ -564,6 +564,13 @@ Pictures in `screenshots/playtest20-fixes/`.
 | Black blot on "Choose a promotion" | No icons in the dark text on the brass button |
 | Plain promotion screen | Phones: a card for the unit (name, XP, rename) and one for the tree |
 
+## Top bar on two rows (3D world's portrait recording)
+
+The recording had landscape safe insets on a portrait window, which leaves 118 pt less for the bar; with the
+portrait insets the four yields fit one row up to 999,999 gold and +99,999 culture. All the same, upright the
+figures now get smaller step by step before they take a second row. Picture: `screenshots/topbar-row/`
+(left before, right after; above with the recording's insets, below with the right ones and long numbers).
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and
