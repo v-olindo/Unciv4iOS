@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.unciv.Constants
 import com.unciv.logic.civilization.Civilization
@@ -22,13 +23,16 @@ class VictoryScreenDemographics(
         defaults().pad(5f)
         val majorCivs = worldScreen.gameInfo.civilizations.filter { it.isMajorCiv() }
 
-        if (Display.isPhoneSized()) buildPhoneTable(majorCivs)
+        if (Display.isPhoneSized()) {
+            background = PanelStyle(true).card()
+            buildPhoneTable(majorCivs)
+        }
         else buildWideTable(majorCivs)
     }
 
     /** A phone has no room for a column per category, so the categories are the rows */
     private fun buildPhoneTable(majorCivs: List<Civilization>) {
-        defaults().pad(6f, 7f, 6f, 7f)
+        defaults().pad(6f, 4f, 6f, 4f)
         add("Demographic".toLabel()).left()
         val ownStats = !playerCiv.isDefeated() && playerCiv.isMajorCiv()
         for (rankLabel in RankLabels.entries)

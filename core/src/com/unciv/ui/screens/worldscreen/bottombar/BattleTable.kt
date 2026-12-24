@@ -406,7 +406,10 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             val avgDamageToDefender = avg(defenderHealth - minRemainingLifeDefender, defenderHealth - maxRemainingLifeDefender)
             val avgDamageToAttacker = avg(attackerHealth - minRemainingLifeAttacker, attackerHealth - maxRemainingLifeAttacker)
 
-            if (minRemainingLifeAttacker == attackerHealth)
+            // A missile is gone whatever the fight costs it
+            if (attacker is MapUnitCombatantView && attacker.hasUnique(UniqueType.SelfDestructs))
+                add("Used up".toLabel(Color.ORANGE))
+            else if (minRemainingLifeAttacker == attackerHealth)
                 add(attackerHealth.toLabel())
             else if (maxRemainingLifeAttacker == minRemainingLifeAttacker)
                 add("$attackerHealth → $maxRemainingLifeAttacker ($avgDamageToAttacker)".toLabel()) // U+2192 RIGHTWARDS ARROW
@@ -430,6 +433,11 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
             if (isAttackerAtRisk) {
                 row()
                 add("You may fall first".toLabel(Color.ORANGE, 16)).colspan(2)
+            }
+            val flyer = (attacker as? MapUnitCombatantView)?.getUnitView()?.getUnit()
+            if (flyer != null && flyer.baseUnit.isAirUnit() && flyer.receivedInterceptDamageFactor() == 0f) {
+                row()
+                add("Interception cannot harm it".toLabel(fontSize = 16)).colspan(2)
             }
             // The health bars are about the fight alone, an interception comes on top of it
             val interception = (attacker as? MapUnitCombatantView)?.getUnitView()?.tryGetMapUnitView()

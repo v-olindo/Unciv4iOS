@@ -140,5 +140,6 @@ class NextTurnButton(
     }
 
     @Readonly fun isNextUnitAction(): Boolean = nextTurnAction == NextTurnAction.NextUnit
+    @Readonly fun isPromotionAction(): Boolean = nextTurnAction == NextTurnAction.PickPromotion
 
 }

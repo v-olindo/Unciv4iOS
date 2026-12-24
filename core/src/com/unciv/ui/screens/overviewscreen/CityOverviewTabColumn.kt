@@ -228,7 +228,9 @@ enum class CityOverviewTabColumn : ISortableGridContentProvider<City, EmpireOver
             var result = currentConstructionSnapshot.tr(true)
             if (currentConstructionSnapshot.isNotEmpty()) {
                 val construction = PerpetualConstruction.perpetualConstructionsMap[currentConstructionSnapshot]
+                // "8/⏳" reads as something cut off: say what it is
                 result += if (construction != null) cityView.getProductionTooltip(construction)
+                        .trim().substringBefore('/').let { if (it.isEmpty()) "" else "\n" + "+[$it] per turn".tr() }
                     else cityView.constructions.getTurnsToConstructionString(currentConstructionSnapshot)
             }
             return result

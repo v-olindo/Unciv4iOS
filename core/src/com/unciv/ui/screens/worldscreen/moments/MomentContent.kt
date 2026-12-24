@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen.moments
 
+import com.unciv.models.ruleset.unique.Unique
+import com.unciv.logic.civilization.managers.GoldenAgeManager
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -68,6 +70,11 @@ class MomentContent(
 
         private fun eraColor(civ: Civilization, era: String = civ.getEra().name): Color =
             civ.gameInfo.ruleset.eras[era]?.getColor() ?: Color.WHITE.cpy()
+
+        /** A Golden Age lasts as long as speed and uniques make it: the card says what the button will */
+        internal fun asItWillBe(unique: Unique, civ: Civilization): String =
+            if (unique.type != UniqueType.OneTimeEnterGoldenAgeTurns) unique.getDisplayText()
+            else unique.getDisplayText().replace("[${unique.params[0]}]", "[${civ.goldenAges.calculateGoldenAgeLength(unique.params[0].toInt())}]")
 
         /** The message for a toast, untranslated. The same texts as in the notification list, where there is one. */
         fun toastText(moment: Moment, civ: Civilization): String = when (moment.kind) {
@@ -178,7 +185,7 @@ class MomentContent(
                     MomentContent("A [$name] has been born!".tr(hideIcons = true), moment.place.ifEmpty { name }.tr(hideIcons = true),
                         ImageGetter.getConstructionPortrait(name, artSize),
                         unit?.uniqueObjects.orEmpty().filterNot { it.isHiddenToUsers() || it.type == UniqueType.GreatPerson || it.type == UniqueType.GPPointPool || it.type == UniqueType.Unbuildable }
-                            .take(3).map { it.getDisplayText().tr() },
+                            .take(3).map { asItWillBe(it, civ).tr() },
                         button = show, sound = UncivSound.Choir)
                 }
                 MomentKind.TechResearched -> technology(moment, civ, worldScreen, closeAll)
@@ -188,7 +195,7 @@ class MomentContent(
                     ruleset.policyBranches.values.filter { it.era == name }.map { icon("PolicyBranchIcons/" + it.name) to it.name.tr(hideIcons = true) },
                     sound = UncivSound.MomentEra, bannerColor = eraColor(civ, name))
                 MomentKind.GoldenAgeBegun -> MomentContent("The people rejoice".tr(), "Golden Age".tr(), ImageGetter.getNationPortrait(civ.nation, bannerArtSize),
-                    listOf("Your citizens have been happy with your rule for so long that the empire enters a Golden Age!".tr()),
+                    listOf((if (name == GoldenAgeManager.EARNED) GoldenAgeManager.EARNED_TEXT else GoldenAgeManager.BROUGHT_TEXT).tr()),
                     count = moment.number to "turns".tr() + " " + Fonts.turn, sound = UncivSound.MomentGoldenAge,
                     music = civ.civName to listOf(MusicMood.Golden), bannerColor = Color(1f, 0.72f, 0.2f, 1f))
                 MomentKind.GoldenAgeEnded -> MomentContent("The celebrations fade".tr(), "Our Golden Age has ended".tr(),

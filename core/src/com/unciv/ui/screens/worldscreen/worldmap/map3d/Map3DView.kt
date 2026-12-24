@@ -3448,6 +3448,7 @@ internal class Map3DView(
     private val flagsInView = ArrayList<UnitIconGroup>()
     private val figuresOfFlags = ArrayList<Figure>()
     private var isCrowdedWithFlags = false
+    private var isPlacingAgain = false
     private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
@@ -3465,9 +3466,16 @@ internal class Map3DView(
         }
         // With many of them all shrink, but for those that are being looked at. Two limits, or it would flicker between the two.
         val isCrowded = farness < 0.5f && flagsInView.size > if (isCrowdedWithFlags) FEW_FLAGS else MANY_FLAGS
-        if (isCrowded != isCrowdedWithFlags) {
+        // Once only: should the second pass count differently again, it keeps what it was given. Going on
+        // until both agree overflowed the stack and cost the player the 3D map (playtest 18).
+        if (isCrowded != isCrowdedWithFlags && !isPlacingAgain) {
             isCrowdedWithFlags = isCrowded
-            placeLabels() // once more with the other size
+            isPlacingAgain = true
+            try {
+                placeLabels() // once more with the other size
+            } finally {
+                isPlacingAgain = false
+            }
             return false
         }
 

@@ -957,6 +957,8 @@ class WorldScreen(
         }
         val isFixed = mapHolder.map3d != null
         var isChanged = false
+        // Where the selected aircraft may rebase to
+        val flying = bottomUnitTable.selectedUnit?.getUnit()?.takeIf { it.baseUnit.isAirUnit() }
         val banners = ArrayList<CityButton>()
         val requests = ArrayList<PlateRequest>()
         for (tileGroup in mapHolder.tileGroups.values) {
@@ -975,7 +977,10 @@ class WorldScreen(
             val city = banner.foreignCityView
             banners.add(banner)
             requests.add(PlateRequest(full, chip, full.x + full.width / 2, full.y,
-                plateRank(city.isCapital(), city.isOwnedByViewer(), city.getPopulationCount())))
+                plateRank(city.isCapital(), city.isOwnedByViewer(), city.getPopulationCount(),
+                    isTarget = flying != null && city.isOwnedByViewer() && gameInfo.tileMap[city.getCenterTile().position()].let {
+                        flying.currentTile.aerialDistanceTo(it) <= flying.getRange() * 2 && flying.movement.canMoveTo(it)
+                    })))
         }
         val states = arrangePlates(requests, buttons, Rectangle(0f, 0f, stage.width, topBar.y))
         val selected = bottomUnitTable.selectedUnit?.getUnit()?.let { mapHolder.map3d?.unitArea(it.id) }
@@ -1637,6 +1642,9 @@ class WorldScreen(
 
     /** The player has moved the map: wherever they went, they stay */
     internal fun cancelPendingUnitCycle() {
+        // The view moves away from what these are about
+        if (tileInspectionCard.isVisible) tileInspectionCard.hide()
+        notificationColumn?.closeOpened()
         UncivGame.Current.returnView.forget()
         isUnitCyclePending = false
     }
@@ -1700,6 +1708,7 @@ class WorldScreen(
     }
 
     fun switchToNextUnit(resetDue: Boolean = true, isAtOnce: Boolean = false) {
+        notificationColumn?.closeOpened()
         // Try to select something new if we already have the next pending unit selected.
         if (bottomUnitTable.selectedUnit != null && resetDue)
             bottomUnitTable.selectedUnit!!.getUnit().due = false

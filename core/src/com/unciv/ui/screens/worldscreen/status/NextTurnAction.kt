@@ -159,7 +159,11 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
                 // the next tap would only close again - that is what holding the button is for
                 worldScreen.bottomUnitTable.selectedUnit?.let { worldScreen.mapHolder.pointOut(it.getTile()) }
                 worldScreen.pointOutUnitActions()
-            } else worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+            } else {
+                // Asked for the next one: no message is left lying over it
+                worldScreen.notificationColumn?.collapseAll()
+                worldScreen.switchToNextUnit(!worldScreen.game.settings.checkForDueUnitsCycles)
+            }
         }
         override fun getSubText(worldScreen: WorldScreen): String? =
             getIdleUnitsText(worldScreen)
@@ -212,6 +216,12 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
     open fun action(worldScreen: WorldScreen) {}
 
     companion object {
+        /** Puts all promotions off until the next turn */
+        fun postponePromotions(worldScreen: WorldScreen) {
+            UncivGame.Current.promotionsPostponedTurn = turnOf(worldScreen)
+            worldScreen.shouldUpdate = true
+        }
+
         // Readability helpers to allow concise enum instances
         /** A promotion can be saved for later, so each one is only asked about once */
         @Readonly
@@ -220,11 +230,16 @@ enum class NextTurnAction(protected val text: String, val color: Color) {
 
         @Readonly
         private fun getUnitToPromote(worldScreen: WorldScreen): MapUnitView? =
-            worldScreen.selectedGameView.civView.getUnits().firstOrNull {
+            if (UncivGame.Current.promotionsPostponedTurn == turnOf(worldScreen)) null
+            else worldScreen.selectedGameView.civView.getUnits().firstOrNull {
                 val unit = it.getUnit()
                 unit.promotions.canBePromoted() && unit.hasMovement() && unit.attacksThisTurn == 0
                     && promotionKey(it) !in UncivGame.Current.offeredPromotions
             }
+
+        @Readonly
+        private fun turnOf(worldScreen: WorldScreen) =
+            "${worldScreen.gameInfo.gameId}/${worldScreen.gameInfo.turns}/${worldScreen.selectedGameView.civView.getCiv().civID}"
 
         @Readonly
         private fun getCityWithNoProductionSet(worldScreen: WorldScreen) =

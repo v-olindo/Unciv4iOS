@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.PanelStyle
 import com.unciv.utils.Display
 import com.unciv.ui.components.extensions.toTextButton
 import com.badlogic.gdx.Gdx
@@ -39,7 +41,10 @@ class VictoryScreen(
     private val music get() = UncivGame.Current.musicController
     private val gameInfo = worldScreen.gameInfo
     private val playerCiv = worldScreen.selectedGameView.civView.getCiv()
-    private val tabs = TabbedPager(separatorColor = Color.WHITE, shortcutScreen = this)
+    private val tabs = TabbedPager(separatorColor = Color.WHITE, shortcutScreen = this,
+        // Icon over name on a phone, so that more of the tabs are in view
+        headerFontSize = if (Display.isPhoneSized()) 16 else Constants.defaultFontSize,
+        stackedHeader = Display.isPhoneSized())
     private val isStacked get() = isNarrowerThan4to3()
 
     internal class CivWithStat(val civ: Civilization, val value: Int) {
@@ -150,7 +155,9 @@ class VictoryScreen(
         }
         val difficultyLabel = "{Difficulty}: {${gameInfo.difficulty}}".toLabel()
         val neededSpace = topRightPanel.width.coerceAtLeast(difficultyLabel.width) * 2 + tabs.getHeaderPrefWidth()
-        if (neededSpace > stage.width && gameInfo.victoryData == null && !playerCiv.isDefeated()) {
+        if (isStacked && Display.isPhoneSized() && (gameInfo.victoryData != null || playerCiv.isDefeated())) {
+            // Said on the result's card, the header is for the tabs
+        } else if (neededSpace > stage.width && gameInfo.victoryData == null && !playerCiv.isDefeated()) {
             // The bottom bar is free while the game runs - better than scrolled half off the header
             val lines = mutableListOf("{Difficulty}: {${gameInfo.difficulty}}".tr(),
                 "{Game Speed}: {${gameInfo.gameParameters.speed}}".tr())
@@ -203,10 +210,19 @@ class VictoryScreen(
         val result = descriptions.joinToString("\n") { it.tr() }
         if (isStacked) {
             // Between the two buttons of a portrait phone there is no room for it
-            val label = result.toLabel(alignment = Align.center)
-            label.wrap = true
+            val style = PanelStyle(true)
+            val card = Table()
+            card.background = style.card()
+            card.pad(12f)
+            val headline = result.substringBefore('\n')
+            val width = stage.width - 48f
+            fun add(text: String, size: Int, color: Color) = card.add(text.toLabel(color, size, Align.center).apply { wrap = true })
+                .width(width).row()
+            add(headline, 26, ThemeStyles.headingColor)
+            add(result.substringAfter('\n'), style.small, Color.WHITE)
+            add("{Difficulty}: {${gameInfo.difficulty}}    {Game Speed}: {${gameInfo.gameParameters.speed}}".tr(), style.small, style.muted)
             val top = Table()
-            top.add(label).width(stage.width - 24f).pad(12f).row()
+            top.add(card).width(stage.width - 16f).pad(8f).row()
             top.add(tabs).grow().minHeight(0f)
             splitPane.setFirstWidget(top)
         } else descriptionLabel.setText(result)

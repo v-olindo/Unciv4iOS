@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.utils.Align
 import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
@@ -14,7 +15,6 @@ import com.unciv.logic.civilization.diplomacy.RelationshipLevel
 import com.unciv.models.ruleset.Policy.PolicyBranchType
 import com.unciv.models.ruleset.unique.UniqueType
 import com.unciv.models.translations.tr
-import com.unciv.ui.components.extensions.addBorder
 import com.unciv.ui.components.extensions.addSeparator
 import com.unciv.ui.components.extensions.addSeparatorVertical
 import com.unciv.ui.components.extensions.equalizeColumns
@@ -49,10 +49,7 @@ class GlobalPoliticsOverviewTable(
     private val fixedContent = Table()
     private val civTable = Table().apply {
         defaults().pad(5f)
-        background = BaseScreen.skinStrings.getUiBackground(
-            "OverviewScreen/DiplomacyOverviewTab/CivTable",
-            tintColor = ImageGetter.CHARCOAL
-        )
+        background = PanelStyle(true).card()
     }
 
     // Reusable sequences for the Civilizations to display
@@ -377,7 +374,7 @@ class GlobalPoliticsOverviewTable(
         val floatingTable = Table().apply {
             add(toggleCityStatesButton).pad(10f).row()
             add(politicsButton).row()
-            add(civTableScroll.addBorder(2f, Color.WHITE)).pad(10f)
+            add(civTableScroll).pad(10f)
         }
 
         val hideCivsCount = viewingPlayer.getCiv().shouldHideCivCount() ||

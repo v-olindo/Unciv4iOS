@@ -149,6 +149,8 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
 
         fun addButtons(actions: List<UnitAction>, isDestructive: Boolean) {
             val table = Table().apply { defaults().pad(4f).fillX().minHeight(72f) }
+            // Upright there is room for one: a second would be cut at the edge
+            val columns = if (worldScreen.stage.height > worldScreen.stage.width) 1 else sheetColumns
             for ((index, action) in actions.withIndex()) {
                 val button = IconTextButton(action.title, action.getIcon(), fontColor = Color.WHITE)
                 if (isDestructive) button.style = Button.ButtonStyle(
@@ -170,7 +172,7 @@ class UnitActionBar(private val worldScreen: WorldScreen) : Table() {
                     performUnitAction(worldScreen, unit, action)
                 }
                 table.add(button)
-                if (index % sheetColumns == sheetColumns - 1) table.row()
+                if (index % columns == columns - 1) table.row()
             }
             popup.add(table).row()
         }
