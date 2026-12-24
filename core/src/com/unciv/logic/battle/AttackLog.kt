@@ -85,6 +85,7 @@ class AttackLog {
         val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>,
         /** Of the cities in reach, by where they are, before it went off */
         val cityHealth: Map<HexCoord, Int>,
+        val cityPopulation: Map<HexCoord, Int>,
         /** Who was where in reach, before it went off. Some of them may be gone by now. */
         val units: List<Pair<HexCoord, MapUnit>>
     ) {
@@ -101,6 +102,7 @@ class AttackLog {
         return if (witnesses.isEmpty()) null
             else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID },
                 target.getTilesInDistance(weapon.getNukeBlastRadius()).mapNotNull { tile -> tile.getCity()?.takeIf { tile.isCityCenter() } }.associate { it.location to it.health },
+                target.getTilesInDistance(weapon.getNukeBlastRadius()).mapNotNull { tile -> tile.getCity()?.takeIf { tile.isCityCenter() } }.associate { it.location to it.population.population },
                 target.getTilesInDistance(weapon.getNukeBlastRadius()).flatMap { tile -> tile.getUnits().map { tile.position to it } }.toList())
     }
 

@@ -1064,10 +1064,22 @@ internal class Map3DView(
         for (staged in listOfNotNull(fight?.takeUnless { it.isDefenderHit }) + stagedFights.map { it.fight })
             if (staged.cityHealth != null) held.getOrPut(staged.target) { staged.cityHealth }
         for (tile in citiesHeld + held.keys) tileGroups[tile].layerCityButton.heldHealth = held[tile]
+        holdPopulation()
         citiesHeld.clear()
         citiesHeld.addAll(held.keys)
         // Now the walls break
         if (hasBeenUpdated) scene.refreshCities(::heldHealth)
+    }
+
+    private val populationsHeld = HashSet<Int>()
+    /** The first strike still to land has seen the city before any of them */
+    private fun holdPopulation() {
+        val held = HashMap<Int, Int>()
+        for (strike in listOfNotNull(fallingStrike.takeIf { isBombInFlight }) + stagedStrikes) for ((place, population) in strike.cityPopulation)
+            held.getOrPut(worldScreen.gameInfo.tileMap[place].zeroBasedIndex) { population }
+        for (tile in populationsHeld + held.keys) tileGroups[tile].layerCityButton.heldPopulation = held[tile]
+        populationsHeld.clear()
+        populationsHeld.addAll(held.keys)
     }
 
     private fun heldHealth(tile: Int) = tileGroups[tile].layerCityButton.heldHealth

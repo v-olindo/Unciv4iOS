@@ -153,11 +153,13 @@ class AttackLogTest {
         human.cache.updateViewableTiles()
         victim.health = 10
         val health = city.health
+        city.population.setPopulation(8)
         Nuke.NUKE(MapUnitCombatant(bomb), testGame.getTile(0, 0))
 
         val strike = log.takeStrikes(human).single()
         assertTrue(victim.isDestroyed)
         assertTrue(testGame.getTile(0, 0).position to victim in strike.units)
         assertEquals(health, strike.cityHealth[city.location])
+        assertEquals(8, strike.cityPopulation[city.location])
     }
 }
