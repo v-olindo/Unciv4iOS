@@ -98,6 +98,8 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
             widenTouch()
         }
         val defence = DefenceTable(foreignCityView, selectedPlayer)
+        defenceTable = defence
+        updateStrength()
         if (airUnits != null && tileGroup.layerCityButton.staysInPlace) {
             // On the 3D map units stand right behind the button, so it should not tower up. The strength stays in the middle.
             val badges = Table()
@@ -161,6 +163,11 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         }
         popup.addCloseButton()
         popup.open()
+    }
+
+    private var defenceTable: DefenceTable? = null
+    internal fun updateStrength() {
+        defenceTable?.showStrength(tileGroup.layerCityButton.heldStrength ?: foreignCityView.getDefendingStrength())
     }
 
     internal fun updatePopulation() {

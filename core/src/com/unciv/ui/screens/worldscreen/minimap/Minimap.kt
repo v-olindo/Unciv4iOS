@@ -305,11 +305,13 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
                 picture.setCity(i, null, null, false)
                 continue
             }
-            val owner = tile.getOwner()
+            // Whose it was, while the player has not seen yet how it was lost
+            val former = mapHolder.map3d?.heldLand(tile.zeroBasedIndex)
+            val owner = former?.owner ?: tile.getOwner()
             val color = if (owner != null && !tile.isWater) owner.nation.getOuterColor() else tone.set(tile.getBaseTerrain().getColor()).lerp(Color.GRAY, 0.5f)
             picture.setTile(i, color, if (owner == null) 0 else nationNumbers.getOrPut(owner) { nationNumbers.size + 1 }, owner?.nation?.getInnerColor())
-            val isCity = owner != null && tile.isCityCenter()
-            picture.setCity(i, if (isCity) owner!!.nation.getOuterColor() else null, if (isCity) owner!!.nation.getInnerColor() else null, isCity && owner!!.isMajorCiv() && tile.getCity()!!.isCapital())
+            val isCity = owner != null && (tile.isCityCenter() || former?.place == tile.position)
+            picture.setCity(i, if (isCity) owner!!.nation.getOuterColor() else null, if (isCity) owner!!.nation.getInnerColor() else null, isCity && owner!!.isMajorCiv() && (if (former?.place == tile.position) former!!.isCapital else tile.getCity()!!.isCapital()))
         }
     }
 

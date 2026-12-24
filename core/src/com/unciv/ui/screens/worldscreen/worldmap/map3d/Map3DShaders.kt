@@ -351,6 +351,9 @@ void main() {
     // Waves. The broad pattern bends the finer ones, so that they do not repeat visibly.
     float drift = u_time * 0.010;
     float waveA = texture2D(u_detail, at * 0.75 + (broad.ra - 0.5) * 0.22 + vec2(drift, drift * 0.6)).a;
+#ifdef HAS_WATER
+    float waveB = texture2D(u_detail, at * vec2(1.7, 2.9) + (waveA - 0.5) * 0.16 + vec2(-drift * 1.2, drift * 1.6)).a;
+#endif
 #else
 #ifdef HAS_LAND
     // The height here and a step to either side: from that, how the surface leans
@@ -508,15 +511,21 @@ void main() {
         float deep = smoothstep(0.12, 0.66, depth);
 #ifdef ECONOMY
         // Turquoise over sand, then teal, then the blue of the open sea, each fading into the next
-        vec3 water = mix(vec3(0.36, 0.67, 0.64), vec3(0.17, 0.48, 0.55), smoothstep(0.0, 0.17, depth));
-        water = mix(water, vec3(0.075, 0.27, 0.42), deep);
+        vec3 water = mix(vec3(0.36, 0.58, 0.53), vec3(0.15, 0.385, 0.42), smoothstep(0.0, 0.17, depth));
+        water = mix(water, vec3(0.085, 0.225, 0.325), deep);
         water = mix(water, mix(vec3(0.34, 0.46, 0.40), vec3(0.15, 0.42, 0.48), smoothstep(0.0, 0.16, depth)), flows * 0.85);
         water = mix(water, v_color.rgb * vec3(0.60, 0.82, 0.78), (1.0 - smoothstep(0.0, 0.13, depth)) * 0.40 * (1.0 - river));
-        // v_color.a: where the wind ruffles the sea, in patches much larger than a tile
-        water *= 0.93 + 0.13 * (waveA - 0.5) + (broad.a - 0.5) * 0.08 + 0.12 * v_color.a;
-        float foam = smoothstep(0.020, 0.0, depth) * 0.70;
-        water = mix(water, vec3(0.93, 0.97, 0.96), foam * 0.60 * (1.0 - river));
-        color = mix(landLight, water * water * (0.55 + 1.35 * sunlit), wet);
+        // Two patterns that pass over each other are waves. v_color.a: where the wind ruffles the sea, in patches much larger than a tile
+        float wind = mix(0.45, 1.0, v_color.a) * mix(0.5, 1.0, smoothstep(0.02, 0.25, depth)) * mix(0.55, 1.0, u_near);
+        float swell = waveA + waveB - 1.0;
+        water *= 0.96 + swell * 0.42 * wind + (broad.a - 0.5) * 0.14 + 0.06 * v_color.a;
+        // Sky on their backs, and the sun on the highest
+        water = mix(water, vec3(0.42, 0.58, 0.68), 0.05 + 0.20 * smoothstep(0.10, 0.75, swell) * wind);
+        water += vec3(0.42, 0.40, 0.34) * smoothstep(0.52, 0.80, swell) * wind * sunlit;
+        // Foam with a torn edge along the shore
+        float foam = smoothstep(0.034, 0.004, depth + (waveB - 0.5) * 0.030);
+        water = mix(water, vec3(0.90, 0.94, 0.93), foam * 0.62 * (1.0 - river));
+        color = mix(landLight, water * water * (0.52 + 1.28 * sunlit), wet);
 #else
         // v_color.a: where the wind ruffles the sea, in patches much larger than a tile
         float wind = mix(0.35, 1.0, v_color.a) * mix(0.45, 1.0, smoothstep(0.02, 0.30, depth));

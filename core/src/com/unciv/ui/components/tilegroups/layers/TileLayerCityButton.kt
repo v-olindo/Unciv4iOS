@@ -44,7 +44,7 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
             cityButton?.updatePopulation()
         }
 
-    /** Set by the 3D map: a city that is gone, while the bomb that wiped it out is still on its way. It cannot be tapped. */
+    /** Set by the 3D map: a city that is gone, or somebody else's, while what the player sees has not got that far. It cannot be tapped. */
     internal var heldCity: ForeignCityView? = null
         set(value) {
             if (field == value) return
@@ -54,6 +54,15 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
             cityButtonWrapper = null
             cityButton = null
         }
+
+    /** Likewise how strong it is, which goes by its people. In defence, and when it bombards. */
+    internal var heldStrength: Int? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            cityButton?.updateStrength()
+        }
+    internal var heldBombardStrength: Int? = null
 
     fun moveUp() {
         cityButton?.moveButtonUp()
