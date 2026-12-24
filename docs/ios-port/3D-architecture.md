@@ -249,7 +249,7 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 
 Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 
-Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Where a button or a panel lies over one of the two, the view goes there first (`isCovered`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there unless the city is well inside it ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)). Its banner is hidden until the city has fallen, as it has its new owner's colours already. Then the card about it comes, and only after that the view goes on to the next unit ([a capital falls](screenshots/3d/life/capital-falls.jpg)). Cards and messages wait for as long as there is a new fight at least every 30 or 10 seconds (`ReplayHold`), however slow the device. Any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
+Attacks by other players are shown at the start of the player's turn. `Battle` writes those the player could see to `GameInfo.attackLog` (not saved). `Map3DView` puts everyone in them back to where they were, then plays up to 8 fights in a row at 1.5 times the speed (up to 2.7 times when there are many, `Fight3D.speedOfOthers`), waiting for popups and for the view to come to rest. Their air sweeps are among them if they met someone (`AttackLog.Entry.isSweep`). Where a button or a panel lies over one of the two, the view goes there first (`isCovered`). Fights off screen are skipped, except those that cost the player a city: these are always written down and staged, and the view goes there unless the city is well inside it ([before and there](screenshots/3d/life/playtest11/view-goes-to-lost-city.jpg)). Its banner is hidden until the city has fallen, as it has its new owner's colours already. Then the card about it comes, and only after that the view goes on to the next unit (a capital falls, [landscape](screenshots/3d/life/gif/capital-falls/landscape.gif) and [portrait](screenshots/3d/life/gif/capital-falls/portrait.gif)). Cards and messages wait for as long as there is a new fight at least every 30 or 10 seconds (`ReplayHold`), however slow the device. Any move or attack by the player ends the show. In hotseat games, only what happened since the previous human player's turn is known.
 
 The player's nuclear strikes are shown by `Blast3D`: the missile or bomber, a flash, a shock wave and a cloud. The map is not updated before it goes off. An intercepted strike is shown as if it had hit, as in 2D. Strikes by other players are replayed at the start of the turn (`AttackLog.Strike`); the land shows the damage before that.
 
@@ -355,8 +355,8 @@ Economy shows it only close up, from zoom 1.8, up to 25,000 triangles times the 
 
 **Crowds** (`models/Crowd`). Below zoom 0.9, and up to zoom 1.3 when more than 60 units are in view, all units that are not drawn in detail go into one mesh, posed by the processor: one or two draw calls for all of them. Each has a
 shape of about half the triangles for it (`FarShape`), made when first needed (1 ms) by joining points that lie within 0.066 of each other, face the same way and belong to the same bone and material. One for each outfit, so nothing is posed that is not
-drawn. Thin things like aerials and bayonets keep their points, or they would vanish. The shader is that of single models, so the change cannot be made out ([one by one and as a crowd, zoom 1](screenshots/3d/life/crowd-before-after.jpg)). While only the map moves, the crowd is posed
-at most 25 times a second. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
+drawn. Thin things like aerials and bayonets keep their points, or they would vanish. The shader is that of single models, so the change cannot be made out ([one by one and as a crowd, zoom 1](screenshots/3d/life/crowd-before-after.jpg)). Everybody keeps their place in the mesh, so in each frame only those who
+move, fight or have changed are posed again. Those who stand about take turns, 24 or 36 of them at most every 33 ms; in Economy they stand still and cost nothing. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
 
 | Zoom | Draw calls before / now | Triangles before / now |
 |---|---|---|
@@ -365,7 +365,14 @@ at most 25 times a second. From about zoom 0.6 on there are badges instead. 80 u
 | 0.67 | 148 / 3 | 314,000 / 174,000 |
 | 0.55 and farther, to 0.33 | 0 (badges) | 0 |
 
-In Full, a frame that renews the shadow map draws all of them twice: 296 calls and 628,000 triangles before (measured), 6 and 347,000 now (twice the above, not measured by itself). Posing the crowd took 6 ms of the machine used, each time; not known for a phone.
+In Full, a frame that renews the shadow map draws all of them twice: at zoom 0.82 296 calls and 628,000 triangles before; now 12 and 391,000 at zoom 1, 6 and 356,000 at 0.67, while the map moves. In a fight at zoom 1 up to 26 calls, as some units are then drawn in detail.
+
+Milliseconds of the processor per frame for posing and handing over the crowd, median (95% stay below), on the machine used:
+
+| | Posing everybody | Only who has changed |
+|---|---|---|
+| Zoom 1: at rest / map moving / fights | 5.7 (8.2) / 5.5 (6.5) / 4.3 (6.2) | 1.4 (1.7) / 1.4 (4.1) / 1.5 (2.8) |
+| Zoom 0.67: at rest / map moving / fights | 5.9 (8.7) / 6.5 (8.5) / 4.6 (6.9) | 1.4 (2.2) / 1.5 (2.1) / 1.5 (2.9) |
 
 **Surfaces.** Built into the vertex colours: shade in folds and under edges, wear on ridges, dust up to the knees (`bake.py`). The fragment shader starts from the light shared by
 all scenery and adds, by material: weave and stains on cloth, sheen on leather, a mirrored sky on metal, soft reddish light in skin, bright fibres along the edge of cloth and fur.

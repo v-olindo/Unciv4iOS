@@ -1,10 +1,18 @@
 package com.unciv.ui.screens.worldscreen.map3d
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.math.Matrix4
 import com.unciv.testing.GdxTestRunner
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Crowd
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.FarShape
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.PackedModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,5 +67,79 @@ class CrowdTest {
         println("Simple shapes: ${after / files.size} of ${before / files.size} triangles on average, ${nanos / files.size / 1000} microseconds each")
         assertTrue(problems.distinct().take(40).joinToString("\n"), problems.isEmpty())
         assertTrue("$after of $before", after * 2 < before)
+    }
+
+    private val file get() = Gdx.files.internal("${UnitModels.FOLDER}/Units/Warrior.${PackedModel.EXTENSION}")
+    private val bones = FloatArray(24 * 16).also { for (i in it.indices) if (i % 16 % 5 == 0) it[i] = 1f } // everyone stands as built
+    private fun Crowd.standAt(member: Crowd.Member, x: Float) =
+        pose(member, bones, Matrix4().setToTranslation(x, 0f, 0f), Color.RED, Color.BLUE, Individual(1, 0), 0f, false)
+
+    @Test
+    fun peopleKeepTheirVerticesWhenOthersComeAndGo() {
+        val data = PackedModel.load(file)
+        val shape = FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, emptyList())[0]
+        val crowd = Crowd()
+        crowd.begin()
+        val first = crowd.join(1, shape)
+        val second = crowd.join(2, shape)
+        crowd.arrange()
+        assertTrue(first.isStale && second.isStale)
+        crowd.standAt(first, 10f)
+        crowd.standAt(second, 20f)
+        val before = crowd.placesOf(second)
+        assertEquals(shape.places[0] + 20f, before[0], 0.001f)
+
+        // The first leaves, others come before the second
+        crowd.begin()
+        val third = crowd.join(3, shape)
+        assertSame(second, crowd.join(2, shape))
+        crowd.arrange()
+        assertTrue(third.isStale)
+        assertFalse(second.isStale)
+        assertArrayEquals(before, crowd.placesOf(second), 0f)
+
+        // Who was away has to be posed again
+        crowd.begin()
+        crowd.join(2, shape)
+        val again = crowd.join(1, shape)
+        crowd.arrange()
+        assertTrue(again.isStale)
+        assertArrayEquals(before, crowd.placesOf(second), 0f)
+        assertEquals(2 * shape.vertexCount, crowd.vertices)
+    }
+
+    @Test
+    fun moreThanOneMeshWhenThereAreVeryMany() {
+        val data = PackedModel.load(file)
+        val shape = FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, emptyList())[0]
+        val crowd = Crowd()
+        val count = 65000 / shape.vertexCount * 2 + 5
+        for (round in 0..1) {
+            crowd.begin()
+            // In another order the second time, so that most change to another mesh
+            val members = (0 until count).map { crowd.join((if (round == 0) it else count - 1 - it).toLong(), shape) }
+            crowd.arrange()
+            if (round == 0) for ((i, member) in members.withIndex()) crowd.standAt(member, i.toFloat())
+            else for ((i, member) in members.withIndex()) {
+                assertFalse(member.isStale)
+                assertEquals(shape.places[0] + (count - 1 - i), crowd.placesOf(member)[0], 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun whoChangesSidesGetsOtherColours() {
+        val data = PackedModel.load(file)
+        val shape = FarShape.of(data.meshes[0].vertices, data.meshes[0].parts[0].indices, emptyList())[0]
+        val crowd = Crowd()
+        crowd.begin()
+        val member = crowd.join(1, shape)
+        crowd.arrange()
+        member.owner = "Rome"
+        crowd.standAt(member, 0f)
+        member.owner = "Rome"
+        assertFalse(member.isStale)
+        member.owner = "Egypt"
+        assertTrue(member.isStale)
     }
 }

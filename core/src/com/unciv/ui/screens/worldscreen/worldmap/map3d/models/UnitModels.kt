@@ -173,11 +173,12 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Whether a flash, smoke or a shot can be seen in the present pose */
     private var isFleetingSeen = false
 
-    /** The same as [draw] in the outfit of [person], but into the [crowd] */
-    internal fun join(crowd: Crowd, world: Matrix4, person: Individual) {
-        val body = body() ?: return
-        val shape = (body.far ?: return)[person.outfit]
-        crowd.add(shape, body.boneValues, world, isFleetingSeen)
+    /** The simple shape in the outfit of [person], if there is one already */
+    internal fun farShape(person: Individual) = body()?.far?.get(person.outfit)
+
+    /** The same as [draw], but into the [crowd] */
+    internal fun poseIn(crowd: Crowd, member: Crowd.Member, world: Matrix4, outer: Color, inner: Color, person: Individual, flash: Float) {
+        crowd.pose(member, body()?.boneValues ?: return, world, outer, inner, person, flash, isFleetingSeen)
     }
 
     /** What the last call to [draw] drew */
