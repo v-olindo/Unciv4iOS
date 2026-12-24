@@ -2,6 +2,7 @@ package com.unciv.ui.components.extensions
 
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.components.fonts.Fonts
 import yairm210.purity.annotations.Pure
 import kotlin.math.max
 import kotlin.math.min
@@ -42,4 +43,25 @@ fun Label.fitName(space: Float) {
     setFontScale(normal * fit.scale)
     wrap = fit.isWrapped
     setAlignment(Align.center)
+}
+
+/**
+ *  Wraps a button's label between words only: where a word is wider than [space], the text gets smaller,
+ *  down to [smallestSize], and past that the label is one line ending in an ellipsis.
+ *  The label's cell has to be [space] wide.
+ */
+fun Label.wrapByWords(space: Float, smallestSize: Int = 13) {
+    val name = text.toString()
+    val normal = fontScaleX
+    wrap = false
+    val longestWord = name.split(' ', '\n').maxOf { setText(it); prefWidth }
+    setText(name)
+    if (longestWord <= space) {
+        wrap = true
+        return
+    }
+    val floor = min(smallestSize / Fonts.ORIGINAL_FONT_SIZE, normal)
+    val wanted = normal * (space - 1f) / longestWord
+    setFontScale(max(wanted, floor))
+    if (wanted >= floor) wrap = true else setEllipsis(true)
 }

@@ -15,9 +15,21 @@ class PlateTapTest {
     private val city = game.addCity(civ, game.getTile(HexCoord.Zero))
     private val under = game.getTile(HexCoord(1, 1))
 
-    @Test fun aUnitThatCanWalkThereMeansTheTile() {
+    /** Playtest 15: a tap on a plate offered a move to the field under it */
+    @Test fun aMoveAloneDoesNotTakeTheTapFromThePlate() {
         val warrior = game.addUnit("Warrior", civ, game.getTile(HexCoord(1, 0)))
         warrior.currentMovement = 2f
+        assertFalse(isPlateTapMeantForTile(warrior, under))
+    }
+
+    @Test fun anEnemyInReachUnderThePlateTakesTheTap() {
+        val enemy = game.addCiv()
+        civ.diplomacyFunctions.makeCivilizationsMeet(enemy)
+        civ.getDiplomacyManager(enemy)!!.declareWar()
+        game.addUnit("Warrior", enemy, under)
+        val warrior = game.addUnit("Warrior", civ, game.getTile(HexCoord(1, 0)))
+        warrior.currentMovement = 2f
+        civ.cache.updateViewableTiles()
         assertTrue(isPlateTapMeantForTile(warrior, under))
     }
 

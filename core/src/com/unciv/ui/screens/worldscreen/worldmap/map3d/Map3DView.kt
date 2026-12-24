@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.utils.Align
+import com.unciv.ui.screens.worldscreen.PlateState
 import com.badlogic.gdx.utils.TimeUtils
 import com.unciv.ui.popups.popups
 import com.unciv.ui.popups.ToastPopup
@@ -2999,20 +3000,17 @@ internal class Map3DView(
     private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
     private val seen = Rectangle()
     private val view = Rectangle()
-    private val raisedPlate = Rectangle()
     private val tmpTop = Vector2()
 
     /** Where the lower edge of a city's banner is, unless something makes it move */
     private fun projectBanner(tile: Int, x: Float, out: Vector2) {
         camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, out)
-        if (tile == raisedTile) out.y += plateRaise
         val palace = (if (isCapital[tile]) scene.palaceAt(tile) else null) ?: return
         // At the upper edge of the map the name comes down again, or it would be hidden behind the bar there while its city is in full view
         val edge = worldScreen.topBar.y - mapHolder.y - tileGroups[tile].layerCityButton.buttonHeight * labelScale * cityLayer.ratio
         val clear = camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE
         val usual = camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmpTop).y
-        val raise = if (tile == raisedTile) plateRaise else 0f
-        out.y = max(min(max(out.y - raise, clear), edge), usual) + raise
+        out.y = max(min(max(out.y, clear), edge), usual)
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
@@ -3024,40 +3022,20 @@ internal class Map3DView(
         val palace = if (isCapital[tile]) scene.palaceAt(tile) else null
         // The flags of units keep clear of a palace as they do of names, and the name is never lowered onto it
         if (palace != null) palace.boundsIn(projection, seen).let { flagLayout.addPlate(it.x + it.width * 0.15f, it.y + it.height * 0.3f, it.width * 0.7f, bottomY - it.y - it.height * 0.3f) }
-        val lower = if (palace != null) 0f else coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
-        shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
-        val width = group.layerCityButton.buttonWidth * scale
-        // It may have slid aside, clear of a button, or have been left out
-        if (group.layerCityButton.banner?.isCrowdedOut == true || group.layerCityButton.isPutAway) return
-        val slid = group.layerCityButton.banner?.slid ?: Vector2.Zero
-        names.add(Rectangle(middleX - width / 2 + slid.x * scale, bottomY - lower + slid.y * scale, width, group.layerCityButton.buttonHeight * scale))
-        // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
+        shift(group.layerCityButton, middleX / scale - group.width / 2, bottomY / scale)
         val banner = group.layerCityButton.banner ?: return
+        // Left out for want of room, or put away
+        if (banner.state == PlateState.Hidden || group.layerCityButton.isPutAway) return
         val left = banner.parent.x + banner.x
         val bottom = banner.parent.y + banner.y
-        names.add(Rectangle(left * scale, bottom * scale, banner.width * scale, banner.height * scale))
-        // Hidden, as there is no room for it. Else it may have moved aside for a button, and is where it is now.
-        if (banner.isCrowdedOut) return
+        val compact = if (banner.state == PlateState.Chip) banner.chipBounds else null
+        names.add(if (compact == null) Rectangle(left * scale, bottom * scale, banner.width * scale, banner.height * scale)
+            else Rectangle((left + compact.x) * scale, (bottom + compact.y) * scale, compact.width * scale, compact.height * scale))
         plates.add(names.last())
         if (tile == tagTile) tagPlate = names.last()
-        for (part in banner.children) flagLayout.addPlate((left + part.x) * scale, (bottom + part.y) * scale, part.width * scale, part.height * scale)
-    }
-
-    /** How far a banner has to move down so that the units on the tiles behind it can be seen, in view units. Only so far that it still rests on its city. */
-    private fun coveredFeet(tile: Int, middleX: Float, bottomY: Float, halfWidth: Float, height: Float): Float {
-        var most = 0f
-        for (figure in figures) {
-            if (figure.isAircraft || figure.alpha == 0f || figure.z > grid.z[tile] - 0.3f || figure.z < grid.z[tile] - 2.2f) continue
-            camera.project(grid.wrapNear(figure.x, camera.targetX), figure.y, figure.z + FRONT_RANK * unitScale, feet)
-            if (!feet.y.isFinite()) continue
-            val reach = halfWidth + FIGURE_HALF_WIDTH * 2 * unitScale * MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX
-            // Little by little, for those who are just passing
-            val overlap = smoothStep(reach, reach * 0.75f, abs(feet.x - middleX))
-            // Only the badges in the middle are that high
-            val top = bottomY + height * (if (abs(feet.x - middleX) < halfWidth * 0.45f) 1f else BANNER_SHARE)
-            most = max(most, (top - feet.y) * overlap)
-        }
-        return min(most, height * MOST_LOWERED)
+        // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
+        if (compact == null) for (part in banner.children) { if (part.isVisible) flagLayout.addPlate((left + part.x) * scale, (bottom + part.y) * scale, part.width * scale, part.height * scale) }
+        else flagLayout.addPlate(names.last().x, names.last().y, names.last().width, names.last().height)
     }
 
     private fun shift(layer: TileLayer, x: Float, y: Float) {
@@ -3168,9 +3146,6 @@ internal class Map3DView(
     private var tagTile = -1
     private var tagPlate: Rectangle? = null
     /** How far the name of a city has moved up to leave room for that of a building, and how far it has to, in view units */
-    private var plateRaise = 0f
-    private var plateRaiseWanted = 0f
-    private var raisedTile = -1
     private var tagSeconds = 0f
 
     /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
@@ -3193,8 +3168,6 @@ internal class Map3DView(
             tag = BuildingTag(names, TAG_FONT_SIZE).also { overlay.addActor(it) }
             tagSeconds = TAG_SECONDS
             tagTile = at
-            if (raisedTile != at) plateRaise = 0f
-            raisedTile = at
             Gdx.graphics.requestRendering()
             return true
         }
@@ -3202,9 +3175,7 @@ internal class Map3DView(
     }
 
     private fun advanceTag(delta: Float): Boolean {
-        val isSettling = abs(plateRaiseWanted - plateRaise) > 0.5f
-        plateRaise = if (isSettling) mix(plateRaise, plateRaiseWanted, 1f - exp(-14f * delta)) else plateRaiseWanted
-        val shown = tag ?: return isSettling
+        val shown = tag ?: return false
         tagSeconds -= delta
         if (tagSeconds <= 0f || closeUp != null || mapHolder.scaleX < NAMES_FROM_ZOOM) removeTag()
         else shown.color.a = (tagSeconds / TAG_FADE_SECONDS).coerceAtMost(1f)
@@ -3223,20 +3194,8 @@ internal class Map3DView(
         place.boundsIn(projection, seen)
         val neighbors = tagNeighbors.map { it.boundsIn(projection, Rectangle()) }
         view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight)
-        // The name of its city moves up for it, if there is room above
-        val plate = tagPlate
-        var raise = 0f
-        if (plate != null) {
-            val others = taken.filter { it !== plate }
-            val usual = plate.y - plateRaise
-            if (shown.findRoom(seen, roofX, roofY, others, neighbors, view, 1f, tmp2) == BuildingTag.Spot.Above && tmp2.x < plate.x + plate.width && tmp2.x + shown.width > plate.x) {
-                raise = max(0f, tmp2.y + shown.height + BELOW_PLATE - usual)
-                raisedPlate.set(plate.x, usual + raise, plate.width, plate.height)
-                if (raise > 0f && (raisedPlate.y + plate.height > worldScreen.topBar.y - mapHolder.y || others.any { it.overlaps(raisedPlate) })) raise = 0f
-            }
-        }
-        plateRaiseWanted = raise
-        if (raise == 0f) shown.findRoom(seen, roofX, roofY, taken, neighbors, view, 1f, tmp2)
+        // The name of its city stays where it is: the label finds its own room
+        shown.findRoom(seen, roofX, roofY, taken, neighbors, view, 1f, tmp2)
         shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
@@ -3247,7 +3206,6 @@ internal class Map3DView(
         tagNeighbors = emptyList()
         tagTile = -1
         tagPlate = null
-        plateRaiseWanted = 0f
     }
 
     /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */
@@ -3540,7 +3498,6 @@ internal class Map3DView(
         /** Between the top of a palace and the name of the city, in view units */
         private const val ABOVE_PALACE = 4f
         /** Between the name of a building and that of its city above it */
-        private const val BELOW_PLATE = 6f
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */
         private const val NAMES_FROM_ZOOM = 0.9f
@@ -3551,9 +3508,7 @@ internal class Map3DView(
         private const val BANNER_HEIGHT = 66f
         private const val CITY_BANNER_SIZE = 0.82f
         /** How much of its height a banner moves down at most to show who stands behind it */
-        private const val MOST_LOWERED = 0.5f
         /** Of the height of a banner with badges, the part below them */
-        private const val BANNER_SHARE = 0.66f
         /** How far the first of a group stands in front of their middle */
         private const val FRONT_RANK = 0.12f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
