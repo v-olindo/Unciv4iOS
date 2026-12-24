@@ -2359,6 +2359,15 @@ internal class Map3DView(
         )
     }
 
+    /** The cities the selected aircraft can move to, marked on their names from afar */
+    fun markRebaseTargets(tiles: List<com.unciv.logic.map.tile.Tile>) {
+        val marked = tiles.map { it.zeroBasedIndex }.toSet()
+        if (marked == farLabels.marked) return
+        farLabels.marked = marked
+        areSpritesStale = true
+        Gdx.graphics.requestRendering()
+    }
+
     /** Until the next update, which begins with [clearRanges] */
     fun addRange(tileView: TileView, kind: RangeRings.Kind) = scene.ranges.add(kind, grid.indexOf(tileView))
     fun clearRanges() = scene.ranges.clear()

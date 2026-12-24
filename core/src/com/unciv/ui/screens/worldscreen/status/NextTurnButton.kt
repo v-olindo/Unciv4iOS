@@ -94,7 +94,8 @@ class NextTurnButton(
         val isWaiting = nextTurnAction == NextTurnAction.Working || nextTurnAction == NextTurnAction.Waiting
         if (!isWaiting) playing = null
         val thinking = playing
-        label.setText(thinking?.title?.tr(hideIcons = true) ?: nextTurnAction.getText(worldScreen).tr())
+        // The text on the brass button is dark, which would turn a unit's colored icon in it into a black blot
+        label.setText(thinking?.title?.tr(hideIcons = true) ?: nextTurnAction.getText(worldScreen).tr(hideIcons = isTouch))
         // Text on brass is dark, the meaning of the action color is carried by the badge and icon elsewhere.
         // While the others play the button is disabled and dark itself
         val textColor = if (!isTouch) nextTurnAction.color
@@ -123,7 +124,7 @@ class NextTurnButton(
             iconCell.clearActor()
 
         (if (thinking != null) thinking.count else nextTurnAction.getSubText(worldScreen))?.let {
-            unitsDueLabel.setText(it.tr())
+            unitsDueLabel.setText(it.tr(hideIcons = isTouch))
             unitsDueCell.setActor(unitsDueLabel)
         } ?: unitsDueCell.clearActor()
 

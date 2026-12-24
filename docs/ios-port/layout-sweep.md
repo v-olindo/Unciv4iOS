@@ -548,6 +548,22 @@ view's first `updateFarness`.
 
 Carriers that an aircraft can move to still only have the tile rim.
 
+## Playtest 20
+
+Pictures in `screenshots/playtest20-fixes/`.
+
+| Finding | Fix |
+|---|---|
+| Rebase marks missing far out, weak nearer | Filled cyan frame and larger aircraft badge on plates; the same on the far names (`FarLabels.marked`) |
+| Tap on a marked city selects the garrison | It asks "Rebase [unit] to [city]?" with Rebase, Open city and Cancel |
+| Enemy city card over turn button and Skip all | The tall place for a card over the minimap ends above the turn cluster |
+| Tip cards over Tech/Policies/Diplomacy, one after another | Across, a long tip goes beside the buttons; one tip seen per turn |
+| Science card: first line cut at the top | A little room above the first line inside the scrolled text |
+| Victory footer a third of the height; chart names overlap | Sideways: headline only, buttons side by side; where names don't fit, own, chosen and leaders keep theirs |
+| Welcome card over the settler legend | Upright, a tip goes above a lens legend |
+| Black blot on "Choose a promotion" | No icons in the dark text on the brass button |
+| Plain promotion screen | Phones: a card for the unit (name, XP, rename) and one for the tree |
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

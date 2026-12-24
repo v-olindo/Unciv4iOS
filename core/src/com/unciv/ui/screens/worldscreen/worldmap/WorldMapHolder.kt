@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap
 
 import com.badlogic.gdx.math.Rectangle
+import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.GUI
 import com.unciv.view.ForeignMapUnitView
@@ -290,6 +291,13 @@ class WorldMapHolder(
         unitConnectRoadPaths.clear()
 
         val unitTable = worldScreen.bottomUnitTable
+        // A tap on a marked city, plate or name or ground: that is where the aircraft is meant to go
+        val flying = unitTable.selectedUnit
+        if (flagUnit == null && flying != null && GUI.isTouchPlatform && worldScreen.canChangeState && worldScreen.isPlayersTurn
+                && isRebaseCity(flying.getUnit(), worldScreen.gameInfo.tileMap[tileView.position()])) {
+            askToRebase(flying, tileView)
+            return
+        }
         val previousSelectedUnitViews = unitTable.selectedUnits.toList() // create copy
         val previousSelectedCity = unitTable.selectedCity
         val previousSelectedUnitIsSwapping = unitTable.selectedUnitIsSwapping
@@ -416,6 +424,22 @@ class WorldMapHolder(
     private fun markUnitMoveTutorialComplete(unitView: MapUnitView) {
         val key = if (unitView.isAirUnit()) "Move an air unit" else "Move unit"
         UncivGame.Current.settings.addCompletedTutorialTask(key)
+    }
+
+    private fun askToRebase(aircraft: MapUnitView, target: TileView) {
+        val cityView = worldScreen.selectedGameView.getCityView(worldScreen.gameInfo.tileMap[target.position()].getCity()!!)
+        val popup = Popup(worldScreen)
+        popup.addGoodSizedLabel("Rebase [${aircraft.getUnit().name}] to [${cityView.name}]?").row()
+        popup.addOKButton("Rebase") {
+            selectedTile = target
+            moveUnitToTargetTile(listOf(aircraft), target)
+        }
+        popup.addButton("Open city") {
+            popup.close()
+            worldScreen.game.pushScreen { CityScreen(cityView) }
+        }
+        popup.addCloseButton("Cancel")
+        popup.open()
     }
 
     internal fun moveUnitToTargetTile(selectedUnits: List<MapUnitView>, targetTileView: TileView) {

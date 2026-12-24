@@ -54,8 +54,8 @@ import yairm210.purity.annotations.Readonly
  */
 class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: TileGroup) : Table(BaseScreen.skin) {
     companion object {
-        private val REBASE_COLOR = Color(0.45f, 0.95f, 1f, 1f)
-        private const val MARK_OUTSET = 4f
+        private const val MARK_OUTSET = 6f
+        private const val MARK_BADGE = 30f
         private val HEALTH_OUTLINE = Color(1f, 0.96f, 0.86f, 1f)
         val ColorConstruction: Color = Color.valueOf("#C48C3E")
         val ColorGrowth: Color = Color.valueOf("#82E14E")
@@ -323,31 +323,34 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         table.touchable = Touchable.enabled
         addActor(table)
         chip = table
-        fullMark = rebaseMark(cityTable)
-        chipMark = rebaseMark(table)
+        fullMarks = rebaseMarks(cityTable)
+        chipMarks = rebaseMarks(table)
     }
 
-    /** A ring around [plate] with an aircraft on it. The highlight of the tile below is out of sight
+    /** A filled frame behind [plate] and an aircraft on its corner. The highlight of the tile below is out of sight
      *  under the city's buildings on the 3D map */
-    private fun rebaseMark(plate: Actor): Actor {
-        val mark = Group()
-        mark.touchable = Touchable.disabled
-        mark.setBounds(plate.x - MARK_OUTSET, plate.y - MARK_OUTSET,
-            plate.width + 2 * MARK_OUTSET, plate.height + 2 * MARK_OUTSET)
-        mark.addActor(Image(BaseScreen.skinStrings.getUiBackground("WorldScreen/CityButton/RebaseMark",
-            BaseScreen.skinStrings.roundedEdgeRectangleMidBorderShape, REBASE_COLOR.cpy())).apply {
-            setSize(mark.width, mark.height)
-        })
+    private fun rebaseMarks(plate: Actor): List<Actor> {
+        fun frame(outset: Float, alpha: Float) = Image(BaseScreen.skinStrings.getUiBackground("WorldScreen/CityButton/RebaseMark",
+            BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, ThemeStyles.rebaseColor.cpy().apply { a = alpha })).apply {
+            touchable = Touchable.disabled
+            setBounds(plate.x - outset, plate.y - outset, plate.width + 2 * outset, plate.height + 2 * outset)
+        }
+        val inner = frame(MARK_OUTSET, 1f)
+        val glow = frame(2 * MARK_OUTSET, 0.45f)
         val badge = ImageGetter.getImage("OtherIcons/Aircraft").apply { color = ImageGetter.CHARCOAL }
-            .surroundWithCircle(20f, color = REBASE_COLOR)
-        badge.setPosition(0f, mark.height, Align.center)
-        mark.addActor(badge)
-        addActor(mark)
-        return mark
+            .surroundWithCircle(MARK_BADGE, color = ThemeStyles.rebaseColor)
+        badge.touchable = Touchable.disabled
+        badge.setPosition(plate.x - MARK_OUTSET, plate.y + plate.height + MARK_OUTSET, Align.center)
+        addActor(inner)
+        inner.toBack()
+        addActor(glow)
+        glow.toBack()
+        addActor(badge)
+        return listOf(glow, inner, badge)
     }
 
-    private var fullMark: Actor? = null
-    private var chipMark: Actor? = null
+    private var fullMarks = emptyList<Actor>()
+    private var chipMarks = emptyList<Actor>()
 
     /** The selected aircraft can move here */
     var isRebaseTarget = false
@@ -359,8 +362,8 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     private fun showState() {
         for (child in children) child.isVisible = state == PlateState.Full
         chip?.isVisible = state == PlateState.Chip
-        fullMark?.isVisible = isRebaseTarget && state == PlateState.Full
-        chipMark?.isVisible = isRebaseTarget && state == PlateState.Chip
+        for (mark in fullMarks) mark.isVisible = isRebaseTarget && state == PlateState.Full
+        for (mark in chipMarks) mark.isVisible = isRebaseTarget && state == PlateState.Chip
     }
 
     /** The compact plate within this button, in its units */
