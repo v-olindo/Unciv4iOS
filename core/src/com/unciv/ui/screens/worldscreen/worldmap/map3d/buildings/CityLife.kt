@@ -3,10 +3,12 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Vector3
 import com.unciv.models.ruleset.Building
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BillboardBatch
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.BuildingPlace
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fireworks
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Hit
-import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
@@ -67,8 +69,10 @@ internal class CityLife(val tile: Int) {
     private class Chimney(val x: Float, val y: Float, val z: Float, val kind: Smoke, val size: Float)
     private val chimneys = ArrayList<Chimney>()
     private val fires = ArrayList<FloatArray>()
-    /** World position of the roof of each building that has a model of its own, and the height of the ground there: for celebrating when it is finished, and for telling its name */
-    val places = HashMap<String, FloatArray>()
+    /** Each building that has a model of its own: for celebrating when it is finished, and for telling its name */
+    val places = HashMap<String, BuildingPlace>()
+    /** Also one of [places], under whatever name this nation has for it */
+    var palace: BuildingPlace? = null
     /** From the middle of the city, x and z of the houses that have burnt down, or are charred. A damaged city smokes from there. */
     val burnt = ArrayList<FloatArray>()
     var isFestive = false
@@ -87,13 +91,14 @@ internal class CityLife(val tile: Int) {
         for ((i, fire) in fires.withIndex()) burn(sprites, puff, dot, flames, fire[0] + offsetX, fire[1], fire[2], time, i)
     }
 
-    /** @param far Grows with the distance of the camera.
+    /** @param clear From the ground to above the name of the city, in world units
+     *  @param far Grows with the distance of the camera, but less
      *  What has another texture than the smoke. To be called for all cities after the smoke of all, or each would take draw calls of its own. */
-    fun drawGlow(sprites: BillboardBatch, dot: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float, far: Float) {
+    fun drawGlow(sprites: BillboardBatch, dot: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float, clear: Float, far: Float, cameraUp: Vector3) {
         for (fire in fires) sprites.add(dot, fire[0] + offsetX, fire[1] + 0.02f, fire[2], 0.30f, 0.24f, 0f, 0f, 0.26f, color.set(1f, 0.52f, 0.14f, 0.42f))
         if (isFestive) {
             confetti(sprites, dot, centreX + offsetX, y, centreZ, time, nearness)
-            fireworks(sprites, dot, centreX + offsetX, y, centreZ, time, far, isSparing = nearness == 0f)
+            fireworks(sprites, dot, cameraUp, centreX + offsetX, y, centreZ, time, clear, far, nearness)
         }
     }
 
@@ -145,39 +150,25 @@ internal class CityLife(val tile: Int) {
         }
     }
 
-    /** One after the other to both sides of the city's name, beyond the plate with its name, which is wider than the city from the usual height, and large enough to be seen from there. If time stands still, so do they. */
-    private fun fireworks(sprites: BillboardBatch, dot: TextureRegion, x: Float, y: Float, z: Float, time: Float, far: Float, isSparing: Boolean) {
+    /** From the middle of the town, one after the other, to right above its name. Each city in its own time. */
+    private fun fireworks(sprites: BillboardBatch, dot: TextureRegion, cameraUp: Vector3, x: Float, y: Float, z: Float, time: Float, clear: Float, far: Float, nearness: Float) {
         for (slot in 0 until 3) {
-            // Each city in its own time
-            val turns = time / 3.6f + slot / 3f + 0.12f + tile * 0.37f % 5f
-            val age = turns % 1f * 3.6f
+            val turns = time / EVERY + slot / 3f + 0.12f + tile * 0.37f % 5f
             val round = turns.toInt() * 3 + slot
-            val atX = x + (if (round % 2 == 0) -1 else 1) * (1.12f + 0.12f * (round * 7 % 4)) * far
-            val top = y + (0.70f + 0.14f * (round * 5 % 4)) * far
-            if (age < RISE) {
-                sprites.add(dot, atX, mix(y + 0.10f, top, age / RISE), z, 0.06f * far, 0.22f * far, 0f, 0f, 1.2f, color.set(1f, 0.88f, 0.60f, 0.9f))
-                continue
-            }
-            val since = age - RISE
-            val fade = smoothStep(1.9f, 0.7f, since)
-            if (fade <= 0f) continue
-            val out = 0.68f * far * (1 - kotlin.math.exp(-3.4f * since))
-            val paint = FESTIVE[round % FESTIVE.size]
-            sprites.add(dot, atX, top, z, out * 2.6f + 0.3f * far, out * 2.6f + 0.3f * far, 0f, 0f, 1.2f, color.set(paint.r, paint.g, paint.b, 0.55f * smoothStep(0.9f, 0f, since)))
-            val count = if (isSparing) 14 else 30
-            for (i in 0 until count) {
-                val angle = i * 2.39996f
-                val height = 1 - 2 * (i + 0.5f) / count
-                val around = kotlin.math.sqrt(1 - height * height)
-                sprites.add(dot, atX + MathUtils.cos(angle) * around * out, top + height * out - 0.10f * since * since, z + MathUtils.sin(angle) * around * out, 0.14f * far, 0.14f * far, 0f, 0f, 1.2f, (if (i % 4 == 0) FESTIVE[(round + 1) % FESTIVE.size] else paint).let { color.set(it.r, it.g, it.b, fade) })
-            }
+            val radius = (0.60f + 0.12f * (round * 5 % 3)) * far
+            Fireworks.draw(
+                sprites, dot, cameraUp, x + 0.10f * (round % 3 - 1), y + 0.25f, z, x + 0.34f * (round * 2 % 3 - 1), y + clear + radius * (0.75f + 0.35f * (round * 7 % 3)), radius, turns % 1f * EVERY,
+                SPARKS[round % SPARKS.size], SPARKS[(round + 1) % SPARKS.size], 38, 0.068f * far, (nearness * 1.4f).coerceAtMost(1f)
+            )
         }
     }
 
     companion object {
-        /** Seconds until a rocket bursts */
-        private const val RISE = 0.45f
+        /** Seconds between two rockets from the same place */
+        private const val EVERY = 3.9f
         private val color = Color()
+        /** Strong ones, for sparks over a landscape in the sun */
+        val SPARKS = listOf(Color(1f, 0.80f, 0.16f, 1f), Color(1f, 0.25f, 0.22f, 1f), Color(0.40f, 1f, 0.42f, 1f), Color(1f, 0.38f, 0.86f, 1f), Color(0.34f, 0.80f, 1f, 1f))
         val FESTIVE = listOf(Color(1f, 0.82f, 0.25f, 1f), Color(0.95f, 0.34f, 0.32f, 1f), Color(0.98f, 0.96f, 0.90f, 1f), Color(0.36f, 0.66f, 0.94f, 1f), Color(0.98f, 0.56f, 0.72f, 1f))
     }
 }

@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.math.MathUtils
+import com.badlogic.gdx.math.Vector3
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
 import com.unciv.view.CivView
 import com.unciv.view.TileView
@@ -49,9 +50,9 @@ class CityChronicle {
 }
 
 /** A building or wonder is finished: dust, a glow, and sparks in the colours of the nation. For wonders there are fireworks too. */
-internal class Unveiling(private val x: Float, private val y: Float, private val z: Float, private val groundY: Float, private val isWonder: Boolean, private val nation: Color, private val delay: Float) : Effect {
+internal class Unveiling(private val x: Float, private val y: Float, private val z: Float, private val groundY: Float, private val isWonder: Boolean, private val nation: Color, private val delay: Float, private val cameraUp: Vector3, /** Height in the world above which nothing hides rockets */ private val clearHeight: () -> Float) : Effect {
     private var time = 0f
-    private val seconds = if (isWonder) 4.2f else 1.9f
+    private val seconds = if (isWonder) 4.9f else 1.9f
 
     override fun advance(delta: Float): Boolean {
         time += delta
@@ -84,40 +85,19 @@ internal class Unveiling(private val x: Float, private val y: Float, private val
             val high = size * (0.55f + 0.09f * (i % 5)) * since - 0.42f * size * since * since
             spark(sprites, dot, x + MathUtils.cos(angle) * out, max(groundY, y + high), z + MathUtils.sin(angle) * out * 0.7f, 0.030f * size, i, fade)
         }
-        if (isWonder) for (rocket in 0 until if (isEconomical) 2 else 5) firework(sprites, dot, rocket, t - 0.35f - rocket * 0.55f, isEconomical, far)
-    }
-
-    private fun firework(sprites: BillboardBatch, dot: TextureRegion, seed: Int, t: Float, isEconomical: Boolean, far: Float) {
-        if (t < 0f || t > 1.9f) return
-        val atX = x + 0.34f * far * MathUtils.sin(seed * 2.3f + 0.6f)
-        val top = y + (0.42f + 0.13f * (seed % 3)) * far
-        val rise = 0.35f
-        if (t < rise) {
-            val share = t / rise
-            sprites.add(dot, atX, mix(y, top, 1 - (1 - share) * (1 - share)), z, 0.05f * far, 0.15f * far, 0f, 0f, 1.5f, color.set(1f, 0.88f, 0.60f, 0.9f))
-            return
-        }
-        val since = t - rise
-        val fade = smoothStep(1.45f, 0.45f, since)
-        val out = 0.32f * far * (1 - exp(-3.2f * since))
-        val count = if (isEconomical) 9 else 20
-        if (since < 0.16f) sprites.add(dot, atX, top, z, 0.70f * far, 0.70f * far, 0f, 0f, 1.5f, color.set(1f, 0.96f, 0.82f, 0.8f * (1 - since / 0.16f)))
-        for (i in 0 until count) {
-            // As if on a ball
-            val angle = i * 2.39996f
-            val height = 1 - 2 * (i + 0.5f) / count
-            val around = kotlin.math.sqrt(1 - height * height)
-            spark(sprites, dot, atX + MathUtils.cos(angle) * around * out, top + height * out - 0.13f * since * since, z + MathUtils.sin(angle) * around * out, 0.034f * far, if (i % 4 == 0) seed + 1 else seed, fade * (0.75f + 0.25f * MathUtils.sin(since * 30f + i)))
-        }
+        if (isWonder) for (rocket in 0 until if (isEconomical) 2 else 5) Fireworks.draw(
+            sprites, dot, cameraUp, x, y, z, x + 0.34f * far * MathUtils.sin(rocket * 2.3f + 0.6f), max(y + 0.45f * far, clearHeight() + 0.25f * far) + 0.14f * (rocket % 3) * far, 0.36f * far, t - rocket * 0.55f,
+            if (rocket % 3 == 0) nation else CityLife.SPARKS[rocket % CityLife.SPARKS.size], CityLife.SPARKS[(rocket + 1) % CityLife.SPARKS.size], if (isEconomical) 12 else 28, 0.036f * far, 1f
+        )
     }
 
     private fun spark(sprites: BillboardBatch, dot: TextureRegion, x: Float, y: Float, z: Float, size: Float, which: Int, alpha: Float) {
         // Brighter than on maps, as if it glowed
         if (which % 3 == 0) color.set(mix(nation.r, 1f, 0.3f), mix(nation.g, 1f, 0.3f), mix(nation.b, 1f, 0.3f), alpha)
         else CityLife.FESTIVE[which % CityLife.FESTIVE.size].let { color.set(it.r, it.g, it.b, alpha) }
-        sprites.add(dot, x, y, z, size * 3.6f, size * 3.6f, 0f, 0f, 1.5f, color)
+        sprites.add(dot, x, y, z, size * 2.4f, size * 2.4f, 0f, 0f, 1.5f, color)
         color.set(1f, 0.98f, 0.92f, alpha)
-        sprites.add(dot, x, y, z, size * 1.7f, size * 1.7f, 0f, 0f, 1.51f, color)
+        sprites.add(dot, x, y, z, size * 1.2f, size * 1.2f, 0f, 0f, 1.51f, color)
     }
 
     private companion object {

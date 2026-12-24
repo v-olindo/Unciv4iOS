@@ -117,6 +117,12 @@ class Map3DCamera {
         return out.set((tmp.x + 1) / 2 * viewWidth, (tmp.y + 1) / 2 * viewHeight)
     }
 
+    /** As above, with the depth as z: the smaller, the nearer */
+    fun project(x: Float, y: Float, z: Float, out: Vector3): Vector3 {
+        out.set(x, y, z).prj(gdxCamera.combined)
+        return out.set((out.x + 1) / 2 * viewWidth, (out.y + 1) / 2 * viewHeight, out.z)
+    }
+
     private val rayStart = Vector3()
     private val rayEnd = Vector3()
 

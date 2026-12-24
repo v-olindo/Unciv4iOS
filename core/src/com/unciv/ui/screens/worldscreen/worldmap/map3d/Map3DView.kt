@@ -1024,8 +1024,11 @@ internal class Map3DView(
                 val place = life.places[event.building]
                 // The camera goes there first, see MomentPopup
                 if (event.isWonder) delay = 1.4f
-                val atX = if (place == null) x else grid.wrapNear(place[0], camera.targetX)
-                hits.add(Unveiling(atX, place?.get(1) ?: (y + 0.22f), place?.get(2) ?: (z + 0.12f), if (place == null) y else groundAt(event.cityTile, atX, place[2]), event.isWonder, civView.getCiv().nation.getOuterColor(), delay))
+                val atX = if (place == null) x else grid.wrapNear(place.x, camera.targetX)
+                hits.add(Unveiling(atX, place?.roof ?: (y + 0.22f), place?.z ?: (z + 0.12f), if (place == null) y else groundAt(event.cityTile, atX, place.z), event.isWonder, civView.getCiv().nation.getOuterColor(), delay, camera.gdxCamera.up) {
+                    // The camera may be close by for this, and then there are no names
+                    if (closeUp != null) 0f else y + heightOfBanner(event.cityTile)
+                })
                 delay += if (event.isWonder) 3f else 0.9f
             }
             if (event.hasGrown) {
@@ -1247,8 +1250,8 @@ internal class Map3DView(
         val slot = tileView.owningCity()?.takeIf { wonder != null && tileView.isCityCenter() }?.let { Wonders.of(it).indexOf(wonder) } ?: -1
         // Where it stands once it is built, else where they usually do
         val place = if (slot < 0) null else scene.cityLifeAt(tile)?.places?.get(wonder)
-        val x = place?.get(0) ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
-        val z = place?.get(2) ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
+        val x = place?.x ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
+        val z = place?.z ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
         // A tower needs more room than a low hall, which would be lost in it
         val wonderHeight = if (slot < 0) 0f else Wonders.model(wonder!!)?.height ?: 0.5f
         val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
@@ -1836,7 +1839,7 @@ internal class Map3DView(
         }
         scene.forEachCityInView { life, offsetX ->
             if (!life.isEmpty && scene.isInView(life.tile))
-                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness, effectScale)
+                life.drawGlow(scene.sprites, scene.softSpot, offsetX, grid.x[life.tile], scene.groundHeight(life.tile, sample), grid.z[life.tile], if (isEconomical) 0f else time, nearness, if (life.isFestive) heightOfBanner(life.tile) else 0f, effectScale.pow(0.85f), camera.gdxCamera.up)
         }
     }
 
@@ -2202,7 +2205,8 @@ internal class Map3DView(
         val x = grid.wrapNear(grid.x[tile], camera.targetX)
         val low = camera.project(x, ground, grid.z[tile], tmp2).y
         val perUnit = (camera.project(x, ground + 1f, grid.z[tile], tmp2).y - low).coerceAtLeast(1f)
-        return (roofHeight(tile) + BANNER_HEIGHT * labelScale * cityLayer.ratio / perUnit).coerceAtMost(MAX_SMOKE_HEIGHT)
+        projectBanner(tile, x, tmp2)
+        return ((tmp2.y - low + BANNER_HEIGHT * labelScale * cityLayer.ratio) / perUnit).coerceAtMost(MAX_SMOKE_HEIGHT)
     }
 
     private fun addCitySmoke(isEconomical: Boolean) {
@@ -2680,7 +2684,7 @@ internal class Map3DView(
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
                     // It comes from where the banner is
-                    camera.project(x, scene.groundHeight(i, sample) + roofHeight(i), grid.z[i] - 0.25f, tmp2)
+                    projectBanner(i, x, tmp2)
                     bottom = mix(tmp2.y, bottom, smoothStep(0f, 1f, nameChange))
                 }
                 farLabels.placeCity(i, tmp2.x, bottom)
@@ -2715,13 +2719,27 @@ internal class Map3DView(
     private fun roofHeight(tile: Int) =
         if (isCapital[tile]) ROOF_HEIGHT + PALACE_ABOVE_ROOFS else ROOF_HEIGHT
 
+    private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
+    private val seen = Rectangle()
+    private val tmpTop = Vector2()
+
+    /** Where the lower edge of a city's banner is, unless something makes it move */
+    private fun projectBanner(tile: Int, x: Float, out: Vector2) {
+        camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, out)
+        val palace = (if (isCapital[tile]) scene.palaceAt(tile) else null) ?: return
+        out.y = max(out.y, camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE)
+    }
+
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
     private fun placeCityLabels(group: WorldTileGroup, tile: Int, x: Float) {
-        camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, tmp2)
+        projectBanner(tile, x, tmp2)
         val scale = labelScale * cityLayer.ratio
         val middleX = tmp2.x
         val bottomY = tmp2.y
-        val lower = coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
+        val palace = if (isCapital[tile]) scene.palaceAt(tile) else null
+        // The flags of units keep clear of a palace as they do of names, and the name is never lowered onto it
+        if (palace != null) palace.boundsIn(projection, seen).let { flagLayout.addPlate(it.x + it.width * 0.15f, it.y + it.height * 0.3f, it.width * 0.7f, bottomY - it.y - it.height * 0.3f) }
+        val lower = if (palace != null) 0f else coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
         val width = group.layerCityButton.buttonWidth * scale
         names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
@@ -2856,7 +2874,7 @@ internal class Map3DView(
     }
 
     private var tag: BuildingTag? = null
-    private var tagPlace: FloatArray? = null
+    private var tagPlace: BuildingPlace? = null
     private var tagSeconds = 0f
 
     /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
@@ -2873,9 +2891,7 @@ internal class Map3DView(
             if (at < 0) continue
             val city = tileGroups[at].tileView.takeIf { it.isCityCenter() }?.owningCity() ?: continue
             val places = BuildingNames.known(city, scene.buildingPlaces(at) ?: continue)
-            val names = BuildingNames.at(viewX, viewY, places, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX) { worldX, worldY, worldZ, out ->
-                camera.project(grid.wrapNear(worldX, camera.targetX), worldY, worldZ, out)
-            }
+            val names = BuildingNames.at(viewX, viewY, places, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX, projection)
             if (names.isEmpty()) continue
             tagPlace = places[names.first()]
             tag = BuildingTag(names, TAG_FONT_SIZE).also { overlay.addActor(it) }
@@ -2897,10 +2913,11 @@ internal class Map3DView(
     private fun placeTag() {
         val shown = tag ?: return
         val place = tagPlace ?: return
-        camera.project(grid.wrapNear(place[0], camera.targetX), place[1], place[2], tmp2)
+        camera.project(grid.wrapNear(place.x, camera.targetX), place.roof, place.z, tmp2)
         shown.isTransform = true
         shown.setScale(1f / labelScale)
-        shown.setPosition(tmp2.x / labelScale - shown.width / 2, (tmp2.y + BuildingTag.POINTER) / labelScale)
+        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, names, null, 1f, tmp2)
+        shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
     private fun removeTag() {
@@ -3178,6 +3195,8 @@ internal class Map3DView(
         private const val CROWD_TURNS = 24
         private const val CROWD_TURNS_WHEN_CALM = 36
         private const val ROOF_HEIGHT = 0.56f
+        /** Between the top of a palace and the name of the city, in view units */
+        private const val ABOVE_PALACE = 4f
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */
         private const val NAMES_FROM_ZOOM = 0.9f
