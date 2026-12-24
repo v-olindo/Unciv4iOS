@@ -714,7 +714,8 @@ internal class Map3DScene private constructor(
      *  @param isBare Only the land and what is built on it: no borders, units, arrows, highlights or lens colours
      *  @param drawModels Draws the unit models with the given shader. `null` for a picture without units: then the [crowd] is left out, too, which is still there from the map
      */
-    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: ((ShaderProgram) -> Unit)?, isBare: Boolean = false, hasBorders: Boolean = !isBare, zoom: Float = 1f) {
+    fun draw(camera: Map3DCamera, viewX: Float, viewY: Float, viewWidth: Float, viewHeight: Float, time: Float, isCoarse: Boolean, drawModels: ((ShaderProgram) -> Unit)?, isBare: Boolean = false, hasBorders: Boolean = !isBare, zoom: Float = 1f,
+             /** What burns there, over all else, for a picture that is [isBare] */ fires: BillboardBatch? = null, soot: BillboardBatch? = null) {
         this.viewX = viewX
         this.viewY = viewY
         this.viewWidth = viewWidth
@@ -900,6 +901,7 @@ internal class Map3DScene private constructor(
         images.set("u_size", 1f)
         images.set("u_alpha", 1f)
         if (!isBare) stats.drawCalls += shadows.draw(images)
+        soot?.let { stats.drawCalls += it.draw(images) }
         stats.drawCalls += fauna.shadows.draw(images)
         forEachVisible(images) { chunk -> chunk.scenery?.let { stats.drawCalls += it.sprites.draw(images) } }
 
@@ -927,6 +929,7 @@ internal class Map3DScene private constructor(
             stats.drawCalls += fumes.draw(images)
         }
         if (!isBare) stats.drawCalls += sprites.draw(images)
+        fires?.let { stats.drawCalls += it.draw(images) }
 
         // Leave things as Scene2D expects them
         gl.glDepthMask(true)
@@ -1003,13 +1006,18 @@ internal class Map3DScene private constructor(
     fun finishGround(): Boolean {
         if (isOpening || !isRough) return false
         field.groundworks = earthworks
-        for (chunk in chunks) if (chunk.ground != null) chunk.isGroundStale = true
+        for (chunk in chunks) {
+            if (chunk.ground != null) chunk.isGroundStale = true
+            if (chunk.scenery != null) chunk.isSceneryStale = true
+        }
         return true
     }
     /** From then on until all that is in view has been built */
     private var isSettling = true
     /** Something in view is missing yet, see [isMissing]. That matters more than smooth movement, as long as nothing moves anyway. */
     private var isFilling = false
+    /** Set where nothing is shown before all of it has been built */
+    var isAwaited = false
     private var wasBare = false
     private var isShadowDue = false
 
@@ -1254,6 +1262,11 @@ internal class Map3DScene private constructor(
         if (isWorkFar && !isFarAway) works.abandon()
         // First the bare land of all that is in view, as simple as from afar. That takes a moment only, and names and units have something to stand on.
         if (isOpening) works.work(Long.MAX_VALUE / 2) { visibleChunks.firstOrNull { it.ground == null }?.let { GroundJob(it, isFar = true) } }
+        // Then what stands on it, as simple as from afar too, with the loading picture still there: nobody wants to see a bare land being furnished
+        if (isOpening) {
+            works.work(FIRST_SCENERY_NANOS) { visibleChunks.indices.filter { visibleChunks[it].scenery == null }.minByOrNull { distance(it) }?.let { visibleChunks[it] }?.let { if (it.isUnchecked) CheckJob(it) else SceneryJob(it, isFar = true) } }
+            for (chunk in visibleChunks) if (chunk.scenery != null) chunk.rise = 1f
+        }
         val isFirstPicture = isOpening
         isOpening = false
         isStill = lastX == camera.targetX && lastZ == camera.targetZ && lastWidth == camera.groundHalfWidthFar
@@ -1262,7 +1275,7 @@ internal class Map3DScene private constructor(
         isFilling = visibleChunks.any { isMissing(it, isFarAway) }
         val flight = flight
         // The first picture does not have to wait for anything else
-        if (!isFirstPicture) works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isFilling && isStill, isStill, isFlying = flight != null)) {
+        if (!isFirstPicture) works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isAwaited || isFilling && isStill, isStill, isFlying = flight != null)) {
             // On the way to somewhere else, what can be seen there comes first: what lies on the way is out of sight again in no time
             if (flight != null) nextAt(flight, isFarAway)?.let { return@work jobFor(it, isFarAway) }
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
@@ -1419,6 +1432,8 @@ internal class Map3DScene private constructor(
         /** What needs ships to get there. Treaties and open borders do not. */
         private val GOODS = setOf(TradeOfferType.Luxury_Resource, TradeOfferType.Strategic_Resource, TradeOfferType.Gold_Per_Turn)
         private const val MESH_BUDGET_BYTES = 48L * 1024 * 1024
+        /** Enough for all that is in view. In a hurry it goes on after the first picture. */
+        private const val FIRST_SCENERY_NANOS = 3_000_000_000L
         private const val RISE_SECONDS = 0.45f
         /** How far beyond the edge of the view chunks are built while it moves, in world units */
         private const val AHEAD = 7f
