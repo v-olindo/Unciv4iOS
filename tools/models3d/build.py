@@ -20,7 +20,7 @@ import share
 from figure import OUTFITS, together
 from units import UNITS
 
-FLAG_TRIANGLES = 60  # of one flag from afar, both sides, see Figure._flag_rows
+FLAG_TRIANGLES = 68  # of one flag from afar, both sides, and its staff, see Figure._flag_rows
 MAX_TRIANGLES = 4500  # for all figures of a unit together, with the outfits they do not wear
 OUTPUT = os.environ.get('MODELS_OUT') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'android', 'assets', 'Models3D', 'Units')
 

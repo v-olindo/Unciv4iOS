@@ -12,6 +12,8 @@ PATTERN = 2.6  # repetitions of a material's pattern per metre of a figure
 OUTFITS = 3    # versions of each person in a group, see outfits.py; a triangle belongs to those whose bits are set in its mask
 ALL = 7
 FLAG = 6  # the material of flags
+LEATHER = 2  # that of wood, too
+STAFF = (29, 21, 13)  # its colour, in 64 shades
 PLAIN, NATION1, NATION2 = 1.0, 0.5, 0.0  # vertex alpha: own colour, nation's outer colour, nation's inner colour
 
 
@@ -82,18 +84,19 @@ class Figure:
         out.metre, out.broadside, out.flags = self.metre, self.broadside, list(self.flags)
         return out
 
-    def flag(self, bone, hoist, fly, down):
+    def flag(self, bone, hoist, fly, down, staff=None):
         """
         The nation's flag. [hoist]: its upper corner at the pole, [fly], [down]: its two edges from there. The game paints it with the emblem and colours of its owner
         and lets it wave, so its points only say where on the cloth they are. It takes no part in baking and thinning out.
+        [staff]: foot, top and radius of one so thin that it would be lost from afar.
         """
-        self.flags.append((bone, tuple(hoist), tuple(fly), tuple(down), ALL))
+        self.flags.append((bone, tuple(hoist), tuple(fly), tuple(down), staff, ALL))
 
     def _flag_rows(self, unit_, isnear):
         """Vertices and triangles as [pack] takes them. In place of the colour: how far from the pole, how far down, and half the length in tiles above 0.5 in front, below it behind."""
         rows, order = [], []
         across, along = (8, 4) if isnear else (5, 3)
-        for bone, hoist, fly, down, mask in self.flags:
+        for bone, hoist, fly, down, staff, mask in self.flags:
             a, b, c = (tuple(k * self.metre for k in self.rig.stylise(bone, p)) for p in (hoist, geometry.add(hoist, fly), geometry.add(hoist, down)))
             fly_, down_ = geometry.sub(b, a), geometry.sub(c, a)
             normal, length = unit(geometry.cross(down_, fly_)), geometry.dot(fly_, fly_) ** 0.5
@@ -110,6 +113,14 @@ class Figure:
                     for k in range(along):
                         n = start + i * (along + 1) + k
                         order += [n, n + 1, n + along + 2, n, n + along + 2, n + along + 1]
+            if not staff or isnear: continue
+            foot, top = (tuple(k * self.metre for k in self.rig.stylise(bone, p)) for p in staff[:2])
+            r, g, b = STAFF
+            for x, z in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+                n, wide = len(rows), staff[2] * self.metre
+                for p in (foot, top):
+                    for s in (-1, 1): rows.append((*(round(q / unit_) for q in (p[0] + (x - s * z) * wide, p[1], p[2] + (z + s * x) * wide)), *pack.folded((x, 0, z)), g, r - g, b - g, 2, here, here, 15, LEATHER + 8 * (mask % ALL), 1))
+                order += [n, n + 2, n + 3, n, n + 3, n + 1]
         return rows, order
 
     def later(self, order, draw):
@@ -284,8 +295,8 @@ def together(figures):
             masks[corners] = masks.get(corners, 0) | 1 << k
     out = figures[0].copy_empty()
     out.flags = []
-    for flag in dict.fromkeys(flag[:4] for f in figures for flag in f.flags):
-        mask = sum(1 << k for k, f in enumerate(figures) if any(other[:4] == flag for other in f.flags))
+    for flag in dict.fromkeys(flag[:5] for f in figures for flag in f.flags):
+        mask = sum(1 << k for k, f in enumerate(figures) if any(other[:5] == flag for other in f.flags))
         out.flags.append((*flag, mask if len(figures) > 1 else ALL))
     out.far = getattr(figures[0], 'far', None)  # builds its own version for the mesh that is seen from afar
     for corners in order:

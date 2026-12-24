@@ -12,6 +12,8 @@ import com.unciv.models.ruleset.nation.Nation
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.images.PortraitNation
 import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.pow
 
 /**
  *  The flags of all nations in the game side by side: the emblem from the nation's icon in its inner colour, on a field of its outer colour, as on the plates of its cities.
@@ -50,8 +52,7 @@ class FlagTexture : Disposable {
     }
 
     private fun draw(batch: SpriteBatch, nation: Nation, x: Float, y: Float) {
-        val outer = nation.getOuterColor()
-        val inner = nation.getInnerColor()
+        val (outer, inner) = FlagColors.of(nation.getOuterColor(), nation.getInnerColor())
         val white = ImageGetter.getWhiteDotDrawable().region
         fun field(color: Color, left: Float, bottom: Float, width: Float, height: Float) {
             batch.color = color
@@ -60,9 +61,16 @@ class FlagTexture : Disposable {
         // Over its edges, so that nothing of the neighbours shows from afar. A border as on the plates: dark cloth would be lost on dark water.
         field(inner, -FlagSheet.GAP / 2f, -FlagSheet.GAP / 2f, FlagSheet.CELL_WIDTH + FlagSheet.GAP.toFloat(), FlagSheet.CELL_HEIGHT + FlagSheet.GAP.toFloat())
         field(outer, BORDER, BORDER, FlagSheet.CELL_WIDTH - 2 * BORDER, FlagSheet.CELL_HEIGHT - 2 * BORDER)
-        val emblem = PortraitNation(nation.name, EMBLEM).image
-        batch.color = emblem.color
-        emblem.drawable?.draw(batch, x + (FlagSheet.CELL_WIDTH - EMBLEM) / 2, y + (FlagSheet.CELL_HEIGHT - EMBLEM) / 2, EMBLEM, EMBLEM)
+        // Without an icon it is a plain disc, which would fill the flag
+        val hasIcon = nation.isCityState || ImageGetter.imageExists("NationIcons/${nation.name}") || ImageGetter.imageExists("NationPortraits/${nation.name}")
+        val size = if (hasIcon) EMBLEM else DISC
+        val emblem = PortraitNation(nation.name, size).image
+        // A picture of its own colours, from a mod, stays as it is
+        val isPlain = emblem.color == nation.getInnerColor()
+        batch.color = if (isPlain) inner else emblem.color
+        // Thicker than the icon, or its thin lines would fade into the field from afar
+        for (i in if (isPlain) 0..8 else 4..4)
+            emblem.drawable?.draw(batch, x + (FlagSheet.CELL_WIDTH - size) / 2 + (i % 3 - 1) * THICKER, y + (FlagSheet.CELL_HEIGHT - size) / 2 + (i / 3 - 1) * THICKER, size, size)
         batch.color = Color.WHITE
     }
 
@@ -91,9 +99,41 @@ class FlagTexture : Disposable {
         /** The same whichever way they are drawn, where one takes over from the other */
         fun sizeAt(zoom: Float) = 1f + (MOST - 1f) * ((1.7f - zoom) / 0.7f).coerceIn(0f, 1f)
         private const val BORDER = 4f
-        private const val EMBLEM = 54f
+        private const val EMBLEM = 52f
+        private const val DISC = 28f
+        private const val THICKER = 1.4f
         private val NOWHERE = floatArrayOf(0f, 0f, 0f, 0f)
     }
+}
+
+/** The colours of a nation, further apart where its emblem would be hard to tell from its field on a small flag */
+object FlagColors {
+    /** As in the rules for legible text: 1 for the same, 21 for black on white */
+    const val LEAST_CONTRAST = 4.5f
+
+    fun of(outer: Color, inner: Color): Pair<Color, Color> {
+        val field = Color(outer.r, outer.g, outer.b, 1f)
+        val emblem = Color(inner.r, inner.g, inner.b, 1f)
+        val isLight = brightness(emblem) >= brightness(field)
+        // The emblem gives way first, and the field only when it is as light or dark as can be
+        part(emblem, field, if (isLight) Color.WHITE else Color.BLACK)
+        part(field, emblem, if (isLight) Color.BLACK else Color.WHITE)
+        return field to emblem
+    }
+
+    private fun part(color: Color, from: Color, towards: Color) {
+        var steps = 0
+        while (contrast(color, from) < LEAST_CONTRAST && steps++ < 40) color.lerp(towards, 0.06f)
+    }
+
+    fun contrast(a: Color, b: Color): Float {
+        val first = brightness(a) + 0.05f
+        val second = brightness(b) + 0.05f
+        return max(first, second) / min(first, second)
+    }
+
+    private fun brightness(color: Color) = 0.2126f * linear(color.r) + 0.7152f * linear(color.g) + 0.0722f * linear(color.b)
+    private fun linear(value: Float) = if (value <= 0.04045f) value / 12.92f else ((value + 0.055f) / 1.055f).pow(2.4f)
 }
 
 /** Where each of [count] flags lies on the texture */
