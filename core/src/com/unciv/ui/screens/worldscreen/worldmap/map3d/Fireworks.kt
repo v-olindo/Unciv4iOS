@@ -23,11 +23,12 @@ internal object Fireworks {
      *  @param age Seconds since the start
      *  @param paint Of most sparks, [second] of every fourth
      *  @param width Of a streak at its bright end
+     *  @param far Grows with the distance of the camera, 1 from close by
      *  @param strength 0 to 1, for all of it
      */
     fun draw(
         sprites: BillboardBatch, dot: TextureRegion, cameraUp: Vector3, x: Float, y: Float, z: Float, topX: Float, topY: Float, radius: Float, age: Float,
-        paint: Color, second: Color, count: Int, width: Float, strength: Float
+        paint: Color, second: Color, count: Int, width: Float, far: Float, strength: Float
     ) {
         if (age < 0f || age > DURATION || strength <= 0f) return
         // The trail stays for a moment after the burst
@@ -47,9 +48,9 @@ internal object Fireworks {
         }
         val since = age - RISE
         if (since < 0f) return
-        // A dark cloud behind them, or light sparks would be lost over sand and fields
+        // A dark cloud behind them, or light sparks would be lost over sand and fields. From close by it would only look like soot.
         val cloud = smoothStep(0f, 0.25f, since) * smoothStep(1.45f, 0.4f, since) * strength
-        sprites.add(dot, topX, topY - 0.1f * radius, z, radius * 3f, radius * 2.8f, 0f, 0f, TOWARDS_EYE - 0.1f, head.set(0.08f, 0.09f, 0.20f, 0.42f * cloud))
+        sprites.add(dot, topX, topY - 0.1f * radius, z, radius * 3f, radius * 2.8f, 0f, 0f, TOWARDS_EYE - 0.1f, head.set(0.08f, 0.09f, 0.20f, mix(0.08f, 0.42f, smoothStep(1f, 1.35f, far)) * cloud))
         if (since < FLASH) sprites.add(dot, topX, topY, z, radius * 0.8f, radius * 0.8f, 0f, 0f, TOWARDS_EYE, head.set(1f, 0.96f, 0.84f, 0.85f * (1 - since / FLASH) * strength))
         val before = max(0f, since - 0.24f - 0.12f * since)
         for (i in 0 until count) {

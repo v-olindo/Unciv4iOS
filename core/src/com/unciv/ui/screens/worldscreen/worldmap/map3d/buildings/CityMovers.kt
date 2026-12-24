@@ -31,8 +31,14 @@ internal abstract class ShapePart(prefab: Prefab, tints: Tints, scale: Float) : 
     }
 }
 
+/** Does not move at all, but can go away */
+internal class FestivePole(prefab: Prefab, private val x: Float, private val y: Float, private val z: Float, tints: Tints, scale: Float) : Moving(prefab.near, scale, tints, 1f) {
+    override val isFestive get() = true
+    override fun write(writer: MeshWriter, time: Float, offsetX: Float) = put(writer, x + offsetX, y, z, 0f, 0f, 0f)
+}
+
 /** Cloth on a pole, streaming with the wind */
-internal class Banner(prefab: Prefab, private val x: Float, private val y: Float, private val z: Float, tints: Tints, scale: Float, private val phase: Float) : ShapePart(prefab, tints, scale) {
+internal class Banner(prefab: Prefab, private val x: Float, private val y: Float, private val z: Float, tints: Tints, scale: Float, private val phase: Float, override val isFestive: Boolean = false) : ShapePart(prefab, tints, scale) {
     private val length = colors.indices.maxOf { localX(it) }
 
     override fun write(writer: MeshWriter, time: Float, offsetX: Float) {

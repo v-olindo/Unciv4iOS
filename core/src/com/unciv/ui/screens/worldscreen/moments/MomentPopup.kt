@@ -162,7 +162,9 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         // Upright the card lies below, and the place belongs in the middle of what is left above it
         val cardTop = innerTable.prefHeight + worldScreen.safeAreaBoundsInWorld().y
         val raise = if (isPortrait) (cardTop + (stage.height - cardTop - TOP_BAR_ROOM) / 2) / stage.height - 0.5f else 0f
-        if (map3d != null && tile != null && moment.kind in closeUpKinds) map3d.startCloseUp(tile, wonder = moment.subject, raise = raise)
+        // Beside it otherwise, in the middle of what is left of the screen
+        val aside = if (isPortrait) 0f else worldScreen.safeAreaBoundsInWorld().let { it.x + it.width - 20f - innerTable.prefWidth } / 2 / stage.width - 0.5f
+        if (map3d != null && tile != null && moment.kind in closeUpKinds) map3d.startCloseUp(tile, wonder = moment.subject, raise = raise, aside = aside)
         else map3d?.endCloseUp()
     }
 
