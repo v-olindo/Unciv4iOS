@@ -14,10 +14,14 @@ class HeldLand(size: Int) {
     private val wasPillaged = BooleanArray(size)
     private val hadRoadPillaged = BooleanArray(size)
     private var isRead = false
+    /** Tiles that were held until the last [update]: what has happened there is to be seen before the flash is over */
+    val released = ArrayList<Int>()
 
     /** @param held Tiles that strikes have hit that are still to be shown. Nothing can be held of land that was never looked at. */
     fun update(tiles: List<Tile>, held: Set<Int>) {
+        released.clear()
         for ((i, tile) in tiles.withIndex()) {
+            if (isHeld[i] && i !in held) released.add(i)
             isHeld[i] = isRead && i in held
             if (isHeld[i]) continue
             hadFallout[i] = TerrainField.FALLOUT in tile.terrainFeatures

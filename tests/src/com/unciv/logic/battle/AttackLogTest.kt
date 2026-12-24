@@ -143,4 +143,33 @@ class AttackLogTest {
         assertSame("Whose it was", human, told.last().defenderCiv)
         assertFalse(told.first().takesCity)
     }
+
+    @Test
+    fun `a strike tells what it has destroyed`() {
+        testGame.addCity(human, testGame.getTile(4, 0), initialPopulation = 10) // the capital
+        val city = testGame.addCity(human, testGame.getTile(-2, 0), initialPopulation = 3)
+        val lands = city.tiles.map { it.toHexCoord() }.toSet()
+        val health = city.health
+        val wall = testGame.createTileImprovement("Unpillagable")
+        val improved = testGame.getTile(-2, 1).apply { setImprovement(wall.name) }
+        val dies = testGame.addUnit("Warrior", human, testGame.getTile(-1, 0)).apply { this.health = 40 }
+        val farAway = testGame.addUnit("Warrior", human, testGame.getTile(3, 0))
+        val missile = testGame.addUnit("Nuclear Missile", computer, null).apply { currentTile = testGame.getTile(6, 0) }
+        human.diplomacyFunctions.makeCivilizationsMeet(computer)
+        human.cache.updateViewableTiles()
+
+        Nuke.NUKE(MapUnitCombatant(missile), city.getCenterTile())
+
+        val strike = log.takeStrikes(human).single()
+        assertEquals(mapOf(city.location.toHexCoord() to health), strike.cityHealth)
+        assertFalse(city in human.cities)
+        assertTrue(strike.razed.containsAll(lands))
+        assertTrue(improved.position in strike.razed)
+        val fallen = strike.fallen.single()
+        assertSame(dies, fallen.unit)
+        assertEquals(40, fallen.health)
+        assertEquals(testGame.getTile(-1, 0).position, fallen.place)
+        assertFalse(farAway.isDestroyed)
+        assertTrue(log.takeStrikes(human).isEmpty())
+    }
 }

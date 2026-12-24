@@ -94,6 +94,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val changed = ArrayList<Int>()
         for (tile in tiles) {
             val i = tile.zeroBasedIndex
+            if (held.isHeld(i)) continue
             val farmed = isFarmed(tile)
             if (signatures[i] == signature(tile, farmed)) continue
             readTile(tile, farmed)
