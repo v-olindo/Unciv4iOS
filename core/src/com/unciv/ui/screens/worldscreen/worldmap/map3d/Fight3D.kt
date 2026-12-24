@@ -269,6 +269,10 @@ class Fight3D(
     fun sinkingSeconds(isAttacker: Boolean) = if (isAttacker) deathSecondsOf(attacker, isQuick = false) else deathSeconds
     val pace get() = speed
 
+    /** Of a sweep that nobody came to meet: it is over the target */
+    val hasFoundNobody get() = outcome?.sweep != null && dogfight == 0f && time >= flight
+    var isToldNobody = false
+
     private fun beginSweep(outcome: Outcome, sweep: Sweep) {
         strikeStart = Float.MAX_VALUE
         impact = Float.MAX_VALUE

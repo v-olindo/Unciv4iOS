@@ -1654,6 +1654,11 @@ internal class Map3DView(
         }
         areSpritesStale = true
         val outcome = fight.outcome ?: return true
+        // An air sweep that drew nobody out looks like nothing at all otherwise
+        if (fight.hasFoundNobody && !fight.isToldNobody && fight !== stagedFight) {
+            fight.isToldNobody = true
+            announceNoInterception(fight.target)
+        }
         if (fight.hasBeenIntercepted && !fight.isIntercepted) {
             fight.isIntercepted = true
             fight.attacker?.let {
@@ -1688,9 +1693,6 @@ internal class Map3DView(
         } else if (!outcome.isWithdrawal && fight.hasDefenderBeenHit && !fight.isDefenderHit) {
             fight.isDefenderHit = true
             worldScreen.shouldUpdate = true // for what was held back
-            // An air sweep that drew nobody out looks like nothing at all otherwise
-            if (outcome.sweep != null && fight.interceptor == null && outcome.interceptDamage == 0 && fight !== stagedFight)
-                announceNoInterception(fight.target)
             // The dead have no flag, the others show what is left of them
             if (outcome.defenderDies) fight.defender?.let(::dropFlag) else fight.defender?.let(::releaseFlag)
             addHit(fight)
