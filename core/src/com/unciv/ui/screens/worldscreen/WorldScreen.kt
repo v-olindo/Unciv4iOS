@@ -374,7 +374,7 @@ class WorldScreen(
         if (restoreState != null) restore(restoreState)
         val isViewRestored = restoreState == null && restoreLastView()
         if (isViewRestored) UncivGame.Current.lastUnitSelectionTurn = "${gameInfo.gameId}/${gameInfo.turns}/${viewingCiv.civID}"
-        else if (isTouch) selectFirstDueUnit()
+        else if (isTouch) selectFirstDueUnit(isOpening = restoreState == null)
 
         // don't run update() directly, because the UncivGame.worldScreen should be set so that the city buttons and tile groups
         //  know what the viewing civ is.
@@ -991,12 +991,17 @@ class WorldScreen(
     }
 
     /** Each turn starts on the first unit that needs orders. Once per turn, so a rebuilt screen keeps the selection */
-    private fun selectFirstDueUnit() {
+    private fun selectFirstDueUnit(isOpening: Boolean) {
         val turn = "${gameInfo.gameId}/${gameInfo.turns}/${viewingCiv.civID}"
         if (!canChangeState || UncivGame.Current.lastUnitSelectionTurn == turn) return
         UncivGame.Current.lastUnitSelectionTurn = turn
         if (isTouch && gameInfo.turns > 0) TurnRibbon.show(this)
         if (!viewingCiv.units.getDueUnits().any()) return
+        // Nothing has been seen yet, so there is nothing to leave behind: the view begins there, and only that part of the map has to be built
+        if (isOpening) {
+            switchToNextUnit(resetDue = false, isAtOnce = true)
+            return
+        }
         // In 3D the others' fights are played back first, where the camera is now
         if (mapHolder.map3d != null) cycleUnitWhenSeen(isSkippingUnit = false) else switchToNextUnit(resetDue = false)
     }
@@ -1538,7 +1543,7 @@ class WorldScreen(
             switchToNextUnit(resetDue = isCycleSkippingUnit)
     }
 
-    fun switchToNextUnit(resetDue: Boolean = true) {
+    fun switchToNextUnit(resetDue: Boolean = true, isAtOnce: Boolean = false) {
         // Try to select something new if we already have the next pending unit selected.
         if (bottomUnitTable.selectedUnit != null && resetDue)
             bottomUnitTable.selectedUnit!!.getUnit().due = false
@@ -1547,7 +1552,7 @@ class WorldScreen(
         if (nextDueUnit != null) {
             mapHolder.setCenterPosition(
                 nextDueUnit.currentTile.position,
-                immediately = false,
+                immediately = isAtOnce,
                 selectUnit = false
             )
             bottomUnitTable.selectUnit(selectedGameView.getForeignMapUnitView(nextDueUnit).tryGetMapUnitView()!!)

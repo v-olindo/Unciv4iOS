@@ -246,9 +246,9 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
 
     /** ***Only*** for [BackwardCompatibility.ensureUnitIds] */
     fun ensureLastUnitId() {
-        if (lastUnitId != 0) return
-        lastUnitId = tileMap.values.asSequence()
-            .flatMap { it.getUnits() }.maxOfOrNull { it.id }?.coerceAtLeast(0) ?: 0
+        // Never behind the units there are: a save edited by hand would hand out ids a second time
+        lastUnitId = maxOf(lastUnitId, tileMap.values.asSequence()
+            .flatMap { it.getUnits() }.maxOfOrNull { it.id } ?: 0)
     }
 
     fun getPlayerToViewAs(): Civilization {
@@ -864,6 +864,8 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
                 )
             }
 
+            // Each city used to work this out again for the whole civilization, which took a sixth of the time it takes to load a large game
+            if (civInfo.cities.isNotEmpty()) civInfo.updateStatsForNextTurn()
             for (city in civInfo.cities) {
                 /** We remove constructions from the queue that aren't defined in the ruleset.
                  * This can lead to situations where the city is puppeted and had its construction removed, and there's no way to user-set it
@@ -878,8 +880,9 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
                     city.demandedResource = ""
 
                 // No uniques have changed since the cache was created, so we can still use it
-                city.cityStats.update()
+                city.cityStats.update(updateCivStats = false)
             }
+            if (civInfo.cities.isNotEmpty()) civInfo.updateStatsForNextTurn()
         }
     }
 

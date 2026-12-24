@@ -30,7 +30,9 @@ import kotlin.math.sin
  *  the land it stands on. [CityPlan] says where things go; the buildings themselves are [Prefabs].
  */
 internal class CityBuilder(private val site: Site, private val props: PropBuilder, private val buildings: BuildingBatch, private val ground: GroundBatch,
-    private val life: CityLife? = null, private val condition: CityCondition = CityCondition.FINE
+    private val life: CityLife? = null, private val condition: CityCondition = CityCondition.FINE,
+    /** A building that is shown in any case */
+    private val wish: String? = null
 ) {
     private val random get() = site.random
 
@@ -56,8 +58,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val population = city.getPopulationCount()
         val first = Paint(city.getNationOuterColor())
         val second = Paint(city.getCivInnerColor())
-        val wonders = Wonders.of(city)
         val builtHere = city.getCity().cityConstructions.getBuiltBuildings().toList()
+        val wished = builtHere.firstOrNull { it.name == wish }
+        // The oldest one makes room
+        val wonders = Wonders.of(city).let { if (wished == null || wish in it || Wonders.model(wish!!) == null) it else it.toMutableList().apply { this[0] = wish } }
         val owned = builtHere.flatMap { listOfNotNull(it.name, it.replaces) }.toSet()
         val set = CulturalModels(culture, era)
         val old = CulturalModels(culture, min(era, 5))
@@ -107,14 +111,17 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         var newCivicIndex = -1
         // Those there is only one of in a nation come on top of what any city has
         val most = MAX_CIVIC + min(MAX_NATIONAL, NATIONAL.count { (_, names) -> names.any { it in owned } })
+        val placedCivic = HashSet<List<String>>()
         fun placeCivic(prefab: String, names: List<String>) {
             if (names.none { it in owned } && prefab != newCivic || civic.size == most) return
             val model = (if (prefab == "grandtemple") greatTemple(culture, era) else null) ?: set[prefab] ?: Prefabs["works/$prefab"] ?: return
             // By the streets, else wherever there is room, if need be a little smaller: people want to find what they have built
+            if (names in placedCivic) return
             for (size in CIVIC_SIZES) {
                 val scale = civicScale(model) * size
                 val at = plan.place(model.width * scale, model.depth * scale) ?: plan.placeNear(model.width * scale, model.depth * scale, 0f, -0.35f, step = 0.05f) ?: continue
                 if (prefab == newCivic) newCivicIndex = civic.size
+                placedCivic.add(names)
                 civic.add(model to floatArrayOf(at[0], at[1], at[2], scale))
                 for (name in names) if (name in owned) {
                     noteplace(name, at, model.height * scale)
@@ -124,6 +131,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
                 return
             }
         }
+        if (wished != null) CIVIC.firstOrNull { (_, names) -> wished.name in names || wished.replaces in names }?.let { placeCivic(it.first, it.second) }
         for ((prefab, names) in NATIONAL) placeCivic(prefab, names)
         yield(null)
         val landmarks = landmarks(city, character, homage - CityCharacter.HILLTOPS, plan, era, population)
@@ -154,7 +162,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val z = centreZ + palaceV * cos(turn)
             val podium = Prefabs["common/podium"]!!
             put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
-            put(centre, x, z, turn, Tints(wallPaints[0], roofs[0], first, second, if (culture == "EastAsia") IMPERIAL_YELLOW else royalColour(first, second, roofs)), centreScale, centreScale * PALACE_LOFT, lift = PODIUM_HEIGHT * 0.94f)
+            put(centre, x, z, turn, Tints(wallPaints[0], roofs[0], first, second, if (city.getNationName() == "China") IMPERIAL_YELLOW else royalColour(first, second, roofs)), centreScale, centreScale * PALACE_LOFT, lift = PODIUM_HEIGHT * 0.94f)
             for (own in builtHere) if (own.name == BuildingNames.PALACE || own.replaces == BuildingNames.PALACE) noteplace(own.name, floatArrayOf(x, z), centre.height * centreScale * PALACE_LOFT + PODIUM_HEIGHT)
         } else put(centre, 0f, centreZ, turn, plain, centreScale, centreScale * 1.10f)
         val founder = city.getCity().foundingCivObject?.nation?.takeIf { it.name != city.getNationName() }?.let { Tints(plain.paints[1], plain.paints[2], Paint(it.getOuterColor()), Paint(it.getInnerColor())) }
@@ -308,14 +316,15 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         return mix(TOWER_BEFORE_PALACE, 1f, max(behind, aside * 0.45f))
     }
 
-    /** The colour of the palace's roofs: that of the nation, or gold, whichever is least like the roofs of the people. Grey and white would be lost among them. */
+    /** The colour of the palace's roofs: one of the nation's, unless it is grey or much like the roofs of the people. Then they are gilded. */
     private fun royalColour(first: Paint, second: Paint, roofs: List<Paint>): Paint {
         fun strength(paint: Paint) = max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))
         fun contrast(paint: Paint) = roofs.minOf { kotlin.math.abs(it.r - paint.r) + kotlin.math.abs(it.g - paint.g) + kotlin.math.abs(it.b - paint.b) }
+        // Wood, clay and sand are everywhere
+        fun isEarthy(paint: Paint) = paint.r >= paint.g && paint.g >= paint.b && strength(paint) < 0.6f * paint.r
         // As bright as a painted roof in the sun
-        fun lit(paint: Paint) = paint.shade(min(3f, 0.66f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.14f)
-        val candidates = listOf(lit(first) to 0.25f, lit(second) to 0.1f, GILDED to 0f)
-        return candidates.filter { strength(it.first) > 0.35f }.maxByOrNull { min(contrast(it.first), 1f) + 0.6f * strength(it.first) + it.second }!!.first
+        fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.14f)
+        return listOf(first, second).filter { !isEarthy(it) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f } ?: GILDED
     }
 
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */

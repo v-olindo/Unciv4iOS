@@ -4,6 +4,7 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Armies
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Armies.Member
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.NameChange
 import org.junit.Assert.assertArrayEquals
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.bannerTouch
 import org.junit.Assert.assertEquals
@@ -45,5 +46,15 @@ class FarViewTest {
             assertNull("bare ground at $farness", layer.hit(400f, 200f, true))
             assertEquals("a banner at $farness", if (farness < 0.5f) banner else null, layer.hit(140f, 110f, true))
         }
+    }
+
+    @Test
+    fun `a city always has a name while its banner gives way to a plate`() {
+        for (i in 0..100) {
+            val change = i / 100f
+            assertTrue("at $change", maxOf(NameChange.bannerAt(change), NameChange.plateAt(change)) > 0.8f)
+        }
+        assertEquals(0f, NameChange.plateAt(0f), 0f)
+        assertEquals(0f, NameChange.bannerAt(1f), 0f)
     }
 }

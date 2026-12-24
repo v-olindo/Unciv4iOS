@@ -25,6 +25,9 @@ object Wonders {
 
     internal fun model(name: String): Prefab? = Prefabs[PREFIX + name]
 
+    /** Whether there is a model of it, for a city to show */
+    fun canBeShown(building: String) = model(building) != null || isShownInCity(building)
+
     fun of(city: ForeignCityView): List<String> =
         city.getCity().cityConstructions.getBuiltBuildings().filter { it.isWonder && model(it.name) != null }.map { it.name }.toList().takeLast(MAX_PER_CITY)
 }

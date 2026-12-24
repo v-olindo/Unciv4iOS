@@ -1,6 +1,7 @@
 package com.unciv
 
 import com.badlogic.gdx.*
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.logic.GameInfo
 import com.unciv.logic.UncivShowableException
 import com.unciv.logic.Version
@@ -248,8 +249,10 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
             throw UncivShowableException("You are not allowed to spectate!")
         }
 
+        MapPreloader.start()
         initializeResources(newGameInfo)
         gameInfo = newGameInfo
+        MapPreloader.startModels(newGameInfo)
         com.unciv.logic.achievements.AchievementTracker.settle(newGameInfo)
 
         val isLoadingSameGame = worldScreen != null
