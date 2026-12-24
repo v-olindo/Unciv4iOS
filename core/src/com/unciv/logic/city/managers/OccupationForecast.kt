@@ -1,5 +1,6 @@
 package com.unciv.logic.city.managers
 
+import com.unciv.logic.GameInfo
 import com.unciv.logic.city.City
 import com.unciv.logic.city.CityFlags
 import com.unciv.logic.civilization.Civilization
@@ -12,13 +13,24 @@ import kotlin.math.roundToInt
  */
 class ConquestForecast private constructor(val puppet: Int, val annex: Int, val raze: Int) {
     companion object {
-        /** Takes a while on a large game, so ask once. Changes nothing outside the copy. */
-        fun of(civ: Civilization, city: City, mayAnnex: Boolean): ConquestForecast {
-            val game = civ.gameInfo.clone()
-            game.achievements = null // nothing done here is achieved
+        fun of(civ: Civilization, city: City, mayAnnex: Boolean) = prepare(civ, city, mayAnnex)()
+
+        /**
+         *  Takes the copy, which is quick, and leaves the slow part to whoever calls what is returned: on any
+         *  thread, as it has nothing to do with the game it was copied from. Call on the thread that changes it.
+         */
+        fun prepare(civ: Civilization, city: City, mayAnnex: Boolean): () -> ConquestForecast {
+            val copy = civ.gameInfo.clone()
+            copy.achievements = null // nothing done here is achieved
+            val civID = civ.civID
+            val cityID = city.id
+            return { tryOut(copy, civID, cityID, mayAnnex) }
+        }
+
+        private fun tryOut(game: GameInfo, civID: String, cityID: String, mayAnnex: Boolean): ConquestForecast {
             game.setTransients()
-            val conqueror = game.getCivilization(civ.civID)
-            val taken = game.getCities().first { it.id == city.id }
+            val conqueror = game.getCivilization(civID)
+            val taken = game.getCities().first { it.id == cityID }
             fun happiness(): Int {
                 conqueror.cache.updateCivResources()
                 conqueror.updateStatsForNextTurn()

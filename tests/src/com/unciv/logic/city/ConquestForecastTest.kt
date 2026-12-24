@@ -5,8 +5,11 @@ import com.unciv.logic.civilization.Civilization
 import com.unciv.testing.GdxTestRunner
 import com.unciv.testing.TestGame
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import kotlin.concurrent.thread
 
 @RunWith(GdxTestRunner::class)
 class ConquestForecastTest {
@@ -53,5 +56,29 @@ class ConquestForecastTest {
         second.city.isBeingRazed = true
         second.city.cityStats.update()
         assertEquals(forecast.raze, second.happiness())
+    }
+
+    @Test
+    fun `the slow part runs elsewhere while the game goes on, and reaches nothing of it`() {
+        val expected = setUp().run { ConquestForecast.of(civ, city, mayAnnex = true) }
+        val setup = setUp()
+        val tryOut = ConquestForecast.prepare(setup.civ, setup.city, mayAnnex = true)
+
+        // The player does not wait: they choose while the copy is still being tried
+        setup.city.puppetCity(setup.civ)
+        val chosen = setup.happiness()
+        val alertsBefore = setup.civ.popupAlerts.size
+
+        var result: ConquestForecast? = null
+        val worker = thread { result = tryOut() }
+        worker.join(30_000)
+
+        assertFalse("no deadlock", worker.isAlive)
+        assertEquals(expected.annex, result!!.annex)
+        assertEquals(expected.puppet, result!!.puppet)
+        assertTrue("still a puppet, not annexed by the trial", setup.city.isPuppet)
+        assertFalse(setup.city.isBeingRazed)
+        assertEquals(chosen, setup.happiness())
+        assertEquals(alertsBefore, setup.civ.popupAlerts.size)
     }
 }

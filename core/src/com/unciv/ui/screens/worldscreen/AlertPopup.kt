@@ -1,5 +1,9 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.utils.launchOnGLThread
+import com.unciv.utils.Concurrency
+import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.Gdx
 import com.unciv.logic.civilization.managers.GoldenAgeManager
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.components.input.onClick
@@ -78,6 +82,7 @@ import kotlin.text.ifEmpty
  */
 private val CHIP_LOSS = Color(0.55f, 0.16f, 0.13f, 1f)
 private val CHIP_EVEN = Color(0.18f, 0.36f, 0.26f, 1f)
+private val CHIP_UNKNOWN = Color(0.3f, 0.32f, 0.34f, 1f)
 
 class AlertPopup(
     private val worldScreen: WorldScreen,
@@ -259,7 +264,7 @@ class AlertPopup(
             }
         } else {
             val mayAnnex = !conqueringCiv.hasUnique(UniqueType.MayNotAnnexCities)
-            conquest = ConquestForecast.of(conqueringCiv, city, mayAnnex)
+            forecastWaiting = ArrayList()
             nextOption()
             addAnnexOption(city, mayAnnex = mayAnnex) {
                 city.puppetCity(conqueringCiv)
@@ -272,6 +277,7 @@ class AlertPopup(
 
             nextOption()
             addRazeOption(city, mayAnnex = mayAnnex, conqueringCiv)
+            startForecast(conqueringCiv, city, mayAnnex)
         }
         finishOptions()
     }
@@ -687,21 +693,31 @@ class AlertPopup(
     /**
      *  On a phone a choice is read at a glance: one line, what it does to happiness as a number, and the rest
      *  behind the (i). All text added after this goes there.
-     *  @param afterwards the happiness after this choice, `null` if it changes nothing worth a number
+     *  @param city whose taking changes happiness, shown as a number; `null` if it changes nothing worth one
      */
-    private fun addOptionSummary(line: String, afterwards: Int? = null) {
+    private fun addOptionSummary(line: String, city: City? = null, isPuppet: Boolean = false,
+                                 pick: (ConquestForecast) -> Int = { if (isPuppet) it.puppet else it.annex }) {
         val column = optionColumn ?: return
         val row = Table()
-        if (afterwards != null) {
-            val change = afterwards - gameInfo.getCurrentPlayerCivilization().getHappiness()
+        if (city != null) {
+            val now = gameInfo.getCurrentPlayerCivilization().getHappiness()
+            fun background(tint: Color) = BaseScreen.skinStrings.getUiBackground("WorldScreen/ChoiceChip",
+                BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, tint)
             val chip = Table()
-            chip.background = BaseScreen.skinStrings.getUiBackground("WorldScreen/ChoiceChip",
-                BaseScreen.skinStrings.roundedEdgeRectangleSmallShape,
-                if (change < 0) CHIP_LOSS else CHIP_EVEN)
+            chip.background = background(CHIP_UNKNOWN)
             chip.pad(4f, 8f, 4f, 8f)
             chip.add(ImageGetter.getStatIcon("Happiness")).size(20f).padRight(4f)
-            chip.add((if (change > 0) "+${change.tr()}" else change.tr()).toLabel(fontSize = 20))
+            val number = "...".toLabel(fontSize = 20)
+            val numberCell = chip.add(number).minWidth(32f)
             row.add(chip).padRight(8f)
+            whenHappinessKnown(city, isPuppet, { afterwards ->
+                val change = afterwards - now
+                number.setText(if (change > 0) "+${change.tr()}" else change.tr())
+                chip.background = background(if (change < 0) CHIP_LOSS else CHIP_EVEN)
+                chip.pad(4f, 8f, 4f, 8f)
+                numberCell.prefWidth(number.prefWidth)
+                chip.invalidateHierarchy()
+            }, pick)
         }
         val label = line.toLabel(fontSize = 18)
         label.wrap = true
@@ -723,29 +739,57 @@ class AlertPopup(
         optionDetails = details
     }
 
-    private fun addOptionText(text: String, color: Color = Color.WHITE) {
+    private fun addOptionText(text: String, color: Color = Color.WHITE): Label {
         val column = optionDetails ?: optionColumn
         if (column == null) {
-            addGoodSizedLabel(text, color = color).row()
-            return
+            val cell = addGoodSizedLabel(text, color = color)
+            cell.row()
+            return cell.actor
         }
         val label = text.toLabel(color, 16, Align.center)
         label.wrap = true
         column.add(label).width(optionWidth).padBottom(2f).row()
+        return label
     }
 
     /** @param isPuppet `null` if the city won't be ours */
-    /** Of a city just conquered, tried out on a copy of the game. Other questions about a city get an estimate. */
-    private var conquest: ConquestForecast? = null
+    /** Set while the choices of a city just conquered are being tried out on a copy of the game: what waits for that */
+    private var forecastWaiting: ArrayList<(ConquestForecast) -> Unit>? = null
 
-    private fun happinessAfter(city: City, isPuppet: Boolean) =
-        conquest?.let { if (isPuppet) it.puppet else it.annex }
-            ?: OccupationForecast.getHappiness(gameInfo.getCurrentPlayerCivilization(), city, isPuppet)
+    /**
+     *  Calls [show] with the happiness a choice leaves: at once, estimated, for a city already ours; after a
+     *  conquest when it has been tried out, as [pick] says.
+     */
+    private fun whenHappinessKnown(city: City, isPuppet: Boolean, show: (Int) -> Unit,
+                                   pick: (ConquestForecast) -> Int = { if (isPuppet) it.puppet else it.annex }) {
+        val waiting = forecastWaiting
+        if (waiting == null) show(OccupationForecast.getHappiness(gameInfo.getCurrentPlayerCivilization(), city, isPuppet))
+        else waiting.add { show(pick(it)) }
+    }
 
-    private fun addHappinessForecast(afterwards: Int) {
+    /** Off the render thread: on a large game it can take seconds, and the card must not wait for it */
+    private fun startForecast(civ: Civilization, city: City, mayAnnex: Boolean) {
+        val waiting = forecastWaiting ?: return
+        val tryOut = ConquestForecast.prepare(civ, city, mayAnnex)
+        Concurrency.run("ConquestForecast") {
+            // If it fails the numbers stay unknown, the choices work all the same
+            val forecast = tryOut()
+            launchOnGLThread {
+                for (fill in waiting) fill(forecast)
+                Gdx.graphics.requestRendering()
+            }
+        }
+    }
+
+    private fun addHappinessForecast(city: City, isPuppet: Boolean,
+                                     pick: (ConquestForecast) -> Int = { if (isPuppet) it.puppet else it.annex }) {
         val now = gameInfo.getCurrentPlayerCivilization().getHappiness()
-        val text = if (afterwards == now) "Your happiness will stay at [$now]." else "Your happiness will change from [$now] to [$afterwards]."
-        addOptionText(text, if (afterwards < 0 && afterwards < now) LIGHTER_RED_COLOR else Color.WHITE)
+        val label = addOptionText("...")
+        whenHappinessKnown(city, isPuppet, { afterwards ->
+            val text = if (afterwards == now) "Your happiness will stay at [$now]." else "Your happiness will change from [$now] to [$afterwards]."
+            label.setText(text.tr())
+            if (afterwards < 0 && afterwards < now) label.color = LIGHTER_RED_COLOR
+        }, pick)
     }
 
     private fun addDestroyOption(destroyAction: () -> Unit) {
@@ -774,8 +818,8 @@ class AlertPopup(
         }
         addOptionButton(button)
         if (mayAnnex) {
-            addOptionSummary("Yours to run.", happinessAfter(city, isPuppet = false))
-            addHappinessForecast(happinessAfter(city, isPuppet = false))
+            addOptionSummary("Yours to run.", city, isPuppet = false)
+            addHappinessForecast(city, isPuppet = false)
             addOptionText("Annexed cities become part of your regular empire.")
             addOptionText("Their citizens generate 2x the unhappiness, unless you build a courthouse.")
         } else {
@@ -792,8 +836,8 @@ class AlertPopup(
         }
         button.keyShortcuts.add('p')
         addOptionButton(button)
-        addOptionSummary("Runs itself.", happinessAfter(city, isPuppet = true))
-        addHappinessForecast(happinessAfter(city, isPuppet = true))
+        addOptionSummary("Runs itself.", city, isPuppet = true)
+        addHappinessForecast(city, isPuppet = true)
         addOptionText("Puppeted cities do not increase your tech or policy cost.")
         addOptionText("You have no control over the production of puppeted cities.")
         addOptionText("Puppeted cities also generate 25% less Science and Culture.")
@@ -831,8 +875,8 @@ class AlertPopup(
         }
         addOptionButton(button)
         if (canRaze) {
-            addOptionSummary("Burns until nothing is left.", conquest!!.raze)
-            addHappinessForecast(conquest!!.raze)
+            addOptionSummary("Burns until nothing is left.", city, !mayAnnex) { it.raze }
+            addHappinessForecast(city, !mayAnnex) { it.raze }
             if (mayAnnex) {
                 addOptionText("Razing the city annexes it, and starts burning the city to the ground.")
             } else {
