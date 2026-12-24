@@ -5,7 +5,7 @@
 
 Counts and memory: worse by more than --threshold percent (default 5) is a regression.
 Times: only looked at if both runs are from the same model, and only a regression beyond --time-threshold percent (default 20) and 2 ms.
-In software rendering, as in scripts/benchmark.sh, they are printed but never count as one.
+In software rendering, as in scripts/benchmark.sh, they differ by half between two runs of the same code: only shown with --all, and never a regression.
 --all: also prints what has hardly changed. Exit code: 0 no regression, 1 regressions, 2 the results cannot be compared.
 """
 import argparse
@@ -73,7 +73,7 @@ def main():
         for metric, value in b["metrics"].items():
             if metric in a["metrics"]:
                 compare(scene, metric, a["metrics"][metric], value, args.threshold, LEAST.get(metric, 0), True)
-        if is_same_machine:
+        if is_same_machine and (args.all or not is_software):
             for path, frames in b["frames"].items():
                 if path in a["frames"]:
                     for part in ("p50", "p95"):
@@ -93,7 +93,7 @@ def main():
     if not is_same_machine:
         print("Times were not compared: different machines")
     elif is_software:
-        print("Times are those of software rendering, so they are no regressions here")
+        print("Times were not compared: software rendering" + ("; those above only show how much they vary" if args.all else " (--all shows them)"))
     print(f"{regressions} regressions in {len(common)} scenes" if regressions else f"No regression in {len(common)} scenes")
     return 1 if regressions else 0
 

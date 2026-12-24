@@ -98,7 +98,7 @@ class BenchmarkResultsScreen(private val report: BenchmarkReport, private val fi
             val worst = scene.judged(report.isPhone).filter { it.budget.fail > 0 || it.verdict != Verdict.PASS }.take(3)
             if (worst.isNotEmpty()) add(Table().apply {
                 defaults().left()
-                for (it in worst) add(text("${short(it.value)} of ${short(it.budget.fail)} ${it.metric.label}", colorOf(it.verdict), SMALL, wraps = false)).padRight(12f).also { cell -> if (!isWide) cell.row() }
+                for (it in worst) add(text("${short(it.value)} ${if (it.budget.fail > 0) "of ${short(it.budget.fail)} " else ""}${it.metric.label}", colorOf(it.verdict), SMALL, wraps = false)).padRight(12f).also { cell -> if (!isWide) cell.row() }
                 add().growX()
             }).row()
             for ((name, frames) in scene.frames)

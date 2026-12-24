@@ -53,7 +53,7 @@ object BenchmarkBudgets {
     fun of(scene: String, quality: Map3DQuality, metric: Metric): Budget? {
         if (metric == Metric.GlErrors) return Budget(0.0, 0.0)
         if (metric == Metric.HeapMegabytes)
-            return if (Gdx.app == null || Gdx.app.type == Application.ApplicationType.Desktop) withHeadroom(HEAP.toDouble(), 0.0) else null
+            return if (Gdx.app?.type == Application.ApplicationType.iOS || Gdx.app?.type == Application.ApplicationType.Android) null else withHeadroom(HEAP.toDouble(), 0.0)
         val row = measured[scene] ?: return null
         return when (metric) {
             Metric.DrawCalls -> withHeadroom(row.drawCalls.of(quality).toDouble(), 2.0)
