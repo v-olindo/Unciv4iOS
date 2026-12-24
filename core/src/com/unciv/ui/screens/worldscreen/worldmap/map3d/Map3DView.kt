@@ -698,7 +698,10 @@ internal class Map3DView(
     private fun advanceBlast(delta: Float): Boolean {
         val blast = blast ?: return false
         val wasFlying = !blast.hasGoneOff
-        if (!blast.advance(delta)) this.blast = null
+        if (!blast.advance(delta)) {
+            this.blast = null
+            fallingStrike = null
+        }
         if (wasFlying && blast.hasGoneOff) {
             holdCityHealth()
             collectFigures()
@@ -892,6 +895,7 @@ internal class Map3DView(
             ReplayOverflow.tell(civ, attacks, shown)
             worldScreen.shouldUpdate = true // to show the notification
         }
+        var oursBefore = 0
         for (attack in shown) {
             val from = grid.indexOf(gameView.getTile(tiles[attack.from]))
             val target = grid.indexOf(gameView.getTile(tiles[attack.target]))
@@ -913,7 +917,7 @@ internal class Map3DView(
                 figureOf(attack.attacker, start, attack.attackerHealth), figureOf(attack.defender, target, attack.defenderHealth), from, target,
                 if (attack.defender == null && !attack.isSweep) attack.defenderHealth else null,
                 // Fights the player has no part in pass quickly
-                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ)) 1f else FOREIGN_SPEED,
+                Fight3D.speedOfOthers(shown.size) * if (isOurConcern(attack, civ)) Fight3D.speedOfOurs(oursBefore++, isLoss(attack, civ)) else FOREIGN_SPEED,
                 isOwnCity = attack.defender == null && !attack.isSweep && attack.defenderCiv == civ
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
@@ -1048,13 +1052,23 @@ internal class Map3DView(
         256 * ((fight?.time?.toInt() ?: 0) + (blast?.time?.toInt() ?: 0) * 64)
 
     /** Fights of the others that have not been shown yet, or are being shown now */
-    val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight)
+    val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight) || isReplayedBlast
+    private val isReplayedBlast get() = blast != null && fallingStrike != null
 
     /** A tap while the others' fights are played back: enough. @return whether there was anything to skip */
     fun skipReplay(): Boolean {
         val current = fight != null && fight === stagedFight
-        if (!current && stagedFights.isEmpty() && stagedStrikes.isEmpty()) return false
+        if (!current && stagedFights.isEmpty() && stagedStrikes.isEmpty() && !isReplayedBlast) return false
         if (current) endFight()
+        if (isReplayedBlast) {
+            blast = null
+            fallingStrike = null
+            showPlates()
+            holdCityHealth()
+            collectFigures()
+            areSpritesStale = true
+            worldScreen.shouldUpdate = true
+        }
         dropStagedFights()
         Gdx.graphics.requestRendering()
         return true
@@ -1089,10 +1103,22 @@ internal class Map3DView(
         for (staged in listOfNotNull(fight?.takeUnless { it.isDefenderHit }) + stagedFights.map { it.fight })
             if (staged.cityHealth != null) held.getOrPut(staged.target) { staged.cityHealth }
         for (tile in citiesHeld + held.keys) tileGroups[tile].layerCityButton.heldHealth = held[tile]
+        holdPopulation()
         citiesHeld.clear()
         citiesHeld.addAll(held.keys)
         // Now the walls break
         if (hasBeenUpdated) scene.refreshCities(::heldHealth)
+    }
+
+    private val populationsHeld = HashSet<Int>()
+    /** The first strike still to land has seen the city before any of them */
+    private fun holdPopulation() {
+        val held = HashMap<Int, Int>()
+        for (strike in listOfNotNull(fallingStrike.takeIf { isBombInFlight }) + stagedStrikes) for ((place, population) in strike.cityPopulation)
+            held.getOrPut(worldScreen.gameInfo.tileMap[place].zeroBasedIndex) { population }
+        for (tile in populationsHeld + held.keys) tileGroups[tile].layerCityButton.heldPopulation = held[tile]
+        populationsHeld.clear()
+        populationsHeld.addAll(held.keys)
     }
 
     private fun heldHealth(tile: Int) = tileGroups[tile].layerCityButton.heldHealth

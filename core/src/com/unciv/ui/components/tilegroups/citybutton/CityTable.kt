@@ -1,5 +1,6 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.unciv.ui.components.extensions.atMapSize
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -88,10 +89,15 @@ internal class CityTable(
             addCivIcon(city)
     }
 
+    private lateinit var populationLabel: Label
+
+    fun showPopulation(population: Int) = populationLabel.setText(population.tr())
+
     private fun addCityPopNumber(city: ForeignCityView) {
         val textColor = readableTextColor(city)
         val popLabel = city.getPopulationCount().tr()
             .toLabel(fontColor = textColor, fontSize = 18, alignment = Align.center).atMapSize()
+        populationLabel = popLabel
         add(popLabel).minWidth(26f)
     }
 

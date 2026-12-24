@@ -107,6 +107,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         // Add City main table: pop, name, religion, construction, nation icon
         cityTable = CityTable(foreignCityView)
         add(cityTable).row()
+        updatePopulation()
 
         // If city state - add influence bar
         if (foreignCityView.isCityState() && foreignCityView.civKnows(selectedPlayer)) {
@@ -148,6 +149,10 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         }
         popup.addCloseButton()
         popup.open()
+    }
+
+    internal fun updatePopulation() {
+        cityTable.showPopulation(tileGroup.layerCityButton.heldPopulation ?: foreignCityView.getPopulationCount())
     }
 
     private var healthBar: Actor? = null

@@ -172,4 +172,16 @@ class AttackLogTest {
         assertFalse(farAway.isDestroyed)
         assertTrue(log.takeStrikes(human).isEmpty())
     }
+
+    @Test
+    fun `a nuclear strike keeps how many people a city had, for its plate`() {
+        testGame.addCity(computer, testGame.getTile(-4, 0))
+        val city = testGame.addCity(human, testGame.getTile(0, 0))
+        city.population.setPopulation(8)
+        val bomb = testGame.addUnit("Atomic Bomb", computer, testGame.getTile(-4, 0))
+        human.cache.updateViewableTiles()
+        Nuke.NUKE(MapUnitCombatant(bomb), testGame.getTile(0, 0))
+
+        assertEquals(8, log.takeStrikes(human).single().cityPopulation[city.location])
+    }
 }

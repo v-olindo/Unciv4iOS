@@ -497,6 +497,9 @@ class Fight3D(
         private const val SPEED_OF_OTHERS = 1.5f
         /** The more there is to see in one go, the faster, so that a great battle does not keep the player waiting */
         fun speedOfOthers(count: Int) = SPEED_OF_OTHERS * (count / 3f).coerceIn(1f, 1.8f)
+        /** Of a fight involving the player in the replay: the first two at full length, later ones brisker, the loss of a city never
+         *  @param before How many such fights the turn's replay has before this one */
+        fun speedOfOurs(before: Int, isLoss: Boolean) = if (before < 2 || isLoss) 1f else 1.5f
         private const val MAX_WAIT = 1f
 
         /** Staggers back from a blow, or falls, lies there for a moment and sinks away */

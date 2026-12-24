@@ -35,6 +35,14 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
             cityButton?.updateHealthBar()
         }
 
+    /** Likewise the number of its people, while the bomb that takes some of them is still on its way */
+    internal var heldPopulation: Int? = null
+        set(value) {
+            if (field == value) return
+            field = value
+            cityButton?.updatePopulation()
+        }
+
     fun moveUp() {
         cityButton?.moveButtonUp()
     }

@@ -91,6 +91,7 @@ class AttackLog {
 
         /** Of the cities in reach, by where they are, before it went off */
         val cityHealth: Map<HexCoord, Int>
+        val cityPopulation: Map<HexCoord, Int>
         /** Not the aircraft and what else is carried */
         var fallen = emptyList<Fallen>()
             private set
@@ -103,7 +104,10 @@ class AttackLog {
         private val improved = tiles.filter { it.improvement != null }
         private val units = tiles.flatMap { tile -> tile.getUnits().filter { it !== weapon && !it.baseUnit.isAirUnit() && !it.isTransported }.map { Fallen(it, tile.position, it.health) } }
 
-        init { cityHealth = cities.associate { it.location to it.health } }
+        init {
+            cityHealth = cities.associate { it.location to it.health }
+            cityPopulation = cities.associate { it.location to it.population.population }
+        }
 
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
 
