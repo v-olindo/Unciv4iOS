@@ -614,17 +614,21 @@ That was with water reads inside an `if`. Reading them for every pixel, as is no
 
 For the most crowded view of the save above, a huge map late in the game, Balanced, 852 x 393. In thousands of triangles, the measured number in brackets, with the crowds of the units session and the shared far meshes of the improvements session in place. "Show FPS" in the debug options and `Map3DScene.Stats.describe` tell them for any view.
 
-| Part | zoom 1 | zoom 0.63 | zoom 0.33 | Who |
-| --- | --- | --- | --- | --- |
-| ground | 210 (202) | 150 (134) | 160 (146) | renderer |
-| trees, wonders, small things | 220 (212) | 65 (60) | 110 (109) | renderer |
-| animals | 25 (25) | 25 (22) | 0 | renderer |
-| roads and fields | 120 (114) | 35 (28) | 50 (43) | improvements |
-| borders and other marks on the ground | 140 (120) | 45 (36) | 70 (62) | improvements, renderer |
-| buildings, improvements | 270 (269) | 320 (313) | 120 (114) | buildings, improvements |
-| units | 320 (303) | 350 (339) | 0 | units |
-| **all** | **1,300 (1,245)** | **990 (932)** | **510 (474)** | |
-| draw calls | 150 (128) | 180 (168) | 110 (101) | |
+Measured on two saves, playtest 11 (turn 281, 20 nations, the whole map revealed; the first number in brackets) and the one above (the second). At zoom 0.8 only on the first.
+
+| Part | zoom 1 | zoom 0.8 | zoom 0.63 | zoom 0.33 | Who |
+| --- | --- | --- | --- | --- | --- |
+| ground | 210 (205, 202) | 275 (274) | 155 (146, 134) | 160 (146) | renderer |
+| trees, wonders, small things | 200 (160, 212) | 165 (163) | 65 (60) | 110 (109) | renderer |
+| animals | 25 | 25 | 25 | 0 | renderer |
+| roads and fields | 130 (130, 114) | 120 (119) | 45 (44, 28) | 50 (43) | improvements |
+| borders and other marks on the ground | 130 (128, 120) | 115 (114) | 55 (52, 36) | 70 (62) | improvements, renderer |
+| buildings, improvements | 300 (326, 269) | 300 (351) | 300 (256, 313) | 120 (114) | buildings, improvements |
+| units | 320 (310, 303) | 320 (321) | 350 (339) | 0 | units |
+| **all** | **1,300 (1,245, 1,245)** | **1,320 (1,367)** | **990 (755, 932)** | **510 (474)** | |
+| draw calls | 150 (130) | 180 (157) | 180 (173) | 110 (101) | |
+
+The parts at zoom 1 are the most of any view, so they do not add up. Before, playtest 11 had 1,425,000 at zoom 1 and 1,697,000 at zoom 0.8. What brought it down: whether the simple shapes of roads, fields, borders and trees will do is decided for each chunk by how large it looks (`Chunk.isSmall`, and `isBare` for what grows on the ground), not for the whole view. The far rows of a tilted view are as small as everything is farther out. Buildings are over their number at zoom 1 and 0.8.
 
 Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen. What works is to start it where it is far away: chunks so far behind the centre that they look as small as all does at 0.60 have their buildings drawn as from high above (`Chunk.isDistant`, `Map3DCamera.sizeAt`), and no difference could be seen.
 

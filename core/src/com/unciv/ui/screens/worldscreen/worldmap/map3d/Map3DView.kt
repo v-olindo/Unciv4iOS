@@ -2734,7 +2734,7 @@ internal class Map3DView(
         else if (group.layerCityButton.hasButton()) {
             if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
             else if (nameChange < 1f) placeCityLabels(group, i, x)
-            if (farness > 0f || nameChange > 0f) {
+            if ((farness > 0f || nameChange > 0f) && !group.layerCityButton.isPutAway) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
@@ -2798,7 +2798,7 @@ internal class Map3DView(
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
         val width = group.layerCityButton.buttonWidth * scale
         // It may have slid aside, clear of a button, or have been left out
-        if (group.layerCityButton.banner?.isCrowdedOut == true) return
+        if (group.layerCityButton.banner?.isCrowdedOut == true || group.layerCityButton.isPutAway) return
         val slid = group.layerCityButton.banner?.slid ?: Vector2.Zero
         names.add(Rectangle(middleX - width / 2 + slid.x * scale, bottomY - lower + slid.y * scale, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
