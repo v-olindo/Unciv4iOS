@@ -419,7 +419,8 @@ internal class Map3DView(
         // They are staged only after the scene is up to date, but it must not show what came of them
         holdLostCities(attacks.filter { it.takesCity }.mapNotNull { it.cityBefore })
         val razed = razedUnseen()
-        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth, struckUnseen(), razed, sightUnseen())
+        scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth, struckUnseen(), razed, sightUnseen(), isRevealHeld = isOwnBlowUnlanded || bystandersTile >= 0)
+        holdDiscoveries()
         arriving = emptyList()
 
         stageAttacks(strikes, attacks)
@@ -639,7 +640,7 @@ internal class Map3DView(
         for (tile in tileGroups.indices) {
             if (!scene.isExplored(tile)) continue
             val isLost = !tileGroups[tile].isViewable(civView)
-            if (isLost && !scene.isInView(tile)) continue
+            if ((isLost || scene.isRevealHeld) && !scene.isInView(tile)) continue
             val view = tileGroups[tile].tileView
             val military = if (isLost) lingering(worldScreen.gameInfo.tileMap.tileList[tile].militaryUnit, tile) else view.militaryUnit
             val civilian = if (isLost) lingering(worldScreen.gameInfo.tileMap.tileList[tile].civilianUnit, tile) else view.civilianUnit
@@ -1475,6 +1476,18 @@ internal class Map3DView(
     private fun showPlates() {
         for (tile in platesHidden) tileGroups[tile].layerCityButton.isPutAway = false
         platesHidden.clear()
+    }
+
+    /** Cities in land that is not shown yet, see [Map3DScene.isRevealHeld] */
+    private val undiscovered = ArrayList<Int>()
+    private fun holdDiscoveries() {
+        for (tile in undiscovered) tileGroups[tile].layerCityButton.isPutAway = false
+        undiscovered.clear()
+        if (!scene.isRevealHeld) return
+        for ((tile, group) in tileGroups.withIndex()) if (group.layerCityButton.hasButton() && !scene.isExplored(tile)) {
+            group.layerCityButton.isPutAway = true
+            undiscovered.add(tile)
+        }
     }
 
     /** Changes whenever the replay gets on */
