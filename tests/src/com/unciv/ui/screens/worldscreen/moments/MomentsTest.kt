@@ -57,6 +57,17 @@ class MomentsTest {
         assertTrue(update().none { it.first == MomentKind.CityCaptured })
     }
 
+    @Test
+    fun `loading an earlier save is no loss of what came later`() {
+        val second = testGame.addCity(civ, testGame.getTile(3, 0))
+        update()
+        assertEquals("a clone carries on, as the next turn does", testGame.gameInfo.lineage, testGame.gameInfo.clone().lineage)
+        // As after loading a save from before that city: another game in memory, without it
+        second.destroyCity(true)
+        testGame.gameInfo.lineage = Any()
+        assertTrue(update().isEmpty())
+    }
+
     private fun update() = tracker.update(civ).map { it.kind to it.subject }
     private fun kinds(vararg moments: Moment) = MomentQueue.ordered(moments.toList()).map { it.kind }
 

@@ -155,6 +155,11 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
     //endregion
     //region Fields - Transient
 
+    /** Not saved: a game read from a file is another one than the one that was running, and what has been carried
+     *  over by [clone], as from turn to turn, is the same */
+    @Transient
+    var lineage = Any()
+
     @Transient
     private lateinit var difficultyObject: Difficulty // Since this is static game-wide, and was taking a large part of nextTurn
 
@@ -212,6 +217,7 @@ class GameInfo : IsPartOfGameInfoSerialization, HasGameInfoSerializationVersion 
 
     fun clone(): GameInfo {
         val toReturn = GameInfo()
+        toReturn.lineage = lineage
         toReturn.tileMap = tileMap.clone()
         toReturn.civilizations = civilizations.asSequence()
             .map { it.clone() }
