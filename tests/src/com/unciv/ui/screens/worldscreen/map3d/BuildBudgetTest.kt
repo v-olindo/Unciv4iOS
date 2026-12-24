@@ -29,4 +29,10 @@ class BuildBudgetTest {
         assertEquals(9 * milli, BuildBudget.of(36 * milli, 0, isSettling = false))
         assertEquals(10 * milli, BuildBudget.of(200 * milli, 0, isSettling = false))
     }
+
+    @Test
+    fun `on the way to somewhere else it takes a little more on a slow device, and no more than usual on a quick one`() {
+        assertEquals(8 * milli, BuildBudget.of(16 * milli, 0, isSettling = false, isFlying = true))
+        assertEquals(40 * milli, BuildBudget.of(400 * milli, 0, isSettling = false, isFlying = true))
+    }
 }

@@ -1234,6 +1234,8 @@ internal class Map3DView(
         val delta = min(Gdx.graphics.deltaTime, if (isWaiting) 0.5f else 0.05f)
         val isInCloseUp = advanceCloseUp(delta)
         val isJumping = advanceJump(delta)
+        scene.flight = if (!mapHolder.isScrolling() || closeUp != null) null
+            else mapHolder.scrollingDestination().let { to -> flightCamera.also { lookFromScroll(it, to.x, to.y) } }
         updateCamera()
         updateFarness()
         celebrate()
@@ -1680,6 +1682,7 @@ internal class Map3DView(
 
     /** 0 to 1: how far the camera has risen on its way to somewhere else on the map */
     private var jumpLift = 0f
+    private val flightCamera = Map3DCamera()
     private var jumpFromX = 0f
     private var jumpFromY = 0f
     private var isJumping = false
@@ -2055,7 +2058,7 @@ internal class Map3DView(
         if (!areUnitsHidden) {
             addSignsOfLife(isEconomical)
             addTraces()
-            addRingOverWoods()
+            addRingOnTop()
             addRingAndPath()
         }
         addVapour()
@@ -2392,10 +2395,11 @@ internal class Map3DView(
     /** The chosen tile, -1 for none */
     private var ringedTile = -1
 
-    /** Woods would hide the ring painted on the ground, so there it lies over the tops of the trees too */
-    private fun addRingOverWoods() {
+    /** Woods and the houses of a city would hide the ring painted on the ground, so there it lies over their tops too */
+    private fun addRingOnTop() {
         val tile = ringedTile
-        if (tile < 0 || grid.tileMap.tileList[tile].terrainFeatures.none { it == Constants.forest || it == Constants.jungle }) return
+        if (tile < 0) return
+        if (!tileGroups[tile].tileView.isCityCenter() && grid.tileMap.tileList[tile].terrainFeatures.none { it == Constants.forest || it == Constants.jungle }) return
         val middleX = grid.wrapNear(grid.x[tile], camera.targetX)
         if (!camera.isVisible(middleX, grid.z[tile], 1.5f)) return
         for (layer in 0..1) for (k in 0 until 6) {
@@ -2409,7 +2413,7 @@ internal class Map3DView(
             val wide = if (layer == 0) 0.20f else 0.11f
             scene.sprites.addBand(
                 scene.softSpot, camera.gdxCamera.up, x0, groundAt(tile, x0, z0) + 0.02f, z0, x1, groundAt(tile, x1, z1) + 0.02f, z1,
-                wide, wide, tone, tone, ABOVE_TREES + layer * 0.02f
+                wide, wide, tone, tone, ABOVE_ALL + layer * 0.02f
             )
         }
     }
@@ -2929,6 +2933,7 @@ internal class Map3DView(
             val nation = figure.unit.civ()
             farLabels.addArmy(figure.groupSize, (flag.x + flag.width / 2) * scale, (flag.y + flag.height / 2) * scale, flag.width / 2 * scale, nation.getOuterColor(), nation.getInnerColor())
         }
+        if (farness > 0f) farLabels.placeNationNames()
 
         attached.removeAll { it.actor.parent == null }
         for (item in attached) {
@@ -3351,11 +3356,11 @@ internal class Map3DView(
     private val footprintPoint = Vector3()
 
     /** Puts [camera] where the map is scrolled to, which may be ahead of the last drawn frame */
-    private fun lookFromScroll(camera: Map3DCamera) {
+    private fun lookFromScroll(camera: Map3DCamera, scrollX: Float = mapHolder.scrollX, scrollY: Float = mapHolder.scrollY) {
         val zoom = mapHolder.scaleX
         camera.update(
-            targetX = (mapHolder.scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
-            targetZ = -(mapHolder.maxY - mapHolder.scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
+            targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
+            targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
             viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
             unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom
         )
@@ -3540,8 +3545,8 @@ internal class Map3DView(
         private const val OFF_SCREEN = -5000f
         /** Of the ring around the chosen tile, in radii of a tile */
         private const val RING_REACH = 0.93f
-        /** Closer to the eye than the tallest of them */
-        private const val ABOVE_TREES = 0.9f
+        /** Closer to the eye than the tallest trees and most towers */
+        private const val ABOVE_ALL = 1.1f
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val DETAILED_UNITS_ZOOM = 0.9f

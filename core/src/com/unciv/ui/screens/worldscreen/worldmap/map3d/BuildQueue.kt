@@ -12,10 +12,12 @@ object BuildBudget {
      *  As much time as drawing takes while the map fills, or a slow device would take ages. Later on a little more where drawing is slow, but never much:
      *  the time since the last frame may have been a long rest, or the turn of the others.
      *  Nobody minds a few long frames while the map fills and nothing moves ([isStill]), and it is over sooner: the less often it is drawn meanwhile, the better.
+     *  @param isFlying The view is on its way to somewhere else by itself. No finger is on it, so it need not be quite as smooth.
      *  @param sinceLastFrame What building took of it is [lastBuild]
      */
-    fun of(sinceLastFrame: Long, lastBuild: Long, isSettling: Boolean, isStill: Boolean = false): Long {
+    fun of(sinceLastFrame: Long, lastBuild: Long, isSettling: Boolean, isStill: Boolean = false, isFlying: Boolean = false): Long {
         val drawing = sinceLastFrame - lastBuild
+        if (isFlying) return (drawing / 2).coerceIn(USUAL, SETTLING)
         return if (isSettling) (drawing.coerceIn(SETTLING, MOST_SETTLING) * (if (isStill) 2 else 1)).coerceAtMost(MOST_SETTLING) else (drawing / 4).coerceIn(USUAL, MOST)
     }
 }

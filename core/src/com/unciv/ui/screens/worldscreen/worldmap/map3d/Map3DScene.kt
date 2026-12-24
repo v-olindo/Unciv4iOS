@@ -65,6 +65,12 @@ internal class Map3DScene private constructor(
         var scenery: ChunkScenery? = null
         var isGroundStale = true
         var isSceneryStale = true
+        /** Its scenery has given up what is now to be seen again, for want of memory */
+        var isIncomplete = false
+        fun lacks() {
+            isSceneryStale = true
+            isIncomplete = true
+        }
         /** So far behind the centre of the view that its buildings are no larger than all are from high above */
         var isDistant = false
         /** No larger than everything is in a coarse view: then its simple shapes will do, while the land before it still has all of them */
@@ -536,6 +542,7 @@ internal class Map3DScene private constructor(
             if (chunk.scenery == null) chunk.rise = 0f
             chunk.scenery?.dispose()
             chunk.scenery = scenery
+            chunk.isIncomplete = false
             chunk.isInWork = false
             finish(chunk)
             return false
@@ -813,7 +820,7 @@ internal class Map3DScene private constructor(
             stats.part = Part.Plants
             scenery.props.forEachPart { part -> render(part.mesh, props, part.first(areDetailsLost || chunk.isSmall), part.count(areDetailsLost || chunk.isSmall)) }
             stats.part = Part.Details
-            if (!areDetailsLost && !chunk.isBare && scenery.isUndergrowthGone) chunk.isSceneryStale = true
+            if (!areDetailsLost && !chunk.isBare && scenery.isUndergrowthGone) chunk.lacks()
             if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
         }
 
@@ -851,7 +858,7 @@ internal class Map3DScene private constructor(
             if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
             else forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                if (scenery.areDetailsGone && !isFar || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && isFar) chunk.isSceneryStale = true
+                if (scenery.areDetailsGone && !isFar || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && isFar) chunk.lacks()
                 (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
             updateMovers(camera, time, isCoarse, isFar || isEconomical())
@@ -956,7 +963,7 @@ internal class Map3DScene private constructor(
         var isUnfinished = stats.staleChunks > 0 || works.isBusy || isRising
         if (isFarAway) {
             farMeshes.begin()
-            for (chunk in visibleChunks) if (chunk.scenery?.areSimpleGone == true) chunk.isSceneryStale = true
+            for (chunk in visibleChunks) if (chunk.scenery?.areSimpleGone == true) chunk.lacks()
             for (i in visibleChunks.indices) visibleChunks[i].let { farMeshes.add(it.block, it.scenery, visibleOffsets[i], it.scenery == null || (it.isSceneryStale || it.scenery!!.areSimpleGone) && !isBuildingPaused) }
             // While nothing moves this may take as long as building does. A few of them a frame would take a slow device many frames.
             val budget = BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isStill, isStill) - stats.buildNanos
@@ -990,7 +997,7 @@ internal class Map3DScene private constructor(
     }
     /** From then on until all that is in view has been built */
     private var isSettling = true
-    /** Much of what is in view has no ground yet. That matters more than smooth movement, as long as nothing moves anyway. */
+    /** Something in view is missing yet, see [isMissing]. That matters more than smooth movement, as long as nothing moves anyway. */
     private var isFilling = false
     private var wasBare = false
     private var isShadowDue = false
@@ -1224,6 +1231,11 @@ internal class Map3DScene private constructor(
         fun distance(i: Int) = hypot(visibleChunks[i].centerX + visibleOffsets[i] - camera.targetX, visibleChunks[i].centerZ - camera.targetZ)
         val start = System.nanoTime()
         hasNewLook = false
+        // On the way out much of what is there can only be seen from near. Giving that up is quicker than building everything else simpler.
+        if (isFarAway && !isCrowded && meshBytes > MESH_BUDGET_BYTES) {
+            isSeenFromAfar = true
+            makeRoom()
+        }
         // With some room to spare, or a chunk more or less would start it all over
         isCrowded = isCoarse && meshBytes > MESH_BUDGET_BYTES * (if (isCrowded) 9 else 10) / 10
         // Too coarse by now. The other way round it may well be finished.
@@ -1234,11 +1246,13 @@ internal class Map3DScene private constructor(
         isOpening = false
         isStill = lastX == camera.targetX && lastZ == camera.targetZ && lastWidth == camera.groundHalfWidthFar
         lastWidth = camera.groundHalfWidthFar
-        // After a leap to somewhere else, or all the way out
-        val bare = visibleChunks.count { it.ground == null }
-        isFilling = bare * 3 > visibleChunks.size || isFilling && bare > 0
+        // After a leap to somewhere else, or all the way out or in again
+        isFilling = visibleChunks.any { isMissing(it, isFarAway) }
+        val flight = flight
         // The first picture does not have to wait for anything else
-        if (!isFirstPicture) works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isFilling && isStill, isStill)) {
+        if (!isFirstPicture) works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isFilling && isStill, isStill, isFlying = flight != null)) {
+            // On the way to somewhere else, what can be seen there comes first: what lies on the way is out of sight again in no time
+            if (flight != null) nextAt(flight, isFarAway)?.let { return@work jobFor(it, isFarAway) }
             (visibleChunks.indices.filter { isAnythingWanted(visibleChunks[it], isFarAway) }.minByOrNull { distance(it) }?.let { visibleChunks[it] } ?: nextAhead(camera, isFarAway).takeUnless { isBuildingPaused })
                 ?.let { jobFor(it, isFarAway) }
         }
@@ -1250,6 +1264,30 @@ internal class Map3DScene private constructor(
         if (stats.staleChunks == 0 && isStill) isSettling = false
         return hasNewLook
     }
+
+    /** The view from where the map is moving to by itself, null while it is not */
+    var flight: Map3DCamera? = null
+
+    /** What is still to be built for the view from there, from its middle outwards */
+    private fun nextAt(there: Map3DCamera, isFarAway: Boolean): Chunk? {
+        var next: Chunk? = null
+        var least = Float.MAX_VALUE
+        for (chunk in chunks) {
+            if (!chunk.isKnown) continue
+            val x = grid.wrapNear(chunk.centerX, there.targetX)
+            if (!there.isVisible(x, chunk.centerZ, chunk.halfWidth, chunk.halfDepth)) continue
+            if (chunk.lastVisible < frame - 1) chunk.lastVisible = frame - 1 // Or it would be the first to go
+            val distance = hypot(x - there.targetX, chunk.centerZ - there.targetZ)
+            if (distance >= least || !isAnythingWanted(chunk, isFarAway)) continue
+            least = distance
+            next = chunk
+        }
+        return next
+    }
+
+    /** Not only out of date: what can be seen there is much less than what belongs there */
+    private fun isMissing(chunk: Chunk, isFarAway: Boolean) =
+        chunk.ground == null || chunk.scenery == null || chunk.isIncomplete || !isFarAway && chunk.scenery?.isFar == true || !isCoarse && chunk.isGroundFar
 
     private var lastX = 0f
     private var lastWidth = 0f
