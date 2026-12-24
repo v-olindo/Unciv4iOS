@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.logic.civilization.managers.GoldenAgeManager
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.components.input.onClick
 import com.badlogic.gdx.scenes.scene2d.ui.Container
@@ -469,7 +470,7 @@ class AlertPopup(
     private fun addGoldenAge() {
         addGoodSizedLabel("GOLDEN AGE")
         addSeparator().padBottom(SEPARATOR_LINE_TO_TEXT_PADDING)
-        addGoodSizedLabel("Your citizens have been happy with your rule for so long that the empire enters a Golden Age!").row()
+        addGoodSizedLabel(if (popupAlert.value == GoldenAgeManager.EARNED) GoldenAgeManager.EARNED_TEXT else GoldenAgeManager.BROUGHT_TEXT).row()
         addCloseButton()
         music.chooseTrack(viewingCiv.civName, MusicMood.Golden, MusicTrackChooserFlags.setSpecific)
     }

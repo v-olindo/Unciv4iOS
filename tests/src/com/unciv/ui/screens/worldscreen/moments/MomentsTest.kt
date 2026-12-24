@@ -68,6 +68,16 @@ class MomentsTest {
         assertTrue(update().isEmpty())
     }
 
+    @Test
+    fun `only a golden age that happiness brought credits the citizens`() {
+        civ.goldenAges.enterGoldenAge(8)
+        assertEquals("", civ.popupAlerts.last { it.type == AlertType.GoldenAge }.value)
+        civ.goldenAges.turnsLeftForCurrentGoldenAge = 0
+        civ.goldenAges.storedHappiness = civ.goldenAges.happinessRequiredForNextGoldenAge()
+        civ.goldenAges.endTurn(0)
+        assertEquals(com.unciv.logic.civilization.managers.GoldenAgeManager.EARNED, civ.popupAlerts.last { it.type == AlertType.GoldenAge }.value)
+    }
+
     private fun update() = tracker.update(civ).map { it.kind to it.subject }
     private fun kinds(vararg moments: Moment) = MomentQueue.ordered(moments.toList()).map { it.kind }
 
