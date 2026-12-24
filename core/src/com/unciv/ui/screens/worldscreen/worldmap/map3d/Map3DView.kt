@@ -372,6 +372,7 @@ internal class Map3DView(
         // Nothing is destroyed before the bomb is there. It asks for an update then.
         if (blast?.hasGoneOff == false) return
         val views = tileGroups.map { it.tileView }
+        holdStrikes(civView)
         scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth)
 
         this.civView = civView
@@ -510,6 +511,8 @@ internal class Map3DView(
                 else if (staged !== fight) fighter.heldFlag?.remove() // its turn comes later
             }
         blast?.weapon?.let { newFigures.add(it) }
+        for (strike in stagedStrikes) doomed[strike]?.let(newFigures::addAll)
+        flyingStrike?.let { if (blast?.hasGoneOff == false) doomed[it]?.let(newFigures::addAll) }
         for (fighter in fighters) {
             newFigures.add(fighter)
             // Its flag has just been replaced by one that tells the outcome
@@ -686,7 +689,12 @@ internal class Map3DView(
         val blast = blast ?: return false
         val wasFlying = !blast.hasGoneOff
         if (!blast.advance(delta)) this.blast = null
-        if (wasFlying && blast.hasGoneOff) worldScreen.shouldUpdate = true
+        if (wasFlying && blast.hasGoneOff) {
+            flyingStrike = null
+            holdCityHealth()
+            collectFigures()
+            worldScreen.shouldUpdate = true
+        }
         if (this.blast == null) {
             worldScreen.shouldUpdate = true // for what was held back
             showPlates()
@@ -807,6 +815,31 @@ internal class Map3DView(
         || attack.attacker?.civ == civ || worldScreen.gameInfo.tileMap[attack.target].getOwner() == civ
 
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
+    /** What the strikes still to be shown will change stays as it was, until the bomb is there */
+    private fun holdStrikes(civView: CivView) {
+        val civ = civView.getCiv()
+        val coming = worldScreen.gameInfo.attackLog.peekStrikes(civ) + stagedStrikes
+        val map = worldScreen.gameInfo.tileMap
+        val held = HashMap<Int, AttackLog.TileBefore>()
+        // The first to strike has seen the land as it was before any of them
+        for (strike in coming.asReversed()) for ((position, before) in strike.before) held[map[position].zeroBasedIndex] = before
+        scene.field.held = held
+    }
+
+    /** By strike: those it has killed, who stand there until it lands */
+    private val doomed = HashMap<AttackLog.Strike, List<Figure>>()
+    private var flyingStrike: AttackLog.Strike? = null
+
+    private fun doomedBy(strike: AttackLog.Strike): List<Figure> {
+        val gameView = worldScreen.selectedGameView
+        return strike.before.flatMap { (position, before) ->
+            val tile = gameView.getTile(worldScreen.gameInfo.tileMap[position])
+            before.units.filter { it.isDestroyed && !it.baseUnit.isAirUnit() && it != strike.weapon }.map {
+                figureOf(gameView.getForeignMapUnitView(it)!!, grid.indexOf(tile), 0f, isInCity = false)
+            }
+        }
+    }
+
     private fun stageAttacks() {
         val civ = civView.getCiv()
         val strikes = worldScreen.gameInfo.attackLog.takeStrikes(civ)
@@ -823,7 +856,12 @@ internal class Map3DView(
         val civ = civView.getCiv()
         isViewOnOwnOutcome = false
         stagedStrikes.addAll(strikes)
-        if (attacks.isEmpty()) return
+        for (strike in strikes) doomed[strike] = doomedBy(strike)
+        if (attacks.isEmpty()) {
+            holdCityHealth()
+            if (!hasBeenUpdated) scene.refreshCities(::heldHealth)
+            return
+        }
         val tiles = worldScreen.gameInfo.tileMap
         val gameView = worldScreen.selectedGameView
         val lastTiles = HashMap(scene.unitTiles)
@@ -869,6 +907,8 @@ internal class Map3DView(
         }
         stillSeconds = 0f
         holdCityHealth()
+        // At the first look holdCityHealth leaves the cities alone, and they have been read without what is held
+        if (!hasBeenUpdated) scene.refreshCities(::heldHealth)
     }
 
     /** Begins the next fight when the last is over and the player can see it. @return whether there is something to wait for */
@@ -893,7 +933,11 @@ internal class Map3DView(
                 return true
             }
             stagedStrikes.removeFirst()
-            if (strike !== strikeGoneTo && !isInSight(target)) continue
+            if (strike !== strikeGoneTo && !isInSight(target)) {
+                worldScreen.shouldUpdate = true // no longer held back
+                continue
+            }
+            flyingStrike = strike
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
             blast?.speed = REPLAY_BLAST_SPEED
             isViewOnOwnOutcome = strike === strikeGoneTo
@@ -1003,7 +1047,14 @@ internal class Map3DView(
 
     /** The player is doing something, which matters more */
     private fun dropStagedFights() {
-        stagedStrikes.clear()
+        if (stagedStrikes.isNotEmpty()) {
+            // What they have done is to be seen now
+            stagedStrikes.clear()
+            worldScreen.shouldUpdate = true
+            holdCityHealth()
+            collectFigures()
+            areSpritesStale = true
+        }
         if (stagedFights.isEmpty()) return
         for (staged in stagedFights) staged.fight.fighters.forEach(::releaseFlag)
         stagedFights.clear()
@@ -1019,6 +1070,11 @@ internal class Map3DView(
         val held = HashMap<Int, Int>()
         for (staged in listOfNotNull(fight?.takeUnless { it.isDefenderHit }) + stagedFights.map { it.fight })
             if (staged.cityHealth != null) held.getOrPut(staged.target) { staged.cityHealth }
+        // Those a bomb is yet to reach show what they had before it
+        val map = worldScreen.gameInfo.tileMap
+        for (strike in listOfNotNull(flyingStrike.takeIf { blast?.hasGoneOff == false }) + stagedStrikes)
+            for ((position, before) in strike.before) if (before.cityHealth != null)
+                held.getOrPut(grid.indexOf(worldScreen.selectedGameView.getTile(map[position]))) { before.cityHealth }
         for (tile in citiesHeld + held.keys) tileGroups[tile].layerCityButton.heldHealth = held[tile]
         citiesHeld.clear()
         citiesHeld.addAll(held.keys)

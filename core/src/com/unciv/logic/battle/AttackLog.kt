@@ -80,8 +80,19 @@ class AttackLog {
         }
     }
 
+    /** A tile as it was before a strike, for the map to show until the bomb is there */
+    class TileBefore internal constructor(tile: Tile) {
+        val features: List<String> = tile.terrainFeatures.toList()
+        val isImprovementPillaged = tile.improvementIsPillaged
+        val isRoadPillaged = tile.roadIsPillaged
+        /** Of the city in the middle of the tile, if there was one */
+        val cityHealth: Int? = if (tile.isCityCenter()) tile.getCity()?.health else null
+        val units: List<MapUnit> = tile.getUnits().toList()
+    }
+
     /** A nuclear strike. [weapon] has been destroyed by now. */
-    class Strike internal constructor(val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>) {
+    class Strike internal constructor(val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>,
+                                      val before: Map<HexCoord, TileBefore>) {
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
     }
 
@@ -93,10 +104,14 @@ class AttackLog {
         if (weapon.civ.isHuman() || strikes.size >= MAX_STRIKES) return null
         val witnesses = weapon.civ.gameInfo.civilizations.filter { it.isHuman() && target in it.viewableTiles }
         return if (witnesses.isEmpty()) null
-            else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID })
+            else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID },
+                target.getTilesInDistance(weapon.getNukeBlastRadius()).associate { it.position to TileBefore(it) })
     }
 
     internal fun addStrike(strike: Strike) { strikes.add(strike) }
+
+    /** The strikes [takeStrikes] would hand over */
+    fun peekStrikes(civ: Civilization): List<Strike> = strikes.filter { it.isWitnessedBy(civ) }
 
     /** Like [take], for nuclear strikes */
     fun takeStrikes(civ: Civilization): List<Strike> {
