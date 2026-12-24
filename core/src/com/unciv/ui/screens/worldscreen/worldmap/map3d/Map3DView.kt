@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.logic.map.HexCoord
 import com.unciv.models.translations.tr
 import com.unciv.logic.city.City
 import com.unciv.logic.map.tile.Tile
@@ -1343,7 +1344,15 @@ internal class Map3DView(
         for (tile in populationsHeld + held.keys) tileGroups[tile].layerCityButton.heldPopulation = held[tile]
         populationsHeld.clear()
         populationsHeld.addAll(held.keys)
+        // The panel at the bottom may be about one of them, and was filled in before this was known
+        worldScreen.bottomUnitTable.refresh()
     }
+
+    /** Defending and bombarding strength a city is to be told with while a bomb is yet to reach it, else `null` */
+    fun heldStrength(city: HexCoord) = strikesUnseen().firstNotNullOfOrNull { it.cityStrength[city] }
+
+    /** Likewise the health of a unit that a bomb is going to hurt */
+    fun heldUnitHealth(id: Int) = strikesUnseen().firstNotNullOfOrNull { strike -> strike.wounded.firstOrNull { it.unit.id == id }?.health }
 
     private fun heldHealth(tile: Int) = tileGroups[tile].layerCityButton.heldHealth
 
