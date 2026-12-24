@@ -36,6 +36,7 @@ import com.unciv.ui.components.tilegroups.WorldTileGroup
 import com.unciv.ui.components.tilegroups.layers.TileLayer
 import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.ui.popups.activePopup
+import com.unciv.ui.screens.worldscreen.ReplayOrder
 import com.unciv.ui.screens.worldscreen.ReplayOverflow
 import com.unciv.ui.screens.worldscreen.bottombar.BattleTableHelpers
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
@@ -693,7 +694,7 @@ internal class Map3DView(
             val own = lost + (attacks.filter { it.defenderCiv == civ } - lost.toSet())
             val chosen = (own + (attacks - own.toSet())).take(MAX_STAGED).toSet()
             attacks.filter { it in chosen }
-        }
+        }.let { chosen -> ReplayOrder.lossesLast(chosen, { isLoss(it, civ) }, { it.target }, { listOfNotNull(it.attacker, it.defender, it.interception?.interceptor) }) }
         if (shown.size < attacks.size) {
             ReplayOverflow.tell(civ, attacks, shown)
             worldScreen.shouldUpdate = true // to show the notification
@@ -2644,6 +2645,7 @@ internal class Map3DView(
             if (isFar) for (name in names) flagLayout.addPlate(name.x, name.y, name.width, name.height)
         }
 
+        placedFlags.begin()
         for (figure in figures) {
             placeFlag(figure)
             // Workers and settlers of others matter less than their armies
@@ -2652,6 +2654,7 @@ internal class Map3DView(
                 flag.color.a = settings.unitIconOpacity * smoothStep(0.55f, 1.25f, zoom).coerceAtLeast(0.35f)
         }
 
+        placedFlags.hideOthers(flagLayer.group) { it is UnitIconGroup }
         keepFlagsApart()
         if (farness > 0f) for (figure in figures) {
             if (figure.leader !== figure || !isFar) continue
@@ -2709,7 +2712,7 @@ internal class Map3DView(
         else if (group.layerCityButton.hasButton()) {
             if (isAboutToFall(i)) shift(group.layerCityButton, OFF_SCREEN, OFF_SCREEN)
             else if (nameChange < 1f) placeCityLabels(group, i, x)
-            if (farness > 0f || nameChange > 0f) {
+            if ((farness > 0f || nameChange > 0f) && !isAboutToFall(i)) {
                 camera.project(x, scene.groundHeight(i, sample) + ROOF_HEIGHT * 0.6f, grid.z[i], tmp2)
                 var bottom = tmp2.y
                 if (nameChange < 1f) {
@@ -2723,6 +2726,7 @@ internal class Map3DView(
     }
 
     private val flagsInView = ArrayList<UnitIconGroup>()
+    private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
     private val flagLayout = FlagLayout()
@@ -2812,11 +2816,7 @@ internal class Map3DView(
     private fun placeFlag(figure: Figure) {
         val group = tileGroups[figure.tile]
         val flag = flagOf(figure) ?: return
-        if (group.x == OFF_SCREEN && figure.clip == "idle") {
-            // The others moved away with their tile
-            figure.heldFlag?.setPosition(OFF_SCREEN, OFF_SCREEN)
-            return
-        }
+        if (group.x == OFF_SCREEN && figure.clip == "idle") return
         if (farness >= 0.5f && figure.leader !== figure && figure.presence < 1f) return flag.setPosition(OFF_SCREEN, OFF_SCREEN)
         if (figure.alpha < 1f) flag.color.a = figure.alpha
         // Sprites stand to one side of their tile, so that both kinds of unit fit
@@ -2826,7 +2826,7 @@ internal class Map3DView(
         val scale = labelScale * flagLayer.ratio
         val x = tmp2.x / scale - flag.width / 2 + leanInFight(figure)
         val y = tmp2.y / scale
-        if (x.isFinite() && y.isFinite()) flag.setPosition(x, y) else flag.setPosition(OFF_SCREEN, OFF_SCREEN)
+        placedFlags.place(flag, x, y)
     }
 
     /** Flags do not get smaller with their people. Where two sides come together each leans out to its own side, or they would cover the fight. In widths of the flag layer. */
