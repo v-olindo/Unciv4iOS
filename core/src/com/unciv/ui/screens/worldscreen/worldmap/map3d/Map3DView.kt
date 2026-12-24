@@ -623,6 +623,24 @@ internal class Map3DView(
         return true
     }
 
+    /** Where somebody still stands who is going to fall in what is yet to be shown */
+    private fun tilesNotTakenYet(): Set<Int> {
+        if (stagedFights.isEmpty() && stagedStrikes.isEmpty() && fight == null && blast == null) return emptySet()
+        val tiles = HashSet<Int>()
+        for (staged in listOfNotNull(currentStaged?.takeIf { it.fight === fight && fight === stagedFight }) + stagedFights)
+            if (staged.fight.defender != null || staged.takesCity) tiles.add(staged.fight.target)
+        for (strike in strikesUnseen()) strike.fallen.mapTo(tiles) { indexOf(it.place) }
+        return tiles
+    }
+
+    /** Whoever has moved there since is shown where they were last, or not at all if that is not known */
+    private fun waitOutside(unit: ForeignMapUnitView): Figure? {
+        val tile = scene.unitTiles[unit.id] ?: return null
+        if (unit.isAirUnit() || !scene.isInView(tile)) return null
+        lingerers[unit.id] = unit.unitHealth
+        return figureOf(unit, tile, 0f, tileGroups[tile].tileView.isCityCenter())
+    }
+
     /** In land the player has lost sight of but does not know it yet. Only who has not moved since, or it would tell more than was seen. */
     private fun lingering(unit: MapUnit?, tile: Int): ForeignMapUnitView? {
         if (unit == null || scene.unitTiles[unit.id] != tile) return null
@@ -637,6 +655,7 @@ internal class Map3DView(
         lookFromScroll(seenFrom)
         val newFigures = ArrayList<Figure>()
         val fight = fight
+        val awaited = tilesNotTakenYet()
         for (tile in tileGroups.indices) {
             if (!scene.isExplored(tile)) continue
             val isLost = !tileGroups[tile].isViewable(civView)
@@ -647,6 +666,10 @@ internal class Map3DView(
             // Side by side when both are there
             val side = if (military != null && civilian != null) 0.28f else 0f
             fun add(unit: ForeignMapUnitView, offsetX: Float) {
+                if (tile in awaited && !isInFight(unit.id) && scene.unitTiles[unit.id] != tile) {
+                    waitOutside(unit)?.let(newFigures::add)
+                    return
+                }
                 if (isInFight(unit.id) || tile == bystandersTile && unit.id != intruder || bystanders.any { it.unit.id == unit.id }) return
                 val march = marches.firstOrNull { it.unitId == unit.id && !it.isFlight }
                 val isAboard = if (march == null) isAboardAt(unit, tile) else isAboardOn(unit, march.tiles, march.progress)
@@ -1007,8 +1030,9 @@ internal class Map3DView(
         // Even smaller where there are only names and badges, not to hide half of them
         val afar = smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX)
         val smallest = mix(SMALLEST_CLOUD, SMALLEST_CLOUD_AFAR, afar)
-        // The stronger the weapon, the higher. From afar it is only broader.
-        return mix(blast.girth, 1f, afar) * max(blast.radius * 1.5f, min(cloudCamera.gdxCamera.viewportHeight, cloudCamera.gdxCamera.viewportWidth) * smallest / rise / Mushroom.topOf(1f))
+        // The stronger the weapon, the higher
+        // From afar all of it is small, and the difference has to be larger to be seen
+        return mix(blast.girth, if (blast.girth > 1f) 1.02f else 0.82f, afar) * max(blast.radius * 1.5f, min(cloudCamera.gdxCamera.viewportHeight, cloudCamera.gdxCamera.viewportWidth) * smallest / rise / Mushroom.topOf(1f))
     }
 
     /** As high as it can be with its cap still on the screen as [cloudCamera] sees it, below the top bar, and between the sides. Close by it would be a pillar without a top. */
@@ -1214,6 +1238,8 @@ internal class Map3DView(
     /** Land that changes hands in something that is still to be seen */
     private val heldLands = HashMap<Int, CityBefore>()
     fun heldLand(tile: Int) = heldLands[tile]
+    /** New land that the player's own attack has uncovered, but whose blow has not landed */
+    fun isUnrevealed(tile: Int) = (isOwnBlowUnlanded || bystandersTile >= 0) && !scene.isExplored(tile)
 
     /** Cities that have been wiped out or conquered keep their plates and their land until the player sees it happen */
     private fun holdLostCities(arriving: List<CityBefore>) {
@@ -1673,7 +1699,8 @@ internal class Map3DView(
         if (fight.isIntercepted && !isEconomy) fight.attacker?.let { trailSmoke(it, delta) }
         if (fight.hasFired && !fight.isFired) {
             fight.isFired = true
-            if (outcome.weapon == Weapon.Shell) fight.attacker?.let { addMuzzleBlast(it, fight.defender?.x ?: grid.x[fight.target], fight.defender?.z ?: grid.z[fight.target]) }
+            if (fight.isTorpedo) fight.attacker?.let { hits.add(Splash(it.x, it.y, it.z, 0.45f * unitScale, 0f)) }
+            else if (outcome.weapon == Weapon.Shell) fight.attacker?.let { addMuzzleBlast(it, fight.defender?.x ?: grid.x[fight.target], fight.defender?.z ?: grid.z[fight.target]) }
         }
         if (!fight.isAnswered && fight.isAnswering && fight.answerProgress(0f) >= 0f) {
             fight.isAnswered = true
@@ -1849,6 +1876,8 @@ internal class Map3DView(
 
     private fun addHit(fight: Fight3D) {
         val outcome = fight.outcome ?: return
+        // The water is thrown up at her side
+        if (fight.isTorpedo && outcome.damageToDefender > 0) fight.defender?.let { hits.add(Splash(it.x, it.y, it.z, 1.15f * unitScale, 0f)) }
         // In close combat with a city it is the walls that are seen to suffer, people have their dust
         if (outcome.damageToDefender == 0 || outcome.weapon == Weapon.Blade || fight.cityHealth == null && outcome.weapon != Weapon.Shell && outcome.weapon != Weapon.Bomb) return
         fight.defender?.takeIf { it.isAfloat && outcome.defenderDies }?.let { return addFatalHit(outcome.weapon, it, fight) }
@@ -3395,6 +3424,32 @@ internal class Map3DView(
         }
     }
 
+    /** Two of them side by side, of which only the foam can be seen */
+    private fun addTorpedoes(fight: Fight3D, toX: Float, toZ: Float) {
+        val submarine = fight.attacker ?: return
+        val fromX = grid.wrapNear(submarine.x, toX)
+        val far = Vector2.len(toX - fromX, toZ - submarine.z).coerceAtLeast(0.1f)
+        val aheadX = (toX - fromX) / far
+        val aheadZ = (toZ - submarine.z) / far
+        val pieces = if (isEconomy) 10 else 22
+        for (side in -1..1 step 2) {
+            val now = fight.shotProgress(if (side > 0) 0.16f else 0f)
+            if (now <= 0f || now > 1f + TORPEDO_WAKE) continue
+            val aside = 0.13f * side * unitScale
+            for (i in 0 until pieces) {
+                val at = (i + 1f) / pieces
+                val age = (now - at) / TORPEDO_WAKE
+                if (age < 0f || age > 1f) continue
+                scene.shadows.addFlat(scene.softSpot, fromX + aheadX * far * at - aheadZ * aside, submarine.y + 0.03f, submarine.z + aheadZ * far * at + aheadX * aside,
+                    2.6f * far / pieces, (0.10f + 0.17f * age) * effectScale, tone.set(0.95f, 1f, 1f, 0.90f * (1 - age)), aheadX, aheadZ)
+            }
+            if (now >= 1f) continue
+            val wide = 0.17f * effectScale
+            scene.sprites.add(scene.puff, fromX + aheadX * far * now - aheadZ * aside, submarine.y + 0.05f, submarine.z + aheadZ * far * now + aheadX * aside,
+                wide, wide * 0.7f, 0f, 0f, 0.4f, tone.set(1f, 1f, 1f, 0.95f))
+        }
+    }
+
     /** One dark body, the fire of its tracer right behind it, and smoke that stays in the air for a moment after it has struck */
     private fun addShell(x0: Float, y0: Float, z0: Float, x1: Float, y1: Float, z1: Float, far: Float, t: Float, share: Float, rise: Float) {
         if (t > 1f + SHELL_TRAIL) return
@@ -3449,7 +3504,8 @@ internal class Map3DView(
         val toX = grid.wrapNear(fight.defender?.x ?: grid.x[fight.target], camera.targetX)
         val toZ = fight.defender?.z ?: grid.z[fight.target]
         val toY = groundAt(fight.target, toX, toZ)
-        if (fight.isShooting && fight.shotProgress > 0f && fight.shotProgress < 12f)
+        if (fight.isTorpedo) addTorpedoes(fight, toX, toZ)
+        else if (fight.isShooting && fight.shotProgress > 0f && fight.shotProgress < 12f)
             addVolley(fight.attacker, fight.attackFrom, toX, toY, toZ, outcome.weapon, outcome.isGunpowder, fight::shotProgress)
         val attacker = fight.attacker
         if (attacker != null && fight.isAnswering && fight.answerProgress(0f) in 0f..3f)
@@ -4432,6 +4488,8 @@ internal class Map3DView(
         private const val LOOK_BACK_SECONDS = 1.1f
         /** Of the shorter side of the map on the screen */
         private const val SMALLEST_CLOUD = 0.42f
+        /** How long its foam is, as a share of its way */
+        private const val TORPEDO_WAKE = 0.8f
         private const val SMALLEST_CLOUD_AFAR = 0.28f
         private const val LOWEST_CLOUD = 1.2f
         private const val PLATES_BACK_SECONDS = 1.6f
