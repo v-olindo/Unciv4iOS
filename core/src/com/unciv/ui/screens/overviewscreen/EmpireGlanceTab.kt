@@ -123,7 +123,7 @@ class EmpireGlanceTab(
             count++
         }
         for (city in civ.cities) {
-            if (city.cityConstructions.currentConstructionName().isEmpty())
+            if (!city.isPuppet && city.cityConstructions.isLeftIdle())
                 alert("[${city.name}] has nothing to build") { openCity(city) }
             if (city.isInResistance()) alert("[${city.name}] is in resistance") { openCity(city) }
             if (city.isBeingRazed) alert("[${city.name}] is being razed") { openCity(city) }

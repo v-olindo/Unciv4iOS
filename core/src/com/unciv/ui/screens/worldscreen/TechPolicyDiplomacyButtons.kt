@@ -15,6 +15,7 @@ import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.setFontSize
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.components.feel.StatMemory
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onActivation
@@ -28,6 +29,8 @@ import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.canUndo
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.restoreUndoCheckpoint
 
+/** Game, tech and turns as they were last seen. The screen is new each turn, so this is kept apart from it */
+private var seenTurns: Triple<String, String, String>? = null
 
 /** A holder for Tech, Policies and Diplomacy buttons going in the top left of the WorldScreen just under WorldScreenTopBar */
 class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScreen.skin) {
@@ -124,9 +127,10 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
 
     private fun getChip(icon: Actor, label: String, number: String? = null) = HudChip(icon, label, number)
 
-    fun update(): Boolean {
+    /** @param isHeld Keep the turns to the tech as they were last seen: a loss not yet shown would be told by them */
+    fun update(isHeld: Boolean = false): Boolean {
         updateFogOfWarButton()
-        updateTechButton()
+        updateTechButton(isHeld)
         updateUndoButton()
         updatePolicyButton()
         val result = updateDiplomacyButton()
@@ -147,7 +151,16 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         }
     }
 
-    private fun updateTechButton() {
+    private fun turnsToShow(tech: String, isHeld: Boolean): String {
+        val game = StatMemory.keyOf(viewingCiv.getCiv())
+        val before = seenTurns?.takeIf { isHeld && it.first == game && it.second == tech }
+        if (before != null) return before.third
+        val turns = viewingCiv.turnsToTech(tech)
+        seenTurns = Triple(game, tech, turns)
+        return turns
+    }
+
+    private fun updateTechButton(isHeld: Boolean) {
         techButtonHolder.touchable = Touchable.disabled
         techButtonHolder.actor = null
         if (worldScreen.gameInfo.ruleset.technologies.isEmpty() || viewingCiv.cities().isEmpty()) return
@@ -159,14 +172,14 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
                 val chip = if (currentTech == null)
                     getChip(ImageGetter.getImage("StatIcons/Science").apply { setSize(30f, 30f) }, "Technologies")
                 else getChip(ImageGetter.getTechIconPortrait(currentTech, 30f),
-                    "{$currentTech}", "${viewingCiv.turnsToTech(currentTech)}${Fonts.turn}")
+                    "{$currentTech}", "${turnsToShow(currentTech, isHeld)}${Fonts.turn}")
                 techButtonHolder.actor = Table().apply { add(chip).padRight(6f) }
             }
         } else if (currentTech != null) {
             val innerButton = TechButton(currentTech, viewingCiv.getCiv().tech)
             innerButton.setButtonColor(colorFromRGB(7, 46, 43))
             techButtonHolder.actor = innerButton
-            val turnsToTech = viewingCiv.turnsToTech(currentTech)
+            val turnsToTech = turnsToShow(currentTech, isHeld)
             innerButton.text.setText(currentTech.tr(true))
             innerButton.turns.setText(turnsToTech + Fonts.turn)
         } else {

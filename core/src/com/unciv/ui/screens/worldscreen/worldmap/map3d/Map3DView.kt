@@ -713,12 +713,29 @@ internal class Map3DView(
             figure.heldFlag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)
             return figure
         }
+        healthBefore = listOfNotNull(attacker, defender).associate { it.id to it.unitHealth }
         fight = Fight3D(take(attacker), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth,
             isOwnCity = cityHealth != null && target.owningCity()?.owningCiv()?.getCiv() == civView.getCiv())
         // If the city falls it will be gone
         if (cityHealth != null) fight?.garrison = garrisonOf(grid.indexOf(target))
         holdCityHealth()
         Gdx.graphics.requestRendering()
+    }
+
+    /** Of the two in the player's own fight, as they were before it */
+    private var healthBefore = emptyMap<Int, Int>()
+
+    /** A fight of the player's own whose blow has not landed yet: the game has settled it already */
+    private val isOwnBlowUnlanded get() = fight?.let { it !== stagedFight && !it.isDefenderHit && it.outcome?.isWithdrawal != true } == true
+
+    private fun heldOwnHealth(id: Int): Int? {
+        val fight = fight?.takeIf { it !== stagedFight && it.outcome?.isWithdrawal != true } ?: return null
+        val isHit = when (id) {
+            fight.attacker?.unit?.id -> fight.isAttackerHit
+            fight.defender?.unit?.id -> fight.isDefenderHit
+            else -> return null
+        }
+        return if (isHit) null else healthBefore[id]
     }
 
     private fun garrisonOf(tile: Int) = figures.firstOrNull { it.tile == tile && it.isInCity && !it.isAircraft && !it.unit.isCivilian() && it.model != null }
@@ -1355,9 +1372,9 @@ internal class Map3DView(
         // the limit that is there for a replay that got stuck
         256 * ((fight?.time?.toInt() ?: 0) + (blast?.time?.toInt() ?: 0) * 64)
 
-    /** Whether something that costs the player is yet to be shown: a bomb still to land, or a city of theirs still to
-     *  fall. Fights in the field change none of the empire's numbers. */
-    val isCostUnseen get() = isBombInFlight || stagedStrikes.isNotEmpty() || stagedFights.any { it.isLoss }
+    /** Whether something is yet to be shown that the empire's numbers would give away: a blow of the player's own
+     *  still to land, a bomb still to land, or a city of theirs still to fall. The others' fights in the field change none. */
+    val isCostUnseen get() = isOwnBlowUnlanded || isBombInFlight || stagedStrikes.isNotEmpty() || stagedFights.any { it.isLoss }
         || fight?.let { it.isOwnCity && !it.isDefenderHit && it.outcome?.advances == true } == true
 
     /** Fights of the others that have not been shown yet, or are being shown now */
@@ -1439,7 +1456,8 @@ internal class Map3DView(
     }
 
     /** The health a unit is to be told with while a bomb is yet to hurt it, else `null` */
-    fun heldUnitHealth(id: Int) = strikesUnseen().firstNotNullOfOrNull { strike -> strike.wounded.firstOrNull { it.unit.id == id }?.health }
+    /** What a unit's card may tell of its health, if that is not yet what the game has */
+    fun heldUnitHealth(id: Int) = heldOwnHealth(id) ?: strikesUnseen().firstNotNullOfOrNull { strike -> strike.wounded.firstOrNull { it.unit.id == id }?.health }
 
     private fun heldHealth(tile: Int) = tileGroups[tile].layerCityButton.heldHealth
 
@@ -1545,6 +1563,7 @@ internal class Map3DView(
             addPowderSmoke(fight.attacker, fight)
         } else if (!outcome.isWithdrawal && fight.hasDefenderBeenHit && !fight.isDefenderHit) {
             fight.isDefenderHit = true
+            worldScreen.shouldUpdate = true // for what was held back
             // The dead have no flag, the others show what is left of them
             if (outcome.defenderDies) fight.defender?.let(::dropFlag) else fight.defender?.let(::releaseFlag)
             addHit(fight)
@@ -1562,6 +1581,7 @@ internal class Map3DView(
         }
         if (fight.hasAttackerBeenHit && !fight.isAttackerHit) {
             fight.isAttackerHit = true
+            worldScreen.shouldUpdate = true
             if (outcome.attackerDies) fight.attacker?.let(::dropFlag) else fight.attacker?.let(::releaseFlag)
             if (outcome.attackerDies) fight.attacker?.let { founder(it, fight, isAttacker = true) }
             if (!outcome.isRanged) addPowderSmoke(fight.defender, fight)
