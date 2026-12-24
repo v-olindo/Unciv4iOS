@@ -220,7 +220,7 @@ class Fight3D(
             impact = flight
         } else if (outcome.isRanged) {
             shotStart = if (attacker == null) 0.15f else LOOSE_AT
-            impact = shotStart + (if (outcome.weapon == Weapon.Shell) 0.22f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
+            impact = shotStart + if (isTorpedo) (0.36f * distance).coerceIn(1.1f, 2.2f) else (if (outcome.weapon == Weapon.Shell) 0.22f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
         } else {
             // Ships need a moment to turn their side to the enemy
             strikeStart = if (isNaval) 0.6f else chargeSeconds * 0.7f
@@ -336,6 +336,8 @@ class Fight3D(
     /** Whether anything is seen to fly from one side to the other */
     val isShooting get() = outcome?.let { it.isRanged || it.weapon == Weapon.Shell } == true && !isAirRaid
     val hasFired get() = isShooting && time >= shotStart
+    /** A submarine against a ship: it runs through the water, slower than a shell */
+    val isTorpedo get() = outcome?.weapon == Weapon.Shell && attacker?.unit?.getBaseUnit()?.unitType == "Submarine" && defender?.isAfloat == true
     private val isNaval get() = attacker?.unit?.getBaseUnit()?.isWaterUnit == true
     private fun hasBigGuns(weapon: Weapon) = weapon == Weapon.Shell && outcome?.isRanged == false && !isAirRaid
     /** Whether the other side fires back with big guns */
@@ -390,7 +392,7 @@ class Fight3D(
             figure.clip = "walk"
             return
         }
-        if (isNaval && outcome.isGunpowder) figure.heading = heading + BROADSIDE
+        if (isNaval && outcome.isGunpowder && !isTorpedo) figure.heading = heading + BROADSIDE
         reach = 0f
         if (!outcome.isRanged) {
             val usual = usualContact(outcome)

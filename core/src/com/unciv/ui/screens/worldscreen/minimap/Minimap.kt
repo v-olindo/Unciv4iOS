@@ -300,7 +300,7 @@ class Minimap(val mapHolder: WorldMapHolder, minimapSize: Int, private val civIn
         val nationNumbers = HashMap<Civilization, Int>()
         val tone = Color()
         for ((i, tile) in tiles.withIndex()) {
-            if (!DebugUtils.VISIBLE_MAP && !viewingCiv.hasExplored(tile) && !viewingCiv.isSpectator()) {
+            if (!DebugUtils.VISIBLE_MAP && !viewingCiv.hasExplored(tile) && !viewingCiv.isSpectator() || mapHolder.map3d?.isUnrevealed(tile.zeroBasedIndex) == true) {
                 picture.setTile(i, null, 0, null)
                 picture.setCity(i, null, null, false)
                 continue
