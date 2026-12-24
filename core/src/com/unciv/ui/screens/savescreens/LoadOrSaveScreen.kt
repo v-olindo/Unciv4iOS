@@ -53,6 +53,7 @@ abstract class LoadOrSaveScreen(
     protected val rightSideTable = Table()
     protected val deleteSaveButton = "Delete save".toTextButton(skin.get("negative", TextButton.TextButtonStyle::class.java))
     protected val showAutosavesCheckbox = CheckBox("Show autosaves".tr(), skin)
+        .apply { imageCell.padRight(Constants.defaultFontSize / 2f) }
     protected val errorLabel = "".toLabel(Color.RED, alignment = Align.center)
 
     companion object : Helpers {

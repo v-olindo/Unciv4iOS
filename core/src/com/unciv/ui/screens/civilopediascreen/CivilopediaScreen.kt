@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.civilopediascreen
 
+import com.unciv.ui.components.extensions.widenTouch
 import com.badlogic.gdx.Input
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -268,6 +269,7 @@ class CivilopediaScreen(
 
         val searchButton = "OtherIcons/Search".toImageButton(imageSize - 16f, imageSize, skinStrings.skinConfig.baseColor, Color.GOLD)
         searchButton.onActivation(binding = KeyboardBinding.PediaSearch) { searchPopup.open(true) }
+        searchButton.widenTouch(shiftX = -10f)
 
         val closeButton = getCloseButton(imageSize) { game.popScreen() }
 

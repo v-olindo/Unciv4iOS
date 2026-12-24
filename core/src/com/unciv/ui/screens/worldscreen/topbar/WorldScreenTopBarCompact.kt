@@ -210,7 +210,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         val button = "Overview".toTextButton()
         button.onActivation(binding = KeyboardBinding.EmpireOverview) { worldScreen.openEmpireOverview() }
         val result = Table()
-        result.add(button).height(touchSize - 8f).pad(4f, entryPad, 4f, entryPad)
+        result.add(button).height(touchSize).pad(0f, entryPad, 0f, entryPad)
         return result.sizedForTouch()
     }
 
