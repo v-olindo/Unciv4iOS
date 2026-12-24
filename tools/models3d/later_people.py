@@ -350,6 +350,7 @@ def _flagship(make, foot, top, size, pole=0.016):
         f.put('hull', tube(foot, (x, top, z), pole, pole * 0.75, 6), kit.WOOD)
         f.put('hull', ball((x, top + 0.02, z), pole * 1.6, pole * 1.6, pole * 1.6, 7, 4), armour.GOLD)
         long = size * 1.25
+        f.flags = []  # instead of the ship's own
         f.flag('hull', (x, top - 0.02, z - pole), (0, -0.03 * long, -long), (0, -long * 0.64, 0))
         return f
     usual, props.standard = props.standard, lambda *a, **k: None  # the banner takes its place
