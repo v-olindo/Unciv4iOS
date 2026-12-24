@@ -143,13 +143,13 @@ class StillView private constructor(
 
     /** The names of what one building at a place in this actor's own coordinates stands for */
     fun buildingsAt(atX: Float, atY: Float): List<String> =
-        BuildingNames.at(atX, atY, knownPlaces(), unitLength(), projection)
+        BuildingNames.at(atX, atY, knownPlaces(), if (scene.isDisposed) null else scene.allThatStandsAt(tileIndex), unitLength(), projection)
 
     /** All that the same model stands for as this building does */
     fun namesBeside(building: String): List<String> {
         val places = knownPlaces()
         val place = places[building] ?: return emptyList()
-        return listOf(building) + places.filter { (name, at) -> name != building && at.isSame(place) }.keys
+        return places.filterValues { it.isSame(place) }.keys.toList()
     }
 
     /** Where a building and the top of its roof are seen, in this actor's own coordinates. @return `false` if it cannot be */

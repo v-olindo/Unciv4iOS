@@ -252,6 +252,16 @@ internal class FogTexture private constructor(private val grid: HexGrid3D, width
     }
 }
 
+/** Highlights of tiles, as RGBA */
+object TileMarks {
+    /** Its alpha marks the one tile that the player has chosen. See PAINT in [Map3DShaders]. */
+    const val CHOSEN = 0xFF
+
+    /** Whether there is no line between a tile and a neighbour of it. The chosen tile has all of its sides, whatever is around it: the tiles a unit can reach are white too. */
+    fun isSameArea(highlight: Int, neighbor: Int) =
+        highlight and 0xFF != CHOSEN && highlight ushr 8 == neighbor ushr 8 && neighbor and 0xFF != 0
+}
+
 /**
  *  What to paint on each tile. The texture has four parts of one texel per tile, from top to bottom. The row after the last is always empty.
  *  0. Highlight colour, outlined
@@ -338,7 +348,7 @@ internal class TilePaintTexture(private val grid: HexGrid3D) : LiveTexture(
             val highlight = highlights[tile]
             put(0, tile, highlight)
             val outline = if (highlight == 0) 0
-                else outerEdges(tile) { highlights[it] ushr 8 == highlight ushr 8 && highlights[it] and 0xFF != 0 }
+                else outerEdges(tile) { TileMarks.isSameArea(highlight, highlights[it]) }
             val range = if (inRange[tile]) outerEdges(tile) { inRange[it] } else 0
             val lensOutline = outlines[tile]
             val lensEdges = if (lensOutline == 0) 0 else outerEdges(tile) { outlines[it] == lensOutline }

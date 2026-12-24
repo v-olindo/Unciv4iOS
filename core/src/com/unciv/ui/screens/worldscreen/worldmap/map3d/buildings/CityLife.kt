@@ -7,8 +7,10 @@ import com.badlogic.gdx.math.Vector3
 import com.unciv.models.ruleset.Building
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BillboardBatch
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.BuildingPlace
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Festivity
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Fireworks
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Hit
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.mix
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.smoothStep
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
@@ -70,7 +72,10 @@ internal class CityLife(val tile: Int) {
     private val chimneys = ArrayList<Chimney>()
     private val fires = ArrayList<FloatArray>()
     /** Each building that has a model of its own: for celebrating when it is finished, and for telling its name */
-    val places = HashMap<String, BuildingPlace>()
+    val places = LinkedHashMap<String, BuildingPlace>()
+    /** All that stands in the city, with a name or without, as one: a finger on a house does not mean what is behind it */
+    val everything get() = BuildingPlace(0f, 0f, 0f, 0f, solids)
+    val solids = ArrayList<BuildingPlace.Part>()
     /** Also one of [places], under whatever name this nation has for it */
     var palace: BuildingPlace? = null
     /** From the middle of the city, x and z of the houses that have burnt down, or are charred. A damaged city smokes from there. */
@@ -94,11 +99,11 @@ internal class CityLife(val tile: Int) {
     /** @param clear From the ground to above the name of the city, in world units
      *  @param far Grows with the distance of the camera, but less
      *  What has another texture than the smoke. To be called for all cities after the smoke of all, or each would take draw calls of its own. */
-    fun drawGlow(sprites: BillboardBatch, dot: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float, clear: Float, far: Float, cameraUp: Vector3) {
+    fun drawGlow(sprites: BillboardBatch, dot: TextureRegion, offsetX: Float, centreX: Float, y: Float, centreZ: Float, time: Float, nearness: Float, clear: Float, far: Float, cameraUp: Vector3, festivity: Festivity) {
         for (fire in fires) sprites.add(dot, fire[0] + offsetX, fire[1] + 0.02f, fire[2], 0.30f, 0.24f, 0f, 0f, 0.26f, color.set(1f, 0.52f, 0.14f, 0.42f))
         if (isFestive) {
-            confetti(sprites, dot, centreX + offsetX, y, centreZ, time, nearness)
-            fireworks(sprites, dot, cameraUp, centreX + offsetX, y, centreZ, time, clear, far, nearness)
+            confetti(sprites, dot, centreX + offsetX, y, centreZ, time, nearness * festivity.confetti(time), mix(0.6f, 1f, smoothStep(1f, 1.3f, far)))
+            fireworks(sprites, dot, cameraUp, centreX + offsetX, y, centreZ, time, clear, far, nearness, festivity)
         }
     }
 
@@ -136,7 +141,7 @@ internal class CityLife(val tile: Int) {
     }
 
     /** Falls slowly over the town */
-    private fun confetti(sprites: BillboardBatch, dot: TextureRegion, x: Float, y: Float, z: Float, time: Float, nearness: Float) {
+    private fun confetti(sprites: BillboardBatch, dot: TextureRegion, x: Float, y: Float, z: Float, time: Float, nearness: Float, size: Float) {
         if (nearness <= 0f) return
         for (i in 0 until 56) {
             val age = (time * (0.10f + 0.012f * (i % 5)) + i * 0.618f) % 1f
@@ -145,20 +150,22 @@ internal class CityLife(val tile: Int) {
             val sway = 0.03f * MathUtils.sin(time * 1.7f + i)
             FESTIVE[i % FESTIVE.size].let { color.set(it.r, it.g, it.b, smoothStep(0f, 0.12f, age) * smoothStep(1f, 0.8f, age) * nearness) }
             // Flutters: seen from the edge half of the time
-            val wide = 0.080f * (0.35f + 0.65f * kotlin.math.abs(MathUtils.sin(time * 3f + i * 1.3f)))
-            sprites.add(dot, x + MathUtils.cos(angle) * out + sway, y + 0.04f + 0.60f * (1 - age), z + MathUtils.sin(angle) * out, wide, 0.092f, 0f, 0f, 0.3f, color)
+            val wide = 0.080f * size * (0.35f + 0.65f * kotlin.math.abs(MathUtils.sin(time * 3f + i * 1.3f)))
+            sprites.add(dot, x + MathUtils.cos(angle) * out + sway, y + 0.04f + 0.60f * (1 - age), z + MathUtils.sin(angle) * out, wide, 0.092f * size, 0f, 0f, 0.3f, color)
         }
     }
 
     /** From the middle of the town, one after the other, to right above its name. Each city in its own time. */
-    private fun fireworks(sprites: BillboardBatch, dot: TextureRegion, cameraUp: Vector3, x: Float, y: Float, z: Float, time: Float, clear: Float, far: Float, nearness: Float) {
+    private fun fireworks(sprites: BillboardBatch, dot: TextureRegion, cameraUp: Vector3, x: Float, y: Float, z: Float, time: Float, clear: Float, far: Float, nearness: Float, festivity: Festivity) {
         for (slot in 0 until 3) {
             val turns = time / EVERY + slot / 3f + 0.12f + tile * 0.37f % 5f
+            val age = turns % 1f * EVERY
+            if (!festivity.hasStarted(time - age)) continue
             val round = turns.toInt() * 3 + slot
             val radius = (0.60f + 0.12f * (round * 5 % 3)) * far
             Fireworks.draw(
-                sprites, dot, cameraUp, x + 0.10f * (round % 3 - 1), y + 0.25f, z, x + 0.34f * (round * 2 % 3 - 1), y + clear + radius * (0.75f + 0.35f * (round * 7 % 3)), radius, turns % 1f * EVERY,
-                SPARKS[round % SPARKS.size], SPARKS[(round + 1) % SPARKS.size], 38, 0.068f * far, (nearness * 1.4f).coerceAtMost(1f)
+                sprites, dot, cameraUp, x + 0.10f * (round % 3 - 1), y + 0.25f, z, x + 0.34f * (round * 2 % 3 - 1), y + clear + radius * (0.75f + 0.35f * (round * 7 % 3)), radius, age,
+                SPARKS[round % SPARKS.size], SPARKS[(round + 1) % SPARKS.size], 38, 0.068f * far, far, (nearness * 1.4f).coerceAtMost(1f)
             )
         }
     }

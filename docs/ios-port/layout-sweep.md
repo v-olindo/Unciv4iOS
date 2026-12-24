@@ -438,7 +438,7 @@ Before pictures are in `screenshots/playtest14/`, after pictures in `screenshots
 
 | Problem | Fix |
 |---|---|
-| City plates on long white sticks | a thin faint tether in the city's color, never longer than the plate is wide (beyond that the plate is hidden), none where it would run under a button |
+| City plates on long white sticks | a thin tether in the city's color to the city, while the plate is within its own width of it; further off, or where a line would run under a button, an arrow at the plate pointing to the city (`tether-and-arrow-forced.jpg`) |
 | Plate under the top buttons sideways | fixed in the 3D world branch (a refreshed plate jumped back); seen gone |
 | Badges piling up around battles | with more than 16 unit flags in view all are drawn at 0.68, until 12 or less; the chosen unit and the enemies it can reach (range, or movement + 1) stay full size |
 | Religion tab cut off, Stats a narrow column | religion icons wrap; upright, each table of figures runs across the screen |

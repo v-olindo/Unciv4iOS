@@ -27,7 +27,11 @@ class BuildingPlace internal constructor(val x: Float, val roof: Float, val z: F
     fun isSame(other: BuildingPlace) = x == other.x && z == other.z
 
     /** The part of the view it fills, or a little more */
-    fun boundsIn(projection: Projection, out: Rectangle): Rectangle {
+    fun boundsIn(projection: Projection, out: Rectangle) = boundsOf(parts, projection, out)
+
+    private val around = Rectangle()
+    private fun boundsOf(part: Part, projection: Projection) = boundsOf(listOf(part), projection, around)
+    private fun boundsOf(parts: List<Part>, projection: Projection, out: Rectangle): Rectangle {
         var left = Float.MAX_VALUE
         var right = -Float.MAX_VALUE
         var low = Float.MAX_VALUE
@@ -49,11 +53,11 @@ class BuildingPlace internal constructor(val x: Float, val roof: Float, val z: F
      *  @return how far it is from the building in view units, 0 if on it, and how deep in the view that is; nothing if there is none within [reach]
      */
     fun touch(viewX: Float, viewY: Float, reach: Float, projection: Projection): Touch? {
-        val around = boundsIn(projection, Rectangle())
-        if (viewX < around.x - reach || viewX > around.x + around.width + reach || viewY < around.y - reach || viewY > around.y + around.height + reach) return null
         var distance = Float.MAX_VALUE
         var depth = Float.MAX_VALUE
         for (part in parts) {
+            val around = boundsOf(part, projection)
+            if (viewX < around.x - reach || viewX > around.x + around.width + reach || viewY < around.y - reach || viewY > around.y + around.height + reach) continue
             val shape = part.prefab.near
             val corners = FloatArray(shape.x.size * 3)
             for (i in shape.x.indices) {

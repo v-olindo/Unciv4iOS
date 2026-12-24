@@ -534,14 +534,16 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         return site.sample.height > 0.03f && site.sample.river > 0.60f
     }
 
-    /** What stands over a river or the sea gets walls down into the water, as there was no better place */
+    /** What stands over a river or the sea gets walls down into the water, as there was no better place. On a slope it gets a base of stone, or it would float on one side. */
     private fun quay(model: Prefab, x: Float, z: Float, tints: Tints, size: Float) {
         val reachX = model.width * size / 2
         val reachZ = model.depth * size / 2
-        if ((-1..1).all { a -> (-1..1).all { b -> isLand(x + a * reachX, z + b * reachZ) } }) return
-        val wall = Prefabs["common/podium"]!!
+        val isDry = (-1..1).all { a -> (-1..1).all { b -> isLand(x + a * reachX, z + b * reachZ) } }
         val top = levelFor(x, z, reachX * 0.8f, reachZ * 0.8f, 0f) + 0.004f
-        buildings.add(wall, site.x + x, QUAY_FOOT, site.z + z, 0f, tints, (reachX * 2 + QUAY_RIM) / wall.width, (top - QUAY_FOOT) / wall.height, (reachZ * 2 + QUAY_RIM) / wall.depth)
+        val foot = if (isDry) (-1..1).minOf { a -> (-1..1).minOf { b -> site.ground(x + a * reachX, z + b * reachZ) } } - 0.03f else QUAY_FOOT
+        if (isDry && top - foot < STEPPED_FROM) return
+        val wall = Prefabs["common/podium"]!!
+        buildings.add(wall, site.x + x, foot, site.z + z, 0f, tints, (reachX * 2 + QUAY_RIM) / wall.width, (top - foot) / wall.height, (reachZ * 2 + QUAY_RIM) / wall.depth)
     }
 
     private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f): BuildingPlace.Part {
@@ -549,7 +551,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         buildings.rise = built
         buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, tints, scaleX, scaleY, scaleZ, standIn = standIn)
         buildings.rise = 1f
-        return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ)
+        return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ).also { life?.solids?.add(it) }
     }
 
     /** Buildings stand level, on a height between that of their corners */
@@ -561,7 +563,16 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             low = min(low, height)
             high = max(high, height)
         }
-        return max((low + high) / 2, high - 0.05f)
+        val level = max((low + high) / 2, high - 0.05f)
+        if (max(reachX, reachZ) < LARGE_REACH) return level
+        // No hump in the middle may swallow it
+        var hump = level
+        for (a in -1..1) for (b in -1..1) if (a == 0 || b == 0) {
+            val u = a * reachX * 0.6f
+            val v = b * reachZ * 0.6f
+            hump = max(hump, site.ground(localX + u * cos(turn) + v * sin(turn), localZ - u * sin(turn) + v * cos(turn)) - 0.01f)
+        }
+        return hump
     }
 
     /** People like to live at the water, and not on a slope */
@@ -1082,6 +1093,10 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private const val PODIUM_HEIGHT = 0.060f
         private const val PODIUM_RIM = 0.06f
         /** Below the water */
+        /** Half of its longer side, from which on the ground within the outline of a building counts, not only that at its corners */
+        private const val LARGE_REACH = 0.08f
+        /** A drop in the ground that asks for a base below a wonder */
+        private const val STEPPED_FROM = 0.09f
         private const val QUAY_FOOT = -0.12f
         private const val QUAY_RIM = 0.03f
         /** Free ground to the sides of a palace and behind it, and before it */

@@ -346,6 +346,8 @@ internal class Map3DScene private constructor(
 
     /** Where buildings of the city that is drawn now stand, even if a new look for it is on its way */
     fun buildingPlaces(tile: Int) = lifeIn(tile)?.places
+    /** See [CityLife.everything] */
+    fun allThatStandsAt(tile: Int) = lifeIn(tile)?.everything
     /** Of a capital, once it has been built */
     fun palaceAt(tile: Int) = lifeIn(tile)?.palace
     private fun lifeIn(tile: Int) = chunks[chunkOfTile[tile]].scenery?.cities?.firstOrNull { it.tile == tile }
@@ -386,6 +388,9 @@ internal class Map3DScene private constructor(
         fauna.update(visibleHerds, time, isCalm = isCoarse || shaders.isEconomical, softSpot, fog)
     }
 
+    /** The city whose wonder is looked at from close by, or -1. Its flags for a festival make way then. */
+    var wonderTile = -1
+
     private fun updateMovers(camera: Map3DCamera, time: Float, isCoarse: Boolean, isFar: Boolean) {
         val isCalm = isCoarse || shaders.isEconomical
         movers.begin()
@@ -393,7 +398,7 @@ internal class Map3DScene private constructor(
         traffic.advance(milliseconds = 3)
         if (!isCoarse && UncivGame.Current.settings.showPixelImprovements) traffic.show(movers, if (isCalm) 0f else time, camera.targetX, fog) { x, z, margin -> camera.isVisible(x, z, margin) }
         for (i in visibleChunks.indices) visibleChunks[i].scenery?.let { scenery ->
-            for (k in scenery.movers.indices) scenery.movers[k].let { if (camera.isVisible(grid.x[it.tile] + visibleOffsets[i], grid.z[it.tile], 1.6f)) movers.add(it, visibleOffsets[i]) }
+            for (k in scenery.movers.indices) scenery.movers[k].let { if (!(it.isFestive && it.tile == wonderTile) && camera.isVisible(grid.x[it.tile] + visibleOffsets[i], grid.z[it.tile], 1.6f)) movers.add(it, visibleOffsets[i]) }
         }
         movers.finish(time, isCalm, isFar, fog)
     }
@@ -953,7 +958,9 @@ internal class Map3DScene private constructor(
             farMeshes.begin()
             for (chunk in visibleChunks) if (chunk.scenery?.areSimpleGone == true) chunk.isSceneryStale = true
             for (i in visibleChunks.indices) visibleChunks[i].let { farMeshes.add(it.block, it.scenery, visibleOffsets[i], it.scenery == null || (it.isSceneryStale || it.scenery!!.areSimpleGone) && !isBuildingPaused) }
-            if (farMeshes.update(System.nanoTime() + (if (isSettling) BuildBudget.SETTLING else BuildBudget.USUAL))) isUnfinished = true
+            // While nothing moves this may take as long as building does. A few of them a frame would take a slow device many frames.
+            val budget = BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling || isStill, isStill) - stats.buildNanos
+            if (farMeshes.update(System.nanoTime() + max(BuildBudget.USUAL, budget))) isUnfinished = true
         }
         // Also where nothing had to be built, once for each view
         if (isUnfinished || isViewNew) isRoomDue = true
@@ -995,6 +1002,11 @@ internal class Map3DScene private constructor(
         for (i in visibleChunks.indices) {
             val chunk = visibleChunks[i]
             if (chunk.rise >= 1f) continue
+            // From high above nobody sees it grow
+            if (isFarAway) {
+                chunk.rise = 1f
+                continue
+            }
             // Built in this very frame
             if (chunk.rise == 0f) chunk.rise = 0.001f else chunk.rise = min(1f, chunk.rise + step)
             isRising = true
@@ -1220,7 +1232,8 @@ internal class Map3DScene private constructor(
         if (isOpening) works.work(Long.MAX_VALUE / 2) { visibleChunks.firstOrNull { it.ground == null }?.let { GroundJob(it, isFar = true) } }
         val isFirstPicture = isOpening
         isOpening = false
-        val isStill = lastX == camera.targetX && lastZ == camera.targetZ
+        isStill = lastX == camera.targetX && lastZ == camera.targetZ && lastWidth == camera.groundHalfWidthFar
+        lastWidth = camera.groundHalfWidthFar
         // After a leap to somewhere else, or all the way out
         val bare = visibleChunks.count { it.ground == null }
         isFilling = bare * 3 > visibleChunks.size || isFilling && bare > 0
@@ -1239,6 +1252,9 @@ internal class Map3DScene private constructor(
     }
 
     private var lastX = 0f
+    private var lastWidth = 0f
+    /** Neither moved nor zoomed since the last frame */
+    private var isStill = false
     private var lastZ = 0f
 
     /** Set while the computer plays: it needs all the time there is, and at the end of the turn everything is compared once more anyway.

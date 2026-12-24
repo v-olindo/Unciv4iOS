@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.scenes.scene2d.Touchable
@@ -7,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.models.ruleset.Building
 import com.unciv.ui.components.extensions.darken
+import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
@@ -15,8 +17,8 @@ import com.unciv.view.ForeignCityView
 
 /** Which building is which: those of a city that have a model of their own, under a finger or by name */
 object BuildingNames {
-    /** How far beside a building a touch may be, in view units. About 13 pt on a phone. */
-    private const val REACH = 22f
+    /** How far beside a building a touch may be, in view units, if it is on nothing else. About 9 pt on a phone. */
+    private const val REACH = 15f
 
     /**
      *  What may be told of a city that others own: its wonders and its palace, which everybody knows of.
@@ -35,10 +37,12 @@ object BuildingNames {
 
     /**
      *  The building seen at a point: of those whose picture is there the nearest to the viewer, as it hides the others. Only if there is none, the one beside it.
+     *  @param everything See [CityLife.everything][com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife.everything]
      *  @param unit How long a world unit is in the middle of the view, in view units
      *  @return the names of all that this one building stands for, or nothing
      */
-    fun at(viewX: Float, viewY: Float, places: Map<String, BuildingPlace>, unit: Float, projection: Projection): List<String> {
+    fun at(viewX: Float, viewY: Float, places: Map<String, BuildingPlace>, everything: BuildingPlace?, unit: Float, projection: Projection): List<String> {
+        val first = everything?.touch(viewX, viewY, 0f, projection)
         val reach = minOf(REACH, 0.12f * unit)
         var found: BuildingPlace? = null
         var best: BuildingPlace.Touch? = null
@@ -49,6 +53,8 @@ object BuildingNames {
             found = place
             best = touch
         }
+        // On something that has no name, in front of it or beside it
+        if (first != null && best != null && (best.distance > 0f || best.depth > first.depth + 1e-5f)) return emptyList()
         return if (found == null) emptyList() else places.filterValues { it.isSame(found) }.keys.toList()
     }
 
@@ -74,7 +80,8 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
         val shown = names.take(MOST)
         for ((i, name) in shown.withIndex()) {
             add(ImageGetter.getConstructionPortrait(name, fontSize * 1.5f)).size(fontSize * 1.5f).padRight(7f)
-            add(name.toLabel(ThemeStyles.headingColor, fontSize, hideIcons = true)).left()
+            // One model may stand for several of a kind: a library, and the public school that came later. The oldest comes first.
+            add(if (i == 0) name.toLabel(ThemeStyles.headingColor, fontSize, hideIcons = true) else "+ ${name.tr(hideIcons = true)}".toLabel(LESSER_COLOR, fontSize * 5 / 6, hideIcons = true)).left()
             if (i < shown.size - 1) row()
         }
         pack()
@@ -89,9 +96,9 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
      *  @param neighbors Other buildings, better not covered either
      *  @param within Where there is room
      *  @param scale Of this plate in those coordinates
-     *  @return its lower left corner there
+     *  @param out Gets its lower left corner there
      */
-    fun findRoom(building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, neighbors: List<Rectangle>, within: Rectangle, scale: Float, out: Vector2): Vector2 {
+    fun findRoom(building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, neighbors: List<Rectangle>, within: Rectangle, scale: Float, out: Vector2): Spot {
         val spot = Spot.find(width * scale, height * scale, POINTER * scale, building, roofX, roofY, taken, neighbors, within, out)
         // Towards the building, as there are others all around
         pointer.rotation = when (spot) {
@@ -111,7 +118,7 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
             Spot.Right -> pointer.setPosition(-POINTER / 2, height / 2, Align.center)
             Spot.Left -> pointer.setPosition(width + POINTER / 2, height / 2, Align.center)
         }
-        return out
+        return spot
     }
 
     /** On which side of a building its name stands. The first that is free, in this order. */
@@ -160,5 +167,6 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
         private const val STEM = 3f
         /** A library, a public school */
         private const val MOST = 3
+        private val LESSER_COLOR = ThemeStyles.headingColor.cpy().lerp(Color.GRAY, 0.35f)
     }
 }

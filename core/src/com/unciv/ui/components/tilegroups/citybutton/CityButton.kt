@@ -1,5 +1,7 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import kotlin.math.sqrt
+import com.badlogic.gdx.math.MathUtils
 import kotlin.math.abs
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.math.Vector2
@@ -253,15 +255,17 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
         if (isCrowdedOut) null else super.hit(x, y, touchable)
 
-    /** The line back to the city would run under a button, so there is none */
-    private var isTetherCovered = false
+    /** What says where a plate that stands aside belongs: a line to the city, or only an arrow pointing to it */
+    enum class Tether { Line, Arrow }
 
-    /** Stands aside from its city, clear of a fixed button, with a short tether to where it belongs */
-    fun slideTo(x: Float, y: Float, isTetherCovered: Boolean = false): Boolean {
-        if (slid.epsilonEquals(x, y, 0.5f) && this.isTetherCovered == isTetherCovered) return false
+    private var tether = Tether.Line
+
+    /** Stands aside from its city, clear of a fixed button */
+    fun slideTo(x: Float, y: Float, tether: Tether = Tether.Line): Boolean {
+        if (slid.epsilonEquals(x, y, 0.5f) && this.tether == tether) return false
         moveBy(x - slid.x, y - slid.y)
         slid.set(x, y)
-        this.isTetherCovered = isTetherCovered
+        this.tether = tether
         addLeader()
         return true
     }
@@ -269,22 +273,40 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     private fun addLeader() {
         leader?.remove()
         leader = null
-        if (slid.isZero || isTetherCovered) return
+        if (slid.isZero) return
         val (x, y) = slid.x to slid.y
-        // From the edge of the plate, not across the name, to the middle of where it stood
+        // From the edge of the plate, not across the name, to the city: a button's height under where the plate stood
         val towardsX = -x / scaleX
-        val towardsY = -y / scaleY
+        val towardsY = -y / scaleY - height
         val edge = minOf(width / 2 / maxOf(abs(towardsX), 1f), height / 2 / maxOf(abs(towardsY), 1f))
         if (edge >= 1f) return // the city is still behind the plate
         val line = Group()
         line.touchable = Touchable.disabled
-        val endX = width / 2 + towardsX
-        val endY = height / 2 + towardsY
-        // Thin and faint, in the plate's own color: it says whose plate this is, and nothing else
-        val color = foreignCityView.owningCiv().getOuterColor().cpy().apply { a = 0.55f }
-        line.addActor(ImageGetter.getLine(width / 2 + towardsX * edge, height / 2 + towardsY * edge, endX, endY, 3f)
-            .apply { this.color = color })
-        line.addActor(ImageGetter.getCircle(color, 6f).apply { setPosition(endX, endY, Align.center) })
+        val color = foreignCityView.owningCiv().getOuterColor().cpy()
+        val fromX = width / 2 + towardsX * edge
+        val fromY = height / 2 + towardsY * edge
+        if (tether == Tether.Arrow) {
+            // Just outside the plate. The arrow of the image points left.
+            val angle = MathUtils.atan2(towardsY, towardsX) * MathUtils.radiansToDegrees
+            val length = sqrt(towardsX * towardsX + towardsY * towardsY)
+            // In the plate's two colors, so that one of them shows on any ground
+            for ((size, tint) in listOf(24f to foreignCityView.owningCiv().getInnerColor().cpy(), 16f to color)) {
+                val arrow = ImageGetter.getImage("OtherIcons/BackArrow")
+                arrow.setSize(size, size)
+                arrow.setOrigin(Align.center)
+                arrow.rotation = angle + 180f
+                arrow.color = tint
+                arrow.setPosition(fromX + towardsX / length * 13f, fromY + towardsY / length * 13f, Align.center)
+                line.addActor(arrow)
+            }
+        } else {
+            // Thin and faint, in the plate's own color: it says whose plate this is, and nothing else
+            color.a = 0.8f
+            val endX = width / 2 + towardsX
+            val endY = height / 2 + towardsY
+            line.addActor(ImageGetter.getLine(fromX, fromY, endX, endY, 4f).apply { this.color = color })
+            line.addActor(ImageGetter.getCircle(color, 9f).apply { setPosition(endX, endY, Align.center) })
+        }
         addActor(line)
         leader = line
     }
