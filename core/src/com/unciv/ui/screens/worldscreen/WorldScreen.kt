@@ -1548,7 +1548,8 @@ class WorldScreen(
         notificationColumn?.closeOpened()
     }
 
-    private val replayHold = ReplayHold()
+    // As long as the cards wait: getting ready for the next fight takes a while, and nothing changes meanwhile
+    private val replayHold = ReplayHold(30_000)
 
     /** Whether messages should wait for the 3D map to finish showing a fight */
     internal fun isHoldingMessages() =
