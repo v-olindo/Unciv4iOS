@@ -126,4 +126,21 @@ class BuildingNamesTest {
         assertEquals(120f, out.x, 0f)
         assertEquals("Below", spot(emptyList(), within = Rectangle(0f, 0f, 300f, 200f)))
     }
+
+    @Test
+    fun `no house is as high as the Eiffel Tower`() {
+        for (tech in game.ruleset.technologies.keys) if (!owner.tech.isResearched(tech)) owner.tech.addTechnology(tech, false)
+        /** Seen from the side: up is up */
+        val sideways: Projection = { x, y, z, out -> out.set(x, y, z) }
+        fun build(at: com.unciv.logic.map.HexCoord, wonder: String): CityProbe.Built {
+            val city = game.addCity(owner, game.tileMap[at], initialPopulation = 26)
+            city.cityConstructions.addBuilding(wonder)
+            val grid = HexGrid3D(game.tileMap)
+            val field = TerrainField(grid).apply { refresh(game.tileMap.tileList, { false }) {} }
+            return CityProbe.build(grid, field, city.getCenterTile().zeroBasedIndex, view(city, owner))
+        }
+        fun top(place: BuildingPlace) = place.boundsIn(sideways, Rectangle()).let { it.y + it.height }
+        val paris = build(com.unciv.logic.map.HexCoord.of(4, 0), "Eiffel Tower")
+        assertEquals("Nothing is higher", top(paris.places.getValue("Eiffel Tower")), top(paris.everything), 0.001f)
+    }
 }

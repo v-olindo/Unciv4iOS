@@ -828,6 +828,8 @@ internal class Ways(private val grid: HexGrid3D, private val field: TerrainField
 
     companion object {
         const val STRIDE = 6
+        /** Radius of the place where a road ends */
+        const val TURNING = 0.21f
         const val BRIDGED = 1f
         const val TUNNELLED = 2f
 

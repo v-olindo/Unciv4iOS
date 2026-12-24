@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.logic.map.mapunit.MapUnit
+import com.unciv.logic.map.tile.Tile
+import com.unciv.logic.civilization.managers.DueUnitOrder
 import com.unciv.logic.civilization.AlertType
 import com.badlogic.gdx.scenes.scene2d.actions.Actions
 import com.unciv.ui.components.tilegroups.citybutton.CityButton
@@ -1545,7 +1548,8 @@ class WorldScreen(
         notificationColumn?.closeOpened()
     }
 
-    private val replayHold = ReplayHold()
+    // As long as the cards wait: getting ready for the next fight takes a while, and nothing changes meanwhile
+    private val replayHold = ReplayHold(30_000)
 
     /** Whether messages should wait for the 3D map to finish showing a fight */
     internal fun isHoldingMessages() =
@@ -1617,6 +1621,18 @@ class WorldScreen(
         }
     }
 
+    /** See [DueUnitOrder]. [anchor] stands in for the view where one is given. */
+    private fun nextUnitNearView(anchor: Tile?): MapUnit? {
+        val from = anchor ?: mapHolder.getCenterPosition()?.let { gameInfo.tileMap[it] }
+            ?: return viewingCiv.units.cycleThroughDueUnits(bottomUnitTable.selectedUnit?.getUnit())
+        val turn = "${gameInfo.gameId}/${gameInfo.turns}/${viewingCiv.civID}"
+        if (UncivGame.Current.dueUnitsSeenTurn != turn) {
+            UncivGame.Current.dueUnitsSeenTurn = turn
+            UncivGame.Current.dueUnitsSeen.clear()
+        }
+        return DueUnitOrder.next(viewingCiv, from, UncivGame.Current.dueUnitsSeen, bottomUnitTable.selectedUnit?.getUnit())
+    }
+
     fun switchToNextUnit(resetDue: Boolean = true, isAtOnce: Boolean = false) {
         // Try to select something new if we already have the next pending unit selected.
         if (bottomUnitTable.selectedUnit != null && resetDue)
@@ -1626,8 +1642,9 @@ class WorldScreen(
         val near = (nextUnitNear ?: mapHolder.getCenterPosition().takeIf { bottomUnitTable.selectedUnit == null && !isAtOnce })
             ?.let { gameInfo.tileMap[it] }
         nextUnitNear = null
-        val nextDueUnit = near?.let { anchor -> viewingCiv.units.getDueUnits().minByOrNull { it.currentTile.aerialDistanceTo(anchor) } }
-            ?: viewingCiv.units.cycleThroughDueUnits(bottomUnitTable.selectedUnit?.getUnit())
+        val nextDueUnit = if (isTouch) nextUnitNearView(near)
+            else near?.let { anchor -> viewingCiv.units.getDueUnits().minByOrNull { it.currentTile.aerialDistanceTo(anchor) } }
+                ?: viewingCiv.units.cycleThroughDueUnits(bottomUnitTable.selectedUnit?.getUnit())
         if (nextDueUnit != null) {
             mapHolder.setCenterPosition(
                 nextDueUnit.currentTile.position,

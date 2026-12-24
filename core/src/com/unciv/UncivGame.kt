@@ -82,6 +82,10 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
     val onlineMultiplayerOrNull: Multiplayer?
         @Readonly get() = onlineMultiplayerInstance
 
+    /** Units already shown by "Unit needs orders" in the turn named; kept here as screens come and go */
+    var dueUnitsSeenTurn = ""
+    val dueUnitsSeen = HashSet<Int>()
+
     var isTutorialTaskCollapsed = false
     var lastReadTutorialTask = ""
     /** Unit promotions the turn button has already asked about, see NextTurnAction.PickPromotion */
