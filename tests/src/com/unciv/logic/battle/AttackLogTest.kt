@@ -184,4 +184,27 @@ class AttackLogTest {
 
         assertEquals(8, log.takeStrikes(human).single().cityPopulation[city.location])
     }
+
+    @Test
+    fun `whoever withdraws before it comes to blows is told with where it went`() {
+        val shy = testGame.createBaseUnit("Sword", "Withdraws before melee combat").apply { strength = 8; movement = 2 }
+        val victim = testGame.addUnit(shy.name, human, testGame.getTile(0, 0))
+        val attacker = testGame.addUnit("Swordsman", computer, testGame.getTile(1, 0))
+        human.cache.updateViewableTiles()
+        Battle.attack(MapUnitCombatant(attacker), MapUnitCombatant(victim))
+
+        val entry = log.take(human).single()
+        assertEquals(0, entry.damageToDefender)
+        assertFalse(entry.defenderDies)
+        assertFalse(entry.advances)
+        assertEquals(testGame.getTile(0, 0).position, entry.target)
+        assertEquals(victim.getTile().position, entry.withdrawsTo)
+        assertFalse(entry.withdrawsTo == entry.target)
+
+        // Whoever stands is not said to have gone anywhere
+        val brave = testGame.addUnit("Warrior", human, testGame.getTile(-3, 0))
+        human.cache.updateViewableTiles()
+        Battle.attack(MapUnitCombatant(testGame.addUnit("Archer", computer, testGame.getTile(-3, 2))), MapUnitCombatant(brave))
+        assertEquals(null, log.take(human).single().withdrawsTo)
+    }
 }

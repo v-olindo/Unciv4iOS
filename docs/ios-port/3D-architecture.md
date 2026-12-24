@@ -52,6 +52,7 @@ All new code is in `core/src/com/unciv/ui/screens/worldscreen/worldmap/map3d/`.
 | `PropBuilder` | Solids all of these are made of, collected into one mesh per chunk |
 | `ShadowMask` | Shadows of all scenery, baked into one texture |
 | `Fight3D` | Timeline of one attack |
+| `Sinking` | How ships go down, and what the sea shows of it |
 | `Map3DTextures` | Fog and highlight textures, generated ground patterns |
 | `Map3DShaders` | All GLSL |
 | `BillboardBatch` | Sprites from the existing atlases as camera-facing quads |
@@ -246,6 +247,10 @@ The game settles a fight before anything is drawn. So `BattleTableHelpers.prepar
 1. `Map3DView.prepareFight` keeps both figures and their flags as they are. From then on the real units are hidden.
 2. `showFight` plays the timeline of `Fight3D` with them: approach, blow or shot, reaction with damage number and new health bar, answer, death, return or advance.
 3. `endFight` hands over to the units as the game has them now.
+
+**Ships go down** (`Sinking.kt`). Whatever is afloat and dies, ships of every kind and land units aboard their transport, is moved by the code rather than by the `die` clip of its model: it leans over where it was hit, one end floods (`Way.Stern`, or `Way.Bow` for one in three) and drags it under, and the other end rises and is the last to be seen. Submarines tip forward and glide into the deep (`Way.Dive`). That takes 2.4 s, or 1.8 s if the victor wants the place, a little more in fights that are played faster. The hit is put at the end that goes first and is smaller and shorter than others (`Hit.haste`), so that its smoke does not hide the rest. `Foundering` draws what the sea shows of it: foam along the hull, spray, a dark shape under water, bubbles, then planks, or oil and rafts for ships of the 20th century. [Destroyer](screenshots/3d/life/gif/sinking/destroyer.gif), [carrier](screenshots/3d/life/gif/sinking/carrier.gif), [trireme](screenshots/3d/life/gif/sinking/trireme.gif), [submarine](screenshots/3d/life/gif/sinking/submarine.gif), [transport](screenshots/3d/life/gif/sinking/transport.gif).
+
+**Whoever withdraws** (caravels, destroyers, scouts and slingers with the ability) is seen to do so: the attacker comes on and strikes, but the defender has put the helm over and makes off to its new tile, ships behind a smoke screen, others in a cloud of dust, and the shells raise water where it was (`Fight3D.Outcome.withdraws`, `Fight3D.refuge`, `Splash`). For attacks of the others `AttackLog.Entry.withdrawsTo` keeps where it went. [A caravel gets away](screenshots/3d/life/gif/sinking/withdraws.gif), [two ships lost and one that gets away, in the replay](screenshots/3d/life/gif/sinking/replay-by-others.gif).
 
 Aircraft fly to the target, strike, turn and fly home; missiles do not return. If someone struck at them on the way (`AttackLog.Interception`), that comes first: the interceptor leaves its base, dives on them from behind and fires, its damage is told there and they trail smoke from then on; what the target itself did to them is told on the way home. Interceptors on the ground fire from where they are. One that the player cannot see is not shown, only its damage. In an air sweep (`Fight3D.Sweep`) the two circle each other over the chosen tile, hit one after the other, and fly home; if nobody comes, the fighter goes there and back. Up to two of the aircraft based in a city or on a carrier circle over it.
 

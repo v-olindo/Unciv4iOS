@@ -189,9 +189,14 @@ object BattleTableHelpers {
             weapon = weaponOf(attacker?.baseUnit, attack.isRanged, era),
             interceptDamage = attack.interception?.damage ?: 0,
             sweep = if (attack.isSweep) Fight3D.Sweep(attack.interception?.damageToInterceptor ?: 0, attack.interception?.interceptor?.isDestroyed == true) else null,
-            answer = weaponOf(attack.defender?.baseUnit, false, attack.defender?.baseUnit?.era(gameInfo.ruleset)?.eraNumber ?: attack.defenderCiv.getEraNumber())
+            answer = weaponOf(attack.defender?.baseUnit, false, attack.defender?.baseUnit?.era(gameInfo.ruleset)?.eraNumber ?: attack.defenderCiv.getEraNumber()),
+            withdraws = attack.withdrawsTo != null
         )
     }
+
+    /** The same attack, but the defender was gone before it came to blows */
+    internal fun Fight3D.Outcome.asWithdrawal() =
+        Fight3D.Outcome(0, 0, attackerDies = false, defenderDies = false, isRanged = false, advances = false, isGunpowder = isGunpowder, weapon = weapon, answer = answer, withdraws = true)
 
     /** @param unit `null` for a city */
     private fun weaponOf(unit: BaseUnit?, isRanged: Boolean, era: Int): Weapon {

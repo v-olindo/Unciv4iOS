@@ -89,6 +89,18 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Whatever fills a tile on its own shows its best side; riders side by side would run into each other */
     val turnShare = if (people.size < 2) 0f else if (model!!.isBroadside) 0.35f else 1f
     val isAircraft = unit.isAirUnit()
+    /** A ship, or people aboard one */
+    val isAfloat = !isAircraft && (unit.getBaseUnit().isWaterUnit || unit.isEmbarked())
+    /** How long it takes to go down once [deathTime] runs */
+    var sinkSeconds = Sinking.seconds(isQuick = false, speed = 1f)
+    val wayDown = Sinking.wayOf(unit.getBaseUnit().unitType == "Submarine", unit.id)
+    /** How far number [index] of the group is with sinking, 0 to 1 */
+    fun sunk(index: Int) = when {
+        !isAfloat -> 0f
+        deathTime >= 0f -> ((deathTime - index * 0.08f) / (sinkSeconds - 0.10f - 0.08f * (people.size - 1))).coerceIn(0f, 1f)
+        index >= fallenFrom -> (fallTime / Fight3D.QUICK_DEATH_SECONDS).coerceIn(0f, 1f)
+        else -> 0f
+    }
     /** Known of the player's own units only. Those who wait for their wounds to heal rest too. */
     val isAsleep = unit.tryGetMapUnitView()?.let { it.isSleeping() || it.getUnit().isFortifyingUntilHealed() } == true
     val isDugIn = !isAsleep && (unit.isFortified() || unit.isGuarding())
@@ -626,9 +638,29 @@ internal class Map3DView(
     fun showFight(outcome: Fight3D.Outcome, interceptor: MapUnit? = null) {
         val fight = fight ?: return
         fight.interceptor = interceptor?.let(::interceptorFigure)
-        // Taken prisoner or got away
+        val attacker = fight.attacker
+        val defender = fight.defender
+        if (attacker != null && defender != null && !outcome.isRanged && isHarmless(outcome) && !defender.unit.getUnit().isDestroyed) {
+            val refuge = grid.indexOf(defender.unit.getTile())
+            if (refuge != fight.target) return beginWithdrawal(fight, outcome, refuge)
+        }
+        // Taken prisoner
         if (outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null) return endFight()
         begin(fight, outcome)
+    }
+
+    private fun isHarmless(outcome: Fight3D.Outcome) = outcome.damageToAttacker == 0 && outcome.damageToDefender == 0 && outcome.sweep == null
+
+    /** The defender goes to [refuge] before the blow lands */
+    private fun beginWithdrawal(fight: Fight3D, outcome: Fight3D.Outcome, refuge: Int) {
+        setRefuge(fight, refuge)
+        begin(fight, BattleTableHelpers.run { outcome.asWithdrawal() })
+    }
+
+    private fun setRefuge(fight: Fight3D, refuge: Int) {
+        val target = fight.target
+        fight.refuge = Vector2(grid.wrapNear(grid.x[refuge], grid.x[target]) - grid.x[target], grid.z[refuge] - grid.z[target])
+        fight.isRefugeHidden = !civView.canSeeTile(tileGroups[refuge].tileView)
     }
 
     /** As it is now, or a new one if there were too many at its base for it to be shown. `null` if the player cannot know who it was. */
@@ -832,7 +864,7 @@ internal class Map3DView(
     /** Puts everyone who fought during the other players' turn back to where they were before, for [advanceStagedFights] to show how it went */
     private fun stageAttacks(strikes: List<AttackLog.Strike>) {
         val civ = civView.getCiv()
-        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity }
+        val attacks = worldScreen.gameInfo.attackLog.take(civ).filter { it.damageToAttacker > 0 || it.damageToDefender > 0 || it.isSweep || it.takesCity || it.withdrawsTo != null }
         replayTest?.record(strikes, attacks, scene.unitTiles, mapHolder.scrollX, mapHolder.scrollY)
         stage(attacks)
     }
@@ -922,6 +954,11 @@ internal class Map3DView(
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
+            attack.withdrawsTo?.let { place ->
+                val refuge = grid.indexOf(gameView.getTile(tiles[place]))
+                setRefuge(fight, refuge)
+                attack.defender?.let { lastTiles[it.id] = refuge }
+            }
             stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isWorthAVisit = isWorthAVisit(attack, civ),
                 isOwnOutcome = isOwnOutcome(attack, civ)))
         }
@@ -1217,11 +1254,17 @@ internal class Map3DView(
             fight.isAnswered = true
             fight.attacker?.let { attacker -> fight.defender?.let { addMuzzleBlast(it, attacker.x, attacker.z) } }
         }
-        if (fight.hasDefenderBeenHit && !fight.isDefenderHit) {
+        if (fight.isSlippingAway) fight.defender?.let { coverRetreat(it, delta * fight.pace) }
+        if (fight.hasMissed && !fight.isMissed) {
+            fight.isMissed = true
+            missShots(fight)
+            addPowderSmoke(fight.attacker, fight)
+        } else if (!outcome.withdraws && fight.hasDefenderBeenHit && !fight.isDefenderHit) {
             fight.isDefenderHit = true
             // The dead have no flag, the others show what is left of them
             if (outcome.defenderDies) fight.defender?.let(::dropFlag) else fight.defender?.let(::releaseFlag)
             addHit(fight)
+            if (outcome.defenderDies) fight.defender?.let { founder(it, fight, isAttacker = false) }
             addPowderSmoke(fight.attacker, fight)
             leaveTraces(fight)
             announce(outcome.damageToDefender, fight.defender, fight.target)
@@ -1230,11 +1273,58 @@ internal class Map3DView(
         if (fight.hasAttackerBeenHit && !fight.isAttackerHit) {
             fight.isAttackerHit = true
             if (outcome.attackerDies) fight.attacker?.let(::dropFlag) else fight.attacker?.let(::releaseFlag)
+            if (outcome.attackerDies) fight.attacker?.let { founder(it, fight, isAttacker = true) }
             if (!outcome.isRanged) addPowderSmoke(fight.defender, fight)
-            if (fight.isAnswering) fight.attacker?.let { hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
+            if (fight.isAnswering) fight.attacker?.let { if (outcome.attackerDies && it.isAfloat) addFatalHit(outcome.answer, it, fight) else hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
             announce(outcome.answeredDamage, fight.attacker, fight.attackFrom)
         }
         return true
+    }
+
+    /** Foam, bubbles and what floats up where a ship goes down */
+    private fun founder(figure: Figure, fight: Fight3D, isAttacker: Boolean) {
+        val model = figure.model ?: return
+        if (!figure.isAfloat) return
+        val scale = unitScale * figure.size
+        model.outline(tmp2).scl(scale)
+        // People in boats of their own go down one by one, close together
+        val spread = if (figure.formation.size > 1) 1.5f else 1f
+        hits.add(Foundering(
+            figure.x, figure.y, figure.z, MathUtils.sinDeg(figure.facing), MathUtils.cosDeg(figure.facing), tmp2.x * spread, tmp2.y * spread,
+            figure.wayDown, fight.sinkingSeconds(isAttacker), figure.unit.id, isWooden = eraOf(figure.unit) < FIRST_ERA_OF_ENGINES, speed = fight.pace
+        ))
+    }
+
+    private var untilScreen = 0f
+    /** Ships hide behind smoke, others raise dust */
+    private fun coverRetreat(figure: Figure, delta: Float) {
+        untilScreen -= delta
+        val model = figure.model ?: return
+        if (untilScreen > 0f || hits.size >= MAX_PUFFS) return
+        untilScreen = if (isEconomy) 0.16f else 0.055f
+        val behind = if (model.isBroadside) model.outline(tmp2).x * 0.42f * unitScale else 0.1f
+        val x = figure.x - MathUtils.sinDeg(figure.facing) * behind
+        val z = figure.z - MathUtils.cosDeg(figure.facing) * behind
+        if (figure.isAfloat) hits.add(Puff(x, figure.y + 0.10f * unitScale, z, 0.86f * unitScale, Puff.SCREEN, 2.5f, 0.09f, 0.05f, 0f))
+        else {
+            val tile = grid.tileAt(x, z)
+            if (tile >= 0) hits.add(Puff(x, groundAt(tile, x, z), z, 0.45f * unitScale, Puff.dustOf(tileGroups[tile].tileView.getBaseTerrain().name), 1.1f, 0.10f, 0.08f, 0f))
+        }
+    }
+
+    /** The defender has withdrawn: shells raise water or earth where it was */
+    private fun missShots(fight: Fight3D) {
+        if (fight.outcome?.weapon != Weapon.Shell) return
+        val isSea = scene.field.isWater(fight.target)
+        val x = grid.wrapNear(grid.x[fight.target], camera.targetX)
+        val z = grid.z[fight.target]
+        for (i in 0..2) {
+            val atX = x + (i - 1) * 0.36f * unitScale
+            val atZ = z + (if (i == 1) 0.16f else -0.08f) * unitScale
+            val y = groundAt(fight.target, atX, atZ)
+            if (isSea) hits.add(Splash(atX, y, atZ, 0.70f * unitScale, i * 0.11f))
+            else if (i == 1) hits.add(Hit(Weapon.Shell, atX, y, atZ, isCity = false))
+        }
     }
 
     private var untilSmoke = 0f
@@ -1288,10 +1378,18 @@ internal class Map3DView(
         val outcome = fight.outcome ?: return
         // In close combat with a city it is the walls that are seen to suffer, people have their dust
         if (outcome.damageToDefender == 0 || outcome.weapon == Weapon.Blade || fight.cityHealth == null && outcome.weapon != Weapon.Shell && outcome.weapon != Weapon.Bomb) return
+        fight.defender?.takeIf { it.isAfloat && outcome.defenderDies }?.let { return addFatalHit(outcome.weapon, it, fight) }
         val x = fight.defender?.x ?: grid.wrapNear(grid.x[fight.target], camera.targetX)
         val z = fight.defender?.z ?: grid.z[fight.target]
         hits.add(Hit(outcome.weapon, x, groundAt(fight.target, x, z), z, isCity = fight.cityHealth != null, isAtSea = fight.cityHealth == null && scene.field.isWater(fight.target),
             clearHeight = if (fight.cityHealth != null) heightOfBanner(fight.target) else 0f))
+    }
+
+    /** At the end of a ship that is going down first, and over soon: the other end is to be seen as it rises */
+    private fun addFatalHit(weapon: Weapon, figure: Figure, fight: Fight3D) {
+        val half = (figure.model ?: return).outline(tmp2).x * 0.5f * unitScale * figure.size
+        val at = half * if (figure.wayDown == Sinking.Way.Stern) -0.55f else 0.55f
+        hits.add(Hit(weapon, figure.x + MathUtils.sinDeg(figure.facing) * at, figure.y, figure.z + MathUtils.cosDeg(figure.facing) * at, isCity = false, isAtSea = true, haste = 1.7f * max(1f, fight.pace)))
     }
 
     /** Not behind a window, unless it is the card for which the camera goes there */
@@ -2157,7 +2255,7 @@ internal class Map3DView(
             val sin = MathUtils.sinDeg(turn)
             scene.shadows.addFlat(
                 scene.softSpot, x + alongX * ahead + alongZ * aside, y, z + alongZ * ahead - alongX * aside, long, wide,
-                tone.set(0.86f, 0.95f, 1f, alpha * figure.alpha), alongX * cos + alongZ * sin, alongZ * cos - alongX * sin
+                tone.set(0.86f, 0.95f, 1f, alpha * figure.alpha * (1f - figure.sunk(0))), alongX * cos + alongZ * sin, alongZ * cos - alongX * sin
             )
         }
         foam(0f, 0f, length * 1.14f, beam * 1.75f, 0f, 0.30f)
@@ -2182,7 +2280,7 @@ internal class Map3DView(
         for (figure in figures) {
             if (areUnitsHidden) break
             if (figure.presence == 0f) continue
-            val alpha = figure.alpha * figure.presence
+            val alpha = figure.alpha * figure.presence * (1f - smoothStep(0.25f, 0.7f, figure.sunk(0)))
             if (figure.model != null) {
                 // The size of the arms held out counts too, so people get a fixed one
                 val isLong = figure.model.isBroadside
@@ -2297,7 +2395,7 @@ internal class Map3DView(
 
     /** One solid thing with an engine or guns of iron, rather than people or animals */
     private fun isMachine(figure: Figure) = figure.model != null && figure.people.size == 1 && figure.model.isBroadside && !figure.unit.isCivilian() && eraOf(figure.unit) >= FIRST_ERA_OF_ENGINES
-    private fun isShip(figure: Figure) = figure.unit.getBaseUnit().isWaterUnit || figure.unit.isEmbarked()
+    private fun isShip(figure: Figure) = figure.isAfloat
 
     /** Degrees a damaged ship leans over */
     private fun leanOf(figure: Figure): Float {
@@ -2878,6 +2976,8 @@ internal class Map3DView(
         return 1f - 0.75f * shade
     }
 
+    private val sinking3D = Sinking()
+
     /** Puts [world] and the bones of its model to where number [i] of the group is now */
     private fun poseOne(figure: Figure, model: UnitModel, i: Int, turnShare: Float, lean: Float) {
         // In different poses all the same
@@ -2888,9 +2988,12 @@ internal class Map3DView(
         val person = figure.people[i]
         val isFalling = figure.deathTime < 0f && i >= figure.fallenFrom
         // Sinks away at the end
-        val sinking = if (isFalling) smoothStep(Fight3D.QUICK_DEATH_SECONDS - 0.4f, Fight3D.QUICK_DEATH_SECONDS, figure.fallTime) else 0f
+        val isGoingDown = figure.isAfloat && (isFalling || figure.deathTime >= 0f)
+        val sinking = if (isFalling && !isGoingDown) smoothStep(Fight3D.QUICK_DEATH_SECONDS - 0.4f, Fight3D.QUICK_DEATH_SECONDS, figure.fallTime) else 0f
         val swing = if (figure.isWorking && !isStill && figure.clip == "idle") WorkBeat.swing(time, figure.unit.id + i) else -1f
-        model.pose(if (isFalling) "die" else if (swing >= 0f || figure.cheerTime >= 0f && figure.people.size > 1 && !isMachine(figure)) "attack" else person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
+        // Ships do not have to know how to sink
+        if (isGoingDown) model.pose("idle", 0f)
+        else model.pose(if (isFalling) "die" else if (swing >= 0f || figure.cheerTime >= 0f && figure.people.size > 1 && !isMachine(figure)) "attack" else person.clip(figure.clip, figure.isAsleep, figure.isDugIn, model), when {
             isFalling -> Fight3D.dieClipTime(figure.fallTime, 0)
             swing >= 0f -> swing
             figure.deathTime >= 0f -> Fight3D.dieClipTime(figure.deathTime, i)
@@ -2906,6 +3009,13 @@ internal class Map3DView(
         if (figure.alpha < 1f) world.trn(0f, (figure.alpha - 1) * 0.25f, 0f)
         if (sinking > 0f) world.trn(0f, -0.22f * sinking, 0f)
         if (figure.cheerTime >= 0f) world.trn(0f, (if (isMachine(figure) || isShip(figure)) 0f else 0.15f) * unitScale * abs(MathUtils.sin(figure.cheerTime * 7.5f + i * 0.9f)), 0f)
+        if (isGoingDown) {
+            val scale = unitScale * figure.size
+            model.outline(tmp2).scl(scale)
+            sinking3D.at(figure.sunk(i), figure.wayDown, figure.unit.id + i)
+            world.trn(0f, -sinking3D.depth(tmp2.x, model.height * scale), 0f)
+                .translate(0f, 0f, sinking3D.ahead * tmp2.x).rotate(Vector3.X, -sinking3D.pitch).rotate(Vector3.Z, sinking3D.list)
+        }
         if (lean != 0f) world.rotate(Vector3.Z, lean)
         val scale = unitScale * figure.size
         world.scale(scale * person.girth, scale * person.height, scale * person.girth)

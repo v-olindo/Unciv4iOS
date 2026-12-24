@@ -53,6 +53,9 @@ class AttackLog {
         /** Whether the city that was attacked changed hands */
         var takesCity = false
             private set
+        /** Where the defender went if it withdrew before it came to blows */
+        var withdrawsTo: HexCoord? = null
+            private set
         var interception: Interception? = null
             private set
 
@@ -76,6 +79,8 @@ class AttackLog {
             attackerDies = attacker.isDefeated()
             defenderDies = defender.isDefeated()
             advances = attacker is MapUnitCombatant && !attackerDies && attacker.getTile().position == target
+            if (defender is MapUnitCombatant && attacker is MapUnitCombatant && !isRanged && !defenderDies && damageToAttacker == 0 && damageToDefender == 0
+                && defender.unit.civ == defenderCiv && defender.getTile().position != target) withdrawsTo = defender.getTile().position
             takesCity = defender is CityCombatant && defender.city.civ != defenderCiv
         }
     }
