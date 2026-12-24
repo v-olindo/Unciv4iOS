@@ -377,6 +377,22 @@ Before pictures are in `screenshots/playtest12/`, after pictures in `screenshots
 | Action buttons shifting between units | fortify and sleep share one fixed place beside Skip, so only the first place is ever commonly empty |
 | Small ones | notification dropdown on its own row upright; chart lines in the lighter nation color; "X: thinking..."; Demographics and Rankings show the same figure (end of last turn, live once the game is over) |
 
+## Playtest 13
+
+Before pictures are in `screenshots/playtest13/`, after pictures in `screenshots/playtest13-fixes/`.
+
+| Problem | Fix |
+|---|---|
+| A large minimap pushed Lenses off the screen or over the unit card | the size is limited to the room beside Lenses (and the unit card in landscape) |
+| The enlarge arrows did nothing | a tap goes through small, middle and large; the size is saved |
+| City names cut by the screen edge or squeezed under buttons | a plate is shown whole and clear or not at all (`plateShift`, `CityButton.isCrowdedOut`). Far-view names belong to the 3D map and are unchanged |
+| Action row and arrows moving with the unit card's height | one height on touch devices, header hung from the top, stat columns fixed so wide entries no longer push the rows to the frame |
+| Options coming back after switching 3D | no taps while the world reloads, only the newest reload reopens the popup |
+| A tap on the minimap with a city selected opened a bombard card | it only moves the view |
+| No way out of the victory screen | "Main menu" |
+| New player | city happiness is marked "City"; a city selection ends with the turn; the queue strip says "Nothing queued after it"; units and buildings switched off by the game's settings are not listed in the tech tree |
+| Demographics scrolling sideways | on phones the categories are the rows |
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and
