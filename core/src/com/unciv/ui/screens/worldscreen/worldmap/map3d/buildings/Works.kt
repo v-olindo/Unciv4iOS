@@ -824,7 +824,7 @@ internal class Works(private val site: Site, private val buildings: BuildingBatc
 
     companion object {
         /** Of trodden earth, not of sand */
-        private val TRACK = Paint(0.80f, 0.78f, 0.72f)
+        val TRACK = Paint(0.80f, 0.78f, 0.72f)
         private val TERRACE_CROPS = listOf("crops" to Paint(0.94f, 0.98f, 0.88f), "garden" to Paint(0.82f, 0.92f, 0.76f), "wheat" to Paint(0.96f, 0.86f, 0.84f), "crops" to Paint(0.80f, 0.92f, 0.86f), "soil" to Paint(1f, 1f, 1f))
         private const val PIT_SLOPE = 0.17f
         /** Which of the late mines, for what is not dug in an open pit */

@@ -20,6 +20,9 @@ class LoadingScreen(
     private var loadingPopup: LoadingPopup? = null
 
     init {
+        // Someone who was told to wait must not be left without a word: the delayed popup below cannot
+        // appear while the next screen is built, which is when the wait is
+        val wasWaiting = previousScreen?.popups?.any() == true
         screenshot = takeScreenshot(previousScreen)
         val image = ImageWithCustomSize(
             TextureRegion(
@@ -34,7 +37,8 @@ class LoadingScreen(
         val bounds = (stage.viewport as SafeAreaViewport).drawingBounds
         image.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
         stage.addActor(image)
-        stage.addAction(Actions.sequence(
+        if (wasWaiting) loadingPopup = LoadingPopup(this)
+        else stage.addAction(Actions.sequence(
             Actions.delay(1000f),
             Actions.run {
                 loadingPopup = LoadingPopup(this)

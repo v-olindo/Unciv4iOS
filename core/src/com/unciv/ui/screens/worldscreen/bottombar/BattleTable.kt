@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.bottombar
 
+import com.unciv.logic.civilization.diplomacy.WarForecast
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Interpolation
 import com.badlogic.gdx.math.Rectangle
@@ -586,6 +587,19 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         }.sortedByDescending { it.isOurs }.toList()
     }
 
+    /** Whom the strike would bring into a war with us, or `null` if nobody new */
+    private fun getNukeWarWarning(targetTileView: TileView, blastRadius: Int): String? {
+        val us = worldScreen.selectedGameView.civView.getCiv()
+        val target = us.gameInfo.tileMap[targetTileView.position()]
+        val enemies = WarForecast.ofNuke(us, target, blastRadius)
+        if (enemies.isEmpty()) return null
+        val known = enemies.filter { us.knows(it) }
+        val named = known.take(4).map { it.civName.tr(hideIcons = true) }
+        val more = enemies.size - named.size
+        return "This starts a war with [${enemies.size}] enemies".tr() + ": " + named.joinToString(", ") +
+            (if (more > 0) ", " + "[$more] more".tr() else "")
+    }
+
     /** On a phone, the preview of a nuclear strike takes the unit card's place, see [WorldScreen.arrangeNukePreview] */
     var isNukePreview = false
         private set
@@ -627,6 +641,10 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
         if (hits.any { it.isOurs })
             add("This will hit your own cities or units!".toLabel(Color.SCARLET, 16, Align.center).apply { wrap = true })
                 .width(columnWidth * 2).colspan(2).row()
+        getNukeWarWarning(targetTileView, blastRadius)?.let {
+            add(it.toLabel(Color.SCARLET, 16, Align.center, hideIcons = true).apply { wrap = true })
+                .width(columnWidth * 2).colspan(2).row()
+        }
         addSeparator().pad(0f)
         row().pad(5f)
 
@@ -645,6 +663,9 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
                 worldScreen.mapHolder.panTo(targetTileView.position(), immediately = false)
                 map3d?.showNuke(attacker.getUnitView(), targetTileView, blastRadius)
                 attackerView.tryNuke(targetTileView)
+
+                // The bomb is gone, and the world is not redrawn before it has arrived
+                if (map3d != null) hide()
 
                 if (map3d == null) {
                     val nukeCircle = ImageGetter.getCircle()
