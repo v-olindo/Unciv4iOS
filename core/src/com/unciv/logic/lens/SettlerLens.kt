@@ -85,14 +85,18 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
 
         val legal = candidates.values.filter { it.blockedReason == null }
         val minimum = modConstants.minimumCityLocationTileValue // Same bar the AI uses
-        val goodThreshold = maxOf(minimum * goodFactorOverMinimum, (legal.maxOfOrNull { it.score } ?: 0f) * goodFractionOfBest)
-        val recommended = legal.filter { it.score >= minimum && !isOccupied(it.tile) }
+        // Where a settler would walk into the enemy's arms, however good the land
+        val dangers = legal.mapNotNull { candidate -> getDanger(candidate.tile)?.let { candidate.tile to it } }.toMap()
+        val safe = legal.filter { it.tile !in dangers }
+        val goodThreshold = maxOf(minimum * goodFactorOverMinimum, (safe.maxOfOrNull { it.score } ?: 0f) * goodFractionOfBest)
+        val recommended = safe.filter { it.score >= minimum && !isOccupied(it.tile) }
             .sortedByDescending { it.score }.take(recommendedCount).mapTo(HashSet()) { it.tile }
 
         return candidates.values.map { candidate ->
             val tile = candidate.tile
             val band = when {
                 candidate.blockedReason != null -> LensBand.Blocked
+                tile in dangers -> LensBand.Poor
                 candidate.score >= goodThreshold && !breaksPromise(tile) -> LensBand.Good
                 candidate.score >= minimum -> LensBand.Okay
                 else -> LensBand.Poor
@@ -108,7 +112,7 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
                 isHighlighted = tile in recommended
             ) {
                 if (candidate.blockedReason != null) listOf(candidate.blockedReason)
-                else getReasons(candidate)
+                else listOfNotNull(dangers[tile]) + getReasons(candidate)
             }
         }
     }
@@ -147,6 +151,15 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
         if (settler != null && foundingUniques!!.none { it.conditionalsApply(GameContext(unit = settler, tile = tile)) })
             return blocked("This unit can't found a city here")
         return null
+    }
+
+    /** Only what the player can see: a camp as it was last seen, an enemy where one is in sight */
+    private fun getDanger(tile: Tile): LensReason? {
+        val improvement = tile.getShownImprovement(viewer)?.let { gameInfo.ruleset.tileImprovements[it] }
+        if (improvement?.isBarbarianCampEquivalent() == true)
+            return LensReason("Barbarian encampment here", Impact.Negative, "Improvement/${improvement.name}")
+        val enemy = tile.militaryUnit?.takeIf { viewer.isAtWarWith(it.civ) && it.isVisibleTo(viewer) }
+        return enemy?.let { LensReason("Enemy unit here", Impact.Negative) }
     }
 
     private fun getDistancePenalty(tile: Tile): Int =
