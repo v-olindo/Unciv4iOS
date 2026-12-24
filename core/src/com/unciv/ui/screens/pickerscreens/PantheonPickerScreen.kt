@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.utils.Display
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.ruleset.Belief
 import com.unciv.models.ruleset.BeliefType
@@ -27,7 +28,7 @@ class PantheonPickerScreen(
             } else {
                 beliefButton.disable(redDisableColor)
             }
-            topTable.add(beliefButton).row()
+            topTable.add(beliefButton).minHeight(if (Display.isPhoneSized()) 72f else 0f).row()
         }
 
         setOKAction("Choose a pantheon") {

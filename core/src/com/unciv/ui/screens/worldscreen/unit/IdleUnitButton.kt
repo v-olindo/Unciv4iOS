@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.unit
 
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.unciv.GUI
 import com.unciv.ui.popups.ToastPopup
 import com.badlogic.gdx.graphics.Color
@@ -57,6 +58,14 @@ class IdleUnitButton (
             unitTable.selectUnit(unitToSelect)
             unitTable.worldScreen.shouldUpdate = true
         }
+    }
+
+    /** The arrow is lower than a finger: the tap may miss it by a little above or below */
+    override fun hit(x: Float, y: Float, touchable: Boolean): Actor? {
+        super.hit(x, y, touchable)?.let { return it }
+        if (!GUI.isTouchPlatform || !isVisible || touchable && this.touchable != Touchable.enabled) return null
+        val extra = maxOf(0f, 72f - height) / 2
+        return if (x >= 0f && x < width && y >= -extra && y < height + extra) this else null
     }
 
     fun enable() {

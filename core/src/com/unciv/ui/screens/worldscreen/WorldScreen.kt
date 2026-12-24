@@ -910,6 +910,8 @@ class WorldScreen(
         val plates = ArrayList<Plate>()
         for (tileGroup in mapHolder.tileGroups.values) {
             val banner = tileGroup.layerCityButton.banner ?: continue
+            // One put away while a bomb goes off takes no room from the others
+            if (!tileGroup.layerCityButton.isVisible) continue
             val parent = banner.parent ?: continue
             val bottomLeft = banner.localToStageCoordinates(Vector2())
             val topRight = banner.localToStageCoordinates(Vector2(banner.width, banner.height))

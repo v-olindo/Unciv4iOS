@@ -83,21 +83,31 @@ class BuildingNamesTest {
     fun `a name covers nothing that is to be read`() {
         val building = Rectangle(100f, 100f, 60f, 80f)
         val out = Vector2()
-        fun spot(taken: List<Rectangle>, within: Rectangle? = null) = BuildingNames.spotFor(50f, 20f, 10f, building, 130f, 180f, taken, within, out)
+        val anywhere = Rectangle(-500f, -500f, 2000f, 2000f)
+        fun spot(taken: List<Rectangle>, neighbors: List<Rectangle> = emptyList(), within: Rectangle = anywhere) =
+            BuildingNames.spotFor(50f, 20f, 10f, building, 130f, 180f, taken, neighbors, within, out)
         fun room() = Rectangle(out.x, out.y, 50f, 20f)
         assertEquals("Above", spot(emptyList()))
-        assertEquals(Vector2(105f, 190f), out)
+        assertEquals("A short stem below it", Vector2(105f, 200f), out)
+        // A taller building beside it: as high as needed to stay clear
+        val palace = Rectangle(140f, 90f, 100f, 130f)
+        assertEquals("Above", spot(emptyList(), listOf(palace)))
+        assertEquals(Vector2(105f, 220f), out)
+        // Too tall: at least still above its own
+        assertEquals("Above", spot(emptyList(), listOf(Rectangle(140f, 90f, 100f, 900f))))
         // The name of the city is there
-        val plate = Rectangle(60f, 185f, 140f, 25f)
+        val plate = Rectangle(60f, 185f, 140f, 80f)
         assertEquals("Below", spot(listOf(plate)))
         assertTrue(!room().overlaps(plate) && !room().overlaps(building))
+        // A low one leaves room above it, but the stem would run across it
+        assertEquals("Below", spot(listOf(Rectangle(60f, 185f, 140f, 12f))))
         // And a button where it would go next
         val button = Rectangle(90f, 60f, 80f, 30f)
         assertEquals("Right", spot(listOf(plate, button)))
         assertTrue(!room().overlaps(plate) && !room().overlaps(button) && !room().overlaps(building))
         // At the edge of what can be seen it moves along
-        assertEquals("Above", spot(emptyList(), Rectangle(120f, 0f, 200f, 400f)))
+        assertEquals("Above", spot(emptyList(), within = Rectangle(120f, 0f, 200f, 400f)))
         assertEquals(120f, out.x, 0f)
-        assertEquals("Below", spot(emptyList(), Rectangle(0f, 0f, 300f, 200f)))
+        assertEquals("Below", spot(emptyList(), within = Rectangle(0f, 0f, 300f, 200f)))
     }
 }

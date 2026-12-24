@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.ui.components.extensions.widenTouch
+import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.utils.Align
@@ -40,6 +42,7 @@ enum class UnitOverviewTabColumn(
                 fontColor = if (item.isIdle()) Color.WHITE else Color.LIGHT_GRAY
             )
             button.name = "unit-${item.id}"  // Marker to find a unit in select()
+            if (Display.isPhoneSized()) button.pad(23f, 10f, 23f, 10f)
             button.onClick {
                 showWorldScreenAt(item)
             }
@@ -59,6 +62,7 @@ enum class UnitOverviewTabColumn(
             val editIcon = ImageGetter.getImage("OtherIcons/Pencil")
                 .apply { this.color = Color.WHITE }
                 .surroundWithCircle(30f, true, Color(0x000c31))
+            editIcon.widenTouch()
             editIcon.onClick {
                 UnitRenamePopup(actionContext.overviewScreen, item.getUnit()) {
                     actionContext.update()

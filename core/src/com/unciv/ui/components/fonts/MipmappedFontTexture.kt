@@ -1,10 +1,12 @@
 package com.unciv.ui.components.fonts
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Pixmap
 import com.badlogic.gdx.graphics.Texture
 import com.badlogic.gdx.graphics.TextureData
 import com.badlogic.gdx.graphics.glutils.PixmapTextureData
+import com.badlogic.gdx.utils.BufferUtils
 
 /** A font atlas page whose mipmaps are refreshed when a batch binds it for drawing.
  * The packer retains the complete CPU image for context restoration; glyph uploads
@@ -17,7 +19,7 @@ internal class MipmappedFontTexture(
     private var mipmapsDirty = false
     private var disposed = false
 
-    fun uploadGlyph(pixmap: Pixmap, x: Int, y: Int) {
+    fun uploadGlyph(pixmap: Pixmap, x: Int, y: Int) = keepingBinding {
         // Bypass our draw-time bind hook: adding another glyph must not regenerate
         // mipmaps left dirty by a previous label. The packer already updated pagePixmap.
         super.bind()
@@ -52,6 +54,26 @@ internal class MipmappedFontTexture(
     override fun reload() {
         super.reload()
         fontImplementation.configureFontTexture(this)
+    }
+
+    companion object {
+        private val binding = BufferUtils.newIntBuffer(16)
+
+        /**
+         *  Runs [block], which binds a texture, and puts back the one that was there. A character appearing for the
+         *  first time is uploaded in the middle of a frame, while the stage's batch keeps textures bound on several
+         *  units and does not look again: without this, all that comes from one atlas is drawn from the font page.
+         */
+        fun <T> keepingBinding(block: () -> T): T {
+            binding.clear()
+            Gdx.gl.glGetIntegerv(GL20.GL_TEXTURE_BINDING_2D, binding)
+            val previous = binding.get(0)
+            try {
+                return block()
+            } finally {
+                Gdx.gl.glBindTexture(GL20.GL_TEXTURE_2D, previous)
+            }
+        }
     }
 
     override fun dispose() {

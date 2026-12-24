@@ -162,7 +162,7 @@ class NativeBitmapFontData(
     }
 
     private fun updateTextureRegions() {
-        while (regions.size < packer.pages.size) {
+        while (regions.size < packer.pages.size) MipmappedFontTexture.keepingBinding {
             val texture = MipmappedFontTexture(packer.pages[regions.size].pixmap, fontImplementation)
             texture.setFilter(minFilter, magFilter)
             regions.add(TextureRegion(texture))

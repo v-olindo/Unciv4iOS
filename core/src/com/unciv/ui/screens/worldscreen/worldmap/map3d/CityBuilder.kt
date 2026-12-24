@@ -131,11 +131,18 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             }
         }
         if (wished != null) CIVIC.firstOrNull { (_, names) -> wished.name in names || wished.replaces in names }?.let { placeCivic(it.first, it.second) }
-        for ((prefab, names) in NATIONAL) placeCivic(prefab, names)
+        for ((i, entry) in NATIONAL.withIndex()) {
+            placeCivic(entry.first, entry.second)
+            if (i % 4 == 3) yield(null)
+        }
         yield(null)
         val landmarks = landmarks(city, character, homage - CityCharacter.HILLTOPS, plan, era, population)
         yield(null)
-        for (entry in CIVIC) if (entry !in NATIONAL) placeCivic(entry.first, entry.second)
+        // Finding room takes the longer the fuller the city is
+        for ((i, entry) in CIVIC.withIndex()) {
+            if (entry !in NATIONAL) placeCivic(entry.first, entry.second)
+            if (i % 4 == 3) yield(null)
+        }
         yield(null)
         plan.lineStreets()
         yield(null)
@@ -838,7 +845,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** Gardens, orchards, paddocks and sheds on the rest of the city's own tile, and shrubs on slopes too steep for houses */
-    private fun hinterland(plan: CityPlan, population: Int, set: CulturalModels, tints: Tints, turn: Float, isWalled: Boolean) {
+    private suspend fun SequenceScope<ChunkScenery?>.hinterland(plan: CityPlan, population: Int, set: CulturalModels, tints: Tints, turn: Float, isWalled: Boolean) {
         val walls = if (isWalled) plan.wallCorners() else emptyList()
         site.scatter(130, 0.30f, 0.95f) { x, z ->
             if (slope(x, z) > 0.80f && plan.isOpen(x, z, 0.02f) && plan.isOffRoad(x, z, 0.02f)) site.at(x, z) { atX, y, atZ -> props.bush(atX, y, atZ, site.between(0.030f, 0.060f), Flora.OAK.shade(site.between(0.8f, 1.15f)), random) }
@@ -851,7 +858,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
     /** The same on a tile next to the city's
      *  @param side Which neighbour of the city's tile this is */
-    fun surroundings(city: ForeignCityView, cityTile: Int, side: Int, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
+    suspend fun SequenceScope<ChunkScenery?>.surroundings(city: ForeignCityView, cityTile: Int, side: Int, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val tints = usualTints(culture, Paint(city.getNationOuterColor()), Paint(city.getCivInnerColor()))
         plots(HexGrid3D.NEIGHBOR_X[side], HexGrid3D.NEIGHBOR_Z[side], farmedReach(city.getPopulationCount()), CulturalModels(culture, city.owningCiv().getEraNumber()), tints, characterOf(city).turn, isFree, reserve)
@@ -859,7 +866,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
     /** @param offsetX,offsetZ From the city to this tile
      *  @param reach How far from the city's middle people till the land */
-    private fun plots(offsetX: Float, offsetZ: Float, reach: Float, set: CulturalModels, tints: Tints, turn: Float, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
+    private suspend fun SequenceScope<ChunkScenery?>.plots(offsetX: Float, offsetZ: Float, reach: Float, set: CulturalModels, tints: Tints, turn: Float, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
         // As the farms out in the country have them, by culture and era
         fun work(name: String) = Works.MODELS.find(name, set.culture, set.era)?.let { Prefabs[it] } ?: Prefabs["works/$name"]!!
         val orchard = work("orchard")
@@ -868,7 +875,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val leaves = Tints(WHITE, Paint(0.92f, 0.46f, 0.26f), WHITE, WHITE)
         var orchards = 0
         var sheds = 0
+        var tried = 0
         site.scatter(150, 0.08f, 0.98f) { x, z ->
+            if (++tried % 25 == 0) yield(null)
             val distance = lengthOf(x + offsetX, z + offsetZ)
             // Fewer the further out
             if (distance > reach || random.nextFloat() < smoothStep(1.0f, reach + 0.1f, distance) * 0.85f || slope(x, z) > 0.6f) return@scatter
