@@ -507,6 +507,21 @@ Pictures in `screenshots/playtest17-fixes/`.
 | Follow-up: red and green cards unexplained | "Taken by …", "Picked", "Not available" on the card |
 | Follow-up: task banner behind the welcome card | it waits until the welcome is closed |
 
+## Playtest 18
+
+Pictures in `screenshots/playtest18-fixes/`; `before-after-portrait.jpg` is the sweep.
+
+| Finding | Done |
+|---|---|
+| Enhancing sideways: "Choose a belief" out of sight | what is to be chosen is listed first |
+| Victory and defeat screens in the old look, a tab without a name | result and each victory on cards, goals as a checklist; tabs icon over name |
+| Stats, religion, politics diagram in the old look; green upgrade blobs; "8/⏳" | cards; a religion is shown at once; upgrade button with the unit's name; "+8 per turn" |
+| Aircraft list bare text | picture, name, health |
+| Rebase targets without names | they were under panels (the rule, targets keep their tile highlight); targets now win over other cities |
+| Site card's last line on the frame; "Swap units" cut | more padding; one column upright |
+
+Also fixed: a stack overflow in the badge layout that dropped the 3D map to 2D.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.ScrollPane
@@ -34,7 +36,7 @@ class ReligionOverviewTab(
 
     private val civStatsTable = Table()
     private val religionButtons = Table()
-    private val religionButtonLabel = "Click an icon to see the stats of this religion".toLabel()
+    private val religionButtonLabel = "".toLabel()
     private val statsTable = Table()
     private val beliefsTable = Table()
     private val headerTable = Table()
@@ -64,6 +66,16 @@ class ReligionOverviewTab(
 
         statsTable.defaults().left().pad(5f)
         beliefsTable.defaults().padBottom(20f)
+        // Something to read at once: the player's own religion, else the first there is
+        if (persistableData.selectedReligion == null) {
+            persistableData.selectedReligion = viewingPlayer.getCiv().religionManager.religion?.name
+                ?: gameInfo.civilizations.firstNotNullOfOrNull { it.religionManager.religion }?.name
+            loadReligionButtons()
+        }
+        if (persistableData.selectedReligion == null) religionButtonLabel.setText("No religion yet".tr())
+        statsTable.background = PanelStyle(overviewScreen.stage.height > overviewScreen.stage.width).card()
+        statsTable.pad(8f)
+        statsTable.isVisible = persistableData.selectedReligion != null
         loadReligion(persistableData.selectedReligion)
         add(statsTable).row()
         add(beliefsTable).pad(20f)
@@ -71,7 +83,7 @@ class ReligionOverviewTab(
 
     private fun Table.addCivSpecificStats() {
         // This is not Civ-specific, but -oh well- still fits
-        val minWidth = max(religionButtonLabel.prefWidth, overviewScreen.stage.width / 3)
+        val minWidth = overviewScreen.stage.width / 2
         val manager = viewingPlayer.getCiv().religionManager
         val headerText =
             if (viewingPlayer.getCiv().shouldHideCivCount()) "Religions to be founded: [?]"
@@ -150,7 +162,7 @@ class ReligionOverviewTab(
         beliefsTable.clear()
         religionButtonLabel.setText(religion.getReligionDisplayName().tr())
         religionButtonLabel.setFontSize(Constants.headingFontSize)
-        religionButtonLabel.color = Color.CORAL
+        religionButtonLabel.color = ThemeStyles.headingColor
 
         for (belief in religion.getAllBeliefsOrdered()) {
             beliefsTable.add(createBeliefDescription(belief)).row()

@@ -1,5 +1,8 @@
 package com.unciv.ui.components.tilegroups.citybutton
 
+import com.unciv.ui.theme.ThemeStyles
+import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.unciv.ui.components.widgets.UnitIconGroup
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.disable
 import com.unciv.ui.components.extensions.toTextButton
@@ -135,17 +138,22 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         val worldScreen = GUI.getWorldScreen()
         val units = tileGroup.tileView.getVisibleUnits().filter { it.isAirUnit() }.toList()
         val popup = Popup(worldScreen)
-        popup.add(foreignCityView.name.toLabel(hideIcons = true)).padBottom(10f).row()
+        popup.add(foreignCityView.name.toLabel(ThemeStyles.headingColor, 24, hideIcons = true)).padBottom(10f).row()
         for (unit in units) {
             val own = unit.tryGetMapUnitView()
-            val row = "${unit.name} (${unit.unitHealth.tr()})".toTextButton()
+            // Its picture, name and how it is: tapping one's own selects it
+            val row = Button(BaseScreen.skin)
+            row.add(UnitIconGroup(unit, 32f)).padRight(12f)
+            row.add(unit.name.toLabel(hideIcons = true)).expandX().left()
+            row.add(ImageGetter.getHealthBar(unit.unitHealth.toFloat(), 100f, 70f, 8f)).padLeft(12f)
+            row.add(unit.unitHealth.tr().toLabel(fontSize = 16)).width(40f).padLeft(6f)
             if (own == null) row.disable()
             else row.onClick {
                 popup.close()
                 worldScreen.bottomUnitTable.selectUnit(own)
                 worldScreen.shouldUpdate = true
             }
-            popup.add(row).growX().minHeight(72f).padBottom(4f).row()
+            popup.add(row).growX().minWidth(360f).minHeight(72f).padBottom(4f).row()
         }
         popup.addCloseButton()
         popup.open()
