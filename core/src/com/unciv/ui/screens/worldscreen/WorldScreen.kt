@@ -162,6 +162,7 @@ class WorldScreen(
     /** Cards are held back until the map has shown what happened; with a limit, so that they can never be lost */
     /** A unit this close to what is in view is picked up when a turn begins */
     private val NEAR_UNIT_TILES get() = 6
+    private val RETURN_AFTER_SECONDS get() = 0.4f
     private val showingHold = ReplayHold(30_000)
     private var isAlertWaiting = false
     private var isUnitCyclePending = false
@@ -1224,7 +1225,8 @@ class WorldScreen(
         val unit = viewingCiv.units.getUnitById(gameInfo.lastViewUnitID)
         // Selecting centers on the unit, so the camera goes last
         if (unit != null) selectUnitById(unit.id)
-        return mapHolder.setCenterPosition(position, immediately = true, selectUnit = false)
+        // The view only: what is ringed stays what the panel is about, the unit picked up again or the capital
+        return mapHolder.setCenterPosition(position, immediately = true, selectUnit = false, markTile = false)
     }
 
     private suspend fun requestMultiplayerAuthentication(
@@ -1411,6 +1413,8 @@ class WorldScreen(
         val autoPlayAuthorized = fromAutoPlay && autoPlay.consumeTurnEndAuthorization()
         if (!isPlayersTurn && !failedUpload && !autoPlayAuthorized) return
         if (!pendingTurnUploadState.tryStartTurnProcessing()) return
+        if (autoPlayAuthorized) UncivGame.Current.returnView.forget()
+        else UncivGame.Current.returnView.remember(gameInfo.gameId, gameInfo.turns, mapHolder.getCenterPosition())
         // A city left selected would have its strength panel come up unasked in the new turn
         if (isTouch && bottomUnitTable.selectedCity != null) {
             bottomUnitTable.selectUnit()
@@ -1600,13 +1604,37 @@ class WorldScreen(
 
     /** The player has moved the map: wherever they went, they stay */
     internal fun cancelPendingUnitCycle() {
+        UncivGame.Current.returnView.forget()
         isUnitCyclePending = false
+    }
+
+    /** Back to where the turn was ended from, see [ReturnView] */
+    private fun returnToView() {
+        val returnView = UncivGame.Current.returnView
+        if (!returnView.isPending || !isPlayersTurn) return
+        val place = returnView.take(gameInfo.gameId, gameInfo.turns, mapHolder.map3d?.isViewOnOwnOutcome == true) ?: return
+        // The player has picked something up meanwhile: that is where they are
+        if (bottomUnitTable.selectedUnit != null) return
+        mapHolder.setCenterPosition(place, immediately = true, selectUnit = false, markTile = false)
+    }
+
+    /** The screen has been quiet for this long: no card, no fight left to show */
+    private var quietSeconds = 0f
+
+    private fun returnWhenQuiet(delta: Float) {
+        if (!UncivGame.Current.returnView.isPending) return
+        val isQuiet = !shouldUpdate && isPlayersTurn && !hasOpenPopups() && !isAlertWaiting && !isStillShowing()
+            && mapHolder.map3d?.hasUnseenReplay != true
+        quietSeconds = if (isQuiet) quietSeconds + delta else 0f
+        if (quietSeconds >= RETURN_AFTER_SECONDS) returnToView()
+        else Gdx.graphics.requestRendering()
     }
 
     private fun cycleUnitIfPending() {
         // The same wait as for cards, so that the camera does not set off before a card takes it elsewhere
         if (!isUnitCyclePending || hasOpenPopups() || isStillShowing()) return
         isUnitCyclePending = false
+        returnToView()
         // Unless the player has already gone on to something else
         val selected = bottomUnitTable.selectedUnit
         // A city may well have been selected from the start, as the capital is when a turn begins
@@ -1777,6 +1805,7 @@ class WorldScreen(
         // Nothing else asks for an update when a replay ends
         if (!shouldUpdate && isAlertWaiting && !hasOpenPopups() && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()
+        returnWhenQuiet(delta)
         // The turn button offers to skip a replay for as long as there is one
         val hasReplay = mapHolder.map3d?.hasUnseenReplay == true
         if (hasReplay != hadReplay) {

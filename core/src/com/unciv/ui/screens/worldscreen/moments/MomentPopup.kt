@@ -107,6 +107,7 @@ internal class MomentPopup(private val worldScreen: WorldScreen, private val civ
         val moment = queue.current ?: return
         if (moment.kind == MomentKind.CityLost) {
             isStayingThere = true
+            UncivGame.Current.returnView.forget()
             moment.location?.let(worldScreen::stayAt)
         }
         val content = MomentContent.of(moment, civ, worldScreen, ::skipAll)
