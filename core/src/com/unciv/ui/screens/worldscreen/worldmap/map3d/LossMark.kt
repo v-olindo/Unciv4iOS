@@ -85,5 +85,8 @@ object Hidden {
         return false
     }
 
+    /** @param hidden of so many places along it */
+    fun isLostFromSight(hidden: Int, of: Int) = hidden * 5 >= of * 2
+
     fun stepsOf(length: Float) = (length / STEP).toInt().coerceIn(1, 60)
 }
