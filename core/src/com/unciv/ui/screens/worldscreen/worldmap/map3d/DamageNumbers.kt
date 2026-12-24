@@ -4,6 +4,7 @@ import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.math.Vector2
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.unciv.ui.components.extensions.toLabel
@@ -24,6 +25,7 @@ class DamageNumbers : Group() {
         var leaving = -1f
     }
     private val numbers = ArrayList<Number>()
+    private val marks = ArrayList<LossMark>()
     private val at = Vector2()
 
     init {
@@ -49,10 +51,19 @@ class DamageNumbers : Group() {
         numbers.add(Number(label, x, y, z, lift, aside))
     }
 
+    /** A unit of the player's that is lost where it cannot be seen. [badge]: with its middle at the origin. See [LossMark]. */
+    fun mark(badge: Actor, x: Float, y: Float, z: Float, lift: Float) {
+        val mark = LossMark(badge, x, y, z, lift)
+        mark.isVisible = false // until it is in its place
+        addActorAt(0, mark) // below the numbers
+        marks.add(mark)
+    }
+
     /** @param isViewLeaving Whether the view is moving on by itself, rather than being dragged by the player
      *  @return whether there are any left */
     fun advance(delta: Float, isViewLeaving: Boolean): Boolean {
-        if (numbers.isEmpty()) return false
+        if (numbers.isEmpty() && marks.isEmpty()) return false
+        marks.removeAll { mark -> (!mark.advance(delta, isViewLeaving)).also { if (it) mark.remove() } }
         for (number in numbers) {
             number.age += delta
             if (number.leaving >= 0f) number.leaving += delta else if (isViewLeaving) number.leaving = 0f
@@ -67,8 +78,14 @@ class DamageNumbers : Group() {
      *  @param projectX Finds the copy of a place in a wrapping world that is in view
      */
     internal fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, buttons: List<Rectangle>, scale: Float, projectX: (Float) -> Float) {
-        if (numbers.isEmpty()) return
+        if (numbers.isEmpty() && marks.isEmpty()) return
         setScale(scale)
+        for (mark in marks) {
+            camera.project(projectX(mark.worldX), mark.worldY, mark.worldZ, at)
+            // Stays while it can be told where it is, unlike a number
+            mark.isVisible = at.x > 0f && at.y > 0f && at.x < width && at.y < top
+            mark.place(at.x, at.y)
+        }
         // Once out of sight it is over. It would be a riddle when coming back.
         removeIf {
             camera.project(projectX(it.x), it.y, it.z, at)
@@ -101,7 +118,7 @@ class DamageNumbers : Group() {
 
     companion object {
         private const val SECONDS = 1.5f
-        private const val LEAVING_SECONDS = 0.16f
+        internal const val LEAVING_SECONDS = 0.16f
         private const val RISE = 26f
         private const val FONT_SIZE = 34
         private const val HALF_HEIGHT = 20f

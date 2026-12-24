@@ -1506,7 +1506,7 @@ internal class Map3DView(
             addPowderSmoke(fight.attacker, fight)
             leaveTraces(fight)
             announce(outcome.damageToDefender, fight.defender, fight.target)
-            if (outcome.isWithdrawal) announceWithdrawal(fight.defender, fight.target)
+            if (outcome.defenderDies) fight.defender?.let(::markLoss)
             holdCityHealth()
             // Now it has fallen
             if (currentStaged?.let { it.takesCity && it.fight === fight } == true) {
@@ -1521,6 +1521,7 @@ internal class Map3DView(
             if (!outcome.isRanged) addPowderSmoke(fight.defender, fight)
             if (fight.isAnswering) fight.attacker?.let { if (outcome.attackerDies && it.isAfloat) addFatalHit(outcome.answer, it, fight) else hits.add(Hit(outcome.answer, it.x, it.y, it.z, isCity = false, isAtSea = isShip(it))) }
             announce(outcome.answeredDamage, fight.attacker, fight.attackFrom)
+            if (outcome.attackerDies) fight.attacker?.let(::markLoss)
         }
         return true
     }
@@ -1600,6 +1601,33 @@ internal class Map3DView(
             damage, isOwn, figure.x, figure.y + flagHeight(figure) * unitScale * figure.size, figure.z,
             lift = if (figure.isAircraft) 16f else UNIT_FLAG_SIZE * scale + 14f, aside = leanInFight(figure) * scale
         )
+    }
+
+    /** A unit of the player's that goes down behind a mountain would be gone without a trace */
+    private fun markLoss(figure: Figure) {
+        if (figure.isAircraft || figure.isInCity || civView.getCiv().isSpectator() || figure.unit.civ().getCiv() != civView.getCiv() || !isBehindLand(figure)) return
+        val badge = UnitIconGroup(figure.unit, UNIT_FLAG_SIZE, health = 100) // it has a skull, no need for an empty bar
+        damageNumbers.mark(badge, figure.x, figure.y, figure.z, lift = flagLift(figure))
+    }
+
+    /** How high its flag is over its feet on the screen, in view units */
+    private fun flagLift(figure: Figure): Float {
+        camera.project(figure.x, figure.y, figure.z, feet)
+        val bottom = feet.y
+        camera.project(figure.x, figure.y + flagHeight(figure) * unitScale * figure.size, figure.z, feet)
+        return (feet.y - bottom).coerceAtLeast(16f)
+    }
+
+    /** Most of it, that is: seen from one end to the other */
+    private fun isBehindLand(figure: Figure): Boolean {
+        val eye = camera.gdxCamera.position
+        val half = 0.3f * unitScale * figure.size
+        var hidden = 0
+        for (side in -1..1) if (Hidden.isBehindLand(figure.x + side * half, figure.y + 0.15f * unitScale, figure.z, eye.x, eye.y, eye.z, Map3DCamera.MAX_TERRAIN_HEIGHT) { x, z ->
+            val tile = grid.tileAt(x, z)
+            if (tile < 0) 0f else groundAt(tile, x, z)
+        }) hidden++
+        return hidden >= 2
     }
 
     private fun announceWithdrawal(figure: Figure?, tile: Int) {

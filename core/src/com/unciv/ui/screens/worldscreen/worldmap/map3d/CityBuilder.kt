@@ -54,7 +54,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     suspend fun SequenceScope<ChunkScenery?>.build(city: ForeignCityView, roadSides: List<Int>) {
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val style = STYLES.getValue(culture)
-        val era = city.owningCiv().getEraNumber()
+        val era = city.owningCiv().getEraNumber().coerceAtLeast(0) // -1 without any technology
         val population = city.getPopulationCount()
         val first = Paint(city.getNationOuterColor())
         val second = Paint(city.getCivInnerColor())
@@ -728,7 +728,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     fun suburb(city: ForeignCityView, cityTile: Int, side: Int, isFree: (Float, Float, Float) -> Boolean, reserve: (CityPlan.Box) -> Unit) {
         val culture = cultureOf(city).takeIf { it in STYLES } ?: "Mediterranean"
         val style = STYLES.getValue(culture)
-        val era = city.owningCiv().getEraNumber()
+        val era = city.owningCiv().getEraNumber().coerceAtLeast(0) // -1 without any technology
         val set = CulturalModels(culture, min(era, 5))
         val tints = Paint(city.getNationOuterColor()) to Paint(city.getCivInnerColor())
         val character = characterOf(city)
@@ -1055,7 +1055,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
         /** How large a city is beyond its own tile, 0 to 1 */
         private fun sprawl(city: ForeignCityView): Float {
-            val era = city.owningCiv().getEraNumber()
+            val era = city.owningCiv().getEraNumber().coerceAtLeast(0) // -1 without any technology
             if (era < 4 || city.getPopulationCount() < 13 || era < 5 && hasWalls(city)) return 0f
             return ((city.getPopulationCount() - 10) / 20f + (era - 4) * 0.08f).coerceIn(0.1f, 1f)
         }
