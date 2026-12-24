@@ -38,6 +38,12 @@ class StatMemory {
         shown.clear()
     }
 
+    /** What the player has seen last, `null` if nothing of this game yet */
+    fun seen(stat: String) = shown[stat]
+
+    /** For a value that is shown without a count */
+    fun remember(stat: String, value: Int) { shown[stat] = value }
+
     /** @return the value to count from, `null` if [value] is what the player has already seen */
     fun changedFrom(stat: String, value: Int): Int? {
         val old = shown[stat]

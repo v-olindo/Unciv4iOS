@@ -653,8 +653,8 @@ class WorldScreen(
 
         mapHolder.updateTiles(getGameViewConsideringForOfWar().civView)
 
-        // What a bomb has done is not told while it is still going off
-        if (mapHolder.map3d?.isBlasting != true) topBar.update(selectedCiv)
+        // What a fight or a bomb has cost is not told before it has been shown
+        topBar.update(selectedCiv, isHeld = mapHolder.map3d?.isCostUnseen == true)
         if (techPolicyAndDiplomacy.update())
             tip(TutorialTrigger.OtherCivEncountered)
         if (tutorialTaskTable.isVisible) positionTutorialTask()

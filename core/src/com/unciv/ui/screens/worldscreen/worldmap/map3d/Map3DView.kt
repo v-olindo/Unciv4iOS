@@ -1318,6 +1318,11 @@ internal class Map3DView(
         // the limit that is there for a replay that got stuck
         256 * ((fight?.time?.toInt() ?: 0) + (blast?.time?.toInt() ?: 0) * 64)
 
+    /** Whether something that costs the player is yet to be shown: a bomb still to land, or a city of theirs still to
+     *  fall. Fights in the field change none of the empire's numbers. */
+    val isCostUnseen get() = isBombInFlight || stagedStrikes.isNotEmpty() || stagedFights.any { it.isLoss }
+        || fight?.let { it.isOwnCity && !it.isDefenderHit && it.outcome?.advances == true } == true
+
     /** Fights of the others that have not been shown yet, or are being shown now */
     val hasUnseenReplay get() = stagedFights.isNotEmpty() || stagedStrikes.isNotEmpty() || (fight != null && fight === stagedFight) || isReplayedBlast
     private val isReplayedBlast get() = blast != null && fallingStrike != null

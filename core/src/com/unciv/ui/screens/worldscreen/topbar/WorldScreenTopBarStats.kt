@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.topbar
 
+import com.unciv.ui.components.feel.StatMemory
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.unciv.Constants
@@ -21,6 +22,9 @@ import com.unciv.ui.screens.pickerscreens.policytree.PolicyTreeScreen
 import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import kotlin.math.ceil
 import kotlin.math.roundToInt
+
+private class Seen(val game: String, val texts: List<String>, val isUnhappy: Boolean)
+private var seen: Seen? = null
 
 internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableWrapper() {
 
@@ -121,7 +125,9 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
     }
 
 
-    fun update(civInfo: Civilization) {
+    private val heldLabels get() = listOf(goldLabel, goldPerTurnLabel, scienceLabel, happinessLabel, cultureLabel)
+
+    fun update(civInfo: Civilization, isHeld: Boolean = false) {
         resetScale()
 
         val nextTurnStats = civInfo.stats.statsForNextTurn
@@ -133,7 +139,13 @@ internal class WorldScreenTopBarStats(topbar: WorldScreenTopBar) : ScalingTableW
 
         happinessLabel.setText(getHappinessText(civInfo))
 
-        if (civInfo.getHappiness() < 0) {
+        // The screen is new each turn, so what was seen last is kept apart from it
+        val game = StatMemory.keyOf(civInfo)
+        val before = seen?.takeIf { isHeld && it.game == game }
+        if (before != null) for ((label, text) in heldLabels.zip(before.texts)) label.setText(text)
+        else seen = Seen(game, heldLabels.map { it.text.toString() }, civInfo.getHappiness() < 0)
+
+        if (before?.isUnhappy ?: (civInfo.getHappiness() < 0)) {
             happinessLabel.setFontColor(malcontentColor)
             happinessContainer.clearChildren()
             happinessContainer.addActor(malcontentImage)

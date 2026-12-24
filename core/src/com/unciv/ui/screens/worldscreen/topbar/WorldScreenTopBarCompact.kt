@@ -72,11 +72,11 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     }
 
     /** @param insetLeft, insetTop, insetRight Unsafe screen areas, in stage units */
-    fun update(civInfo: Civilization, insetLeft: Float, insetTop: Float, insetRight: Float) {
+    fun update(civInfo: Civilization, insetLeft: Float, insetTop: Float, insetRight: Float, isHeld: Boolean = false) {
         clear()
         pad(insetTop, insetLeft, 0f, insetRight)
         val availableWidth = worldScreen.stage.width - insetLeft - insetRight
-        val yields = getYields(civInfo)
+        val yields = getYields(civInfo, isHeld)
 
         val mainRow = Table()
         mainRow.add(getMenuEntry())
@@ -159,25 +159,29 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         worldScreen.game.pushScreen { PolicyTreeScreen.create(worldScreen.selectedCiv, worldScreen.canChangeState) }
     }
 
-    private fun getYields(civInfo: Civilization): List<Actor> {
+    /** @param isHeld Fights are still to be shown: the numbers stay as the player last saw them until then */
+    private fun getYields(civInfo: Civilization, isHeld: Boolean): List<Actor> {
         val nextTurn = civInfo.stats.statsForNextTurn
-        val happiness = civInfo.getHappiness()
-        val happinessIcon = if (happiness < 0) "Malcontent" else "Happiness"
         statMemory.startGame(StatMemory.keyOf(civInfo))
+        fun toShow(name: String, amount: Int) = if (isHeld) statMemory.seen(name) ?: amount else amount
+        val happiness = toShow("Happiness", civInfo.getHappiness())
+        val happinessIcon = if (happiness < 0) "Malcontent" else "Happiness"
+        val goldRate = toShow("GoldRate", nextTurn.gold.roundToInt())
+        if (!isHeld) statMemory.remember("GoldRate", goldRate)
         fun stat(name: String, iconName: String, amount: Int, color: Color, format: (Int) -> String,
                  vararg more: Actor, action: () -> Unit): Actor {
             val icon = ImageGetter.getStatIcon(iconName)
-            val label = value(format(amount), color)
-            statMemory.show(name, amount, label, icon, format)
+            val label = value(format(toShow(name, amount)), color)
+            if (!isHeld) statMemory.show(name, amount, label, icon, format)
             return entry(icon, label, *more, action = action)
         }
         return listOf(
-            stat("Gold", "Gold", civInfo.gold, goldColor, { it.tr() }, detail(rate(nextTurn.gold), goldColor),
+            stat("Gold", "Gold", civInfo.gold, goldColor, { it.tr() }, detail(rate(goldRate.toFloat()), goldColor),
                 action = openOverview(EmpireOverviewCategories.Stats)),
             stat("Science", "Science", nextTurn.science.roundToInt(), scienceColor, { rate(it.toFloat()) }) {
                 worldScreen.game.pushScreen { TechTreeScreen.create(worldScreen.selectedCiv) }
             },
-            stat("Happiness", happinessIcon, happiness, if (happiness < 0) malcontentColor else happinessColor,
+            stat("Happiness", happinessIcon, civInfo.getHappiness(), if (happiness < 0) malcontentColor else happinessColor,
                 { it.tr() }, action = openOverview(EmpireOverviewCategories.Resources)),
             stat("Culture", "Culture", nextTurn.culture.roundToInt(), cultureColor, { rate(it.toFloat()) },
                 action = ::openPolicies),

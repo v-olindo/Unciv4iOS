@@ -99,14 +99,15 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
         topInsetFiller = BackgroundActor(statsTable.background!!, Align.topLeft)
     }
 
-    internal fun update(civInfo: Civilization) {
+    /** @param isHeld Keep the numbers of the empire as they were last seen */
+    internal fun update(civInfo: Civilization, isHeld: Boolean = false) {
         setLayoutEnabled(false)
         if (compact != null) {
-            updateCompact(compact, civInfo)
+            updateCompact(compact, civInfo, isHeld)
             setLayoutEnabled(true)
             return
         }
-        statsTable.update(civInfo)
+        statsTable.update(civInfo, isHeld)
         resourceTable.update(civInfo)
         selectedCivTable.update(worldScreen)
         overviewButton.update(worldScreen)
@@ -119,13 +120,14 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
     /** Lower edge of the overview button, which can hang below the bar */
     internal fun getOverviewBottom(): Float = y + overviewButton.y
 
-    private fun updateCompact(compact: WorldScreenTopBarCompact, civInfo: Civilization) {
+    private fun updateCompact(compact: WorldScreenTopBarCompact, civInfo: Civilization, isHeld: Boolean) {
         val safeArea = worldScreen.safeAreaBoundsInWorld()
         compact.update(
             civInfo,
             insetLeft = safeArea.x,
             insetTop = stage.height - safeArea.y - safeArea.height,
-            insetRight = stage.width - safeArea.x - safeArea.width
+            insetRight = stage.width - safeArea.x - safeArea.width,
+            isHeld = isHeld
         )
         clear()
         add(compact).width(stage.width)
