@@ -172,5 +172,18 @@ class Map3DCamera {
         const val FIELD_OF_VIEW = 32f
         const val MAX_TERRAIN_HEIGHT = 2.2f
         const val PICK_STEPS = 48
+
+        /** Width of the widest window, compared with its height */
+        private const val WIDEST = 2.6f
+        private val HALF_VIEW = tan(Math.toRadians(FIELD_OF_VIEW / 2.0)).toFloat()
+        /** Upwards and southwards parts of the ways to the camera from the upper edge of the flattest view and from the lower edge of the steepest. All others are between them. */
+        private val FLATTEST = Math.toRadians(CLOSE_UP_PITCH.toDouble()).let { floatArrayOf((sin(it) - HALF_VIEW * cos(it)).toFloat(), (cos(it) + HALF_VIEW * sin(it)).toFloat()) }
+        private val STEEPEST = Math.toRadians(OVERVIEW_PITCH.toDouble()).let { floatArrayOf((sin(it) + HALF_VIEW * cos(it)).toFloat(), (cos(it) - HALF_VIEW * sin(it)).toFloat()) }
+
+        /** Whether a face looking in this direction can be seen from anywhere, as long as the camera has not gone around anything: it always looks north then */
+        fun canSee(east: Float, up: Float, south: Float): Boolean {
+            val aside = abs(east) * HALF_VIEW * WIDEST
+            return aside + up * FLATTEST[0] + south * FLATTEST[1] > 0f || aside + up * STEEPEST[0] + south * STEEPEST[1] > 0f
+        }
     }
 }
