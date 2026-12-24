@@ -249,7 +249,10 @@ class WorldScreen(
         if (!Display.isPhoneSized()) return
         val isKeptBack = !game.isTutorialTaskCollapsed && (tileInspectionCard.isVisible || battleTable.isVisible
             || stage.actors.any { it is TutorialCard })
-        val isShown = hasTask && uiEnabled && !isKeptBack
+        // The welcome to the game comes first, also on the frames before its card is up
+        val isBeforeWelcome = TutorialTrigger.Introduction.name !in game.settings.tutorialsShown
+            && !FirstTimeTips.isLateGame(gameInfo.gameId, gameInfo.turns)
+        val isShown = hasTask && uiEnabled && !isKeptBack && !isBeforeWelcome
         if (tutorialTaskTable.isVisible == isShown) return
         tutorialTaskTable.isVisible = isShown
         Gdx.graphics.requestRendering()

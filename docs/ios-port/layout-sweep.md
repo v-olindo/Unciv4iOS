@@ -503,6 +503,9 @@ Pictures in `screenshots/playtest17-fixes/`.
 | Capital plate against the dome at closest zoom | all plates a little higher |
 | Religion pickers in the old look, chosen looking disabled, "Choose a Religion" | cards as in the other pickers, chosen in brass, "Found …" |
 | Vatican City without a name sideways | the rule: centred, even the chip would reach under Diplomacy |
+| Follow-up: belief text cut off below the cards | not shown on phones, the card says it |
+| Follow-up: red and green cards unexplained | "Taken by …", "Picked", "Not available" on the card |
+| Follow-up: task banner behind the welcome card | it waits until the welcome is closed |
 
 ## Phone detection
 
