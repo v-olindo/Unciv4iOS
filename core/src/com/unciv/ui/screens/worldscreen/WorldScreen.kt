@@ -16,6 +16,7 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.Input
+import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -119,6 +120,7 @@ fun multiplayerUploadFailureReason(exception: Exception): String =
 
 /** Farther than this a plate would not be taken for its city's */
 private const val plateReach = 160f
+private const val plateReachWithArrow = 420f
 
 /**
  * Do not create this screen without seriously thinking about the implications: this is the single most memory-intensive class in the application.
@@ -949,15 +951,27 @@ class WorldScreen(
             // A city that is itself out of sight needs no name; one in sight gets its whole name or none
             val isCityInSight = screen.contains(area.x + area.width / 2, area.y + area.height / 2)
                 || buttons.any { it.contains(area.x + area.width / 2, area.y + area.height / 2) }
-            val shift = if (!isCityInSight) null
-                else plateShift(area, buttons, plateReach, notInto = bar + taken.filterKeys { it !== plate }.values, screen = screen)
+            val others = bar + taken.filterKeys { it !== plate }.values
+            // Within its own width of the city it is tied to it by a line
+            val near = if (!isCityInSight) null
+                else plateShift(area, buttons, minOf(plateReach, area.width), notInto = others, screen = screen)
+                    ?.takeIf { it.len() <= area.width }
+            // Better further away and pointing back than a city without a name
+            val shift = near ?: if (!isCityInSight) null
+                else plateShift(area, buttons, plateReachWithArrow, notInto = others, screen = screen)
             if (shift != null) taken[plate] = Rectangle(area.x + shift.x, area.y + shift.y, area.width, area.height)
             else taken.remove(plate)
             if (plate.banner.isCrowdedOut != (shift == null)) {
                 plate.banner.isCrowdedOut = shift == null
                 isChanged = true
             }
-            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale)) isChanged = true
+            val isArrow = shift != null && !shift.isZero && (near == null || run {
+                val home = Vector2(area.x + area.width / 2, area.y + area.height / 2)
+                val now = Vector2(home).add(shift)
+                buttons.any { it.contains(home) || Intersector.intersectSegmentRectangle(home, now, it) }
+            })
+            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale,
+                    if (isArrow) CityButton.Tether.Arrow else CityButton.Tether.Line)) isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
     }

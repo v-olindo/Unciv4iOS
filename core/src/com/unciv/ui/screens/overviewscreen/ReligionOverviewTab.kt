@@ -41,6 +41,8 @@ class ReligionOverviewTab(
 
     override fun getFixedContent() = headerTable
 
+    private val religionsPerRow get() = ((overviewScreen.stage.width - 30f) / 100f).toInt().coerceAtLeast(1)
+
     init {
         civStatsTable.defaults().left().pad(5f)
         civStatsTable.addCivSpecificStats()
@@ -50,7 +52,9 @@ class ReligionOverviewTab(
             align(Align.top)
             add(civStatsTable).row()
             add(religionButtons).row()
-            add(religionButtonLabel)
+            religionButtonLabel.wrap = true
+            religionButtonLabel.setAlignment(Align.center)
+            add(religionButtonLabel).width(overviewScreen.stage.width - 40f)
             addSeparator()
         }
 
@@ -113,6 +117,9 @@ class ReligionOverviewTab(
                     ImageGetter.getReligionPortrait(religion.getIconName(), 60f)
             }
             val button = Button(image, BaseScreen.skin)
+
+            // As many in a row as the screen is wide, not all in one that runs off it
+            if (religionButtons.cells.size % religionsPerRow == 0) religionButtons.row()
 
             button.onClick {
                 persistableData.selectedReligion = religion.name

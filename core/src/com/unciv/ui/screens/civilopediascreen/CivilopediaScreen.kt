@@ -79,6 +79,7 @@ class CivilopediaScreen(
 
     private val entrySelectTable = Table().apply { defaults().pad(6f).left() }
     private val entrySelectScroll: ScrollPane
+    private val isUpright get() = Display.isPhoneSized() && stage.height > stage.width
     private val flavourTable = Table()
 
     private var currentCategory: CivilopediaCategories = CivilopediaCategories.Tutorial
@@ -210,7 +211,7 @@ class CivilopediaScreen(
             flavourTable.isVisible = true
             flavourTable.add(
                 entry.flavour.assembleCivilopediaText(ruleset)
-                    .renderCivilopediaText(stage.width * 0.5f) { selectLink(it) })
+                    .renderCivilopediaText(stage.width * (if (isUpright) 0.92f else 0.5f)) { selectLink(it) })
         } else {
             flavourTable.isVisible = false
         }
@@ -293,8 +294,10 @@ class CivilopediaScreen(
         entrySelectScroll.setOverscroll(false, false)
         val descriptionTable = Table()
         descriptionTable.add(flavourTable).padTop(7f).padBottom(5f).row()  // 2f of that 7f is used up by Portrait painting e.g. a Nation's outer border *outside its bounds*
-        val entrySplitPane = SplitPane(entrySelectScroll, ScrollPane(descriptionTable), false, skin)
+        // Upright on a phone half the width is too little for either: the list above, the text below
+        val entrySplitPane = SplitPane(entrySelectScroll, ScrollPane(descriptionTable), isUpright, skin)
         entrySplitPane.splitAmount = when {  // long entry names
+            isUpright -> 0.4f
             !Display.isPhoneSized() -> if (isNarrowerThan4to3()) 0.38f else 0.3f  // tablets in portrait
             isNarrowerThan4to3() -> 0.48f
             else -> 0.35f

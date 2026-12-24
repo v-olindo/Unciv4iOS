@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.utils.Display
 import com.unciv.ui.components.extensions.toTextButton
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.Color
@@ -156,6 +157,13 @@ class VictoryScreen(
             if ("Time" in gameInfo.gameParameters.victoryTypes)
                 lines += "{Max Turns}: ${gameInfo.gameParameters.maxTurns.tr()}".tr()
             descriptionLabel.setText(lines.joinToString("    "))
+        } else if (neededSpace > stage.width && Display.isPhoneSized() && stage.width > stage.height) {
+            // Sideways one block at the start of the header: at its far end the other two would be cut off
+            topRightPanel.addActorAt(0, difficultyLabel)
+            topRightPanel.align(Align.left)
+            topRightPanel.columnAlign(Align.left)
+            topRightPanel.pack()
+            tabs.decorateHeader(topRightPanel, leftSide = true, fixed = false)
         } else if (neededSpace > stage.width) {
             // Let additions take part in TabbedPager's header scrolling
             tabs.decorateHeader(difficultyLabel, leftSide = true, fixed = false)

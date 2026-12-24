@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.utils.TimeUtils
+import com.badlogic.gdx.utils.Align
 import com.unciv.ui.popups.popups
 import com.unciv.ui.popups.ToastPopup
 import com.badlogic.gdx.Application
@@ -54,6 +55,7 @@ import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
 import com.unciv.view.CivView
 import com.unciv.view.ForeignMapUnitView
+import com.unciv.view.MapUnitView
 import com.unciv.view.TileView
 import kotlin.math.abs
 import kotlin.math.exp
@@ -2821,7 +2823,7 @@ internal class Map3DView(
 
     private fun placeLabels() {
         labelScale = mapHolder.scaleX.pow(0.35f).coerceIn(0.62f, 1.15f)
-        flagLayer.group.setScale(mix(FLAG_SIZE, FAR_FLAG_SIZE, farness))
+        flagLayer.group.setScale(mix(FLAG_SIZE, FAR_FLAG_SIZE, farness) * if (isCrowdedWithFlags) CROWDED_FLAG_SIZE else 1f)
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         names.clear()
@@ -2861,7 +2863,7 @@ internal class Map3DView(
         }
 
         placedFlags.hideOthers(flagLayer.group) { it is UnitIconGroup }
-        keepFlagsApart()
+        if (!keepFlagsApart()) return // everything has been placed again, with smaller flags
         if (farness > 0f) for (figure in figures) {
             if (figure.leader !== figure || !isFar) continue
             val flag = flagOf(figure) ?: continue
@@ -2932,6 +2934,8 @@ internal class Map3DView(
     }
 
     private val flagsInView = ArrayList<UnitIconGroup>()
+    private val figuresOfFlags = ArrayList<Figure>()
+    private var isCrowdedWithFlags = false
     private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
@@ -2940,20 +2944,51 @@ internal class Map3DView(
     private val flagLayout = FlagLayout()
 
     /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
-    private fun keepFlagsApart() {
+    private fun keepFlagsApart(): Boolean {
         flagsInView.clear()
-        flagLayout.clearFlags()
-        val chosen = worldScreen.bottomUnitTable.selectedUnit?.id
-        val scale = labelScale * flagLayer.ratio
+        figuresOfFlags.clear()
         for (figure in figures) {
             val flag = flagOf(figure) ?: continue
             if (isAway(flag) || flag.color.a < 0.05f) continue
             flagsInView.add(flag)
-            flagLayout.addFlag(flag.x * scale, flag.y * scale, flag.width * scale, flag.height * scale, figure.unit.id == chosen)
+            figuresOfFlags.add(figure)
+        }
+        // With many of them all shrink, but for those that are being looked at. Two limits, or it would flicker between the two.
+        val isCrowded = farness < 0.5f && flagsInView.size > if (isCrowdedWithFlags) FEW_FLAGS else MANY_FLAGS
+        if (isCrowded != isCrowdedWithFlags) {
+            isCrowdedWithFlags = isCrowded
+            placeLabels() // once more with the other size
+            return false
+        }
+
+        flagLayout.clearFlags()
+        val chosen = worldScreen.bottomUnitTable.selectedUnit
+        val scale = labelScale * flagLayer.ratio
+        for (i in flagsInView.indices) {
+            val flag = flagsInView[i]
+            val unit = figuresOfFlags[i].unit
+            val isFull = isCrowded && (unit.id == chosen?.id || chosen != null && isFoeInReach(unit, chosen))
+            val size = if (isFull) 1f / CROWDED_FLAG_SIZE else 1f
+            // A flag that is scaled on its own costs a flush, so only those few are
+            flag.isTransform = isFull
+            flag.setOrigin(Align.center)
+            flag.setScale(size)
+            flagLayout.addFlag((flag.x - flag.width * (size - 1f) / 2) * scale, (flag.y - flag.height * (size - 1f) / 2) * scale,
+                flag.width * size * scale, flag.height * size * scale, unit.id == chosen?.id)
         }
         flagLayout.reach = mix(1f, 2.4f, farness) // From afar a badge only has to be about the right place
         flagLayout.solve()
-        for (i in flagsInView.indices) flagsInView[i].setPosition(flagLayout.x[i] / scale, flagLayout.y[i] / scale)
+        for (i in flagsInView.indices) flagsInView[i].run {
+            setPosition(flagLayout.x[i] / scale + width * (scaleX - 1f) / 2, flagLayout.y[i] / scale + height * (scaleY - 1f) / 2)
+        }
+        return true
+    }
+
+    /** An enemy that [chosen] could get at from where it stands */
+    private fun isFoeInReach(unit: ForeignMapUnitView, chosen: MapUnitView): Boolean {
+        if (!chosen.isMilitary() || !unit.civ().isAtWarWith(worldScreen.selectedGameView.civView)) return false
+        val reach = if (chosen.getRange() > 1) chosen.getRange() else chosen.getMaxMovement() + 1
+        return unit.getTile().aerialDistanceTo(chosen.getTile()) <= reach
     }
 
     /** Of a city. The palace of a capital stands higher than what is around it, and is not to be hidden behind the name. */
@@ -3525,6 +3560,10 @@ internal class Map3DView(
         private const val FLAG_SIZE = 0.80f
         /** From afar there are fewer, each for a whole group */
         private const val FAR_FLAG_SIZE = 1.0f
+        /** With more than [MANY_FLAGS] in view they are drawn smaller, until there are [FEW_FLAGS] or less */
+        private const val CROWDED_FLAG_SIZE = 0.68f
+        private const val MANY_FLAGS = 16
+        private const val FEW_FLAGS = 12
         /** See TileLayerUnitFlag */
         private const val UNIT_FLAG_SIZE = 30f
         /** In stage units, one of which is about 0.6 pt on a phone */

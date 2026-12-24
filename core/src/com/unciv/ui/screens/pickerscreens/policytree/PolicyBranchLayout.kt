@@ -21,7 +21,7 @@ class PolicyBranchLayout(policies: List<Entry>, val width: Float, rowCount: Int 
 
     companion object {
         const val iconSize = 58f
-        const val nameHeight = 34f
+        const val nameHeight = 44f // two lines of readable text
         const val nodeHeight = iconSize + nameHeight
         const val rowGap = 20f
         private const val defaultColumns = 5

@@ -250,6 +250,7 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
         val fields = ArrayList<Pair<String, Actor>>()
         for (i in 1 until columns.size) {
             val actor = actors[i] ?: continue
+            if (showsNothing(actor)) continue
             val caption = captionOf(columns[i])
             if (caption.isEmpty()) title.add(actor).padLeft(cellPad)
             else fields.add(caption to actor)
@@ -304,6 +305,12 @@ class PhoneSortableTable<IT, ACT, CT : ISortableGridContentProvider<IT, ACT>>(
             })
         }
         return card
+    }
+
+    private fun showsNothing(actor: Actor): Boolean = when (actor) {
+        is Label -> actor.text.isBlank()
+        is Group -> actor.children.all { showsNothing(it) }
+        else -> false
     }
 
     private fun sortButton(): TextButton {
