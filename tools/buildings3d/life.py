@@ -580,3 +580,26 @@ def crane(m):
     m.bar((0.0, 0.214, 0), (0.090, 0.198, 0), 0.0008, DARK, sides=3)
     m.bar((0.084, 0.194, 0), (0.084, 0.090, 0), 0.0008, DARK, sides=3)
     m.box(0.022, 0.005, 0.012, STEEL, 0.084, 0.085, 0, bottom=True)
+
+
+@work("roadend")
+def road_end(m):
+    """Where a road stops, beside the place where carts turn at z > 0: a hitching rail, a milestone, a trough"""
+    wood = Paint("planks", (0.56, 0.42, 0.30))
+    for x in (-0.060, -0.020, 0.020): m.box(0.007, 0.034, 0.007, wood, x, 0, 0, foot=FOOT)
+    m.box(0.096, 0.006, 0.005, wood.shade(1.1), -0.020, 0.026, 0, bottom=True)
+    m.box(0.096, 0.005, 0.004, wood, -0.020, 0.014, 0, bottom=True)
+    m.box(0.017, 0.036, 0.012, Paint("rubble", (0.98, 0.95, 0.88)), 0.052, 0, 0.004, foot=FOOT)
+    m.box(0.036, 0.011, 0.015, wood.shade(0.8), -0.022, 0, 0.018, foot=FOOT, top=Paint("pool", (0.7, 0.85, 0.9)))
+
+
+@work("roadend@5")
+def road_end_modern(m):
+    """A guard rail with red and white boards, a lamp, a sign"""
+    for x in (-0.066, -0.022, 0.022, 0.066): m.box(0.005, 0.024, 0.005, IRON, x, 0, 0, foot=FOOT)
+    for i in range(8): m.box(0.0175, 0.012, 0.005, SIGNAL if i % 2 else WHITE, -0.0612 + i * 0.0175, 0.014, 0.003, bottom=True)
+    m.bar((0.090, 0, 0.002), (0.090, 0.118, 0.002), 0.0022, IRON, sides=5)
+    m.bar((0.090, 0.116, 0.002), (0.084, 0.121, 0.034), 0.0018, IRON, sides=4)
+    m.box(0.008, 0.004, 0.018, WHITE, 0.084, 0.118, 0.036, bottom=True)
+    m.bar((-0.090, 0, 0), (-0.090, 0.058, 0), 0.0018, IRON, sides=4)
+    m.box(0.032, 0.020, 0.003, Paint("metal", (0.16, 0.30, 0.62)), -0.090, 0.050, 0.002, bottom=True)
