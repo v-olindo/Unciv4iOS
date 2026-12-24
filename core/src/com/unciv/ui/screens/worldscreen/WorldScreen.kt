@@ -1197,7 +1197,8 @@ class WorldScreen(
         val unit = viewingCiv.units.getUnitById(gameInfo.lastViewUnitID)
         // Selecting centers on the unit, so the camera goes last
         if (unit != null) selectUnitById(unit.id)
-        return mapHolder.setCenterPosition(position, immediately = true, selectUnit = false)
+        // The view only: what is ringed stays what the panel is about, the unit picked up again or the capital
+        return mapHolder.setCenterPosition(position, immediately = true, selectUnit = false, markTile = false)
     }
 
     private suspend fun requestMultiplayerAuthentication(
@@ -1586,7 +1587,7 @@ class WorldScreen(
         val place = returnView.take(gameInfo.gameId, gameInfo.turns, mapHolder.map3d?.isViewOnOwnOutcome == true) ?: return
         // The player has picked something up meanwhile: that is where they are
         if (bottomUnitTable.selectedUnit != null) return
-        mapHolder.setCenterPosition(place, immediately = true, selectUnit = false)
+        mapHolder.setCenterPosition(place, immediately = true, selectUnit = false, markTile = false)
     }
 
     /** The screen has been quiet for this long: no card, no fight left to show */
