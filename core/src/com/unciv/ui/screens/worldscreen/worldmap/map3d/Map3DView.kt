@@ -643,7 +643,7 @@ internal class Map3DView(
             val refuge = fight.defender?.let { grid.indexOf(it.unit.getTile()) } ?: fight.target
             // Taken prisoner, or there is nothing to be seen of one of them
             if (!outcome.isWithdrawal || refuge == fight.target || fight.attacker == null) {
-                if (outcome.isWithdrawal && (refuge != fight.target || fight.defender == null)) announceWithdrawal(fight.defender, fight.target)
+                if (outcome.isWithdrawal && refuge != fight.target) announceWithdrawal(fight.defender, fight.target)
                 return endFight()
             }
             setRefuge(fight, refuge)
@@ -1264,6 +1264,7 @@ internal class Map3DView(
             addPowderSmoke(fight.attacker, fight)
             leaveTraces(fight)
             announce(outcome.damageToDefender, fight.defender, fight.target)
+            if (outcome.isWithdrawal) announceWithdrawal(fight.defender, fight.target)
             holdCityHealth()
         }
         if (fight.hasAttackerBeenHit && !fight.isAttackerHit) {
