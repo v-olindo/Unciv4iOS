@@ -2611,6 +2611,7 @@ internal class Map3DView(
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         names.clear()
+        plates.clear()
         flagLayout.clear()
         farLabels.begin()
         val isFar = farness >= 0.5f
@@ -2717,6 +2718,8 @@ internal class Map3DView(
     private val flagsInView = ArrayList<UnitIconGroup>()
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
+    /** Those that can be read, where they are drawn */
+    private val plates = ArrayList<Rectangle>()
     private val flagLayout = FlagLayout()
 
     /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
@@ -2743,6 +2746,7 @@ internal class Map3DView(
 
     private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
     private val seen = Rectangle()
+    private val view = Rectangle()
     private val tmpTop = Vector2()
 
     /** Where the lower edge of a city's banner is, unless something makes it move */
@@ -2766,10 +2770,13 @@ internal class Map3DView(
         val width = group.layerCityButton.buttonWidth * scale
         names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
-        val banner = group.layerCityButton.banner as? Group ?: return
+        val banner = group.layerCityButton.banner ?: return
         val left = banner.parent.x + banner.x
         val bottom = banner.parent.y + banner.y
         names.add(Rectangle(left * scale, bottom * scale, banner.width * scale, banner.height * scale))
+        // Hidden, as there is no room for it. Else it may have moved aside for a button, and is where it is now.
+        if (banner.isCrowdedOut) return
+        plates.add(names.last())
         for (part in banner.children) flagLayout.addPlate((left + part.x) * scale, (bottom + part.y) * scale, part.width * scale, part.height * scale)
     }
 
@@ -2938,7 +2945,8 @@ internal class Map3DView(
         camera.project(grid.wrapNear(place.x, camera.targetX), place.roof, place.z, tmp2)
         shown.isTransform = true
         shown.setScale(1f / labelScale)
-        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, names, null, 1f, tmp2)
+        val taken = plates + worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
+        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, taken, view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight), 1f, tmp2)
         shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
