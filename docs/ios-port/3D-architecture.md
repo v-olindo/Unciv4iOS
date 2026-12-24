@@ -695,7 +695,7 @@ The chosen tile has a bright ring with dark edges. In woods it lies over the tre
 
 The rule for the near view, on the 3D map (`PlateLayout.arrangePlates`, applied each frame by `WorldScreen.placePlates`). It belongs to the ui-layout-sweep session; ask there before changing it.
 
-1. A plate sits directly above its city, always. No sliding, no lines, no arrows, no lowering for units behind it, no raising for the label of a building. It never moves because of a card, a popup or another plate.
+1. A plate sits directly above its city, always. No sliding, no lines, no arrows, no lowering for units behind it, no raising for the label of a building (which lies over it, the plate dimmed). The one exception is straight up: a capital's plate is never lower than the roof of its palace (`projectBanner`). It never moves because of a card, a popup or another plate.
 2. No plate for a city whose spot is off the screen.
 3. Plates take their places one after the other: capitals, then the player's own cities, then larger ones.
 4. A plate which would reach over the edge of the screen, under the top bar or another part of the HUD, or into a plate already placed, is shown as a chip (emblem and name only) in the same place. If the chip does not fit either, it is hidden.
