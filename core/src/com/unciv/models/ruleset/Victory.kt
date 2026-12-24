@@ -195,6 +195,7 @@ class Milestone(val uniqueDescription: String, private val parentVictory: Victor
     // Todo remove from here, this is models, not UI
     private fun getMilestoneButton(text: String, achieved: Boolean): TextButton {
         val textButton = text.toTextButton(hideIcons = true)
+        textButton.userObject = achieved // for those who show it as something else than a button
         if (BaseScreen.skinStrings.hasOwnImage("General/Button/Selected"))
             ThemeStyles.setSelected(textButton, achieved, Color.GREEN)
         else textButton.color = if (achieved) Color.GREEN else Color.GRAY

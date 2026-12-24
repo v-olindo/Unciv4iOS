@@ -1,5 +1,10 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.utils.Display
+import com.badlogic.gdx.scenes.scene2d.ui.Button
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
@@ -67,8 +72,14 @@ open class UnitOverviewTabHelpers {
             val enable = canEnable && unitAction.action != null
             val unitToUpgradeTo = (unitAction as UpgradeUnitAction).unitToUpgradeTo
             val selectKey = unitView.id.toString()
-            val upgradeIcon = ImageGetter.getUnitIcon(unitToUpgradeTo,
-                if (enable) Color.GREEN else Color.GREEN.darken(0.5f))
+            // On a phone a button that says what into, elsewhere the small green picture of it
+            val upgradeIcon: Actor = if (!Display.isPhoneSized()) ImageGetter.getUnitIcon(unitToUpgradeTo,
+                    if (enable) Color.GREEN else Color.GREEN.darken(0.5f))
+                else Button(BaseScreen.skin).apply {
+                    add(ImageGetter.getUnitIcon(unitToUpgradeTo, Color.WHITE)).size(24f).padRight(6f)
+                    add(unitToUpgradeTo.name.toLabel(fontSize = 16, hideIcons = true))
+                    if (!enable) color.a = 0.5f
+                }
             upgradeIcon.onClick {
                 UnitUpgradeMenu(actionContext.overviewScreen.stage, upgradeIcon, unit, unitAction, enable) {
                     actionContext.update(true)
@@ -76,7 +87,8 @@ open class UnitOverviewTabHelpers {
                 }
             }
             upgradeIcon.addTooltip(unitToUpgradeTo.name, 24f, tipAlign = Align.bottomLeft)
-            table.add(upgradeIcon).size(28f)
+            if (Display.isPhoneSized()) table.add(upgradeIcon).minHeight(44f).row()
+            else table.add(upgradeIcon).size(28f)
         }
         return table
     }

@@ -181,15 +181,16 @@ class ReligiousBeliefsPickerScreen (
         leftChosenBeliefs.clear()
         leftSelection.clear()
 
+        // What is still to be chosen first: below what the religion has already, it was out of sight sideways
+        for ((index, entry) in beliefsToChoose.withIndex()) {
+            addChoosableBeliefButton(entry.belief, entry.type, index)
+        }
+
         for (belief in currentReligion.getAllBeliefsOrdered()) {
             val beliefButton = getBeliefButton(belief)
             leftChosenBeliefs.add(beliefButton).row()
             // Chosen earlier: theirs, and it looks it
             Selection().switch(beliefButton)
-        }
-
-        for ((index, entry) in beliefsToChoose.withIndex()) {
-            addChoosableBeliefButton(entry.belief, entry.type, index)
         }
 
         equalizeAllButtons(leftChosenBeliefs)

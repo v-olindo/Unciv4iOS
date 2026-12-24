@@ -20,9 +20,10 @@ enum class PlateState {
  */
 class PlateRequest(val full: Rectangle, val chip: Rectangle, val anchorX: Float, val anchorY: Float, val rank: Long)
 
-/** The capital before the viewer's own cities, those before others, then the larger city */
-fun plateRank(isCapital: Boolean, isOwn: Boolean, population: Int): Long =
-    (if (isCapital) 2_000_000L else 0L) + (if (isOwn) 1_000_000L else 0L) + population
+/** Where the selected aircraft could go first, then the capital before the viewer's own cities, those before
+ *  others, then the larger city */
+fun plateRank(isCapital: Boolean, isOwn: Boolean, population: Int, isTarget: Boolean = false): Long =
+    (if (isTarget) 4_000_000L else 0L) + (if (isCapital) 2_000_000L else 0L) + (if (isOwn) 1_000_000L else 0L) + population
 
 /**
  *  The whole rule about which names are shown, and how (docs/ios-port/3D-architecture.md, "City name plates"):

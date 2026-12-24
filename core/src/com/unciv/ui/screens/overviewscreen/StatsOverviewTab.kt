@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.overviewscreen
 
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.PanelStyle
 import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -73,7 +75,11 @@ class StatsOverviewTab(
         if (Display.isPhoneSized() && overviewScreen.stage.height > overviewScreen.stage.width) {
             defaults().pad(10f).fillX()
             goldAndSliderTable.cells.first().growX()
-            for (table in allStatTables) add(table).width(overviewScreen.stage.width - 40f).row()
+            val style = PanelStyle(true)
+            for (table in allStatTables) {
+                table.background = style.card()
+                add(table).width(overviewScreen.stage.width - 24f).row()
+            }
         } else {
             var optimumColumns = 1
             for (numColumns in allStatTables.count() downTo 1) {
@@ -92,8 +98,10 @@ class StatsOverviewTab(
                 }
             }
 
+            val style = PanelStyle(false)
             for (entry in allStatTables.withIndex()) {
                 if (entry.index % optimumColumns == 0) row()
+                if (Display.isPhoneSized()) entry.value.background = style.card()
                 add(entry.value)
             }
         }
@@ -112,7 +120,7 @@ class StatsOverviewTab(
 
     private fun Table.addHeading(label: String) {
         clear()
-        add(label.toLabel(fontSize = Constants.headingFontSize)).colspan(2).row()
+        add(label.toLabel(ThemeStyles.headingColor, Constants.headingFontSize)).colspan(2).row()
         addSeparator()
     }
     private fun Table.addLabeledValue(label: String, value: Float) {

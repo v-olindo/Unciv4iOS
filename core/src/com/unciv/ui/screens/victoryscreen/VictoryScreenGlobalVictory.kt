@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.victoryscreen
 
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.unciv.Constants
 import com.badlogic.gdx.graphics.Color
@@ -33,12 +35,17 @@ class VictoryScreenGlobalVictory(
         // Columns get an equal share of the screen - longer texts wrap
         val columnWidth = (stage.width / victoriesToShow.size.coerceAtLeast(1) - 42f).coerceAtLeast(180f)
         if (isStacked) {
-            val blockWidth = stage.width / 2 - 20f
+            val style = PanelStyle(true)
+            val blockWidth = stage.width / 2 - 14f
             for ((index, victory) in victoriesToShow.withIndex()) {
                 val block = Table()
-                block.add("[${victory.name}] Victory".toLabel(fontSize = Constants.headingFontSize)).row()
-                block.add(getColumn(majorCivs, victory, civView.getCiv(), blockWidth))
-                add(block).width(blockWidth).top()
+                block.background = style.card()
+                block.top().pad(8f)
+                block.add(style.wrapped("[${victory.name}] Victory", 22, ThemeStyles.headingColor, hideIcons = true)
+                    .apply { setAlignment(Align.center) }).width(blockWidth - 16f).row()
+                block.add(getColumn(majorCivs, victory, civView.getCiv(), blockWidth - 16f))
+                defaults().pad(5f)
+                add(block).width(blockWidth).fillY().top()
                 if (index % 2 == 1) row()
             }
         } else {
