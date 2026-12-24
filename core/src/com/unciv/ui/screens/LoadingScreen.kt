@@ -34,8 +34,10 @@ class LoadingScreen(
         val bounds = (stage.viewport as SafeAreaViewport).drawingBounds
         image.setBounds(bounds.x, bounds.y, bounds.width, bounds.height)
         stage.addActor(image)
-        stage.addAction(Actions.sequence(
-            Actions.delay(1000f),
+        // The world is about to be made, which takes seconds without a single frame in between. What the player has seen so far must not go away before.
+        if (previousScreen?.popups?.any { it is LoadingPopup } == true) loadingPopup = LoadingPopup(this, isAtOnce = true)
+        else stage.addAction(Actions.sequence(
+            Actions.delay(1f),
             Actions.run {
                 loadingPopup = LoadingPopup(this)
             }

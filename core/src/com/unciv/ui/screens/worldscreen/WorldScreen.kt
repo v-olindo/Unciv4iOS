@@ -108,6 +108,7 @@ import kotlinx.coroutines.coroutineScope
 import org.jetbrains.annotations.VisibleForTesting
 import yairm210.purity.annotations.Readonly
 import java.util.Timer
+import kotlin.math.abs
 import kotlin.concurrent.timer
 import kotlin.reflect.KMutableProperty0
 
@@ -927,14 +928,32 @@ class WorldScreen(
             area.y -= banner.slid.y * scale
             plates.add(Plate(banner, area, scale))
         }
+        val screen = Rectangle(0f, 0f, stage.width, stage.height)
+        // The player's own cities choose first, then capitals, then large ones
+        plates.sortByDescending { it.banner.foreignCityView.run { (if (isOwnedByViewer()) 200 else 0) + (if (isCapital()) 100 else 0) + getPopulationCount() } }
         // Where each plate is going to be, so that one which moves does not land on another
-        val taken = plates.associateTo(HashMap()) { it to it.area }
+        val taken = plates.associateWithTo(HashMap()) { Rectangle(it.area.x + it.banner.slid.x * it.scale, it.area.y + it.banner.slid.y * it.scale, it.area.width, it.area.height) }
+        // One that moves may make another move. That is settled here, or names would hop about for some frames.
+        for (round in 0 until 4) {
+            var isSettled = true
+            for (plate in plates) {
+                val area = plate.area
+                val place = taken.getValue(plate)
+                val isOnScreen = area.x < stage.width && area.y < stage.height && area.x + area.width > 0f && area.y + area.height > 0f
+                // Behind the top bar it is off the map. Only partly there, and it moves down: the city itself can be seen.
+                val isBehindBar = area.y + area.height * 0.4f > bar[0].y
+                val shift = if (isOnScreen && !isBehindBar)
+                    settledShift(area, Vector2(place.x - area.x, place.y - area.y), buttons + bar, plateReach, bar + taken.filterKeys { it !== plate }.values, screen)
+                else Vector2()
+                if (abs(area.x + shift.x - place.x) < 0.5f && abs(area.y + shift.y - place.y) < 0.5f) continue
+                place.setPosition(area.x + shift.x, area.y + shift.y)
+                isSettled = false
+            }
+            if (isSettled) break
+        }
         for (plate in plates) {
-            val area = plate.area
-            val isOnScreen = area.x < stage.width && area.y < stage.height && area.x + area.width > 0f && area.y + area.height > 0f
-            val shift = if (isOnScreen) plateShift(area, buttons, plateReach, notInto = bar + taken.filterKeys { it !== plate }.values) else null
-            if (shift != null) taken[plate] = Rectangle(area.x + shift.x, area.y + shift.y, area.width, area.height)
-            if (plate.banner.slideTo((shift?.x ?: 0f) / plate.scale, (shift?.y ?: 0f) / plate.scale)) isChanged = true
+            val place = taken.getValue(plate)
+            if (plate.banner.slideTo((place.x - plate.area.x) / plate.scale, (place.y - plate.area.y) / plate.scale)) isChanged = true
         }
         if (isChanged) Gdx.graphics.requestRendering()
     }

@@ -112,6 +112,9 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
 
         setOrigin(Align.center)
         centerX(tileGroup)
+        // Where it has slid to it stays, or it would be under a button again, and all that is worked out from [slid] would be wrong
+        moveBy(slid.x, 0f)
+        addLeader()
 
         updateHiddenUnitMarkers(isCityViewable)
     }
@@ -250,14 +253,20 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         if (slid.epsilonEquals(x, y, 0.5f)) return false
         moveBy(x - slid.x, y - slid.y)
         slid.set(x, y)
+        addLeader()
+        return true
+    }
+
+    private fun addLeader() {
         leader?.remove()
         leader = null
-        if (slid.isZero) return true
+        if (slid.isZero) return
+        val (x, y) = slid.x to slid.y
         // From the edge of the plate, not across the name, to the middle of where it stood
         val towardsX = -x / scaleX
         val towardsY = -y / scaleY
         val edge = minOf(width / 2 / maxOf(abs(towardsX), 1f), height / 2 / maxOf(abs(towardsY), 1f))
-        if (edge >= 1f) return true // the city is still behind the plate
+        if (edge >= 1f) return // the city is still behind the plate
         val line = Group()
         line.touchable = Touchable.disabled
         val endX = width / 2 + towardsX
@@ -269,7 +278,6 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         }
         addActor(line)
         leader = line
-        return true
     }
 
     fun moveButtonDown() {

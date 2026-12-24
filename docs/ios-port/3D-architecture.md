@@ -659,6 +659,15 @@ Chunks built for the far view keep only the points that are drawn from there (`M
 
 At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand triangles in 281 / 413 / 197 calls.
 
+### Land that is not built yet
+
+Whatever the player has explored is never blank. The paper under the map (`BACKDROP_FRAGMENT`) shows the whole land as a small picture, `LandPicture`: one colour for each tile, blended like the fog, with the light, the dusk of land out of view, and everything that is painted on tiles, so also the nations' colours and the chosen tile. The ground of a chunk covers it as soon as it is there. It costs half a megabyte, 5 to 13 ms when it is needed after the land has changed, and few pixels once all is built. While more than a third of the chunks in view have no ground and nothing moves, building gets as much time as at the start (`isFilling`). [Zooming out for the first time](screenshots/3d-world/gif/zoom-out-new-land.gif), [a long pan](screenshots/3d-world/gif/pan-new-land.gif).
+
+### Names that stay
+
+- **Near:** a plate under a button slides clear of it (`settledShift`). It looks for room on the screen only: beyond the edge there is always some, which is where some plates used to vanish. Others did because a refreshed button (`CityButton.update`) was centred again without `slid` knowing. All plates of a view are settled in one frame, the player's own cities first. It stays where it is while that is clear, goes farther if there is no room nearby, and never back under a button. Behind the top bar it is off the map.
+- **From afar:** a name goes above its city, below or beside it (`NamePlaces`), and moves only if it must. The player's own cities come first, then capitals, then large ones. Names of nations move to where cities hide the least of them. [Picture](screenshots/3d-world/far-names.jpg).
+
 ## Checking touches
 
 `scripts/map3d-camera.sh <save or showcase> <orders>` with an order like `taps 0 -10 0.59` (column, row, zoom) opens the real game, touches the map at 63 places and the name of every city in view, and prints which tile was selected where it was not the right one. The touches go through the stage as those of a player do. That matters: asking `pickTile` directly missed that a layer of names took every touch. `CAMERA_WIDTH=393 CAMERA_HEIGHT=852` for portrait, `CAMERA_SCALE=1` to be quicker. Last run, on a huge save, landscape and portrait, zoom 1.4, 0.6, 0.59 and 0.33: all right.

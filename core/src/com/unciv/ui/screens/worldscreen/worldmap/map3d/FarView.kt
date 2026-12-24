@@ -34,6 +34,33 @@ object NameChange {
     fun plateAt(change: Float) = smoothStep(0f, 0.6f, change)
 }
 
+/** Where the name of a city can go when seen from afar: above it, below, to the right or to the left */
+object NamePlaces {
+    /** @param last Where it was, or -1 if it had to be left out
+     *  @param isFree Whether there is room at a place, and as much more around it
+     *  @return the place it has now, or -1. It moves only if it must, or if there is plenty of room above again. */
+    inline fun choose(last: Int, isFree: (place: Int, margin: Float) -> Boolean): Int {
+        if (last > 0 && isFree(0, ROOM_TO_RETURN)) return 0
+        if (last >= 0 && isFree(last, 0f)) return last
+        for (place in 0 until COUNT) if (place != last && isFree(place, if (last < 0) ROOM_TO_RETURN else 0f)) return place
+        return -1
+    }
+
+    /** @param x,y The edge of the city's roofs, in the middle */
+    fun set(bounds: Rectangle, place: Int, x: Float, y: Float, width: Float, height: Float) {
+        when (place) {
+            0 -> bounds.set(x - width / 2, y, width, height)
+            1 -> bounds.set(x - width / 2, y - height - BESIDE, width, height)
+            2 -> bounds.set(x + BESIDE, y - height * 0.6f, width, height)
+            else -> bounds.set(x - width - BESIDE, y - height * 0.6f, width, height)
+        }
+    }
+
+    const val COUNT = 4
+    const val ROOM_TO_RETURN = 3f
+    private const val BESIDE = 9f
+}
+
 /** Units of a nation close to each other, shown as one badge with their number */
 object Armies {
     /** @param rank Who speaks for the group: the highest does
@@ -138,6 +165,8 @@ internal class FarLabels : Group() {
         var rank = 0
         /** Those that were there in the last frame stay, or names would come and go as the map moves */
         var isShown = false
+        /** One of [NamePlaces] */
+        var place = 0
     }
     private class Nation(val realm: Realm, text: String, color: Color) {
         val at = Vector2()
@@ -145,6 +174,9 @@ internal class FarLabels : Group() {
         val shade: Label = text.toLabel(SHADE, NATION_FONT_SIZE).apply { pack() }
         val fullWidth = label.width
         val fullHeight = label.height
+        /** How far it has moved to be clear of the names of cities, in its own widths and heights */
+        var across = 0f
+        var up = 0f
     }
 
     private val cities = HashMap<Int, City>()
@@ -219,7 +251,7 @@ internal class FarLabels : Group() {
 
     /** Drops names that would cover others: capitals stay, then the player's own cities, then the large ones. @param taken gets the places of those that are left */
     fun arrange(taken: MutableList<Rectangle>) {
-        for (city in inView) city.rank = (if (city.isCapital) 100 else 0) + (if (city.isOwn) 60 else 0) + city.population + (if (city.isShown) 12 else 0)
+        for (city in inView) city.rank = (if (city.isOwn) 200 else 0) + (if (city.isCapital) 100 else 0) + city.population + (if (city.isShown) 25 else 0)
         for (i in inView.indices) {
             // The best of those left. There are few, and sorting would need another list for the tiles.
             var best = i
@@ -233,9 +265,54 @@ internal class FarLabels : Group() {
                 inViewTiles[i] = tile
             }
             val city = inView[i]
-            city.isShown = (0 until i).none { inView[it].isShown && inView[it].bounds.overlaps(city.bounds) }
+            city.place = NamePlaces.choose(city.place) { place, margin ->
+                NamePlaces.set(city.bounds, place, city.at.x, city.at.y, city.width, HEIGHT)
+                isFree(i, city.bounds, margin)
+            }
+            city.isShown = city.place >= 0
+            NamePlaces.set(city.bounds, max(0, city.place), city.at.x, city.at.y, city.width, HEIGHT)
             if (city.isShown) taken.add(city.bounds)
         }
+        if (nationStrength > 0f) for (nation in nations) keepClear(nation)
+    }
+
+    /** Of the names that matter more than number [i] */
+    private fun isFree(i: Int, bounds: Rectangle, margin: Float): Boolean {
+        for (k in 0 until i) {
+            val other = inView[k]
+            if (other.isShown && bounds.x < other.bounds.x + other.bounds.width + margin && bounds.x + bounds.width + margin > other.bounds.x &&
+                bounds.y < other.bounds.y + other.bounds.height + margin && bounds.y + bounds.height + margin > other.bounds.y) return false
+        }
+        return true
+    }
+
+    private fun scaleOf(nation: Nation) = (nation.realm.width * unitsPerWorldUnit * 0.80f / nation.fullWidth).coerceIn(0.42f, 1.15f)
+
+    /** Moves a nation's name up or down to where the names of cities hide the least of it. Where it is it stays, unless elsewhere is clearly better. */
+    private fun keepClear(nation: Nation) {
+        val scale = scaleOf(nation)
+        val width = nation.fullWidth * scale
+        val height = nation.fullHeight * scale
+        var least = Float.MAX_VALUE
+        var bestAcross = 0f
+        var bestUp = 0f
+        for (toSide in ACROSS) for (rise in UP) {
+            val middle = nation.at.x + toSide * width
+            val bottom = nation.at.y - height / 2 + rise * height
+            var hidden = abs(rise) * 0.08f + abs(toSide) * 0.25f - (if (rise == nation.up && toSide == nation.across) 0.12f else 0f)
+            for (city in inView) if (city.isShown) {
+                val b = city.bounds
+                val across = min(b.x + b.width, middle + width / 2) - max(b.x, middle - width / 2)
+                val up = min(b.y + b.height, bottom + height * 0.8f) - max(b.y, bottom + height * 0.2f)
+                if (across > 0f && up > 0f) hidden += across * up / (width * height * 0.6f)
+            }
+            if (hidden >= least) continue
+            least = hidden
+            bestAcross = toSide
+            bestUp = rise
+        }
+        nation.across = bestAcross
+        nation.up = bestUp
     }
 
     /** @param x,y Middle of the badge of its leader
@@ -277,11 +354,13 @@ internal class FarLabels : Group() {
         if (nationStrength <= 0f) return
         for (nation in nations) {
             val at = nation.at
-            val scale = (nation.realm.width * unitsPerWorldUnit * 0.80f / nation.fullWidth).coerceIn(0.42f, 1.15f)
+            val scale = scaleOf(nation)
             val width = nation.fullWidth * scale
             if (at.x < -width || at.x > stage.width + width) continue
-            write(batch, nation.shade, scale, at.x - width / 2 + 1.5f, at.y - nation.fullHeight * scale / 2 - 1.5f, nationStrength * parentAlpha * 0.75f)
-            write(batch, nation.label, scale, at.x - width / 2, at.y - nation.fullHeight * scale / 2, nationStrength * parentAlpha)
+            val left = at.x + (nation.across - 0.5f) * width
+            val bottom = at.y + (nation.up - 0.5f) * nation.fullHeight * scale
+            write(batch, nation.shade, scale, left + 1.5f, bottom - 1.5f, nationStrength * parentAlpha * 0.75f)
+            write(batch, nation.label, scale, left, bottom, nationStrength * parentAlpha)
         }
     }
 
@@ -302,6 +381,19 @@ internal class FarLabels : Group() {
         val alpha = strength * parentAlpha
         if (alpha <= 0f) return
         applyTransform(batch, computeTransform())
+        // Under the names, whose first letters they would hide
+        for (i in 0 until armyCount) {
+            val size = armySize[i]
+            if (size < 2) continue
+            val left = armyX[i] + armyRadius * 0.55f
+            val bottom = armyY[i] - armyRadius * 1.15f
+            val label = counts.getOrPut(size) { size.tr().toLabel(Color.WHITE, COUNT_FONT_SIZE).apply { pack() } }
+            val width = max(label.width + 8f, 17f)
+            batch.setColor(1f, 1f, 1f, alpha)
+            pill.draw(batch, left, bottom, width, 17f)
+            label.setPosition(left + (width - label.width) / 2, bottom + (17f - label.height) / 2)
+            label.draw(batch, alpha)
+        }
         // The most important ones last
         for (i in inView.indices.reversed()) {
             val city = inView[i]
@@ -327,18 +419,6 @@ internal class FarLabels : Group() {
                 paint(batch, white, if (city.health > 0.5f) HEALTHY else HURT, alpha, b.x + 1f, b.y - 6f, (b.width - 2f) * city.health, 3f)
             }
         }
-        for (i in 0 until armyCount) {
-            val size = armySize[i]
-            if (size < 2) continue
-            val left = armyX[i] + armyRadius * 0.55f
-            val bottom = armyY[i] - armyRadius * 1.15f
-            val label = counts.getOrPut(size) { size.tr().toLabel(Color.WHITE, COUNT_FONT_SIZE).apply { pack() } }
-            val width = max(label.width + 8f, 17f)
-            batch.setColor(1f, 1f, 1f, alpha)
-            pill.draw(batch, left, bottom, width, 17f)
-            label.setPosition(left + (width - label.width) / 2, bottom + (17f - label.height) / 2)
-            label.draw(batch, alpha)
-        }
         batch.color = Color.WHITE
         resetTransform(batch)
     }
@@ -361,6 +441,8 @@ internal class FarLabels : Group() {
     }
 
     companion object {
+        private val UP = floatArrayOf(0f, 0.8f, -0.8f, 1.6f, -1.6f)
+        private val ACROSS = floatArrayOf(0f, 0.2f, -0.2f, 0.4f, -0.4f)
         private const val CITY_FONT_SIZE = 17
         private const val NATION_FONT_SIZE = 44
         private const val COUNT_FONT_SIZE = 14

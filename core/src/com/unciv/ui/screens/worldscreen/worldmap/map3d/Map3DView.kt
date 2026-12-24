@@ -1501,12 +1501,15 @@ internal class Map3DView(
         scene.paint.isBlank = areUnitsHidden
         scene.isRangeHidden = isReplaying
         val highlight = Color()
+        val chosen = (worldScreen.tileInspectionCard.tileView ?: mapHolder.selectedTile)?.let { grid.indexOf(it) } ?: -1
         for (i in tileGroups.indices) {
             val group = tileGroups[i]
             val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
             if (color == null) scene.paint.setHighlight(i, null)
             // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
-            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(1f, color.a * 1.7f)))
+            // All of it is only for the chosen tile, which looks different
+            else if (i == chosen && color.r == 1f && color.g == 1f && color.b == 1f) scene.paint.setHighlight(i, Color.WHITE)
+            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
         }
     }
 
@@ -2724,7 +2727,9 @@ internal class Map3DView(
         val lower = coveredFeet(tile, middleX, bottomY, group.layerCityButton.buttonWidth * scale / 2, group.layerCityButton.buttonHeight * scale)
         shift(group.layerCityButton, middleX / scale - group.width / 2, (bottomY - lower) / scale)
         val width = group.layerCityButton.buttonWidth * scale
-        names.add(Rectangle(middleX - width / 2, bottomY - lower, width, group.layerCityButton.buttonHeight * scale))
+        // It may have slid aside, clear of a button
+        val slid = group.layerCityButton.banner?.slid ?: Vector2.Zero
+        names.add(Rectangle(middleX - width / 2 + slid.x * scale, bottomY - lower + slid.y * scale, width, group.layerCityButton.buttonHeight * scale))
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
         val banner = group.layerCityButton.banner as? Group ?: return
         val left = banner.parent.x + banner.x
