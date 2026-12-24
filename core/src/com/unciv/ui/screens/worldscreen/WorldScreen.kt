@@ -98,6 +98,7 @@ import com.unciv.ui.screens.worldscreen.topbar.WorldScreenTopBar
 import com.unciv.ui.screens.worldscreen.unit.AutoPlay
 import com.unciv.ui.screens.worldscreen.unit.UnitTable
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionsTable
+import com.unciv.ui.screens.worldscreen.worldmap.isRebaseCity
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapHolder
 import com.unciv.ui.screens.worldscreen.worldmap.WorldMapTileUpdater.updateTiles
 import com.unciv.utils.Concurrency
@@ -855,7 +856,9 @@ class WorldScreen(
         }
         return listOf(
             dock(rightX, aboveMinimap, belowStatusButtons),
-            dock(rightX, safeArea.y + margin, belowStatusButtons), // Over the minimap, if the card is too high for the above
+            // Over the minimap, if the card is too high for the above. Never over the turn button and what is with it
+            dock(rightX, if (isTouch && turnCluster.isVisible && rightX + cardWidth > turnCluster.x) turnCluster.topIfVisible() + margin
+                else safeArea.y + margin, belowStatusButtons),
             dock(leftX, leftBottom, minOf(techPolicyAndDiplomacy.y, topBar.y) - margin)
         )
     }
@@ -959,6 +962,7 @@ class WorldScreen(
         var isChanged = false
         // Where the selected aircraft may rebase to
         val flying = bottomUnitTable.selectedUnit?.getUnit()?.takeIf { it.baseUnit.isAirUnit() && it.hasMovement() }
+        val rebaseTiles = ArrayList<com.unciv.logic.map.tile.Tile>()
         val banners = ArrayList<CityButton>()
         val requests = ArrayList<PlateRequest>()
         for (tileGroup in mapHolder.tileGroups.values) {
@@ -976,9 +980,9 @@ class WorldScreen(
             val chip = banner.chipBounds.let { stageBounds(banner, it.x, it.y, it.width, it.height) }
             val city = banner.foreignCityView
             banners.add(banner)
-            val isTarget = flying != null && city.isOwnedByViewer() && gameInfo.tileMap[city.getCenterTile().position()].let {
-                it != flying.currentTile && flying.currentTile.aerialDistanceTo(it) <= flying.getRange() * 2 && flying.movement.canMoveTo(it)
-            }
+            val center = gameInfo.tileMap[city.getCenterTile().position()]
+            val isTarget = flying != null && isRebaseCity(flying, center)
+            if (isTarget) rebaseTiles.add(center)
             if (banner.isRebaseTarget != isTarget) {
                 banner.isRebaseTarget = isTarget
                 isChanged = true
@@ -986,6 +990,8 @@ class WorldScreen(
             requests.add(PlateRequest(full, chip, full.x + full.width / 2, full.y,
                 plateRank(city.isCapital(), city.isOwnedByViewer(), city.getPopulationCount(), isTarget = isTarget)))
         }
+        // From afar the names take the place of the plates
+        mapHolder.map3d?.markRebaseTargets(rebaseTiles)
         val states = arrangePlates(requests, buttons, Rectangle(0f, 0f, stage.width, topBar.y))
         val selected = bottomUnitTable.selectedUnit?.getUnit()?.let { mapHolder.map3d?.unitArea(it.id) }
         for ((index, banner) in banners.withIndex()) {
@@ -1069,13 +1075,24 @@ class WorldScreen(
     internal fun getTutorialCardPosition(cardWidth: Float, cardHeight: Float): Vector2 {
         val safeArea = safeAreaBoundsInWorld()
         // Upright it lies low, above the unit panel and its actions: the selected unit is in the middle of the map
-        if (isTouch && stage.height > stage.width) return Vector2(safeArea.x + 4f, getReservedBottomLeftTop() + 4f)
+        if (isTouch && stage.height > stage.width) {
+            var y = getReservedBottomLeftTop() + 4f
+            // The legend of a lens, as for a settler, stands above the lens chips and reaches this far left
+            if (minimapWrapper.isVisible && lensController.overlay.legend.isNotEmpty() && safeArea.x + 4f + cardWidth > minimapWrapper.x)
+                y = maxOf(y, minimapWrapper.y + minimapWrapper.height + 4f)
+            return Vector2(safeArea.x + 4f, y)
+        }
         if (isTouch) {
             val x = safeArea.x + 4f
             var y = maxOf(bottomUnitTable.y + bottomUnitTable.height, unitActionBar.y + unitActionBar.height) + 4f
             // In portrait the minimap and lens chips reach into this height
             if (minimapWrapper.isVisible && x + cardWidth > minimapWrapper.x && stage.height > stage.width)
                 y = maxOf(y, minimapWrapper.y + minimapWrapper.height + 4f)
+            // Across, a long tip would reach up to the buttons for tech and policies: it goes beside them
+            val buttons = techPolicyAndDiplomacy
+            if (stage.width > stage.height && y + cardHeight > buttons.y && x < buttons.x + buttons.width)
+                // With room for the close button, which sticks out on top
+                return Vector2(buttons.x + buttons.width + 8f, topBar.y - cardHeight - 26f)
             return Vector2(x, y)
         }
         return Vector2(bottomUnitTable.x + bottomUnitTable.width + 10f, 5f)

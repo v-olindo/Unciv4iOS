@@ -8,6 +8,7 @@ import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.utils.Drawable
+import com.unciv.ui.theme.ThemeStyles
 import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.images.ImageGetter
@@ -227,6 +228,11 @@ internal class FarLabels : Group() {
     private val star = ImageGetter.getDrawable("OtherIcons/Star")
     private val dot = ImageGetter.getCircleDrawable()
     private val white = ImageGetter.getWhiteDotDrawable()
+    private val aircraft = ImageGetter.getDrawable("OtherIcons/Aircraft")
+    private val frame = BaseScreen.skinStrings.getUiBackground("", BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, Color.WHITE)
+
+    /** Tiles of the cities the selected aircraft can move to: framed, with an aircraft on them */
+    var marked: Set<Int> = emptySet()
 
     private var armyCount = 0
     private var armyX = FloatArray(32)
@@ -295,7 +301,8 @@ internal class FarLabels : Group() {
     fun arrange(taken: MutableList<Rectangle>, buttons: List<Rectangle>, screen: Rectangle) {
         this.buttons = buttons
         this.screen.set(screen)
-        for (city in inView) city.rank = (if (city.isOwn) 200 else 0) + (if (city.isCapital) 100 else 0) + city.population + (if (city.isShown) 25 else 0)
+        for ((index, city) in inView.withIndex()) city.rank = (if (inViewTiles[index] in marked) 1000 else 0) +
+            (if (city.isOwn) 200 else 0) + (if (city.isCapital) 100 else 0) + city.population + (if (city.isShown) 25 else 0)
         for (i in inView.indices) {
             // The best of those left. There are few, and sorting would need another list for the tiles.
             var best = i
@@ -452,12 +459,20 @@ internal class FarLabels : Group() {
         for (i in inView.indices.reversed()) {
             val city = inView[i]
             if (city.isAway) continue
+            val isMarked = inViewTiles[i] in marked
             if (!city.isShown) {
-                paint(batch, dot, city.inner, alpha, city.at.x - 6f, city.at.y - 6f, 12f, 12f)
-                paint(batch, dot, city.outer, alpha, city.at.x - 4f, city.at.y - 4f, 8f, 8f)
+                if (isMarked) drawAircraftBadge(batch, alpha, city.at.x, city.at.y)
+                else {
+                    paint(batch, dot, city.inner, alpha, city.at.x - 6f, city.at.y - 6f, 12f, 12f)
+                    paint(batch, dot, city.outer, alpha, city.at.x - 4f, city.at.y - 4f, 8f, 8f)
+                }
                 continue
             }
             val b = city.bounds
+            if (isMarked) {
+                paint(batch, frame, ThemeStyles.rebaseColor, alpha * 0.45f, b.x - 9f, b.y - 9f, b.width + 18f, b.height + 18f)
+                paint(batch, frame, ThemeStyles.rebaseColor, alpha, b.x - 5f, b.y - 5f, b.width + 10f, b.height + 10f)
+            }
             batch.setColor(1f, 1f, 1f, rimAt(alpha))
             city.rim.draw(batch, b.x - 1.5f, b.y - 1.5f, b.width + 3f, b.height + 3f)
             batch.setColor(1f, 1f, 1f, alpha)
@@ -473,9 +488,16 @@ internal class FarLabels : Group() {
                 paint(batch, white, SHADE, alpha, b.x, b.y - 7f, b.width, 5f)
                 paint(batch, white, if (city.health > 0.5f) HEALTHY else HURT, alpha, b.x + 1f, b.y - 6f, (b.width - 2f) * city.health, 3f)
             }
+            if (isMarked) drawAircraftBadge(batch, alpha, b.x - 2f, b.y + b.height + 2f)
         }
         batch.color = Color.WHITE
         resetTransform(batch)
+    }
+
+    private fun drawAircraftBadge(batch: Batch, alpha: Float, x: Float, y: Float) {
+        paint(batch, dot, SHADE, alpha, x - 13f, y - 13f, 26f, 26f)
+        paint(batch, dot, ThemeStyles.rebaseColor, alpha, x - 11.5f, y - 11.5f, 23f, 23f)
+        paint(batch, aircraft, SHADE, alpha, x - 8f, y - 8f, 16f, 16f)
     }
 
     /** Badges are half transparent once their unit has moved, and on land of their own colour they would be lost */

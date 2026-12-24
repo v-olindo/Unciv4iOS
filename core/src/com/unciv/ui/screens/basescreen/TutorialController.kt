@@ -20,6 +20,9 @@ class TutorialController(private val screen: BaseScreen) {
         /** Cards of other screens, waiting for the map: there they have a place that covers nothing */
         private val deferred = LinkedHashSet<TutorialTrigger>()
 
+        /** The turn in which a tip card was last read: one is enough for a turn */
+        private var turnOfLastCard: String? = null
+
         /** The ones collected since the last call */
         fun takeDeferred() = deferred.toList().also { deferred.clear() }
     }
@@ -63,10 +66,13 @@ class TutorialController(private val screen: BaseScreen) {
         if (tutorial == null) {
             allTutorialsShowedCallback?.invoke()
         } else if (!isTutorialShowing) {
+            // One tip after the other would be in the way all the time. The rest come when they are next called for
+            val turn = if (GUI.isTouchPlatform) (screen as? WorldScreen)?.gameInfo?.let { "${it.gameId}/${it.turns}" } else null
+            if (turn != null && turn == turnOfLastCard) return
             isTutorialShowing = true
             val steps = getTutorial(tutorial)
             val texts = if (GUI.isTouchPlatform) steps.map { TouchWording.reword(it) } else steps
-            tutorialRender.showTutorial(TutorialForRender(tutorial, texts)) {
+            tutorialRender.showTutorial(TutorialForRender(tutorial, texts), onSeen = { turnOfLastCard = turn }) {
                 removeTutorial(tutorial)
             }
         }
@@ -92,7 +98,8 @@ data class TutorialForRender(val tutorial: TutorialTrigger, val texts: List<Stri
 
 class TutorialRender(private val screen: BaseScreen) {
 
-    fun showTutorial(tutorial: TutorialForRender, closeAction: () -> Unit) {
+    /** @param onSeen For a card: once it is there to be read */
+    fun showTutorial(tutorial: TutorialForRender, onSeen: () -> Unit, closeAction: () -> Unit) {
         val name = tutorial.tutorial.name
         val texts = tutorial.texts
         // On touch devices only the introduction to setting up a game may block play. The welcome comes after the
@@ -104,6 +111,7 @@ class TutorialRender(private val screen: BaseScreen) {
             // Seen once is enough, also where it goes away without being closed.
             // One that was covered or left behind unseen comes again.
             onSeen = {
+                onSeen()
                 with(UncivGame.Current.settings) {
                     if (tutorialsShown.add(name)) save()
                 }

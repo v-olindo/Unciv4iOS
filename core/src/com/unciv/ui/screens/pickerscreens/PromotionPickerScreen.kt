@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.components.extensions.surroundWithCircle
+import com.unciv.ui.theme.ThemeStyles
+import com.unciv.ui.theme.PanelStyle
 import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.math.Vector2
@@ -88,20 +91,22 @@ class PromotionPickerScreen private constructor(
 
         updateDescriptionLabel()
 
-        if (canChangeState) {
-            //Always allow the user to rename the unit as many times as they like.
-            val renameButton = "Choose name for [${unit.name}]".toTextButton()
-            renameButton.onClick {
-                UnitRenamePopup(this, unit) {
-                    game.replaceCurrentScreen{ recreate() }
-                }
+        //Always allow the user to rename the unit as many times as they like.
+        fun rename() {
+            UnitRenamePopup(this, unit) {
+                game.replaceCurrentScreen{ recreate() }
             }
+        }
+        if (Display.isPhoneSized()) addUnitCard(if (canChangeState) ::rename else null)
+        else if (canChangeState) {
+            val renameButton = "Choose name for [${unit.name}]".toTextButton()
+            renameButton.onClick { rename() }
             topTable.add(renameButton).pad(5f).row()
         }
 
         // Create all buttons without placing them yet, measure
         // Portrait phones: all columns at once, with the icons above the names
-        buttonCellMaxWidth = if (isNarrow) ((stage.width - 16f) / tree.getMaxColumns() - 12f).coerceIn(110f, 220f)
+        buttonCellMaxWidth = if (isNarrow) ((stage.width - 40f) / tree.getMaxColumns() - 12f).coerceIn(110f, 220f)
             else ((stage.width - 80f) / tree.getMaxColumns()).coerceIn(190f, 300f)
         for (node in tree.allNodes())
             promotionToButton[node.promotion.name] = getButton(tree, node)
@@ -111,6 +116,26 @@ class PromotionPickerScreen private constructor(
         fillTable()
 
         displayTutorial(TutorialTrigger.Experience)
+    }
+
+    /** Who is being promoted and how far it is, with the way to name it */
+    private fun addUnitCard(rename: (() -> Unit)?) {
+        val style = PanelStyle(true)
+        val card = Table()
+        card.background = style.card()
+        card.pad(8f, 12f, 8f, 12f)
+        card.add(ImageGetter.getUnitIcon(unit.baseUnit).surroundWithCircle(style.icon)).padRight(12f)
+        val names = Table().apply { defaults().left() }
+        names.add(style.text(unit.displayName(), 24, ThemeStyles.headingColor, hideIcons = true)).row()
+        val promotions = unit.promotions
+        names.add(style.text("XP ${promotions.XP.tr()}/${promotions.xpForNextPromotion().tr()}", style.small, style.muted)).left()
+        card.add(names).expandX().left().padRight(16f)
+        if (rename != null) {
+            val button = style.iconButton("OtherIcons/Pencil")
+            button.onClick { rename() }
+            card.add(button).size(style.touch)
+        }
+        topTable.add(card).width((stage.width - 16f).coerceAtMost(560f)).pad(4f).row()
     }
 
     override fun getCivilopediaRuleset() = unit.civ.gameInfo.ruleset
@@ -194,7 +219,13 @@ class PromotionPickerScreen private constructor(
             // Each root tree should start from a completely empty row.
             row += 1
         }
-        topTable.add(promotionsTable).row()
+        if (Display.isPhoneSized()) {
+            // On a card, like the rest of the screens
+            val card = Table()
+            card.background = PanelStyle(true).card()
+            card.add(promotionsTable).pad(8f, 2f, 8f, 2f)
+            topTable.add(card).pad(4f).row()
+        } else topTable.add(promotionsTable).row()
         saveUnitPromotionForCity()
         
         if (unit.statusMap.isNotEmpty()) addStatuses()

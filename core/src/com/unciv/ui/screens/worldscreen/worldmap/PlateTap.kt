@@ -23,3 +23,10 @@ fun isPlateTapMeantForTile(unit: MapUnit, under: Tile): Boolean = try {
     Log.error("Could not tell whether a tap under a city plate is an attack", ex)
     false
 }
+
+/** Whether the aircraft [unit] can move to the city on [tile] now: what is marked as a place to rebase to */
+fun isRebaseCity(unit: MapUnit, tile: Tile): Boolean = unit.baseUnit.isAirUnit() && unit.hasMovement()
+    && !unit.isPreparingAirSweep()
+    && tile.isCityCenter() && tile.getCity()!!.civ == unit.civ && tile != unit.currentTile
+    && tile.aerialDistanceTo(unit.currentTile) <= unit.getMaxMovementForAirUnits()
+    && unit.movement.canMoveTo(tile)

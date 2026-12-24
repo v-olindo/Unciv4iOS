@@ -29,6 +29,9 @@ import com.unciv.ui.screens.pickerscreens.PromotionScreenColors
  *  A skin without them, like Minimal, keeps the look of Skin.json. See docs/ios-port/Design-system.md.
  */
 object ThemeStyles {
+    /** What marks a city the selected aircraft can move to: stands out from the red of targets */
+    val rebaseColor: Color = Color(0.45f, 0.95f, 1f, 1f)
+
     private val strings get() = BaseScreen.skinStrings
 
     /** Default color of large text */

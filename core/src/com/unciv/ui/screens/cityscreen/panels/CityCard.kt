@@ -120,7 +120,8 @@ class CityCard(private val cityScreen: CityScreen, private val style: PanelStyle
 
     private fun fillDetailed(construction: IConstruction?, tile: TileView?, width: Float, maxHeight: Float) {
         rejections.clear()
-        val body = Table().apply { defaults().left().growX().padBottom(6f) }
+        // Tall letters and icons reach above the first line, which the scroll pane would cut off
+        val body = Table().apply { padTop(3f); defaults().left().growX().padBottom(6f) }
         val buttons = ArrayList<Actor>()
         if (bought != null) body.add(style.text("Bought", style.body, style.good)).row()
         if (construction != null) fillConstruction(construction, body, buttons)

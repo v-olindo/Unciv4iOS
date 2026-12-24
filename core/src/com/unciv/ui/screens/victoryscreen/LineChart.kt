@@ -58,6 +58,8 @@ class LineChart(
     private val orientationLineWidth = 1f
     private val orientationLineColor = Color.LIGHT_GRAY
     private val endLabelGap = 14f
+    /** Closer than this two names overlap */
+    private val smallestNameGap = 15f
     private val labelledFrom = 4
     private val crowdedFrom = 8
 
@@ -352,7 +354,14 @@ class LineChart(
         names: Map<Civilization, Label>, lineEnds: Map<Civilization, Pair<Float, Float>>,
         linesMaxX: Float, minY: Float, maxY: Float
     ) {
-        val civs = names.keys.filter { it in lineEnds }.sortedBy { lineEnds[it]!!.second }
+        // Names on top of each other can't be read: where there is not room for all, your own, the chosen one
+        // and the leaders keep theirs. The list beside the chart has everyone
+        val room = ((maxY - minY - 12f) / smallestNameGap).toInt() + 1
+        val civs = names.keys.filter { it in lineEnds }
+            .sortedWith(compareByDescending<Civilization> { it == viewingCiv || it == selectedCiv }
+                .thenByDescending { lineEnds[it]!!.second })
+            .take(room.coerceAtLeast(2))
+            .sortedBy { lineEnds[it]!!.second }
         val ys = spreadApart(civs.map { lineEnds[it]!!.second }, 18f, minY + 12f, maxY)
         val x = linesMaxX + endLabelGap
         endLabels = civs.zip(ys)

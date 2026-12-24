@@ -211,6 +211,8 @@ class VictoryScreen(
     }
 
     private fun displayWonOrLost(vararg descriptions: String) {
+        // A phone held sideways has little height: the headline is enough there, the victory card has told the rest
+        val isLowFooter = Display.isPhoneSized() && !isStacked
         val result = descriptions.joinToString("\n") { it.tr() }
         if (isStacked) {
             // Between the two buttons of a portrait phone there is no room for it
@@ -229,7 +231,7 @@ class VictoryScreen(
             top.add(card).width(stage.width - 16f).pad(8f).row()
             top.add(tabs).grow().minHeight(0f)
             splitPane.setFirstWidget(top)
-        } else descriptionLabel.setText(result)
+        } else descriptionLabel.setText(if (isLowFooter) result.substringBefore('\n') else result)
 
         rightSideButton.setText("Start new game".tr())
         rightSideButton.enable()
@@ -242,7 +244,14 @@ class VictoryScreen(
         // Leaving a finished game without playing on
         val mainMenu = "Main menu".toTextButton()
         mainMenu.onClick { game.goToMainMenu() }
-        rightSideGroup.addActorAt(0, mainMenu)
+        if (isLowFooter) {
+            // Beside each other, so that the bar stays low
+            val row = Table()
+            row.add(mainMenu).padRight(10f)
+            row.add(rightSideButton)
+            rightSideGroup.clearChildren()
+            rightSideGroup.addActor(row)
+        } else rightSideGroup.addActorAt(0, mainMenu)
 
         closeButton.setText("One more turn...!".tr())
         closeButton.onClick {
