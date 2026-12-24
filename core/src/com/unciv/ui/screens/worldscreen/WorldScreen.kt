@@ -664,6 +664,10 @@ class WorldScreen(
         val canShowAlerts = !hasOpenPopups() && !isStillShowing && !autoPlay.isAutoPlaying() && isPlayersTurn
         // Closing a popup asks for no update of its own: what waits behind one has to be fetched
         isAlertWaiting = isStillShowing || hasOpenPopups() && viewingCiv.popupAlerts.isNotEmpty()
+        // Before the replay of the others' fights, not after it
+        val map3d = mapHolder.map3d
+        if (map3d?.hasUnseenReplay == true && !map3d.isBeingTimed && !hasOpenPopups() && isPlayersTurn && !autoPlay.isAutoPlaying())
+            Moments.showRewardsFirst(this, viewingCiv)
         val unmetEnemy = if (canShowAlerts) RoutineAlerts.contactBeforeWar(viewingCiv) else null
         if (unmetEnemy != null) AlertPopup(this, unmetEnemy)
         else if (canShowAlerts && !Moments.showPending(this, viewingCiv)) {
@@ -1525,7 +1529,8 @@ class WorldScreen(
 
     /** Whether messages should wait for the 3D map to finish showing a fight */
     internal fun isHoldingMessages() =
-        replayHold.isHolding(mapHolder.map3d?.isReplaying == true, TimeUtils.millis(), mapHolder.map3d?.replayStep ?: 0)
+        replayHold.isHolding(mapHolder.map3d?.isReplaying == true, TimeUtils.millis(), mapHolder.map3d?.replayStep ?: 0,
+            hasOpenPopups())
 
     /** Selects and shows our unit with [unitId], if there still is one */
     internal fun selectUnitById(unitId: Int) {
@@ -1535,7 +1540,7 @@ class WorldScreen(
 
     private var hadReplay = false
     private fun isStillShowing() = showingHold.isHolding(mapHolder.map3d?.isBusy == true, TimeUtils.millis(),
-        mapHolder.map3d?.replayStep ?: 0)
+        mapHolder.map3d?.replayStep ?: 0, hasOpenPopups())
 
     /** Auto unit cycle: goes on to the next unit after [update] has shown what just happened, a discovery or what a
      *  great person did, and that was closed. Else the camera would be gone before it is seen. */
@@ -1736,6 +1741,11 @@ class WorldScreen(
 
         super.render(delta)
         placePlates()
+        // Behind a card the replay stands still, which the limits of the holds must not count
+        if (mapHolder.map3d?.hasUnseenReplay == true && hasOpenPopups()) {
+            isStillShowing()
+            isHoldingMessages()
+        }
         // Nothing else asks for an update when a replay ends
         if (!shouldUpdate && isAlertWaiting && !hasOpenPopups() && !isStillShowing()) shouldUpdate = true
         if (!shouldUpdate && isUnitCyclePending) cycleUnitIfPending()

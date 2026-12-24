@@ -11,12 +11,14 @@ class ReplayHold(private val limit: Long = 10_000) {
     /** Call with what the map says at [now] in milliseconds, `true` means: hold the messages */
     fun isHolding(isReplaying: Boolean, now: Long,
                   /** Changes whenever the replay gets on; the limit counts from the last change */
-                  step: Int = 0): Boolean {
+                  step: Int = 0,
+                  /** Waiting for the player, behind a card: that time does not count towards the limit */
+                  isPaused: Boolean = false): Boolean {
         if (!isReplaying) {
             since = -1
             return false
         }
-        if (since < 0 || step != lastStep) since = now
+        if (since < 0 || isPaused || step != lastStep) since = now
         lastStep = step
         return now - since < limit
     }

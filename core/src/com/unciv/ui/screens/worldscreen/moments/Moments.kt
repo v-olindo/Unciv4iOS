@@ -35,6 +35,26 @@ object Moments {
     }
 
     /**
+     *  Our own achievements come before what the others did: a finished wonder does not wait behind their fights.
+     *  Only what arrives as an alert; all else is collected with [showPending] once the replay is over.
+     *
+     *  @return `true` if this opened a popup
+     */
+    fun showRewardsFirst(worldScreen: WorldScreen, civ: Civilization): Boolean {
+        if (civ.isSpectator() || UncivGame.Current.settings.rewardMoments != MomentSetting.Full) return false
+        val alerts = civ.popupAlerts.filter { it.type == AlertType.WonderBuilt }
+        if (alerts.isEmpty()) return false
+        civ.popupAlerts.removeAll(alerts.toSet())
+        MomentPopup(worldScreen, civ, MomentQueue(alerts.map { wonderBuilt(civ, it.value) }))
+        return true
+    }
+
+    private fun wonderBuilt(civ: Civilization, wonder: String): Moment {
+        val city = civ.cities.firstOrNull { it.cityConstructions.isBuilt(wonder) }
+        return Moment(MomentKind.WonderBuilt, wonder, city?.name.orEmpty(), city?.location)
+    }
+
+    /**
      *  A war can draw in a dozen at once, which is one piece of news. Those who declared war on us have sent an
      *  alert, told apart here from everybody we are newly at war with, which the tracker reports.
      */
@@ -59,10 +79,7 @@ object Moments {
             moments += when (alert.type) {
                 AlertType.TechResearched -> if (alert.value in gameInfo.ruleset.technologies) Moment(MomentKind.TechResearched, alert.value) else null
                 AlertType.GoldenAge -> Moment(MomentKind.GoldenAgeBegun, location = civ.getCapital()?.location, number = civ.goldenAges.turnsLeftForCurrentGoldenAge)
-                AlertType.WonderBuilt -> {
-                    val city = civ.cities.firstOrNull { it.cityConstructions.isBuilt(alert.value) }
-                    Moment(MomentKind.WonderBuilt, alert.value, city?.name.orEmpty(), city?.location)
-                }
+                AlertType.WonderBuilt -> wonderBuilt(civ, alert.value)
                 AlertType.WarDeclaration ->
                     if (gameInfo.getCivilization(alert.value).isDefeated()) null
                     else Moment(MomentKind.WarDeclared, alert.value)
