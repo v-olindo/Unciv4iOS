@@ -8,6 +8,32 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
+/**
+ *  An attack by a land unit over the water's edge. All distances are from the middle of the attacker's tile towards the target.
+ *  @param shore Where it is
+ *  @param isFromBoat Or else from the land against somebody on the water
+ *  @param shoots Those with firearms stay in the boat for it, others have to come to blows
+ */
+class Landing(private val shore: Float, private val isFromBoat: Boolean, private val shoots: Boolean) {
+    /** Where the boat stops: afloat, with its bow at the sand */
+    val mooring = max(0f, shore - if (isFromBoat) BOW else FEET)
+
+    /** Whether they get out for the blow. Not if the others stand right at the water. */
+    fun lands(usual: Float, closest: Float) = isFromBoat && !shoots && max(usual, shore + ASHORE) <= closest
+
+    /** Where they are when they strike */
+    fun contact(usual: Float, closest: Float) = if (lands(usual, closest)) max(usual, shore + ASHORE) else min(usual, mooring)
+
+    fun isAshore(reach: Float) = isFromBoat && reach > mooring + STEP
+
+    private companion object {
+        const val BOW = 0.36f
+        const val FEET = 0.12f
+        const val ASHORE = 0.14f
+        const val STEP = 0.10f
+    }
+}
+
 object Shore {
     /** So near to the middle of a water tile, in steps, everybody is in a boat, even if there is an island in it */
     const val ALWAYS_AFLOAT = 0.22f
@@ -175,6 +201,11 @@ class Fight3D(
         towards.scl(1 / distance)
 
         time = -(wayX.size - 1) * SECONDS_PER_TILE
+        reach = 0f
+        // Out of the boat and up the beach
+        val lands = !outcome.isRanged && landing?.lands(usualContact(outcome), closest) == true
+        chargeSeconds = if (lands) LANDING_SECONDS else CHARGE_SECONDS
+        returnSeconds = if (lands) LANDING_SECONDS else RETURN_SECONDS
         if (attacker?.isAircraft == true) {
             // A missile is small and comes only once: time to follow it
             flight = if (outcome.isExpended) (distance * 0.30f).coerceIn(1.4f, 2.4f) else (distance * 0.20f).coerceIn(0.9f, 1.8f)
@@ -192,7 +223,7 @@ class Fight3D(
             impact = shotStart + (if (outcome.weapon == Weapon.Shell) 0.22f else if (outcome.isGunpowder) 0.07f else 0.12f) * distance
         } else {
             // Ships need a moment to turn their side to the enemy
-            strikeStart = if (isNaval) 0.6f else CHARGE_SECONDS * 0.7f
+            strikeStart = if (isNaval) 0.6f else chargeSeconds * 0.7f
             impact = strikeStart + STRIKE_AT
             if (outcome.weapon == Weapon.Shell) shotStart = impact - POINT_BLANK_SECONDS
         }
@@ -212,7 +243,7 @@ class Fight3D(
         returnStart = if (outcome.advances) max(lastBlow + 0.4f, impact + DEATH_DELAY + deathSeconds - 0.1f) else lastBlow + 0.5f
         end = when {
             outcome.attackerDies || outcome.isRanged -> lastBlow + 0.5f
-            else -> returnStart + RETURN_SECONDS
+            else -> returnStart + returnSeconds
         }
         if (isAirRaid && !outcome.attackerDies && !outcome.isExpended) end = 2 * flight + TURN_SECONDS
         if (isAirRaid && outcome.isExpended) end = max(end, impact + TRAIL_SECONDS)
@@ -309,6 +340,17 @@ class Fight3D(
     val hasDefenderBeenHit get() = outcome != null && time >= impact && !isStopped
     val hasAttackerBeenHit get() = time >= answerImpact
 
+    /** Of a land unit that attacks from a boat, or over the water's edge. To be set before [begin]. */
+    var landing: Landing? = null
+    /** Waits at the shore for those who have got out of it */
+    var boat: Figure? = null
+    /** How far the attacker is from the middle of its own tile */
+    private var reach = 0f
+    /** Whether those who came in a boat are out of it */
+    val isAshore get() = landing?.isAshore(reach) == true
+    private var chargeSeconds = CHARGE_SECONDS
+    private var returnSeconds = RETURN_SECONDS
+
     /** The tiles the attacker crosses on its way to where it attacks, both included */
     var way = IntArray(0)
     /** Steps it has gone along [way] */
@@ -345,14 +387,14 @@ class Fight3D(
             return
         }
         if (isNaval && outcome.isGunpowder) figure.heading = heading + BROADSIDE
-        // How far from its own tile towards the other's
-        var reach = 0f
+        reach = 0f
         if (!outcome.isRanged) {
-            val contact = distance - if (isNaval && outcome.isGunpowder) min(distance, BROADSIDE_DISTANCE) else if (cityFront > 0f) cityFront else if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
-            reach = contact * smoothStep(0f, CHARGE_SECONDS, time)
-            if (time < CHARGE_SECONDS) figure.clip = "walk"
+            val usual = usualContact(outcome)
+            val contact = landing?.contact(usual, closest) ?: usual
+            reach = contact * smoothStep(0f, chargeSeconds, time)
+            if (time < chargeSeconds) figure.clip = "walk"
             if (!outcome.attackerDies) {
-                val t = smoothStep(returnStart, returnStart + RETURN_SECONDS, time)
+                val t = smoothStep(returnStart, returnStart + returnSeconds, time)
                 reach = mix(reach, if (outcome.advances) distance else 0f, t)
                 if (time > returnStart && t < 1f) figure.clip = "walk"
             }
@@ -363,11 +405,24 @@ class Fight3D(
         }
         figure.x = wayX.last() + towards.x * reach
         figure.z = wayZ.last() + towards.y * reach
+        boat?.let {
+            val out = min(reach, landing?.mooring ?: reach)
+            it.stand()
+            it.heading = heading
+            it.x = wayX.last() + towards.x * out
+            it.z = wayZ.last() + towards.y * out
+        }
         if (hasAttackerBeenHit) {
             figure.lose(outcome.damageToAttacker, time - answerImpact)
             figure.react(time - answerImpact, outcome.attackerDies, -towards.x, -towards.y, deathSecondsOf(figure, isQuick = false))
         }
     }
+
+    /** How far from the middle of its own tile an attacker goes for the blow */
+    private fun usualContact(outcome: Outcome) = distance -
+        if (isNaval && outcome.isGunpowder) min(distance, BROADSIDE_DISTANCE) else if (cityFront > 0f) cityFront else if (outcome.isGunpowder) FIRE_DISTANCE else CONTACT_DISTANCE * unitScale
+    /** No further than this, or they would stand among the others */
+    private val closest get() = distance - if (cityFront > 0f) cityFront else CLOSEST_DISTANCE * unitScale
 
     /** Where an aircraft would be now without the fight. It sets off from there and returns to it. */
     val home = Vector2()
@@ -554,6 +609,8 @@ class Fight3D(
         /** How long the smoke behind a missile can be seen */
         const val TRAIL_SECONDS = 1.6f
         private const val RETURN_SECONDS = 0.45f
+        private const val LANDING_SECONDS = 0.9f
+        private const val CLOSEST_DISTANCE = 0.70f
         /** Between the middles of two units of full size in close combat */
         private const val CONTACT_DISTANCE = 1.15f
         /** Those with firearms only come a little closer */

@@ -49,6 +49,8 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         const val detailFontSize = 22
         const val iconSize = 32f
         const val entryPad = 8f
+        /** How small the figures get before they take a second row, upright */
+        val yieldSizes = floatArrayOf(1f, 0.92f, 0.85f, 0.78f, 0.72f)
 
         val goldColor = colorFromRGB(225, 217, 71)
         val scienceColor = colorFromRGB(120, 190, 205)
@@ -76,7 +78,8 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         clear()
         pad(insetTop, insetLeft, 0f, insetRight)
         val availableWidth = worldScreen.stage.width - insetLeft - insetRight
-        val yields = getYields(civInfo, isHeld)
+        val yields = if (!worldScreen.isNarrowerThan4to3()) getYields(civInfo, isHeld).entries
+            else fitInOneRow(civInfo, isHeld, availableWidth)
 
         val mainRow = Table()
         mainRow.add(getMenuEntry())
@@ -97,11 +100,11 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
 
     //region Entries
 
-    private fun entry(vararg content: Actor, action: (() -> Unit)? = null) = Table().apply {
+    private fun entry(vararg content: Actor, scale: Float = 1f, action: (() -> Unit)? = null) = Table().apply {
         defaults().pad(0f, 2f, 0f, 2f)
-        pad(0f, entryPad, 0f, entryPad)
+        pad(0f, entryPad * scale, 0f, entryPad * scale)
         for (actor in content) {
-            if (actor is com.badlogic.gdx.scenes.scene2d.ui.Image) add(actor).size(iconSize)
+            if (actor is com.badlogic.gdx.scenes.scene2d.ui.Image) add(actor).size(iconSize * scale)
             else add(actor)
         }
         touchable = Touchable.enabled
@@ -112,8 +115,23 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         wrapper.add(this).grow().minSize(touchSize)
     }
 
-    private fun value(text: String, color: Color = Color.WHITE) = text.toLabel(color, valueFontSize)
-    private fun detail(text: String, color: Color = Color.WHITE) = text.toLabel(color, detailFontSize)
+    private fun value(text: String, color: Color = Color.WHITE, scale: Float = 1f) =
+        text.toLabel(color, (valueFontSize * scale).roundToInt())
+    private fun detail(text: String, color: Color = Color.WHITE, scale: Float = 1f) =
+        text.toLabel(color, (detailFontSize * scale).roundToInt())
+
+    /** @param width What the entries need once the numbers have counted up */
+    private class Yields(val entries: List<Actor>, val width: Float)
+
+    /** Upright the four yields belong in one row, also late in a game when the numbers are long */
+    private fun fitInOneRow(civInfo: Civilization, isHeld: Boolean, width: Float): List<Actor> {
+        var yields = getYields(civInfo, isHeld, yieldSizes[0])
+        for (scale in yieldSizes.drop(1)) {
+            if (yields.width <= width) break
+            yields = getYields(civInfo, isHeld, scale) // Nothing has counted yet, so building anew loses nothing
+        }
+        return yields.entries
+    }
 
     private fun rate(value: Float) =
         if (value.roundToInt() == 0) "±0" else value.roundToInt().toStringSigned()
@@ -160,7 +178,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     }
 
     /** @param isHeld Fights are still to be shown: the numbers stay as the player last saw them until then */
-    private fun getYields(civInfo: Civilization, isHeld: Boolean): List<Actor> {
+    private fun getYields(civInfo: Civilization, isHeld: Boolean, scale: Float = 1f): Yields {
         val nextTurn = civInfo.stats.statsForNextTurn
         statMemory.startGame(StatMemory.keyOf(civInfo))
         fun toShow(name: String, amount: Int) = if (isHeld) statMemory.seen(name) ?: amount else amount
@@ -168,15 +186,24 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         val happinessIcon = if (happiness < 0) "Malcontent" else "Happiness"
         val goldRate = toShow("GoldRate", nextTurn.gold.roundToInt())
         if (!isHeld) statMemory.remember("GoldRate", goldRate)
+        var stillToGrow = 0f
         fun stat(name: String, iconName: String, amount: Int, color: Color, format: (Int) -> String,
                  vararg more: Actor, action: () -> Unit): Actor {
             val icon = ImageGetter.getStatIcon(iconName)
-            val label = value(format(toShow(name, amount)), color)
+            val label = value(format(toShow(name, amount)), color, scale)
             if (!isHeld) statMemory.show(name, amount, label, icon, format)
-            return entry(icon, label, *more, action = action)
+            // A count starts from the old number: room for the new one is asked for at once
+            val counting = label.text.toString()
+            val width = label.prefWidth
+            if (!isHeld) {
+                label.setText(format(amount))
+                stillToGrow += (label.prefWidth - width).coerceAtLeast(0f)
+                label.setText(counting)
+            }
+            return entry(icon, label, *more, scale = scale, action = action)
         }
-        return listOf(
-            stat("Gold", "Gold", civInfo.gold, goldColor, { it.tr() }, detail(rate(goldRate.toFloat()), goldColor),
+        val entries = listOf(
+            stat("Gold", "Gold", civInfo.gold, goldColor, { it.tr() }, detail(rate(goldRate.toFloat()), goldColor, scale),
                 action = openOverview(EmpireOverviewCategories.Stats)),
             stat("Science", "Science", nextTurn.science.roundToInt(), scienceColor, { rate(it.toFloat()) }) {
                 worldScreen.game.pushScreen { TechTreeScreen.create(worldScreen.selectedCiv) }
@@ -186,6 +213,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
             stat("Culture", "Culture", nextTurn.culture.roundToInt(), cultureColor, { rate(it.toFloat()) },
                 action = ::openPolicies),
         )
+        return Yields(entries, stillToGrow + entries.sumOf { (it as Table).prefWidth.toDouble() }.toFloat())
     }
 
     private fun getExpandEntry(civInfo: Civilization): Actor {
