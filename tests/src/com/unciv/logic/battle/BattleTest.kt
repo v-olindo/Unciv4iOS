@@ -289,8 +289,9 @@ class BattleTest(private val pathfindingAlgorithm: PathfindingAlgorithm) {
         val city = testGame.addCity(attackerCiv, testGame.getTile(0, 1), initialPopulation = 2)
         city.moveToCiv(defenderCiv)
         city.health = 1
-        testGame.gameInfo.currentPlayerCiv = attackerCiv
-        testGame.gameInfo.currentPlayer = attackerCiv.civID
+        // Not the player on turn, or the capture is noted as done in the settings, which tests don't have
+        testGame.gameInfo.currentPlayerCiv = testGame.addCiv()
+        testGame.gameInfo.currentPlayer = testGame.gameInfo.currentPlayerCiv.civID
 
         Battle.attack(MapUnitCombatant(defaultAttackerUnit), CityCombatant(city))
 
