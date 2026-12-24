@@ -130,6 +130,7 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
             keyShortcuts.add(KeyboardBinding.DeselectOrQuit, priority = 5, action = ::close)
         }
         add(closeButton).size(closeButtonSize).top()
+        padBottom(6f) // The last line stays off the frame
         pack()
         val isNew = !isVisible
         isVisible = true
