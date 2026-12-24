@@ -254,7 +254,7 @@ class CityPanels(private val cityScreen: CityScreen) {
         var building: String? = null
         private val roof = Vector2()
         private val seen = Rectangle()
-        private val taken = listOf(Rectangle(), Rectangle())
+        private val taken = List(4) { Rectangle() }
 
         /** The picture may only be there after some frames */
         override fun act(delta: Float) {
@@ -270,8 +270,8 @@ class CityPanels(private val cityScreen: CityScreen) {
             }
             val tag = children.first() as BuildingTag
             seen.setPosition(seen.x + picture.x, seen.y + picture.y)
-            for ((i, actor) in arrayOf(chips, pictureSwitch).withIndex()) if (actor.isVisible) taken[i].set(actor.x, actor.y, actor.width, actor.height) else taken[i].set(0f, 0f, 0f, 0f)
-            tag.findRoom(seen, picture.x + roof.x, picture.y + roof.y, taken, mapArea, 1f, roof)
+            for ((i, actor) in arrayOf(chips, pictureSwitch, productionHandle, infoHandle).withIndex()) if (actor.isVisible && actor.stage != null) taken[i].set(actor.x, actor.y, actor.width, actor.height) else taken[i].set(0f, 0f, 0f, 0f)
+            tag.findRoom(seen, picture.x + roof.x, picture.y + roof.y, taken, picture.buildingsAround(name).onEach { it.setPosition(it.x + picture.x, it.y + picture.y) }, mapArea, 1f, roof)
             tag.setPosition(roof.x, roof.y)
         }
 

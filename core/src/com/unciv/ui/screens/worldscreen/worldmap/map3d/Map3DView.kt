@@ -2753,7 +2753,11 @@ internal class Map3DView(
     private fun projectBanner(tile: Int, x: Float, out: Vector2) {
         camera.project(x, scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, out)
         val palace = (if (isCapital[tile]) scene.palaceAt(tile) else null) ?: return
-        out.y = max(out.y, camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE)
+        // At the upper edge of the map the name comes down again, or it would be hidden behind the bar there while its city is in full view
+        val edge = worldScreen.topBar.y - mapHolder.y - tileGroups[tile].layerCityButton.buttonHeight * labelScale * cityLayer.ratio
+        val clear = camera.project(grid.wrapNear(palace.x, camera.targetX), palace.roof, palace.z, tmpTop).y + ABOVE_PALACE
+        val usual = camera.project(x, scene.groundHeight(tile, sample) + ROOF_HEIGHT, grid.z[tile] - 0.25f, tmpTop).y
+        out.y = max(min(max(out.y, clear), edge), usual)
     }
 
     /** A city's banner rests on its roofs. Higher up it would cover the tile behind, lower down the city. */
@@ -2904,6 +2908,7 @@ internal class Map3DView(
 
     private var tag: BuildingTag? = null
     private var tagPlace: BuildingPlace? = null
+    private var tagNeighbors = emptyList<BuildingPlace>()
     private var tagSeconds = 0f
 
     /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
@@ -2922,7 +2927,7 @@ internal class Map3DView(
             val places = BuildingNames.known(city, scene.buildingPlaces(at) ?: continue)
             val names = BuildingNames.at(viewX, viewY, places, MAP_UNITS_PER_WORLD_UNIT * mapHolder.scaleX, projection)
             if (names.isEmpty()) continue
-            tagPlace = places[names.first()]
+            tagPlace = places.getValue(names.first()).also { own -> tagNeighbors = places.values.filter { !it.isSame(own) } }
             tag = BuildingTag(names, TAG_FONT_SIZE).also { overlay.addActor(it) }
             tagSeconds = TAG_SECONDS
             Gdx.graphics.requestRendering()
@@ -2946,7 +2951,7 @@ internal class Map3DView(
         shown.isTransform = true
         shown.setScale(1f / labelScale)
         val taken = plates + worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
-        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, taken, view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight), 1f, tmp2)
+        shown.findRoom(place.boundsIn(projection, seen), tmp2.x, tmp2.y, taken, tagNeighbors.map { it.boundsIn(projection, Rectangle()) }, view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight), 1f, tmp2)
         shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
@@ -2954,6 +2959,7 @@ internal class Map3DView(
         tag?.remove()
         tag = null
         tagPlace = null
+        tagNeighbors = emptyList()
     }
 
     /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */

@@ -53,8 +53,8 @@ object BuildingNames {
     }
 
     /** See [BuildingTag.Spot], for tests */
-    fun spotFor(width: Float, height: Float, gap: Float, building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, within: Rectangle?, out: Vector2) =
-        BuildingTag.Spot.find(width, height, gap, building, roofX, roofY, taken, within, out).name
+    fun spotFor(width: Float, height: Float, gap: Float, building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, neighbors: List<Rectangle>, within: Rectangle, out: Vector2) =
+        BuildingTag.Spot.find(width, height, gap, building, roofX, roofY, taken, neighbors, within, out).name
 }
 
 /** A small plate with the name of a building. It stands on its roof, or where it covers nothing else that is to be read. */
@@ -64,6 +64,8 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
         setSize(POINTER * 1.3f, POINTER)
         setOrigin(Align.center)
     }
+
+    private val stem = ImageGetter.getDot(ThemeStyles.headingColor)
 
     init {
         background = BaseScreen.skinStrings.getUiBackground("General/Panels/Chip", BaseScreen.skinStrings.roundedEdgeRectangleSmallShape, BaseScreen.skinStrings.skinConfig.baseColor.darken(0.6f).apply { a = 0.95f })
@@ -76,6 +78,7 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
             if (i < shown.size - 1) row()
         }
         pack()
+        addActor(stem)
         addActor(pointer)
     }
 
@@ -83,12 +86,13 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
      *  @param building Where the building is seen, in the same coordinates as [taken] and [within]
      *  @param roofX,roofY The top of it
      *  @param taken What may not be covered
-     *  @param within Where there is room, null for anywhere
+     *  @param neighbors Other buildings, better not covered either
+     *  @param within Where there is room
      *  @param scale Of this plate in those coordinates
      *  @return its lower left corner there
      */
-    fun findRoom(building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, within: Rectangle?, scale: Float, out: Vector2): Vector2 {
-        val spot = Spot.find(width * scale, height * scale, POINTER * scale, building, roofX, roofY, taken, within, out)
+    fun findRoom(building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, neighbors: List<Rectangle>, within: Rectangle, scale: Float, out: Vector2): Vector2 {
+        val spot = Spot.find(width * scale, height * scale, POINTER * scale, building, roofX, roofY, taken, neighbors, within, out)
         // Towards the building, as there are others all around
         pointer.rotation = when (spot) {
             Spot.Above -> 180f
@@ -97,8 +101,12 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
             Spot.Left -> -90f
         }
         val alongX = ((roofX - out.x) / scale).coerceIn(POINTER, width - POINTER)
+        // Down to the roof, however high the plate had to go
+        val stemLength = if (spot == Spot.Above) (out.y - roofY) / scale else 0f
+        stem.isVisible = stemLength > POINTER
+        stem.setBounds(alongX - STEM / 2, POINTER / 2 - stemLength, STEM, stemLength - POINTER / 2)
         when (spot) {
-            Spot.Above -> pointer.setPosition(alongX, -POINTER / 2, Align.center)
+            Spot.Above -> pointer.setPosition(alongX, POINTER / 2 - stemLength, Align.center)
             Spot.Below -> pointer.setPosition(alongX, height + POINTER / 2, Align.center)
             Spot.Right -> pointer.setPosition(-POINTER / 2, height / 2, Align.center)
             Spot.Left -> pointer.setPosition(width + POINTER / 2, height / 2, Align.center)
@@ -111,25 +119,35 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
         Above, Below, Right, Left;
 
         companion object {
-            fun find(width: Float, height: Float, gap: Float, building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, within: Rectangle?, out: Vector2): Spot {
-                fun place(spot: Spot): Rectangle {
-                    val x = when (spot) {
-                        Above, Below -> roofX - width / 2
-                        Right -> building.x + building.width + gap
-                        Left -> building.x - gap - width
-                    }
-                    val y = when (spot) {
-                        Above -> roofY + gap
-                        Below -> building.y - gap - height
-                        Right, Left -> building.y + building.height / 2 - height / 2
-                    }
-                    // Along the building it may be moved
-                    val isAlong = within != null && (spot == Above || spot == Below)
-                    return Rectangle(if (isAlong) x.coerceIn(within!!.x, maxOf(within.x, within.x + within.width - width)) else x, y, width, height)
+            /** How much farther from the roof than usual, in lengths of the pointer */
+            private val LIFTS = floatArrayOf(1f, 2f, 3f, 4f, 5f, 6f)
+
+            /** @param gap Length of the pointer */
+            fun find(width: Float, height: Float, gap: Float, building: Rectangle, roofX: Float, roofY: Float, taken: List<Rectangle>, neighbors: List<Rectangle>, within: Rectangle, out: Vector2): Spot {
+                // Along the building it may be moved
+                val alongX = (roofX - width / 2).coerceIn(within.x, maxOf(within.x, within.x + within.width - width))
+                fun isFree(room: Rectangle) = taken.none { it.overlaps(room) } &&
+                    room.x >= within.x && room.y >= within.y && room.x + width <= within.x + within.width && room.y + height <= within.y + within.height
+                fun covered(room: Rectangle) = neighbors.sumOf {
+                    val shareX = minOf(it.x + it.width, room.x + width) - maxOf(it.x, room.x)
+                    val shareY = minOf(it.y + it.height, room.y + height) - maxOf(it.y, room.y)
+                    if (shareX <= 0f || shareY <= 0f) 0.0 else (shareX * shareY).toDouble()
                 }
-                val free = values().firstOrNull { spot -> place(spot).let { room -> taken.none { it.overlaps(room) } && (within == null || room.x >= within.x && room.y >= within.y && room.x + width <= within.x + within.width && room.y + height <= within.y + within.height) } } ?: Above
-                place(free).let { out.set(it.x, it.y) }
-                return free
+                val above = LIFTS.map { Rectangle(alongX, roofY + gap * (it + 1), width, height) }
+                val best = above.filter(::isFree).minByOrNull(::covered)
+                if (best != null) {
+                    out.set(best.x, best.y)
+                    return Above
+                }
+                val middleY = building.y + building.height / 2 - height / 2
+                val rooms = listOf(
+                    // So near only if there is not even room for the shortest stem
+                    Above to Rectangle(alongX, roofY + gap, width, height), Below to Rectangle(alongX, building.y - gap - height, width, height),
+                    Right to Rectangle(building.x + building.width + gap, middleY, width, height), Left to Rectangle(building.x - gap - width, middleY, width, height)
+                )
+                val (spot, room) = rooms.firstOrNull { isFree(it.second) } ?: rooms.first()
+                out.set(room.x, room.y)
+                return spot
             }
         }
     }
@@ -137,6 +155,8 @@ internal class BuildingTag(names: List<String>, fontSize: Int) : Table() {
     companion object {
         /** Height of what points from it to the building, beyond its own edge */
         private const val POINTER = 11f
+        /** Width of the line from a plate that stands higher */
+        private const val STEM = 3f
         /** A library, a public school */
         private const val MOST = 3
     }
