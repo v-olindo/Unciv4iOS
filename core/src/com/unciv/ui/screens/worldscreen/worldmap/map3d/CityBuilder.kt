@@ -162,7 +162,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             val z = centreZ + palaceV * cos(turn)
             val podium = Prefabs["common/podium"]!!
             put(podium, x, z, turn, plain, (palaceWidth + PODIUM_RIM) / podium.width, PODIUM_HEIGHT / podium.height, (palaceDepth + PODIUM_RIM) / podium.depth)
-            put(centre, x, z, turn, Tints(wallPaints[0], roofs[0], first, second, if (city.getNationName() == "China") IMPERIAL_YELLOW else royalColour(first, second, roofs)), centreScale, centreScale * PALACE_LOFT, lift = PODIUM_HEIGHT * 0.94f)
+            put(centre, x, z, turn, Tints(wallPaints[0], roofs[0], first, second, if (city.getNationName() == "China") IMPERIAL_YELLOW else royalColour(first, second, roofs, isEarly = era < 2)), centreScale, centreScale * PALACE_LOFT, lift = PODIUM_HEIGHT * 0.94f)
             for (own in builtHere) if (own.name == BuildingNames.PALACE || own.replaces == BuildingNames.PALACE) noteplace(own.name, floatArrayOf(x, z), centre.height * centreScale * PALACE_LOFT + PODIUM_HEIGHT)
         } else put(centre, 0f, centreZ, turn, plain, centreScale, centreScale * 1.10f)
         val founder = city.getCity().foundingCivObject?.nation?.takeIf { it.name != city.getNationName() }?.let { Tints(plain.paints[1], plain.paints[2], Paint(it.getOuterColor()), Paint(it.getInnerColor())) }
@@ -317,14 +317,18 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     }
 
     /** The colour of the palace's roofs: one of the nation's, unless it is grey or much like the roofs of the people. Then they are gilded. */
-    private fun royalColour(first: Paint, second: Paint, roofs: List<Paint>): Paint {
+    /** @param isEarly Then even palaces have thatch or shingles, on which red is dark and gets lost among red tiles. A white roof will do too, as there are no grey towers yet. */
+    private fun royalColour(first: Paint, second: Paint, roofs: List<Paint>, isEarly: Boolean): Paint {
         fun strength(paint: Paint) = max(paint.r, max(paint.g, paint.b)) - min(paint.r, min(paint.g, paint.b))
         fun contrast(paint: Paint) = roofs.minOf { kotlin.math.abs(it.r - paint.r) + kotlin.math.abs(it.g - paint.g) + kotlin.math.abs(it.b - paint.b) }
         // Wood, clay and sand are everywhere
         fun isEarthy(paint: Paint) = paint.r >= paint.g && paint.g >= paint.b && strength(paint) < 0.6f * paint.r
         // As bright as a painted roof in the sun
         fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.14f)
-        return listOf(first, second).filter { !isEarthy(it) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f } ?: GILDED
+        fun isRed(paint: Paint) = paint.g < 0.35f * paint.r && paint.b < 0.35f * paint.r
+        val areRoofsRed = roofs.first().let { it.g < 0.70f * it.r }
+        listOf(first, second).filter { !isEarthy(it) && !(isEarly && areRoofsRed && isRed(it)) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f }?.let { return it }
+        return if (isEarly && min(second.r, min(second.g, second.b)) > 0.75f && contrast(LIMED) > 0.8f) LIMED else GILDED
     }
 
     /** Pale stone around the palace with an edge in the nation's colours, which also run along the main street */
@@ -1138,6 +1142,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         private val GILDED = Paint(1.16f, 0.86f, 0.30f)
         /** Glazed tiles in the emperor's colour, which nobody else might use */
         private val IMPERIAL_YELLOW = Paint(1.16f, 0.80f, 0.24f)
+        private val LIMED = Paint(1.16f, 1.14f, 1.06f)
         private val WEATHERED = Paint(0.62f, 0.58f, 0.52f)
         val MUDBRICK = Paint(0.70f, 0.54f, 0.37f)
         val VERMILION = Paint(0.66f, 0.19f, 0.13f)
