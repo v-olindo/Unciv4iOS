@@ -123,7 +123,6 @@ These shapes are used all over Unciv and can be replaced to make a lot of UI ele
 | NewGameScreen/QuickSetup/ | Card | null | |
 | NewGameScreen/QuickSetup/ | CardSelected | null | |
 | NotificationScroll/ | OneTimeNotificationColor | "#fceea8" | |
-| OverviewScreen/ | PhoneCard | roundedEdgeRectangleSmall | |
 | OverviewScreen/DiplomacyOverviewTab/ | CivTable | null | |
 | OverviewScreen/Empire/ | Card | null | |
 | OverviewScreen/NotificationLog/ | HighlightColor1 | "#f0ead6" | |
