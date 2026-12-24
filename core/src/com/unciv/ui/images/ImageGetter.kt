@@ -52,6 +52,9 @@ object ImageGetter {
     private val textureRegionDrawables = HashMap<String, TextureRegionDrawable>()
     private val ninePatchDrawables = HashMap<String, NinePatchDrawable>()
 
+    /** All that are loaded for the user interface and the flat map */
+    fun textures(): Set<Texture> = atlases.values.flatMapTo(HashSet()) { it.textures }
+
     fun getSpecificAtlas(name: String): TextureAtlas? = atlases[name]
 
     fun resetAtlases() {

@@ -1,0 +1,403 @@
+package com.unciv.ui.screens.benchmark
+
+import com.badlogic.gdx.Application
+import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.LifecycleListener
+import com.badlogic.gdx.graphics.GL20
+import com.badlogic.gdx.graphics.Texture
+import com.badlogic.gdx.graphics.profiling.GLErrorListener
+import com.badlogic.gdx.graphics.profiling.GLInterceptor
+import com.badlogic.gdx.graphics.profiling.GLProfiler
+import com.badlogic.gdx.scenes.scene2d.Stage
+import com.badlogic.gdx.scenes.scene2d.ui.Table
+import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.viewport.ScreenViewport
+import com.unciv.UncivGame
+import com.unciv.json.json
+import com.unciv.models.metadata.GameSettings
+import com.unciv.models.metadata.GameSettings.Map3DQuality
+import com.unciv.ui.audio.MusicMood
+import com.unciv.ui.audio.MusicTrackChooserFlags
+import com.unciv.ui.components.extensions.toLabel
+import com.unciv.ui.components.extensions.toTextButton
+import com.unciv.ui.components.input.onClick
+import com.unciv.ui.crashhandling.CrashScreen
+import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.worldscreen.moments.MomentSetting
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
+import com.unciv.utils.Concurrency
+import com.unciv.utils.DebugUtils
+import com.unciv.utils.Display
+import com.unciv.utils.Log
+import com.unciv.utils.launchOnGLThread
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.EnumSet
+import java.util.Locale
+
+/**
+ *  Plays fixed scenes in the real game without anybody touching it, and writes down what they cost. The same code on desktop, simulator and phone.
+ *  See docs/ios-port/Benchmark.md; the scenes are in [BenchmarkScenes].
+ *
+ *  While it runs, [UncivGame.render] hands each frame to [frame]. The scenes are a coroutine that goes on by one step before each frame, so they
+ *  read from top to bottom, whatever screens come and go meanwhile.
+ *
+ *  The game's settings are replaced by [settings], which are never saved: also a run that is killed leaves nothing behind.
+ */
+class BenchmarkRun private constructor(private val game: UncivGame, val options: BenchmarkOptions) {
+    private val playersSettings = game.settings
+    private val settings = createSettings()
+    val qualities = options.qualities.ifEmpty { listOf(playersSettings.map3dQuality) }
+    private val graphics = FixedStepGraphics(Gdx.graphics)
+    private val wasMapAlive = DebugUtils.KEEP_MAP_ALIVE
+    private val wasMapVisible = DebugUtils.VISIBLE_MAP
+    private val profiler: GLProfiler
+    private val started = System.nanoTime()
+    private val width = Gdx.graphics.width
+    private val height = Gdx.graphics.height
+
+    val report: BenchmarkReport
+    private val file = BenchmarkProbe.current.folder().child("benchmark-${SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())}.json")
+    private val script: Iterator<Unit>
+    private val overlay = Stage(ScreenViewport())
+    private val status = "".toLabel()
+    private val panel = Table()
+    private var isCancelled = false
+    private var wasInterrupted = false
+
+    private val lifecycle = object : LifecycleListener {
+        override fun pause() { wasInterrupted = true }
+        override fun resume() {}
+        override fun dispose() {}
+    }
+
+    /** What is not about the device is as in a new installation, so that results can be compared */
+    private fun createSettings() = GameSettings().apply {
+        val old = json().fromJson(GameSettings::class.java, json().toJson(playersSettings))
+        isTemporary = true
+        screenSize = old.screenSize
+        displayOrientation = old.displayOrientation
+        iosUseDisplayCutout = old.iosUseDisplayCutout
+        screenMode = old.screenMode
+        windowState = old.windowState
+        multiplayer = old.multiplayer
+        fontFamilyData = old.fontFamilyData
+        version = old.version
+        map3d = true
+        map3dQuality = old.map3dQuality
+        showTutorials = false
+        rewardMoments = MomentSetting.Off
+        // The world screen would find one here and make a toast of it
+        tutorialTasksCompleted.add("Create a trade route")
+        autoUnitCycle = false
+        soundEffectsVolume = 0f
+        citySoundsVolume = 0f
+        musicVolume = 0f
+        voicesVolume = 0f
+        haptics = false
+        // As far out as a player can go
+        maxWorldZoomOut = 4f
+    }
+
+    //region Frames
+
+    /** What the last frame has drawn, while [isCounting] */
+    class Counts(val drawCalls: Int, val triangles: Int, val shaderSwitches: Int, val textureBindings: Int)
+    var counts = Counts(0, 0, 0, 0)
+        private set
+    /** Milliseconds from the start of the last frame until the GPU was done with it */
+    var lastWork = 0f
+        private set
+    var glErrors = 0
+        private set
+    private var lastEnd = 0L
+
+    /** Takes the time of each frame while there is one. Nothing is counted then, as that takes time itself. */
+    var recorder: FrameTimes? = null
+        set(value) {
+            field = value
+            graphics.step = if (value != null || isCounting) options.stepMillis / 1000f else null
+        }
+    var isCounting = false
+        set(value) {
+            // The profiler asks after every call. Errors from before are those of frames that were not counted.
+            if (value && !field) takeErrors()
+            field = value
+            if (value) profiler.enable() else profiler.disable()
+            graphics.step = if (value || recorder != null) options.stepMillis / 1000f else null
+        }
+
+    /** GL keeps an error until somebody asks, but no more than one of each kind. So this only finds that there were some, not how many. */
+    private fun takeErrors() {
+        for (i in 0 until 10) {
+            val error = Gdx.gl.glGetError()
+            if (error == GL20.GL_NO_ERROR) return
+            countError(error)
+        }
+    }
+
+    private fun countError(error: Int) {
+        glErrors++
+        if (glErrors <= 20) Gdx.app.error("Benchmark", "GL error ${GLInterceptor.resolveErrorNumber(error)} at ${scene?.id ?: "the start of the game"}")
+    }
+
+    internal fun frame(render: () -> Unit) {
+        if (isCancelled) return stop("Cancelled")
+        if (game.screen is CrashScreen) return stop("The game has crashed, see lasterror.txt")
+        if (Gdx.graphics.width != width || Gdx.graphics.height != height) return stop("The size of the screen has changed")
+        try {
+            if (script.hasNext()) script.next() else return stop(null)
+        } catch (ex: Throwable) {
+            Log.error("Benchmark failed", ex)
+            return stop("$ex at ${ex.stackTrace.firstOrNull()}")
+        }
+        if (!Gdx.graphics.isContinuousRendering) Gdx.graphics.isContinuousRendering = true
+        if (isCounting) profiler.reset()
+        // What the last one has left to do does not count
+        Gdx.gl.glFinish()
+        val start = System.nanoTime()
+        render()
+        Gdx.gl.glFinish()
+        val end = System.nanoTime()
+        lastWork = (end - start) / 1e6f
+        recorder?.add(lastWork, if (lastEnd == 0L) lastWork else (end - lastEnd) / 1e6f)
+        lastEnd = end
+        if (isCounting) counts = Counts(profiler.drawCalls, (profiler.vertexCount.total / 3).toInt(), profiler.shaderSwitches, profiler.textureBindings)
+        drawOverlay()
+    }
+
+    /** Takes all touches, so that nobody plays along */
+    private fun drawOverlay() {
+        if (Gdx.input.inputProcessor !== overlay) Gdx.input.inputProcessor = overlay
+        // The scenes are over the moment the settings of the player are back
+        overlay.act(0.03f)
+        overlay.viewport.update(width, height, true)
+        overlay.draw()
+    }
+
+    //endregion
+    //region Scenes
+
+    private var scene: SceneResult? = null
+
+    internal fun begin(id: String, label: String, quality: Map3DQuality): SceneResult {
+        val result = SceneResult(id, label, quality)
+        scene = result
+        report.running = "$id $quality"
+        settings.map3dQuality = quality
+        glErrors = 0
+        wasInterrupted = false
+        describeState(result, "Start")
+        status.setText("Benchmark: $label, $quality")
+        panel.pack()
+        panel.setPosition(overlay.width / 2 - panel.width * panel.scaleX / 2, overlay.height * 0.75f)
+        Gdx.app.log("Benchmark", "$id $quality")
+        save()
+        return result
+    }
+
+    internal fun end(result: SceneResult) {
+        recorder = null
+        isCounting = false
+        takeErrors()
+        result.atMost(Metric.GlErrors, glErrors.toDouble(), "")
+        // Twice, as what needs finalizing is freed by the second
+        System.gc()
+        System.gc()
+        val runtime = Runtime.getRuntime()
+        result.atMost(Metric.HeapMegabytes, megabytes(runtime.totalMemory() - runtime.freeMemory()), "")
+        result.facts["heapLimitMB"] = megabytes(runtime.maxMemory()).toString()
+        describeState(result, "End")
+        if (wasInterrupted) result.warnings.add("The game was in the background meanwhile")
+        // The map has given up; the rest of the run would measure the flat one
+        if (result.error == null) Map3DView.lastFailure?.let { if (it != oldFailure) result.error = "The 3D map has failed: ${it.take(1500)}" }
+        oldFailure = Map3DView.lastFailure
+        report.scenes.add(result)
+        report.running = null
+        save()
+    }
+    private var oldFailure = Map3DView.lastFailure
+
+    private fun describeState(result: SceneResult, at: String) {
+        BenchmarkProbe.ask { thermalState() }?.let {
+            result.facts["thermal$at"] = it
+            if (it == "Serious" || it == "Critical") result.warnings.add("The device was hot, which slows it down: $it at the ${at.lowercase()}")
+        }
+        BenchmarkProbe.ask { batteryPercent() }?.let { result.facts["battery$at"] = it.toString() }
+        BenchmarkProbe.ask { batteryState() }?.let { result.facts["power$at"] = it }
+        BenchmarkProbe.ask { footprintBytes() }?.let { result.facts["footprintMB$at"] = megabytes(it).toString() }
+        BenchmarkProbe.ask { availableBytes() }?.let { result.facts["availableMB$at"] = megabytes(it).toString() }
+    }
+
+    //endregion
+    //region Report
+
+    private fun describeBuild() = linkedMapOf(
+        "date" to SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()),
+        "version" to UncivGame.VERSION.toSerializeString(),
+        "commit" to (BenchmarkProbe.current.commit ?: "unknown"),
+        "built" to (BenchmarkProbe.current.buildDate ?: "unknown"),
+        "qualities" to qualities.joinToString(" "),
+        "orientation" to (if (width > height) "landscape" else "portrait"),
+        "framesPerPath" to options.frames.toString(),
+        "stepMillis" to options.stepMillis.toString()
+    )
+
+    private fun describeDevice(): Map<String, String> {
+        val insets = Display.getSafeInsets()
+        return linkedMapOf(
+            "platform" to Gdx.app.type.name,
+            "system" to Log.getSystemInfo().trim().lines().joinToString("; ") { it.trim() }.take(400),
+            "renderer" to "${Gdx.gl.glGetString(GL20.GL_RENDERER)}, ${Gdx.gl.glGetString(GL20.GL_VERSION)}",
+            "points" to "${width}x$height",
+            "pixels" to "${Gdx.graphics.backBufferWidth}x${Gdx.graphics.backBufferHeight}",
+            "safeInsets" to "${insets.left},${insets.top},${insets.right},${insets.bottom}",
+            "phoneSized" to Display.isPhoneSized().toString(),
+            "lowPowerMode" to Display.isLowPowerMode().toString(),
+            "screenSize" to settings.screenSize.name,
+            "extendedToFullscreen" to Display.isEdgeToEdgeEnabled().toString(),
+            "glErrorsBefore" to glErrors.toString(),
+            "interfaceTexturesMB" to megabytes(ImageGetter.textures().sumOf { it.bytes() }).toString()
+        ).apply { BenchmarkProbe.ask { device() }?.let { putAll(it) } }
+    }
+
+    private fun Texture.bytes() = width * height * 4L * (if (minFilter.isMipMap) 4 else 3) / 3
+
+    private fun save() {
+        report.seconds = (System.nanoTime() - started) / 1e9f
+        try {
+            file.parent().mkdirs()
+            file.writeString(report.toJson(), false, Charsets.UTF_8.name())
+            val old = file.parent().list().filter { it.name().startsWith("benchmark-") && it.extension() == "json" }.sortedByDescending { it.name() }
+            for (tooOld in old.drop(KEPT_FILES)) tooOld.delete()
+        } catch (ex: Exception) {
+            Log.error("Could not write the results of the benchmark", ex)
+        }
+    }
+
+    /** @param failure Why it did not get to the end */
+    private fun stop(failure: String?) {
+        report.failure = failure
+        report.isFinished = failure == null
+        if (failure == null) report.running = null
+        save()
+        // The profiler has put itself in place of the GL functions
+        isCounting = false
+        recorder = null
+        profiler.disable()
+        Gdx.graphics = graphics.real
+        Gdx.app.removeLifecycleListener(lifecycle)
+        DebugUtils.KEEP_MAP_ALIVE = wasMapAlive
+        DebugUtils.VISIBLE_MAP = wasMapVisible
+        Map3DView.guard.isSuspended = false
+        game.settings = playersSettings
+        Gdx.graphics.isContinuousRendering = playersSettings.isContinuousRenderingNow
+        game.musicController.setVolume(playersSettings.musicVolume)
+        game.musicController.chooseTrack(suffixes = listOf(MusicMood.Menu, MusicMood.Ambient), flags = EnumSet.of(MusicTrackChooserFlags.SuffixMustMatch))
+        if (options.orientation != null) Display.setOrientation(playersSettings.displayOrientation)
+        current = null
+        Gdx.app.log("Benchmark", "finished: ${report.verdict} ${failure ?: ""} ${file.file().absolutePath}")
+        // The crash screen has more to say
+        if (game.screen !is CrashScreen) {
+            // What it kept of the scenes is not needed any more
+            Map3DView.releaseScene()
+            Concurrency.runOnGLThread {
+                game.forgetGame()
+                val screen = { BenchmarkResultsScreen(report, file) }
+                game.pushScreen { screen() }
+                if (exits) exitSoon()
+            }
+        } else if (exits) Gdx.app.exit()
+        Concurrency.runOnGLThread { overlay.dispose() }
+    }
+
+    /** Once the results have been on the screen, for a picture of them */
+    private fun exitSoon() = com.badlogic.gdx.utils.Timer.schedule(object : com.badlogic.gdx.utils.Timer.Task() {
+        override fun run() = Gdx.app.exit()
+    }, if (options.shot == null) 0.5f else 8f)
+
+    //endregion
+
+    // After all properties, as the first scene may begin at once
+    /** Apps do not end themselves on iOS */
+    private val exits = options.exits && Gdx.app.type == Application.ApplicationType.Desktop
+
+    init {
+        Gdx.graphics = graphics
+        profiler = GLProfiler(graphics.real)
+        profiler.listener = GLErrorListener(::countError)
+        takeErrors()
+        game.settings = settings
+        // It tries what may well be too much. That must not count against 3D in the player's own game.
+        Map3DView.guard.isSuspended = true
+        DebugUtils.KEEP_MAP_ALIVE = true
+        game.musicController.setVolume(0f)
+        Gdx.app.addLifecycleListener(lifecycle)
+        report = BenchmarkReport(describeBuild(), describeDevice(), Display.isPhoneSized())
+        script = BenchmarkScenes(this, game).script()
+
+        val cancel = "Cancel".toTextButton()
+        cancel.onClick { isCancelled = true }
+        panel.background = BaseScreen.skinStrings.getUiBackground("General/Popup/InnerTable", tintColor = BaseScreen.skinStrings.skinConfig.baseColor)
+        panel.pad(10f)
+        panel.add(status).padRight(15f)
+        panel.add(cancel)
+        overlay.addActor(panel)
+        // Fits a phone's points as well as the pixels of a screenshot
+        panel.isTransform = true
+        panel.setScale(minOf(width, height) / 560f)
+        save()
+    }
+
+    companion object {
+        /** Games with this id are never saved */
+        const val GAME_ID = "3d3d3d3d-0000-4000-8000-000000000002"
+        private const val KEPT_FILES = 10
+
+        var current: BenchmarkRun? = null
+            private set
+
+        internal fun megabytes(bytes: Long) = BenchmarkReport.tenths(bytes / 1048576f)
+
+        /** Leaves the current game, which is saved first */
+        fun start(game: UncivGame, options: BenchmarkOptions) {
+            if (current != null) return
+            game.files.autosaves.neverSaved.add(GAME_ID)
+            val players = game.gameInfo
+            Concurrency.run("Start benchmark") {
+                if (players != null) game.files.autosaves.requestAutoSave(players).join()
+                launchOnGLThread {
+                    if (options.orientation != null && Display.hasOrientation()) {
+                        Display.setOrientation(options.orientation)
+                        // The system turns the screen when it likes
+                        com.badlogic.gdx.utils.Timer.schedule(object : com.badlogic.gdx.utils.Timer.Task() {
+                            override fun run() { begin(game, options) }
+                        }, 2f)
+                    } else begin(game, options)
+                }
+            }
+        }
+
+        private fun begin(game: UncivGame, options: BenchmarkOptions) {
+            if (current != null) return
+            val before = Gdx.graphics
+            current = try { BenchmarkRun(game, options) } catch (ex: Throwable) {
+                Gdx.graphics = before
+                Gdx.app.error("Benchmark", "finished: FAIL, it did not start", ex)
+                throw ex
+            }
+            Gdx.graphics.requestRendering()
+        }
+
+        /** By the way the game was launched, or by a file the player has put there. To be asked once, when the game is ready. */
+        fun startIfRequested(game: UncivGame) {
+            val request = BenchmarkProbe.ask { launchRequest() } ?: BenchmarkProbe.ask {
+                val order = folder().child(BenchmarkProbe.START_FILE)
+                // Gone before it begins: a run that crashes must not start with every start
+                if (order.exists()) order.readString().also { order.delete() } else null
+            } ?: return
+            start(game, BenchmarkOptions.parse(request))
+        }
+    }
+}

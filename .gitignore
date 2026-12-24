@@ -154,6 +154,7 @@ android/assets/mods/
 android/assets/MultiplayerGames/
 android/assets/music/
 android/assets/SaveFiles/
+android/assets/Benchmarks/
 android/assets/scenarios/
 
 # When running the desktop app locally using "gradlew desktop:run"

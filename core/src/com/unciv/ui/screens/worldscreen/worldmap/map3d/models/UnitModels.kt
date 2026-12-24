@@ -297,6 +297,8 @@ class UnitModels : Disposable {
     private val clock = UnitModel.Clock()
     /** Nanoseconds spent loading details in this frame */
     private var loading = 0L
+    /** Whether shapes were loaded for the last frame, so that there may be more to come */
+    val isLoading get() = loading > 0L
 
     /** To be called once per frame, before drawing */
     fun startFrame() {

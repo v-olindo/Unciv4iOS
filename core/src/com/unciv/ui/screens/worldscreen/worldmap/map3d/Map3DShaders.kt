@@ -53,6 +53,13 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val crowdDepth = if (hasShadowMap) compile("crowd depth", CROWD_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
+    /** Also those that are otherwise compiled when first needed. @return how many there are */
+    fun compileAll(): Int {
+        for (ground in TerrainField.Ground.entries) for (isFar in listOf(true, false)) terrain(ground, isFar)
+        farTerrain
+        return compiled.size
+    }
+
     override fun dispose() {
         for (shader in compiled) shader.dispose()
         compiled.clear()

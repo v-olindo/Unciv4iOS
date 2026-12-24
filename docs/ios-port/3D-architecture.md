@@ -774,6 +774,8 @@ Last resort: the flat map. In the sim about 500 ms, little less than Economy; it
 
 ## Benchmark
 
+This one recommends a quality. The one with a real late game, turns and screens, which is also run before every release: [Benchmark.md](Benchmark.md).
+
 Options > Display > "Run benchmark", about a minute and a half. [Results in the sim](screenshots/3d-world/benchmark-results.jpg).
 
 - The world is built in code (`BenchmarkWorld`), the same every time. It needs no network and no save.
@@ -815,7 +817,7 @@ Nothing has to be switched on. Start with a small map, then a large one. Keep th
    `Cannot start the 3D map, falling back to 2D`; the shader's name and the compiler's message follow. Send that text. If the game closes instead, send the crash log. The next start must show the flat map and say why; then try Options > Display > "Try 3D again".
 2. **Terrain:** hills and mountains stand up (vertex texture reads work). If everything is flat or all parchment, they do not.
 3. **Opening a game:** time it from the tap on Resume until the map appears, and until nothing grows any more, on a small and a huge map. The sim has about 4 and 8 s for the huge one just after starting, 1.5 and 5 s later on.
-4. **Frame rate:** Options > Display > "Run benchmark", then "Copy results", and send the text. iOS is set to 30 frames a second (`IOSLauncher`), so a frame may take 33 ms. All figures in this document come from a software renderer and say nothing about a phone's speed.
+4. **Frame rate:** Options > Advanced > "Full benchmark", then send the file ([Benchmark.md](Benchmark.md)); or, shorter, Options > Display > "Run benchmark", then "Copy results", and send the text. iOS is set to 30 frames a second (`IOSLauncher`), so a frame may take 33 ms. All figures in this document come from a software renderer and say nothing about a phone's speed.
 5. **Edge to edge:** the map is drawn under the notch and the home bar by default ("Extend to fullscreen"), which was 10 to 35% more work per frame in the software renderer. Run the benchmark with it on and off. Nothing to be read or tapped may be under the notch or the home bar, in both orientations.
 6. **Heat and battery** after 15 minutes of play, once in Balanced and once in Economy. Untouched, the map must come to rest after about 20 seconds; a phone that stays warm then points to something that keeps drawing.
 7. **Memory:** stopping the game from Xcode twice while it is in front sets the quality to Economy (`StartGuard`), so check the quality before measuring. End 20 turns on a large map, visit a few cities, go to the background and back; watch for slowdowns, restarts or a return to the flat map. Xcode's memory gauge tells more than the benchmark, whose figure is computed.

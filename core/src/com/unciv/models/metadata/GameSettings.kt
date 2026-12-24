@@ -217,6 +217,10 @@ class GameSettings {
     // Used by launcher to recognize a first-run
     var isFreshlyCreated = false
 
+    /** Never written to the file: those of a benchmark, see [com.unciv.ui.screens.benchmark.BenchmarkRun] */
+    @Transient
+    var isTemporary = false
+
     // Controlled from ModManagementScreen
     var visualMods = HashSet<String>()
 
@@ -253,6 +257,7 @@ class GameSettings {
     //region <Methods>
 
     fun save() {
+        if (isTemporary) return
         if (Gdx.app == null) return // Simulation mode from ConsoleLauncher
         refreshWindowSize()
         UncivGame.Current.files.setGeneralSettings(this)

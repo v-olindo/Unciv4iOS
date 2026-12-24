@@ -1,6 +1,7 @@
 import com.unciv.build.VerifyRoboVmApiCompatibilityTask
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import java.time.LocalDate
 import java.util.Properties
 
 plugins {
@@ -28,13 +29,15 @@ val publicSourceCommit = providers.exec {
 val sourceRevisionDirectory = layout.buildDirectory.dir("generated/source-revision")
 val generateIosSourceRevision by tasks.registering {
     inputs.property("commit", publicSourceCommit)
+    // By the day: a new value means compiling and linking again
+    inputs.property("built", providers.provider { LocalDate.now().toString() })
     outputs.dir(sourceRevisionDirectory)
     doLast {
         val commit = publicSourceCommit.get()
         check(commit.matches(Regex("[0-9a-f]{40}"))) { "Expected a public Git commit" }
         val output = sourceRevisionDirectory.get().file("com/unciv/app/IOSSourceRevision.java").asFile
         output.parentFile.mkdirs()
-        output.writeText("package com.unciv.app; public final class IOSSourceRevision { public static final String COMMIT = \"$commit\"; }\n")
+        output.writeText("package com.unciv.app; public final class IOSSourceRevision { public static final String COMMIT = \"$commit\"; public static final String BUILT = \"${LocalDate.now()}\"; }\n")
     }
 }
 tasks.named("compileKotlin") { dependsOn(generateIosSourceRevision) }

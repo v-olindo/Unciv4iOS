@@ -50,6 +50,11 @@ class DesktopGame(config: Lwjgl3ApplicationConfiguration, override var customDat
 
     private val recorder = System.getProperty("unciv.recordOrder")?.let { Recorder(it) }
 
+    override fun create() {
+        ShaderDump.installIfAsked()
+        super.create()
+    }
+
     override fun render() {
         recorder?.beforeFrame()
         super.render()

@@ -43,6 +43,8 @@ import com.unciv.ui.components.widgets.UncivTextField
 import com.unciv.ui.components.widgets.WrappableLabel
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.popups.Popup
+import com.unciv.ui.screens.benchmark.BenchmarkOptions
+import com.unciv.ui.screens.benchmark.BenchmarkRun
 import com.unciv.utils.Concurrency
 import com.unciv.utils.Display
 import com.unciv.utils.isRunFromJar
@@ -96,7 +98,25 @@ internal class AdvancedTab(
             addUpdateModCategories()
         addScreenhotGeneration()
 
+        addSeparator()
+        addFullBenchmark()
+
         super.lateInitialize()
+    }
+
+    /** Not to be confused with the one of the Display tab, which finds the best quality of the 3D map in two minutes. See docs/ios-port/Benchmark.md */
+    private fun addFullBenchmark() {
+        addRowLabel("Plays fixed scenes by itself and writes down how the game performs")
+        val button = "Full benchmark".toTextButton()
+        button.onClick {
+            Popup(stage).apply {
+                addGoodSizedLabel("Takes some minutes for each quality of the 3D map. Your game is saved first. Do not turn the device or leave the game meanwhile.").row()
+                addButton("With the current quality") { BenchmarkRun.start(UncivGame.Current, BenchmarkOptions()) }.row()
+                addButton("With all three qualities") { BenchmarkRun.start(UncivGame.Current, BenchmarkOptions(qualities = BenchmarkOptions.ALL)) }.row()
+                addCloseButton()
+            }.open(true)
+        }
+        add(button).pad(10f).row()
     }
 
     private fun addCutoutCheckbox() {

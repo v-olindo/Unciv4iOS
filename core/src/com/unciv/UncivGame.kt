@@ -28,6 +28,7 @@ import com.unciv.ui.screens.GameStartScreen
 import com.unciv.ui.screens.LanguagePickerScreen
 import com.unciv.ui.screens.LoadingScreen
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.benchmark.BenchmarkRun
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
 import com.unciv.ui.screens.worldscreen.PlayerReadyScreen
@@ -107,7 +108,10 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
     @Volatile private var appIsForeground = true
 
     /** A wrapped render() method that crashes to [CrashScreen] on a unhandled exception or error. */
-    private val wrappedCrashHandlingRender = { super.render() }.wrapCrashHandlingUnit()
+    private val wrappedCrashHandlingRender = {
+        val benchmark = BenchmarkRun.current
+        if (benchmark == null) super.render() else benchmark.frame { super.render() }
+    }.wrapCrashHandlingUnit()
     // Stored here because I imagine that might be slightly faster than allocating for a new lambda every time, and the render loop is possibly one of the only places where that could have a significant impact.
 
     val translations = Translations()
@@ -230,6 +234,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
                 }
 
                 isInitialized = true
+                BenchmarkRun.startIfRequested(this@UncivGame)
                 if (appIsForeground) onlineMultiplayerOrNull?.resume()
                 else onlineMultiplayerOrNull?.pause()
             }

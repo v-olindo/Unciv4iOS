@@ -1,5 +1,7 @@
 # Next Turn on big maps
 
+For measuring the whole game, also on a phone, with budgets that are checked with every merge: [Benchmark.md](Benchmark.md).
+
 Measured on the desktop JVM in the cloud container (4 cores). **A phone runs AOT-compiled code and is slower;
 nothing here was measured on a device.**
 

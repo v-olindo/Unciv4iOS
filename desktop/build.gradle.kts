@@ -78,6 +78,8 @@ private fun JavaExec.configureCommon() {
     // Optional: -PsimulateTablet=true lays out like an iPad despite the emulated safe area (Display.isPhoneSized)
     // Used by scripts/ui-sim.sh record, see Recorder
     project.findProperty("recordOrder")?.let { systemProperty("unciv.recordOrder", it.toString()) }
+    // Optional: -Pbenchmark=<options> runs the benchmark after the start, see DesktopBenchmark
+    project.findProperty("benchmark")?.let { systemProperty("unciv.benchmark", it.toString()) }
     project.findProperty("simulateTablet")?.let { systemProperty("unciv.simulateTablet", it.toString()) }
 }
 
@@ -108,7 +110,7 @@ tasks.register<Jar>("dist") {
             + configurations.compileClasspath.get().resolve()
         ).map { if (it.isDirectory) it else zipTree(it) }})
     from(files(assetsDir))
-    exclude("mods", "SaveFiles", "MultiplayerFiles", "GameSettings.json", "lasterror.txt")
+    exclude("mods", "SaveFiles", "MultiplayerFiles", "Benchmarks", "GameSettings.json", "lasterror.txt")
     // This is for the .dll and .so files to make the Discord RPC work on all desktops
     from(files(discordDir))
     archiveFileName.set("${BuildConfig.appName}.jar")

@@ -20,6 +20,7 @@ import com.unciv.models.ruleset.validation.RulesetValidator
 import com.unciv.models.ruleset.validation.UniqueAutoUpdater
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.benchmark.BenchmarkProbe
 import com.unciv.utils.Display
 import com.unciv.utils.Log
 import com.unciv.utils.isRunFromJar
@@ -100,6 +101,8 @@ internal object DesktopLauncher {
         // Setup Desktop saver-loader
         UncivFiles.saverLoader = if (LinuxX11SaverLoader.isRequired()) LinuxX11SaverLoader() else DesktopSaverLoader()
         UncivFiles.preferExternalStorage = false
+
+        BenchmarkProbe.current = DesktopBenchmark(arg)
 
         // Solves a rendering problem in specific GPUs and drivers.
         // For more info see https://github.com/yairm210/Unciv/pull/3202 and https://github.com/LWJGL/lwjgl/issues/119

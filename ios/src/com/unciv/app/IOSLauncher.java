@@ -7,6 +7,8 @@ import org.robovm.apple.foundation.NSAutoreleasePool;
 import org.robovm.apple.uikit.UIApplication;
 
 public final class IOSLauncher extends IOSApplication.Delegate {
+    static final int FRAMES_PER_SECOND = 30;
+
     @Override
     protected IOSApplication createApplication() {
         IOSPlatform.configure();
@@ -18,7 +20,7 @@ public final class IOSLauncher extends IOSApplication.Delegate {
         config.preventScreenDimming = true;
         config.orientationLandscape = true;
         config.orientationPortrait = true;
-        config.preferredFramesPerSecond = 30;
+        config.preferredFramesPerSecond = FRAMES_PER_SECOND;
         config.useAccelerometer = false;
         config.useCompass = false;
         config.useAudio = true;

@@ -101,6 +101,12 @@ contain no UI-test classes or markers. Device launch, archive, and IPA tasks
 reject the UI-test property so the instrumented variant cannot be packaged
 accidentally. The tests passed on the fixed iPhone 13 mini simulator.
 
+## Benchmark
+
+`--benchmark` as a launch argument plays the benchmark and writes its results to
+`Documents/Benchmarks`, which the Files app can see. Commands for simulator and
+device: [Benchmark.md](../docs/ios-port/Benchmark.md).
+
 ## Native custom save and load
 
 `IOSSaverLoader` uses `UIDocumentPickerViewController` for external game files.
