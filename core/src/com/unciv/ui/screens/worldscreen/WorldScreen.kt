@@ -654,8 +654,9 @@ class WorldScreen(
         mapHolder.updateTiles(getGameViewConsideringForOfWar().civView)
 
         // What a fight or a bomb has cost is not told before it has been shown
-        topBar.update(selectedCiv, isHeld = mapHolder.map3d?.isCostUnseen == true)
-        if (techPolicyAndDiplomacy.update())
+        val isCostUnseen = mapHolder.map3d?.isCostUnseen == true
+        topBar.update(selectedCiv, isHeld = isCostUnseen)
+        if (techPolicyAndDiplomacy.update(isHeld = isCostUnseen))
             tip(TutorialTrigger.OtherCivEncountered)
         if (tutorialTaskTable.isVisible) positionTutorialTask()
 
