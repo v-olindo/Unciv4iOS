@@ -214,7 +214,7 @@ internal class Map3DView(
     private var fight: Fight3D? = null
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
     /** @param isLoss see [isLoss] */
-    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false) {
+    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isOurs: Boolean = false) {
         /** Whether the view may still go there. Once is enough: at the edge of the world it may not get any closer. */
         var mayGoThere = true
     }
@@ -591,7 +591,13 @@ internal class Map3DView(
             figure.heldFlag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)
             return figure
         }
-        fight = Fight3D(take(attacker), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth,
+        // Only a few of the aircraft at a base are drawn there. The one that flies must be, whichever it is.
+        fun takeOff(): Figure? {
+            val plane = attacker?.takeIf { it.isAirUnit() } ?: return null
+            val tile = grid.indexOf(attackFrom)
+            return figureOf(plane, tile, 0f, attackFrom.isCityCenter()).takeIf { it.model != null }
+        }
+        fight = Fight3D(take(attacker) ?: takeOff(), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth,
             isOwnCity = cityHealth != null && target.owningCity()?.owningCiv()?.getCiv() == civView.getCiv())
         // If the city falls it will be gone
         if (cityHealth != null) fight?.garrison = garrisonOf(grid.indexOf(target))
@@ -746,6 +752,19 @@ internal class Map3DView(
         }
     }
 
+    private var strikeGoneTo: AttackLog.Strike? = null
+
+    /** A flight across the world shows nothing and takes long: far away, the view is just there */
+    private fun flyTo(tile: Int) {
+        val isFar = Vector2.len(grid.wrapNear(grid.x[tile], camera.targetX) - camera.targetX, grid.z[tile] - camera.targetZ) > FLY_NO_FURTHER
+        mapHolder.panTo(tileGroups[tile].tileView.position(), immediately = isFar)
+    }
+
+    /** A strike with something of the player's within its reach */
+    private fun isOurConcern(strike: AttackLog.Strike, civ: Civilization) =
+        worldScreen.gameInfo.tileMap[strike.target].getTilesInDistance(strike.radius)
+            .any { tile -> tile.getOwner() == civ || tile.getUnits().any { it.civ == civ } }
+
     /** By or against the player's own, or on their land */
     private fun isOurConcern(attack: AttackLog.Entry, civ: Civilization) = attack.defenderCiv == civ
         || attack.attacker?.civ == civ || worldScreen.gameInfo.tileMap[attack.target].getOwner() == civ
@@ -805,7 +824,7 @@ internal class Map3DView(
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ)))
+            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isOurs = isOurConcern(attack, civ)))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -820,11 +839,20 @@ internal class Map3DView(
         stillSeconds = if (isCameraMoving) 0f else stillSeconds + delta
         if (stillSeconds < STILL_BEFORE_FIGHT) return true
         while (stagedStrikes.isNotEmpty()) {
-            val strike = stagedStrikes.removeFirst()
+            val strike = stagedStrikes.first()
             val gameView = worldScreen.selectedGameView
             val tiles = worldScreen.gameInfo.tileMap
             val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
-            if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) continue
+            // At an edge or behind a panel it would be seconds of nothing happening. A strike on us is worth
+            // going to, another is let be.
+            if (!isInSight(target) && strike !== strikeGoneTo && isOurConcern(strike, civView.getCiv())) {
+                strikeGoneTo = strike
+                stillSeconds = 0f
+                flyTo(target)
+                return true
+            }
+            stagedStrikes.removeFirst()
+            if (strike !== strikeGoneTo && !isInSight(target)) continue
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
             blast?.speed = if (replayTest?.isPlain == true) 1f else REPLAY_BLAST_SPEED
             return true
@@ -832,19 +860,18 @@ internal class Map3DView(
         while (stagedFights.isNotEmpty()) {
             val next = stagedFights.removeFirst()
             val target = next.fight.target
-            val isInView = camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)
-            // Nobody should learn from a list that a city is gone. Other fights are shown where they can be seen, but not behind a panel.
-            val goesThere = next.mayGoThere && if (next.isLoss) !isWellInView(target) else isInView && (isCovered(target) || isCovered(next.fight.attackFrom))
-            if (goesThere || !isInView) {
-                if (goesThere) {
-                    next.mayGoThere = false
-                    stagedFights.addFirst(next)
-                    stillSeconds = 0f
-                    // A flight across the world shows nothing and takes long: far away, the view is just there
-                    val isFar = Vector2.len(grid.wrapNear(grid.x[target], camera.targetX) - camera.targetX, grid.z[target] - camera.targetZ) > FLY_NO_FURTHER
-                    mapHolder.panTo(tileGroups[target].tileView.position(), immediately = isFar)
-                    return true
-                }
+            // Nobody should learn from a list that a city is gone, and what concerns the player is gone to. A fight
+            // of others is shown where it can be seen: at an edge or behind a panel it is seconds of nothing.
+            val isSeen = isInSight(target)
+            if (!isSeen && next.mayGoThere && (next.isLoss || next.isOurs)) {
+                next.mayGoThere = false
+                stagedFights.addFirst(next)
+                stillSeconds = 0f
+                flyTo(target)
+                return true
+            }
+            // Once there, it is shown even if a button covers part of it
+            if (!isSeen && (next.mayGoThere || !camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f))) {
                 next.fight.fighters.forEach(::releaseFlag)
                 continue
             }
@@ -862,6 +889,16 @@ internal class Map3DView(
     /** The player's city there falls in a fight yet to be seen: its banner has the colours of its new owner already, and would give it away */
     private fun isAboutToFall(tile: Int) = stagedFights.any { it.isLoss && it.fight.target == tile } ||
         fight?.let { it.isOwnCity && it.target == tile && !it.isDefenderHit && it.outcome?.advances == true } == true
+
+    /** On the screen with a margin, and not behind a button or panel: less strict than [isWellInView] */
+    private fun isInSight(tile: Int): Boolean {
+        val x = grid.wrapNear(grid.x[tile], camera.targetX)
+        if (!camera.isVisible(x, grid.z[tile], 0f)) return false
+        val at = camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
+        val width = camera.gdxCamera.viewportWidth
+        val height = camera.gdxCamera.viewportHeight
+        return at.x in width * 0.06f..width * 0.94f && at.y in height * 0.14f..height * 0.86f && !isCovered(tile)
+    }
 
     /** Not at an edge or behind the buttons there */
     private fun isWellInView(tile: Int): Boolean {
@@ -1080,6 +1117,10 @@ internal class Map3DView(
         // Above the banner of a city, clear of the smoke
         if (figure == null) return damageNumbers.add(
             damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
+        )
+        // What an air strike has cost the plane is told at the target too: it flies home, and home may be out of sight
+        if (figure === fight.attacker && figure.isAircraft && fight.attackFrom != fight.target) return damageNumbers.add(
+            damage, isOwn, grid.x[fight.target] + 0.45f, scene.groundHeight(fight.target, sample), grid.z[fight.target] + 0.3f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
         )
         // Just over the flag, whatever the zoom
         val scale = labelScale * flagLayer.ratio
