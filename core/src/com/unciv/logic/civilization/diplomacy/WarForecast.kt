@@ -1,6 +1,7 @@
 package com.unciv.logic.civilization.diplomacy
 
 import com.unciv.logic.civilization.Civilization
+import com.unciv.logic.map.tile.Tile
 import yairm210.purity.annotations.Readonly
 
 /**
@@ -11,6 +12,24 @@ import yairm210.purity.annotations.Readonly
  */
 class WarForecast(val against: List<Civilization>, val withUs: List<Civilization>) {
     companion object {
+        /**
+         *  Everyone who would be at war with [attacker] after a nuclear strike on [target], as far as it can see.
+         *  Follows [com.unciv.logic.battle.Nuke]: owners of the tiles within reach and of the units there, and
+         *  whoever they call in. Major civilizations come first.
+         */
+        @Readonly
+        fun ofNuke(attacker: Civilization, target: Tile, blastRadius: Int): List<Civilization> {
+            val tiles = target.getTilesInDistance(blastRadius).toList()
+            val hit = tiles.filter { it.isExplored(attacker) }.mapNotNull { it.getOwner() } +
+                tiles.filter { it in attacker.viewableTiles }.flatMap { tile -> tile.getUnits().map { it.civ }.toList() }
+            return hit.distinct()
+                .filter { it != attacker && !it.isDefeated() && it.knows(attacker) && !it.isAtWarWith(attacker) }
+                .flatMap { listOf(it) + of(attacker, it).against }
+                .filter { !it.isAtWarWith(attacker) }
+                .distinct()
+                .sortedBy { it.isCityState }
+        }
+
         @Readonly
         fun of(aggressor: Civilization, target: Civilization): WarForecast {
             val partners = if (target.isCityState) emptyList() else target.diplomacy.values.filter {
