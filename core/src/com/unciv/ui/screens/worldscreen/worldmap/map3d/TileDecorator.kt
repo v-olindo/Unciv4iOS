@@ -25,6 +25,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Tracks
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.Works
 import com.unciv.view.CivView
 import com.unciv.view.TileView
+import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.max
@@ -290,7 +291,11 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             val beside = grid.neighbors[index * 6 + k]
             if (beside < 0 || ways.kind(beside) == WayKind.City) emptyList() else lanesThrough(beside).flatten().map { floatArrayOf(it[0] + HexGrid3D.NEIGHBOR_X[k], it[1] + HexGrid3D.NEIGHBOR_Z[k]) }.filter { hypot(it[0], it[1]) < 1.2f }
         }
-        return lanesThrough(index).flatten() + station + nearby
+        // Room to turn where a road ends
+        val ends = ways.strands(index).flatMap { strand -> listOf(0, strand.size - 1).filter { ways.endsAlone(strand, it) }.flatMap { end ->
+            (0 until 10).map { floatArrayOf(strand.x(end) + cos(it * PI.toFloat() / 5) * Ways.TURNING, strand.z(end) + sin(it * PI.toFloat() / 5) * Ways.TURNING) }
+        } }
+        return lanesThrough(index).flatten() + station + nearby + ends
     }
 
     /** Towards the city if it is next to us, or else a road, or else others who work the land */

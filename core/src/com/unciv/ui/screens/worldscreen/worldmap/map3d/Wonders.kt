@@ -23,6 +23,14 @@ object Wonders {
     /** Of its model */
     fun vertexCount(name: String) = model(name)!!.near.x.size
 
+    /** How much larger they stand in a city than they are made, and how much higher than wide: they are looked down on, among towers */
+    internal const val SCALE = 1.15f
+    internal fun loft(model: Prefab) = if (model.height > TOWER_HEIGHT) 1.45f else 1.2f
+    /** Of those that were built to be the highest */
+    private const val TOWER_HEIGHT = 0.5f
+    /** As it stands in a city, in world units */
+    fun heightOf(name: String) = model(name)?.let { it.height * SCALE * loft(it) }
+
     internal fun model(name: String): Prefab? = Prefabs[PREFIX + name]
 
     /** Whether there is a model of it, for a city to show */

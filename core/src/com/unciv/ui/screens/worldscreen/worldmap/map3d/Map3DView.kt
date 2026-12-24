@@ -113,7 +113,7 @@ class Figure(val unit: ForeignMapUnitView, val tile: Int, val offsetX: Float, va
     /** Whether number [index] of the group is not there any more */
     fun isGone(index: Int) = index >= strength || index >= fallenFrom && fallTime > Fight3D.QUICK_DEATH_SECONDS
     /** Whoever is in a city is drawn smaller, not to dwarf it, but large enough to be found from afar */
-    var size = if (!isInCity) 1f else if (isAircraft) PATROL_SIZE else 0.82f
+    var size = if (!isInCity || model?.isUnderFlag == true && !model.isBroadside) 1f else if (isAircraft) PATROL_SIZE else 0.82f
     /** Animation of the model. "idle" and "walk" run on their own, others show the moment [clipTime]. */
     var clip = "idle"
     var clipTime = 0f
@@ -215,7 +215,7 @@ internal class Map3DView(
     private var fight: Fight3D? = null
     /** Fights between and by other players during their turn, still to be shown. Whoever takes part in them is shown as before. */
     /** @param isLoss see [isLoss] */
-    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false) {
+    private class Staged(val fight: Fight3D, val outcome: Fight3D.Outcome, val isLoss: Boolean = false, val isOurs: Boolean = false) {
         /** Whether the view may still go there. Once is enough: at the edge of the world it may not get any closer. */
         var mayGoThere = true
     }
@@ -414,10 +414,11 @@ internal class Map3DView(
         farLabels.setCity(tile, city.name, owner!!.civName, city.getNationOuterColor(), city.getCivInnerColor(), city.isCapital(), city.owner() === civView.getCiv(), city.getPopulationCount(), health)
     }
 
-    /** @param aside To make room for another one on the tile */
-    private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean): Figure {
+    /** @param aside To make room for another one on the tile
+     *  @param isNeeded Even if its model has to be read first and it is far away */
+    private fun figureOf(unit: ForeignMapUnitView, tile: Int, aside: Float, isInCity: Boolean, isNeeded: Boolean = false): Figure {
         // Reading the models of a whole world takes a while, and most of it is out of sight
-        if (!isNearView(tile) && scene.models.isUnread(unit)) return Figure(unit, tile, aside, 0f, null, isInCity).also { it.isUnread = true }
+        if (!isNeeded && !isNearView(tile) && scene.models.isUnread(unit)) return Figure(unit, tile, aside, 0f, null, isInCity).also { it.isUnread = true }
         val model = scene.models.find(unit)
         if (!isInCity) return Figure(unit, tile, aside, 0f, model)
         if (unit.isAirUnit()) return Figure(unit, tile, 0f, 0f, model, isInCity = true)
@@ -587,7 +588,7 @@ internal class Map3DView(
         dropStagedFights()
         endFight()
         fun take(unit: ForeignMapUnitView?): Figure? {
-            val figure = figures.firstOrNull { it.unit.id == unit?.id } ?: return null
+            val figure = (if (unit?.isAirUnit() == true) aircraftFigure(unit) else figures.firstOrNull { it.unit.id == unit?.id }) ?: return null
             figure.heldFlag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)
             return figure
         }
@@ -614,10 +615,14 @@ internal class Map3DView(
 
     /** As it is now, or a new one if there were too many at its base for it to be shown. `null` if the player cannot know who it was. */
     private fun interceptorFigure(unit: MapUnit): Figure? {
-        figures.firstOrNull { it.unit.id == unit.id }?.let { return it }
-        if (unit.civ != civView.getCiv() && unit.currentTile !in civView.getCiv().viewableTiles) return null
-        val gameView = worldScreen.selectedGameView
-        return figureOf(gameView.getForeignMapUnitView(unit), grid.indexOf(gameView.getTile(unit.currentTile)), 0f, unit.currentTile.isCityCenter()).takeIf { it.model != null }
+        if (figures.none { it.unit.id == unit.id } && unit.civ != civView.getCiv() && unit.currentTile !in civView.getCiv().viewableTiles) return null
+        return aircraftFigure(worldScreen.selectedGameView.getForeignMapUnitView(unit))
+    }
+
+    /** Only a few of the aircraft at a base are shown, and those far from the view may not have been read yet. Whoever flies into a fight has to be seen all the same. */
+    private fun aircraftFigure(unit: ForeignMapUnitView): Figure? = Fighters.shownOrNew(figures, { it.unit.id == unit.id }, { it.model != null }) {
+        val base = unit.getTile()
+        figureOf(unit, grid.indexOf(base), 0f, base.isCityCenter(), isNeeded = true).also(::placeAircraft)
     }
 
     private fun begin(fight: Fight3D, outcome: Fight3D.Outcome) {
@@ -742,6 +747,19 @@ internal class Map3DView(
         }
     }
 
+    private var strikeGoneTo: AttackLog.Strike? = null
+
+    /** A flight across the world shows nothing and takes long: far away, the view is just there */
+    private fun flyTo(tile: Int) {
+        val isFar = Vector2.len(grid.wrapNear(grid.x[tile], camera.targetX) - camera.targetX, grid.z[tile] - camera.targetZ) > FLY_NO_FURTHER
+        mapHolder.panTo(tileGroups[tile].tileView.position(), immediately = isFar)
+    }
+
+    /** A strike with something of the player's within its reach */
+    private fun isOurConcern(strike: AttackLog.Strike, civ: Civilization) =
+        worldScreen.gameInfo.tileMap[strike.target].getTilesInDistance(strike.radius)
+            .any { tile -> tile.getOwner() == civ || tile.getUnits().any { it.civ == civ } }
+
     /** By or against the player's own, or on their land */
     private fun isOurConcern(attack: AttackLog.Entry, civ: Civilization) = attack.defenderCiv == civ
         || attack.attacker?.civ == civ || worldScreen.gameInfo.tileMap[attack.target].getOwner() == civ
@@ -780,7 +798,7 @@ internal class Map3DView(
             val target = grid.indexOf(gameView.getTile(tiles[attack.target]))
             fun figureOf(unit: MapUnit?, tile: Int, health: Int): Figure? {
                 val view = gameView.getForeignMapUnitView(unit ?: return null)
-                return figureOf(view, tile, 0f, isInCity = tiles[attack.target].isCityCenter() && tile == target).also {
+                return figureOf(view, tile, 0f, isInCity = tiles[attack.target].isCityCenter() && tile == target, isNeeded = view.isAirUnit()).also {
                     it.heldFlag = UnitIconGroup(view, 30f, health).apply { setPosition(OFF_SCREEN, OFF_SCREEN) } // until it has a place
                     it.health = health
                 }
@@ -801,7 +819,7 @@ internal class Map3DView(
             )
             fight.interceptor = attack.interception?.interceptor?.let(::interceptorFigure)
             attack.attacker?.let { lastTiles[it.id] = if (attack.advances) target else from }
-            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ)))
+            stagedFights.add(Staged(fight, BattleTableHelpers.run { worldScreen.outcomeOf(attack) }, isLoss = isLoss(attack, civ), isOurs = isOurConcern(attack, civ)))
         }
         stillSeconds = 0f
         holdCityHealth()
@@ -816,11 +834,20 @@ internal class Map3DView(
         stillSeconds = if (isCameraMoving) 0f else stillSeconds + delta
         if (stillSeconds < STILL_BEFORE_FIGHT) return true
         while (stagedStrikes.isNotEmpty()) {
-            val strike = stagedStrikes.removeFirst()
+            val strike = stagedStrikes.first()
             val gameView = worldScreen.selectedGameView
             val tiles = worldScreen.gameInfo.tileMap
             val target = grid.indexOf(gameView.getTile(tiles[strike.target]))
-            if (!camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)) continue
+            // At an edge or behind a panel it would be seconds of nothing happening. A strike on us is worth
+            // going to, another is let be.
+            if (!isInSight(target) && strike !== strikeGoneTo && isOurConcern(strike, civView.getCiv())) {
+                strikeGoneTo = strike
+                stillSeconds = 0f
+                flyTo(target)
+                return true
+            }
+            stagedStrikes.removeFirst()
+            if (strike !== strikeGoneTo && !isInSight(target)) continue
             showBlast(gameView.getForeignMapUnitView(strike.weapon), grid.indexOf(gameView.getTile(tiles[strike.from])), target, strike.radius)
             blast?.speed = if (replayTest?.isPlain == true) 1f else REPLAY_BLAST_SPEED
             return true
@@ -828,19 +855,18 @@ internal class Map3DView(
         while (stagedFights.isNotEmpty()) {
             val next = stagedFights.removeFirst()
             val target = next.fight.target
-            val isInView = camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f)
-            // Nobody should learn from a list that a city is gone. Other fights are shown where they can be seen, but not behind a panel.
-            val goesThere = next.mayGoThere && if (next.isLoss) !isWellInView(target) else isInView && (isCovered(target) || isCovered(next.fight.attackFrom))
-            if (goesThere || !isInView) {
-                if (goesThere) {
-                    next.mayGoThere = false
-                    stagedFights.addFirst(next)
-                    stillSeconds = 0f
-                    // A flight across the world shows nothing and takes long: far away, the view is just there
-                    val isFar = Vector2.len(grid.wrapNear(grid.x[target], camera.targetX) - camera.targetX, grid.z[target] - camera.targetZ) > FLY_NO_FURTHER
-                    mapHolder.panTo(tileGroups[target].tileView.position(), immediately = isFar)
-                    return true
-                }
+            // Nobody should learn from a list that a city is gone, and what concerns the player is gone to. A fight
+            // of others is shown where it can be seen: at an edge or behind a panel it is seconds of nothing.
+            val isSeen = isInSight(target)
+            if (!isSeen && next.mayGoThere && (next.isLoss || next.isOurs)) {
+                next.mayGoThere = false
+                stagedFights.addFirst(next)
+                stillSeconds = 0f
+                flyTo(target)
+                return true
+            }
+            // Once there, it is shown even if a button covers part of it
+            if (!isSeen && (next.mayGoThere || !camera.isVisible(grid.wrapNear(grid.x[target], camera.targetX), grid.z[target], 0f))) {
                 next.fight.fighters.forEach(::releaseFlag)
                 continue
             }
@@ -858,6 +884,16 @@ internal class Map3DView(
     /** The player's city there falls in a fight yet to be seen: its banner has the colours of its new owner already, and would give it away */
     private fun isAboutToFall(tile: Int) = stagedFights.any { it.isLoss && it.fight.target == tile } ||
         fight?.let { it.isOwnCity && it.target == tile && !it.isDefenderHit && it.outcome?.advances == true } == true
+
+    /** On the screen with a margin, and not behind a button or panel: less strict than [isWellInView] */
+    private fun isInSight(tile: Int): Boolean {
+        val x = grid.wrapNear(grid.x[tile], camera.targetX)
+        if (!camera.isVisible(x, grid.z[tile], 0f)) return false
+        val at = camera.project(x, scene.groundHeight(tile, sample), grid.z[tile], tmp2)
+        val width = camera.gdxCamera.viewportWidth
+        val height = camera.gdxCamera.viewportHeight
+        return at.x in width * 0.06f..width * 0.94f && at.y in height * 0.14f..height * 0.86f && !isCovered(tile)
+    }
 
     /** Not at an edge or behind the buttons there */
     private fun isWellInView(tile: Int): Boolean {
@@ -1076,6 +1112,10 @@ internal class Map3DView(
         // Above the banner of a city, clear of the smoke
         if (figure == null) return damageNumbers.add(
             damage, isOwn, grid.x[tile], scene.groundHeight(tile, sample) + roofHeight(tile), grid.z[tile] - 0.25f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
+        )
+        // What an air strike has cost the plane is told at the target too: it flies home, and home may be out of sight
+        if (figure === fight.attacker && figure.isAircraft && fight.attackFrom != fight.target) return damageNumbers.add(
+            damage, isOwn, grid.x[fight.target] + 0.45f, scene.groundHeight(fight.target, sample), grid.z[fight.target] + 0.3f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
         )
         // Just over the flag, whatever the zoom
         val scale = labelScale * flagLayer.ratio
@@ -1386,7 +1426,7 @@ internal class Map3DView(
         val x = place?.x ?: (grid.x[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_X[slot]))
         val z = place?.z ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
         // A tower needs more room than a low hall, which would be lost in it
-        val wonderHeight = if (slot < 0) 0f else Wonders.model(wonder!!)?.height ?: 0.5f
+        val wonderHeight = if (slot < 0) 0f else Wonders.heightOf(wonder!!) ?: 0.5f
         val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
             x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f), raise, aside, scene.groundHeight(tile, sample),
@@ -2828,7 +2868,6 @@ internal class Map3DView(
         cityLayer.group.setScale(CITY_BANNER_SIZE * mapHolder.scaleX.pow(0.15f).coerceAtMost(1f))
         overlay.follow()
         names.clear()
-        plates.clear()
         flagLayout.clear()
         farLabels.begin()
         val isFar = farness >= 0.5f
@@ -2940,8 +2979,6 @@ internal class Map3DView(
     private val placedFlags = PlacedFlags(OFF_SCREEN)
     /** Of cities, where they are in this frame, in view units */
     val names = ArrayList<Rectangle>()
-    /** Those that can be read, where they are drawn */
-    private val plates = ArrayList<Rectangle>()
     private val flagLayout = FlagLayout()
 
     /** They stay clear of the names of cities, and push each other aside where they would overlap, but never so far that it is unclear whose they are. The chosen unit's stays. */
@@ -3020,7 +3057,7 @@ internal class Map3DView(
         val middleX = tmp2.x
         val bottomY = tmp2.y
         val palace = if (isCapital[tile]) scene.palaceAt(tile) else null
-        // The flags of units keep clear of a palace as they do of names, and the name is never lowered onto it
+        // The flags of units keep clear of a palace as they do of names
         if (palace != null) palace.boundsIn(projection, seen).let { flagLayout.addPlate(it.x + it.width * 0.15f, it.y + it.height * 0.3f, it.width * 0.7f, bottomY - it.y - it.height * 0.3f) }
         shift(group.layerCityButton, middleX / scale - group.width / 2, bottomY / scale)
         val banner = group.layerCityButton.banner ?: return
@@ -3031,8 +3068,6 @@ internal class Map3DView(
         val compact = if (banner.state == PlateState.Chip) banner.chipBounds else null
         names.add(if (compact == null) Rectangle(left * scale, bottom * scale, banner.width * scale, banner.height * scale)
             else Rectangle((left + compact.x) * scale, (bottom + compact.y) * scale, compact.width * scale, compact.height * scale))
-        plates.add(names.last())
-        if (tile == tagTile) tagPlate = names.last()
         // Its name, the strength on top, the influence on a city-state and so on below, each as wide as it is
         if (compact == null) for (part in banner.children) { if (part.isVisible) flagLayout.addPlate((left + part.x) * scale, (bottom + part.y) * scale, part.width * scale, part.height * scale) }
         else flagLayout.addPlate(names.last().x, names.last().y, names.last().width, names.last().height)
@@ -3142,10 +3177,8 @@ internal class Map3DView(
     private var tag: BuildingTag? = null
     private var tagPlace: BuildingPlace? = null
     private var tagNeighbors = emptyList<BuildingPlace>()
-    /** Of the city it belongs to, and where its name was drawn in this frame, if it was */
+    /** Of the city it belongs to, whose own name is dimmed meanwhile */
     private var tagTile = -1
-    private var tagPlate: Rectangle? = null
-    /** How far the name of a city has moved up to leave room for that of a building, and how far it has to, in view units */
     private var tagSeconds = 0f
 
     /** Tells the name of the wonder, palace or public building at a point given in the holder's coordinates, for a while. @return whether there is one */
@@ -3185,17 +3218,15 @@ internal class Map3DView(
     private fun placeTag() {
         val shown = tag ?: return
         val place = tagPlace ?: return
+        // Each time, as an update of the map may have made another one
+        tileGroups[tagTile].layerCityButton.banner?.isDimmed = true
         camera.project(grid.wrapNear(place.x, camera.targetX), place.roof, place.z, tmp2)
         shown.isTransform = true
         shown.setScale(1f / labelScale)
-        val taken = plates + worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
-        val roofX = tmp2.x
-        val roofY = tmp2.y
-        place.boundsIn(projection, seen)
+        // It may lie over the name of its city, which fades for as long, but not over buttons
+        val taken = worldScreen.getHudRects().onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) }
         val neighbors = tagNeighbors.map { it.boundsIn(projection, Rectangle()) }
         view.set(0f, 0f, camera.gdxCamera.viewportWidth, camera.gdxCamera.viewportHeight)
-        // The name of its city stays where it is: the label finds its own room
-        shown.findRoom(seen, roofX, roofY, taken, neighbors, view, 1f, tmp2)
         shown.setPosition(tmp2.x / labelScale, tmp2.y / labelScale)
     }
 
@@ -3204,8 +3235,8 @@ internal class Map3DView(
         tag = null
         tagPlace = null
         tagNeighbors = emptyList()
+        if (tagTile >= 0) tileGroups[tagTile].layerCityButton.banner?.isDimmed = false
         tagTile = -1
-        tagPlate = null
     }
 
     /** Flags are small for a finger, so a touch next to one counts too, for whichever is nearest */
@@ -3497,7 +3528,6 @@ internal class Map3DView(
         private const val ROOF_HEIGHT = 0.56f
         /** Between the top of a palace and the name of the city, in view units */
         private const val ABOVE_PALACE = 4f
-        /** Between the name of a building and that of its city above it */
         private const val PALACE_ABOVE_ROOFS = 0.24f
         /** From here on buildings can be told apart */
         private const val NAMES_FROM_ZOOM = 0.9f
@@ -3507,10 +3537,6 @@ internal class Map3DView(
         /** With what sits on top of it */
         private const val BANNER_HEIGHT = 66f
         private const val CITY_BANNER_SIZE = 0.82f
-        /** How much of its height a banner moves down at most to show who stands behind it */
-        /** Of the height of a banner with badges, the part below them */
-        /** How far the first of a group stands in front of their middle */
-        private const val FRONT_RANK = 0.12f
         /** Flags are smaller than other labels so that they stay between their own unit and the one behind */
         private const val FLAG_SIZE = 0.80f
         /** From afar there are fewer, each for a whole group */

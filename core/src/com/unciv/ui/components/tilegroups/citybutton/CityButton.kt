@@ -309,6 +309,9 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     /** The compact plate within this button, in its units */
     val chipBounds: Rectangle get() = chip?.let { Rectangle(it.x, it.y, it.width, it.height) } ?: Rectangle(0f, 0f, width, height)
 
+    /** While the name of one of its buildings is shown, which may lie over it */
+    var isDimmed = false
+
     override fun hit(x: Float, y: Float, touchable: Boolean): Actor? =
         if (state == PlateState.Hidden) null else super.hit(x, y, touchable)
 
@@ -376,7 +379,7 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
     }
 
     override fun draw(batch: Batch?, parentAlpha: Float) {
-        if (state != PlateState.Hidden) super.draw(batch, parentAlpha)
+        if (state != PlateState.Hidden) super.draw(batch, if (isDimmed) parentAlpha * 0.3f else parentAlpha)
     }
 
     override fun act(delta: Float) {
