@@ -97,6 +97,14 @@ open class TabbedPager(
     var activePage = -1
         private set
 
+    /** With [stackedHeader] only: just the selected tab has its name, so that all tabs fit side by side */
+    var isNamingSelectedOnly = false
+        set(value) {
+            field = value
+            for ((index, page) in pages.withIndex()) page.showCaption(!value || index == activePage)
+            header.invalidateHierarchy()
+        }
+
     private val header = Table(BaseScreen.skin)
     val headerScroll = LinkedScrollPane(horizontalOnly = true, header).apply { isTabStrip = true }
     protected var headerHeight = 0f
@@ -146,6 +154,7 @@ open class TabbedPager(
         pager: TabbedPager
     ) {
         var fixedHeight = 0f
+        private val stackedIconSize = if (iconSize != 0f) iconSize * 1.5f else 28f
         var scrollX = 0f
         var scrollY = 0f
 
@@ -159,6 +168,17 @@ open class TabbedPager(
             if (pager.stackedHeader && icon != null) stack(if (iconSize != 0f) iconSize * 1.5f else 28f)
             ThemeStyles.setSelected(this, false, pager.highlightColor)
         }
+        fun showCaption(isShown: Boolean) {
+            val icon = button.icon ?: return
+            button.clearChildren()
+            val cell = button.add(icon).size(stackedIconSize)
+            if (isShown) {
+                cell.row()
+                button.add(button.label)
+            }
+            button.invalidateHierarchy()
+        }
+
         private fun IconTextButton.stack(size: Float) {
             clearChildren()
             add(icon).size(size).row()
@@ -407,6 +427,7 @@ open class TabbedPager(
             val page = pages[activePage]
             (page.content as? IPageExtensions)?.deactivated(activePage, page.caption, this)
             ThemeStyles.setSelected(page.button, false, highlightColor)
+            if (isNamingSelectedOnly) page.showCaption(false)
             fixedContentScroll.actor = null
             page.scrollX = contentScroll.scrollX
             page.scrollY = contentScroll.scrollY
@@ -418,6 +439,10 @@ open class TabbedPager(
         if (index != -1) {
             val page = pages[index]
             ThemeStyles.setSelected(page.button, true, highlightColor)
+            if (isNamingSelectedOnly) {
+                page.showCaption(true)
+                header.invalidateHierarchy()
+            }
 
             if (page.scrollAlign != 0) {
                 if (Align.isCenterHorizontal(page.scrollAlign))

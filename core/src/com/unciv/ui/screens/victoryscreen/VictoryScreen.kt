@@ -115,7 +115,9 @@ class VictoryScreen(
             val tabHidden = tab.isHidden(playerCiv)
             if (tabHidden && !(tab.allowAsSecret && Gdx.input.areSecretKeysPressed()))
                 continue
-            val icon = ImageGetter.getImage("VictoryScreenIcons/${tab.name}")
+            // Rankings and Demographics share a picture, which without their names makes them one
+            val icon = ImageGetter.getImage(if (tab == VictoryTabs.Rankings && Display.isPhoneSized())
+                "OtherIcons/AchievementTrophy" else "VictoryScreenIcons/${tab.name}")
             tabs.addPage(
                 tab.caption ?: tab.name,
                 tab.getContent(this),
@@ -125,6 +127,8 @@ class VictoryScreen(
                 secret = tabHidden
             )
         }
+        // Upright the names of seven tabs do not fit side by side, and a strip that scrolls hides some of them
+        if (Display.isPhoneSized() && isStacked) tabs.isNamingSelectedOnly = true
         tabs.selectPage(pageNumber)
 
         //**************** Set up bottom area - buttons and description label ****************

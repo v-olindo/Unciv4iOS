@@ -514,7 +514,7 @@ Pictures in `screenshots/playtest18-fixes/`; `before-after-portrait.jpg` is the 
 | Finding | Done |
 |---|---|
 | Enhancing sideways: "Choose a belief" out of sight | what is to be chosen is listed first |
-| Victory and defeat screens in the old look, a tab without a name | result and each victory on cards, goals as a checklist; tabs icon over name |
+| Victory and defeat screens in the old look, a tab without a name | result and each victory on cards, goals as a checklist; upright the tabs are icons, the chosen one named, so none scrolls (`defeat-tabs-portrait.jpg`) |
 | Stats, religion, politics diagram in the old look; green upgrade blobs; "8/⏳" | cards; a religion is shown at once; upgrade button with the unit's name; "+8 per turn" |
 | Aircraft list bare text | picture, name, health |
 | Rebase targets without names | they were under panels (the rule, targets keep their tile highlight); targets now win over other cities |
