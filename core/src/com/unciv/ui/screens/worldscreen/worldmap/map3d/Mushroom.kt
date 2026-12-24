@@ -19,14 +19,16 @@ internal class Mushroom(
     /** How far the bomb destroys, in world units */
     private val radius: Float,
     /** Of the middle of its cap when it has risen, in world units. All of its shape goes by this, and it has to fit on the screen. */
-    private val height: Float
+    private val height: Float,
+    /** More than 1 for the stronger weapons: a broader cap on a thicker stem. The height alone does not tell, as it may be all the screen has room for. */
+    private val girth: Float = 1f
 ) {
     /** Seconds since it went off */
     var time = 0f
         private set
 
     /** Until it has cooled down and comes apart */
-    val isWorthLooking get() = time < 5.5f
+    val isWorthLooking get() = time < WORTH_LOOKING
 
     private val atX = FloatArray(MOST)
     private val atY = FloatArray(MOST)
@@ -101,7 +103,7 @@ internal class Mushroom(
         val t = time
         val swelling = 1 - exp(-0.95f * t)
         val risen = height * (0.10f + 0.90f * (1 - exp(-0.85f * t)))
-        val cap = height * (0.060f + 0.122f * swelling + 0.008f * t)
+        val cap = height * girth * (0.060f + 0.122f * swelling + 0.008f * t)
         val tube = cap * 0.64f
         // Outwards over the top and in again from below
         val roll = 3.4f * (1 - exp(-0.45f * t)) + 0.12f * t
@@ -125,7 +127,7 @@ internal class Mushroom(
         var i = 0
         while (i < SKIRT) {
             val angle = i * GOLDEN
-            val out = height * (0.04f + 0.15f * (1 - exp(-0.9f * t))) * (0.70f + 0.40f * chance(i, 1))
+            val out = height * girth * (0.04f + 0.15f * (1 - exp(-0.9f * t))) * (0.70f + 0.40f * chance(i, 1))
             add(MathUtils.cos(angle) * out, 0.035f * height, MathUtils.sin(angle) * out, height * (0.115f + 0.045f * swelling) * (0.8f + 0.4f * chance(i, 2)),
                 0.55f - 0.55f * t, 0.98f - 0.18f * chance(i, 3), 0.75f * smoothStep(0.05f, 0.5f, t) * smoothStep(5.5f, 2.2f, t), i)
             i += step
@@ -136,8 +138,8 @@ internal class Mushroom(
             val up = ((i + 0.5f) / STEM + t * 0.13f) % 1f
             val angle = i * GOLDEN + t * 0.5f
             val flare = (1 - up) * (1 - up) * (1 - up)
-            val width = height * (0.028f + 0.056f * flare + 0.016f * up) * swelling
-            add(MathUtils.cos(angle) * width, risen * up * 0.96f, MathUtils.sin(angle) * width, height * (0.130f + 0.050f * flare + 0.030f * up) * (0.45f + 0.55f * swelling),
+            val width = height * girth * (0.028f + 0.056f * flare + 0.016f * up) * swelling
+            add(MathUtils.cos(angle) * width, risen * up * 0.96f, MathUtils.sin(angle) * width, height * girth * (0.130f + 0.050f * flare + 0.030f * up) * (0.45f + 0.55f * swelling),
                 1.05f - 0.44f * t + 0.30f * up, 0.80f - 0.22f * MathUtils.cos(angle) + 0.06f * chance(i, 3), 0.90f * smoothStep(0f, 0.06f, up), 100 + i)
             i += step
         }
@@ -209,8 +211,11 @@ internal class Mushroom(
         private const val PACE = 1.35f
         /** How far the cap is behind its foot, and how far it reaches above its middle and to its sides, all as shares of the height */
         const val LEAN = 0.16f
-        const val TOP = 1.20f
         const val WIDTH = 0.84f
+        fun topOf(girth: Float) = 1 + 0.20f * girth
+        private const val WORTH_LOOKING = 6f
+        /** Of the player's seconds, that nothing else should take the view away from it */
+        const val SECONDS_TO_LOOK = WORTH_LOOKING / PACE
         private const val SHOCK_SECONDS = 1.5f
         /** All of it is there until about then, and the last of it is gone so much later */
         private const val LONGEST = 7f

@@ -18,7 +18,9 @@ internal class Blast3D(
     private val fromX: Float, private val fromZ: Float,
     val toX: Float, val toZ: Float, val groundY: Float,
     /** How far it destroys, in world units */
-    val radius: Float
+    val radius: Float,
+    /** See [Mushroom] */
+    val girth: Float = 1f
 ) {
     /** Seconds since it went off, negative before */
     var time: Float
@@ -27,7 +29,7 @@ internal class Blast3D(
     /** Of the player's seconds, since it went off */
     val secondsSince get() = time / speed
     /** What is seen of it from then on. It outlasts this. */
-    fun cloud(height: Float) = Mushroom(toX, groundY, toZ, radius, height)
+    fun cloud(height: Float) = Mushroom(toX, groundY, toZ, radius, height, girth)
     private val flight = (sqrt((toX - fromX) * (toX - fromX) + (toZ - fromZ) * (toZ - fromZ)) * 0.13f).coerceIn(0.7f, 1.6f)
     val hasGoneOff get() = time >= 0f
 
@@ -36,7 +38,7 @@ internal class Blast3D(
     /** @return whether there is more to show */
     fun advance(delta: Float): Boolean {
         time += delta * speed
-        return time < SECONDS
+        return secondsSince < SECONDS
     }
 
     fun placeWeapon() {
@@ -52,6 +54,7 @@ internal class Blast3D(
     }
 
     companion object {
-        private const val SECONDS = 5f
+        /** The next is shown only when the cloud has had its time, however fast this runs */
+        private const val SECONDS = Mushroom.SECONDS_TO_LOOK
     }
 }

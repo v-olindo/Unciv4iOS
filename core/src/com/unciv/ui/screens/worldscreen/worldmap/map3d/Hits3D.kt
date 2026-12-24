@@ -70,7 +70,9 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
                    /** How high smoke has to rise to be seen above the name of a city */
                    private val clearHeight: Float = 0f,
                    /** If more than 1, smaller and over that much sooner, so as not to hide what comes of it */
-                   private val haste: Float = 1f) : Effect {
+                   private val haste: Float = 1f,
+                   /** Of a missile, which comes once and is gone: larger, and with a ring of dust running away from it */
+                   private val isMissile: Boolean = false) : Effect {
     private var time = 0f
     private val bursts = when {
         !isCity -> 1
@@ -86,7 +88,18 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
     }
 
     override fun draw(sprites: BillboardBatch, ground: BillboardBatch, dot: TextureRegion, puff: TextureRegion, isEconomical: Boolean, far: Float) {
-        val far = if (haste > 1f) 0.7f * sqrt(far) else far
+        val far = (if (haste > 1f) 0.7f * sqrt(far) else far) * if (isMissile) 1.45f else 1f
+        val ring = time / RING_SECONDS
+        if (isMissile && ring < 1f) {
+            val out = far * 1.5f * (1 - (1 - ring) * (1 - ring))
+            val pieces = if (isEconomical) 14 else 28
+            for (i in 0 until pieces) {
+                val angle = i * 2 * PI.toFloat() / pieces
+                val cos = MathUtils.cos(angle)
+                val sin = MathUtils.sin(angle)
+                ground.addFlat(dot, x + cos * out, y + 0.08f, z + sin * out, 2 * PI.toFloat() * out / pieces * 2.1f, 0.16f * far, color.set(1f, 0.95f, 0.84f, 0.85f * (1 - ring)), -sin, cos)
+            }
+        }
         for (i in 0 until bursts) {
             val since = time - i * DELAY
             if (since < 0f || since > SECONDS) continue
@@ -193,6 +206,7 @@ internal class Hit(private val weapon: Weapon, private val x: Float, private val
         private const val SECONDS = 2.4f
         /** Between one burst and the next */
         private const val DELAY = 0.13f
+        private const val RING_SECONDS = 0.7f
         /** Share of the health gone from which there is fire, and more than one column of smoke */
         private const val FIRES = 0.45f
         private const val MANY_FIRES = 0.42f

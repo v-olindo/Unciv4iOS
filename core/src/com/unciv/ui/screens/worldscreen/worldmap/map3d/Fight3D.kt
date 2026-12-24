@@ -176,7 +176,8 @@ class Fight3D(
 
         time = -(wayX.size - 1) * SECONDS_PER_TILE
         if (attacker?.isAircraft == true) {
-            flight = (distance * 0.20f).coerceIn(0.9f, 1.8f)
+            // A missile is small and comes only once: time to follow it
+            flight = if (outcome.isExpended) (distance * 0.30f).coerceIn(1.4f, 2.4f) else (distance * 0.20f).coerceIn(0.9f, 1.8f)
             if (outcome.sweep != null) return beginSweep(outcome, outcome.sweep)
             if (outcome.interceptDamage > 0) {
                 // Time to see both of them
@@ -214,6 +215,7 @@ class Fight3D(
             else -> returnStart + RETURN_SECONDS
         }
         if (isAirRaid && !outcome.attackerDies && !outcome.isExpended) end = 2 * flight + TURN_SECONDS
+        if (isAirRaid && outcome.isExpended) end = max(end, impact + TRAIL_SECONDS)
         if (interceptor?.isAircraft == true) end = max(end, interceptAt + AWAY_SECONDS)
         if (outcome.defenderDies && defender != null) end = max(end, impact + DEATH_DELAY + deathSeconds)
         // Those who fall are seen to the end
@@ -402,6 +404,12 @@ class Fight3D(
         else if (hasAttackerBeenHit) figure.react(time - answerImpact, outcome.attackerDies, 0f, 0f, DEATH_SECONDS)
     }
 
+    val isMissile get() = isAirRaid && !isSweep && outcome?.isExpended == true
+    /** Share of its way that a missile has behind it */
+    val missileProgress get() = (time / flight).coerceIn(0f, 1f)
+    /** How much is left of the smoke it left at a [share] of its way, 0 to 1 */
+    fun trailAt(share: Float) = smoothStep(TRAIL_SECONDS, 0.2f, time - share * flight)
+
     private val air = Vector2()
     /** Where the attacking aircraft is at a moment */
     private fun placeInAir(time: Float, into: Vector2) {
@@ -543,6 +551,8 @@ class Fight3D(
         private const val TURN_SECONDS = 0.7f
         private const val SECONDS_PER_TILE = 0.35f
         private const val CHARGE_SECONDS = 0.34f
+        /** How long the smoke behind a missile can be seen */
+        const val TRAIL_SECONDS = 1.6f
         private const val RETURN_SECONDS = 0.45f
         /** Between the middles of two units of full size in close combat */
         private const val CONTACT_DISTANCE = 1.15f
