@@ -591,13 +591,7 @@ internal class Map3DView(
             figure.heldFlag = tileGroups[figure.tile].layerUnitFlag.getIcon(figure.unit)
             return figure
         }
-        // Only a few of the aircraft at a base are drawn there. The one that flies must be, whichever it is.
-        fun takeOff(): Figure? {
-            val plane = attacker?.takeIf { it.isAirUnit() } ?: return null
-            val tile = grid.indexOf(attackFrom)
-            return figureOf(plane, tile, 0f, attackFrom.isCityCenter()).takeIf { it.model != null }
-        }
-        fight = Fight3D(take(attacker) ?: takeOff(), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth,
+        fight = Fight3D(take(attacker), take(defender), grid.indexOf(attackFrom), grid.indexOf(target), cityHealth,
             isOwnCity = cityHealth != null && target.owningCity()?.owningCiv()?.getCiv() == civView.getCiv())
         // If the city falls it will be gone
         if (cityHealth != null) fight?.garrison = garrisonOf(grid.indexOf(target))
