@@ -13,7 +13,8 @@ import json
 import sys
 
 # Differences below these are noise or not worth a word, whatever the percentage
-LEAST = {"drawCalls": 2, "triangles": 5000, "shaderSwitches": 2, "textureBindings": 2, "meshMB": 1, "textureMB": 0.5, "heapMB": 10, "glErrors": 0}
+# (meshMB: up to 7 between two runs of the same code, as the map keeps more or less of what is out of view; the budget catches the rest)
+LEAST = {"drawCalls": 2, "triangles": 5000, "shaderSwitches": 2, "textureBindings": 2, "meshMB": 8, "textureMB": 0.5, "heapMB": 10, "glErrors": 0}
 
 
 def percent(before, after):
