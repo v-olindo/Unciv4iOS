@@ -682,14 +682,24 @@ At the start of this work the same view took 1,414 / 1,514 / 1,253 thousand tria
 
 ### Land that is not built yet
 
-Whatever the player has explored is never blank. The paper under the map (`BACKDROP_FRAGMENT`) shows the whole land as a small picture, `LandPicture`: one colour for each tile, blended like the fog, with the light, the dusk of land out of view, and everything that is painted on tiles, so also the nations' colours and the chosen tile. The ground of a chunk covers it as soon as it is there. It costs half a megabyte, 5 to 13 ms when it is needed after the land has changed, and few pixels once all is built. While more than a third of the chunks in view have no ground and nothing moves, building gets as much time as at the start (`isFilling`). Zooming all the way out right after opening a huge save (T281air), landscape / portrait: all ground after 2.3 s, complete after 3.5 to 4.1 s in the sim, counted from the last step of the zoom; playtest 13 saw blank paper for 30 / 7 s. After looking around near the ground first it takes 4.8 / 4.1 s (6 frames each). Landscape takes longer as it shows more land, 51 chunks against 40, and more often runs into the memory limit. It took 6.0 / 4.4 s in 10 / 8 frames while the shared far meshes were copied only a few a frame, and while scenery still grew out of the ground where nobody can see it. [Zooming out for the first time](screenshots/3d-world/gif/zoom-out-new-land.gif), [a long pan](screenshots/3d-world/gif/pan-new-land.gif).
+Whatever the player has explored is never blank. The paper under the map (`BACKDROP_FRAGMENT`) shows the whole land as a small picture, `LandPicture`: one colour for each tile, blended like the fog, with the light, the dusk of land out of view, and everything that is painted on tiles, so also the nations' colours and the chosen tile. The ground of a chunk covers it as soon as it is there. It costs half a megabyte, 5 to 13 ms when it is needed after the land has changed, and few pixels once all is built. While anything in view is missing (`isMissing`: no ground or scenery, made for the far view only, or details given up for want of memory) and nothing moves, building gets as much time as at the start (`isFilling`). What is only out of date is built with the small everyday budget. On its way to somewhere else the map builds what will be seen there first (`flight`, `nextAt`).
 
-The chosen tile has a bright ring with dark edges. In woods it lies over the treetops too (`addRingOverWoods`). [On nine kinds of land](screenshots/3d-world/chosen-tile-lands.jpg).
+Measured on T281wonder, some time after opening it and looking around, landscape / portrait, in the sim, which draws two or three pictures a second. Measurements right after opening do not show these: building still has all the time then.
+
+| | before | now |
+| --- | --- | --- |
+| all the way out, complete | 4.6 / 2.0 s | 4.6 to 5.3 / 2.2 to 2.5 s |
+| in again, complete | **86 / 26 s** | 5.8 to 6.2 / 6.4 to 7.3 s |
+| a jump of 14 tiles, complete after arriving | 2.7 / 1.8 s | 0.8 / 0.6 to 0.8 s |
+| a jump of 19 tiles | 6.2 / **34 s** | 3.6 to 3.7 / 4.4 to 5.0 s |
+ Zooming all the way out right after opening a huge save (T281air), landscape / portrait: all ground after 2.3 s, complete after 3.5 to 4.1 s in the sim, counted from the last step of the zoom; playtest 13 saw blank paper for 30 / 7 s. After looking around near the ground first it takes 4.8 / 4.1 s (6 frames each). Landscape takes longer as it shows more land, 51 chunks against 40, and more often runs into the memory limit. It took 6.0 / 4.4 s in 10 / 8 frames while the shared far meshes were copied only a few a frame, and while scenery still grew out of the ground where nobody can see it. [Zooming out for the first time](screenshots/3d-world/gif/zoom-out-new-land.gif), [a long pan](screenshots/3d-world/gif/pan-new-land.gif).
+
+The chosen tile has a bright ring with dark edges. In woods and cities it lies over the tops too (`addRingOnTop`). [On nine kinds of land](screenshots/3d-world/chosen-tile-lands.jpg), [jungle and cities](screenshots/3d-world/chosen-city.jpg).
 
 ### Names that stay
 
 - **Near:** the layout decides where plates go (`WorldScreen.placePlates`). A refreshed button (`CityButton.update`) keeps the place it has slid to, and its line.
-- **From afar:** a name goes above its city, below or beside it (`NamePlaces`), and moves only if it must. The player's own cities come first, then capitals, then large ones. A name is there whole or not at all, also at the edges of the screen. Names of nations move to where they can be read whole. [Picture](screenshots/3d-world/far-names.jpg).
+- **From afar:** a name goes above its city, below or beside it (`NamePlaces`), and moves only if it must. The player's own cities come first, then capitals, then large ones. A name is there whole or not at all, also at the edges of the screen. Names of nations make way for everything: buttons, names and health bars of cities, badges. They move aside, then get smaller, and are left out where there is no room (`NationPlaces`). [Picture](screenshots/3d-world/far-names.jpg).
 
 ### What to expect on the first run on a phone
 
