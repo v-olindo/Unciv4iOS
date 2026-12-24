@@ -630,12 +630,12 @@ Measured on two saves, playtest 11 (turn 281, 20 nations, the whole map revealed
 | animals | 25 | 25 | 25 | 0 | renderer |
 | roads and fields | 130 (130, 114) | 120 (119) | 45 (44, 28) | 50 (43) | improvements |
 | borders and other marks on the ground | 130 (128, 120) | 115 (114) | 55 (52, 36) | 70 (62) | improvements, renderer |
-| buildings, improvements | 300 (326, 269) | 300 (351) | 300 (256, 313) | 120 (114) | buildings, improvements |
+| buildings, improvements | 300 (256; second save before the cut 269) | 300 (277) | 300 (209; second save before the cut 313) | 120 (114, before the cut) | buildings, improvements |
 | units | 320 (310, 303) | 320 (321) | 350 (339) | 0 | units |
-| **all** | **1,300 (1,245, 1,245)** | **1,320 (1,367)** | **990 (755, 932)** | **510 (474)** | |
+| **all** | **1,300 (1,088, 1,245)** | **1,320 (1,298)** | **990 (946, 932)** | **510 (474)** | |
 | draw calls | 150 (130) | 180 (157) | 180 (173) | 110 (101) | |
 
-The parts at zoom 1 are the most of any view, so they do not add up. Before, playtest 11 had 1,425,000 at zoom 1 and 1,697,000 at zoom 0.8. What brought it down: whether the simple shapes of roads, fields, borders and trees will do is decided for each chunk by how large it looks (`Chunk.isSmall`, and `isBare` for what grows on the ground), not for the whole view. The far rows of a tilted view are as small as everything is farther out. Buildings are over their number at zoom 1 and 0.8.
+The parts at zoom 1 are the most of any view, so they do not add up. Before, playtest 11 had 1,425,000 at zoom 1 and 1,697,000 at zoom 0.8. What brought it down: whether the simple shapes of roads, fields, borders and trees will do is decided for each chunk by how large it looks (`Chunk.isSmall`, and `isBare` for what grows on the ground), not for the whole view. The far rows of a tilted view are as small as everything is farther out. Buildings came down from 326,000 at zoom 1 and 351,000 at 0.8, [with no difference to be seen](screenshots/3d-buildings/fewer-faces-zoom-1-and-0.8.jpg) (before on the left). Their simple shapes are now made without faces that cannot be seen (`BuildingBatch.isEverSeen`): those that look away from wherever the camera may be, as it always looks north and down except in close views, which have the detailed shapes; and those smaller than about a pixel. Economy, which draws the simple shapes from near as well, keeps all of them.
 
 Just above zoom 0.6 was the hardest place (1,209,000), as everything there is still made for a closer look, and much is in view. Below zoom 0.75 roads, fields and borders are now drawn from the simple shapes that their meshes have anyway for the far view: nothing to build, no memory, and no difference to be seen side by side. One step further out (0.59) it is 677,000 triangles in 76 calls. Starting all of that step earlier, at 0.70, was tried: mines and camps turn into lumps that can be seen. What works is to start it where it is far away: chunks so far behind the centre that they look as small as all does at 0.60 have their buildings drawn as from high above (`Chunk.isDistant`, `Map3DCamera.sizeAt`), and no difference could be seen.
 
@@ -654,6 +654,7 @@ Measured with `memory <column> <row> <zoom>` of `scripts/map3d-camera.sh`, lands
 | zoom 0.33 elsewhere | 47.0 | 47.6 | shared far meshes 13 to 18 |
 | zoom 2, large cities | 47.6 | 47.9 | their buildings from near, 27 and 29 |
 | zoom 2, seven cities in another run (zoom 3 is the same) | Beijing 48.0, Cuzco 47.0, Karakorum 46.5, Persepolis 46.4, Washington 45.2, Mecca 44.9, Medina 42.2 | not measured | their buildings from near, 27 to 30 |
+| zoom 0.8, whole map revealed, on its own | 47.7, before the simple shapes of buildings lost their hidden faces 50.0 | not measured | buildings from afar 13 |
 | zoom 0.61 after these | 47.0 | not measured | buildings from afar 18, ground 12 |
 
 **When memory is short** this goes, in this order and only as long as it is needed: shared far meshes out of view (all of them nearer than zoom 0.6), from near the simple buildings for farther away, which nothing draws there and which are a quarter of a large city's meshes (`ChunkScenery.giveUpSimpleBuildings`; on the way out the detailed ones stand in until they are built again), chunks out of view, and seen from afar also buildings from near, undergrowth, buildings from afar in chunks far behind the centre, the farthest first, and beyond zoom 0.6 those of all chunks. If that is not enough there, what is left of such chunks is replaced by what is built for the far view (`isLeftover`), as they have to be built again on the way in anyway. Below zoom 0.75 the ground then keeps only the points drawn there, as it always does below 0.6.
