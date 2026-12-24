@@ -160,6 +160,13 @@ class StillView private constructor(
         return true
     }
 
+    /** Where the other buildings that may be named are seen, in this actor's own coordinates */
+    fun buildingsAround(building: String): List<Rectangle> {
+        val places = knownPlaces()
+        val place = places[building] ?: return emptyList()
+        return places.values.filter { !it.isSame(place) }.map { it.boundsIn(projection, Rectangle()) }
+    }
+
     /** Of a world unit in the city, on this actor */
     private fun unitLength(): Float {
         val from = Vector2()
