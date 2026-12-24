@@ -79,6 +79,7 @@ class StillView private constructor(
     /** Draws it anew, for when the contents of the buffer may be lost */
     fun invalidate() {
         picture = null
+        shownIn = null // The buffer may be the same one again
         framesNeeded = 0
         nanosNeeded = 0L
         Gdx.graphics.requestRendering()
@@ -116,6 +117,17 @@ class StillView private constructor(
     private fun knownPlaces(): Map<String, FloatArray> {
         if (!isAimed || !isReady || scene.isDisposed) return emptyMap()
         return BuildingNames.known(scene.cityAt(tileIndex) ?: return emptyMap(), scene.buildingPlaces(tileIndex) ?: return emptyMap())
+    }
+
+    private var shown = emptySet<String>()
+    private var shownIn: FrameBuffer? = null
+    /** Whether a building can be seen in the picture, or could in the last one. A city shows its latest wonders and some of its public buildings. */
+    fun shows(building: String): Boolean {
+        if (picture != null && picture !== shownIn) {
+            shownIn = picture
+            shown = knownPlaces().keys.toSet()
+        }
+        return building in shown
     }
 
     /** The names of what one building at a place in this actor's own coordinates stands for */

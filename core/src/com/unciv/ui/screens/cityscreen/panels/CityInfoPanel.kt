@@ -1,5 +1,8 @@
 package com.unciv.ui.screens.cityscreen.panels
 
+import com.badlogic.gdx.scenes.scene2d.ui.Image
+import com.badlogic.gdx.scenes.scene2d.ui.Container
+import com.badlogic.gdx.graphics.g2d.Batch
 import com.unciv.ui.theme.PanelStyle
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -346,7 +349,25 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
     //endregion
 
     //region Buildings
+    /** That a building can be found on the picture of the city. Appears as soon as that is there. */
+    private inner class PictureMark(private val building: String) : Container<Image>(ImageGetter.getImage("OtherIcons/Cities")) {
+        init {
+            size(style.inline)
+            actor.color = ThemeStyles.headingColor
+            touchable = Touchable.disabled
+        }
+        override fun draw(batch: Batch, parentAlpha: Float) {
+            if (cityScreen.panels!!.isOnPicture(building)) super.draw(batch, parentAlpha)
+        }
+    }
+
     private fun fillBuildings() {
+        if (cityScreen.panels?.hasPicture == true) {
+            val legend = Table()
+            legend.add(ImageGetter.getImage("OtherIcons/Cities").apply { color = ThemeStyles.headingColor }).size(style.inline).padRight(6f)
+            legend.add(style.text("On the picture: tap to find it", style.small - 1, style.muted))
+            content.add(legend).right().pad(4f, 8f, 4f, 10f).row()
+        }
         for ((title, buildings) in BuiltBuildings.getSections(cityView.getBuiltBuildings())) {
             content.add(style.sectionHeader(title)).row()
             for (building in buildings) content.add(getBuildingRow(building)).minHeight(style.touch).padBottom(2f).row()
@@ -371,6 +392,7 @@ class CityInfoPanel(private val cityScreen: CityScreen, private val style: Panel
         }
         texts.add(line).left()
         row.add(texts).growX().minWidth(0f)
+        if (cityScreen.panels?.hasPicture == true) row.add(PictureMark(building.name)).pad(0f, 6f, 0f, 10f)
         row.onClick { cityScreen.panels!!.showConstruction(building) }
         return row
     }
