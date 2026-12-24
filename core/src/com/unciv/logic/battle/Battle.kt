@@ -822,17 +822,15 @@ object Battle {
                 && doWithdrawFromMeleeAbility(attacker, defender))
     }
 
-    private fun doWithdrawFromMeleeAbility(attacker: MapUnitCombatant, defender: MapUnitCombatant): Boolean {
-        if (defender.unit.isEmbarked()) return false
-        if (defender.unit.cache.cannotMove) return false
-        if (defender.unit.isEscorting()) return false // running away and leaving the escorted unit defeats the purpose of escorting
-        if (defender.unit.isGuarding()) return false // guarding this post and will fight to the death!
-        
-        // Promotions have no effect as per what I could find in available documentation
+    /** Where [defender] could fall back to from [attacker]: empty if it will not or cannot. The better tiles come first. */
+    private fun withdrawalTiles(attacker: MapUnitCombatant, defender: MapUnitCombatant): List<List<Tile>> {
+        if (defender.unit.isEmbarked()) return emptyList()
+        if (defender.unit.cache.cannotMove) return emptyList()
+        if (defender.unit.isEscorting()) return emptyList() // running away and leaving the escorted unit defeats the purpose of escorting
+        if (defender.unit.isGuarding()) return emptyList() // guarding this post and will fight to the death!
+
         val fromTile = defender.getTile()
         val attackerTile = attacker.getTile()
-        val attackContext = GameContext(attacker, defender, fromTile, CombatAction.Defend)
-        val rng = attackContext.stateBasedRandom("Battle.doWithdrawFromMeleeAbility")
 
         @Readonly
         fun canNotWithdrawTo(tile: Tile): Boolean { // if the tile is what the defender can't withdraw to, this fun will return true
@@ -842,14 +840,28 @@ object Battle {
         }
 
         val firstCandidateTiles = fromTile.neighbors.filterNot { it == attackerTile || it in attackerTile.neighbors }
-                .filterNot { canNotWithdrawTo(it) }
+                .filterNot { canNotWithdrawTo(it) }.toList()
         val secondCandidateTiles = fromTile.neighbors.filter { it in attackerTile.neighbors }
-                .filterNot { canNotWithdrawTo(it) }
-        val toTile: Tile = when {
-            firstCandidateTiles.any() -> firstCandidateTiles.toList().random(rng)
-            secondCandidateTiles.any() -> secondCandidateTiles.toList().random(rng)
-            else -> return false
-        }
+                .filterNot { canNotWithdrawTo(it) }.toList()
+        return listOf(firstCandidateTiles, secondCandidateTiles).filter { it.isNotEmpty() }
+    }
+
+    /** The chance in percent that [defender] slips away from this attack, for the player to know beforehand.
+     *  @return `null` if it cannot happen */
+    fun withdrawalChance(attacker: MapUnitCombatant, defender: MapUnitCombatant): Int? {
+        if (!attacker.isMelee()) return null
+        val unique = defender.unit.getMatchingUniques(UniqueType.WithdrawsBeforeMeleeCombat, GameContext.IgnoreConditionals)
+            .firstOrNull() ?: return null
+        if (withdrawalTiles(attacker, defender).isEmpty()) return null
+        return unique.modifiers.firstOrNull { it.type == UniqueType.ConditionalChance }?.params?.get(0)?.toInt() ?: 100
+    }
+
+    private fun doWithdrawFromMeleeAbility(attacker: MapUnitCombatant, defender: MapUnitCombatant): Boolean {
+        // Promotions have no effect as per what I could find in available documentation
+        val fromTile = defender.getTile()
+        val attackContext = GameContext(attacker, defender, fromTile, CombatAction.Defend)
+        val rng = attackContext.stateBasedRandom("Battle.doWithdrawFromMeleeAbility")
+        val toTile = withdrawalTiles(attacker, defender).firstOrNull()?.random(rng) ?: return false
         // Withdraw success: Do it - move defender to toTile for no cost
         // NOT defender.unit.movement.moveToTile(toTile) - we want a free teleport
         defender.unit.removeFromTile()

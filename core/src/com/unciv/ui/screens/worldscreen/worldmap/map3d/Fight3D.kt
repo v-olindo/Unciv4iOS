@@ -47,6 +47,8 @@ class Fight3D(
         val answer: Weapon = Weapon.Blade,
         /** Of [damageToAttacker], what an aircraft suffered on the way */
         val interceptDamage: Int = 0,
+        /** The defender slipped away: said in words, as there is no damage to tell */
+        val isWithdrawal: Boolean = false,
         val sweep: Sweep? = null
     ) {
         /** What the target itself did to the attacker */
