@@ -706,7 +706,11 @@ class AlertPopup(
         row.add(label).growX().left()
         val details = Table()
         val holder = Container<Table>().fill()
-        val more = "i".toTextButton()
+        // A round mark alone, with room around it for the finger
+        val more = Table().apply {
+            touchable = Touchable.enabled
+            add(PanelStyle(stageHeight > stageWidth).infoMark())
+        }
         more.onClick {
             holder.actor = if (holder.actor == null) details else null
             holder.invalidateHierarchy()
