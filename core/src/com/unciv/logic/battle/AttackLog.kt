@@ -81,7 +81,11 @@ class AttackLog {
     }
 
     /** A nuclear strike. [weapon] has been destroyed by now. */
-    class Strike internal constructor(val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>) {
+    class Strike internal constructor(
+        val weapon: MapUnit, val from: HexCoord, val target: HexCoord, val radius: Int, private val witnesses: Set<String>,
+        /** Of the cities in reach, by where they are, before it went off */
+        val cityHealth: Map<HexCoord, Int>
+    ) {
         fun isWitnessedBy(civ: Civilization) = civ.civID in witnesses
     }
 
@@ -93,7 +97,8 @@ class AttackLog {
         if (weapon.civ.isHuman() || strikes.size >= MAX_STRIKES) return null
         val witnesses = weapon.civ.gameInfo.civilizations.filter { it.isHuman() && target in it.viewableTiles }
         return if (witnesses.isEmpty()) null
-            else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID })
+            else Strike(weapon, weapon.getTile().position, target.position, weapon.getNukeBlastRadius(), witnesses.mapTo(HashSet()) { it.civID },
+                target.getTilesInDistance(weapon.getNukeBlastRadius()).mapNotNull { tile -> tile.getCity()?.takeIf { tile.isCityCenter() } }.associate { it.location to it.health })
     }
 
     internal fun addStrike(strike: Strike) { strikes.add(strike) }

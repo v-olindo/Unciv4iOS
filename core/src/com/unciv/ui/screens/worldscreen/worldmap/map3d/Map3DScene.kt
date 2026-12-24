@@ -147,7 +147,7 @@ internal class Map3DScene private constructor(
     private val movers = own(Movers())
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
-    private val ways = Ways(grid, field, { tileViews[it].roadIsPillaged }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
+    private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
     val hasShadowMap get() = shadowMap != null
@@ -261,8 +261,9 @@ internal class Map3DScene private constructor(
 
     private fun isEconomical() = quality == GameSettings.Map3DQuality.Economy
 
-    /** Brings the scene up to date with the game as [civView] knows it */
-    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }) {
+    /** Brings the scene up to date with the game as [civView] knows it
+     *  @param struck Tiles hit by strikes that the player has yet to see. They stay as they were. */
+    fun update(gameInfo: GameInfo, tileViews: List<TileView>, civView: CivView, strings: TileSetStrings, heldHealth: (tile: Int) -> Int? = { null }, struck: Set<Int> = emptySet()) {
         works.abandon()
         this.tileViews = tileViews
         this.civView = civView
@@ -284,6 +285,7 @@ internal class Map3DScene private constructor(
         lastViewer = viewer
         lastTurn = gameInfo.turns
 
+        field.held.update(gameInfo.tileMap.tileList, struck)
         field.refresh(gameInfo.tileMap.tileList, isFarmed = { tileViews[it.zeroBasedIndex].getShownImprovement() in FARMED }, ::markLandChanged) // The change also reaches into the neighbours
         refreshCities(heldHealth)
         news += chronicle.update(tileViews, civView, grid::indexOf)
@@ -321,6 +323,7 @@ internal class Map3DScene private constructor(
     /** How cities fare. Those out of sight stay as they were last seen. @param heldHealth That to show for now, while a blow has not landed yet */
     fun refreshCities(heldHealth: (tile: Int) -> Int?) {
         for ((tile, view) in tileViews.withIndex()) {
+            if (field.held.isHeld(tile) && tile in conditions) continue
             if (!view.isCityCenter()) {
                 if (conditions.isNotEmpty()) conditions.remove(tile)
                 continue
@@ -1285,6 +1288,46 @@ internal class Map3DScene private constructor(
             next = chunk
         }
         return next
+    }
+
+    /**
+     *  Builds the view from [there] without drawing anything, for as long as the last picture stays on the screen instead: first the land of all of it, then
+     *  what stands on it, both from the middle outwards. It is as simple as from afar, which takes about half the time. The rest follows once it is shown.
+     *  @return how much of it is still bare, 0 to 1
+     */
+    fun buildAhead(there: Map3DCamera, isCoarse: Boolean, isFarAway: Boolean): Float {
+        val start = System.nanoTime()
+        isTrimmed = false
+        this.isCoarse = isCoarse
+        this.isFarAway = isFarAway
+        collectVisible(there)
+        if (isWorkFar && !isFarAway) works.abandon()
+        fun distance(i: Int) = hypot(visibleChunks[i].centerX + visibleOffsets[i] - there.targetX, visibleChunks[i].centerZ - there.targetZ)
+        fun nearest(isWanted: (Chunk) -> Boolean) = visibleChunks.indices.filter { isWanted(visibleChunks[it]) }.minByOrNull { distance(it) }?.let { visibleChunks[it] }
+        works.work(BuildBudget.of((Gdx.graphics.deltaTime * 1e9f).toLong(), stats.buildNanos, isSettling = true)) {
+            nearest { it.ground == null && !it.isInWork }?.let { GroundJob(it, isFar = true) }
+                ?: nearest { it.scenery == null && !it.isInWork }?.let { if (it.isUnchecked) CheckJob(it) else SceneryJob(it, isFar = true) }
+        }
+        // It is all there when the picture changes, and does not have to grow
+        for (chunk in visibleChunks) if (chunk.scenery != null) chunk.rise = 1f
+        stats.buildNanos = System.nanoTime() - start
+        return bareness(there)
+    }
+
+    /** 0 if all that is to be seen from [there] has been built, 1 if nothing has. Bare land counts half. */
+    fun bareness(there: Map3DCamera): Float {
+        var all = 0f
+        var bare = 0f
+        for (chunk in chunks) {
+            if (!chunk.isKnown) continue
+            val x = grid.wrapNear(chunk.centerX, there.targetX)
+            if (!there.isVisible(x, chunk.centerZ, chunk.halfWidth, chunk.halfDepth)) continue
+            // What is in the middle is what one looks at
+            val weight = 1f / (4f + hypot(x - there.targetX, chunk.centerZ - there.targetZ))
+            all += weight
+            if (chunk.ground == null) bare += weight else if (chunk.scenery == null) bare += weight / 2
+        }
+        return if (all == 0f) 0f else bare / all
     }
 
     /** Not only out of date: what can be seen there is much less than what belongs there */
