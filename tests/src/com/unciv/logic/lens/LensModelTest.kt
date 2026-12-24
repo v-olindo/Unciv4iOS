@@ -3,7 +3,9 @@ package com.unciv.logic.lens
 import com.unciv.Constants
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.HexCoord
+import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.RoadStatus
+import com.unciv.logic.map.tile.Tile
 import com.unciv.testing.BaseTestRunner
 import com.unciv.testing.TestGame
 import org.junit.Assert.assertEquals
@@ -79,6 +81,33 @@ class LensModelTest {
             assertFalse(lensTile.isHighlighted)
             assertEquals(reason, lensTile.texts().first())
         }
+    }
+
+    @Test
+    fun `settler lens does not call a tile next to a camp or within an enemy's reach a good site`() {
+        val settler = settler()
+        fun best() = LensModel.getOverlay(MapLens.Settler, civ, settler).tiles.entries.filter { it.value.isHighlighted }.map { game.getTile(it.key) }
+
+        val campSide = best().first()
+        val camp = campSide.neighbors.first { it.militaryUnit == null && it.civilianUnit == null }
+        camp.setImprovement(Constants.barbarianEncampment)
+        civ.setLastSeenImprovement(camp.position, camp.improvement)
+        assertDanger(settler, campSide, "Barbarian encampment next to this tile")
+        camp.setImprovement(null)
+        civ.setLastSeenImprovement(camp.position, null)
+
+        val reached = best().first()
+        val enemyTile = game.tileMap.values.first { it.aerialDistanceTo(reached) == 2 && it.militaryUnit == null }
+        game.addUnit("Warrior", game.addBarbarianCiv(), enemyTile)
+        civ.viewableTiles = game.tileMap.values.toSet()
+        assertDanger(settler, reached, "Enemy unit within reach")
+    }
+
+    private fun assertDanger(settler: MapUnit, tile: Tile, reason: String) {
+        val lensTile = LensModel.getOverlay(MapLens.Settler, civ, settler)[tile]!!
+        assertFalse(lensTile.band == LensBand.Good)
+        assertFalse(lensTile.isHighlighted)
+        assertEquals(reason, lensTile.texts().first())
     }
 
     @Test

@@ -96,8 +96,8 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
             val tile = candidate.tile
             val band = when {
                 candidate.blockedReason != null -> LensBand.Blocked
-                tile in dangers -> LensBand.Poor
-                candidate.score >= goodThreshold && !breaksPromise(tile) -> LensBand.Good
+                dangers[tile]?.isHere == true -> LensBand.Poor
+                candidate.score >= goodThreshold && tile !in dangers && !breaksPromise(tile) -> LensBand.Good
                 candidate.score >= minimum -> LensBand.Okay
                 else -> LensBand.Poor
             }
@@ -112,7 +112,7 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
                 isHighlighted = tile in recommended
             ) {
                 if (candidate.blockedReason != null) listOf(candidate.blockedReason)
-                else listOfNotNull(dangers[tile]) + getReasons(candidate)
+                else listOfNotNull(dangers[tile]?.reason) + getReasons(candidate)
             }
         }
     }
@@ -153,13 +153,31 @@ class SettlerLens(private val viewer: Civilization, private val settler: MapUnit
         return null
     }
 
-    /** Only what the player can see: a camp as it was last seen, an enemy where one is in sight */
-    private fun getDanger(tile: Tile): LensReason? {
-        val improvement = tile.getShownImprovement(viewer)?.let { gameInfo.ruleset.tileImprovements[it] }
-        if (improvement?.isBarbarianCampEquivalent() == true)
-            return LensReason("Barbarian encampment here", Impact.Negative, "Improvement/${improvement.name}")
-        val enemy = tile.militaryUnit?.takeIf { viewer.isAtWarWith(it.civ) && it.isVisibleTo(viewer) }
-        return enemy?.let { LensReason("Enemy unit here", Impact.Negative) }
+    /** [isHere]: the enemy holds the tile itself, not merely the ground around it */
+    private class Danger(val reason: LensReason, val isHere: Boolean)
+
+    /** Enemy soldiers in sight */
+    private val enemies by lazy {
+        viewer.viewableTiles.mapNotNull { it.militaryUnit }.filter { viewer.isAtWarWith(it.civ) && it.isVisibleTo(viewer) }
+    }
+
+    /** As the player last saw it */
+    private fun hasKnownCamp(tile: Tile) = tile.getShownImprovement(viewer)
+        ?.let { gameInfo.ruleset.tileImprovements[it] }?.isBarbarianCampEquivalent() == true
+
+    /**
+     *  Only what the player can see. A camp puts new units on the tiles next to it. A soldier in sight can be on
+     *  any tile within its movement next turn, on open ground; rough ground shortens that, which errs on the safe side.
+     */
+    private fun getDanger(tile: Tile): Danger? {
+        fun danger(text: String, isHere: Boolean, link: String = "") = Danger(LensReason(text, Impact.Negative, link), isHere)
+        if (hasKnownCamp(tile)) return danger("Barbarian encampment here", true)
+        if (enemies.any { it.getTile() == tile }) return danger("Enemy unit here", true)
+        if (tile.neighbors.any { viewer.hasExplored(it) && hasKnownCamp(it) }) return danger("Barbarian encampment next to this tile", false)
+        val isInReach = enemies.any {
+            (tile.isWater || !it.baseUnit.isWaterUnit) && it.getTile().aerialDistanceTo(tile) <= it.getMaxMovement()
+        }
+        return if (isInReach) danger("Enemy unit within reach", false) else null
     }
 
     private fun getDistancePenalty(tile: Tile): Int =
