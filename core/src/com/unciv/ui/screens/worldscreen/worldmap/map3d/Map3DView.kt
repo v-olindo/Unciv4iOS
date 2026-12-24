@@ -1,6 +1,7 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.unciv.models.translations.tr
+import com.unciv.logic.city.City
 import com.unciv.logic.map.tile.Tile
 import com.unciv.logic.civilization.diplomacy.DiplomaticStatus
 import com.badlogic.gdx.utils.Align
@@ -59,6 +60,7 @@ import com.unciv.utils.DebugUtils
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
 import com.unciv.view.CivView
+import com.unciv.view.ForeignCityView
 import com.unciv.view.ForeignMapUnitView
 import com.unciv.view.MapUnitView
 import com.unciv.view.TileView
@@ -392,6 +394,7 @@ internal class Map3DView(
             holdCityHealth()
         }
         val razed = razedUnseen()
+        holdLostCities()
         scene.update(worldScreen.gameInfo, views, civView, mapHolder.currentTileSetStrings, ::heldHealth, struckUnseen(), razed)
 
         this.civView = civView
@@ -410,6 +413,7 @@ internal class Map3DView(
             tileGroups[tile].layerMisc.hideTerrainOverlayImage()
             // It still belongs to whoever is about to lose it
             if (tile !in razed) takeOwner(tile, view)
+            else tileGroups[tile].layerCityButton.heldCity?.let { nameFromAfar(tile, it) }
         }
         areRealmsStale = true
         val lens = worldScreen.lensController.active
@@ -434,10 +438,13 @@ internal class Map3DView(
         scene.paint.setOwner(tile, owner?.let { colorOf(it.getNation()).let { c -> tone.set(c.r, c.g, c.b, if (view.isLand) 0.46f else 0.24f) } })
         val city = if (owner != null && view.isCityCenter()) view.owningCity() else null
         isCapital[tile] = city?.isCapital() == true
-        if (city == null) return farLabels.removeCity(tile)
+        if (city == null) farLabels.removeCity(tile) else nameFromAfar(tile, city)
+    }
+
+    private fun nameFromAfar(tile: Int, city: ForeignCityView) {
         // Of those out of sight we do not know
         val health = if (tileGroups[tile].isViewable(civView)) (heldHealth(tile) ?: city.getHealth()) / city.getMaxHealth().toFloat() else 1f
-        farLabels.setCity(tile, city.name, owner!!.civName, city.getNationOuterColor(), city.getCivInnerColor(), city.isCapital(), city.owner() === civView.getCiv(), city.getPopulationCount(), health)
+        farLabels.setCity(tile, city.name, city.owningCiv().civName, city.getNationOuterColor(), city.getCivInnerColor(), city.isCapital(), city.owner() === civView.getCiv(), city.getPopulationCount(), health)
     }
 
     /** @param aside To make room for another one on the tile
@@ -718,11 +725,63 @@ internal class Map3DView(
             tileGroups[index].layerCityButton.isPutAway = true
             platesHidden.add(index)
         }
+        blast?.let(::lookUpAt)
         collectFigures()
         Gdx.graphics.requestRendering()
     }
 
     private val clouds = ArrayList<Mushroom>()
+
+    /** How far the camera looks beyond its usual place for now, 0 to 1 of [cloudShift], in world units. Else there would be no room for the cloud above a city in the middle. */
+    private var cloudLook = 0f
+    private var cloudShift = 0f
+
+    private fun lookUpAt(blast: Blast3D) {
+        val shiftBefore = smoothStep(0f, 1f, cloudLook) * cloudShift
+        val high = min(worldScreen.topBar.y - mapHolder.y, camera.gdxCamera.viewportHeight)
+        val foot = camera.project(blast.toX, blast.groundY, blast.toZ, tmp2).y
+        val pixels = camera.project(blast.toX, blast.groundY, blast.toZ - 1f, tmp2).y - foot
+        // Never so far that the place itself comes near the lower edge, where the panels are
+        cloudShift = if (!camera.isVisible(blast.toX, blast.toZ, 0f) || closeUp != null) 0f else ((foot - high * (if (mapHolder.height > mapHolder.width) CLOUD_FOOT_UPRIGHT else CLOUD_FOOT)) / pixels + shiftBefore).coerceAtLeast(0f)
+        // It goes on from where it is
+        cloudLook = if (cloudShift == 0f) 0f else unsmooth((shiftBefore / cloudShift).coerceIn(0f, 1f))
+    }
+
+    private fun unsmooth(share: Float): Float {
+        var low = 0f
+        var high = 1f
+        repeat(8) { ((low + high) / 2).let { if (smoothStep(0f, 1f, it) < share) low = it else high = it } }
+        return (low + high) / 2
+    }
+
+    /** @return whether the camera is on its way there or back */
+    private fun advanceCloudLook(delta: Float): Boolean {
+        val wanted = if (cloudShift > 0f && closeUp == null && (blast != null || clouds.any { it.isWorthLooking })) 1f else 0f
+        if (cloudLook == wanted) return false
+        cloudLook = if (wanted > cloudLook) min(1f, cloudLook + delta / 0.45f) else max(0f, cloudLook - delta / 0.9f)
+        areSpritesStale = true
+        return true
+    }
+
+    /** As high as it can be with its cap still on the screen, below the top bar, and between the sides. Close by it would be a pillar without a top. */
+    private fun cloudHeight(blast: Blast3D): Float {
+        val highest = blast.radius * 1.5f
+        if (!camera.isVisible(blast.toX, blast.toZ, 0f)) return highest
+        val ceiling = min(worldScreen.topBar.y - mapHolder.y, camera.gdxCamera.viewportHeight) * 0.97f
+        fun fits(height: Float): Boolean {
+            val top = height * Mushroom.TOP
+            // Nothing above or behind the camera can be seen, and it would be found in the wrong place
+            if (blast.groundY + top * 1.3f > camera.gdxCamera.position.y) return false
+            if (camera.project(blast.toX, blast.groundY + top, blast.toZ - top * Mushroom.LEAN, tmp2).y > ceiling) return false
+            val left = camera.project(blast.toX - height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x
+            return camera.project(blast.toX + height * Mushroom.WIDTH / 2, blast.groundY + height, blast.toZ - height * Mushroom.LEAN, tmp2).x - left < camera.gdxCamera.viewportWidth * 0.9f
+        }
+        if (fits(highest)) return highest
+        var low = LOWEST_CLOUD
+        var high = highest
+        repeat(8) { ((low + high) / 2).let { if (fits(it)) low = it else high = it } }
+        return low
+    }
     private fun advanceClouds(delta: Float): Boolean {
         if (clouds.isEmpty()) return false
         clouds.removeAll { !it.advance(delta) }
@@ -739,7 +798,7 @@ internal class Map3DView(
             fallingStrike = null
         }
         if (wasFlying && blast.hasGoneOff) {
-            clouds.add(blast.cloud())
+            clouds.add(blast.cloud(cloudHeight(blast)))
             holdCityHealth()
             collectFigures()
             worldScreen.shouldUpdate = true
@@ -876,6 +935,19 @@ internal class Map3DView(
 
     /** Lands whose look before the bombs fell cannot be told from the game any more */
     private fun razedUnseen(): Set<Int> = stagedStrikes.flatMapTo(HashSet()) { strike -> strike.razed.map { worldScreen.gameInfo.tileMap[it].zeroBasedIndex } }
+
+    /** Cities that the bombs have wiped out keep their plates until then */
+    private fun holdLostCities() {
+        val lost = HashMap<Int, City>()
+        for (strike in stagedStrikes) for (city in strike.lostCities) lost.getOrPut(worldScreen.gameInfo.tileMap[city.location].zeroBasedIndex) { city }
+        for ((tile, group) in tileGroups.withIndex()) {
+            val layer = group.layerCityButton
+            val city = lost[tile]
+            if (city == null && layer.heldCity == null) continue
+            layer.heldCity = if (city != null && group.isViewable(civView)) layer.heldCity ?: worldScreen.selectedGameView.getForeignCityView(city) else null
+            layer.update(civView)
+        }
+    }
 
     /** Units that the bombs have killed, still standing where they were */
     private val doomed = HashMap<AttackLog.Strike, List<Figure>>()
@@ -1515,6 +1587,7 @@ internal class Map3DView(
         if (isPictureHeld()) return drawHeldPicture(batch)
         // A bomb takes as long as it should, even where building what it has destroyed takes long frames
         val clock = min(Gdx.graphics.deltaTime, 0.25f)
+        val isLookingUp = advanceCloudLook(clock)
         val isInCloseUp = advanceCloseUp(delta)
         updateCamera()
         updateFarness()
@@ -1534,7 +1607,7 @@ internal class Map3DView(
         placeFigures()
         for (figure in figures) figure.presence = if (farness == 0f || isBusy(figure)) 1f else 1f - farness
         val isTurning = steerFigures(delta)
-        val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isRingGrowing || isInCloseUp || isJumping
+        val isAnimating = partWoods(delta) || isFighting || isMarching || isTurning || isRingGrowing || isInCloseUp || isJumping || isLookingUp
         // Then units have other shadows
         if (hadShadowMap != scene.hasShadowMap) areSpritesStale = true
         hadShadowMap = scene.hasShadowMap
@@ -1933,7 +2006,7 @@ internal class Map3DView(
         }
         camera.update(
             targetX = (scrollX - mapOriginX) / MAP_UNITS_PER_WORLD_UNIT,
-            targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT,
+            targetZ = -(mapHolder.maxY - scrollY - mapOriginY) / MAP_UNITS_PER_WORLD_UNIT - smoothStep(0f, 1f, cloudLook) * cloudShift,
             viewWidth = mapHolder.width * zoom, viewHeight = mapHolder.height * zoom,
             unitsToView = MAP_UNITS_PER_WORLD_UNIT * zoom * (1 - JUMP_LIFT * smoothStep(0f, 1f, jumpLift))
         )
@@ -3886,6 +3959,11 @@ internal class Map3DView(
         private const val FOREIGN_SPEED = 2.5f
         /** A strike seen after the fact, not one just ordered */
         private const val REPLAY_BLAST_SPEED = 2f
+        /** Where its foot is to be seen at the highest, as a share of the height of the map on the screen */
+        private const val CLOUD_FOOT = 0.29f
+        /** There is more room above, and the panels reach higher */
+        private const val CLOUD_FOOT_UPRIGHT = 0.44f
+        private const val LOWEST_CLOUD = 1.2f
         private const val PLATES_BACK_SECONDS = 1.6f
         /** This far from one of the player's cities is still home */
         private const val HOME_TILES = 6

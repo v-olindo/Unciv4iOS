@@ -217,19 +217,21 @@ class ReligiousBeliefsPickerScreen (
                         currentReligion.hasBelief(belief.name) -> {
                     // The Belief button should be disabled because you already have it selected
                     beliefButton.disable(greenDisableColor)
+                    beliefButton.addNote("Picked")
                 }
                 civReligionManager.getReligionWithBelief(belief) != null
                         && civReligionManager.getReligionWithBelief(belief) != currentReligion -> {
                     // The Belief is not available because someone already has it
                     beliefButton.disable(redDisableColor)
+                    beliefButton.addNote(takenNote(civReligionManager.getReligionWithBelief(belief)!!.foundingCiv))
                 }
                 belief.getMatchingUniques(UniqueType.OnlyAvailable, GameContext.IgnoreConditionals)
                     .any { !it.conditionalsApply(choosingCiv.state) } ->
                     // The Belief is blocked
-                    beliefButton.disable(redDisableColor)
+                    beliefButton.run { disable(redDisableColor); addNote("Not available") }
                 belief.getMatchingUniques(UniqueType.Unavailable, choosingCiv.state).any() ->
                     // The Belief is blocked
-                    beliefButton.disable(redDisableColor)
+                    beliefButton.run { disable(redDisableColor); addNote("Not available") }
 
                 else ->
                     beliefButton.onClickSelect(rightSelection, belief) {

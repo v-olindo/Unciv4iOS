@@ -16,9 +16,9 @@ internal class Blast3D(
     /** `null` if there is no model for it */
     val weapon: Figure?,
     private val fromX: Float, private val fromZ: Float,
-    private val toX: Float, private val toZ: Float, private val groundY: Float,
+    val toX: Float, val toZ: Float, val groundY: Float,
     /** How far it destroys, in world units */
-    private val radius: Float
+    val radius: Float
 ) {
     /** Seconds since it went off, negative before */
     var time: Float
@@ -27,7 +27,7 @@ internal class Blast3D(
     /** Of the player's seconds, since it went off */
     val secondsSince get() = time / speed
     /** What is seen of it from then on. It outlasts this. */
-    fun cloud() = Mushroom(toX, groundY, toZ, radius)
+    fun cloud(height: Float) = Mushroom(toX, groundY, toZ, radius, height)
     private val flight = (sqrt((toX - fromX) * (toX - fromX) + (toZ - fromZ) * (toZ - fromZ)) * 0.13f).coerceIn(0.7f, 1.6f)
     val hasGoneOff get() = time >= 0f
 

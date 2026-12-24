@@ -120,7 +120,8 @@ abstract class ReligionPickerScreenCommon(
             function()
             descriptionTable.clear()
             civilopediaLink = belief?.makeLink() ?: defaultLink
-            if (belief == null) return@onClick
+            // On a phone the card says it all, and the bar below has no room to say it again
+            if (belief == null || Display.isPhoneSized()) return@onClick
             descriptionScroll.scrollY = 0f
             descriptionScroll.updateVisualScroll()
             val labelWidth = if (descriptionScroll.width < 700f) descriptionScroll.width - 60f else 0f
@@ -134,6 +135,16 @@ abstract class ReligionPickerScreenCommon(
             }
         }
     }
+
+    /** A word on the card for why it cannot be taken */
+    protected fun Button.addNote(note: String) {
+        row()
+        add(note.toLabel(Color.WHITE, 16, hideIcons = true).apply { wrap = true }).left().growX().padTop(4f)
+    }
+
+    /** Who has a belief or symbol, as far as the player knows them */
+    protected fun takenNote(owner: Civilization?) =
+        if (owner != null && (owner == choosingCiv || choosingCiv.knows(owner))) "Taken by [${owner.civName}]" else "Taken by another civilization"
 
     /** Disable a [Button] by setting its [touchable][Button.touchable] and the given [color] */
     protected fun Button.disable(color: Color) {

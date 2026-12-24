@@ -1,6 +1,7 @@
 package com.unciv.logic.battle
 
 import com.unciv.logic.battle.Battle.DamageDealt
+import com.unciv.logic.city.City
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.map.HexCoord
 import com.unciv.logic.map.mapunit.MapUnit
@@ -108,6 +109,10 @@ class AttackLog {
         var razed = emptySet<HexCoord>()
             private set
 
+        /** Wiped out */
+        var lostCities = emptyList<City>()
+            private set
+
         private val cities = tiles.filter { it.isCityCenter() }.mapNotNull { it.getCity() }
         private val lands = cities.map { city -> city.tiles.toList() }
         private val improved = tiles.filter { it.improvement != null }
@@ -126,7 +131,8 @@ class AttackLog {
             wounded = units.filter { !it.unit.isDestroyed && it.unit.health < it.health }
             val lost = HashSet<HexCoord>()
             improved.filter { it.improvement == null }.mapTo(lost) { it.position }
-            for ((i, city) in cities.withIndex()) if (!city.getCenterTile().isCityCenter()) lands[i].mapTo(lost) { it.toHexCoord() }
+            lostCities = cities.filter { !it.getCenterTile().isCityCenter() }
+            for ((i, city) in cities.withIndex()) if (city in lostCities) lands[i].mapTo(lost) { it.toHexCoord() }
             razed = lost
         }
     }

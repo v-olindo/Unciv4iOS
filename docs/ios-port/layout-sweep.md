@@ -495,7 +495,7 @@ Pictures in `screenshots/playtest17-fixes/`.
 |---|---|
 | Task banner, tip and site card stacked over the land | a phone shows one at a time; the tip lies low above the unit panel; the banner is slim, without the picture of the button |
 | Advanced options cut off; a Keys tab | the desktop-only translation row is not on phones, the autosave label wraps; no Keys tab on phones |
-| "Civil Service 46" out of its chip | name on one line, turns below |
+| "Civil Service 46" out of its chip, then the turns over the name | turns beside the icon, the name on up to two lines (`tech-chip-long-names.jpg`) |
 | Great Prophet's strength on their movement | a long number takes two slots |
 | Actions under Lenses beside the nuke card | no action row while that card is up |
 | City name over the selected unit | dimmed |
@@ -503,6 +503,9 @@ Pictures in `screenshots/playtest17-fixes/`.
 | Capital plate against the dome at closest zoom | all plates a little higher |
 | Religion pickers in the old look, chosen looking disabled, "Choose a Religion" | cards as in the other pickers, chosen in brass, "Found …" |
 | Vatican City without a name sideways | the rule: centred, even the chip would reach under Diplomacy |
+| Follow-up: belief text cut off below the cards | not shown on phones, the card says it |
+| Follow-up: red and green cards unexplained | "Taken by …", "Picked", "Not available" on the card |
+| Follow-up: task banner behind the welcome card | it waits until the welcome is closed |
 
 ## Phone detection
 

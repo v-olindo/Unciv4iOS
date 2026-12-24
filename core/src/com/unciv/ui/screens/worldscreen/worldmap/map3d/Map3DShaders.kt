@@ -812,7 +812,9 @@ void main() {
     at.x += a_offset.x * u_size + u_offsetX;
     gl_Position = u_projView * vec4(at, 1.0);
     vec4 nearer = u_projView * vec4(at + u_toEye * a_offset.z, 1.0);
-    gl_Position.z = nearer.z / nearer.w * gl_Position.w;
+    // The near plane lies close above the ground, and smoke towers through it: that is drawn over all else, not cut off
+    float depth = nearer.w > 0.1 ? max(nearer.z / nearer.w, -0.999) : -0.999;
+    gl_Position.z = depth * gl_Position.w;
 }
 """
         private const val BILLBOARD_FRAGMENT = """

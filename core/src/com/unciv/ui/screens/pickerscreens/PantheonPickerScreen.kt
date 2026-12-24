@@ -27,6 +27,8 @@ class PantheonPickerScreen(
                 }
             } else {
                 beliefButton.disable(redDisableColor)
+                val religion = choosingCiv.religionManager.getReligionWithBelief(belief)
+                beliefButton.addNote(if (religion != null) takenNote(religion.foundingCiv) else "Not available")
             }
             topTable.add(beliefButton).minHeight(if (Display.isPhoneSized()) 72f else 0f).row()
         }

@@ -17,11 +17,16 @@ import kotlin.math.min
 internal class Mushroom(
     private val x: Float, private val groundY: Float, private val z: Float,
     /** How far the bomb destroys, in world units */
-    private val radius: Float
+    private val radius: Float,
+    /** Of the middle of its cap when it has risen, in world units. All of its shape goes by this, and it has to fit on the screen. */
+    private val height: Float
 ) {
     /** Seconds since it went off */
     var time = 0f
         private set
+
+    /** Until it has cooled down and comes apart */
+    val isWorthLooking get() = time < 5.5f
 
     private val atX = FloatArray(MOST)
     private val atY = FloatArray(MOST)
@@ -61,8 +66,17 @@ internal class Mushroom(
         val fade = smoothStep(LONGEST, LONGEST - 2.5f, time)
         // Scorched land, and the light of the fire on it
         ground.addFlat(dot, x, groundY + 0.03f, z, radius * 2.2f, radius * 2.2f, color.set(0.05f, 0.04f, 0.03f, 0.55f * fade * smoothStep(0.1f, 0.6f, time)))
-        val glow = smoothStep(2.6f, 0.4f, time)
-        if (glow > 0f) ground.addFlat(dot, x, groundY + 0.04f, z, radius * 2.6f, radius * 2.6f, color.set(1f, 0.52f, 0.14f, 0.60f * glow))
+        val glow = smoothStep(2.2f, 0.3f, time)
+        if (glow > 0f) ground.addFlat(dot, x, groundY + 0.04f, z, height * 2.2f, height * 1.9f, color.set(1f, 0.70f, 0.30f, 0.60f * glow))
+
+        // The shadow of the cloud lies away from the sun, once it no longer shines itself
+        val dark = smoothStep(1.6f, 3f, time) * smoothStep(LONGEST + 1, LONGEST - 2, time)
+        if (dark > 0f) {
+            val away = height * 0.55f
+            val wide = height * 0.75f
+            ground.addFlat(dot, x + ShadowCasters.DIRECTION_X * away, groundY + 0.05f, z + ShadowCasters.DIRECTION_Z * away, wide, wide * 0.8f, color.set(0.02f, 0.03f, 0.08f, 0.50f * dark))
+            ground.addFlat(dot, x + ShadowCasters.DIRECTION_X * away * 0.5f, groundY + 0.05f, z + ShadowCasters.DIRECTION_Z * away * 0.5f, away * 1.1f, height * 0.26f, color.set(0.02f, 0.03f, 0.08f, 0.45f * dark), ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z)
+        }
 
         // A thin bright line, and the dust it whirls up
         val t = min(time / SHOCK_SECONDS, 1f)
@@ -86,20 +100,21 @@ internal class Mushroom(
     private fun place(step: Int): Int {
         val t = time
         val swelling = 1 - exp(-0.95f * t)
-        val height = radius * (0.14f + 1.36f * (1 - exp(-0.62f * t)))
-        val cap = radius * (0.10f + 0.20f * swelling + 0.012f * t)
-        val tube = cap * 0.62f
+        val risen = height * (0.10f + 0.90f * (1 - exp(-0.85f * t)))
+        val cap = height * (0.060f + 0.122f * swelling + 0.008f * t)
+        val tube = cap * 0.64f
         // Outwards over the top and in again from below
         val roll = 3.4f * (1 - exp(-0.45f * t)) + 0.12f * t
         val larger = if (step == 1) 1f else 1.35f
         var n = 0
         fun add(px: Float, py: Float, pz: Float, size: Float, heat: Float, shade: Float, alpha: Float, seed: Int) {
             val end = LONGEST + LONGEST_MORE * chance(seed, 5)
-            val wind = max(0f, t - 2.2f).let { it * it * 0.022f } * (0.35f + py / radius)
+            val wind = max(0f, t - 2.2f).let { it * it * 0.022f } * (0.35f + py / height)
             val loose = smoothStep(4.5f, 9f, t)
-            atX[n] = x + px * (1 + 0.35f * loose) + wind * radius * 0.35f
+            atX[n] = x + px * (1 + 0.35f * loose) + wind * height * 0.24f
             atY[n] = groundY + py
-            atZ[n] = z + pz * (1 + 0.35f * loose)
+            // Leaning back, as one looks down on it from the front: else the cap would hide its stem
+            atZ[n] = z + pz * (1 + 0.35f * loose) - LEAN * py
             sizes[n] = size * larger * (1 + 0.30f * loose)
             heats[n] = heat
             shades[n] = shade
@@ -110,8 +125,8 @@ internal class Mushroom(
         var i = 0
         while (i < SKIRT) {
             val angle = i * GOLDEN
-            val out = radius * (0.06f + 0.24f * (1 - exp(-0.9f * t))) * (0.70f + 0.40f * chance(i, 1))
-            add(MathUtils.cos(angle) * out, 0.05f * radius, MathUtils.sin(angle) * out, radius * (0.20f + 0.08f * swelling) * (0.8f + 0.4f * chance(i, 2)),
+            val out = height * (0.04f + 0.15f * (1 - exp(-0.9f * t))) * (0.70f + 0.40f * chance(i, 1))
+            add(MathUtils.cos(angle) * out, 0.035f * height, MathUtils.sin(angle) * out, height * (0.115f + 0.045f * swelling) * (0.8f + 0.4f * chance(i, 2)),
                 0.55f - 0.55f * t, 0.98f - 0.18f * chance(i, 3), 0.75f * smoothStep(0.05f, 0.5f, t) * smoothStep(5.5f, 2.2f, t), i)
             i += step
         }
@@ -121,8 +136,8 @@ internal class Mushroom(
             val up = ((i + 0.5f) / STEM + t * 0.13f) % 1f
             val angle = i * GOLDEN + t * 0.5f
             val flare = (1 - up) * (1 - up) * (1 - up)
-            val width = radius * (0.050f + 0.090f * flare + 0.025f * up) * swelling
-            add(MathUtils.cos(angle) * width, height * up * 0.96f, MathUtils.sin(angle) * width, radius * (0.200f + 0.09f * flare + 0.04f * up) * (0.45f + 0.55f * swelling),
+            val width = height * (0.028f + 0.056f * flare + 0.016f * up) * swelling
+            add(MathUtils.cos(angle) * width, risen * up * 0.96f, MathUtils.sin(angle) * width, height * (0.130f + 0.050f * flare + 0.030f * up) * (0.45f + 0.55f * swelling),
                 1.05f - 0.44f * t + 0.30f * up, 0.80f - 0.22f * MathUtils.cos(angle) + 0.06f * chance(i, 3), 0.90f * smoothStep(0f, 0.06f, up), 100 + i)
             i += step
         }
@@ -136,7 +151,7 @@ internal class Mushroom(
             val far = cap + tube * outwards
             // Lit from the upper left, dark below, and there the fire can be seen the longest
             val lit = 0.86f + 0.20f * upwards - 0.15f * MathUtils.cos(angle) * outwards - 0.06f * MathUtils.sin(angle) * outwards
-            add(MathUtils.cos(angle) * far, height + tube * 0.70f * upwards, MathUtils.sin(angle) * far, tube * (1.60f + 0.50f * chance(i, 2)),
+            add(MathUtils.cos(angle) * far, risen + tube * 0.70f * upwards, MathUtils.sin(angle) * far, tube * (1.60f + 0.50f * chance(i, 2)),
                 1.22f - 0.42f * t - 0.24f * upwards - 0.16f * outwards + 0.22f * (chance(i, 6) - 0.5f), lit, 0.88f, 200 + i)
             i += step
         }
@@ -145,7 +160,7 @@ internal class Mushroom(
         while (i < DOME) {
             val angle = i * GOLDEN
             val far = cap * 0.72f * chance(i, 8)
-            add(MathUtils.cos(angle) * far, height + tube * (0.72f + 0.30f * (1 - far / cap)), MathUtils.sin(angle) * far, tube * (1.75f + 0.40f * chance(i, 9)),
+            add(MathUtils.cos(angle) * far, risen + tube * (0.72f + 0.30f * (1 - far / cap)), MathUtils.sin(angle) * far, tube * (1.75f + 0.40f * chance(i, 9)),
                 1.10f - 0.46f * t + 0.20f * (chance(i, 6) - 0.5f), 1.0f - 0.16f * MathUtils.cos(angle) * far / cap, 0.80f, 300 + i)
             i += step
         }
@@ -192,6 +207,10 @@ internal class Mushroom(
     companion object {
         /** Its seconds in one of the player's */
         private const val PACE = 1.35f
+        /** How far the cap is behind its foot, and how far it reaches above its middle and to its sides, all as shares of the height */
+        const val LEAN = 0.16f
+        const val TOP = 1.20f
+        const val WIDTH = 0.84f
         private const val SHOCK_SECONDS = 1.5f
         /** All of it is there until about then, and the last of it is gone so much later */
         private const val LONGEST = 7f
