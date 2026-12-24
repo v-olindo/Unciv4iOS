@@ -69,7 +69,7 @@ class TutorialCard(
         closeButton.keyShortcuts.clear() // Escape / Back belong to the screen
 
         // On the map it sits next to the unit panel, clear of the tile info. Other screens have buttons at the bottom.
-        if (screen is WorldScreen) screen.getTutorialCardPosition(width).let { setPosition(it.x, it.y) }
+        if (screen is WorldScreen) screen.getTutorialCardPosition(width, height).let { setPosition(it.x, it.y) }
         else setPosition((screen.stage.width - width) / 2, screen.stage.height - height - 10f)
 
     }
@@ -103,7 +103,7 @@ class TutorialCard(
         countdown.schedule(secondsShown) // back from another screen
         if (screen !is WorldScreen) return seen()
         // The action bar comes and goes with the selection
-        screen.getTutorialCardPosition(width).let { setPosition(it.x, it.y) }
+        screen.getTutorialCardPosition(width, height).let { setPosition(it.x, it.y) }
         // It gives way to what the player asked for in the same corner, and to the banner on small screens
         isVisible = !screen.tileInspectionCard.isVisible && !screen.battleTable.isVisible
             && !screen.isUnderTutorialBanner(this)

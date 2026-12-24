@@ -23,6 +23,7 @@ internal class Blast3D(
     /** Seconds since it went off, negative before */
     var time: Float
         private set
+    var speed = 1f
     private val flight = (sqrt((toX - fromX) * (toX - fromX) + (toZ - fromZ) * (toZ - fromZ)) * 0.13f).coerceIn(0.7f, 1.6f)
     val hasGoneOff get() = time >= 0f
 
@@ -30,7 +31,7 @@ internal class Blast3D(
 
     /** @return whether there is more to show */
     fun advance(delta: Float): Boolean {
-        time += delta
+        time += delta * speed
         return time < SECONDS
     }
 
