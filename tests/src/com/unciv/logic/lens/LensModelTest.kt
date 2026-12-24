@@ -62,6 +62,26 @@ class LensModelTest {
     }
 
     @Test
+    fun `settler lens neither praises nor recommends a tile with a barbarian camp or an enemy on it`() {
+        val settler = settler()
+        val best = LensModel.getOverlay(MapLens.Settler, civ, settler).tiles.entries.filter { it.value.isHighlighted }.map { it.key }
+        val camp = game.getTile(best[0])
+        camp.setImprovement(Constants.barbarianEncampment)
+        val enemy = game.getTile(best[1])
+        game.addUnit("Warrior", game.addBarbarianCiv(), enemy)
+        civ.viewableTiles = game.tileMap.values.toSet()
+        civ.setLastSeenImprovement(camp.position, camp.improvement)
+
+        val overlay = LensModel.getOverlay(MapLens.Settler, civ, settler)
+        for ((tile, reason) in listOf(camp to "Barbarian encampment here", enemy to "Enemy unit here")) {
+            val lensTile = overlay[tile]!!
+            assertEquals(LensBand.Poor, lensTile.band)
+            assertFalse(lensTile.isHighlighted)
+            assertEquals(reason, lensTile.texts().first())
+        }
+    }
+
+    @Test
     fun `settler lens says why a tile is blocked`() {
         game.setTileTerrain(HexCoord.of(2, 0), Constants.ocean)
         game.setTileTerrain(HexCoord.of(0, 2), Constants.mountain)
