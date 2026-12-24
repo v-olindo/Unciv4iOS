@@ -11,6 +11,13 @@ import com.unciv.utils.DebugUtils
 
 class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup, size) {
 
+    /** Out of sight for a while, whatever updates come: a bomb is going off where the name would be */
+    var isPutAway = false
+        set(value) {
+            field = value
+            isVisible = !value && hasButton()
+        }
+
     private var cityButton: CityButton? = null
 
     // Per-city-tile wrapper Group so that CityButton.moveButtonDown/Up can still call
@@ -87,6 +94,6 @@ class TileLayerCityButton(tileGroup: TileGroup, size: Float) : TileLayer(tileGro
     }
 
     override fun determineVisibility() {
-        isVisible = cityButton != null
+        isVisible = cityButton != null && !isPutAway
     }
 }

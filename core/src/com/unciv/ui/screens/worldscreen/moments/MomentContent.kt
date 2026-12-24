@@ -107,6 +107,7 @@ class MomentContent(
         private fun worldWar(moment: Moment, civ: Civilization, button: Pair<String, () -> Unit>?): MomentContent {
             fun names(civs: List<Civilization>) = civs.joinToString(", ") { it.civName.tr(hideIcons = true) }
             val enemies = (listOf(moment.subject) + moment.others).map { civ.gameInfo.getCivilization(it) }
+                .sortedBy { it.isCityState }
             val withUs = civ.getKnownCivs().filter { ally ->
                 ally.allyCiv == civ && enemies.any { ally.isAtWarWith(it) }
             }.toList()
