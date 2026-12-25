@@ -157,7 +157,7 @@ Economy / Balanced / Full, the higher value of landscape and portrait, measured 
 
 The first budgets were measured at 1 pixel a point. At 3 they failed, until the 3D map chose the detail of buildings by points instead of pixels. Since then almost all values are the same as at 1. `late-near` is higher (Balanced 847 to 932, Full 945 to 1,130) because it now also counts at zoom 2.3 and 2.6, just past where the details begin; before, that peak was passed over.
 
-The values of Full went up by a half and more later on the same day, **without the game drawing any more than before**. In Full the shadows are only drawn anew when something has moved, and that takes 400,000 to 700,000 triangles and up to 130 draw calls. Whether such a frame was among those counted was luck: in a simulator `strike` had 200 draw calls and portrait `turn-281` 311, and on desktop 149 and 205. Now shadows are always drawn while counting, and desktop has 313 in `turn-281`. While units, animals or the camera move, it is every other frame.
+The values of Full went up by a half and more later on the same day, **without the game drawing any more than before**. In Full the shadows are only drawn anew when something has moved, and that takes 100,000 to 600,000 triangles and 30 to 130 draw calls. Whether such a frame was among those counted was luck: in a simulator `strike` had 200 draw calls and portrait `turn-281` 311, and on desktop 149 and 205. Now shadows are always drawn while counting, and desktop has 313 in `turn-281`. While units, animals or the camera move, it is every other frame.
 
 | Scene | Draw calls | limit | Triangles, thousands | limit | Shader switches | limit | Texture bindings | limit |
 |---|---|---|---|---|---|---|---|---|
@@ -282,7 +282,7 @@ Read from the compiled libraries of RoboVM 2.3.26 (`robovm-dist-2.3.26-nocompile
 
 **What was done about it:**
 
-- **Less garbage.** One run of the benchmark on desktop went through 5,744 MB; `UnitMovement.getShortestPath` made a map of objects for every tile it looked at only to take its keys (1,061 MB, now some 150, with the same result in the same order: `ReachableTilesTests`). Arrays of 1 MB and more for building meshes went from 253 MB to 91: `ArrayPool` keeps more, and does not give large ones to small writers. `allocatedMB` in the results counts from the start of the game.
+- **Less garbage.** One run of the benchmark on desktop went through 5,744 MB, now about 4,100; `UnitMovement.getShortestPath` made a map of objects for every tile it looked at only to take its keys (1,061 MB, now some 150, with the same result in the same order: `ReachableTilesTests`). Arrays of 1 MB and more for building meshes went from 253 MB to 91: `ArrayPool` keeps more, and does not give large ones to small writers. `allocatedMB` in the results counts from the start of the game.
 - **Collecting when it helps** (`MemoryCare`, on iOS only): 4 and 24 frames after another game or the main menu is there, and when the system says memory is short. Not after a turn. `collectionsAskedFor` and `longestCollectionMillis` are in the results. `UNCIV_COLLECT=0` in the environment switches it off, to compare.
 - **Not done:** a limit for the heap (`GC_MAXIMUM_HEAP_SIZE`). Beyond it the game would end with an OutOfMemoryError, with memory to spare. And no other divisor yet: more frequent collections keep the heap smaller but each takes time, and how much only a phone can tell. It can be tried without building.
 
