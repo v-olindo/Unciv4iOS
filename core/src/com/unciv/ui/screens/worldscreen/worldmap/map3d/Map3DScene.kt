@@ -776,6 +776,7 @@ internal class Map3DScene private constructor(
             grounds.set("u_detail", 2)
             setTileUniforms(grounds)
             grounds.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
+            grounds.set("u_lap", cloudFrequency)
             grounds.set("u_grid", GRID_STRENGTH)
             grounds.set("u_near", nearness)
         }
@@ -1267,6 +1268,7 @@ internal class Map3DScene private constructor(
         shader.set("u_around", grid.minX, grid.wrapWidth)
         shader.set("u_detail", 2)
         shader.set("u_detailScale", detailScaleX, GeneratedTextures.DETAIL_SCALE)
+        shader.set("u_lap", cloudFrequency)
         val halfWidth = max(camera.groundHalfWidthFar, camera.groundHalfWidthNear) + 2f
         val left = camera.targetX - halfWidth
         val right = camera.targetX + halfWidth
