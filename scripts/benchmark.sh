@@ -80,13 +80,13 @@ SHADERS=(); [ -z "${BENCHMARK_SHADERS:-}" ] || SHADERS=("-Dunciv.dumpShaders=$(r
     com.unciv.app.desktop.DesktopLauncher --data-dir="$DATA" "--benchmark=$OPTIONS,exit,shot=1") >"$OUT/app.log" 2>&1 & APP=$!
 
 SHOT=""
-DEADLINE=$((SECONDS + ${BENCHMARK_TIMEOUT:-1800}))
+DEADLINE=$((SECONDS + ${BENCHMARK_TIMEOUT:-5400}))
 while kill -0 "$APP" 2>/dev/null; do
     if [ -z "$SHOT" ] && grep -q "\[Benchmark\] finished" "$OUT/app.log"; then
         grep -q "finished: FAIL, it did not start" "$OUT/app.log" && break
         sleep 5; import -window root "$OUT/results.png" 2>/dev/null || true; SHOT=done
     fi
-    [ "$SECONDS" -lt "$DEADLINE" ] || { echo "Still running after ${BENCHMARK_TIMEOUT:-1800} s, giving up" >&2; break; }
+    [ "$SECONDS" -lt "$DEADLINE" ] || { echo "Still running after ${BENCHMARK_TIMEOUT:-5400} s, giving up" >&2; break; }
     sleep 0.5
 done
 
