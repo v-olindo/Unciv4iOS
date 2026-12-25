@@ -119,7 +119,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         }
         scene("late-near", "Late game, close to cities", quality) { result ->
             val cities = world.gameInfo.getCurrentPlayerCivilization().cities.sortedWith(compareByDescending<com.unciv.logic.city.City> { it.population.population }.thenBy { it.name })
-            for (city in cities.take(3)) for (zoom in listOf(2f, 3.5f)) count(result, world, "${city.name}, zoom $zoom", city.getCenterTile(), zoom)
+            // 2.3 and 2.6: just past where Full and Balanced begin to show buildings with all their details, when most of them are in view
+            for (city in cities.take(3)) for (zoom in listOf(2f, 2.3f, 2.6f, 3.5f)) count(result, world, "${city.name}, zoom $zoom", city.getCenterTile(), zoom)
             fly(result, "pan", world, -2 to 2) { 3.5f }
         }
         scene("late-zoom", "Late game, zooming", quality) { result ->
