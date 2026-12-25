@@ -95,6 +95,8 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
         errorLabel.wrap = true
 
         setDefaultCloseAction()
+        // Called once the list was read, which is after this constructor
+        savesScrollPane.emptyContent = ::showNoSaves
         initLandscapeLayout()
         rightSideButton.onActivation { onLoadGame(selectedSave) }
         rightSideButton.keyShortcuts.add(KeyCharAndCode.RETURN)
@@ -104,6 +106,21 @@ class LoadGameScreen : LoadOrSaveScreen(saveButtonFontSize = loadGameContentFont
             cloudSaveSync.addStatusListener(cloudStatusListener)
             cloudSaveSync.requestSync(CloudSyncTrigger.LoadScreen)
         }
+    }
+
+    private fun showNoSaves(list: Table) {
+        fun line(text: String, color: Color, fontSize: Int) {
+            val label = text.toLabel(color, fontSize, Align.center)
+            label.wrap = true
+            list.add(label).growX().minWidth(0f).pad(8f, 16f, 0f, 16f).row()
+        }
+        line("No saved games yet", Color.WHITE, loadGameContentFontSize)
+        if (!showAutosavesCheckbox.isChecked && game.files.getSaves(true).any())
+            line("Turn on 'Show autosaves' below to load an autosave", Color.LIGHT_GRAY, loadGameSecondaryFontSize)
+        val backButton = "Back".toTextButton()
+        backButton.label.setFontSize(loadGameContentFontSize)
+        backButton.onActivation { game.popScreen() }
+        list.add(backButton).fill(false).expandX().center().minWidth(160f).height(tall(48f)).padTop(16f)
     }
 
     override fun resetWindowState() {
