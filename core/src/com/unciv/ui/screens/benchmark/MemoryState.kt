@@ -53,7 +53,11 @@ class MemoryState private constructor() {
         gpuBytes?.let { values["gpuMB"] = it / MEGABYTE }
         values["heapMB"] = heapBytes / MEGABYTE
         values["heapTakenMB"] = heapTakenBytes / MEGABYTE
-        footprintBytes?.let { values["footprintMB"] = it / MEGABYTE }
+        footprintBytes?.let {
+            values["footprintMB"] = it / MEGABYTE
+            // To tell the collector's growth from everybody else's
+            values["outsideJavaMB"] = (it - heapTakenBytes) / MEGABYTE
+        }
         return values
     }
 
@@ -66,7 +70,7 @@ class MemoryState private constructor() {
         private fun String.sumOfNumbers() = Regex("\\d+").findAll(substringAfter('{', "")).sumOf { it.value.toInt() }
 
         /** By how much it has to grow with each round to be a leak. Objects by one; the others have to be more than what varies. */
-        private val LEAST = mapOf("liveMeshes" to 1.0, "liveShaders" to 1.0, "liveFramebuffers" to 1.0, "liveManagedTextures" to 1.0, "liveTextures" to 1.0, "nativeBuffersMB" to 0.5, "gpuMB" to 1.0, "footprintMB" to 20.0)
+        private val LEAST = mapOf("liveMeshes" to 1.0, "liveShaders" to 1.0, "liveFramebuffers" to 1.0, "liveManagedTextures" to 1.0, "liveTextures" to 1.0, "nativeBuffersMB" to 0.5, "gpuMB" to 1.0, "heapTakenMB" to 15.0, "outsideJavaMB" to 10.0)
         /** Before this round things are still being loaded that stay for good */
         const val FIRST_ROUND = 2
         /** So many are needed to tell something that grows each time from something that has changed once */
@@ -74,14 +78,14 @@ class MemoryState private constructor() {
 
         /**
          *  @param rounds [values] at rest after each round, from the first on
-         *  @return what has grown after every single round from [FIRST_ROUND] on, for people. Java's heap is left out: it varies, and what it holds on to
-         *  shows in the others.
+         *  @return what has grown after every single round from [FIRST_ROUND] on, for people. What Java has in use is left out: it varies, and what it
+         *  holds on to shows in the others.
          *  @param judgesFootprint Only where the system counts it as on a phone. On desktop it grows for minutes, as Java and the C library keep what they had.
          */
         fun findLeaks(rounds: List<Map<String, Double>>, judgesFootprint: Boolean): List<String> {
             if (rounds.size < ROUNDS) return emptyList()
             val settled = rounds.drop(FIRST_ROUND - 1)
-            return LEAST.filterKeys { judgesFootprint || it != "footprintMB" }.mapNotNull { (name, least) ->
+            return LEAST.filterKeys { judgesFootprint || it != "heapTakenMB" && it != "outsideJavaMB" }.mapNotNull { (name, least) ->
                 val values = settled.mapNotNull { it[name] }
                 if (values.size < settled.size || values.zipWithNext().any { (before, after) -> after - before < least }) null
                 else "$name ${values.joinToString(", ") { BenchmarkReport.number(it).toString() }}"

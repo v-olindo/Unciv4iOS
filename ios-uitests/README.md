@@ -166,8 +166,10 @@ comma-separated text to the current first responder.
 button of the world screen. The UI-test build says where everything is in the label of the marker
 `unciv.ui-test.targets` (`IOSUiTestTargets`), so no coordinates are needed that a new layout makes
 wrong. `pinch,2,0.5` zooms in to twice the size within half a second and `pinch,0.5,0.5` out, always
-around the middle of the screen, as XCTest offers no other place. Both are **UNTESTED on a Mac**;
-the places were checked against the desktop build in the shape of an iPhone 16 Pro.
+around the middle of the screen, as XCTest offers no other place. XCTest's pinch turned out unreliable
+on the simulator, where the game followed two real fingers exactly: judge the zoom by two fingers sent
+through the simulator, not by this. A text that is not there within 15 seconds is only written to the
+log as `UNCIV_UI_NOT_FOUND=<text>`; the session goes on, and the command is acknowledged all the same.
 
 Append `quit` on its own
 line for a clean shutdown. The default persistent-session timeout is four

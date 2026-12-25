@@ -70,6 +70,7 @@ import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.popups.hasOpenPopups
 import com.unciv.ui.popups.options.OptionsPopupPages
 import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.benchmark.BenchmarkRun
 import com.unciv.ui.screens.basescreen.TutorialCard
 import com.unciv.ui.screens.cityscreen.CityScreen
 import com.unciv.ui.screens.devconsole.DevConsolePopup
@@ -1535,7 +1536,7 @@ class WorldScreen(
                 // Only a game on a server keeps the turn to upload. That serializes all of it, twice over for the checksum
                 // and the preview, which single player games have no use for: they are serialized once, by the autosave.
                 val gameInfoClone = if (!originalGameInfo.gameParameters.isOnlineMultiplayer)
-                    computeNextTurn().apply { checksum = "" }
+                    computeNextTurn().apply { checksum = ""; BenchmarkRun.current?.afterTurn?.invoke(this) }
                 else try {
                     pendingTurnUploadState.getOrCreate(originalGameInfo) { computeNextTurn() }.pendingGame
                 } catch (ex: PendingTurnPersistenceException) {

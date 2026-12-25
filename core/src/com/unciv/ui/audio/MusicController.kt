@@ -817,6 +817,8 @@ class MusicController internal constructor(
                 candidate.startFade(MusicTrackController.State.FadeIn, step)
                 if (current?.state == MusicTrackController.State.Idle) clearCurrent()
                 else current?.startFade(MusicTrackController.State.FadeOut, step)
+                // One may still be waiting there if they are chosen in quick succession, and nobody else would ever free it
+                clearNext()
                 next = candidate
                 state = if (MusicTrackChooserFlags.PlaySingle in flags) ControllerState.PlaySingle else ControllerState.Playing
                 fireOnChange()

@@ -15,6 +15,7 @@ import com.unciv.UncivGame
 import com.unciv.json.json
 import com.unciv.models.metadata.GameSettings
 import com.unciv.models.metadata.GameSettings.Map3DQuality
+import com.unciv.logic.GameInfo
 import com.unciv.ui.audio.MusicMood
 import com.unciv.ui.audio.MusicTrackChooserFlags
 import com.unciv.ui.components.extensions.toLabel
@@ -30,6 +31,7 @@ import com.unciv.utils.Concurrency
 import com.unciv.utils.DebugUtils
 import com.unciv.utils.Display
 import com.unciv.utils.Log
+import com.unciv.utils.MemoryCare
 import com.unciv.utils.launchOnGLThread
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -120,6 +122,9 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
             field = value
             graphics.step = if (value != null || isCounting) options.stepMillis / 1000f else null
         }
+    /** Given the game of the next turn once all have played, before it is shown. On the thread that has worked it out. */
+    @Volatile var afterTurn: ((GameInfo) -> Unit)? = null
+
     var isCounting = false
         set(value) {
             // The profiler asks after every call. Errors from before are those of frames that were not counted.
@@ -230,6 +235,11 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         facts["liveMeshes"] = state.meshes
         facts["liveShaders"] = state.shaders
         facts["liveFramebuffers"] = state.framebuffers
+        BenchmarkProbe.ask { collector() }?.let(facts::putAll)
+        if (MemoryCare.collections > 0) {
+            facts["collectionsAskedFor"] = MemoryCare.collections
+            facts["longestCollectionMillis"] = BenchmarkReport.tenths(MemoryCare.longestMillis)
+        }
         GpuMemory.current?.let {
             facts["gpuTexturesMB"] = megabytes(it.textureBytes)
             facts["gpuTextures"] = it.textureCount

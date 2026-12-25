@@ -209,7 +209,18 @@ class UnitMovement(val unit: MapUnit) {
 
         val passThroughCacheNew = ArrayList<Boolean?>(currentTile.tileMap.tileList.size)
         val movementCostCache = IntFloatMap()
-        val thinksItCanMoveToCache = HashMap<Tile, Boolean>()
+        // Which tiles have been asked about, and which of them it can move to
+        val askedBitset = BitSet(currentTile.tileMap.tileList.size)
+        val canMoveToBitset = BitSet(currentTile.tileMap.tileList.size)
+        fun thinksItCanMoveToCached(tile: Tile): Boolean {
+            val index = tile.zeroBasedIndex
+            if (!askedBitset.get(index)) {
+                askedBitset.set(index)
+                if (thinksItCanMoveTo(tile)) canMoveToBitset.set(index)
+            }
+            return canMoveToBitset.get(index)
+        }
+        val reachable = ReachableTiles.obtain(currentTile.tileMap.tileList.size)
 
         while (true) {
             newTilesToCheck.clear()
@@ -225,20 +236,14 @@ class UnitMovement(val unit: MapUnit) {
             val tilesByPreference = tilesToCheck.sortedWith(comparison)
 
             for (tileToCheck in tilesByPreference) {
-                val distanceToTilesThisTurn = if (distance == 1) {
-                    getDistanceToTiles(true, passThroughCacheNew, movementCostCache) // check cache
+                val tilesThisTurn: Collection<Tile> = if (distance == 1) {
+                    getDistanceToTiles(true, passThroughCacheNew, movementCostCache).keys // check cache
                 }
                 else {
-                    getMovementToTilesAtPosition(
-                        tileToCheck.position,
-                        unitMaxMovement,
-                        false,
-                        visitedTilesBitset,
-                        passThroughCacheNew,
-                        movementCostCache
-                    )
+                    // Only which tiles, not how to get there: in a late game this is a sixth of all the memory a turn goes through
+                    reachable.collect(unit, tileToCheck, unitMaxMovement, visitedTilesBitset, passThroughCacheNew, movementCostCache)
                 }
-                for (reachableTile in distanceToTilesThisTurn.keys) {
+                for (reachableTile in tilesThisTurn) {
                     // Avoid damaging terrain on first pass
                     if (avoidDamagingTerrain && unit.getDamageFromTerrain(reachableTile) > 0)
                         continue
@@ -261,7 +266,7 @@ class UnitMovement(val unit: MapUnit) {
 
                     if (movementTreeParents.containsKey(reachableTile)) continue // We cannot be faster than anything existing...
                     if (!isUnknownTileWeShouldAssumeToBePassable(reachableTile) &&
-                        !thinksItCanMoveToCache.getOrPut(reachableTile) { thinksItCanMoveTo(reachableTile) })
+                        !thinksItCanMoveToCached(reachableTile))
                     // This is a tile that we can't actually enter - either an intermediary tile containing our unit, or an enemy unit/city
                         continue
                     movementTreeParents[reachableTile] = tileToCheck
@@ -280,7 +285,7 @@ class UnitMovement(val unit: MapUnit) {
             // no need to check tiles that are surrounded by reachable tiles, only need to check the edgemost tiles.
             // Because anything we can reach from intermediate tiles, can be more easily reached by the edgemost tiles,
             // since we'll have to pass through an edgemost tile in order to reach the destination anyway
-            tilesToCheck = newTilesToCheck.filterNot { tile -> tile.neighbors.all { visitedTilesBitset.get(it.zeroBasedIndex) } }
+            tilesToCheck = newTilesToCheck.filter { tile -> tile.neighborList.let { neighbors -> neighbors.indices.any { !visitedTilesBitset.get(neighbors[it].zeroBasedIndex) } } }
 
             distance++
         }

@@ -1,3 +1,4 @@
+import com.unciv.build.BuildConfig
 import com.unciv.build.VerifyRoboVmApiCompatibilityTask
 import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -87,7 +88,22 @@ extra["mainClassName"] = if (iosUiTestBuild)
 else
     providers.gradleProperty("iosMainClass").getOrElse("com.unciv.app.IOSLauncher")
 
-val expectedIosVersion = "4.21.14"
+// The version of the app is that of the game, so that there is only one to change
+val roboVmPropertiesWithVersion = layout.buildDirectory.file("generated/robovm/robovm.properties")
+val generateRoboVmProperties by tasks.registering {
+    inputs.file(selectedRoboVmProperties)
+    inputs.property("version", BuildConfig.appVersion)
+    outputs.file(roboVmPropertiesWithVersion)
+    doLast {
+        val lines = selectedRoboVmProperties.readLines().filterNot { it.trim().startsWith("app.version") }
+        roboVmPropertiesWithVersion.get().asFile.run {
+            parentFile.mkdirs()
+            writeText((lines + "app.version=${BuildConfig.appVersion}").joinToString("\n", postfix = "\n"))
+        }
+    }
+}
+tasks.matching { it is org.robovm.gradle.tasks.AbstractRoboVMTask }.configureEach { dependsOn(generateRoboVmProperties) }
+
 val expectedIosBundleId = "com.vincentolindo.unciv4ios"
 val expectedIosAppName = "Unciv4iOS"
 val expectedIosMinimumVersion = "15.0"
@@ -107,8 +123,8 @@ val verifyIosConfiguration by tasks.registering {
         val properties = Properties().apply {
             file("robovm.properties").inputStream().use(::load)
         }
-        check(properties.getProperty("app.version") == expectedIosVersion) {
-            "app.version must remain $expectedIosVersion"
+        check(properties.getProperty("app.version") == null) {
+            "app.version comes from BuildConfig, see generateRoboVmProperties"
         }
         check(properties.getProperty("app.build")?.matches(Regex("[1-9][0-9]*")) == true) {
             "app.build must be a positive integer"
@@ -356,7 +372,7 @@ val verifyRoboVmApiCompatibility by tasks.registering(VerifyRoboVmApiCompatibili
 
 robovm {
     configFile = selectedRoboVmConfig.absolutePath
-    propertiesFile = selectedRoboVmProperties.absolutePath
+    propertiesFile = roboVmPropertiesWithVersion.get().asFile.absolutePath
     arch = providers.gradleProperty("robovm.arch").getOrElse("arm64")
     archs = providers.gradleProperty("robovm.archs").getOrElse("arm64")
     setIosSkipSigning(

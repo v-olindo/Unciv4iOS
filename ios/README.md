@@ -94,14 +94,14 @@ What it does, step by step. The first Simulator run of this fork (24 December
 except for the flag marked untested:
 
 ```bash
-# builds; the app is in ios/build/default/robovm.tmp. UNTESTED: skipLaunch
+# builds; the app is in ios/build/default/robovm.tmp. scripts/ios-sim.sh does all of this
 ./gradlew --no-configuration-cache :ios:launchIPhoneSimulator \
-    -Probovm.skipLaunch=true -Probovm.arch=arm64 -PiosSkipSigning=true
+    -Probovm.arch=arm64 -PiosSkipSigning=true
 xcrun simctl install <UDID> ios/build/default/robovm.tmp/UncivIOSPOC.app
 xcrun simctl launch --console-pty <UDID> com.vincentolindo.unciv4ios
 ```
 
-Without `skipLaunch`, `launchIPhoneSimulator` built the app there, but its launch
+Not with `-Probovm.skipLaunch=true`: then no `.app` is made. `launchIPhoneSimulator` builds it, but its launch
 step logged `Unable to find application named 'Simulator'`, installed nothing and
 still ended with `BUILD SUCCESSFUL`. So a successful build says nothing about the
 app having been started.
@@ -218,8 +218,9 @@ With a free Apple account a profile is valid for 7 days, then run that app again
 If MobiVM picks the wrong one, name them with `-PiosSignIdentity` and
 `-PiosProvisioningProfile`, and the phone with `-Probovm.device.udid`.
 
-Should the last step fail to start the app, as it does for the simulator, build
-with `-Probovm.skipLaunch=true` and install by hand:
+Should the last step fail to start the app, as it does for the simulator, install
+by hand what it has built (not with `-Probovm.skipLaunch=true`, which made no
+`.app` for the simulator):
 
 ```bash
 xcrun devicectl list devices

@@ -28,6 +28,12 @@ internal class DesktopBenchmark(arguments: Array<String>) : BenchmarkProbe() {
         lines.firstOrNull { it.startsWith("RssAnon:") }?.filter { it.isDigit() }?.toLong()?.times(1024)
     }
 
+    /** Counts from the start. Garbage is what a collector that does not move anything suffers from, so it is worth knowing how much there is. */
+    override fun collector(): Map<String, Number> {
+        val threads = java.lang.management.ManagementFactory.getThreadMXBean() as? com.sun.management.ThreadMXBean ?: return emptyMap()
+        return mapOf("allocatedMB" to threads.totalThreadAllocatedBytes / 1048576)
+    }
+
     override fun folder(): FileHandle = System.getProperty("unciv.benchmarkFolder")?.let { FileHandle(File(it)) } ?: super.folder()
 }
 

@@ -12,7 +12,7 @@
 |---|---|---|
 | Name under the icon | `Unciv4iOS` | `ios/robovm.properties` (`app.name`), `ios/build.gradle.kts` |
 | Name of the program | `UncivIOSPOC` | `ios/robovm.properties` (`app.executable`), `ios/xcode/`, `ios-uitests/`. Not seen by players |
-| Version | `4.21.14`, build 1 | `ios/robovm.properties`, `ios/build.gradle.kts`. The game says 4.22.5 |
+| Version | that of the game (`BuildConfig.appVersion`), build 1 | set by `generateRoboVmProperties` in `ios/build.gradle.kts`; the build number in `ios/robovm.properties` |
 | Links to `jerry8870/Unciv4iOS` | the former fork | `README.md`, `docs/index.md`, `.github/ISSUE_TEMPLATE/` (2 files), comments in `ImagePacker.kt`, `AndroidImagePacker.kt` and `android/build.gradle.kts`, the store texts in `fastlane/`, and one text in the language files |
 
 Links in the game itself go to `v-olindo/Unciv4iOS`, those to the wiki and the multiplayer server to Unciv's own.

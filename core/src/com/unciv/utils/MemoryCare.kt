@@ -1,0 +1,63 @@
+package com.unciv.utils
+
+import com.badlogic.gdx.Gdx
+import com.unciv.UncivGame
+import com.unciv.ui.screens.worldscreen.WorldScreen
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
+
+/**
+ *  Asks for old games to be collected at moments when that frees much and nobody minds a pause: once another game or the main menu is there.
+ *
+ *  Only for iOS, whose collector never moves anything. What it finds dead late lies between what has been made since, in pieces too small to go back
+ *  to the system, see "What Java's collector does on iOS" in docs/ios-port/Benchmark.md. Elsewhere nothing happens.
+ */
+object MemoryCare {
+    /** Collects everything that is dead and takes as long as it needs. Set by the platform. */
+    var collector: (() -> Unit)? = null
+
+    var collections = 0
+        private set
+    var longestMillis = 0f
+        private set
+
+    fun collect() {
+        val collector = collector ?: return
+        val start = System.nanoTime()
+        collector()
+        collections++
+        longestMillis = maxOf(longestMillis, (System.nanoTime() - start) / 1e6f)
+    }
+
+    /** The system wants memory back. From any thread. */
+    fun memoryIsShort() {
+        Gdx.app?.postRunnable {
+            // The land that is being looked at would only have to be built again
+            if (UncivGame.isCurrentInitialized() && UncivGame.Current.screen !is WorldScreen) Map3DView.trimMemory()
+            collect()
+            collectSoon()
+        }
+    }
+
+    private var asked = 0
+
+    /**
+     *  Not at once: whatever has opened the new screen is still at work and holds on to the old one. And a second time, as things that have to be told
+     *  before they go, and all they refer to, only go with the next.
+     */
+    fun collectSoon() {
+        if (collector == null) return
+        val number = ++asked
+        inFrames(FIRST_AFTER) {
+            if (number != asked) return@inFrames
+            collect()
+            inFrames(SECOND_AFTER) { if (number == asked) collect() }
+        }
+    }
+
+    private fun inFrames(frames: Int, action: () -> Unit) {
+        Gdx.app.postRunnable { if (frames <= 1) action() else inFrames(frames - 1, action) }
+    }
+
+    private const val FIRST_AFTER = 4
+    private const val SECOND_AFTER = 20
+}

@@ -309,6 +309,8 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
             screenStack.addLast(screenToShow)
             setScreen(screenToShow) // Only here do we set the inputProcessor again 
             loadingScreen.dispose()
+            // Not with every turn: it takes a moment
+            if (!isLoadingSameGame) MemoryCare.collectSoon()
 
             return@withGLContext newWorldScreen
         }
@@ -350,7 +352,10 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
             newScreen.shouldUpdate = true
         }
         // Their own maps and games need the room more
-        if (newScreen is MainMenuScreen || newScreen is NewGameScreen || newScreen is LoadGameScreen) Map3DView.trimMemory()
+        if (newScreen is MainMenuScreen || newScreen is NewGameScreen || newScreen is LoadGameScreen) {
+            Map3DView.trimMemory()
+            if (newScreen is MainMenuScreen) MemoryCare.collectSoon()
+        }
         Gdx.graphics.requestRendering()
     }
 

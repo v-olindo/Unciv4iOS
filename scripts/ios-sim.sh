@@ -30,11 +30,11 @@ fi
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
     ./gradlew --no-configuration-cache :ios:launchIPhoneSimulator \
-        -Probovm.skipLaunch=true -Probovm.arch=arm64 -PiosSkipSigning=true \
+        -Probovm.arch=arm64 -PiosSkipSigning=true \
         ${DEVICE:+-Probovm.device.name="$DEVICE"} ${SDK:+-Probovm.sdk.version="$SDK"} \
         $([ "${UI_TEST:-0}" = 1 ] && echo -PiosUiTestBuild=true)
 fi
-APP="$(ls -dt ios/build/default/robovm.tmp/*.app 2>/dev/null | head -1)"
+APP="$(ls -dt ios/build/default/robovm.tmp/*.app 2>/dev/null | head -1 || true)"
 [ -n "$APP" ] || { echo "No app in ios/build/default/robovm.tmp. Did the build work?" >&2; exit 1; }
 
 echo "Installing $APP"

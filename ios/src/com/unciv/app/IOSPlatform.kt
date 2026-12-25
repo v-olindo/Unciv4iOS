@@ -17,5 +17,6 @@ object IOSPlatform {
         TemporaryExport.cleanupAbandoned()
         UncivFiles.saverLoader = IOSSaverLoader()
         BenchmarkProbe.current = IOSBenchmark()
+        IOSMemoryCare.install()
     }
 }

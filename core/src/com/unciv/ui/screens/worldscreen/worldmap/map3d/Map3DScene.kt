@@ -670,6 +670,9 @@ internal class Map3DScene private constructor(
         }
     }
 
+    /** With the next frame, as if something had moved */
+    fun redrawShadows() { shadowMap?.invalidate() }
+
     private var isTrimmed = false
 
     /** Gives up what can be made again, for when another screen is shown for a while */

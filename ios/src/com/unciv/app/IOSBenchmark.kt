@@ -8,6 +8,7 @@ import org.robovm.apple.foundation.NSBundle
 import org.robovm.apple.foundation.NSProcessInfo
 import org.robovm.apple.uikit.UIDevice
 import org.robovm.apple.uikit.UIScreen
+import org.robovm.rt.GC
 import java.io.File
 
 /** What the benchmark wants to know about an iPhone. See docs/ios-port/Benchmark.md. */
@@ -46,6 +47,14 @@ class IOSBenchmark : BenchmarkProbe() {
 
     override fun footprintBytes() = IOSMemory.footprint().takeIf { it > 0 }
     override fun availableBytes() = IOSMemory.available().takeIf { it > 0 }
+
+    override fun collector(): Map<String, Number> = mapOf(
+        "allocatedMB" to GC.getTotalBytes() / 1048576,
+        "collections" to GC.getCount(),
+        // Given back to the system, and not part of heapTakenMB
+        "heapUnmappedMB" to GC.getUnmappedBytes() / 1048576,
+        "freeSpaceDivisor" to GC.getFreeSpaceDivisor()
+    )
 
     /** In Documents, which the Files app and a computer can see (UIFileSharingEnabled in Info.plist.xml) */
     override fun folder(): FileHandle = Gdx.files.external("Benchmarks")

@@ -24,7 +24,7 @@ class MemoryStateTests {
 
     @Test
     fun `the size of the process only counts on a phone`() {
-        val rounds = rounds("footprintMB", 700.0, 800.0, 900.0, 1000.0)
+        val rounds = rounds("heapTakenMB", 700.0, 800.0, 900.0, 1000.0)
         assertEquals(1, MemoryState.findLeaks(rounds, true).size)
         assertTrue(MemoryState.findLeaks(rounds, false).isEmpty())
     }

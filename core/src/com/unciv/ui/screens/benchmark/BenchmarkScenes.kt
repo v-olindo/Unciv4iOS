@@ -7,6 +7,8 @@ import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.logic.GameStarter
+import com.unciv.logic.battle.MapUnitCombatant
+import com.unciv.logic.battle.Nuke
 import com.unciv.logic.civilization.Civilization
 import com.unciv.logic.civilization.PlayerType
 import com.unciv.logic.files.UncivFiles
@@ -69,6 +71,9 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     private suspend fun Steps.atRest(quality: Map3DQuality, before: ArrayList<Map<String, Double>>) {
         val result = run.begin("at-rest", "Main menu after a round", quality)
         toMenu()
+        // What has to be told before it goes, and all it refers to, only goes with the next collection
+        System.gc()
+        repeat(QUIET_FRAMES * 2) { yield(Unit) }
         val state = MemoryState.now().values()
         before.add(state)
         for ((name, value) in state) result.facts["$name at rest"] = BenchmarkReport.number(value).toString()
@@ -167,7 +172,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         for (turn in listOf(281, 282)) {
             val before = current ?: return
             val result = run.begin("turn-$turn", "End of turn $turn", quality)
-            current = endTurn(result, before, home.position)
+            current = endTurn(result, before, home.position, hasStrike = turn == 282)
             if (current == null && result.error == null) result.error = "The turn did not end"
             run.end(result)
         }
@@ -345,6 +350,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         if (at != null) look(world, at, shift.toFloat(), zoom!!)
         yield(Unit)
         settle(result, world)
+        // In Full the shadows are only drawn again when something has moved. Whether that falls into the frames that are counted would be luck.
+        world.mapHolder.map3d?.redrawShadows()
         countFrames(result, place)
         world.mapHolder.map3d?.let {
             result.atMost(Metric.MeshMegabytes, BenchmarkRun.megabytes(it.meshBytes), place)
@@ -450,13 +457,12 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     //endregion
     //region Turns
 
-    /** The strike of [endTurn] is up to the computer players, who need not decide the same on every platform. This one always comes. Nothing changes in the game. */
+    /** By the player, and nothing changes in the game */
     private suspend fun Steps.strike(result: SceneResult, world: WorldScreen) {
         val gameInfo = world.gameInfo
         val civ = gameInfo.getCurrentPlayerCivilization()
-        val target = civ.cities.filter { !it.isCapital() }.minByOrNull { it.name }?.getCenterTile()
-        val weaponName = gameInfo.ruleset.units.values.firstOrNull { it.hasUnique(UniqueType.NuclearWeapon) && it.name == "Nuclear Missile" }?.name
-        val weapon = weaponName?.let { gameInfo.tileMap.placeUnitNearTile(centerOf(world).position, it, civ) }
+        val target = strikeTarget(civ)
+        val weapon = gameInfo.tileMap.placeUnitNearTile(centerOf(world).position, NUKE, civ)
         if (target == null || weapon == null) {
             result.error = "There is no city or no missile for a strike"
             return
@@ -483,20 +489,40 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         count(result, world, "after the strike", target, 1f)
     }
 
+    /** By the first enemy there is, on the same city as in [strike]. As if it had been the last move of the computers' turn. */
+    private fun strikePlayer(gameInfo: GameInfo): Boolean {
+        gameInfo.gameParameters.nuclearWeaponsEnabled = true
+        val civ = gameInfo.getCurrentPlayerCivilization()
+        val enemy = gameInfo.civilizations.filter { it.isMajorCiv() && it.isAlive() && it.isAtWarWith(civ) && it.getCapital() != null }.minByOrNull { it.civName } ?: return false
+        val target = strikeTarget(civ) ?: return false
+        val weapon = gameInfo.tileMap.placeUnitNearTile(enemy.getCapital()!!.location, NUKE, enemy) ?: return false
+        Nuke.NUKE(MapUnitCombatant(weapon), target)
+        return true
+    }
+
+    private fun strikeTarget(civ: Civilization) = civ.cities.filter { !it.isCapital() }.minByOrNull { it.name }?.getCenterTile()
+
     private fun countNukes(gameInfo: GameInfo) = gameInfo.civilizations.sumOf { civ -> civ.units.getCivUnits().count { it.isNuclearWeapon() } }
 
     /** The computers' turn, then what they did is played back. @return the screen of the new turn */
-    private suspend fun Steps.endTurn(result: SceneResult, old: WorldScreen, home: com.unciv.logic.map.HexCoord): WorldScreen? {
+    private suspend fun Steps.endTurn(result: SceneResult, old: WorldScreen, home: com.unciv.logic.map.HexCoord, hasStrike: Boolean): WorldScreen? {
         look(old, centerOf(old), 0f, 1f)
         yield(Unit)
         settle(result, old)
         val oldGame = old.gameInfo
+        if (hasStrike) {
+            // What the computer players do with theirs is not the same on every platform. So they have none and build none, and one strike always comes.
+            oldGame.gameParameters.nuclearWeaponsEnabled = false
+            for (civ in oldGame.civilizations) for (unit in civ.units.getCivUnits().filter { it.isNuclearWeapon() }.toList()) unit.destroy()
+            run.afterTurn = { newGame -> if (!strikePlayer(newGame)) result.error = "There is no enemy or no city for a strike" }
+        }
         result.facts["nuclearWeaponsBefore"] = countNukes(oldGame).toString()
         val waiting = FrameTimes()
         val start = System.nanoTime()
         old.nextTurn()
         run.recorder = waiting
         waitFor(TURN_SECONDS) { game.gameInfo !== oldGame }
+        run.afterTurn = null
         run.recorder = null
         result.times["computersTurn"] = millisSince(start)
         result.frames["whileWaiting"] = waiting
@@ -538,6 +564,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         world.mapHolder.map3d?.let {
             result.facts["fightsSeen"] = it.fightsTaken.toString()
             result.facts["strikesSeen"] = it.strikesTaken.toString()
+            if (hasStrike && it.strikesTaken != 1) result.error = result.error ?: "There should be one nuclear strike, and there were ${it.strikesTaken}"
             if (it.strikesTaken > 0 && strikes == 0 && !isCutShort) result.error = result.error ?: "A nuclear strike the player saw was not played back"
         }
         result.facts["nuclearWeaponsAfter"] = countNukes(world.gameInfo).toString()
@@ -557,6 +584,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         const val COUNTED = "counted"
         /** Without a fight, before a turn counts as shown: there are pauses between fights */
         const val QUIET_FRAMES = 15
+        const val NUKE = "Nuclear Missile"
         const val MOST_REPLAY_FRAMES = 1500
         const val LOAD_SECONDS = 180
         const val SETTLE_SECONDS = 60

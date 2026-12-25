@@ -2165,6 +2165,8 @@ internal class Map3DView(
     /** Whether the last frame showed the place the camera is at, with all that is to be built and loaded there and nothing halfway between near and far. For the benchmark. */
     val isAtRest get() = isBuilt && !isOpening && heldSince == 0L && !scene.isViewNew && !scene.models.isLoading && (nameChange == 0f || nameChange == 1f)
             && farness == (if (closeUp != null) 0f else smoothStep(FAR_FROM_ZOOM, FAR_FULL_ZOOM, mapHolder.scaleX))
+    /** With the next frame, as if something had moved. For the benchmark. */
+    fun redrawShadows() = scene.redrawShadows()
     /** How many there were to show since this view is there. For the benchmark. */
     var fightsTaken = 0
         private set

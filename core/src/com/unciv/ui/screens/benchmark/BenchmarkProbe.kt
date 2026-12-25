@@ -26,6 +26,8 @@ open class BenchmarkProbe {
     open fun batteryState(): String? = null
     /** All memory the system counts against the app, not only Java's */
     open fun footprintBytes(): Long? = null
+    /** What else is known about Java's collector, by name. Totals since the start of the game. */
+    open fun collector(): Map<String, Number> = emptyMap()
     /** How much more it may take before the system ends it */
     open fun availableBytes(): Long? = null
 

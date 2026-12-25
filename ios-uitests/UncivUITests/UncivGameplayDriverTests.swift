@@ -123,7 +123,9 @@ final class UncivGameplayDriverTests: XCTestCase {
             start.press(forDuration: try number(parts[5]), thenDragTo: end)
         case "tapText":
             XCTAssertGreaterThanOrEqual(parts.count, 2, "tapText expects tapText,text")
-            application.tapTarget(parts.dropFirst().joined(separator: ","))
+            let text = parts.dropFirst().joined(separator: ",")
+            // Only this step has failed: whoever drives reads it in the log and goes on
+            if !application.tapTargetIfThere(text, timeout: 15) { print("UNCIV_UI_NOT_FOUND=\(text)") }
         case "pinch":
             // Two fingers around the middle of the screen; XCTest offers no other place. Above 1 zooms in, below 1 out.
             XCTAssertEqual(parts.count, 3, "pinch expects pinch,scale,seconds")
