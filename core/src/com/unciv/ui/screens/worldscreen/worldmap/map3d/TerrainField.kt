@@ -366,6 +366,7 @@ class TerrainField(private val grid: HexGrid3D) {
         val ownSpread = if (isMixed) spread(looks[tile]!!, x, z) else 1f
         var weightSum = 0f
         var height = 0f
+        var mountain = 0f
         var colorSum = 0f
         var r = 0f
         var g = 0f
@@ -387,6 +388,7 @@ class TerrainField(private val grid: HexGrid3D) {
             weightSum += weight
             height += weight * reliefHeight(index, x, z, dx, dz, weight)
             if (heightOnly) continue
+            if (reliefs[index] == Relief.Mountain) mountain += weight
             val look = looks[index]!!
             val colorWeight = when {
                 !isMixed -> weight * weight
@@ -425,6 +427,15 @@ class TerrainField(private val grid: HexGrid3D) {
         out.sand = sand / colorSum
         out.rock = rock / colorSum
         out.snow = snow / colorSum
+        if (mountain == 0f) return
+        // The meadows around a mountain end at its foot, and do not go on wherever there is a ledge
+        val bare = smoothStep(0.34f, 0.62f, height + 0.12f * (fineNoise(x, z, 44) - 0.5f)) * smoothStep(0.12f, 0.45f, mountain / weightSum)
+        out.r = mix(out.r, MOUNTAIN.r, bare)
+        out.g = mix(out.g, MOUNTAIN.g, bare)
+        out.b = mix(out.b, MOUNTAIN.b, bare)
+        out.grass *= 1 - bare
+        out.sand *= 1 - bare
+        out.rock = mix(out.rock, 1f, bare)
     }
 
     /**

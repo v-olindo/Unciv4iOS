@@ -142,8 +142,14 @@ vec3 remembered(vec3 color, float inView) { return mix(dusky(color), color, smoo
 // Texture coordinates may only be scaled by multiples of 1/4: that keeps the pattern unbroken where the world wraps around
 vec4 fineDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 2.0); }
 vec4 broadDetail(vec2 at, sampler2D detail) { return texture2D(detail, at * 0.5 + 0.37); }
-vec3 paper(vec4 fine, vec4 broad) {
-    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), broad.a) * (0.93 + 0.10 * fine.r);
+uniform float u_lap;         // radians per world unit, whole waves around the world
+// One pattern would be seen to repeat from afar. Two of them come, go and turn from light to dark in waves much longer than they are.
+vec3 paper(vec2 world, vec4 fine, vec4 broad) {
+    float x = world.x * u_lap;
+    float slowA = sin(x + world.y * 0.23 + 1.7 * sin(world.y * 0.31));
+    float slowB = sin(x * 2.0 - world.y * 0.53 + 1.4 * sin(x - world.y * 0.19) + 1.0);
+    float stain = 0.5 + (broad.a - 0.5) * slowA + (broad.r - 0.5) * 0.9 * slowB + 0.14 * slowA * slowB;
+    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), clamp(stain, 0.0, 1.0)) * (0.93 + 0.10 * fine.r);
 }
 """
 
@@ -586,7 +592,7 @@ void main() {
     // Ragged, inked edge between the map and the blank paper
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
     if (known < 0.66) {
-        vec3 blank = paper(fine, broad) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
+        vec3 blank = paper(v_world.xz, fine, broad) * mix(1.0, 0.70, smoothstep(0.12, 0.56, known));
         color = mix(blank, color, smoothstep(0.56, 0.66, known));
         // Tiles only guessed at can still be selected
         color = mix(color, mark.rgb, mark.a * smoothstep(0.62, 0.52, known));
@@ -628,7 +634,7 @@ void main() {
     vec2 place = (v_at - u_fogRect.xy) * u_fogRect.zw;
     vec4 land = texture2D(u_land, place);
     vec2 fog = texture2D(u_fog, place).rg;
-    vec3 color = paper(fine, broad);
+    vec3 color = paper(v_at, fine, broad);
     float known = fog.r + (broad.a - 0.5) * 0.22 + (fine.a - 0.5) * 0.12;
     if (known > 0.56) {
         vec3 world = vec3(v_at.x, 0.0, v_at.y);
@@ -827,7 +833,10 @@ void main() {
     vec3 at = a_position + u_up * a_offset.y * u_size;
     at.x += a_offset.x * u_size + u_offsetX;
     gl_Position = u_projView * vec4(at, 1.0);
-    vec4 nearer = u_projView * vec4(at + u_toEye * a_offset.z, 1.0);
+    // Signs for the player are as clear over land not in view, and over blank paper
+    float isSign = step(${BillboardBatch.SIGN}, a_offset.z);
+    v_fog = max(v_fog, isSign);
+    vec4 nearer = u_projView * vec4(at + u_toEye * (a_offset.z - ${BillboardBatch.SIGN} * isSign), 1.0);
     // The near plane lies close above the ground, and smoke towers through it: that is drawn over all else, not cut off
     float depth = nearer.w > 0.1 ? max(nearer.z / nearer.w, -0.999) : -0.999;
     gl_Position.z = depth * gl_Position.w;

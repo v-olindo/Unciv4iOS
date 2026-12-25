@@ -2581,7 +2581,9 @@ internal class Map3DView(
             // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
             // All of it is only for the chosen tile, which looks different
             else if (i == chosen && color.r == 1f && color.g == 1f && color.b == 1f) {
-                scene.paint.setHighlight(i, Color.WHITE)
+                if (i != ringedBefore || areSpritesStale) isRingRaised = needsRaisedRing(i)
+                // Not both: on a slope the painted line is wide, and shows beside the other as white shards
+                scene.paint.setHighlight(i, if (isRingRaised) null else Color.WHITE)
                 ringedTile = i
             }
             else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
@@ -3286,23 +3288,53 @@ internal class Map3DView(
     /** Woods and the houses of a city would hide the ring painted on the ground, so there it lies over their tops too */
     private fun addRingOnTop() {
         val tile = ringedTile
-        if (tile < 0) return
-        if (!tileGroups[tile].tileView.isCityCenter() && grid.tileMap.tileList[tile].terrainFeatures.none { it == Constants.forest || it == Constants.jungle }) return
+        if (tile < 0 || !isRingRaised) return
         val middleX = grid.wrapNear(grid.x[tile], camera.targetX)
         if (!camera.isVisible(middleX, grid.z[tile], 1.5f)) return
-        for (layer in 0..1) for (k in 0 until 6) {
+        layRing(tile, middleX)
+        // First the dark edges, then the bright line between them
+        scene.sprites.addLoop(scene.softSpot, camera.gdxCamera.up, ringPoints, 0.20f, tone.set(0.05f, 0.06f, 0.08f, 0.75f), ABOVE_ALL)
+        scene.sprites.addLoop(scene.softSpot, camera.gdxCamera.up, ringPoints, 0.11f, tone.set(Color.WHITE), ABOVE_ALL + 0.02f)
+    }
+
+    /** Whether the ring around the chosen tile is drawn over everything that stands there instead of being painted on the ground */
+    private var isRingRaised = false
+    /** x, y and z of the places it goes through */
+    private val ringPoints = FloatArray(6 * RING_STEPS * 3)
+
+    /** Houses and trees hide a painted line, and on a steep slope it is drawn out into a broad white patch */
+    private fun needsRaisedRing(tile: Int): Boolean {
+        if (tileGroups[tile].tileView.isCityCenter() || grid.tileMap.tileList[tile].terrainFeatures.any { it == Constants.forest || it == Constants.jungle }) return true
+        layRing(tile, grid.x[tile])
+        for (i in ringPoints.indices step 3) {
+            val next = (i + 3) % ringPoints.size
+            if (abs(ringPoints[next + 1] - ringPoints[i + 1]) > STEEP_RING / RING_STEPS) return true
+        }
+        return false
+    }
+
+    /** The ring follows the ground, or it would hang in the air over valleys and leave hills beside it */
+    private fun layRing(tile: Int, middleX: Float) {
+        var at = 0
+        for (k in 0 until 6) for (step in 0 until RING_STEPS) {
+            val t = step / RING_STEPS.toFloat()
             val next = (k + 1) % 6
-            val x0 = middleX + HexGrid3D.CORNER_X[k] * RING_REACH
-            val z0 = grid.z[tile] + HexGrid3D.CORNER_Z[k] * RING_REACH
-            val x1 = middleX + HexGrid3D.CORNER_X[next] * RING_REACH
-            val z1 = grid.z[tile] + HexGrid3D.CORNER_Z[next] * RING_REACH
-            // First the dark edges, then the bright line between them
-            if (layer == 0) tone.set(0.05f, 0.06f, 0.08f, 0.75f) else tone.set(Color.WHITE)
-            val wide = if (layer == 0) 0.20f else 0.11f
-            scene.sprites.addBand(
-                scene.softSpot, camera.gdxCamera.up, x0, groundAt(tile, x0, z0) + 0.02f, z0, x1, groundAt(tile, x1, z1) + 0.02f, z1,
-                wide, wide, tone, tone, ABOVE_ALL + layer * 0.02f
-            )
+            val x = middleX + mix(HexGrid3D.CORNER_X[k], HexGrid3D.CORNER_X[next], t) * RING_REACH
+            val z = grid.z[tile] + mix(HexGrid3D.CORNER_Z[k], HexGrid3D.CORNER_Z[next], t) * RING_REACH
+            ringPoints[at++] = x
+            ringPoints[at++] = groundAt(tile, x, z) + 0.02f
+            ringPoints[at++] = z
+        }
+        // Without the kinks where a corner touches the foot of a mountain
+        repeat(3) {
+            val first = ringPoints[1]
+            var before = ringPoints[ringPoints.size - 2]
+            for (i in 1 until ringPoints.size step 3) {
+                val here = ringPoints[i]
+                val after = if (i + 3 < ringPoints.size) ringPoints[i + 3] else first
+                ringPoints[i] = (before + 2 * here + after) / 4
+                before = here
+            }
         }
     }
 
@@ -4513,8 +4545,12 @@ internal class Map3DView(
         private const val OFF_SCREEN = -5000f
         /** Of the ring around the chosen tile, in radii of a tile */
         private const val RING_REACH = 0.93f
+        /** Places along each of its sides where it can bend with the ground */
+        private const val RING_STEPS = 6
+        /** How far the ground may rise along one of its sides for it to be painted there */
+        private const val STEEP_RING = 0.30f
         /** Closer to the eye than the tallest trees and most towers */
-        private const val ABOVE_ALL = 1.1f
+        private const val ABOVE_ALL = BillboardBatch.SIGN + 1.1f
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val DETAILED_UNITS_ZOOM = 0.9f

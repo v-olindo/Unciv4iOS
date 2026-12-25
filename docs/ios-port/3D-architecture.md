@@ -122,7 +122,7 @@ Every shader samples it. Unexplored land is flattened in the vertex shader and d
 
 **Ground and water textures** (Full quality) come from `tools/terrain3d/make_textures.py`. `Ground.png` holds the height of grass, soil, sand and rock, one per channel. The shader reads it at a point and a step to either side: that gives brightness and slope of all four. `Water.png` holds the slope of waves, foam and the net of light on the bottom.
 
-**Mountains** next to each other are linked by ridges with a saddle half way (`TerrainField.mountainHeight`). Ground has 8 steps from centre to corner of a tile in Full and 6 in Economy; Economy has 55% of the trees.
+**Mountains** next to each other are linked by ridges with a saddle half way (`TerrainField.mountainHeight`). Ground has 8 steps from centre to corner of a tile in Full and 6 in Economy; Economy has 55% of the trees. The colours of the land around a mountain end at its foot: where the ground is high and mostly the mountain's, `TerrainField.sample` turns it into bare rock. Without that, any ledge half way up that is flat enough was a meadow (`MountainFaceTest`).
 
 **Three kinds of ground.** Tiles without water, open water and everything in between (`TerrainField.groundOf`) are drawn with their own version of the shader, so that each pixel reads only the textures it needs. Open water uses the coarse mesh. Each kind has a second version for views from afar (`nearness` 0, from about the default zoom outwards), without the fine slope of the ground and the second layer of waves. Versions are compiled when first needed. Below zoom 0.6 one more version (`farTerrain`) draws all kinds at once: with 49 chunks in view that is 49 calls instead of 131, and looks the same (Balanced, zoom 0.33: 277 -> 195 calls in all). No difference in time could be measured: 256 ms before, 248 and 288 in two runs after. What fewer calls are worth has to be seen on a phone. Animals are not drawn from there either. In far chunks only peaks, rivers and shores have all their points (`needsAllPointsFromAfar`), everything else 36 triangles instead of 96: 298,000 -> 196,000 for the ground at zoom 0.33.
 
@@ -833,6 +833,14 @@ Nothing has to be switched on. Start with a small map, then a large one. Keep th
 **If 3D misbehaves:** untick Options > Display > "3D map", also from the main menu. If the game cannot be reached to do so, set `"map3d": false` in `GameSettings.json` (deleting that file resets all settings, and so switches 3D on again).
 
 To rehearse the fall-back anywhere: Options > Debug > "Break the 3D map", then load a game, or switch 3D off and on. The map must stay 2D and playable, and the message must appear.
+
+**The ring around the chosen tile** is painted on the ground (`PAINT`), unless something would hide it (houses, woods) or the ground is steep, where a painted line is drawn out into broad white shards. Then it is a line on top of everything instead, never both (`Map3DView.needsRaisedRing`, `BillboardBatch.addLoop`). It follows the ground in 36 steps, smoothed. It is a sign for the player and not a thing in the world, so neither dusk nor blank paper covers it: whatever is put into the batch with `BillboardBatch.SIGN` added to `towardsEye` is drawn that way.
+
+**Blank paper** (`paper` in the shaders) has one small pattern, which from afar was seen to repeat. Two channels of it now come, go and turn from light to dark in waves much longer than the pattern (`u_lap`: whole waves around the world, so there is no seam). It costs no further texture reads.
+
+Top: before, bottom: after, 1179x2556. None of these depended on density or on `mediump`; they show in the sim too. Fragment shaders calculate in `highp` wherever the GPU has it, and ask for `mediump` only for what is read from 8-bit textures.
+
+![Ring, rock and paper](screenshots/3d-world/ring-rock-paper.jpg)
 
 ## A phone has three pixels to a point
 

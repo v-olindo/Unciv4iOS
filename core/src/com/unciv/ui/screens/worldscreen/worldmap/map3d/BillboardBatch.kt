@@ -10,6 +10,7 @@ import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.ui.images.ImageGetter
 import kotlin.math.hypot
+import kotlin.math.max
 
 /**
  *  2D images standing in the 3D world, always facing the camera. Which way that is gets decided in the shader, so the mesh only
@@ -110,6 +111,50 @@ internal class BillboardBatch(
         finishQuad(writer, first, region)
     }
 
+    /**
+     *  A line through [points] (x, y, z each) and back to the first, always turned towards the camera, with its corners filled
+     *  @param cameraUp The camera's upward direction
+     */
+    fun addLoop(region: TextureRegion, cameraUp: Vector3, points: FloatArray, width: Float, color: Color, towardsEye: Float) {
+        val packed = MeshWriter.packBytes(color.r, color.g, color.b, color.a)
+        val middle = (region.u + region.u2) / 2
+        for (from in points.indices step 3) {
+            val to = (from + 3) % points.size
+            val writer = writer()
+            val first = writer.vertexCount
+            for (i in 0 until 4) {
+                val at = if (i == 1 || i == 2) to else from
+                val before = (at + points.size - 3) % points.size
+                val after = (at + 3) % points.size
+                // Both sides are at right angles to the line, as it looks on the screen; where it bends they meet halfway
+                val inRight = points[at] - points[before]
+                val inUp = rise(points, before, at, cameraUp)
+                val outRight = points[after] - points[at]
+                val outUp = rise(points, at, after, cameraUp)
+                val inLength = max(1e-5f, hypot(inRight, inUp))
+                val outLength = max(1e-5f, hypot(outRight, outUp))
+                val right = -(inUp / inLength + outUp / outLength)
+                val up = inRight / inLength + outRight / outLength
+                // Longer at corners, but no spikes
+                val reach = (if (i >= 2) 0.5f else -0.5f) * width * 2 / max(1f, right * right + up * up)
+                writer.put(points[at])
+                writer.put(points[at + 1])
+                writer.put(points[at + 2])
+                writer.put(right * reach)
+                writer.put(up * reach)
+                writer.put(towardsEye)
+                writer.put(middle)
+                writer.put(if (i >= 2) region.v else region.v2)
+                writer.put(packed)
+            }
+            finishQuad(writer, first, region)
+        }
+    }
+
+    /** How far up the screen the way between two of [points] leads */
+    private fun rise(points: FloatArray, from: Int, to: Int, cameraUp: Vector3) =
+        (points[to] - points[from]) * cameraUp.x + (points[to + 1] - points[from + 1]) * cameraUp.y + (points[to + 2] - points[from + 2]) * cameraUp.z
+
     private inline fun quad(region: TextureRegion, color: Color, corner: (MeshWriter, Float, Float) -> Unit) {
         val writer = writer()
         val first = writer.vertexCount
@@ -201,5 +246,7 @@ internal class BillboardBatch(
         private const val FLOATS_PER_VERTEX = 9
         /** Tile images span a hexagon corner to corner */
         const val TILE_IMAGE_WIDTH = 2f
+        /** Added to how far something is towards the eye if it is a sign for the player, not a thing in the world: fog and blank paper do not cover it */
+        const val SIGN = 10f
     }
 }
