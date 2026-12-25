@@ -1,0 +1,79 @@
+Test Suite 'Selected tests' started at 2026-12-24 23:32:33.281.
+Test Suite 'UncivUITests.xctest' started at 2026-12-24 23:32:33.282.
+Test Suite 'UncivDocumentPickerTests' started at 2026-12-24 23:32:33.282.
+Test Case '-[UncivUITests.UncivDocumentPickerTests testCustomLocationLoadAndSavePickerRecovery]' started.
+    t =     0.00s Start Test at 2026-12-24 23:32:33.282
+    t =     0.02s Set Up
+    t =     0.02s     Setting device orientation to Landscape Left
+    t =     0.02s         Device orientation changed to Landscape Left
+    t =     0.03s         Wait for com.apple.springboard to idle
+    t =     0.08s Open com.aishuati.unciv
+    t =     0.08s     Launch com.aishuati.unciv
+    t =     0.14s         Setting up automation session
+    t =     0.26s             Interface orientation changed to Landscape Right
+    t =     0.57s         Wait for com.aishuati.unciv to idle
+    t =     1.79s Wait for com.aishuati.unciv to become Running Foreground
+    t =     1.79s Waiting 30.0s for "unciv.ui-test.ready" StaticText to exist
+    t =     2.86s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.ready" StaticText`
+    t =     2.86s         Checking existence of `"unciv.ui-test.ready" StaticText`
+    t =     2.88s Waiting 15.0s for "unciv.ui-test.screen.MainMenuScreen" StaticText to exist
+    t =     3.95s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.MainMenuScreen" StaticText`
+    t =     3.95s         Checking existence of `"unciv.ui-test.screen.MainMenuScreen" StaticText`
+    t =     3.97s Tap Application 'com.aishuati.unciv'[0.37, 0.63]
+    t =     3.97s     Wait for com.aishuati.unciv to idle
+    t =     3.97s     Find the Application 'com.aishuati.unciv'
+    t =     3.97s     Check for interrupting elements affecting "Unciv4iOS" Application
+    t =     3.98s     Synthesize event
+    t =     3.98s         Find the Application 'com.aishuati.unciv'
+    t =     3.99s         Find the Application 'com.aishuati.unciv'
+    t =     3.99s         Find the Application 'com.aishuati.unciv'
+    t =     4.28s     Wait for com.aishuati.unciv to idle
+    t =     4.28s Waiting 15.0s for "unciv.ui-test.screen.LoadGameScreen" StaticText to exist
+    t =     5.34s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     5.34s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     5.35s         Capturing element debug description
+    t =     6.32s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     6.32s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     6.33s         Capturing element debug description
+    t =     7.29s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     7.29s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     7.30s         Capturing element debug description
+    t =     8.38s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     8.38s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     8.39s         Capturing element debug description
+    t =     9.35s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     9.35s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =     9.36s         Capturing element debug description
+    t =    10.33s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    10.33s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    10.34s         Capturing element debug description
+    t =    11.30s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    11.30s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    11.31s         Capturing element debug description
+    t =    12.28s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    12.29s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    12.29s         Capturing element debug description
+    t =    13.37s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    13.37s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    13.38s         Capturing element debug description
+    t =    14.34s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    14.34s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    14.35s         Capturing element debug description
+    t =    15.32s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    15.32s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    15.32s         Capturing element debug description
+    t =    16.29s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    16.29s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    16.30s         Capturing element debug description
+    t =    17.37s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    17.37s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    17.38s         Capturing element debug description
+    t =    18.34s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    18.34s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    18.35s         Capturing element debug description
+    t =    19.29s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    19.29s         Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    19.29s         Capturing element debug description
+    t =    19.29s     Checking existence of `"unciv.ui-test.screen.LoadGameScreen" StaticText`
+    t =    19.29s Collecting debug information to assist test failure triage
+    t =    19.30s     Requesting snapshot of accessibility hierarchy for app with pid 26109

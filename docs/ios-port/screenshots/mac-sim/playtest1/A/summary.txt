@@ -1,0 +1,67 @@
+FAIL finished True 275.6 s portrait 
+FAIL screens Economy triangles 422626 (warn 46800 limit 57500) FAIL; drawCalls 71 (warn 23 limit 28) FAIL; shaderSwitches 15 (warn 7 limit 9) FAIL  
+FAIL late-open Balanced triangles 1454530 (warn 1039001 limit 1185000) FAIL  
+FAIL late-middle Balanced triangles 1601452 (warn 1306300 limit 1488750) FAIL; meshMB 53 (warn 48.5 limit 53) WARN  
+FAIL late-near Balanced triangles 1114935 (warn 936701 limit 1068750) FAIL  
+WARN late-zoom Balanced triangles 1144202 (warn 1035701 limit 1181250) WARN  
+FAIL turn-281 Balanced triangles 1473029 (warn 1059900 limit 1208750) FAIL  
+FAIL turn-282 Balanced triangles 1390440 (warn 1064300 limit 1213750) FAIL  
+FAIL late-open Full triangles 1516972 (warn 1102800 limit 1257500) FAIL  
+FAIL late-middle Full triangles 1620860 (warn 1304100 limit 1486250) FAIL; meshMB 53 (warn 48.5 limit 53) WARN  
+FAIL late-near Full triangles 1200133 (warn 1044501 limit 1191250) FAIL  
+WARN late-zoom Full triangles 1204443 (warn 1101700 limit 1256250) WARN  
+FAIL turn-281 Full triangles 2489581 (warn 1524101 limit 1736250) FAIL; drawCalls 335 (warn 228 limit 261) FAIL  
+FAIL turn-282 Full triangles 2259999 (warn 1584601 limit 1805000) FAIL  
+Balanced drawCalls 215 turn-281
+Balanced glErrors 0 turn-282
+Balanced heapMB 491.4 late-near
+Balanced meshMB 53 late-middle
+Balanced textureMB 30.1 stress
+Balanced triangles 1601452 late-middle
+Economy drawCalls 194 turn-281
+Economy glErrors 0 turn-282
+Economy heapMB 417.4 turn-282
+Economy meshMB 48 late-near
+Economy textureMB 23.4 stress
+Economy triangles 806196 late-middle
+Full drawCalls 335 turn-281
+Full glErrors 0 turn-282
+Full heapMB 532.1 late-middle
+Full meshMB 53 late-middle
+Full textureMB 54.1 stress
+Full triangles 2489581 turn-281
+samples 1575 peak 1021.4 before first scene [122.3]
+shaders Economy              peak   122.3 last   122.3 n=1
+early Economy                peak   210.0 last   210.0 n=6
+late-open Economy            peak   434.1 last   434.1 n=5
+late-far Economy             peak   519.2 last   514.0 n=8
+late-middle Economy          peak   526.6 last   526.4 n=7
+late-near Economy            peak   534.9 last   534.7 n=6
+late-zoom Economy            peak   561.1 last   545.1 n=8
+screens Economy              peak   550.4 last   550.4 n=5
+turn-281 Economy             peak   639.5 last   639.5 n=8
+turn-282 Economy             peak   830.9 last   792.8 n=13
+stress Economy               peak   788.7 last   752.1 n=9
+shaders Balanced             peak   757.6 last   741.0 n=2
+early Balanced               peak   711.2 last   708.4 n=7
+late-open Balanced           peak   796.0 last   794.8 n=3
+late-far Balanced            peak   857.6 last   854.8 n=10
+late-middle Balanced         peak   915.9 last   911.9 n=10
+late-near Balanced           peak   882.3 last   881.8 n=6
+late-zoom Balanced           peak   889.2 last   766.3 n=13
+screens Balanced             peak   781.1 last   756.8 n=5
+turn-281 Balanced            peak   923.0 last   845.5 n=9
+turn-282 Balanced            peak   927.9 last   925.4 n=14
+stress Balanced              peak   900.8 last   891.0 n=8
+shaders Full                 peak   891.1 last   871.2 n=2
+early Full                   peak   822.1 last   822.1 n=6
+late-open Full               peak   957.2 last   957.2 n=5
+late-far Full                peak   908.6 last   899.0 n=9
+late-middle Full             peak   963.3 last   956.3 n=9
+late-near Full               peak   944.4 last   923.7 n=6
+late-zoom Full               peak   923.7 last   833.7 n=13
+screens Full                 peak   847.2 last   847.2 n=5
+turn-281 Full                peak   974.3 last   899.8 n=10
+turn-282 Full                peak  1021.4 last   965.5 n=13
+stress Full                  peak   969.5 last   964.7 n=8
+finished: FAIL               peak   964.8 last   948.9 n=1323

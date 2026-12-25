@@ -1,0 +1,36 @@
+1798168412 2026-12-24 22:13:32.322 UncivIOSPOC[81589:36360464] [error] Benchmark: GL error GL_INVALID_ENUM at the start of the game
+1798168412 2026-12-24 22:13:32.389 UncivIOSPOC[81589:36360464] [info] Benchmark: shaders Economy
+1798168413 2026-12-24 22:13:33.318 UncivIOSPOC[81589:36360464] [info] Benchmark: early Economy
+1798168420 2026-12-24 22:13:40.909 UncivIOSPOC[81589:36360464] [info] Benchmark: late-open Economy
+1798168425 2026-12-24 22:13:45.022 UncivIOSPOC[81589:36360464] [info] Benchmark: late-far Economy
+1798168434 2026-12-24 22:13:54.046 UncivIOSPOC[81589:36360464] [info] Benchmark: late-middle Economy
+1798168441 2026-12-24 22:14:01.724 UncivIOSPOC[81589:36360464] [info] Benchmark: late-near Economy
+1798168448 2026-12-24 22:14:08.460 UncivIOSPOC[81589:36360464] [info] Benchmark: late-zoom Economy
+1798168456 2026-12-24 22:14:16.547 UncivIOSPOC[81589:36360464] [info] Benchmark: screens Economy
+1798168462 2026-12-24 22:14:22.031 UncivIOSPOC[81589:36360464] [info] Benchmark: turn-281 Economy
+1798168471 2026-12-24 22:14:31.738 UncivIOSPOC[81589:36360464] [info] Benchmark: turn-282 Economy
+1798168485 2026-12-24 22:14:45.943 UncivIOSPOC[81589:36360464] [info] Benchmark: stress Economy
+1798168495 2026-12-24 22:14:55.522 UncivIOSPOC[81589:36360464] [info] Benchmark: shaders Balanced
+1798168497 2026-12-24 22:14:57.001 UncivIOSPOC[81589:36360464] [info] Benchmark: early Balanced
+1798168504 2026-12-24 22:15:04.449 UncivIOSPOC[81589:36360464] [info] Benchmark: late-open Balanced
+1798168508 2026-12-24 22:15:08.846 UncivIOSPOC[81589:36360464] [info] Benchmark: late-far Balanced
+1798168519 2026-12-24 22:15:19.061 UncivIOSPOC[81589:36360464] [info] Benchmark: late-middle Balanced
+1798168529 2026-12-24 22:15:29.697 UncivIOSPOC[81589:36360464] [info] Benchmark: late-near Balanced
+1798168536 2026-12-24 22:15:36.625 UncivIOSPOC[81589:36360464] [info] Benchmark: late-zoom Balanced
+1798168550 2026-12-24 22:15:50.690 UncivIOSPOC[81589:36360464] [info] Benchmark: screens Balanced
+1798168556 2026-12-24 22:15:56.162 UncivIOSPOC[81589:36360464] [info] Benchmark: turn-281 Balanced
+1798168566 2026-12-24 22:16:06.442 UncivIOSPOC[81589:36360464] [info] Benchmark: turn-282 Balanced
+1798168581 2026-12-24 22:16:21.582 UncivIOSPOC[81589:36360464] [info] Benchmark: stress Balanced
+1798168591 2026-12-24 22:16:31.361 UncivIOSPOC[81589:36360464] [info] Benchmark: shaders Full
+1798168593 2026-12-24 22:16:33.285 UncivIOSPOC[81589:36360464] [info] Benchmark: early Full
+1798168600 2026-12-24 22:16:40.926 UncivIOSPOC[81589:36360464] [info] Benchmark: late-open Full
+1798168605 2026-12-24 22:16:45.060 UncivIOSPOC[81589:36360464] [info] Benchmark: late-far Full
+1798168615 2026-12-24 22:16:55.372 UncivIOSPOC[81589:36360464] [info] Benchmark: late-middle Full
+1798168625 2026-12-24 22:17:05.810 UncivIOSPOC[81589:36360464] [info] Benchmark: late-near Full
+1798168632 2026-12-24 22:17:12.856 UncivIOSPOC[81589:36360464] [info] Benchmark: late-zoom Full
+1798168646 2026-12-24 22:17:26.933 UncivIOSPOC[81589:36360464] [info] Benchmark: screens Full
+1798168652 2026-12-24 22:17:32.956 UncivIOSPOC[81589:36360464] [info] Benchmark: turn-281 Full
+1798168663 2026-12-24 22:17:43.285 UncivIOSPOC[81589:36360464] [info] Benchmark: turn-282 Full
+1798168678 2026-12-24 22:17:58.065 UncivIOSPOC[81589:36360464] [info] Benchmark: stress Full
+1798168687 2026-12-24 22:18:07.918 UncivIOSPOC[81589:36360464] [info] Benchmark: finished: FAIL  ~/Library/Developer/CoreSimulator/Devices/359FCEFD-784A-4A20-980A-1D0A26CAD4B9/data/Containers/Data/Application/61248777-B0A9-47C8-8197-772E9B46BE64/Documents/Benchmarks/benchmark-20261224-221332.json
+1798168688 2026-12-24 22:18:08.045 UncivIOSPOC[81589:36360464] 2026-12-25T03:18:08.045Z [main] [UncivGame] Setting new screen: com.unciv.ui.screens.benchmark.BenchmarkResultsScreen@47c78480, screenStack: [com.unciv.ui.screens.mainmenuscreen.MainMenuScreen@5a247c80, com.unciv.ui.screens.benchmark.Ben

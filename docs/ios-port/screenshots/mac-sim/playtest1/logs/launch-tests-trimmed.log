@@ -1,0 +1,41 @@
+Test Suite 'Selected tests' started at 2026-12-24 23:32:23.494.
+Test Suite 'UncivUITests.xctest' started at 2026-12-24 23:32:23.494.
+Test Suite 'UncivLaunchTests' started at 2026-12-24 23:32:23.494.
+Test Case '-[UncivUITests.UncivLaunchTests testLaunchesInstalledApplication]' started.
+    t =     0.00s Start Test at 2026-12-24 23:32:23.495
+    t =     0.02s Set Up
+    t =     0.03s Open com.aishuati.unciv
+    t =     0.03s     Launch com.aishuati.unciv
+    t =     0.10s         Setting up automation session
+    t =     0.57s         Wait for com.aishuati.unciv to idle
+    t =     0.81s             Interface orientation changed to Landscape Right
+    t =     1.87s Wait for com.aishuati.unciv to become Running Foreground
+    t =     1.87s Terminate com.aishuati.unciv:26090
+    t =     2.00s     Interface orientation changed to Portrait
+    t =     2.96s Tear Down
+Test Case '-[UncivUITests.UncivLaunchTests testLaunchesInstalledApplication]' passed (2.988 seconds).
+Test Case '-[UncivUITests.UncivLaunchTests testStableIdentifierProbe]' started.
+    t =     0.00s Start Test at 2026-12-24 23:32:26.483
+    t =     0.01s Set Up
+    t =     0.01s Open com.aishuati.unciv
+    t =     0.01s     Launch com.aishuati.unciv
+    t =     0.08s         Setting up automation session
+    t =     0.50s         Wait for com.aishuati.unciv to idle
+    t =     0.72s             Interface orientation changed to Landscape Right
+    t =     1.73s Waiting 30.0s for "unciv.ui-test.ready" StaticText to exist
+    t =     2.80s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.ready" StaticText`
+    t =     2.80s         Checking existence of `"unciv.ui-test.ready" StaticText`
+    t =     2.83s Waiting 30.0s for "unciv.ui-test.audio.passed" StaticText to exist
+    t =     3.90s     Checking `Expect predicate `existsNoRetry == 1` for object "unciv.ui-test.audio.passed" StaticText`
+    t =     3.90s         Checking existence of `"unciv.ui-test.audio.passed" StaticText`
+    t =     3.91s Terminate com.aishuati.unciv:26096
+    t =     4.04s     Interface orientation changed to Portrait
+    t =     5.01s Tear Down
+Test Case '-[UncivUITests.UncivLaunchTests testStableIdentifierProbe]' passed (5.041 seconds).
+Test Suite 'UncivLaunchTests' passed at 2026-12-24 23:32:31.524.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 8.029 (8.030) seconds
+Test Suite 'UncivUITests.xctest' passed at 2026-12-24 23:32:31.525.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 8.029 (8.031) seconds
+Test Suite 'Selected tests' passed at 2026-12-24 23:32:31.525.
+	 Executed 2 tests, with 0 failures (0 unexpected) in 8.029 (8.032) seconds
+** TEST EXECUTE SUCCEEDED **

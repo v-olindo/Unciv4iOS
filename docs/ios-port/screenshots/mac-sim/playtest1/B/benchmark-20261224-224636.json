@@ -1,0 +1,575 @@
+{
+"format": 1,
+"finished": true,
+"verdict": "FAIL",
+"seconds": 109.8,
+"date": "2026-12-24 22:46:36",
+"version": "4.22.5 (Build 1265)",
+"commit": "81043f0223f5a634ab32c687e389a36d0d9d9481",
+"built": "2026-12-24",
+"qualities": "Balanced",
+"orientation": "landscape",
+"framesPerPath": "150",
+"stepMillis": "33",
+"device": {
+	"platform": "iOS",
+	"system": "iOS 26.5, iPhone (arm64)",
+	"renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple iOS simulator GPU, Version 26.5 (Build 23F77)), OpenGL ES 3.0.0 (ANGLE 2.1.23662 git hash: 5967afe70699)",
+	"points": "874x402",
+	"pixels": "2622x1206",
+	"safeInsets": "62,0,62,20",
+	"phoneSized": "true",
+	"lowPowerMode": "false",
+	"screenSize": "Small",
+	"extendedToFullscreen": "true",
+	"glErrorsBefore": "1",
+	"interfaceTexturesMB": "119.3",
+	"model": "Simulator of iPhone18,1",
+	"ios": "26.5",
+	"memoryMB": "24576",
+	"nativePixels": "1206x2622",
+	"scale": "3.0",
+	"nativeScale": "3.0",
+	"refreshRate": "60",
+	"framesPerSecondLimit": "30"
+},
+"scenes": [
+	{
+		"id": "shaders",
+		"quality": "Balanced",
+		"label": "Shaders",
+		"verdict": "PASS",
+		"metrics": { "glErrors": 0, "heapMB": 30.8 },
+		"worstAt": {},
+		"budgets": [
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": { "compile": 83.6 },
+		"frames": {},
+		"facts": { "thermalStart": "Nominal", "powerStart": "Unknown", "programs": "19", "heapLimitMB": "8.796093022208E12", "thermalEnd": "Nominal", "powerEnd": "Unknown" }
+	},
+	{
+		"id": "early",
+		"quality": "Balanced",
+		"label": "Early game",
+		"verdict": "PASS",
+		"metrics": { "drawCalls": 104, "triangles": 372518, "shaderSwitches": 16, "textureBindings": 31, "meshMB": 13.4, "textureMB": 15.1, "glErrors": 0, "heapMB": 65.7 },
+		"worstAt": { "drawCalls": "middle", "triangles": "middle", "shaderSwitches": "middle", "textureBindings": "middle", "meshMB": "far", "textureMB": "far" },
+		"budgets": [
+			{ "metric": "triangles", "value": 372518, "warn": 414201, "fail": 475000, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 104, "warn": 117, "fail": 134, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 31, "warn": 37, "fail": 43, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 16, "warn": 20, "fail": 24, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 15.1, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "meshMB", "value": 13.4, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": { "makeGame": 45.7, "screenAfterTap": 286.3, "pictureAfterTap": 548.5, "completeAfterTap": 1065.3 },
+		"frames": {
+			"pan": {
+				"count": 150,
+				"mean": 12.3,
+				"p50": 12.6,
+				"p95": 14.2,
+				"p99": 19.4,
+				"max": 21.6,
+				"over33": 0,
+				"over50": 0,
+				"intervalP50": 33.3,
+				"intervalP95": 35.0,
+				"intervalMax": 41.6,
+				"intervalsOver50": 0
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"screenBufferMB": "24.1",
+			"at far": "70 calls, 244368 triangles; ground 153026 in 25, trees, wonders and other scenery 73652 in 10, roads and fields 2677 in 7, borders and other marks on the ground 8232 in 10, buildings 5759 in 8, units 2 in 1",
+			"at middle": "104 calls, 372518 triangles; ground 141674 in 35, trees, wonders and other scenery 78344 in 10, small things 51293 in 7, animals 24008 in 2, roads and fields 4887 in 6, borders and other marks on the ground 14102 in 9, buildings 6100 in 7, units 50712 in 9",
+			"at near": "73 calls, 320086 triangles; ground 130850 in 20, trees, wonders and other scenery 66733 in 6, small things 40673 in 6, animals 20148 in 2, roads and fields 4823 in 5, borders and other marks on the ground 11414 in 6, buildings 17707 in 6, units 26554 in 6",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "late-open",
+		"quality": "Balanced",
+		"label": "Late game, opening",
+		"verdict": "PASS",
+		"metrics": { "drawCalls": 142, "triangles": 940437, "shaderSwitches": 17, "textureBindings": 34, "meshMB": 44.5, "textureMB": 22, "glErrors": 0, "heapMB": 226.1 },
+		"worstAt": {
+			"drawCalls": "as opened",
+			"triangles": "as opened",
+			"shaderSwitches": "as opened",
+			"textureBindings": "as opened",
+			"meshMB": "as opened",
+			"textureMB": "as opened"
+		},
+		"budgets": [
+			{ "metric": "meshMB", "value": 44.5, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "triangles", "value": 940437, "warn": 1039001, "fail": 1185000, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 34, "warn": 40, "fail": 47, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 17, "warn": 21, "fail": 26, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 142, "warn": 214, "fail": 244, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 22, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": { "makeGame": 607.8, "screenAfterTap": 836.2, "pictureAfterTap": 3165.0, "completeAfterTap": 5781.7 },
+		"frames": {},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"screenBufferMB": "24.1",
+			"at as opened": "142 calls, 940437 triangles; ground 181274 in 38, trees, wonders and other scenery 54898 in 12, small things 63196 in 8, animals 24203 in 2, roads and fields 119427 in 11, borders and other marks on the ground 112904 in 12, buildings 228843 in 12, units 150366 in 5",
+			"civilizations": "48",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "late-far",
+		"quality": "Balanced",
+		"label": "Late game, from afar",
+		"verdict": "PASS",
+		"metrics": { "drawCalls": 186, "triangles": 796761, "shaderSwitches": 13, "textureBindings": 31, "meshMB": 47.7, "textureMB": 22, "glErrors": 0, "heapMB": 231.2 },
+		"worstAt": {
+			"drawCalls": "zoom 0.25 at 20",
+			"triangles": "zoom 0.25 at 20",
+			"shaderSwitches": "zoom 0.25 at -20",
+			"textureBindings": "zoom 0.5 at 10",
+			"meshMB": "zoom 0.25 at -20",
+			"textureMB": "zoom 0.25 at -20"
+		},
+		"budgets": [
+			{ "metric": "meshMB", "value": 47.7, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "triangles", "value": 796761, "warn": 881701, "fail": 1006250, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 186, "warn": 207, "fail": 237, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 31, "warn": 37, "fail": 43, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 13, "warn": 17, "fail": 21, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 22, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": {},
+		"frames": {
+			"pan": {
+				"count": 150,
+				"mean": 15.7,
+				"p50": 14.8,
+				"p95": 18.7,
+				"p99": 21.2,
+				"max": 108.1,
+				"over33": 1,
+				"over50": 1,
+				"intervalP50": 33.4,
+				"intervalP95": 35.9,
+				"intervalMax": 126.8,
+				"intervalsOver50": 1
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"screenBufferMB": "24.1",
+			"at zoom 0.25 at -20": "180 calls, 633032 triangles; ground 272114 in 92, trees, wonders and other scenery 102777 in 19, roads and fields 60215 in 15, borders and other marks on the ground 71652 in 17, buildings 120636 in 16, units 2 in 1",
+			"at zoom 0.25 at 0": "180 calls, 663638 triangles; ground 272222 in 91, trees, wonders and other scenery 108513 in 19, roads and fields 66467 in 15, borders and other marks on the ground 76134 in 18, buildings 135172 in 16, units 2 in 1",
+			"at zoom 0.25 at 20": "186 calls, 796761 triangles; ground 284186 in 90, trees, wonders and other scenery 147035 in 21, roads and fields 84574 in 16, borders and other marks on the ground 105714 in 20, buildings 170382 in 17, units 2 in 1",
+			"at zoom 0.5 at -10": "80 calls, 424752 triangles; ground 127622 in 29, trees, wonders and other scenery 77036 in 7, roads and fields 50962 in 7, borders and other marks on the ground 60774 in 7, buildings 103496 in 8, units 2 in 1",
+			"at zoom 0.5 at 10": "83 calls, 360008 triangles; ground 123734 in 30, trees, wonders and other scenery 53059 in 7, roads and fields 44528 in 7, borders and other marks on the ground 48042 in 7, buildings 86113 in 8, units 2 in 1",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "late-middle",
+		"quality": "Balanced",
+		"label": "Late game, usual view",
+		"verdict": "PASS",
+		"metrics": { "drawCalls": 194, "triangles": 1181581, "shaderSwitches": 17, "textureBindings": 34, "meshMB": 47.7, "textureMB": 22, "glErrors": 0, "heapMB": 242.5 },
+		"worstAt": { "drawCalls": "at 4", "triangles": "at -12", "shaderSwitches": "at -12", "textureBindings": "at -12", "meshMB": "at 4", "textureMB": "at -12" },
+		"budgets": [
+			{ "metric": "meshMB", "value": 47.7, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "triangles", "value": 1181581, "warn": 1306300, "fail": 1488750, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 194, "warn": 216, "fail": 247, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 34, "warn": 40, "fail": 47, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 17, "warn": 21, "fail": 26, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 22, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": {},
+		"frames": {
+			"pan": {
+				"count": 150,
+				"mean": 16.4,
+				"p50": 15.0,
+				"p95": 26.2,
+				"p99": 39.7,
+				"max": 71.6,
+				"over33": 2,
+				"over50": 1,
+				"intervalP50": 33.4,
+				"intervalP95": 43.1,
+				"intervalMax": 90.8,
+				"intervalsOver50": 2
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"screenBufferMB": "24.1",
+			"at at -12": "155 calls, 1181577 triangles; ground 222242 in 46, trees, wonders and other scenery 90977 in 14, small things 116168 in 9, animals 24088 in 2, roads and fields 139158 in 14, borders and other marks on the ground 133059 in 14, buildings 283884 in 15, units 167345 in 7",
+			"at at -4": "156 calls, 1078156 triangles; ground 204698 in 43, trees, wonders and other scenery 69190 in 14, small things 85693 in 9, animals 24132 in 2, roads and fields 128167 in 13, borders and other marks on the ground 128285 in 14, buildings 260820 in 14, units 172331 in 8",
+			"at at 4": "194 calls, 901229 triangles; ground 179666 in 38, trees, wonders and other scenery 50146 in 11, small things 56617 in 7, animals 24132 in 2, roads and fields 97047 in 10, borders and other marks on the ground 100472 in 12, buildings 197207 in 11, units 191534 in 58",
+			"at at 12": "135 calls, 596748 triangles; ground 151634 in 35, trees, wonders and other scenery 32928 in 11, small things 40617 in 6, animals 25048 in 2, roads and fields 71738 in 8, borders and other marks on the ground 63744 in 12, buildings 123085 in 9, units 83800 in 21",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "late-near",
+		"quality": "Balanced",
+		"label": "Late game, close to cities",
+		"verdict": "FAIL",
+		"metrics": { "drawCalls": 146, "triangles": 1338517, "shaderSwitches": 16, "textureBindings": 31, "meshMB": 47.8, "textureMB": 22, "glErrors": 0, "heapMB": 241.7 },
+		"worstAt": {
+			"drawCalls": "New York, zoom 2.0",
+			"triangles": "New York, zoom 2.0",
+			"shaderSwitches": "Washington, zoom 2.0",
+			"textureBindings": "Washington, zoom 2.0",
+			"meshMB": "Philadelphia, zoom 2.0",
+			"textureMB": "Washington, zoom 2.0"
+		},
+		"budgets": [
+			{ "metric": "triangles", "value": 1338517, "warn": 936701, "fail": 1068750, "verdict": "FAIL" },
+			{ "metric": "meshMB", "value": 47.8, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 146, "warn": 147, "fail": 168, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 31, "warn": 37, "fail": 43, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 16, "warn": 20, "fail": 24, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 22, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": {},
+		"frames": {
+			"pan": {
+				"count": 150,
+				"mean": 12.8,
+				"p50": 12.6,
+				"p95": 17.1,
+				"p99": 19.6,
+				"max": 25.2,
+				"over33": 0,
+				"over50": 0,
+				"intervalP50": 33.5,
+				"intervalP95": 37.2,
+				"intervalMax": 45.0,
+				"intervalsOver50": 0
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"screenBufferMB": "24.1",
+			"at Washington, zoom 2.0": "135 calls, 1079689 triangles; ground 124418 in 18, trees, wonders and other scenery 26728 in 6, small things 42098 in 6, animals 18316 in 2, roads and fields 81286 in 6, borders and other marks on the ground 63172 in 6, buildings 518281 in 17, units 202060 in 45",
+			"at Washington, zoom 3.5": "104 calls, 1001970 triangles; ground 113666 in 16, trees, wonders and other scenery 25724 in 5, small things 38494 in 5, animals 18316 in 2, roads and fields 81216 in 5, borders and other marks on the ground 58064 in 5, buildings 506787 in 16, units 156533 in 21",
+			"at Philadelphia, zoom 2.0": "129 calls, 1219986 triangles; ground 173090 in 26, trees, wonders and other scenery 39493 in 9, small things 62907 in 8, animals 24912 in 2, roads and fields 93088 in 8, borders and other marks on the ground 90348 in 9, buildings 583721 in 20, units 149431 in 24",
+			"at Philadelphia, zoom 3.5": "89 calls, 825788 triangles; ground 113186 in 18, trees, wonders and other scenery 26933 in 6, small things 42118 in 5, animals 24680 in 2, roads and fields 55196 in 5, borders and other marks on the ground 66892 in 6, buildings 343982 in 12, units 150185 in 12",
+			"at New York, zoom 2.0": "146 calls, 1338517 triangles; ground 147458 in 19, trees, wonders and other scenery 39666 in 6, small things 51448 in 6, animals 23860 in 2, roads and fields 110377 in 6, borders and other marks on the ground 90986 in 6, buildings 668684 in 20, units 202398 in 52",
+			"at New York, zoom 3.5": "98 calls, 945745 triangles; ground 98306 in 13, trees, wonders and other scenery 23574 in 4, small things 30350 in 4, animals 18316 in 2, roads and fields 76170 in 4, borders and other marks on the ground 48598 in 4, buildings 473230 in 15, units 174011 in 27",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "late-zoom",
+		"quality": "Balanced",
+		"label": "Late game, zooming",
+		"verdict": "FAIL",
+		"metrics": { "drawCalls": 195, "triangles": 1474950, "shaderSwitches": 17, "textureBindings": 35, "meshMB": 48.6, "textureMB": 22, "glErrors": 0, "heapMB": 250 },
+		"worstAt": {
+			"drawCalls": "zoom 1.4",
+			"triangles": "zoom 1.4",
+			"shaderSwitches": "zoom 0.61",
+			"textureBindings": "zoom 0.61",
+			"meshMB": "zoom 1.4",
+			"textureMB": "zoom 0.33"
+		},
+		"budgets": [
+			{ "metric": "triangles", "value": 1474950, "warn": 1035701, "fail": 1181250, "verdict": "FAIL" },
+			{ "metric": "meshMB", "value": 48.6, "warn": 48.5, "fail": 53, "verdict": "WARN" },
+			{ "metric": "drawCalls", "value": 195, "warn": 203, "fail": 232, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 35, "warn": 41, "fail": 48, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 17, "warn": 21, "fail": 26, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 22, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": {},
+		"frames": {
+			"zoom": {
+				"count": 150,
+				"mean": 21.3,
+				"p50": 21.7,
+				"p95": 27.8,
+				"p99": 36.7,
+				"max": 38.4,
+				"over33": 2,
+				"over50": 0,
+				"intervalP50": 33.3,
+				"intervalP95": 40.3,
+				"intervalMax": 49.7,
+				"intervalsOver50": 0
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"screenBufferMB": "24.1",
+			"at zoom 0.33": "118 calls, 518389 triangles; ground 176966 in 52, trees, wonders and other scenery 92882 in 13, roads and fields 58425 in 10, borders and other marks on the ground 71376 in 12, buildings 114352 in 10, units 2 in 1",
+			"at zoom 0.45": "85 calls, 399850 triangles; ground 124526 in 33, trees, wonders and other scenery 74833 in 8, roads and fields 47891 in 8, borders and other marks on the ground 56988 in 8, buildings 91676 in 8, units 2 in 1",
+			"at zoom 0.59": "85 calls, 517254 triangles; ground 106982 in 27, trees, wonders and other scenery 74833 in 8, roads and fields 47891 in 8, borders and other marks on the ground 56988 in 8, buildings 91676 in 8, units 133216 in 2",
+			"at zoom 0.61": "170 calls, 530021 triangles; ground 89894 in 51, trees, wonders and other scenery 48999 in 15, animals 24832 in 1, roads and fields 34299 in 14, borders and other marks on the ground 36978 in 16, buildings 160600 in 15, units 128275 in 2",
+			"at zoom 0.8": "157 calls, 818439 triangles; ground 201866 in 43, trees, wonders and other scenery 48660 in 13, small things 27368 in 4, animals 24068 in 2, roads and fields 76854 in 12, borders and other marks on the ground 60568 in 13, buildings 243390 in 13, units 130695 in 2",
+			"at zoom 1.4": "195 calls, 1474946 triangles; ground 153554 in 33, trees, wonders and other scenery 50146 in 11, small things 91989 in 10, animals 24859 in 2, roads and fields 97047 in 10, borders and other marks on the ground 100248 in 11, buildings 735712 in 24, units 217649 in 61",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "screens",
+		"quality": "Balanced",
+		"label": "Screens",
+		"verdict": "FAIL",
+		"metrics": { "drawCalls": 75, "triangles": 807641, "shaderSwitches": 15, "textureBindings": 22, "glErrors": 0, "heapMB": 254.9 },
+		"worstAt": { "drawCalls": "city", "triangles": "city", "shaderSwitches": "city", "textureBindings": "city" },
+		"budgets": [
+			{ "metric": "triangles", "value": 807641, "warn": 46800, "fail": 57500, "verdict": "FAIL" },
+			{ "metric": "drawCalls", "value": 75, "warn": 23, "fail": 28, "verdict": "FAIL" },
+			{ "metric": "shaderSwitches", "value": 15, "warn": 7, "fail": 9, "verdict": "FAIL" },
+			{ "metric": "textureBindings", "value": 22, "warn": 26, "fail": 31, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": {
+			"city first": 49.7,
+			"city closed first": 70.3,
+			"overview first": 745.6,
+			"overview closed first": 162.6,
+			"techTree first": 10.4,
+			"techTree closed first": 153.5,
+			"diplomacy first": 83.5,
+			"diplomacy closed first": 185.5,
+			"leader first": 35.5,
+			"leader closed first": 155.9,
+			"city again": 64.5,
+			"city closed again": 60.3,
+			"overview again": 55.4,
+			"overview closed again": 158.0,
+			"techTree again": 6.5,
+			"techTree closed again": 178.7,
+			"diplomacy again": 35.4,
+			"diplomacy closed again": 167.4,
+			"leader again": 33.2,
+			"leader closed again": 138.4
+		},
+		"frames": {},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"at city": "19 calls, 1142 triangles",
+			"at overview": "7 calls, 1738 triangles",
+			"at techTree": "7 calls, 1772 triangles",
+			"at diplomacy": "17 calls, 37826 triangles",
+			"at leader": "17 calls, 37826 triangles",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "turn-281",
+		"quality": "Balanced",
+		"label": "End of turn 281",
+		"verdict": "PASS",
+		"metrics": { "drawCalls": 142, "triangles": 928995, "shaderSwitches": 17, "textureBindings": 34, "meshMB": 47.2, "textureMB": 22, "glErrors": 0, "heapMB": 356 },
+		"worstAt": {
+			"drawCalls": "after the replay",
+			"triangles": "after the replay",
+			"shaderSwitches": "after the replay",
+			"textureBindings": "after the replay",
+			"meshMB": "after the replay",
+			"textureMB": "after the replay"
+		},
+		"budgets": [
+			{ "metric": "meshMB", "value": 47.2, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "triangles", "value": 928995, "warn": 1059900, "fail": 1208750, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 34, "warn": 40, "fail": 47, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 17, "warn": 21, "fail": 26, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 22, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 142, "warn": 228, "fail": 261, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": { "computersTurn": 5511.0, "screenAfterTap": 5539.4 },
+		"frames": {
+			"whileWaiting": {
+				"count": 159,
+				"mean": 10.6,
+				"p50": 3.9,
+				"p95": 20.1,
+				"p99": 68.1,
+				"max": 84.2,
+				"over33": 3,
+				"over50": 2,
+				"intervalP50": 33.4,
+				"intervalP95": 49.7,
+				"intervalMax": 113.8,
+				"intervalsOver50": 6
+			},
+			"replay": {
+				"count": 102,
+				"mean": 33.5,
+				"p50": 19.8,
+				"p95": 97.5,
+				"p99": 109.7,
+				"max": 127.9,
+				"over33": 27,
+				"over50": 21,
+				"intervalP50": 34.4,
+				"intervalP95": 105.8,
+				"intervalMax": 133.5,
+				"intervalsOver50": 21
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"turn": "282",
+			"fightsShown": "2",
+			"strikesShown": "0",
+			"screenBufferMB": "24.1",
+			"at after the replay": "142 calls, 928877 triangles; ground 181274 in 38, trees, wonders and other scenery 54752 in 12, small things 63196 in 8, animals 24200 in 2, roads and fields 119421 in 11, borders and other marks on the ground 112904 in 12, buildings 227847 in 12, units 139787 in 6",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "turn-282",
+		"quality": "Balanced",
+		"label": "End of turn 282",
+		"verdict": "PASS",
+		"metrics": { "drawCalls": 145, "triangles": 947922, "shaderSwitches": 17, "textureBindings": 34, "meshMB": 43.9, "textureMB": 22, "glErrors": 0, "heapMB": 428 },
+		"worstAt": {
+			"drawCalls": "after the replay",
+			"triangles": "after the replay",
+			"shaderSwitches": "after the replay",
+			"textureBindings": "after the replay",
+			"meshMB": "after the replay",
+			"textureMB": "after the replay"
+		},
+		"budgets": [
+			{ "metric": "meshMB", "value": 43.9, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "triangles", "value": 947922, "warn": 1064300, "fail": 1213750, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 145, "warn": 165, "fail": 189, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 34, "warn": 40, "fail": 47, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 17, "warn": 21, "fail": 26, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 22, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": { "computersTurn": 6105.1, "screenAfterTap": 6132.5 },
+		"frames": {
+			"whileWaiting": {
+				"count": 179,
+				"mean": 16.3,
+				"p50": 14.5,
+				"p95": 26.0,
+				"p99": 55.6,
+				"max": 64.4,
+				"over33": 7,
+				"over50": 3,
+				"intervalP50": 33.4,
+				"intervalP95": 52.9,
+				"intervalMax": 85.9,
+				"intervalsOver50": 12
+			},
+			"replay": {
+				"count": 244,
+				"mean": 30.3,
+				"p50": 19.9,
+				"p95": 95.0,
+				"p99": 100.7,
+				"max": 130.0,
+				"over33": 57,
+				"over50": 42,
+				"intervalP50": 34.0,
+				"intervalP95": 101.4,
+				"intervalMax": 131.0,
+				"intervalsOver50": 44
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"turn": "283",
+			"fightsShown": "8",
+			"strikesShown": "0",
+			"screenBufferMB": "24.1",
+			"at after the replay": "145 calls, 947908 triangles; ground 181274 in 38, trees, wonders and other scenery 54936 in 12, small things 63196 in 8, animals 24206 in 2, roads and fields 119348 in 11, borders and other marks on the ground 112904 in 12, buildings 228046 in 12, units 158124 in 6",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	},
+	{
+		"id": "stress",
+		"quality": "Balanced",
+		"label": "Largest new game",
+		"verdict": "PASS",
+		"metrics": { "drawCalls": 120, "triangles": 800174, "shaderSwitches": 16, "textureBindings": 26, "meshMB": 44.1, "textureMB": 30.1, "glErrors": 0, "heapMB": 425 },
+		"worstAt": { "drawCalls": "zoom 1", "triangles": "zoom 1", "shaderSwitches": "zoom 1", "textureBindings": "zoom 1", "meshMB": "zoom 1", "textureMB": "zoom 0.25 at -20" },
+		"budgets": [
+			{ "metric": "triangles", "value": 800174, "warn": 839901, "fail": 958750, "verdict": "PASS" },
+			{ "metric": "meshMB", "value": 44.1, "warn": 48.5, "fail": 53, "verdict": "PASS" },
+			{ "metric": "drawCalls", "value": 120, "warn": 134, "fail": 154, "verdict": "PASS" },
+			{ "metric": "textureMB", "value": 30.1, "warn": 35, "fail": 39, "verdict": "PASS" },
+			{ "metric": "textureBindings", "value": 26, "warn": 32, "fail": 38, "verdict": "PASS" },
+			{ "metric": "shaderSwitches", "value": 16, "warn": 20, "fail": 24, "verdict": "PASS" },
+			{ "metric": "glErrors", "value": 0, "warn": 0, "fail": 0, "verdict": "PASS" }
+		],
+		"millis": { "makeGame": 700.5, "screenAfterTap": 980.8, "pictureAfterTap": 1168.7, "completeAfterTap": 1535.5 },
+		"frames": {
+			"pan": {
+				"count": 150,
+				"mean": 14.4,
+				"p50": 14.1,
+				"p95": 20.6,
+				"p99": 26.1,
+				"max": 27.4,
+				"over33": 0,
+				"over50": 0,
+				"intervalP50": 33.5,
+				"intervalP95": 41.6,
+				"intervalMax": 46.8,
+				"intervalsOver50": 0
+			}
+		},
+		"facts": {
+			"thermalStart": "Nominal",
+			"powerStart": "Unknown",
+			"civilizations": "73",
+			"tiles": "4921",
+			"screenBufferMB": "24.1",
+			"at zoom 0.25 at -20": "100 calls, 504170 triangles; ground 217562 in 63, trees, wonders and other scenery 260142 in 17, borders and other marks on the ground 25782 in 13, units 2 in 1",
+			"at zoom 0.25 at 0": "114 calls, 531036 triangles; ground 243770 in 76, trees, wonders and other scenery 260772 in 18, borders and other marks on the ground 25782 in 13, units 2 in 1",
+			"at zoom 0.25 at 20": "105 calls, 492753 triangles; ground 221258 in 69, trees, wonders and other scenery 245517 in 17, borders and other marks on the ground 25308 in 12, units 2 in 1",
+			"at zoom 1": "120 calls, 800174 triangles; ground 196682 in 49, trees, wonders and other scenery 261645 in 14, small things 202087 in 9, animals 25092 in 2, borders and other marks on the ground 37605 in 13, units 73701 in 24",
+			"heapLimitMB": "8.796093022208E12",
+			"thermalEnd": "Nominal",
+			"powerEnd": "Unknown"
+		}
+	}
+]
+}
