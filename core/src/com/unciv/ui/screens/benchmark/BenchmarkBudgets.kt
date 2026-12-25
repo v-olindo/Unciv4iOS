@@ -12,7 +12,7 @@ class Budget(val warn: Double, val fail: Double)
  *  What the game may ask of a phone in each scene of the benchmark. Not what a phone can do, which nobody has measured yet, but what the game
  *  needed on 24 December 2026 with some headroom: it must not get heavier without anybody noticing.
  *
- *  To calibrate anew after a change that is worth its cost, or when an iPhone has shown what it can take: see docs/ios-port/Benchmark.md.
+ *  To calibrate anew after a change that is worth its cost, or when the owner's iPhone 16 Pro has shown what it can take: see docs/ios-port/Benchmark.md.
  */
 object BenchmarkBudgets {
     private class Values(val economy: Int, val balanced: Int, val full: Int) {

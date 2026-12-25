@@ -110,7 +110,7 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 
 - `drawCalls`, `shaderSwitches`, `textureBindings`, `triangles`: all of a frame, with user interface and shadow maps, by libGDX's `GLProfiler`
 - `meshMB`: meshes of the 3D map on the GPU; libGDX keeps a copy of them in memory
-- `textureMB`: textures of the 3D map, computed from their sizes. Without the buffer it draws into, which depends on the screen (8 bytes a pixel, 23 MB on an iPhone 16, `screenBufferMB` in the facts) and without the atlases of the user interface, see below
+- `textureMB`: textures of the 3D map, computed from their sizes. Without the buffer it draws into, which depends on the screen (8 bytes a pixel, 24 MB on an iPhone 16 Pro, `screenBufferMB` in the facts) and without the atlases of the user interface, see below
 - `heapMB`: Java heap in use after two collections, at the end of the scene. More about memory: "Where the memory goes"
 - `glErrors`: errors OpenGL reported
 
@@ -128,7 +128,7 @@ A scene is **FAIL** if a value is over its limit, if something did not work or t
 
 ## Budgets that do not depend on the device: enforced now
 
-Economy / Balanced / Full, the higher value of landscape and portrait, measured in the sim on 24 December 2026. **They say what the game needs today, not what an iPhone can take.** Warning: 10% more (small counts: 2 more on top). Limit: 25% more (4 more on top), as in the table.
+Economy / Balanced / Full, the higher value of landscape and portrait, measured in the sim on 24 December 2026 in the window of an iPhone 16; that of an iPhone 16 Pro has the same proportions and stays within them. **They say what the game needs today, not what an iPhone can take.** Warning: 10% more (small counts: 2 more on top). Limit: 25% more (4 more on top), as in the table.
 
 | Scene | Draw calls | limit | Triangles, thousands | limit | Shader switches | limit | Texture bindings | limit |
 |---|---|---|---|---|---|---|---|---|
@@ -210,9 +210,21 @@ vmmap --summary "$(pgrep -n UncivIOSPOC)"   # also what is only mapped from file
 
 Once in the menu and once with the game loaded. In both, "MALLOC", "IOSurface", "IOAccelerator" and "__TEXT" are of interest: native memory and Java heap, screen, GPU, program.
 
-## Budgets for time: to be calibrated on the owner's iPhone
+## Budgets for time and memory: to be calibrated on the owner's iPhone 16 Pro
 
-**No figure here has been measured on an iPhone or simulator, so none is given and nothing is judged.** The game shows at most 30 frames a second, which leaves 33.3 ms for a frame; that is arithmetic, not a measurement.
+They will be for this model only, `iPhone17,1` in the results (`device.model`). An older phone is slower and has less memory.
+
+| iPhone 16 Pro | |
+|---|---|
+| Screen | 402 x 874 points, 1206 x 2622 pixels, 3 pixels a point |
+| Safe area, upright | 62 points at the top, 34 at the bottom. The iPhone 16 has 59 and 34 |
+| Safe area, lying | 62 at both sides, 21 at the bottom. iOS 26 may add some at the top; `device.safeInsets` in the result tells |
+| Refresh rate | up to 120 a second; the game asks for 30 (`IOSLauncher`) |
+| Memory | 8 GB. How much of it iOS leaves to one app is not published and changes with its version |
+
+Sizes and insets are from [Use Your Loaf](https://useyourloaf.com/blog/iphone-16-screen-sizes/), not from the phone. `scripts/benchmark.sh` uses them; `scripts/ui-sim.sh start pro` shows the game in them.
+
+**No figure here has been measured on an iPhone, so none is given and nothing is judged.** At 30 frames a second a frame has 33.3 ms; that is arithmetic, not a measurement.
 
 | What | Where in the result | Warning | Limit |
 |---|---|---|---|
@@ -224,6 +236,8 @@ Once in the menu and once with the game loaded. In both, "MALLOC", "IOSurface", 
 | The computers' turn, `turn-281` | `millis.computersTurn` | to be calibrated | to be calibrated |
 | Opening a screen, `screens` | `millis.city again` and the others | to be calibrated | to be calibrated |
 | Making the largest game, `stress` | `millis.makeGame` | to be calibrated | to be calibrated |
+| Memory the system counts, any scene | `facts.footprintMBEnd`, only with the branch `claude/benchmark-ios-memory`; else Xcode's gauge | to be calibrated | to be calibrated |
+| Heat after the whole run | `facts.thermalEnd` of the last scene | Fair or worse: to be decided | Serious (a warning already) |
 
 To calibrate: two runs with `--benchmark=all` on the phone, compared with each other for what is noise; then decide what is good enough to play, and add it to `BenchmarkBudgets.kt`, for that model of iPhone only.
 

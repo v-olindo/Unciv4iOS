@@ -80,7 +80,7 @@ class BenchmarkResultsScreen(private val report: BenchmarkReport, private val fi
             content.add(row(scene)).padBottom(4f).row()
             content.addSeparator(Color(1f, 1f, 1f, 0.15f))
         }
-        content.add(text("Times are shown but not judged until they have been calibrated on an iPhone. File: ${file.name()}", Color.LIGHT_GRAY, SMALL)).padTop(6f)
+        content.add(text("Times are shown but not judged until they have been calibrated on the iPhone 16 Pro. File: ${file.name()}", Color.LIGHT_GRAY, SMALL)).padTop(6f)
     }
 
     private fun row(scene: SceneResult) = Table().apply {

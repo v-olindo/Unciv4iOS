@@ -3,6 +3,7 @@
 # Meant for Linux cloud/CI sessions (needs Xvfb, xdotool, ImageMagick). Final checks still belong on the iOS simulator.
 #
 #   scripts/ui-sim.sh start [landscape|portrait]   launch (default landscape, iPhone 16: 852x393 pt)
+#   scripts/ui-sim.sh start [pro|pro-portrait]     the owner's iPhone 16 Pro: 874x402 pt or 402x874 pt, insets 62 instead of 59
 #   scripts/ui-sim.sh start [ipad|ipad-portrait]   iPad: 1024x768 pt or 768x1024 pt
 #   scripts/ui-sim.sh shot <file.png>              screenshot the window
 #   scripts/ui-sim.sh click <x> <y>                tap at screenshot pixel coordinates (origin top-left)
@@ -74,9 +75,11 @@ start() {
     case "$orientation" in
         landscape) width=852; height=393; l=59; t=0;  r=59; b=21 ;;
         portrait)  width=393; height=852; l=0;  t=59; r=0;  b=34 ;;
+        pro)           width=874; height=402; l=62; t=0;  r=62; b=21 ;;
+        pro-portrait)  width=402; height=874; l=0;  t=62; r=0;  b=34 ;;
         ipad)          width=1024; height=768;  l=0; t=24; r=0; b=20 ;;
         ipad-portrait) width=768;  height=1024; l=0; t=24; r=0; b=20 ;;
-        *) echo "size must be landscape, portrait, ipad or ipad-portrait" >&2; exit 2 ;;
+        *) echo "size must be landscape, portrait, pro, pro-portrait, ipad or ipad-portrait" >&2; exit 2 ;;
     esac
     case "$orientation" in ipad*) tablet=true ;; esac
     width=$((width * scale)); height=$((height * scale))
@@ -179,5 +182,5 @@ case "$cmd" in
     type) xdotool type --delay 30 "$*"; sleep "${UI_SIM_SETTLE:-1}" ;;
     key) xdotool key "$@"; sleep "${UI_SIM_SETTLE:-1}" ;;
     stop) stop ;;
-    *) sed -n '2,24p' "$0"; exit 2 ;;
+    *) sed -n '2,25p' "$0"; exit 2 ;;
 esac

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the game's benchmark without a screen, in a window shaped like an iPhone 16, and prints what it measured.
+# Runs the game's benchmark without a screen, in a window shaped like the owner's iPhone 16 Pro, and prints what it measured.
 # Exit code: 0 all within budget (warnings included), 1 over budget or a scene failed, 2 it did not run. See docs/ios-port/Benchmark.md.
 #
 #   scripts/benchmark.sh [landscape|portrait] [options]
@@ -26,8 +26,8 @@ OUT="$(realpath -m "${BENCHMARK_OUT:-$ROOT/build/benchmark/$ORIENTATION}")"
 
 # The notch is at the side of a phone that lies, and at the top of one that stands
 case "$ORIENTATION" in
-    landscape) W=852; H=393; L=59; T=0;  R=59; B=21 ;;
-    portrait)  W=393; H=852; L=0;  T=59; R=0;  B=34 ;;
+    landscape) W=874; H=402; L=62; T=0;  R=62; B=21 ;;
+    portrait)  W=402; H=874; L=0;  T=62; R=0;  B=34 ;;
 esac
 W=$((W * SCALE)); H=$((H * SCALE)); INSETS="$((L * SCALE)),$((T * SCALE)),$((R * SCALE)),$((B * SCALE))"
 
