@@ -121,6 +121,17 @@ final class UncivGameplayDriverTests: XCTestCase {
             let start = coordinate(x: try number(parts[1]), y: try number(parts[2]), in: application)
             let end = coordinate(x: try number(parts[3]), y: try number(parts[4]), in: application)
             start.press(forDuration: try number(parts[5]), thenDragTo: end)
+        case "tapText":
+            XCTAssertGreaterThanOrEqual(parts.count, 2, "tapText expects tapText,text")
+            application.tapTarget(parts.dropFirst().joined(separator: ","))
+        case "pinch":
+            // Two fingers around the middle of the screen; XCTest offers no other place. Above 1 zooms in, below 1 out.
+            XCTAssertEqual(parts.count, 3, "pinch expects pinch,scale,seconds")
+            let scale = try number(parts[1])
+            let seconds = try number(parts[2])
+            XCTAssertTrue(scale > 0 && scale != 1 && seconds > 0, "pinch expects a scale above 0 other than 1, and a time above 0")
+            // In scale per second, and negative when the fingers close
+            application.pinch(withScale: scale, velocity: (scale - 1) / seconds)
         case "wait":
             XCTAssertEqual(parts.count, 2, "wait expects wait,duration")
             RunLoop.current.run(until: Date().addingTimeInterval(try number(parts[1])))
@@ -139,5 +150,43 @@ final class UncivGameplayDriverTests: XCTestCase {
 
     private func number(_ rawValue: String) throws -> Double {
         try XCTUnwrap(Double(rawValue), "Expected a number, got \(rawValue)")
+    }
+}
+
+/// What `IOSUiTestTargets` in the UI-test build says about where each text on the screen can be tapped
+@MainActor
+extension XCUIApplication {
+    /// The whole text if there is one, or else one that begins so. Of several the last, which is drawn over the others.
+    private func target(_ text: String) -> CGVector? {
+        let marker = staticTexts["unciv.ui-test.targets"]
+        guard marker.exists else { return nil }
+        let targets = marker.label.split(separator: "\n").compactMap { line -> (text: String, place: CGVector)? in
+            let parts = line.split(separator: "\t", maxSplits: 2)
+            guard parts.count == 3, let x = Double(parts[0]), let y = Double(parts[1]) else { return nil }
+            return (String(parts[2]), CGVector(dx: x, dy: y))
+        }
+        return (targets.last { $0.text == text } ?? targets.last { $0.text.hasPrefix(text) })?.place
+    }
+
+    /// Returns whether it was there within the time
+    func tapTargetIfThere(_ text: String, timeout: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        repeat {
+            if let place = target(text) {
+                coordinate(withNormalizedOffset: place).tap()
+                // The game says anew what there is a few times a second
+                RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+                return true
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        } while Date() < deadline
+        return false
+    }
+
+    func tapTarget(_ text: String, timeout: TimeInterval = 15) {
+        XCTAssertTrue(
+            tapTargetIfThere(text, timeout: timeout),
+            "Nothing to tap that says \(text). There is: \(staticTexts["unciv.ui-test.targets"].exists ? staticTexts["unciv.ui-test.targets"].label : "no marker, an old build?")"
+        )
     }
 }

@@ -8,6 +8,8 @@
 #
 # UDID=<id>        which simulator; default: the one that is booted. `xcrun simctl list devices available` lists them
 # SKIP_BUILD=1     start what was built last
+# UI_TEST=1        the build for ios-uitests
+# DEVICE=, SDK=    what to build for, e.g. DEVICE="iPhone 17 Pro" SDK=26.5, if RoboVM does not find a simulator by itself
 #
 # UNTESTED on a Mac as a script; the simctl commands in it were used there on 24 December 2026.
 set -euo pipefail
@@ -28,7 +30,9 @@ fi
 
 if [ "${SKIP_BUILD:-0}" != 1 ]; then
     ./gradlew --no-configuration-cache :ios:launchIPhoneSimulator \
-        -Probovm.skipLaunch=true -Probovm.arch=arm64 -PiosSkipSigning=true
+        -Probovm.skipLaunch=true -Probovm.arch=arm64 -PiosSkipSigning=true \
+        ${DEVICE:+-Probovm.device.name="$DEVICE"} ${SDK:+-Probovm.sdk.version="$SDK"} \
+        $([ "${UI_TEST:-0}" = 1 ] && echo -PiosUiTestBuild=true)
 fi
 APP="$(ls -dt ios/build/default/robovm.tmp/*.app 2>/dev/null | head -1)"
 [ -n "$APP" ] || { echo "No app in ios/build/default/robovm.tmp. Did the build work?" >&2; exit 1; }

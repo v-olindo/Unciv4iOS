@@ -10,6 +10,8 @@ final class UncivDocumentPickerTests: XCTestCase {
 
     override func setUpWithError() throws {
         continueAfterFailure = false
+        // Taking a snapshot of the app has hung for minutes. Only with -test-timeouts-enabled YES.
+        executionTimeAllowance = 600
         XCUIDevice.shared.orientation = .landscapeLeft
     }
 
@@ -27,7 +29,7 @@ final class UncivDocumentPickerTests: XCTestCase {
         )
 
         reachMainMenu(in: application)
-        tap(x: 0.37, y: 0.63, in: application)
+        application.tapTarget("Load game")
         XCTAssertTrue(
             screenMarker("LoadGameScreen", in: application).waitForExistence(timeout: 15),
             "Expected LoadGameScreen after tapping Load game"
@@ -73,16 +75,14 @@ final class UncivDocumentPickerTests: XCTestCase {
         let saveGameScreen = screenMarker("SaveGameScreen", in: application)
         var reachedSaveGameScreen = false
         for _ in 0..<10 {
-            tap(x: 0.08, y: 0.055, in: application)
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-            tap(x: 0.48, y: 0.38, in: application)
-            if saveGameScreen.waitForExistence(timeout: 1) {
+            if application.tapTargetIfThere("Save game", timeout: 1), saveGameScreen.waitForExistence(timeout: 3) {
                 reachedSaveGameScreen = true
                 break
             }
+            if application.tapTargetIfThere("unciv.menu", timeout: 1) { continue }
 
-            tap(x: 0.53, y: 0.55, in: application)
-            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            // Something covers the menu button
+            for text in ["Let's begin!", "Close", "OK", "Skip"] where application.tapTargetIfThere(text, timeout: 0) { break }
         }
         XCTAssertTrue(
             reachedSaveGameScreen,
@@ -92,7 +92,7 @@ final class UncivDocumentPickerTests: XCTestCase {
         // Reopening after cancellation proves that the asynchronous cancellation callback
         // restored the custom-location button from its disabled Saving... state.
         for attempt in 1...2 {
-            openDocumentPicker(from: application, x: 0.55, y: 0.45)
+            openDocumentPicker(from: application, tapping: ["Save to custom location"])
             dismissExportDocumentPicker(using: application)
             XCTAssertTrue(
                 hostMarker("visible", in: application).waitForExistence(timeout: 10),
@@ -117,9 +117,8 @@ final class UncivDocumentPickerTests: XCTestCase {
             "Expected either LanguagePickerScreen or MainMenuScreen after launch"
         )
 
-        // English and Pick language on the initial landscape language screen.
-        tap(x: 0.50, y: 0.15, in: application)
-        tap(x: 0.88, y: 0.87, in: application)
+        application.tapTarget("English")
+        application.tapTarget("Pick language")
         XCTAssertTrue(
             screenMarker("MainMenuScreen", in: application).waitForExistence(timeout: 30),
             "Expected the first-run language choice to reach MainMenuScreen"
@@ -128,10 +127,9 @@ final class UncivDocumentPickerTests: XCTestCase {
 
     private func openDocumentPicker(
         from application: XCUIApplication,
-        x: Double = 0.50,
-        y: Double = 0.30
+        tapping texts: [String] = ["Import save", "Import from file"]
     ) {
-        tap(x: x, y: y, in: application)
+        for text in texts { application.tapTarget(text) }
 
         XCTAssertTrue(
             hostMarker("covered", in: application).waitForExistence(timeout: 15),
@@ -276,9 +274,5 @@ final class UncivDocumentPickerTests: XCTestCase {
 
     private func hostMarker(_ state: String, in application: XCUIApplication) -> XCUIElement {
         application.staticTexts["unciv.ui-test.host.\(state)"]
-    }
-
-    private func tap(x: Double, y: Double, in application: XCUIApplication) {
-        application.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
     }
 }

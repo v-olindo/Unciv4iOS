@@ -20,6 +20,7 @@ import com.unciv.ui.popups.ToastPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.utils.Concurrency
+import com.unciv.utils.Display
 import com.unciv.utils.Log
 import kotlin.math.roundToInt
 
@@ -129,7 +130,11 @@ class BenchmarkResultsScreen(private val report: BenchmarkReport, private val fi
         })
         add("Save file".toTextButton().onClick(::saveFile))
         val close = "Close".toTextButton()
-        close.onActivation { game.popScreen() }
+        close.onActivation {
+            // The run may have turned the screen, and the results are shown as it was
+            if (Display.hasOrientation()) Display.setOrientation(game.settings.displayOrientation)
+            game.popScreen()
+        }
         close.keyShortcuts.add(KeyCharAndCode.BACK)
         add(close)
     }

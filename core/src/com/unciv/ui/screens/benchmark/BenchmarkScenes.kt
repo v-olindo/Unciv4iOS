@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.benchmark
 
+import com.badlogic.gdx.Application
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
@@ -72,7 +73,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         before.add(state)
         for ((name, value) in state) result.facts["$name at rest"] = BenchmarkReport.number(value).toString()
         if (before.size == options.rounds) {
-            val leaks = MemoryState.findLeaks(before)
+            val leaks = MemoryState.findLeaks(before, Gdx.app.type == Application.ApplicationType.iOS)
             if (leaks.isNotEmpty()) result.error = "Grows with every round, from round ${MemoryState.FIRST_ROUND} on: ${leaks.joinToString("; ")}"
             else if (options.rounds < MemoryState.ROUNDS) result.facts["leaks"] = "not judged, that takes ${MemoryState.ROUNDS} rounds"
         }

@@ -157,6 +157,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     private fun getMenuEntry(): Actor {
         val icon = ImageGetter.getImage("OtherIcons/MenuIcon")
         val result = entry(icon)
+        result.name = "unciv.menu" // for the UI tests on iOS
         result.onActivation(binding = KeyboardBinding.Menu) { WorldScreenMenuPopup(worldScreen) }
         result.onRightClick { WorldScreenMenuPopup(worldScreen, true) }
         return result

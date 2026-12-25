@@ -6,6 +6,7 @@ import com.badlogic.gdx.backends.iosrobovm.IOSApplication;
 import com.badlogic.gdx.backends.iosrobovm.IOSGraphics;
 import com.unciv.UncivGame;
 import com.unciv.ui.audio.MusicTrackController;
+import com.unciv.ui.screens.basescreen.BaseScreen;
 import org.robovm.apple.coregraphics.CGRect;
 import org.robovm.apple.foundation.NSRunLoop;
 import org.robovm.apple.foundation.NSRunLoopMode;
@@ -19,6 +20,8 @@ final class IOSUiTestViewController extends UncivIOSViewController {
     static final String SCREEN_IDENTIFIER_PREFIX = "unciv.ui-test.screen.";
     static final String HOST_VISIBLE_IDENTIFIER = "unciv.ui-test.host.visible";
     static final String HOST_COVERED_IDENTIFIER = "unciv.ui-test.host.covered";
+    /** Its label is what {@link IOSUiTestTargets} says */
+    static final String TARGETS_IDENTIFIER = "unciv.ui-test.targets";
 
     private static final double SCREEN_REFRESH_INTERVAL_SECONDS = 0.2;
 
@@ -26,6 +29,8 @@ final class IOSUiTestViewController extends UncivIOSViewController {
     private UILabel readyMarker;
     private UILabel screenMarker;
     private UILabel hostMarker;
+    private UILabel targetsMarker;
+    private String currentTargets = "";
     private NSTimer screenMarkerTimer;
     private String currentScreenIdentifier;
     private String currentHostIdentifier;
@@ -68,6 +73,10 @@ final class IOSUiTestViewController extends UncivIOSViewController {
         if (hostMarker == null) {
             hostMarker = newMarker("visible", HOST_VISIBLE_IDENTIFIER);
             getView().addSubview(hostMarker);
+        }
+        if (targetsMarker == null) {
+            targetsMarker = newMarker("", TARGETS_IDENTIFIER);
+            getView().addSubview(targetsMarker);
         }
     }
 
@@ -115,6 +124,7 @@ final class IOSUiTestViewController extends UncivIOSViewController {
             setHostMarker("covered", HOST_COVERED_IDENTIFIER);
         }
         refreshScreenMarker();
+        refreshTargets();
         if (!audioProbeStarted && Gdx.audio != null) {
             audioProbeStarted = true;
             Gdx.app.postRunnable(this::verifyAudio);
@@ -144,6 +154,15 @@ final class IOSUiTestViewController extends UncivIOSViewController {
                 if (playingSound != null) playingSound.dispose();
             }, false));
         getView().addSubview(newMarker(result, "unciv.ui-test.audio." + result));
+    }
+
+    private void refreshTargets() {
+        if (!(application.getApplicationListener() instanceof UncivGame) || Gdx.graphics == null) return;
+        BaseScreen screen = ((UncivGame)application.getApplicationListener()).getScreen();
+        String targets = screen == null ? "" : IOSUiTestTargets.of(screen.getStage(), Gdx.graphics.getWidth(), Gdx.graphics.getHeight());
+        if (targets.equals(currentTargets)) return;
+        targetsMarker.setText(targets);
+        currentTargets = targets;
     }
 
     private void refreshScreenMarker() {

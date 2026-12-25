@@ -6,7 +6,8 @@
 #   1. unit tests; LocalModTransferServerTest may fail where the network of the machine does not allow what it does
 #   2. the static check that RoboVM knows all classes and methods that are used (:ios:verifyRoboVmApiCompatibility)
 #   3. the benchmark in landscape and portrait, in Economy, Balanced and Full, against its budgets
-#   4. every shader the game compiled meanwhile, with compilers for GLSL ES (scripts/check-shaders.py)
+#   4. the same games and screens four times in a row: nothing may be left behind each time
+#   5. every shader the game compiled meanwhile, with compilers for GLSL ES (scripts/check-shaders.py)
 # --quick: the benchmark in Balanced only, and replays of turns cut short. compare-with.json: a landscape result from before, regressions fail the check.
 #
 # Exit code 0 only if all of it passed. Logs and results: build/preflight. What it cannot tell is in docs/ios-port/Benchmark.md.
@@ -63,6 +64,16 @@ for ORIENTATION in landscape portrait; do
     CODES=("${CODES[@]:1}")
     RESULTS+=("$(ls "$OUT/$ORIENTATION"/benchmark-*.json 2>/dev/null | head -1)")
 done
+git checkout -q -- docs/Modders
+# Opens games and screens and goes back to the menu four times. Counts what is never freed, which does not depend on the size of the window
+BENCHMARK_OUT="$OUT/leaks" BENCHMARK_SCALE=1 scripts/benchmark.sh landscape balanced,rounds=4,scenes=early+screens >"$OUT/leaks.txt" 2>&1; CODE=$?
+if [ "$CODE" = 0 ]; then result PASS "Memory: nothing grows with every round"
+else python3 - "$OUT"/leaks/benchmark-*.json <<'P'
+import json, sys
+for scene in json.load(open(sys.argv[1]))["scenes"]:
+    if "error" in scene: print(scene["id"], scene["error"])
+P
+    result FAIL "Memory grows, or a round failed, see $OUT/leaks.txt"; fi
 git checkout -q -- docs/Modders
 if [ -n "$COMPARE" ]; then
     if python3 scripts/benchmark-compare.py "$COMPARE" "${RESULTS[0]}"; then result PASS "No regression against $COMPARE"; else result FAIL "Regressions against $COMPARE"; fi

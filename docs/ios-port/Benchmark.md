@@ -23,7 +23,8 @@ Options, separated by commas:
 | `scenes=early+late-far` | only these; the names are in the table below |
 | `portrait`, `landscape` | turns an iPhone first; no effect on desktop |
 | `frames=150`, `step=33` | frames per camera path, and by how many ms the game's clock goes on with each. The path stays the same. `benchmark.sh` uses 10 and 50, as software rendering takes up to a second for a frame |
-| `rounds=2` | everything so many times without restarting the game, to see what stays in memory; later rounds have `"round"` in the result |
+| `rounds=4` or `repeat=4` | everything so many times without restarting the game, then back to the main menu, to see what stays in memory, see "What is never freed"; later rounds have `"round"` in the result. Up to 30 |
+| `scenes=leaks` | one thing at a time, many times over, to find where memory is lost. Not part of a normal run |
 | `replay=60` | skips the rest of a replay after so many frames |
 | `exit` | ends the game when done (not on iOS, where apps do not end themselves) |
 
@@ -51,6 +52,8 @@ xcrun simctl launch --console-pty --terminate-running-process <UDID> com.vincent
 open "$(xcrun simctl get_app_container <UDID> com.vincentolindo.unciv4ios data)/Documents/Benchmarks"
 ```
 
+CONFIRMED on 25 December 2026 (iPhone 17 Pro simulator, iOS 26.5): `./gradlew --no-configuration-cache :ios:launchIPhoneSimulator -Probovm.arch=arm64 -Probovm.device.name="iPhone 17 Pro" -Probovm.sdk.version=26.5 -PiosSkipSigning=true`, with `-PiosUiTestBuild=true` for the UI tests. With the script: `DEVICE="iPhone 17 Pro" SDK=26.5 [UI_TEST=1] scripts/ios-sim.sh`. A memory warning: `idb simulate-memory-warning --udid <UDID>`; `idb ui tap` does not work there.
+
 The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
 
 **The next pass on the Mac**, in this order. No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. What each is for:
@@ -61,7 +64,8 @@ export UDID=<UDID>                          # the script boots it and waits for 
 
 scripts/ios-sim.sh --benchmark=all                              # 1. builds; all qualities, landscape: strikes, screens, triangles
 SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=all,portrait        # 2. never run on a Mac yet; the heavier orientation on desktop
-SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=balanced,rounds=2   # 3. what stays in memory from one round to the next
+SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=balanced,scenes=leaks   # 3. what does not come back, one thing at a time
+SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=balanced,rounds=6       # 4. does it still grow? FAIL if so
 scripts/ios-sim.sh --results                                    # all of them, to build/benchmark/simulator
 
 for RESULT in build/benchmark/simulator/*.json; do python3 scripts/benchmark-table.py "$RESULT" --facts; done
@@ -235,6 +239,26 @@ What the game asks for, measured in the desktop sim at the resolution of an iPho
 - **The rest is not explained.** Likely from the code, but not shown on iOS: while a game is loaded the old one is still there (`UncivGame.loadGame` lets go of it only when the new one has been read), so there are two for a moment, and RoboVM's collector may keep the memory it has once taken. That would also happen in normal play, with every second game loaded.
 
 `rounds=2` on the simulator tells: if `heapMB` is the same in both rounds and `heapTakenMB` is not, it is the collector; if both stay and the footprint grows, it is native memory.
+
+### What is never freed
+
+**Found on 25 December 2026.** In a simulator the game (build 81043f02) grew by some 90 MB with each of 19 runs in one process, from 811 to 2,440 MB. Two leaks were found on desktop and closed, both in the game and older than the benchmark:
+
+- **Fonts.** Every new main menu sets a new skin, and that made a new font without freeing the old one: 5.3 MB on the GPU and 4 MB of native memory for each of its pages. One round of `early` and `screens` with the way back to the menu lost 7 pages, 65 MB. Now `FontPages` frees them once no Java object refers to the font any more; at once is not possible, as open screens still draw with it.
+- **Screens.** Each that was closed left a mesh, a shader program and 100 KB behind, see above.
+
+Whether that was all of the 90 MB is only known after a run on the Mac.
+
+**The check.** With `rounds=4` or more the scene `at-rest` goes back to the main menu after each round and counts live meshes, shaders, framebuffers and textures, native buffers, GPU memory and, on iOS, the footprint (`... at rest` under `facts`). It is FAIL if one of them has grown after every round from the second on. `scripts/preflight.sh` does it with `scenes=early+screens`. With the font leak put back in it fails, as it should. Textures without a file are only counted when the game was launched with a benchmark, not from Options.
+
+**What desktop has after 4 rounds of `scenes=leaks`**, 20 games loaded and 44 screens opened in each: the same number of all objects from round 2 on, and a process of 2,869, 2,920 and 2,914 MB. For that Java's heap has to have a fixed size and the C library must not keep what is freed:
+
+```bash
+MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_ARENA_MAX=2 BENCHMARK_JAVA="-Xms2g -XX:+AlwaysPreTouch" \
+    BENCHMARK_SCALE=1 scripts/benchmark.sh landscape balanced,scenes=leaks,rounds=4
+```
+
+**On the Mac** `scenes=leaks` tells for each thing how much more memory the system counts after doing it 3 to 20 times. That shows what MetalANGLE or RoboVM's collector does not give back, which nothing here can. "batch of a screen, kept" is what each closed screen used to cost.
 
 **The next run on a simulator answers more.** Started with `--benchmark` (not from Options, as counting has to begin with the first texture), the result has under `device` the figures of the menu, named `... at start`, and `executableMB`; under `facts` of each scene the same as in this table, with `heapTakenMB` for all Java has taken from the system. And the footprint. As a simulator's app is a process of the Mac, the Mac can take it apart (UNTESTED):
 

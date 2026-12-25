@@ -98,8 +98,13 @@ xcodebuild \
   -destination "platform=iOS Simulator,id=$UNCIV_SIMULATOR_UDID" \
   -derivedDataPath "$UNCIV_DERIVED_DATA_DIR" \
   -only-testing:UncivUITests/UncivDocumentPickerTests/testCustomLocationLoadAndSavePickerRecovery \
+  -test-timeouts-enabled YES \
+  -maximum-test-execution-time-allowance 600 \
   test-without-building
 ```
+
+The time limit ends the test after 10 minutes: collecting a snapshot of the app has hung before.
+It only works with `-test-timeouts-enabled YES`.
 
 `prepare-document-picker-fixtures.sh` resolves
 `group.com.apple.FileProvider.LocalStorage` dynamically; it does not depend on
@@ -153,8 +158,17 @@ printf '%s\n' 'overview|tap,0.91,0.055;wait,1;tap,0.91,0.055' \
 grep -x 'overview' "$UNCIV_UI_ACK_FILE"
 ```
 
-Supported actions are `tap`, `typeText`, `doubleTap`, `press`, `drag`, `wait`,
+Supported actions are `tap`, `tapText`, `pinch`, `typeText`, `doubleTap`, `press`, `drag`, `wait`,
 `dump`, `portrait`, `landscapeLeft`, and `landscapeRight`. `typeText` sends the remaining
-comma-separated text to the current first responder. Append `quit` on its own
+comma-separated text to the current first responder.
+
+`tapText,Load game` taps where that text is, or one that begins so; `tapText,unciv.menu` the menu
+button of the world screen. The UI-test build says where everything is in the label of the marker
+`unciv.ui-test.targets` (`IOSUiTestTargets`), so no coordinates are needed that a new layout makes
+wrong. `pinch,2,0.5` zooms in to twice the size within half a second and `pinch,0.5,0.5` out, always
+around the middle of the screen, as XCTest offers no other place. Both are **UNTESTED on a Mac**;
+the places were checked against the desktop build in the shape of an iPhone 16 Pro.
+
+Append `quit` on its own
 line for a clean shutdown. The default persistent-session timeout is four
 hours; override it with the `UNCIV_UI_LOOP_TIMEOUT` test environment variable.

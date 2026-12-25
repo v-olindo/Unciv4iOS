@@ -76,11 +76,12 @@ class MemoryState private constructor() {
          *  @param rounds [values] at rest after each round, from the first on
          *  @return what has grown after every single round from [FIRST_ROUND] on, for people. Java's heap is left out: it varies, and what it holds on to
          *  shows in the others.
+         *  @param judgesFootprint Only where the system counts it as on a phone. On desktop it grows for minutes, as Java and the C library keep what they had.
          */
-        fun findLeaks(rounds: List<Map<String, Double>>): List<String> {
+        fun findLeaks(rounds: List<Map<String, Double>>, judgesFootprint: Boolean): List<String> {
             if (rounds.size < ROUNDS) return emptyList()
             val settled = rounds.drop(FIRST_ROUND - 1)
-            return LEAST.mapNotNull { (name, least) ->
+            return LEAST.filterKeys { judgesFootprint || it != "footprintMB" }.mapNotNull { (name, least) ->
                 val values = settled.mapNotNull { it[name] }
                 if (values.size < settled.size || values.zipWithNext().any { (before, after) -> after - before < least }) null
                 else "$name ${values.joinToString(", ") { BenchmarkReport.number(it).toString() }}"

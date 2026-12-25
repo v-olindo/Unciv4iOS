@@ -321,7 +321,10 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
                 game.pushScreen { screen() }
                 if (exits) exitSoon()
             }
-        } else if (exits) Gdx.app.exit()
+        } else {
+            restoreOrientation()
+            if (exits) Gdx.app.exit()
+        }
         Concurrency.runOnGLThread { overlay.dispose() }
     }
 
@@ -340,6 +343,9 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         Gdx.graphics.isContinuousRendering = playersSettings.isContinuousRenderingNow
         game.musicController.setVolume(playersSettings.musicVolume)
         game.musicController.chooseTrack(suffixes = listOf(MusicMood.Menu, MusicMood.Ambient), flags = EnumSet.of(MusicTrackChooserFlags.SuffixMustMatch))
+    }
+
+    private fun restoreOrientation() {
         if (options.orientation != null) Display.setOrientation(playersSettings.displayOrientation)
     }
 
@@ -420,6 +426,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
                 // The game goes on as if nobody had asked
                 Gdx.app.error("Benchmark", "finished: FAIL, it did not start", ex)
                 run?.restore()
+                run?.restoreOrientation()
                 game.screen?.let { ToastPopup("The benchmark could not be started.", it) }
             }
             Gdx.graphics.requestRendering()
