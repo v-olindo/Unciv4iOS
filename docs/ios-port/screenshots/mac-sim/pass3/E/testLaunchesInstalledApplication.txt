@@ -1,0 +1,12 @@
+Test Suite 'Selected tests' started at 2026-12-25 13:43:43.154.
+Test Suite 'UncivUITests.xctest' started at 2026-12-25 13:43:43.155.
+Test Suite 'UncivLaunchTests' started at 2026-12-25 13:43:43.155.
+Test Case '-[UncivUITests.UncivLaunchTests testLaunchesInstalledApplication]' started.
+Test Case '-[UncivUITests.UncivLaunchTests testLaunchesInstalledApplication]' passed (3.934 seconds).
+Test Suite 'UncivLaunchTests' passed at 2026-12-25 13:43:47.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 3.934 (3.935) seconds
+Test Suite 'UncivUITests.xctest' passed at 2026-12-25 13:43:47.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 3.934 (3.935) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 13:43:47.090.
+	 Executed 1 test, with 0 failures (0 unexpected) in 3.934 (3.936) seconds
+** TEST EXECUTE SUCCEEDED **

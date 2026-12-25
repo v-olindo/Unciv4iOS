@@ -1,0 +1,90 @@
+Process:         UncivIOSPOC [62074]
+Path:            ~
+Load Address:    0x1027c8000
+Identifier:      com.vincentolindo.unciv4ios
+Version:         4.21.14 (1)
+Code Type:       ARM64
+Platform:        iOS Simulator
+Parent Process:  launchd_sim [34235]
+Target Type:     corpse
+
+Date/Time:       2026-12-25 14:08:49.918 -0500
+Launch Time:     2026-12-25 13:25:02.912 -0500
+OS Version:      macOS 27.0.1 (26A434)
+Report Version:  7
+Analysis Tool:   /Library/Developer/CoreSimulator/Volumes/iOS_23F77/Library/Developer/CoreSimulator/Profiles/Runtimes/iOS 26.5.simruntime/Contents/Resources/RuntimeRoot/usr/bin/heap
+Analysis Tool Version:  iOS Simulator 26.5 (23F77)
+
+Physical footprint:         1.2G
+Physical footprint (peak):  1.8G
+Idle exit:                  untracked
+----
+
+Process 62074: 5 zones
+
+All zones: 91614 nodes malloced - Sizes: 16384KB[1] 4096KB[12] 1072KB[1] 528KB[1] 512KB[1] 384KB[1] 336KB[1] 208KB[1] 128KB[4] 112KB[2] 96KB[7] 80KB[7] 64KB[8] 48KB[25] 32KB[26] 28KB[14] 24KB[6] 20KB[25] 16KB[183] 14KB[14] 12KB[22] 10KB[39] 8KB[33] 7KB[9] 6KB[31] 5KB[63] 4.5KB[1] 4KB[124] 3.5KB[87] 3KB[54] 2.5KB[91] 2KB[100] 1.75KB[120] 1.5KB[48] 1.25KB[76] 1KB[97] 896[212] 768[384] 672[1] 640[300] 512[758] 448[1630] 384[688] 320[493] 256[1430] 224[5129] 192[3029] 160[1547] 128[1850] 112[2115] 96[1681] 80[3851] 64[9679] 48[16700] 32[34226] 16[4576] 
+
+Found:  4846 ObjC classes  325 Swift classes  313 C++ classes  200 CFTypes
+Type names for non-objects could be derived from allocation backtraces if the process used MallocStackLogging
+
+-----------------------------------------------------------------------
+All zones: 91614 nodes (90627392 bytes)
+
+   COUNT      BYTES       AVG   CLASS_NAME                                        TYPE    BINARY
+   =====      =====       ===   ==========                                        ====    ======
+   29802   82769232    2777.3   non-object                                                
+    6276    1301648     207.4   CFString (Storage)                                C       CoreFoundation
+       8    1052672  131584.0   ALBuffer.bufferData (malloc)                      C       ObjectAL
+   13359     639376      47.9   CFString                                          ObjC    CoreFoundation
+     989     599408     606.1   NSMutableDictionary (Storage)                     C       CoreFoundation
+    1258     533664     424.2   NSPathStore2                                      ObjC    Foundation
+    4208     338688      80.5   Class.data.methods.lists (method_list_t)          C       libobjc.A.dylib
+   10186     325952      32.0   Class.data (class_rw_t)                           C       libobjc.A.dylib
+    1097     241312     220.0   Class.methodCache._buckets (bucket_t)             C       libobjc.A.dylib
+    4245     203760      48.0   Class.data.extended (class_rw_ext_t)              C       libobjc.A.dylib
+       7     114688   16384.0   Swift Metadata                                    C       libswiftCore.dylib
+      24      98304    4096.0   @autoreleasepool content                          C       libobjc.A.dylib
+     480      92160     192.0   MTLSimBuffer                                      ObjC    MTLSimDriver
+     115      82848     720.4   NSDictionary                                      ObjC    CoreFoundation
+     173      77504     448.0   _MTLFunctionInternal                              ObjC    Metal
+     662      74144     112.0   AXCodeItem                                        ObjC    AXCoreUtilities
+      32      65536    2048.0   AUSpatialMixerV2InputElement                      C++     libAudioDSP.dylib
+     140      62720     448.0   _MTLFunctionInternal._programObject (malloc)      C       Metal
+     483      61824     128.0   dispatch_queue_t (serial)                         ObjC    libdispatch.dylib
+      33      59136    1792.0   AUSpatialMixerV2ChannelProcessor                  C++     libAudioDSP.dylib
+    1399      57744      41.3   Class.data.methods (method_array_t)               C       libobjc.A.dylib
+      71      54528     768.0   LibraryWithData                                   C++     Metal
+     441      53248     120.7   NSMutableArray (Storage)                          C       CoreFoundation
+       1      49152   49152.0   MTLResourceList                                   ObjC    Metal
+     109      41856     384.0   MTLSimTexture                                     ObjC    MTLSimDriver
+     465      37200      80.0   NSBundle                                          ObjC    Foundation
+    1095      35040      32.0   NSMutableDictionary                               ObjC    CoreFoundation
+     165      34560     209.5   CFDictionary (Value Storage)                      C       CoreFoundation
+       5      34560    6912.0   CFData (Bytes Storage)                            C       CoreFoundation
+     244      32672     133.9   NSMutableSet (Storage)                            C       CoreFoundation
+     602      31120      51.7   __NSMallocBlock__                                 ObjC    libsystem_blocks.dylib
+     140      30640     218.9   CFDictionary (Key Storage)                        C       CoreFoundation
+     237      30336     128.0   NSMapTable                                        ObjC    Foundation
+     233      29536     126.8   NSMapTable (Key Storage)                          C       Foundation
+     354      28320      80.0   _TIPreference                                     ObjC    TextInput
+     150      24000     160.0   CGPath                                            CFType  CoreGraphics
+      73      23360     320.0   MTLSimRenderPipelineState                         ObjC    MTLSimDriver
+     485      23280      48.0   NSMutableArray                                    ObjC    CoreFoundation
+     134      21440     160.0   GCKeyboardButtonElement                           ObjC    GameController
+      95      21280     224.0   UIKeyCommand                                      ObjC    UIKitCore
+      92      20608     224.0   MTLTextureDescriptorInternal                      ObjC    Metal
+       1      20480   20480.0   NSConcreteData (Bytes Storage)                    C       Foundation
+     227      19808      87.3   NSMapTable (Value Storage)                        C       Foundation
+     175      19600     112.0   SVGAttribute                                      C++     CoreSVG
+     241      19280      80.0   AUSM::AtomicPropertyWithRange<unsigned int>       C++     libAudioDSP.dylib
+     150      19200     128.0   dispatch_source_t                                 ObjC    libdispatch.dylib
+     167      18704     112.0   BSObjCValue                                       ObjC    BaseBoard
+     228      17472      76.6   Swift.StringStorage                               Swift   libswiftCore.dylib
+      66      16896     256.0   std::__shared_ptr_emplace<SpatializerParams>      C++     libAudioDSP.dylib
+      87      16704     192.0   UIMenu                                            ObjC    UIKitCore
+      69      15456     224.0   CFBundle                                          CFType  CoreFoundation
+     227      15280      67.3   xpc_dictionary_t (Storage)                        C       libxpc.dylib
+     167      15056      90.2   NSURL                                             ObjC    CoreFoundation
+      39      14976     384.0   HALObject                                         C++     CoreAudio
+     187      14960      80.0   dispatch_group_t                                  ObjC    libdispatch.dylib
+     310      14880      48.0   MTLVertexAttributeInternal                        ObjC    Metal

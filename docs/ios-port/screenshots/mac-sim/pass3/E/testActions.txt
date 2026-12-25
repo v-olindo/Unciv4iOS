@@ -1,0 +1,12 @@
+Test Suite 'Selected tests' started at 2026-12-25 13:43:55.782.
+Test Suite 'UncivUITests.xctest' started at 2026-12-25 13:43:55.782.
+Test Suite 'UncivGameplayDriverTests' started at 2026-12-25 13:43:55.783.
+Test Case '-[UncivUITests.UncivGameplayDriverTests testActions]' started.
+Test Case '-[UncivUITests.UncivGameplayDriverTests testActions]' passed (4.135 seconds).
+Test Suite 'UncivGameplayDriverTests' passed at 2026-12-25 13:43:59.918.
+	 Executed 1 test, with 0 failures (0 unexpected) in 4.135 (4.136) seconds
+Test Suite 'UncivUITests.xctest' passed at 2026-12-25 13:43:59.919.
+	 Executed 1 test, with 0 failures (0 unexpected) in 4.135 (4.136) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 13:43:59.919.
+	 Executed 1 test, with 0 failures (0 unexpected) in 4.135 (4.137) seconds
+** TEST EXECUTE SUCCEEDED **

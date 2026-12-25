@@ -1,0 +1,6 @@
+round 1 peak 803.4 seconds 118
+round 2 peak 907.2 seconds 106
+round 3 peak 989.8 seconds 106
+round 4 peak 1130.0 seconds 108
+round 5 peak 1130.8 seconds 107
+round 6 peak 1203.2 seconds 107

@@ -1,0 +1,4 @@
+UncivLaunchTests/testLaunchesInstalledApplication exit=0 secs=6 Test Case '-[UncivUITests.UncivLaunchTests testLaunchesInstalledApplication]' passed (3.934 seconds).
+UncivLaunchTests/testStableIdentifierProbe exit=0 secs=7 Test Case '-[UncivUITests.UncivLaunchTests testStableIdentifierProbe]' passed (5.046 seconds).
+UncivGameplayDriverTests/testActions exit=0 secs=6 Test Case '-[UncivUITests.UncivGameplayDriverTests testActions]' passed (4.135 seconds).
+UncivDocumentPickerTests/testCustomLocationLoadAndSavePickerRecovery exit=0 secs=62 Test Case '-[UncivUITests.UncivDocumentPickerTests testCustomLocationLoadAndSavePickerRecovery]' passed (59.936 seconds).

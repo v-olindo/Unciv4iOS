@@ -1,0 +1,39 @@
+{'finished': True, 'verdict': 'FAIL', 'seconds': 654.2, 'orientation': 'landscape'} None
+FAIL at-rest Balanced  Grows with every round, from round 2 on: footprintMB 811.8, 887.6, 949.2, 999.7, 1035.7 
+Counter({'PASS': 77, 'FAIL': 1})
+Balanced drawCalls 194 late-middle
+Balanced glErrors 0 shaders
+Balanced heapMB 575.6 late-far
+Balanced meshMB 47.8 late-near
+Balanced textureMB 30.1 stress
+Balanced triangles 1181892 late-middle
+screens Balanced {} {'drawCalls': 19, 'triangles': 37826}
+turn-281 Balanced {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 143, 'triangles': 929183}
+turn-282 Balanced {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 145, 'triangles': 948100}
+strike Balanced {'at after the strike': '148 calls, 987617 triangles; ground 181274 in 38, trees, wonders and other scenery 54936 in 12, small things 63196 in 8, animals 24206 in 2, roads and fields 119348 in 11, borders and other marks on the ground 112904 in 12, buildings 228516 in 12, units 197035 in 11'} {'drawCalls': 151, 'triangles': 987619}
+at-rest Balanced {'liveMeshes at rest': '4', 'liveShaders at rest': '6', 'liveFramebuffers at rest': '1', 'liveManagedTextures at rest': '49', 'liveTextures at rest': '50', 'nativeBuffersMB at rest': '0.3', 'gpuMB at rest': '181.1', 'heapMB at rest': '362.5', 'heapTakenMB at rest': '504.1', 'footprintMB at rest': '701.2'} {}
+screens Balanced {} {'drawCalls': 19, 'triangles': 37826}
+turn-281 Balanced {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 142, 'triangles': 929085}
+turn-282 Balanced {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 145, 'triangles': 948002}
+strike Balanced {'at after the strike': '149 calls, 987543 triangles; ground 181274 in 38, trees, wonders and other scenery 54936 in 12, small things 63196 in 8, animals 24206 in 2, roads and fields 119348 in 11, borders and other marks on the ground 112904 in 12, buildings 228516 in 12, units 196937 in 11'} {'drawCalls': 152, 'triangles': 987543}
+at-rest Balanced {'liveMeshes at rest': '4', 'liveShaders at rest': '6', 'liveFramebuffers at rest': '1', 'liveManagedTextures at rest': '53', 'liveTextures at rest': '54', 'nativeBuffersMB at rest': '0.3', 'gpuMB at rest': '202.4', 'heapMB at rest': '402.8', 'heapTakenMB at rest': '590.9', 'footprintMB at rest': '811.8'} {}
+screens Balanced {} {'drawCalls': 19, 'triangles': 37826}
+turn-281 Balanced {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 143, 'triangles': 929085}
+turn-282 Balanced {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 144, 'triangles': 948002}
+strike Balanced {'at after the strike': '148 calls, 987519 triangles; ground 181274 in 38, trees, wonders and other scenery 54936 in 12, small things 63196 in 8, animals 24206 in 2, roads and fields 119348 in 11, borders and other marks on the ground 112904 in 12, buildings 228516 in 12, units 196937 in 11'} {'drawCalls': 151, 'triangles': 987521}
+at-rest Balanced {'liveMeshes at rest': '4', 'liveShaders at rest': '6', 'liveFramebuffers at rest': '1', 'liveManagedTextures at rest': '53', 'liveTextures at rest': '54', 'nativeBuffersMB at rest': '0.3', 'gpuMB at rest': '202.4', 'heapMB at rest': '425.9', 'heapTakenMB at rest': '659.4', 'footprintMB at rest': '887.6'} {}
+screens Balanced {} {'drawCalls': 19, 'triangles': 37826}
+turn-281 Balanced {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 143, 'triangles': 929152}
+turn-282 Balanced {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 144, 'triangles': 948075}
+strike Balanced {'at after the strike': '148 calls, 987592 triangles; ground 181274 in 38, trees, wonders and other scenery 54936 in 12, small things 63196 in 8, animals 24206 in 2, roads and fields 119348 in 11, borders and other marks on the ground 112904 in 12, buildings 228516 in 12, units 197010 in 11'} {'drawCalls': 151, 'triangles': 987592}
+at-rest Balanced {'liveMeshes at rest': '4', 'liveShaders at rest': '6', 'liveFramebuffers at rest': '1', 'liveManagedTextures at rest': '53', 'liveTextures at rest': '54', 'nativeBuffersMB at rest': '0.3', 'gpuMB at rest': '202.4', 'heapMB at rest': '444.4', 'heapTakenMB at rest': '714.2', 'footprintMB at rest': '949.2'} {}
+screens Balanced {} {'drawCalls': 19, 'triangles': 37826}
+turn-281 Balanced {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 143, 'triangles': 929166}
+turn-282 Balanced {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 144, 'triangles': 948083}
+strike Balanced {'at after the strike': '147 calls, 987576 triangles; ground 181274 in 38, trees, wonders and other scenery 54936 in 12, small things 63196 in 8, animals 24206 in 2, roads and fields 119348 in 11, borders and other marks on the ground 112904 in 12, buildings 228516 in 12, units 197018 in 11'} {'drawCalls': 150, 'triangles': 987582}
+at-rest Balanced {'liveMeshes at rest': '4', 'liveShaders at rest': '6', 'liveFramebuffers at rest': '1', 'liveManagedTextures at rest': '53', 'liveTextures at rest': '54', 'nativeBuffersMB at rest': '0.3', 'gpuMB at rest': '202.4', 'heapMB at rest': '472.9', 'heapTakenMB at rest': '763.4', 'footprintMB at rest': '999.7'} {}
+screens Balanced {} {'drawCalls': 19, 'triangles': 37826}
+turn-281 Balanced {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 143, 'triangles': 929174}
+turn-282 Balanced {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 144, 'triangles': 948095}
+strike Balanced {'at after the strike': '148 calls, 987586 triangles; ground 181274 in 38, trees, wonders and other scenery 54936 in 12, small things 63196 in 8, animals 24206 in 2, roads and fields 119348 in 11, borders and other marks on the ground 112904 in 12, buildings 228516 in 12, units 197030 in 11'} {'drawCalls': 151, 'triangles': 987594}
+at-rest Balanced {'liveMeshes at rest': '4', 'liveShaders at rest': '6', 'liveFramebuffers at rest': '1', 'liveManagedTextures at rest': '53', 'liveTextures at rest': '54', 'nativeBuffersMB at rest': '0.3', 'gpuMB at rest': '202.4', 'heapMB at rest': '460.2', 'heapTakenMB at rest': '792.0', 'footprintMB at rest': '1035.7'} {}

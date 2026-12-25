@@ -1,0 +1,20 @@
+1798222335 2026-12-25 13:12:15.423 UncivIOSPOC[48854:36986662] [error] Benchmark: GL error GL_INVALID_ENUM at the start of the game
+1798222335 2026-12-25 13:12:15.496 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks Balanced
+1798222337 2026-12-25 13:12:17.077 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: nothing, 10 times: heapMB -0.2, heapTakenMB -1.2, footprintMB -1.2
+1798222339 2026-12-25 13:12:19.100 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: texture of 1024 x 1024, 20 times: footprintMB -0.3
+1798222341 2026-12-25 13:12:21.142 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: framebuffer as large as the screen, 20 times: footprintMB -0.3
+1798222343 2026-12-25 13:12:23.173 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: mesh of 1 MB, 20 times: heapMB +1.4, heapTakenMB +16, footprintMB +18.0
+1798222345 2026-12-25 13:12:25.209 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: batch of a screen, 20 times: heapTakenMB +2.9, footprintMB +1.8
+1798222346 2026-12-25 13:12:26.539 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: batch of a screen, kept, 20 times: liveMeshes +20, liveShaders +20, nativeBuffersMB +2.1, gpuMB +0.2, heapMB +2.1, heapTakenMB +1.9, footprintMB +3.4
+1798222347 2026-12-25 13:12:27.707 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: all shaders of the 3D map, 5 times: heapTakenMB +17.3, footprintMB +5.8
+1798222349 2026-12-25 13:12:29.277 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: loading screen, 10 times: heapMB +0.9, heapTakenMB +0.9, footprintMB +0.9
+1798222353 2026-12-25 13:12:33.705 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: main menu, 5 times: heapMB +0.8, heapTakenMB +1.9, footprintMB +2.3
+1798222357 2026-12-25 13:12:37.282 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: save read, 5 times: heapMB +0.7, heapTakenMB +98.8, footprintMB +105.5
+1798222367 2026-12-25 13:12:47.353 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: early game and back to the menu, 5 times: liveManagedTextures +1, liveTextures +1, gpuMB +5.3, heapMB -7.3, heapTakenMB -48.5, footprintMB -45.8
+1798222390 2026-12-25 13:13:10.855 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: late game and back to the menu, 4 times: heapMB -2.8, heapTakenMB +53.6, footprintMB +56.4
+1798222418 2026-12-25 13:13:38.555 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: early game, late game, menu, 3 times: heapMB +1.2, heapTakenMB +43.7, footprintMB +48.3
+1798222425 2026-12-25 13:13:45.981 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: city screen, 10 times: heapMB +2.7, heapTakenMB +36.5, footprintMB +36.3
+1798222430 2026-12-25 13:13:50.179 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: overview, 10 times: heapMB +11.5, heapTakenMB +52.2, footprintMB +52.4
+1798222433 2026-12-25 13:13:53.578 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: technologies, 10 times: heapMB +23.4, heapTakenMB +10.1, footprintMB +10.5
+1798222436 2026-12-25 13:13:56.869 UncivIOSPOC[48854:36986662] [info] Benchmark: leaks: leader, 10 times: heapMB +2.0, heapTakenMB -15.8, footprintMB -16.4
+1798222436 2026-12-25 13:13:56.921 UncivIOSPOC[48854:36986662] [info] Benchmark: finished: PASS  <sim>/Containers/Data/Application/<id>/Documents/Benchmarks/benchmark-20261225-131215.json

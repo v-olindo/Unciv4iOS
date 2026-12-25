@@ -1,0 +1,12 @@
+Test Suite 'Selected tests' started at 2026-12-25 13:44:01.732.
+Test Suite 'UncivUITests.xctest' started at 2026-12-25 13:44:01.732.
+Test Suite 'UncivDocumentPickerTests' started at 2026-12-25 13:44:01.733.
+Test Case '-[UncivUITests.UncivDocumentPickerTests testCustomLocationLoadAndSavePickerRecovery]' started.
+Test Case '-[UncivUITests.UncivDocumentPickerTests testCustomLocationLoadAndSavePickerRecovery]' passed (59.936 seconds).
+Test Suite 'UncivDocumentPickerTests' passed at 2026-12-25 13:45:01.669.
+	 Executed 1 test, with 0 failures (0 unexpected) in 59.936 (59.937) seconds
+Test Suite 'UncivUITests.xctest' passed at 2026-12-25 13:45:01.670.
+	 Executed 1 test, with 0 failures (0 unexpected) in 59.936 (59.937) seconds
+Test Suite 'Selected tests' passed at 2026-12-25 13:45:01.670.
+	 Executed 1 test, with 0 failures (0 unexpected) in 59.936 (59.938) seconds
+** TEST EXECUTE SUCCEEDED **

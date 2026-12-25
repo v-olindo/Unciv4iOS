@@ -1,0 +1,33 @@
+{'finished': True, 'verdict': 'FAIL', 'seconds': 293.2, 'orientation': 'portrait'} None
+FAIL turn-281 Full drawCalls 311 (warn 228 limit 261) FAIL  
+Counter({'PASS': 35, 'FAIL': 1})
+Balanced drawCalls 202 turn-281
+Balanced glErrors 0 shaders
+Balanced heapMB 480.5 late-middle
+Balanced meshMB 48 late-far
+Balanced textureMB 30.1 stress
+Balanced triangles 1040959 late-middle
+Economy drawCalls 194 turn-281
+Economy glErrors 0 shaders
+Economy heapMB 397.8 stress
+Economy meshMB 48 late-middle
+Economy textureMB 23.4 stress
+Economy triangles 806196 late-middle
+Full drawCalls 311 turn-281
+Full glErrors 0 shaders
+Full heapMB 532.8 late-middle
+Full meshMB 48 late-far
+Full textureMB 54.1 stress
+Full triangles 1485380 turn-281
+screens Economy {} {'drawCalls': 17, 'triangles': 37820}
+turn-281 Economy {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 194, 'triangles': 774805}
+turn-282 Economy {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 123, 'triangles': 686918}
+strike Economy {'at after the strike': '106 calls, 638868 triangles; ground 73406 in 28, trees, wonders and other scenery 18056 in 8, animals 24216 in 1, roads and fields 97733 in 8, borders and other marks on the ground 70136 in 8, buildings 228054 in 11, units 122503 in 2'} {'drawCalls': 109, 'triangles': 638868}
+screens Balanced {} {'drawCalls': 17, 'triangles': 37820}
+turn-281 Balanced {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 202, 'triangles': 958890}
+turn-282 Balanced {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 136, 'triangles': 876204}
+strike Balanced {'at after the strike': '119 calls, 809288 triangles; ground 128666 in 28, trees, wonders and other scenery 38085 in 8, small things 79449 in 8, animals 24848 in 2, roads and fields 102874 in 8, borders and other marks on the ground 77717 in 8, buildings 178684 in 9, units 173057 in 8'} {'drawCalls': 122, 'triangles': 809312}
+screens Full {} {'drawCalls': 17, 'triangles': 37820}
+turn-281 Full {'fightsShown': '2', 'strikesShown': '0', 'fightsSeen': '23', 'strikesSeen': '0'} {'drawCalls': 311, 'triangles': 1485380}
+turn-282 Full {'fightsShown': '8', 'strikesShown': '0', 'fightsSeen': '18', 'strikesSeen': '0'} {'drawCalls': 175, 'triangles': 1255679}
+strike Full {'at after the strike': '119 calls, 809128 triangles; ground 128666 in 28, trees, wonders and other scenery 38085 in 8, small things 79449 in 8, animals 24848 in 2, roads and fields 102874 in 8, borders and other marks on the ground 77717 in 8, buildings 178684 in 9, units 173143 in 8'} {'drawCalls': 153, 'triangles': 1184995}

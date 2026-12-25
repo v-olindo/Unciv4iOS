@@ -1,0 +1,41 @@
+1798222794 2026-12-25 13:19:54.177 UncivIOSPOC[56079:37013333] [error] Benchmark: GL error GL_INVALID_ENUM at the start of the game
+1798222794 2026-12-25 13:19:54.228 UncivIOSPOC[56079:37013333] [info] Benchmark: shaders Economy
+1798222794 2026-12-25 13:19:54.360 UncivIOSPOC[56079:37013333] [info] Benchmark: early Economy
+1798222799 2026-12-25 13:19:59.828 UncivIOSPOC[56079:37013333] [info] 3D map: quality Economy: 33.0 ms between frames on average, 33.0 ms at worst in 95%, 0.9 ms to issue the 3D drawing. Screen 1206x2622. Last frame: 71 draw calls, 139685 triangles, 309091 vertices, 8 chunks (0 to build)
+1798222801 2026-12-25 13:20:01.676 UncivIOSPOC[56079:37013333] [info] Benchmark: late-open Economy
+1798222805 2026-12-25 13:20:05.893 UncivIOSPOC[56079:37013333] [info] Benchmark: late-far Economy
+1798222814 2026-12-25 13:20:14.861 UncivIOSPOC[56079:37013333] [info] Benchmark: late-middle Economy
+1798222822 2026-12-25 13:20:22.431 UncivIOSPOC[56079:37013333] [info] Benchmark: late-near Economy
+1798222830 2026-12-25 13:20:30.666 UncivIOSPOC[56079:37013333] [info] Benchmark: late-zoom Economy
+1798222838 2026-12-25 13:20:38.890 UncivIOSPOC[56079:37013333] [info] Benchmark: screens Economy
+1798222844 2026-12-25 13:20:44.608 UncivIOSPOC[56079:37013333] [info] Benchmark: turn-281 Economy
+1798222854 2026-12-25 13:20:54.484 UncivIOSPOC[56079:37013333] [info] Benchmark: turn-282 Economy
+1798222868 2026-12-25 13:21:08.660 UncivIOSPOC[56079:37013333] [info] Benchmark: strike Economy
+1798222874 2026-12-25 13:21:14.648 UncivIOSPOC[56079:37013333] [info] Benchmark: stress Economy
+1798222884 2026-12-25 13:21:24.122 UncivIOSPOC[56079:37013333] [info] Benchmark: shaders Balanced
+1798222884 2026-12-25 13:21:24.680 UncivIOSPOC[56079:37013333] [info] Benchmark: early Balanced
+1798222890 2026-12-25 13:21:30.202 UncivIOSPOC[56079:37013333] [info] 3D map: quality Balanced: 33.0 ms between frames on average, 33.0 ms at worst in 95%, 3.1 ms to issue the 3D drawing. Screen 1206x2622. Last frame: 82 draw calls, 344122 triangles, 610595 vertices, 8 chunks (0 to build)
+1798222892 2026-12-25 13:21:32.096 UncivIOSPOC[56079:37013333] [info] Benchmark: late-open Balanced
+1798222896 2026-12-25 13:21:36.596 UncivIOSPOC[56079:37013333] [info] Benchmark: late-far Balanced
+1798222905 2026-12-25 13:21:45.709 UncivIOSPOC[56079:37013333] [info] Benchmark: late-middle Balanced
+1798222915 2026-12-25 13:21:55.543 UncivIOSPOC[56079:37013333] [info] Benchmark: late-near Balanced
+1798222924 2026-12-25 13:22:04.487 UncivIOSPOC[56079:37013333] [info] Benchmark: late-zoom Balanced
+1798222933 2026-12-25 13:22:13.669 UncivIOSPOC[56079:37013333] [info] Benchmark: screens Balanced
+1798222943 2026-12-25 13:22:23.438 UncivIOSPOC[56079:37013333] [info] Benchmark: turn-281 Balanced
+1798222954 2026-12-25 13:22:34.497 UncivIOSPOC[56079:37013333] [info] Benchmark: turn-282 Balanced
+1798222969 2026-12-25 13:22:49.736 UncivIOSPOC[56079:37013333] [info] Benchmark: strike Balanced
+1798222975 2026-12-25 13:22:55.760 UncivIOSPOC[56079:37013333] [info] Benchmark: stress Balanced
+1798222985 2026-12-25 13:23:05.570 UncivIOSPOC[56079:37013333] [info] Benchmark: shaders Full
+1798222986 2026-12-25 13:23:06.115 UncivIOSPOC[56079:37013333] [info] Benchmark: early Full
+1798222991 2026-12-25 13:23:11.671 UncivIOSPOC[56079:37013333] [info] 3D map: quality Full: 33.0 ms between frames on average, 33.0 ms at worst in 95%, 3.3 ms to issue the 3D drawing. Screen 1206x2622. Last frame: 82 draw calls, 344122 triangles, 610595 vertices, 8 chunks (0 to build)
+1798222993 2026-12-25 13:23:13.527 UncivIOSPOC[56079:37013333] [info] Benchmark: late-open Full
+1798222997 2026-12-25 13:23:17.807 UncivIOSPOC[56079:37013333] [info] Benchmark: late-far Full
+1798223006 2026-12-25 13:23:26.975 UncivIOSPOC[56079:37013333] [info] Benchmark: late-middle Full
+1798223016 2026-12-25 13:23:36.543 UncivIOSPOC[56079:37013333] [info] Benchmark: late-near Full
+1798223025 2026-12-25 13:23:45.598 UncivIOSPOC[56079:37013333] [info] Benchmark: late-zoom Full
+1798223035 2026-12-25 13:23:55.909 UncivIOSPOC[56079:37013333] [info] Benchmark: screens Full
+1798223045 2026-12-25 13:24:05.211 UncivIOSPOC[56079:37013333] [info] Benchmark: turn-281 Full
+1798223056 2026-12-25 13:24:16.225 UncivIOSPOC[56079:37013333] [info] Benchmark: turn-282 Full
+1798223071 2026-12-25 13:24:31.472 UncivIOSPOC[56079:37013333] [info] Benchmark: strike Full
+1798223077 2026-12-25 13:24:37.462 UncivIOSPOC[56079:37013333] [info] Benchmark: stress Full
+1798223087 2026-12-25 13:24:47.408 UncivIOSPOC[56079:37013333] [info] Benchmark: finished: FAIL  <sim>/Containers/Data/Application/<id>/Documents/Benchmarks/benchmark-20261225-131954.json
