@@ -44,6 +44,9 @@ class IOSBenchmark : BenchmarkProbe() {
     override fun batteryPercent() = (UIDevice.getCurrentDevice().batteryLevel * 100).toInt().takeIf { it >= 0 }
     override fun batteryState(): String? = UIDevice.getCurrentDevice().batteryState?.name
 
+    override fun footprintBytes() = IOSMemory.footprint().takeIf { it > 0 }
+    override fun availableBytes() = IOSMemory.available().takeIf { it > 0 }
+
     /** In Documents, which the Files app and a computer can see (UIFileSharingEnabled in Info.plist.xml) */
     override fun folder(): FileHandle = Gdx.files.external("Benchmarks")
 
