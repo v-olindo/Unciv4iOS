@@ -44,6 +44,10 @@ class Map3DCamera {
         private set
     var detailDepth = 0f
         private set
+    /** How large a world unit looks, on average over the ground in view, in points of a phone. It does not depend on how many pixels a point has, so
+     *  that a phone shows what has been looked at and measured in the sim. */
+    var pointsPerUnit = 0f
+        private set
     var groundHalfWidthFar = 0f
         private set
 
@@ -77,6 +81,7 @@ class Map3DCamera {
         groundFar = height / tan(pitch - halfFov) - distance * forward
         detailFar = groundFar
         detailDepth = groundFar + groundNear
+        pointsPerUnit = POINTS_ACROSS * viewHeight / min(viewWidth, viewHeight) / detailDepth
         val halfWidthAtTarget = viewWidth / unitsToView / 2
         groundHalfWidthNear = halfWidthAtTarget * depthAt(-groundNear, distance, forward) / distance
         groundHalfWidthFar = halfWidthAtTarget * depthAt(groundFar, distance, forward) / distance
@@ -172,6 +177,8 @@ class Map3DCamera {
         const val FIELD_OF_VIEW = 32f
         const val MAX_TERRAIN_HEIGHT = 2.2f
         const val PICK_STEPS = 48
+        /** Shorter side of the screen of an iPhone 16. Others have 375 to 440. */
+        private const val POINTS_ACROSS = 393f
 
         /** Width of the widest window, compared with its height */
         private const val WIDEST = 2.6f

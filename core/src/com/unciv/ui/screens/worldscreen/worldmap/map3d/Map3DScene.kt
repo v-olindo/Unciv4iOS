@@ -76,6 +76,9 @@ internal class Map3DScene private constructor(
         var isDistant = false
         /** No larger than everything is in a coarse view: then its simple shapes will do, while the land before it still has all of them */
         var isSmall = false
+        /** Its buildings are shown with all their details, see [chooseDetailed] */
+        var isDetailed = false
+        var wasDetailed = false
         /** The same for what grows on the ground, which can be made out a little longer */
         var isBare = false
         /** Without anything explored in or next to it, the blank paper of the backdrop looks the same */
@@ -598,7 +601,7 @@ internal class Map3DScene private constructor(
     private fun makeRoom() {
         if (meshBytes > MESH_BUDGET_BYTES) if (isFarAway) farMeshes.freeUnseen() else farMeshes.clear()
         // From near nobody sees how things look from afar
-        if (!isSeenFromAfar && !isCoarse) giveUpWhileFull { it.giveUpSimpleBuildings() }
+        if (!isCoarse) giveUpWhileFull({ !it.isDetailed }) { it.giveUpSimpleBuildings() }
         var total = meshBytes
         while (total > MESH_BUDGET_BYTES) {
             val oldest = chunks.filter { it.bytes > 0L && it.lastVisible < frame }.minByOrNull { it.lastVisible } ?: break
@@ -607,7 +610,7 @@ internal class Map3DScene private constructor(
         }
         // All that is left is in view: a large map from high above. From there nobody sees details. No more than needed is given up, as it has to be built again on the way down.
         if (!isSeenFromAfar) return
-        giveUpWhileFull { it.giveUpDetails() }
+        giveUpWhileFull({ it.isDetailed }) { it.giveUpDetails() }
         if (isCoarse) giveUpWhileFull { it.giveUpUndergrowth() }
         // The farthest first, as they are the last to be needed again
         for (chunk in chunks.filter { it.isDistant && it.lastVisible == frame }.sortedBy { it.centerZ }) {
@@ -617,9 +620,9 @@ internal class Map3DScene private constructor(
         if (isFarAway) giveUpWhileFull { it.giveUpFarBuildings() }
     }
 
-    private inline fun giveUpWhileFull(action: (ChunkScenery) -> Unit) {
+    private inline fun giveUpWhileFull(isKept: (Chunk) -> Boolean = { false }, action: (ChunkScenery) -> Unit) {
         if (meshBytes <= MESH_BUDGET_BYTES) return
-        for (chunk in chunks) giveUp(chunk, action)
+        for (chunk in chunks) if (!isKept(chunk)) giveUp(chunk, action)
     }
 
     private inline fun giveUp(chunk: Chunk, action: (ChunkScenery) -> Unit) {
@@ -885,18 +888,15 @@ internal class Map3DScene private constructor(
             stats.part = Part.Buildings
             val buildings = begin(shaders.building, camera, time)
             buildings.set("u_atlas", 5)
-            // Columns and battlements smaller than a pixel would only flicker
-            val isFar = isFar(camera, viewHeight)
-            isSeenFromAfar = isFar
             // Awnings, flags and sails are modelled with two sides
             gl.glEnable(GL20.GL_CULL_FACE)
             if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
             else forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
-                if (scenery.areDetailsGone && !isFar || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && isFar) chunk.lacks()
-                (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (isFar || isEconomical() || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
+                if (scenery.areDetailsGone && chunk.isDetailed || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && !chunk.isDetailed) chunk.lacks()
+                (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
-            updateMovers(camera, time, isCoarse, isFar || isEconomical())
+            updateMovers(camera, time, isCoarse, isFar = !isNearView)
             movers.mesh?.let {
                 buildings.set("u_offsetX", 0f)
                 buildings.set("u_shadowShift", 0f)
@@ -947,7 +947,7 @@ internal class Map3DScene private constructor(
             stats.drawCalls += yields.draw(images, camera, zoom)
         }
         if (!isCoarse) {
-            updateFumes(time, isCoarse, isFar(camera, viewHeight))
+            updateFumes(time, isCoarse, isFar = !isNearView)
             stats.drawCalls += fumes.draw(images)
         }
         if (!isBare) stats.drawCalls += sprites.draw(images)
@@ -992,6 +992,7 @@ internal class Map3DScene private constructor(
             chunk.isSmall = isCoarse || size < SMALL_BELOW_ZOOM
             chunk.isBare = isCoarse || size < BARE_BELOW_ZOOM
         }
+        chooseDetailed(camera, isBare)
         // Only once there is something new to cast shadows
         val hasNewLook = buildVisible(camera, isFarAway)
         val isRising = advanceRise()
@@ -1013,11 +1014,53 @@ internal class Map3DScene private constructor(
             // What is still too much is made simpler from the next frame on
             if (isCoarse && !isCrowded && meshBytes > MESH_BUDGET_BYTES) isUnfinished = true
         }
-        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, isFar(camera, viewHeight), camera.detailFar < DETAILED_SHADOWS_BELOW, drawModels) }
+        shadowMap?.let { if (it.fit(camera)) drawShadowMap(it, isCoarse, camera.detailFar < DETAILED_SHADOWS_BELOW, drawModels) }
         return isUnfinished
     }
 
-    private fun isFar(camera: Map3DCamera, pixels: Float) = pixels / camera.detailDepth < DETAILED_PIXELS_PER_UNIT
+    /** Near enough for buildings with all their details */
+    private var isNearView = false
+
+    /**
+     *  Buildings have four times as many triangles with their details as without. So only the chunks nearest to where the player looks get them, from where
+     *  they can be made out, and only as many as the quality allows.
+     */
+    private fun chooseDetailed(camera: Map3DCamera, isBare: Boolean) {
+        // With some room to spare, or it would change to and fro at the limit
+        isNearView = !isEconomical() && !isCoarse && !isFarAway && camera.pointsPerUnit >= (if (quality == GameSettings.Map3DQuality.Full) DETAILED_FROM_POINTS_FULL else DETAILED_FROM_POINTS) * (if (isNearView) 0.95f else 1f)
+        for (chunk in chunks) {
+            chunk.wasDetailed = chunk.isDetailed
+            chunk.isDetailed = false
+        }
+        isSeenFromAfar = !isNearView
+        if (!isNearView) return
+        // Pictures that are taken once may have all of them
+        var left = if (isBare) Int.MAX_VALUE else if (quality == GameSettings.Map3DQuality.Full) DETAILED_TRIANGLES_FULL else DETAILED_TRIANGLES
+        var isFirst = true
+        while (true) {
+            var next: Chunk? = null
+            var least = Float.MAX_VALUE
+            for (i in visibleChunks.indices) {
+                val chunk = visibleChunks[i]
+                if (chunk.isDetailed || chunk.isDistant || (chunk.scenery?.detailedTriangles ?: 0) == 0) continue
+                val x = abs(chunk.centerX + visibleOffsets[i] - camera.targetX)
+                val z = abs(chunk.centerZ - camera.targetZ)
+                // From its edge. Of those that begin equally near the one with the nearer middle.
+                val away = (hypot(max(0f, x - chunk.halfWidth), max(0f, z - chunk.halfDepth)) + 0.2f * hypot(x, z)) * if (chunk.wasDetailed) 0.8f else 1f
+                if (away >= least) continue
+                least = away
+                next = chunk
+            }
+            val chunk = next ?: break
+            val triangles = chunk.scenery!!.detailedTriangles
+            // What is looked at has them in any case
+            if (triangles > left && !isFirst) break
+            left -= triangles
+            isFirst = false
+            chunk.isDetailed = true
+        }
+        isSeenFromAfar = visibleChunks.any { !it.isDetailed }
+    }
 
     /** Until the first picture. The loading screen can still be seen then. */
     var isOpening = true
@@ -1087,17 +1130,17 @@ internal class Map3DScene private constructor(
         }
     }
 
-    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: ((ShaderProgram) -> Unit)?) {
+    private fun drawShadowMap(map: ShadowMap, isCoarse: Boolean, isNear: Boolean, drawModels: ((ShaderProgram) -> Unit)?) {
         stats.part = Part.Shadows
         map.begin()
         try {
-            drawCasters(map, isCoarse, isFar, isNear, drawModels)
+            drawCasters(map, isCoarse, isNear, drawModels)
         } finally {
             map.end() // Or all that follows would be drawn into it
         }
     }
 
-    private fun drawCasters(map: ShadowMap, isCoarse: Boolean, isFar: Boolean, isNear: Boolean, drawModels: ((ShaderProgram) -> Unit)?) {
+    private fun drawCasters(map: ShadowMap, isCoarse: Boolean, isNear: Boolean, drawModels: ((ShaderProgram) -> Unit)?) {
         (if (wasBare) noPaint else paint.texture).bind(3)
         fog.texture.bind(1)
         Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
@@ -1125,7 +1168,7 @@ internal class Map3DScene private constructor(
             val scenery = chunk.scenery ?: return@forEachVisible
             scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
             if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
-            (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (isCoarse || isFar || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
+            (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         if (drawModels == null) return
         drawModels(begin(shaders.modelDepth!!))
@@ -1445,9 +1488,15 @@ internal class Map3DScene private constructor(
 
         /** Grass and flowers cast shadows when this much of the land is in view, or less. World units. */
         private const val DETAILED_SHADOWS_BELOW = 10f
-        /** Buildings get all their details from this scale on */
-        private const val DETAILED_PIXELS_PER_UNIT = 62f
-        /** Pixels per unit from which on the lines on roads are seen, and are seen in full */
+        /** [Map3DCamera.pointsPerUnit] from which on buildings get all their details. A house is 0.4 units wide: 17 points here, 50 pixels on an iPhone 16.
+         *  Compared there, windows begin to show at 13 points and nobody misses them; at 17 they do. It is also so near that less land is in view than where
+         *  the details begin to cost more than anything else in the game. */
+        private const val DETAILED_FROM_POINTS = 42f
+        private const val DETAILED_FROM_POINTS_FULL = 37f
+        /** What all of the detailed buildings in view may have. The chunk of a large city in a late game has up to 121,000. */
+        private const val DETAILED_TRIANGLES = 250_000
+        private const val DETAILED_TRIANGLES_FULL = 360_000
+        /** Real pixels per unit, as that decides whether they flicker, from which on the lines on roads are seen, and are seen in full */
         private const val LINES_FROM = 32f
         private const val LINES_WHOLE = 60f
         /** The most that is ever in view is about half of this */
