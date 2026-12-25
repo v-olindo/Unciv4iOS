@@ -111,7 +111,7 @@ Each in every quality asked for. Two games come with the app (`android/assets/be
 | `late-open` | the huge save is read and opened | loading time |
 | `late-far` | zoom 0.25 and 0.5, pan of 40 tiles as far out as possible | most land in view |
 | `late-middle` | usual zoom, pan of 24 tiles | how the game is mostly played; most triangles |
-| `late-near` | the three largest cities at zoom 2 and 3.5, pan of 4 tiles | detailed buildings and units |
+| `late-near` | the three largest cities at zoom 2, 2.3, 2.6 and 3.5, pan of 4 tiles | detailed buildings and units |
 | `late-zoom` | from the farthest to the nearest and back | everything changes its level of detail |
 | `screens` | city, overview, tech tree, diplomacy, a leader: each opened twice | how long a tap on a button takes |
 | `turn-281` | the turn is ended; the others' fights are played back | computers' turn, replay |
@@ -148,22 +148,23 @@ A scene is **FAIL** if a value is over its limit, if something did not work or t
 
 ## Budgets that do not depend on the device: enforced now
 
-Economy / Balanced / Full, the higher value of landscape and portrait, measured in the sim on 24 December 2026 in the window of an iPhone 16; that of an iPhone 16 Pro has the same proportions and stays within them. **They say what the game needs today, not what an iPhone can take.** Warning: 10% more (small counts: 2 more on top). Limit: 25% more (4 more on top), as in the table.
+Economy / Balanced / Full, the higher value of landscape and portrait, measured in the sim on 25 December 2026 in the window of an iPhone 16 Pro at its 3 pixels a point. **They say what the game needs today, not what an iPhone can take.** Warning: 10% more (small counts: 2 more on top). Limit: 25% more (4 more on top), as in the table.
 
-**Out of date since 25 December 2026:** these were measured at 1 pixel a point, and the sim now runs at 3 like the phone. The limits stay as they are until the 3D map chooses its detail by points, so landscape fails in `late-near` and `late-zoom` and portrait in most scenes of the late game. Those failures are real: a phone draws that much. Then they are to be measured anew, and `strike`, which has none yet, gets its own.
+The first budgets were measured at 1 pixel a point. At 3 they failed, until the 3D map chose the detail of buildings by points instead of pixels. Since then almost all values are the same as at 1. `late-near` is higher (Balanced 847 to 932, Full 945 to 1,130) because it now also counts at zoom 2.3 and 2.6, just past where the details begin; before, that peak was passed over.
 
 | Scene | Draw calls | limit | Triangles, thousands | limit | Shader switches | limit | Texture bindings | limit |
 |---|---|---|---|---|---|---|---|---|
-| `early` | 94 / 104 / 104 | 122 / 134 / 134 | 184 / 372 / 372 | 240 / 475 / 475 | 15 / 16 / 16 | 23 / 24 / 24 | 27 / 31 / 33 | 38 / 43 / 46 |
-| `late-open` | 182 / 192 / 191 | 232 / 244 / 243 | 784 / 940 / 998 | 990 / 1,185 / 1,258 | 16 / 17 / 17 | 24 / 26 / 26 | 30 / 34 / 35 | 42 / 47 / 48 |
-| `late-far` | 186 / 186 / 186 | 237 / 237 / 237 | 724 / 797 / 797 | 915 / 1,007 / 1,007 | 12 / 13 / 13 | 19 / 21 / 21 | 28 / 31 / 32 | 39 / 43 / 44 |
-| `late-middle` | 187 / 194 / 193 | 238 / 247 / 246 | 930 / 1,183 / 1,181 | 1,173 / 1,489 / 1,487 | 16 / 17 / 17 | 24 / 26 / 26 | 31 / 34 / 35 | 43 / 47 / 48 |
-| `late-near` | 133 / 131 / 131 | 171 / 168 / 168 | 726 / 847 / 945 | 918 / 1,069 / 1,192 | 15 / 16 / 16 | 23 / 24 / 24 | 28 / 31 / 32 | 39 / 43 / 44 |
-| `late-zoom` | 183 / 182 / 182 | 233 / 232 / 232 | 794 / 937 / 997 | 1,003 / 1,182 / 1,257 | 16 / 17 / 17 | 24 / 26 / 26 | 31 / 35 / 36 | 43 / 48 / 49 |
+| `early` | 94 / 104 / 104 | 122 / 134 / 134 | 184 / 372 / 372 | 240 / 475 / 475 | 15 / 16 / 16 | 23 / 24 / 24 | 28 / 31 / 32 | 39 / 43 / 44 |
+| `late-open` | 183 / 192 / 192 | 233 / 244 / 244 | 783 / 940 / 998 | 989 / 1,185 / 1,258 | 16 / 17 / 17 | 24 / 26 / 26 | 31 / 35 / 36 | 43 / 48 / 49 |
+| `late-far` | 186 / 186 / 186 | 237 / 237 / 237 | 724 / 797 / 797 | 915 / 1,006 / 1,006 | 12 / 13 / 13 | 19 / 21 / 21 | 28 / 31 / 32 | 39 / 43 / 44 |
+| `late-middle` | 188 / 194 / 194 | 239 / 247 / 247 | 930 / 1,183 / 1,181 | 1,172 / 1,489 / 1,486 | 16 / 17 / 17 | 24 / 26 / 26 | 31 / 34 / 35 | 43 / 47 / 48 |
+| `late-near` | 135 / 133 / 133 | 173 / 171 / 171 | 726 / 932 / 1,130 | 918 / 1,175 / 1,422 | 15 / 16 / 16 | 23 / 24 / 24 | 28 / 31 / 32 | 39 / 43 / 44 |
+| `late-zoom` | 183 / 182 / 182 | 233 / 232 / 232 | 794 / 937 / 997 | 1,002 / 1,181 / 1,256 | 16 / 17 / 17 | 24 / 26 / 26 | 31 / 35 / 36 | 43 / 48 / 49 |
 | `screens` | 19 / 19 / 19 | 28 / 28 / 28 | 38 / 38 / 38 | 58 / 58 / 58 | 4 / 4 / 4 | 9 / 9 / 9 | 21 / 21 / 21 | 31 / 31 / 31 |
-| `turn-281` | 196 / 205 / 205 | 249 / 261 / 261 | 775 / 959 / 1,381 | 979 / 1,209 / 1,737 | 16 / 17 / 21 | 24 / 26 / 31 | 31 / 34 / 37 | 43 / 47 / 51 |
-| `turn-282` | 136 / 148 / 190 | 174 / 189 / 242 | 803 / 963 / 1,436 | 1,014 / 1,214 / 1,805 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
-| `stress` | 106 / 120 / 119 | 137 / 154 / 153 | 405 / 759 / 838 | 517 / 959 / 1,058 | 15 / 16 / 16 | 23 / 24 / 24 | 22 / 27 / 27 | 32 / 38 / 38 |
+| `turn-281` | 195 / 205 / 205 | 248 / 261 / 261 | 775 / 959 / 1,381 | 979 / 1,209 / 1,736 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
+| `turn-282` | 133 / 142 / 184 | 171 / 182 / 234 | 770 / 950 / 1,394 | 972 / 1,198 / 1,752 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 35 / 37 | 42 / 48 / 51 |
+| `strike` | 136 / 150 / 154 | 174 / 192 / 197 | 773 / 971 / 1,200 | 976 / 1,224 / 1,510 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
+| `stress` | 105 / 121 / 122 | 136 / 156 / 157 | 407 / 777 / 857 | 519 / 981 / 1,081 | 15 / 16 / 16 | 23 / 24 / 24 | 23 / 26 / 28 | 33 / 37 / 39 |
 
 For all scenes:
 
@@ -296,13 +297,13 @@ Running only some of the scenes gives the same as running all.
 
 ## The screen's pixels
 
-The first run in a simulator with a real iPhone screen (24 December 2026, 3 pixels a point) had 1,338,000 triangles in `late-near` and 1,475,000 in `late-zoom`, where the desktop at 1 pixel a point had 847,000 and 937,000. At 3 pixels a point the desktop has 1,338,761 and 1,475,203. So `scripts/benchmark.sh` and the preflight now run at 3, which takes about three times as long.
+The first run in a simulator with a real iPhone screen (24 December 2026, 3 pixels a point) had 1,338,000 triangles in `late-near` and 1,475,000 in `late-zoom`, where the desktop at 1 pixel a point had 847,000 and 937,000. At 3 pixels a point the desktop has 1,338,761 and 1,475,203. So `scripts/benchmark.sh` and the preflight now run at 3, which takes about three times as long. After the map was changed it has 932,226 and 936,666.
 
 Every place in `core/` that goes by the pixels the screen really has:
 
 | Where | What it decides |
 |---|---|
-| `Map3DScene.isFar` (62 pixels for a unit of the world) | **counts**: detailed or simple buildings, on the map (`drawBuildings`), in the shadow map, and how many chimneys smoke (`updateFumes`). The reason for the difference above. Economy draws 0.75 of the pixels, so it is spared more often |
+| `Map3DScene.isFar`, **until 25 December 2026** (62 pixels for a unit of the world) | **counts**: detailed or simple buildings, on the map, in the shadow map, and how many chimneys smoke. The reason for the difference above. Now `chooseDetailed` goes by points of a phone (`Map3DCamera.pointsPerUnit`) and has a limit for all of them together |
 | `Map3DScene`, `u_asphalt` (32 to 60 pixels) | looks only: how strongly lines on roads show |
 | `Map3DView.drawScene`, `StillView.make` | memory: size of the picture buffer, 8 bytes a pixel |
 | `Minimap` | memory: size of its picture |

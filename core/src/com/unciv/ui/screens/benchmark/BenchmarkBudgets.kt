@@ -10,7 +10,7 @@ class Budget(val warn: Double, val fail: Double)
 
 /**
  *  What the game may ask of a phone in each scene of the benchmark. Not what a phone can do, which nobody has measured yet, but what the game
- *  needed on 24 December 2026 with some headroom: it must not get heavier without anybody noticing.
+ *  needed on 25 December 2026, at the pixels of an iPhone 16 Pro, with some headroom: it must not get heavier without anybody noticing.
  *
  *  To calibrate anew after a change that is worth its cost, or when the owner's iPhone 16 Pro has shown what it can take: see docs/ios-port/Benchmark.md.
  */
@@ -29,16 +29,17 @@ object BenchmarkBudgets {
 
     /** Printed by `scripts/benchmark-table.py --budgets` */
     private val measured = mapOf(
-        "early" to Measured(of(94, 104, 104), of(184, 372, 372), of(15, 16, 16), of(27, 31, 33)),
-        "late-open" to Measured(of(182, 192, 191), of(784, 940, 998), of(16, 17, 17), of(30, 34, 35)),
+        "early" to Measured(of(94, 104, 104), of(184, 372, 372), of(15, 16, 16), of(28, 31, 32)),
+        "late-open" to Measured(of(183, 192, 192), of(783, 940, 998), of(16, 17, 17), of(31, 35, 36)),
         "late-far" to Measured(of(186, 186, 186), of(724, 797, 797), of(12, 13, 13), of(28, 31, 32)),
-        "late-middle" to Measured(of(187, 194, 193), of(930, 1183, 1181), of(16, 17, 17), of(31, 34, 35)),
-        "late-near" to Measured(of(133, 131, 131), of(726, 847, 945), of(15, 16, 16), of(28, 31, 32)),
+        "late-middle" to Measured(of(188, 194, 194), of(930, 1183, 1181), of(16, 17, 17), of(31, 34, 35)),
+        "late-near" to Measured(of(135, 133, 133), of(726, 932, 1130), of(15, 16, 16), of(28, 31, 32)),
         "late-zoom" to Measured(of(183, 182, 182), of(794, 937, 997), of(16, 17, 17), of(31, 35, 36)),
         "screens" to Measured(of(19, 19, 19), of(38, 38, 38), of(4, 4, 4), of(21, 21, 21)),
-        "turn-281" to Measured(of(196, 205, 205), of(775, 959, 1381), of(16, 17, 21), of(31, 34, 37)),
-        "turn-282" to Measured(of(136, 148, 190), of(803, 963, 1436), of(16, 17, 21), of(30, 34, 37)),
-        "stress" to Measured(of(106, 120, 119), of(405, 759, 838), of(15, 16, 16), of(22, 27, 27)),
+        "turn-281" to Measured(of(195, 205, 205), of(775, 959, 1381), of(16, 17, 21), of(30, 34, 37)),
+        "turn-282" to Measured(of(133, 142, 184), of(770, 950, 1394), of(16, 17, 21), of(30, 35, 37)),
+        "strike" to Measured(of(136, 150, 154), of(773, 971, 1200), of(16, 17, 21), of(30, 34, 37)),
+        "stress" to Measured(of(105, 121, 122), of(407, 777, 857), of(15, 16, 16), of(23, 26, 28)),
     )
     val SCENES = measured.keys
 
