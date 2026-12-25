@@ -29,7 +29,6 @@ import com.unciv.ui.components.input.onActivation
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.AutoScrollPane
 import com.unciv.ui.images.ImageGetter
-import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.screens.pickerscreens.PolicyPickerScreen
@@ -279,7 +278,7 @@ class PolicyTreeScreen private constructor(
 
     private fun confirmAdoption(policy: Policy) {
         if (!model.canAdopt(policy)) return
-        ConfirmPopup(this, "Are you sure you want to adopt [${policy.name}]?", "Adopt", true) { adopt(policy) }.open(force = true)
+        PolicyForecast.confirm(this, civ, policy) { adopt(policy) }
     }
 
     private fun adopt(policy: Policy) {
