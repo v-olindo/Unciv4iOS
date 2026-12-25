@@ -150,6 +150,8 @@ A scene is **FAIL** if a value is over its limit, if something did not work or t
 
 Economy / Balanced / Full, the higher value of landscape and portrait, measured in the sim on 24 December 2026 in the window of an iPhone 16; that of an iPhone 16 Pro has the same proportions and stays within them. **They say what the game needs today, not what an iPhone can take.** Warning: 10% more (small counts: 2 more on top). Limit: 25% more (4 more on top), as in the table.
 
+**Out of date since 25 December 2026:** these were measured at 1 pixel a point, and the sim now runs at 3 like the phone. The limits stay as they are until the 3D map chooses its detail by points, so landscape fails in `late-near` and `late-zoom` and portrait in most scenes of the late game. Those failures are real: a phone draws that much. Then they are to be measured anew, and `strike`, which has none yet, gets its own.
+
 | Scene | Draw calls | limit | Triangles, thousands | limit | Shader switches | limit | Texture bindings | limit |
 |---|---|---|---|---|---|---|---|---|
 | `early` | 94 / 104 / 104 | 122 / 134 / 134 | 184 / 372 / 372 | 240 / 475 / 475 | 15 / 16 / 16 | 23 / 24 / 24 | 27 / 31 / 33 | 38 / 43 / 46 |
