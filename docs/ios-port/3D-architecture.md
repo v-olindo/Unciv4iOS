@@ -834,6 +834,40 @@ Nothing has to be switched on. Start with a small map, then a large one. Keep th
 
 To rehearse the fall-back anywhere: Options > Debug > "Break the 3D map", then load a game, or switch 3D off and on. The map must stay 2D and playable, and the message must appear.
 
+## A phone has three pixels to a point
+
+The sim usually has one or two. Whatever decides by real pixels then does something on a phone that nobody has looked at or measured. That was so for the details of buildings (found by the first benchmark in the iOS simulator): they were shown from 62 real pixels per unit on, which is zoom 1.2 on an iPhone 16 and never in a sim with one pixel to a point.
+
+**Now** (`Map3DScene.chooseDetailed`) points decide (`Map3DCamera.pointsPerUnit`, for a screen whose shorter side has 393): from 42 a unit in Balanced, about zoom 2.5 in landscape and 2.3 upright, and from 37 in Full, about zoom 2.25 and 1.9. Only the chunks nearest to the middle get them, up to 250,000 triangles in Balanced and 360,000 in Full; the first one in any case. Economy never has them. Pictures that are taken once (city screen) have no limit.
+
+**When can it be seen?** [Simple on the left, detailed on the right](screenshots/3d-world/detail-simple-and-full-3x.jpg), at 3x, zoom 1.4, 2.0, 2.6 and 3.5; a house is 10, 13, 17 and 23 points wide, or 29, 40, 52 and 70 pixels. At 10 points there is no difference to be seen, at 13 a hint of windows, at 17 houses without them look plain. [Where detailed chunks meet simple ones](screenshots/3d-world/detail-balanced-3x.jpg) nothing gives it away. That is one person's judgement on enlarged screenshots, not on a phone.
+
+New York, T281, landscape, thousands of triangles, buildings / all:
+
+| Zoom | 1x before | 3x before | now, both |
+|---|---|---|---|
+| Balanced 1.4 | 228 / 1,059 | 851 / 1,682 | 228 / 1,059 |
+| Balanced 2.0 | 177 / 844 | 668 / 1,335 | 177 / 844 |
+| Balanced 2.6 | 146 / 737 | 550 / 1,141 | 337 / 928 |
+| Balanced 3.5 | 125 / 594 | 473 / 942 | 309 / 778 |
+| Full 2.0 | 177 / 942 | 668 / 1,433 | 177 / 942 |
+| Full 2.4 | | | 420 / 1,131 |
+| Full 3.5 | | | 390 / 971 |
+
+**All else that reads real pixels:**
+
+| What | On a phone with 3x |
+|---|---|
+| Buffer the scene is drawn into (`obtainSmallBuffer`), also for the still picture of a city, which takes the place of the other | 9 times the pixels of 1x. On an iPhone 16 Pro (2622 x 1206), 8 bytes a pixel: 24.1 MB, 13.6 MB in Economy (0.75 of each side) |
+| Lines on roads (`LINES_FROM`) | shown from farther away. Intended: they are left out only where they would flicker. Costs nothing |
+| Smoothing of edges (`u_pixel`), vignette and haze (`u_view`) | by the size of the buffer, look the same |
+| Picture of the minimap | sharper, up to `MAX_PIXELS` a side |
+| Textures | the graphics chip picks finer mipmaps. No more memory, as all are loaded |
+
+**The same everywhere:** shadow map (2048 x 1536, 24.0 MB, Full only), fog and paint (by the size of the world), chunks in view, distant chunks, coarse view, crowds, detailed units and names (by zoom), plates, badges, flags and signs (units of the stage), borders, arrows, smoke and sparks (units of the world). There is no line or point width given in pixels.
+
+Textures and buffers of the 3D map on an iPhone 16 Pro: Economy 35.5, Balanced 46.1, Full 70.1 MB. What iOS keeps for showing the picture comes on top and was not measured: 12.1 MB for each of its buffers, if they have 4 bytes a pixel.
+
 ## Close-ups
 
 `Map3DView.startCloseUp` takes the camera low and near to a tile, or to one wonder in a city, and slowly part of the way around it for 9 seconds; `endCloseUp` brings it back. A new wonder is aimed at once its city has been built anew, as nobody knows before where it will stand. For a wonder the direction is also chosen so that nothing high stands right behind or before it, above all where the camera comes to rest (`inLine`). That reckons with the slant from above, by which what is further back appears higher up, and with the angle at which a wonder beside the middle of the view is seen. In landscape the place stands in the middle of what the card leaves free (`aside`), whatever the height of its hill.

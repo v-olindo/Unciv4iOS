@@ -106,7 +106,11 @@ internal class ChunkScenery(
         bytes -= buildings.sumOf { it.bytes }
         for (mesh in buildings) mesh.dispose()
         buildings = emptyList()
+        // [detailedTriangles] stays: so many it will have again
     }
+
+    /** Of its [buildings] */
+    val detailedTriangles = buildings.sumOf { it.numIndices } / 3
 
     /** Grass and other small things, not drawn from afar */
     fun giveUpUndergrowth() {
