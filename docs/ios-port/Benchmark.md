@@ -40,13 +40,13 @@ By hand:
 # CONFIRMED on a Mac on 24 December 2026 (iPhone 16 simulator, iOS 26.5, Xcode 27.2), without the benchmark.
 # The path of the app is from ios-uitests/README.md
 xcrun simctl install <UDID> ios/build/default/robovm.tmp/UncivIOSPOC.app
-xcrun simctl launch --console-pty <UDID> com.aishuati.unciv
+xcrun simctl launch --console-pty <UDID> com.vincentolindo.unciv4ios
 
 # UNTESTED: the arguments. The log ends with "[Benchmark] finished: ..."
-xcrun simctl launch --console-pty --terminate-running-process <UDID> com.aishuati.unciv --benchmark=all
+xcrun simctl launch --console-pty --terminate-running-process <UDID> com.vincentolindo.unciv4ios --benchmark=all
 
 # UNTESTED. Where the results are
-open "$(xcrun simctl get_app_container <UDID> com.aishuati.unciv data)/Documents/Benchmarks"
+open "$(xcrun simctl get_app_container <UDID> com.vincentolindo.unciv4ios data)/Documents/Benchmarks"
 ```
 
 The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
@@ -56,18 +56,19 @@ The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, b
 **UNTESTED, all of it.** Needs Xcode 15 or later for `devicectl`, a development build and Developer Mode on the phone.
 
 ```bash
-# UNTESTED. Build, sign, install and run
-./gradlew --no-configuration-cache :ios:launchIOSDevice -PiosSkipSigning=false --args="--benchmark=all"
+# UNTESTED. Build, sign, install and run. What it needs before: ios/README.md, "On the owner's iPhone"
+./gradlew --no-configuration-cache -Probovm.arch=arm64 \
+    :ios:launchIOSDevice -PiosSkipSigning=false -PteamID=<TEAM ID> --args="--benchmark=all"
 
 # UNTESTED. The identifier of the phone
 xcrun devicectl list devices
 
 # UNTESTED. Start the installed app again. If devicectl takes --benchmark for an option of its own, write -- before it
-xcrun devicectl device process launch --device <identifier> --terminate-existing com.aishuati.unciv --benchmark=all
+xcrun devicectl device process launch --device <identifier> --terminate-existing com.vincentolindo.unciv4ios --benchmark=all
 
 # UNTESTED. Fetch the results
 xcrun devicectl device copy from --device <identifier> --domain-type appDataContainer \
-    --domain-identifier com.aishuati.unciv --source Documents/Benchmarks --destination benchmarks
+    --domain-identifier com.vincentolindo.unciv4ios --source Documents/Benchmarks --destination benchmarks
 ```
 
 For figures worth keeping: not from Xcode with the debugger attached, phone unplugged, cool, not in Low Power Mode, screen on, 2 runs. Leave it lying there; a run in the background or turned meanwhile says so in its results.

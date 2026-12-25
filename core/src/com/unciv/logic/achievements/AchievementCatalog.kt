@@ -81,9 +81,10 @@ object AchievementCatalog {
     val legacyIds = (1..40).mapTo(HashSet()) { "A%02d".format(it) }
     val reportableIds = byId.keys
     val knownIds = reportableIds + legacyIds
+    /** For a build with Game Center, which this is not: nothing asks for it. Progress is saved under the short [id]. */
     fun gameCenterId(id: String): String {
         require(id in reportableIds) { "This achievement has no Game Center mapping" }
-        return "com.aishuati.unciv.achievement.${id.lowercase()}"
+        return "com.vincentolindo.unciv4ios.achievement.${id.lowercase()}"
     }
     val civilizationAchievements = definitions.filter { it.civilization != null }.associate { it.id to it.civilization!! }
 

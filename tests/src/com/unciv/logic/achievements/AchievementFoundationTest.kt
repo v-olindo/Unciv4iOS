@@ -36,7 +36,7 @@ class AchievementFoundationTest {
         assertEquals(4, AchievementCatalog.civilizationAchievements.size)
         assertEquals(AchievementCatalog.byId.keys, AchievementCatalog.reportableIds)
         assertTrue(AchievementCatalog.legacyIds.none { it in AchievementCatalog.reportableIds })
-        assertEquals("com.aishuati.unciv.achievement.n01", AchievementCatalog.gameCenterId("N01"))
+        assertEquals("com.vincentolindo.unciv4ios.achievement.n01", AchievementCatalog.gameCenterId("N01"))
         assertThrows(IllegalArgumentException::class.java) { AchievementCatalog.gameCenterId("A01") }
     }
 

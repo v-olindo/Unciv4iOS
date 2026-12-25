@@ -88,7 +88,7 @@ else
     providers.gradleProperty("iosMainClass").getOrElse("com.unciv.app.IOSLauncher")
 
 val expectedIosVersion = "4.21.14"
-val expectedIosBundleId = "com.aishuati.unciv"
+val expectedIosBundleId = "com.vincentolindo.unciv4ios"
 val expectedIosAppName = "Unciv4iOS"
 val expectedIosMinimumVersion = "15.0"
 val verifyIosConfiguration by tasks.registering {

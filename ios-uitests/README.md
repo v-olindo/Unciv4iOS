@@ -5,7 +5,7 @@ embed Unciv. The smoke test controls an app that has already been installed on
 the selected simulator and launches it with:
 
 ```swift
-XCUIApplication(bundleIdentifier: "com.aishuati.unciv")
+XCUIApplication(bundleIdentifier: "com.vincentolindo.unciv4ios")
 ```
 
 The readiness marker exists only in the explicit RoboVM UI-test build. Build
@@ -36,10 +36,10 @@ export UNCIV_SIMULATOR_UDID="84FBB833-2BA6-488C-8554-7A2A13E1BD32"
 
 2. Stop the attached launcher after the app reaches its first screen. Do not
    erase the simulator; the installed app is the XCTest target.
-3. Verify that `com.aishuati.unciv` is installed:
+3. Verify that `com.vincentolindo.unciv4ios` is installed:
 
    ```sh
-   xcrun simctl get_app_container "$UNCIV_SIMULATOR_UDID" com.aishuati.unciv app
+   xcrun simctl get_app_container "$UNCIV_SIMULATOR_UDID" com.vincentolindo.unciv4ios app
    ```
 
 4. Before running XCTest, prove that the installed executable is the one just

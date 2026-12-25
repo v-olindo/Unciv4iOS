@@ -8,7 +8,7 @@ Portrait and Auto, plus an independent “Extend to fullscreen” preference
 insets, under the Dynamic Island and the home indicator; buttons and text stay
 inside them. Split View, Stage Manager resizing, multiple windows and Mac Catalyst
 are outside the current scope. Its
-bundle identifier is `com.aishuati.unciv`, display name is `Unciv4iOS`, bundle
+bundle identifier is `com.vincentolindo.unciv4ios`, display name is `Unciv4iOS`, bundle
 build is `1`, and deployment target is iOS `15.0`.
 
 The iOS 26.5 runtime warns that `UIRequiresFullScreen` will eventually be
@@ -17,9 +17,9 @@ intentionally retains `UIRequiresFullScreen=true` for its full-screen
 iPad scope. Supporting a future resizable-window model is a separate
 migration and is not implied by this port.
 
-The bundle identifier differs from earlier POC builds, so iOS treats this as a
-separate application sandbox. Saves belonging to an installed
-`com.unciv.app.poc` build are not migrated automatically.
+The bundle identifier is the owner's own since 25 December 2026. iOS treats an app
+with another identifier as another app, so a copy installed before that (or a
+`com.unciv.app.poc` build) stays beside this one and keeps its saves.
 
 The repository-owned [`ios-backend`](../ios-backend/README.md) module repackages
 the pinned libGDX MetalANGLE backend as `1.14.2-unciv.1`. It replaces only
@@ -98,7 +98,7 @@ except for the flag marked untested:
 ./gradlew --no-configuration-cache :ios:launchIPhoneSimulator \
     -Probovm.skipLaunch=true -Probovm.arch=arm64 -PiosSkipSigning=true
 xcrun simctl install <UDID> ios/build/default/robovm.tmp/UncivIOSPOC.app
-xcrun simctl launch --console-pty <UDID> com.aishuati.unciv
+xcrun simctl launch --console-pty <UDID> com.vincentolindo.unciv4ios
 ```
 
 Without `skipLaunch`, `launchIPhoneSimulator` built the app there, but its launch
@@ -178,20 +178,56 @@ file of a mod that has no MP3 beside it stays silent on iOS. Direct OGG music
 loads are still guarded, and other loading failures remain caught.
 Background music is bundled as MP3; default music download remains disabled.
 
-## Signing boundary
+## On the owner's iPhone
 
-Phase one does not claim physical-device or App Store readiness. For a later
-developer-device build, connect and unlock a registered device, enable
-Developer Mode, and run:
+**UNTESTED, all of it.** Written from the bytecode of the MobiVM plugin; nobody has signed this app yet.
 
 ```bash
 ./gradlew --no-configuration-cache :ios:launchIOSDevice \
-    -PiosSkipSigning=false
+    -Probovm.arch=arm64 -PiosSkipSigning=false -PteamID=<TEAM ID>
 ```
 
-If automatic selection is ambiguous, pass `-PiosProvisioningProfile` and the
-hardware UDID with `-Probovm.device.udid`. Never treat a simulator or ad-hoc
-archive result as device-signing evidence.
+The phone must be connected, unlocked and in Developer Mode.
+
+**The team id is not in this repository and must not get there.** `teamID` in
+`robovm.properties` stays empty, and `:ios:verifyIosConfiguration` refuses the
+build otherwise. Give it with `-PteamID=...` as above, or once and for all in
+`~/.gradle/gradle.properties` in the home folder of the Mac:
+
+```properties
+teamID=<TEAM ID>
+iosSkipSigning=false
+```
+
+(With that, simulator builds need `-PiosSkipSigning=true`, which
+`scripts/ios-sim.sh` gives.)
+
+**The team id alone is not enough.** MobiVM cannot ask Apple for anything: it
+looks for a provisioning profile that is already on the Mac and fits both
+`com.vincentolindo.unciv4ios` and a signing certificate, and takes the team from
+that profile. To have Xcode make one, once:
+
+1. In Xcode, make a new, empty iOS app with exactly the bundle identifier
+   `com.vincentolindo.unciv4ios`, under "Signing & Capabilities" choose the team
+   and "Automatically manage signing".
+2. Run it on the phone, then delete it from the phone. The profile stays in
+   `~/Library/Developer/Xcode/UserData/Provisioning Profiles`, one of the two
+   folders MobiVM searches.
+
+With a free Apple account a profile is valid for 7 days, then run that app again.
+If MobiVM picks the wrong one, name them with `-PiosSignIdentity` and
+`-PiosProvisioningProfile`, and the phone with `-Probovm.device.udid`.
+
+Should the last step fail to start the app, as it does for the simulator, build
+with `-Probovm.skipLaunch=true` and install by hand:
+
+```bash
+xcrun devicectl list devices
+xcrun devicectl device install app --device <identifier> ios/build/default/robovm.tmp/UncivIOSPOC.app
+xcrun devicectl device process launch --device <identifier> com.vincentolindo.unciv4ios
+```
+
+Never treat a simulator or ad-hoc archive result as device-signing evidence.
 
 ## Verification boundary
 

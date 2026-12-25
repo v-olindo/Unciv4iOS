@@ -7,12 +7,12 @@ final class UncivGameplayDriverTests: XCTestCase {
 
     @MainActor
     func testActions() throws {
-        let application = XCUIApplication(bundleIdentifier: "com.aishuati.unciv")
+        let application = XCUIApplication(bundleIdentifier: "com.vincentolindo.unciv4ios")
         application.activate()
 
         XCTAssertTrue(
             application.wait(for: .runningForeground, timeout: 30),
-            "Expected the pre-installed app com.aishuati.unciv to reach the foreground"
+            "Expected the pre-installed app com.vincentolindo.unciv4ios to reach the foreground"
         )
         print("UNCIV_UI_FRAME=\(application.frame) ORIENTATION=\(XCUIDevice.shared.orientation.rawValue)")
 
@@ -33,12 +33,12 @@ final class UncivGameplayDriverTests: XCTestCase {
 
     @MainActor
     func testPersistentActions() throws {
-        let application = XCUIApplication(bundleIdentifier: "com.aishuati.unciv")
+        let application = XCUIApplication(bundleIdentifier: "com.vincentolindo.unciv4ios")
         application.activate()
 
         XCTAssertTrue(
             application.wait(for: .runningForeground, timeout: 30),
-            "Expected the pre-installed app com.aishuati.unciv to reach the foreground"
+            "Expected the pre-installed app com.vincentolindo.unciv4ios to reach the foreground"
         )
 
         let fileManager = FileManager.default

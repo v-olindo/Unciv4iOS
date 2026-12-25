@@ -7,20 +7,20 @@ final class UncivLaunchTests: XCTestCase {
 
     @MainActor
     func testLaunchesInstalledApplication() throws {
-        let application = XCUIApplication(bundleIdentifier: "com.aishuati.unciv")
+        let application = XCUIApplication(bundleIdentifier: "com.vincentolindo.unciv4ios")
 
         application.launch()
 
         XCTAssertTrue(
             application.wait(for: .runningForeground, timeout: 30),
-            "Expected the pre-installed app com.aishuati.unciv to reach the foreground"
+            "Expected the pre-installed app com.vincentolindo.unciv4ios to reach the foreground"
         )
         application.terminate()
     }
 
     @MainActor
     func testStableIdentifierProbe() throws {
-        let application = XCUIApplication(bundleIdentifier: "com.aishuati.unciv")
+        let application = XCUIApplication(bundleIdentifier: "com.vincentolindo.unciv4ios")
 
         application.launch()
 

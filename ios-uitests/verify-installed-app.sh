@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-readonly BUNDLE_ID="com.aishuati.unciv"
+readonly BUNDLE_ID="com.vincentolindo.unciv4ios"
 
 if [[ "$#" -ne 2 ]]; then
     echo "Usage: $(basename "$0") SIMULATOR_UDID /path/to/UncivIOSPOC.app" >&2

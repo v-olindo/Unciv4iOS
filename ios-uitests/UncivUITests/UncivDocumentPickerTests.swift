@@ -2,7 +2,7 @@ import XCTest
 
 @MainActor
 final class UncivDocumentPickerTests: XCTestCase {
-    private let uncivBundleIdentifier = "com.aishuati.unciv"
+    private let uncivBundleIdentifier = "com.vincentolindo.unciv4ios"
     private let documentPickerBundleIdentifier = "com.apple.DocumentManagerUICore.Service"
     private let invalidFixtureName = "UncivUITests-invalid-save.txt"
     private let validFixtureName = "UncivUITests-valid-4.21.14.txt"
