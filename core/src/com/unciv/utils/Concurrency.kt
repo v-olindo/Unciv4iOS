@@ -20,6 +20,8 @@ import java.util.concurrent.CancellationException
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.ThreadFactory
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -138,9 +140,11 @@ suspend fun <T> withGLContext(block: suspend CoroutineScope.() -> T): T = withCo
  *  we need to be able to recover from that without the actual OS process terminating.
  */
 object Dispatcher {
-    private var dispatchers = Dispatchers()
+    internal var idleSeconds = 60L
+        private set
+    private var dispatchers = Dispatchers(idleSeconds)
     private fun ensureInitialized() {
-        if (dispatchers.isStopped()) dispatchers = Dispatchers()
+        if (dispatchers.isStopped()) dispatchers = Dispatchers(idleSeconds)
     }
 
     val DAEMON: CoroutineDispatcher get() {
@@ -157,13 +161,22 @@ object Dispatcher {
     }
 
     fun stopThreadPools() = dispatchers.stopThreadPools()
+
+    /**
+     *  How long a thread without work waits for more before it ends. On iOS the collector takes whatever is left on the stack of a waiting thread for something
+     *  still in use, and that is what it has worked on last: a whole game.
+     */
+    fun setIdleSeconds(seconds: Long) {
+        idleSeconds = seconds
+        dispatchers.setIdleSeconds(seconds)
+    }
 }
 
 /**
  * All dispatchers here bring the main game loop to a [com.unciv.ui.crashhandling.CrashScreen] if an exception happens.
  */
 @Suppress("PrivatePropertyName", "PropertyName") // Inherited all-caps names from former dev
-private class Dispatchers {
+private class Dispatchers(private val idleSeconds: Long) {
     private val EXECUTORS = mutableListOf<ExecutorService>()
 
     /** Runs coroutines on a daemon thread pool. */
@@ -186,6 +199,10 @@ private class Dispatchers {
 
     @Readonly fun isStopped() = EXECUTORS.isEmpty()
 
+    fun setIdleSeconds(seconds: Long) {
+        for (executor in EXECUTORS) (executor as? ThreadPoolExecutor)?.setKeepAliveTime(seconds, TimeUnit.SECONDS)
+    }
+
     private fun createThreadpoolDispatcher(threadPrefix: String, isDaemon: Boolean): CrashHandlingDispatcher {
         val executor = Executors.newCachedThreadPool(object : ThreadFactory {
             var n = 0
@@ -195,6 +212,7 @@ private class Dispatchers {
                 return thread
             }
         })
+        (executor as? ThreadPoolExecutor)?.setKeepAliveTime(idleSeconds, TimeUnit.SECONDS)
         EXECUTORS.add(executor)
         return CrashHandlingDispatcher(executor.asCoroutineDispatcher())
     }

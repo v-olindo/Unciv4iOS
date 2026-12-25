@@ -1,5 +1,6 @@
 package com.unciv.app
 
+import com.unciv.utils.Dispatcher
 import com.unciv.utils.MemoryCare
 import org.robovm.apple.foundation.NSProcessInfo
 import org.robovm.apple.uikit.UIApplication
@@ -17,6 +18,7 @@ internal object IOSMemoryCare {
         // To compare with and without
         if (NSProcessInfo.getSharedProcessInfo().environment["UNCIV_COLLECT"]?.toString() == "0") return
         MemoryCare.collector = { System.gc() }
+        Dispatcher.setIdleSeconds(MemoryCare.IDLE_SECONDS)
         warnings = UIApplication.Notifications.observeDidReceiveMemoryWarning(MemoryCare::memoryIsShort)
     }
 }

@@ -56,7 +56,7 @@ CONFIRMED on 25 December 2026 (iPhone 17 Pro simulator, iOS 26.5): `./gradlew --
 
 The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
 
-**The next pass on the Mac (4)**: does the collector still take more with every round, and what helps? No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. The names of RoboVM's settings are from its library; that they reach it through `SIMCTL_CHILD_` is **UNTESTED**: `freeSpaceDivisor` in the results tells.
+**The next pass on the Mac (5)**: does the collector still take more with every round, and what helps? No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. The names of RoboVM's settings are from its library; that they reach it through `SIMCTL_CHILD_` is **UNTESTED**: `freeSpaceDivisor` in the results tells.
 
 ```bash
 export UDID=<UDID> DEVICE="iPhone 17 Pro" SDK=26.5
@@ -72,7 +72,7 @@ scripts/ios-sim.sh --results
 for RESULT in build/benchmark/simulator/*.json; do python3 scripts/benchmark-table.py "$RESULT" --facts; done
 ```
 
-Of interest: `at-rest` of each round (`heapTakenMB`, `heapMB`, `outsideJavaMB`), `collectionsAskedFor`, `longestCollectionMillis`, `allocatedMB`, and in `turn-282` one strike seen and shown.
+Of interest: `at-rest` of each round (`games alive at once`, which is after one collection right away, and `games alive at rest`, 5 seconds later: should be none; `heapTakenMB`, `heapMB`, `outsideJavaMB`), `collectionsAskedFor`, `longestCollectionMillis`, `allocatedMB`, and in `turn-282` one strike seen and shown.
 
 ### iPhone, connected to the Mac
 
@@ -275,15 +275,24 @@ Read from the compiled libraries of RoboVM 2.3.26 (`robovm-dist-2.3.26-nocompile
 | What does `System.gc()` do | a full collection, at once | `Runtime.gc` > `rvmGCCollect` > `GC_gcollect` |
 | What is `heapTakenMB` | taken and not given back: `totalMemory()` = `GC_heapsize - GC_unmapped_bytes` | `rvmGetTotalMemory`, `GC_get_heap_size` |
 | When does it collect by itself | when, since the last time, about a third of the heap has been handed out | `GC_free_space_divisor` = 3 |
+| What is a `WeakReference` | the collector's own way to finalize, put on **what it points to**. When that dies, it and all it refers to stay for this collection, and only go with the next | `Reference.register` > `rvmRegisterReference` > `GC_register_finalizer_no_order`; `GC_set_java_finalization(1)` in `initGC` |
+| And `finalize()` | later still: a thread of its own (`FinalizerDaemon`) has to call it first, and until then everything is held (`FinalizerReference.zombie`) | `_finalizeObject`, `java/lang/ref/FinalizerReference.class` |
+| When are they told | at the end of every collection, on the thread that asked for it | `GC_try_to_collect_general` > `GC_notify_or_invoke_finalizers` |
+| Where does it look for what is in use | in the stacks of all threads, without knowing what is a reference and what is left over from before | `GC_pthread_create`, `GC_register_my_thread`, `GC_get_stack_base`; that is how this collector works |
 | What can be set from Java | `org.robovm.rt.GC`: `setFreeSpaceDivisor`, `setMaxRetries`, `setTimeLimit`, `setDontExpand`, `collectALittle`, and counters | `robovm-rt-2.3.26.jar` |
 | What can be set from outside | the environment: `GC_FREE_SPACE_DIVISOR`, `GC_INITIAL_HEAP_SIZE`, `GC_MAXIMUM_HEAP_SIZE`, `GC_UNMAP_THRESHOLD`, `GC_FORCE_UNMAP_ON_GCOLLECT`, `GC_PRINT_STATS` and more; in a simulator with `SIMCTL_CHILD_` before the name | strings in `libgc.a` |
 
-**What the soak of 25 December 2026 says** (19 runs in one process, build cf3753a2; `claude/mac-sim-evidence`, `pass3/B`): Java had taken 502 MB after the first run and 968 after the last, with 417 and 540 in use. So what is taken and free went from 85 to 428 MB although every figure was read after two full collections, in 46,000 separate regions. The collector does give back what it can; the rest is **in pieces too small to give back**. That is an inference from these figures and the table above. In the menu 110 MB were in use at the start of runs 3, 8, 12 and 13, and 366 to 494 at that of the other 14 after the first: there a dead game had survived two collections. Why was not found; what has to be told before it goes (finalizers), and what a thread's stack still seems to refer to, are the usual reasons with this collector.
+**What the soak of 25 December 2026 says** (19 runs in one process, build cf3753a2; `claude/mac-sim-evidence`, `pass3/B`): Java had taken 502 MB after the first run and 968 after the last, with 417 and 540 in use. So what is taken and free went from 85 to 428 MB although every figure was read after two full collections, in 46,000 separate regions. The collector does give back what it can; the rest is **in pieces too small to give back**. That is an inference from these figures and the table above. In the menu 110 MB were in use at the start of runs 3, 8, 12 and 13, and 366 to 494 at that of the other 14 after the first: there a dead game had survived two collections.
+
+**Why dead games survive** (from the same results; the cause is an inference, the times are not). In the run with `rounds=6` what was in use fell in the middle of scenes that load nothing: from 494 to 408 and 322 MB in `late-middle` and `late-near` of the second round, from 528 to 347 in `late-middle` of the third. So something let go after a time. A thread of our pools that has nothing to do ended after 60 seconds; until then its stack still has what it worked on last: the game that was loaded, or the turn. Two collections in a row do not help against that.
+
+The `WeakReference`s add to it: `EventBus` holds its listeners by them, these refer to their screens, and the screens to the game. So every world screen that dies outlives one collection.
 
 **What was done about it:**
 
 - **Less garbage.** One run of the benchmark on desktop went through 5,744 MB, now about 4,100; `UnitMovement.getShortestPath` made a map of objects for every tile it looked at only to take its keys (1,061 MB, now some 150, with the same result in the same order: `ReachableTilesTests`). Arrays of 1 MB and more for building meshes went from 253 MB to 91: `ArrayPool` keeps more, and does not give large ones to small writers. `allocatedMB` in the results counts from the start of the game.
-- **Collecting when it helps** (`MemoryCare`, on iOS only): 4 and 24 frames after another game or the main menu is there, and when the system says memory is short. Not after a turn. `collectionsAskedFor` and `longestCollectionMillis` are in the results. `UNCIV_COLLECT=0` in the environment switches it off, to compare.
+- **Threads end after 1 second without work** instead of 60, on iOS only (`Dispatcher.setIdleSeconds`).
+- **Collecting when it helps** (`MemoryCare`, on iOS only): 4 frames after another game or the main menu is there, again after 2.5 seconds, when those threads have ended, and after 3 for what `WeakReference`s point to; and when the system says memory is short. Not after a turn. `collectionsAskedFor` and `longestCollectionMillis` are in the results. `UNCIV_COLLECT=0` in the environment switches it off, to compare.
 - **Not done:** a limit for the heap (`GC_MAXIMUM_HEAP_SIZE`). Beyond it the game would end with an OutOfMemoryError, with memory to spare. And no other divisor yet: more frequent collections keep the heap smaller but each takes time, and how much only a phone can tell. It can be tried without building.
 
 **Large arrays that are made and thrown away**, in one run of the benchmark on desktop, those of 1 MB and more. With a collector that never moves anything each needs a hole of its size:

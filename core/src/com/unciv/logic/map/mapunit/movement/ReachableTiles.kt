@@ -14,11 +14,14 @@ import java.util.BitSet
  *  [UnitMovement.getShortestPath] does it for every tile at the edge of what it has reached so far, thousands of times each turn, and that one makes
  *  several objects for each tile. This one uses the same arrays again and again.
  */
-internal class ReachableTiles private constructor(tileCount: Int) {
-    /** Movement needed to get there, by [Tile.zeroBasedIndex]. Only valid where [searchOf] is the current [search]. */
-    private val needed = FloatArray(tileCount)
-    private val searchOf = IntArray(tileCount)
-    private var search = 0
+internal class ReachableTiles private constructor(private val numbers: Numbers) {
+    /** Only numbers are kept for the next time. A single tile would keep all of its game in memory, for as long as the thread lives. */
+    private class Numbers(tileCount: Int) {
+        /** Movement needed to get there, by [Tile.zeroBasedIndex]. Only valid where [searchOf] is the current [search]. */
+        val needed = FloatArray(tileCount)
+        val searchOf = IntArray(tileCount)
+        var search = 0
+    }
     private val found = ArrayList<Tile>()
     private var toCheck = ArrayList<Tile>()
     private var updated = ArrayList<Tile>()
@@ -26,7 +29,9 @@ internal class ReachableTiles private constructor(tileCount: Int) {
     /** @return in the order in which they were first reached, beginning with [from]. Only until the next call. */
     @Readonly @Suppress("purity") // only its own memory and the caches that are passed
     fun collect(unit: MapUnit, from: Tile, unitMovement: Float, tilesToIgnore: BitSet, canPassThroughCache: ArrayList<Boolean?>, movementCostCache: IntFloatMap): List<Tile> {
-        search++
+        val needed = numbers.needed
+        val searchOf = numbers.searchOf
+        val search = ++numbers.search
         found.clear()
         found.add(from)
         searchOf[from.zeroBasedIndex] = search
@@ -82,13 +87,13 @@ internal class ReachableTiles private constructor(tileCount: Int) {
 
     companion object {
         /** One for each thread, as turns are worked out on one and shown on another */
-        private val last = ThreadLocal<ReachableTiles>()
+        private val last = ThreadLocal<Numbers>()
 
         /** Nobody else on this thread may be using it */
         @Readonly @Suppress("purity")
         fun obtain(tileCount: Int): ReachableTiles {
-            last.get()?.let { if (it.needed.size == tileCount) return it }
-            return ReachableTiles(tileCount).also(last::set)
+            val numbers = last.get()?.takeIf { it.needed.size == tileCount } ?: Numbers(tileCount).also(last::set)
+            return ReachableTiles(numbers)
         }
     }
 }

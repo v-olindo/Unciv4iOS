@@ -1,6 +1,7 @@
 package com.unciv.utils
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.utils.Timer
 import com.unciv.UncivGame
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
@@ -41,8 +42,9 @@ object MemoryCare {
     private var asked = 0
 
     /**
-     *  Not at once: whatever has opened the new screen is still at work and holds on to the old one. And a second time, as things that have to be told
-     *  before they go, and all they refer to, only go with the next.
+     *  Not at once: whatever has opened the new screen is still at work and holds on to the old one. And again once the threads that worked for it have ended
+     *  ([Dispatcher.setIdleSeconds]). That takes two, as there everything that a WeakReference points to, and all it refers to, only goes with the collection
+     *  after the one that finds it dead. The listeners of the EventBus are such, and refer to the screen.
      */
     fun collectSoon() {
         if (collector == null) return
@@ -50,7 +52,9 @@ object MemoryCare {
         inFrames(FIRST_AFTER) {
             if (number != asked) return@inFrames
             collect()
-            inFrames(SECOND_AFTER) { if (number == asked) collect() }
+            for (seconds in AFTER_THREADS_ENDED) Timer.schedule(object : Timer.Task() {
+                override fun run() { if (number == asked) collect() }
+            }, seconds)
         }
     }
 
@@ -59,5 +63,6 @@ object MemoryCare {
     }
 
     private const val FIRST_AFTER = 4
-    private const val SECOND_AFTER = 20
+    const val IDLE_SECONDS = 1L
+    private val AFTER_THREADS_ENDED = floatArrayOf(2.5f, 3f)
 }

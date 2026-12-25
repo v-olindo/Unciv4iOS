@@ -73,8 +73,12 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         toMenu()
         // What has to be told before it goes, and all it refers to, only goes with the next collection
         System.gc()
-        repeat(QUIET_FRAMES * 2) { yield(Unit) }
+        result.facts["games alive at once"] = run.gamesAlive().joinToString().ifEmpty { "none" }
+        // Until the threads that worked for them have ended where that matters, and MemoryCare has collected again
+        val start = System.nanoTime()
+        waitFor(LOAD_SECONDS) { millisSince(start) > REST_MILLIS }
         val state = MemoryState.now().values()
+        result.facts["games alive at rest"] = run.gamesAlive().joinToString().ifEmpty { "none" }
         before.add(state)
         for ((name, value) in state) result.facts["$name at rest"] = BenchmarkReport.number(value).toString()
         if (before.size == options.rounds) {
@@ -253,6 +257,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
                     civ.tradeRequests.clear()
                 }
                 DebugUtils.VISIBLE_MAP = isAllVisible
+                run.noteGame(result.id, gameInfo)
                 opening.info = gameInfo
                 game.loadGame(gameInfo)
             } catch (ex: Throwable) {
@@ -531,6 +536,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         val world = worldOf(game.gameInfo)!!
         if (world === old) return null
         result.facts["turn"] = world.gameInfo.turns.toString()
+        run.noteGame(result.id, world.gameInfo)
 
         val replay = FrameTimes()
         var fights = 0
@@ -584,6 +590,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         const val COUNTED = "counted"
         /** Without a fight, before a turn counts as shown: there are pauses between fights */
         const val QUIET_FRAMES = 15
+        const val REST_MILLIS = 5000f
         const val NUKE = "Nuclear Missile"
         const val MOST_REPLAY_FRAMES = 1500
         const val LOAD_SECONDS = 180

@@ -17,9 +17,9 @@ import kotlin.random.Random
 class ReachableTilesTests {
     @Test
     fun `finds the same tiles in the same order as the search that also tells the way`() {
-        UncivGame.Current.settings.useAStarPathfinding = false
         val random = Random(7)
         val game = TestGame()
+        UncivGame.Current.settings.useAStarPathfinding = false
         game.makeHexagonalMap(9)
         val terrains = listOf("Grassland", "Grassland", "Plains", "Desert", "Ocean", "Coast", "Mountain")
         for (tile in game.tileMap.values) {

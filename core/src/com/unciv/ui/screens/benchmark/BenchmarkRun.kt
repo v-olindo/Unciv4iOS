@@ -33,6 +33,7 @@ import com.unciv.utils.Display
 import com.unciv.utils.Log
 import com.unciv.utils.MemoryCare
 import com.unciv.utils.launchOnGLThread
+import java.lang.ref.WeakReference
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.EnumSet
@@ -122,6 +123,11 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
             field = value
             graphics.step = if (value != null || isCounting) options.stepMillis / 1000f else null
         }
+    /** Every game there was, by scene. Weak, to see which of them are still in memory once they should be gone. */
+    private val games = ArrayList<Pair<String, WeakReference<GameInfo>>>()
+    internal fun noteGame(name: String, gameInfo: GameInfo) { games.add("$name (${round})" to WeakReference(gameInfo)) }
+    internal fun gamesAlive() = games.filter { it.second.get() != null }.map { it.first }
+
     /** Given the game of the next turn once all have played, before it is shown. On the thread that has worked it out. */
     @Volatile var afterTurn: ((GameInfo) -> Unit)? = null
 
@@ -235,6 +241,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         facts["liveMeshes"] = state.meshes
         facts["liveShaders"] = state.shaders
         facts["liveFramebuffers"] = state.framebuffers
+        facts["threads"] = Thread.activeCount()
         BenchmarkProbe.ask { collector() }?.let(facts::putAll)
         if (MemoryCare.collections > 0) {
             facts["collectionsAskedFor"] = MemoryCare.collections
