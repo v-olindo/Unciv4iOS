@@ -30,16 +30,16 @@ object BenchmarkBudgets {
     /** Printed by `scripts/benchmark-table.py --budgets` */
     private val measured = mapOf(
         "early" to Measured(of(94, 104, 137), of(184, 372, 484), of(15, 16, 19), of(27, 31, 34)),
-        "late-open" to Measured(of(183, 192, 288), of(783, 941, 1439), of(16, 17, 21), of(30, 34, 37)),
+        "late-open" to Measured(of(136, 145, 187), of(783, 941, 1404), of(16, 17, 21), of(30, 34, 37)),
         "late-far" to Measured(of(186, 186, 312), of(724, 797, 1394), of(12, 13, 16), of(28, 31, 34)),
-        "late-middle" to Measured(of(187, 194, 288), of(930, 1182, 1723), of(16, 17, 21), of(31, 34, 37)),
-        "late-near" to Measured(of(134, 133, 208), of(726, 932, 1740), of(15, 16, 19), of(28, 31, 34)),
-        "late-zoom" to Measured(of(182, 182, 274), of(794, 937, 1446), of(16, 17, 21), of(31, 35, 38)),
+        "late-middle" to Measured(of(143, 156, 205), of(930, 1183, 1724), of(16, 17, 21), of(31, 34, 37)),
+        "late-near" to Measured(of(135, 132, 208), of(726, 932, 1740), of(15, 16, 19), of(28, 31, 34)),
+        "late-zoom" to Measured(of(183, 182, 274), of(794, 937, 1446), of(16, 17, 21), of(31, 35, 38)),
         "screens" to Measured(of(19, 19, 19), of(38, 38, 38), of(4, 4, 4), of(21, 21, 21)),
-        "turn-281" to Measured(of(196, 205, 313), of(775, 959, 1485), of(16, 17, 21), of(30, 34, 37)),
-        "turn-282" to Measured(of(200, 208, 312), of(843, 1044, 1595), of(16, 17, 21), of(30, 34, 37)),
-        "strike" to Measured(of(137, 151, 194), of(796, 991, 1484), of(16, 17, 21), of(30, 34, 37)),
-        "stress" to Measured(of(106, 122, 208), of(408, 800, 1056), of(15, 16, 19), of(22, 26, 29)),
+        "turn-281" to Measured(of(137, 145, 188), of(771, 929, 1381), of(16, 17, 21), of(30, 34, 37)),
+        "turn-282" to Measured(of(139, 147, 190), of(815, 977, 1457), of(16, 17, 21), of(30, 34, 37)),
+        "strike" to Measured(of(136, 150, 195), of(797, 993, 1486), of(16, 17, 21), of(30, 34, 37)),
+        "stress" to Measured(of(106, 119, 206), of(406, 782, 1072), of(15, 16, 19), of(22, 26, 29)),
     )
     val SCENES = measured.keys
 

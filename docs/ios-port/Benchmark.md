@@ -157,21 +157,21 @@ Economy / Balanced / Full, the higher value of landscape and portrait, measured 
 
 The first budgets were measured at 1 pixel a point. At 3 they failed, until the 3D map chose the detail of buildings by points instead of pixels. Since then almost all values are the same as at 1. `late-near` is higher (Balanced 847 to 932, Full 945 to 1,130) because it now also counts at zoom 2.3 and 2.6, just past where the details begin; before, that peak was passed over.
 
-The values of Full went up by a half and more later on the same day, **without the game drawing any more than before**. In Full the shadows are only drawn anew when something has moved, and that takes 100,000 to 600,000 triangles and 30 to 130 draw calls. Whether such a frame was among those counted was luck: in a simulator `strike` had 200 draw calls and portrait `turn-281` 311, and on desktop 149 and 205. Now shadows are always drawn while counting, and desktop has 313 in `turn-281`. While units, animals or the camera move, it is every other frame.
+The values of Full went up by a half and more later on the same day, **without the game drawing any more than before**. In Full the shadows are only drawn anew when something has moved, and that takes 100,000 to 600,000 triangles and 30 to 130 draw calls. Whether such a frame was among those counted was luck: in a simulator `strike` had 200 draw calls and portrait `turn-281` 311, and on desktop 149 and 205. Now shadows are always drawn while counting, and desktop has 313 in `turn-281`. While units, animals or the camera move, it is every other frame. After that the 3D map learned to draw many units with fewer calls, and the calls went down again, in `turn-281` to 188.
 
 | Scene | Draw calls | limit | Triangles, thousands | limit | Shader switches | limit | Texture bindings | limit |
 |---|---|---|---|---|---|---|---|---|
 | `early` | 94 / 104 / 137 | 122 / 134 / 176 | 184 / 372 / 484 | 240 / 475 / 615 | 15 / 16 / 19 | 23 / 24 / 28 | 27 / 31 / 34 | 38 / 43 / 47 |
-| `late-open` | 183 / 192 / 288 | 233 / 244 / 364 | 783 / 941 / 1,439 | 989 / 1,186 / 1,809 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
+| `late-open` | 136 / 145 / 187 | 174 / 186 / 238 | 783 / 941 / 1,404 | 989 / 1,186 / 1,765 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
 | `late-far` | 186 / 186 / 312 | 237 / 237 / 394 | 724 / 797 / 1,394 | 915 / 1,006 / 1,752 | 12 / 13 / 16 | 19 / 21 / 24 | 28 / 31 / 34 | 39 / 43 / 47 |
-| `late-middle` | 187 / 194 / 288 | 238 / 247 / 364 | 930 / 1,182 / 1,723 | 1,172 / 1,488 / 2,164 | 16 / 17 / 21 | 24 / 26 / 31 | 31 / 34 / 37 | 43 / 47 / 51 |
-| `late-near` | 134 / 133 / 208 | 172 / 171 / 264 | 726 / 932 / 1,740 | 918 / 1,175 / 2,185 | 15 / 16 / 19 | 23 / 24 / 28 | 28 / 31 / 34 | 39 / 43 / 47 |
-| `late-zoom` | 182 / 182 / 274 | 232 / 232 / 347 | 794 / 937 / 1,446 | 1,002 / 1,181 / 1,818 | 16 / 17 / 21 | 24 / 26 / 31 | 31 / 35 / 38 | 43 / 48 / 52 |
+| `late-middle` | 143 / 156 / 205 | 183 / 199 / 261 | 930 / 1,183 / 1,724 | 1,172 / 1,489 / 2,165 | 16 / 17 / 21 | 24 / 26 / 31 | 31 / 34 / 37 | 43 / 47 / 51 |
+| `late-near` | 135 / 132 / 208 | 173 / 169 / 264 | 726 / 932 / 1,740 | 918 / 1,175 / 2,185 | 15 / 16 / 19 | 23 / 24 / 28 | 28 / 31 / 34 | 39 / 43 / 47 |
+| `late-zoom` | 183 / 182 / 274 | 233 / 232 / 347 | 794 / 937 / 1,446 | 1,002 / 1,181 / 1,818 | 16 / 17 / 21 | 24 / 26 / 31 | 31 / 35 / 38 | 43 / 48 / 52 |
 | `screens` | 19 / 19 / 19 | 28 / 28 / 28 | 38 / 38 / 38 | 58 / 58 / 58 | 4 / 4 / 4 | 9 / 9 / 9 | 21 / 21 / 21 | 31 / 31 / 31 |
-| `turn-281` | 196 / 205 / 313 | 249 / 261 / 396 | 775 / 959 / 1,485 | 979 / 1,209 / 1,866 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
-| `turn-282` | 200 / 208 / 312 | 254 / 264 / 394 | 843 / 1,044 / 1,595 | 1,064 / 1,315 / 2,004 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
-| `strike` | 137 / 151 / 194 | 176 / 193 / 247 | 796 / 991 / 1,484 | 1,005 / 1,249 / 1,865 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
-| `stress` | 106 / 122 / 208 | 137 / 157 / 264 | 408 / 800 / 1,056 | 520 / 1,010 / 1,330 | 15 / 16 / 19 | 23 / 24 / 28 | 22 / 26 / 29 | 32 / 37 / 41 |
+| `turn-281` | 137 / 145 / 188 | 176 / 186 / 239 | 771 / 929 / 1,381 | 974 / 1,171 / 1,736 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
+| `turn-282` | 139 / 147 / 190 | 178 / 188 / 242 | 815 / 977 / 1,457 | 1,029 / 1,231 / 1,831 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
+| `strike` | 136 / 150 / 195 | 174 / 192 / 248 | 797 / 993 / 1,486 | 1,006 / 1,251 / 1,868 | 16 / 17 / 21 | 24 / 26 / 31 | 30 / 34 / 37 | 42 / 47 / 51 |
+| `stress` | 106 / 119 / 206 | 137 / 153 / 262 | 406 / 782 / 1,072 | 518 / 988 / 1,350 | 15 / 16 / 19 | 23 / 24 / 28 | 22 / 26 / 29 | 32 / 37 / 41 |
 
 For all scenes:
 
