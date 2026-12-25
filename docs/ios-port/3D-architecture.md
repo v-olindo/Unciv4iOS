@@ -870,6 +870,34 @@ The benchmark at the size of an iPhone 16 Pro, 3x, Balanced, thousands of triang
 
 Textures and buffers of the 3D map on an iPhone 16 Pro: Economy 35.5, Balanced 46.1, Full 70.1 MB. What iOS keeps for showing the picture comes on top and was not measured: 12.1 MB for each of its buffers, if they have 4 bytes a pixel.
 
+## Memory outside of Java
+
+Checked on 25 December 2026 because the simulator's footprint grew by some 90 MB with every benchmark run. How: in the sim, `Gdx.gl20` and `Gdx2DPixmap` replaced by ones that write down where each object was made, then loading games, going to the menu, turns, city screens, other qualities, 3D off and on, other window sizes, each several times.
+
+**Everything of the 3D map belongs to the scene** (`Map3DScene.own`), of which there is one at a time. It stays while its game does, also in the main menu, where `trimMemory` gives back what can be made again. `obtain` for another game, turning 3D off and a failure call `release`, and then nothing was left: no texture, buffer, frame buffer, program, shader or pixmap. A `Map3DView` is made anew each turn and has nothing of that kind.
+
+| Made where | How much | Freed where |
+|---|---|---|
+| Meshes of the chunks: `MeshWriter.toMesh` for ground, plants, small things, buildings, roads, borders | up to 48 MB on the GPU, and libGDX's copies | `Chunk.free`, `ChunkScenery.dispose`, the jobs in `Map3DScene`; unfinished ones in `TileDecorator.abandon` |
+| `FarMeshes`, `Mesh` for each block | within the 48 MB | `freeUnseen`, `clear`, from `dispose` too |
+| `MeshWriter.refill`: sprites, shadows, signs, yields, animals, field works, movers, atmosphere, fumes, arrows; `RangeRings` | small | the old one when it has to grow, the last one with its owner |
+| `Crowd`, `UnitModels` and their `PackedModel`s | a few MB | with the scene; close-up models also when unused |
+| `FogTexture`, `TilePaintTexture`, `LandPicture`, `ShadowMask`: texture and pixmap | 1.0, 0.1, 0.3 and 8 MB of pixmaps on a huge map | with the scene |
+| Ground, water, buildings, unit surface, detail, effects | 22 MB with mipmaps (Balanced) | with the scene; pixmaps after the upload |
+| `obtainSmallBuffer` | see above | when its size changes, in `trim`, with the scene |
+| `ShadowMap` (Full) | 24 MB | when the quality changes, with the scene |
+| `FlagTexture`: buffer and a batch for a moment | small | when nations change, with the scene; the batch at once |
+| `Map3DShaders`, 10 to 25 programs | small | when the quality changes, with the scene |
+| `StillView`: fires and soot | small | with the city screen; the picture is the scene's buffer |
+| `MapPreloader`: pictures read ahead | 22 MB for a moment | when made into textures, the others in `forget` |
+| `MinimapPicture`, `MapVeilLayer` (flat map) | 0.1 to 1 MB | with the world screen |
+
+`NothingLeftTest` makes a scene in each quality and fails if anything is left after `release`.
+
+**What did leak was the font**, since upstream: `Fonts.resetFont` runs whenever a game is loaded or the menu opens, and dropped the old font without freeing it. A page takes 4 MB of native memory and 5.3 MB on the GPU, and there were 5 pages more after each menu and load. They are now freed as soon as no screen writes with them any more (`RetiredFonts`), which the garbage collector tells. With the menu and four loads, textures now stay at 25. Whether RoboVM's collector is as quick has to be seen there.
+
+**Kept on purpose:** one pixmap of 16 MB, the atlas from which symbols are copied into the font (`TextureData.getReadonlyPixmap`, upstream).
+
 ## Close-ups
 
 `Map3DView.startCloseUp` takes the camera low and near to a tile, or to one wonder in a city, and slowly part of the way around it for 9 seconds; `endCloseUp` brings it back. A new wonder is aimed at once its city has been built anew, as nobody knows before where it will stand. For a wonder the direction is also chosen so that nothing high stands right behind or before it, above all where the camera comes to rest (`inLine`). That reckons with the slant from above, by which what is further back appears higher up, and with the angle at which a wonder beside the middle of the view is seen. In landscape the place stands in the middle of what the card leaves free (`aside`), whatever the height of its hill.

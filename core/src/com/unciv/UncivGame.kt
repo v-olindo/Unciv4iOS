@@ -1,6 +1,7 @@
 package com.unciv
 
 import com.badlogic.gdx.*
+import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.logic.GameInfo
 import com.unciv.logic.UncivShowableException
@@ -109,6 +110,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
 
     /** A wrapped render() method that crashes to [CrashScreen] on a unhandled exception or error. */
     private val wrappedCrashHandlingRender = {
+        Fonts.freeUnused()
         val benchmark = BenchmarkRun.current
         if (benchmark == null) super.render() else benchmark.frame { super.render() }
     }.wrapCrashHandlingUnit()
