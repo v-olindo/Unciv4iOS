@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.ui.components.extensions.toLabel
 import com.badlogic.gdx.utils.Align
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -20,7 +22,9 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onDoubleClick
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
-class GreatPersonPickerScreen(val worldScreen: WorldScreen, val civInfo: Civilization) : PickerScreen() {
+class GreatPersonPickerScreen(val worldScreen: WorldScreen, val civInfo: Civilization) : PickerScreen(), RecreateOnResize {
+    override fun recreate(): BaseScreen = GreatPersonPickerScreen(worldScreen, civInfo)
+
     private var theChosenOne: BaseUnit? = null
 
     init {

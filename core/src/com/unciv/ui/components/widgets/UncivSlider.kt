@@ -80,6 +80,9 @@ class UncivSlider (
         const val hideDelay = 3f                // delay in s to hide tooltip
         const val tipAnimationDuration = 0.2f   // tip show/hide duration in s
         private const val touchSize = 72f       // 44pt on a landscape phone
+        /** What shows of a button there: a smaller circle would seem to ask for a finer aim than is needed */
+        private const val touchCircleSize = 40f
+        private const val touchFontSize = 30
     }
 
     private val isVertical = vertical
@@ -160,9 +163,9 @@ class UncivSlider (
         stepChanged()   // Initialize tip formatting
 
         if (plusMinus) {
-            minusButton = "-".toLabel(Color.WHITE, plusMinusFontSize)
+            minusButton = "-".toLabel(Color.WHITE, if (isTouchSized) touchFontSize else plusMinusFontSize)
                 .apply { setAlignment(Align.center) }
-                .surroundWithCircle(plusMinusCircleSize, true, BaseScreen.skin.getColor("color"))
+                .surroundWithCircle(circleSize, true, BaseScreen.skin.getColor("color"))
             add(touchable(minusButton) { addToValue(-stepSize) }).apply {
                 if (vertical) padBottom(padding) else padLeft(padding)
             }
@@ -175,9 +178,9 @@ class UncivSlider (
 
         if (plusMinus) {
             if (vertical) row()
-            plusButton = "+".toLabel(Color.WHITE, plusMinusFontSize)
+            plusButton = "+".toLabel(Color.WHITE, if (isTouchSized) touchFontSize else plusMinusFontSize)
                 .apply { setAlignment(Align.center) }
-                .surroundWithCircle(plusMinusCircleSize, true, BaseScreen.skin.getColor("color"))
+                .surroundWithCircle(circleSize, true, BaseScreen.skin.getColor("color"))
             add(touchable(plusButton) { addToValue(stepSize) }).apply {
                 if (vertical) padTop(padding) else padRight(padding)
             }
@@ -210,7 +213,7 @@ class UncivSlider (
             button.onClick(action)
             return button
         }
-        val target = Container(button).size(plusMinusCircleSize)
+        val target = Container(button).size(circleSize)
         target.touchable = Touchable.enabled
         target.setSize(touchSize, touchSize)
         target.onClick(action)
@@ -222,6 +225,7 @@ class UncivSlider (
     }
 
     private val isTouchSized get() = Display.isPhoneSized() && !isVertical
+    private val circleSize get() = if (isTouchSized) touchCircleSize else plusMinusCircleSize
 
     // Helper for plus/minus button onClick, non-trivial only if setSnapToValues is used
     private fun addToValue(delta: Float) {

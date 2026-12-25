@@ -103,6 +103,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         const val buttonsSize = 54f
         /** Distance of the Civilopedia and Discord+Github buttons from the stage edges */
         const val buttonsPosFromEdge = 16f
+        const val stackedButtonsBottom = 44f
         /** 44pt on an iPhone in landscape */
         private const val menuButtonHeight = 72f
         private const val menuButtonMinWidth = 226f
@@ -234,11 +235,13 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         val title = getTitle(menu.width.coerceAtMost(titleMaxWidth))
         val menuPane = AutoScrollPane(menu)
         menuPane.setOverscroll(false, false)
-        val menuHeight = menu.height.coerceAtMost(stage.height - title.height - 2 * screenPad - buttonsPosFromEdge - buttonsSize)
+        // Upright the version line lies below the round buttons, which stand clear of it
+        val buttonsBottom = if (isStacked) stackedButtonsBottom else buttonsPosFromEdge
+        val menuHeight = menu.height.coerceAtMost(stage.height - title.height - 2 * screenPad - buttonsBottom - buttonsSize)
         menuPane.setSize(menu.width, menuHeight)
         if (isStacked) {
             title.setPosition(stage.width / 2, stage.height - screenPad, Align.top)
-            menuPane.setPosition(stage.width / 2, buttonsPosFromEdge + buttonsSize + screenPad, Align.bottom)
+            menuPane.setPosition(stage.width / 2, buttonsBottom + buttonsSize + screenPad, Align.bottom)
             chart.placeMap(stage.width / 2, (title.y + menuPane.top) / 2, stage.width * 0.88f, (title.y - menuPane.top) * 0.86f)
             chart.compassX = stage.width - 120f
             chart.compassY = menuPane.top + 70f
@@ -308,7 +311,7 @@ class MainMenuScreen: BaseScreen(), RecreateOnResize {
         }
 
         rightSideButtons.pack()
-        if (isStacked) rightSideButtons.setPosition(stage.width / 2, buttonsPosFromEdge, Align.bottom)
+        if (isStacked) rightSideButtons.setPosition(stage.width / 2, stackedButtonsBottom, Align.bottom)
         else rightSideButtons.setPosition(screenPad + menuButtonPad, buttonsPosFromEdge, Align.bottomLeft)
         stage.addActor(rightSideButtons)
 

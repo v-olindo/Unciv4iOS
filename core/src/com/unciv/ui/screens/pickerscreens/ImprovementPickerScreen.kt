@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.utils.Display
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.Actor
@@ -42,7 +44,9 @@ class ImprovementPickerScreen(
     private val tile: Tile,
     private val unit: MapUnit,
     private val onAccept: ()->Unit,
-) : PickerScreen() {
+) : PickerScreen(), RecreateOnResize {
+    override fun recreate(): BaseScreen = ImprovementPickerScreen(tile, unit, onAccept)
+
 
     companion object {
         /** Return true if we can report improvements associated with the [problems] (or there are no problems for it at all). */

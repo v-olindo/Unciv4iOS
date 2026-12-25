@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.badlogic.gdx.graphics.Color
 import com.badlogic.gdx.scenes.scene2d.ui.Button
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -28,9 +30,11 @@ import com.unciv.utils.Display
 
 class ReligiousBeliefsPickerScreen (
     choosingCiv: Civilization,
-    numberOfBeliefsCanChoose: Counter<BeliefType>,
-    pickIconAndName: Boolean
-): ReligionPickerScreenCommon(choosingCiv, disableScroll = true) {
+    private val numberOfBeliefsCanChoose: Counter<BeliefType>,
+    private val pickIconAndName: Boolean
+): ReligionPickerScreenCommon(choosingCiv, disableScroll = true), RecreateOnResize {
+    override fun recreate(): BaseScreen = ReligiousBeliefsPickerScreen(choosingCiv, numberOfBeliefsCanChoose, pickIconAndName)
+
     // Roughly follows the layout of the original (although I am not very good at UI designing, so please improve this)
 
     private val topReligionIcons = Table() // Top of the layout, contains icons for religions

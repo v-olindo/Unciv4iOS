@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.unciv.utils.Display
 import com.unciv.logic.civilization.Civilization
 import com.unciv.models.ruleset.Belief
@@ -10,7 +12,9 @@ import com.unciv.models.translations.tr
 
 class PantheonPickerScreen(
     choosingCiv: Civilization
-) : ReligionPickerScreenCommon(choosingCiv) {
+) : ReligionPickerScreenCommon(choosingCiv), RecreateOnResize {
+    override fun recreate(): BaseScreen = PantheonPickerScreen(choosingCiv)
+
     private var selectedPantheon: Belief? = null
     private val selection = Selection()
 

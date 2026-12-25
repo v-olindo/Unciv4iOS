@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.ui.popups.activePopup
+import com.unciv.ui.popups.options.OptionsPopup
 import com.unciv.logic.map.mapunit.MapUnit
 import com.unciv.logic.map.tile.Tile
 import com.unciv.logic.civilization.managers.DueUnitOrder
@@ -949,8 +951,8 @@ class WorldScreen(
     }
 
     /**
-     *  Buttons on the map stay solid and where they are: a city's name plate under one slides clear of it.
-     *  On the 2D map, where plates move by themselves, it dims instead. Call once a frame, after the map was drawn.
+     *  Buttons on the map stay solid and where they are: on the 3D map a city's name plate under one gets smaller
+     *  or goes. Call once a frame, after the map was drawn.
      */
     private fun placePlates() {
         if (!GUI.isTouchPlatform) return
@@ -976,13 +978,9 @@ class WorldScreen(
             // One put away while a bomb goes off takes no room from the others
             if (!tileGroup.layerCityButton.isVisible || banner.parent == null) continue
             val full = stageBounds(banner, 0f, 0f, banner.width, banner.height)
-            if (!isFixed) {
-                val alpha = if (isPlateHidden(full, buttons)) 0.35f else 1f
-                if (banner.color.a == alpha) continue
-                banner.color.a = alpha
-                isChanged = true
-                continue
-            }
+            // On the 2D map plates move with their tiles, and the buttons are drawn over them. Fading the whole plate
+            // made it hard to read close up, where it is large and soon reaches under one
+            if (!isFixed) continue
             val chip = banner.chipBounds.let { stageBounds(banner, it.x, it.y, it.width, it.height) }
             val city = banner.foreignCityView
             banners.add(banner)
@@ -1843,11 +1841,24 @@ class WorldScreen(
 
 
     private var resizeDeferTimer: Timer? = null
+    /** The device was turned while a popup was open */
+    private var isRebuildDue = false
 
     override fun resize(width: Int, height: Int) {
         if (Gdx.app.type == com.badlogic.gdx.Application.ApplicationType.iOS) {
             if (!hasSafeAreaChanged(width, height)) return
+            val isTurned = isTurned(width, height)
+            val options = activePopup as? OptionsPopup
             super.resize(width, height)
+            // Much is laid out once for the way the device is held: the screen is made anew, as on other platforms.
+            // Another popup would be lost with it, so then only once that is closed
+            if (isTurned && options != null) {
+                val page = options.activePage
+                options.close()
+                return startNewScreenJob(gameInfo, autoPlay, true, page)
+            }
+            if (isTurned && activePopup == null) return startNewScreenJob(gameInfo, autoPlay, true)
+            if (isTurned) isRebuildDue = true
             mapHolder.resizeViewport((stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds)
             mapHolder.reloadMaxZoom()
             mapHolder.zoom(mapHolder.scaleX)
@@ -1864,7 +1875,7 @@ class WorldScreen(
         resizeDeferTimer = timer("Resize", daemon = true, 500L, Long.MAX_VALUE) {
             resizeDeferTimer?.cancel()
             resizeDeferTimer = null
-            startNewScreenJob(gameInfo, autoPlay, true) // start over
+            startNewScreenJob(gameInfo, autoPlay, true, (activePopup as? OptionsPopup)?.activePage) // start over
         }
     }
 
@@ -1881,6 +1892,11 @@ class WorldScreen(
             showTutorialsOnNextTurn()
             if (Gdx.input.inputProcessor == null) // Update may have replaced the worldscreen with a GreatPersonPickerScreen etc, so the input would already be set
                 Gdx.input.inputProcessor = stage
+        }
+
+        if (isRebuildDue && activePopup == null) {
+            isRebuildDue = false
+            startNewScreenJob(gameInfo, autoPlay, true)
         }
 
         showTaskBanner()
@@ -1975,7 +1991,8 @@ class WorldScreen(
 }
 
 /** This exists so that no reference to the current world screen remains, so the old world screen can get garbage collected during [UncivGame.loadGame]. */
-private fun startNewScreenJob(gameInfo: GameInfo, autoPlay: AutoPlay, autosaveDisabled: Boolean = false) {
+private fun startNewScreenJob(gameInfo: GameInfo, autoPlay: AutoPlay, autosaveDisabled: Boolean = false,
+                              optionsPage: OptionsPopupPages? = null) {
     Concurrency.run {
         val newWorldScreen = try {
             UncivGame.Current.loadGame(gameInfo, autoPlay)
@@ -1991,6 +2008,8 @@ private fun startNewScreenJob(gameInfo: GameInfo, autoPlay: AutoPlay, autosaveDi
             }
             return@run
         }
+
+        if (optionsPage != null) withGLContext { newWorldScreen.openOptionsPopup(optionsPage) }
 
         val shouldAutoSave = !autosaveDisabled
                 && gameInfo.turns % UncivGame.Current.settings.turnsBetweenAutosaves == 0

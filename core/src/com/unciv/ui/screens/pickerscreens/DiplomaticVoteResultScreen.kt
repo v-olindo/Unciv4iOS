@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.utils.Align
 import com.unciv.ui.theme.PanelStyle
@@ -18,8 +20,10 @@ import com.unciv.ui.images.ImageGetter
 
 class DiplomaticVoteResultScreen(
     private val votesCast: HashMap<String, String?>,
-    viewingCiv: Civilization
-) : PickerScreen() {
+    private val viewingCiv: Civilization
+) : PickerScreen(), RecreateOnResize {
+    override fun recreate(): BaseScreen = DiplomaticVoteResultScreen(votesCast, viewingCiv)
+
     val gameInfo = viewingCiv.gameInfo
     private val constructionNameUN: String?
     private val civOwningUN: String?
