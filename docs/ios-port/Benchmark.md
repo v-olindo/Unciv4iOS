@@ -56,22 +56,23 @@ CONFIRMED on 25 December 2026 (iPhone 17 Pro simulator, iOS 26.5): `./gradlew --
 
 The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
 
-**The next pass on the Mac**, in this order. No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. What each is for:
+**The next pass on the Mac (4)**: does the collector still take more with every round, and what helps? No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. The names of RoboVM's settings are from its library; that they reach it through `SIMCTL_CHILD_` is **UNTESTED**: `freeSpaceDivisor` in the results tells.
 
 ```bash
-xcrun simctl list devices available         # take an iPhone 16 Pro if there is one
-export UDID=<UDID>                          # the script boots it and waits for it
+export UDID=<UDID> DEVICE="iPhone 17 Pro" SDK=26.5
+R="--benchmark=balanced,rounds=6"
 
-scripts/ios-sim.sh --benchmark=all                              # 1. builds; all qualities, landscape: strikes, screens, triangles
-SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=all,portrait        # 2. never run on a Mac yet; the heavier orientation on desktop
-SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=balanced,scenes=leaks   # 3. what does not come back, one thing at a time
-SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=balanced,rounds=6       # 4. does it still grow? FAIL if so
-scripts/ios-sim.sh --results                                    # all of them, to build/benchmark/simulator
-
+scripts/ios-sim.sh $R                                                    # 1. builds. As it will be
+SKIP_BUILD=1 SIMCTL_CHILD_UNCIV_COLLECT=0 scripts/ios-sim.sh $R          # 2. without collecting at safe points
+SKIP_BUILD=1 SIMCTL_CHILD_GC_FREE_SPACE_DIVISOR=8 scripts/ios-sim.sh $R  # 3. collecting more often: compare p95 of the frames, too
+SKIP_BUILD=1 SIMCTL_CHILD_GC_PRINT_STATS=1 scripts/ios-sim.sh --benchmark=balanced,rounds=2 2>&1 | tee gc.log    # 4. what each collection found
+SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=all                          # 5. budgets, landscape
+SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=all,portrait                 # 6. and portrait
+scripts/ios-sim.sh --results
 for RESULT in build/benchmark/simulator/*.json; do python3 scripts/benchmark-table.py "$RESULT" --facts; done
 ```
 
-UNTESTED as a script; its simctl commands were used there. Of interest in the results: `strikesSeen` and `fightsSeen` in `turn-282`, the scene `strike`, `footprintMBEnd`, `heapMB`, `heapTakenMB`, `nativeBuffersMB`, `gpuTexturesMB`.
+Of interest: `at-rest` of each round (`heapTakenMB`, `heapMB`, `outsideJavaMB`), `collectionsAskedFor`, `longestCollectionMillis`, `allocatedMB`, and in `turn-282` one strike seen and shown.
 
 ### iPhone, connected to the Mac
 
@@ -119,8 +120,8 @@ Each in every quality asked for. Two games come with the app (`android/assets/be
 | `late-zoom` | from the farthest to the nearest and back | everything changes its level of detail |
 | `screens` | city, overview, tech tree, diplomacy, a leader: each opened twice | how long a tap on a button takes |
 | `turn-281` | the turn is ended; the others' fights are played back | computers' turn, replay |
-| `turn-282` | the same; on desktop there is a nuclear strike in the replay, on iOS there was none in 6 runs | fails if the player saw a strike and it is not played back |
-| `strike` | a nuclear missile on Boston, put there for this and taken away again | the one strike that always comes: in `turn-282` it is up to the computer players. **Fails if it is not shown** |
+| `turn-282` | the same, with one nuclear strike. The computer players have no such weapons in this turn, as what they do with them differs between platforms (on iOS they never used one, on desktop always); an enemy's missile on Boston is their last move | fails if there is not exactly one strike, or it is not played back |
+| `strike` | a nuclear missile on Boston, put there for this and taken away again | the strike by itself. **Fails if it is not shown** |
 | `stress` | a Huge map with all major nations and city-states a player can ask for is made and shown, all of it in sight | generation, and the most that can be asked of it at the start |
 
 Where this differs from a plain "new game with a fixed seed": the seed only fixes the land. Upstream shuffles nations, starting places and resources without a seed in about 25 places, so new games differ from run to run. For the baseline a save is used instead; `stress` lives with it, see "Variation".
@@ -260,6 +261,45 @@ MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_ARENA_MAX=2 B
 
 **On the Mac** `scenes=leaks` tells for each thing how much more memory the system counts after doing it 3 to 20 times. That shows what MetalANGLE or RoboVM's collector does not give back, which nothing here can. "batch of a screen, kept" is what each closed screen used to cost.
 
+### What Java's collector does on iOS
+
+Read from the compiled libraries of RoboVM 2.3.26 (`robovm-dist-2.3.26-nocompiler.tar.gz` from Maven, `lib/vm/ios/arm64/libgc.a`, `librobovm-core.a` and `librobovm-rt.a`), with `llvm-nm` and `llvm-objdump`. Its source was not at hand, so symbols are named here and no lines.
+
+| Question | Answer | From |
+|---|---|---|
+| Which collector | Boehm-Demers-Weiser 7.5.0. Never moves an object | `_GC_version` = 0x70500 |
+| Does it give memory back | **Yes.** Compiled with it, on by default, and with every explicit collection | `_munmap`, `GC_unmap` (`mmap` without access); `GC_unmap_threshold` = 1, `GC_force_unmap_on_gcollect` = 1 |
+| But only what | whole pages of the system, 16 KB on an iPhone, while the collector works with blocks of 4 KB. What is free in smaller pieces between blocks in use stays with the app | `GC_unmap_start` and `GC_unmap_end` round to `GC_page_size`; `GC_find_header` shifts by 12 |
+| What does `System.gc()` do | a full collection, at once | `Runtime.gc` > `rvmGCCollect` > `GC_gcollect` |
+| What is `heapTakenMB` | taken and not given back: `totalMemory()` = `GC_heapsize - GC_unmapped_bytes` | `rvmGetTotalMemory`, `GC_get_heap_size` |
+| When does it collect by itself | when, since the last time, about a third of the heap has been handed out | `GC_free_space_divisor` = 3 |
+| What can be set from Java | `org.robovm.rt.GC`: `setFreeSpaceDivisor`, `setMaxRetries`, `setTimeLimit`, `setDontExpand`, `collectALittle`, and counters | `robovm-rt-2.3.26.jar` |
+| What can be set from outside | the environment: `GC_FREE_SPACE_DIVISOR`, `GC_INITIAL_HEAP_SIZE`, `GC_MAXIMUM_HEAP_SIZE`, `GC_UNMAP_THRESHOLD`, `GC_FORCE_UNMAP_ON_GCOLLECT`, `GC_PRINT_STATS` and more; in a simulator with `SIMCTL_CHILD_` before the name | strings in `libgc.a` |
+
+**What the soak of 25 December 2026 says** (19 runs in one process, build cf3753a2; `claude/mac-sim-evidence`, `pass3/B`): Java had taken 502 MB after the first run and 968 after the last, with 417 and 540 in use. So what is taken and free went from 85 to 428 MB although every figure was read after two full collections, in 46,000 separate regions. The collector does give back what it can; the rest is **in pieces too small to give back**. That is an inference from these figures and the table above. In the menu 110 MB were in use at the start of runs 3, 8, 12 and 13, and 366 to 494 at that of the other 14 after the first: there a dead game had survived two collections. Why was not found; what has to be told before it goes (finalizers), and what a thread's stack still seems to refer to, are the usual reasons with this collector.
+
+**What was done about it:**
+
+- **Less garbage.** One run of the benchmark on desktop went through 5,744 MB; `UnitMovement.getShortestPath` made a map of objects for every tile it looked at only to take its keys (1,061 MB, now some 150, with the same result in the same order: `ReachableTilesTests`). Arrays of 1 MB and more for building meshes went from 253 MB to 91: `ArrayPool` keeps more, and does not give large ones to small writers. `allocatedMB` in the results counts from the start of the game.
+- **Collecting when it helps** (`MemoryCare`, on iOS only): 4 and 24 frames after another game or the main menu is there, and when the system says memory is short. Not after a turn. `collectionsAskedFor` and `longestCollectionMillis` are in the results. `UNCIV_COLLECT=0` in the environment switches it off, to compare.
+- **Not done:** a limit for the heap (`GC_MAXIMUM_HEAP_SIZE`). Beyond it the game would end with an OutOfMemoryError, with memory to spare. And no other divisor yet: more frequent collections keep the heap smaller but each takes time, and how much only a phone can tell. It can be tried without building.
+
+**Large arrays that are made and thrown away**, in one run of the benchmark on desktop, those of 1 MB and more. With a collector that never moves anything each needs a hole of its size:
+
+| | How many, MB in all |
+|---|---|
+| Vertices of buildings (`BuildingBatch` in `MeshWriter`) | 34, 56 (before: 124, 212) |
+| Vertices of plants, props (`PropBuilder` in `MeshWriter`) | 32, 35 (before: 35, 41) |
+| The late save, unzipped and as text (`UncivFiles.gameInfoFromString`) | 7, 32 with the one load |
+| Pictures read ahead (`MapPreloader`), with each load while there is no map | 6, 13 |
+| Crowds (`Crowd.place`, `closeRanks`) | 12, 18 |
+| `FogTexture`, `ShadowMask`, with each game, by the size of the map | 7, 17 |
+| Unit models (`PackedModel.block`) | 9, 9 |
+
+**`rounds=4` or more on iOS** now judges `heapTakenMB` (the collector) and `outsideJavaMB` (footprint without it: everybody else) apart: FAIL if one grows with every round, by 15 and 10 MB or more.
+
+**How much may the game take on the iPhone 16 Pro?** Not known. Apple names no figure, only [`os_proc_available_memory`](https://developer.apple.com/documentation/os/os_proc_available_memory.md) to ask for what is left. In Apple's forum somebody measured [about 6 GB](https://developer.apple.com/forums/thread/834805) on Pro iPhones, and somebody else a fall [from 6 to 3 GB](https://developer.apple.com/forums/thread/826325) with a new system on an iPad with 8 GB. So 1 GB is probably far from the limit, but `availableMB` on the phone has to tell; it is in the results there.
+
 **The next run on a simulator answers more.** Started with `--benchmark` (not from Options, as counting has to begin with the first texture), the result has under `device` the figures of the menu, named `... at start`, and `executableMB`; under `facts` of each scene the same as in this table, with `heapTakenMB` for all Java has taken from the system. And the footprint. As a simulator's app is a process of the Mac, the Mac can take it apart (UNTESTED):
 
 ```bash
@@ -312,7 +352,7 @@ Measured in the sim, Balanced, landscape, all from the same state of the code: t
 | Texture bindings | up to 1 of 35. Not traced |
 | Meshes | mostly none, up to 7 MB below the limit: which chunks out of view are still kept depends on when they were built |
 | Java heap | up to 6%, after turns 12% |
-| Fights and strikes shown | none: 2 in turn 281, 8 and one nuclear strike in turn 282. Not guaranteed, see [Performance.md](Performance.md#why-the-same-turn-does-not-always-come-out-the-same) |
+| Fights and strikes shown | none on one platform: 2 in turn 281, 8 in turn 282 (none on desktop with the replay cut short). The strike is always one. Fights are not guaranteed, see [Performance.md](Performance.md#why-the-same-turn-does-not-always-come-out-the-same) |
 | `stress` | 4% of the triangles, 3 of 120 draw calls: another game each time, see "Scenes" |
 
 **Pixels per point matter.** The counts are the same with one and two, and an earlier version of this page took that to hold for three. It does not: see "The screen's pixels".

@@ -14,6 +14,11 @@ internal class DesktopBenchmark(arguments: Array<String>) : BenchmarkProbe() {
     private val request = arguments.firstOrNull { it == "--benchmark" || it.startsWith("--benchmark=") }?.substringAfter('=', "")
         ?: System.getProperty("unciv.benchmark")
 
+    init {
+        // Desktop does not need it, but this way the results show that it is asked for
+        if (request != null) com.unciv.utils.MemoryCare.collector = { System.gc() }
+    }
+
     override fun launchRequest() = request
     override val commit: String? = System.getProperty("unciv.commit")
     override val buildDate: String? = System.getProperty("unciv.buildDate")

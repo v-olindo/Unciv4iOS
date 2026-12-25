@@ -310,7 +310,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
             setScreen(screenToShow) // Only here do we set the inputProcessor again 
             loadingScreen.dispose()
             // Not with every turn: it takes a moment
-            if (!isLoadingSameGame) MemoryCare.collectSoon()
+            if (callFromLoadScreen || !isLoadingSameGame) MemoryCare.collectSoon()
 
             return@withGLContext newWorldScreen
         }
