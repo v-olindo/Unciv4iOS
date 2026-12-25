@@ -11,6 +11,8 @@
 # BENCHMARK_SHADERS a folder for the source of every shader the game compiles, for scripts/check-shaders.py
 # BENCHMARK_SCALE   pixels per point, default 1. The counts do not depend on it (checked at 1 and 2), the times do.
 #
+# BENCHMARK_JAVA    more options for Java, e.g. -XX:-UseCompressedOops: references of 8 bytes, as on an iPhone
+#
 # Settings and saves of the desktop build are not touched. Runs can go side by side, but then take longer. Needs Xvfb and ImageMagick.
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -72,7 +74,7 @@ DISPLAY=":$(cat "$DATA/display")"; export DISPLAY
 
 SHADERS=(); [ -z "${BENCHMARK_SHADERS:-}" ] || SHADERS=("-Dunciv.dumpShaders=$(realpath -m "$BENCHMARK_SHADERS")")
 # A fixed amount of memory, or Java would take what the machine has and the figures would depend on it
-(cd android/assets && exec java -Xmx2g -cp "${CLASSPATH#:}" -Dunciv.safeInsets="$INSETS" -Dunciv.simulateMobile=true "${SHADERS[@]}" \
+(cd android/assets && exec java -Xmx2g ${BENCHMARK_JAVA:-} -cp "${CLASSPATH#:}" -Dunciv.safeInsets="$INSETS" -Dunciv.simulateMobile=true "${SHADERS[@]}" \
     -Dunciv.commit="$COMMIT" -Dunciv.buildDate="$(date -u +%Y-%m-%dT%H:%MZ)" -Dunciv.benchmarkFolder="$OUT" \
     com.unciv.app.desktop.DesktopLauncher --data-dir="$DATA" "--benchmark=$OPTIONS,exit,shot=1") >"$OUT/app.log" 2>&1 & APP=$!
 

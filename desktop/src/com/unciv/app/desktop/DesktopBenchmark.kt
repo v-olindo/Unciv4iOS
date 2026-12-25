@@ -11,10 +11,10 @@ import java.io.File
  *  See scripts/benchmark.sh, which also sets the other properties.
  */
 internal class DesktopBenchmark(arguments: Array<String>) : BenchmarkProbe() {
-    private var request = arguments.firstOrNull { it == "--benchmark" || it.startsWith("--benchmark=") }?.substringAfter('=', "")
+    private val request = arguments.firstOrNull { it == "--benchmark" || it.startsWith("--benchmark=") }?.substringAfter('=', "")
         ?: System.getProperty("unciv.benchmark")
 
-    override fun launchRequest() = request.also { request = null }
+    override fun launchRequest() = request
     override val commit: String? = System.getProperty("unciv.commit")
     override val buildDate: String? = System.getProperty("unciv.buildDate")
 

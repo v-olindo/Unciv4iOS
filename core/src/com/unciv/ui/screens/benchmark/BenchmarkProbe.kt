@@ -9,7 +9,7 @@ import com.unciv.UncivGame
  *  Launchers put their own in [current] before the game starts.
  */
 open class BenchmarkProbe {
-    /** What to run right after the start, see [BenchmarkOptions.parse]; `null` for a normal start */
+    /** What to run right after the start, see [BenchmarkOptions.parse]; `null` for a normal start. The same every time it is asked. */
     open fun launchRequest(): String? = null
 
     /** The git commit the game was built from */

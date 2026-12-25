@@ -4,8 +4,9 @@ This module ports the Unciv `4.21.14` compatibility baseline to iPhone and iPad
 with MobiVM `2.3.26` and libGDX `1.14.2`. The universal application is simulator
 first, full-screen and single-scene. Display settings offer Landscape (default),
 Portrait and Auto, plus an independent “Extend to fullscreen” preference
-(default off). When enabled, map content and controls can extend beyond safe
-insets. Split View, Stage Manager resizing, multiple windows and Mac Catalyst
+(default on). When enabled, the map and the backgrounds extend beyond the safe
+insets, under the Dynamic Island and the home indicator; buttons and text stay
+inside them. Split View, Stage Manager resizing, multiple windows and Mac Catalyst
 are outside the current scope. Its
 bundle identifier is `com.aishuati.unciv`, display name is `Unciv4iOS`, bundle
 build is `1`, and deployment target is iOS `15.0`.
@@ -58,8 +59,7 @@ availability, and device behavior still require archive and runtime tests.
 
 The iOS module builds independently using the checked-in configuration.
 It uses default libGDX audio for MP3 and has no cloud sync, support-purchase or
-platform password-store implementation. Unsupported OGG files are excluded from sound/music selection, and direct
-OGG music loads fail through the existing music-controller error path.
+platform password-store implementation. OGG files cannot be played, see "Audio".
 
 ## Optional runtime source sets
 
@@ -82,7 +82,31 @@ this repository.
 
 ## Simulator
 
-Select the exact simulator and SDK instead of relying on MobiVM's best match:
+On a Mac with a booted simulator:
+
+```bash
+scripts/ios-sim.sh                      # build, install, start
+scripts/ios-sim.sh --benchmark=all      # and play the benchmark
+```
+
+What it does, step by step. The first Simulator run of this fork (24 December
+2026, iPhone 16 simulator, iOS 26.5, arm64, Xcode 27.2) used these commands,
+except for the flag marked untested:
+
+```bash
+# builds; the app is in ios/build/default/robovm.tmp. UNTESTED: skipLaunch
+./gradlew --no-configuration-cache :ios:launchIPhoneSimulator \
+    -Probovm.skipLaunch=true -Probovm.arch=arm64 -PiosSkipSigning=true
+xcrun simctl install <UDID> ios/build/default/robovm.tmp/UncivIOSPOC.app
+xcrun simctl launch --console-pty <UDID> com.aishuati.unciv
+```
+
+Without `skipLaunch`, `launchIPhoneSimulator` built the app there, but its launch
+step logged `Unable to find application named 'Simulator'`, installed nothing and
+still ended with `BUILD SUCCESSFUL`. So a successful build says nothing about the
+app having been started.
+
+To select the exact simulator and SDK instead of relying on MobiVM's best match:
 
 ```bash
 ./gradlew --no-configuration-cache :ios:launchIPadSimulator \
@@ -142,11 +166,17 @@ window expires.
 
 ## Audio
 
-MP3 uses the default `OALIOSAudio`. The ten existing OGG game assets remain
-packaged, but the default audio backend has no OGG decoder. OGG is excluded from sound/music candidates; direct music loads are guarded
-before invoking the native backend. Other loading failures remain caught.
-No background music is installed implicitly, and default music download remains
-disabled.
+libGDX's `OALIOSAudio` hands files to iOS: sounds to ObjectAL, music and city
+ambience to `AVAudioPlayer`. Neither has a decoder for OGG Vorbis, and
+`robovm.xml` links none.
+
+All sounds and music the app ships are therefore there as MP3. The ten that
+upstream has as OGG (nine city ambiences and the sound of "We Love The King Day")
+have an MP3 beside them, made by `tools/build_ios_sounds.sh`; platforms that can
+decode OGG go on using that for city ambience, as it loops without a gap. An OGG
+file of a mod that has no MP3 beside it stays silent on iOS. Direct OGG music
+loads are still guarded, and other loading failures remain caught.
+Background music is bundled as MP3; default music download remains disabled.
 
 ## Signing boundary
 

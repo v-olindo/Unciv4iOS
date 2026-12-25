@@ -4,9 +4,11 @@ import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.backends.iosrobovm.custom.HWMachine
 import com.badlogic.gdx.files.FileHandle
 import com.unciv.ui.screens.benchmark.BenchmarkProbe
+import org.robovm.apple.foundation.NSBundle
 import org.robovm.apple.foundation.NSProcessInfo
 import org.robovm.apple.uikit.UIDevice
 import org.robovm.apple.uikit.UIScreen
+import java.io.File
 
 /** What the benchmark wants to know about an iPhone. See docs/ios-port/Benchmark.md. */
 class IOSBenchmark : BenchmarkProbe() {
@@ -26,6 +28,8 @@ class IOSBenchmark : BenchmarkProbe() {
         note("model") { process.environment["SIMULATOR_MODEL_IDENTIFIER"]?.let { "Simulator of $it" } ?: HWMachine.getMachineString() }
         note("ios") { UIDevice.getCurrentDevice().systemVersion }
         note("memoryMB") { process.physicalMemory / 1048576 }
+        // Compiled ahead of time, so all of the game's code is in there
+        note("executableMB") { File(NSBundle.getMainBundle().executablePath).length() / 1048576 }
         note("nativePixels") { UIScreen.getMainScreen().nativeBounds.let { "${it.width.toInt()}x${it.height.toInt()}" } }
         note("scale") { UIScreen.getMainScreen().scale }
         note("nativeScale") { UIScreen.getMainScreen().nativeScale }

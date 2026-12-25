@@ -2,6 +2,7 @@ package com.unciv.ui.audio
 
 import com.badlogic.gdx.Application
 import com.badlogic.gdx.Audio
+import com.badlogic.gdx.Files
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.audio.Music
 import com.badlogic.gdx.files.FileHandle
@@ -24,7 +25,9 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import java.io.File
 import java.util.EnumSet
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.ScheduledThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 
 /** Which track plays, with music from the app, the player and mods. The controller runs in its iOS variant. */
 class BundledMusicTest {
@@ -36,6 +39,7 @@ class BundledMusicTest {
     private val settings = GameSettings()
     private val executor = ScheduledThreadPoolExecutor(1)
     private val loaded = ArrayList<String>()
+    private val loadedFiles = LinkedBlockingQueue<String>()
     private lateinit var controller: MusicController
 
     @Before
@@ -54,6 +58,7 @@ class BundledMusicTest {
         val audio = mock(Audio::class.java)
         `when`(audio.newMusic(any())).thenAnswer {
             loaded += (it.getArgument<FileHandle>(0)).nameWithoutExtension()
+            loadedFiles.offer(it.getArgument<FileHandle>(0).name())
             mock(Music::class.java).also { music -> `when`(music.isPlaying).thenReturn(true) }
         }
         Gdx.audio = audio
@@ -179,5 +184,37 @@ class BundledMusicTest {
         val moods = tracks.map { it.nameWithoutExtension.substringAfterLast(" - ", "") }.toSet()
         assertTrue("$moods", moods.containsAll(listOf(MusicMood.Menu, MusicMood.Ambient, MusicMood.War, MusicMood.Golden, MusicMood.Victory, MusicMood.Defeat)))
         assertTrue("Below 15 MB", tracks.sumOf { it.length() } < 15_000_000)
+    }
+
+    /** iOS cannot decode ogg. The sound of a city must not end in an error there, and not be another than before elsewhere. */
+    @Test
+    fun cityAmbienceIsInAFormatThePlatformPlays() {
+        val previousFiles = Gdx.files
+        val files = mock(Files::class.java)
+        `when`(files.internal("sounds")).thenReturn(FileHandle(File(directory.root, "app/sounds")))
+        Gdx.files = files
+        try {
+            file("app/sounds/cityAncient.ogg")
+            file("app/sounds/cityAncient.mp3")
+            file("app/sounds/onlyOgg.ogg")
+            assertFalse(UncivGame.Current.platformCapabilities.oggAudio)
+            controller.playOverlay("onlyOgg", volume = 1f)
+            controller.playOverlay("cityAncient", volume = 1f)
+            assertEquals("cityAncient.mp3", loadedFiles.poll(10, TimeUnit.SECONDS))
+            assertNull(loadedFiles.poll(200, TimeUnit.MILLISECONDS))
+            `when`(UncivGame.Current.platformCapabilities.oggAudio).thenReturn(true)
+            controller.playOverlay("cityAncient", volume = 1f)
+            assertEquals("cityAncient.ogg", loadedFiles.poll(10, TimeUnit.SECONDS))
+        } finally {
+            Gdx.files = previousFiles
+        }
+    }
+
+    /** See tools/build_ios_sounds.sh */
+    @Test
+    fun everyShippedOggHasAnMp3() {
+        val folder = listOf("sounds", "../../android/assets/sounds", "android/assets/sounds").map(::File).first { it.isDirectory }
+        val names = folder.list()!!.toSet()
+        assertEquals(emptyList<String>(), names.filter { it.endsWith(".ogg") && it.replace(".ogg", ".mp3") !in names })
     }
 }

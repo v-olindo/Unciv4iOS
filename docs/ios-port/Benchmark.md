@@ -27,21 +27,29 @@ Options, separated by commas:
 
 ### iOS simulator, on the Mac
 
-**UNTESTED, all of it:** written on Linux from the tools' documentation and from what is in this repository. The app must have been installed once by the first command.
-
 **The simulator draws with the Mac's GPU. Its times say nothing about an iPhone.** They are good for comparing two builds on the same Mac, and a run finds crashes and shaders that MetalANGLE refuses.
 
 ```bash
-# UNTESTED. Build, install, run the benchmark
-./gradlew --no-configuration-cache :ios:launchIPhoneSimulator \
-    -Probovm.arch=arm64 -Probovm.device.name="iPhone 16" -PiosSkipSigning=true --args="--benchmark=all"
+scripts/ios-sim.sh --benchmark=all      # build, install, start. UNTESTED as a script
+scripts/ios-sim.sh --results            # copy the results to build/benchmark/simulator. UNTESTED
+```
 
-# UNTESTED. Again, without building. The log goes to the terminal and ends with "[Benchmark] finished: ..."
-xcrun simctl launch --console-pty --terminate-running-process booted com.aishuati.unciv --benchmark=all
+By hand:
+
+```bash
+# CONFIRMED on a Mac on 24 December 2026 (iPhone 16 simulator, iOS 26.5, Xcode 27.2), without the benchmark.
+# The path of the app is from ios-uitests/README.md
+xcrun simctl install <UDID> ios/build/default/robovm.tmp/UncivIOSPOC.app
+xcrun simctl launch --console-pty <UDID> com.aishuati.unciv
+
+# UNTESTED: the arguments. The log ends with "[Benchmark] finished: ..."
+xcrun simctl launch --console-pty --terminate-running-process <UDID> com.aishuati.unciv --benchmark=all
 
 # UNTESTED. Where the results are
-open "$(xcrun simctl get_app_container booted com.aishuati.unciv data)/Documents/Benchmarks"
+open "$(xcrun simctl get_app_container <UDID> com.aishuati.unciv data)/Documents/Benchmarks"
 ```
+
+The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
 
 ### iPhone, connected to the Mac
 
@@ -102,7 +110,7 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 - `drawCalls`, `shaderSwitches`, `textureBindings`, `triangles`: all of a frame, with user interface and shadow maps, by libGDX's `GLProfiler`
 - `meshMB`: meshes of the 3D map on the GPU; libGDX keeps a copy of them in memory
 - `textureMB`: textures of the 3D map, computed from their sizes. Without the buffer it draws into, which depends on the screen (8 bytes a pixel, 23 MB on an iPhone 16, `screenBufferMB` in the facts) and without the atlases of the user interface, see below
-- `heapMB`: Java heap in use after two collections, at the end of the scene
+- `heapMB`: Java heap in use after two collections, at the end of the scene. More about memory: "Where the memory goes"
 - `glErrors`: errors OpenGL reported
 
 **Timed**, while the camera flies its path and nothing is counted (counting costs time):
@@ -166,6 +174,40 @@ For all scenes:
 **The GL error at the start** (`glErrorsBefore`, not counted for any scene): `Tilesets`, `AbsoluteUnits`, `Tech`, `Flags` and `EasterEggs` ask for a mipmap filter for magnifying, which OpenGL does not have. It refuses with GL_INVALID_ENUM, and libGDX's `Nearest` from before stays, so these pictures get blocky when enlarged. That is upstream (the image packer, since 2021), with a comment there that `Linear` gave strange results, so it was left. `MapMarkers` had the same and is ours: now `Linear`.
 
 The budgets are in `BenchmarkBudgets.kt`. After a change that is worth what it costs: run `scripts/benchmark.sh landscape all` and `portrait all`, let `scripts/benchmark-table.py --budgets <both results>` print the rows, put them there and update this table.
+
+## Where the memory goes
+
+First figures from a simulator (24 December 2026, iPhone 16, build 80a1579e, save T281cap): 566 MB in the main menu, 952 MB with the game loaded, 1.05 GB later. How they were read is not known here, and it matters: "real memory" counts the app's files in memory too, "footprint" does not.
+
+What the game asks for, measured in the desktop sim at the resolution of an iPhone 16 (2556 x 1179), Balanced, `late-open`:
+
+| MB | Menu | Loaded | How known |
+|---|---|---|---|
+| Textures on the GPU | 147 | 203 | counted as they are made (`gpuTexturesMB`). 119 are the atlases above, 28 more are fonts and menu pictures; with the game come the 3D map's own and its 11.5 MB picture buffer |
+| Depth buffers of the 3D map | 0 | 6 | counted |
+| Meshes on the GPU | 0 | 31, zoomed out 50 | counted |
+| libGDX's copies of them | 0 | 43, zoomed out 56 | counted (`nativeBuffersMB`) |
+| The screen itself | 40 | 40 | **assumed**: three pictures of 11.5 MB and a depth buffer |
+| Java objects in use | 23 | 145, after a turn 192 | desktop Java with references of 8 bytes, as on an iPhone. RoboVM's objects have another layout |
+| **Together** | **210** | **470 to 510** | |
+| Java heap taken but not in use | 21 | 170, after a turn 240 | desktop Java. RoboVM's collector is another one and **not measured** |
+| **With that** | **230** | **640 to 680** | |
+| Simulator | 566 | 952 | |
+| **Not explained** | **about 340** | **270 to 310** | |
+
+- **Loading a game** added 386 MB in the simulator. The game's own requests are 260 MB of that, with unused heap 410 to 450. So the growth is about what is to be expected.
+- **What is missing is there in the menu already**, some 340 MB before any game. Candidates, none measured: the program itself (everything is compiled ahead of time), RoboVM's tables, iOS's own frameworks, MetalANGLE and its possible second copies of textures, the simulator's Metal. A phone may differ in all of these.
+- Sound is small: of effects only those played are kept, as raw samples; music is streamed.
+- The largest things we could change are the 119 MB of atlases and the Java heap.
+
+**The next run on a simulator answers more.** Started with `--benchmark` (not from Options, as counting has to begin with the first texture), the result has under `device` the figures of the menu, named `... at start`, and `executableMB`; under `facts` of each scene the same as in this table, with `heapTakenMB` for all Java has taken from the system. With the branch `claude/benchmark-ios-memory` also the footprint. And as a simulator's app is a process of the Mac, the Mac can take it apart (UNTESTED):
+
+```bash
+footprint UncivIOSPOC                   # by kind; this is what counts on a phone
+vmmap --summary "$(pgrep -n UncivIOSPOC)"   # also what is only mapped from files
+```
+
+Once in the menu and once with the game loaded. In both, "MALLOC", "IOSurface", "IOAccelerator" and "__TEXT" are of interest: native memory and Java heap, screen, GPU, program.
 
 ## Budgets for time: to be calibrated on the owner's iPhone
 

@@ -29,6 +29,7 @@ import com.unciv.ui.screens.LanguagePickerScreen
 import com.unciv.ui.screens.LoadingScreen
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.benchmark.BenchmarkRun
+import com.unciv.ui.screens.benchmark.GpuMemory
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
 import com.unciv.ui.screens.worldscreen.PlayerReadyScreen
@@ -146,6 +147,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
          * - Font (hence Fonts.resetFont() inside setSkin())
          */
         settings = files.getGeneralSettings() // needed for the screen
+        GpuMemory.installIfRequested()
         if (settings.multiplayer.migratePasswordsToSecureStorage()) settings.save()
         Display.setScreenMode(settings.screenMode, settings)
         Display.applySettings(settings)

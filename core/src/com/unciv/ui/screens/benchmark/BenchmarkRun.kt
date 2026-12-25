@@ -10,7 +10,7 @@ import com.badlogic.gdx.graphics.profiling.GLInterceptor
 import com.badlogic.gdx.graphics.profiling.GLProfiler
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.utils.Align
+import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import com.unciv.UncivGame
 import com.unciv.json.json
@@ -204,12 +204,9 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         isCounting = false
         takeErrors()
         result.atMost(Metric.GlErrors, glErrors.toDouble(), "")
-        // Twice, as what needs finalizing is freed by the second
-        System.gc()
-        System.gc()
-        val runtime = Runtime.getRuntime()
-        result.atMost(Metric.HeapMegabytes, megabytes(runtime.totalMemory() - runtime.freeMemory()), "")
-        result.facts["heapLimitMB"] = megabytes(runtime.maxMemory()).toString()
+        val memory = describeMemory()
+        result.atMost(Metric.HeapMegabytes, memory.getValue("heapMB").toDouble(), "")
+        result.facts.putAll(memory)
         describeState(result, "End")
         if (wasInterrupted) result.warnings.add("The game was in the background meanwhile")
         // The map has given up; the rest of the run would measure the flat one
@@ -219,6 +216,29 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         report.running = null
         save()
     }
+    /** All we can tell about where memory goes, see "Where the memory goes" in docs/ios-port/Benchmark.md */
+    private fun describeMemory(): Map<String, String> {
+        val runtime = Runtime.getRuntime()
+        val facts = linkedMapOf<String, Number>()
+        facts["heapWithGarbageMB"] = megabytes(runtime.totalMemory() - runtime.freeMemory())
+        // Twice, as what needs finalizing is freed by the second
+        System.gc()
+        System.gc()
+        facts["heapMB"] = megabytes(runtime.totalMemory() - runtime.freeMemory())
+        // What Java has taken from the system, whether it is in use or not
+        facts["heapTakenMB"] = megabytes(runtime.totalMemory())
+        facts["heapLimitMB"] = megabytes(runtime.maxMemory())
+        // libGDX's own copies of the meshes above all
+        facts["nativeBuffersMB"] = megabytes(BufferUtils.getAllocatedBytesUnsafe().toLong())
+        GpuMemory.current?.let {
+            facts["gpuTexturesMB"] = megabytes(it.textureBytes)
+            facts["gpuTextures"] = it.textureCount
+            facts["gpuMeshesMB"] = megabytes(it.meshBytes)
+            facts["gpuDepthMB"] = megabytes(it.renderbufferBytes)
+        }
+        return facts.mapValues { it.value.toString() }
+    }
+
     private var oldFailure = Map3DView.lastFailure
 
     private fun describeState(result: SceneResult, at: String) {
@@ -261,7 +281,11 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
             "extendedToFullscreen" to Display.isEdgeToEdgeEnabled().toString(),
             "glErrorsBefore" to glErrors.toString(),
             "interfaceTexturesMB" to megabytes(ImageGetter.textures().sumOf { it.bytes() }).toString()
-        ).apply { BenchmarkProbe.ask { device() }?.let { putAll(it) } }
+        ).apply {
+            for ((name, value) in describeMemory()) put("$name at start", value)
+            BenchmarkProbe.ask { footprintBytes() }?.let { put("footprintMB at start", megabytes(it).toString()) }
+            BenchmarkProbe.ask { device() }?.let { putAll(it) }
+        }
     }
 
     private fun Texture.bytes() = width * height * 4L * (if (minFilter.isMipMap) 4 else 3) / 3

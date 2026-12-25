@@ -1003,13 +1003,17 @@ class MusicController internal constructor(
     //endregion
     //region Overlay track
 
+    /** Ogg loops without a gap, so it goes first where it can be played. Elsewhere a file in that format is as good as none. */
+    private fun overlayExtensions() =
+        if (UncivGame.Current.platformCapabilities.oggAudio) sequenceOf("ogg", "mp3", "wav") else sequenceOf("mp3", "wav")
+
     /** Scans all mods [folder]s for [name] with a supported sound extension,
      *  with fallback to _internal_ assets [folder] */
     private fun getMatchingFiles(folder: String, name: String) =
         getMusicFolders(folder) { Gdx.files.internal(folder) }
             .flatMap {
                 // Don't list() here - no work on packaged internal
-                gdxSupportedFileExtensions.asSequence().map { extension ->
+                overlayExtensions().map { extension ->
                     it.child("$name.$extension")
                 }.filter { file ->
                     file.exists() && !file.isDirectory
