@@ -77,13 +77,15 @@ object Fonts {
     /** The font for text of a given size */
     fun forSize(fontSize: Int) = if (fontSize >= Constants.headingFontSize) displayFont else font
 
+    /** Call now and then on the render thread: gives back the memory of fonts that have been replaced, once nothing is written with them */
+    fun freeUnused() = FontPages.freeUnused()
+
     private val assetFonts = HashMap<Pair<String, Int>, FontImplementation?>()
 
     /** This resets all cached font data in object Fonts.
      *  Do not call from normal code - reset the Skin instead: `BaseScreen.setSkin()`
      */
     fun resetFont(skinConfig: SkinConfig) {
-        freeUnusedPages()
         val settings = GUI.getSettings()
         fontImplementation.setFontFamily(settings.fontFamilyData, settings.getFontSize())
         // A font the user chose beats the skin's
@@ -96,9 +98,6 @@ object Fonts {
         if (themeImplementation != null) font.data.down *= themeLineSpacing
         font.data.markupEnabled = true
     }
-
-    /** What fonts from before [resetFont] have left behind. Render thread only. */
-    fun freeUnusedPages() = FontPages.freeUnused()
 
     private fun getAssetFont(path: String?, size: Int): FontImplementation? {
         if (path == null) return null

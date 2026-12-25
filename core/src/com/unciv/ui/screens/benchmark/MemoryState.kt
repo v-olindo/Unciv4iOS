@@ -16,8 +16,8 @@ class MemoryState private constructor() {
         // Twice, as what needs finalizing is freed by the second
         System.gc()
         System.gc()
-        // The game does so with the next screen
-        Fonts.freeUnusedPages()
+        // The game does so with the next frame
+        Fonts.freeUnused()
     }
 
     val meshes = Mesh.getManagedStatus().sumOfNumbers()
