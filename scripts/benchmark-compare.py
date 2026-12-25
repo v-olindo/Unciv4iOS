@@ -21,6 +21,10 @@ def percent(before, after):
     return float("inf") if before == 0 else (after - before) * 100 / before
 
 
+def key_of(scene):
+    return (scene["id"], scene["quality"]) + (("round", str(scene["round"])) if "round" in scene else ())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("before")
@@ -37,7 +41,7 @@ def main():
     for key in ("orientation", "framesPerPath", "stepMillis"):
         if before[key] != after[key]:
             warnings.append(f"{key} differs: {before[key]} and {after[key]}")
-    for key in ("points", "screenSize", "phoneSized", "extendedToFullscreen", "safeInsets"):
+    for key in ("points", "pixels", "screenSize", "phoneSized", "extendedToFullscreen", "safeInsets"):
         if before["device"].get(key) != after["device"].get(key):
             warnings.append(f"{key} differs: {before['device'].get(key)} and {after['device'].get(key)}")
     for warning in warnings:
@@ -46,8 +50,8 @@ def main():
     is_software = any("llvmpipe" in it["device"]["renderer"] or "SwiftShader" in it["device"]["renderer"] for it in (before, after))
     is_same_machine = before["device"].get("model") == after["device"].get("model") and before["device"]["renderer"] == after["device"]["renderer"]
 
-    old = {(it["id"], it["quality"]): it for it in before["scenes"]}
-    new = {(it["id"], it["quality"]): it for it in after["scenes"]}
+    old = {key_of(it): it for it in before["scenes"]}
+    new = {key_of(it): it for it in after["scenes"]}
     common = [key for key in new if key in old]
     if not common:
         print("They have no scene in common")

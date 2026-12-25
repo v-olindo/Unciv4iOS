@@ -22,7 +22,9 @@ Options, separated by commas:
 | `economy`, `balanced`, `full`, `all` | qualities of the 3D map; default: the one that is set |
 | `scenes=early+late-far` | only these; the names are in the table below |
 | `portrait`, `landscape` | turns an iPhone first; no effect on desktop |
-| `frames=150`, `step=33` | frames per camera path, and by how many ms the game's clock goes on with each. The path stays the same. `benchmark.sh` uses 30 and 50, as software rendering takes 0.1 to 0.3 s for a frame |
+| `frames=150`, `step=33` | frames per camera path, and by how many ms the game's clock goes on with each. The path stays the same. `benchmark.sh` uses 10 and 50, as software rendering takes up to a second for a frame |
+| `rounds=2` | everything so many times without restarting the game, to see what stays in memory; later rounds have `"round"` in the result |
+| `replay=60` | skips the rest of a replay after so many frames |
 | `exit` | ends the game when done (not on iOS, where apps do not end themselves) |
 
 ### iOS simulator, on the Mac
@@ -50,6 +52,22 @@ open "$(xcrun simctl get_app_container <UDID> com.vincentolindo.unciv4ios data)/
 ```
 
 The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
+
+**The next pass on the Mac**, in this order. No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. What each is for:
+
+```bash
+xcrun simctl list devices available         # take an iPhone 16 Pro if there is one
+export UDID=<UDID>                          # the script boots it and waits for it
+
+scripts/ios-sim.sh --benchmark=all                              # 1. builds; all qualities, landscape: strikes, screens, triangles
+SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=all,portrait        # 2. never run on a Mac yet; the heavier orientation on desktop
+SKIP_BUILD=1 scripts/ios-sim.sh --benchmark=balanced,rounds=2   # 3. what stays in memory from one round to the next
+scripts/ios-sim.sh --results                                    # all of them, to build/benchmark/simulator
+
+for RESULT in build/benchmark/simulator/*.json; do python3 scripts/benchmark-table.py "$RESULT" --facts; done
+```
+
+UNTESTED as a script; its simctl commands were used there. Of interest in the results: `strikesSeen` and `fightsSeen` in `turn-282`, the scene `strike`, `footprintMBEnd`, `heapMB`, `heapTakenMB`, `nativeBuffersMB`, `gpuTexturesMB`.
 
 ### iPhone, connected to the Mac
 
@@ -97,7 +115,8 @@ Each in every quality asked for. Two games come with the app (`android/assets/be
 | `late-zoom` | from the farthest to the nearest and back | everything changes its level of detail |
 | `screens` | city, overview, tech tree, diplomacy, a leader: each opened twice | how long a tap on a button takes |
 | `turn-281` | the turn is ended; the others' fights are played back | computers' turn, replay |
-| `turn-282` | the same, with a nuclear strike in the replay | |
+| `turn-282` | the same; on desktop there is a nuclear strike in the replay, on iOS there was none in 6 runs | fails if the player saw a strike and it is not played back |
+| `strike` | a nuclear missile on Boston, put there for this and taken away again | the one strike that always comes: in `turn-282` it is up to the computer players. **Fails if it is not shown** |
 | `stress` | a Huge map with all major nations and city-states a player can ask for is made and shown, all of it in sight | generation, and the most that can be asked of it at the start |
 
 Where this differs from a plain "new game with a fixed seed": the seed only fixes the land. Upstream shuffles nations, starting places and resources without a seed in about 25 places, so new games differ from run to run. For the baseline a save is used instead; `stress` lives with it, see "Variation".
@@ -108,6 +127,7 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 
 **Counted**, with the camera standing still, everything in view built and loaded, and ambient motion off. The highest value of the scene's places counts:
 
+- In `screens`, what a screen costs once it rests. The heaviest frame on the way there is in the facts: for the city it is the one that draws its 3D picture, some 800,000 triangles, once
 - `drawCalls`, `shaderSwitches`, `textureBindings`, `triangles`: all of a frame, with user interface and shadow maps, by libGDX's `GLProfiler`
 - `meshMB`: meshes of the 3D map on the GPU; libGDX keeps a copy of them in memory
 - `textureMB`: textures of the 3D map, computed from their sizes. Without the buffer it draws into, which depends on the screen (8 bytes a pixel, 24 MB on an iPhone 16 Pro, `screenBufferMB` in the facts) and without the atlases of the user interface, see below
@@ -120,9 +140,9 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 - `interval...`: from frame to frame, as seen by the player. iOS shows at most 30 a second (`IOSLauncher`), so 33 ms is the best there can be and `intervalsOver50` counts frames that were dropped.
 - `millis`: loading (`makeGame`: file read; `screenAfterTap`, `pictureAfterTap`, `completeAfterTap`: until the screen is there, the map can be seen, nothing grows any more), `computersTurn` (to the next frame), screens (building them and their first frame; `first` and `again`)
 
-**On iOS also**, before and after each scene: thermal state and battery; once for each run: model, iOS version, memory of the device, screen. All of it with bindings that come with RoboVM. Each question is asked on its own, and whatever Java can catch only makes that figure missing. What cannot be caught is an error inside iOS itself; all calls used exist since iOS 11 or earlier, and the app needs iOS 15.
+**On iOS also**, before and after each scene: thermal state, battery and `footprintMB`, what the system counts against the app; once for each run: model, iOS version, memory of the device, screen. The footprint is read by a binding of our own (`IOSMemory`), as RoboVM has none. On a simulator it was within some 5% of what the Mac's `footprint` said (106 / 453 / 670 / 768 / 725 MB against 106 / 469 / 702 / 789 / 732). `availableMB`, how much is left until the system ends the app, comes from the same place and is **only there on a phone, where it has never been tried**.
 
-Missing on iOS: how much memory the system counts against the app, and how much is left. RoboVM has no binding for it. Our own is on the branch `claude/benchmark-ios-memory` until it has been tried on a simulator. Until then: Xcode's memory gauge.
+Each question is asked on its own, and whatever Java can catch only makes that figure missing. What cannot be caught is an error inside iOS itself.
 
 A scene is **FAIL** if a value is over its limit, if something did not work or the 3D map gave up; **WARN** if a value is over the warning level, the phone was hot (Serious or Critical), the game was in the background or a wait took too long. Budgets are for phones; on an iPad, which shows more land, nothing is judged.
 
@@ -201,7 +221,19 @@ What the game asks for, measured in the desktop sim at the resolution of an iPho
 - Sound is small: of effects only those played are kept, as raw samples; music is streamed.
 - The largest things we could change are the 119 MB of atlases and the Java heap.
 
-**The next run on a simulator answers more.** Started with `--benchmark` (not from Options, as counting has to begin with the first texture), the result has under `device` the figures of the menu, named `... at start`, and `executableMB`; under `facts` of each scene the same as in this table, with `heapTakenMB` for all Java has taken from the system. With the branch `claude/benchmark-ios-memory` also the footprint. And as a simulator's app is a process of the Mac, the Mac can take it apart (UNTESTED):
+**By footprint** (simulator, Balanced, freshly started, 24 December 2026) it is less than the first figures said: 108 MB in the menu, 465 with the late game open, 598 close to its cities, 777 at most in turn 282, 737 after the largest new game. How the first figures were read is still not known; files mapped into memory, which a footprint leaves out, would explain the difference.
+
+**A phone will show more than the simulator.** The game has 147 MB of textures on the GPU in the menu, and the simulator's footprint there is 108 MB in all. So it does not count them, or not all. An iPhone's GPU shares the memory of the processor, and what the app has there is expected to count. With the late game that is some 260 MB on top (textures, meshes, depth), not measured.
+
+**One quality after the other** in one run the peaks were 751, 899 and 1,020 MB: Balanced 122 MB more than freshly started. What desktop says about it (Balanced four times in one run, `late-open` and `screens`, 1 pixel a point, 25 December 2026):
+
+- **Kept once, then constant:** after the first round 21 MB more of textures on the GPU (182 to 203, then the same in rounds 2 to 4), and 10 to 20 MB of Java heap. Screens keep pictures they have shown. The same number of games, tiles and screens is alive in rounds 2 and 4.
+- **A real leak, fixed:** every screen that was closed left the batch of its stage behind, some 100 KB of native memory, as much on the GPU and a shader program. `Stage.dispose` frees a batch only if it has made it itself, and `UncivStage` hands it one. Native buffers went 56.9, 58.9, 60.5 MB in rounds 2 to 4; now 55.0, 55.0, 54.9. It was so in normal play too, with every screen opened, and it comes from upstream. With 17 screens a round it explains 2 to 4 MB, not the 122.
+- **The rest is not explained.** Likely from the code, but not shown on iOS: while a game is loaded the old one is still there (`UncivGame.loadGame` lets go of it only when the new one has been read), so there are two for a moment, and RoboVM's collector may keep the memory it has once taken. That would also happen in normal play, with every second game loaded.
+
+`rounds=2` on the simulator tells: if `heapMB` is the same in both rounds and `heapTakenMB` is not, it is the collector; if both stay and the footprint grows, it is native memory.
+
+**The next run on a simulator answers more.** Started with `--benchmark` (not from Options, as counting has to begin with the first texture), the result has under `device` the figures of the menu, named `... at start`, and `executableMB`; under `facts` of each scene the same as in this table, with `heapTakenMB` for all Java has taken from the system. And the footprint. As a simulator's app is a process of the Mac, the Mac can take it apart (UNTESTED):
 
 ```bash
 footprint UncivIOSPOC                   # by kind; this is what counts on a phone
@@ -236,7 +268,7 @@ Sizes and insets are from [Use Your Loaf](https://useyourloaf.com/blog/iphone-16
 | The computers' turn, `turn-281` | `millis.computersTurn` | to be calibrated | to be calibrated |
 | Opening a screen, `screens` | `millis.city again` and the others | to be calibrated | to be calibrated |
 | Making the largest game, `stress` | `millis.makeGame` | to be calibrated | to be calibrated |
-| Memory the system counts, any scene | `facts.footprintMBEnd`, only with the branch `claude/benchmark-ios-memory`; else Xcode's gauge | to be calibrated | to be calibrated |
+| Memory the system counts, any scene | `facts.footprintMBEnd` | to be calibrated | to be calibrated |
 | Heat after the whole run | `facts.thermalEnd` of the last scene | Fair or worse: to be decided | Serious (a warning already) |
 
 To calibrate: two runs with `--benchmark=all` on the phone, compared with each other for what is noise; then decide what is good enough to play, and add it to `BenchmarkBudgets.kt`, for that model of iPhone only.
@@ -256,7 +288,27 @@ Measured in the sim, Balanced, landscape, all from the same state of the code: t
 | Fights and strikes shown | none: 2 in turn 281, 8 and one nuclear strike in turn 282. Not guaranteed, see [Performance.md](Performance.md#why-the-same-turn-does-not-always-come-out-the-same) |
 | `stress` | 4% of the triangles, 3 of 120 draw calls: another game each time, see "Scenes" |
 
-One and two pixels per point give the same counts, so a phone with three should not differ either; that is not checked. Running only some of the scenes gives the same as running all.
+**Pixels per point matter.** The counts are the same with one and two, and an earlier version of this page took that to hold for three. It does not: see "The screen's pixels".
+
+Running only some of the scenes gives the same as running all.
+
+## The screen's pixels
+
+The first run in a simulator with a real iPhone screen (24 December 2026, 3 pixels a point) had 1,338,000 triangles in `late-near` and 1,475,000 in `late-zoom`, where the desktop at 1 pixel a point had 847,000 and 937,000. At 3 pixels a point the desktop has 1,338,761 and 1,475,203. So `scripts/benchmark.sh` and the preflight now run at 3, which takes about three times as long.
+
+Every place in `core/` that goes by the pixels the screen really has:
+
+| Where | What it decides |
+|---|---|
+| `Map3DScene.isFar` (62 pixels for a unit of the world) | **counts**: detailed or simple buildings, on the map (`drawBuildings`), in the shadow map, and how many chimneys smoke (`updateFumes`). The reason for the difference above. Economy draws 0.75 of the pixels, so it is spared more often |
+| `Map3DScene`, `u_asphalt` (32 to 60 pixels) | looks only: how strongly lines on roads show |
+| `Map3DView.drawScene`, `StillView.make` | memory: size of the picture buffer, 8 bytes a pixel |
+| `Minimap` | memory: size of its picture |
+| `HdpiUtils.toBackBuffer...`, `LoadingScreen` | places on the screen, no detail |
+
+By points, so the same on any density: `ThemeBackdrop`, `BaseScreen`, `FontRulesetIcons` (its buffer to draw icons in). Everything else goes by the zoom, by units of the interface or by fixed numbers, as units, crowds, plants, names and the far view do.
+
+One difference to a phone is left: the window of the sim has as many points as pixels. The three places of the last sentence but one see 2622 points there and 874 on the phone.
 
 ## Comparing two results
 

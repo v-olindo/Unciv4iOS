@@ -182,9 +182,10 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
     //region Scenes
 
     private var scene: SceneResult? = null
+    internal var round = 1
 
     internal fun begin(id: String, label: String, quality: Map3DQuality): SceneResult {
-        val result = SceneResult(id, label, quality)
+        val result = SceneResult(id, label, quality, round)
         scene = result
         report.running = "$id $quality"
         settings.map3dQuality = quality
@@ -227,7 +228,8 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         facts["heapMB"] = megabytes(runtime.totalMemory() - runtime.freeMemory())
         // What Java has taken from the system, whether it is in use or not
         facts["heapTakenMB"] = megabytes(runtime.totalMemory())
-        facts["heapLimitMB"] = megabytes(runtime.maxMemory())
+        // RoboVM has none and names a number beyond all sense
+        if (runtime.maxMemory() < 1L shl 38) facts["heapLimitMB"] = megabytes(runtime.maxMemory())
         // libGDX's own copies of the meshes above all
         facts["nativeBuffersMB"] = megabytes(BufferUtils.getAllocatedBytesUnsafe().toLong())
         GpuMemory.current?.let {

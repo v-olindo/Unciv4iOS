@@ -1,6 +1,8 @@
 package com.unciv.ui.screens.benchmark
 
 import com.badlogic.gdx.Gdx
+import com.badlogic.gdx.scenes.scene2d.Actor
+import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.UncivGame
 import com.unciv.logic.GameInfo
 import com.unciv.logic.GameStarter
@@ -25,6 +27,7 @@ import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.StillView
 import com.unciv.ui.theme.LeaderAnimations
 import com.unciv.ui.theme.PaperVeil
 import com.unciv.utils.Concurrency
@@ -47,7 +50,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
 
     fun script(): Iterator<Unit> = iterator {
         repeat(2) { yield(Unit) }
-        for (quality in run.qualities) {
+        for (round in 1..options.rounds) for (quality in run.qualities) {
+            run.round = round
             shaders(quality)
             early(quality)
             late(quality)
@@ -92,7 +96,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     }
 
     private suspend fun Steps.late(quality: Map3DQuality) {
-        val ids = listOf("late-far", "late-middle", "late-near", "late-zoom", "screens", "turn-281", "turn-282")
+        val ids = listOf("late-far", "late-middle", "late-near", "late-zoom", "screens", "turn-281", "turn-282", "strike")
         if (ids.none(::wants)) return
         val opening = run.begin("late-open", "Late game, opening", quality)
         val world = open(opening) { load("late-game") }
@@ -125,8 +129,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         }
         scene("screens", "Screens", quality) { screens(it, world) }
 
-        if (!wants("turn-281") && !wants("turn-282")) return
         var current: WorldScreen? = world
+        if (wants("turn-281") || wants("turn-282"))
         for (turn in listOf(281, 282)) {
             val before = current ?: return
             val result = run.begin("turn-$turn", "End of turn $turn", quality)
@@ -134,6 +138,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             if (current == null && result.error == null) result.error = "The turn did not end"
             run.end(result)
         }
+        current?.let { last -> scene("strike", "Nuclear strike", quality) { strike(it, last) } }
     }
 
     /** The largest map and as many players as a player can ask for, everything in sight */
@@ -357,8 +362,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         look(world, centerOf(world), 0f, 1f)
         settle(result, world)
         val other = civ.getKnownCivs().filter { it.isMajorCiv() && it.isAlive() }.minByOrNull { it.civID }
-        // The first time some of what is needed is loaded, and stays
-        for (time in listOf("first", "again")) {
+        // The first time some of what is needed is loaded, and stays. The last time is for counting, which takes time itself.
+        for (time in listOf("first", "again", COUNTED)) {
             show(result, world, "city", time) { CityScreen(view.getCityView(civ.getCapital()!!)) }
             show(result, world, "overview", time) { EmpireOverviewScreen(view.civView) }
             show(result, world, "techTree", time) { TechTreeScreen.create(civ) }
@@ -368,6 +373,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     }
 
     private suspend fun Steps.show(result: SceneResult, world: WorldScreen, name: String, time: String, create: () -> BaseScreen) {
+        val isCounted = time == COUNTED
         var building = 0f
         var screen: BaseScreen? = null
         game.pushScreen {
@@ -378,27 +384,73 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             result.error = "$name did not open"
             return
         }
+        run.isCounting = isCounted
         yield(Unit) // draws it
-        result.times["$name $time"] = building + run.lastWork
-        // The picture of the city is built over some frames
-        var last = -1
+        if (!isCounted) result.times["$name $time"] = building + run.lastWork
+        var last = run.counts
+        var heaviest = last
         var same = 0
-        run.isCounting = true
-        waitFor(SETTLE_SECONDS) {
-            same = if (run.counts.drawCalls == last) same + 1 else 0
-            last = run.counts.drawCalls
+        val isSettled = waitFor(SETTLE_SECONDS) {
+            val now = run.counts
+            if (now.triangles > heaviest.triangles) heaviest = now
+            // The 3D picture of a city is drawn once, into a buffer, and may take its time without anything else changing
+            same = if (now.drawCalls == last.drawCalls && !isPictureMissing(screen!!.stage.root)) same + 1 else 0
+            last = now
             same > SETTLED_FRAMES
         }
-        countFrames(result, name)
-        if (time == "again") result.facts["at $name"] = "${run.counts.drawCalls} calls, ${run.counts.triangles} triangles"
+        if (!isSettled) result.warnings.add("$name was not at rest after $SETTLE_SECONDS seconds")
+        if (isCounted) {
+            countFrames(result, name)
+            result.facts["at $name"] = "${run.counts.drawCalls} calls, ${run.counts.triangles} triangles"
+            // What it took once to get there. No budget: it is work for one frame.
+            result.facts["heaviest frame opening $name"] = "${heaviest.drawCalls} calls, ${heaviest.triangles} triangles"
+        }
         game.popScreen()
         waitFor(LOAD_SECONDS) { game.screen === world }
         yield(Unit)
-        result.times["$name closed $time"] = run.lastWork
+        if (!isCounted) result.times["$name closed $time"] = run.lastWork
     }
+
+    private fun isPictureMissing(actor: Actor): Boolean = actor.isVisible &&
+        (actor is StillView && !actor.isDone || actor is Group && actor.children.any(::isPictureMissing))
 
     //endregion
     //region Turns
+
+    /** The strike of [endTurn] is up to the computer players, who need not decide the same on every platform. This one always comes. Nothing changes in the game. */
+    private suspend fun Steps.strike(result: SceneResult, world: WorldScreen) {
+        val gameInfo = world.gameInfo
+        val civ = gameInfo.getCurrentPlayerCivilization()
+        val target = civ.cities.filter { !it.isCapital() }.minByOrNull { it.name }?.getCenterTile()
+        val weaponName = gameInfo.ruleset.units.values.firstOrNull { it.hasUnique(UniqueType.NuclearWeapon) && it.name == "Nuclear Missile" }?.name
+        val weapon = weaponName?.let { gameInfo.tileMap.placeUnitNearTile(centerOf(world).position, it, civ) }
+        if (target == null || weapon == null) {
+            result.error = "There is no city or no missile for a strike"
+            return
+        }
+        look(world, target, 0f, 1f)
+        yield(Unit)
+        settle(result, world)
+        val view = world.selectedGameView
+        val map = mapOf(world, result) ?: return
+        val times = FrameTimes()
+        result.frames["strike"] = times
+        run.recorder = times
+        map.showNuke(view.getForeignMapUnitView(weapon), view.getTile(target), 2)
+        var hasGoneOff = false
+        while (map.isBlasting && times.count < MOST_REPLAY_FRAMES) {
+            yield(Unit)
+            tidy(world)
+            if (map.isBlasting && !map.isBombInFlight) hasGoneOff = true
+        }
+        run.recorder = null
+        if (!hasGoneOff && result.error == null) result.error = "The strike was not shown"
+        weapon.destroy(true)
+        world.shouldUpdate = true
+        count(result, world, "after the strike", target, 1f)
+    }
+
+    private fun countNukes(gameInfo: GameInfo) = gameInfo.civilizations.sumOf { civ -> civ.units.getCivUnits().count { it.isNuclearWeapon() } }
 
     /** The computers' turn, then what they did is played back. @return the screen of the new turn */
     private suspend fun Steps.endTurn(result: SceneResult, old: WorldScreen, home: com.unciv.logic.map.HexCoord): WorldScreen? {
@@ -406,6 +458,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         yield(Unit)
         settle(result, old)
         val oldGame = old.gameInfo
+        result.facts["nuclearWeaponsBefore"] = countNukes(oldGame).toString()
         val waiting = FrameTimes()
         val start = System.nanoTime()
         old.nextTurn()
@@ -424,6 +477,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         var fights = 0
         var strikes = 0
         var lastToCome = 0
+        var isCutShort = false
         var wasFighting = false
         var wasBlasting = false
         var quiet = 0
@@ -432,6 +486,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             yield(Unit)
             tidy(world)
             val map = mapOf(world, result) ?: break
+            if (replay.count == options.replayFrames && map.skipReplay()) isCutShort = true
             // One may follow the other without a pause
             val toCome = map.replayStep % 256 / 4
             if (map.isFightShown && (!wasFighting || toCome < lastToCome)) fights++
@@ -445,6 +500,15 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         result.frames["replay"] = replay
         result.facts["fightsShown"] = fights.toString()
         result.facts["strikesShown"] = strikes.toString()
+        if (isCutShort) result.facts["replay"] = "skipped after ${options.replayFrames} frames, as asked"
+        // To tell "the computer players did not do it" from "it was not shown"
+        world.mapHolder.map3d?.let {
+            result.facts["fightsSeen"] = it.fightsTaken.toString()
+            result.facts["strikesSeen"] = it.strikesTaken.toString()
+            if (it.strikesTaken > 0 && strikes == 0 && !isCutShort) result.error = result.error ?: "A nuclear strike the player saw was not played back"
+        }
+        result.facts["nuclearWeaponsAfter"] = countNukes(world.gameInfo).toString()
+        result.facts["units"] = world.gameInfo.civilizations.sumOf { it.units.getCivUnits().count() }.toString()
         if (replay.count >= MOST_REPLAY_FRAMES) result.warnings.add("The replay was still going on after $MOST_REPLAY_FRAMES frames")
         count(result, world, "after the replay", world.gameInfo.tileMap[home], 1f)
         return world
@@ -457,6 +521,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     private companion object {
         const val SETTLED_FRAMES = 3
         const val COUNTED_FRAMES = 3
+        const val COUNTED = "counted"
         /** Without a fight, before a turn counts as shown: there are pauses between fights */
         const val QUIET_FRAMES = 15
         const val MOST_REPLAY_FRAMES = 1500

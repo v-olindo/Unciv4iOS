@@ -7,14 +7,14 @@
 #   2. the static check that RoboVM knows all classes and methods that are used (:ios:verifyRoboVmApiCompatibility)
 #   3. the benchmark in landscape and portrait, in Economy, Balanced and Full, against its budgets
 #   4. every shader the game compiled meanwhile, with compilers for GLSL ES (scripts/check-shaders.py)
-# --quick: the benchmark in Balanced only. compare-with.json: a landscape result from before, regressions fail the check.
+# --quick: the benchmark in Balanced only, and replays of turns cut short. compare-with.json: a landscape result from before, regressions fail the check.
 #
 # Exit code 0 only if all of it passed. Logs and results: build/preflight. What it cannot tell is in docs/ios-port/Benchmark.md.
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"; cd "$ROOT"
 OUT="$ROOT/build/preflight"; rm -rf "$OUT"; mkdir -p "$OUT"
 QUALITIES=all; COMPARE=""
-for ARGUMENT in "$@"; do case "$ARGUMENT" in --quick) QUALITIES=balanced ;; *) COMPARE="$(realpath "$ARGUMENT")" || exit 2 ;; esac; done
+for ARGUMENT in "$@"; do case "$ARGUMENT" in --quick) QUALITIES=balanced,replay=60 ;; *) COMPARE="$(realpath "$ARGUMENT")" || exit 2 ;; esac; done
 FAILED=0
 SUMMARY=()
 result() { SUMMARY+=("$1  $2"); echo "== $1  $2"; [ "$1" = PASS ] || FAILED=1; }

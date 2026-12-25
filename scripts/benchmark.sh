@@ -5,11 +5,12 @@
 #   scripts/benchmark.sh [landscape|portrait] [options]
 #
 # Options are those of the game, separated by commas, e.g. `all`, `economy,full`, `scenes=early+late-near`, `frames=20`.
-# Default: 30 frames per camera path and a step of 50 ms, as software rendering takes some 0.3 s for a frame; the paths stay the same.
+# Default: 10 frames per camera path and a step of 50 ms, as software rendering takes up to a second for a frame; the paths stay the same.
 #
 # BENCHMARK_OUT     where the result, a picture of the results screen and the log go (default build/benchmark/<orientation>)
 # BENCHMARK_SHADERS a folder for the source of every shader the game compiles, for scripts/check-shaders.py
-# BENCHMARK_SCALE   pixels per point, default 1. The counts do not depend on it (checked at 1 and 2), the times do.
+# BENCHMARK_SCALE   pixels per point, default 3 as on the phone. The 3D map draws more the more pixels a thing has: at 1 its cities come out
+#                   with a quarter of the triangles. 1 is much quicker, to see whether something works at all; its verdicts say nothing.
 #
 # BENCHMARK_JAVA    more options for Java, e.g. -XX:-UseCompressedOops: references of 8 bytes, as on an iPhone
 #
@@ -19,9 +20,9 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ORIENTATION=landscape
 case "${1:-}" in landscape|portrait) ORIENTATION="$1"; shift ;; esac
 OPTIONS="${1:-}"
-case "$OPTIONS" in *frames=*) ;; *) OPTIONS="$OPTIONS,frames=30" ;; esac
+case "$OPTIONS" in *frames=*) ;; *) OPTIONS="$OPTIONS,frames=10" ;; esac
 case "$OPTIONS" in *step=*) ;; *) OPTIONS="$OPTIONS,step=50" ;; esac
-SCALE="${BENCHMARK_SCALE:-1}"
+SCALE="${BENCHMARK_SCALE:-3}"
 OUT="$(realpath -m "${BENCHMARK_OUT:-$ROOT/build/benchmark/$ORIENTATION}")"
 
 # The notch is at the side of a phone that lies, and at the top of one that stands

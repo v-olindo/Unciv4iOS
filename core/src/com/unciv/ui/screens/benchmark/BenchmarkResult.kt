@@ -18,7 +18,7 @@ enum class Metric(val key: String, val label: String) {
 
 enum class Verdict { PASS, WARN, FAIL }
 
-class SceneResult(val id: String, val label: String, val quality: Map3DQuality) {
+class SceneResult(val id: String, val label: String, val quality: Map3DQuality, val round: Int = 1) {
     /** The highest value anywhere in the scene */
     val metrics = LinkedHashMap<Metric, Double>()
     /** Where in the scene that was */
@@ -95,6 +95,7 @@ class BenchmarkReport(val head: Map<String, String>, val device: Map<String, Str
         json.`object`()
         json.set("id", scene.id)
         json.set("quality", scene.quality.name)
+        if (scene.round > 1) json.set("round", scene.round)
         json.set("label", scene.label)
         json.set("verdict", scene.verdict(isPhone).name)
         scene.error?.let { json.set("error", it) }

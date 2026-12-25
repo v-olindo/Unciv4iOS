@@ -17,7 +17,11 @@ class BenchmarkOptions(
     val orientation: ScreenOrientation? = null,
     /** End the game when done, for scripts */
     val exits: Boolean = false,
-    val shot: String? = null
+    val shot: String? = null,
+    /** The whole list so many times without restarting the game, to see what stays in memory */
+    val rounds: Int = 1,
+    /** Skips what is left of a replay after so many frames, where drawing is slow */
+    val replayFrames: Int = Int.MAX_VALUE
 ) {
     companion object {
         /** Five seconds at the 30 frames per second of the iOS build */
@@ -26,7 +30,7 @@ class BenchmarkOptions(
         val ALL = listOf(Map3DQuality.Economy, Map3DQuality.Balanced, Map3DQuality.Full)
 
         /**
-         *  Words separated by commas: `all`, `economy`, `balanced`, `full`, `portrait`, `landscape`, `exit`, `scenes=early+late`, `frames=60`, `step=50`.
+         *  Words separated by commas: `all`, `economy`, `balanced`, `full`, `portrait`, `landscape`, `exit`, `scenes=early+late`, `frames=60`, `step=50`, `rounds=2`.
          *  Unknown ones are ignored: whoever starts it on a phone cannot see an error message.
          */
         fun parse(text: String): BenchmarkOptions {
@@ -40,7 +44,9 @@ class BenchmarkOptions(
                 (value("step")?.toIntOrNull() ?: USUAL_STEP).coerceIn(5, 50),
                 if (has("portrait")) ScreenOrientation.Portrait else if (has("landscape")) ScreenOrientation.Landscape else null,
                 has("exit"),
-                value("shot")
+                value("shot"),
+                (value("rounds")?.toIntOrNull() ?: 1).coerceIn(1, 10),
+                value("replay")?.toIntOrNull()?.coerceAtLeast(1) ?: Int.MAX_VALUE
             )
         }
     }

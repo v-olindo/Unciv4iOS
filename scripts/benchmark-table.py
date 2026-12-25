@@ -55,7 +55,7 @@ def main():
     marks = {"PASS": "", "WARN": "!", "FAIL": "!!"}
     for scene in result["scenes"]:
         judged = {it["metric"]: marks[it["verdict"]] for it in scene["budgets"]}
-        rows.append([scene["id"], scene["quality"], *(f"{scene['metrics'][key]:,}{judged.get(key, '')}" if key in scene["metrics"] else "" for key, _ in COLUMNS), scene["verdict"]])
+        rows.append([scene["id"] + (f" ({scene['round']})" if "round" in scene else ""), scene["quality"], *(f"{scene['metrics'][key]:,}{judged.get(key, '')}" if key in scene["metrics"] else "" for key, _ in COLUMNS), scene["verdict"]])
     table(rows)
 
     print("\nMilliseconds per frame, only comparable on the same machine")

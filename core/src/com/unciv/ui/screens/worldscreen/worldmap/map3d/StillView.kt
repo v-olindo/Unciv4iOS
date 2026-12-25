@@ -219,6 +219,9 @@ class StillView private constructor(
         batch.begin()
     }
 
+    /** Whether the picture is there, or never will be. For the benchmark. */
+    internal val isDone get() = hasFailed || scene.isDisposed || isAimed && picture != null && !isOutdated
+
     private fun restoreViewport() {
         val viewport = stage.viewport
         HdpiUtils.glViewport(viewport.screenX, viewport.screenY, viewport.screenWidth, viewport.screenHeight)

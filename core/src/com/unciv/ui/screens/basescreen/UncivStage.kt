@@ -71,6 +71,8 @@ class UncivStage(viewport: Viewport) : Stage(viewport, getBatch()) {
 
     private val events = EventBus.EventReceiver()
 
+    private var isDisposed = false
+
     init {
         events.receive(VisibleAreaChanged::class) {
             Log.debug("Visible stage area changed: %s", it.visibleArea)
@@ -94,9 +96,14 @@ class UncivStage(viewport: Viewport) : Stage(viewport, getBatch()) {
          the [Stage.mouseOverActor] and [Stage.pointerOverActors]. [Stage.act] updates those properties,
          and since there aren't any children left, sets all those properties to `null`. */
         super.act()
+
+        // [Stage.dispose] leaves a batch it was given alone, and its mesh and shader would stay in memory for every screen ever opened
+        if (!isDisposed) batch.dispose()
+        isDisposed = true
     }
 
     override fun draw() {
+        if (isDisposed) return
         { super.draw() }.wrapCrashHandlingUnit()()
         mouseOverDebugImpl?.draw(this)
     }

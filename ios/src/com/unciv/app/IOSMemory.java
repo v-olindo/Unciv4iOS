@@ -10,7 +10,7 @@ import org.robovm.rt.bro.Struct;
 
 /**
  * How much memory the system counts against the app. RoboVM has no binding for this, so these are our own, made like libGDX's HWMachine.
- * Only the benchmark asks, and it can do without an answer: never tried on a device or simulator yet.
+ * Only the benchmark asks, and it can do without an answer. The footprint is confirmed on a simulator; never tried on a phone.
  */
 @Library("c")
 public final class IOSMemory {
