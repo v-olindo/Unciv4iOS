@@ -83,6 +83,7 @@ object Fonts {
      *  Do not call from normal code - reset the Skin instead: `BaseScreen.setSkin()`
      */
     fun resetFont(skinConfig: SkinConfig) {
+        freeUnusedPages()
         val settings = GUI.getSettings()
         fontImplementation.setFontFamily(settings.fontFamilyData, settings.getFontSize())
         // A font the user chose beats the skin's
@@ -95,6 +96,9 @@ object Fonts {
         if (themeImplementation != null) font.data.down *= themeLineSpacing
         font.data.markupEnabled = true
     }
+
+    /** What fonts from before [resetFont] have left behind. Render thread only. */
+    fun freeUnusedPages() = FontPages.freeUnused()
 
     private fun getAssetFont(path: String?, size: Int): FontImplementation? {
         if (path == null) return null

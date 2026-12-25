@@ -30,7 +30,7 @@ class BenchmarkOptions(
         val ALL = listOf(Map3DQuality.Economy, Map3DQuality.Balanced, Map3DQuality.Full)
 
         /**
-         *  Words separated by commas: `all`, `economy`, `balanced`, `full`, `portrait`, `landscape`, `exit`, `scenes=early+late`, `frames=60`, `step=50`, `rounds=2`.
+         *  Words separated by commas: `all`, `economy`, `balanced`, `full`, `portrait`, `landscape`, `exit`, `scenes=early+late`, `frames=60`, `step=50`, `rounds=2` or `repeat=2`.
          *  Unknown ones are ignored: whoever starts it on a phone cannot see an error message.
          */
         fun parse(text: String): BenchmarkOptions {
@@ -45,7 +45,7 @@ class BenchmarkOptions(
                 if (has("portrait")) ScreenOrientation.Portrait else if (has("landscape")) ScreenOrientation.Landscape else null,
                 has("exit"),
                 value("shot"),
-                (value("rounds")?.toIntOrNull() ?: 1).coerceIn(1, 10),
+                ((value("rounds") ?: value("repeat"))?.toIntOrNull() ?: 1).coerceIn(1, 30),
                 value("replay")?.toIntOrNull()?.coerceAtLeast(1) ?: Int.MAX_VALUE
             )
         }

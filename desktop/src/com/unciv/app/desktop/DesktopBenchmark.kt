@@ -23,6 +23,11 @@ internal class DesktopBenchmark(arguments: Array<String>) : BenchmarkProbe() {
         "processors" to Runtime.getRuntime().availableProcessors().toString()
     )
 
+    /** On Linux: what is in memory. The software renderer's textures are in it, too. */
+    override fun footprintBytes(): Long? = File("/proc/self/status").takeIf { it.exists() }?.useLines { lines ->
+        lines.firstOrNull { it.startsWith("RssAnon:") }?.filter { it.isDigit() }?.toLong()?.times(1024)
+    }
+
     override fun folder(): FileHandle = System.getProperty("unciv.benchmarkFolder")?.let { FileHandle(File(it)) } ?: super.folder()
 }
 

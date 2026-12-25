@@ -10,7 +10,6 @@ import com.badlogic.gdx.graphics.profiling.GLInterceptor
 import com.badlogic.gdx.graphics.profiling.GLProfiler
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.scenes.scene2d.ui.Table
-import com.badlogic.gdx.utils.BufferUtils
 import com.badlogic.gdx.utils.viewport.ScreenViewport
 import com.unciv.UncivGame
 import com.unciv.json.json
@@ -222,16 +221,15 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         val runtime = Runtime.getRuntime()
         val facts = linkedMapOf<String, Number>()
         facts["heapWithGarbageMB"] = megabytes(runtime.totalMemory() - runtime.freeMemory())
-        // Twice, as what needs finalizing is freed by the second
-        System.gc()
-        System.gc()
-        facts["heapMB"] = megabytes(runtime.totalMemory() - runtime.freeMemory())
-        // What Java has taken from the system, whether it is in use or not
-        facts["heapTakenMB"] = megabytes(runtime.totalMemory())
+        val state = MemoryState.now()
+        facts["heapMB"] = megabytes(state.heapBytes)
+        facts["heapTakenMB"] = megabytes(state.heapTakenBytes)
         // RoboVM has none and names a number beyond all sense
         if (runtime.maxMemory() < 1L shl 38) facts["heapLimitMB"] = megabytes(runtime.maxMemory())
-        // libGDX's own copies of the meshes above all
-        facts["nativeBuffersMB"] = megabytes(BufferUtils.getAllocatedBytesUnsafe().toLong())
+        facts["nativeBuffersMB"] = megabytes(state.nativeBytes)
+        facts["liveMeshes"] = state.meshes
+        facts["liveShaders"] = state.shaders
+        facts["liveFramebuffers"] = state.framebuffers
         GpuMemory.current?.let {
             facts["gpuTexturesMB"] = megabytes(it.textureBytes)
             facts["gpuTextures"] = it.textureCount

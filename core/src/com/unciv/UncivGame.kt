@@ -347,6 +347,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         if (newScreen is WorldScreen) {
             newScreen.shouldUpdate = true
         }
+        com.unciv.ui.components.fonts.Fonts.freeUnusedPages()
         // Their own maps and games need the room more
         if (newScreen is MainMenuScreen || newScreen is NewGameScreen || newScreen is LoadGameScreen) Map3DView.trimMemory()
         Gdx.graphics.requestRendering()

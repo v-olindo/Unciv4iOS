@@ -35,7 +35,7 @@ import com.unciv.utils.DebugUtils
 import kotlin.math.abs
 import kotlin.math.pow
 
-private typealias Steps = SequenceScope<Unit>
+internal typealias Steps = SequenceScope<Unit>
 
 /**
  *  What [BenchmarkRun] plays. Each `yield` is a frame.
@@ -50,13 +50,44 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
 
     fun script(): Iterator<Unit> = iterator {
         repeat(2) { yield(Unit) }
-        for (round in 1..options.rounds) for (quality in run.qualities) {
+        val atRest = ArrayList<Map<String, Double>>()
+        for (round in 1..options.rounds) {
             run.round = round
-            shaders(quality)
-            early(quality)
-            late(quality)
-            stress(quality)
+            for (quality in run.qualities) {
+                shaders(quality)
+                early(quality)
+                late(quality)
+                stress(quality)
+            }
+            if (options.rounds > 1) atRest(run.qualities.last(), atRest)
+            if (LeakScene.ID in options.scenes) LeakScene(this@BenchmarkScenes, run, game).run { play(run.qualities.last()) }
         }
+    }
+
+    /** The main menu with nothing left of the games. What there is more of with every round is lost. */
+    private suspend fun Steps.atRest(quality: Map3DQuality, before: ArrayList<Map<String, Double>>) {
+        val result = run.begin("at-rest", "Main menu after a round", quality)
+        toMenu()
+        val state = MemoryState.now().values()
+        before.add(state)
+        for ((name, value) in state) result.facts["$name at rest"] = BenchmarkReport.number(value).toString()
+        if (before.size == options.rounds) {
+            val leaks = MemoryState.findLeaks(before)
+            if (leaks.isNotEmpty()) result.error = "Grows with every round, from round ${MemoryState.FIRST_ROUND} on: ${leaks.joinToString("; ")}"
+            else if (options.rounds < MemoryState.ROUNDS) result.facts["leaks"] = "not judged, that takes ${MemoryState.ROUNDS} rounds"
+        }
+        run.end(result)
+    }
+
+    /** As a player does it, and then without what the 3D map keeps for the next game */
+    suspend fun Steps.toMenu() {
+        game.forgetGame()
+        Map3DView.releaseScene()
+        yield(Unit)
+        val menu = game.screen
+        waitFor(SETTLE_SECONDS) { menu !is com.unciv.ui.screens.mainmenuscreen.MainMenuScreen || !isPictureMissing(menu.stage.root) }
+        // What is freed by the GL thread or the system some frames later
+        repeat(QUIET_FRAMES) { yield(Unit) }
     }
 
     //region Scenes
@@ -171,7 +202,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     //endregion
     //region Games
 
-    private fun load(name: String): GameInfo {
+    fun load(name: String): GameInfo {
         val text = Gdx.files.internal("benchmark/$name.save").readString(Charsets.UTF_8.name())
         return UncivFiles.gameInfoFromString(text)
     }
@@ -201,8 +232,8 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     }
 
     /** Opens a game in a scene without anything left from the one before, and waits until all in view is built. @return `null` if that did not work */
-    private suspend fun Steps.open(result: SceneResult, isAllVisible: Boolean = false, make: () -> GameInfo): WorldScreen? {
-        Map3DView.releaseScene()
+    suspend fun Steps.open(result: SceneResult, isAllVisible: Boolean = false, keepsScene: Boolean = false, make: () -> GameInfo): WorldScreen? {
+        if (!keepsScene) Map3DView.releaseScene()
         val start = System.nanoTime()
         val opening = Opening()
         Concurrency.run("Benchmark") {
@@ -373,7 +404,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         }
     }
 
-    private suspend fun Steps.show(result: SceneResult, world: WorldScreen, name: String, time: String, create: () -> BaseScreen) {
+    suspend fun Steps.show(result: SceneResult, world: WorldScreen, name: String, time: String, create: () -> BaseScreen) {
         val isCounted = time == COUNTED
         var building = 0f
         var screen: BaseScreen? = null
