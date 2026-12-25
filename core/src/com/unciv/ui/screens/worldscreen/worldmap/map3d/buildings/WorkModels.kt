@@ -10,7 +10,14 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
  *  @param isKnown Whether there is a model of this name
  */
 class WorkModels(private val isKnown: (String) -> Boolean) {
-    fun find(what: String, culture: String, era: Int): String? {
+    private class Found(val name: String?)
+    /** By what, culture and era. Asked again for every tile of a chunk, and putting the names together takes longer than looking them up. */
+    private val found = HashMap<String, HashMap<String, HashMap<Int, Found>>>()
+
+    fun find(what: String, culture: String, era: Int): String? =
+        found.getOrPut(what) { HashMap() }.getOrPut(culture) { HashMap() }.getOrPut(era) { Found(search(what, culture, era)) }.name
+
+    private fun search(what: String, culture: String, era: Int): String? {
         val own = latest("works/$culture/$what", era)
         val common = latest("works/$what", era)
         if (own == null || common == null) return (own ?: common)?.first

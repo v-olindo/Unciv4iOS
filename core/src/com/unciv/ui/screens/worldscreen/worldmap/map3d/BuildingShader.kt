@@ -75,10 +75,17 @@ varying vec3 v_normal;
 varying vec3 v_world;
 varying vec2 v_texCoord;
 varying vec2 v_fog;
+#ifdef FADING
+uniform vec2 u_part;         // from where to where in an even spread of thresholds this is drawn
+#endif
 void main() {
     // Outside of any branch, or the mip level would be undefined
     vec4 surface = texture2D(u_atlas, v_texCoord, -0.2);
     if (v_fog.r < 0.62) discard;
+#ifdef FADING
+    float threshold = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+    if (threshold < u_part.x || threshold >= u_part.y) discard;
+#endif
     vec3 normal = normalize(v_normal);
 #ifdef GROUND
     // Lines thinner than a pixel would shimmer while the map moves

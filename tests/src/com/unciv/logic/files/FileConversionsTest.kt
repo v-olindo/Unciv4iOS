@@ -29,6 +29,29 @@ class FileConversionsTest {
         assertEquals("Unciv iOS POC", FileConversions.unzip(encoded))
     }
     @Test
+    fun `reads long and empty texts, whatever size the data claims to have`() {
+        val long = (0 until 60000).joinToString { "tile $it 存档" }
+        for (text in listOf("", "a", long)) {
+            val zipped = java.util.Base64.getDecoder().decode(FileConversions.zip(text))
+            assertEquals(text, FileConversions.unzip(FileConversions.encode(zipped)))
+            // The size is in the last four bytes. Java's reader finds a wrong one out itself, but only after everything has been read
+            for (lie in listOf(0, 1, -1, 5_000_000, Int.MAX_VALUE)) {
+                val wrong = zipped.copyOf()
+                for (i in 0..3) wrong[wrong.size - 4 + i] = (lie ushr 8 * i).toByte()
+                if (!wrong.contentEquals(zipped)) assertThrows(IOException::class.java) { FileConversions.unzip(FileConversions.encode(wrong)) }
+            }
+            assertThrows(IOException::class.java) { FileConversions.unzip(FileConversions.encode(zipped.copyOf(zipped.size - 9))) }
+        }
+    }
+
+    @Test
+    fun `reads data in several parts, of which only the last says how large it is`() {
+        val first = java.util.Base64.getDecoder().decode(FileConversions.zip("first ".repeat(5000)))
+        val second = java.util.Base64.getDecoder().decode(FileConversions.zip("second"))
+        assertEquals("first ".repeat(5000) + "second", FileConversions.unzip(FileConversions.encode(first + second)))
+    }
+
+    @Test
     fun `streamed JSON preserves existing plain and compressed bytes`() {
         val value = linkedMapOf("key" to "value", "second" to "存档")
         val expected = json().toJson(value)

@@ -122,6 +122,8 @@ class CityPlan(
      *  @return null if there is none, else x, z and the direction it faces
      */
     fun placeNear(width: Float, depth: Float, wishX: Float, wishZ: Float, facing: Float = turn, step: Float = 0.075f, isAllowed: TestAt = TestAt { _, _ -> true }): FloatArray? {
+        val alongX = cos(facing)
+        val alongZ = sin(facing)
         for (i in 0..(0.51f / (step * step)).toInt()) {
             val angle = i * 2.39996f
             val out = step * sqrt(i.toFloat())
@@ -129,11 +131,17 @@ class CityPlan(
             val z = wishZ + sin(angle) * out
             val halfWidth = width / 2
             val halfDepth = depth / 2
-            val isFree = (-1..1).all { a -> (-1..1).all { b ->
-                val px = x + a * halfWidth * cos(facing) + b * halfDepth * sin(facing)
-                val pz = z - a * halfWidth * sin(facing) + b * halfDepth * cos(facing)
-                isOnTile(px, pz, 0.86f) && cost(px, pz) < NOWHERE && isFree(px, pz, 0.015f)
-            } }
+            var isFree = true
+            // By number, as this is asked hundreds of thousands of times
+            var corner = 0
+            while (isFree && corner < 9) {
+                val a = corner / 3 - 1
+                val b = corner % 3 - 1
+                val px = x + a * halfWidth * alongX + b * halfDepth * alongZ
+                val pz = z - a * halfWidth * alongZ + b * halfDepth * alongX
+                isFree = isOnTile(px, pz, 0.86f) && cost(px, pz) < NOWHERE && isFree(px, pz, 0.015f)
+                corner++
+            }
             if (!isFree || !isAllowed(x, z) || !isDry(x, z, facing, width, depth)) continue
             reserve(x, z, facing, width, depth)
             return floatArrayOf(x, z, facing)
@@ -384,7 +392,9 @@ class CityPlan(
                 if (lengthOf(x, z) > reach(atan2(z, x)) - 0.10f || !isOnTile(x, z) || isMuster(x, z, radius) || cost(x, z) >= NOWHERE) continue
                 val isAcross = random.nextInt(3) == 0
                 val direction = if (isAcross) turn + PI.toFloat() / 2 else if (random.nextBoolean()) turn else turn + PI.toFloat()
-                if ((-1..1).any { !isOpen(x + cos(direction) * reach * it, z - sin(direction) * reach * it, radius) }) continue
+                val stepX = cos(direction) * reach
+                val stepZ = sin(direction) * reach
+                if (!isOpen(x - stepX, z + stepZ, radius) || !isOpen(x, z, radius) || !isOpen(x + stepX, z - stepZ, radius)) continue
                 if (!isDry(x, z, direction, small.width, small.depth)) continue
                 lots.add(Lot(x, z, direction, small, random.nextFloat() * 0.2f + 0.85f, random.nextFloat() * 0.2f + 0.9f, 0.9f))
                 left--

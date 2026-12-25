@@ -13,21 +13,20 @@ fun interface TestAt { operator fun invoke(x: Float, z: Float): Boolean }
  *  Whoever has been given one may keep it, but nobody may use an array that has been given [back][give].
  */
 internal object ArrayPool {
-    /** Of all that is not in use, in bytes: about what is built at the same time in a late game. With half of it twice as much is made anew. */
-    private const val MOST_KEPT = 24 * 1024 * 1024
-    /** How many times larger than asked for an array may be. Without a limit the small writers hold the large arrays when a large one needs them. */
-    private const val MOST_WASTED = 4
-    /** Up to this size it does not matter */
-    private const val SMALL = 8192
+    /**
+     *  Of all that is not in use, in bytes: about what one chunk with large cities takes. Kept for good, also in the main menu: on iOS the heap grows with
+     *  every large array that is thrown away and asked for again, and what it has taken it does not give back.
+     */
+    private const val MOST_KEPT = 20 * 1024 * 1024
     private val floats = ArrayList<FloatArray>()
     private val shorts = ArrayList<ShortArray>()
     private var kept = 0
 
-    /** @return of at least this size, with anything in it */
+    /** @return of at least this size, with anything in it. Not much larger, or the large ones would be gone when they are needed. */
     @Synchronized
     fun floats(size: Int): FloatArray {
         var best = -1
-        for (i in floats.indices) if (fits(floats[i].size, size) && (best < 0 || floats[i].size < floats[best].size)) best = i
+        for (i in floats.indices) if (floats[i].size >= size && floats[i].size <= roundUp(size) * TOO_LARGE && (best < 0 || floats[i].size < floats[best].size)) best = i
         if (best < 0) return FloatArray(roundUp(size))
         // Takes the last one's place, so that nothing has to move
         val found = floats[best]
@@ -40,7 +39,7 @@ internal object ArrayPool {
     @Synchronized
     fun shorts(size: Int): ShortArray {
         var best = -1
-        for (i in shorts.indices) if (fits(shorts[i].size, size) && (best < 0 || shorts[i].size < shorts[best].size)) best = i
+        for (i in shorts.indices) if (shorts[i].size >= size && shorts[i].size <= roundUp(size) * TOO_LARGE && (best < 0 || shorts[i].size < shorts[best].size)) best = i
         if (best < 0) return ShortArray(roundUp(size))
         val found = shorts[best]
         shorts[best] = shorts[shorts.size - 1]
@@ -51,16 +50,29 @@ internal object ArrayPool {
 
     @Synchronized
     fun give(array: FloatArray) {
-        if (array.size < SMALLEST || kept + array.size * 4 > MOST_KEPT) return
+        if (array.size < SMALLEST || !makeRoom(array.size * 4)) return
         floats.add(array)
         kept += array.size * 4
     }
 
     @Synchronized
     fun give(array: ShortArray) {
-        if (array.size < SMALLEST || kept + array.size * 2 > MOST_KEPT) return
+        if (array.size < SMALLEST || !makeRoom(array.size * 2)) return
         shorts.add(array)
         kept += array.size * 2
+    }
+
+    /** The large ones are what counts: smaller ones have to go for them. @return whether there is room for so many bytes now */
+    private fun makeRoom(bytes: Int): Boolean {
+        while (kept + bytes > MOST_KEPT) {
+            var smallest = -1
+            for (i in floats.indices) if (floats[i].size * 4 < bytes && (smallest < 0 || floats[i].size < floats[smallest].size)) smallest = i
+            if (smallest < 0) return false
+            kept -= floats[smallest].size * 4
+            floats[smallest] = floats[floats.size - 1]
+            floats.removeAt(floats.size - 1)
+        }
+        return true
     }
 
     /** For when nothing will be built for a while */
@@ -71,9 +83,8 @@ internal object ArrayPool {
         kept = 0
     }
 
-    private fun fits(there: Int, wanted: Int) = there >= wanted && there <= max(wanted * MOST_WASTED, SMALL)
-
     private const val SMALLEST = 1024
+    private const val TOO_LARGE = 4
     /** Few sizes, so that they fit others too */
     private fun roundUp(size: Int): Int {
         var rounded = SMALLEST

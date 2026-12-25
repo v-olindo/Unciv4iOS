@@ -59,4 +59,24 @@ class ArrayPoolTest {
         writer.write(200, 1f)
         assertEquals(200, writer.size)
     }
+
+    @Test
+    fun `large arrays are kept for those who need them`() {
+        val large = ArrayPoolProbe()
+        large.write(300_000, 1f)
+        val array = large.array
+        large.release()
+        // Not lent to one with little to write
+        ArrayPoolProbe().write(10, 1f)
+        val next = ArrayPoolProbe()
+        next.write(300_000, 1f)
+        assertSame(array, next.array)
+        next.release()
+        // Nor given up for all the small ones that come back
+        val many = List(1200) { ArrayPoolProbe().apply { write(5000, 1f) } }
+        for (small in many) small.release()
+        val last = ArrayPoolProbe()
+        last.write(300_000, 1f)
+        assertSame(array, last.array)
+    }
 }
