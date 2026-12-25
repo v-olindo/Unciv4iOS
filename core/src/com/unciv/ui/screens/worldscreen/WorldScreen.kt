@@ -949,8 +949,8 @@ class WorldScreen(
     }
 
     /**
-     *  Buttons on the map stay solid and where they are: a city's name plate under one slides clear of it.
-     *  On the 2D map, where plates move by themselves, it dims instead. Call once a frame, after the map was drawn.
+     *  Buttons on the map stay solid and where they are: on the 3D map a city's name plate under one gets smaller
+     *  or goes. Call once a frame, after the map was drawn.
      */
     private fun placePlates() {
         if (!GUI.isTouchPlatform) return
@@ -976,13 +976,9 @@ class WorldScreen(
             // One put away while a bomb goes off takes no room from the others
             if (!tileGroup.layerCityButton.isVisible || banner.parent == null) continue
             val full = stageBounds(banner, 0f, 0f, banner.width, banner.height)
-            if (!isFixed) {
-                val alpha = if (isPlateHidden(full, buttons)) 0.35f else 1f
-                if (banner.color.a == alpha) continue
-                banner.color.a = alpha
-                isChanged = true
-                continue
-            }
+            // On the 2D map plates move with their tiles, and the buttons are drawn over them. Fading the whole plate
+            // made it hard to read close up, where it is large and soon reaches under one
+            if (!isFixed) continue
             val chip = banner.chipBounds.let { stageBounds(banner, it.x, it.y, it.width, it.height) }
             val city = banner.foreignCityView
             banners.add(banner)

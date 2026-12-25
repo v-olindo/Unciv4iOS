@@ -586,6 +586,20 @@ Pictures in `screenshots/playtest21-fixes/`.
 | Lenses: legends, menu, two pinks | Legends for Yields and Borders; on phones the menu closes after a choice; the twelfth religion is wine red |
 | Damage numbers far from the fight | On the target's flag instead of above it; from afar they no longer climb over stacked city names |
 
+## First run in Apple's iOS simulator
+
+Pictures in `screenshots/mac-run-fixes/`.
+
+| Finding | Fix |
+|---|---|
+| Main menu upright: version line touches the round buttons | The buttons and the menu stand higher upright |
+| 2D map close up: own city plates almost transparent | Plates there faded to 35% once a button or panel covered a sixth of them, which large plates soon do. No fading any more; the panels lie over them |
+
+**Dynamic Island, sideways with "Extend to fullscreen".** Only the world screen draws into the unsafe areas; every
+other screen is laid out inside the safe area. On the world screen the bar's content, the buttons, cards, panels,
+toasts, tips and the move offers are placed from `safeAreaBoundsInWorld()`. What can lie under the island is the map
+and what belongs to it: city plates (which can be tapped, and are reached by moving the map), names, flags, damage numbers.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

@@ -1,6 +1,5 @@
 package com.unciv.ui.screens.worldscreen
 
-import com.badlogic.gdx.math.Intersector
 import com.badlogic.gdx.math.Rectangle
 
 /** How a city's name plate is drawn. It is never drawn anywhere but directly above its city. */
@@ -49,12 +48,4 @@ fun arrangePlates(plates: List<PlateRequest>, hud: List<Rectangle>, screen: Rect
         }
     }
     return states
-}
-
-/** Whether a fair part of the name plate is under one of the [buttons]: the 2D map dims it then. */
-fun isPlateHidden(plate: Rectangle, buttons: List<Rectangle>): Boolean {
-    val common = Rectangle()
-    return buttons.any {
-        Intersector.intersectRectangles(plate, it, common) && common.width * common.height > 0.15f * plate.width * plate.height
-    }
 }
