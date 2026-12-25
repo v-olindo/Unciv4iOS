@@ -144,6 +144,8 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
      *  - or - the upper Table's width, whichever is greater (in case the former only contains "Loading...")
      */
     fun getLowerWidth() = max(lowerTable.packIfNeeded().width, getUpperWidth())
+    /** Where the lower table ends */
+    fun getLowerTop() = lowerTable.y + lowerTable.packIfNeeded().height
 
     fun addActorsToStage() {
         cityScreen.stage.addActor(upperTable)
@@ -403,6 +405,7 @@ class CityConstructionsTable(private val cityScreen: CityScreen) {
                 }
                 lowerTable.pack()
                 availableConstructionsTable.adjustContextMenuIndicators()
+                cityScreen.placeCityPicker() // It may have had to make room for the list
             }
         }
     }

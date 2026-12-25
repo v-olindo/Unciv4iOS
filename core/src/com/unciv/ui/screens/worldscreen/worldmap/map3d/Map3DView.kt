@@ -1819,11 +1819,11 @@ internal class Map3DView(
         if (figure === fight.attacker && figure.isAircraft && fight.attackFrom != fight.target) return damageNumbers.add(
             damage, isOwn, grid.x[fight.target] + 0.45f, scene.groundHeight(fight.target, sample), grid.z[fight.target] + 0.3f, lift = BANNER_HEIGHT * labelScale * cityLayer.ratio
         )
-        // Just over the flag, whatever the zoom
+        // On its own flag, whatever the zoom: higher up it would lie on whoever stands behind
         val scale = labelScale * flagLayer.ratio
         damageNumbers.add(
             damage, isOwn, figure.x, figure.y + flagHeight(figure) * unitScale * figure.size, figure.z,
-            lift = if (figure.isAircraft) 16f else UNIT_FLAG_SIZE * scale + 14f, aside = leanInFight(figure) * scale
+            lift = if (figure.isAircraft) 16f else UNIT_FLAG_SIZE * scale * 0.6f, aside = leanInFight(figure) * scale
         )
     }
 
@@ -2038,7 +2038,7 @@ internal class Map3DView(
         // The top bar has its own rule, the other buttons of the screen are stepped around
         val buttons = if (damageNumbers.hasChildren()) worldScreen.getHudRects(except = worldScreen.topBar)
             .onEach { it.setPosition(it.x - mapHolder.x, it.y - mapHolder.y) } else emptyList()
-        damageNumbers.place(camera, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY, worldScreen.topBar.y - mapHolder.y, buttons, names, 1f / labelScale) { grid.wrapNear(it, camera.targetX) }
+        damageNumbers.place(camera, mapHolder.width * mapHolder.scaleX, mapHolder.height * mapHolder.scaleY, worldScreen.topBar.y - mapHolder.y, buttons, if (farness < 0.5f) names else emptyList(), 1f / labelScale) { grid.wrapNear(it, camera.targetX) }
 
         val start = System.nanoTime()
         batch.end()

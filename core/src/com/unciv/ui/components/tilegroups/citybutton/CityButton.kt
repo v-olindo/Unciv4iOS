@@ -144,8 +144,10 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
         val worldScreen = GUI.getWorldScreen()
         val units = tileGroup.tileView.getVisibleUnits().filter { it.isAirUnit() }.toList()
         val popup = Popup(worldScreen)
-        popup.add(foreignCityView.name.toLabel(ThemeStyles.headingColor, 24, hideIcons = true)).padBottom(10f).row()
-        for (unit in units) {
+        // Sideways there is height for four: more go side by side, or one would be hidden with nothing to show for it
+        val columns = if (units.size > 4 && worldScreen.stage.width > worldScreen.stage.height) 2 else 1
+        popup.add(foreignCityView.name.toLabel(ThemeStyles.headingColor, 24, hideIcons = true)).colspan(columns).padBottom(10f).row()
+        for ((index, unit) in units.withIndex()) {
             val own = unit.tryGetMapUnitView()
             // Its picture, name and how it is: tapping one's own selects it
             val row = Button(BaseScreen.skin)
@@ -159,7 +161,8 @@ class CityButton(val foreignCityView: ForeignCityView, private val tileGroup: Ti
                 worldScreen.bottomUnitTable.selectUnit(own)
                 worldScreen.shouldUpdate = true
             }
-            popup.add(row).growX().minWidth(360f).minHeight(72f).padBottom(4f).row()
+            popup.add(row).growX().minWidth(360f).minHeight(72f).pad(0f, 2f, 4f, 2f)
+            if (index % columns == columns - 1) popup.row()
         }
         popup.addCloseButton()
         popup.open()

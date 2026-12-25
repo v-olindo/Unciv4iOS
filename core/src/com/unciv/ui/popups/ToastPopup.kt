@@ -1,5 +1,6 @@
 package com.unciv.ui.popups
 
+import com.unciv.ui.screens.worldscreen.WorldScreen
 import com.badlogic.gdx.math.Rectangle
 import com.badlogic.gdx.scenes.scene2d.Stage
 import com.badlogic.gdx.utils.Align
@@ -65,10 +66,24 @@ class ToastPopup (message: String, stageToShowOn: Stage, val time: Long = 2000) 
         else {
             // The popup itself is as large as its content here, place what shows
             innerTable.pack()
-            val position = worldScreen.getToastPosition(innerTable.width, innerTable.height)
-            x += position.x - (x + innerTable.x)
-            y += position.y - (y + innerTable.y)
+            place(worldScreen)
         }
+    }
+
+    private var cardsThen: List<Rectangle> = emptyList()
+
+    private fun place(worldScreen: WorldScreen) {
+        cardsThen = worldScreen.getOpenCardRects()
+        val position = worldScreen.getToastPosition(innerTable.width, innerTable.height)
+        x += position.x - (x + innerTable.x)
+        y += position.y - (y + innerTable.y)
+    }
+
+    /** A card may open just after the message, as for an enemy out of range: it moves out of the way */
+    override fun act(delta: Float) {
+        super.act(delta)
+        val worldScreen = if (GUI.isTouchPlatform) GUI.getWorldScreenIfActive()?.takeIf { it.stage === stage } else null
+        if (worldScreen != null && worldScreen.getOpenCardRects() != cardsThen) place(worldScreen)
     }
 
     private fun startTimer() {

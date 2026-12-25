@@ -75,7 +75,8 @@ class DamageNumbers : Group() {
     /** @param width,height Of the map on the screen
      *  @param top Where the bar at the top of the screen begins
      *  @param buttons Of the screen, in the same coordinates: a number steps aside from under them
-     *  @param plates Names of cities: numbers go above them
+     *  @param plates Names of cities: numbers go above them. None from afar, where they are stacked so high that
+     *  a number above them would be far from what it is about
      *  @param projectX Finds the copy of a place in a wrapping world that is in view
      */
     internal fun place(camera: Map3DCamera, width: Float, height: Float, top: Float, buttons: List<Rectangle>, plates: List<Rectangle>, scale: Float, projectX: (Float) -> Float) {

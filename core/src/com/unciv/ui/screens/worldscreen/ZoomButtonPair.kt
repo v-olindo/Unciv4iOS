@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen
 
+import com.unciv.GUI
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
@@ -25,6 +26,7 @@ class ZoomButtonPair(private val mapHolder: ZoomableScrollPane) : Table(BaseScre
         button.label.setFontSize(30)
         button.label.setAlignment(Align.center)
         button.onClick(action)
-        return add(button)
+        // 44pt for a finger
+        return add(button).apply { if (GUI.isTouchPlatform) minSize(72f) }
     }
 }

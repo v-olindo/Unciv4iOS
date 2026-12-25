@@ -57,7 +57,8 @@ internal class VictoryScreenCivGroup(
         defeatedPlayerStyle: DefeatedPlayerStyle = DefeatedPlayerStyle.GREYED_OUT
     )
     // That tr() is only needed to support additionalInfo containing {} because tr() doesn't support nested ones.
-            : this(civ, "\n", additionalInfo.tr(), currentPlayer, defeatedPlayerStyle)
+    // Without icons: in a wrapped line one would lie on the word it belongs to
+            : this(civ, "\n", additionalInfo.tr(hideIcons = true), currentPlayer, defeatedPlayerStyle)
 
     init {
         val labelText =

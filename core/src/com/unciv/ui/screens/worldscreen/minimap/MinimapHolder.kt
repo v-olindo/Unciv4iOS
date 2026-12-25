@@ -38,8 +38,9 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
         const val lensRoom = 215f
         /** The unit panel in landscape */
         const val unitPanelRoom = 360f
-        const val RESIZE_OUTSIDE = 48f
-        const val RESIZE_INSIDE = 24f
+        /** Little beyond what is drawn, or taps meant for the map beside it are swallowed */
+        const val RESIZE_OUTSIDE = 8f
+        const val RESIZE_INSIDE = 48f
     }
     private val worldScreen = mapHolder.worldScreen
     private var minimapSize = Int.MIN_VALUE
@@ -197,11 +198,14 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
 
     fun update(civInfo: Civilization) {
         rebuildIfSizeChanged(civInfo)
-        isVisible = UncivGame.Current.settings.showMinimap
+        val showMinimap = UncivGame.Current.settings.showMinimap
+        // On touch the lens chips are here too, and are wanted without the map
+        isVisible = showMinimap || GUI.isTouchPlatform
         if (isVisible) {
-            minimap.update(civInfo)
+            if (showMinimap) minimap.update(civInfo)
             // An enlarged minimap steps aside for the lens chips rather than let them cover the unit panel
-            val stepAside = GUI.isTouchPlatform && lensBar.isExpanded && !lensBar.fitsBeside(minimapStack.prefWidth)
+            val stepAside = !showMinimap ||
+                GUI.isTouchPlatform && lensBar.isExpanded && !lensBar.fitsBeside(minimapStack.prefWidth)
             val wasAside = minimapCell.actor == null
             if (stepAside != wasAside) minimapCell.setActor<Stack>(if (stepAside) null else minimapStack)
             if (lensBar.update(otherWidth = if (stepAside) 0f else minimapStack.prefWidth) || stepAside != wasAside) pack()
@@ -212,8 +216,7 @@ class MinimapHolder(val mapHolder: WorldMapHolder) : OneActorActs() {
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)
 
     /**
-     *  On touch, the resize corner: a 44pt square around the handle, mostly outside the minimap,
-     *  so a small minimap stays free for panning. [point] is in the minimap stack's coordinates.
+     *  On touch, the resize corner: a square around the handle, mostly on the minimap's frame and corner. [point] is in the minimap stack's coordinates.
      */
     private fun isResizeCorner(point: Vector2) =
         point.x in -RESIZE_OUTSIDE..RESIZE_INSIDE &&
