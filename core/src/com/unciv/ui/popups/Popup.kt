@@ -231,6 +231,8 @@ open class Popup(
             val buttonsHeight = if (topTable === bottomTable) 0f else bottomTable.prefHeight
             topTableCell.maxSize(maxPopupWidth, (visibleArea.height * maxSizePercentage - buttonsHeight).coerceAtLeast(0f))
             innerTable.invalidateHierarchy()
+            // As on opening: content wider than that share must not stick out of its own frame
+            recalculateInnerTableMaxWidth()
         }
         fitOrCenterContentIntoVisibleArea(visibleArea)
     }

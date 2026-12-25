@@ -617,6 +617,23 @@ policies, overview, diplomacy, new game, load, save, pantheon, beliefs, great pe
 Civilopedia, victory, espionage, mods, main menu, the world screen alone, with the game menu and with a
 great person card. Not turned: the pickers for diplomatic votes and classic techs, multiplayer, map editor.
 
+## Mac simulator pass 3
+
+Pictures in `screenshots/mac-pass3-fixes/`.
+
+- **Options after turning the phone upright** (`options-turned-before.png`, `-after.png`). On iOS every new screen
+  announces its visible area. `Popup.onVisibleAreaChanged` then held the frame to 90% of the stage, without the
+  allowance `open()` makes for wider content, so the Options pages stuck out of their frame. It now makes the same
+  allowance, and popups are refitted whenever a resize changes anything, not only on a turn. The first sim test forced
+  the iOS resize path but did not send that announcement, which is why it passed. The turned window is about a header
+  row shorter than a freshly opened one; it is centred and nothing is cut.
+- **Toast and task banner.** Toasts now keep 10 stage units from the HUD (`tip-gap-after.png`).
+- **Load game with no saves** says so, with a Back button, and points to "Show autosaves" when only autosaves exist
+  (`load-empty-after.png`, `load-only-autosaves-after.png`).
+
+The iOS behaviour was reproduced by forcing the iOS branches and announcing the visible area in the desktop sim. It has
+not been checked on a device or the Mac simulator.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

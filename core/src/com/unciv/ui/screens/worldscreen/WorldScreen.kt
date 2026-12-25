@@ -1035,6 +1035,9 @@ class WorldScreen(
             }
     }
 
+    /** Between a toast and the HUD, in stage units: about 6 points on a phone */
+    private val toastClearance = 10f
+
     /** Where a message of this size goes on a phone: centered below the top bar, moved aside
      *  or further down only as far as needed to keep city banners readable */
     internal fun getToastPosition(width: Float, height: Float): Vector2 {
@@ -1043,7 +1046,9 @@ class WorldScreen(
         val topY = getToastTop() - height
         if (!Display.isPhoneSized()) return Vector2(centeredX, topY)
         val banners = getCityBannerRects()
+        // With some air around them: a bubble that touches the task banner reads as part of it
         val hud = getHudRects(withCards = false)
+            .map { Rectangle(it.x - toastClearance, it.y - toastClearance, it.width + 2 * toastClearance, it.height + 2 * toastClearance) }
         // A card is there to be read right now, a city name can wait the two seconds
         val cards = getOpenCardRects()
         val area = Rectangle(0f, 0f, width, height)

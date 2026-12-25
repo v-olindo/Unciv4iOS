@@ -171,7 +171,8 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
             safeInsets = Display.getSafeInsets()
             edgeToEdge = Display.isEdgeToEdgeEnabled()
             applySafeArea()
-            if (isTurned) for (popup in stage.actors.filterIsInstance<Popup>().toList()) popup.refit()
+            // Also without a turn: the insets may arrive in a second call
+            if (changed) for (popup in stage.actors.filterIsInstance<Popup>().toList()) popup.refit()
         } else if (changed) {
             val page = options?.activePage
             options?.close()

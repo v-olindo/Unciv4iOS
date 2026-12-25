@@ -59,6 +59,9 @@ open class VerticalFileListScrollPane(
         keyShortcuts.add(Input.Keys.END) { onHomeEndKey(1) }
     }
 
+    /** Fills the list's place when there is nothing to list */
+    var emptyContent: ((Table) -> Unit)? = null
+
     fun onChange(action: (FileHandle) -> Unit) {
         onChangeListener = action
     }
@@ -91,6 +94,7 @@ open class VerticalFileListScrollPane(
                 loadingImage.hide()
                 existingSavesTable.clear()
                 buttonIndex.clear()
+                if (saves.isEmpty()) emptyContent?.invoke(existingSavesTable)
                 buttonIndex.ensureCapacity(saves.size)
                 for ((index, saveGameFile) in saves.withIndex()) {
                     val button = FileHandleButton(saveGameFile, index, buttonFontSize)
