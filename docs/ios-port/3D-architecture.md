@@ -854,6 +854,8 @@ New York, T281, landscape, thousands of triangles, buildings / all:
 | Full 2.4 | | | 420 / 1,131 |
 | Full 3.5 | | | 390 / 971 |
 
+The benchmark at the size of an iPhone 16 Pro, 3x, Balanced, thousands of triangles, before (measured by the benchmark session) and after: `late-near` 1,339 -> 847 in landscape, 1,115 -> 861 upright; `late-zoom` 1,475 -> 937 and 1,144 -> 743; `late-middle` upright 1,602 -> 1,042. Full after: `late-near` 974 and 1,066, `late-zoom` 997 and 788. All within the limits that were set at 1x.
+
 **All else that reads real pixels:**
 
 | What | On a phone with 3x |
