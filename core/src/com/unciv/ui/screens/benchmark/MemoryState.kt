@@ -13,9 +13,8 @@ import com.unciv.ui.components.fonts.Fonts
  */
 class MemoryState private constructor() {
     init {
-        // Twice, as what needs finalizing is freed by the second
-        System.gc()
-        System.gc()
+        // On iOS what a WeakReference has pointed to is only freed by the third, see MemoryCare
+        repeat(3) { System.gc() }
         // The game does so with the next frame
         Fonts.freeUnused()
     }

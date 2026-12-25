@@ -265,20 +265,20 @@ MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072 MALLOC_ARENA_MAX=2 B
 
 ### What Java's collector does on iOS
 
-Read from the compiled libraries of RoboVM 2.3.26 (`robovm-dist-2.3.26-nocompiler.tar.gz` from Maven, `lib/vm/ios/arm64/libgc.a`, `librobovm-core.a` and `librobovm-rt.a`), with `llvm-nm` and `llvm-objdump`. Its source was not at hand, so symbols are named here and no lines.
+Read from the compiled libraries of RoboVM 2.3.26 (`robovm-dist-2.3.26-nocompiler.tar.gz` from Maven, `lib/vm/ios/arm64/libgc.a`, `librobovm-core.a` and `librobovm-rt.a`), with `llvm-nm` and `llvm-objdump`, and confirmed in its source (tag `robovm-2.3.26`, paths from `compiler/vm`). The source of the collector itself is another repository (`mobivm/bdwgc`, commit c1e98502) and was not looked at.
 
 | Question | Answer | From |
 |---|---|---|
 | Which collector | Boehm-Demers-Weiser 7.5.0. Never moves an object | `_GC_version` = 0x70500 |
-| Does it give memory back | **Yes.** Compiled with it, on by default, and with every explicit collection | `_munmap`, `GC_unmap` (`mmap` without access); `GC_unmap_threshold` = 1, `GC_force_unmap_on_gcollect` = 1 |
+| Does it give memory back | **Yes.** Compiled with it, on by default, and with every explicit collection | `CMakeLists.txt` 258 (`GC_FORCE_UNMAP_ON_GCOLLECT`) and 267 (`--enable-munmap=1`); `_munmap`, `GC_unmap` (`mmap` without access); `GC_unmap_threshold` = 1, `GC_force_unmap_on_gcollect` = 1 |
 | But only what | whole pages of the system, 16 KB on an iPhone, while the collector works with blocks of 4 KB. What is free in smaller pieces between blocks in use stays with the app | `GC_unmap_start` and `GC_unmap_end` round to `GC_page_size`; `GC_find_header` shifts by 12 |
-| What does `System.gc()` do | a full collection, at once | `Runtime.gc` > `rvmGCCollect` > `GC_gcollect` |
+| What does `System.gc()` do | a full collection, at once | `Runtime.gc` > `rvmGCCollect` > `GC_gcollect`, `core/src/memory.c` 1154 |
 | What is `heapTakenMB` | taken and not given back: `totalMemory()` = `GC_heapsize - GC_unmapped_bytes` | `rvmGetTotalMemory`, `GC_get_heap_size` |
 | When does it collect by itself | when, since the last time, about a third of the heap has been handed out | `GC_free_space_divisor` = 3 |
-| What is a `WeakReference` | the collector's own way to finalize, put on **what it points to**. When that dies, it and all it refers to stay for this collection, and only go with the next | `Reference.register` > `rvmRegisterReference` > `GC_register_finalizer_no_order`; `GC_set_java_finalization(1)` in `initGC` |
+| What is a `WeakReference` | the collector's own way to finalize, put on **what it points to**. When that dies, it and all it refers to stay for **two** collections and go with the third: the first clears the references and registers it anew, the second finds none left | `core/src/memory.c` 714 to 852, the second time in 773; `Reference.register` > `rvmRegisterReference` > `GC_register_finalizer_no_order`; `GC_set_java_finalization(1)` in `initGC` |
 | And `finalize()` | later still: a thread of its own (`FinalizerDaemon`) has to call it first, and until then everything is held (`FinalizerReference.zombie`) | `_finalizeObject`, `java/lang/ref/FinalizerReference.class` |
 | When are they told | at the end of every collection, on the thread that asked for it | `GC_try_to_collect_general` > `GC_notify_or_invoke_finalizers` |
-| Where does it look for what is in use | in the stacks of all threads, without knowing what is a reference and what is left over from before | `GC_pthread_create`, `GC_register_my_thread`, `GC_get_stack_base`; that is how this collector works |
+| Where does it look for what is in use | in the stacks of all threads, also those of the system, without knowing what is a reference and what is left over from before | `CMakeLists.txt` 258 (`GC_DISCOVER_TASK_THREADS`), `core/src/memory.c` 501 to 512; `GC_pthread_create`, `GC_register_my_thread`, `GC_get_stack_base`; that is how this collector works |
 | What can be set from Java | `org.robovm.rt.GC`: `setFreeSpaceDivisor`, `setMaxRetries`, `setTimeLimit`, `setDontExpand`, `collectALittle`, and counters | `robovm-rt-2.3.26.jar` |
 | What can be set from outside | the environment: `GC_FREE_SPACE_DIVISOR`, `GC_INITIAL_HEAP_SIZE`, `GC_MAXIMUM_HEAP_SIZE`, `GC_UNMAP_THRESHOLD`, `GC_FORCE_UNMAP_ON_GCOLLECT`, `GC_PRINT_STATS` and more; in a simulator with `SIMCTL_CHILD_` before the name | strings in `libgc.a` |
 
@@ -286,13 +286,13 @@ Read from the compiled libraries of RoboVM 2.3.26 (`robovm-dist-2.3.26-nocompile
 
 **Why dead games survive** (from the same results; the cause is an inference, the times are not). In the run with `rounds=6` what was in use fell in the middle of scenes that load nothing: from 494 to 408 and 322 MB in `late-middle` and `late-near` of the second round, from 528 to 347 in `late-middle` of the third. So something let go after a time. A thread of our pools that has nothing to do ended after 60 seconds; until then its stack still has what it worked on last: the game that was loaded, or the turn. Two collections in a row do not help against that.
 
-The `WeakReference`s add to it: `EventBus` holds its listeners by them, these refer to their screens, and the screens to the game. So every world screen that dies outlives one collection.
+The `WeakReference`s add to it: `EventBus` holds its listeners by them, these refer to their screens, and the screens to the game. So every world screen that dies outlives two collections, and only two were made before memory was read.
 
 **What was done about it:**
 
 - **Less garbage.** One run of the benchmark on desktop went through 5,744 MB, now about 4,100; `UnitMovement.getShortestPath` made a map of objects for every tile it looked at only to take its keys (1,061 MB, now some 150, with the same result in the same order: `ReachableTilesTests`). Arrays of 1 MB and more for building meshes went from 253 MB to 91: `ArrayPool` keeps more, and does not give large ones to small writers. `allocatedMB` in the results counts from the start of the game.
 - **Threads end after 1 second without work** instead of 60, on iOS only (`Dispatcher.setIdleSeconds`).
-- **Collecting when it helps** (`MemoryCare`, on iOS only): 4 frames after another game or the main menu is there, again after 2.5 seconds, when those threads have ended, and after 3 for what `WeakReference`s point to; and when the system says memory is short. Not after a turn. `collectionsAskedFor` and `longestCollectionMillis` are in the results. `UNCIV_COLLECT=0` in the environment switches it off, to compare.
+- **Collecting when it helps** (`MemoryCare`, on iOS only): 4 frames after another game or the main menu is there, and three times from 2.5 seconds on, when those threads have ended, as what `WeakReference`s point to takes three; and when the system says memory is short. Not after a turn. `collectionsAskedFor` and `longestCollectionMillis` are in the results. `UNCIV_COLLECT=0` in the environment switches it off, to compare.
 - **Not done:** a limit for the heap (`GC_MAXIMUM_HEAP_SIZE`). Beyond it the game would end with an OutOfMemoryError, with memory to spare. And no other divisor yet: more frequent collections keep the heap smaller but each takes time, and how much only a phone can tell. It can be tried without building.
 
 **Large arrays that are made and thrown away**, in one run of the benchmark on desktop, those of 1 MB and more. With a collector that never moves anything each needs a hole of its size:

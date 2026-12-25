@@ -71,7 +71,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
     private suspend fun Steps.atRest(quality: Map3DQuality, before: ArrayList<Map<String, Double>>) {
         val result = run.begin("at-rest", "Main menu after a round", quality)
         toMenu()
-        // What has to be told before it goes, and all it refers to, only goes with the next collection
+        // What this one finds that should be gone is held by something, on iOS perhaps by a thread that is waiting
         System.gc()
         result.facts["games alive at once"] = run.gamesAlive().joinToString().ifEmpty { "none" }
         // Until the threads that worked for them have ended where that matters, and MemoryCare has collected again

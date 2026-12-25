@@ -43,8 +43,9 @@ object MemoryCare {
 
     /**
      *  Not at once: whatever has opened the new screen is still at work and holds on to the old one. And again once the threads that worked for it have ended
-     *  ([Dispatcher.setIdleSeconds]). That takes two, as there everything that a WeakReference points to, and all it refers to, only goes with the collection
-     *  after the one that finds it dead. The listeners of the EventBus are such, and refer to the screen.
+     *  ([Dispatcher.setIdleSeconds]). That takes three: RoboVM keeps whatever a WeakReference points to, and all it refers to, for two collections after its
+     *  death. The first clears the reference, the second finds that there is no other, and the third frees the memory (`finalizeObject` in its memory.c).
+     *  The listeners of the EventBus are such, and refer to the screen, and that to the game.
      */
     fun collectSoon() {
         if (collector == null) return
@@ -64,5 +65,5 @@ object MemoryCare {
 
     private const val FIRST_AFTER = 4
     const val IDLE_SECONDS = 1L
-    private val AFTER_THREADS_ENDED = floatArrayOf(2.5f, 3f)
+    private val AFTER_THREADS_ENDED = floatArrayOf(2.5f, 3f, 3.5f)
 }
