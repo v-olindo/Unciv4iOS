@@ -84,6 +84,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         mesh
     }
 
+    /** Gives back its memory without having made anything */
+    fun release() { for (part in full + writer) part.release() }
+
     private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
 
     /** For small things that change all the time: starts anew, keeping the memory */
@@ -851,6 +854,7 @@ internal class DecalBuilder(private val field: TerrainField, private val grid: H
     fun keepFarOnly() = writer.keepFarOnly()
 
     /** The end of it: nothing is left here afterwards */
+    fun release() = writer.release()
     fun toMesh(): PropMesh? = writer.toMesh(MeshWriter.position(), MeshWriter.bytes("a_color"))?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }.also { writer.release() }
 
     private fun vertex(tile: Int, localX: Float, localZ: Float, color: Float) {

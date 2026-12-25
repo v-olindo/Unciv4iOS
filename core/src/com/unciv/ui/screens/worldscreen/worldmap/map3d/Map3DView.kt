@@ -434,7 +434,8 @@ internal class Map3DView(
         for ((tile, view) in views.withIndex()) {
             val lensTile = lensOverlay[view.position()]
             scene.paint.setTint(tile, lensTile?.fill)
-            scene.paint.setOutline(tile, lensTile?.outline, lensTile?.isHatched == true)
+            // That there will be no city on a mountain goes without saying
+            scene.paint.setOutline(tile, lensTile?.outline, lensTile?.isHatched == true && !scene.field.isMountain(tile))
             scene.paint.setInGrid(tile, mapHolder.lensLayer.isInGrid(tile))
             scene.paint.setInRange(tile, mapHolder.lensLayer.isInRange(tile))
             tileGroups[tile].layerMisc.hideTerrainOverlayImage()
@@ -3316,6 +3317,10 @@ internal class Map3DView(
         for (i in ringPoints.indices step 3) {
             val next = (i + 3) % ringPoints.size
             if (abs(ringPoints[next + 1] - ringPoints[i + 1]) > STEEP_RING / RING_STEPS) return true
+            // And from the inner to the outer edge of the line
+            val outX = (ringPoints[i] - grid.x[tile]) * 0.10f
+            val outZ = (ringPoints[i + 2] - grid.z[tile]) * 0.10f
+            if (abs(groundAt(tile, ringPoints[i] + outX, ringPoints[i + 2] + outZ) - groundAt(tile, ringPoints[i] - outX, ringPoints[i + 2] - outZ)) > STEEP_RING * 0.2f) return true
         }
         return false
     }
@@ -4566,8 +4571,8 @@ internal class Map3DView(
         /** Above this zoom, simple shapes would be seen for what they are */
         private const val BIG_CROWD_BELOW_ZOOM = 1.3f
         private const val CROWDED_DETAIL = 60_000
-        /** So many units in view are a crowd at the usual zoom, too */
-        private const val CROWDED = 60
+        /** So many units in view are a crowd at the usual zoom, too. One by one, each takes a draw call or several, and as many again for the shadow map. */
+        private const val CROWDED = 28
         /** World units around the view for which there is a crowd already */
         private const val CROWD_MARGIN = 0.7f
         private const val CROWD_SECONDS = 0.030f

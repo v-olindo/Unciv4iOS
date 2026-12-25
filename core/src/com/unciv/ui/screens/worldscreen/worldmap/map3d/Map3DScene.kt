@@ -79,6 +79,11 @@ internal class Map3DScene private constructor(
         /** Its buildings are shown with all their details, see [chooseDetailed] */
         var isDetailed = false
         var wasDetailed = false
+        /** How much of its buildings is drawn with details: 0 or 1, and between them for the moment one kind takes the other's place */
+        var detail = 0f
+        /** Number of the frame [detail] is from */
+        var lastFaded = -2L
+        val isFading get() = detail > 0f && detail < 1f
         /** The same for what grows on the ground, which can be made out a little longer */
         var isBare = false
         /** Without anything explored in or next to it, the blank paper of the backdrop looks the same */
@@ -680,8 +685,8 @@ internal class Map3DScene private constructor(
         isOpening = true
         field.groundworks = null
         isSettling = true
+        // The ArrayPool is kept: the next game needs it at once, and what RoboVM has taken for its heap it does not give back
         for (chunk in chunks) chunk.free()
-        ArrayPool.clear()
         farMeshes.clear()
         smallBuffer?.dispose()
         smallBuffer = null
@@ -894,6 +899,7 @@ internal class Map3DScene private constructor(
             if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
             else forEachVisible(buildings) { chunk ->
                 val scenery = chunk.scenery ?: return@forEachVisible
+                if (chunk.isFading) return@forEachVisible
                 if (scenery.areDetailsGone && chunk.isDetailed || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && !chunk.isDetailed) chunk.lacks()
                 (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
             }
@@ -903,6 +909,7 @@ internal class Map3DScene private constructor(
                 buildings.set("u_shadowShift", 0f)
                 render(it, buildings, 0, it.numIndices)
             }
+            shaders.buildingFading?.let { if (!isFarAway && visibleChunks.any { chunk -> chunk.isFading }) drawFading(begin(it, camera, time)) }
             gl.glDisable(GL20.GL_CULL_FACE)
         }
 
@@ -994,11 +1001,12 @@ internal class Map3DScene private constructor(
             chunk.isBare = isCoarse || size < BARE_BELOW_ZOOM
         }
         chooseDetailed(camera, isBare)
+        val isFading = fadeDetails(isBare)
         // Only once there is something new to cast shadows
         val hasNewLook = buildVisible(camera, isFarAway)
         val isRising = advanceRise()
         if (hasNewLook || isRising) shadowMap?.invalidate()
-        var isUnfinished = stats.staleChunks > 0 || works.isBusy || isRising
+        var isUnfinished = stats.staleChunks > 0 || works.isBusy || isRising || isFading
         if (isFarAway) {
             farMeshes.begin()
             for (chunk in visibleChunks) if (chunk.scenery?.areSimpleGone == true) chunk.lacks()
@@ -1061,6 +1069,27 @@ internal class Map3DScene private constructor(
             chunk.isDetailed = true
         }
         isSeenFromAfar = visibleChunks.any { !it.isDetailed }
+    }
+
+    private var wereAllDetailed = false
+    /** One kind of buildings comes through the other, instead of all houses of a city changing at once. @return whether that is still going on */
+    private fun fadeDetails(isBare: Boolean): Boolean {
+        val step = min(Gdx.graphics.deltaTime, 0.05f) / DETAIL_SECONDS
+        val isAtOnce = isBare || wereAllDetailed || isOpening || shaders.buildingFading == null
+        wereAllDetailed = isBare
+        var isFading = false
+        for (chunk in visibleChunks) {
+            if (chunk.lastFaded == frame) continue // in view twice
+            val scenery = chunk.scenery
+            val aim = if (chunk.isDetailed) 1f else 0f
+            // Not where one of the two is missing, or nobody has seen the other
+            if (isAtOnce || scenery == null || scenery.isFar || scenery.isOnlyDistant || scenery.areDetailsGone || scenery.areSimpleGone || chunk.isDistant || chunk.lastFaded < frame - 1) chunk.detail = aim
+            else if (chunk.detail < aim) chunk.detail = min(aim, chunk.detail + step)
+            else if (chunk.detail > aim) chunk.detail = max(aim, chunk.detail - step)
+            chunk.lastFaded = frame
+            if (chunk.isFading) isFading = true
+        }
+        return isFading
     }
 
     /** Until the first picture. The loading screen can still be seen then. */
@@ -1174,6 +1203,19 @@ internal class Map3DScene private constructor(
         if (drawModels == null) return
         drawModels(begin(shaders.modelDepth!!))
         if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
+    }
+
+    /** Both kinds of buildings of a chunk, each only in the pixels where the other is not */
+    private fun drawFading(shader: ShaderProgram) {
+        shader.set("u_atlas", 5)
+        forEachVisible(shader) { chunk ->
+            val scenery = chunk.scenery ?: return@forEachVisible
+            if (!chunk.isFading) return@forEachVisible
+            shader.set("u_part", 0f, chunk.detail)
+            scenery.buildings.forEachPart { mesh -> render(mesh, shader, 0, mesh.numIndices) }
+            shader.set("u_part", chunk.detail, 1f)
+            scenery.buildingsFar.forEachPart { mesh -> render(mesh, shader, 0, mesh.numIndices) }
+        }
     }
 
     private fun drawCrowd(shader: ShaderProgram) {
@@ -1508,6 +1550,8 @@ internal class Map3DScene private constructor(
         /** Enough for all that is in view. In a hurry it goes on after the first picture. */
         private const val FIRST_SCENERY_NANOS = 3_000_000_000L
         private const val RISE_SECONDS = 0.45f
+        /** For buildings to get their details, or lose them */
+        private const val DETAIL_SECONDS = 0.35f
         /** How far beyond the edge of the view chunks are built while it moves, in world units */
         private const val AHEAD = 7f
         private const val SMALL_BELOW_ZOOM = 0.85f

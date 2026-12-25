@@ -172,6 +172,17 @@ The sim draws slowly, so it always gets the full 10 ms; the last step begun in t
 
 **Little garbage from building.** Arrays of meshes under construction come from `ArrayPool` and go back with `MeshWriter.release`, which `toMesh` and `toMeshes` of all builders call: a builder is empty after that. Functions called for every vertex or place are `AmountAt`, `TestAt` or `Recoloring` instead of Kotlin's own function types, which box each number. Building the land and cities of 11 chunks with 32 cities made 163 MB of garbage before (5.1 per city with its land) and 20 now (0.6), and the ground 15.8 and 0.3. Measured without the JVM's escape analysis, which hides part of it once warm; RoboVM is not known to do the same. After a turn on the Huge map a pause of Java's usual collector fell into the building in 2 of 5 turns instead of 4, at most 28 ms instead of 37. The total of all pauses hardly changed (1.06 s and 1.18 s in a whole run): most of the garbage is what the computer players leave behind.
 
+What a load of the late game (T281, Balanced, 3x, second load in one process) hands to the garbage collector, measured on desktop with Java's flight recorder: 280 MB before, 236 MB now. The 3D map's share went from 105 to 59 MB, that in arrays of more than 256 KB from 24 to 7 MB. These were the largest:
+
+| What | Before | Now |
+|---|---|---|
+| Vertices and indices of buildings and plants, up to 2 MB each (`MeshWriter`) | 20 MB | 8 MB: the pool is kept in the main menu, large arrays are no longer lent to those with little to write, and what is abandoned half way gives its arrays back |
+| Finding blocks of fields (`Countryside.block`) | 15 MB | 0: the keys all had the same hash, so `HashMap` compared them one by one |
+| Room for buildings (`CityPlan.placeNear`) | 13 MB | 0: ranges within ranges |
+| Names of models of improvements (`WorkModels`) | 5 MB | 0: remembered |
+
+There is no other array over 1 MB: heights of the land are not kept, and pictures for textures (`Pixmap`) and the copies libGDX keeps of meshes are native memory, freed by whoever made them. Of the rest of a load, 128 MB are reading the save (`UncivFiles`, among them the largest single arrays, 4 and 5 MB), and going back to the menu makes 95 MB, most of it for writing the autosave. Neither is part of the map.
+
 **No garbage per frame.** Units' shadows, markers, arrows and animals change in nearly every frame. Their arrays and meshes are kept and filled again (`MeshWriter.refill`, `BillboardBatch(isRefilled = true)`). An ambient frame with animals in view made 1,246 KB of garbage before and 6 KB now; with all sprites renewed 1,370 and 19. Keep it that way: nothing in the drawing path may allocate per unit or animal.
 
 **When the game changes,** only tiles in view are compared with what is shown; other chunks are marked `isUnchecked` and compared when they come into view. The fog texture is mixed anew only around changed tiles. On the 128 x 80 map an update takes 10 ms instead of 17 in the sim, or about 3 once the JVM has warmed up.
@@ -384,7 +395,7 @@ figure, drawn from zoom 0.9 for the units nearest to the middle of the view: up 
 Economy shows it only close up, from zoom 1.8, up to 25,000 triangles times the zoom.
 `UnitModels` loads details for about 6 ms a frame and drops those out of view above 48 MB.
 
-**Crowds** (`models/Crowd`). Below zoom 0.9, and up to zoom 1.3 when more than 60 units are in view, all units that are not drawn in detail go into one mesh, posed by the processor: one or two draw calls for all of them. Each has a
+**Crowds** (`models/Crowd`). Below zoom 0.9, and up to zoom 1.3 when more than 28 units are in view (it was 60: just below that each took one or more draw calls, and as many again for the shadow map, 311 in all in portrait), all units that are not drawn in detail go into one mesh, posed by the processor: one or two draw calls for all of them. Each has a
 shape of about half the triangles for it (`FarShape`), made when first needed (1 ms) by joining points that lie within 0.066 of each other, face the same way and belong to the same bone and material. One for each outfit, so nothing is posed that is not
 drawn. Thin things like aerials and bayonets keep their points, or they would vanish. The shader is that of single models, so the change cannot be made out ([one by one and as a crowd, zoom 1](screenshots/3d/life/crowd-before-after.jpg)). Everybody keeps their place in the mesh, so in each frame only those who
 move, fight or have changed are posed again. Those who stand about take turns while the map moves or units fight, 24 of them at most every 30 ms. When the map rests there are only about ten frames a second, and then all are posed in each: with a part of them it could be seen to jerk ([before](screenshots/3d/life/gif/crowd-idle/before.gif), [now](screenshots/3d/life/gif/crowd-idle/now.gif)). In Economy they stand still and cost nothing. Not more than 18 people and about one new shape join it per frame, the others are drawn one by one until then; whoever leaves leaves a hole, and only when a fifth of the mesh is holes does everybody move up. From about zoom 0.6 on there are badges instead. 80 units in view on a Huge map (a world war), Balanced, units alone:
@@ -836,6 +847,10 @@ To rehearse the fall-back anywhere: Options > Debug > "Break the 3D map", then l
 
 **The ring around the chosen tile** is painted on the ground (`PAINT`), unless something would hide it (houses, woods) or the ground is steep, where a painted line is drawn out into broad white shards. Then it is a line on top of everything instead, never both (`Map3DView.needsRaisedRing`, `BillboardBatch.addLoop`). It follows the ground in 36 steps, smoothed. It is a sign for the player and not a thing in the world, so neither dusk nor blank paper covers it: whatever is put into the batch with `BillboardBatch.SIGN` added to `towardsEye` is drawn that way.
 
+**Hatching** of the settler lens ("not allowed") stays on level ground (`g_level` in `PAINT`) and off mountains, where nobody expects a city. On steep faces it was drawn out into long dark streaks. Top: before, bottom: now.
+
+![Settler lens beside mountains](screenshots/3d-world/settler-lens-mountain.jpg)
+
 **Blank paper** (`paper` in the shaders) has one small pattern, which from afar was seen to repeat. Two channels of it now come, go and turn from light to dark in waves much longer than the pattern (`u_lap`: whole waves around the world, so there is no seam). It costs no further texture reads.
 
 Top: before, bottom: after, 1179x2556. None of these depended on density or on `mediump`; they show in the sim too. Fragment shaders calculate in `highp` wherever the GPU has it, and ask for `mediump` only for what is read from 8-bit textures.
@@ -847,6 +862,10 @@ Top: before, bottom: after, 1179x2556. None of these depended on density or on `
 The sim usually has one or two. Whatever decides by real pixels then does something on a phone that nobody has looked at or measured. That was so for the details of buildings (found by the first benchmark in the iOS simulator): they were shown from 62 real pixels per unit on, which is zoom 1.2 on an iPhone 16 and never in a sim with one pixel to a point.
 
 **Now** (`Map3DScene.chooseDetailed`) points decide (`Map3DCamera.pointsPerUnit`, for a screen whose shorter side has 393): from 42 a unit in Balanced, about zoom 2.5 in landscape and 2.3 upright, and from 37 in Full, about zoom 2.25 and 1.9. Only the chunks nearest to the middle get them, up to 250,000 triangles in Balanced and 360,000 in Full; the first one in any case. Economy never has them. Pictures that are taken once (city screen) have no limit.
+
+**One comes through the other.** Houses do not change all at once: for 0.35 s both kinds are drawn, each only in the pixels where the other is not (`Chunk.detail`, `buildingFading`). That is a shader of its own, as leaving out pixels makes a shader slower for all of them on a phone. While it lasts it costs about 3 draw calls and 6% more triangles. Pictures that are taken once, and chunks that were not in view the frame before, change at once. Economy has only the simple kind. Left as it was, right as it is now:
+
+![Houses get their details](screenshots/3d-world/house-details.gif)
 
 **When can it be seen?** [Simple on the left, detailed on the right](screenshots/3d-world/detail-simple-and-full-3x.jpg), at 3x, zoom 1.4, 2.0, 2.6 and 3.5; a house is 10, 13, 17 and 23 points wide, or 29, 40, 52 and 70 pixels. At 10 points there is no difference to be seen, at 13 a hint of windows, at 17 houses without them look plain. [Where detailed chunks meet simple ones](screenshots/3d-world/detail-balanced-3x.jpg) nothing gives it away. That is one person's judgement on enlarged screenshots, not on a phone.
 

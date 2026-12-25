@@ -97,6 +97,8 @@ internal class BuildingBatch(private val shadows: ShadowCasters, private val has
 
     /** The detailed ones, made one by one */
     fun detailedMeshes(): Sequence<Mesh> = near.meshes()
+    /** Gives back its memory without having made anything */
+    fun release() { for (output in listOf(near, far, distant)) for (writer in output.writers) writer.release() }
     fun toFarMeshes() = far.toMeshes()
     fun toDistantMeshes() = distant.toMeshes()
 
@@ -267,6 +269,7 @@ internal class GroundBatch(private val field: TerrainField, private val grid: He
     }
 
     fun keepFarOnly() = writer.keepFarOnly()
+    fun release() = writer.release()
 
     /** The end of it: nothing is left here afterwards */
     fun toMesh(): PropMesh? = writer.toMesh(*BuildingBatch.attributes())?.let { PropMesh(it, writer.indexCount, writer.farIndexCount) }.also { writer.release() }

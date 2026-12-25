@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings
 
+import com.badlogic.gdx.utils.LongMap
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Noise3D
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.TerrainField
@@ -56,8 +57,12 @@ class Countryside(private val grid: HexGrid3D, private val field: TerrainField? 
             Plot(column, row, floatArrayOf(xAt(s0, t0), xAt(s1, t1), xAt(s2, t2), xAt(s3, t3)), floatArrayOf(zAt(s0, t0), zAt(s1, t1), zAt(s2, t2), zAt(s3, t3)), block)
     }
 
-    private val blocks = HashMap<Long, Block>()
-    private fun block(column: Int, row: Int) = blocks.getOrPut((column.toLong() shl 32) or (row.toLong() and 0xFFFFFFFFL)) { Block(column, row) }
+    /** Not a HashMap: to that, all keys with the same column xor row look alike, and it would make 13 MB of garbage finding them for one view of a late game */
+    private val blocks = LongMap<Block>()
+    private fun block(column: Int, row: Int): Block {
+        val key = (column.toLong() shl 32) or (row.toLong() and 0xFFFFFFFFL)
+        return blocks.get(key) ?: Block(column, row).also { blocks.put(key, it) }
+    }
 
     internal fun blockAt(x: Float, z: Float): Block {
         val column = floor(x / blockWidth).toInt()

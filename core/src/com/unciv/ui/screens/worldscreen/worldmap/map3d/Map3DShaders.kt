@@ -45,6 +45,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     /** Many of them in one mesh, see models.Crowd */
     val crowd = compile("crowd", CROWD_VERTEX, "#define CROWD\n$MODEL_FRAGMENT")
     val building = compile("building", BuildingShader.VERTEX, BuildingShader.FRAGMENT)
+    /** While one kind of buildings takes the place of the other. By itself, as a shader that leaves out pixels is slower for all of them on a phone. Economy shows only one kind. */
+    val buildingFading = if (isEconomical) null else compile("fading building", BuildingShader.VERTEX, "#define FADING\n" + BuildingShader.FRAGMENT)
     val smoothing = compile("smoothing", SMOOTHING_VERTEX, SMOOTHING_FRAGMENT)
     val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
     // Seen from the sun, for the shadow map
@@ -281,6 +283,7 @@ void main() {
         const val PAINT = """
 uniform sampler2D u_tiles;   // see TilePaintTexture. No mipmaps, so it may be read inside of branches.
 uniform float u_grid;
+float g_level = 1.0;         // 0 on steep ground, where hatching would be drawn out into dark streaks
 uniform float u_wash;        // 1 for lens colours that lie over the land, less where they only tint it
 
 // Which of the tile's six sides a point is nearest to
@@ -303,7 +306,7 @@ vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
     if (lensLine.a > 0.0) {
         // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
         float across = abs(fract(dot(local, vec2(0.8660254, 0.5)) / 0.4330127) - 0.5);
-        float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75;
+        float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75 * g_level;
         float border = smoothstep(0.900, 0.920, edge) * smoothstep(0.975, 0.955, edge);
         line = max(line, border * hasEdge(lensLine.a, sideOf(local)));
         color = mix(color, lensLine.rgb, line);
@@ -587,6 +590,7 @@ void main() {
     }
 
     vec4 mark;
+    g_level = smoothstep(0.62, 0.84, sqrt(max(0.0, 1.0 - dot(v_shape.xy, v_shape.xy))));
     color = painted(color, v_coords.zw, v_local, v_shape.w, mark);
 
     // Ragged, inked edge between the map and the blank paper

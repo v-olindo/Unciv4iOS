@@ -418,6 +418,13 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     /** What [build] has begun will not be finished */
     fun abandon() {
         roadworks.clear()
+        if (unfinished != null) {
+            props.release()
+            details.release()
+            decals.release()
+            buildings.release()
+            ground.release()
+        }
         unfinished?.dispose()
         unfinished = null
         for (mesh in made) mesh.dispose()
