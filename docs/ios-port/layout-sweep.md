@@ -571,6 +571,21 @@ portrait insets the four yields fit one row up to 999,999 gold and +99,999 cultu
 figures now get smaller step by step before they take a second row. Picture: `screenshots/topbar-row/`
 (left before, right after; above with the recording's insets, below with the right ones and long numbers).
 
+## Playtest 21
+
+Pictures in `screenshots/playtest21-fixes/`.
+
+| Finding | Fix |
+|---|---|
+| World leader vote cut off | Phones: title card with the outcome, a card per voter, two across sideways |
+| Tips over unit, card, Lenses | One place per orientation at the top; a card gives way if the selected unit is under it; the toast moves when a card opens |
+| Minimap off also removed Lenses | The lens chips stay |
+| Zoom buttons behind the unit card | Touch: above the lens chips and minimap, 44pt, part of the HUD others keep clear of |
+| Policy panel, filter, aircraft list, Apollo icon, classic name bar | Wrapped heading; filter heads the list upright; two columns beyond four aircraft; no icons in wrapped lines; name bar above the build list |
+| Tap beside the minimap ignored | The resize corner reached 48 units outside what is drawn; now 8 |
+| Lenses: legends, menu, two pinks | Legends for Yields and Borders; on phones the menu closes after a choice; the twelfth religion is wine red |
+| Damage numbers far from the fight | On the target's flag instead of above it; from afar they no longer climb over stacked city names |
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

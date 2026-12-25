@@ -64,7 +64,7 @@ object LensColors {
     val noReligion = color(0x9AA0AA, 0.3f)
     private val religions = listOf(
         0xE69F00, 0x56B4E9, 0x009E73, 0xF0E442, 0x3E6FD8, 0xD55E00, 0xCC79A7, 0x8C5FD0,
-        0x9BD14B, 0xB5764B, 0x40D0C8, 0xF28CB1
+        0x9BD14B, 0xB5764B, 0x40D0C8, 0x8E1B3A // Wine red: a second pink could not be told from the first
     ).map { color(it, 0.4f) }
 
     /** @param index a stable number for the religion, e.g. its founding order */

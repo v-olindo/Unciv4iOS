@@ -270,6 +270,7 @@ class CityScreen(
         exitCityButton.setPosition(centeredX, 10f, Align.bottom)
         cityPickerTable.update()
         cityPickerTable.setPosition(centeredX, exitCityButton.top + 10f, Align.bottom)
+        placeCityPicker()
 
         // Top right of screen: Stats / Specialists
         updateCityStats()
@@ -277,6 +278,13 @@ class CityScreen(
         // Top center: Annex/Raze button
         updateAnnexAndRazeCityButton()
 
+    }
+
+    /** Upright and too narrow beside the build list, the city's name goes above it, across the whole screen */
+    internal fun placeCityPicker() {
+        if (panels != null || !isPortrait() || cityPickerTable.stage == null) return
+        if (cityPickerTable.width > stage.width - constructionsTable.getLowerWidth())
+            cityPickerTable.setPosition(stage.width / 2, constructionsTable.getLowerTop() + 10f, Align.bottom)
     }
 
     private fun updateCityStats() {

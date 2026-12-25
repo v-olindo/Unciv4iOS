@@ -80,9 +80,9 @@ class CityScreenCityPickerTable(private val cityScreen: CityScreen) : Table() {
 
         // Accessing this Table's `stage` directly led to a race condition in rare cases (#15621)
         var width = cityScreen.stage.width / (if (cityScreen.isCrampedPortrait()) 3 else 4)
-        // Narrow screens: grow rather than cut the name down to a few letters
-        if (cityScreen.isCrampedPortrait() && cityScreen.viewableCities.size <= 1)
-            width = cityNameTable.prefWidth.coerceIn(width, cityScreen.stage.width * 0.48f)
+        // Upright a third of the screen is a few letters: the whole name, the screen makes room for it
+        if (cityScreen.stage.height > cityScreen.stage.width)
+            width = cityNameTable.prefWidth.coerceIn(width, cityScreen.stage.width * 0.6f)
         add(cityNameTable).width(width)
 
         if (cityScreen.viewableCities.size > 1) {

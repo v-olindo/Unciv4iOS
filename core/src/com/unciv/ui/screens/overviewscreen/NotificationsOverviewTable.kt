@@ -79,18 +79,21 @@ class NotificationsOverviewTable(
         persistableData.lastTurn = gameInfo.turns
 
         selectBox = getSelectBox()
-        // Upright there is no free corner for it: a row of its own, or it lies over the first header
-        if (overviewScreen.isPortrait()) cells.first().height(selectBox.prefHeight)
+        placeFilterInList()
 
         add().row()
 
         addNotificationLogTurnsAsync(notificationLog.asReversed().iterator())
     }
 
+    /** Upright there is no free corner for the turn filter: it heads the list and scrolls with it */
+    private val isFilterInList = overviewScreen.isPortrait()
+
     override fun activated(index: Int, caption: String, pager: TabbedPager) {
         if (persistableData.scrollY != null)
             pager.setPageScrollY(index, persistableData.scrollY!!)
         super.activated(index, caption, pager)
+        if (isFilterInList) return
         selectBox.remove()
         selectBox.setPosition(stageWidth - 10f, overviewScreen.centerAreaHeight, Align.topRight)
         selectBox.color.a = 0f
@@ -139,6 +142,15 @@ class NotificationsOverviewTable(
         val bgWidth = skin[SelectBox.SelectBoxStyle::class.java].background.run { leftWidth + rightWidth }
         selectBox.width = selectWidth + bgWidth + 10f
         selectBox.x = stageWidth - 10f - selectBox.width  // stay anchored to the right edge
+        placeFilterInList()
+    }
+
+    private fun placeFilterInList() {
+        if (!isFilterInList) return
+        val cell = cells.first()
+        if (cell.actor == null) cell.setActor<SelectBox<SelectItem>>(selectBox)
+        cell.width(selectBox.width).height(selectBox.prefHeight).right().padRight(10f)
+        invalidateHierarchy()
     }
 
     private fun oneTurnTable(turn: Int, notifications: List<Notification>, doHighlight: Boolean): Table {
