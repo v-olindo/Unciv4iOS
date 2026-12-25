@@ -600,6 +600,23 @@ other screen is laid out inside the safe area. On the world screen the bar's con
 toasts, tips and the move offers are placed from `safeAreaBoundsInWorld()`. What can lie under the island is the map
 and what belongs to it: city plates (which can be tapped, and are reached by moving the map), names, flags, damage numbers.
 
+## Mac simulator playtest
+
+Pictures in `screenshots/mac-playtest-fixes/`.
+
+| Finding | Fix |
+|---|---|
+| Turned with Options open, the old width stays | On iOS a turn now makes the screen anew, Options is opened again on it; other popups are sized again, and the world screen waits for them |
+| Screens without `RecreateOnResize` kept their old layout | Great person, improvement, pantheon, beliefs, vote, vote result and classic tech pickers have it now |
+| Tip over "We have encountered..." | The tip waits while the message is up, and then has its full time |
+| New game sideways: nation card cut off | Phones: no title there and a smaller face |
+| Slider +/- tiny | The 44pt tap area was there; the circle is now twice as wide |
+
+Turned in the sim from sideways to upright with the iOS code path forced on (temporarily): Options, city, tech tree,
+policies, overview, diplomacy, new game, load, save, pantheon, beliefs, great person, promotion, improvement,
+Civilopedia, victory, espionage, mods, main menu, the world screen alone, with the game menu and with a
+great person card. Not turned: the pickers for diplomatic votes and classic techs, multiplayer, map editor.
+
 ## Phone detection
 
 `PlatformDisplay.isPhoneSized()` switches the compact top bar, compact tile box, notification size and

@@ -1,5 +1,7 @@
 package com.unciv.ui.screens.pickerscreens
 
+import com.unciv.ui.screens.basescreen.BaseScreen
+import com.unciv.ui.screens.basescreen.RecreateOnResize
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.unciv.UncivGame
 import com.unciv.logic.civilization.Civilization
@@ -9,7 +11,9 @@ import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.input.onDoubleClick
 import com.unciv.ui.images.ImageGetter
 
-class DiplomaticVotePickerScreen(private val votingCiv: Civilization) : PickerScreen() {
+class DiplomaticVotePickerScreen(private val votingCiv: Civilization) : PickerScreen(), RecreateOnResize {
+    override fun recreate(): BaseScreen = DiplomaticVotePickerScreen(votingCiv)
+
     private var chosenCiv: String? = null
 
     init {

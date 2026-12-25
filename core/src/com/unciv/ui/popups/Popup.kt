@@ -221,6 +221,11 @@ open class Popup(
         }
     }
 
+    /** After the device was turned: what was sized for the other way fits again */
+    fun refit() {
+        onVisibleAreaChanged(lastKnownVisibleArea())
+    }
+
     protected open fun onVisibleAreaChanged(visibleArea: Rectangle) {
         if (com.badlogic.gdx.Gdx.app.type == com.badlogic.gdx.Application.ApplicationType.iOS) {
             val buttonsHeight = if (topTable === bottomTable) 0f else bottomTable.prefHeight

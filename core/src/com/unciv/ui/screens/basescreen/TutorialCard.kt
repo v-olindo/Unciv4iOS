@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.basescreen
 
+import com.unciv.ui.screens.worldscreen.AlertToast
 import com.badlogic.gdx.math.Rectangle
 import com.unciv.utils.Display
 import com.badlogic.gdx.scenes.scene2d.Stage
@@ -116,6 +117,7 @@ class TutorialCard(
         super.act(delta)
         countdown.schedule(secondsShown) // back from another screen
         if (screen !is WorldScreen) return seen()
+        val wasHidden = !isVisible
         // The action bar comes and goes with the selection
         screen.getTutorialCardPosition(width, height).let { setPosition(it.x, it.y) }
         // It gives way to what the player asked for in the same corner, and to the banner on small screens
@@ -123,8 +125,15 @@ class TutorialCard(
             // On a phone the banner gives way instead, see WorldScreen.showTaskBanner
             && (Display.isPhoneSized() || !screen.isUnderTutorialBanner(this))
             && isFirstCard()
+            // Nor beside a message that is up, which has the same place and goes away by itself
+            && stage.actors.none { it is AlertToast && it.isVisible }
             // Panned under it, the selected unit is what the player wants to see
             && !screen.coversSelection(Rectangle(x, y, width, height))
+        // Back in view it has its full time again
+        if (wasHidden && isVisible) {
+            countdown.cancel()
+            countdown.schedule(secondsShown)
+        }
         seen()
     }
 

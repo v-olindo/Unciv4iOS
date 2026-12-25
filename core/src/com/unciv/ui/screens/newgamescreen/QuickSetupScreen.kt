@@ -93,6 +93,7 @@ class QuickSetupScreen private constructor(
     private val parameters = setup.gameParameters
     private val human get() = parameters.players.first { it.playerType == PlayerType.Human }
     private val cards = ArrayList<NationCard>()
+    private var isShortOfHeight = false
 
     init {
         ImageGetter.setNewRuleset(ruleset)  // icons of mod units
@@ -115,7 +116,9 @@ class QuickSetupScreen private constructor(
         ThemeStyles.setPrimary(rightSideButton, Color.GREEN)
 
         val title = if (step == Step.Civilization) "Choose your civilization" else "Set up your game"
-        topTable.add(title.toLabel(fontSize = Constants.headingFontSize)).pad(8f).row()
+        // Sideways on a phone the cards need the height, and the bar below says what is chosen
+        isShortOfHeight = step == Step.Civilization && Display.isPhoneSized() && !isNarrowerThan4to3()
+        if (!isShortOfHeight) topTable.add(title.toLabel(fontSize = Constants.headingFontSize)).pad(8f).row()
         if (step == Step.Civilization) initCivilizations() else initOptions()
     }
 
@@ -150,7 +153,7 @@ class QuickSetupScreen private constructor(
         list.defaults().pad(cardSpacing / 2).top().growY()
         var selected: NationCard? = null
         for ((index, nation) in (listOf(null) + nations).withIndex()) {
-            val card = NationCard(nation, ruleset, width)
+            val card = NationCard(nation, ruleset, width, isShortOfHeight)
             val name = nation?.name ?: Constants.random
             card.isSelected = name == human.chosenCiv
             if (card.isSelected) selected = card

@@ -160,7 +160,10 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
     override fun resize(width: Int, height: Int) {
         if (width <= 0 || height <= 0) return
         val changed = hasSafeAreaChanged(width, height)
-        val preservePopup = Gdx.app.type == com.badlogic.gdx.Application.ApplicationType.iOS && activePopup != null
+        val isTurned = isTurned(width, height)
+        // Options are built for one way of holding the device: they are opened again on the screen made anew
+        val options = if (isTurned) activePopup as? OptionsPopup else null
+        val preservePopup = Gdx.app.type == com.badlogic.gdx.Application.ApplicationType.iOS && activePopup != null && options == null
         if (this !is RecreateOnResize || preservePopup) {
             if (changed && this is RecreateOnResize) recreateAfterPopup = true
             displayWidth = width
@@ -168,11 +171,18 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
             safeInsets = Display.getSafeInsets()
             edgeToEdge = Display.isEdgeToEdgeEnabled()
             applySafeArea()
+            if (isTurned) for (popup in stage.actors.filterIsInstance<Popup>().toList()) popup.refit()
         } else if (changed) {
-            game.replaceCurrentScreen { recreate() }
+            val page = options?.activePage
+            options?.close()
+            val screen = game.replaceCurrentScreen { recreate() }
+            if (page != null) screen.openOptionsPopup(page)
         }
         fpsLabelContainer?.setPosition(0f, stage.height, Align.topLeft)
     }
+
+    /** Whether the device has been turned from upright to sideways or back */
+    protected fun isTurned(width: Int, height: Int) = (width > height) != (displayWidth > displayHeight)
 
     private fun applySafeArea() {
         (stage.viewport as SafeAreaViewport).updateDisplay(displayWidth, displayHeight, safeInsets, edgeToEdge)
