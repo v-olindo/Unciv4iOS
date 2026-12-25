@@ -162,6 +162,8 @@ lasterror.txt
 GameSettings.json
 ModListCache.json
 fonts/
+# but not our source code of that name
+!/core/src/com/unciv/ui/components/fonts/
 maps/
 mods/
 MultiplayerGames/

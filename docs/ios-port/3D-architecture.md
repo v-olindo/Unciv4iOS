@@ -902,7 +902,7 @@ Checked on 25 December 2026 because the simulator's footprint grew by some 90 MB
 
 `NothingLeftTest` makes a scene in each quality and fails if anything is left after `release`.
 
-**What did leak was the font**, since upstream: `Fonts.resetFont` runs whenever a game is loaded or the menu opens, and dropped the old font without freeing it. A page takes 4 MB of native memory and 5.3 MB on the GPU, and there were 5 pages more after each menu and load. They are now freed as soon as no screen writes with them any more (`RetiredFonts`), which the garbage collector tells. With the menu and four loads, textures now stay at 25. Whether RoboVM's collector is as quick has to be seen there.
+**What did leak was the font**, since upstream: `Fonts.resetFont` runs whenever a game is loaded or the menu opens, and dropped the old font without freeing it. A page takes 4 MB of native memory and 5.3 MB on the GPU, and there were 5 pages more after each menu and load. They are now freed as soon as no screen writes with them any more (`FontPages`), which the garbage collector tells. With the menu and four loads, textures now stay at 25. Whether RoboVM's collector is as quick has to be seen there.
 
 **Kept on purpose:** one pixmap of 16 MB, the atlas from which symbols are copied into the font (`TextureData.getReadonlyPixmap`, upstream).
 
