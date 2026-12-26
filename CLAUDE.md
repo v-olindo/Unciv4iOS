@@ -17,7 +17,7 @@ Goal: a beautiful, Civ-like experience on iPhone, built on Unciv's architecture.
 ./gradlew --console=plain :desktop:classes        # compile
 ./gradlew --console=plain :tests:test             # unit tests (must stay green)
 ./gradlew --no-configuration-cache :ios:verifyRoboVmApiCompatibility   # static iOS gate, runs on Linux
-scripts/ui-sim.sh start                           # headless iPhone-16-shaped desktop window (Xvfb)
+scripts/ui-sim.sh start                           # headless desktop window shaped like the owner's iPhone 16 Pro (Xvfb); `start portrait`, `start 16` for an iPhone 16
 scripts/ui-sim.sh shot /path/out.png              # screenshot; also click/drag/scroll/type/key/stop
 ```
 

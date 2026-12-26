@@ -342,7 +342,7 @@ They will be for this model only, `iPhone17,1` in the results (`device.model`). 
 | Refresh rate | up to 120 a second; the game asks for 30 (`IOSLauncher`) |
 | Memory | 8 GB. How much of it iOS leaves to one app is not published and changes with its version |
 
-Sizes and insets are from [Use Your Loaf](https://useyourloaf.com/blog/iphone-16-screen-sizes/), not from the phone. `scripts/benchmark.sh` uses them; `scripts/ui-sim.sh start pro` shows the game in them.
+Sizes and insets are from [Use Your Loaf](https://useyourloaf.com/blog/iphone-16-screen-sizes/), not from the phone. `scripts/benchmark.sh` uses them; `scripts/ui-sim.sh start` shows the game in them.
 
 **No figure here has been measured on an iPhone, so none is given and nothing is judged.** At 30 frames a second a frame has 33.3 ms; that is arithmetic, not a measurement.
 
