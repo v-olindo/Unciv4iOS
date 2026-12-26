@@ -82,16 +82,17 @@ this repository.
 
 ## Simulator
 
-On a Mac with a booted simulator:
+On a Mac, with a simulator of the owner's phone, an iPhone 16 Pro (`DEVICE=` or
+`UDID=` for another; `--create` is UNTESTED, as is whether Xcode 27.2 has it):
 
 ```bash
+scripts/ios-sim.sh --create             # once, if there is none
 scripts/ios-sim.sh                      # build, install, start
 scripts/ios-sim.sh --benchmark=all      # and play the benchmark
 ```
 
 What it does, step by step. The first Simulator run of this fork (24 December
-2026, iPhone 16 simulator, iOS 26.5, arm64, Xcode 27.2) used these commands,
-except for the flag marked untested:
+2026, iPhone 16 simulator, iOS 26.5, arm64, Xcode 27.2) used these commands:
 
 ```bash
 # builds; the app is in ios/build/default/robovm.tmp. scripts/ios-sim.sh does all of this

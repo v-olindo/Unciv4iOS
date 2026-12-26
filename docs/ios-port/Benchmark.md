@@ -30,11 +30,20 @@ Options, separated by commas:
 
 ### iOS simulator, on the Mac
 
+**Which simulator:** an iPhone 16 Pro, as the owner has one (402 x 874 points, 3 pixels a point). Xcode did not come with it on that Mac, so it has to be made once. **UNTESTED**: whether Xcode 27.2 has this device type, `xcrun simctl list devicetypes` tells.
+
+```bash
+scripts/ios-sim.sh --create     # does this:
+xcrun simctl create "iPhone 16 Pro" com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro <runtime id from: xcrun simctl list runtimes>
+```
+
+If it does not, an iPhone 17 Pro has the same screen: `DEVICE="iPhone 17 Pro" scripts/ios-sim.sh`. Results say in `device.model` what it was.
+
 **The simulator draws with the Mac's GPU. Its times say nothing about an iPhone.** They are good for comparing two builds on the same Mac, and a run finds crashes and shaders that MetalANGLE refuses.
 
 ```bash
-scripts/ios-sim.sh --benchmark=all      # build, install, start. UNTESTED as a script
-scripts/ios-sim.sh --results            # copy the results to build/benchmark/simulator. UNTESTED
+scripts/ios-sim.sh --benchmark=all      # build, install, start
+scripts/ios-sim.sh --results            # copy the results to build/benchmark/simulator
 ```
 
 By hand:
@@ -52,14 +61,15 @@ xcrun simctl launch --console-pty --terminate-running-process <UDID> com.vincent
 open "$(xcrun simctl get_app_container <UDID> com.vincentolindo.unciv4ios data)/Documents/Benchmarks"
 ```
 
-CONFIRMED on 25 December 2026 (iPhone 17 Pro simulator, iOS 26.5): `./gradlew --no-configuration-cache :ios:launchIPhoneSimulator -Probovm.arch=arm64 -Probovm.device.name="iPhone 17 Pro" -Probovm.sdk.version=26.5 -PiosSkipSigning=true`, with `-PiosUiTestBuild=true` for the UI tests. With the script: `DEVICE="iPhone 17 Pro" SDK=26.5 [UI_TEST=1] scripts/ios-sim.sh`. A memory warning: `idb simulate-memory-warning --udid <UDID>`; `idb ui tap` does not work there.
+CONFIRMED on 25 December 2026 (iPhone 17 Pro simulator, iOS 26.5): `./gradlew --no-configuration-cache :ios:launchIPhoneSimulator -Probovm.arch=arm64 -Probovm.device.name="iPhone 17 Pro" -Probovm.sdk.version=26.5 -PiosSkipSigning=true`, with `-PiosUiTestBuild=true` for the UI tests. With the script, for an iPhone 16 Pro: `SDK=26.5 [UI_TEST=1] scripts/ios-sim.sh`. A memory warning: `idb simulate-memory-warning --udid <UDID>`; `idb ui tap` does not work there.
 
 The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
 
 **The next pass on the Mac (5)**: does the collector still take more with every round, and what helps? No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. The names of RoboVM's settings are from its library; that they reach it through `SIMCTL_CHILD_` is **UNTESTED**: `freeSpaceDivisor` in the results tells.
 
 ```bash
-export UDID=<UDID> DEVICE="iPhone 17 Pro" SDK=26.5
+scripts/ios-sim.sh --create              # once: a simulator of an iPhone 16 Pro, the owner's phone. UNTESTED, see below
+export DEVICE="iPhone 16 Pro" SDK=26.5   # the first is what it takes anyway; the simulator is started by itself
 R="--benchmark=balanced,rounds=6"
 
 scripts/ios-sim.sh $R                                                    # 1. builds. As it will be
