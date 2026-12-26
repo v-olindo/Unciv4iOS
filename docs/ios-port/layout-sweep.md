@@ -1,6 +1,7 @@
 # Layout sweep: audit items 3, 6 and 7
 
-Checked in `scripts/ui-sim.sh` (iPhone 16: 852x393 pt landscape with 59/59/21 insets, portrait 393x852 with 59/34),
+The sim's default is now the owner's iPhone 16 Pro, see the last section. The sweeps before it were
+checked in `scripts/ui-sim.sh` (then iPhone 16: 852x393 pt landscape with 59/59/21 insets, portrait 393x852 with 59/34),
 UI scale "Small", English, Gods & Kings. Screenshots are in `screenshots/layout-sweep/`.
 Nothing here has run on an iOS device or simulator.
 
@@ -660,3 +661,24 @@ options (other tabs); load and save; victory rankings and charts; world menu; mo
 - Victory, nation and espionage lists use small text (theme pass).
 - City screen: tile prices are tiny, "Raze city" shows on the capital (item 12).
 - Overview, ranking, demographics, map editor and tab headers scroll sideways; that is by design upstream.
+
+## The owner's iPhone 16 Pro as the default
+
+`scripts/ui-sim.sh start landscape|portrait` is now 874x402 / 402x874 pt with insets 62 and home bar 21 / 34.
+`start 16` and `start 16-portrait` give the iPhone 16. `scripts/map3d-camera.sh` uses the Pro's size too.
+
+The stage is 600 units on the short side on both phones, so the Pro's layout is 1304x600 units against 1301x600,
+and the space inside the insets differs by at most about 3 units. The sweep was run again in both orientations from
+a late save (America, turn 282) and nothing needed fixing:
+
+- World: unit, city tapped, tile card with Bombard, battle table, game menu, a toast.
+- City screen, technologies, policies, all ten overview pages, victory status (four of its tabs), diplomacy and trade.
+- Pickers: promotion, improvement, great person, pantheon, religion, spies. Civilopedia (units).
+- Options (About, Display, Gameplay, Automation, Language, Sound, Multiplayer, Advanced), save, load, mods,
+  multiplayer, map editor, main menu, both new-game screens.
+- Alerts: war declared, tech, golden age, wonder, city conquered, defeat, a demand, the start introduction.
+
+Landscape and portrait of most of these were also compared pair by pair with the iPhone 16 size on the same build.
+The battle table, game menu, toast and alerts were only looked at on the Pro. Not walked: victory charts and replay,
+first contact and friendship popups (nothing showed in this save), friends list, benchmark screens.
+Real safe-area insets on the device have not been read.
