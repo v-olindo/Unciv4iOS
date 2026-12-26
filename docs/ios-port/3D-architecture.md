@@ -785,7 +785,7 @@ Last resort: the flat map. In the sim about 500 ms, little less than Economy; it
 
 ## Checking touches
 
-`scripts/map3d-camera.sh <save or showcase> <orders>` with an order like `taps 0 -10 0.59` (column, row, zoom) opens the real game, touches the map at 63 places and the name of every city in view, and prints which tile was selected where it was not the right one. The touches go through the stage as those of a player do. That matters: asking `pickTile` directly missed that a layer of names took every touch. `CAMERA_WIDTH=393 CAMERA_HEIGHT=852` for portrait, `CAMERA_SCALE=1` to be quicker. Last run, on a huge save, landscape and portrait, zoom 1.4, 0.6, 0.59 and 0.33: all right.
+`scripts/map3d-camera.sh <save or showcase> <orders>` with an order like `taps 0 -10 0.59` (column, row, zoom) opens the real game, touches the map at 63 places and the name of every city in view, and prints which tile was selected where it was not the right one. The touches go through the stage as those of a player do. That matters: asking `pickTile` directly missed that a layer of names took every touch. `CAMERA_WIDTH=402 CAMERA_HEIGHT=874` for portrait, `CAMERA_SCALE=1` to be quicker. Last run, on a huge save, landscape and portrait, zoom 1.4, 0.6, 0.59 and 0.33: all right.
 
 ## Benchmark
 
