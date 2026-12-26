@@ -1,0 +1,91 @@
+> Task :buildSrc:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :buildSrc:compileKotlin UP-TO-DATE
+> Task :buildSrc:compileJava NO-SOURCE
+> Task :buildSrc:compileGroovy NO-SOURCE
+> Task :buildSrc:pluginDescriptors UP-TO-DATE
+> Task :buildSrc:processResources NO-SOURCE
+> Task :buildSrc:classes UP-TO-DATE
+> Task :buildSrc:jar UP-TO-DATE
+> Task :ios:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :core:compileKotlin UP-TO-DATE
+> Task :core:compileJava NO-SOURCE
+> Task :ios:generateIosSourceRevision UP-TO-DATE
+> Task :core:processResources NO-SOURCE
+> Task :ios:processResources NO-SOURCE
+> Task :core:classes UP-TO-DATE
+> Task :ios:processTestResources NO-SOURCE
+> Task :core:jar UP-TO-DATE
+> Task :ios:verifyIosConfiguration
+> Task :ios-backend:verifyUpstream
+> Task :ios-backend:compileJava UP-TO-DATE
+> Task :ios-backend:stageUpstream UP-TO-DATE
+> Task :ios-backend:processResources NO-SOURCE
+> Task :ios-backend:classes UP-TO-DATE
+> Task :ios-backend:jar UP-TO-DATE
+
+> Task :ios:compileIosAppIcon
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.actool.compilation-results</key>
+	<dict>
+		<key>output-files</key>
+		<array>
+			<string>~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/build/default/generated/app-store-icon/AppIcon60x60@2x.png</string>
+			<string>~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/build/default/generated/app-store-icon/AppIcon76x76@2x~ipad.png</string>
+			<string>~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/build/default/generated/app-store-icon/AppIconInfo.plist</string>
+			<string>~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/build/default/generated/app-store-icon/Assets.car</string>
+		</array>
+	</dict>
+</dict>
+</plist>
+
+> Task :ios:generateRoboVmProperties UP-TO-DATE
+
+> Task :ios:compileKotlin
+w: file://~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/src/com/unciv/app/IOSBenchmark.kt:34:41 'static fun getMainScreen(): UIScreen!' is deprecated. Deprecated in Java.
+w: file://~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/src/com/unciv/app/IOSBenchmark.kt:35:34 'static fun getMainScreen(): UIScreen!' is deprecated. Deprecated in Java.
+w: file://~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/src/com/unciv/app/IOSBenchmark.kt:36:40 'static fun getMainScreen(): UIScreen!' is deprecated. Deprecated in Java.
+w: file://~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/ios/src/com/unciv/app/IOSBenchmark.kt:37:40 'static fun getMainScreen(): UIScreen!' is deprecated. Deprecated in Java.
+
+> Task :ios:compileJava UP-TO-DATE
+> Task :ios:classes UP-TO-DATE
+> Task :ios:jar
+> Task :ios:assemble
+> Task :ios:compileTestKotlin
+
+> Task :ios:verifyRoboVmApiCompatibility
+RoboVM API compatibility check passed (4375 classes).
+
+> Task :ios:compileTestJava NO-SOURCE
+> Task :ios:testClasses UP-TO-DATE
+> Task :ios:test
+> Task :ios:check
+> Task :ios:build
+
+> Task :ios:createIPA
+Warning: java.util.function.BiFunction is a phantom class!
+Warning: java.util.function.Function is a phantom class!
+Warning: java.util.function.UnaryOperator is a phantom class!
+Warning: java.lang.ClassValue is a phantom class!
+Warning: java.util.function.Supplier is a phantom class!
+Warning: org.codehaus.mojo.animal_sniffer.IgnoreJRERequirement is a phantom class!
+Warning: java.util.function.Predicate is a phantom class!
+Warning: java.time.Instant is a phantom class!
+Warning: java.net.SocketOption is a phantom class!
+Warning: java.net.StandardSocketOptions is a phantom class!
+Warning: java.net.StandardProtocolFamily is a phantom class!
+Warning: java.net.ProtocolFamily is a phantom class!
+
+[Incubating] Problems report is available at: file://~/Documents/Projects/Unciv4iOS/build/mac-pass4/wt/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.4.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 27s
+20 actionable tasks: 9 executed, 11 up-to-date

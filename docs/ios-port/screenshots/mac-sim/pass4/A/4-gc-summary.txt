@@ -1,0 +1,694 @@
+collections 220
+ms: median 158 max 270 sum s 32.461
+scene | heap MB | in use MB | taken and free MB | unmapped MB | ms   (last collection of each scene)
+start | 29 | 18 | 10 | 0 | 16 |
+Benchmark: GL error | 29 | 18 | 11 | 0 | 20 |
+Benchmark: shaders Balanced | 29 | 19 | 9 | 0 | 15 |
+Benchmark: early Balanced | 85 | 52 | 33 | 0 | 47 |
+Benchmark: late-open Balanced | 279 | 169 | 109 | 0 | 105 |
+Benchmark: late-far Balanced | 311 | 171 | 139 | 0 | 112 |
+Benchmark: late-middle Balanced | 335 | 185 | 150 | 0 | 107 |
+Benchmark: late-near Balanced | 331 | 184 | 147 | 4 | 104 |
+Benchmark: late-zoom Balanced | 328 | 190 | 139 | 7 | 108 |
+Benchmark: screens Balanced | 336 | 191 | 145 | 7 | 117 |
+Benchmark: turn-281 Balanced | 415 | 255 | 160 | 0 | 166 |
+Benchmark: turn-282 Balanced | 520 | 290 | 230 | 8 | 203 |
+Benchmark: strike Balanced | 522 | 256 | 265 | 6 | 161 |
+Benchmark: stress Balanced | 540 | 283 | 257 | 19 | 210 |
+Benchmark: at-rest Balanced | 466 | 224 | 242 | 93 | 175 |
+Benchmark: shaders Balanced | 469 | 225 | 244 | 90 | 176 |
+Benchmark: early Balanced | 473 | 240 | 233 | 86 | 181 |
+Benchmark: late-open Balanced | 578 | 349 | 229 | 7 | 250 |
+Benchmark: late-far Balanced | 593 | 235 | 358 | 0 | 157 |
+Benchmark: late-middle Balanced | 562 | 188 | 375 | 30 | 119 |
+Benchmark: late-near Balanced | 497 | 187 | 310 | 95 | 121 |
+Benchmark: late-zoom Balanced | 499 | 194 | 305 | 94 | 118 |
+Benchmark: screens Balanced | 499 | 195 | 304 | 94 | 121 |
+Benchmark: turn-281 Balanced | 530 | 256 | 275 | 71 | 180 |
+Benchmark: turn-282 Balanced | 549 | 291 | 258 | 59 | 213 |
+Benchmark: strike Balanced | 545 | 257 | 287 | 64 | 181 |
+Benchmark: stress Balanced | 599 | 287 | 312 | 33 | 217 |
+Benchmark: at-rest Balanced | 508 | 225 | 283 | 125 | 173 |
+Benchmark: finished: PASS | 514 | 227 | 287 | 119 | 188 |
+
+Every full collection (heap excludes what was given back):
+GC #1 freed 0 bytes, heap 64 KiB (+ 0 KiB unmapped)
+In-use heap: 0% (0 KiB pointers + 0 KiB other)
+Complete collection took 0 msecs
+GC #2 freed 0 bytes, heap 16384 KiB (+ 0 KiB unmapped)
+In-use heap: 22% (2592 KiB pointers + 1109 KiB other)
+Complete collection took 5 msecs
+GC #3 freed 12395120 bytes, heap 16384 KiB (+ 0 KiB unmapped)
+In-use heap: 28% (3291 KiB pointers + 1314 KiB other)
+Complete collection took 5 msecs
+GC #4 freed 10741696 bytes, heap 16384 KiB (+ 0 KiB unmapped)
+In-use heap: 28% (3003 KiB pointers + 1599 KiB other)
+Complete collection took 4 msecs
+GC #5 freed 5528288 bytes, heap 21984 KiB (+ 0 KiB unmapped)
+In-use heap: 28% (4468 KiB pointers + 1758 KiB other)
+Complete collection took 16 msecs
+GC #6 freed 11378432 bytes, heap 21984 KiB (+ 0 KiB unmapped)
+In-use heap: 31% (5054 KiB pointers + 1827 KiB other)
+Complete collection took 7 msecs
+GC #7 freed 4748416 bytes, heap 22048 KiB (+ 0 KiB unmapped)
+In-use heap: 38% (6651 KiB pointers + 1945 KiB other)
+Complete collection took 24 msecs
+GC #8 freed 5379744 bytes, heap 22048 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (10212 KiB pointers + 2013 KiB other)
+Complete collection took 14 msecs
+GC #9 freed 3476208 bytes, heap 22048 KiB (+ 0 KiB unmapped)
+In-use heap: 58% (10818 KiB pointers + 2043 KiB other)
+Complete collection took 12 msecs
+GC #10 freed 6079952 bytes, heap 29408 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (13927 KiB pointers + 2283 KiB other)
+Complete collection took 15 msecs
+GC #11 freed 10217008 bytes, heap 29408 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (15740 KiB pointers + 2349 KiB other)
+Complete collection took 19 msecs
+GC #12 freed 5625664 bytes, heap 29408 KiB (+ 0 KiB unmapped)
+In-use heap: 64% (16498 KiB pointers + 2396 KiB other)
+Complete collection took 16 msecs
+GC #13 freed 3591136 bytes, heap 29408 KiB (+ 0 KiB unmapped)
+In-use heap: 63% (16369 KiB pointers + 2397 KiB other)
+Complete collection took 20 msecs
+GC #14 freed 111424 bytes, heap 29408 KiB (+ 0 KiB unmapped)
+In-use heap: 62% (16073 KiB pointers + 2397 KiB other)
+Complete collection took 20 msecs
+GC #15 freed 885280 bytes, heap 29408 KiB (+ 0 KiB unmapped)
+In-use heap: 67% (17433 KiB pointers + 2408 KiB other)
+Complete collection took 18 msecs
+GC #16 freed 1471920 bytes, heap 29408 KiB (+ 0 KiB unmapped)
+In-use heap: 67% (17415 KiB pointers + 2407 KiB other)
+Complete collection took 15 msecs
+GC #17 freed 4351520 bytes, heap 37728 KiB (+ 0 KiB unmapped)
+In-use heap: 64% (21713 KiB pointers + 2688 KiB other)
+Complete collection took 42 msecs
+GC #18 freed 8454640 bytes, heap 37728 KiB (+ 0 KiB unmapped)
+In-use heap: 68% (23238 KiB pointers + 2691 KiB other)
+Complete collection took 24 msecs
+GC #19 freed 6969280 bytes, heap 37728 KiB (+ 0 KiB unmapped)
+In-use heap: 75% (25609 KiB pointers + 2697 KiB other)
+Complete collection took 24 msecs
+GC #20 freed 1034000 bytes, heap 37728 KiB (+ 0 KiB unmapped)
+In-use heap: 72% (24741 KiB pointers + 2697 KiB other)
+Complete collection took 23 msecs
+GC #21 freed 5306256 bytes, heap 54112 KiB (+ 0 KiB unmapped)
+In-use heap: 65% (32725 KiB pointers + 2724 KiB other)
+Complete collection took 28 msecs
+GC #22 freed 13575216 bytes, heap 62304 KiB (+ 0 KiB unmapped)
+In-use heap: 72% (42026 KiB pointers + 2840 KiB other)
+Complete collection took 34 msecs
+GC #23 freed 10536080 bytes, heap 62304 KiB (+ 0 KiB unmapped)
+In-use heap: 73% (43140 KiB pointers + 2875 KiB other)
+Complete collection took 33 msecs
+GC #24 freed 10009968 bytes, heap 86880 KiB (+ 0 KiB unmapped)
+In-use heap: 58% (48334 KiB pointers + 2872 KiB other)
+Complete collection took 34 msecs
+GC #25 freed 20901616 bytes, heap 86880 KiB (+ 0 KiB unmapped)
+In-use heap: 60% (50012 KiB pointers + 2876 KiB other)
+Complete collection took 45 msecs
+GC #26 freed 7563632 bytes, heap 86880 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (50465 KiB pointers + 2868 KiB other)
+Complete collection took 74 msecs
+GC #27 freed 17862032 bytes, heap 86880 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (50430 KiB pointers + 2868 KiB other)
+Complete collection took 47 msecs
+GC #28 freed 3871568 bytes, heap 105024 KiB (+ 0 KiB unmapped)
+In-use heap: 84% (86002 KiB pointers + 2867 KiB other)
+Complete collection took 46 msecs
+GC #29 freed 9051872 bytes, heap 162624 KiB (+ 0 KiB unmapped)
+In-use heap: 90% (144717 KiB pointers + 2866 KiB other)
+Complete collection took 108 msecs
+GC #30 freed 1055584 bytes, heap 170816 KiB (+ 0 KiB unmapped)
+In-use heap: 90% (152457 KiB pointers + 2878 KiB other)
+Complete collection took 83 msecs
+GC #31 freed 5364064 bytes, heap 170816 KiB (+ 0 KiB unmapped)
+In-use heap: 91% (154007 KiB pointers + 2878 KiB other)
+Complete collection took 79 msecs
+GC #32 freed 2249424 bytes, heap 170816 KiB (+ 0 KiB unmapped)
+In-use heap: 91% (154127 KiB pointers + 2879 KiB other)
+Complete collection took 78 msecs
+GC #33 freed 6241840 bytes, heap 170816 KiB (+ 0 KiB unmapped)
+In-use heap: 92% (155865 KiB pointers + 2874 KiB other)
+Complete collection took 81 msecs
+GC #34 freed 2368832 bytes, heap 170816 KiB (+ 0 KiB unmapped)
+In-use heap: 93% (156438 KiB pointers + 2876 KiB other)
+Complete collection took 78 msecs
+GC #35 freed 3938560 bytes, heap 179008 KiB (+ 0 KiB unmapped)
+In-use heap: 90% (159824 KiB pointers + 2883 KiB other)
+Complete collection took 83 msecs
+GC #36 freed 5670544 bytes, heap 179008 KiB (+ 0 KiB unmapped)
+In-use heap: 91% (161525 KiB pointers + 2886 KiB other)
+Complete collection took 87 msecs
+GC #37 freed 1151168 bytes, heap 179008 KiB (+ 0 KiB unmapped)
+In-use heap: 91% (161473 KiB pointers + 2883 KiB other)
+Complete collection took 85 msecs
+GC #38 freed 6199952 bytes, heap 236352 KiB (+ 0 KiB unmapped)
+In-use heap: 52% (120100 KiB pointers + 2889 KiB other)
+Complete collection took 70 msecs
+GC #39 freed 101761856 bytes, heap 236352 KiB (+ 0 KiB unmapped)
+In-use heap: 50% (117603 KiB pointers + 2888 KiB other)
+Complete collection took 81 msecs
+GC #40 freed 99406192 bytes, heap 236352 KiB (+ 0 KiB unmapped)
+In-use heap: 47% (110209 KiB pointers + 2894 KiB other)
+Complete collection took 83 msecs
+GC #41 freed 89930560 bytes, heap 236352 KiB (+ 0 KiB unmapped)
+In-use heap: 59% (137506 KiB pointers + 2896 KiB other)
+Complete collection took 100 msecs
+GC #42 freed 70395984 bytes, heap 236352 KiB (+ 0 KiB unmapped)
+In-use heap: 60% (139755 KiB pointers + 2898 KiB other)
+Complete collection took 100 msecs
+GC #43 freed 69445456 bytes, heap 269120 KiB (+ 0 KiB unmapped)
+In-use heap: 53% (142261 KiB pointers + 2901 KiB other)
+Complete collection took 108 msecs
+GC #44 freed 93420528 bytes, heap 269120 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (145364 KiB pointers + 2905 KiB other)
+Complete collection took 133 msecs
+GC #45 freed 95297824 bytes, heap 269120 KiB (+ 0 KiB unmapped)
+In-use heap: 57% (151327 KiB pointers + 2912 KiB other)
+Complete collection took 111 msecs
+GC #46 freed 16958576 bytes, heap 269120 KiB (+ 0 KiB unmapped)
+In-use heap: 58% (154317 KiB pointers + 2912 KiB other)
+Complete collection took 101 msecs
+GC #47 freed 36243216 bytes, heap 285504 KiB (+ 0 KiB unmapped)
+In-use heap: 59% (165988 KiB pointers + 2910 KiB other)
+Complete collection took 102 msecs
+GC #48 freed 91233808 bytes, heap 285504 KiB (+ 0 KiB unmapped)
+In-use heap: 60% (170580 KiB pointers + 2911 KiB other)
+Complete collection took 104 msecs
+GC #49 freed 23399488 bytes, heap 285504 KiB (+ 0 KiB unmapped)
+In-use heap: 60% (170487 KiB pointers + 2911 KiB other)
+Complete collection took 105 msecs
+GC #50 freed 38176288 bytes, heap 318272 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (174231 KiB pointers + 2914 KiB other)
+Complete collection took 106 msecs
+GC #51 freed 119854608 bytes, heap 318272 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (172957 KiB pointers + 2916 KiB other)
+Complete collection took 113 msecs
+GC #52 freed 112626752 bytes, heap 318272 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (173012 KiB pointers + 2916 KiB other)
+Complete collection took 169 msecs
+GC #53 freed 93076784 bytes, heap 318272 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (172720 KiB pointers + 2916 KiB other)
+Complete collection took 139 msecs
+GC #54 freed 171504 bytes, heap 318272 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (172665 KiB pointers + 2916 KiB other)
+Complete collection took 112 msecs
+GC #55 freed 45455456 bytes, heap 326464 KiB (+ 0 KiB unmapped)
+In-use heap: 57% (185118 KiB pointers + 2909 KiB other)
+Complete collection took 104 msecs
+GC #56 freed 117274544 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (184987 KiB pointers + 2913 KiB other)
+Complete collection took 122 msecs
+GC #57 freed 124295536 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (186322 KiB pointers + 2911 KiB other)
+Complete collection took 112 msecs
+GC #58 freed 100343584 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (186285 KiB pointers + 2912 KiB other)
+Complete collection took 111 msecs
+GC #59 freed 481152 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (186261 KiB pointers + 2912 KiB other)
+Complete collection took 107 msecs
+GC #60 freed 46752144 bytes, heap 339184 KiB (+ 3664 KiB unmapped)
+In-use heap: 56% (187759 KiB pointers + 2907 KiB other)
+Complete collection took 106 msecs
+GC #61 freed 123715712 bytes, heap 339184 KiB (+ 3664 KiB unmapped)
+In-use heap: 55% (185342 KiB pointers + 2908 KiB other)
+Complete collection took 166 msecs
+GC #62 freed 46780384 bytes, heap 339184 KiB (+ 3664 KiB unmapped)
+In-use heap: 55% (185322 KiB pointers + 2908 KiB other)
+Complete collection took 104 msecs
+GC #63 freed 45929456 bytes, heap 339184 KiB (+ 3664 KiB unmapped)
+In-use heap: 52% (176336 KiB pointers + 2909 KiB other)
+Complete collection took 119 msecs
+GC #64 freed 135519744 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (188548 KiB pointers + 2912 KiB other)
+Complete collection took 108 msecs
+GC #65 freed 130388176 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 53% (179152 KiB pointers + 2910 KiB other)
+Complete collection took 108 msecs
+GC #66 freed 139049280 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 56% (192166 KiB pointers + 2910 KiB other)
+Complete collection took 108 msecs
+GC #67 freed 108724016 bytes, heap 342848 KiB (+ 0 KiB unmapped)
+In-use heap: 56% (191211 KiB pointers + 2909 KiB other)
+Complete collection took 113 msecs
+GC #68 freed 22704944 bytes, heap 336048 KiB (+ 6800 KiB unmapped)
+In-use heap: 57% (191150 KiB pointers + 2909 KiB other)
+Complete collection took 108 msecs
+GC #69 freed 48515264 bytes, heap 351040 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (189739 KiB pointers + 2912 KiB other)
+Complete collection took 122 msecs
+GC #70 freed 135891344 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 56% (194585 KiB pointers + 2981 KiB other)
+Complete collection took 186 msecs
+GC #71 freed 123851712 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 57% (200900 KiB pointers + 2918 KiB other)
+Complete collection took 119 msecs
+GC #72 freed 126762832 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 57% (198666 KiB pointers + 2924 KiB other)
+Complete collection took 115 msecs
+GC #73 freed 76297712 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 56% (196267 KiB pointers + 2925 KiB other)
+Complete collection took 108 msecs
+GC #74 freed 78864416 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (211724 KiB pointers + 2928 KiB other)
+Complete collection took 125 msecs
+GC #75 freed 104460592 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 56% (196799 KiB pointers + 2926 KiB other)
+Complete collection took 119 msecs
+GC #76 freed 64769680 bytes, heap 351104 KiB (+ 448 KiB unmapped)
+In-use heap: 56% (193873 KiB pointers + 2925 KiB other)
+Complete collection took 112 msecs
+GC #77 freed 13463680 bytes, heap 344064 KiB (+ 7488 KiB unmapped)
+In-use heap: 56% (192318 KiB pointers + 2925 KiB other)
+Complete collection took 117 msecs
+GC #78 freed 57494512 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 62% (217849 KiB pointers + 2928 KiB other)
+Complete collection took 137 msecs
+GC #79 freed 98009088 bytes, heap 351552 KiB (+ 0 KiB unmapped)
+In-use heap: 63% (221731 KiB pointers + 2932 KiB other)
+Complete collection took 141 msecs
+GC #80 freed 100484928 bytes, heap 408896 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (221972 KiB pointers + 2998 KiB other)
+Complete collection took 154 msecs
+GC #81 freed 153699712 bytes, heap 408896 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (222398 KiB pointers + 3003 KiB other)
+Complete collection took 144 msecs
+GC #82 freed 152527328 bytes, heap 408896 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (222606 KiB pointers + 2998 KiB other)
+Complete collection took 148 msecs
+GC #83 freed 152719760 bytes, heap 417088 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (223020 KiB pointers + 2999 KiB other)
+Complete collection took 142 msecs
+GC #84 freed 159937584 bytes, heap 417088 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (223360 KiB pointers + 2995 KiB other)
+Complete collection took 146 msecs
+GC #85 freed 151262640 bytes, heap 417088 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (223475 KiB pointers + 2997 KiB other)
+Complete collection took 149 msecs
+GC #86 freed 153118976 bytes, heap 412304 KiB (+ 4784 KiB unmapped)
+In-use heap: 54% (223393 KiB pointers + 2999 KiB other)
+Complete collection took 143 msecs
+GC #87 freed 153935424 bytes, heap 411264 KiB (+ 5824 KiB unmapped)
+In-use heap: 55% (224275 KiB pointers + 3000 KiB other)
+Complete collection took 148 msecs
+GC #88 freed 151703984 bytes, heap 411760 KiB (+ 5328 KiB unmapped)
+In-use heap: 55% (225449 KiB pointers + 2995 KiB other)
+Complete collection took 140 msecs
+GC #89 freed 146911680 bytes, heap 417088 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (224922 KiB pointers + 2994 KiB other)
+Complete collection took 147 msecs
+GC #90 freed 160601280 bytes, heap 417088 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (225250 KiB pointers + 2993 KiB other)
+Complete collection took 144 msecs
+GC #91 freed 153852000 bytes, heap 417088 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (226075 KiB pointers + 2994 KiB other)
+Complete collection took 150 msecs
+GC #92 freed 155274256 bytes, heap 416512 KiB (+ 576 KiB unmapped)
+In-use heap: 67% (276705 KiB pointers + 2991 KiB other)
+Complete collection took 184 msecs
+GC #93 freed 57790032 bytes, heap 416512 KiB (+ 576 KiB unmapped)
+In-use heap: 62% (255754 KiB pointers + 2990 KiB other)
+Complete collection took 167 msecs
+GC #94 freed 94530448 bytes, heap 425280 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (258692 KiB pointers + 2986 KiB other)
+Complete collection took 162 msecs
+GC #95 freed 134809040 bytes, heap 425280 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (260493 KiB pointers + 2979 KiB other)
+Complete collection took 177 msecs
+GC #96 freed 65690832 bytes, heap 425280 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (259820 KiB pointers + 2979 KiB other)
+Complete collection took 172 msecs
+GC #97 freed 1596192 bytes, heap 425280 KiB (+ 0 KiB unmapped)
+In-use heap: 61% (258294 KiB pointers + 2979 KiB other)
+Complete collection took 166 msecs
+GC #98 freed 80797344 bytes, heap 425280 KiB (+ 0 KiB unmapped)
+In-use heap: 67% (284747 KiB pointers + 2980 KiB other)
+Complete collection took 200 msecs
+GC #99 freed 95685344 bytes, heap 425280 KiB (+ 0 KiB unmapped)
+In-use heap: 68% (288669 KiB pointers + 2979 KiB other)
+Complete collection took 202 msecs
+GC #100 freed 99389680 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (289989 KiB pointers + 2980 KiB other)
+Complete collection took 196 msecs
+GC #101 freed 200680752 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (290127 KiB pointers + 2983 KiB other)
+Complete collection took 201 msecs
+GC #102 freed 199010992 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (290252 KiB pointers + 2978 KiB other)
+Complete collection took 204 msecs
+GC #103 freed 200943056 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (290874 KiB pointers + 2987 KiB other)
+Complete collection took 192 msecs
+GC #104 freed 194658592 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (291206 KiB pointers + 2983 KiB other)
+Complete collection took 193 msecs
+GC #105 freed 201615424 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (291003 KiB pointers + 2982 KiB other)
+Complete collection took 209 msecs
+GC #106 freed 199222304 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (291561 KiB pointers + 2987 KiB other)
+Complete collection took 204 msecs
+GC #107 freed 197807104 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (291477 KiB pointers + 2984 KiB other)
+Complete collection took 199 msecs
+GC #108 freed 196733536 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (291396 KiB pointers + 2983 KiB other)
+Complete collection took 191 msecs
+GC #109 freed 202799232 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (291521 KiB pointers + 2984 KiB other)
+Complete collection took 208 msecs
+GC #110 freed 200396976 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 50% (264797 KiB pointers + 2985 KiB other)
+Complete collection took 177 msecs
+GC #111 freed 214074320 bytes, heap 531776 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (294124 KiB pointers + 2991 KiB other)
+Complete collection took 201 msecs
+GC #112 freed 64767552 bytes, heap 531184 KiB (+ 592 KiB unmapped)
+In-use heap: 55% (293598 KiB pointers + 2991 KiB other)
+Complete collection took 229 msecs
+GC #113 freed 90629344 bytes, heap 539968 KiB (+ 0 KiB unmapped)
+In-use heap: 55% (294346 KiB pointers + 2992 KiB other)
+Complete collection took 198 msecs
+GC #114 freed 190893664 bytes, heap 539968 KiB (+ 0 KiB unmapped)
+In-use heap: 53% (284311 KiB pointers + 2990 KiB other)
+Complete collection took 203 msecs
+GC #115 freed 211392080 bytes, heap 539968 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (289539 KiB pointers + 2990 KiB other)
+Complete collection took 216 msecs
+GC #116 freed 189734224 bytes, heap 539968 KiB (+ 0 KiB unmapped)
+In-use heap: 54% (292615 KiB pointers + 2990 KiB other)
+Complete collection took 208 msecs
+GC #117 freed 198454144 bytes, heap 538000 KiB (+ 1968 KiB unmapped)
+In-use heap: 56% (298522 KiB pointers + 2991 KiB other)
+Complete collection took 207 msecs
+GC #118 freed 113793168 bytes, heap 535728 KiB (+ 4240 KiB unmapped)
+In-use heap: 55% (295370 KiB pointers + 2988 KiB other)
+Complete collection took 207 msecs
+GC #119 freed 9583296 bytes, heap 532032 KiB (+ 7936 KiB unmapped)
+In-use heap: 55% (293540 KiB pointers + 2988 KiB other)
+Complete collection took 203 msecs
+GC #120 freed 112969744 bytes, heap 534416 KiB (+ 5552 KiB unmapped)
+In-use heap: 49% (260552 KiB pointers + 2992 KiB other)
+Complete collection took 182 msecs
+GC #121 freed 126969120 bytes, heap 534416 KiB (+ 5552 KiB unmapped)
+In-use heap: 49% (259837 KiB pointers + 2989 KiB other)
+Complete collection took 168 msecs
+GC #122 freed 1431280 bytes, heap 534096 KiB (+ 5872 KiB unmapped)
+In-use heap: 49% (259318 KiB pointers + 2989 KiB other)
+Complete collection took 161 msecs
+GC #123 freed 110287888 bytes, heap 505120 KiB (+ 34848 KiB unmapped)
+In-use heap: 49% (247510 KiB pointers + 3015 KiB other)
+Complete collection took 189 msecs
+GC #124 freed 175974512 bytes, heap 507120 KiB (+ 32848 KiB unmapped)
+In-use heap: 49% (248181 KiB pointers + 3021 KiB other)
+Complete collection took 191 msecs
+GC #125 freed 161489936 bytes, heap 509776 KiB (+ 30192 KiB unmapped)
+In-use heap: 53% (269220 KiB pointers + 3028 KiB other)
+Complete collection took 217 msecs
+GC #126 freed 151698704 bytes, heap 556736 KiB (+ 16016 KiB unmapped)
+In-use heap: 50% (278656 KiB pointers + 3032 KiB other)
+Complete collection took 221 msecs
+GC #127 freed 171539360 bytes, heap 563504 KiB (+ 9248 KiB unmapped)
+In-use heap: 51% (287154 KiB pointers + 3031 KiB other)
+Complete collection took 213 msecs
+GC #128 freed 102469744 bytes, heap 563504 KiB (+ 9248 KiB unmapped)
+In-use heap: 51% (286748 KiB pointers + 3027 KiB other)
+Complete collection took 251 msecs
+GC #129 freed 186144 bytes, heap 552912 KiB (+ 19840 KiB unmapped)
+In-use heap: 52% (286787 KiB pointers + 3027 KiB other)
+Complete collection took 210 msecs
+GC #130 freed 11749776 bytes, heap 507840 KiB (+ 64912 KiB unmapped)
+In-use heap: 45% (226404 KiB pointers + 3070 KiB other)
+Complete collection took 181 msecs
+GC #131 freed 60024528 bytes, heap 507840 KiB (+ 64912 KiB unmapped)
+In-use heap: 45% (226387 KiB pointers + 3070 KiB other)
+Complete collection took 191 msecs
+GC #132 freed 21952 bytes, heap 507840 KiB (+ 64912 KiB unmapped)
+In-use heap: 45% (226160 KiB pointers + 3070 KiB other)
+Complete collection took 170 msecs
+GC #133 freed 443136 bytes, heap 477520 KiB (+ 95232 KiB unmapped)
+In-use heap: 48% (226144 KiB pointers + 3070 KiB other)
+Complete collection took 192 msecs
+GC #134 freed 0 bytes, heap 477520 KiB (+ 95232 KiB unmapped)
+In-use heap: 48% (226187 KiB pointers + 3070 KiB other)
+Complete collection took 167 msecs
+GC #135 freed 24992 bytes, heap 477424 KiB (+ 95328 KiB unmapped)
+In-use heap: 48% (226094 KiB pointers + 3070 KiB other)
+Complete collection took 170 msecs
+GC #136 freed -12000 bytes, heap 477424 KiB (+ 95328 KiB unmapped)
+In-use heap: 47% (226079 KiB pointers + 3070 KiB other)
+Complete collection took 175 msecs
+GC #137 freed 3539184 bytes, heap 480144 KiB (+ 92608 KiB unmapped)
+In-use heap: 47% (227101 KiB pointers + 3068 KiB other)
+Complete collection took 176 msecs
+GC #138 freed 3445040 bytes, heap 480144 KiB (+ 92608 KiB unmapped)
+In-use heap: 47% (227057 KiB pointers + 3068 KiB other)
+Complete collection took 176 msecs
+GC #139 freed 53105232 bytes, heap 506704 KiB (+ 66048 KiB unmapped)
+In-use heap: 48% (242062 KiB pointers + 3080 KiB other)
+Complete collection took 196 msecs
+GC #140 freed 33391232 bytes, heap 506704 KiB (+ 66048 KiB unmapped)
+In-use heap: 48% (243762 KiB pointers + 3078 KiB other)
+Complete collection took 208 msecs
+GC #141 freed 24981120 bytes, heap 506272 KiB (+ 66480 KiB unmapped)
+In-use heap: 48% (242919 KiB pointers + 3082 KiB other)
+Complete collection took 270 msecs
+GC #142 freed 914096 bytes, heap 484816 KiB (+ 87936 KiB unmapped)
+In-use heap: 50% (242998 KiB pointers + 3082 KiB other)
+Complete collection took 181 msecs
+GC #143 freed 91439168 bytes, heap 557392 KiB (+ 33232 KiB unmapped)
+In-use heap: 57% (317532 KiB pointers + 3079 KiB other)
+Complete collection took 238 msecs
+GC #144 freed 191793744 bytes, heap 583040 KiB (+ 7584 KiB unmapped)
+In-use heap: 57% (334348 KiB pointers + 3079 KiB other)
+Complete collection took 252 msecs
+GC #145 freed 166791008 bytes, heap 590624 KiB (+ 0 KiB unmapped)
+In-use heap: 56% (330365 KiB pointers + 3085 KiB other)
+Complete collection took 254 msecs
+GC #146 freed 201463328 bytes, heap 590624 KiB (+ 0 KiB unmapped)
+In-use heap: 58% (343892 KiB pointers + 3085 KiB other)
+Complete collection took 252 msecs
+GC #147 freed 162628224 bytes, heap 598816 KiB (+ 0 KiB unmapped)
+In-use heap: 59% (354876 KiB pointers + 3086 KiB other)
+Complete collection took 265 msecs
+GC #148 freed 39462736 bytes, heap 592112 KiB (+ 6704 KiB unmapped)
+In-use heap: 60% (354552 KiB pointers + 3086 KiB other)
+Complete collection took 250 msecs
+GC #149 freed 101723984 bytes, heap 607008 KiB (+ 0 KiB unmapped)
+In-use heap: 58% (352061 KiB pointers + 3085 KiB other)
+Complete collection took 255 msecs
+GC #150 freed 187053296 bytes, heap 607008 KiB (+ 0 KiB unmapped)
+In-use heap: 39% (237899 KiB pointers + 3079 KiB other)
+Complete collection took 174 msecs
+GC #151 freed 144957488 bytes, heap 607008 KiB (+ 0 KiB unmapped)
+In-use heap: 39% (237658 KiB pointers + 3079 KiB other)
+Complete collection took 157 msecs
+GC #152 freed 118963184 bytes, heap 582864 KiB (+ 24144 KiB unmapped)
+In-use heap: 32% (188251 KiB pointers + 3072 KiB other)
+Complete collection took 124 msecs
+GC #153 freed 293610784 bytes, heap 584464 KiB (+ 22544 KiB unmapped)
+In-use heap: 32% (189345 KiB pointers + 3078 KiB other)
+Complete collection took 130 msecs
+GC #154 freed 67460144 bytes, heap 575872 KiB (+ 31136 KiB unmapped)
+In-use heap: 33% (189230 KiB pointers + 3078 KiB other)
+Complete collection took 119 msecs
+GC #155 freed 80956320 bytes, heap 527280 KiB (+ 79728 KiB unmapped)
+In-use heap: 36% (188713 KiB pointers + 3077 KiB other)
+Complete collection took 120 msecs
+GC #156 freed 114159904 bytes, heap 509312 KiB (+ 97696 KiB unmapped)
+In-use heap: 37% (188371 KiB pointers + 3076 KiB other)
+Complete collection took 151 msecs
+GC #157 freed 29078336 bytes, heap 509312 KiB (+ 97696 KiB unmapped)
+In-use heap: 37% (188389 KiB pointers + 3076 KiB other)
+Complete collection took 121 msecs
+GC #158 freed 80538464 bytes, heap 510960 KiB (+ 96048 KiB unmapped)
+In-use heap: 35% (178716 KiB pointers + 3078 KiB other)
+Complete collection took 108 msecs
+GC #159 freed 143350896 bytes, heap 521632 KiB (+ 85376 KiB unmapped)
+In-use heap: 37% (191666 KiB pointers + 3076 KiB other)
+Complete collection took 111 msecs
+GC #160 freed 141031024 bytes, heap 522112 KiB (+ 84896 KiB unmapped)
+In-use heap: 35% (181797 KiB pointers + 3078 KiB other)
+Complete collection took 120 msecs
+GC #161 freed 159067632 bytes, heap 519920 KiB (+ 87088 KiB unmapped)
+In-use heap: 38% (195332 KiB pointers + 3077 KiB other)
+Complete collection took 126 msecs
+GC #162 freed 55768768 bytes, heap 510624 KiB (+ 96384 KiB unmapped)
+In-use heap: 38% (195363 KiB pointers + 3077 KiB other)
+Complete collection took 118 msecs
+GC #163 freed 121666768 bytes, heap 534000 KiB (+ 73008 KiB unmapped)
+In-use heap: 37% (198414 KiB pointers + 3074 KiB other)
+Complete collection took 129 msecs
+GC #164 freed 301642224 bytes, heap 533232 KiB (+ 73776 KiB unmapped)
+In-use heap: 38% (202023 KiB pointers + 3073 KiB other)
+Complete collection took 134 msecs
+GC #165 freed 202482224 bytes, heap 533200 KiB (+ 73808 KiB unmapped)
+In-use heap: 38% (201091 KiB pointers + 3071 KiB other)
+Complete collection took 120 msecs
+GC #166 freed 137902128 bytes, heap 515712 KiB (+ 91296 KiB unmapped)
+In-use heap: 39% (200391 KiB pointers + 3071 KiB other)
+Complete collection took 120 msecs
+GC #167 freed 22164784 bytes, heap 511008 KiB (+ 96000 KiB unmapped)
+In-use heap: 39% (196599 KiB pointers + 3071 KiB other)
+Complete collection took 121 msecs
+GC #168 freed 126966528 bytes, heap 563952 KiB (+ 43056 KiB unmapped)
+In-use heap: 40% (225085 KiB pointers + 3073 KiB other)
+Complete collection took 150 msecs
+GC #169 freed 302518944 bytes, heap 607008 KiB (+ 0 KiB unmapped)
+In-use heap: 37% (225449 KiB pointers + 3075 KiB other)
+Complete collection took 168 msecs
+GC #170 freed 326423712 bytes, heap 607008 KiB (+ 0 KiB unmapped)
+In-use heap: 37% (225303 KiB pointers + 3075 KiB other)
+Complete collection took 157 msecs
+GC #171 freed 165988336 bytes, heap 607008 KiB (+ 0 KiB unmapped)
+In-use heap: 37% (226020 KiB pointers + 3074 KiB other)
+Complete collection took 145 msecs
+GC #172 freed 140291408 bytes, heap 547856 KiB (+ 59152 KiB unmapped)
+In-use heap: 41% (225603 KiB pointers + 3073 KiB other)
+Complete collection took 153 msecs
+GC #173 freed 167072480 bytes, heap 535392 KiB (+ 71616 KiB unmapped)
+In-use heap: 42% (225461 KiB pointers + 3071 KiB other)
+Complete collection took 163 msecs
+GC #174 freed 153657440 bytes, heap 533568 KiB (+ 73440 KiB unmapped)
+In-use heap: 42% (226300 KiB pointers + 3074 KiB other)
+Complete collection took 156 msecs
+GC #175 freed 157729248 bytes, heap 536192 KiB (+ 70816 KiB unmapped)
+In-use heap: 42% (227388 KiB pointers + 3073 KiB other)
+Complete collection took 158 msecs
+GC #176 freed 144004464 bytes, heap 534016 KiB (+ 72992 KiB unmapped)
+In-use heap: 43% (227472 KiB pointers + 3074 KiB other)
+Complete collection took 158 msecs
+GC #177 freed 195243440 bytes, heap 538512 KiB (+ 68496 KiB unmapped)
+In-use heap: 42% (227413 KiB pointers + 3073 KiB other)
+Complete collection took 160 msecs
+GC #178 freed 158517280 bytes, heap 533568 KiB (+ 73440 KiB unmapped)
+In-use heap: 43% (228827 KiB pointers + 3073 KiB other)
+Complete collection took 158 msecs
+GC #179 freed 141594176 bytes, heap 535808 KiB (+ 71200 KiB unmapped)
+In-use heap: 48% (258510 KiB pointers + 3074 KiB other)
+Complete collection took 182 msecs
+GC #180 freed 51051440 bytes, heap 534080 KiB (+ 72928 KiB unmapped)
+In-use heap: 48% (257830 KiB pointers + 3074 KiB other)
+Complete collection took 178 msecs
+GC #181 freed 105535632 bytes, heap 554096 KiB (+ 61104 KiB unmapped)
+In-use heap: 47% (260986 KiB pointers + 3078 KiB other)
+Complete collection took 190 msecs
+GC #182 freed 141598640 bytes, heap 550864 KiB (+ 64336 KiB unmapped)
+In-use heap: 47% (260296 KiB pointers + 3077 KiB other)
+Complete collection took 198 msecs
+GC #183 freed 2804784 bytes, heap 542784 KiB (+ 72416 KiB unmapped)
+In-use heap: 48% (258596 KiB pointers + 3077 KiB other)
+Complete collection took 180 msecs
+GC #184 freed 130637424 bytes, heap 566320 KiB (+ 48880 KiB unmapped)
+In-use heap: 51% (290482 KiB pointers + 3072 KiB other)
+Complete collection took 220 msecs
+GC #185 freed 232657136 bytes, heap 601680 KiB (+ 13520 KiB unmapped)
+In-use heap: 48% (291070 KiB pointers + 3076 KiB other)
+Complete collection took 216 msecs
+GC #186 freed 267199280 bytes, heap 615200 KiB (+ 0 KiB unmapped)
+In-use heap: 47% (290779 KiB pointers + 3073 KiB other)
+Complete collection took 204 msecs
+GC #187 freed 281460112 bytes, heap 615200 KiB (+ 0 KiB unmapped)
+In-use heap: 47% (291258 KiB pointers + 3071 KiB other)
+Complete collection took 211 msecs
+GC #188 freed 189025952 bytes, heap 615200 KiB (+ 0 KiB unmapped)
+In-use heap: 47% (291537 KiB pointers + 3069 KiB other)
+Complete collection took 236 msecs
+GC #189 freed 205263744 bytes, heap 571600 KiB (+ 43600 KiB unmapped)
+In-use heap: 51% (291182 KiB pointers + 3071 KiB other)
+Complete collection took 235 msecs
+GC #190 freed 224560624 bytes, heap 570400 KiB (+ 44800 KiB unmapped)
+In-use heap: 51% (291975 KiB pointers + 3068 KiB other)
+Complete collection took 227 msecs
+GC #191 freed 195381744 bytes, heap 574112 KiB (+ 41088 KiB unmapped)
+In-use heap: 51% (292280 KiB pointers + 3067 KiB other)
+Complete collection took 214 msecs
+GC #192 freed 199608192 bytes, heap 571104 KiB (+ 44096 KiB unmapped)
+In-use heap: 51% (291580 KiB pointers + 3071 KiB other)
+Complete collection took 221 msecs
+GC #193 freed 224148176 bytes, heap 572720 KiB (+ 42480 KiB unmapped)
+In-use heap: 51% (292256 KiB pointers + 3069 KiB other)
+Complete collection took 227 msecs
+GC #194 freed 219459120 bytes, heap 573376 KiB (+ 41824 KiB unmapped)
+In-use heap: 55% (314543 KiB pointers + 3077 KiB other)
+Complete collection took 225 msecs
+GC #195 freed 172544672 bytes, heap 598624 KiB (+ 16576 KiB unmapped)
+In-use heap: 49% (293858 KiB pointers + 3078 KiB other)
+Complete collection took 224 msecs
+GC #196 freed 170120576 bytes, heap 601936 KiB (+ 13264 KiB unmapped)
+In-use heap: 49% (296564 KiB pointers + 3076 KiB other)
+Complete collection took 217 msecs
+GC #197 freed 117631376 bytes, heap 608144 KiB (+ 15248 KiB unmapped)
+In-use heap: 47% (285778 KiB pointers + 3075 KiB other)
+Complete collection took 215 msecs
+GC #198 freed 226183600 bytes, heap 587472 KiB (+ 35920 KiB unmapped)
+In-use heap: 50% (291513 KiB pointers + 3075 KiB other)
+Complete collection took 217 msecs
+GC #199 freed 197120560 bytes, heap 583376 KiB (+ 40016 KiB unmapped)
+In-use heap: 50% (293167 KiB pointers + 3074 KiB other)
+Complete collection took 232 msecs
+GC #200 freed 207868848 bytes, heap 574384 KiB (+ 49008 KiB unmapped)
+In-use heap: 52% (298002 KiB pointers + 3076 KiB other)
+Complete collection took 219 msecs
+GC #201 freed 86477664 bytes, heap 568768 KiB (+ 54624 KiB unmapped)
+In-use heap: 52% (296851 KiB pointers + 3074 KiB other)
+Complete collection took 238 msecs
+GC #202 freed 6128352 bytes, heap 562544 KiB (+ 60848 KiB unmapped)
+In-use heap: 52% (295026 KiB pointers + 3074 KiB other)
+Complete collection took 213 msecs
+GC #203 freed 135315824 bytes, heap 559168 KiB (+ 64224 KiB unmapped)
+In-use heap: 47% (261929 KiB pointers + 3077 KiB other)
+Complete collection took 193 msecs
+GC #204 freed 108193104 bytes, heap 558128 KiB (+ 65264 KiB unmapped)
+In-use heap: 47% (260939 KiB pointers + 3075 KiB other)
+Complete collection took 191 msecs
+GC #205 freed 1006944 bytes, heap 557952 KiB (+ 65440 KiB unmapped)
+In-use heap: 47% (260508 KiB pointers + 3075 KiB other)
+Complete collection took 181 msecs
+GC #206 freed 131838384 bytes, heap 549936 KiB (+ 73456 KiB unmapped)
+In-use heap: 45% (249057 KiB pointers + 3074 KiB other)
+Complete collection took 193 msecs
+GC #207 freed 208503248 bytes, heap 550768 KiB (+ 72624 KiB unmapped)
+In-use heap: 45% (249784 KiB pointers + 3073 KiB other)
+Complete collection took 214 msecs
+GC #208 freed 206535728 bytes, heap 565200 KiB (+ 58192 KiB unmapped)
+In-use heap: 49% (278406 KiB pointers + 3082 KiB other)
+Complete collection took 224 msecs
+GC #209 freed 143969456 bytes, heap 618240 KiB (+ 29728 KiB unmapped)
+In-use heap: 47% (288982 KiB pointers + 3082 KiB other)
+Complete collection took 216 msecs
+GC #210 freed 193507456 bytes, heap 616672 KiB (+ 31296 KiB unmapped)
+In-use heap: 47% (291091 KiB pointers + 3082 KiB other)
+Complete collection took 245 msecs
+GC #211 freed 21680144 bytes, heap 613696 KiB (+ 34272 KiB unmapped)
+In-use heap: 47% (290907 KiB pointers + 3082 KiB other)
+Complete collection took 217 msecs
+GC #212 freed 13041552 bytes, heap 555808 KiB (+ 92160 KiB unmapped)
+In-use heap: 41% (227721 KiB pointers + 3076 KiB other)
+Complete collection took 181 msecs
+GC #213 freed 57131568 bytes, heap 548672 KiB (+ 99296 KiB unmapped)
+In-use heap: 42% (227718 KiB pointers + 3076 KiB other)
+Complete collection took 177 msecs
+GC #214 freed 24704 bytes, heap 548672 KiB (+ 99296 KiB unmapped)
+In-use heap: 41% (227358 KiB pointers + 3076 KiB other)
+Complete collection took 229 msecs
+GC #215 freed 365888 bytes, heap 519904 KiB (+ 128064 KiB unmapped)
+In-use heap: 44% (227419 KiB pointers + 3076 KiB other)
+Complete collection took 212 msecs
+GC #216 freed 0 bytes, heap 519904 KiB (+ 128064 KiB unmapped)
+In-use heap: 44% (227401 KiB pointers + 3076 KiB other)
+Complete collection took 185 msecs
+GC #217 freed 29488 bytes, heap 519824 KiB (+ 128144 KiB unmapped)
+In-use heap: 44% (227345 KiB pointers + 3076 KiB other)
+Complete collection took 180 msecs
+GC #218 freed -9808 bytes, heap 519824 KiB (+ 128144 KiB unmapped)
+In-use heap: 44% (227464 KiB pointers + 3076 KiB other)
+Complete collection took 173 msecs
+GC #219 freed 15965392 bytes, heap 525968 KiB (+ 122000 KiB unmapped)
+In-use heap: 44% (228915 KiB pointers + 3081 KiB other)
+Complete collection took 181 msecs
+GC #220 freed 8928272 bytes, heap 525968 KiB (+ 122000 KiB unmapped)
+In-use heap: 44% (228873 KiB pointers + 3081 KiB other)
+Complete collection took 188 msecs

@@ -1,0 +1,37 @@
+1798243924 menu footprint 117.2
+1798243940 turn 0 footprint 182.8
+1798243951 turn 1 (+1) footprint 213.6 peak in turn 214.8
+1798243958 turn 2 (+1) footprint 220.5 peak in turn 220.5
+1798243965 turn 3 (+1) footprint 220.2 peak in turn 221.5
+1798243976 turn 4 (+1) footprint 229.2 peak in turn 233.4
+1798243988 turn 5 (+1) footprint 235.7 peak in turn 235.7
+1798244001 turn 6 (+1) footprint 238.8 peak in turn 238.9
+1798244012 turn 7 (+1) footprint 248.3 peak in turn 248.4
+1798244023 turn 8 (+1) footprint 246.6 peak in turn 248.8
+1798244024 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244025 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244026 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244028 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244029 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244030 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244032 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244033 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244034 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244036 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244037 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244038 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244040 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244041 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244042 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244044 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244045 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244047 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244048 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244049 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244051 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244052 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244053 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244055 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244056 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+1798244057 ? WorldScreen ['Genghis Khan of Mongolia', "Mongolia's trade offer", 'Gold (19)', 'Our trade offer', 'Accept Embassy', 'Sounds good!', 'Not this time.', 'How about something else...']
+stuck

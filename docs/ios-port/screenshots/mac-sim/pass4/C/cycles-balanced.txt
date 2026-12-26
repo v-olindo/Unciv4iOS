@@ -1,0 +1,9 @@
+1798243062 cycle 0 menu footprint 111.7
+1798243116 cycle 1 save late turns 2 menu footprint 701.8 peak in cycle 764.8
+1798243159 cycle 2 save early turns 2 menu footprint 634.1 peak in cycle 703.4
+1798243211 cycle 3 save late turns 2 menu footprint 759.7 peak in cycle 820.8
+1798243254 cycle 4 save early turns 2 menu footprint 690.7 peak in cycle 760.8
+1798243308 cycle 5 save late turns 2 menu footprint 793.7 peak in cycle 918.5
+1798243350 cycle 6 save early turns 2 menu footprint 727.6 peak in cycle 794.7
+1798243403 cycle 7 save late turns 2 menu footprint 817.1 peak in cycle 943.6
+1798243446 cycle 8 save early turns 2 menu footprint 771.4 peak in cycle 818.4

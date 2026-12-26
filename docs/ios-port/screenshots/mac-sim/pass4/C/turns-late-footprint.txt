@@ -1,0 +1,39 @@
+======================================================================
+UncivIOSPOC [48561]: 64-bit    Footprint: 881 MB (16384 bytes per page)
+======================================================================
+
+  Dirty      Clean  Reclaimable    Regions    Category
+    ---        ---          ---        ---    ---
+ 722 MB        0 B          0 B      11962    Untagged
+  76 MB        0 B        64 MB         42    Malloc Small
+  36 MB        0 B          0 B          6    Malloc Large
+  21 MB     512 KB          0 B        959    __DATA
+  18 MB     128 KB          0 B        987    __DATA_CONST
+2752 KB        0 B        32 KB        104    Stack
+2131 KB        0 B          0 B          1    page table
+1280 KB        0 B        16 KB         11    Malloc Metadata
+1024 KB        0 B          0 B          9    Dyld Private Memory
+ 583 KB        0 B          0 B       1010    unused dyld shared cache area
+ 400 KB        0 B          0 B          3    Foundation
+ 144 KB        0 B          0 B          1    Malloc Tiny
+ 139 KB        0 B          0 B         14    __DATA_DIRTY
+ 116 KB        0 B          0 B          5    __TPRO_CONST
+  48 KB        0 B          0 B          1    Activity Tracing
+  48 KB        0 B          0 B          2    Malloc Nano
+  32 KB        0 B          0 B          1    __AUTH_CONST
+  32 KB        0 B          0 B          1    SQLite Page Cache
+  16 KB        0 B          0 B          1    CoreAnimation
+  16 KB        0 B          0 B          1    OS Alloc Once
+  16 KB        0 B          0 B          2    Mach Message
+    0 B      46 MB          0 B       1000    __TEXT
+    0 B    9856 KB          0 B         14    mapped file
+    0 B    1776 KB          0 B         85    __LINKEDIT
+    0 B        0 B          0 B          1    __FONT_DATA
+    0 B        0 B          0 B          3    IOSurface
+    ---        ---          ---        ---    ---
+ 881 MB      58 MB        64 MB      16228    TOTAL
+
+Auxiliary data:
+    phys_footprint: 881 MB
+    phys_footprint_peak: 939 MB
+

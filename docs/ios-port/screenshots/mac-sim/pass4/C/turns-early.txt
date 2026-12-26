@@ -1,0 +1,23 @@
+1798244161 menu footprint 116.4
+1798244178 turn 0 footprint 183.0
+1798244189 turn 1 (+1) footprint 216.4 peak in turn 217.7
+1798244196 turn 2 (+1) footprint 220.8 peak in turn 220.8
+1798244203 turn 3 (+1) footprint 227.6 peak in turn 227.8
+1798244214 turn 4 (+1) footprint 231.4 peak in turn 232.8
+1798244226 turn 5 (+1) footprint 236.3 peak in turn 237.8
+1798244239 turn 6 (+1) footprint 249.5 peak in turn 259.4
+1798244250 turn 7 (+1) footprint 258.1 peak in turn 258.3
+1798244261 turn 8 (+1) footprint 258.5 peak in turn 270.4
+1798244277 turn 9 (+1) footprint 264.0 peak in turn 264.7
+1798244293 turn 10 (+1) footprint 264.8 peak in turn 264.8
+1798244308 turn 11 (+1) footprint 262.8 peak in turn 264.8
+1798244322 turn 12 (+1) footprint 262.8 peak in turn 263.4
+1798244337 turn 13 (+1) footprint 260.4 peak in turn 262.2
+1798244351 turn 14 (+1) footprint 260.3 peak in turn 261.5
+1798244368 turn 15 (+1) footprint 261.1 peak in turn 261.5
+1798244382 turn 16 (+1) footprint 267.7 peak in turn 268.4
+1798244396 turn 17 (+1) footprint 269.0 peak in turn 269.3
+1798244411 turn 18 (+1) footprint 278.1 peak in turn 278.1
+1798244427 turn 19 (+1) footprint 277.9 peak in turn 278.2
+1798244441 turn 20 (+1) footprint 282.5 peak in turn 282.6
+1798244462 menu footprint 282.2
