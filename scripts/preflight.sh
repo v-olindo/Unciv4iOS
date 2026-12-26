@@ -8,6 +8,7 @@
 #   3. the benchmark in landscape and portrait, in Economy, Balanced and Full, against its budgets
 #   4. the same games and screens four times in a row: nothing may be left behind each time
 #   5. every shader the game compiled meanwhile, with compilers for GLSL ES (scripts/check-shaders.py)
+# Takes some 40 minutes on 4 cores, most of it the benchmark: run it in the background, with a time limit above half an hour.
 # --quick: the benchmark in Balanced only, and replays of turns cut short. compare-with.json: a landscape result from before, regressions fail the check.
 #
 # Exit code 0 only if all of it passed. Logs and results: build/preflight. What it cannot tell is in docs/ios-port/Benchmark.md.
