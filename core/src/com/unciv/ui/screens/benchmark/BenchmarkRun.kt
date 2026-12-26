@@ -176,7 +176,20 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         recorder?.add(lastWork, if (lastEnd == 0L) lastWork else (end - lastEnd) / 1e6f)
         lastEnd = end
         if (isCounting) counts = Counts(profiler.drawCalls, (profiler.vertexCount.total / 3).toInt(), profiler.shaderSwitches, profiler.textureBindings)
+        if (frameNumber++ % FRAMES_BETWEEN_LOOKS == 0) lookAtMemory()
         drawOverlay()
+    }
+
+    private var frameNumber = 0
+    private var peakFootprint = 0L
+    /** What Java had taken from the system at that moment. With garbage, as nothing is collected for it: at the end of a scene, after collecting, it is less. */
+    private var heapTakenAtPeak = 0L
+
+    private fun lookAtMemory() {
+        val footprint = BenchmarkProbe.ask { footprintBytes() } ?: return
+        if (footprint <= peakFootprint) return
+        peakFootprint = footprint
+        heapTakenAtPeak = Runtime.getRuntime().totalMemory()
     }
 
     /** Takes all touches, so that nobody plays along */
@@ -200,6 +213,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         report.running = "$id $quality"
         settings.map3dQuality = quality
         glErrors = 0
+        peakFootprint = 0L
         wasInterrupted = false
         describeState(result, "Start")
         status.setText("Benchmark: $label, $quality")
@@ -215,6 +229,12 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         isCounting = false
         takeErrors()
         result.atMost(Metric.GlErrors, glErrors.toDouble(), "")
+        lookAtMemory()
+        if (peakFootprint > 0) {
+            result.facts["footprintPeakMB"] = megabytes(peakFootprint).toString()
+            result.facts["heapTakenAtPeakMB"] = megabytes(heapTakenAtPeak).toString()
+            result.facts["outsideJavaAtPeakMB"] = megabytes(peakFootprint - heapTakenAtPeak).toString()
+        }
         val memory = describeMemory()
         result.atMost(Metric.HeapMegabytes, memory.getValue("heapMB").toDouble(), "")
         result.facts.putAll(memory)
@@ -407,6 +427,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         /** Games with this id are never saved */
         const val GAME_ID = "3d3d3d3d-0000-4000-8000-000000000002"
         private const val KEPT_FILES = 10
+        private const val FRAMES_BETWEEN_LOOKS = 5
 
         var current: BenchmarkRun? = null
             private set

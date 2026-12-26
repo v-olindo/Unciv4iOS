@@ -455,6 +455,10 @@ class TileMap(initialCapacity: Int = 10) : IsPartOfGameInfoSerialization {
     fun getNeighborTilePositionAsWorldCoords(tile: Tile, otherTile: Tile): Vector2 =
         HexMath.getClockPositionToWorldVector(getNeighborTileClockPosition(tile, otherTile))
 
+    @Readonly
+    internal fun getWrapRadius() = if (mapParameters.shape == MapShape.rectangular) mapParameters.mapSize.width / 2
+        else mapParameters.mapSize.radius
+
     /**
      * Returns the closest position to (0, 0) outside the map which can be wrapped
      * to the position of the given vector
@@ -464,9 +468,7 @@ class TileMap(initialCapacity: Int = 10) : IsPartOfGameInfoSerialization {
         if (!contains(position))
             return position //The position is outside the map so its unwrapped already
 
-        val radius = if (mapParameters.shape == MapShape.rectangular)
-            mapParameters.mapSize.width / 2
-        else mapParameters.mapSize.radius
+        val radius = getWrapRadius()
 
         val vectorUnwrappedLeft = HexCoord.of(position.x + radius, position.y - radius)
         val vectorUnwrappedRight = HexCoord.of(position.x - radius, position.y + radius)

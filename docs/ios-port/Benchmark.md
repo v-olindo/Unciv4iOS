@@ -65,7 +65,7 @@ CONFIRMED on 25 December 2026 (iPhone 17 Pro simulator, iOS 26.5): `./gradlew --
 
 The app is built by `:ios:launchIPhoneSimulator`. CONFIRMED: that task builds, but did not start anything there and still reported success, see [ios/README.md](../../ios/README.md#simulator).
 
-**The next pass on the Mac (5)**: does the collector still take more with every round, and what helps? No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. The names of RoboVM's settings are from its library; that they reach it through `SIMCTL_CHILD_` is **UNTESTED**: `freeSpaceDivisor` in the results tells.
+**The next pass on the Mac (5)**: does the collector still take more with every round now that dead games are let go? No Simulator.app is needed. Each run goes on by itself until the log says `[Benchmark] finished: ...`; then Ctrl-C and the next. Settings reach the collector through `SIMCTL_CHILD_` (CONFIRMED in pass 4).
 
 ```bash
 scripts/ios-sim.sh --create              # once: a simulator of an iPhone 16 Pro, the owner's phone. UNTESTED, see below
@@ -86,23 +86,31 @@ Of interest: `at-rest` of each round (`games alive at once`, which is after one 
 
 ### iPhone, connected to the Mac
 
-**UNTESTED, all of it.** Needs Xcode 15 or later for `devicectl`, a development build and Developer Mode on the phone.
+The phone unlocked, in Developer Mode, by cable or in the same network. **CONFIRMED on 25 December 2026** on the owner's Mac: building and signing for the owner's iPhone 16 Pro (`--ipa`, or `./gradlew :ios:createIPA -Probovm.arch=arm64 -Probovm.archs=arm64 -PiosSkipSigning=false -PteamID=<TEAM ID>`, 88 seconds, 130 MB, signature good). **UNTESTED: everything that touches the phone.** What it needs before: [ios/README.md](../../ios/README.md), "On the owner's iPhone".
 
 ```bash
-# UNTESTED. Build, sign, install and run. What it needs before: ios/README.md, "On the owner's iPhone"
-./gradlew --no-configuration-cache -Probovm.arch=arm64 \
-    :ios:launchIOSDevice -PiosSkipSigning=false -PteamID=<TEAM ID> --args="--benchmark=all"
+export TEAM=<TEAM ID>                             # not if ~/.gradle/gradle.properties has it. Never into the repository
+scripts/ios-device.sh --ipa                       # only build, sign and check
+scripts/ios-device.sh --benchmark=all             # build, install, start with the benchmark
+SKIP_BUILD=1 scripts/ios-device.sh --benchmark=all,portrait
+scripts/ios-device.sh --results                   # copies them to build/benchmark/device
+```
 
-# UNTESTED. The identifier of the phone
-xcrun devicectl list devices
+By hand, in the form RoboVM's own launcher uses (`DeviceCtl.java` in its source):
 
-# UNTESTED. Start the installed app again. If devicectl takes --benchmark for an option of its own, write -- before it
-xcrun devicectl device process launch --device <identifier> --terminate-existing com.vincentolindo.unciv4ios --benchmark=all
+```bash
+# builds, signs, installs and starts in one
+./gradlew --no-configuration-cache :ios:launchIOSDevice -Probovm.arch=arm64 -Probovm.archs=arm64 \
+    -PiosSkipSigning=false -PteamID=<TEAM ID> --args="--benchmark=all"
 
-# UNTESTED. Fetch the results
+xcrun devicectl list devices                      # the identifier of the phone
+# starts what is installed. Without the lone -- devicectl would take --benchmark for an option of its own
+xcrun devicectl device process launch --device <identifier> --console --terminate-existing com.vincentolindo.unciv4ios -- --benchmark=all
 xcrun devicectl device copy from --device <identifier> --domain-type appDataContainer \
     --domain-identifier com.vincentolindo.unciv4ios --source Documents/Benchmarks --destination benchmarks
 ```
+
+`DEVICECTL_CHILD_` before a name gives the app a variable, as `SIMCTL_CHILD_` does in a simulator.
 
 For figures worth keeping: not from Xcode with the debugger attached, phone unplugged, cool, not in Low Power Mode, screen on, 2 runs. Leave it lying there; a run in the background or turned meanwhile says so in its results.
 
@@ -316,6 +324,17 @@ The `WeakReference`s add to it: `EventBus` holds its listeners by them, these re
 | Crowds (`Crowd.place`, `closeRanks`) | 12, 18 |
 | `FogTexture`, `ShadowMask`, with each game, by the size of the map | 7, 17 |
 | Unit models (`PackedModel.block`) | 9, 9 |
+
+**What is it that is still in use?** RoboVM can say by class, at every collection: how many there are and how many of them were found alive by the one before (`logGcHeapStats` in its `memory.c`). It writes a lot and slows everything down, so not together with anything that is measured:
+
+```bash
+SKIP_BUILD=1 scripts/ios-sim.sh -rvm:EnableGCHeapStats --benchmark=balanced,rounds=2,scenes=late-open 2>&1 | tee heap.log
+grep -A24 "sorted by live size" heap.log | tail -25     # the last one: at rest in the menu
+```
+
+**What the peak is made of** is in the results of each scene: `footprintPeakMB`, and at that moment `heapTakenAtPeakMB` and `outsideJavaAtPeakMB`. In pass 4 what is outside of Java was the same at the end of every scene in round 1 and round 6, 210 to 240 MB. So the growing peak is Java's: garbage that piles up between two collections.
+
+**How often to collect** (`GC_FREE_SPACE_DIVISOR`, pass 4, six rounds, one run of each): 8 instead of 3 took 110 MB less at rest and 150 MB less at the peak, and grew as fast. It collected 811 times instead of 481; the computers' turns took 2 to 7% longer, and the map stuttered more while waiting for them (1 frame in 20 over 29 to 33 ms instead of 21). **It stays at 3**: it does not cure the growth, 1 GB is far from any limit that was reported, and the stutter would be there in every turn. To be looked at again if memory still grows with the version that lets go of dead games, or if the phone's `availableMB` is small.
 
 **`rounds=4` or more on iOS** now judges `heapTakenMB` (the collector) and `outsideJavaMB` (footprint without it: everybody else) apart: FAIL if one grows with every round, by 15 and 10 MB or more.
 

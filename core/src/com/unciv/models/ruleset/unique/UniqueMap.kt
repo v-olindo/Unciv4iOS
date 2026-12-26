@@ -9,7 +9,8 @@ open class UniqueMap() {
     // *shares* the list of uniques with the other map, to save on memory and allocations
     // This is a memory/speed tradeoff, since there are *600 unique types*,
     // 750 including deprecated, and EnumMap creates a N-sized array where N is the number of objects in the enum
-    private val typedUniqueMap = EnumMap<UniqueType, ArrayList<Unique>>(UniqueType::class.java)
+    // Only made for the first typed unique: every unit has two UniqueMaps, and most of those stay empty
+    private var typedUniqueMap: EnumMap<UniqueType, ArrayList<Unique>>? = null
 
     constructor(uniques: Sequence<Unique>) : this() {
         addUniques(uniques.asIterable())
@@ -22,8 +23,9 @@ open class UniqueMap() {
         else tagUniqueMap[unique.placeholderText] = arrayListOf(unique)
         
         if (unique.type == null) return
-        if (typedUniqueMap[unique.type] != null) return
-        typedUniqueMap[unique.type] = tagUniqueMap[unique.placeholderText]
+        val typed = typedUniqueMap ?: EnumMap<UniqueType, ArrayList<Unique>>(UniqueType::class.java).also { typedUniqueMap = it }
+        if (typed[unique.type] != null) return
+        typed[unique.type] = tagUniqueMap[unique.placeholderText]
     }
 
     /** Calls [addUnique] on each item from [uniques] */
@@ -38,7 +40,7 @@ open class UniqueMap() {
     
     fun clear() {
         tagUniqueMap.clear()
-        typedUniqueMap.clear()
+        typedUniqueMap?.clear()
     }
     
     @Readonly
@@ -59,13 +61,13 @@ open class UniqueMap() {
     // 160ms vs 1000-1250ms/30s
     @Readonly
     /** forEachUnique is faster, for cases that require high perf */
-    fun getUniques(uniqueType: UniqueType) = typedUniqueMap[uniqueType]
+    fun getUniques(uniqueType: UniqueType) = typedUniqueMap?.get(uniqueType)
         ?.asSequence()
         ?: emptySequence()
 
     @Readonly
     fun forEachUnique(uniqueType: UniqueType, op: (Unique)->Unit) {
-        val uniques = typedUniqueMap[uniqueType] ?: return
+        val uniques = typedUniqueMap?.get(uniqueType) ?: return
         for (i in 0..< uniques.size)
             op(uniques[i])
     }
@@ -78,8 +80,9 @@ open class UniqueMap() {
 
     @Readonly
     /** forEachMatchingUnique faster, for cases that require high perf */ 
-    fun getMatchingUniques(uniqueType: UniqueType, state: GameContext = GameContext.EmptyState) = 
-        getUniques(uniqueType)
+    fun getMatchingUniques(uniqueType: UniqueType, state: GameContext = GameContext.EmptyState): Sequence<Unique> {
+        val uniques = typedUniqueMap?.get(uniqueType) ?: return emptySequence() // Mostly there are none
+        return uniques.asSequence()
             // Same as .filter | .flatMap, but more cpu/mem performant (7.7 GB vs ?? for test)
             .flatMap {
                 when {
@@ -87,6 +90,7 @@ open class UniqueMap() {
                     !it.conditionalsApply(state) -> emptySequence()
                     else -> it.getMultiplied(state)
                 }
+    }
             }
 
     @Readonly
@@ -94,7 +98,7 @@ open class UniqueMap() {
         = forEachMatchingUnique(uniqueType, gameContext, NO_UNIQUE_FILTER, op)
     @Readonly
     fun forEachMatchingUnique(uniqueType: UniqueType, gameContext: GameContext, filter:(Unique)->Boolean, op: (Unique)->Unit) {
-        val list = typedUniqueMap[uniqueType] ?: return
+        val list = typedUniqueMap?.get(uniqueType) ?: return
         forEachMatchingUnique(list, gameContext, filter, op)
     }
 
@@ -135,7 +139,7 @@ open class UniqueMap() {
     /** Whether [getMatchingUniques] would yield anything, without building the sequence */
     @Readonly
     fun hasAnyMatch(uniqueType: UniqueType, state: GameContext): Boolean {
-        val list = typedUniqueMap[uniqueType] ?: return false
+        val list = typedUniqueMap?.get(uniqueType) ?: return false
         for (i in 0..< list.size) {
             val unique = list[i]
             if (!unique.isTimedTriggerable && unique.conditionalsApply(state) && unique.getUniqueMultiplier(state) > 0) return true
@@ -165,7 +169,8 @@ open class UniqueMap() {
     @Readonly
     fun getTriggeredUniques(trigger: UniqueType, gameContext: GameContext,
                             triggerFilter: (Unique) -> Boolean = { true }): Sequence<Unique> {
-        return typedUniqueMap.values.asSequence().flatten().filter { unique ->
+        val typed = typedUniqueMap ?: return emptySequence()
+        return typed.values.asSequence().flatten().filter { unique ->
             unique.getModifiers(trigger).any(triggerFilter) && unique.conditionalsApply(gameContext)
         }.flatMap { it.getMultiplied(gameContext) }
     }

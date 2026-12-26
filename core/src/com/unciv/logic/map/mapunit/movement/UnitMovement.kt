@@ -197,21 +197,24 @@ class UnitMovement(val unit: MapUnit) {
         }
 
         var tilesToCheck = listOf(currentTile)
-        val movementTreeParents = HashMap<Tile, Tile?>() // contains a map of "you can get from X to Y in that turn"
-        movementTreeParents[currentTile] = null
+        val tileCount = currentTile.tileMap.tileList.size
+        // "you can get from X to Y in that turn", by zeroBasedIndex: a map with an object for each tile adds up over a turn
+        val reachable = ReachableTiles.obtain(tileCount)
+        val hasParentBitset = BitSet(tileCount)
+        hasParentBitset.set(currentTile.zeroBasedIndex)
 
         var distance = 1
         val unitMaxMovement = unit.getMaxMovement().toFloat()
         val newTilesToCheck = ArrayList<Tile>()
-        val visitedTilesBitset = BitSet(currentTile.tileMap.tileList.size)
+        val visitedTilesBitset = BitSet(tileCount)
         visitedTilesBitset.set(currentTile.zeroBasedIndex)
         val civilization = unit.civ
 
-        val passThroughCacheNew = ArrayList<Boolean?>(currentTile.tileMap.tileList.size)
-        val movementCostCache = IntFloatMap()
+        val passThroughCacheNew = reachable.passThrough
+        val movementCostCache = reachable.movementCosts
         // Which tiles have been asked about, and which of them it can move to
-        val askedBitset = BitSet(currentTile.tileMap.tileList.size)
-        val canMoveToBitset = BitSet(currentTile.tileMap.tileList.size)
+        val askedBitset = BitSet(tileCount)
+        val canMoveToBitset = BitSet(tileCount)
         fun thinksItCanMoveToCached(tile: Tile): Boolean {
             val index = tile.zeroBasedIndex
             if (!askedBitset.get(index)) {
@@ -220,7 +223,6 @@ class UnitMovement(val unit: MapUnit) {
             }
             return canMoveToBitset.get(index)
         }
-        val reachable = ReachableTiles.obtain(currentTile.tileMap.tileList.size)
 
         while (true) {
             newTilesToCheck.clear()
@@ -256,7 +258,7 @@ class UnitMovement(val unit: MapUnit) {
                         var intermediateTile = tileToCheck
                         while (intermediateTile != currentTile) {
                             path.add(intermediateTile)
-                            intermediateTile = movementTreeParents[intermediateTile]!!
+                            intermediateTile = reachable.getParent(intermediateTile)
                         }
                         path.reverse() // and reverse in order to get the list in chronological order
                         pathfindingCache.setShortestPathCache(destination, path)
@@ -264,12 +266,13 @@ class UnitMovement(val unit: MapUnit) {
                         return path
                     }
 
-                    if (movementTreeParents.containsKey(reachableTile)) continue // We cannot be faster than anything existing...
+                    if (hasParentBitset.get(reachableTile.zeroBasedIndex)) continue // We cannot be faster than anything existing...
                     if (!isUnknownTileWeShouldAssumeToBePassable(reachableTile) &&
                         !thinksItCanMoveToCached(reachableTile))
                     // This is a tile that we can't actually enter - either an intermediary tile containing our unit, or an enemy unit/city
                         continue
-                    movementTreeParents[reachableTile] = tileToCheck
+                    hasParentBitset.set(reachableTile.zeroBasedIndex)
+                    reachable.setParent(reachableTile, tileToCheck)
                     newTilesToCheck.add(reachableTile)
                 }
             }
@@ -285,7 +288,12 @@ class UnitMovement(val unit: MapUnit) {
             // no need to check tiles that are surrounded by reachable tiles, only need to check the edgemost tiles.
             // Because anything we can reach from intermediate tiles, can be more easily reached by the edgemost tiles,
             // since we'll have to pass through an edgemost tile in order to reach the destination anyway
-            tilesToCheck = newTilesToCheck.filter { tile -> tile.neighborList.let { neighbors -> neighbors.indices.any { !visitedTilesBitset.get(neighbors[it].zeroBasedIndex) } } }
+            tilesToCheck = newTilesToCheck.filter { tile ->
+                var isAtTheEdge = false
+                val neighbors = tile.neighborList
+                for (i in neighbors.indices) if (!visitedTilesBitset.get(neighbors[i].zeroBasedIndex)) { isAtTheEdge = true; break }
+                isAtTheEdge
+            }
 
             distance++
         }
@@ -1156,16 +1164,14 @@ class UnitMovement(val unit: MapUnit) {
                 else aStarPathingWithoutEscort
             return pathingMap.getMovementToTilesAtPosition()
         }
-        val distanceToTiles = getMovementToTilesAtPosition(
-            unit.currentTile.position,
-            unit.currentMovement,
-            considerZoneOfControl,
-            null,
-            passThroughCacheNew ?: ArrayList(unit.getTile().tileMap.tileList.size),
-            movementCostCache ?: IntFloatMap(),
-            includeOtherEscortUnit
-        )
+        if (passThroughCacheNew != null && movementCostCache != null)
+            return getMovementToTilesAtPosition(unit.currentTile.position, unit.currentMovement, considerZoneOfControl, null,
+                passThroughCacheNew, movementCostCache, includeOtherEscortUnit)
 
+        val caches = MovementCaches.take()
+        val distanceToTiles = getMovementToTilesAtPosition(unit.currentTile.position, unit.currentMovement, considerZoneOfControl, null,
+            passThroughCacheNew ?: caches.passThrough, movementCostCache ?: caches.movementCosts, includeOtherEscortUnit)
+        MovementCaches.giveBack(caches)
         return distanceToTiles
     }
 

@@ -426,6 +426,22 @@ class CityStateFunctions(val civInfo: Civilization) {
         return getTributeModifiers(demandingCiv, demandingWorker).values.sum()
     }
 
+    /** Where [civ] would be if [civs] were sorted by force, the highest first and equal ones as they are, or -1.
+     *  Not sorted, as that asks for the force of two civs at each comparison. */
+    @Readonly
+    private fun getForceRank(civ: Civilization, civs: List<Civilization>): Int {
+        val position = civs.indexOf(civ)
+        if (position < 0) return -1
+        val force = civ.getStatForRanking(RankingType.Force)
+        var rank = 0
+        for (i in civs.indices) {
+            if (i == position) continue
+            val other = civs[i].getStatForRanking(RankingType.Force)
+            if (other > force || other == force && i < position) rank++
+        }
+        return rank
+    }
+
     @Readonly
     fun getTributeModifiers(demandingCiv: Civilization, demandingWorker: Boolean = false, requireWholeList: Boolean = false): HashMap<String, Int> {
         val modifiers = LinkedHashMap<String, Int>()    // Linked to preserve order when presenting the modifiers table
@@ -464,10 +480,10 @@ class CityStateFunctions(val civInfo: Civilization) {
             return modifiers
 
         // highest force is rank=0
-        val forceRank = civInfo.gameInfo.getAliveMajorCivs().sortedByDescending { it.getStatForRanking(
-            RankingType.Force) }.indexOf(demandingCiv)
+        val aliveMajorCivs = civInfo.gameInfo.getAliveMajorCivs()
+        val forceRank = getForceRank(demandingCiv, aliveMajorCivs)
         // probably not necessary, but just in case, avoid division by zero if there's some edge case where no players are alive
-        val numAlivePlayers = max(civInfo.gameInfo.getAliveMajorCivs().size, 1)
+        val numAlivePlayers = max(aliveMajorCivs.size, 1)
         val globalModifier = civInfo.gameInfo.ruleset.modOptions.constants.tributeGlobalModifier
         // apparently lowest force gets some pity points
         modifiers["Military Rank"] = globalModifier * (numAlivePlayers - forceRank) / numAlivePlayers

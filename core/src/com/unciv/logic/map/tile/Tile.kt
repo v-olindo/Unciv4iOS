@@ -680,9 +680,15 @@ class Tile : IsPartOfGameInfoSerialization {
 
         if (!tileMap.mapParameters.worldWrap || distance <= tileMap.width / 2) return distance
 
-        val otherTileUnwrappedPos = tileMap.getUnwrappedPosition(otherPositionHexcoord)
-        val xDeltaWrapped = positionHexcoord.x - otherTileUnwrappedPos.x
-        val yDeltaWrapped = positionHexcoord.y - otherTileUnwrappedPos.y
+        // Same as TileMap.getUnwrappedPosition, without making positions: this is asked for whenever tiles are sorted by distance
+        val radius = tileMap.getWrapRadius()
+        val leftX = otherPositionHexcoord.x + radius
+        val leftY = otherPositionHexcoord.y - radius
+        val rightX = otherPositionHexcoord.x - radius
+        val rightY = otherPositionHexcoord.y + radius
+        val isRight = rightX * rightX + rightY * rightY < leftX * leftX + leftY * leftY
+        val xDeltaWrapped = positionHexcoord.x - (if (isRight) rightX else leftX)
+        val yDeltaWrapped = positionHexcoord.y - (if (isRight) rightY else leftY)
         val wrappedDistance = maxOf(abs(xDeltaWrapped), abs(yDeltaWrapped), abs(xDeltaWrapped - yDeltaWrapped))
 
         return min(distance, wrappedDistance)

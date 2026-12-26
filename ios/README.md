@@ -181,12 +181,24 @@ Background music is bundled as MP3; default music download remains disabled.
 
 ## On the owner's iPhone
 
-**UNTESTED, all of it.** Written from the bytecode of the MobiVM plugin; nobody has signed this app yet.
+**Building and signing is CONFIRMED** (25 December 2026, on the owner's Mac). Installing and starting is UNTESTED.
 
 ```bash
-./gradlew --no-configuration-cache :ios:launchIOSDevice \
-    -Probovm.arch=arm64 -PiosSkipSigning=false -PteamID=<TEAM ID>
+TEAM=<TEAM ID> scripts/ios-device.sh --ipa       # build, sign and check the signature. Touches no phone
+TEAM=<TEAM ID> scripts/ios-device.sh             # the same, then install and start. UNTESTED from there on
 ```
+
+or by hand:
+
+```bash
+# CONFIRMED on 25 December 2026 for the owner's phone: 88 s, 130 MB, `codesign --verify --deep --strict` good
+./gradlew :ios:createIPA -Probovm.arch=arm64 -Probovm.archs=arm64 -PiosSkipSigning=false -PteamID=<TEAM ID>
+# UNTESTED: also installs and starts it
+./gradlew :ios:launchIOSDevice -Probovm.arch=arm64 -Probovm.archs=arm64 -PiosSkipSigning=false -PteamID=<TEAM ID>
+```
+
+`iosSkipSigning` is true unless told otherwise, so the flag is needed. How to run the
+benchmark there: [Benchmark.md](../docs/ios-port/Benchmark.md#iphone-connected-to-the-mac).
 
 The phone must be connected, unlocked and in Developer Mode.
 
@@ -206,7 +218,8 @@ iosSkipSigning=false
 **The team id alone is not enough.** MobiVM cannot ask Apple for anything: it
 looks for a provisioning profile that is already on the Mac and fits both
 `com.vincentolindo.unciv4ios` and a signing certificate, and takes the team from
-that profile. To have Xcode make one, once:
+that profile. A wildcard development profile managed by Xcode does, and the owner's
+Mac has one that includes the phone. Where there is none, have Xcode make one, once:
 
 1. In Xcode, make a new, empty iOS app with exactly the bundle identifier
    `com.vincentolindo.unciv4ios`, under "Signing & Capabilities" choose the team

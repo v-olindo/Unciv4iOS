@@ -15,12 +15,27 @@ import java.util.BitSet
  *  several objects for each tile. This one uses the same arrays again and again.
  */
 internal class ReachableTiles private constructor(private val numbers: Numbers) {
+    /** Which tiles can be passed through, by [Tile.zeroBasedIndex]. Empty when [obtain]ed. */
+    val passThrough get() = numbers.passThrough
+    /** What it costs from one tile to the next. Empty when [obtain]ed. */
+    val movementCosts get() = numbers.movementCosts
+
+    /** For the caller to note the way: [getParent] is the last one set, and means nothing before that */
+    @Readonly @Suppress("purity")
+    fun setParent(tile: Tile, parent: Tile) { numbers.parents[tile.zeroBasedIndex] = parent.zeroBasedIndex }
+    @Readonly @Suppress("purity")
+    fun getParent(tile: Tile): Tile = tile.tileMap.tileList[numbers.parents[tile.zeroBasedIndex]]
+
     /** Only numbers are kept for the next time. A single tile would keep all of its game in memory, for as long as the thread lives. */
     private class Numbers(tileCount: Int) {
         /** Movement needed to get there, by [Tile.zeroBasedIndex]. Only valid where [searchOf] is the current [search]. */
         val needed = FloatArray(tileCount)
         val searchOf = IntArray(tileCount)
         var search = 0
+        // As large as the last search made them: growing them anew for each one was a tenth of what a search allocates
+        val passThrough = ArrayList<Boolean?>(tileCount)
+        val movementCosts = IntFloatMap()
+        val parents = IntArray(tileCount)
     }
     private val found = ArrayList<Tile>()
     private var toCheck = ArrayList<Tile>()
@@ -93,6 +108,8 @@ internal class ReachableTiles private constructor(private val numbers: Numbers) 
         @Readonly @Suppress("purity")
         fun obtain(tileCount: Int): ReachableTiles {
             val numbers = last.get()?.takeIf { it.needed.size == tileCount } ?: Numbers(tileCount).also(last::set)
+            numbers.passThrough.clear()
+            numbers.movementCosts.clear()
             return ReachableTiles(numbers)
         }
     }

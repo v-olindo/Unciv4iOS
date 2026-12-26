@@ -50,4 +50,53 @@ class ReachableTilesTests {
         }
         assertTrue("Otherwise this test shows nothing: $most", most > 30)
     }
+
+    /** The number is that of the search before it used the same arrays again and again */
+    @Test
+    fun `the shortest paths are the same as ever`() {
+        for (wrap in listOf(false, true)) {
+            val random = Random(11)
+            val game = TestGame()
+            UncivGame.Current.settings.useAStarPathfinding = false
+            game.makeHexagonalMap(9)
+            game.tileMap.mapParameters.worldWrap = wrap
+            game.tileMap.mapParameters.mapSize = MapSize(9)
+            val terrains = listOf("Grassland", "Grassland", "Plains", "Desert", "Ocean", "Coast", "Mountain")
+            for (tile in game.tileMap.values) { tile.baseTerrain = terrains.random(random); tile.setTransients() }
+            val civ = game.addCiv()
+            civ.tech.unitsCanEmbark = true
+            for (tile in game.tileMap.values) if (random.nextInt(8) > 0) tile.setExplored(civ, true)
+            val free = game.tileMap.values.filter { it.isLand && it.baseTerrain != "Mountain" }.shuffled(random)
+            var hash = 0
+            var longest = 0
+            for ((number, name) in listOf("Warrior", "Horseman", "Scout", "Worker").withIndex()) {
+                val unit = game.addUnit(name, civ, free[number])
+                for (tile in game.tileMap.values) {
+                    val path = unit.movement.getShortestPath(tile)
+                    longest = maxOf(longest, path.size)
+                    for (step in path) hash = hash * 31 + step.zeroBasedIndex
+                    hash = hash * 31 + path.size
+                }
+            }
+            assertTrue("Otherwise this test shows nothing: $longest", longest > 3)
+            assertEquals(if (wrap) -786295162 else -85265638, hash)
+        }
+    }
+
+    @Test
+    fun `distances around the world are those of the unwrapped position`() {
+        val game = TestGame()
+        game.makeHexagonalMap(6)
+        game.tileMap.mapParameters.worldWrap = true
+        for (shape in listOf(MapShape.hexagonal, MapShape.rectangular)) {
+            game.tileMap.mapParameters.shape = shape
+            game.tileMap.mapParameters.mapSize = MapSize(6)
+            for (from in game.tileMap.values) for (to in game.tileMap.values) {
+                val direct = HexMath.getDistance(from.position, to.position)
+                val around = HexMath.getDistance(from.position, game.tileMap.getUnwrappedPosition(to.position))
+                val expected = if (direct <= game.tileMap.width / 2) direct else minOf(direct, around)
+                assertEquals("$shape from $from to $to", expected, from.aerialDistanceTo(to))
+            }
+        }
+    }
 }
