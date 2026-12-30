@@ -124,7 +124,7 @@ class PolicyForecast private constructor(
         private const val maxCities = 3
 
         /** Asks whether to adopt [policy], and says what the citizens would do about it as soon as that is known */
-        fun confirm(screen: BaseScreen, civ: Civilization, policy: Policy, adopt: () -> Unit) {
+        fun confirm(screen: BaseScreen, civ: Civilization, policy: Policy, adopt: () -> Unit): Popup {
             val popup = Popup(screen.stage)
             popup.addGoodSizedLabel("Are you sure you want to adopt [${policy.name}]?").colspan(2).row()
             val note = Table()
@@ -147,6 +147,7 @@ class PolicyForecast private constructor(
                     Gdx.graphics.requestRendering()
                 }
             }
+            return popup
         }
     }
 

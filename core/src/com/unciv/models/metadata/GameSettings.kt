@@ -217,6 +217,15 @@ class GameSettings {
     // Used by launcher to recognize a first-run
     var isFreshlyCreated = false
 
+    companion object {
+        /** The settings of a first start. Those of an existing file stay as the player left them. */
+        fun forNewInstall(platform: ApplicationType?) = GameSettings().apply {
+            isFreshlyCreated = true
+            // A phone or tablet is held either way, and the game follows
+            if (platform == ApplicationType.iOS) displayOrientation = ScreenOrientation.Auto
+        }
+    }
+
     /** Never written to the file: those of a benchmark, see [com.unciv.ui.screens.benchmark.BenchmarkRun] */
     @Transient
     var isTemporary = false

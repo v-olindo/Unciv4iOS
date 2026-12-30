@@ -324,6 +324,10 @@ open class Popup(
         if (nextPopup != null) (nextPopup as Popup).show()
     }
 
+    /** Asks the same again on a screen made anew because the device was turned. Without it, the popup stays as it
+     *  was laid out, over the old screen, until it is closed. */
+    var reopenOnTurn: ((BaseScreen) -> Unit)? = null
+
     /** Allow closing a popup by clicking 'outside', Android-style, but only if a Close button exists */
     private fun getBehindClickListener() = object : ClickListener() {
         override fun clicked(event: InputEvent?, x: Float, y: Float) {

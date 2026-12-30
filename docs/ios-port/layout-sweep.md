@@ -682,3 +682,19 @@ Landscape and portrait of most of these were also compared pair by pair with the
 The battle table, game menu, toast and alerts were only looked at on the Pro. Not walked: victory charts and replay,
 first contact and friendship popups (nothing showed in this save), friends list, benchmark screens.
 Real safe-area insets on the device have not been read.
+
+## Mac simulator pass 5
+
+Pictures in `screenshots/mac-pass5-fixes/`, `b*`/`pol*` before and `a*` after.
+
+- **Zoom "-" over the "+N" badge** (`zoom-badge.png`). The notification column asked where the zoom buttons were before
+  the same update moved them. They are placed first now.
+- **A turn dropped the lens and the selection** (`turn-selection.png`, `turn-city-lens-card.png`). The screen made anew
+  takes over the selected units or city, the marked tile, the tile card and the lens (`TurnedScreenState`). Not taken
+  over: a selected spy, a movement preview, road connecting or swapping in progress.
+- **Orientation of a new install.** iOS starts at "Auto", set only when there is no settings file yet
+  (`GameSettings.forNewInstall`), so a player who has one keeps what they have, also one who never touched it.
+- **Policy confirmation during a turn** (`policy-confirm.png`). The screen is made anew at once and asks again
+  (`Popup.reopenOnTurn`). Other popups still stay over the old screen until closed.
+- **Battle forecast over Tech, Policies, Diplomacy** (`forecast.png`). Sideways, a forecast that would reach into those
+  buttons goes beside them. With more of them (espionage, undo) it moves further towards the middle of the map.

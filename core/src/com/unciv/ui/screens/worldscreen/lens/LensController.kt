@@ -10,7 +10,8 @@ import com.unciv.ui.screens.worldscreen.WorldScreen
 
 /** Connects the lens model to the world screen: what's selected goes in, the [overlay] to draw comes out. */
 class LensController(private val worldScreen: WorldScreen) {
-    private val selection = LensSelection { UncivGame.Current.settings.showSettlersSuggestedCityLocations }
+    /** Replaced only when a screen made anew takes over what was chosen, see [com.unciv.ui.screens.worldscreen.TurnedScreenState] */
+    internal var selection = LensSelection { UncivGame.Current.settings.showSettlersSuggestedCityLocations }
 
     /** What the active lens says about the map, as of the last [update] */
     var overlay = LensOverlay.Empty

@@ -162,8 +162,10 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
         val changed = hasSafeAreaChanged(width, height)
         val isTurned = isTurned(width, height)
         // Options are built for one way of holding the device: they are opened again on the screen made anew
-        val options = if (isTurned) activePopup as? OptionsPopup else null
-        val preservePopup = Gdx.app.type == com.badlogic.gdx.Application.ApplicationType.iOS && activePopup != null && options == null
+        val turned = if (isTurned) activePopup else null
+        val options = turned as? OptionsPopup
+        val reopen = turned?.reopenOnTurn
+        val preservePopup = Gdx.app.type == com.badlogic.gdx.Application.ApplicationType.iOS && activePopup != null && options == null && reopen == null
         if (this !is RecreateOnResize || preservePopup) {
             if (changed && this is RecreateOnResize) recreateAfterPopup = true
             displayWidth = width
@@ -176,8 +178,10 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
         } else if (changed) {
             val page = options?.activePage
             options?.close()
+            if (reopen != null) turned.close()
             val screen = game.replaceCurrentScreen { recreate() }
             if (page != null) screen.openOptionsPopup(page)
+            reopen?.invoke(screen)
         }
         fpsLabelContainer?.setPosition(0f, stage.height, Align.topLeft)
     }

@@ -279,7 +279,8 @@ class PolicyTreeScreen private constructor(
 
     private fun confirmAdoption(policy: Policy) {
         if (!model.canAdopt(policy)) return
-        PolicyForecast.confirm(this, civ, policy) { adopt(policy) }
+        val popup = PolicyForecast.confirm(this, civ, policy) { adopt(policy) }
+        popup.reopenOnTurn = { (it as? PolicyTreeScreen)?.confirmAdoption(policy) }
     }
 
     private fun adopt(policy: Policy) {

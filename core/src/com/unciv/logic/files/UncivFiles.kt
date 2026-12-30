@@ -380,7 +380,7 @@ class UncivFiles(
             }
         }
 
-        return settings ?: GameSettings().apply { isFreshlyCreated = true }
+        return settings ?: GameSettings.forNewInstall(com.badlogic.gdx.Gdx.app?.type)
     }
 
     fun setGeneralSettings(gameSettings: GameSettings) {

@@ -736,6 +736,19 @@ class WorldScreen(
             positionTileInfo()
         }
 
+        // Before the notification icons, which end above these buttons
+        val zoomRightEdge = when {
+            !game.settings.showMinimap ->
+                if (bottomTileInfoTable.isVisible) bottomTileInfoTable.x else stage.width
+            isTileInfoBesideMinimap() && bottomTileInfoTable.isVisible -> bottomTileInfoTable.x
+            else -> minimapWrapper.x
+        }
+        if (isTouch) {
+            // Beside the unit panel there is no room: above the lens chips and the minimap
+            zoomController.setPosition(minimapWrapper.x + minimapWrapper.width - 4f,
+                minimapWrapper.y + minimapWrapper.height + 6f, Align.bottomRight)
+        } else zoomController.setPosition(zoomRightEdge - 10f, safeAreaBoundsInWorld().y + 10f, Align.bottomRight)
+
         // The next turn button may grow to two lines before it is next positioned, so keep that space free
         var coveredNotificationsTop = stage.height -
             minOf(statusButtons.y, statusButtons.y + statusButtons.height - twoLineStatusHeight)
@@ -764,18 +777,6 @@ class WorldScreen(
             val bannerOpen = tutorialTaskTable.isVisible && !UncivGame.Current.isTutorialTaskCollapsed
             notificationColumn.update(shown, safeArea.x + safeArea.width - 4f, bottom + 4f, top - 4f, !bannerOpen && stage.actors.none { it is AlertToast })
         }
-
-        val zoomRightEdge = when {
-            !game.settings.showMinimap ->
-                if (bottomTileInfoTable.isVisible) bottomTileInfoTable.x else stage.width
-            isTileInfoBesideMinimap() && bottomTileInfoTable.isVisible -> bottomTileInfoTable.x
-            else -> minimapWrapper.x
-        }
-        if (isTouch) {
-            // Beside the unit panel there is no room: above the lens chips and the minimap
-            zoomController.setPosition(minimapWrapper.x + minimapWrapper.width - 4f,
-                minimapWrapper.y + minimapWrapper.height + 6f, Align.bottomRight)
-        } else zoomController.setPosition(zoomRightEdge - 10f, safeAreaBoundsInWorld().y + 10f, Align.bottomRight)
     }
 
     private fun positionMinimap() {
@@ -1861,9 +1862,9 @@ class WorldScreen(
             if (isTurned && options != null) {
                 val page = options.activePage
                 options.close()
-                return startNewScreenJob(gameInfo, autoPlay, true, page)
+                return startNewScreenJob(gameInfo, autoPlay, true, page, TurnedScreenState(this))
             }
-            if (isTurned && activePopup == null) return startNewScreenJob(gameInfo, autoPlay, true)
+            if (isTurned && activePopup == null) return startNewScreenJob(gameInfo, autoPlay, true, carried = TurnedScreenState(this))
             if (isTurned) isRebuildDue = true
             mapHolder.resizeViewport((stage.viewport as com.unciv.ui.screens.basescreen.SafeAreaViewport).drawingBounds)
             mapHolder.reloadMaxZoom()
@@ -1878,10 +1879,12 @@ class WorldScreen(
         }
         resizeDeferTimer?.cancel()
         if (resizeDeferTimer == null && !hasSafeAreaChanged(width, height)) return
+        // Read here, not on the timer's thread
+        val carried = TurnedScreenState(this)
         resizeDeferTimer = timer("Resize", daemon = true, 500L, Long.MAX_VALUE) {
             resizeDeferTimer?.cancel()
             resizeDeferTimer = null
-            startNewScreenJob(gameInfo, autoPlay, true, (activePopup as? OptionsPopup)?.activePage) // start over
+            startNewScreenJob(gameInfo, autoPlay, true, (activePopup as? OptionsPopup)?.activePage, carried) // start over
         }
     }
 
@@ -1902,7 +1905,7 @@ class WorldScreen(
 
         if (isRebuildDue && activePopup == null) {
             isRebuildDue = false
-            startNewScreenJob(gameInfo, autoPlay, true)
+            startNewScreenJob(gameInfo, autoPlay, true, carried = TurnedScreenState(this))
         }
 
         showTaskBanner()
@@ -1998,7 +2001,7 @@ class WorldScreen(
 
 /** This exists so that no reference to the current world screen remains, so the old world screen can get garbage collected during [UncivGame.loadGame]. */
 private fun startNewScreenJob(gameInfo: GameInfo, autoPlay: AutoPlay, autosaveDisabled: Boolean = false,
-                              optionsPage: OptionsPopupPages? = null) {
+                              optionsPage: OptionsPopupPages? = null, carried: TurnedScreenState? = null) {
     Concurrency.run {
         val newWorldScreen = try {
             UncivGame.Current.loadGame(gameInfo, autoPlay)
@@ -2014,6 +2017,8 @@ private fun startNewScreenJob(gameInfo: GameInfo, autoPlay: AutoPlay, autosaveDi
             }
             return@run
         }
+
+        if (carried != null) withGLContext { carried.applyTo(newWorldScreen) }
 
         if (optionsPage != null) withGLContext { newWorldScreen.openOptionsPopup(optionsPage) }
 

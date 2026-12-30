@@ -208,8 +208,12 @@ class BattleTable(val worldScreen: WorldScreen) : Table() {
     private fun dockAboveUnitPanel() {
         val safeArea = worldScreen.safeAreaBoundsInWorld()
         val margin = 8f
-        val x = safeArea.x + margin
+        var x = safeArea.x + margin
         var y = worldScreen.getBottomLeftTop() + margin
+        // Sideways it can reach up into the buttons for tech, policies and diplomacy: then it goes beside them
+        val buttons = worldScreen.techPolicyAndDiplomacy
+        if (stage.width > stage.height && y + height > buttons.y)
+            x = max(x, buttons.x + buttons.width + margin)
         // The turn button must always stay reachable
         val turnButton = worldScreen.turnCluster
         if (x + width > turnButton.x) y = max(y, turnButton.y + turnButton.height + margin)
