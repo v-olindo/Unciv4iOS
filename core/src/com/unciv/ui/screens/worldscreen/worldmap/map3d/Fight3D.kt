@@ -190,10 +190,11 @@ class Fight3D(
 
     /**
      *  @param wayX,wayZ Path of the attacker to [attackFrom], in the same copy of the world as the target
-     *  @param approach When it is where on that path, if it is more than one tile
+     *  @param approach When it is where on that path. Without one it goes there as if over a meadow.
      */
     fun begin(outcome: Outcome, wayX: FloatArray, wayZ: FloatArray, targetX: Float, targetZ: Float, approach: Route? = null) {
-        wayThere = approach
+        val wayThere = approach ?: if (wayX.size < 2) null else Route(wayX, wayZ, 0.3f, Route.secondsFor(wayX.size - 1, 0.6f, 0.8f), Route.LONGEST, goesOn = true)
+        this.wayThere = wayThere
         this.outcome = outcome
         this.wayX = wayX
         this.wayZ = wayZ
@@ -203,7 +204,7 @@ class Fight3D(
         distance = max(0.01f, towards.len())
         towards.scl(1 / distance)
 
-        time = -(approach?.seconds ?: 0f)
+        time = -(wayThere?.seconds ?: 0f)
         reach = 0f
         // Out of the boat and up the beach
         val lands = !outcome.isRanged && landing?.lands(usualContact(outcome), closest) == true
