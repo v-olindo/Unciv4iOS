@@ -77,7 +77,7 @@ Seconds at the usual zoom on easy ground. Marches of others all run at the same 
 
 Never more than 2.0, hard ground included. Close up people are drawn smaller against the land and get up to 1.35 times as long, or their legs would whirl. Turning round first and stragglers add up to 0.35 and 0.22.
 
-**The player does not wait for it.** Orders and taps work at once while a unit is under way. If it gets a new order it goes on from where it is. The map goes to the next unit after `Route.watchedFor`: 0.5 s a tile, at most 1.6, which is what it was before; the march ends by itself behind that.
+**The player does not wait for it.** Orders and taps work at once while a unit is under way. If it gets a new order it goes on from where it is, without a halt (filmed with an order 0.4 s after the first). The map goes to the next unit after `Route.watchedFor`: 0.5 s a tile, at most 1.6, which is what it was before; the march ends by itself behind that.
 The game has no setting for the speed of units on the 3D map; to change it, change `Bearing.secondsPerTile` and `Route.LONGEST`.
 
 ## What it costs
@@ -86,12 +86,12 @@ The game has no setting for the speed of units on the 3D map; to change it, chan
 
 | | Draw calls | Triangles | Allocated per frame | Frame (processor draws, varies by some 10%) |
 |---|---|---|---|---|
-| Zoom 1, before | 53 | 359,000 | 30 KB | 109 ms |
-| Zoom 1, now | 55 | 379,000 | 29 KB | 120 ms |
-| Zoom 0.8, before | 46 | 305,000 | 29 KB | 113 ms |
-| Zoom 0.8, now | 46 | 305,000 | 29 KB | 107 ms |
+| Zoom 1, before | 53 | 359,000 | 13 KB | 109 ms |
+| Zoom 1, now | 55 | 379,000 | 12 KB | 118 ms |
+| Zoom 0.8, before | 46 | 305,000 | 10 KB | 108 ms |
+| Zoom 0.8, now | 46 | 305,000 | 10 KB | 100 ms |
 
-At zoom 1 the difference is one unit more or less in full detail at that moment. At rest the same scene allocates 26 to 28 KB a frame, so what is left does not come from moving. What moving itself allocates is one object per puff, print or piece of wash, each capped (90, 220).
+"Before" is the integration branch at 08a5a5e. At zoom 1 the difference is one unit more or less in full detail at that moment. At rest the same scene allocates 8 KB a frame. What moving itself allocates is one object per puff, print or piece of wash, each capped (90, 220).
 
 Posing one figure, on this machine, none of it allocates (`GaitsTest.posingMakesNoObjects`):
 
