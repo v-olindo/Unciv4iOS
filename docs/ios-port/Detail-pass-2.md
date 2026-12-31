@@ -50,7 +50,7 @@ Most in any scene, before and after: textures 23.4 and 26.1 MB in Economy, 30.1 
 
 - One more pass of 2048 x 1536, as many pixels as the whole screen of an iPhone 16 Pro (3.1 million), and 4 more readings of a texture for each lit pixel.
 - 24 MB for the map and its depth. Balanced would hold 41.8 MB in an early game, 48.6 in a late one and 56.8 at most. Its budget fails at 39.
-- In the worst frames Full, which also has more detailed units, draws 422,000 triangles in an early game and 1,303,000 to 1,678,000 in late ones. Balanced fails at 475,000 and at 1,006,250 to 1,488,750. All five late scenes would fail by triangles, and early, three late scenes and `stress` by draw calls.
+- In the worst frames Full, which also has more detailed units, draws 422,000 triangles in an early game and 1,303,000 to 1,678,000 in late ones. Balanced fails at 475,000 and at 1,006,250 to 1,488,750. All five late scenes would fail by triangles, and `early`, four of the late scenes and `stress` by draw calls.
 
 Software rendering, milliseconds per frame, mean of two runs. On a phone pixels cost far less and passes and memory more, so this ranks the parts and does not predict anything:
 
