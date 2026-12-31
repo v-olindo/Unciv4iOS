@@ -5,6 +5,9 @@ import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.ui.Table
 import com.badlogic.gdx.scenes.scene2d.ui.TextButton
+import com.badlogic.gdx.utils.Align
+import com.unciv.models.translations.tr
+import com.unciv.ui.components.extensions.toLabel
 import com.unciv.ui.components.extensions.toTextButton
 import com.unciv.ui.popups.ConfirmPopup
 import com.unciv.ui.components.extensions.surroundWithCircle
@@ -25,6 +28,8 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         private const val badgesPerRow = 3
         private const val buttonHeight = 96f
         private const val margin = 4f
+        /** How far up from the safe area's bottom the turn button reaches */
+        const val buttonTop = margin + buttonHeight
         /** Between "Skip all" and the turn button, so that a tap meant for one does not land on the other: 14pt */
         private const val shortcutGap = 24f
     }
@@ -105,6 +110,14 @@ class TurnCluster(private val worldScreen: WorldScreen) : Table() {
         val badge = getIcon(action, badgeSize - 36f)
             .surroundWithCircle(badgeSize - 24f, false, background)
             .surroundWithCircle(badgeSize - 18f, false, rim)
+        // How many units wait, when the button itself is about something else
+        if (action == NextTurnAction.NextUnit) {
+            val count = worldScreen.selectedGameView.civView.getCiv().units.getDueUnits().count()
+            val label = count.tr().toLabel(Color.WHITE, 14, Align.center)
+                .surroundWithCircle(24f, color = ImageGetter.CHARCOAL)
+            badge.addActor(label)
+            label.setPosition(badge.width, badge.height, Align.center)
+        }
         return Table().apply {
             add(badge).size(badgeSize - 18f).pad(9f)
             touchable = Touchable.enabled

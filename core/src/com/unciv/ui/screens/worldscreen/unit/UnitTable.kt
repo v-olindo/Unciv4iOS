@@ -68,6 +68,10 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
      */
     private var presenter: Presenter
 
+    /** Touch devices: one row that hugs what it says, instead of the framed panel built below */
+    private val card: SelectionCard?
+    internal val isCompact get() = card != null
+
     private val unitPresenter = UnitPresenter(this, worldScreen)
     private val cityPresenter = CityPresenter(this, unitPresenter)
     private val spyPresenter = SpyPresenter(this)
@@ -115,6 +119,8 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     init {
         presenter = summaryPresenter
 
+        card = if (GUI.isTouchPlatform && worldScreen.game.settings.compactSelectionPanel) SelectionCard(this) else null
+
         pad(5f)
         touchable = Touchable.enabled
         background = BaseScreen.skinStrings.getUiBackground(
@@ -147,21 +153,31 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
             add(promotionsTable).row()
             add(descriptionTable)
             touchable = Touchable.enabled
-            onClick {
-                presenter.position?.let {
-                    worldScreen.mapHolder.setCenterPosition(
-                        it.toHexCoord(),
-                        immediately = false,
-                        selectUnit = false
-                    )
-                }
-            }
+            onClick { centerOnSelection() }
         }).expand().also {
             // Hung from the top on touch devices, so the header and its arrows never move with what is under them
             if (GUI.isTouchPlatform) it.top()
         }
 
+        // The panel's own parts stay built but unused: the presenters write into them
+        if (card != null) {
+            clearChildren()
+            pad(0f)
+            background = null
+            touchable = Touchable.childrenOnly
+            add(card)
+            closeButton.isVisible = false
+        }
     }
+
+    internal fun centerOnSelection() {
+        presenter.position?.let {
+            worldScreen.mapHolder.setCenterPosition(it.toHexCoord(), immediately = false, selectUnit = false)
+        }
+    }
+
+    /** The height the rows above are placed by: with the card it does not depend on what is selected */
+    internal val reservedHeight get() = if (card != null) SelectionCard.rowHeight else maxOf(height, prefHeight)
 
 
     /** Sending no unit clears the selected units entirely */
@@ -201,6 +217,15 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
             presenter = summaryPresenter
         }
         presenter.update()
+
+        if (card != null) {
+            isVisible = true
+            closeButton.isVisible = false
+            card.update()
+            pack()
+            shouldUpdate = false
+            return
+        }
 
         // The summary counts idle and skipping units. With none of either it would be an empty card.
         isVisible = presenter != summaryPresenter || worldScreen.selectedGameView.civView.hasIdleUnits()
@@ -345,7 +370,7 @@ class UnitTable(val worldScreen: WorldScreen) : Table() {
     /** On touch devices the action bar and the arrows sit on this panel: one height for everything it shows,
      *  so that they stay where the finger expects them */
     override fun getPrefHeight(): Float =
-        if (GUI.isTouchPlatform) maxOf(super.getPrefHeight(), touchHeight) else super.getPrefHeight()
+        if (GUI.isTouchPlatform && card == null) maxOf(super.getPrefHeight(), touchHeight) else super.getPrefHeight()
 
     override fun act(delta: Float) = super.act(delta)
     override fun draw(batch: Batch?, parentAlpha: Float) = super.draw(batch, parentAlpha)

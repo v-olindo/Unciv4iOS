@@ -91,6 +91,8 @@ internal class DisplayTab(
         addHeader("UI")
 
         addNotificationScrollSelect()
+        if (GUI.isTouchPlatform)
+            addCheckbox("Compact selection panel", settings::compactSelectionPanel) { reloadWorldAndOptions() }
         addCheckbox("Show minimap", settings::showMinimap, updateWorld = true)
         addCheckbox("Show tutorials", settings.showTutorials, updateWorld = true, newRow = false) { settings.showTutorials = it }
         addResetTutorials()
