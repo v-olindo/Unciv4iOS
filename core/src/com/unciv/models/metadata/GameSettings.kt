@@ -134,6 +134,8 @@ class GameSettings {
     var checkForDueUnitsCycles = GUI.isTouchPlatform
     var smallUnitButton = true
     var autoUnitCycle = true
+    /** Touch devices: a slim card for what is selected instead of the framed panel */
+    var compactSelectionPanel = true
     /** Cycle units by distance instead of queue */
     var alternateUnitCycleOrder = false
     var singleTapMove = false

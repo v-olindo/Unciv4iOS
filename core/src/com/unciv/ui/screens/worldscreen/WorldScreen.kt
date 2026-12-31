@@ -666,7 +666,8 @@ class WorldScreen(
 
         if (uiEnabled) {
             // UnitActionsTable measures geometry (its own y, techPolicyAndDiplomacy and fogOfWarButton), so call update this late
-            unitActions.y = bottomUnitTable.y + bottomUnitTable.height
+            unitActions.y = if (isTouch) maxOf(bottomUnitTable.y + bottomUnitTable.height, getActionBarFloor())
+                else bottomUnitTable.y + bottomUnitTable.height
             val unit = bottomUnitTable.selectedUnit?.getUnit()
             if (isTouch) unitActionBar.update(unit) else unitActionsTable.update(unit)
             if (isTouch) {
@@ -795,9 +796,13 @@ class WorldScreen(
         }
     }
 
+    /** Upright, the turn button stands beside the unit panel, and the action bar is wide enough to reach over it */
+    private fun getActionBarFloor() = safeAreaBoundsInWorld().y +
+        if (stage.height > stage.width) TurnCluster.buttonTop else 0f
+
     /** Where the unit panel and the row of actions end when a unit is selected */
-    internal fun getReservedBottomLeftTop() = safeAreaBoundsInWorld().y +
-        maxOf(bottomUnitTable.height, bottomUnitTable.prefHeight) + UnitActionBar.rowHeight
+    internal fun getReservedBottomLeftTop() =
+        maxOf(safeAreaBoundsInWorld().y + bottomUnitTable.reservedHeight, getActionBarFloor()) + UnitActionBar.rowHeight
 
     /** On landscape phones there is no height to stack the tile info box above the minimap */
     private fun isTileInfoBesideMinimap() = Display.isPhoneSized() && !isNarrowerThan4to3()

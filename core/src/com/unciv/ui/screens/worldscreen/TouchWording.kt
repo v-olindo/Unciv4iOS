@@ -21,7 +21,7 @@ object TouchWording {
         "If you'd rather 'Next unit' cycle the units and not mark them as Done, you can change it in the Options -> Gameplay menu."
             to "If you'd rather cycle through the units without marking them as done, you can change it in the Options -> Gameplay menu.",
         "You can also cycle through the idle units using the left and right triangles on the Unit Table in the lower left of the screen. Or by default using the Cycle button next to the 'Next Unit' button."
-            to "You can also cycle through the idle units using the left and right triangles on the unit panel in the lower left of the screen."
+            to "Once a unit is selected, you can also cycle through the idle units with the arrow at the lower left of the screen."
     )
 
     /** The "tap" version of [text], or [text] itself if it doesn't mention clicking */
