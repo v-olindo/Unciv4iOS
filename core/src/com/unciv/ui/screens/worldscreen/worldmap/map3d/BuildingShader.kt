@@ -94,7 +94,9 @@ void main() {
     vec3 laid = surface.rgb * v_color.rgb;
     laid = mix(vec3(dot(laid, vec3(0.32, 0.58, 0.10))), laid, 0.80);
     vec3 color = finished(lit(laid, normal, groundSunlitAt(v_world, normal), openSkyAt(v_world), 0.0, u_toEye), v_fog);
-    gl_FragColor = vec4(paintedAt(color, v_world.xz), v_color.a);
+    // Where it runs out, the grass comes through its dark places first
+    float cover = clamp(v_color.a + (dot(surface.rgb, vec3(0.33)) - 0.5) * 5.0 * v_color.a * (1.0 - v_color.a), 0.0, 1.0);
+    gl_FragColor = vec4(paintedAt(color, v_world.xz), cover);
 #else
     // Tiles, plaster and paint in the open are never pure colours, and corners keep more of the dark than ray casting says
     vec3 worn = surface.rgb * v_color.rgb;

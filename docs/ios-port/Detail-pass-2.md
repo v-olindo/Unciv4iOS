@@ -12,6 +12,7 @@ Pictures: `screenshots/detail-pass/`, before above and after below, same camera,
 | Ground floors, of all cultures and eras ([eight towns now](screenshots/detail-pass/towns-of-eight-nations.jpg)) | The picture of the wall was drawn out down to the foundations: doors, shops and windows stood more than half in the ground | They end at the ground |
 | Oldest houses ([picture](screenshots/detail-pass/first-town.jpg)) | Thatch in the colours of roof tiles, thin eaves, walls whose rain streaks looked like boards, two of three sides without door or window | Straw with thick eaves, plaster that has come off in places, doors under lintels, shutters, wood and jars by the wall |
 | House fronts | Always away from the sun, and nearly black | Some light from the ground in front |
+| Fields and gardens around towns ([picture](screenshots/detail-pass/fields-of-a-town.jpg)) | Rectangles cut with a ruler | Crooked, and run out into the grass |
 | Palace | Neon roofs and carpets | The nation's colours, bleached |
 | Smoke | Grey flowers | Soft puffs |
 | Grass, reeds, flowers | Single stems, diamonds on sticks | Clumps, as pictures. They [grow in](screenshots/detail-pass/zoom-to-first-town.gif) while the player comes nearer; from above they would be specks |
@@ -75,7 +76,7 @@ What could fit, not built or measured: a map of 1024 x 1024 with 16 bits of dept
 
 1. **Balanced has no real shadows.** See above.
 2. **Animals** are better shaped but still smooth and small. More would need pictures of them, from several sides and in several poses.
-3. **Fields and paddocks** at the edge of a town are flat patches with straight edges.
+3. **Orchards and paddocks** at the edge of a town stand in stiff rows and frames.
 4. **Natural wonders** look smooth and plain beside the new rock. On mountains, the pattern is drawn out a little where a slope is neither steep nor level.
 5. **Later houses** got their doors back, but still have the shapes they had.
 6. **Trees repeat**, one shape less than after pass 1.

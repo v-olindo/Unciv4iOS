@@ -967,24 +967,32 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
 
     /** A field: one strip of the atlas, following the ground */
     private fun patch(x: Float, z: Float, turn: Float, width: Float, depth: Float, strip: Prefabs.Strip, paint: Paint) {
-        if (!ground.hasRoomFor(15)) return
+        if (!ground.hasRoomFor(20)) return
         val c = cos(turn)
         val s = sin(turn)
         val shift = random.nextFloat()
+        // Nobody ploughs along a ruler: it runs out into the grass, at some corners sooner than at others
+        val rim = min(width, depth) * 0.16f
+        val across = floatArrayOf(-width / 2 - rim * 0.7f, -width / 2 + rim, 0f, width / 2 - rim, width / 2 + rim * 0.7f)
+        val along = floatArrayOf(depth / 2 + rim * 0.7f, depth / 2 - rim, -depth / 2 + rim, -depth / 2 - rim * 0.7f)
         var first = -1
-        for (row in 0..2) for (column in 0..4) {
-            val u = (column / 4f - 0.5f) * width
-            val v = (0.5f - row / 2f) * depth
-            val id = ground.vertex(site.tile, x + u * c + v * s, z - u * s + v * c, strip, shift + column / 4f * width * GroundBatch.repeatsPerUnit(depth), row / 2f, paint, 1f)
+        for (row in 0..3) for (column in 0..4) {
+            val isRim = row == 0 || row == 3 || column == 0 || column == 4
+            val u = across[column] + site.between(-0.5f, 0.5f) * rim
+            val v = along[row] + site.between(-0.4f, 0.4f) * rim
+            val id = ground.vertex(
+                site.tile, x + u * c + v * s, z - u * s + v * c, strip,
+                shift + (u / width + 0.5f) * width * GroundBatch.repeatsPerUnit(depth), (0.5f - v / depth / 1.4f).coerceIn(0f, 1f), paint, if (isRim) 0f else 1f
+            )
             if (first < 0) first = id
         }
-        for (row in 0..1) for (column in 0..3) {
+        for (row in 0..2) for (column in 0..3) {
             val a = first + row * 5 + column
             ground.nearTriangle(a, a + 1, a + 5)
             ground.nearTriangle(a + 1, a + 6, a + 5)
         }
-        ground.farTriangle(first, first + 4, first + 10)
-        ground.farTriangle(first + 4, first + 14, first + 10)
+        ground.farTriangle(first + 6, first + 8, first + 11)
+        ground.farTriangle(first + 8, first + 13, first + 11)
     }
 
     /** Comes in from the country at the back */
