@@ -1362,7 +1362,7 @@ internal class Map3DScene private constructor(
         shader.set("u_live", if (isOutlineLive) 1f else 0f)
         outlines.draw(shader, countOutline)
     }
-    private val countOutline: (Int, Int) -> Unit = { triangles, vertices -> countDraw(triangles, vertices) }
+    private val countOutline = Outlines.Counter { triangles, vertices -> countDraw(triangles, vertices) }
     /** Whether the marks may glint and breathe */
     var isOutlineLive = false
 

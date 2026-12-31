@@ -27,6 +27,9 @@ internal class Outlines : Disposable {
         val shimmer: Float = 0f, val pulse: Float = 0f
     )
 
+    /** Not a function type of Kotlin, which would make an object of each number */
+    fun interface Counter { fun count(triangles: Int, vertices: Int) }
+
     private val writer = MeshWriter(FLOATS_PER_VERTEX)
     private var mesh: Mesh? = null
     private var isChanged = false
@@ -100,7 +103,9 @@ internal class Outlines : Disposable {
         var last = 0
         for (i in 1 until all - 1) {
             // Whether all that would be left out since the last one kept lies on the way to the next
-            if ((last + 1..i).all { isNear(points, nth(it), nth(last), nth(i + 1), straight) }) continue
+            var passed = last + 1
+            while (passed <= i && isNear(points, nth(passed), nth(last), nth(i + 1), straight)) passed++
+            if (passed > i) continue
             kept[size++] = nth(i)
             last = i
         }
@@ -157,7 +162,7 @@ internal class Outlines : Disposable {
      *  @param shader Already bound, with the camera's uniforms
      *  @return the number of draw calls
      */
-    fun draw(shader: ShaderProgram, count: (triangles: Int, vertices: Int) -> Unit): Int {
+    fun draw(shader: ShaderProgram, counter: Counter): Int {
         if (isEmpty) return 0
         // Not a [MapMesh]: that is for what is filled once. Every filling throws away its vertex arrays, and this is filled with the sprites,
         // in every frame while something moves, where making them anew would cost more calls than they save.
@@ -168,11 +173,11 @@ internal class Outlines : Disposable {
         shown.bind(shader)
         shader.set("u_alpha", 1f)
         shown.render(shader, GL20.GL_TRIANGLES, 0, writer.indexCount, false)
-        count(writer.indexCount / 3, writer.vertexCount)
+        counter.count(writer.indexCount / 3, writer.vertexCount)
         com.badlogic.gdx.Gdx.gl.glDepthFunc(GL20.GL_GREATER)
         shader.set("u_alpha", HIDDEN)
         shown.render(shader, GL20.GL_TRIANGLES, 0, writer.indexCount, false)
-        count(writer.indexCount / 3, writer.vertexCount)
+        counter.count(writer.indexCount / 3, writer.vertexCount)
         com.badlogic.gdx.Gdx.gl.glDepthFunc(GL20.GL_LEQUAL)
         shown.unbind(shader)
         return 2

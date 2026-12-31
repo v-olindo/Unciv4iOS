@@ -402,6 +402,7 @@ internal class Map3DView(
     private fun updateScene(civView: CivView) {
         isReachStale = true
         areColorsDue = true
+        chosenStyle = null
         if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw IllegalStateException("broken on purpose")
         // Nothing is destroyed before the bomb is there. It asks for an update then.
         if (blast?.hasGoneOff == false) return
@@ -2603,7 +2604,10 @@ internal class Map3DView(
         if (chosenTile >= 0 && ringedTile != chosenTile) colorTile(chosenTile, ringedBefore)
         // The style of the line depends on who is chosen
         val chosenUnit = worldScreen.bottomUnitTable.selectedUnit?.getUnit()?.id ?: -1
-        if (ringedTile != ringedBefore || chosenUnit != ringedUnit) areSpritesStale = true
+        if (ringedTile != ringedBefore || chosenUnit != ringedUnit) {
+            areSpritesStale = true
+            chosenStyle = null
+        }
         ringedUnit = chosenUnit
     }
 
@@ -3333,21 +3337,31 @@ internal class Map3DView(
         if (tile < 0) return
         val middleX = grid.wrapNear(grid.x[tile], camera.targetX)
         if (!camera.isVisible(middleX, grid.z[tile], 1.5f)) return
+        if (chosenStyle == null) lookAtChosen(tile)
+        layRing(tile, middleX, RING_REACH)
+        scene.outlines.line(ringPoints, ringPoints.size / 3, true, chosenStyle!!)
+        val inner = companionStyle ?: return
+        layRing(tile, middleX, INNER_REACH)
+        scene.outlines.line(ringPoints, ringPoints.size / 3, true, inner)
+    }
+
+    /** How the line around the chosen tile looks, `null` until it is asked for again after the choice or the game has changed.
+     *  Kept, as finding out makes new objects, and the line is laid anew in every frame while something moves. */
+    private var chosenStyle: Outlines.Style? = null
+    private var companionStyle: Outlines.Style? = null
+
+    private fun lookAtChosen(tile: Int) {
         val view = tileGroups[tile].tileView
         val chosen = worldScreen.bottomUnitTable.selectedUnit
         val isUnitThere = chosen != null && grid.indexOf(chosen.getTile()) == tile
         val city = if (view.isCityCenter()) view.owningCity() else null
-        val style = when {
+        chosenStyle = when {
             isUnitThere -> styleFor(unitStyles, chosen!!.civ().getNation()) { tint -> Outlines.Style(2.2f, 8f, Color(1f, 0.99f, 0.95f, 1f), tint.apply { a = 0.75f }, shimmer = 1f, pulse = 0.35f) }
             city != null -> styleFor(cityStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(1.6f, 6f, Color(1f, 0.95f, 0.80f, 1f), tint.apply { a = 0.6f }, pulse = 1f) }
             else -> PLAIN_STYLE
         }
-        layRing(tile, middleX, RING_REACH)
-        scene.outlines.line(ringPoints, ringPoints.size / 3, true, style)
-        if (city != null && !isUnitThere) {
-            layRing(tile, middleX, INNER_REACH)
-            scene.outlines.line(ringPoints, ringPoints.size / 3, true, styleFor(innerStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(0.7f, 0f, tint.lerp(Color.WHITE, 0.45f).apply { a = 0.9f }) })
-        }
+        companionStyle = if (city == null || isUnitThere) null
+            else styleFor(innerStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(0.7f, 0f, tint.lerp(Color.WHITE, 0.45f).apply { a = 0.9f }) }
     }
 
     private val unitStyles = HashMap<String, Outlines.Style>()
