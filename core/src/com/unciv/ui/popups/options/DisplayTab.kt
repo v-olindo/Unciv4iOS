@@ -25,6 +25,7 @@ import com.unciv.ui.screens.worldscreen.moments.MomentSetting
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.benchmark.BenchmarkScreen
 import com.unciv.utils.Display
+import com.unciv.utils.NoveltyGuard
 import com.unciv.utils.ScreenMode
 import com.unciv.utils.ScreenOrientation
 
@@ -124,6 +125,8 @@ internal class DisplayTab(
         addHeader("Performance")
 
         addCheckbox("Show frame rate", settings::showFrameRate) { FrameMeter.switch(it) }
+
+        addNoveltySwitch()
 
         addCheckbox("Continuous rendering", settings::continuousRendering) {
             Gdx.graphics.isContinuousRendering = it
@@ -246,6 +249,22 @@ internal class DisplayTab(
             SkinCache.assembleSkinConfigs(ImageGetter.ruleset.mods)
             reloadWorldAndOptions()
         }
+    }
+
+    /** Only there after the game has ended with something new that is meant to make it faster */
+    private fun addNoveltySwitch() {
+        val guard = NoveltyGuard.current ?: return
+        if (guard.allOff().isEmpty()) return
+        val label = WrappableLabel("Something that makes drawing faster is off, because the game once closed by itself with it.", maxRowWidth, Color.ORANGE.brighten(0.7f), 14)
+        label.wrap = true
+        add(label).colspan(2).padTop(10f).row()
+        val button = "Try faster drawing again".toTextButton()
+        button.onClick {
+            guard.tryAgain()
+            button.setText("You need to restart the game for this change to take effect.".tr())
+            button.clearListeners()
+        }
+        add(button).colspan(2).center().row()
     }
 
     private fun addResetTutorials() {

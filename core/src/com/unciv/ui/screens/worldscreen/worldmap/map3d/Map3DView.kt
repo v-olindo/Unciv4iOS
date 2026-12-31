@@ -56,9 +56,12 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
+import com.unciv.ui.screens.benchmark.BenchmarkRun
 import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.utils.DebugUtils
+import com.unciv.utils.FramePacing
 import com.unciv.utils.GpuHints
+import com.unciv.utils.NoveltyGuard
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
 import com.unciv.view.CivView
@@ -2089,6 +2092,7 @@ internal class Map3DView(
 
         // What moves by itself does so at the rate of the display, too: ten pictures a second look broken beside a map that glides
         if (isNew || isAnimating || isEnding || isAmbient) Gdx.graphics.requestRendering()
+        FramePacing.isAtRest = isAmbient && !(isNew || isAnimating || isEnding || isCameraMoving) && BenchmarkRun.current == null
         if (DebugUtils.SHOW_FPS) logStats(start)
         FrameMeter.current?.let { if (scene.stats.buildNanos > 4_000_000L) it.doing += " built ${scene.stats.buildNanos / 1_000_000} ms" }
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
@@ -4495,7 +4499,8 @@ internal class Map3DView(
         private fun mayStart(): Boolean {
             if (guard.isSuspended) return true
             val settings = UncivGame.Current.settings
-            when (guard.judge(isEconomy = settings.map3dQuality == GameSettings.Map3DQuality.Economy)) {
+            val isExplained = NoveltyGuard.current?.lastFailure == NoveltyGuard.Novelty.GpuHints
+            when (guard.judge(isEconomy = settings.map3dQuality == GameSettings.Map3DQuality.Economy, isExplained)) {
                 StartGuard.Advice.None -> {}
                 StartGuard.Advice.Economy -> {
                     Log.debug("The game ended twice in 3D, going on in Economy quality")

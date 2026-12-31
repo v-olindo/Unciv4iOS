@@ -4,6 +4,7 @@ import com.badlogic.gdx.backends.iosrobovm.IOSApplication;
 import com.badlogic.gdx.backends.iosrobovm.IOSApplicationConfiguration;
 import com.badlogic.gdx.backends.iosrobovm.bindings.metalangle.MGLDrawableDepthFormat;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
+import com.unciv.utils.NoveltyGuard;
 import org.robovm.apple.foundation.NSAutoreleasePool;
 import org.robovm.apple.uikit.UIApplication;
 
@@ -25,9 +26,13 @@ public final class IOSLauncher extends IOSApplication.Delegate {
         config.preventScreenDimming = true;
         config.orientationLandscape = true;
         config.orientationPortrait = true;
-        config.preferredFramesPerSecond = FRAMES_PER_SECOND;
-        // Nothing is drawn to the screen itself that needs depth: the 3D map has a buffer of its own
-        config.depthFormat = MGLDrawableDepthFormat.None;
+        // Never seen on a phone before it gets there: if the game ends during its first frames, the next start is without these
+        if (!IOSNovelties.guard.isOff(NoveltyGuard.Novelty.Screen)) {
+            IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.Screen);
+            config.preferredFramesPerSecond = FRAMES_PER_SECOND;
+            // Nothing is drawn to the screen itself that needs depth: the 3D map has a buffer of its own
+            config.depthFormat = MGLDrawableDepthFormat.None;
+        }
         config.useAccelerometer = false;
         config.useCompass = false;
         config.useAudio = true;

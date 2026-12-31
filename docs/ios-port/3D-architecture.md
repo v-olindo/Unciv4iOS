@@ -146,7 +146,7 @@ What Full adds over Balanced: real shadows, long and moving, of mountains, ships
 
 **Woods from afar.** A mesh of scenery has two lists of triangles over the same vertices (`PropMesh`). From afar a crown is a tent of 6 triangles instead of 30 and trunks are left out. At zoom 0.5 trees take 42,000 triangles instead of 131,000 and look the same. The shadow map uses this list too, unless the view is close.
 
-**Ambient motion** runs at the rate of the display and stops 20 seconds after the last touch. (Until the first run on a phone it was 10 frames a second, which looked broken beside a map that glides; see [Device-pass-1-performance.md](Device-pass-1-performance.md).) Every such frame costs as much power as any other, waves and leaves are slow, and a player who reads or thinks is better served by a cool phone. After each touch that is at most 200 frames, not 900.
+**Ambient motion** runs at the rate of the display, at 60 a second when for 3 seconds nothing else has moved (`FramePacing.rate`), and stops 20 seconds after the last touch. (Until the first run on a phone it was 10 frames a second, which looked broken beside a map that glides; see [Device-pass-1-performance.md](Device-pass-1-performance.md).) Every such frame costs as much power as any other, waves and leaves are slow, and a player who reads or thinks is better served by a cool phone. After each touch that is at most 1,380 frames; why so many is in the same document under 10.
 
 **Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains.
 
@@ -225,6 +225,8 @@ the lens, grid and outline work. The pattern is mipmapped, so it is never read i
 
 **On-demand rendering** is preserved. The view asks for another frame only while a unit moves, chunks are still being built, or ambient
 animation is on (`map3dAmbientFps`, 0 turns it off; it pauses under popups and after a period without input). On iOS frames also follow each other while the screen is touched and half a second longer (`FramePacing`).
+
+**Updates.** `Map3DView.update` looks at the whole world again and follows everything that changes the game (`WorldScreen.shouldUpdate`). `Map3DView.updateSelection` only renews marks, outlines and flags, and follows `WorldScreen.selectionChanged`. Use that one only if nothing in the game has changed.
 
 **Uniforms** are only set through `ShaderProgram.set` in `Map3DShaders`, which skips those the compiler has dropped. Compilers differ in which ones they drop, and libGDX throws for a missing one.
 
@@ -816,6 +818,8 @@ Whatever is thrown while the 3D map is made, updated or drawn (`Throwable`, so a
 - A session that is left properly in between starts the count anew. Going to the background counts as that, as the system ends games there as a matter of course. The benchmark does not count.
 
 It cannot tell why the game ended: a crash elsewhere in the game's native code, an empty battery or stopping it from Xcode while it is in front count as well. Errors in the game's own code do not, they lead to the crash screen. It is active on iOS and Android; on a computer only with `-Dunciv.guard3D=true`. The rules are tested in `StartGuardTest`.
+
+`NoveltyGuard` does the same for single new things that only exist on iOS, see [Device-pass-1-performance.md](Device-pass-1-performance.md). If one of them ended the game, nothing is held against 3D.
 
 Before anything is made, `DeviceNeeds` compares the device's limits with what the map needs beyond the promises of GLES 2 (vertex textures above all). If something is missing, the message names it. The benchmark's text lists each as met or not.
 Frame buffers are always left with `finally`. New GPU objects are made before old ones are freed. `Map3DScene.owned` lists what to free, also if the constructor fails halfway.

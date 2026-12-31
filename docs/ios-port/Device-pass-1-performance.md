@@ -15,7 +15,7 @@ processor and only say how much one version takes compared with the other. **No 
 - Waves, trees and animals moved at 10 a second (`MAX_AMBIENT_FPS`). That is most of what moves on a map with one unit.
 - `CADisableMinimumFrameDurationOnPhone` was missing in `Info.plist.xml`: without it iOS allows an iPhone app 60 at most.
 
-**Now** the game asks for 120, the key is there, and what moves by itself moves at the rate of the display. It still stops 20 seconds after the last touch, under popups and in Low Power Mode.
+**Now** the game asks for 120, the key is there, and what moves by itself moves at the rate of the display. It still stops 20 seconds after the last touch, under popups and in Low Power Mode, and goes to half the rate 3 seconds after it, see 10.
 **To be confirmed on the phone:** that iOS grants 120. Apple calls the number a hint, and some developers report 60 or 90.
 
 ### 2. The display's clock was thrown away and made anew all the time
@@ -91,6 +91,69 @@ By arithmetic that is up to 69 MB a frame. MetalANGLE may have avoided some of i
 - Animals are made anew each frame, a third of the processor time of an early game. Now only those in view, with the height of the ground remembered while they graze.
 - Name plates, highlights and marks looked at every tile of the world in each frame, now mostly at what is in view.
 
+### 8. A tap that selects something
+
+Every tap on a unit, city or tile asked for a full update of the world screen: each tile of the map, all city names made anew, roads, fog, minimap.
+
+| Processor in that frame, Balanced, without the optimizing compiler, middle value (longest of 200) | before | now |
+|---|---|---|
+| Tap that selects, `early` | 9.4 ms (51) | 3.9 ms (34) |
+| Tap that selects, `late-middle` | 52.0 ms (69) | 7.2 ms (21) |
+| Garbage of such a tap, `late-middle` | 10,605 KB | 412 KB |
+| Full update, as after a move, `early` | 9.4 ms | 6.2 ms |
+| Full update, `late-middle` | 52.0 ms | 24.8 ms |
+| Garbage of a full update, `late-middle` | 10,605 KB | 3,903 KB |
+
+The 34 ms in `early` are the first tap of all, on code that desktop Java has yet to compile. The phone's is compiled ahead.
+
+- **`WorldScreen.selectionChanged()`** is for whoever has changed nothing but what is selected or marked. It renews the marks, the reach, the flags of the units concerned and the panels, and leaves the rest. Whoever sets `shouldUpdate`, as before, still gets everything, and gets it when both are asked for. The 2D map, a selected spy and the yields lens always do it in full.
+  Checked with 160 taps each in an early and a late game, on units, cities and tiles at random: after each one every mark, colour, crosshair, outline, icon and flag was compared with what a full update makes of it. All the same. Nine plates of cities stood in their short form in one and in full in the other, which is decided anew in each frame.
+- **`panelsChanged()`**, the same, when a notification folds itself up some seconds into a turn, or the lenses or the top bar are opened. That was a full update in the middle of whatever the player was doing, and the 74 ms frame of `late-far` that this document used to blame on building.
+- In full updates: a view of each tile is no longer made anew each time (`GameView`), a city's button only if something on it has changed (`CityButton.read`: **whatever is added to the button has to be added there**), `Tile.isExplored` remembers its last answer, and the nearest city of a lone road is looked for among cities and not among all tiles.
+- The selection card does nothing per frame. Per tap it reads its unit and is only rebuilt if that differs: 0.2 ms.
+
+### 9. Long steps while far land is built
+
+What is built is cut into steps, and no frame can be shorter than its longest step. While `late-far` opens and pans:
+
+| | before | now |
+|---|---|---|
+| Steps over 8 ms | 129 | 3 |
+| Longest | 63.9 ms | 11.3 ms |
+| All steps over 2 ms together | 2,972 ms | 876 ms |
+| Longest frame of the pan (200) | 74 ms | 4.0 ms |
+
+- **Trodden tracks** (`Tracks`): up to 42 searches for a tile, each measuring the same places of the land again. They are measured once now, and each neighbour is searched in a step of its own.
+- **Stations** (`Ways.station`): to find out whether a road gets there without a sharp turn, all of it was laid over the land, for each possible place. The direction is enough. What was found is remembered.
+
+The same tracks, roads and stations come out: the pictures below.
+
+### 10. Heat and battery: a choice of rate
+
+What an ambient frame costs does not depend on the rate, so power goes with the number of frames. On the desktop `early` takes 1.1 ms of processor and 2.8 screens of pixels for each. After one touch:
+
+| After the last touch | Frames | |
+|---|---|---|
+| 10 a second for 20 s (before) | 200 | waves and trees visibly jerk beside a map that glides |
+| 120 for 20 s | 2,400 | as smooth as it gets |
+| **120 for 3 s, then 60** | **1,380** | 42% less, no difference to be seen in water and leaves |
+| 120 for 3 s, then 30 | 870 | cooler, but at 30 the units' idle motion is seen to step |
+
+**60 it is** (`FramePacing.rate`). It only applies when nothing but scenery moves: a finger, a moving map, a unit on its way, a fight or land that is being built bring back 120 with the next frame. There is no jerk at the change, as 60 is exactly every second picture of 120, and all motion goes by the clock. The 3 seconds are there so that it does not change between two taps: each change makes MetalANGLE replace the display's clock once.
+In the frame meter these frames are counted apart, or half of all would look like missed ones. The benchmark always runs at the full rate.
+**To be confirmed on the phone:** the temperature after 15 minutes. If it is too warm, `RESTING` = 30 is the first thing to turn.
+
+## If something new ends the game
+
+Three things here only exist on iOS and have never run there: the screen without a depth buffer, 120 frames a second, and the two GL extensions behind `IOSGpuHints`. A crash in a driver cannot be caught, so `NoveltyGuard` writes a note before each is tried (`Library/Novelties.txt`) and takes it back after four frames.
+If the note is still there at the next start, that one stays off for good: `GpuHints` (the extensions) or `Screen` (depth buffer and 120 a second). One does not take the other with it, and the 3D map is not blamed (`StartGuard`).
+
+- The game says so under Options > Display, with a button "Try faster drawing again". It works from the next start on.
+- The frame meter's file and the benchmark have it as `offSinceCrash`; `nothing` is what it should say.
+- Leaving the game during a try does not count. Stopping it from Xcode in the first seconds does.
+
+**It cannot notice** a wrong picture: if the game runs but shows garbage or black, say so.
+
 ## Looked into, and not the problem
 
 - **Overdraw and leaves.** The whole 3D scene paints 1.2 screens of pixels in `early`, 1.5 in `late-middle`. Shaders that leave out pixels (`discard`: trees, houses) paint 0.1 and 0.3. The ground is one screen and most of the cost.
@@ -103,7 +166,9 @@ By arithmetic that is up to 69 MB a frame. MetalANGLE may have avoided some of i
 
 ![Before on the left, after on the right](screenshots/performance/before-after.jpg)
 
-Compared pixel by pixel, 12 views of an early and a late game. What differs: messages caught at another moment, animals in mid-step, signs that an open message had hidden. The late game in Full also has edges of shadows shifted by a fraction of a pixel (12,079 of 351,000 pixels): the shadow map keeps the framing of the view before. Two runs of the new build that came there from other views differ by more, 43,450.
+This is from the first round (1 to 7). Compared pixel by pixel, 12 views of an early and a late game. What differs: messages caught at another moment, animals in mid-step, signs that an open message had hidden. The late game in Full also has edges of shadows shifted by a fraction of a pixel (12,079 of 351,000 pixels): the shadow map keeps the framing of the view before. Two runs of the new build that came there from other views differ by more, 43,450.
+
+The same 12 views before and after the second round (8 to 10): 77 to 20,454 of 351,000 pixels differ, all of it waves, trees, smoke, a shower of rain and blinking marks at another moment. Two runs of the version before differ from each other by as much (9,027 to 15,757).
 
 ## What to run on the phone
 
@@ -124,13 +189,13 @@ How to read it:
 | high `processor` | our code or MetalANGLE; `processorP50` and `garbageKB` in the benchmark tell where |
 | high `waiting for the GPU` | the shaders, first that of the ground |
 | `collected garbage` beside long frames | the collector |
+| `selection updated` / `world screen updated` beside long frames | a tap / a move or a new turn, see 8 |
+| `offSinceCrash` other than `nothing` | the game has once ended with something new, see above |
 
 ## What remains
 
-- **Every tap that selects something updates the whole world screen** (`WorldScreen.update`, all tiles of the map): one frame of some 20 ms on desktop in `early`, longer on large maps. The meter calls it `world screen updated`. The largest hitch left that is known. It is upstream code that other sessions work on too.
-- **Building far land in a late game** still has single long steps: the search for a road's way (`Tracks.Search`) and stations (`Ways.raise`). One frame of 74 ms in 600 in `late-far` (87 before).
 - **Living portraits** still come from a timer, 15 to 30 a second.
-- **Heat.** 120 frames a second cost more than 30. If the phone gets hot in 15 minutes, `Map3DView.isAmbientActive` is the place to let ambient motion rest sooner, or `IOSLauncher.FRAMES_PER_SECOND` for all.
+- **A full update of the world screen** still comes after each move, attack and turn: 25 ms in `late-middle` where a tap now takes 7, once each time. Next in line would be the land and fog of the 3D map (`Map3DScene.update`) for the tiles that have changed only.
 - OpenGL ES 3 instead of 2 was not tried, as nobody could have looked at the result.
 
 ## Never run on a phone or simulator

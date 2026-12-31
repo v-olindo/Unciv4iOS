@@ -3,6 +3,7 @@ package com.unciv.app;
 import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.graphics.GL20;
 import com.unciv.utils.GpuHints;
+import com.unciv.utils.NoveltyGuard;
 import org.robovm.apple.foundation.NSBundle;
 import org.robovm.rt.bro.Bro;
 import org.robovm.rt.bro.annotation.Bridge;
@@ -12,7 +13,8 @@ import org.robovm.rt.bro.ptr.IntPtr;
 /**
  * Two old extensions of OpenGL ES 2 that MetalANGLE has and libGDX does not hand out: EXT_discard_framebuffer and OES_vertex_array_object.
  * The functions are exported by the libGLESv2.framework inside the backend, for device and simulator (checked with llvm-nm). Never run on a phone:
- * each is tried once at the start, and what does not work is not used.
+ * each is tried once at the start, and what does not work is not used. If the game ends while they are tried, or in the first frames that use them,
+ * it does without from the next start on, see {@link NoveltyGuard}.
  */
 @Library("libGLESv2")
 public final class IOSGpuHints implements GpuHints {
@@ -35,6 +37,11 @@ public final class IOSGpuHints implements GpuHints {
 
     /** With the GL context current */
     static void install() {
+        if (IOSNovelties.guard.isOff(NoveltyGuard.Novelty.GpuHints)) {
+            Gdx.app.log("GpuHints", "Off, as the game has ended with them once");
+            return;
+        }
+        IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.GpuHints);
         try {
             // Not in a static block: an error there would come before this try, and end the app at the start.
             // Where the app's own frameworks are. By name and not from everything loaded, as Apple's old OpenGLES has functions of the same names.
@@ -48,6 +55,18 @@ public final class IOSGpuHints implements GpuHints {
         } catch (Throwable ex) {
             Gdx.app.error("GpuHints", "Doing without", ex);
         }
+        // Until something is drawn with them, it is the screen that is new
+        if (!IOSNovelties.guard.isOff(NoveltyGuard.Novelty.Screen)) IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.Screen);
+        else IOSNovelties.guard.endTry();
+    }
+
+    private boolean isUsed = false;
+
+    /** The first real use, with the 3D map: what the driver makes of it shows in the next few frames */
+    private void use() {
+        if (isUsed) return;
+        isUsed = true;
+        IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.GpuHints);
     }
 
     private static boolean tryVertexArrays() {
@@ -63,11 +82,16 @@ public final class IOSGpuHints implements GpuHints {
         return works && Gdx.gl.glGetError() == GL20.GL_NO_ERROR;
     }
 
-    @Override public void dropDepth() { if (canDiscard) discardFramebuffer(GL20.GL_FRAMEBUFFER, 1, depth); }
+    @Override public void dropDepth() {
+        if (!canDiscard) return;
+        use();
+        discardFramebuffer(GL20.GL_FRAMEBUFFER, 1, depth);
+    }
 
     @Override public boolean getHasVertexArrays() { return hasVertexArrays; }
 
     @Override public int createVertexArray() {
+        use();
         genVertexArrays(1, name);
         return name.get();
     }

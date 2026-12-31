@@ -46,6 +46,14 @@ class StartGuardTest {
     }
 
     @Test
+    fun `nothing is held against 3D if something else is known to have ended the game`() {
+        launch().apply { judge(false); starting() }
+        val second = launch()
+        assertEquals(Advice.None, second.judge(false, isExplained = true))
+        assertFalse(second.isBlocked)
+    }
+
+    @Test
     fun `failing again after trying again is noticed again`() {
         launch().apply { judge(false); starting() }
         launch().apply { judge(false); tryAgain(); starting() }
