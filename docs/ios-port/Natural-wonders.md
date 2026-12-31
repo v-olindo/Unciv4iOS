@@ -53,8 +53,8 @@ Read for form, colour and setting only. No photograph is in this repository, and
 
 | | Triangles: close / usual / from high above | Plants | On the GPU: always / also while close | File | Textures |
 |---|---|---|---|---|---|
-| Uluru | 25,999 / 5,199 / 899 | 204 | 110 KB / 463 KB | 269 KB | 0 |
-| Grand Mesa | 25,997 / 5,170 / 900 | 689 | 107 KB / 460 KB | 285 KB | 0 |
+| Uluru | 25,999 / 5,200 / 899 | 204 | 110 KB / 463 KB | 269 KB | 0 |
+| Grand Mesa | 25,997 / 5,179 / 899 | 689 | 107 KB / 460 KB | 284 KB | 0 |
 
 - One draw call for each wonder in view; those not in view cost nothing. Plants are the usual pictures of trees, 5 to 11 triangles each, in the mesh of their neighbourhood.
 - The close level is read on a thread of its own when the camera comes near, and freed 600 frames after it was last needed.
@@ -69,5 +69,5 @@ Read for form, colour and setting only. No photograph is in this repository, and
 ## Strong and weak
 
 - **Uluru.** Strong: outline, coves and furrows; its edge on the sand. Weak: the red of its plain ends with its tile, as the neighbours are ordinary desert or plains, and a pine of a neighbour's may stand in front. The honeycomb patches are hardly seen.
-- **Grand Mesa.** Strong: the layers, the wooded top with its lakes. Weak: at the usual distance the lakes are lost among the trees; the shale at its foot is a little soft; one sees a hill-sized table, not a mountain 60 km long.
+- **Grand Mesa.** Strong: the layers, the wooded top with its lakes. Weak: at the usual distance the lakes are little more than dents among the trees, from about twice as near they show; the shale at its foot is a little soft; one sees a hill-sized table, not a mountain 60 km long.
 - **Around them:** ordinary hills next to them have a few large, smooth facets of grey rock, and now look coarser than the wonder. That is the graphics session's.

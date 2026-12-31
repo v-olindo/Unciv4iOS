@@ -31,12 +31,12 @@ def levels(solid, targets=LEVELS):
     tree = cKDTree(verts)
     result = []
     for level, target in enumerate(targets):
-        chosen, tris = sculpt.simplify(verts, faces, nor, col, target)
+        chosen, tris = sculpt.simplify(verts, faces, nor, col, target, colour_weight=(0.35, 1.0, 1.0)[level])
         at = verts[chosen]
         n, c, k, g = nor[chosen], col[chosen], kind[chosen], gloss[chosen]
         if level > 0:
             # Each stands for all that is left out around it
-            _, near = tree.query(at, 12 if level == 1 else 60)
+            _, near = tree.query(at, 5 if level == 1 else 40)
             n = nor[near].mean(1); n /= np.maximum(np.linalg.norm(n, axis=1), 1e-6)[:, None]
             c = col[near].mean(1); k = kind[near].mean(1)
         ao, sun = sculpt.bake(verts, faces, at, n, rays=160 if level == 0 else 64)
