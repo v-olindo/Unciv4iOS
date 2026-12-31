@@ -130,10 +130,10 @@ Each in every quality asked for. Two games come with the app (`android/assets/be
 | Scene | What happens | What for |
 |---|---|---|
 | `shaders` | all shaders of the quality are compiled at once | one that a device refuses shows here, by its compiler's message |
-| `early` | turn 14: three zooms, pan of 12 tiles, and a view at rest in which only waves, trees and animals move | light baseline |
+| `early` | turn 14: three zooms, pan of 12 tiles, a view at rest in which only waves, trees and animals move (`rest`), taps that select a unit (`select`), and updates as after a move (`change`) | light baseline |
 | `late-open` | the huge save is read and opened | loading time |
 | `late-far` | zoom 0.25 and 0.5, pan of 40 tiles as far out as possible | most land in view |
-| `late-middle` | usual zoom, pan of 24 tiles | how the game is mostly played; most triangles |
+| `late-middle` | usual zoom, pan of 24 tiles, then `select` and `change` | how the game is mostly played; most triangles |
 | `late-near` | the three largest cities at zoom 2, 2.3, 2.6 and 3.5, pan of 4 tiles | detailed buildings and units |
 | `late-zoom` | from the farthest to the nearest and back | everything changes its level of detail |
 | `screens` | city, overview, tech tree, diplomacy, a leader: each opened twice | how long a tap on a button takes |

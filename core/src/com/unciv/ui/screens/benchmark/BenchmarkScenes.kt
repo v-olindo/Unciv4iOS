@@ -134,6 +134,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             fly(result, "pan", world, -6 to 6) { 1f }
             // Nobody touches it: only what moves by itself. What a game does most of the time.
             fly(result, "rest", world, 0 to 0) { 1f }
+            select(result, world)
         }
         run.end(result)
     }
@@ -159,6 +160,7 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
         scene("late-middle", "Late game, usual view", quality) { result ->
             for (shift in listOf(-12, -4, 4, 12)) count(result, world, "at $shift", home, 1f, shift)
             fly(result, "pan", world, -12 to 12) { 1f }
+            select(result, world)
         }
         scene("late-near", "Late game, close to cities", quality) { result ->
             val cities = world.gameInfo.getCurrentPlayerCivilization().cities.sortedWith(compareByDescending<com.unciv.logic.city.City> { it.population.population }.thenBy { it.name })
@@ -398,6 +400,32 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             tidy(world)
         }
         run.recorder = null
+    }
+
+    /** What a tap on a unit costs ("select"), and what follows whenever something in the game has changed, such as after each move ("change"):
+     *  the frame in which the world screen catches up. Each has two frames to settle, which are not in it. */
+    private suspend fun Steps.select(result: SceneResult, world: WorldScreen) {
+        selectWith(result, world, "select") { world.selectionChanged() }
+        selectWith(result, world, "change") { world.shouldUpdate = true }
+    }
+
+    private suspend fun Steps.selectWith(result: SceneResult, world: WorldScreen, name: String, askForUpdate: () -> Unit) {
+        if (result.error != null) return
+        look(world, centerOf(world), 0f, 1f)
+        settle(result, world)
+        val units = world.gameInfo.getCurrentPlayerCivilization().units.getCivUnits().toList().sortedBy { it.id }.take(12)
+        val times = FrameTimes()
+        for (i in 0 until options.frames.coerceAtMost(200)) {
+            run.recorder = null
+            repeat(2) { yield(Unit) }
+            world.bottomUnitTable.selectUnit(world.selectedGameView.getMapUnitView(units[i % units.size]))
+            askForUpdate()
+            run.recorder = times
+            yield(Unit)
+            tidy(world)
+        }
+        run.recorder = null
+        result.frames[name] = times
     }
 
     //endregion

@@ -66,11 +66,13 @@ internal class BillboardBatch(
         }
 
     /** Image lying flat on the ground, with its width along the direction ([alongX], [alongZ]) */
-    fun addFlat(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, depth: Float, color: Color, alongX: Float = 1f, alongZ: Float = 0f) =
+    fun addFlat(region: TextureRegion, x: Float, y: Float, z: Float, width: Float, depth: Float, color: Color, alongX: Float = 1f, alongZ: Float = 0f, slopeX: Float = 0f, slopeZ: Float = 0f) =
         quad(region, color) { writer, cornerX, cornerY ->
-            writer.put(x + cornerX * width * alongX + cornerY * depth * alongZ)
-            writer.put(y)
-            writer.put(z + cornerX * width * alongZ - cornerY * depth * alongX)
+            val awayX = cornerX * width * alongX + cornerY * depth * alongZ
+            val awayZ = cornerX * width * alongZ - cornerY * depth * alongX
+            writer.put(x + awayX)
+            writer.put(y + awayX * slopeX + awayZ * slopeZ)
+            writer.put(z + awayZ)
             writer.put(0f)
             writer.put(0f)
             writer.put(0.25f)

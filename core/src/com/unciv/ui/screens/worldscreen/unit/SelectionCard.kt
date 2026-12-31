@@ -348,7 +348,7 @@ internal class SelectionCard(private val unitTable: UnitTable) : Table() {
         button.onActivation {
             worldScreen.mapHolder.clearMovementOffer()
             unitTable.selectUnit()
-            worldScreen.shouldUpdate = true
+            worldScreen.selectionChanged()
         }
         return button
     }

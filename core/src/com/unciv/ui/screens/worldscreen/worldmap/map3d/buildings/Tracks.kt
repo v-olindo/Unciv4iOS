@@ -51,11 +51,30 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
     }
 
     /** Whether there is a track over one side of a tile. The same from both, or it would end at the edge. It depends on these two tiles only, or a change would reach tiles that do not know of it. */
-    private fun isLane(tile: Int, side: Int): Boolean {
+    private fun isLane(tile: Int, side: Int) = mayBeLane(tile, side) && isOpen(tile, side) && isOpen(beside(tile, side), (side + 3) % 6)
+
+    /** As far as can be said without looking for a way */
+    private fun mayBeLane(tile: Int, side: Int): Boolean {
         val there = beside(tile, side)
         if (there < 0 || field.hasRiverOn(tile, side) || !isWorked(tile) || !isWorked(there) || hasRoad(tile) || hasRoad(there)) return false
-        return Noise3D.hash(min(tile, there), max(tile, there), 431) < NEIGHBORLY && isOpen(tile, side) && isOpen(there, (side + 3) % 6)
+        return Noise3D.hash(min(tile, there), max(tile, there), 431) < NEIGHBORLY
     }
+
+    /** Of those that [from] will ask [isOpen] about and that take a while to find out about: to [explore] one at a time, so that no frame has to wait for all of them */
+    fun unexplored(tile: Int): List<Int> {
+        val tiles = ArrayList<Int>()
+        if (!isWorked(tile) || roadPoints(tile, 0f, 0f).isNotEmpty()) return tiles
+        for (side in 0 until 6) if (mayBeLane(tile, side)) {
+            if (tiles.isEmpty()) tiles.add(tile)
+            tiles.add(beside(tile, side))
+        }
+        return tiles.filter { known[it]?.version != field.versionAt(it) }
+    }
+
+    fun explore(tile: Int) { isOpen(tile, 0) }
+
+    /** To be called when the land may have been dug up in another way since */
+    fun forgetHeights() = surveys.clear()
 
     private class Known(val version: Int, val sides: Int)
     private val known = HashMap<Int, Known>()
@@ -126,16 +145,35 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
         return true
     }
 
+    /** Heights around a tile, at the places of a [Search] and halfway between them. All searches on a tile are about the same places, and finding out how high they are is most of the work. */
+    private inner class Survey(private val tile: Int) {
+        val version = field.versionAt(tile)
+        private val heights = FloatArray(HALVES * HALVES) { Float.POSITIVE_INFINITY }
+        /** @param column,row In half cells */
+        fun heightAt(column: Int, row: Int): Float {
+            val n = column + row * HALVES
+            if (heights[n] == Float.POSITIVE_INFINITY) heights[n] = height(tile, (column - SIZE / 2 * 2) * (CELL / 2), (row - SIZE / 2 * 2) * (CELL / 2))
+            return heights[n]
+        }
+    }
+
+    /** The one used longest ago comes first. Not a class of its own with removeEldestEntry: Kotlin gives that methods which RoboVM's map does not have. */
+    private val surveys = LinkedHashMap<Int, Survey>(16, 0.75f, true)
+    private fun surveyOf(tile: Int): Survey {
+        surveys[tile]?.let { if (it.version == field.versionAt(tile)) return it }
+        val new = Survey(tile)
+        surveys[tile] = new
+        if (surveys.size > MOST_SURVEYS) surveys.remove(surveys.keys.first())
+        return new
+    }
+
     /** The easiest way over a grid of places */
     private inner class Search(private val tile: Int, private val fromX: Float, private val fromZ: Float, private val toX: Float, private val toZ: Float) {
-        private val heights = FloatArray(SIZE * SIZE) { Float.POSITIVE_INFINITY }
+        private val survey = surveyOf(tile)
         private fun x(n: Int) = (n % SIZE - SIZE / 2) * CELL
         private fun z(n: Int) = (n / SIZE - SIZE / 2) * CELL
         private fun place(x: Float, z: Float) = (x / CELL).roundToInt().coerceIn(-SIZE / 2, SIZE / 2) + SIZE / 2 + ((z / CELL).roundToInt().coerceIn(-SIZE / 2, SIZE / 2) + SIZE / 2) * SIZE
-        private fun heightAt(n: Int): Float {
-            if (heights[n] == Float.POSITIVE_INFINITY) heights[n] = height(tile, x(n), z(n))
-            return heights[n]
-        }
+        private fun heightAt(n: Int) = survey.heightAt(n % SIZE * 2, n / SIZE * 2)
 
         private inner class Step(val place: Int, val cost: Float)
 
@@ -154,6 +192,7 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
                 if (step.cost > costs[step.place]) continue
                 val column = step.place % SIZE
                 val row = step.place / SIZE
+                val here = heightAt(step.place)
                 for (move in MOVES) {
                     val c = column + move[0]
                     val r = row + move[1]
@@ -163,9 +202,9 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
                     // Not a number where the world ends
                     if (!(height > SHORE && height <= most)) continue
                     val length = hypot(move[0].toFloat(), move[1].toFloat()) * CELL
-                    val slope = abs(height - heightAt(step.place)) / length
+                    val slope = abs(height - here) / length
                     // The middle of a long step may be higher
-                    if (slope > STEEPEST * 0.85f || abs(height((x(next) + x(step.place)) / 2, (z(next) + z(step.place)) / 2) - (height + heightAt(step.place)) / 2) > 0.02f) continue
+                    if (slope > STEEPEST * 0.85f || abs(survey.heightAt(c + column, r + row) - (height + here) / 2) > 0.02f) continue
                     val cost = step.cost + length * (1f + 9f * slope * slope)
                     if (cost >= costs[next]) continue
                     costs[next] = cost
@@ -182,8 +221,6 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
             places.reverse()
             return smooth(places)
         }
-
-        private fun height(x: Float, z: Float) = height(tile, x, z)
 
         /** Without the corners, as far as the land allows it */
         private fun smooth(places: List<FloatArray>): List<FloatArray> {
@@ -206,6 +243,9 @@ internal class Tracks(private val grid: HexGrid3D, private val field: TerrainFie
         private const val CELL = 0.10f
         /** Reaches onto the next tiles */
         private const val SIZE = 35
+        private const val HALVES = 2 * SIZE - 1
+        /** A tile, those next to it, and a few of the ones before */
+        private const val MOST_SURVEYS = 12
         private val MOVES = (-2..2).flatMap { x -> (-2..2).map { z -> intArrayOf(x, z) } }.filter { (x, z) -> (x != 0 || z != 0) && !(x % 2 == 0 && z % 2 == 0) }
     }
 }

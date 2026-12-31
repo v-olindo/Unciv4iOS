@@ -68,6 +68,7 @@ class Recorder(path: String) {
     }
 
     private companion object {
-        const val STEP = 0.04f
+        /** Half of that for films in slow motion */
+        val STEP = System.getProperty("unciv.recordStep")?.toFloatOrNull() ?: 0.04f
     }
 }

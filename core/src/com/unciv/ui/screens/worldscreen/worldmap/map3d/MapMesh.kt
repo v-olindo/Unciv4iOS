@@ -8,15 +8,18 @@ import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.unciv.utils.GpuHints
 
 /**
- *  A mesh that is filled once and drawn many times. Where the GPU can remember how its vertices are laid out ([GpuHints.hasVertexArrays]), drawing it takes
+ *  A mesh that is drawn many times. Where the GPU can remember how its vertices are laid out ([GpuHints.hasVertexArrays]), drawing it takes
  *  3 calls to OpenGL. libGDX's own way on OpenGL ES 2 takes 4 and another 3 for each attribute, which was 70% of all calls of a frame.
+ *  The first time it is drawn after it was filled takes as many as with libGDX.
+ *  @param isStatic Not filled again very often
  */
-internal class MapMesh(maxVertices: Int, maxIndices: Int, vararg attributes: VertexAttribute) : Mesh(true, maxVertices, maxIndices, *attributes) {
+internal class MapMesh(maxVertices: Int, maxIndices: Int, vararg attributes: VertexAttribute, isStatic: Boolean = true) : Mesh(isStatic, maxVertices, maxIndices, *attributes) {
     /** Attributes have other places in each shader, so there is an array for each. Few meshes are drawn with more than two. */
     private var programs = IntArray(2)
     private var arrays = IntArray(2)
     private var count = 0
     private var knownShaders = shaderGeneration
+    private var isUploaded = false
 
     override fun render(shader: ShaderProgram, primitiveType: Int, offset: Int, count: Int, autoBind: Boolean) {
         val hints = GpuHints.current
@@ -31,12 +34,12 @@ internal class MapMesh(maxVertices: Int, maxIndices: Int, vararg attributes: Ver
     private fun arrayFor(shader: ShaderProgram, hints: GpuHints): Int {
         // A new shader may have the number of one that is gone
         if (knownShaders != shaderGeneration) forget()
-        for (i in 0 until count) if (programs[i] == shader.handle) return arrays[i]
+        for (i in 0 until count) if (programs[i] == shader.handle) {
+            if (!isUploaded) layOut(arrays[i], shader, hints)
+            return arrays[i]
+        }
         val array = hints.createVertexArray()
-        hints.bindVertexArray(array)
-        bind(shader) // also hands over what is not on the GPU yet
-        hints.bindVertexArray(0)
-        unbind(shader)
+        layOut(array, shader, hints)
         if (count == programs.size) {
             programs = programs.copyOf(count * 2)
             arrays = arrays.copyOf(count * 2)
@@ -46,18 +49,27 @@ internal class MapMesh(maxVertices: Int, maxIndices: Int, vararg attributes: Ver
         return array
     }
 
+    /** Tells an array where everything is, which also hands over what is not on the GPU yet */
+    private fun layOut(array: Int, shader: ShaderProgram, hints: GpuHints) {
+        hints.bindVertexArray(array)
+        bind(shader)
+        hints.bindVertexArray(0)
+        unbind(shader)
+        isUploaded = true
+    }
+
     private fun forget() {
         for (i in 0 until count) GpuHints.current.deleteVertexArray(arrays[i])
         count = 0
         knownShaders = shaderGeneration
     }
 
-    // After these the buffers have to be bound once more to be filled
-    override fun setVertices(vertices: FloatArray): Mesh { forget(); return super.setVertices(vertices) }
-    override fun setVertices(vertices: FloatArray, offset: Int, count: Int): Mesh { forget(); return super.setVertices(vertices, offset, count) }
-    override fun updateVertices(targetOffset: Int, source: FloatArray, sourceOffset: Int, count: Int): Mesh { forget(); return super.updateVertices(targetOffset, source, sourceOffset, count) }
-    override fun setIndices(indices: ShortArray): Mesh { forget(); return super.setIndices(indices) }
-    override fun setIndices(indices: ShortArray, offset: Int, count: Int): Mesh { forget(); return super.setIndices(indices, offset, count) }
+    // After these the buffers have to be bound once more to be filled. They keep their names, so the arrays stay good.
+    override fun setVertices(vertices: FloatArray): Mesh { isUploaded = false; return super.setVertices(vertices) }
+    override fun setVertices(vertices: FloatArray, offset: Int, count: Int): Mesh { isUploaded = false; return super.setVertices(vertices, offset, count) }
+    override fun updateVertices(targetOffset: Int, source: FloatArray, sourceOffset: Int, count: Int): Mesh { isUploaded = false; return super.updateVertices(targetOffset, source, sourceOffset, count) }
+    override fun setIndices(indices: ShortArray): Mesh { isUploaded = false; return super.setIndices(indices) }
+    override fun setIndices(indices: ShortArray, offset: Int, count: Int): Mesh { isUploaded = false; return super.setIndices(indices, offset, count) }
 
     override fun dispose() {
         forget()

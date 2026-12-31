@@ -293,7 +293,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         val mesh = if (old != null && old.maxVertices >= vertexCount && old.maxIndices >= indexCount) old
             else {
                 old?.dispose()
-                Mesh(false, max(64, vertexCount * 3 / 2).coerceAtMost(MAX_VERTICES), max(128, indexCount * 3 / 2), *attributes())
+                MapMesh(max(64, vertexCount * 3 / 2).coerceAtMost(MAX_VERTICES), max(128, indexCount * 3 / 2), *attributes(), isStatic = false)
             }
         mesh.setVertices(vertices, 0, floatCount)
         mesh.setIndices(indices, 0, indexCount)

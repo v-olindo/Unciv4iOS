@@ -34,15 +34,16 @@ class StartGuard(private val read: () -> String, private val write: (String) -> 
         }
 
     /** Looks at the note of the session before. Only the first call can have an answer.
-     *  @param isEconomy Whether there is no simpler quality left to go to */
-    fun judge(isEconomy: Boolean): Advice {
+     *  @param isEconomy Whether there is no simpler quality left to go to
+     *  @param isExplained Something else is known to have ended the game, and will not do it again: nothing is held against 3D */
+    fun judge(isEconomy: Boolean, isExplained: Boolean = false): Advice {
         if (isRead) return Advice.None
         isRead = true
         val note = read().trim().split(' ')
         val last = Phase.entries.firstOrNull { it.name == note[0] } ?: Phase.Idle
         kills = note.getOrNull(1)?.toIntOrNull() ?: 0
         isBlocked = note.getOrNull(2) == BLOCKED
-        val advice = when (last) {
+        val advice = if (isExplained) Advice.None else when (last) {
             Phase.Idle -> Advice.None
             Phase.Starting -> Advice.Flat
             Phase.Running -> if (++kills < KILLS_TOLERATED) Advice.None else if (isEconomy) Advice.Flat else Advice.Economy

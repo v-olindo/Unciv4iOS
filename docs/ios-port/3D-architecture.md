@@ -157,7 +157,7 @@ What Full adds over Balanced: real shadows, long and moving, of mountains, ships
 
 **Sides nobody sees.** A mesh of scenery (`PropMesh`) keeps triangles that face away from the player (`Map3DCamera.canSee`) in a list of their own, drawn only when the camera goes around something, and has a third list for the view from afar.
 
-**Ambient motion** runs at the rate of the display and stops 20 seconds after the last touch. (Until the first run on a phone it was 10 frames a second, which looked broken beside a map that glides; see [Device-pass-1-performance.md](Device-pass-1-performance.md).) Every such frame costs as much power as any other, waves and leaves are slow, and a player who reads or thinks is better served by a cool phone. After each touch that is at most 200 frames, not 900.
+**Ambient motion** runs at the rate of the display, at 60 a second when for 3 seconds nothing else has moved (`FramePacing.rate`), and stops 20 seconds after the last touch. (Until the first run on a phone it was 10 frames a second, which looked broken beside a map that glides; see [Device-pass-1-performance.md](Device-pass-1-performance.md).) Every such frame costs as much power as any other, waves and leaves are slow, and a player who reads or thinks is better served by a cool phone. After each touch that is at most 1,380 frames; why so many is in the same document under 10.
 
 **Plants** (`Flora`). Woods are many simple trees. Trees standing alone are seen better, so they have a forked trunk and several crowns (`loneTree`), or flat layers in hot dry country (`acacia`). Grass tufts and flowers on open land are among the `details`, left out from afar. Loose stones lie around mountains. (Since the detail pass these are kinds of pictures, not solids.)
 
@@ -235,6 +235,8 @@ the lens, grid and outline work. The pattern is mipmapped, so it is never read i
 
 **On-demand rendering** is preserved. The view asks for another frame only while a unit moves, chunks are still being built, or ambient
 animation is on (`map3dAmbientFps`, 0 turns it off; it pauses under popups and after a period without input). On iOS frames also follow each other while the screen is touched and half a second longer (`FramePacing`).
+
+**Updates.** `Map3DView.update` looks at the whole world again and follows everything that changes the game (`WorldScreen.shouldUpdate`). `Map3DView.updateSelection` only renews marks, outlines and flags, and follows `WorldScreen.selectionChanged`. Use that one only if nothing in the game has changed.
 
 **Uniforms** are only set through `ShaderProgram.set` in `Map3DShaders`, which skips those the compiler has dropped. Compilers differ in which ones they drop, and libGDX throws for a missing one.
 
@@ -461,7 +463,9 @@ Flags do not trail straight behind but turn into a wind across the picture (`win
 [Before and now, four nations at the default zoom](screenshots/3d/life/flags.jpg), [waving](screenshots/3d/life/gif/flags.gif), [companies and generals](screenshots/3d/life/flags-land.jpg), [portrait](screenshots/3d/life/flags-portrait.jpg). Frame times of the crowd stayed as in the table above.
 In portrait at the usual zoom a ship's flag is about 11 points wide and a company's 8 ([three zooms, in real pixels](screenshots/3d/life/flags-three-zooms.jpg)): the colour can be told at a glance, simple emblems (cross, lily, column) on ships and generals when one looks for them, detailed ones and those of companies not. Coming closer does not help, as units keep their size on the screen.
 
-**Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame. A tile takes 0.5 s to cross.
+**Moving.** Gaits, wheels, slopes, pace: [Unit-locomotion.md](Unit-locomotion.md). The `walk` clip now only says how things are carried.
+
+**Turning.** Units turn at 200 (ships), 280 (vehicles) or 560 (people) degrees a second (`steerFigures`), faster in a fight. They used to snap round in one frame.
 
 **Stormed cities.** Whoever attacks a city at close quarters stops at its edge. A garrison that fights hand to hand runs there from its post, strikes back and returns; one with bows or guns
 shoots from its post. If the city falls the garrison falls with it. What the game asks afterwards (annex, puppet) waits until the fight has been seen. `gif/city-defended.gif`, `gif/city-conquered.gif`.
@@ -826,6 +830,8 @@ Whatever is thrown while the 3D map is made, updated or drawn (`Throwable`, so a
 - A session that is left properly in between starts the count anew. Going to the background counts as that, as the system ends games there as a matter of course. The benchmark does not count.
 
 It cannot tell why the game ended: a crash elsewhere in the game's native code, an empty battery or stopping it from Xcode while it is in front count as well. Errors in the game's own code do not, they lead to the crash screen. It is active on iOS and Android; on a computer only with `-Dunciv.guard3D=true`. The rules are tested in `StartGuardTest`.
+
+`NoveltyGuard` does the same for single new things that only exist on iOS, see [Device-pass-1-performance.md](Device-pass-1-performance.md). If one of them ended the game, nothing is held against 3D.
 
 Before anything is made, `DeviceNeeds` compares the device's limits with what the map needs beyond the promises of GLES 2 (vertex textures above all). If something is missing, the message names it. The benchmark's text lists each as met or not.
 Frame buffers are always left with `finally`. New GPU objects are made before old ones are freed. `Map3DScene.owned` lists what to free, also if the constructor fails halfway.

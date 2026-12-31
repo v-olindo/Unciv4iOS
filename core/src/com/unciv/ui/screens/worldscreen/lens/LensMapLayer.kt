@@ -7,6 +7,7 @@ import com.badlogic.gdx.math.MathUtils
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.unciv.logic.lens.LensOverlay
+import com.unciv.logic.lens.MapLens
 import com.unciv.logic.map.TileMap
 import com.unciv.logic.map.tile.Tile
 import com.unciv.models.tilesets.TileSetCache
@@ -90,6 +91,14 @@ class LensMapLayer(
         edgesAreDirty = true
         inGrid.fill(false)
         inRange.fill(false)
+        if (overlay.lens == MapLens.None && overlay.tiles.isEmpty()) {
+            fills.fill(null)
+            outlines.fill(null)
+            outlineByTile.fill(null)
+            hatched.fill(false)
+            isVisible = false
+            return
+        }
         for ((index, tileGroup) in tileGroups.withIndex()) {
             val tile = tiles[index]
             val lensTile = overlay[tile]

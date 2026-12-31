@@ -90,8 +90,12 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     /** Frames since the map was opened. Shared with [UnitModels]. */
     internal class Clock { var frame = 0 }
 
-    private class Body(file: FileHandle, data: ModelData? = null) : Disposable {
-        private val model = Model(data ?: MapPreloader.takeModel(file) ?: PackedModel.load(file))
+    private class Body(file: FileHandle, read: ModelData? = null) : Disposable {
+        private val data = read ?: MapPreloader.takeModel(file) ?: PackedModel.load(file)
+        val parts = EngineParts.addTo(data)
+        private val hasBag = EngineParts.hasBag(data)
+        private val hasWheels = EngineParts.hasWheel(data, "axleF")
+        private val model = Model(data)
         val instance = ModelInstance(model)
         val controller = AnimationController(instance)
         val part: NodePart = instance.nodes.first { it.id == "figure" }.parts.first()
@@ -100,6 +104,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         /** Those of them that wait under the ground. Shots do fly far. */
         val waiting = passing.filter { part.invBoneBindTransforms.getKeyAt(it).id != "shot" }
         val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }
+
+        /** How it moves. Made when it first does. */
+        val gaits by lazy(LazyThreadSafetyMode.NONE) { Gaits(part, instance.animations, hasStores = parts?.hasStores == true, hasWheels = hasWheels, hasCarriage = parts?.hasCarriage == true, gripY = parts?.gripY ?: 0f, gripZ = parts?.gripZ ?: 0f, hasBag = hasBag) }
 
         /** For the crowd, once asked for: usual ones, and simpler ones for farther away */
         val far = arrayOfNulls<List<FarShape>>(2)
@@ -116,6 +123,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     }
 
     private var body: Body? = Body(file, data)
+    /** Never changes, so the thread that reads details may use it */
+    private val parts = body!!.parts
     private val place = Vector3()
 
     /** Reads it again if it has been freed */
@@ -151,7 +160,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
     /** Unpacking takes ten times as long as handing it to the GPU, so another thread does that. To be called again until it no longer [wantsDetail]. */
     internal fun loadDetail() = try {
-        val task = reading ?: FutureTask { PackedModel.loadDetail(file) }.also {
+        val parts = parts
+        val task = reading ?: FutureTask { PackedModel.loadDetail(file).also { parts?.addTo(it) } }.also {
             reading = it
             Concurrency.run("Unit model") { it.run() }
         }
@@ -244,6 +254,20 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
             boneValues.fill(0f, i * 16, i * 16 + 15)
             boneValues[i * 16 + 15] = 1f
         }
+    }
+
+    internal fun gaits(): Gaits? = body()?.gaits
+
+    /**
+     *  Poses the figure on the move, see [Gaits].
+     *  @param share how much of that is seen. For the rest, [pose] has to be called before.
+     */
+    internal fun stride(step: Step, share: Float) {
+        val body = body() ?: return
+        body.gaits.pose(step, body.boneValues, share)
+        // The stone in a catapult lies there all the time
+        val isLoaded = body.passing.size > body.waiting.size
+        isFleetingSeen = isLoaded || isFleetingSeen && share < 1f
     }
 
     fun draw(shader: ShaderProgram, world: Matrix4, inDetail: Boolean) {

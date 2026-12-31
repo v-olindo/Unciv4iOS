@@ -47,6 +47,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
             determineVisibility()
         }
         crosshair?.color?.a = alpha
+        tileGroup.isMarked = true
     }
 
     fun hideCrosshair() {
@@ -63,6 +64,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
             determineVisibility()
         }
         highlight?.color = color.cpy().apply { a = alpha }
+        tileGroup.isMarked = true
     }
 
     fun hideHighlight() {
@@ -76,6 +78,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
     fun showLensMarker(lens: MapLens) {
         if (lensMarker != null) return
         lensMarker = getLensMarker(lens)
+        tileGroup.isMarked = true
         addOwnedActor(lensMarker!!)
         determineVisibility()
     }
@@ -91,6 +94,7 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
         hideHighlight()
         hideCrosshair()
         hideLensMarker()
+        hasCamp = false
         determineVisibility()
     }
 
@@ -102,12 +106,22 @@ class TileLayerOverlay(tileGroup: TileGroup, size: Float) : TileLayer(tileGroup,
         if (viewingCiv == null) return
 
         setUnexplored(viewingCiv)
-
         val tileView = tileGroup.tileView
         val improvement = tileView.getRuleset().tileImprovements[tileView.getShownImprovement()]
-        if (improvement?.isBarbarianCampEquivalent() == true && viewingCiv.hasExplored(tileView))
-            showHighlight(Color.RED)
+        hasCamp = improvement?.isBarbarianCampEquivalent() == true && viewingCiv.hasExplored(tileView)
+        if (hasCamp) showHighlight(Color.RED)
     }
+
+    /** Takes away all marks but those that do not depend on what is selected */
+    internal fun resetMarks() {
+        hideHighlight()
+        hideCrosshair()
+        hideLensMarker()
+        if (hasCamp) showHighlight(Color.RED)
+    }
+
+    /** As of the last [update] */
+    private var hasCamp = false
 
     fun setUnexplored(viewingCiv: CivView) {
         val unexploredShouldBeVisible = !fogIsDrawnByMap && !viewingCiv.hasExplored(tileGroup.tileView)

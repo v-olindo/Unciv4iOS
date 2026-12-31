@@ -42,6 +42,13 @@ import kotlin.system.exitProcess
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile.
  *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken)
+ *      march out.gif 4 600 200 500 300 460 0 -1 3.0 -1,-1>0,-1>1,-1 2,0>3,0
+ *                                    (like film, at 25 frames a second, while whoever is on the first tile of each path goes along it: the military unit, or else the civilian or the aircraft)
+ *                                    (what follows +0.6 is sent off 0.6 seconds later)
+ *                                    (0,1!1,1 is an order of the player's to the unit on the first tile: to go to the second one, or to attack whoever is there)
+ *                                    (with JAVA_TOOL_OPTIONS=-Dunciv.recordStep=0.02 a second film, out-slow.gif, at half the speed)
+ *      lens 2.5 0 0.1                (from now on the middle of the picture, or a place that far across and up from there, that many times as large)
+ *      marching 0 -1 1.0 -1,-1>0,-1  (prints what the frames cost and allocate while they go)
  *      taps 0 -1 1.0                 (touches the map all over, and every city's name, with real touch events, and prints whether the right tile is selected)
  *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
  */
@@ -210,6 +217,40 @@ object MapCamera {
                         "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=160[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
                     raw.delete()
                 }
+                "march" -> {
+                    goTo(words[8].toInt(), words[9].toInt(), words[10].toFloat())
+                    // The outline of the tile we went to stays for two seconds
+                    for (i in 0 until 30) { onGlThread { Gdx.graphics.requestRendering() }; Thread.sleep(80) }
+                    onGlThread { world().mapHolder.tileGroups.values.forEach { it.layerOverlay.hideHighlight() }; world().shouldUpdate = true }
+                    val raw = File(recordOrder.path + ".raw")
+                    val step = System.getProperty("unciv.recordStep")?.toFloat() ?: 0.04f
+                    onGlThread {
+                        File(recordOrder.path + ".new").apply { writeText("${(words[2].toFloat() / step).toInt()} 1 ${words.subList(3, 7).joinToString(" ")} $raw") }.renameTo(recordOrder)
+                        words.drop(11).takeWhile { !it.startsWith("+") }.forEach(::sendAlong)
+                    }
+                    val later = words.drop(11).dropWhile { !it.startsWith("+") }
+                    if (later.isNotEmpty()) {
+                        val size = (later[0].drop(1).toFloat() / step).toLong() * words[5].toInt() * words[6].toInt() * 4
+                        while (recordOrder.exists() && raw.length() < size) Thread.sleep(2)
+                        onGlThread { later.drop(1).forEach(::sendAlong) }
+                    }
+                    while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(100) }
+                    fun write(file: String, everySecond: Boolean) = ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", if (everySecond) "50" else "25", "-i", raw.path, "-vf",
+                        "vflip,format=rgb24,${if (everySecond) "fps=25," else ""}scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=112[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", file).inheritIO().start().waitFor()
+                    if (step < 0.03f) write(words[1].replace(".gif", "-slow.gif"), everySecond = false)
+                    write(words[1], everySecond = step < 0.03f)
+                    raw.delete()
+                }
+                "lens" -> onGlThread {
+                    com.unciv.utils.DebugUtils.MAP_LENS = words[1].toFloat()
+                    com.unciv.utils.DebugUtils.MAP_LENS_X = words[2].toFloat()
+                    com.unciv.utils.DebugUtils.MAP_LENS_Y = words[3].toFloat()
+                }
+                "marching" -> {
+                    goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
+                    println("TIME MARCHING before, zoom ${words[3]}: ${measureMarch(emptyList())}")
+                    println("TIME MARCHING zoom ${words[3]}, ${words.size - 4} units: ${measureMarch(words.drop(4))}")
+                }
                 "memory" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
                     println("TIME MEMORY zoom ${words[3]}: ${onGlThread { sceneMemory() }}")
@@ -313,6 +354,56 @@ object MapCamera {
         }
         println("TAPS on names of cities: $tapped right, ${wrong.size - wrongOnMap} wrong, $covered on the user interface")
         for (line in wrong) println("TAPS wrong: $line")
+    }
+
+    private fun command(order: String) {
+        val (from, to) = order.split('!').map { place -> place.split(',').map { it.toInt() }.let { (column, row) -> world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row } } }
+        val unit = from.militaryUnit ?: from.civilianUnit!!
+        val holder = world().mapHolder
+        val view = world().selectedGameView.getForeignMapUnitView(unit).tryGetMapUnitView()!!
+        holder.javaClass.declaredMethods.first { it.name.startsWith("onTileRightClicked") }.apply { isAccessible = true }.invoke(holder, view, holder.tileGroups.values.first { it.tileView.position() == to.position }.tileView)
+        Gdx.graphics.requestRendering()
+    }
+
+    /** Puts a unit of the game at the end of a path, as an order of the player's would, and has the map show how it gets there */
+    private fun sendAlong(path: String) {
+        if ('!' in path) return command(path)
+        val tiles = path.split('>').map { place -> place.split(',').map { it.toInt() }.let { (column, row) -> world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row } } }
+        val unit = tiles.first().run { militaryUnit ?: civilianUnit ?: airUnits.first() }
+        val views = tiles.map { tile -> world().mapHolder.tileGroups.values.first { it.tileView.position() == tile.position }.tileView }
+        unit.removeFromTile()
+        unit.putInTile(tiles.last())
+        // No reach of the chosen unit in the picture
+        val table = world().javaClass.methods.first { it.name.startsWith("getBottomUnitTable") }.invoke(world())
+        table.javaClass.methods.first { it.name.startsWith("selectUnit") && it.parameterCount == 2 }.invoke(table, null, false)
+        val method = view().javaClass.methods.first { it.name.startsWith("animateMovement") }
+        method.invoke(view(), world().selectedGameView.getForeignMapUnitView(unit), views.first(), views.drop(1))
+        world().shouldUpdate = true
+        Gdx.graphics.requestRendering()
+    }
+
+    /** Milliseconds of the processor a frame takes, what it draws and what this thread allocates, medians over the frames while everybody is on the way */
+    private fun measureMarch(paths: List<String>): String {
+        val threads = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+        onGlThread { paths.forEach(::sendAlong) }
+        for (i in 0 until 3) onGlThread { Gdx.graphics.requestRendering() }
+        val times = ArrayList<Float>()
+        val bytes = ArrayList<Long>()
+        var last = 0L
+        var allocated = 0L
+        var stats = ""
+        for (i in 0 until 14) onGlThread {
+            Gdx.gl.glFinish()
+            val now = System.nanoTime()
+            val all = threads.getThreadAllocatedBytes(Thread.currentThread().id)
+            if (i > 0) { times.add((now - last) / 1e6f); bytes.add(all - allocated) }
+            if (i == 7) stats = sceneStats().toString()
+            Gdx.graphics.requestRendering()
+            allocated = threads.getThreadAllocatedBytes(Thread.currentThread().id)
+            last = System.nanoTime()
+        }
+        for (i in 0 until 40) onGlThread { Gdx.graphics.requestRendering() }
+        return "${times.sorted()[6]} ms, ${bytes.sorted()[6] / 1024} KB allocated, $stats"
     }
 
     private fun world() = UncivGame.Current.screen as WorldScreen

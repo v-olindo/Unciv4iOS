@@ -28,7 +28,9 @@ abstract class TileLayer(val tileGroup: TileGroup, val size: Float) {
         set(value) {
             if (field == value) return
             field = value
-            forEachOwnedActor { it.isVisible = value }
+            // For each layer of each tile in every update, mostly without any actors
+            val actors = _ownedActors ?: return
+            for (i in actors.indices) actors[i].isVisible = value
         }
 
     // ── scene-graph helpers ──────────────────────────────────────────────────

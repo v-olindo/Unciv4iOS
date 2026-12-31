@@ -85,7 +85,7 @@ class TileInspectionCard(private val worldScreen: WorldScreen) : Table(BaseScree
 
     private fun close() {
         hide()
-        worldScreen.shouldUpdate = true // The tile is marked on the map
+        worldScreen.selectionChanged() // The tile is marked on the map
     }
 
     fun hide() {

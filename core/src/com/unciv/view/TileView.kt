@@ -59,7 +59,7 @@ class TileView internal constructor(private val tile: Tile, val tileMapView: Til
             return toForeignMapUnitView(unit)
         }
     @Readonly fun getVisibleUnits(): List<ForeignMapUnitView> {
-        if (viewer == null) return emptyList()
+        if (viewer == null || tile.militaryUnit == null && tile.civilianUnit == null && tile.airUnits.isEmpty()) return emptyList()
         return tile.getUnits()
             .filter { isVisible(it) }
             .map { toForeignMapUnitView(it) }
