@@ -19,6 +19,7 @@ import com.unciv.ui.components.widgets.UncivSlider
 import com.unciv.ui.components.widgets.WrappableLabel
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.popups.ConfirmPopup
+import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.ui.screens.worldscreen.NotificationsScroll
 import com.unciv.ui.screens.worldscreen.moments.MomentSetting
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
@@ -91,6 +92,8 @@ internal class DisplayTab(
         addHeader("UI")
 
         addNotificationScrollSelect()
+        if (GUI.isTouchPlatform)
+            addCheckbox("Compact selection panel", settings::compactSelectionPanel) { reloadWorldAndOptions() }
         addCheckbox("Show minimap", settings::showMinimap, updateWorld = true)
         addCheckbox("Show tutorials", settings.showTutorials, updateWorld = true, newRow = false) { settings.showTutorials = it }
         addResetTutorials()
@@ -119,6 +122,8 @@ internal class DisplayTab(
         addUnitIconAlphaSlider()
 
         addHeader("Performance")
+
+        addCheckbox("Show frame rate", settings::showFrameRate) { FrameMeter.switch(it) }
 
         addCheckbox("Continuous rendering", settings::continuousRendering) {
             Gdx.graphics.isContinuousRendering = it

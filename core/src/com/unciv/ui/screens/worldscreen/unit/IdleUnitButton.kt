@@ -35,28 +35,7 @@ class IdleUnitButton (
         enable()
         keyShortcuts.add(keyShortcutBind)
         onActivation (binding = keyShortcutBind) {
-
-            val idleUnits = unitTable.worldScreen.selectedGameView.civView.getUnits().filter { it.isIdle() }
-            if (idleUnits.isEmpty()) {
-                if (GUI.isTouchPlatform) ToastPopup("No units are idle", unitTable.worldScreen)
-                return@onActivation
-            }
-
-            val selectedUnit = unitTable.selectedUnit
-            val unitToSelect: MapUnitView
-            if (selectedUnit == null || !idleUnits.contains(selectedUnit))
-                unitToSelect = idleUnits.first()
-            else {
-                var index = idleUnits.indexOf(selectedUnit)
-                if (previous) index-- else index++
-                index += idleUnits.size
-                index %= idleUnits.size // for looping
-                unitToSelect = idleUnits[index]
-            }
-
-            tileMapHolder.setCenterPosition(unitToSelect.getTile().position())
-            unitTable.selectUnit(unitToSelect)
-            unitTable.worldScreen.shouldUpdate = true
+            select(unitTable, tileMapHolder, previous)
         }
     }
 
@@ -77,5 +56,32 @@ class IdleUnitButton (
         image.color= Color.GRAY
         // On touch it stays tappable, to say why
         touchable = if (GUI.isTouchPlatform) Touchable.enabled else Touchable.disabled
+    }
+
+    companion object {
+        /** Selects the idle unit before or after the selected one, and goes there */
+        fun select(unitTable: UnitTable, tileMapHolder: WorldMapHolder, previous: Boolean) {
+            val idleUnits = unitTable.worldScreen.selectedGameView.civView.getUnits().filter { it.isIdle() }
+            if (idleUnits.isEmpty()) {
+                if (GUI.isTouchPlatform) ToastPopup("No units are idle", unitTable.worldScreen)
+                return
+            }
+
+            val selectedUnit = unitTable.selectedUnit
+            val unitToSelect: MapUnitView
+            if (selectedUnit == null || !idleUnits.contains(selectedUnit))
+                unitToSelect = idleUnits.first()
+            else {
+                var index = idleUnits.indexOf(selectedUnit)
+                if (previous) index-- else index++
+                index += idleUnits.size
+                index %= idleUnits.size // for looping
+                unitToSelect = idleUnits[index]
+            }
+
+            tileMapHolder.setCenterPosition(unitToSelect.getTile().position())
+            unitTable.selectUnit(unitToSelect)
+            unitTable.worldScreen.shouldUpdate = true
+        }
     }
 }

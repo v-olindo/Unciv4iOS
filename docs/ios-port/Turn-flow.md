@@ -57,7 +57,8 @@ The buttons top-left stay as navigation. With no research chosen the tech button
 
 ## Action bar
 
-A row on top of the unit panel, so it never covers the middle of the screen, where the selected unit or a new city is.
+A row on top of the unit panel (now the [selection card](Selection-panel.md), a slim row in its place; upright the bar
+also stays above the turn button), so it never covers the middle of the screen, where the selected unit or a new city is.
 Six fixed slots of at least 44pt, each an icon with a short label. A slot with nothing to offer stays as an empty, dim
 space, so the others never move.
 

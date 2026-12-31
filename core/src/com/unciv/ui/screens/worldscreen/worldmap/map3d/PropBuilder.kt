@@ -108,7 +108,6 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     /** Gives back its memory without having made anything */
     fun release() { for (part in full + writer) part.release() }
 
-    private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"), VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_sheet"))
 
     /** For small things that change all the time: starts anew, keeping the memory */
     fun clear() {
@@ -118,7 +117,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     }
 
     /** Only what fits into one mesh, see [MeshWriter.refill] */
-    fun refill(old: Mesh?): Mesh = (full.firstOrNull() ?: writer).refill(old, ::attributes)
+    fun refill(old: Mesh?): Mesh = (full.firstOrNull() ?: writer).refill(old) { attributes() }
 
     val nextVertex get() = writer.vertexCount
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
@@ -127,12 +126,14 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
     /** @param light Brightens or darkens the paint */
     fun vertex(x: Float, y: Float, z: Float, nx: Float, ny: Float, nz: Float, paint: Paint, sway: Float = 0f, light: Float = 1f): Int {
-        writer.put(x)
-        writer.put(y)
-        writer.put(z)
-        writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
-        writer.put(MeshWriter.packBytes(mix(paint.r * light, 0.10f, charring), mix(paint.g * light, 0.09f, charring), mix(paint.b * light, 0.08f, charring), (paint.grain * 64 + (sway.coerceIn(0f, 1f) * 63f).toInt()) / 255f))
-        writer.put(0f) // not a sheet
+        val target = writer.reserve(6)
+        val at = writer.reservedAt
+        target[at] = x
+        target[at + 1] = y
+        target[at + 2] = z
+        target[at + 3] = (MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
+        target[at + 4] = (MeshWriter.packBytes(mix(paint.r * light, 0.10f, charring), mix(paint.g * light, 0.09f, charring), mix(paint.b * light, 0.08f, charring), (paint.grain * 64 + (sway.coerceIn(0f, 1f) * 63f).toInt()) / 255f))
+        target[at + 5] = 0f // not a sheet
         return writer.vertexCount - 1
     }
 
@@ -621,11 +622,14 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         val vy = az * ux - ax * uz
         val vz = ax * uy - ay * ux
         val first = writer.vertexCount
+        // Animals are made of these anew in every frame
+        val circle = circleOf(sides)
         for (i in 0 until sides) {
-            val angle = 2 * PI.toFloat() * i / sides
-            val nx = ux * cos(angle) + vx * sin(angle)
-            val ny = uy * cos(angle) + vy * sin(angle)
-            val nz = uz * cos(angle) + vz * sin(angle)
+            val cos = circle[i * 2]
+            val sin = circle[i * 2 + 1]
+            val nx = ux * cos + vx * sin
+            val ny = uy * cos + vy * sin
+            val nz = uz * cos + vz * sin
             // Darker underneath
             val shade = 0.82f + 0.18f * ny
             vertex(x0 + nx * r0, y0 + ny * r0, z0 + nz * r0, nx, ny, nz, from, light = shade)
@@ -849,8 +853,19 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     }
 
     companion object {
+        fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"), VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_sheet"))
+
         private const val FLOATS_PER_VERTEX = 6
         private const val SHEET_AT = 5
+
+        private val circles = arrayOfNulls<FloatArray>(33)
+        /** Cosine and sine of the corners of a regular polygon */
+        private fun circleOf(sides: Int): FloatArray {
+            circles.getOrNull(sides)?.let { return it }
+            val circle = FloatArray(sides * 2) { i -> (2 * PI.toFloat() * (i / 2) / sides).let { if (i % 2 == 0) cos(it) else sin(it) } }
+            if (sides < circles.size) circles[sides] = circle
+            return circle
+        }
         private const val NORMAL_AT = 3
         private const val ROCK_SIDES = 5
         private const val COLOR_AT = 4

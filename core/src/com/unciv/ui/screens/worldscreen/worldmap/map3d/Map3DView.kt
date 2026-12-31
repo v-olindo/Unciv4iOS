@@ -26,7 +26,6 @@ import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
-import com.badlogic.gdx.utils.Timer
 import com.unciv.Constants
 import com.unciv.UncivGame
 import com.unciv.models.metadata.GameSettings
@@ -57,7 +56,9 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
+import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.utils.DebugUtils
+import com.unciv.utils.GpuHints
 import com.unciv.utils.Log
 import com.unciv.models.ruleset.nation.Nation
 import com.unciv.view.CivView
@@ -287,10 +288,6 @@ internal class Map3DView(
     private var isCameraMoving = false
     private var lastWorldCopy = 0
 
-    private val ambientFrame = object : Timer.Task() {
-        override fun run() = Gdx.graphics.requestRendering()
-    }
-
     private val tmp2 = Vector2()
     private val tmp3 = Vector3()
     private val world = Matrix4()
@@ -399,11 +396,13 @@ internal class Map3DView(
     /** The flat map takes over, so that the game can go on whatever goes wrong here */
     private fun fail(ex: Throwable) {
         rememberFailure("The 3D map has failed, falling back to 2D", ex)
-        ambientFrame.cancel()
         mapHolder.replaceFailed3DMap(this)
     }
 
     private fun updateScene(civView: CivView) {
+        isReachStale = true
+        areColorsDue = true
+        chosenStyle = null
         if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw IllegalStateException("broken on purpose")
         // Nothing is destroyed before the bomb is there. It asks for an update then.
         if (blast?.hasGoneOff == false) return
@@ -601,7 +600,8 @@ internal class Map3DView(
     private val seenFrom = Map3DCamera()
 
     /** Including what a fast finger brings into view within a few frames */
-    private fun isNearView(tile: Int) = seenFrom.isVisible(grid.wrapNear(grid.x[tile], seenFrom.targetX), grid.z[tile], 5f)
+    private fun isNearView(tile: Int, margin: Float) = seenFrom.isVisible(grid.wrapNear(grid.x[tile], seenFrom.targetX), grid.z[tile], margin)
+    private fun isNearView(tile: Int) = isNearView(tile, 5f)
 
     private var lastSeenX = Float.NaN
     private var lastSeenY = Float.NaN
@@ -621,6 +621,7 @@ internal class Map3DView(
     private fun readFiguresAhead(): Boolean {
         if (scene.markers.isRoughNear()) updateMarkers(tileGroups.map { it.tileView })
         if (!hasUnread) return false
+        for (figure in figures) if (figure.isUnread && isNearView(figure.tile, READ_AHEAD)) scene.models.readAhead(figure.unit, figure.isAboard)
         if (figures.none { it.isUnread && isNearView(it.tile) }) return false
         collectFigures()
         return true
@@ -1642,7 +1643,7 @@ internal class Map3DView(
             releaseFlag(fighter)
             if (!isShown) continue
             // It has arrived already
-            fighter.heading?.let { scene.headings[fighter.unit.id] = it }
+            fighter.heading?.let { scene.headings.put(fighter.unit.id, it) }
             if (fighter.deathTime < 0f && !fighter.isAircraft) scene.unitTiles[fighter.unit.id] = grid.indexOf(fighter.unit.getTile())
         }
         val outcome = fight.outcome
@@ -1974,6 +1975,7 @@ internal class Map3DView(
             Gdx.gl.glDisable(GL20.GL_DEPTH_TEST)
             Gdx.gl.glDisable(GL20.GL_CULL_FACE)
             Gdx.gl.glDepthMask(true)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT) // the screen has left that to the map
             Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
             batch.enableBlending()
             batch.begin()
@@ -2024,11 +2026,12 @@ internal class Map3DView(
         scene.isBuildingPaused = isWaiting
         val isAmbient = isAmbientActive() && !isWaiting
         festivity.update(time, isAnimating || isAmbient)
+        scene.isOutlineLive = isAmbient
         // No rocket is left hanging in the air: the clock runs on until the last is out, and then once more to be rid of it
         val isEnding = isFestivalInSight && festivity.isEnding(time)
         if (isEnding || wasEnding) areSpritesStale = true
         wasEnding = isEnding
-        // Ambient frames are up to a tenth of a second apart, and that is no jump
+        // Where drawing is slow, ambient frames are up to a tenth of a second apart, and that is no jump
         if (isAnimating) time += delta else if (isAmbient) time += min(Gdx.graphics.deltaTime, 0.12f) else if (isEnding) time += delta
         if (isAmbient && (isSmokeInSight || isWorkInSight)) areSpritesStale = true
         updateTileColors()
@@ -2051,9 +2054,10 @@ internal class Map3DView(
         if (isNew) areSpritesStale = true
         isBuilt = !isUnfinished
 
-        if (isNew || isAnimating || isEnding) Gdx.graphics.requestRendering()
-        else if (isAmbient && !ambientFrame.isScheduled) Timer.schedule(ambientFrame, 1f / ambientFps())
+        // What moves by itself does so at the rate of the display, too: ten pictures a second look broken beside a map that glides
+        if (isNew || isAnimating || isEnding || isAmbient) Gdx.graphics.requestRendering()
         if (DebugUtils.SHOW_FPS) logStats(start)
+        FrameMeter.current?.let { if (scene.stats.buildNanos > 4_000_000L) it.doing += " built ${scene.stats.buildNanos / 1_000_000} ms" }
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
 
@@ -2125,7 +2129,11 @@ internal class Map3DView(
         lastPicture = small
         if (!isKept) small.begin()
         if (!isKept) try {
+            // All of it will be painted over. But a GPU that works tile by tile would first read the last picture back from memory, tile by tile.
+            Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
             scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }, isBare = scene.isOpening, zoom = mapHolder.scaleX)
+            GpuHints.current.dropDepth()
             if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw OutOfMemoryError("broken on purpose")
         } finally {
             small.end() // Or all that follows would be drawn into it
@@ -2137,6 +2145,8 @@ internal class Map3DView(
     /** Leaves the batch begun */
     private fun showPicture(batch: Batch, picture: FrameBuffer) {
         val stageViewport = mapHolder.stage.viewport
+        // As above: nothing of what is on the screen will be left
+        if (coversWindow) Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
         if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) {
             val area = findScreenArea()
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
@@ -2199,9 +2209,6 @@ internal class Map3DView(
         measuredFrames = 0
         measuredNanos = 0
     }
-
-    /** Slower once the player has been looking on for a while: enough for people shifting their weight */
-    private fun ambientFps() = settings.map3dAmbientFpsNow.coerceIn(1, MAX_AMBIENT_FPS)
 
     /** Waves, trees and waiting units stand still when nobody is looking, to save the battery */
     private fun isAmbientActive() = settings.map3dAmbientFpsNow > 0
@@ -2550,6 +2557,13 @@ internal class Map3DView(
 
     private val screenArea = Rectangle()
     /** The part of the window covered by the map */
+    /** Whether nothing will be seen of what is behind the map. Then nobody has to draw that. */
+    val coversWindow: Boolean get() {
+        if (!hasBeenUpdated || scene.isDisposed || !mapHolder.isVisible || mapHolder.width < 1f || mapHolder.height < 1f) return false
+        val area = findScreenArea()
+        return area.x <= 0f && area.y <= 0f && area.x + area.width >= Gdx.graphics.width && area.y + area.height >= Gdx.graphics.height
+    }
+
     private fun findScreenArea(): Rectangle {
         val viewport = mapHolder.stage.viewport
         tmp2.set(mapHolder.x, mapHolder.y)
@@ -2580,25 +2594,40 @@ internal class Map3DView(
     private fun updateTileColors() {
         scene.paint.isBlank = areUnitsHidden
         scene.isRangeHidden = isReplaying
-        val highlight = Color()
-        val chosen = (worldScreen.tileInspectionCard.tileView ?: mapHolder.selectedTile)?.let { grid.indexOf(it) } ?: -1
+        chosenTile = (worldScreen.tileInspectionCard.tileView ?: mapHolder.selectedTile)?.let { grid.indexOf(it) } ?: -1
         val ringedBefore = ringedTile
         ringedTile = -1
-        for (i in tileGroups.indices) {
-            val group = tileGroups[i]
-            val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
-            if (color == null) scene.paint.setHighlight(i, null)
-            // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
-            // All of it is only for the chosen tile, which looks different
-            else if (i == chosen && color.r == 1f && color.g == 1f && color.b == 1f) {
-                if (i != ringedBefore || areSpritesStale) isRingRaised = needsRaisedRing(i)
-                // Not both: on a slope the painted line is wide, and shows beside the other as white shards
-                scene.paint.setHighlight(i, if (isRingRaised) null else Color.WHITE)
-                ringedTile = i
-            }
-            else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
+        // Those out of view are looked at when they come into view, or a frame of a large world would go through thousands of tiles for a dozen
+        if (areColorsDue) for (i in tileGroups.indices) colorTile(i, ringedBefore)
+        else scene.forEachTileNear(camera) { colorTile(it, ringedBefore) }
+        areColorsDue = false
+        if (chosenTile >= 0 && ringedTile != chosenTile) colorTile(chosenTile, ringedBefore)
+        // The style of the line depends on who is chosen
+        val chosenUnit = worldScreen.bottomUnitTable.selectedUnit?.getUnit()?.id ?: -1
+        if (ringedTile != ringedBefore || chosenUnit != ringedUnit) {
+            areSpritesStale = true
+            chosenStyle = null
         }
-        if (ringedTile != ringedBefore) areSpritesStale = true
+        ringedUnit = chosenUnit
+    }
+
+    private var chosenTile = -1
+    /** After an update all tiles may look different */
+    private var areColorsDue = true
+    private val highlight = Color()
+
+    private fun colorTile(i: Int, ringedBefore: Int) {
+        val group = tileGroups[i]
+        val color = group.layerOverlay.highlightColor ?: group.layerMisc.terrainOverlayColor
+        if (color == null) scene.paint.setHighlight(i, null)
+        // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
+        // All of it is only for the chosen tile, which looks different
+        else if (i == chosenTile && color.r == 1f && color.g == 1f && color.b == 1f) {
+            // Its line is drawn by itself, see addChosenTile
+            scene.paint.setHighlight(i, Color.WHITE)
+            ringedTile = i
+        }
+        else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
     }
 
     private fun placeFigures() {
@@ -2770,7 +2799,7 @@ internal class Map3DView(
 
     private fun placeFigure(figure: Figure) {
         if (figure.isAircraft) return placeAircraft(figure)
-        val march = marches.firstOrNull { it.unitId == figure.unit.id }
+        val march = if (marches.isEmpty()) null else marches.firstOrNull { it.unitId == figure.unit.id }
         figure.clip = if (march == null) "idle" else "walk"
         var tile = figure.tile
         if (march == null) {
@@ -2783,11 +2812,11 @@ internal class Map3DView(
             val x = mix(march.xs[leg], march.xs[leg + 1], t)
             figure.x = grid.wrapNear(x, camera.targetX)
             figure.z = mix(march.zs[leg], march.zs[leg + 1], t)
-            scene.headings[figure.unit.id] = MathUtils.atan2(march.xs[leg + 1] - march.xs[leg], march.zs[leg + 1] - march.zs[leg]) * MathUtils.radiansToDegrees
+            scene.headings.put(figure.unit.id, MathUtils.atan2(march.xs[leg + 1] - march.xs[leg], march.zs[leg + 1] - march.zs[leg]) * MathUtils.radiansToDegrees)
         }
         figure.y = groundAt(tile, figure.x, figure.z)
         figure.formation = figure.looseFormation
-        if (foundings.none { it.figure === figure }) figure.cheerTime = if (march == null) cheers[figure.unit.id] ?: -1f else -1f
+        if (foundings.none { it.figure === figure }) figure.cheerTime = if (march == null) (if (cheers.isEmpty()) -1f else cheers[figure.unit.id] ?: -1f) else -1f
         else foundings.first { it.figure === figure }.let {
             figure.cheerTime = it.time
             figure.alpha = smoothStep(FOUNDING_SECONDS, FOUNDING_SECONDS - 0.5f, it.time)
@@ -2801,8 +2830,8 @@ internal class Map3DView(
             if (figure.isEmptyBoat) continue // lies where it stopped
             val id = figure.unit.id
             val wanted = headingOf(figure)
-            val before = scene.facings[id]
-            if (before == null) figure.facing = wanted
+            val before = scene.facings.get(id, Float.NaN)
+            if (before.isNaN()) figure.facing = wanted
             else {
                 var turn = (wanted - before) % 360f
                 if (turn > 180f) turn -= 360f else if (turn < -180f) turn += 360f
@@ -2811,13 +2840,13 @@ internal class Map3DView(
                 figure.facing = if (abs(turn) <= most) wanted else before + if (turn > 0f) most else -most
                 if (figure.facing != wanted) isTurning = true
                 if (isShip) {
-                    val last = scene.wakes[id] ?: 0f
+                    val last = scene.wakes.get(id, 0f)
                     figure.wake = if (figure.clip == "walk") min(1f, last + delta * 5f) else max(0f, last - delta * 1.1f)
                     if (figure.wake != last) isTurning = true
-                    scene.wakes[id] = figure.wake
+                    scene.wakes.put(id, figure.wake)
                 }
             }
-            scene.facings[id] = figure.facing
+            scene.facings.put(id, figure.facing)
         }
         if (isTurning) areSpritesStale = true
         return isTurning
@@ -2870,6 +2899,9 @@ internal class Map3DView(
         }
     }
 
+    private val overlays by lazy { tileGroups.map { it.layerOverlay } }
+    private val cityButtons by lazy { tileGroups.map { it.layerCityButton } }
+
     private fun rebuildSprites() {
         areSpritesStale = false
         val strings = mapHolder.currentTileSetStrings
@@ -2877,6 +2909,7 @@ internal class Map3DView(
         val sprites = scene.sprites
         scene.shadows.begin()
         sprites.begin()
+        scene.outlines.begin()
         for (figure in figures) {
             if (areUnitsHidden) break
             if (figure.presence == 0f) continue
@@ -2930,20 +2963,18 @@ internal class Map3DView(
         }
         // Nothing should cover those who fight
         val isFightRunning = fight?.outcome != null
-        for ((i, group) in tileGroups.withIndex()) {
-            val overlay = group.layerOverlay
+        if (!areUnitsHidden) for (i in overlays.indices) {
+            val overlay = overlays[i]
+            // Two questions for each tile of the world, so the rest only for those who have something
+            if (!overlay.hasCrosshair && overlay.lensMarkerImage == null) continue
+            val group = tileGroups[i]
             val hasCrosshair = overlay.hasCrosshair && !isFightRunning
             val lensMarker = (overlay.lensMarkerImage as? TextureRegionDrawable)?.region
-            if (areUnitsHidden || !hasCrosshair && lensMarker == null) continue
+            if (!hasCrosshair && lensMarker == null) continue
             val x = grid.wrapNear(grid.x[i], camera.targetX)
+            if (!camera.isVisible(x, grid.z[i], 1.5f)) continue
             val y = scene.groundHeight(i, sample)
-            if (hasCrosshair) {
-                sprites.tone.a = overlay.crosshairAlpha
-                // Around a city, or about as large as those who stand there
-                val size = if (group.layerCityButton.hasButton()) 1f else min(1f, unitScale * CROSSHAIR_SIZE)
-                sprites.addTileImage(strings.crosshair, x, y, grid.z[i], size, up = 0.1f * size, towardsEye = 2f)
-                sprites.tone.set(Color.WHITE)
-            }
+            if (hasCrosshair) addTarget(i, x, overlay.crosshairAlpha)
             if (lensMarker != null) {
                 sprites.add(lensMarker, x, y, grid.z[i], 0.5f, 0.5f, 0f, 0.45f, 2f, Color.WHITE)
             }
@@ -2957,7 +2988,7 @@ internal class Map3DView(
         if (!areUnitsHidden) {
             addSignsOfLife(isEconomical)
             addTraces()
-            addRingOnTop()
+            addChosenTile()
             addRingAndPath()
         }
         addVapour()
@@ -3292,49 +3323,73 @@ internal class Map3DView(
         return true
     }
 
-    /** The chosen tile, -1 for none */
+    /** The chosen tile, -1 for none, and the unit that was chosen with it */
     private var ringedTile = -1
+    private var ringedUnit = -1
 
-    /** Woods and the houses of a city would hide the ring painted on the ground, so there it lies over their tops too */
-    private fun addRingOnTop() {
+    /** x, y and z of the places a line on the ground goes through */
+    private val ringPoints = FloatArray(6 * RING_STEPS * 3)
+    private val circlePoints = FloatArray((ARC_STEPS + 1) * 3)
+
+    /** The line around the chosen tile. A unit's glints, a city's has a fine companion and breathes, both in the colour of the nation. */
+    private fun addChosenTile() {
         val tile = ringedTile
-        if (tile < 0 || !isRingRaised) return
+        if (tile < 0) return
         val middleX = grid.wrapNear(grid.x[tile], camera.targetX)
         if (!camera.isVisible(middleX, grid.z[tile], 1.5f)) return
-        layRing(tile, middleX)
-        // First the dark edges, then the bright line between them
-        scene.sprites.addLoop(scene.softSpot, camera.gdxCamera.up, ringPoints, 0.20f, tone.set(0.05f, 0.06f, 0.08f, 0.75f), ABOVE_ALL)
-        scene.sprites.addLoop(scene.softSpot, camera.gdxCamera.up, ringPoints, 0.11f, tone.set(Color.WHITE), ABOVE_ALL + 0.02f)
+        if (chosenStyle == null) lookAtChosen(tile)
+        layRing(tile, middleX, RING_REACH)
+        scene.outlines.line(ringPoints, ringPoints.size / 3, true, chosenStyle!!)
+        val inner = companionStyle ?: return
+        layRing(tile, middleX, INNER_REACH)
+        scene.outlines.line(ringPoints, ringPoints.size / 3, true, inner)
     }
 
-    /** Whether the ring around the chosen tile is drawn over everything that stands there instead of being painted on the ground */
-    private var isRingRaised = false
-    /** x, y and z of the places it goes through */
-    private val ringPoints = FloatArray(6 * RING_STEPS * 3)
+    /** How the line around the chosen tile looks, `null` until it is asked for again after the choice or the game has changed.
+     *  Kept, as finding out makes new objects, and the line is laid anew in every frame while something moves. */
+    private var chosenStyle: Outlines.Style? = null
+    private var companionStyle: Outlines.Style? = null
 
-    /** Houses and trees hide a painted line, and on a steep slope it is drawn out into a broad white patch */
-    private fun needsRaisedRing(tile: Int): Boolean {
-        if (tileGroups[tile].tileView.isCityCenter() || grid.tileMap.tileList[tile].terrainFeatures.any { it == Constants.forest || it == Constants.jungle }) return true
-        layRing(tile, grid.x[tile])
-        for (i in ringPoints.indices step 3) {
-            val next = (i + 3) % ringPoints.size
-            if (abs(ringPoints[next + 1] - ringPoints[i + 1]) > STEEP_RING / RING_STEPS) return true
-            // And from the inner to the outer edge of the line
-            val outX = (ringPoints[i] - grid.x[tile]) * 0.10f
-            val outZ = (ringPoints[i + 2] - grid.z[tile]) * 0.10f
-            if (abs(groundAt(tile, ringPoints[i] + outX, ringPoints[i + 2] + outZ) - groundAt(tile, ringPoints[i] - outX, ringPoints[i + 2] - outZ)) > STEEP_RING * 0.2f) return true
+    private fun lookAtChosen(tile: Int) {
+        val view = tileGroups[tile].tileView
+        val chosen = worldScreen.bottomUnitTable.selectedUnit
+        val isUnitThere = chosen != null && grid.indexOf(chosen.getTile()) == tile
+        val city = if (view.isCityCenter()) view.owningCity() else null
+        chosenStyle = when {
+            isUnitThere -> styleFor(unitStyles, chosen!!.civ().getNation()) { tint -> Outlines.Style(2.2f, 8f, Color(1f, 0.99f, 0.95f, 1f), tint.apply { a = 0.75f }, shimmer = 1f, pulse = 0.35f) }
+            city != null -> styleFor(cityStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(1.6f, 6f, Color(1f, 0.95f, 0.80f, 1f), tint.apply { a = 0.6f }, pulse = 1f) }
+            else -> PLAIN_STYLE
         }
-        return false
+        companionStyle = if (city == null || isUnitThere) null
+            else styleFor(innerStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(0.7f, 0f, tint.lerp(Color.WHITE, 0.45f).apply { a = 0.9f }) }
     }
 
-    /** The ring follows the ground, or it would hang in the air over valleys and leave hills beside it */
-    private fun layRing(tile: Int, middleX: Float) {
+    private val unitStyles = HashMap<String, Outlines.Style>()
+    private val cityStyles = HashMap<String, Outlines.Style>()
+    private val innerStyles = HashMap<String, Outlines.Style>()
+    /** @param make Gets the nation's colour, brightened so that it shines on any land */
+    private inline fun styleFor(styles: HashMap<String, Outlines.Style>, nation: Nation, make: (Color) -> Outlines.Style) =
+        styles.getOrPut(nation.name) { make(colorOf(nation).cpy().lerp(Color.WHITE, 0.18f)) }
+
+    /** Brackets at the corners of a tile that can be attacked
+     *  @param alpha Less for one that the unit has to move for first */
+    private fun addTarget(tile: Int, middleX: Float, alpha: Float) {
+        layRing(tile, middleX, TARGET_REACH)
+        val count = ringPoints.size / 3
+        // From halfway before a corner to halfway after it
+        for (corner in 0 until 6)
+            scene.outlines.line(ringPoints, TARGET_LEG * 2 + 1, false, TARGET_STYLE, max(0.6f, alpha), from = (corner * RING_STEPS - TARGET_LEG + count) % count)
+    }
+
+    /** The ring follows the ground, or it would hang in the air over valleys and leave hills beside it
+     *  @param reach In radii of the tile */
+    private fun layRing(tile: Int, middleX: Float, reach: Float) {
         var at = 0
         for (k in 0 until 6) for (step in 0 until RING_STEPS) {
             val t = step / RING_STEPS.toFloat()
             val next = (k + 1) % 6
-            val x = middleX + mix(HexGrid3D.CORNER_X[k], HexGrid3D.CORNER_X[next], t) * RING_REACH
-            val z = grid.z[tile] + mix(HexGrid3D.CORNER_Z[k], HexGrid3D.CORNER_Z[next], t) * RING_REACH
+            val x = middleX + mix(HexGrid3D.CORNER_X[k], HexGrid3D.CORNER_X[next], t) * reach
+            val z = grid.z[tile] + mix(HexGrid3D.CORNER_Z[k], HexGrid3D.CORNER_Z[next], t) * reach
             ringPoints[at++] = x
             ringPoints[at++] = groundAt(tile, x, z) + 0.02f
             ringPoints[at++] = z
@@ -3352,6 +3407,23 @@ internal class Map3DView(
         }
     }
 
+    /** Four arcs around a place on the ground, open towards the sides
+     *  @param y Its height, or NaN for one that follows the ground
+     *  @param radius In world units */
+    private fun addCircle(tile: Int, x: Float, y: Float, z: Float, radius: Float, style: Outlines.Style, alpha: Float) {
+        for (quarter in 0 until 4) {
+            for (step in 0..ARC_STEPS) {
+                val angle = MathUtils.HALF_PI * (quarter + 0.11f + 0.78f * step / ARC_STEPS)
+                val atX = x + MathUtils.cos(angle) * radius
+                val atZ = z + MathUtils.sin(angle) * radius
+                circlePoints[step * 3] = atX
+                circlePoints[step * 3 + 1] = if (y.isNaN()) groundAt(tile, atX, atZ) + 0.03f else y
+                circlePoints[step * 3 + 2] = atZ
+            }
+            scene.outlines.line(circlePoints, ARC_STEPS + 1, false, style, alpha, straight = 0.002f)
+        }
+    }
+
     /** A ring on the ground around the chosen unit, and dots along the way it is about to take */
     private fun addRingAndPath() {
         val chosen = worldScreen.bottomUnitTable.selectedUnit ?: return
@@ -3360,8 +3432,8 @@ internal class Map3DView(
         if (figure.model != null && !figure.isAircraft) {
             val ease = 1 - (1 - ringGrowth) * (1 - ringGrowth)
             val room = if (figure.model.isBroadside) figure.model.outline(tmp2).x * 0.56f * unitScale * figure.size + 0.06f else if (figure.people.size < 2) 0.40f * unitScale + 0.06f else 0.86f * unitScale * figure.size
-            val wide = 2.2f * min(0.86f, room) * mix(1.7f, 1f, ease)
-            scene.shadows.addFlat(scene.ring, figure.x, figure.y + 0.03f, figure.z, wide, wide, tone.set(1f, 0.93f, 0.66f, 0.95f * ease))
+            val radius = 0.97f * min(0.86f, room) * mix(1.7f, 1f, ease)
+            addCircle(figure.tile, figure.x, figure.y + 0.03f, figure.z, radius, UNIT_RING_STYLE, ease)
         }
         val path = mapHolder.unitMovementPaths.entries.firstOrNull { it.key.getUnit() === chosen.getUnit() }?.value ?: return
         if (path.isEmpty() || grid.indexOf(path.last()) == figure.tile || figure.isAircraft || marches.any { it.unitId == figure.unit.id }) return
@@ -3380,10 +3452,7 @@ internal class Map3DView(
                 val t = at / length
                 val dotX = mix(x, nextX, t)
                 val dotZ = mix(z, nextZ, t)
-                val y = groundAt(if (t < 0.5f) tile else next, dotX, dotZ) + 0.035f
-                // Dark rims, to be seen on snow and sand
-                scene.shadows.addFlat(scene.softSpot, dotX, y, dotZ, 0.19f, 0.17f, tone.set(0.05f, 0.08f, 0.12f, 0.55f))
-                scene.shadows.addFlat(scene.softSpot, dotX, y + 0.004f, dotZ, 0.125f, 0.11f, tone.set(1f, 0.97f, 0.84f, 1f))
+                scene.outlines.dot(dotX, groundAt(if (t < 0.5f) tile else next, dotX, dotZ) + 0.035f, dotZ, PATH_STYLE)
                 at += PATH_STEP
             }
             rest = at - length
@@ -3392,7 +3461,7 @@ internal class Map3DView(
             tile = next
         }
         // Where it ends
-        scene.shadows.addFlat(scene.ring, x, groundAt(tile, x, z) + 0.03f, z, 0.62f, 0.58f, tone.set(1f, 0.97f, 0.84f, 0.95f))
+        addCircle(tile, x, Float.NaN, z, 0.27f, PATH_END_STYLE, 1f)
     }
 
     //endregion
@@ -3414,8 +3483,9 @@ internal class Map3DView(
     private fun addCitySmoke(isEconomical: Boolean) {
         isSmokeInSight = false
         for (i in tileGroups.indices) {
+            if (!cityButtons[i].hasButton()) continue
             val group = tileGroups[i]
-            if (!group.layerCityButton.hasButton() || !group.isViewable(civView)) continue
+            if (!group.isViewable(civView)) continue
             val x = grid.wrapNear(grid.x[i], camera.targetX)
             if (!camera.isVisible(x, grid.z[i], 1.5f)) continue
             val city = group.tileView.owningCity() ?: continue
@@ -3588,7 +3658,7 @@ internal class Map3DView(
 
     private fun headingOf(figure: Figure): Float {
         figure.heading?.let { return it }
-        val heading = scene.headings[figure.unit.id] ?: DEFAULT_HEADING
+        val heading = scene.headings.get(figure.unit.id, DEFAULT_HEADING)
         if (figure.clip == "walk") return heading
         // At rest, show faces and shields rather than backs, and long things from the side
         if (figure.model?.isBroadside == true) return abs(heading).coerceIn(MIN_BROADSIDE_HEADING, MAX_BROADSIDE_HEADING) * (if (heading < 0f) -1f else 1f)
@@ -3952,7 +4022,8 @@ internal class Map3DView(
             placedIn[i] = placing
         } else if (group.x == OFF_SCREEN) return
         group.setPosition(labelX, labelY)
-        for (layer in labelLayers) {
+        for (number in labelLayers.indices) {
+            val layer = labelLayers[number]
             // Those without anything to show move away too: what they are given while the tile is out of view, like the banner of a city
             // just discovered, would otherwise stand in the middle of the screen until the tile comes into view
             if (labelX == OFF_SCREEN) {
@@ -4009,6 +4080,12 @@ internal class Map3DView(
         val isCrowded = flagCrowd.isCrowded
         flagLayout.clearFlags()
         val chosen = worldScreen.bottomUnitTable.selectedUnit
+        // Asks all kinds of uniques, and only changes with the game
+        if (chosen != null && (chosen !== reachOf || isReachStale)) {
+            reachOf = chosen
+            isReachStale = false
+            chosenReach = if (chosen.getRange() > 1) chosen.getRange() else chosen.getMaxMovement() + 1
+        }
         val scale = labelScale * flagLayer.ratio
         for (i in flagsInView.indices) {
             val flag = flagsInView[i]
@@ -4032,14 +4109,17 @@ internal class Map3DView(
     /** An enemy that [chosen] could get at from where it stands */
     private fun isFoeInReach(unit: ForeignMapUnitView, chosen: MapUnitView): Boolean {
         if (!chosen.isMilitary() || !unit.civ().isAtWarWith(worldScreen.selectedGameView.civView)) return false
-        val reach = if (chosen.getRange() > 1) chosen.getRange() else chosen.getMaxMovement() + 1
-        return unit.getTile().aerialDistanceTo(chosen.getTile()) <= reach
+        return unit.getTile().aerialDistanceTo(chosen.getTile()) <= chosenReach
     }
+    private var reachOf: MapUnitView? = null
+    private var isReachStale = true
+    /** How far [reachOf] could get at somebody this turn, in tiles */
+    private var chosenReach = 0
 
     /** Of a city: the flags of units keep clear of its palace */
     private val isCapital = BooleanArray(grid.size)
 
-    private val projection: Projection = { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
+    private val projection = Projection { x, y, z, out -> camera.project(grid.wrapNear(x, camera.targetX), y, z, out) }
     private val seen = Rectangle()
     private val view = Rectangle()
 
@@ -4078,11 +4158,7 @@ internal class Map3DView(
     private fun shift(layer: TileLayer, x: Float, y: Float) {
         // It moves by differences, so it would never come back from there
         if (!x.isFinite() || !y.isFinite()) return
-        val dx = x - layer.tileX
-        val dy = y - layer.tileY
-        layer.tileX = x
-        layer.tileY = y
-        layer.forEachOwnedActor { it.moveBy(dx, dy) }
+        layer.moveTo(x, y)
     }
 
     /** Flags hover over their unit. Units in a city that have no figure line theirs up below its name instead. */
@@ -4372,7 +4448,6 @@ internal class Map3DView(
     }
 
     fun dispose() {
-        ambientFrame.cancel()
     }
 
     companion object {
@@ -4506,8 +4581,8 @@ internal class Map3DView(
         const val MIN_ZOOM = 0.25f
         /** How far out large maps can be seen whatever the setting says, see [WorldMapHolder.reloadMaxZoom] */
         const val STRATEGIC_ZOOM = 1 / 3f
-        /** Waves and leaves are slow, so few frames will do, and each costs as much power as one with something going on */
-        private const val MAX_AMBIENT_FPS = 10
+        /** How far out of view units are when their models begin to be read, in world units. A quick finger takes some tenths of a second for the way. */
+        private const val READ_AHEAD = 16f
         /** Then the player is reading, thinking or away */
         private const val AMBIENT_TIMEOUT_NANOS = 20_000_000_000L
         private val NEAREST_FIRST = Comparator<Figure> { a, b -> a.distance.compareTo(b.distance) }
@@ -4559,12 +4634,19 @@ internal class Map3DView(
         private const val OFF_SCREEN = -5000f
         /** Of the ring around the chosen tile, in radii of a tile */
         private const val RING_REACH = 0.93f
+        /** Of the second line around a chosen city */
+        private const val INNER_REACH = 0.855f
+        private const val TARGET_REACH = 0.86f
         /** Places along each of its sides where it can bend with the ground */
-        private const val RING_STEPS = 6
-        /** How far the ground may rise along one of its sides for it to be painted there */
-        private const val STEEP_RING = 0.30f
-        /** Closer to the eye than the tallest trees and most towers */
-        private const val ABOVE_ALL = BillboardBatch.SIGN + 1.1f
+        private const val RING_STEPS = 8
+        /** How many of those a bracket at a target reaches to each side of its corner */
+        private const val TARGET_LEG = 2
+        private const val ARC_STEPS = 10
+        private val PLAIN_STYLE = Outlines.Style(2f, 7f, glowColor = Color(1f, 0.96f, 0.86f, 0.5f))
+        private val TARGET_STYLE = Outlines.Style(2.6f, 9f, Color(1f, 0.30f, 0.24f, 1f), Color(1f, 0.12f, 0.08f, 0.8f), pulse = 1f)
+        private val UNIT_RING_STYLE = Outlines.Style(1.8f, 6f, Color(1f, 0.93f, 0.66f, 1f), Color(1f, 0.80f, 0.30f, 0.6f), pulse = 0.6f)
+        private val PATH_STYLE = Outlines.Style(6f, 7f, Color(1f, 0.97f, 0.86f, 1f), Color(1f, 0.90f, 0.60f, 0.35f))
+        private val PATH_END_STYLE = Outlines.Style(2f, 7f, Color(1f, 0.97f, 0.84f, 1f), Color(1f, 0.90f, 0.60f, 0.55f), pulse = 0.6f)
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val DETAILED_UNITS_ZOOM = 0.9f
@@ -4613,8 +4695,6 @@ internal class Map3DView(
         private const val GIANT_HEIGHT = 1.9f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val USUAL_UNIT_SCALE = 0.80f
-        /** Of the mark on a target, compared with the scale of units */
-        private const val CROSSHAIR_SIZE = 1.8f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f

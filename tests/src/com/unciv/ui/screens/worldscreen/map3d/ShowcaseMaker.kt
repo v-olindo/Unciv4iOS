@@ -39,6 +39,7 @@ import java.io.File
  *      state 0 0 health=60 resisting festive puppet razed founder=Greece work=The_Great_Library done=70    (of a city; health in percent, done in production)
  *      trade Rome China              (one sends the other a luxury for gold)
  *      player Rome                   (instead of a spectator)
+ *      war Rome China
  */
 @RunWith(GdxTestRunner::class)
 class ShowcaseMaker {
@@ -130,6 +131,8 @@ class ShowcaseMaker {
             trades.add(trade)
             otherCivDiplomacy().trades.add(trade.reverse())
         }
+
+        for (line in lines) if (line[0] == "war") civ(line[1]).getDiplomacyManager(civ(line[2]))!!.declareWar()
 
         val info = game.gameInfo
         info.currentPlayer = watcher.civID

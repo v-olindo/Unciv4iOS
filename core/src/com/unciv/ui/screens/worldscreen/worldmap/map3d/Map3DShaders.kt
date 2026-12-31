@@ -42,6 +42,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
     val decal = compile("decal", DECAL_VERTEX, DECAL_FRAGMENT)
     val range = compile("range", RANGE_VERTEX, RANGE_FRAGMENT)
+    val outline = compile("outline", OUTLINE_VERTEX, OUTLINE_FRAGMENT)
     val billboard = compile("billboard", BILLBOARD_VERTEX, BILLBOARD_FRAGMENT)
     val model = compile("model", MODEL_VERTEX, MODEL_FRAGMENT)
     /** Many of them in one mesh, see models.Crowd */
@@ -67,6 +68,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     override fun dispose() {
         for (shader in compiled) shader.dispose()
         compiled.clear()
+        MapMesh.shadersChanged()
     }
 
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
@@ -288,12 +290,24 @@ void main() {
 uniform sampler2D u_tiles;   // see TilePaintTexture. No mipmaps, so it may be read inside of branches.
 uniform float u_grid;
 float g_level = 1.0;         // 0 on steep ground, where hatching would be drawn out into dark streaks
+uniform vec3 u_pixel;        // world units per pixel at depth 1, sine of how steeply the camera looks down, pixels per point
 uniform float u_wash;        // 1 for lens colours that lie over the land, less where they only tint it
 
 // Which of the tile's six sides a point is nearest to
 float sideOf(vec2 local) { return mod(floor(atan(-local.y, local.x) / 1.0471976 + 6.0), 6.0); }
 // Whether bit number [side] is set in a byte
 float hasEdge(float edges, float side) { return mod(floor(floor(edges * 255.0 + 0.5) / exp2(side) + 0.001), 2.0); }
+
+// How far a point of a tile is from the side it is nearest to, in points on the screen. A side that runs across the screen is seen
+// foreshortened. Lines measured like this are as sharp and as wide at any zoom and on any screen.
+float pointsFromSide(vec2 local, float side) {
+    float angle = (side + 0.5) * 1.0471976;
+    vec2 across = vec2(cos(angle), sin(angle));
+    float away = 0.8660254 - dot(vec2(local.x, -local.y), across);
+    return away * length(vec2(across.x, across.y * u_pixel.y)) * gl_FragCoord.w / (u_pixel.x * u_pixel.z);
+}
+// How much of a pixel is covered by what reaches so many points from a side
+float within(float points, float reach) { return clamp((reach - points) * u_pixel.z + 0.5, 0.0, 1.0); }
 
 // tile: its place in u_tiles. local: relative to its middle. edge: 0 in its middle, 1 along its edge. mark: colour and strength of the highlight
 vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
@@ -307,33 +321,37 @@ vec3 painted(vec3 color, vec2 tile, vec2 local, float edge, out vec4 mark) {
     vec3 glaze = lens.rgb * (0.50 + 0.95 * dot(color, vec3(0.30, 0.59, 0.11)));
     color = mix(color, u_wash < 0.0 ? glaze : lens.rgb, lens.a * 0.9 * abs(u_wash));
     vec4 lensLine = texture2D(u_tiles, tile + vec2(0.0, 0.75));  // a: edges to draw, hatching
+    float side = sideOf(local);
+    float away = pointsFromSide(local, side);
     if (lensLine.a > 0.0) {
         // Diagonals a quarter of a tile apart, parallel to one of its sides, so they carry on in the next tile
         float across = abs(fract(dot(local, vec2(0.8660254, 0.5)) / 0.4330127) - 0.5);
         float line = hasEdge(lensLine.a, 6.0) * smoothstep(0.085, 0.045, across) * 0.75 * g_level;
-        float border = smoothstep(0.900, 0.920, edge) * smoothstep(0.975, 0.955, edge);
-        line = max(line, border * hasEdge(lensLine.a, sideOf(local)));
+        // Just inside the sides, leaving a gap to the neighbour's
+        float border = within(away, 4.0) * (1.0 - within(away, 2.0));
+        line = max(line, border * hasEdge(lensLine.a, side));
         color = mix(color, lensLine.rgb, line);
     }
-    color = mix(color, vec3(0.98, 0.95, 0.85), smoothstep(0.90, 1.0, edge) * step(0.5, marks.g) * u_grid);
-    // The one the player has chosen: a bright line between two dark ones, to be found on any land
+    color = mix(color, vec3(0.98, 0.95, 0.85), within(away, 0.55) * step(0.5, marks.g) * u_grid * 1.7);
+    // The one the player has chosen has its line drawn by itself, see Outlines
     float chosen = step(0.995, highlight.a);
-    float rim = smoothstep(0.925, 0.955, edge);
-    float outline = 0.0;
-    float range = 0.0;
-    if (rim > 0.0 || chosen > 0.0) {
-        float side = sideOf(local);
-        outline = hasEdge(marks.r, side);
-        range = hasEdge(marks.b, side);
-    }
-    mark = vec4(highlight.rgb, highlight.a * (0.24 + 0.50 * rim * outline));
-    if (chosen > 0.0) {
-        float line = smoothstep(0.865, 0.885, edge) * smoothstep(0.970, 0.950, edge) * outline;
-        color = mix(color, vec3(0.05, 0.06, 0.08), smoothstep(0.80, 0.86, edge) * outline * 0.70);
-        mark.a = max(0.06, line);
-    }
+    float outline = hasEdge(marks.r, side) * (1.0 - chosen);
+    float range = hasEdge(marks.b, side);
+    // A thin crisp line along the outside of an area, with a soft light fading inwards
+    float near = max(0.0, 1.0 - away / 9.0);
+    // White is where a unit can go. In a cool blue of its own, as white is for what is chosen, and on a hairline of shade to be seen on snow
+    float reach = step(2.98, highlight.r + highlight.g + highlight.b) * (1.0 - chosen);
+    color = mix(color, vec3(0.03, 0.10, 0.24), reach * outline * within(away, 3.8) * 0.5);
+    float line = within(away, 1.7 + 0.6 * reach) * mix(0.76, 1.0, reach);
+    float fill = mix(mix(0.22, 0.15, reach), 0.07, chosen);
+    mark = vec4(mix(highlight.rgb, vec3(0.56, 0.82, 1.0), reach), highlight.a * (fill + outline * max(line, near * near * mix(0.42, 0.55, reach))));
+    mark.a = min(mark.a, 1.0);
     color = mix(color, mark.rgb, mark.a);
-    return mix(color, vec3(1.0, 0.99, 0.94), smoothstep(0.925, 0.985, edge) * range * 0.75);
+    // The range a lens shows: a pale blue line on a hairline of shade, with more of a glow than any other
+    color = mix(color, vec3(0.03, 0.08, 0.18), range * within(away, 4.2) * 0.55);
+    float wide = max(0.0, 1.0 - away / 14.0);
+    color = mix(color, vec3(0.45, 0.78, 1.0), range * wide * wide * 0.55);
+    return mix(color, vec3(0.88, 0.96, 1.0), range * within(away, 2.6));
 }
 """
 
@@ -851,30 +869,144 @@ attribute vec4 a_line;       // across it, how many dashes from its beginning, o
 uniform mat4 u_projView;
 uniform float u_offsetX;
 uniform float u_halfWidth;
+uniform vec3 u_pixel;        // as for the ground
 varying vec2 v_line;
+varying float v_soft;        // a pixel, in half widths of the line
 void main() {
     float rise = risen(texture2D(u_fog, fogCoord(a_position)).r);
     vec4 at = vec4(a_position.x + a_line.x * u_halfWidth + u_offsetX, a_position.y * rise, a_position.z + a_line.y * u_halfWidth, 1.0);
     v_line = a_line.zw;
     gl_Position = u_projView * at;
+    // Across the screen it is seen foreshortened
+    v_soft = 0.75 * u_pixel.x * gl_Position.w / (u_halfWidth * mix(u_pixel.y, 1.0, abs(a_line.x)));
     vec4 nearer = u_projView * (at + vec4(0.0, 0.22, 0.22, 0.0));
     gl_Position.z = nearer.z / nearer.w * gl_Position.w;
 }
 """
         // Not dimmed where nobody is looking, as it is not part of the world
         private const val RANGE_FRAGMENT = """
-uniform vec4 u_dash;         // its share of the way, half the line's width in dashes, how far they have marched, softness of edges
+uniform vec4 u_dash;         // its share of the way, half the line's width in dashes, how far they have marched
 uniform vec3 u_paint;
 uniform vec3 u_rim;
 varying vec2 v_line;
+varying float v_soft;
 void main() {
     // Distance to a rod with round ends, 0 along its middle and 1 at its edge
     float along = abs(fract(v_line.x - u_dash.z) - 0.5) - u_dash.x * 0.5 + u_dash.y;
     float away = length(vec2(max(along, 0.0) / u_dash.y, v_line.y));
-    float soft = u_dash.w;
+    float soft = v_soft;
     vec3 color = mix(u_paint, u_rim, smoothstep(0.42 - soft, 0.42 + soft, away));
     color = mix(color, vec3(0.07, 0.05, 0.06), smoothstep(0.66 - soft, 0.66 + soft, away));
     gl_FragColor = vec4(color, 0.96 * smoothstep(1.0, 1.0 - 2.0 * soft, away));
+}
+"""
+
+        /** See [Outlines]. A line is widened on the screen, to both sides of where it goes, with mitred corners; a dot is a square facing the viewer. */
+        private const val OUTLINE_VERTEX = """
+attribute vec3 a_position;
+attribute vec3 a_before;
+attribute vec3 a_after;
+attribute vec4 a_core;
+attribute vec4 a_glow;
+attribute vec4 a_shape;      // half the line's width and reach of the glow in points; how far along it and which side, or a dot's corner
+attribute vec2 a_fx;         // shimmer, pulse
+uniform mat4 u_projView;
+uniform float u_offsetX;
+uniform vec3 u_toEye;
+uniform vec2 u_halfView;     // half the size of the view in pixels
+uniform float u_points;      // pixels per point
+uniform float u_reach;       // of the glow: less from afar, or it would fill a small tile
+varying vec2 v_offset;       // from the middle of the line or dot, in pixels
+varying vec4 v_core;
+varying vec4 v_glow;
+varying vec4 v_shape;        // half width and reach in pixels, how far along, strength of the glint
+varying float v_pulse;
+
+vec4 placed(vec3 world) {
+    float rise = risen(texture2D(u_fog, fogCoord(world)).r);
+    return u_projView * vec4(world.x + u_offsetX, world.y * rise, world.z, 1.0);
+}
+vec2 onScreen(vec4 clip) { return clip.xy / clip.w * u_halfView; }
+
+void main() {
+    vec4 here = placed(a_position);
+    bool isDot = a_shape.x < 0.0;
+    float half_ = abs(a_shape.x) * u_points;
+    float reach = a_shape.y * u_points * u_reach;
+    float outer = max(reach, half_ + 1.3 * u_points) + 1.0;
+    vec2 offset;
+    if (isDot) {
+        offset = vec2(a_shape.w, a_shape.z) * outer;
+        v_offset = offset;
+    } else {
+        vec2 at = onScreen(here);
+        vec2 into = at - onScreen(placed(a_before));
+        vec2 out_ = onScreen(placed(a_after)) - at;
+        // The ends of an open line have only one way
+        into = dot(into, into) > 0.0001 ? normalize(into) : vec2(0.0);
+        out_ = dot(out_, out_) > 0.0001 ? normalize(out_) : into;
+        if (dot(into, into) == 0.0) into = out_;
+        vec2 first = vec2(-into.y, into.x);
+        vec2 second = vec2(-out_.y, out_.x);
+        vec2 mitre = normalize(first + second + vec2(0.0, 0.0001));
+        offset = mitre * a_shape.w * outer / max(dot(mitre, second), 0.5);
+        v_offset = vec2(a_shape.w * outer, 0.0);
+    }
+    v_core = a_core;
+    v_glow = a_glow;
+    v_shape = vec4(half_, reach, a_shape.z, a_fx.x);
+    v_pulse = a_fx.y;
+    gl_Position = here + vec4(offset / u_halfView * here.w, 0.0, 0.0);
+    // Tested a little nearer than it is, or the ground would swallow one side of it on every slope
+    float rise = risen(texture2D(u_fog, fogCoord(a_position)).r);
+    vec4 nearer = u_projView * vec4(vec3(a_position.x + u_offsetX, a_position.y * rise, a_position.z) + u_toEye * 0.16, 1.0);
+    gl_Position.z = nearer.z / nearer.w * here.w;
+}
+"""
+        // Not dimmed where nobody is looking, as it is not part of the world
+        private const val OUTLINE_FRAGMENT = """
+uniform float u_time;
+uniform float u_live;        // 1 while the map moves by itself
+uniform float u_points;
+uniform float u_alpha;       // less than 1 for what something stands in front of
+varying vec2 v_offset;
+varying vec4 v_core;
+varying vec4 v_glow;
+varying vec4 v_shape;
+varying float v_pulse;
+void main() {
+    float away = length(v_offset);
+    float half_ = v_shape.x;
+    float core = clamp(half_ - away + 0.5, 0.0, 1.0) * v_core.a;
+    // A keyline of shade around the line, so that it reads on snow and sand
+    float keyline = clamp(half_ + 0.9 * u_points - away + 0.5, 0.0, 1.0) * 0.5 * v_core.a;
+    float fade = clamp(1.0 - (away - half_) / max(v_shape.y - half_, 0.001), 0.0, 1.0);
+    float glow = fade * fade * v_glow.a * (1.0 + v_pulse * u_live * 0.45 * sin(u_time * 2.6));
+    vec3 ink = v_core.rgb;
+#ifndef ECONOMY
+    // A glint going round
+    if (v_shape.w > 0.0) {
+        float behind = fract(v_shape.z - u_time * 0.22);
+        float off = min(behind, 1.0 - behind);
+        float glint = exp(-off * off * 130.0) * v_shape.w * u_live;
+        ink = mix(ink, vec3(1.0), glint);
+        glow = min(1.0, glow * (1.0 + glint * 1.4) + glint * fade * fade * 0.35);
+    }
+#endif
+    // The line over its keyline over its glow, colours multiplied by their cover
+    vec3 color = v_glow.rgb * glow;
+    float cover = glow;
+    color = color * (1.0 - keyline) + vec3(0.03, 0.04, 0.07) * keyline;
+    cover = cover * (1.0 - keyline) + keyline;
+    color = color * (1.0 - core) + ink * core;
+    cover = cover * (1.0 - core) + core;
+    // What is hidden shows as the line alone
+    if (u_alpha < 1.0) {
+        color = ink * core;
+        cover = core;
+    }
+    if (cover < 0.004) discard;
+    gl_FragColor = vec4(color / cover, cover * u_alpha);
 }
 """
 
@@ -1140,6 +1272,11 @@ void main() {
     float low = min(middle, min(min(a, b), min(c, d)));
     float high = max(middle, max(max(a, b), max(c, d)));
     float contrast = high - low;
+    // No edge, so nothing would come of the rest. The texture has no mipmaps, or it could not be read after a branch.
+    if (contrast <= 0.04) {
+        gl_FragColor = vec4(here, 1.0);
+        return;
+    }
     // Across the slope of brightness, that is, along the edge
     vec2 along = vec2(c + d - a - b, a + c - b - d);
     float size = max(abs(along.x), abs(along.y));

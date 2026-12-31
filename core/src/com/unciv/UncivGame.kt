@@ -30,6 +30,7 @@ import com.unciv.ui.screens.LanguagePickerScreen
 import com.unciv.ui.screens.LoadingScreen
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.benchmark.BenchmarkRun
+import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.ui.screens.benchmark.GpuMemory
 import com.unciv.ui.screens.mainmenuscreen.MainMenuScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
@@ -113,7 +114,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
     private val wrappedCrashHandlingRender = {
         Fonts.freeUnused()
         val benchmark = BenchmarkRun.current
-        if (benchmark == null) super.render() else benchmark.frame { super.render() }
+        if (benchmark == null) FrameMeter.watch { super.render() } else benchmark.frame { super.render() }
     }.wrapCrashHandlingUnit()
     // Stored here because I imagine that might be slightly faster than allocating for a new lambda every time, and the render loop is possibly one of the only places where that could have a significant impact.
 
@@ -150,6 +151,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
          */
         settings = files.getGeneralSettings() // needed for the screen
         GpuMemory.installIfRequested()
+        FrameMeter.switch(settings.showFrameRate)
         if (settings.multiplayer.migratePasswordsToSecureStorage()) settings.save()
         Display.setScreenMode(settings.screenMode, settings)
         Display.applySettings(settings)
@@ -519,6 +521,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
 
     override fun pause() {
         appIsForeground = false
+        FrameMeter.save()
         Map3DView.guard.toBackground() // From here on the system may end the game at any time, and that means nothing
         // Needs to go ASAP - on Android, there's a tiny race condition: The OS will stop our playback forcibly, it likely
         // already has, but if we do _our_ pause before the MusicController timer notices, it will at least remember the current track.
@@ -546,6 +549,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         onlineMultiplayerOrNull?.pause()
 
         settings.save()
+        FrameMeter.save()
         Map3DView.guard.stopped()
 
         val autoSaveJob = files.autosaves.autoSaveJob

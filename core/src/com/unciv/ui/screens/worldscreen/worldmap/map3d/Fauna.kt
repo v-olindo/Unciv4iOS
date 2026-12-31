@@ -64,15 +64,16 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     private var shownHerds = 0
 
     /**
-     *  @param herds Those in view, each with the offset of the copy of the world it is seen in
+     *  @param herds Those in view
+     *  @param offsets Of each: that of the copy of the world it is seen in
      *  @param isCalm They stand still
      *  @param fog Where nobody is there to see them, they stand still as well.
      */
-    fun update(herds: List<Pair<Herd, Float>>, time: Float, isCalm: Boolean, shadowRegion: TextureRegion, fog: FogTexture) {
+    fun update(herds: List<Herd>, offsets: com.badlogic.gdx.utils.FloatArray, time: Float, isCalm: Boolean, shadowRegion: TextureRegion, fog: FogTexture) {
         // Any moment will do for standing still
         val moment = if (isCalm) 0f else time
         var signature = 1
-        for ((herd, offset) in herds) signature = ((signature * 31 + herd.tile) * 31 + offset.hashCode()) * 2 + (if (fog.isInView(herd.tile)) 1 else 0)
+        for (k in herds.indices) signature = ((signature * 31 + herds[k].tile) * 31 + offsets[k].toRawBits()) * 2 + (if (fog.isInView(herds[k].tile)) 1 else 0)
         if (moment == shownTime && signature == shownHerds) return
         shownTime = moment
         shownHerds = signature
@@ -80,9 +81,12 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         builder.clear()
         shadows.begin()
         var animals = 0
-        for ((herd, offset) in herds) for (i in 0 until herd.count) {
-            if (animals++ >= MAX_ANIMALS) break
-            place(herd, i, if (fog.isInView(herd.tile)) moment else 0f, offset, shadowRegion)
+        for (k in herds.indices) {
+            val herd = herds[k]
+            for (i in 0 until herd.count) {
+                if (animals >= MAX_ANIMALS) break
+                place(herd, i, if (fog.isInView(herd.tile)) moment else 0f, offsets[k], shadowRegion, animals++)
+            }
         }
         shadows.finish()
         isEmpty = builder.nextVertex == 0
@@ -107,7 +111,7 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
     private fun spotAngle(tile: Int, animal: Int, leg: Int) = animal * 2.39996f + tile * 1.7f + Noise3D.hash(tile, leg, animal + 300) * 1.3f
     private fun spotRadius(tile: Int, animal: Int, leg: Int) = 0.50f + 0.28f * Noise3D.hash(tile, leg, animal + 400)
 
-    private fun place(herd: Herd, animal: Int, time: Float, offset: Float, shadowRegion: TextureRegion) {
+    private fun place(herd: Herd, animal: Int, time: Float, offset: Float, shadowRegion: TextureRegion, number: Int) {
         val species = herd.species
         val tile = herd.tile
         // Grazing for a while, then walking on to the next spot
@@ -130,8 +134,17 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         if (turn < -PI) turn += 2 * PI.toFloat()
         val heading = before + turn * smoothStep(GRAZING - 0.14f, GRAZING, part)
 
-        val y = field.surfaceHeight(tile, grid.x[tile] + x, grid.z[tile] + z, sample)
-        if (sample.height < 0.02f || sample.river < 0.55f) return
+        // They graze two thirds of the time, and the height of the land is most of the work then
+        val at = grounds[number]
+        if (at.tile != tile || at.x != x || at.z != z) {
+            at.tile = tile
+            at.x = x
+            at.z = z
+            at.y = field.surfaceHeight(tile, grid.x[tile] + x, grid.z[tile] + z, sample)
+            at.isDry = sample.height >= 0.02f && sample.river >= 0.55f
+        }
+        if (!at.isDry) return
+        val y = at.y
         val isWalking = walk > 0.01f && walk < 0.99f
         val stride = if (isWalking) sin(walk * distance / species.size * 8f / species.pace) * 0.55f else 0f
         // Up to look around now and then
@@ -145,6 +158,19 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
             size * 1.7f, size * 1.0f, SHADOW, cos(heading), sin(heading)
         )
     }
+
+    /** Where an animal was in the last frame, and what the ground is like there */
+    private class Ground {
+        var tile = -1
+        var x = 0f
+        var z = 0f
+        var y = 0f
+        var isDry = false
+    }
+    private val grounds = Array(MAX_ANIMALS) { Ground() }
+
+    /** To be called when the land has changed its shape */
+    fun forgetGround() { for (ground in grounds) ground.tile = -1 }
 
     /** The colours of one animal. No two are quite alike, but there are only so many shades. */
     private class Coat(species: Species, val tone: Float) {

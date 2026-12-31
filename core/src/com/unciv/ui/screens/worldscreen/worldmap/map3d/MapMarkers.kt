@@ -38,7 +38,7 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
 
     /** @param tiles By index
      *  @param selectedTile -1 for none */
-    fun update(tiles: List<TileView>, civView: CivView, selectedTile: Int, areWanted: Boolean, isLensOn: Boolean, isNear: (tile: Int) -> Boolean) {
+    fun update(tiles: List<TileView>, civView: CivView, selectedTile: Int, areWanted: Boolean, isLensOn: Boolean, isNear: TileTest) {
         this.isNear = isNear
         rough.clear()
         firm.begin()
@@ -107,20 +107,22 @@ internal class MapMarkers(private val grid: HexGrid3D, private val field: Terrai
         val x = grid.x[tile] + (if (isBeside) 0.45f else aside)
         val z = grid.z[tile] - 0.22f
         // What has been dug and raised there takes much longer to find out, and nobody sees it yet
-        val y = if (isNear(tile)) field.surfaceHeight(tile, x, z, sample) else {
+        val y = if (isNear.test(tile)) field.surfaceHeight(tile, x, z, sample) else {
             rough.add(tile)
             field.naturalHeight(tile, x, z, sample)
         }
         action(x, y, z)
     }
 
-    private var isNear: (tile: Int) -> Boolean = { true }
+    private var isNear = TileTest { true }
+    /** Asked for many tiles in every frame, so not a function type of Kotlin, which would make an object of each number */
+    fun interface TileTest { fun test(tile: Int): Boolean }
     /** Tiles whose signs stand where the land would be without anything built */
     private val rough = IntArray()
 
     /** Whether [update] is due because the view has come closer to some that were out of sight */
     fun isRoughNear(): Boolean {
-        for (i in 0 until rough.size) if (isNear(rough[i])) return true
+        for (i in 0 until rough.size) if (isNear.test(rough[i])) return true
         return false
     }
 
