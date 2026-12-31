@@ -1003,3 +1003,8 @@ models and textures credited above.
 
 `android/assets/Terrain3D/*.png` are original to this project and computed by `tools/terrain3d/`: the ground and water from noise, the trees modelled
 leaf by leaf and rendered with Blender (used as a tool only). Nothing is taken from elsewhere.
+
+## Natural wonders of the 3D map
+
+`android/assets/Models3D/Landmarks/*.bin` are original to this project and computed by `tools/landmarks3d/`. Photographs and texts were only looked at
+for form and colour, see the links in `docs/ios-port/Natural-wonders.md`; none is included.
