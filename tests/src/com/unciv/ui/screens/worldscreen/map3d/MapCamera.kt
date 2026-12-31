@@ -38,6 +38,7 @@ import kotlin.system.exitProcess
  *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile)
  *      march out.gif 4 600 200 500 300 460 0 -1 3.0 -1,-1>0,-1>1,-1 2,0>3,0
  *                                    (like film, at 25 frames a second, while whoever is on the first tile of each path goes along it: the military unit, or else the civilian or the aircraft)
+ *                                    (what follows +0.6 is sent off 0.6 seconds later)
  *                                    (0,1!1,1 is an order of the player's to the unit on the first tile: to go to the second one, or to attack whoever is there)
  *                                    (with JAVA_TOOL_OPTIONS=-Dunciv.recordStep=0.02 a second film, out-slow.gif, at half the speed)
  *      lens 2.5 0 0.1                (from now on the middle of the picture, or a place that far across and up from there, that many times as large)
@@ -164,7 +165,13 @@ object MapCamera {
                     val step = System.getProperty("unciv.recordStep")?.toFloat() ?: 0.04f
                     onGlThread {
                         File(recordOrder.path + ".new").apply { writeText("${(words[2].toFloat() / step).toInt()} 1 ${words.subList(3, 7).joinToString(" ")} $raw") }.renameTo(recordOrder)
-                        words.drop(11).forEach(::sendAlong)
+                        words.drop(11).takeWhile { !it.startsWith("+") }.forEach(::sendAlong)
+                    }
+                    val later = words.drop(11).dropWhile { !it.startsWith("+") }
+                    if (later.isNotEmpty()) {
+                        val size = (later[0].drop(1).toFloat() / step).toLong() * words[5].toInt() * words[6].toInt() * 4
+                        while (recordOrder.exists() && raw.length() < size) Thread.sleep(2)
+                        onGlThread { later.drop(1).forEach(::sendAlong) }
                     }
                     while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(100) }
                     fun write(file: String, everySecond: Boolean) = ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", if (everySecond) "50" else "25", "-i", raw.path, "-vf",
