@@ -141,7 +141,7 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
         label.setAlignment(Align.center)
         container.toFront()
         container.pack()
-        container.setPosition(stage.width / 2, safeAreaBoundsInWorld().let { it.y + it.height } - 40f, Align.top)
+        container.setPosition(stage.width / 2, safeAreaBoundsInWorld().let { it.y + it.height } - 56f, Align.top)
     }
 
     /** Whether the stage paints every pixel of the window, so that neither clearing it nor a backdrop makes a difference */

@@ -549,6 +549,7 @@ open class UncivGame(val isConsoleMode: Boolean = false) : Game(), PlatformSpeci
         onlineMultiplayerOrNull?.pause()
 
         settings.save()
+        FrameMeter.save()
         Map3DView.guard.stopped()
 
         val autoSaveJob = files.autosaves.autoSaveJob
