@@ -400,6 +400,20 @@ internal class BenchmarkScenes(private val run: BenchmarkRun, private val game: 
             tidy(world)
         }
         run.recorder = null
+        // The same way again at the speed of the game
+        goTo(0f)
+        settle(result, world)
+        val free = FrameTimes()
+        result.frames["$name-free"] = free
+        run.isFree = true
+        run.recorder = free
+        for (i in 0 until options.frames) {
+            goTo(i / (options.frames - 1f))
+            yield(Unit)
+            tidy(world)
+        }
+        run.recorder = null
+        run.isFree = false
     }
 
     /** What a tap on a unit costs ("select"), and what follows whenever something in the game has changed, such as after each move ("change"):

@@ -2134,7 +2134,7 @@ internal class Map3DView(
 
         // What moves by itself does so at the rate of the display, too: ten pictures a second look broken beside a map that glides
         if (isNew || isAnimating || isEnding || isAmbient) Gdx.graphics.requestRendering()
-        FramePacing.isAtRest = isAmbient && !(isNew || isAnimating || isEnding || isCameraMoving) && BenchmarkRun.current == null
+        FramePacing.isAtRest = isAmbient && !(isNew || isAnimating || isEnding || isCameraMoving) && BenchmarkRun.current == null && !FramePacing.isMeasuring
         if (DebugUtils.SHOW_FPS) logStats(start)
         FrameMeter.current?.let { if (scene.stats.buildNanos > 4_000_000L) it.doing += " built ${scene.stats.buildNanos / 1_000_000} ms" }
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
@@ -2191,7 +2191,7 @@ internal class Map3DView(
         val isCoarse = mapHolder.scaleX < COARSE_BELOW_ZOOM && closeUp == null
         val area = findScreenArea()
         val isEconomical = settings.map3dQuality == GameSettings.Map3DQuality.Economy
-        val scale = if (isEconomical) ECONOMY_RENDER_SCALE else 1f
+        val scale = (if (isEconomical) ECONOMY_RENDER_SCALE else 1f) * (if (DrawStages.skips(DrawStages.Stage.Size)) 0.5f else 1f)
         val width = (HdpiUtils.toBackBufferX(area.width.toInt()) * scale).toInt()
         val height = (HdpiUtils.toBackBufferY(area.height.toInt()) * scale).toInt()
         // The picture may have been given up while another screen was shown
@@ -2206,12 +2206,25 @@ internal class Map3DView(
         // Economy draws small, then enlarges. The others smooth the edges on the way to the screen.
         val small = scene.obtainSmallBuffer(width, height)
         lastPicture = small
+        val showsUnits = !DrawStages.skips(DrawStages.Stage.Units)
+        for (i in 1 until DrawStages.repeats) {
+            small.begin()
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, if (showsUnits) { shader -> drawModels(shader, isShadow = false) } else null, isBare = scene.isOpening, zoom = mapHolder.scaleX)
+            GpuHints.current.dropDepth()
+            small.end()
+            val other = scene.obtainSpareBuffer(small.width, small.height)
+            other.begin()
+            Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+            scene.present(small)
+            other.end()
+        }
         if (!isKept) small.begin()
         if (!isKept) try {
             // All of it will be painted over. But a GPU that works tile by tile would first read the last picture back from memory, tile by tile.
             Gdx.gl.glClearColor(0f, 0f, 0f, 1f)
             Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
-            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, { drawModels(it, isShadow = false) }, isBare = scene.isOpening, zoom = mapHolder.scaleX)
+            scene.draw(camera, 0f, 0f, small.width.toFloat(), small.height.toFloat(), time, isCoarse, if (showsUnits) { shader -> drawModels(shader, isShadow = false) } else null, isBare = scene.isOpening, zoom = mapHolder.scaleX)
             GpuHints.current.dropDepth()
             if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw OutOfMemoryError("broken on purpose")
         } finally {
@@ -2225,7 +2238,10 @@ internal class Map3DView(
     private fun showPicture(batch: Batch, picture: FrameBuffer) {
         val stageViewport = mapHolder.stage.viewport
         // As above: nothing of what is on the screen will be left
+        // The first thing that is drawn into the window: here it is waited for if all its buffers are still in use
+        val start = System.nanoTime()
         if (coversWindow) Gdx.gl.glClear(GL20.GL_COLOR_BUFFER_BIT)
+        DrawStages.windowWaitNanos = System.nanoTime() - start
         if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) {
             val area = findScreenArea()
             HdpiUtils.glViewport(area.x.toInt(), area.y.toInt(), area.width.toInt(), area.height.toInt())
@@ -2263,6 +2279,10 @@ internal class Map3DView(
     var strikesTaken = 0
         private set
     val isFightShown get() = fight != null
+    /** As if the screen had been touched now. For the benchmark. */
+    fun noteActivity() { lastActivityNanos = System.nanoTime() }
+    /** What [DrawStages.repeats] has needed. For the benchmark. */
+    fun freeSpareBuffer() = scene.freeSpareBuffer()
     val stats get() = scene.stats
     val meshBytes get() = scene.meshBytes
     val textureBytes get() = scene.textureBytes

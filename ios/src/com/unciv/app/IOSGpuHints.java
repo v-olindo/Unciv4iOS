@@ -9,6 +9,7 @@ import org.robovm.rt.bro.Bro;
 import org.robovm.rt.bro.annotation.Bridge;
 import org.robovm.rt.bro.annotation.Library;
 import org.robovm.rt.bro.ptr.IntPtr;
+import org.robovm.rt.bro.ptr.LongPtr;
 
 /**
  * Two old extensions of OpenGL ES 2 that MetalANGLE has and libGDX does not hand out: EXT_discard_framebuffer and OES_vertex_array_object.
@@ -25,13 +26,26 @@ public final class IOSGpuHints implements GpuHints {
     @Bridge(symbol = "glBindVertexArrayOES") private static native void bindArray(int array);
     @Bridge(symbol = "glDeleteVertexArraysOES") private static native void deleteVertexArrays(int count, IntPtr arrays);
 
+    // EXT_disjoint_timer_query, only for measuring. MetalANGLE adds up the times Metal has for its command buffers.
+    private static final int GL_TIME_ELAPSED_EXT = 0x88BF;
+    private static final int GL_QUERY_RESULT_EXT = 0x8866;
+    private static final int GL_QUERY_RESULT_AVAILABLE_EXT = 0x8867;
+    @Bridge(symbol = "glGenQueriesEXT") private static native void genQueries(int count, IntPtr queries);
+    @Bridge(symbol = "glDeleteQueriesEXT") private static native void deleteQueries(int count, IntPtr queries);
+    @Bridge(symbol = "glBeginQueryEXT") private static native void beginQuery(int target, int query);
+    @Bridge(symbol = "glEndQueryEXT") private static native void endQuery(int target);
+    @Bridge(symbol = "glGetQueryObjectuivEXT") private static native void getQueryInt(int query, int name, IntPtr result);
+    @Bridge(symbol = "glGetQueryObjecti64vEXT") private static native void getQueryLong(int query, int name, LongPtr result);
+
     private final IntPtr depth = new IntPtr(GL20.GL_DEPTH_ATTACHMENT);
     private final IntPtr name = new IntPtr();
     private final boolean canDiscard;
+    private final boolean canTime;
     private final boolean hasVertexArrays;
 
-    private IOSGpuHints(boolean canDiscard, boolean hasVertexArrays) {
+    private IOSGpuHints(boolean canDiscard, boolean hasVertexArrays, boolean canTime) {
         this.canDiscard = canDiscard;
+        this.canTime = canTime;
         this.hasVertexArrays = hasVertexArrays;
     }
 
@@ -50,8 +64,9 @@ public final class IOSGpuHints implements GpuHints {
             String extensions = " " + Gdx.gl.glGetString(GL20.GL_EXTENSIONS) + " ";
             boolean canDiscard = extensions.contains(" GL_EXT_discard_framebuffer ");
             boolean hasArrays = extensions.contains(" GL_OES_vertex_array_object ") && tryVertexArrays();
-            GpuHints.Companion.setCurrent(new IOSGpuHints(canDiscard, hasArrays));
-            Gdx.app.log("GpuHints", "discard " + canDiscard + ", vertex arrays " + hasArrays);
+            boolean canTime = extensions.contains(" GL_EXT_disjoint_timer_query ");
+            GpuHints.Companion.setCurrent(new IOSGpuHints(canDiscard, hasArrays, canTime));
+            Gdx.app.log("GpuHints", "discard " + canDiscard + ", vertex arrays " + hasArrays + ", timer " + canTime);
         } catch (Throwable ex) {
             Gdx.app.error("GpuHints", "Doing without", ex);
         }
@@ -101,5 +116,32 @@ public final class IOSGpuHints implements GpuHints {
     @Override public void deleteVertexArray(int array) {
         name.set(array);
         deleteVertexArrays(1, name);
+    }
+
+    private final IntPtr answer = new IntPtr();
+    private final LongPtr nanos = new LongPtr();
+
+    @Override public boolean getHasTimer() { return canTime && !IOSNovelties.guard.isOff(NoveltyGuard.Novelty.Timer); }
+
+    @Override public int createTimer() {
+        IOSNovelties.guard.beginTry(NoveltyGuard.Novelty.Timer);
+        genQueries(1, name);
+        return name.get();
+    }
+
+    @Override public void beginTimer(int timer) { beginQuery(GL_TIME_ELAPSED_EXT, timer); }
+
+    @Override public void endTimer() { endQuery(GL_TIME_ELAPSED_EXT); }
+
+    @Override public long timerNanos(int timer) {
+        getQueryInt(timer, GL_QUERY_RESULT_AVAILABLE_EXT, answer);
+        if (answer.get() == 0) return -1;
+        getQueryLong(timer, GL_QUERY_RESULT_EXT, nanos);
+        return nanos.get();
+    }
+
+    @Override public void deleteTimer(int timer) {
+        name.set(timer);
+        deleteQueries(1, name);
     }
 }

@@ -5,7 +5,56 @@ Nothing here lowers quality, resolution, draw distance or what a quality setting
 
 **What is known and how.** There was no phone and no Mac for this. Counts (calls, passes, pixels, garbage) come from the desktop build at 2622 x 1206 and hold on any device.
 How iOS and MetalANGLE behave was read from the libraries inside the app (`gdx-backend-robovm-metalangle-1.14.2.jar`, disassembled). Milliseconds are those of a desktop
-processor and only say how much one version takes compared with the other. **No frame rate on the phone has been measured yet**; "What to run on the phone" is how to get it.
+processor and only say how much one version takes compared with the other. What a phone has said so far is in the next section.
+
+## First figures from the phone
+
+iPhone 16 Pro (`iPhone17,1`, A18 Pro, iOS 27.3), build 43dfc87d, Options > Display > "Run benchmark".
+
+| | Economy | Balanced | Full |
+|---|---|---|---|
+| Close up | 13.4 / 16.5 ms | 19.5 / 24.9 | 19.4 / 24.6 |
+| Default view | 14.8 / 16.9 | 20.1 / 26.8 | 21.1 / 27.5 |
+| Zoomed out | 13.3 / 14.5 | 18.7 / 29.7 | 21.9 / 30.3 |
+| Panning | 15.1 / 17.0 | 21.8 / 28.0 | 22.0 / 27.9 |
+| Fight | 15.4 / 18.1 | 21.6 / 28.2 | 20.2 / 26.1 |
+| Wonder close-up | 11.0 / 14.8 | 15.3 / 21.1 | 14.2 / 19.2 |
+| 3D memory, about | 40 MB | 77 MB | 101 MB |
+
+Idle: 805 frames in 10 seconds with waves and trees moving, 2 with them at rest.
+
+**The milliseconds are not the time a frame takes in a game.** That build called `glFinish` before and after each frame. They are the processor's time plus the GPU's time plus the way there and back, one after the other. In a game both work side by side, and the slower one sets the pace. The 38 to 46 frames a second it showed for Balanced and Full are its own speed, held up like that and rounded up to whole pictures of the display.
+
+**The idle figure is the only one that was drawn as in a game**, in Full, at the default view: 120 a second for 3.4 seconds and 60 for the rest make 805. So:
+
+- iOS grants 120 Hz. Confirmed.
+- Full held 120 frames a second at the default view for those seconds.
+- **Not known:** the rate while panning, zoomed out, in fights, on large maps, and on a warm phone.
+
+**Pixels, triangles or processor?** These figures do not say. Triangles matter little: 205,000 cost about as much as 518,000. But Economy has 56% of the pixels and still takes 14.8 of 20.1 ms. Even if all that differs were pixels, some 8 ms would be left that have nothing to do with the pixels of the 3D picture: processor, interface, waiting. The GPU may also clock itself down when it has to wait in every frame.
+
+### What the benchmark tells now
+
+The same button, about three minutes. In "Copy results":
+
+- **`as in a game`** for each view: frames a second, and separately what the processor did, what the GPU did, and how long it waited for the screen. The GPU's time comes from its own clock (`EXT_disjoint_timer_query`; the library in the app has it and takes it from Metal's command buffers).
+- **`one after the other`**: the old figure, with the processor's share.
+- **`What it costs`**, for Balanced and Full: the 3D picture drawn four times a frame, so that the GPU has no time to rest, with one thing left out at a time: the ground's textures and light, the smoothing, roads and borders, trees and buildings, units, three quarters of the pixels, the interface. The difference to "all of it", divided by four, is what that part costs. "All of it again" at the end shows whether the phone has slowed down meanwhile.
+
+The recommended quality is now the best one that keeps 60 frames a second as in a game. The full benchmark has the same way of measuring as `pan-free` and `rest-free`, with `gpuP50`, and the frame meter has the GPU's time for every frame. All of it is only there while something is measured.
+
+### What the next figures decide
+
+| If in `as in a game` | then |
+|---|---|
+| about 120 everywhere | nothing to cut for speed, only for heat |
+| the processor takes more than 8 ms | look there first; a cheaper shader would change nothing |
+| the GPU takes more than 8 ms | cut what `What it costs` shows as largest |
+| neither, but fewer than 120 | the wait for the screen, or iOS |
+
+**Nothing was cut from the shaders yet**, on purpose: any change there risks the picture, and nobody knows yet that it would help. One proposal is off the list: `mediump` instead of `highp`. The library's translator to Metal has no `half` type at all (looked for in its program text), so both would come out the same.
+
+**Full as the default on this phone?** Not decided. For it: the default view held 120, and real shadows. Against it: fights and pans are unknown. It takes 24 MB more, and that hardly grows with the map: meshes have the same limit in both. If fights and pans in Full keep 60 or more, yes.
 
 ## What was wrong, most important first
 
@@ -16,7 +65,7 @@ processor and only say how much one version takes compared with the other. **No 
 - `CADisableMinimumFrameDurationOnPhone` was missing in `Info.plist.xml`: without it iOS allows an iPhone app 60 at most.
 
 **Now** the game asks for 120, the key is there, and what moves by itself moves at the rate of the display. It still stops 20 seconds after the last touch, under popups and in Low Power Mode, and goes to half the rate 3 seconds after it, see 10.
-**To be confirmed on the phone:** that iOS grants 120. Apple calls the number a hint, and some developers report 60 or 90.
+**Confirmed on the phone:** iOS grants 120, see above.
 
 ### 2. The display's clock was thrown away and made anew all the time
 
@@ -145,7 +194,7 @@ In the frame meter these frames are counted apart, or half of all would look lik
 
 ## If something new ends the game
 
-Three things here only exist on iOS and have never run there: the screen without a depth buffer, 120 frames a second, and the two GL extensions behind `IOSGpuHints`. A crash in a driver cannot be caught, so `NoveltyGuard` writes a note before each is tried (`Library/Novelties.txt`) and takes it back after four frames.
+Some things here only exist on iOS: the screen without a depth buffer, 120 frames a second, the two GL extensions behind `IOSGpuHints`, and since the benchmark asks the GPU for its time (`Timer`), a third one. A crash in a driver cannot be caught, so `NoveltyGuard` writes a note before each is tried (`Library/Novelties.txt`) and takes it back after four frames.
 If the note is still there at the next start, that one stays off for good: `GpuHints` (the extensions) or `Screen` (depth buffer and 120 a second). One does not take the other with it, and the 3D map is not blamed (`StartGuard`).
 
 - The game says so under Options > Display, with a button "Try faster drawing again". It works from the next start on.
@@ -174,8 +223,9 @@ The same 12 views before and after the second round (8 to 10): 77 to 20,454 of 3
 
 Unplugged, cool, not in Low Power Mode, and not started from Xcode.
 
+0. **Options > Display > "Run benchmark"**, then "Copy results" and paste them into a message. This is the most important one now: it says where the time goes.
 1. **Options > Display > "Show frame rate"** (under Performance). Then play for five minutes as on the first day: pan, pinch, select the unit and the city, end some turns. Then a large late game for two minutes. ![](screenshots/performance/frame-rate.jpg)
-   Fps, slowest hundredth, worst frame of the last 240 frames, processor time, how long the GPU went on after it (`GPU +`, asked every 240 frames), draw calls and triangles.
+   Fps, slowest hundredth, worst frame of the last 240 frames, processor time, the GPU's time by its own clock (`GPU`; with a `+` it is how long it went on after the processor, where it has no clock), draw calls and triangles.
 2. **Go to the home screen once.** That writes `frames-<date>.txt`, with every frame over 34 ms, whether garbage was collected in it, and what it was doing.
 3. **Options > Advanced > "Full benchmark"**, once, and leave the phone lying there.
 4. **Send back** both files from the Files app: On My iPhone > Unciv4iOS > Benchmarks: the newest `frames-....txt` and `benchmark-....json`. In a second run try Full.
@@ -187,7 +237,7 @@ How to read it:
 | `from frame to frame` p50 of 8.5 | 120 a second, as wanted |
 | p50 of 17 with little `processor` | iOS does not grant 120: look at the key in `Info.plist` |
 | high `processor` | our code or MetalANGLE; `processorP50` and `garbageKB` in the benchmark tell where |
-| high `waiting for the GPU` | the shaders, first that of the ground |
+| high `GPU, by its own clock` | the shaders: `What it costs` in the benchmark says which |
 | `collected garbage` beside long frames | the collector |
 | `selection updated` / `world screen updated` beside long frames | a tap / a move or a new turn, see 8 |
 | `offSinceCrash` other than `nothing` | the game has once ended with something new, see above |

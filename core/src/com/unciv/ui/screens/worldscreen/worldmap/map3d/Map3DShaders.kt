@@ -36,6 +36,11 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     /** All kinds of ground at once, for when so many chunks are in view that a call for each kind in each of them costs more than the textures it saves */
     val farTerrain by lazy { compile("far terrain", TERRAIN_VERTEX, "#define HAS_LAND\n#define HAS_WATER\n" + TERRAIN_FRAGMENT) }
 
+    /** For the benchmark, see [DrawStages.Stage.GroundShading] */
+    val flatTerrain by lazy { compile("flat terrain", TERRAIN_VERTEX, FLAT_FRAGMENT) }
+    /** The same for [DrawStages.Stage.Smoothing] */
+    val copying by lazy { compile("copying", SMOOTHING_VERTEX, COPY_FRAGMENT) }
+
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
     val decal = compile("decal", DECAL_VERTEX, DECAL_FRAGMENT)
@@ -621,6 +626,16 @@ void main() {
     }
     gl_FragColor = vec4(aired(color), 1.0);
 }
+"""
+
+        private const val FLAT_FRAGMENT = """
+varying vec4 v_color;
+void main() { gl_FragColor = vec4(v_color.rgb, 1.0); }
+"""
+        private const val COPY_FRAGMENT = """
+uniform sampler2D u_texture;
+varying vec2 v_texCoord;
+void main() { gl_FragColor = vec4(texture2D(u_texture, v_texCoord).rgb, 1.0); }
 """
 
         /** Blank paper under and around the map */

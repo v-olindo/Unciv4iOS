@@ -37,7 +37,7 @@ class FramePacing(private val now: () -> Long = System::nanoTime) {
      */
     fun rate(isTouched: Boolean, isAtRest: Boolean, full: Int): Int {
         val time = now()
-        if (isTouched || !isAtRest || lastLively == 0L) lastLively = time
+        if (isTouched || !isAtRest || isMeasuring || lastLively == 0L) lastLively = time
         return if (time - lastLively > LIVELY_NANOS) full.coerceAtMost(RESTING) else full
     }
 
@@ -49,6 +49,9 @@ class FramePacing(private val now: () -> Long = System::nanoTime) {
 
         /** Set for each frame by whoever draws nothing new but waves and smoke in it, and taken back by the launcher that has read it */
         @JvmField var isAtRest = false
+
+        /** While something is measured, which must not be slowed down on purpose */
+        @JvmField var isMeasuring = false
 
         /** Time for the next finger of a series of flicks to come down, and for whatever the touch has started to ask for frames itself */
         const val AFTER_TOUCH_NANOS = 500_000_000L

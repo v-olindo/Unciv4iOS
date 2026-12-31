@@ -42,6 +42,17 @@ class FrameTimes {
     fun over(millis: Float) = (0 until count).count { work[it] > millis }
     fun intervalsOver(millis: Float) = (0 until count).count { intervals[it] > millis }
 
+    /** What the GPU says it has worked on a frame. The answers come later, so they are not those of the same frames as the rest. */
+    private var gpu = FloatArray(64)
+    var gpuCount = 0
+        private set
+    fun addGpu(millis: Float) {
+        if (gpuCount == gpu.size) gpu = gpu.copyOf(gpuCount * 2)
+        gpu[gpuCount++] = millis
+    }
+    /** `null` if it does not tell */
+    fun gpuAt(share: Float) = if (gpuCount == 0) null else gpu.copyOf(gpuCount).apply { sort() }[((gpuCount - 1) * share).toInt()]
+
     /** The smallest value that at least this [share] of all are not above */
     private fun percentile(values: FloatArray, share: Float): Float {
         if (count == 0) return 0f

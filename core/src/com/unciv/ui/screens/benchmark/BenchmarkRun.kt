@@ -30,6 +30,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DView
 import com.unciv.utils.Concurrency
 import com.unciv.utils.DebugUtils
 import com.unciv.utils.Display
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.DrawStages
 import com.unciv.utils.Log
 import com.unciv.utils.MemoryCare
 import com.unciv.utils.launchOnGLThread
@@ -166,6 +167,7 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         }
         if (!Gdx.graphics.isContinuousRendering) Gdx.graphics.isContinuousRendering = true
         if (isCounting) profiler.reset()
+        if (isFree) return drawFree(render)
         // What the last one has left to do does not count
         Gdx.gl.glFinish()
         val start = System.nanoTime()
@@ -180,6 +182,30 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         lastEnd = end
         if (isCounting) counts = Counts(profiler.drawCalls, (profiler.vertexCount.total / 3).toInt(), profiler.shaderSwitches, profiler.textureBindings, profiler.calls)
         if (frameNumber++ % FRAMES_BETWEEN_LOOKS == 0) lookAtMemory()
+        drawOverlay()
+    }
+
+    /** As in a game, where processor and GPU do not wait for each other: then [recorder] gets how fast it is, and what the processor and the GPU have done for it */
+    var isFree = false
+        set(value) {
+            field = value
+            freeStart = 0L
+            if (!value) gpuClock?.drop()
+        }
+    private var freeStart = 0L
+    private var gpuClock: GpuClock? = null
+
+    private fun drawFree(render: () -> Unit) {
+        val clock = gpuClock ?: GpuClock { recorder?.addGpu(it) }.also { gpuClock = it }
+        val start = System.nanoTime()
+        clock.begin()
+        render()
+        clock.end()
+        val processor = (System.nanoTime() - start - DrawStages.windowWaitNanos) / 1e6f
+        // The first one comes from something else
+        if (freeStart != 0L) recorder?.add(processor, (start - freeStart) / 1e6f, processor)
+        freeStart = start
+        lastEnd = System.nanoTime()
         drawOverlay()
     }
 

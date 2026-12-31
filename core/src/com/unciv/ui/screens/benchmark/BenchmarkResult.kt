@@ -126,6 +126,7 @@ class BenchmarkReport(val head: Map<String, String>, val device: Map<String, Str
             json.set("count", frames.count).set("mean", tenths(frames.mean)).set("p50", tenths(frames.workAt(0.5f))).set("p95", tenths(frames.workAt(0.95f)))
             json.set("p99", tenths(frames.workAt(0.99f))).set("max", tenths(frames.max)).set("over33", frames.over(OVER_30_FPS)).set("over50", frames.over(50f))
             json.set("processorP50", tenths(frames.processorAt(0.5f))).set("processorP95", tenths(frames.processorAt(0.95f))).set("processorMax", tenths(frames.processorAt(1f)))
+            frames.gpuAt(0.5f)?.let { json.set("gpuP50", tenths(it)).set("gpuP95", tenths(frames.gpuAt(0.95f)!!)).set("gpuMax", tenths(frames.gpuAt(1f)!!)) }
             frames.garbageAt(0.5f)?.let { json.set("garbageKBP50", tenths(it)).set("garbageKBP95", tenths(frames.garbageAt(0.95f)!!)).set("garbageKBMax", tenths(frames.garbageAt(1f)!!)) }
             json.set("intervalP50", tenths(frames.intervalAt(0.5f))).set("intervalP95", tenths(frames.intervalAt(0.95f))).set("intervalP99", tenths(frames.intervalAt(0.99f))).set("intervalMax", tenths(frames.intervalAt(1f)))
             json.set("intervalsOver50", frames.intervalsOver(50f))

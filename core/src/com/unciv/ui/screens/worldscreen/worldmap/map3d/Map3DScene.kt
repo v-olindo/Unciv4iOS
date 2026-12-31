@@ -1,5 +1,6 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.DrawStages.Stage
 import com.badlogic.gdx.Gdx
 import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
@@ -247,7 +248,7 @@ internal class Map3DScene private constructor(
         gl.glDisable(GL20.GL_BLEND)
         gl.glDisable(GL20.GL_DEPTH_TEST)
         image.colorBufferTexture.bind(0)
-        val shader = shaders.smoothing
+        val shader = if (DrawStages.skips(Stage.Smoothing)) shaders.copying else shaders.smoothing
         shader.bind()
         shader.set("u_texture", 0)
         shader.set("u_pixel", 1f / image.width, 1f / image.height)
@@ -738,6 +739,7 @@ internal class Map3DScene private constructor(
         farMeshes.clear()
         smallBuffer?.dispose()
         smallBuffer = null
+        freeSpareBuffer()
         shadowMap?.free()
     }
 
@@ -760,6 +762,18 @@ internal class Map3DScene private constructor(
             smallBuffer = it
             old?.dispose()
         }
+    }
+
+    private var spareBuffer: FrameBuffer? = null
+    /** Another one like [obtainSmallBuffer], for [DrawStages.repeats] */
+    fun obtainSpareBuffer(width: Int, height: Int): FrameBuffer {
+        spareBuffer?.let { if (it.width == width && it.height == height) return it }
+        freeSpareBuffer()
+        return FrameBuffer(Pixmap.Format.RGBA8888, width, height, false).also { spareBuffer = it }
+    }
+    fun freeSpareBuffer() {
+        spareBuffer?.dispose()
+        spareBuffer = null
     }
 
     /** About how much graphics memory the textures and buffers of the 3D map take, without those the 2D map uses too */
@@ -837,7 +851,8 @@ internal class Map3DScene private constructor(
             grounds.set("u_grid", GRID_STRENGTH)
             grounds.set("u_near", nearness)
         }
-        if (isFarAway) beginGround(shaders.farTerrain).let { grounds ->
+        val isFlat = DrawStages.skips(Stage.GroundShading)
+        if (isFarAway) beginGround(if (isFlat) shaders.flatTerrain else shaders.farTerrain).let { grounds ->
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
                 val all = chunk.hexagons.sum()
@@ -846,7 +861,7 @@ internal class Map3DScene private constructor(
             }
         } else for (kind in TerrainField.Ground.entries) {
             if (visibleChunks.none { it.ground != null && it.hexagons[kind.ordinal] > 0 }) continue
-            val grounds = beginGround(shaders.terrain(kind, isFar = nearness == 0f))
+            val grounds = beginGround(if (isFlat) shaders.flatTerrain else shaders.terrain(kind, isFar = nearness == 0f))
             forEachVisible(grounds) { chunk ->
                 val mesh = chunk.ground ?: return@forEachVisible
                 val count = chunk.hexagons[kind.ordinal]
@@ -876,7 +891,9 @@ internal class Map3DScene private constructor(
         gl.glEnable(GL20.GL_BLEND)
         gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA)
         gl.glDepthMask(false)
-        buildingAtlas?.let { atlas ->
+        val hasDecals = !DrawStages.skips(Stage.Decals)
+        val hasScenery = !DrawStages.skips(Stage.Scenery)
+        if (hasDecals) buildingAtlas?.let { atlas ->
             atlas.bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
             val pavements = begin(shaders.pavement, camera, time)
@@ -893,7 +910,7 @@ internal class Map3DScene private constructor(
         decals.set("u_shading", 1f)
         val areBordersShown = hasBorders && !hidesBorders && !paint.isBlank
         if (isFarAway && areBordersShown) renderFar(FarMeshes.Layer.Decals, decals)
-        else forEachVisible(decals) { chunk ->
+        else if (hasDecals) forEachVisible(decals) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             val lines = scenery.decals ?: return@forEachVisible
             // Of chunks built for a view from afar, the far ones are all there are
@@ -911,7 +928,7 @@ internal class Map3DScene private constructor(
         if (isFarAway) {
             stats.part = Part.Plants
             renderFar(FarMeshes.Layer.Props, props)
-        } else forEachVisible(props) { chunk ->
+        } else if (hasScenery) forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
             scenery.props.forEachPart { part -> render(part.mesh, props, part.first(areDetailsLost || chunk.isSmall), part.count(areDetailsLost || chunk.isSmall)) }
@@ -940,7 +957,7 @@ internal class Map3DScene private constructor(
             render(it, props, 0, it.numIndices)
         }
 
-        buildingAtlas?.let { atlas ->
+        if (hasScenery) buildingAtlas?.let { atlas ->
             atlas.bind(5)
             gl.glActiveTexture(GL20.GL_TEXTURE0)
             stats.part = Part.Buildings
