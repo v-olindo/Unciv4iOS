@@ -5,7 +5,7 @@ from scipy import ndimage
 from sculpt import (Solid, cells, colour, erode, fractal, grid, look_up, mix, noise, paint, ridged, settle, smooth)
 
 # Plants and stones, numbered as in Landmarks.kt
-PINE, COLD_PINE, ASPEN, GOLDEN_ASPEN, OAK, JUNGLE, BUSH, DESERT_OAK, SPINIFEX, PALM, CHERRY, BOULDER, REED, MEADOW = range(14)
+PINE, COLD_PINE, ASPEN, GOLDEN_ASPEN, OAK, JUNGLE, BUSH, DESERT_OAK, SPINIFEX, PALM, CHERRY, BOULDER, REED, MEADOW, SHRINE, MINE, MONASTERY = range(17)
 
 
 def rim(x, z, inner=0.84, outer=1.04, seed=9):
@@ -431,10 +431,295 @@ def rock_of_gibraltar():
     return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.70, 0.90), smooth(0.02, 0.05, look_up(height, px, pz))), plants=plants, radius=0.86, look=(-0.85, 0.0), wall=(0.9, 1.5))
 
 
+def mount_fuji():
+    x, z = grid()
+    far = np.hypot(x, z) * (1 + 0.035 * noise(x * 1.7, z * 1.7, 0, 141))
+    turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+    # The curve everybody knows: hardly rising far out, then ever steeper up to a blunt top
+    t = np.clip(1 - far / 0.99, 0, 1)
+    height = 0.98 * (0.10 * t + 0.90 * t ** 2.15 / (0.82 + 0.18 * t))
+    # Gullies between ribs of lava, straight down
+    height = height - 0.034 * (1 - ridged(u * 6, v * 6, far * 1.5, 142, 3)) * smooth(0.12, 0.45, t) * smooth(0.99, 0.90, t)
+    height, wet = erode(height, 70000, seed=9, strength=0.25, capacity=5, steps=80)
+    # The crater, with a rim of eight summits, and the hole that the last eruption tore into the side
+    lip = 0.075 * (1 + 0.10 * np.sin(turn * 8 + 1))
+    crown = 0.830 + 0.012 * np.sin(turn * 8 + 1) + 0.006 * noise(u * 5, v * 5, 0, 143)
+    height = np.minimum(height, crown)
+    height = np.where(far < lip, crown - 0.075 * smooth(1.0, 0.35, far / lip), height)
+    hole = np.hypot((x - 0.235) / 0.085, (z - 0.265) / 0.065)
+    height = height - 0.055 * smooth(1.0, 0.25, hole) + 0.022 * np.exp(-((hole - 1.15) / 0.22) ** 2)
+    height = np.maximum(ndimage.gaussian_filter(height, 0.6), 0.004)
+    wet_ = np.float32(ndimage.gaussian_filter(np.log1p(wet), 1.0)); far_ = np.float32(far)
+
+    def carve(x, y, z):
+        return 0.0040 * noise(x * 40, y * 40, z * 40, 144) * smooth(0.20, 0.35, y) + 0.006 * noise(x * 16, y * 16, z * 16, 145) * smooth(0.10, 0.2, y)
+
+    def surface(p, n):
+        x, y, z = p.T
+        turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+        patch = fractal(x * 5, y * 5, z * 5, 146, 3)
+        rib = ridged(u * 6, v * 6, np.hypot(x, z) * 1.5, 142, 3)
+        streak = noise(u * 26, v * 26, y * 2.5, 147)
+        # Woods at the foot, thinner higher up, then lava and cinders in dark red and violet grey
+        c = paint(colour(x, (0.255, 0.330, 0.175)), (0.350, 0.385, 0.215), smooth(-0.2, 0.4, patch))
+        kind = np.ones_like(x)
+        bare = smooth(0.15, 0.27, y + 0.09 * patch + 0.05 * streak)
+        lava = paint(colour(x, (0.345, 0.290, 0.285)), (0.455, 0.345, 0.310), smooth(-0.3, 0.5, streak + 0.5 * patch))
+        c = c * (1 - bare)[:, None] + lava * bare[:, None]
+        kind = mix(kind, 0.10, bare)
+        # Snow reaches down in the gullies in long tongues, and the ribs stay dark
+        snow = smooth(0.0, 0.10, y - 0.46 + 0.42 * (0.72 - rib) + 0.05 * streak + 0.04 * patch)
+        c = paint(c, (0.965, 0.970, 0.985), snow)
+        kind = mix(kind, 0.42, snow)
+        pit = smooth(0.070, 0.045, np.hypot(x, z)) * smooth(0.5, 0.7, y)
+        c = paint(c, (0.36, 0.31, 0.30), 0.8 * pit)
+        return c, kind.astype(np.float32), (0.05 * snow).astype(np.float32)
+
+    rng = np.random.default_rng(21)
+    low = lambda px, pz: smooth(0.20, 0.11, look_up(height, px, pz)) * rim(px, pz, 0.86, 1.0)
+    plants = strew(rng, 230, lambda px, pz: low(px, pz) * smooth(-0.2, 0.15, noise(px * 5, pz * 5, 0, 148)), (0.040, 0.066), [PINE, PINE, OAK], height, 0.026)
+    plants += strew(rng, 26, lambda px, pz: smooth(0.08, 0.03, look_up(height, px, pz)) * rim(px, pz, 0.88, 1.02) * smooth(-0.1, 0.5, pz), (0.060, 0.085), [CHERRY], height, 0.05)
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.84, 1.06), smooth(0.03, 0.07, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.35, 0.0), wall=(1.5, 0.6))
+
+
+def krakatoa():
+    x, z = grid()
+    turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+    far = np.hypot(x, z)
+    shore = 0.735 + 0.10 * noise(u * 1.6, v * 1.6, 0, 151) + 0.05 * noise(u * 4, v * 4, 0, 152)
+    t = np.clip(1 - far / shore, 0, 1)
+    # Slopes of loose cinders, as steep as they can lie, on an apron of lava
+    height = 0.16 * t ** 0.8 + 0.64 * np.clip((t - 0.22) / 0.78, 0, 1) ** 1.18
+    # Tongues of lava that have run down to the sea
+    tongues = np.zeros_like(x)
+    for (way, wide, seed) in ((2.35, 0.085, 1), (0.95, 0.07, 2), (3.7, 0.08, 3), (-0.9, 0.09, 4)):
+        off = np.angle(np.exp(1j * (turn - way - 0.25 * np.sin(far * 7 + seed)))) * far
+        tongues = np.maximum(tongues, np.exp(-(np.abs(off) / wide) ** 2.4) * smooth(0.12, 0.22, far))
+    height = height + 0.030 * tongues * smooth(0.02, 0.10, t) * (1 + 0.5 * noise(x * 22, z * 22, 0, 153))
+    height = height - 0.020 * (1 - ridged(u * 7, v * 7, 0, 154, 2)) * smooth(0.1, 0.3, t) * smooth(0.95, 0.8, t) * (1 - tongues)
+    # The crater, open towards the west
+    mouth = 0.125
+    lip = 0.655 + 0.020 * noise(u * 3, v * 3, 0, 155) - 0.075 * smooth(0.75, 0.2, np.abs(np.angle(np.exp(1j * (turn - 2.35)))))
+    height = np.minimum(height, lip)
+    height = np.where(far < mouth, np.minimum(height, lip - 0.13 * smooth(1.0, 0.45, far / mouth)), height)
+    height = np.where(far > shore, -0.10 * smooth(0, 0.10, far - shore), height)
+    height = ndimage.gaussian_filter(height, 0.7)
+    tongues_ = np.float32(tongues); height_ = np.float32(height)
+
+    def carve(x, y, z):
+        rough = look_up(tongues_, x, z)
+        return 0.014 * rough * noise(x * 34, y * 34, z * 34, 156) + 0.005 * noise(x * 26, y * 26, z * 26, 157) + 0.012 * smooth(0.055, 0.02, y) * noise(x * 18, y * 18, z * 18, 158)
+
+    def surface(p, n):
+        x, y, z = p.T
+        far = np.hypot(x, z)
+        patch = fractal(x * 5, y * 5, z * 5, 159, 3)
+        turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+        streak = noise(u * 24, v * 24, y * 3, 160)
+        c = paint(colour(x, (0.235, 0.215, 0.215)), (0.345, 0.300, 0.285), smooth(-0.3, 0.5, streak + patch))
+        c = paint(c, (0.430, 0.275, 0.210), 0.6 * smooth(0.0, 0.5, patch) * smooth(0.25, 0.55, y))
+        rough = look_up(tongues_, x, z)
+        c = paint(c, (0.150, 0.140, 0.145), 0.8 * rough)
+        # Yellow of sulphur around the mouth
+        c = paint(c, (0.760, 0.690, 0.330), 0.55 * smooth(0.20, 0.13, far) * smooth(0.1, 0.4, noise(x * 16, z * 16, 0, 161)) * smooth(0.5, 0.6, y))
+        kind = np.zeros_like(x)
+        # Pioneers of the green on the lee side, and a black beach
+        green = smooth(0.17, 0.09, y + 0.05 * patch) * smooth(0.02, 0.045, y) * smooth(-0.05, 0.25, noise(x * 3.2 + 5, z * 3.2, 0, 162) + 0.25 * x) * (1 - rough)
+        c = paint(c, (0.290, 0.400, 0.170), green)
+        kind = mix(kind, 1.0, green)
+        beach = smooth(0.035, 0.012, y)
+        c = paint(c, (0.270, 0.250, 0.240), beach * (1 - green))
+        kind = mix(kind, 0.5, beach * (1 - green))
+        # Glow: in the mouth, and in the cracks of the youngest tongue
+        crack = smooth(0.16, 0.02, np.abs(noise(x * 15, y * 15, z * 15, 163)))
+        way = np.abs(np.angle(np.exp(1j * (turn - 2.35 - 0.25 * np.sin(far * 7 + 1))))) * far
+        young = np.exp(-(way / 0.034) ** 2) * smooth(0.62, 0.40, far) * smooth(0.10, 0.16, far)
+        glow = np.clip(smooth(0.105, 0.05, far) * smooth(0.4, 0.5, y) + young * (0.35 + 0.65 * crack), 0, 1)
+        c = paint(c, (1.0, 0.36, 0.07), glow)
+        return c, kind.astype(np.float32), np.where(glow > 0.02, 0.5 + 0.5 * glow, 0.0).astype(np.float32)
+
+    rng = np.random.default_rng(23)
+    green = lambda px, pz: smooth(0.16, 0.10, look_up(height_, px, pz)) * smooth(0.03, 0.05, look_up(height_, px, pz)) * smooth(0.0, 0.25, noise(px * 3.2 + 5, pz * 3.2, 0, 162) + 0.25 * px) * (1 - look_up(tongues_, px, pz))
+    plants = strew(rng, 90, green, (0.045, 0.080), [PALM, JUNGLE, JUNGLE], height, 0.030)
+    return Solid(height, carve, surface, lambda px, pz: smooth(-0.045, -0.02, look_up(height_, px, pz)), plants=plants, radius=0.82, look=(-0.55, 0.0), wall=(1.4, 0.7))
+
+
+def sri_pada():
+    x, z = grid()
+    turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+    far = np.hypot(x + 0.02, z + 0.05)
+    # A broad wooded mountain, and on it a steep cone with walls of bare gneiss, rounded at the top
+    ridge = ridged(x * 2.3 + 1, z * 2.3, 0, 171, 3)
+    shoulder = 0.50 * np.clip(1 - far / 1.0, 0, 1) ** 1.0 * (0.62 + 0.52 * ridge)
+    d = far / (0.44 + 0.05 * np.sin(turn * 3 + 0.5) + 0.03 * noise(u * 3, v * 3, 0, 172))
+    cone = 0.62 * np.clip(1 - d, 0, 1) ** 0.86
+    cone = cone - 0.035 * (1 - ridged(u * 4.5, v * 4.5, far * 2, 173, 2)) * smooth(0.0, 0.2, 1 - d) * smooth(0.95, 0.6, 1 - d)
+    height = np.minimum(shoulder, 0.34) + cone
+    height, wet = erode(np.maximum(height, 0), 60000, seed=11, strength=0.25, capacity=5, steps=70)
+    # Room for the shrine
+    height = np.where(far < 0.052, np.minimum(height, 0.905), height)
+    height = np.maximum(ndimage.gaussian_filter(height, 0.7), 0.004)
+    height_ = np.float32(height); d_ = np.float32(d)
+
+    def carve(x, y, z):
+        wall = smooth(0.38, 0.46, y) * smooth(0.90, 0.80, y)
+        bed = y + 0.18 * x + 0.08 * noise(x * 3, y * 3, z * 3, 174)
+        return wall * (0.013 * np.sin(bed * 62) * smooth(-0.2, 0.3, noise(x * 5, y * 5, z * 5, 175)) + 0.022 * noise(x * 9, y * 6, z * 9, 176)) + 0.010 * noise(x * 24, y * 24, z * 24, 177) * smooth(0.06, 0.15, y)
+
+    def surface(p, n):
+        x, y, z = p.T
+        patch = fractal(x * 6, y * 6, z * 6, 178, 3)
+        fine = noise(x * 30, y * 30, z * 30, 179)
+        c = paint(colour(x, (0.170, 0.265, 0.115)), (0.300, 0.380, 0.170), smooth(-0.3, 0.5, patch + 0.4 * fine))
+        kind = np.ones_like(x)
+        # Bare where it is too steep for anything to hold on
+        rock = smooth(0.66, 0.50, n[:, 1] + 0.20 * patch) * smooth(0.36, 0.46, y)
+        stone = paint(colour(x, (0.385, 0.365, 0.340)), (0.560, 0.530, 0.480), smooth(-0.2, 0.5, noise(x * 20, y * 3, z * 20, 180)))
+        c = c * (1 - rock)[:, None] + stone * rock[:, None]
+        kind = kind * (1 - rock)
+        # The stairs of the pilgrims, winding up from the south
+        turn = np.arctan2(x + 0.02, z + 0.05)
+        way = 0.42 * np.sin(y * 15 + 0.6) * smooth(0.95, 0.5, y)
+        stairs = np.exp(-((np.angle(np.exp(1j * (turn - way))) * np.hypot(x + 0.02, z + 0.05)) / 0.008) ** 2) * smooth(0.05, 0.10, y)
+        c = paint(c, (0.800, 0.745, 0.620), 0.9 * stairs)
+        yard = smooth(0.060, 0.050, np.hypot(x + 0.02, z + 0.05)) * smooth(0.85, 0.88, y)
+        c = paint(c, (0.700, 0.660, 0.580), yard)
+        kind = mix(kind, 0.2, np.maximum(stairs, yard))
+        return c, kind.astype(np.float32), np.zeros_like(x)
+
+    rng = np.random.default_rng(25)
+    lean = np.float32(np.hypot(*np.gradient(ndimage.gaussian_filter(height, 1.5), x[0, 1] - x[0, 0])))
+    wood = lambda px, pz: smooth(1.9, 1.3, look_up(lean, px, pz)) * smooth(0.60, 0.40, look_up(height_, px, pz)) * rim(px, pz, 0.88, 1.0)
+    plants = strew(rng, 470, wood, (0.048, 0.080), [JUNGLE], height, 0.026)
+    plants += strew(rng, 120, lambda px, pz: smooth(0.42, 0.55, look_up(height_, px, pz)) * smooth(0.89, 0.85, look_up(height_, px, pz)) * smooth(2.6, 1.6, look_up(lean, px, pz)), (0.010, 0.016), [BUSH], height, 0.016)
+    plants.append((SHRINE, -0.02, 0.905, -0.05, 0.085))
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.84, 1.06), smooth(0.04, 0.08, look_up(height, px, pz))), plants=plants, radius=0.92, look=(-0.35, 0.0), wall=(1.2, 0.8))
+
+
+def cerro_de_potosi():
+    x, z = grid()
+    turn = np.arctan2(z, x); u, v = np.cos(turn), np.sin(turn)
+    far = np.hypot(x, z) * (1 + 0.05 * noise(x * 1.8, z * 1.8, 0, 181))
+    t = np.clip(1 - far / 0.97, 0, 1)
+    height = 1.02 * (0.84 * t ** 1.18 + 0.16 * t ** 2.5)
+    # Broad shoulders with hollows between them, and a smaller hill at its side
+    height = height - 0.120 * (1 - ridged(u * 2.6 + 2, v * 2.6, 0, 182, 3)) * smooth(0.05, 0.35, t) * smooth(1.0, 0.75, t)
+    height = np.maximum(height, 0.27 * np.clip(1 - np.hypot(x - 0.42, z - 0.44) / 0.36, 0, 1) ** 1.1)
+    height, wet = erode(height, 90000, seed=13, strength=0.35, capacity=7, steps=70)
+    # Four centuries of digging: roads around it, terraces, and heaps of spoil below each mouth
+    road = np.zeros_like(x)
+    for (level, tilt, seed) in ((0.17, 0.05, 1), (0.30, -0.05, 2), (0.42, 0.045, 3), (0.53, -0.03, 4), (0.63, 0.02, 5)):
+        at = level + tilt * np.sin(turn + seed)
+        road = np.maximum(road, np.exp(-((height - at) / 0.0085) ** 2) * smooth(-0.35, 0.0, np.sin(turn * 1.0 + seed * 1.9) + 0.4))
+    heaps = np.zeros_like(x)
+    rng = np.random.default_rng(27)
+    mouths = []
+    for i in range(17):
+        way = 1.57 + rng.uniform(-1.9, 1.9); away = rng.uniform(0.20, 0.62)
+        mx, mz = np.cos(way) * away, np.sin(way) * away
+        mouths.append((mx, mz))
+        # Fans that open downhill
+        along = (x - mx) * np.cos(way) + (z - mz) * np.sin(way); across = (z - mz) * np.cos(way) - (x - mx) * np.sin(way)
+        fan = smooth(-0.01, 0.015, along) * smooth(0.17, 0.05, along) * np.exp(-(across / (0.018 + 0.28 * np.maximum(along, 0))) ** 4)
+        heaps = np.maximum(heaps, fan)
+    height = height + 0.020 * heaps - 0.004 * road
+    height = np.maximum(ndimage.gaussian_filter(height, 0.6), 0.004)
+    road_, heaps_, t_ = (np.float32(a) for a in (road, heaps, t))
+
+    def carve(x, y, z):
+        return 0.010 * noise(x * 18, y * 18, z * 18, 183) * smooth(0.06, 0.2, y) + 0.005 * noise(x * 40, y * 40, z * 40, 184) + 0.016 * smooth(0.70, 0.85, y) * noise(x * 12, y * 5, z * 12, 185)
+
+    def surface(p, n):
+        x, y, z = p.T
+        patch = fractal(x * 3.2, y * 3.2, z * 3.2, 186, 4)
+        band = noise(x * 2 + 4, y * 9 + 1.5 * patch, z * 2, 187)
+        # Rust, ochre, rose and grey: ores of silver, tin and iron
+        c = paint(colour(x, (0.505, 0.365, 0.285)), (0.605, 0.465, 0.345), smooth(-0.1, 0.45, band))
+        c = paint(c, (0.435, 0.285, 0.230), 0.80 * smooth(0.05, 0.45, -band + 0.3 * patch))
+        c = paint(c, (0.560, 0.410, 0.360), 0.5 * smooth(0.1, 0.4, noise(x * 5, y * 5, z * 5, 188)))
+        c = paint(c, (0.430, 0.360, 0.320), 0.7 * smooth(0.76, 0.96, y + 0.10 * patch))
+        heap = look_up(heaps_, x, z)
+        c = paint(c, (0.625, 0.575, 0.510), 0.70 * smooth(0.2, 0.7, heap) * (0.6 + 0.4 * smooth(-0.3, 0.3, noise(x * 26, y * 26, z * 26, 189))))
+        c = paint(c, (0.665, 0.565, 0.440), 0.85 * look_up(road_, x, z))
+        foot = smooth(0.09, 0.03, y + 0.03 * patch)
+        c = paint(c, (0.560, 0.505, 0.335), foot)
+        kind = mix(0.0, 0.75, foot)
+        return c, kind.astype(np.float32), np.zeros_like(x)
+
+    plants = [(MINE, float(mx), float(look_up(height, np.array([mx]), np.array([mz]))[0]), float(mz), 0.030) for (mx, mz) in mouths]
+    plants += strew(rng, 46, lambda px, pz: smooth(0.2, 0.6, look_up(heaps_, px, pz)) + 0.25 * smooth(0.10, 0.04, look_up(height, px, pz)), (0.010, 0.022), [BOULDER], height, 0.03)
+    plants += strew(rng, 110, lambda px, pz: smooth(0.12, 0.05, look_up(height, px, pz)) * rim(px, pz, 0.86, 1.0), (0.009, 0.015), [SPINIFEX, BUSH], height, 0.03)
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.84, 1.06), smooth(0.04, 0.08, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.40, 0.0), wall=(1.3, 0.7))
+
+
+def mount_sinai():
+    x, z = grid()
+    # Red granite, split by joints into towers and slabs that stand in rows
+    turn = 0.45
+    a, b = x * np.cos(turn) + z * np.sin(turn), z * np.cos(turn) - x * np.sin(turn)
+    far = rounded_square(x, z + 0.04, 0.93, 2.4, 0.4)
+    t = np.clip(1 - far + 0.10 * fractal(x * 3, z * 3, 0, 191, 3), 0, 1)
+    near, second, name = cells(a * 2.7 + 0.3 * noise(x * 3, z * 3, 0, 192), b * 4.1 + 0.3 * noise(x * 3, z * 3, 1, 192), 0, 193)
+    near2, second2, name2 = cells(a * 7 + 0.2 * noise(x * 6, z * 6, 0, 202), b * 9, 0, 194)
+    joint = smooth(0.0, 0.16, second - near); joint2 = smooth(0.0, 0.20, second2 - near2)
+    high = smooth(0.18, 0.42, t)
+    height = 0.84 * t ** 1.10 * mix(0.86, (0.66 + 0.40 * name) * (0.80 + 0.20 * joint), high) + (0.050 * (name2 - 0.5) - 0.030 * (1 - joint2)) * high
+    # The summit, a block on its own
+    peak = 1.06 * np.clip(1 - rounded_square(x + 0.03, z + 0.06, 0.40, 2.8, 0.9), 0, 1) ** 0.62 * (0.86 + 0.06 * name2 + 0.08 * joint2)
+    height = np.maximum(height, peak * 0.98)
+    height = np.maximum(height, 0)
+    height, _ = erode(height, 60000, seed=15, strength=0.3, capacity=6, steps=60, hardness=0.9 * smooth(0.3, 0.45, height))
+    # Rubble fills the valleys between
+    height = settle(height, 2.6, 14)
+    rubble = settle(height, 0.95, 160, where=smooth(0.42, 0.28, height) * 0.9)
+    height = np.where(height < 0.40, mix(height, rubble, 0.72), height)
+    height = np.maximum(ndimage.gaussian_filter(height, 0.6), 0.004)
+    height_ = np.float32(height)
+    lean = np.float32(np.hypot(*np.gradient(ndimage.gaussian_filter(height, 1.2), x[0, 1] - x[0, 0])))
+
+    def carve(x, y, z):
+        up = smooth(0.05, 0.14, y)
+        a, b = x * np.cos(turn) + z * np.sin(turn), z * np.cos(turn) - x * np.sin(turn)
+        joints = np.minimum(np.abs(noise(a * 13, y * 1.4, b * 4, 195)), np.abs(noise(a * 4, y * 1.4, b * 15, 196)))
+        # Skins of rock peel off and leave round shoulders
+        shell = np.sin(y * 70 + 4 * noise(x * 4, y * 4, z * 4, 197))
+        return up * smooth(0.22, 0.40, look_up(height_, x, z)) * (0.018 * smooth(0.10, 0.0, joints) + 0.006 * shell * smooth(0.0, 0.3, noise(x * 5, y * 5, z * 5, 198)) + 0.010 * noise(x * 14, y * 9, z * 14, 199)) + 0.004 * noise(x * 36, y * 36, z * 36, 203) * up
+
+    def surface(p, n):
+        x, y, z = p.T
+        patch = fractal(x * 4, y * 4, z * 4, 200, 3)
+        a, b = x * np.cos(turn) + z * np.sin(turn), z * np.cos(turn) - x * np.sin(turn)
+        joints = np.minimum(np.abs(noise(a * 13, y * 1.4, b * 4, 195)), np.abs(noise(a * 4, y * 1.4, b * 15, 196)))
+        c = paint(colour(x, (0.640, 0.420, 0.310)), (0.745, 0.560, 0.425), smooth(-0.2, 0.4, patch))
+        c = paint(c, (0.495, 0.300, 0.225), 0.7 * smooth(0.05, 0.4, noise(x * 8, y * 3, z * 8, 201)))
+        c = paint(c, (0.330, 0.215, 0.175), 0.55 * smooth(0.07, 0.0, joints) * smooth(0.25, 0.40, y))
+        # Darker, older rock near the top
+        c = paint(c, (0.470, 0.340, 0.285), 0.5 * smooth(0.55, 0.8, y + 0.1 * patch))
+        rubble = smooth(1.05, 0.75, look_up(lean, x, z)) * smooth(0.45, 0.30, y)
+        c = paint(c, (0.760, 0.600, 0.440), 0.8 * rubble)
+        kind = 0.30 * rubble
+        # Steps cut by monks, from the monastery to the top
+        way = 0.05 + 0.13 * np.sin(z * 11 + 0.5) * smooth(0.0, 0.3, z)
+        steps = np.exp(-((x - way) / 0.0075) ** 2) * smooth(-0.02, 0.02, z) * smooth(0.02, 0.05, y) * smooth(0.80, 0.70, z)
+        c = paint(c, (0.880, 0.780, 0.620), 0.75 * steps)
+        return c, kind.astype(np.float32), np.zeros_like(x)
+
+    rng = np.random.default_rng(29)
+    plants = strew(rng, 90, lambda px, pz: smooth(0.9, 0.6, look_up(lean, px, pz)) * smooth(0.30, 0.10, look_up(height_, px, pz)) * rim(px, pz, 0.86, 1.0), (0.012, 0.034), [BOULDER], height, 0.03)
+    plants += strew(rng, 30, lambda px, pz: smooth(0.06, 0.02, look_up(height_, px, pz)) * rim(px, pz, 0.86, 1.0), (0.010, 0.014), [BUSH], height, 0.04)
+    plants.append((MONASTERY, 0.14, float(look_up(height, np.array([0.14]), np.array([0.80]))[0]), 0.80, 0.10))
+    return Solid(height, carve, surface, lambda px, pz: np.maximum(rim(px, pz, 0.84, 1.04), smooth(0.04, 0.08, look_up(height, px, pz))), plants=plants, radius=0.90, look=(-0.40, 0.0), wall=(1.3, 0.9))
+
+
 MODELS = {
     "Uluru": uluru,
     "Grand Mesa": grand_mesa,
     "Barringer Crater": barringer_crater,
     "Mount Kailash": mount_kailash,
     "Rock of Gibraltar": rock_of_gibraltar,
+    "Mount Fuji": mount_fuji,
+    "Krakatoa": krakatoa,
+    "Sri Pada": sri_pada,
+    "Cerro de Potosi": cerro_de_potosi,
+    "Mount Sinai": mount_sinai,
 }
