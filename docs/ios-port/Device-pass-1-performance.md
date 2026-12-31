@@ -136,3 +136,10 @@ How to read it:
 ## Never run on a phone or simulator
 
 `IOSGpuHints` (discard and vertex arrays) compiles and passes the static check. Each is tried at the start, and what does not work is left out; the log says `[GpuHints] discard true, vertex arrays true`. The same drawing path with vertex arrays runs in the sim.
+
+## Checks
+
+- Benchmark in both orientations and all three qualities: all scenes within their budgets, no warnings. Memory: nothing grows with every round.
+- Shaders: 64 of 64 programs compile and link as GLSL ES 1.00, with glslang and with ANGLE.
+- Unit tests: 1,774, of which 23 skipped and one failed, `LocalModTransferServerTest`: it needs a Wi-Fi interface, and fails on the commit before this work, too. `:ios:verifyRoboVmApiCompatibility` passes.
+- After the benchmark's build came one small change (how `IOSGpuHints` is bound, when models read ahead are let go). For it the unit tests, the iOS check and the scenes `early` and `late-middle` were run again.
