@@ -11,6 +11,7 @@ import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.basescreen.TutorialController
+import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnRibbon
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
@@ -965,14 +966,7 @@ class WorldScreen(
         if (!GUI.isTouchPlatform) return
         // Under the top bar a plate is off the map. Cards that come for a moment (attack, tile) may lie over
         // plates, so that these do not change while one is open.
-        val buttons = getHudRects(except = topBar, withCards = false).toMutableList()
-        // It sticks out of the unit card, so the card's own bounds miss it
-        bottomUnitTable.closeButton.let {
-            if (bottomUnitTable.isVisible && it.isVisible) {
-                val corner = it.localToStageCoordinates(Vector2())
-                buttons.add(Rectangle(corner.x, corner.y, it.width, it.height))
-            }
-        }
+        val screen = Rectangle(0f, 0f, stage.width, topBar.y)
         val isFixed = mapHolder.map3d != null
         var isChanged = false
         // Where the selected aircraft may rebase to
@@ -980,10 +974,31 @@ class WorldScreen(
         val rebaseTiles = ArrayList<com.unciv.logic.map.tile.Tile>()
         val banners = ArrayList<CityButton>()
         val requests = ArrayList<PlateRequest>()
-        for (tileGroup in mapHolder.tileGroups.values) {
-            val banner = tileGroup.layerCityButton.banner ?: continue
+        // Each frame looks at all tiles of the world, so no more than a list is gone through
+        if (cityButtonsOf !== mapHolder.tileGroups.values || cityButtons.size != mapHolder.tileGroups.size) {
+            cityButtonsOf = mapHolder.tileGroups.values
+            cityButtons = mapHolder.tileGroups.values.map { it.layerCityButton }
+        }
+        for (i in cityButtons.indices) {
+            val button = cityButtons[i]
+            val banner = button.banner ?: continue
             // One put away while a bomb goes off takes no room from the others
-            if (!tileGroup.layerCityButton.isVisible || banner.parent == null) continue
+            if (!button.isVisible || banner.parent == null) continue
+            // Most cities of a late game are out of view, and those have no plate, see arrangePlates. It rests on the middle of its lower edge.
+            if (isFixed && flying == null) {
+                val low = banner.localToStageCoordinates(plateCorner.set(0f, 0f))
+                val lowX = low.x
+                val lowY = low.y
+                val highX = banner.localToStageCoordinates(plateCorner.set(banner.width, banner.height)).x
+                if (!screen.contains(lowX + (highX - lowX) / 2, lowY)) {
+                    if (!banner.isRebaseTarget && !banner.isOverSelection && banner.state == PlateState.Hidden) continue
+                    banner.isRebaseTarget = false
+                    banner.isOverSelection = false
+                    banner.state = PlateState.Hidden
+                    isChanged = true
+                    continue
+                }
+            }
             val full = stageBounds(banner, 0f, 0f, banner.width, banner.height)
             // On the 2D map plates move with their tiles, and the buttons are drawn over them. Fading the whole plate
             // made it hard to read close up, where it is large and soon reaches under one
@@ -1003,7 +1018,19 @@ class WorldScreen(
         }
         // From afar the names take the place of the plates
         mapHolder.map3d?.markRebaseTargets(rebaseTiles)
-        val states = arrangePlates(requests, buttons, Rectangle(0f, 0f, stage.width, topBar.y))
+        if (requests.isEmpty()) {
+            if (isChanged) Gdx.graphics.requestRendering()
+            return
+        }
+        val buttons = getHudRects(except = topBar, withCards = false).toMutableList()
+        // It sticks out of the unit card, so the card's own bounds miss it
+        bottomUnitTable.closeButton.let {
+            if (bottomUnitTable.isVisible && it.isVisible) {
+                val corner = it.localToStageCoordinates(Vector2())
+                buttons.add(Rectangle(corner.x, corner.y, it.width, it.height))
+            }
+        }
+        val states = arrangePlates(requests, buttons, screen)
         val selected = bottomUnitTable.selectedUnit?.getUnit()?.let { mapHolder.map3d?.unitArea(it.id) }
         for ((index, banner) in banners.withIndex()) {
             val shown = when (states[index]) {
@@ -1023,6 +1050,10 @@ class WorldScreen(
         }
         if (isChanged) Gdx.graphics.requestRendering()
     }
+
+    private var cityButtonsOf: Any? = null
+    private var cityButtons: List<com.unciv.ui.components.tilegroups.layers.TileLayerCityButton> = emptyList()
+    private val plateCorner = Vector2()
 
     private fun stageBounds(actor: Actor, x: Float, y: Float, width: Float, height: Float): Rectangle {
         val low = actor.localToStageCoordinates(Vector2(x, y))
@@ -1893,6 +1924,8 @@ class WorldScreen(
         }
     }
 
+    override fun coversWindow() = mapHolder.map3d?.coversWindow == true
+
     override fun render(delta: Float) {
         //  This is so that updates happen in the MAIN THREAD, where there is a GL Context,
         //    otherwise images will not load properly!
@@ -1902,6 +1935,7 @@ class WorldScreen(
 
             // Since updating the worldscreen can take a long time, *especially* the first time, we disable input processing to avoid ANRs
             Gdx.input.inputProcessor = null
+            FrameMeter.note("world screen updated")
             update()
             showTutorialsOnNextTurn()
             if (Gdx.input.inputProcessor == null) // Update may have replaced the worldscreen with a GreatPersonPickerScreen etc, so the input would already be set

@@ -9,6 +9,7 @@ import com.badlogic.gdx.graphics.glutils.FrameBuffer
 import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Disposable
+import com.unciv.utils.GpuHints
 import com.unciv.utils.Log
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -128,6 +129,7 @@ internal class ShadowMap private constructor(private var buffer: FrameBuffer) : 
     }
 
     fun end() {
+        GpuHints.current.dropDepth()
         buffer.end()
         lastDrawn.set(camera.combined)
         isDrawn = true

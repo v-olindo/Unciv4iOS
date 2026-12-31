@@ -28,6 +28,8 @@ open class BenchmarkProbe {
     open fun footprintBytes(): Long? = null
     /** What else is known about Java's collector, by name. Totals since the start of the game. */
     open fun collector(): Map<String, Number> = emptyMap()
+    /** Bytes that Java objects have been made of since the start: by this thread or, where the platform cannot tell them apart, by all. Asked twice in each measured frame. */
+    open fun allocatedBytes(): Long? = null
     /** How much more it may take before the system ends it */
     open fun availableBytes(): Long? = null
 

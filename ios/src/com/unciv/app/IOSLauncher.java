@@ -2,12 +2,17 @@ package com.unciv.app;
 
 import com.badlogic.gdx.backends.iosrobovm.IOSApplication;
 import com.badlogic.gdx.backends.iosrobovm.IOSApplicationConfiguration;
+import com.badlogic.gdx.backends.iosrobovm.bindings.metalangle.MGLDrawableDepthFormat;
 import com.badlogic.gdx.graphics.glutils.HdpiMode;
 import org.robovm.apple.foundation.NSAutoreleasePool;
 import org.robovm.apple.uikit.UIApplication;
 
 public final class IOSLauncher extends IOSApplication.Delegate {
-    static final int FRAMES_PER_SECOND = 30;
+    /**
+     * What the display of an iPhone Pro can do; others and Low Power Mode stop at 60. More than 60 takes CADisableMinimumFrameDurationOnPhone in
+     * Info.plist.xml, too. Frames are only drawn when something moves, see FramePacing.
+     */
+    static final int FRAMES_PER_SECOND = 120;
 
     @Override
     protected IOSApplication createApplication() {
@@ -21,6 +26,8 @@ public final class IOSLauncher extends IOSApplication.Delegate {
         config.orientationLandscape = true;
         config.orientationPortrait = true;
         config.preferredFramesPerSecond = FRAMES_PER_SECOND;
+        // Nothing is drawn to the screen itself that needs depth: the 3D map has a buffer of its own
+        config.depthFormat = MGLDrawableDepthFormat.None;
         config.useAccelerometer = false;
         config.useCompass = false;
         config.useAudio = true;

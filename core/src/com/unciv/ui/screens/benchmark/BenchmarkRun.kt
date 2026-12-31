@@ -107,8 +107,8 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
     //region Frames
 
     /** What the last frame has drawn, while [isCounting] */
-    class Counts(val drawCalls: Int, val triangles: Int, val shaderSwitches: Int, val textureBindings: Int)
-    var counts = Counts(0, 0, 0, 0)
+    class Counts(val drawCalls: Int, val triangles: Int, val shaderSwitches: Int, val textureBindings: Int, val glCalls: Int)
+    var counts = Counts(0, 0, 0, 0, 0)
         private set
     /** Milliseconds from the start of the last frame until the GPU was done with it */
     var lastWork = 0f
@@ -169,13 +169,16 @@ class BenchmarkRun private constructor(private val game: UncivGame, val options:
         // What the last one has left to do does not count
         Gdx.gl.glFinish()
         val start = System.nanoTime()
+        val allocated = if (recorder == null) null else BenchmarkProbe.ask { allocatedBytes() }
         render()
+        val garbage = if (allocated == null) -1f else ((BenchmarkProbe.ask { allocatedBytes() } ?: allocated) - allocated) / 1024f
+        val handedOver = System.nanoTime()
         Gdx.gl.glFinish()
         val end = System.nanoTime()
         lastWork = (end - start) / 1e6f
-        recorder?.add(lastWork, if (lastEnd == 0L) lastWork else (end - lastEnd) / 1e6f)
+        recorder?.add(lastWork, if (lastEnd == 0L) lastWork else (end - lastEnd) / 1e6f, (handedOver - start) / 1e6f, garbage)
         lastEnd = end
-        if (isCounting) counts = Counts(profiler.drawCalls, (profiler.vertexCount.total / 3).toInt(), profiler.shaderSwitches, profiler.textureBindings)
+        if (isCounting) counts = Counts(profiler.drawCalls, (profiler.vertexCount.total / 3).toInt(), profiler.shaderSwitches, profiler.textureBindings, profiler.calls)
         if (frameNumber++ % FRAMES_BETWEEN_LOOKS == 0) lookAtMemory()
         drawOverlay()
     }

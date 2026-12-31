@@ -22,6 +22,7 @@ import com.badlogic.gdx.math.Quaternion
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.ArrayMap
+import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapMesh
 import java.io.BufferedInputStream
 import java.io.ByteArrayInputStream
 import java.io.DataInputStream
@@ -57,7 +58,7 @@ object PackedModel {
     private const val TEXTURE_SHIFT = 32f
 
     /** 28 bytes a vertex. Whole numbers of 8 and 16 bits are read by the GPU as fractions of 255 and 32767. */
-    private fun attributes() = arrayOf(
+    internal fun attributes() = arrayOf(
         VertexAttribute.Position(),
         VertexAttribute(Usage.Normal, 4, GL20.GL_BYTE, true, ShaderProgram.NORMAL_ATTRIBUTE),
         VertexAttribute.ColorPacked(),
@@ -126,7 +127,7 @@ object PackedModel {
 
     fun upload(mesh: ModelMesh): Mesh {
         val indices = mesh.parts[0].indices
-        return Mesh(true, mesh.vertices.size / FLOATS_PER_VERTEX, indices.size, VertexAttributes(*mesh.attributes)).apply {
+        return MapMesh(mesh.vertices.size / FLOATS_PER_VERTEX, indices.size, *mesh.attributes).apply {
             setVertices(mesh.vertices)
             setIndices(indices)
         }
@@ -290,11 +291,12 @@ object PackedModel {
         require(vertexCount == count) { "$vertexCount of $count vertices" }
 
         val vertices = FloatArray(count * FLOATS_PER_VERTEX)
+        val normal = Vector3() // of its own, as several threads read models at once
         for (i in 0 until count) {
             val at = i * FLOATS_PER_VERTEX
             for (k in 0..2) vertices[at + k] = places[placeOf[i] * 3 + k] * unit
             // The last byte of each four stays below 127 or, for colours, is even: 127 or more could make a float that is not a number, and those may not survive copying
-            unfold(looks[0][i] / NORMAL_STEPS, looks[1][i] / NORMAL_STEPS)
+            unfold(looks[0][i] / NORMAL_STEPS, looks[1][i] / NORMAL_STEPS, normal)
             vertices[at + 3] = fourBytes((normal.x * 126f).roundToInt(), (normal.y * 126f).roundToInt(), (normal.z * 126f).roundToInt(), 0)
             val green = looks[2][i].toInt()
             vertices[at + 4] = fourBytes((green + looks[3][i]) * 4, green * 4, (green + looks[4][i]) * 4, looks[5][i] * 127 and 0xFE)
@@ -318,10 +320,8 @@ object PackedModel {
         }
     }
 
-    private val normal = Vector3()
-
     /** Directions are stored as places on a square, onto which an octahedron is unfolded */
-    private fun unfold(x: Float, y: Float) {
+    private fun unfold(x: Float, y: Float, normal: Vector3) {
         val z = 1f - abs(x) - abs(y)
         if (z >= 0f) normal.set(x, y, z)
         else normal.set((1f - abs(y)) * (if (x >= 0f) 1f else -1f), (1f - abs(x)) * (if (y >= 0f) 1f else -1f), z)

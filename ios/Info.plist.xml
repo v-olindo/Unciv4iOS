@@ -63,6 +63,9 @@
         <integer>1</integer>
         <integer>2</integer>
     </array>
+    <!-- Without it the system allows no more than 60 frames a second on an iPhone, whatever the display can do -->
+    <key>CADisableMinimumFrameDurationOnPhone</key>
+    <true/>
     <key>UILaunchScreen</key>
     <dict/>
     <key>UIRequiresFullScreen</key>
