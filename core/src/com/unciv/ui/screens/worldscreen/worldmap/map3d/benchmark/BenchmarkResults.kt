@@ -147,7 +147,7 @@ class BenchmarkResults(val measurements: List<BenchmarkMeasurement>, private val
         }
         if (stages.isEmpty()) return@buildString
         appendLine()
-        appendLine("What it costs: the default view as in a game, the 3D picture drawn ${stages.first().repeats} times for each frame, so that nothing rests, with one thing left out at a time")
+        appendLine("What it costs: the default view as in a game, the 3D picture drawn ${stages.maxOf { it.repeats }} times for each frame (one time where it says so), so that nothing rests, with one thing left out at a time")
         for (it in stages) appendLine("${it.quality}, ${it.label}: ${it.frames.describe()}")
     }
 

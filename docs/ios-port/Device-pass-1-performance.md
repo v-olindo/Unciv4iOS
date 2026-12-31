@@ -51,6 +51,19 @@ The same button, about three minutes. In "Copy results":
 
 The recommended quality is now the best one that keeps 60 frames a second as in a game. The full benchmark has the same way of measuring as `pan-free` and `rest-free`, with `gpuP50`, and the frame meter has the GPU's time for every frame. All of it is only there while something is measured.
 
+### After the merge with the tree cut-outs and the slim interface (fa271b64)
+
+- **The benchmark was run from end to end in the sim**: 18 views, 20 stages, idling. Each switch leaves out what it should. `no trees and buildings` keeps the animals, and in Full the shadows of trees in the shadow map, which is only drawn when something has moved.
+- **The new interface costs next to nothing per frame**: 3% to 4% of the processor's time of a frame in `early` (without the optimizing compiler, about 0.05 ms), most of it finding room for the names of cities (`placePlates`). In `What it costs`, leaving it out changed less than two runs of the same thing differ.
+- **The animals' new bodies cost more than half of a frame**, as they were made anew for each picture. An animal stands still two thirds of the time: then body and legs are copied now, and only the head is made. The points of a circle are worked out once. The same picture: 115,000 copies compared with the original, bit by bit.
+
+| Processor per frame, `early`, one after the other on the same machine | before the merge | after it | now |
+|---|---|---|---|
+| panning | 1.3 ms | 2.0 | 1.5 |
+| at rest | 1.2 to 1.3 | 1.8 to 1.9 | 1.4 |
+
+`late-middle` was as quick as before the merge (8.8 against 9.0 ms, on a busier machine).
+
 ### What the next figures decide
 
 | If in `as in a game` | then |

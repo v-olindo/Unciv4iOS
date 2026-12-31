@@ -920,7 +920,7 @@ internal class Map3DScene private constructor(
         val decals = begin(shaders.decal, camera, time)
         decals.set("u_shading", 1f)
         val areBordersShown = hasBorders && !hidesBorders && !paint.isBlank
-        if (isFarAway && areBordersShown) renderFar(FarMeshes.Layer.Decals, decals)
+        if (isFarAway && areBordersShown && hasDecals) renderFar(FarMeshes.Layer.Decals, decals)
         else if (hasDecals) forEachVisible(decals) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             val lines = scenery.decals ?: return@forEachVisible
@@ -973,7 +973,7 @@ internal class Map3DScene private constructor(
         val isTurned = abs(camera.gdxCamera.direction.x) > 0.001f
         if (isFarAway) {
             stats.part = Part.Plants
-            renderFar(FarMeshes.Layer.Props, props)
+            if (hasScenery) renderFar(FarMeshes.Layer.Props, props)
         } else if (hasScenery) forEachVisible(props, isNearestFirst = true) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants

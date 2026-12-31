@@ -387,6 +387,8 @@ internal class BenchmarkScreen private constructor(
         moveCamera(BenchmarkView.Default, 0f)
         map3d.noteActivity()
         Gdx.graphics.isContinuousRendering = false
+        // The first one, from which the others follow by themselves
+        Gdx.graphics.requestRendering()
         status.setText("Counting frames while nothing happens".tr())
         panel.pack()
         endOfIdling = Timer.schedule(object : Timer.Task() {

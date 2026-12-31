@@ -120,6 +120,10 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     fun refill(old: Mesh?): Mesh = (full.firstOrNull() ?: writer).refill(old) { attributes() }
 
     val nextVertex get() = writer.vertexCount
+    val nextIndex get() = writer.indexCount
+    /** See [MeshWriter.keep]. Only for what changes all the time, which has no other views. */
+    fun keep(firstVertex: Int, firstIndex: Int, into: MeshWriter.Piece) = writer.keep(firstVertex, firstIndex, into)
+    fun append(piece: MeshWriter.Piece) = writer.append(piece)
     fun triangle(a: Int, b: Int, c: Int) = writer.triangle(a, b, c)
     /** See [MeshWriter.outerTriangle] */
     fun outerTriangle(a: Int, b: Int, c: Int, x: Float, y: Float, z: Float) = writer.outerTriangle(a, b, c, x, y, z)
