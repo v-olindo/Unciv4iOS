@@ -8,6 +8,8 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.CORNE
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_X
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.HexGrid3D.Companion.NEIGHBOR_Z
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.min
@@ -59,6 +61,8 @@ class TerrainField(private val grid: HexGrid3D) {
     private val signatures = IntArray(grid.size)
     /** Farmed, or laid down by a river: as level as land gets */
     private val isLevel = BooleanArray(grid.size)
+    /** The [Massif] of each mountain */
+    private val massifs = arrayOfNulls<Massif>(grid.size)
     /** Whether any neighbour looks different */
     private val isMixed = BooleanArray(grid.size)
 
@@ -97,9 +101,12 @@ class TerrainField(private val grid: HexGrid3D) {
             if (held.isHeld(i)) continue
             val farmed = isFarmed(tile)
             if (signatures[i] == signature(tile, farmed)) continue
+            val wasMountain = isMountain(i)
             readTile(tile, farmed)
             changed.add(i)
             onChanged(i)
+            // The whole range takes another shape
+            if (wasMountain != isMountain(i)) for (k in 0 until 6) if (isMountainBeside(i, k)) onChanged(grid.neighbors[i * 6 + k])
         }
         if (changed.isEmpty()) return
         for (i in 0 until grid.size) readSurroundings(i)
@@ -167,6 +174,7 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     private fun readSurroundings(i: Int) {
+        massifs[i] = if (reliefs[i] == Relief.Mountain) Massif(i) else null
         isMixed[i] = (0 until 6).any { k -> grid.neighbors[i * 6 + k].let { it >= 0 && looks[it] !== looks[i] } }
         var bits = rivers[i] and 0b111111
         for (corner in 0 until 6) {
@@ -366,7 +374,9 @@ class TerrainField(private val grid: HexGrid3D) {
         val ownSpread = if (isMixed) spread(looks[tile]!!, x, z) else 1f
         var weightSum = 0f
         var height = 0f
+        /** The share of mountains among it, and their height */
         var mountain = 0f
+        var range = 0f
         var colorSum = 0f
         var r = 0f
         var g = 0f
@@ -386,9 +396,12 @@ class TerrainField(private val grid: HexGrid3D) {
             if (falloff <= 0f) continue
             val weight = falloff * falloff * falloff
             weightSum += weight
-            height += weight * reliefHeight(index, x, z, dx, dz, weight)
+            val relief = weight * reliefHeight(index, x, z, dx, dz)
+            if (reliefs[index] == Relief.Mountain) {
+                mountain += weight
+                range += relief
+            } else height += relief
             if (heightOnly) continue
-            if (reliefs[index] == Relief.Mountain) mountain += weight
             val look = looks[index]!!
             val colorWeight = when {
                 !isMixed -> weight * weight
@@ -406,7 +419,12 @@ class TerrainField(private val grid: HexGrid3D) {
             snow += colorWeight * look.snow
         }
         // Far from the tile nothing has a say
-        height = if (weightSum > 0f) height / weightSum else 0f
+        height = if (weightSum <= 0f) 0f else if (mountain == 0f) height / weightSum else {
+            // Mountains run out gently towards other land. Among themselves their share is 1, and nothing comes off.
+            val share = mountain / weightSum
+            val around = if (mountain < weightSum) height / (weightSum - mountain) else 0f
+            mix(around, range / mountain, share * (0.25f + 0.75f * share))
+        }
 
         // Rivers meander more than borders do, and are nowhere the same width
         val river = if (rivers[tile] == 0) 1f else riverDistance(
@@ -429,7 +447,7 @@ class TerrainField(private val grid: HexGrid3D) {
         out.snow = snow / colorSum
         if (mountain == 0f) return
         // The meadows around a mountain end at its foot, and do not go on wherever there is a ledge
-        val bare = smoothStep(0.34f, 0.62f, height + 0.12f * (fineNoise(x, z, 44) - 0.5f)) * smoothStep(0.12f, 0.45f, mountain / weightSum)
+        val bare = smoothStep(0.36f, 0.66f, height + 0.30f * (gullyNoise(x, z, 44) - 0.5f)) * smoothStep(0.12f, 0.45f, mountain / weightSum)
         out.r = mix(out.r, MOUNTAIN.r, bare)
         out.g = mix(out.g, MOUNTAIN.g, bare)
         out.b = mix(out.b, MOUNTAIN.b, bare)
@@ -438,35 +456,124 @@ class TerrainField(private val grid: HexGrid3D) {
         out.rock = mix(out.rock, 1f, bare)
     }
 
+    /** Always the same for a tile, 0 to 1 */
+    private fun chance(tile: Int, seed: Int) = Noise3D.hash(grid.column[tile], grid.row[tile], seed)
+
     /**
-     *  A mountain is linked to those next to it by ridges with a saddle half way, so that several make a range. Spurs run down its sides.
-     *  @param dx,dz Position relative to the tile's centre
+     *  One mountain's part of a range: its summit, and the crests that lead from there to the mountains next to it. Where those meet, half way, both have the
+     *  same place and height, so that the crest of a range goes on across all of its tiles.
      */
-    private fun mountainHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
-        // Nothing in nature is straight
-        val px = dx + (hillNoise(x, z, 34) - 0.5f) * 0.62f + (fineNoise(x, z, 35) - 0.5f) * 0.22f
-        val pz = dz + (hillNoise(x, z, 36) - 0.5f) * 0.62f + (fineNoise(x, z, 37) - 0.5f) * 0.22f
-        val peak = 1.50f + 0.45f * Noise3D.value(grid.column[tile] * 0.73f, grid.row[tile] * 0.61f, 38)
-        var best = max(0f, 1 - sqrt(px * px + pz * pz) / 1.22f) * peak
-        for (k in 0 until 6) {
-            val neighbor = grid.neighbors[tile * 6 + k]
-            if (neighbor < 0 || reliefs[neighbor] != Relief.Mountain) continue
-            val ridgeX = NEIGHBOR_X[k] / 2
-            val ridgeZ = NEIGHBOR_Z[k] / 2
-            val along = ((px * ridgeX + pz * ridgeZ) / (ridgeX * ridgeX + ridgeZ * ridgeZ)).coerceIn(0f, 1f)
-            val offX = px - ridgeX * along
-            val offZ = pz - ridgeZ * along
-            best = max(best, max(0f, 1 - sqrt(offX * offX + offZ * offZ) / 1.10f) * peak * (1 - 0.36f * along * along))
+    private inner class Massif(tile: Int) {
+        /** Few are much higher than those around them: a range has its great summits, and shoulders in between */
+        val peak: Float
+        /** Summits do not stand in rows, as the middles of tiles do */
+        val summitX = (chance(tile, 61) - 0.5f) * 0.62f
+        val summitZ = (chance(tile, 62) - 0.5f) * 0.62f
+        var crests = 0
+            private set
+        /** From the summit to the end of each crest, and how high that is */
+        val towardsX = FloatArray(6)
+        val towardsZ = FloatArray(6)
+        val saddle = FloatArray(6)
+
+        init {
+            peak = peakOf(tile)
+            for (k in 0 until 6) {
+                if (!isMountainBeside(tile, k)) continue
+                val other = grid.neighbors[tile * 6 + k]
+                val link = linkBetween(tile, other)
+                // Where three mountains meet, the weakest of the three links is a valley, or the crests would make a net of triangles
+                val isValley = isWeaker(tile, other, k + 1, link) || isWeaker(tile, other, k + 5, link)
+                // The place is that of the edge, whichever side it is seen from
+                val slide = (Noise3D.hash(min(tile, other), max(tile, other), 64) - 0.5f) * (if (tile < other) 0.5f else -0.5f)
+                towardsX[crests] = NEIGHBOR_X[k] / 2 - NEIGHBOR_Z[k] / HexGrid3D.SQRT3 * slide - summitX
+                towardsZ[crests] = NEIGHBOR_Z[k] / 2 + NEIGHBOR_X[k] / HexGrid3D.SQRT3 * slide - summitZ
+                saddle[crests++] = min(peakOf(tile), peakOf(other)) * (if (isValley) 0.50f else 0.80f + 0.14f * link)
+            }
         }
-        val spur = 1 - abs(2 * fineNoise(x, z, 25) - 1)
-        val gully = 1 - abs(2 * gullyNoise(x, z, 39) - 1)
-        val slope = (best * (peak - best)).coerceIn(0f, 0.62f)
-        // The other tiles' share in the blend would flatten it
-        return min(MAX_PEAK, 0.17f + weight.pow(0.35f) * (best * 1.10f + slope * (0.85f * (spur - 0.45f) + 0.46f * (gully - 0.5f))))
+
+        /** The direction of the range here. Opposite ways are the same, hence the double angle. */
+        private val axis: Float
+        init {
+            var x = 0.3f * (chance(tile, 65) - 0.5f)
+            var z = 0.3f * (chance(tile, 66) - 0.5f)
+            for (k in 0 until crests) {
+                val angle = 2 * atan2(towardsZ[k], towardsX[k])
+                x += cos(angle) * saddle[k]
+                z += sin(angle) * saddle[k]
+            }
+            axis = atan2(z, x) / 2
+        }
+        private val axisX = cos(axis)
+        private val axisZ = sin(axis)
+        private val phase = chance(tile, 67) * 40f
+
+        /** Ribs that run down from the crest on both sides, with gullies between them, about -0.45 to 0.55 */
+        fun spurs(dx: Float, dz: Float): Float {
+            val along = dx * axisX + dz * axisZ
+            val across = dz * axisX - dx * axisZ
+            val broad = 1 - abs(2 * Noise3D.value(phase + along * 3.1f, phase + across * 1.05f, 25) - 1)
+            val narrow = 1 - abs(2 * Noise3D.value(phase + along * 6.4f, phase - across * 1.9f, 39) - 1)
+            return 0.72f * broad * (0.5f + 0.5f * broad) + 0.28f * narrow - 0.45f
+        }
+
+        private fun isWeaker(tile: Int, other: Int, side: Int, link: Float): Boolean {
+            if (!isMountainBeside(tile, side % 6)) return false
+            val third = grid.neighbors[tile * 6 + side % 6]
+            return link < linkBetween(tile, third) && link < linkBetween(other, third)
+        }
+
+        /** Relative to the middle of the tile */
+        fun height(dx: Float, dz: Float): Float {
+            val px = dx - summitX
+            val pz = dz - summitZ
+            val distance2 = px * px + pz * pz
+            // A great summit is a broad one as well, though not at its foot
+            var best = flank(peak, if (peak > GREAT) distance2 * mix(0.5f, 1.12f, smoothStep(0.1f, 0.8f, distance2)) else distance2)
+            for (k in 0 until crests) {
+                val crestX = towardsX[k]
+                val crestZ = towardsZ[k]
+                val along = ((px * crestX + pz * crestZ) / (crestX * crestX + crestZ * crestZ)).coerceIn(0f, 1f)
+                val offX = px - crestX * along
+                val offZ = pz - crestZ * along
+                // Steeply down from the summit, then level towards the saddle
+                best = max(best, flank(mix(peak, saddle[k], along * (2 - along)), offX * offX + offZ * offZ))
+            }
+            return best
+        }
+
+        /** Hollow, as ice and water leave it: steep below the crest, gentle at the foot */
+        private fun flank(crest: Float, distance2: Float): Float {
+            val near = 1 - sqrt(distance2) / FLANK
+            return if (near <= 0f) 0f else crest * near * (0.24f + 0.76f * near)
+        }
     }
 
-    private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float, weight: Float): Float {
-        if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz, weight)
+    private fun isMountainBeside(tile: Int, side: Int) = grid.neighbors[tile * 6 + side].let { it >= 0 && reliefs[it] == Relief.Mountain }
+    private fun linkBetween(a: Int, b: Int) = Noise3D.hash(min(a, b), max(a, b), 63)
+    /** The highest of its neighbours is a great summit, so there is one every few tiles in any range. The others are its shoulders. */
+    private fun peakOf(tile: Int): Float {
+        val rank = chance(tile, 60)
+        for (k in 0 until 6) if (isMountainBeside(tile, k) && chance(grid.neighbors[tile * 6 + k], 60) > rank) return 0.88f + 0.44f * rank * rank
+        return GREAT + 0.04f + 0.08f * rank
+    }
+
+    /**
+     *  The blend with the tiles around it does the rest: among mountains the range stays as high as it is, towards other land it runs out.
+     *  @param dx,dz Position relative to the tile's centre
+     */
+    private fun mountainHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float): Float {
+        val massif = massifs[tile] ?: return 0.2f
+        // Nothing in nature is straight
+        val px = dx + (hillNoise(x, z, 34) - 0.5f) * 0.56f + (fineNoise(x, z, 35) - 0.5f) * 0.24f
+        val pz = dz + (hillNoise(x, z, 36) - 0.5f) * 0.56f + (fineNoise(x, z, 37) - 0.5f) * 0.24f
+        val height = massif.height(px, pz)
+        val slope = (height * (massif.peak - height)).coerceIn(0f, 0.60f)
+        return min(MAX_PEAK, 0.17f + height + slope * (1.25f * massif.spurs(px, pz) + 0.30f * (gullyNoise(x, z, 39) - 0.5f)) - 0.10f * height * abs(gullyNoise(x, z, 45) - 0.5f))
+    }
+
+    private fun reliefHeight(tile: Int, x: Float, z: Float, dx: Float, dz: Float): Float {
+        if (reliefs[tile] == Relief.Mountain) return mountainHeight(tile, x, z, dx, dz)
         if (reliefs[tile] == Relief.Reef) return reefHeight(x, z, dx, dz)
         val height = reliefHeight(tile, x, z, sqrt(dx * dx + dz * dz))
         if (reliefs[tile] != Relief.Flat && reliefs[tile] != Relief.Hill) return height
@@ -549,6 +656,10 @@ class TerrainField(private val grid: HexGrid3D) {
         /** How far from its centre a tile influences the land */
         const val REACH = 1.6f
         private const val WARP = 0.34f
+        /** How far the side of a mountain reaches from its crest */
+        private const val FLANK = 1.50f
+        /** Summits higher than this are the great ones */
+        private const val GREAT = 1.70f
         /** The camera and the search for what a finger points at rely on nothing being higher */
         private const val MAX_PEAK = Map3DCamera.MAX_TERRAIN_HEIGHT - 0.22f
 

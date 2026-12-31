@@ -61,8 +61,8 @@ for _culture, _style in STYLES.items():
 
 # The oldest houses: one storey, thatch or logs
 for _culture, _roof, _wall, _pitch in (("Mediterranean", "thatch", "mud_ground", 0.75), ("NorthEurope", "thatch", "timbered_ground", 1.2), ("EastAsia", "thatch", "wattle", 0.95), ("SouthAsia", "thatch", "mud_ground", 0.9)):
-    MODELS[_culture + "/cottage@0"] = functools.partial(houses.cottage, s=Style(_wall, _wall, _roof, _pitch, 0.012, "gable", plain="wattle" if _wall == "wattle" else "plaster"))
-    MODELS[_culture + "/house@0"] = functools.partial(houses.house, s=Style(_wall, "mud_upper" if _wall == "mud_ground" else _wall, _roof, _pitch, 0.012, "gable", plain="plaster"))
+    MODELS[_culture + "/cottage@0"] = functools.partial(houses.cottage, s=Style(_wall, _wall, _roof, _pitch, 0.014, "gable", plain="wattle" if _wall == "wattle" else "plaster", thick=0.010))
+    MODELS[_culture + "/house@0"] = functools.partial(houses.house, s=Style(_wall, "mud_upper" if _wall == "mud_ground" else _wall, _roof, _pitch, 0.014, "gable", plain="plaster", thick=0.010))
 
 # From the age of industry: brick or stucco under the roofs people are used to
 for _culture, _roof, _pitch, _over, _kind, _walls in (

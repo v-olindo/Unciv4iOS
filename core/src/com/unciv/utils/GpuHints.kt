@@ -18,6 +18,17 @@ interface GpuHints {
     fun bindVertexArray(array: Int) {}
     fun deleteVertexArray(array: Int) {}
 
+    /** Whether the GPU can tell how long it has worked on what is drawn between [beginTimer] and [endTimer], EXT_disjoint_timer_query. Only for measuring. */
+    val hasTimer: Boolean get() = false
+    fun createTimer(): Int = 0
+    fun beginTimer(timer: Int) {}
+    fun endTimer() {}
+    /** Below 0 while it is not known yet */
+    fun timerNanos(timer: Int): Long = -1
+    /** Waits until all are known */
+    fun finishTimers() { com.badlogic.gdx.Gdx.gl.glFinish() }
+    fun deleteTimer(timer: Int) {}
+
     companion object {
         var current: GpuHints = object : GpuHints {}
     }

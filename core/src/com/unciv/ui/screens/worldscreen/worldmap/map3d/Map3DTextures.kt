@@ -18,6 +18,7 @@ import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.pow
@@ -544,14 +545,15 @@ internal object GeneratedTextures {
                 val dy = (y - by) / r
                 val near = 1 - (dx * dx + dy * dy)
                 if (near <= 0f) continue
-                val dense = smoothStep(0f, 0.75f, near)
-                clear *= 1 - dense * 0.88f
+                val dense = smoothStep(0f, 1f, near)
+                clear *= 1 - dense * 0.62f
                 // The upper left of each ball is lit
                 light += dense * dense * (0.70f - 0.30f * dy - 0.12f * dx)
                 weight += dense * dense
             }
             val shade = (if (weight > 0f) light / weight else 0.7f).coerceIn(0f, 1f)
-            pixmap.setColor(shade, shade, shade, 1 - clear)
+            // Thin at the rim, or the balls would show as such
+            pixmap.setColor(shade, shade, shade, (1 - clear) * smoothStep(1f, 0.35f, hypot(x, y)))
             pixmap.drawPixel(left + px, top + py)
         }
     }

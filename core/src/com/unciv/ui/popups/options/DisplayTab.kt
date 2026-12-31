@@ -169,7 +169,7 @@ internal class DisplayTab(
     }
 
     private fun addBenchmarkButton() {
-        addRowLabel("How fast the 3D map runs here, takes about two minutes")
+        addRowLabel("How fast the 3D map runs here, takes about three minutes")
         val button = "Run benchmark".toTextButton()
         button.onClick {
             button.disable()

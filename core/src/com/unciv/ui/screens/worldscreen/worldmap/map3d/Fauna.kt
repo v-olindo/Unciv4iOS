@@ -9,6 +9,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.floor
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 import kotlin.math.sqrt
@@ -180,13 +181,88 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         val neck = if (species.feature == Species.Feature.Wool) body else body.shade(0.95f)
         val face = species.face.shade(tone)
         val ear = if (species.feature == Species.Feature.Trunk) body.shade(0.92f) else species.face.shade(tone * 0.9f)
-        val hump = body.shade(0.86f)
+        val hump = body.shade(0.62f)
+        val muzzle = if (species == Species.Cattle || species == Species.Deer) species.belly.shade(0.80f) else face.shade(0.62f)
+        /** Which parts of a cow are white */
+        val patches = ((tone * 7919f).toInt() * 48271) and (tone * 104729f).toInt() * 16807
         val tail = if (species.feature == Species.Feature.Mane) MANE else body.shade(0.85f)
     }
     private val coats = arrayOfNulls<Coat>(Species.entries.size * SHADES)
     private fun coatOf(species: Species, shade: Int): Coat {
         val at = species.ordinal * SHADES + shade
         return coats[at] ?: Coat(species, 0.82f + 0.36f * (shade + 0.5f) / SHADES).also { coats[at] = it }
+    }
+
+    // The part being made: rings of points one after the other, joined to a smooth skin
+    private val rings = FloatArray(8 * 5)
+    private var ringCount = 0
+    private var atX = 0f
+    private var atY = 0f
+    private var atZ = 0f
+    private var scale = 1f
+    private var cosHeading = 1f
+    private var sinHeading = 0f
+
+    private fun begin(x: Float, y: Float, z: Float, size: Float, c: Float, s: Float) {
+        ringCount = 0
+        atX = x
+        atY = y
+        atZ = z
+        scale = size
+        cosHeading = c
+        sinHeading = s
+    }
+
+    /** In fractions of the body's length: how far forward, up and to the side its middle is, half its width and half its height, which is measured across the part. The first and the last may be a point. */
+    private fun ring(forward: Float, up: Float, wide: Float, high: Float, side: Float = 0f) {
+        val at = ringCount++ * 5
+        rings[at] = forward
+        rings[at + 1] = up
+        rings[at + 2] = wide
+        rings[at + 3] = high
+        rings[at + 4] = side
+    }
+
+    /**
+     *  @param upper,lower Colours above and below, or before and after for what [isUpright]
+     *  @param patches One bit for each of the first points that has the lower colour too
+     */
+    private fun loft(sides: Int, upper: Paint, lower: Paint, patches: Int, isUpright: Boolean = false) {
+        val first = builder.nextVertex
+        for (k in 0 until ringCount) {
+            val at = k * 5
+            val before = max(0, k - 1) * 5
+            val after = min(ringCount - 1, k + 1) * 5
+            // Along the part, and across it in the upright plane it lies in
+            var alongF = rings[after] - rings[before]
+            var alongU = rings[after + 1] - rings[before + 1]
+            val length = sqrt(alongF * alongF + alongU * alongU).coerceAtLeast(0.0001f)
+            alongF /= length
+            alongU /= length
+            for (i in 0 until sides) {
+                val angle = i * 2 * PI.toFloat() / sides + PI.toFloat() / 2
+                val out = cos(angle)
+                val over = sin(angle)
+                val forward = rings[at] - alongU * over * rings[at + 3]
+                val up = rings[at + 1] + alongF * over * rings[at + 3]
+                val side = rings[at + 4] + out * rings[at + 2]
+                val normalF = -alongU * over
+                val normalU = alongF * over
+                val isLower = if (isUpright) k == ringCount - 1 else over < -0.45f || patches shr ((k * sides + i) % 31) and 1 == 1
+                builder.vertex(
+                    atX + (forward * cosHeading - side * sinHeading) * scale, atY + up * scale, atZ + (forward * sinHeading + side * cosHeading) * scale,
+                    normalF * cosHeading - out * sinHeading, normalU, normalF * sinHeading + out * cosHeading,
+                    if (isLower) lower else upper, light = if (isUpright) 1f else 0.80f + 0.26f * normalU
+                )
+            }
+        }
+        for (k in 0 until ringCount - 1) for (i in 0 until sides) {
+            val a = first + k * sides + i
+            val b = first + k * sides + (i + 1) % sides
+            // Where a ring is a point, one of the two has no surface
+            if (rings[k * 5 + 2] > 0) builder.triangle(a, a + sides, b)
+            if (rings[k * 5 + 7] > 0) builder.triangle(b, a + sides, b + sides)
+        }
     }
 
     /** @param graze How far its head is down, 0 to 1 */
@@ -220,30 +296,61 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
         val girth = species.girth
         val back = legs + girth * 0.8f
         val isWoolly = species.feature == Species.Feature.Wool
-        // Barrel in two halves, so that it can be thickest where it should
-        val chest = if (species.feature == Species.Feature.Hump) girth * 1.18f else girth
-        val rump = if (species.feature == Species.Feature.Hump) girth * 0.74f else girth * 0.94f
-        part(-0.44f, back - 0.01f, 0f, rump * 0.72f, 0.02f, back, 0f, girth, if (isWoolly) 7 else 6, coat)
-        part(0.02f, back, 0f, girth, 0.42f, back + (chest - girth), 0f, chest * 0.74f, if (isWoolly) 7 else 6, coat)
+        val isHumped = species.feature == Species.Feature.Hump
+        val isHeavy = species.feature == Species.Feature.Trunk
+        val belly = species.belly
+
+        // The body, from the tail to the chest: deepest behind the forelegs, narrower than it is high, and drawn up before the hind legs on those that run
+        val tuck = if (species.pace > 1.05f) 0.24f else if (isWoolly || isHeavy) 0f else 0.06f
+        begin(x, y, z, size, c, s)
+        ring(-0.52f, back + girth * 0.26f, 0f, 0f)
+        ring(-0.44f, back + girth * 0.16f, girth * 0.62f, girth * (if (isHumped) 0.62f else 0.78f))
+        ring(-0.26f, back + girth * 0.10f * (1 + tuck), girth * 0.80f, girth * (if (isHumped) 0.80f else 0.94f) * (1 - tuck * 0.5f))
+        ring(0.02f, back + girth * (if (isHumped) 0.10f else -0.02f), girth * (if (isWoolly) 0.98f else 0.86f), girth * (if (isHumped) 1.12f else 1.02f))
+        ring(0.27f, back + girth * (if (isHumped) 0.26f else 0.02f), girth * 0.80f, girth * (if (isHumped) 1.32f else 1.06f))
+        ring(0.43f, back + girth * 0.10f, girth * 0.52f, girth * 0.74f)
+        ring(0.50f, back + girth * 0.16f, 0f, 0f)
+        loft(if (isWoolly || isHeavy) 7 else 6, coat, belly, if (species == Species.Cattle) colors.patches else 0)
 
         for (side in -1..1 step 2) {
             val swing = stride * side
-            val leg = colors.leg
-            val thick = if (species.feature == Species.Feature.Trunk) 0.095f else 0.048f
-            part(0.30f, legs + girth * 0.25f, side * girth * 0.52f, thick * 1.25f, 0.30f + swing * legs * 0.7f, 0f, side * girth * 0.52f, thick * 0.8f, 4, leg, colors.hoof)
-            part(-0.32f, legs + girth * 0.25f, side * girth * 0.52f, thick * 1.35f, -0.32f - swing * legs * 0.7f, 0f, side * girth * 0.52f, thick * 0.8f, 4, leg, colors.hoof)
+            val thick = if (isHeavy) 0.085f else if (isHumped || species == Species.Cattle) 0.044f else 0.036f
+            for (end in 0..1) {
+                val isFront = end == 0
+                val from = if (isFront) 0.31f else -0.34f
+                val step = (if (isFront) swing else -swing) * legs * 0.62f
+                // The knee gives forwards, the hock backwards
+                val bend = (if (isFront) 0.02f else -0.055f) + step * 0.42f
+                val out = side * girth * 0.46f
+                begin(x, y, z, size, c, s)
+                ring(from + 0.01f, legs + girth * 0.55f, thick * 1.2f, thick * (if (isFront) 1.9f else 2.9f), out)
+                ring(from + bend, legs * 0.50f, thick * 0.82f, thick * 0.95f, out * 1.05f)
+                ring(from + step, 0f, thick * 0.76f, thick * 0.86f, out * 1.05f)
+                loft(if (isHeavy) 5 else 3, colors.leg, colors.hoof, 0, isUpright = true)
+            }
         }
 
         // The neck swings down until the muzzle meets the grass
-        val shoulderF = 0.38f
-        val shoulderU = back + chest * 0.20f
+        val shoulderF = 0.36f
+        val shoulderU = back + girth * (if (isHumped) 0.10f else 0.22f)
         val pollF = shoulderF + mix(species.neck * 0.62f, species.neck * 0.95f, graze)
         val pollU = shoulderU + mix(species.neckRise, -(shoulderU - species.head * 1.25f) * 0.80f, graze)
-        part(shoulderF, shoulderU, 0f, girth * 0.56f, pollF, pollU, 0f, species.head * 0.60f, 5, colors.neck)
         val head = species.head
         val noseF = pollF + head * mix(1.55f, 0.80f, graze)
         val noseU = pollU - head * mix(0.55f, 1.25f, graze)
-        part(pollF - head * 0.25f, pollU + head * 0.10f, 0f, head * 0.66f, noseF, noseU, 0f, head * 0.38f, 5, colors.face)
+        val slender = if (species.neckRise > 0.3f) 0.72f else 1f
+        begin(x, y, z, size, c, s)
+        ring(shoulderF - 0.05f, shoulderU, girth * 0.42f, girth * 0.80f)
+        ring(mix(shoulderF, pollF, 0.55f), mix(shoulderU, pollU, 0.52f), girth * 0.36f * slender, girth * 0.56f * slender)
+        ring(pollF - head * 0.05f, pollU + head * 0.02f, head * 0.42f, head * 0.56f)
+        loft(5, colors.neck, if (species == Species.Deer || species == Species.Furs) belly else colors.neck, 0)
+        begin(x, y, z, size, c, s)
+        ring(pollF - head * 0.32f, pollU + head * 0.16f, 0f, 0f)
+        ring(pollF + head * 0.02f, pollU + head * 0.10f, head * 0.46f, head * 0.58f)
+        ring(mix(pollF, noseF, 0.52f), mix(pollU, noseU, 0.46f), head * 0.36f, head * 0.44f)
+        ring(mix(pollF, noseF, 0.90f), mix(pollU, noseU, 0.90f), head * 0.28f, head * 0.30f)
+        ring(noseF, noseU, 0f, 0f)
+        loft(5, colors.face, if (isWoolly || isHeavy) colors.face else colors.muzzle, 0)
         for (side in -1..1 step 2) when (species.feature) {
             Species.Feature.Trunk -> { // ears and tusks
                 part(pollF - head * 0.1f, pollU + head * 0.45f, side * head * 0.6f, 0.02f, pollF - head * 0.35f, pollU - head * 0.35f, side * head * 1.35f, head * 0.42f, 4, colors.ear)
@@ -264,12 +371,13 @@ internal class Fauna(private val grid: HexGrid3D, private val field: TerrainFiel
                 part(noseF + head * 0.35f, noseU * 0.45f, 0f, head * 0.18f, noseF + head * 0.75f, noseU * 0.25f, 0f, head * 0.09f, 5, coat)
             }
             Species.Feature.Mane -> part(shoulderF - 0.05f, shoulderU + girth * 0.55f, 0f, 0.030f, pollF - head * 0.2f, pollU + head * 0.75f, 0f, 0.045f, 4, MANE)
-            Species.Feature.Hump -> part(0.02f, back + girth * 0.55f, 0f, girth * 0.30f, 0.30f, back + chest * 0.75f, 0f, girth * 0.55f, 5, colors.hump)
+            // Its beard
+            Species.Feature.Hump -> part(pollF + head * 0.1f, pollU - head * 0.2f, 0f, head * 0.42f, pollF + head * 0.05f, pollU - head * 1.15f, 0f, head * 0.12f, 4, colors.hump)
             Species.Feature.Brush -> part(-0.42f, back, 0f, 0.05f, -0.95f, back * 0.72f, 0f, 0.13f, 5, coat, species.belly)
             else -> {}
         }
         if (species.feature != Species.Feature.Brush)
-            part(-0.44f, back + rump * 0.35f, 0f, 0.030f, -0.56f - abs(stride) * 0.1f, min(back * 0.62f, legs), 0f, 0.022f, 3, colors.tail)
+            part(-0.44f, back + girth * 0.40f, 0f, 0.030f, -0.56f - abs(stride) * 0.1f, min(back * 0.62f, legs), 0f, 0.022f, 3, colors.tail)
     }
 
     override fun dispose() {

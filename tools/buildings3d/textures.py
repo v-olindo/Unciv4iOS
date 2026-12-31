@@ -92,7 +92,8 @@ class Strip:
 def weather(s, blotch=0.06, streaks=0.05, foot=0.10):
     """Stains, rain streaks and a dirty foot"""
     s.tint(s.noise(40, 20, 4) * blotch)
-    s.tint(np.minimum(0, s.noise(3, 60, 2)) * streaks)
+    # Broad and few: thin ones side by side look like boards
+    s.tint(np.minimum(0, s.noise(9, 46, 2) + 0.15) * streaks)
     s.tint(-foot * np.clip(1 - s.Y / (s.px * 0.35), 0, 1) * (1 + 0.6 * s.noise(12, 8, 2)))
 
 
@@ -316,16 +317,27 @@ def roman_ground():
 def mud_upper(ground=False):
     s = Strip(STOREY, 23 if ground else 22, (0.87, 0.83, 0.77))
     s.z += s.noise(6, 5, 3) * 0.22
-    weather(s, 0.08, 0.12, 0.20 if ground else 0.04)
+    weather(s, 0.11, 0.08, 0.26 if ground else 0.04)
+    # Where the plaster has come off, the bricks show
+    bare = np.clip((s.noise(26, 12, 3) - 0.42) * 6, 0, 1)
+    s.towards((0.66, 0.53, 0.40), bare * (0.75 + 0.25 * (np.minimum(s.Y % 3, (s.X + 3 * (np.floor(s.Y / 3) % 2)) % 6) > 0.7)))
+    s.z -= bare * 0.5
+    beam = (0.36, 0.25, 0.16)
     bay = WIDTH / BAYS
     for i in range(BAYS):
         c = (i + 0.5) * bay + s.rng.uniform(-3, 3)
         if ground:
-            if i % 3 == 0: window(s, c, 0, 19, 4.2, frame=(0.62, 0.50, 0.38), glass=(0.27, 0.18, 0.12) if i % 2 else DARK, depth=-2)
-            elif i % 3 == 1: window(s, c, 14, 19, 2, depth=-1.6)
+            if i % 2 == 0:  # doorway under a lintel
+                window(s, c, 0, 20, 4.8, frame=(0.96, 0.92, 0.84), glass=(0.31, 0.20, 0.13) if i % 4 else DARK, frame_width=1.3, depth=-2)
+                s.paint(s.rect(c - 7.5, c + 7.5, 20.5, 23), beam, 1.6)
+                if i % 4: s.paint(s.rect(c - 0.4, c + 0.4, 0, 20), (0.15, 0.10, 0.07), -2.2)
+            else:
+                window(s, c, 11.5, 19.5, 3.4, frame=(0.96, 0.92, 0.84), frame_width=1.2, depth=-1.8)
+                for side in (-1, 1): s.paint(s.rect(c + side * 6.2 - 1.6, c + side * 6.2 + 1.6, 11, 20), [(0.44, 0.31, 0.20), (0.34, 0.42, 0.40)][i // 2 % 2], 0.9)
+                s.paint(s.rect(c - 5.5, c + 5.5, 20.5, 22.3), beam, 1.4)
         else:
             if i % 4 != 3:
-                window(s, c, 12, s.rng.uniform(19, 22), s.rng.uniform(2.2, 3.2), frame=(0.92, 0.90, 0.86) if i % 4 == 1 else None, depth=-1.8)
+                window(s, c, 10.5, s.rng.uniform(19, 22), s.rng.uniform(3.0, 3.9), frame=(0.92, 0.90, 0.86) if i % 4 == 1 else None, depth=-1.8)
     if not ground:  # ends of the roof beams
         for x in np.arange(3, WIDTH, 8): s.paint(s.rect(x, x + 2, 26, 28.4), (0.38, 0.27, 0.18), 2.2)
     return s.finish()

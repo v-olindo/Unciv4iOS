@@ -19,6 +19,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.SeaLanes
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.view.ForeignCityView
 import kotlin.math.PI
+import kotlin.math.absoluteValue
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
@@ -358,7 +359,7 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         // Wood, clay and sand are everywhere
         fun isEarthy(paint: Paint) = paint.r >= paint.g && paint.g >= paint.b && strength(paint) < 0.6f * paint.r
         // As bright as a painted roof in the sun
-        fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.14f)
+        fun lit(paint: Paint) = paint.shade(min(3f, 0.76f / max(0.1f, max(paint.r, max(paint.g, paint.b))))).towards(WEATHERED, 0.46f)
         fun isRed(paint: Paint) = paint.g < 0.35f * paint.r && paint.b < 0.35f * paint.r
         val areRoofsRed = roofs.first().let { it.g < 0.70f * it.r }
         listOf(first, second).filter { !isEarthy(it) && !(isEarly && areRoofsRed && isRed(it)) }.map { lit(it) }.firstOrNull { strength(it) > 0.24f && contrast(it) > 0.42f }?.let { return it }
@@ -371,6 +372,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
         val c = cos(turn)
         fun at(u: Float, v: Float) = floatArrayOf(u * c + v * s, centreZ - u * s + v * c)
         val stone = Prefabs.strip("paving")
+        // Trodden, bleached and full of dust
+        val firstCloth = first.towards(WEATHERED, 0.30f)
+        val secondCloth = second.towards(WEATHERED, 0.34f)
         val lanes = (size.width / 0.13f + 0.5f).toInt()
         for (i in 0 until lanes) {
             val u = ((i + 0.5f) / lanes - 0.5f) * size.width
@@ -384,17 +388,17 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
             ground.lane(site.tile, (0..8).map { floatArrayOf(mix(from[0], to[0], it / 8f), mix(from[1], to[1], it / 8f)) }, cloth, half, paint, 1f, 1f, lift, isSoft = false)
         for (side in intArrayOf(-1, 1)) {
             // In both colours, as one of them may be that of the houses
-            band(at(side * halfWidth, -halfDepth), at(side * halfWidth, halfDepth), 0.020f, first, 0.015f)
-            band(at(side * halfWidth, halfDepth), at(side * 0.075f, halfDepth), 0.020f, first, 0.015f)
-            band(at(side * (halfWidth - 0.032f), -halfDepth), at(side * (halfWidth - 0.032f), halfDepth - 0.032f), 0.012f, second, 0.015f)
-            band(at(side * (halfWidth - 0.032f), halfDepth - 0.032f), at(side * 0.075f, halfDepth - 0.032f), 0.012f, second, 0.015f)
+            band(at(side * halfWidth, -halfDepth), at(side * halfWidth, halfDepth), 0.020f, firstCloth, 0.015f)
+            band(at(side * halfWidth, halfDepth), at(side * 0.075f, halfDepth), 0.020f, firstCloth, 0.015f)
+            band(at(side * (halfWidth - 0.032f), -halfDepth), at(side * (halfWidth - 0.032f), halfDepth - 0.032f), 0.012f, secondCloth, 0.015f)
+            band(at(side * (halfWidth - 0.032f), halfDepth - 0.032f), at(side * 0.075f, halfDepth - 0.032f), 0.012f, secondCloth, 0.015f)
         }
         // From the stairs to the gate, or the water
         val gate = (0.70f - centreZ) / c
         var end = halfDepth
         while (end < gate && at(0f, end + 0.05f).let { isLand(it[0], it[1]) }) end += 0.02f
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.036f, first, 0.015f)
-        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.015f, second, 0.019f)
+        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.036f, firstCloth, 0.015f)
+        band(at(0f, halfDepth - FORECOURT + 0.02f), at(0f, end), 0.015f, secondCloth, 0.019f)
     }
 
     /** Banners at the front corners of a palace's precinct, and a high one on its roof. Not more, or they would hide it. */
@@ -575,7 +579,9 @@ internal class CityBuilder(private val site: Site, private val props: PropBuilde
     private fun put(prefab: Prefab, localX: Float, localZ: Float, turn: Float, tints: Tints, scaleX: Float = 1f, scaleY: Float = scaleX, scaleZ: Float = scaleX, standIn: Prefab? = null, built: Float = 1f, lift: Float = 0f): BuildingPlace.Part {
         val level = levelFor(localX, localZ, prefab.width * scaleX * 0.4f, prefab.depth * scaleZ * 0.4f, turn)
         buildings.rise = built
-        buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, tints, scaleX, scaleY, scaleZ, standIn = standIn)
+        // The colours of roof tiles are none for thatch
+        val own = if (prefab.name.endsWith("/house@0") || prefab.name.endsWith("/cottage@0")) tints.under(STRAW[((localX * 37 + localZ * 53) * 10).toInt().absoluteValue % STRAW.size]) else tints
+        buildings.add(prefab, site.x + localX, level + lift, site.z + localZ, turn, own, scaleX, scaleY, scaleZ, standIn = standIn)
         buildings.rise = 1f
         return BuildingPlace.Part(prefab, site.x + localX, level + lift, site.z + localZ, turn, scaleX, scaleY, scaleZ).also { life?.solids?.add(it) }
     }

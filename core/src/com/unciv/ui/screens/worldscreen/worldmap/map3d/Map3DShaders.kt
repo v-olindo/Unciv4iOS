@@ -26,6 +26,8 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
         val index = ground.ordinal * 2 + (if (isFar) 1 else 0)
         terrains[index]?.let { return it }
         val parts = (if (ground != TerrainField.Ground.Water) "#define HAS_LAND\n" else "") +
+            // Nowhere steep, nor near water, nor as high as snow lies: what those need is left out
+            (if (ground == TerrainField.Ground.Land) "#define IS_LEVEL\n" else "") +
             (if (ground == TerrainField.Ground.Shore || ground == TerrainField.Ground.Water) "#define HAS_WATER\n" else "") +
             (if (!isFar || ground == TerrainField.Ground.Heights) "#define HAS_RELIEF\n" else "") +
             (if (ground == TerrainField.Ground.Heights || !isFar && ground == TerrainField.Ground.Shore) "#define HAS_CLIFFS\n" else "") +
@@ -35,6 +37,11 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
 
     /** All kinds of ground at once, for when so many chunks are in view that a call for each kind in each of them costs more than the textures it saves */
     val farTerrain by lazy { compile("far terrain", TERRAIN_VERTEX, "#define HAS_LAND\n#define HAS_WATER\n" + TERRAIN_FRAGMENT) }
+
+    /** For the benchmark, see [DrawStages.Stage.GroundShading] */
+    val flatTerrain by lazy { compile("flat terrain", TERRAIN_VERTEX, FLAT_FRAGMENT) }
+    /** The same for [DrawStages.Stage.Smoothing] */
+    val copying by lazy { compile("copying", SMOOTHING_VERTEX, COPY_FRAGMENT) }
 
     val backdrop = compile("backdrop", BACKDROP_VERTEX, BACKDROP_FRAGMENT)
     val prop = compile("prop", PROP_VERTEX, PROP_FRAGMENT)
@@ -52,7 +59,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
     // Seen from the sun, for the shadow map
     val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
-    val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, PROP_DEPTH_FRAGMENT) else null
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val crowdDepth = if (hasShadowMap) compile("crowd depth", CROWD_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
@@ -72,7 +79,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
         val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
-        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
+        val shader = ShaderProgram(defines + PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         compiled.add(shader)
         if (shader.isCompiled) return shader
         val log = shader.log
@@ -153,7 +160,9 @@ vec3 paper(vec2 world, vec4 fine, vec4 broad) {
     float slowA = sin(x + world.y * 0.23 + 1.7 * sin(world.y * 0.31));
     float slowB = sin(x * 2.0 - world.y * 0.53 + 1.4 * sin(x - world.y * 0.19) + 1.0);
     float stain = 0.5 + (broad.a - 0.5) * slowA + (broad.r - 0.5) * 0.9 * slowB + 0.14 * slowA * slowB;
-    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), clamp(stain, 0.0, 1.0)) * (0.93 + 0.10 * fine.r);
+    // Lines of faded ink, like those of heights on an old map
+    float ink = smoothstep(0.10, 0.02, abs(fract(stain * 5.0 + slowA) - 0.5)) * (0.35 + 0.65 * broad.b);
+    return mix(vec3(0.72, 0.61, 0.43), vec3(0.87, 0.78, 0.60), clamp(stain, 0.0, 1.0)) * (0.93 + 0.10 * fine.r) * (1.0 - 0.13 * ink);
 }
 """
 
@@ -361,6 +370,12 @@ float gust(vec2 at) {
 """
 
         private const val TERRAIN_FRAGMENT = "#ifndef ECONOMY\n" + GUST + "#endif\n" + PAINT + """
+// Colours of level land, as in TerrainField
+const vec3 GRASSLAND = vec3(0.35, 0.47, 0.21);
+const vec3 PLAINS = vec3(0.585, 0.565, 0.315);
+const vec3 DESERT = vec3(0.81, 0.70, 0.515);
+const vec3 TUNDRA = vec3(0.45, 0.44, 0.29);
+const vec3 SNOW = vec3(0.76, 0.80, 0.86);
 uniform sampler2D u_detail;  // r: grass, g: sand ripples, b: rock cracks, a: soft clouds
 uniform sampler2D u_ground;  // height of r: grass, g: soil, b: sand, a: rock
 uniform sampler2D u_water;   // r, g: slope of waves, b: foam, a: light on the bottom
@@ -403,15 +418,15 @@ void main() {
 #ifdef HAS_CLIFFS
     // The same rock seen from the side it leans to the most, or stripes would run along slopes that lie askew
     float askew = smoothstep(-0.12, 0.12, abs(v_shape.x) - abs(v_shape.y));
-    float cliff = mix(texture2D(u_ground, vec2(at.x, v_world.w * 0.42)).a, texture2D(u_ground, vec2(at.y + 0.37, v_world.w * 0.42)).a, askew);
+    float cliff = mix(texture2D(u_ground, vec2(at.x * 2.0, v_world.w * 0.84)).a, texture2D(u_ground, vec2(at.y * 2.0 + 0.37, v_world.w * 0.84)).a, askew);
 #else
     // Nothing is steep here
     float cliff = height.a;
 #endif
 #ifdef HAS_LEDGES
     // A step higher up, for the light on ledges
-    float above = v_world.w * 0.42 + STEP * 2.0;
-    float ledge = cliff - mix(texture2D(u_ground, vec2(at.x, above)).a, texture2D(u_ground, vec2(at.y + 0.37, above)).a, askew);
+    float above = v_world.w * 0.84 + STEP * 2.0;
+    float ledge = cliff - mix(texture2D(u_ground, vec2(at.x * 2.0, above)).a, texture2D(u_ground, vec2(at.y * 2.0 + 0.37, above)).a, askew);
 #endif
 #endif
 #ifdef HAS_WATER
@@ -454,10 +469,28 @@ void main() {
     land = mix(land, land * vec3(1.12, 1.03, 0.86), material.x * smoothstep(0.45, 0.85, broad.r) * 0.6);
 #else
     material /= max(0.001, dot(material, vec4(1.0)));
+    // The mesh only knows a broad, soft change from one kind of land to the next. Broken up here: grass runs out in tongues and patches along which
+    // it is thick or thin, over dry grass, over sand, and snow lies in the hollows.
+    float tongue = clamp(0.5 + (broad.a - 0.5) * 0.60 + (broad.b - 0.6) * 0.40 + (fine.r - 0.5) * 0.55 + (height.r - 0.58) * 0.70, 0.24, 0.76);
+    float growing = material.x + material.y;
+    float dry = material.y / max(growing, 0.001);
+    vec2 share_ = clamp(vec2(dry / 0.222, (dry - 0.222) / 0.778), 0.0, 1.0); // from grassland to plains, from there to desert
+    vec2 broken = smoothstep(vec2(tongue - 0.22), vec2(tongue + 0.22), share_);
+    vec3 soft = mix(mix(GRASSLAND, PLAINS, share_.x), DESERT, share_.y);
+    land *= mix(vec3(1.0), mix(mix(GRASSLAND, PLAINS, broken.x), DESERT, broken.y) / soft, growing);
+    dry = broken.x * 0.222 + broken.y * 0.778;
+    float snowy = smoothstep(tongue - 0.20, tongue + 0.20, material.w);
+    land *= mix(TUNDRA, SNOW, snowy) / mix(TUNDRA, SNOW, material.w);
+    float rest = (1.0 - snowy) / max(0.001, 1.0 - material.w);
+    material = vec4(growing * (1.0 - dry) * rest, growing * dry * rest, material.z * rest, snowy);
+    // Bare rock ends in an edge, with grass in its cracks
+    float rocky = material.z * smoothstep(tongue - 0.28, tongue + 0.16, material.z + 0.10);
+    material.xy *= 1.0 + (material.z - rocky) / max(growing * rest, 0.05);
+    material.z = rocky;
     // Drier, lusher and mossy patches, several tiles across and smaller
     // Real meadows are far less green than one thinks
-    vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.84);
-    green *= mix(vec3(0.84, 0.92, 0.80), vec3(1.08, 0.99, 0.84), smoothstep(0.20, 0.85, broad.r * 0.55 + broad.a * 0.45));
+    vec3 green = mix(vec3(dot(land, vec3(0.32, 0.58, 0.10))), land, 0.72);
+    green *= mix(vec3(0.80, 0.90, 0.82), vec3(1.06, 0.97, 0.83), smoothstep(0.20, 0.85, broad.r * 0.55 + broad.a * 0.45));
     green *= 0.70 + 0.46 * height.r + 0.16 * (broad.a - 0.5);
 #ifdef HAS_RELIEF
     // Grass shows its pale side where a gust runs through it
@@ -465,10 +498,12 @@ void main() {
 #endif
     vec3 earth = vec3(0.44, 0.36, 0.26) * (0.58 + 0.66 * height.g);
     // Earth shows where the grass is thin, in woods and where the slope is too steep for it. It lies lower, so grass covers its edges.
-    float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.48 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.90, 0.74, normal.y) * 0.8;
+    float bare = smoothstep(0.50, 0.95, broad.g * 0.45 + broad.a * 0.55) * 0.42 + mask * 0.48 * smoothstep(0.42, 0.36, v_color.g) + smoothstep(0.84, 0.60, normal.y) * 0.62 + broken.x * 0.10;
     green = mix(green, earth, smoothstep(0.35, 0.65, bare + (height.g - height.r) * 0.55));
     vec3 dune = land * (0.72 + 0.42 * height.b);
-    vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.42 + 0.95 * height.a);
+    // Where a slope is neither steep nor level, its pattern is that of the cliffs: the one from above is drawn out there
+    float broken_ = mix(height.a, cliff, smoothstep(0.97, 0.86, normal.y));
+    vec3 stone = mix(vec3(0.50, 0.47, 0.43), land, 0.45) * (0.34 + 1.12 * broken_);
     // Snow: drifts with blue hollows, hard ripples made by the wind, and stones that stick out
     float drift_ = height.b * 0.55 + broad.a * 0.75 - 0.30;
     vec3 white = land * mix(vec3(0.80, 0.88, 1.02), vec3(1.10, 1.09, 1.07), smoothstep(0.10, 0.75, drift_));
@@ -476,12 +511,17 @@ void main() {
     // Ice on the sea: floes with dark blue cracks between them
     float ice = material.w * smoothstep(0.17, 0.12, v_world.w) * step(0.55, v_color.b - v_color.r * 0.35);
     white = mix(white, vec3(0.30, 0.52, 0.66), ice * smoothstep(0.34, 0.16, height.a) * 0.85);
+#ifdef IS_LEVEL
+    const float isWall = 0.0;
+    land = green * material.x + dune * material.y + stone * material.z + white * material.w;
+#else
     // Cliffs: blocks in layers, bent and broken
     float strata = sin(v_world.w * 31.0 + broad.a * 6.0 + cliff * 2.4) * 0.5 + sin(v_world.w * 77.0 + broad.r * 5.0) * 0.25;
-    vec3 wall = mix(vec3(0.58, 0.51, 0.43), land, 0.25) * (0.46 + 0.92 * cliff + 0.16 * strata);
+    vec3 wall = mix(vec3(0.60, 0.55, 0.49), land, 0.30) * (0.38 + 1.00 * cliff + 0.10 * strata);
     land = green * material.x + dune * material.y + stone * material.z + white * material.w;
-    float isWall = smoothstep(0.35, 0.65, steep + (cliff - 0.5) * 0.5) * (1.0 - material.w * 0.6);
+    float isWall = smoothstep(0.42, 0.58, steep + (cliff - 0.5) * 0.9 * smoothstep(0.0, 0.25, steep)) * (1.0 - material.w * 0.6);
     land = mix(land, wall, isWall);
+#endif
     vec4 share = vec4(material.x * (1.0 - bare * 0.5), material.x * bare * 0.5, material.y + material.w * 1.3, material.z + isWall * 0.6);
     // The pattern seen from above would be drawn out into stripes down a wall
     normal += vec3(dot(leanX, share), 0.0, dot(leanZ, share)) * 2.6 * u_near * (1.0 - isWall);
@@ -490,10 +530,14 @@ void main() {
 #endif
     normal = normalize(normal);
 #endif
+#ifdef IS_LEVEL
+    const float snow = 0.0;
+    const float wetSand = 0.0;
+#else
     // Snow settles on high ground, less on cliffs
     // and lies lower towards the poles. On the way down it breaks up into tongues between the rocks.
     float cold = smoothstep(0.40, 0.90, abs(v_world.z - u_latitude.x) * u_latitude.y);
-    float snowLine = mix(1.42, 0.92, cold);
+    float snowLine = mix(1.26, 0.84, cold);
     float ragged = (fine.b - 0.5) * 0.36 + (broad.a - 0.5) * 0.34;
 #ifdef ECONOMY
     float snow = smoothstep(snowLine, snowLine + 0.18, v_world.w + ragged - smoothstep(0.62, 0.30, normal.y) * 0.4);
@@ -526,14 +570,17 @@ void main() {
     land = mix(land, land * vec3(0.74, 0.84, 0.62), smoothstep(0.80, 0.48, reach) * 0.7);
     land = mix(land, mix(vec3(0.44, 0.36, 0.25), vec3(0.64, 0.58, 0.46), smoothstep(0.35, 0.65, fine.b)), smoothstep(0.54, 0.46, reach) * 0.9);
     land *= 1.0 - 0.45 * smoothstep(0.45, 0.38, reach);
+#endif
     float sunlit = groundSunlitAt(ground, normal);
     vec3 landLight = lit(land, normal, min(sunlit, v_color.a), openSkyAt(ground), max(snow, material.w) * 0.16 + wetSand * 0.35, u_toEye);
 #endif
 
     // Water
+#ifdef HAS_WATER
     float depth = max(-v_world.w, 0.0);
     float river = smoothstep(0.40, 0.36, v_shape.z + (fine.a - 0.5) * 0.10 + (broad.a - 0.5) * 0.08);
     float wet = max(smoothstep(0.0, 0.012, depth), river);
+#endif
     vec3 color = landLight;
 #ifdef HAS_WATER
     vec3 still = vec3(0.0);
@@ -623,6 +670,16 @@ void main() {
 }
 """
 
+        private const val FLAT_FRAGMENT = """
+varying vec4 v_color;
+void main() { gl_FragColor = vec4(v_color.rgb, 1.0); }
+"""
+        private const val COPY_FRAGMENT = """
+uniform sampler2D u_texture;
+varying vec2 v_texCoord;
+void main() { gl_FragColor = vec4(texture2D(u_texture, v_texCoord).rgb, 1.0); }
+"""
+
         /** Blank paper under and around the map */
         private const val BACKDROP_VERTEX = """
 attribute vec3 a_position;
@@ -698,36 +755,111 @@ float parting() {
 
 """
 
-        private const val PROP_VERTEX = GUST + """
+        /** Pictures of trees, see PropBuilder.picture */
+        private const val SHEET = """
+attribute vec2 a_sheet;      // 0 if it is none; else how far along the sheet the corner is from the foot of the tree
+uniform vec3 u_sheetRight;
+uniform vec3 u_sheetUp;
+// Pictures are 128 pixels wide and high, 8 in a row, 4 rows. z: snow, 0 to 1
+vec3 inPicture(vec3 packed_) {
+    vec3 whole = floor(packed_ * 255.0 + 0.5);
+    float snow = floor(whole.z / 32.0);
+    float index = whole.z - snow * 32.0;
+    float row = floor(index / 8.0);
+    return vec3((index - row * 8.0) / 8.0 + whole.x / 1024.0, (row * 128.0 + whole.y) / 512.0, snow / 3.0);
+}
+vec3 spread(vec3 at) {
+    if (a_sheet.x < 0.5) return at;
+    vec2 away = (a_sheet / 32512.0 - 0.5) * 3.0;
+    return at + u_sheetRight * away.x + u_sheetUp * away.y;
+}
+"""
+        /**
+         *  Light on scenery, worked out at its vertices: it has no gloss, its faces are small, and shadows of clouds are several tiles wide. The same as `lit`.
+         *  Only with a shadow map each pixel has to ask how much of the sun reaches it.
+         */
+        private const val VERTEX_LIGHT = """
+uniform vec2 u_clouds;
+float cloudsAt(vec3 world, float inView) {
+#ifdef ECONOMY
+    return 1.0;
+#else
+    float x = world.x * u_clouds.x + u_clouds.y;
+    float z = world.z * 0.43;
+    float cover = sin(x + 1.4 * sin(z * 1.3)) * 0.6 + sin(z + 1.1 * sin(x * 2.0) + 1.0) * 0.5;
+    return 1.0 - 0.40 * smoothstep(0.18, 0.72, cover) * inView;
+#endif
+}
+vec3 sunOn(vec3 normal) { return vec3(3.02, 2.48, 1.74) * max(dot(normal, SUN), 0.0); }
+vec3 skyOn(vec3 normal) {
+    return mix(vec3(0.30, 0.27, 0.24), vec3(0.50, 0.66, 0.94), normal.y * 0.5 + 0.5) + vec3(0.24, 0.22, 0.20) * max(dot(normal, vec3(0.20, 0.30, 0.93)), 0.0);
+}
+"""
+        private const val PROP_VERTEX = GUST + SHEET + VERTEX_LIGHT + """
 attribute vec3 a_position;
-attribute vec4 a_normal;
-attribute vec4 a_color;      // a: how much it bends in the wind, from 0 to 0.49, or from 0.51 to 1 if it has leaves
+attribute vec4 a_normal;     // of pictures of trees: place in the picture, which one + 32 * snow; w: see below
+attribute vec4 a_color;      // a: 64 * its pattern (see Paint) + how much it bends in the wind, 0 to 63
 uniform mat4 u_projView;
 uniform float u_offsetX;
 uniform float u_time;
 uniform sampler2D u_tiles;
 uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
+uniform float u_meadow;      // 1 near, 0 from high above
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying float v_leafy;
-varying vec3 v_normal;
+varying vec3 v_is;           // how much more of a pattern stone and leaves have; of a picture whether it has fruit, its snow, and 1
+varying vec3 v_light;        // with a shadow map that of the sky only
+varying vec3 v_fruit;
+#ifdef SHADOW_MAP
+varying vec3 v_sun;
 varying vec3 v_world;
+#endif
 
 $PARTING
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
-    vec3 at = a_position;
+    vec3 at = spread(a_position);
     // a_normal.w: height above the ground of what can make way, 0 for everything else
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
-    float leafy = step(0.505, a_color.a);
-    float sway = (a_color.a - leafy * 0.51) * 2.04;
-    // Slanted, so that upright walls get some of the pattern too. Leaves are finer.
-    v_grain = vec2(a_position.x + a_position.y * 0.7, a_position.z - a_position.y * 0.9) * (1.1 + leafy * 1.7);
-    v_leafy = leafy;
-    v_normal = a_normal.xyz * 2.0 - 1.0;
-    v_world = at;
+    float looks = floor(a_color.a * 255.0 + 0.5);
+    float kind = floor(looks / 64.0);
+    float sway = (looks - kind * 64.0) / 63.0;
+    v_is = vec3(kind == 1.0 || kind == 2.0 ? 1.13 : 0.0, 0.0, 0.0);
+    vec3 normal;
+    vec3 world;
+    v_fruit = vec3(0.0);
+    if (kind == 3.0) {
+        vec3 place = inPicture(a_normal.xyz);
+        v_grain = place.xy;
+        v_is = vec3(0.0, place.z * 1.5, 1.0);
+        // The last two have flowers and fruit in one of four colours instead of snow, see PropBuilder
+        float picture = mod(floor(a_normal.z * 255.0 + 0.5), 32.0);
+        // Single tufts of grass and flowers would be specks from high above: they grow while the player comes nearer
+        if (picture > 27.5 && picture < 30.5) at = mix(a_position, at, u_meadow);
+        if (picture > 29.5) {
+            v_is.xy = vec2(1.0, 0.0);
+            v_fruit = place.z < 0.17 ? vec3(0.95, 0.93, 0.88) : place.z < 0.5 ? vec3(0.92, 0.72, 0.20) : place.z < 0.84 ? vec3(0.80, 0.22, 0.14) : vec3(0.27, 0.14, 0.31);
+        }
+        // The sheet looks at the player, but stands for something round, and has its light and shade in it
+        normal = vec3(-0.300, 0.800, 0.520);
+        // Nor does it shade itself: the shadow of others falls on its sunny side
+        world = at + SUN * 0.22;
+    } else {
+        // Laid over things as the player sees them, so that nothing is drawn out along steep sides. What stands farther back gets another part of it.
+        float back = a_position.y * 0.766 + a_position.z * 0.643;
+        v_grain = vec2(a_position.x + back * 0.37, a_position.z * 0.766 - a_position.y * 0.643 + back * 0.21) * vec2(0.5, 1.0) * (kind == 0.0 ? 1.6 : 2.1);
+        normal = normalize(a_normal.xyz * 2.0 - 1.0);
+        world = at;
+    }
+    v_light = skyOn(normal);
+#ifdef SHADOW_MAP
+    v_sun = sunOn(normal);
+    v_world = world;
+#else
+    v_light += sunOn(normal) * cloudsAt(world, smoothstep(0.30, 0.70, v_fog.g));
+#endif
     at.y *= risen(v_fog.r) * u_rise;
 #ifdef ECONOMY
     float blown = 0.3;
@@ -741,30 +873,37 @@ void main() {
 }
 """
         private const val PROP_FRAGMENT = """
-uniform sampler2D u_detail;
+uniform sampler2D u_trees;   // r: light, g: cover, b: 0 wood, 0.4 to 1 leaves, more where they look up; a: stone, all over it
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying float v_leafy;
-varying vec3 v_normal;
+varying vec3 v_is;
+varying vec3 v_light;
+varying vec3 v_fruit;
+#ifdef SHADOW_MAP
+varying vec3 v_sun;
 varying vec3 v_world;
+#endif
 void main() {
-    vec3 color = v_color;
-    vec3 normal = normalize(v_normal);
-#ifndef ECONOMY
-    // Weathering: without it, scenery looks like plastic
-    vec4 grain = texture2D(u_detail, v_grain);
-    float leaves = grain.b * 0.75 + grain.r * 0.25;
-    // Twigs stick out and the sky shows between them. From afar the pattern averages out and the outline is smooth again.
-    float leafy = step(0.5, v_leafy);
-    if (leaves < (0.60 - dot(normal, u_toEye)) * 1.35 * leafy) discard;
-    color *= 1.0 + mix((grain.b - 0.55) * 0.24 + (grain.r - 0.5) * 0.24, (leaves - 0.60) * 1.25, leafy);
-#endif
-    if (v_fog.r < 0.62) discard;
-#ifndef ECONOMY
+    // Nothing else may come before this: much of what is asked for here is sky between twigs
+    vec4 look = texture2D(u_trees, v_grain);
+    if (look.g < 0.42 * v_is.z || v_fog.r < 0.62) discard;
+    vec3 color;
+    if (v_is.z > 0.5) {
+        // Bark, leaves, and snow on those that look up. Leaves in the light let some of it through, so they are yellower than those in the shade.
+        color = mix(vec3(0.42, 0.33, 0.25), v_color * mix(vec3(0.90, 0.97, 1.00), vec3(1.10, 1.00, 0.80), look.r), smoothstep(0.10, 0.34, look.b));
+        color = mix(color, vec3(0.80, 0.84, 0.90), v_is.y * smoothstep(0.52, 0.80, look.b));
+        color = mix(color, v_fruit, v_is.x * smoothstep(0.08, 0.16, look.b) * smoothstep(0.36, 0.28, look.b)) * (0.13 + 2.12 * look.r);
+    } else {
+        // Weathering: without it, scenery looks like plastic
+        color = v_color * (1.0 + (look.a - 0.41) * (0.42 + v_is.x));
+    }
+    vec3 light = v_light;
+#ifdef SHADOW_MAP
     g_inView = smoothstep(0.30, 0.70, v_fog.g);
+    light += v_sun * sunlitAt(v_world, vec3(-0.300, 0.800, 0.520));
 #endif
-    gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
+    gl_FragColor = vec4(finished(color * color * light, v_fog), 1.0);
 }
 """
 
@@ -1240,7 +1379,7 @@ void main() {
     v_depth = gl_Position.z * 0.5 + 0.5;  // the sun's view has no perspective
 }
 """
-        private const val PROP_DEPTH_VERTEX = """
+        private const val PROP_DEPTH_VERTEX = SHEET + """
 attribute vec3 a_position;
 attribute vec4 a_normal;
 uniform mat4 u_projView;
@@ -1250,8 +1389,10 @@ uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
 $PARTING
 varying float v_depth;
+varying vec3 v_look;
 void main() {
-    vec3 at = a_position;
+    vec3 at = spread(a_position);
+    v_look = vec3(inPicture(a_normal.xyz).xy, a_sheet.x < 0.5 ? 0.0 : 1.0);
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float explored = texture2D(u_fog, fogCoord(a_position)).r;
     at.y = at.y * risen(explored) * u_rise - (explored < 0.62 ? 5.0 : 0.0);
@@ -1276,6 +1417,17 @@ void main() {
     }
     gl_Position = !isWorn(a_boneWeight0.w) ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * placed;
     v_depth = gl_Position.z * 0.5 + 0.5;
+}
+"""
+        /** The shadow of a tree has gaps where there are no leaves */
+        private const val PROP_DEPTH_FRAGMENT = """
+varying float v_depth;
+varying vec3 v_look;
+uniform sampler2D u_trees;
+void main() {
+    if (texture2D(u_trees, v_look.xy).g < 0.42 * v_look.z) discard;
+    vec3 parts = fract(v_depth * vec3(1.0, 255.0, 65025.0));
+    gl_FragColor = vec4(parts - parts.yzz * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0), 1.0);
 }
 """
         private const val DEPTH_FRAGMENT = """

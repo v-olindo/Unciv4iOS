@@ -998,3 +998,8 @@ The following licenses are used for the Unciv Gameplay Trailer:
 
 `android/assets/ExtraImages/Menu3D-*.jpg` are renders of this project's own 3D map (see `tools/menu-still/`), made of the
 models and textures credited above.
+
+## Textures of the 3D map's land and trees
+
+`android/assets/Terrain3D/*.png` are original to this project and computed by `tools/terrain3d/`: the ground and water from noise, the trees modelled
+leaf by leaf and rendered with Blender (used as a tool only). Nothing is taken from elsewhere.

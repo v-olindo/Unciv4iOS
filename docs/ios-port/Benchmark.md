@@ -159,6 +159,7 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 
 **Timed**, while the camera flies its path and nothing is counted (counting costs time):
 
+- Paths that end in `-free` are drawn as in a game, without `glFinish`: there `intervalP50` is how fast it is, `processorP50` what the processor does, `gpuP50` what the GPU says it does, and `p50` the same as `processorP50`
 - `mean`, `p50`, `p95`, `p99`, `max`, `over33`, `over50`: work per frame, from its start until `glFinish` returns, in ms. Processor and GPU cannot work side by side then, so a frame in the game is never slower than this.
 - `interval...`: from frame to frame, as seen by the player. An iPhone Pro shows at most 120 a second, others 60, so 8.3 or 16.7 ms is the best there can be; `intervalP50` well above that means that frames are missed.
 - `processor...`: the part of the work until all was handed to the GPU. What is left of `mean` is the least the GPU needed longer.

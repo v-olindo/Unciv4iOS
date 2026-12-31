@@ -30,3 +30,7 @@ and removing mipmaps (saves a quarter, but icons drawn small would shimmer).
 
 Log which regions of `AbsoluteUnits` and `Tilesets` the 3D map asks for over a long game, to know whether the pages
 are ever needed.
+
+## Trees.png
+
+2.7 MB with mipmaps (1024 x 512), in every quality, since the detail pass ([Detail-pass-1.md](Detail-pass-1.md)). It belongs to the 3D map, so it counts for `textureMB` in the benchmark, not for the interface's atlases above. `Ground.png` was made anew at the same size.
