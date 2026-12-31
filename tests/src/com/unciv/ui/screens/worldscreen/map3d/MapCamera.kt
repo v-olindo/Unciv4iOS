@@ -40,7 +40,8 @@ import kotlin.system.exitProcess
  *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
- *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile)
+ *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile.
+ *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken)
  *      taps 0 -1 1.0                 (touches the map all over, and every city's name, with real touch events, and prints whether the right tile is selected)
  *      ambient 15                    (frames per second for what moves by itself; 0 at the start)
  */
@@ -184,7 +185,17 @@ object MapCamera {
                     val order = File(recordOrder.path + ".new").apply { writeText("${words[2].toInt() * 25} 2 ${words.subList(3, 7).joinToString(" ")} $raw") }
                     order.renameTo(recordOrder)
                     // Out to the last zoom and back again
-                    val furthest = words.getOrNull(11)?.toFloat()
+                    val furthest = words.getOrNull(11)?.toFloatOrNull()
+                    if ("orbit" in words) onGlThread {
+                        val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[8].toInt() && it.getRow() == words[9].toInt() }.position.let { place -> world().mapHolder.tileGroups.values.first { it.tileView.position() == place }.tileView }
+                        val start = view().javaClass.methods.first { it.name.startsWith("startCloseUp") && !it.name.contains("default") }
+                        start.invoke(view(), tile, null, 0f, 0f)
+                    }
+                    if ("pan" in words) while (recordOrder.exists()) onGlThread {
+                        world().mapHolder.scrollX += world().mapHolder.width * 0.012f
+                        world().mapHolder.updateVisualScroll()
+                        Gdx.graphics.requestRendering()
+                    }
                     if (furthest == null) while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(200) }
                     else {
                         val frames = words[2].toInt() * 25
@@ -342,6 +353,9 @@ object MapCamera {
             val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
             holder.zoom(zoom)
             holder.setCenterPosition(tile.position, immediately = true, selectUnit = false)
+            // The tile would blink three times by the game's clock, which is slow here, and then keep its outline
+            holder.removeAction(holder.blinkAction)
+            holder.tileGroups.values.forEach { it.layerOverlay.hideHighlight() }
             // No outline around the tile we look at
             holder.javaClass.methods.first { it.name.startsWith("setSelectedTile") }.invoke(holder, null)
             world().shouldUpdate = true
