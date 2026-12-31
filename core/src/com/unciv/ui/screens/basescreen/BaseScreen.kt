@@ -25,6 +25,7 @@ import com.unciv.GUI
 import com.unciv.ui.components.feel.PressFeedback
 import com.unciv.ui.screens.GameStartScreen
 import com.unciv.ui.screens.LoadingScreen
+import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.UncivGame
 import com.unciv.models.TutorialTrigger
 import com.unciv.models.metadata.BaseRuleset
@@ -127,6 +128,22 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
 
     override fun show() {}
 
+    private var frameRateShown = 0L
+
+    /** Below the top bar in the middle, where neither the notch nor a finger covers it. New text twice a second, or the display itself would cost too much. */
+    private fun showFrameRate(label: Label, container: Table) {
+        val meter = FrameMeter.current
+        container.isVisible = DebugUtils.SHOW_FPS || meter != null
+        if (DebugUtils.SHOW_FPS || meter == null || System.nanoTime() - frameRateShown < 500_000_000L) return
+        frameRateShown = System.nanoTime()
+        val map = (this as? com.unciv.ui.screens.worldscreen.WorldScreen)?.mapHolder?.map3d?.stats
+        label.setText(meter.describeRecent() + if (map == null) "" else "  ${map.drawCalls} calls, ${map.triangles / 1000}k triangles")
+        label.setAlignment(Align.center)
+        container.toFront()
+        container.pack()
+        container.setPosition(stage.width / 2, safeAreaBoundsInWorld().let { it.y + it.height } - 40f, Align.top)
+    }
+
     /** Whether the stage paints every pixel of the window, so that neither clearing it nor a backdrop makes a difference */
     protected open fun coversWindow() = false
 
@@ -143,7 +160,7 @@ abstract class BaseScreen(private val useFullScreenLayout: Boolean = false) : Sc
         }
 
         if (fpsLabel != null && fpsLabelContainer != null) {
-            fpsLabelContainer.isVisible = DebugUtils.SHOW_FPS
+            showFrameRate(fpsLabel, fpsLabelContainer)
             if (DebugUtils.SHOW_FPS) {
                 if (!glProfiler.isEnabled) glProfiler.enable()
                 fpsLabel.setText("FPS: ${Gdx.graphics.framesPerSecond}\nDraw calls: ${glProfiler.drawCalls}\nBinds: ${glProfiler.textureBindings}")

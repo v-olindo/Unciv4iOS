@@ -1,6 +1,6 @@
 # New texts to translate
 
-The 231 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
+The 232 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
 Until they are translated, other languages show them in English. `[...]` are placeholders and stay as they are.
 Names of Unciv's own content (techs, wonders, eras) are translated already.
 
@@ -292,3 +292,7 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `If you don't want to be asked for orders at all, you can turn off Options -> Gameplay -> Check for idle units.`
 - `If you'd rather cycle through the units without marking them as done, you can change it in the Options -> Gameplay menu.`
 - `You can also cycle through the idle units using the left and right triangles on the unit panel in the lower left of the screen.`
+
+## Display tab
+
+- `Show frame rate`

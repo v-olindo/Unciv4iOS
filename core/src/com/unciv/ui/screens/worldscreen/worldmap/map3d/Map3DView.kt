@@ -56,6 +56,7 @@ import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Individual
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModel
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.models.UnitModels
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.buildings.CityLife
+import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.utils.DebugUtils
 import com.unciv.utils.GpuHints
 import com.unciv.utils.Log
@@ -2054,6 +2055,7 @@ internal class Map3DView(
         // What moves by itself does so at the rate of the display, too: ten pictures a second look broken beside a map that glides
         if (isNew || isAnimating || isEnding || isAmbient) Gdx.graphics.requestRendering()
         if (DebugUtils.SHOW_FPS) logStats(start)
+        FrameMeter.current?.let { if (scene.stats.buildNanos > 4_000_000L) it.doing += " built ${scene.stats.buildNanos / 1_000_000} ms" }
         report.addFrame(isBusy = isAnimating || isCameraMoving, isBuilding = isUnfinished, System.nanoTime() - start, settings.map3dQuality, scene.stats)
     }
 

@@ -11,6 +11,7 @@ import com.unciv.ui.components.tilegroups.citybutton.CityButton
 import com.badlogic.gdx.graphics.g2d.Batch
 import com.badlogic.gdx.scenes.scene2d.Group
 import com.unciv.ui.screens.basescreen.TutorialController
+import com.unciv.ui.screens.benchmark.FrameMeter
 import com.unciv.ui.screens.worldscreen.unit.actions.UnitActionBar
 import com.unciv.ui.screens.worldscreen.status.TurnRibbon
 import com.unciv.ui.screens.worldscreen.status.TurnCluster
@@ -1929,6 +1930,7 @@ class WorldScreen(
 
             // Since updating the worldscreen can take a long time, *especially* the first time, we disable input processing to avoid ANRs
             Gdx.input.inputProcessor = null
+            FrameMeter.note("world screen updated")
             update()
             showTutorialsOnNextTurn()
             if (Gdx.input.inputProcessor == null) // Update may have replaced the worldscreen with a GreatPersonPickerScreen etc, so the input would already be set

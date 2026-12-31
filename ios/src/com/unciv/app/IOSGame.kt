@@ -106,5 +106,5 @@ class IOSGame @JvmOverloads constructor(
         return Locale(parts[0], parts.getOrElse(1) { "" })
     }
 
-    override fun getGcCount(): Int = 0
+    override fun getGcCount(): Int = org.robovm.rt.GC.getCount().toInt()
 }
