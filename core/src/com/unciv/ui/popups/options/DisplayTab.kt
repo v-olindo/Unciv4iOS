@@ -97,6 +97,11 @@ internal class DisplayTab(
             addCheckbox("Compact selection panel", settings::compactSelectionPanel) { reloadWorldAndOptions() }
             addCheckbox("Icon-only shortcut buttons", settings::compactShortcutButtons) { reloadWorldAndOptions() }
             addCheckbox("Small turn button", settings::compactTurnButton) { reloadWorldAndOptions() }
+            if (settings.compactShortcutButtons)
+                addCheckbox("Lenses button in the top row", settings::lensesInTopRow) { reloadWorldAndOptions() }
+        }
+        if (GUI.isTouchPlatform && Display.isPhoneSized()) {
+            addCheckbox("Tutorial tasks as a brief message", settings::tutorialTasksAsToast) { reloadWorldAndOptions() }
         }
         addCheckbox("Show minimap", settings::showMinimap, updateWorld = true)
         if (GUI.isTouchPlatform && Display.isPhoneSized())
@@ -282,6 +287,7 @@ internal class DisplayTab(
             ) {
                 settings.tutorialsShown.clear()
                 settings.tutorialTasksCompleted.clear()
+                settings.tutorialTasksAnnounced.clear()
                 resetTutorialsButton.setText("Done!".tr())
                 resetTutorialsButton.clearListeners()
             }.open(true)

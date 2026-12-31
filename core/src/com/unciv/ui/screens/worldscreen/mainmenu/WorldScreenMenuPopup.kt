@@ -10,6 +10,7 @@ import com.unciv.ui.popups.Popup
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.savescreens.LoadGameScreen
 import com.unciv.ui.screens.victoryscreen.VictoryScreen
+import com.unciv.ui.screens.worldscreen.RenderEvent
 import com.unciv.ui.screens.worldscreen.WorldScreen
 
 /** The in-game menu called from the "Hamburger" button top-left
@@ -33,7 +34,7 @@ class WorldScreenMenuPopup(
         val showSave = !worldScreen.gameInfo.gameParameters.isOnlineMultiplayer
         val showMusic = worldScreen.game.musicController.isMusicAvailable()
         val showConsole = showSave && expertMode
-        val buttonCount = 8 + (if (showSave) 1 else 0) + (if (showMusic) 1 else 0) + (if (showConsole) 1 else 0) +
+        val buttonCount = 8 + (if (worldScreen.openTutorialTask != null) 1 else 0) + (if (showSave) 1 else 0) + (if (showMusic) 1 else 0) + (if (showConsole) 1 else 0) +
             (if (worldScreen.game.achievementsAvailable) 2 else 0)
 
         val emptyPrefHeight = this.prefHeight
@@ -44,6 +45,16 @@ class WorldScreenMenuPopup(
             2 * prefWidth > maxPopupWidth ||  // Very coarse: Assume width of translated "Main menu" is representative
             buttonCount * (prefHeight - emptyPrefHeight) + emptyPrefHeight < maxPopupHeight
         firstCell.nextColumn()
+
+        worldScreen.openTutorialTask?.let { task ->
+            addButton("Tutorial task") {
+                close()
+                val popup = Popup(worldScreen)
+                popup.add(RenderEvent(task, worldScreen) { worldScreen.shouldUpdate = true }).row()
+                popup.addCloseButton()
+                popup.open()
+            }.nextColumn()
+        }
 
         addButton("Civilopedia", KeyboardBinding.Civilopedia) {
             close()

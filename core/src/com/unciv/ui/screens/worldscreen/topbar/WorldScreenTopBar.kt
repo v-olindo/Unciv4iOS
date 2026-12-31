@@ -115,6 +115,11 @@ class WorldScreenTopBar(internal val worldScreen: WorldScreen) : Table() {
         setLayoutEnabled(true)
     }
 
+    /** A mark on the menu button: there is something in the menu that waits */
+    internal fun showTaskDot(isShown: Boolean) {
+        compact?.showTaskDot(isShown)
+    }
+
     internal fun getYForTutorialTask(): Float = y + height - baseHeight
 
     /** Lower edge of the overview button, which can hang below the bar */

@@ -145,6 +145,12 @@ class GameSettings {
     var compactTurnButton = true
     /** Phones: with [showMinimap], the minimap is not on the map all the time but opened by a button */
     var minimapBehindButton = true
+    /** Touch devices: "Lenses" is a button beside Technologies and the like, not beside the turn button */
+    var lensesInTopRow = true
+    /** Phones: a beginner's task is told once in passing and read again from the menu, instead of by a banner on the map */
+    var tutorialTasksAsToast = true
+    /** Tasks already told that way */
+    var tutorialTasksAnnounced = HashSet<String>()
     /** Cycle units by distance instead of queue */
     var alternateUnitCycleOrder = false
     var singleTapMove = false

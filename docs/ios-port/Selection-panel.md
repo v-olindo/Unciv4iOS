@@ -83,16 +83,24 @@ Foreign units and cities cannot be selected (spectators aside), so the panel nev
 
 ## The other fixed chrome
 
-The owner looked at a mockup (`mockup-slim-chrome.jpg`) of proposals A, B and C and chose them. They are built, on
-touch devices only, each with a switch under Options > Display that is on by default. Desktop is unchanged.
+The owner looked at a mockup (`mockup-slim-chrome.jpg`), chose A, B and C ("I really like your ABC setup") and then asked
+to go ahead with the recommendation: A, B, D and E built, C as a setting, F as a mockup only. Everything is on touch
+devices only, each with a switch under Options > Display that is on by default. Desktop is unchanged.
+
+All of A to E together, with the card: `headline-land.jpg`, `headline-port.jpg`. "Before" is every switch off.
+
+![before and after](screenshots/selection-panel/headline-land.jpg)
 
 | | Switch | Was | Now |
 |---|---|---|---|
-| A | **Icon-only shortcut buttons** | Technologies, Policies, Diplomacy, Espionage, Undo, Tutorial: 64×51 with names | 45×45 icons |
+| A | **Icon-only shortcut buttons** | Technologies, Policies, Diplomacy, Espionage, Undo: 64×51 with names | 45×45 icons |
 | B | **Small turn button** | 154×64 | 126×53 |
-| C | **Minimap opens from a button** (phones) | Always on the map | A "Map" chip beside "Lenses" |
+| C | **Minimap opens from a button** (phones) | Always on the map | A "Map" chip beside the turn button |
+| D | **Lenses button in the top row** | A chip bottom right | A 45×45 icon beside A's |
+| E | **Tutorial tasks as a brief message** (phones) | A banner or tile on the map | Told once, then in the menu |
 
-Sizes are points. Before and after: `chrome-A-*`, `chrome-B-*`, `chrome-C-*` and `chrome-all-*`, landscape and upright.
+Sizes are points. Each on its own, before and after, landscape and upright: `chrome-A-*` to `chrome-E-*`;
+`chrome-all-*` is all five against the card with none of them.
 
 ### A. Shortcut buttons
 - **Research** (`research-button.jpg`): the tech's own icon, a ring for how far along it is, the turns left in the corner.
@@ -102,30 +110,62 @@ Sizes are points. Before and after: `chrome-A-*`, `chrome-B-*`, `chrome-C-*` and
 ### B. Turn button
 - The text shrinks from 20 until every word is whole and everything fits (`turn-states-en.jpg`, and German and French
   at the largest font, `-de150`, `-fr150`). A very long text takes the icon's place too.
-- The icon and text now keep the padding the frame art asks for.
+- The icon and text keep the padding the frame art asks for.
 - **Waiting and working** are the dark turn button with the brass frame, in cream text. The game disables the button
   then, and used to show the flat dark box of any disabled button.
 
 ### C. Minimap
 - The chip opens the map above the turn button, larger than before (`minimap-open-close.gif`,
-  `minimap-open-port.jpg`). Tapping and dragging in it move the view and it stays open. A tap beside it closes it,
-  and that tap does nothing else. While closed it is not drawn.
+  `minimap-open-port.jpg`). Tapping and dragging in it move the view and it stays open. A tap beside it, or Back, closes
+  it, and that tap does nothing else. While closed it is not drawn.
 - **Show minimap** keeps its meaning: off, there is no map and no chip. To have the map always on, turn the new switch
   off.
+
+### D. Lenses
+- The button and the quick lens (the settler's, or whatever lens is on) are in the top row, lit while on.
+- The opened bar and its legend are as before, and so **appear bottom right although the button is top left**
+  (`lenses-open-land.jpg`). If that feels disconnected, the next step is to open the bar under the button.
+- Only with A on: with names under them, seven buttons do not fit a phone held upright.
+
+### E. Tutorial tasks
+- A beginner's task ("Move a unit!") is shown for 5 seconds, once, when nothing else is on the map
+  (`tutorial-toast.gif`). Then a small dot on the menu button says one is open, and the menu has **Tutorial task**
+  (`chrome-E-land.jpg`).
+- "Reset tutorials" also forgets which were told.
+- Unciv's one-off tip cards ("Learn more") are not tasks and still come up. Options > Display > **Show tutorials** off
+  ends both.
 
 ### Margins that changed with this
 - Action bar: the icons sat on the frame where the label had two lines. Smaller icons, more padding, labels shrink
   rather than cut off, and at the large font sizes the slots are wider. Upright, "Skip all" stands above the bar.
-- Lens chips are 80 units high, as the turn button, with their icons inside the frame (`lenses-open-land.jpg`).
-- The tutorial tile is an icon like its neighbours (`tutorial-tile.jpg`).
+- Lens chips are 80 units high, as the turn button, with their icons inside the frame.
 
 One thing still cuts off: at the largest font in German, "Luftraumsäuberung" (Air Sweep) ends in "..." on the action bar
 (`font150-land.jpg`).
 
-## Still only proposals
+## F. No top bar (mockup only, not in the game)
 
-| | Element | Proposal | Cost or risk |
-|---|---|---|---|
-| D | Lenses button | An icon chip in the top-left row | Moves a control the hand knows |
-| E | Tutorial banner | Show as a toast once, keep the tasks in the menu | New players may miss the tasks |
-| F | Top bar (874×48) | Float the yields as pills over the map, no bar | A bigger change: notch and Dynamic Island, contrast over bright terrain |
+Real renders over snow, desert, ocean, fog and home, with a temporary change that was not committed:
+`f-mockup-land-*.jpg`, `f-mockup-port.jpg`. The Dynamic Island is drawn in by hand at about its size, on either side in
+landscape, as the sim does not draw it. The snow is desert repainted as snow, as this map had none.
+
+![snow](screenshots/selection-panel/f-mockup-land-snow.jpg)
+
+![fog](screenshots/selection-panel/f-mockup-land-fog.jpg)
+
+![upright](screenshots/selection-panel/f-mockup-port.jpg)
+
+**Readability: good.** The pills are 85% opaque. Contrast of their text, computed for the worst case of pure white behind
+the pill: turn and Overview 9.2:1, gold 7.1, happiness 5.8, science 5.0, culture 4.0 (magenta; large figures, for which
+3:1 is the usual minimum). On dark ground it is 6.6:1 or better. Over snow and desert the pills stand out clearly; over
+fog and ocean their edges nearly vanish into the ground, but the text still reads.
+
+**Gain: real in landscape, small upright.** Today's bar is 874×48 pt, about 42,000 pt². The pills cover about half of
+that, so some 20,000 pt² of map comes back. Upright, the two rows of pills are as tall as the bar and sit under the
+island, so the gain is mostly the gaps between them.
+
+**What building it takes**, which the mockup skips: city plates, notifications and toasts are all placed below a solid
+bar, and would have to treat each pill as an obstacle; the taps between pills must reach the map; the row opened by the
+turn counter, the unit supply warning and the dot of E need places; and a plate can pass under a pill while panning.
+
+**Recommendation:** live with A to E first. Build F if the bar still feels heavy, in landscape first.

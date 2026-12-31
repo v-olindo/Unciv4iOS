@@ -65,6 +65,14 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
         val statMemory = StatMemory()
     }
 
+    /** Takes no room: it sits on a corner of the menu button */
+    private val taskDot = ImageGetter.getCircle(BaseScreen.skinStrings.getNamedColor("brass-200", Color.GOLD), 14f)
+        .apply { isVisible = false; touchable = Touchable.disabled }
+
+    fun showTaskDot(isShown: Boolean) {
+        taskDot.isVisible = isShown
+    }
+
     init {
         background = BaseScreen.skinStrings.getUiBackground(
             "WorldScreen/TopBar/StatsTable",
@@ -157,6 +165,8 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
     private fun getMenuEntry(): Actor {
         val icon = ImageGetter.getImage("OtherIcons/MenuIcon")
         val result = entry(icon)
+        taskDot.setPosition(touchSize - 20f, touchSize - 24f)
+        result.addActor(taskDot)
         result.name = "unciv.menu" // for the UI tests on iOS
         result.onActivation(binding = KeyboardBinding.Menu) { WorldScreenMenuPopup(worldScreen) }
         result.onRightClick { WorldScreenMenuPopup(worldScreen, true) }

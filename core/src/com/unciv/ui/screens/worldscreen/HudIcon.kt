@@ -22,8 +22,9 @@ import com.unciv.ui.screens.basescreen.BaseScreen
  *  @param mark A few characters in the lower right corner, such as the turns a research still takes
  *  @param progress From 0 to 1, drawn as a ring around the icon
  *  @param isCalling Gold, like the turn button: something here waits to be chosen
+ *  @param isActive What the button turns on is on. Its icon should be dark then
  */
-class HudIcon(icon: Actor, mark: String? = null, progress: Float? = null, isCalling: Boolean = false) : Group() {
+class HudIcon(icon: Actor, mark: String? = null, progress: Float? = null, isCalling: Boolean = false, isActive: Boolean = false) : Group() {
     companion object {
         const val size = 68f
         private const val iconSize = 34f
@@ -35,7 +36,8 @@ class HudIcon(icon: Actor, mark: String? = null, progress: Float? = null, isCall
         val strings = BaseScreen.skinStrings
         val background = Table()
         background.background =
-            if (isCalling) strings.getUiBackground("MainMenuScreen/MenuButtonPrimary", strings.roundedEdgeRectangleSmallShape,
+            if (isActive) strings.getUiBackground("WorldScreen/Minimap/LensChipActive", strings.roundedEdgeRectangleSmallShape, Color.WHITE)
+            else if (isCalling) strings.getUiBackground("MainMenuScreen/MenuButtonPrimary", strings.roundedEdgeRectangleSmallShape,
                 strings.getNamedColor("brass-200", Color.GOLD))
             else strings.getUiBackground("WorldScreen/Minimap/LensChip", strings.roundedEdgeRectangleSmallShape,
                 strings.skinConfig.baseColor)

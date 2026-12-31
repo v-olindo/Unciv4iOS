@@ -47,6 +47,28 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
     private var shownState: Any? = null
     private var wasExpanded = false
 
+    /** "Lenses" and the quick lens are then buttons in the top left row, see TechPolicyDiplomacyButtons.
+     *  Only as icons: with names under them the row would not fit a phone held upright. */
+    val isInTopRow = GUI.isTouchPlatform && worldScreen.game.settings.run { lensesInTopRow && compactShortcutButtons }
+
+    /** The one lens that a single tap turns on and off: the active one, or what a settler wants to know */
+    val quickLens: MapLens? get() = when {
+        controller.active != MapLens.None -> controller.active
+        controller.isSettlerSelected -> MapLens.Settler
+        else -> null
+    }
+
+    fun toggleExpanded() {
+        isExpanded = !isExpanded
+        worldScreen.panelsChanged()
+    }
+
+    fun toggle(lens: MapLens) {
+        controller.toggle(lens)
+        // On a phone the open menu would lie over the very map it just changed
+        if (Display.isPhoneSized()) collapse()
+    }
+
     init {
         // The empty space beside the legend belongs to the map
         touchable = Touchable.childrenOnly
@@ -87,11 +109,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         val chipCount = controller.choices().size + 1 // the "Close" chip
         val rows = (chipCount + maxColumns - 1) / maxColumns
         val columns = (chipCount + rows - 1) / rows // Even rows instead of a single leftover
-        val quickLens = when {
-            controller.active != MapLens.None -> controller.active
-            controller.isSettlerSelected -> MapLens.Settler
-            else -> null
-        }
+        val quickLens = quickLens
         val state = listOf(isExpanded, columns, quickLens, controller.active, controller.choices(), controller.overlay.legend, openMinimap != null)
         if (state == shownState) return false
         shownState = state
@@ -109,11 +127,10 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
                 if (index % columns == columns - 1) cell.row()
             }
         } else {
-            if (quickLens != null) chipTable.add(getLensChip(quickLens)).size(chipWidth, chipHeight)
-            chipTable.add(getChip("Lenses", "OtherIcons/Search", false) {
-                isExpanded = true
-                worldScreen.panelsChanged()
-            }).size(chipWidth, chipHeight)
+            if (!isInTopRow) {
+                if (quickLens != null) chipTable.add(getLensChip(quickLens)).size(chipWidth, chipHeight)
+                chipTable.add(getChip("Lenses", "OtherIcons/Search", false) { toggleExpanded() }).size(chipWidth, chipHeight)
+            }
             if (openMinimap != null)
                 chipTable.add(getChip("Map", "OtherIcons/Terrains", false, mapChipWidth, openMinimap)).size(mapChipWidth, chipHeight)
         }
@@ -124,11 +141,7 @@ class LensBar(private val worldScreen: WorldScreen) : Table() {
         return true
     }
 
-    private fun getLensChip(lens: MapLens) = getChip(lens.label, lens.iconName, controller.active == lens) {
-        controller.toggle(lens)
-        // On a phone the open menu would lie over the very map it just changed
-        if (Display.isPhoneSized()) collapse()
-    }
+    private fun getLensChip(lens: MapLens) = getChip(lens.label, lens.iconName, controller.active == lens) { toggle(lens) }
 
     private fun getChip(label: String, iconName: String, isActive: Boolean, width: Float = chipWidth, action: () -> Unit): Table {
         val chip = Table()

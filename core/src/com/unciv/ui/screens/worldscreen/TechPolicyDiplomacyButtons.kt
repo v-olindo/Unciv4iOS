@@ -51,6 +51,9 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
     private val undoButton = Button(skin)
     private val espionageButtonHolder = Container<Button?>()
     private val espionageButton = Button(skin)
+    private val lensButtonHolder = Container<Table?>()
+    private val quickLensHolder = Container<Table?>()
+    private var shownLenses: Any? = null
 
     private val viewingCiv = worldScreen.selectedGameView.civView
     private val game = worldScreen.game
@@ -65,16 +68,26 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
     init {
         defaults().left()
         if (isTouch) {
-            add(fogOfWarButtonHolder).colspan(5).row()
+            add(fogOfWarButtonHolder).colspan(7).row()
+            // Undo comes and goes, so it is at the end
             for (holder in listOf(techButtonHolder, policyButtonHolder, diplomacyButtonHolder,
-                    espionageButtonHolder, undoButtonHolder))
+                    espionageButtonHolder, lensButtonHolder, quickLensHolder, undoButtonHolder))
                 add(holder)
+            lensButtonHolder.onActivation { worldScreen.minimapWrapper.lensBar.toggleExpanded() }
+            quickLensHolder.onActivation {
+                val lensBar = worldScreen.minimapWrapper.lensBar
+                lensBar.quickLens?.let { lensBar.toggle(it) }
+            }
             if (isIconsOnly) {
                 // A held button says what it is instead of doing it
                 for ((holder, name) in listOf(policyButtonHolder to "Policies", diplomacyButtonHolder to "Diplomacy",
                         espionageButtonHolder to "Espionage", undoButtonHolder to "Undo"))
                     holder.onLongPress { HudHint.show(holder, name) }
                 techButtonHolder.onLongPress { HudHint.show(techButtonHolder, techHint) }
+                lensButtonHolder.onLongPress { HudHint.show(lensButtonHolder, "Lenses") }
+                quickLensHolder.onLongPress {
+                    worldScreen.minimapWrapper.lensBar.quickLens?.let { HudHint.show(quickLensHolder, it.label) }
+                }
             }
         } else {
             add(fogOfWarButtonHolder).colspan(4).row()
@@ -151,6 +164,7 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         val result = updateDiplomacyButton()
         if (game.gameInfo!!.isEspionageEnabled())
             updateEspionageButton()
+        updateLensButtons()
         pack()
         setPosition(worldScreen.safeAreaBoundsInWorld().x + 10f, worldScreen.topBar.y - height - 15f)
         return result
@@ -252,6 +266,29 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
             diplomacyButtonHolder.actor = diplomacyButton
             true
         }
+    }
+
+    private fun updateLensButtons() {
+        val lensBar = worldScreen.minimapWrapper.lensBar
+        if (!lensBar.isInTopRow) return
+        val quickLens = lensBar.quickLens
+        val state = Triple(quickLens, worldScreen.lensController.active, lensBar.isExpanded)
+        if (state == shownLenses) return
+        shownLenses = state
+        lensButtonHolder.touchable = Touchable.enabled
+        lensButtonHolder.actor = getLensButton("Lenses", "OtherIcons/Search", lensBar.isExpanded)
+        quickLensHolder.touchable = if (quickLens == null) Touchable.disabled else Touchable.enabled
+        quickLensHolder.actor = quickLens?.let {
+            getLensButton(it.label, it.iconName, worldScreen.lensController.active == it)
+        }
+    }
+
+    private fun getLensButton(label: String, iconName: String, isActive: Boolean): Table {
+        val icon = ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }
+        // Stat icons bring their own colors
+        if (!iconName.startsWith("StatIcons/") && isActive && isIconsOnly) icon.color = ImageGetter.CHARCOAL
+        val button = if (isIconsOnly) HudIcon(icon, isActive = isActive) else getChip(icon, label)
+        return Table().apply { add(button).padRight(6f) }
     }
 
     private fun updateEspionageButton() {

@@ -1,6 +1,6 @@
 # New texts to translate
 
-The 246 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
+The 250 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
 Until they are translated, other languages show them in English. `[...]` are placeholders and stay as they are.
 Names of Unciv's own content (techs, wonders, eras) are translated already.
 
@@ -316,3 +316,7 @@ To list them again: `git diff 311f658 -- android/assets/jsons/translations/templ
 - `Small turn button`
 - `Minimap opens from a button`
 - `Map`
+- `Lenses button in the top row`
+- `Tutorial tasks as a brief message`
+- `Find it again in the menu`
+- `Tutorial task`
