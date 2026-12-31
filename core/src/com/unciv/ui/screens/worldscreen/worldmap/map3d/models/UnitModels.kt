@@ -370,12 +370,14 @@ class UnitModels : Disposable {
     }
 
     /** Models being read by another thread. `null` in the end if that did not work: then [load] tries again and tells. */
-    private val ahead = HashMap<String, FutureTask<ModelData?>>()
+    private val ahead = LinkedHashMap<String, FutureTask<ModelData?>>()
 
     /** For a unit that may soon be in view: has its files read, so that [find] is quick */
     fun readAhead(unit: ForeignMapUnitView, isAboard: Boolean) {
         val name = nameOf(unit, isAboard) ?: return
-        if (name in models || name in ahead || ahead.size >= MOST_AHEAD) return
+        if (name in models || name in ahead) return
+        // The view may have gone elsewhere before they were needed
+        if (ahead.size >= MOST_AHEAD) ahead.remove(ahead.entries.firstOrNull { it.value.isDone }?.key ?: return)
         val file = fileOf(name)
         val task = FutureTask { try { PackedModel.load(file) } catch (_: Throwable) { null } }
         ahead[name] = task

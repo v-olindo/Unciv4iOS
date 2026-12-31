@@ -16,12 +16,6 @@ import org.robovm.rt.bro.ptr.IntPtr;
  */
 @Library("libGLESv2")
 public final class IOSGpuHints implements GpuHints {
-    static {
-        // Where the app's own frameworks are. By name and not from everything loaded, as Apple's old OpenGLES has functions of the same names.
-        org.robovm.rt.bro.Runtime.addSearchPath(NSBundle.getMainBundle().getBundlePath() + "/Frameworks");
-        Bro.bind(IOSGpuHints.class);
-    }
-
     private static final int GL_VERTEX_ARRAY_BINDING_OES = 0x85B5;
 
     @Bridge(symbol = "glDiscardFramebufferEXT") private static native void discardFramebuffer(int target, int count, IntPtr attachments);
@@ -42,6 +36,10 @@ public final class IOSGpuHints implements GpuHints {
     /** With the GL context current */
     static void install() {
         try {
+            // Not in a static block: an error there would come before this try, and end the app at the start.
+            // Where the app's own frameworks are. By name and not from everything loaded, as Apple's old OpenGLES has functions of the same names.
+            org.robovm.rt.bro.Runtime.addSearchPath(NSBundle.getMainBundle().getBundlePath() + "/Frameworks");
+            Bro.bind(IOSGpuHints.class);
             String extensions = " " + Gdx.gl.glGetString(GL20.GL_EXTENSIONS) + " ";
             boolean canDiscard = extensions.contains(" GL_EXT_discard_framebuffer ");
             boolean hasArrays = extensions.contains(" GL_OES_vertex_array_object ") && tryVertexArrays();
