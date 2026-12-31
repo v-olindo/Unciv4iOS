@@ -64,8 +64,6 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         ArrayPool.give(indices)
         ArrayPool.give(farIndices)
         ArrayPool.give(rearIndices)
-        ArrayPool.give(pictureIndices)
-        pictureIndices = NO_SHORTS
         vertices = NO_FLOATS
         rearIndices = NO_SHORTS
         indices = NO_SHORTS
@@ -146,23 +144,12 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
             if (isFar) farTriangle(a, b, c)
             return
         }
-        if (isNear) solidTriangle(a, b, c)
+        if (isNear) hiddenTriangle(a, b, c)
     }
 
-    /** Also for what is only there where pictures of trees will not do, see [pictureTriangle] */
-    fun solidTriangle(a: Int, b: Int, c: Int) {
+    private fun hiddenTriangle(a: Int, b: Int, c: Int) {
         rearIndices = add(rearIndices, rearIndexCount, a, b, c)
         rearIndexCount += 3
-    }
-
-    /** Pictures of trees, which only look right to the player: not to the sun, nor to a camera that goes around a city */
-    private var pictureIndices = NO_SHORTS
-    var pictureIndexCount = 0
-        private set
-    fun pictureTriangle(a: Int, b: Int, c: Int) {
-        pictureIndices = add(pictureIndices, pictureIndexCount, a, b, c)
-        pictureIndexCount += 3
-        farTriangle(a, b, c)
     }
 
     private fun add(list: ShortArray, count: Int, a: Int, b: Int, c: Int): ShortArray {
@@ -193,16 +180,12 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     fun interface Recoloring { fun shadeAt(x: Float, y: Float, z: Float, firstFloat: Int, vertices: FloatArray): Float }
 
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
-        if (indexCount + pictureIndexCount == 0) return null
-        val total = pictureIndexCount + indexCount + rearIndexCount + farIndexCount
+        if (indexCount == 0) return null
+        val total = indexCount + rearIndexCount + farIndexCount
         val mesh = Mesh(true, vertexCount, total, *attributes)
         mesh.setVertices(vertices, 0, floatCount)
         if (total > indices.size) growIndices(total)
-        if (pictureIndexCount > 0) {
-            System.arraycopy(indices, 0, indices, pictureIndexCount, indexCount)
-            pictureIndices.copyInto(indices, 0, 0, pictureIndexCount)
-        }
-        rearIndices.copyInto(indices, pictureIndexCount + indexCount, 0, rearIndexCount)
+        rearIndices.copyInto(indices, indexCount, 0, rearIndexCount)
         farIndices.copyInto(indices, total - farIndexCount, 0, farIndexCount)
         mesh.setIndices(indices, 0, total)
         return mesh
@@ -225,7 +208,6 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         indices = farIndices
         indexCount = farIndexCount
         rearIndexCount = 0
-        pictureIndexCount = 0
         farIndices = NO_SHORTS
         farIndexCount = 0
     }
@@ -243,7 +225,6 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         indexCount = 0
         farIndexCount = 0
         rearIndexCount = 0
-        pictureIndexCount = 0
     }
 
     /**

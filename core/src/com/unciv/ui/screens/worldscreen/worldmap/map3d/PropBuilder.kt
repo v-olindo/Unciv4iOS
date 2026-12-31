@@ -1,7 +1,10 @@
 package com.unciv.ui.screens.worldscreen.worldmap.map3d
 
 import com.badlogic.gdx.graphics.Color
+import com.badlogic.gdx.graphics.GL20
 import com.badlogic.gdx.graphics.Mesh
+import com.badlogic.gdx.graphics.VertexAttribute
+import com.badlogic.gdx.graphics.VertexAttributes.Usage
 import com.badlogic.gdx.math.Vector3
 import com.badlogic.gdx.utils.Disposable
 import com.badlogic.gdx.utils.NumberUtils
@@ -33,14 +36,11 @@ internal class Paint(val r: Float, val g: Float, val b: Float, val sway: Float =
     }
 }
 
-/**
- *  Scenery as a mesh with lists of triangles over the same vertices, in this order: pictures of trees, what can be seen, the sides away from the player
- *  with simple solids in place of the pictures, and all that matters from afar.
- */
-internal class PropMesh(val mesh: Mesh, private val nearCount: Int, private val farCount: Int, private val rearCount: Int = 0, private val pictureCount: Int = 0) {
-    /** @param isTurned Not seen the way the player sees it, but from the sun or by a camera that has gone around something */
-    fun first(isFar: Boolean, isTurned: Boolean = false) = if (isFar && farCount > 0) pictureCount + nearCount + rearCount else if (isTurned) pictureCount else 0
-    fun count(isFar: Boolean, isTurned: Boolean = false) = if (isFar && farCount > 0) farCount else if (isTurned) nearCount + rearCount else pictureCount + nearCount
+/** Scenery as a mesh with lists of triangles over the same vertices: those that can be seen, those on the side away from the player, and those that matter from afar */
+internal class PropMesh(val mesh: Mesh, private val nearCount: Int, private val farCount: Int, private val rearCount: Int = 0) {
+    fun first(isFar: Boolean) = if (isFar && farCount > 0) nearCount + rearCount else 0
+    /** @param isTurned The camera does not look north */
+    fun count(isFar: Boolean, isTurned: Boolean = false) = if (isFar && farCount > 0) farCount else if (isTurned) nearCount + rearCount else nearCount
 }
 
 /** Assembles low-poly scenery from simple solids into one mesh per chunk. Positions are in world space. */
@@ -83,7 +83,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
             }
             // Pictures of trees have something else there. They are light above and dark below already.
             val isPicture = NumberUtils.floatToIntColor(vertices[first + COLOR_AT]) ushr 30 == Paint.PICTURE
-            if (isPicture) return@Recoloring if (mask.isContactOnly) 0f else 0.7f * mask.shadeAt(x, max(y - ground, 0.05f), z)
+            if (isPicture) return@Recoloring if (mask.isContactOnly) 0f
+                // A vertex of one is at its foot, so go by how far up the sheet it is
+                else 0.7f * mask.shadeAt(x, max(0.05f, y - ground + LEAN_UP * sheetUp(vertices[first + SHEET_AT])), z)
             val normal = NumberUtils.floatToIntColor(vertices[first + NORMAL_AT])
             fun axis(shift: Int) = (normal ushr shift and 0xFF) / 127.5f - 1f
             if (mask.isContactOnly) return@Recoloring mask.crowdingAt(x, y - ground, z) * 0.7f
@@ -98,7 +100,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
     /** The end of it: nothing is left here afterwards */
     fun toMeshes(): List<PropMesh> = (full + writer).mapNotNull { part ->
-        val mesh = part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount, part.rearIndexCount, part.pictureIndexCount) }
+        val mesh = part.toMesh(*attributes())?.let { PropMesh(it, part.indexCount, part.farIndexCount, part.rearIndexCount) }
         part.release()
         mesh
     }
@@ -106,7 +108,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     /** Gives back its memory without having made anything */
     fun release() { for (part in full + writer) part.release() }
 
-    private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"))
+    private fun attributes() = arrayOf(MeshWriter.position(), MeshWriter.bytes("a_normal"), MeshWriter.bytes("a_color"), VertexAttribute(Usage.Generic, 2, GL20.GL_UNSIGNED_SHORT, false, "a_sheet"))
 
     /** For small things that change all the time: starts anew, keeping the memory */
     fun clear() {
@@ -130,6 +132,7 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         writer.put(z)
         writer.put(MeshWriter.packBytes(nx * 0.5f + 0.5f, ny * 0.5f + 0.5f, nz * 0.5f + 0.5f, if (partingFrom.isNaN()) 0f else ((y - partingFrom) / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)))
         writer.put(MeshWriter.packBytes(mix(paint.r * light, 0.10f, charring), mix(paint.g * light, 0.09f, charring), mix(paint.b * light, 0.08f, charring), (paint.grain * 64 + (sway.coerceIn(0f, 1f) * 63f).toInt()) / 255f))
+        writer.put(0f) // not a sheet
         return writer.vertexCount - 1
     }
 
@@ -418,7 +421,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
 
     /**
      *  A tree as the player sees it: a picture of one that was modelled leaf by leaf, on a sheet that leans back a little. The camera always looks the same way
-     *  and the sun never moves, so it cannot be told from the real thing.
+     *  and the sun never moves, so it can hardly be told from the real thing. All corners are given by the place of its foot and how far they are from there
+     *  along the sheet; the shader spreads it out, and turns it when a camera goes around something, or for the sun when it casts its shadow.
      *  @param size Of the world in the picture's measure, where most trees are about 1 high
      *  @param snow How much lies on what looks up to the sky, 0 to 1
      */
@@ -434,40 +438,31 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         val nearer = max(0f, bottom - footY) * pixel * LEAN_UP * 1.1f
         val column = index % TreePictures.COLUMNS * TreePictures.CELL
         val row = index / TreePictures.COLUMNS * TreePictures.CELL
-        val leaves = paint.with(Paint.PICTURE)
+        // It sinks as a whole
+        val height = if (partingFrom.isNaN()) 0f else ((footY - top) * pixel / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)
         val first = writer.vertexCount
         for (corner in 0 until 4) {
             val across = if (corner % 2 == 0) left else right
             val down = if (corner < 2) top else bottom
-            val high = (footY - down) * pixel / LEAN_SHOWN
+            writer.put(x)
+            writer.put(y + nearer * 0.8f)
+            writer.put(z + nearer * 0.6f)
             // The place in the picture takes the room of the normal, in steps of 4 pixels across and 2 downwards
-            vertex(
-                x + (across - footX) * pixel, y + high * LEAN_UP + nearer * 0.8f, z - high * LEAN_BACK + nearer * 0.6f,
-                (column + across) / 4 / 127.5f - 1f, (row + down) / 2 / 127.5f - 1f, snow * 2 - 1f, leaves, if (corner < 2) paint.sway else 0f
-            )
+            writer.put(MeshWriter.packBytes((column + across) / 4 / 255f, (row + down) / 2 / 255f, snow, height))
+            val sway = if (corner < 2) (paint.sway.coerceIn(0f, 1f) * 63f).toInt() else 0
+            writer.put(MeshWriter.packBytes(mix(paint.r, 0.10f, charring), mix(paint.g, 0.09f, charring), mix(paint.b, 0.08f, charring), (Paint.PICTURE * 64 + sway) / 255f))
+            writer.put(sheet((across - footX) * pixel, (footY - down) * pixel / LEAN_SHOWN))
         }
-        writer.pictureTriangle(first, first + 1, first + 2)
-        writer.pictureTriangle(first + 1, first + 3, first + 2)
+        writer.triangle(first, first + 1, first + 2)
+        writer.triangle(first + 1, first + 3, first + 2)
     }
 
-    /** What stands in for a [picture] where the sun or a turned camera looks at it: a crown of few points */
-    private fun solid(x: Float, y: Float, z: Float, radius: Float, bottom: Float, height: Float, paint: Paint, widest: Float = 0.35f) {
-        val sides = 5
-        reserve(sides + 2)
-        val leaves = paint.with(Paint.LEAVES)
-        val low = vertex(x, y + bottom, z, 0f, -0.3f, 0f, leaves, light = 0.4f)
-        val top = vertex(x, y + height, z, 0f, 1f, 0f, leaves, paint.sway, light = 1.1f)
-        for (i in 0 until sides) {
-            val angle = 2 * PI.toFloat() * i / sides
-            vertex(x + cos(angle) * radius, y + mix(bottom, height, widest), z + sin(angle) * radius, cos(angle) * 0.9f, 0.4f, sin(angle) * 0.9f, leaves, paint.sway * 0.5f, light = 0.8f)
-        }
-        for (i in 0 until sides) {
-            val a = top + 1 + i
-            val b = top + 1 + (i + 1) % sides
-            writer.solidTriangle(a, top, b)
-            writer.solidTriangle(a, b, low)
-        }
+    /** Two distances from -1.5 to 1.5 as whole numbers from 1 to 32512 in the space of one float, which can never be NaN that way */
+    private fun sheet(across: Float, up: Float): Float {
+        fun whole(value: Float) = ((value / 3f + 0.5f) * 32512f + 0.5f).toInt().coerceIn(1, 32512)
+        return Float.fromBits(whole(up) shl 16 or whole(across))
     }
+    private fun sheetUp(packed: Float) = ((packed.toRawBits() ushr 16) / 32512f - 0.5f) * 3f
 
     /** One of [count] kinds, the same one each time for a tree that is turned the same way */
     private fun variant(turn: Float, count: Int) = ((abs(turn) * 97.31f).toInt()) % count
@@ -482,7 +477,6 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     fun conifer(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, snow: Float = 0f) {
         cast(x, z, size * 0.24f, size * 0.75f)
         picture(CONIFERS + variant(turn, 4), x, y, z, size * 0.95f, paint, snow)
-        solid(x, y, z, size * 0.30f, size * 0.02f, size * 1.05f, if (snow > 0f) paint.towards(SNOW, snow * 0.7f) else paint, widest = 0.12f)
     }
 
     /** @param trunk Height of the bare trunk as a fraction of the size. Those with a high one are giants. */
@@ -492,28 +486,24 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         val scale = size * (0.88f + random.nextFloat() * 0.26f)
         if (trunk > 0.3f) picture(GIANTS + variant(turn, 2), x, y, z, scale * 1.05f, paint)
         else variant(turn, 11).let { picture(if (it < 6) it else MORE_BROADLEAVES + it - 6, x, y, z, scale, paint) }
-        solid(x, y, z, size * 0.38f, size * trunk, size * 0.95f, paint)
     }
 
     /** Slender and tall */
     fun poplar(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x, z, size * 0.18f, size * 0.95f)
         picture(POPLARS + variant(turn, 2), x, y, z, size * (0.78f + random.nextFloat() * 0.16f), paint)
-        solid(x, y, z, size * 0.18f, size * 0.10f, size * 1.05f, paint)
     }
 
     /** A tree standing alone, seen better than one in a wood: old, with a thick forked trunk */
     fun loneTree(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x, z, size * 0.40f, size * 0.8f)
         picture(LONE_TREES + variant(turn, 2), x, y, z, size * (0.90f + random.nextFloat() * 0.18f), paint)
-        solid(x, y, z, size * 0.40f, size * 0.24f, size * 0.90f, paint)
     }
 
     /** Acacia: flat layers of leaves on slanting branches */
     fun acacia(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x, z, size * 0.44f, size * 0.55f)
         picture(ACACIAS + variant(turn, 2), x, y, z, size * (0.98f + random.nextFloat() * 0.18f), paint)
-        solid(x, y, z, size * 0.42f, size * 0.46f, size * 0.78f, paint)
     }
 
     /** A few blades leaning apart, perhaps with a flower among them */
@@ -574,7 +564,6 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     fun umbrellaPine(x: Float, y: Float, z: Float, size: Float, paint: Paint, turn: Float, random: Random) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.35f, z + ShadowCasters.DIRECTION_Z * size * 0.35f, size * 0.36f, size * 0.35f)
         picture(UMBRELLAS + variant(turn, 2), x, y, z, size * (0.86f + random.nextFloat() * 0.16f), paint)
-        solid(x, y, z, size * 0.42f, size * 0.52f, size * 0.86f, paint)
     }
 
     /** Fruit, a flower or a boll: small enough that only the side of the player matters. A little longer than wide, lit from the upper left. */
@@ -591,15 +580,12 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     fun bush(x: Float, y: Float, z: Float, size: Float, paint: Paint, random: Random) {
         val turn = random.nextFloat() * 6f
         picture(BUSHES + variant(turn, 3), x, y, z, size * 3.3f, paint)
-        solid(x, y, z, size, -size * 0.2f, size * 1.2f, paint)
     }
 
     fun palm(x: Float, y: Float, z: Float, size: Float, turn: Float) {
         cast(x + ShadowCasters.DIRECTION_X * size * 0.6f, z + ShadowCasters.DIRECTION_Z * size * 0.6f, size * 0.24f, size * 0.2f)
         val vary = abs(turn * 13.7f) % 1f
         picture(PALMS + variant(turn, 4), x, y, z, size * (0.92f + 0.18f * vary), PALM.shade(0.86f + 0.26f * vary))
-        solid(x, y, z, size * 0.40f, size * 0.70f, size * 0.95f, PALM)
-        solid(x, y, z, size * 0.05f, -size * 0.02f, size * 0.85f, PALM_TRUNK, widest = 0.1f)
     }
 
     /** Upright sheet facing the viewer, given by its middle line and the way from there to its edge */
@@ -863,7 +849,8 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
     }
 
     companion object {
-        private const val FLOATS_PER_VERTEX = 5
+        private const val FLOATS_PER_VERTEX = 6
+        private const val SHEET_AT = 5
         private const val NORMAL_AT = 3
         private const val ROCK_SIDES = 5
         private const val COLOR_AT = 4
@@ -871,7 +858,6 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         private val SHEEN = arrayOf(Paint(0.42f, 0.30f, 0.56f), Paint(0.24f, 0.48f, 0.56f), Paint(0.56f, 0.50f, 0.26f), Paint(0.52f, 0.30f, 0.40f), Paint(0.26f, 0.38f, 0.60f))
         val TRUNK = Paint(0.36f, 0.26f, 0.17f)
         val PALM = Paint(0.235f, 0.335f, 0.125f, isLeafy = true)
-        private val PALM_TRUNK = Paint(0.50f, 0.41f, 0.29f)
         // Where each kind begins in TreePictures
         private const val GIANTS = 6
         private const val CONIFERS = 8
@@ -882,9 +868,9 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
         private const val UMBRELLAS = 22
         private const val BUSHES = 24
         private const val MORE_BROADLEAVES = 27
-        /** The way up on the sheet of a picture, 60 degrees above level: seen from any height at which the player looks down, it is hardly shortened */
-        private const val LEAN_UP = 0.866f
-        private const val LEAN_BACK = 0.5f
+        /** The way up and back on the sheet of a picture, 60 degrees above level: seen from any height at which the player looks down, it is hardly shortened */
+        const val LEAN_UP = 0.866f
+        const val LEAN_BACK = 0.5f
         /** How much of its length shows from 53 degrees, from where they were taken */
         private const val LEAN_SHOWN = 0.92f
         private val SNOW = Paint(0.88f, 0.91f, 0.95f)

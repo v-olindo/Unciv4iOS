@@ -662,6 +662,13 @@ internal class Map3DScene private constructor(
 
     private val farMeshes = FarMeshes()
 
+    /** @param aheadX,aheadZ Which way whoever sees them looks */
+    private fun turnSheets(shader: ShaderProgram, aheadX: Float, aheadZ: Float) {
+        val length = kotlin.math.sqrt(aheadX * aheadX + aheadZ * aheadZ)
+        shader.set("u_sheetRight", -aheadZ / length, 0f, aheadX / length)
+        shader.set("u_sheetUp", aheadX / length * PropBuilder.LEAN_BACK, PropBuilder.LEAN_UP, aheadZ / length * PropBuilder.LEAN_BACK)
+    }
+
     /** Everything of one layer that is in view from high above */
     private fun renderFar(layer: FarMeshes.Layer, shader: ShaderProgram) {
         for (block in farMeshes.visibleBlocks) {
@@ -866,6 +873,9 @@ internal class Map3DScene private constructor(
         trees.bind(7)
         gl.glActiveTexture(GL20.GL_TEXTURE0)
         props.set("u_trees", 7)
+        // The sheets with trees on them look at the camera, whichever way it looks, and lean back
+        val direction = camera.gdxCamera.direction
+        turnSheets(props, direction.x, direction.z)
         // The camera goes around a city now and then. Only then the sides of things that face away from the player are needed.
         val isTurned = abs(camera.gdxCamera.direction.x) > 0.001f
         if (isFarAway) {
@@ -876,11 +886,11 @@ internal class Map3DScene private constructor(
             stats.part = Part.Plants
             scenery.props.forEachPart { part ->
                 val isSimple = areDetailsLost || chunk.isSmall && !isTurned
-                render(part.mesh, props, part.first(isSimple, isTurned), part.count(isSimple, isTurned))
+                render(part.mesh, props, part.first(isSimple), part.count(isSimple, isTurned))
             }
             stats.part = Part.Details
             if (!areDetailsLost && !chunk.isBare && scenery.isUndergrowthGone) chunk.lacks()
-            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, part.first(false, isTurned), part.count(false, isTurned)) }
+            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned)) }
         }
 
         stats.part = Part.Animals
@@ -1206,14 +1216,17 @@ internal class Map3DScene private constructor(
             render(mesh, grounds, fine, fine / 4)
         }
         val props = begin(shaders.propDepth!!)
+        trees.bind(7)
+        Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        props.set("u_trees", 7)
+        turnSheets(props, ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z)
         if (isFarAway) {
             renderFar(FarMeshes.Layer.Props, props)
             renderFar(FarMeshes.Layer.Buildings, props)
         } else forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            // Solids in place of the pictures of trees, which would cast the shadow of a sheet
-            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(false, isTurned = true), part.count(false, isTurned = true)) }
-            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, part.first(false, isTurned = true), part.count(false, isTurned = true)) }
+            scenery.props.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned = true)) }
+            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned = true)) }
             (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         if (drawModels == null) return

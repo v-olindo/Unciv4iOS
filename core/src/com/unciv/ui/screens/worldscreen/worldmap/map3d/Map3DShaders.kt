@@ -53,7 +53,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     val pavement = compile("pavement", "#define GROUND\n" + BuildingShader.VERTEX, "#define GROUND\n" + BuildingShader.FRAGMENT)
     // Seen from the sun, for the shadow map
     val groundDepth = if (hasShadowMap) compile("ground depth", GROUND_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
-    val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
+    val propDepth = if (hasShadowMap) compile("prop depth", PROP_DEPTH_VERTEX, PROP_DEPTH_FRAGMENT) else null
     val modelDepth = if (hasShadowMap) compile("model depth", MODEL_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
     val crowdDepth = if (hasShadowMap) compile("crowd depth", CROWD_DEPTH_VERTEX, DEPTH_FRAGMENT) else null
 
@@ -720,7 +720,18 @@ float parting() {
 
 """
 
-        private const val PROP_VERTEX = GUST + """
+        /** Pictures of trees, see PropBuilder.picture */
+        private const val SHEET = """
+attribute vec2 a_sheet;      // 0 if it is none; else how far along the sheet the corner is from the foot of the tree
+uniform vec3 u_sheetRight;
+uniform vec3 u_sheetUp;
+vec3 spread(vec3 at) {
+    if (a_sheet.x < 0.5) return at;
+    vec2 away = (a_sheet / 32512.0 - 0.5) * 3.0;
+    return at + u_sheetRight * away.x + u_sheetUp * away.y;
+}
+"""
+        private const val PROP_VERTEX = GUST + SHEET + """
 attribute vec3 a_position;
 attribute vec4 a_normal;     // of pictures of trees: place in u_trees / 4 and / 2 pixels, snow; w: see below
 attribute vec4 a_color;      // a: 64 * its pattern (see Paint) + how much it bends in the wind, 0 to 63
@@ -740,7 +751,7 @@ varying vec3 v_world;
 $PARTING
 void main() {
     v_fog = texture2D(u_fog, fogCoord(a_position)).rg;
-    vec3 at = a_position;
+    vec3 at = spread(a_position);
     // a_normal.w: height above the ground of what can make way, 0 for everything else
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float looks = floor(a_color.a * 255.0 + 0.5);
@@ -751,13 +762,15 @@ void main() {
         v_grain = floor(a_normal.xy * 255.0 + 0.5) / 256.0;
         // The sheet looks at the player, but stands for something round, and has its light and shade in it
         v_normal = vec3(-0.30, 0.80, 0.52);
+        // Nor does it shade itself: the shadow of others falls on its sunny side
+        v_world = at + SUN * 0.22;
     } else {
         // Laid over things as the player sees them, so that nothing is drawn out along steep sides. What stands farther back gets another part of it.
         float back = a_position.y * 0.766 + a_position.z * 0.643;
         v_grain = vec2(a_position.x + back * 0.37, a_position.z * 0.766 - a_position.y * 0.643 + back * 0.21) * vec2(0.5, 1.0) * (kind == 0.0 ? 1.6 : 2.1);
         v_normal = a_normal.xyz * 2.0 - 1.0;
+        v_world = at;
     }
-    v_world = at;
     at.y *= risen(v_fog.r) * u_rise;
 #ifdef ECONOMY
     float blown = 0.3;
@@ -1151,7 +1164,7 @@ void main() {
     v_depth = gl_Position.z * 0.5 + 0.5;  // the sun's view has no perspective
 }
 """
-        private const val PROP_DEPTH_VERTEX = """
+        private const val PROP_DEPTH_VERTEX = SHEET + """
 attribute vec3 a_position;
 attribute vec4 a_normal;
 uniform mat4 u_projView;
@@ -1161,8 +1174,10 @@ uniform vec2 u_tilesSize;
 uniform vec3 u_tilesOrigin;
 $PARTING
 varying float v_depth;
+varying vec3 v_look;
 void main() {
-    vec3 at = a_position;
+    vec3 at = spread(a_position);
+    v_look = vec3(floor(a_normal.xy * 255.0 + 0.5) / 256.0, a_sheet.x < 0.5 ? 0.0 : 1.0);
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float explored = texture2D(u_fog, fogCoord(a_position)).r;
     at.y = at.y * risen(explored) * u_rise - (explored < 0.62 ? 5.0 : 0.0);
@@ -1187,6 +1202,17 @@ void main() {
     }
     gl_Position = !isWorn(a_boneWeight0.w) ? vec4(2.0, 2.0, 2.0, 1.0) : u_projView * placed;
     v_depth = gl_Position.z * 0.5 + 0.5;
+}
+"""
+        /** The shadow of a tree has gaps where there are no leaves */
+        private const val PROP_DEPTH_FRAGMENT = """
+varying float v_depth;
+varying vec3 v_look;
+uniform sampler2D u_trees;
+void main() {
+    if (texture2D(u_trees, v_look.xy).g < 0.42 * v_look.z) discard;
+    vec3 parts = fract(v_depth * vec3(1.0, 255.0, 65025.0));
+    gl_FragColor = vec4(parts - parts.yzz * vec3(1.0 / 255.0, 1.0 / 255.0, 0.0), 1.0);
 }
 """
         private const val DEPTH_FRAGMENT = """
