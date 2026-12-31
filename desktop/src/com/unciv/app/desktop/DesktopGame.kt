@@ -49,6 +49,7 @@ class DesktopGame(config: Lwjgl3ApplicationConfiguration, override var customDat
     }
 
     private val recorder = System.getProperty("unciv.recordOrder")?.let { Recorder(it) }
+    private val driver = System.getProperty("unciv.recordOrder")?.let { SimDriver("$it.cmd") }
 
     override fun create() {
         DesktopGpuHints.install()
@@ -59,6 +60,7 @@ class DesktopGame(config: Lwjgl3ApplicationConfiguration, override var customDat
     }
 
     override fun render() {
+        driver?.beforeFrame()
         recorder?.beforeFrame()
         super.render()
         recorder?.afterFrame()
