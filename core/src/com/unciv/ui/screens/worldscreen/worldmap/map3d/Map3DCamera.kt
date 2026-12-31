@@ -81,6 +81,7 @@ class Map3DCamera {
         val height = distance * down
         groundNear = distance * forward - height / tan(pitch + halfFov)
         groundFar = height / tan(pitch - halfFov) - distance * forward
+        peakReach = min(MAX_TERRAIN_HEIGHT, TALLEST / tan(pitch + halfFov))
         detailFar = groundFar
         detailDepth = groundFar + groundNear
         pointsPerUnit = POINTS_ACROSS * viewHeight / min(viewWidth, viewHeight) / detailDepth
@@ -167,11 +168,14 @@ class Map3DCamera {
         return out.set(rayStart).lerp(rayEnd, t)
     }
 
+    /** How far below the lower edge of the view the tallest thing can stand and still reach into it, along the line of sight there */
+    private var peakReach = MAX_TERRAIN_HEIGHT
+
     /** Whether any of a rectangle on the ground, given by its centre and half its size, can be seen */
     fun isVisible(x: Float, z: Float, halfWidth: Float, halfDepth: Float = halfWidth): Boolean {
         val north = targetZ - z
         // Peaks reach into view from below the lower edge
-        if (north + halfDepth < -groundNear - MAX_TERRAIN_HEIGHT || north - halfDepth > groundFar) return false
+        if (north + halfDepth < -groundNear - peakReach || north - halfDepth > groundFar) return false
         // The view is widest at the rectangle's far side
         val t = ((north + halfDepth + groundNear) / (groundNear + groundFar)).coerceIn(0f, 1f)
         return abs(x - targetX) <= mix(groundHalfWidthNear, groundHalfWidthFar, t) + halfWidth
@@ -186,6 +190,8 @@ class Map3DCamera {
         const val FIELD_OF_VIEW = 32f
         const val MAX_TERRAIN_HEIGHT = 2.7f
         const val PICK_STEPS = 59
+        /** Of what stands on the ground or flies low over it: towers, smoke, aircraft */
+        private const val TALLEST = 3.6f
         /** Shorter side of the screen of an iPhone 16. Others have 375 to 440. */
         private const val POINTS_ACROSS = 393f
 
