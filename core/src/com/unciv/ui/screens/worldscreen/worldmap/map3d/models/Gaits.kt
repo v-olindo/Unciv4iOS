@@ -596,7 +596,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val falling = smoothStep(0.03f, 0.42f, downhill)
         val canReach = pushing.isNotEmpty()
         // On top of what they do in the clip. Those whose arms can follow throw their whole weight into it, or against it.
-        val lean = ((if (canReach) 34f else 26f) * steep + 9f * step.strain + 3f * step.acceleration.coerceIn(0f, 4f)) * going - (if (canReach) 30f else 34f) * falling * going +
+        val lean = ((if (canReach) 34f else 26f) * steep + 9f * step.strain + 3f * step.acceleration.coerceIn(0f, 4f)) * going - (if (canReach) 30f else 10f) * falling * going +
             heave * (1.5f + 3.5f * step.strain) * going - 13f * smoothStep(0f, 0.3f, step.halted) - (if (hasWheels) 0f else 9f * going)
         val base = skeleton.carriedPitch(GaitSkeleton.READY, torso)
         val trunkLength = 0.88f * (skeleton.y(head) - skeleton.y(torso))
@@ -616,7 +616,7 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val duty = min(0.62f, 1.05f * length / max(stride, 0.01f))
         val onGround = duty * stride * going
         // Trailing feet when pushing, feet ahead when holding back
-        val bias = length * ((-0.20f - 0.42f * steep - 0.10f * step.strain) * going + (if (canReach) 0.18f else 0.62f) * falling * going)
+        val bias = length * ((-0.20f - 0.42f * steep - 0.10f * step.strain) * going + (if (canReach) 0.18f else 0.34f) * falling * going)
         val toe = 0.150f * leg.y
         val heel = 0.055f * leg.y
         val lift = length * (0.10f + 0.10f * uphill) * going

@@ -3188,7 +3188,7 @@ internal class Map3DView(
             val slope = figure.grades[i]
             if (movements.isFord(x, z)) {
                 if (hits.size < MAX_PUFFS) for (away in -1..1 step 2)
-                    hits.add(Puff(x, figure.heights[i], z, (if (isRidden) 0.20f else 0.13f) * scale, Puff.SPRAY, 0.40f, 0.30f, alongZ * away * 0.22f + alongX * 0.10f, -alongX * away * 0.22f + alongZ * 0.10f))
+                    hits.add(Puff(x, figure.heights[i] + 0.16f * scale, z, (if (isRidden) 0.46f else 0.36f) * scale, Puff.SPRAY, 0.42f, 0.26f, alongZ * away * 0.22f + alongX * 0.10f, -alongX * away * 0.22f + alongZ * 0.10f))
                 continue
             }
             if (movements.isSoft(tile)) {

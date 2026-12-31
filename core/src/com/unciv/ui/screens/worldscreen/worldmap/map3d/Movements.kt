@@ -170,23 +170,27 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
         figure.fittedZ[i] = z
         figure.fittedFacing[i] = figure.facing
         if (i == figure.people.size - 1) figure.fittedScale = unitScale
-        val middle = heightAt(figure, x, z)
+        // Through a river they wade, engines a little less deep than people
+        val wading = if (figure.isAircraft || figure.isAfloat) 0f else smoothStep(0.62f, 0.30f, riverAt(x, z)) * (if (isLong) 0.10f else 0.15f) * unitScale * figure.size
+        val middle = heightAt(figure, x, z) - wading
         figure.heights[i] = middle
         figure.grades[i] = 0f
         figure.tilts[i] = 0f
         if (!isLong || figure.isAircraft) return
         val scale = unitScale * figure.size
-        val reach = figure.wheelbase * 0.5f * scale
-        val half = (if (bearing.isRidden && bearing != Bearing.Chariot) 0.10f else 0.17f) * scale
+        val isAnimal = bearing.isRidden && bearing != Bearing.Chariot
+        // Legs even out small bumps, which wheels do not
+        val reach = figure.wheelbase * (if (isAnimal) 0.85f else 0.5f) * scale
+        val half = (if (isAnimal) 0.10f else 0.17f) * scale
         val alongX = MathUtils.sinDeg(figure.facing)
         val alongZ = MathUtils.cosDeg(figure.facing)
         val front = heightAt(figure, x + alongX * reach, z + alongZ * reach)
         val back = heightAt(figure, x - alongX * reach, z - alongZ * reach)
         figure.grades[i] = ((front - back) / (2 * reach)).coerceIn(-0.75f, 0.75f)
         // On top of a rise it rests on that, over a dip on its ends
-        figure.heights[i] = max((front + back) / 2, middle - 0.02f * scale)
+        figure.heights[i] = if (isAnimal) middle else max((front + back) / 2 - wading, middle - 0.02f * scale)
         // Horses keep upright on a slope that falls away to the side, more or less
-        val share = if (bearing.isRidden && bearing != Bearing.Chariot) 0.3f else 0.85f
+        val share = if (isAnimal) 0.3f else 0.85f
         val left = heightAt(figure, x + alongZ * half, z - alongX * half)
         val right = heightAt(figure, x - alongZ * half, z + alongX * half)
         figure.tilts[i] = ((left - right) / (2 * half) * share).coerceIn(-0.45f, 0.45f)
@@ -197,13 +201,16 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
         return groundAt.height(if (tile >= 0) tile else figure.tile, x, z)
     }
 
-    /** Whether there is water of a river at a place, not deep enough to stop anybody */
-    fun isFord(x: Float, z: Float): Boolean {
+    /** 0 in the middle of a river, 1 away from any */
+    private fun riverAt(x: Float, z: Float): Float {
         val tile = grid.tileAt(x, z)
-        if (tile < 0 || !scene.field.hasRiver(tile)) return false
+        if (tile < 0 || !scene.field.hasRiver(tile)) return 1f
         scene.field.sample(tile, grid.wrapNear(x, grid.x[tile]), z, sample, heightOnly = true)
-        return sample.river < 0.42f
+        return sample.river
     }
+
+    /** Whether there is water of a river at a place, not deep enough to stop anybody */
+    fun isFord(x: Float, z: Float) = riverAt(x, z) < 0.52f
 
     /** A foot, a hoof or a stretch of a wheel's rut in soft ground */
     private class Print(val x: Float, val y: Float, val z: Float, val alongX: Float, val alongZ: Float, val slope: Float, val long: Float, val wide: Float, val isOnSnow: Boolean)
