@@ -540,6 +540,7 @@ class WorldScreen(
         notificationsScroll.isVisible = uiEnabled && notificationColumn == null
         notificationColumn?.isVisible = uiEnabled
         minimapWrapper.isVisible = uiEnabled
+        if (!uiEnabled) minimapWrapper.close()
         bottomUnitTable.isVisible = uiEnabled
         if (uiEnabled) battleTable.update() else battleTable.isVisible = false
         if (!uiEnabled) tileInspectionCard.hide()
@@ -1306,7 +1307,9 @@ class WorldScreen(
                 icon.setSize(30f, 30f)
                 // One name for one button. That there is something new shows in its icon.
                 if (isNew) icon.color = skinStrings.getNamedColor("brass-200", Color.GOLD)
-                tutorialTaskTable.add(HudChip(icon, "Tutorial"))
+                tutorialTaskTable.add(
+                    if (game.settings.compactShortcutButtons) HudIcon(icon) else HudChip(icon, "Tutorial")
+                )
             } else {
                 tutorialTaskTable.add(icon).size(36f).pad(10f) // big enough to tap
                 if (isNew) tutorialTaskTable.add("New step".toLabel(Color.YELLOW)).padRight(10f)
@@ -2033,6 +2036,7 @@ class WorldScreen(
     }
 
     private fun backButtonAndESCHandler() {
+        if (minimapWrapper.isOpen) return minimapWrapper.close()
 
         // Deselect Unit
         if (bottomUnitTable.selectedUnit != null) {

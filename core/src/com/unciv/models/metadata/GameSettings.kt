@@ -139,6 +139,12 @@ class GameSettings {
     var autoUnitCycle = true
     /** Touch devices: a slim card for what is selected instead of the framed panel */
     var compactSelectionPanel = true
+    /** Touch devices: Technologies, Policies, Diplomacy and the like as icons without their names */
+    var compactShortcutButtons = true
+    /** Touch devices: a smaller turn button */
+    var compactTurnButton = true
+    /** Phones: with [showMinimap], the minimap is not on the map all the time but opened by a button */
+    var minimapBehindButton = true
     /** Cycle units by distance instead of queue */
     var alternateUnitCycleOrder = false
     var singleTapMove = false

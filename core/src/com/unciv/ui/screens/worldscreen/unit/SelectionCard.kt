@@ -231,7 +231,7 @@ internal class SelectionCard(private val unitTable: UnitTable) : Table() {
         body.onClick { openSelected() }
         body.onRightClick { renameSelected() }
         // A long translation or a large font takes a third line: the card grows rather than let it stick out
-        add(body).height(max(rowHeight, text.prefHeight + 14f)).left()
+        add(body).height(max(rowHeight, text.prefHeight + 20f)).left()
 
         add(getCloseButton()).size(buttonWidth, rowHeight)
         // The frame's own padding would add a quarter to the height

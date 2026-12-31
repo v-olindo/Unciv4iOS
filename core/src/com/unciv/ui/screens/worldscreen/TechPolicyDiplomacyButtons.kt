@@ -19,6 +19,7 @@ import com.unciv.ui.components.feel.StatMemory
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.onActivation
+import com.unciv.ui.components.input.onLongPress
 import com.unciv.ui.images.ImageGetter
 import com.unciv.ui.screens.basescreen.BaseScreen
 import com.unciv.ui.screens.diplomacyscreen.DiplomacyScreen
@@ -29,8 +30,9 @@ import com.unciv.ui.screens.pickerscreens.techtree.TechTreeScreen
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.canUndo
 import com.unciv.ui.screens.worldscreen.UndoHandler.Companion.restoreUndoCheckpoint
 
-/** Game, tech and turns as they were last seen. The screen is new each turn, so this is kept apart from it */
-private var seenTurns: Triple<String, String, String>? = null
+/** Game, tech, turns and progress as they were last seen. The screen is new each turn, so this is kept apart from it */
+private data class SeenResearch(val game: String, val tech: String, val turns: String, val progress: Float)
+private var seenResearch: SeenResearch? = null
 
 /** A holder for Tech, Policies and Diplomacy buttons going in the top left of the WorldScreen just under WorldScreenTopBar */
 class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScreen.skin) {
@@ -55,6 +57,10 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
 
     /** Touch devices get one row of labelled chips, which leaves more of the map visible */
     private val isTouch = GUI.isTouchPlatform
+    /** Icons alone, named while held */
+    private val isIconsOnly = isTouch && worldScreen.game.settings.compactShortcutButtons
+    /** What holding the research button says */
+    private var techHint = ""
 
     init {
         defaults().left()
@@ -63,6 +69,13 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
             for (holder in listOf(techButtonHolder, policyButtonHolder, diplomacyButtonHolder,
                     espionageButtonHolder, undoButtonHolder))
                 add(holder)
+            if (isIconsOnly) {
+                // A held button says what it is instead of doing it
+                for ((holder, name) in listOf(policyButtonHolder to "Policies", diplomacyButtonHolder to "Diplomacy",
+                        espionageButtonHolder to "Espionage", undoButtonHolder to "Undo"))
+                    holder.onLongPress { HudHint.show(holder, name) }
+                techButtonHolder.onLongPress { HudHint.show(techButtonHolder, techHint) }
+            }
         } else {
             add(fogOfWarButtonHolder).colspan(4).row()
             add(techButtonHolder).colspan(4).row()
@@ -122,7 +135,9 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
             return
         }
         button.style = Button.ButtonStyle() // the chip brings its own background
-        button.add(getChip(ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }, label)).pad(0f).padRight(6f)
+        val icon = ImageGetter.getImage(iconName).apply { setSize(30f, 30f) }
+        val chip = if (isIconsOnly) HudIcon(icon) else getChip(icon, label)
+        button.add(chip).pad(0f).padRight(6f)
     }
 
     private fun getChip(icon: Actor, label: String, number: String? = null) = HudChip(icon, label, number)
@@ -151,13 +166,14 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         }
     }
 
-    private fun turnsToShow(tech: String, isHeld: Boolean): String {
+    /** The turns to [tech] and how far along it is */
+    private fun researchToShow(tech: String, isHeld: Boolean): SeenResearch {
         val game = StatMemory.keyOf(viewingCiv.getCiv())
-        val before = seenTurns?.takeIf { isHeld && it.first == game && it.second == tech }
-        if (before != null) return before.third
-        val turns = viewingCiv.turnsToTech(tech)
-        seenTurns = Triple(game, tech, turns)
-        return turns
+        val before = seenResearch?.takeIf { isHeld && it.game == game && it.tech == tech }
+        if (before != null) return before
+        val manager = viewingCiv.getCiv().tech
+        val progress = manager.researchOfTech(tech).toFloat() / manager.costOfTech(tech).coerceAtLeast(1)
+        return SeenResearch(game, tech, viewingCiv.turnsToTech(tech), progress).also { seenResearch = it }
     }
 
     private fun updateTechButton(isHeld: Boolean) {
@@ -169,17 +185,26 @@ class TechPolicyDiplomacyButtons(val worldScreen: WorldScreen) : Table(BaseScree
         val currentTech = viewingCiv.currentTechnologyName()
         if (isTouch) {
             if (currentTech != null || viewingCiv.canResearchTech() || viewingCiv.hasResearchedAnyTech()) {
-                val chip = if (currentTech == null)
-                    getChip(ImageGetter.getImage("StatIcons/Science").apply { setSize(30f, 30f) }, "Technologies")
-                else getChip(ImageGetter.getTechIconPortrait(currentTech, 30f),
-                    "{$currentTech}", "${turnsToShow(currentTech, isHeld)}${Fonts.turn}")
+                val science = { ImageGetter.getImage("StatIcons/Science").apply { setSize(30f, 30f) } }
+                val chip = if (currentTech == null) {
+                    val canPick = viewingCiv.canResearchTech()
+                    techHint = if (canPick) "Pick a tech" else "Technologies"
+                    if (isIconsOnly) HudIcon(science(), mark = if (canPick) "!" else null, isCalling = canPick)
+                    else getChip(science(), "Technologies")
+                } else {
+                    val research = researchToShow(currentTech, isHeld)
+                    techHint = "{$currentTech} ${research.turns}${Fonts.turn}"
+                    val icon = ImageGetter.getTechIconPortrait(currentTech, 30f)
+                    if (isIconsOnly) HudIcon(icon, mark = research.turns, progress = research.progress)
+                    else getChip(icon, "{$currentTech}", "${research.turns}${Fonts.turn}")
+                }
                 techButtonHolder.actor = Table().apply { add(chip).padRight(6f) }
             }
         } else if (currentTech != null) {
             val innerButton = TechButton(currentTech, viewingCiv.getCiv().tech)
             innerButton.setButtonColor(colorFromRGB(7, 46, 43))
             techButtonHolder.actor = innerButton
-            val turnsToTech = turnsToShow(currentTech, isHeld)
+            val turnsToTech = researchToShow(currentTech, isHeld).turns
             innerButton.text.setText(currentTech.tr(true))
             innerButton.turns.setText(turnsToTech + Fonts.turn)
         } else {

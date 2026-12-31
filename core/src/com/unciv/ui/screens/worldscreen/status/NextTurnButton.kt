@@ -7,6 +7,7 @@ import com.badlogic.gdx.utils.Align
 import com.unciv.GUI
 import com.badlogic.gdx.scenes.scene2d.ui.Cell
 import com.badlogic.gdx.scenes.scene2d.ui.Label
+import com.badlogic.gdx.scenes.scene2d.utils.Drawable
 import com.unciv.logic.civilization.managers.TurnManager
 import com.unciv.models.ruleset.nation.Nation
 import com.unciv.models.translations.tr
@@ -32,9 +33,17 @@ class NextTurnButton(
     private val worldScreen: WorldScreen
 ) : IconTextButton("", null, 30) {
     private var nextTurnAction = Default
+    private val textSizes = intArrayOf(20, 18, 16, 14, 12)
     private val unitsDueLabel = Label("", BaseScreen.skin)
     private val unitsDueCell: Cell<Label>
     private val isTouch = GUI.isTouchPlatform
+    private val isCompact = isTouch && worldScreen.game.settings.compactTurnButton
+    private val iconSize = if (isCompact) 30f else 44f
+    private val sidePad = 16f
+    private val verticalPad = 9f
+    private val iconGap = 8f
+    /** While there is nothing to tap, a dark panel with the brass frame, in place of the flat one of a disabled button */
+    private val waitingFrame = if (GUI.isTouchPlatform) BaseScreen.skinStrings.getUiBackground("WorldScreen/NextTurn/Button") else null
 
     /** Pending things besides the one the button shows, filled in by [update] on touch devices */
     var badges: List<NextTurnAction> = emptyList()
@@ -44,7 +53,12 @@ class NextTurnButton(
         // The one button of the touch layout is the primary, brass, button
         ThemeStyles.setBackground(this, if (isTouch) "MainMenuScreen/MenuButtonPrimary" else "WorldScreen/NextTurn/Button")
         if (isTouch) ThemeStyles.removeHover(this)
-        pad(15f)
+        if (isCompact) {
+            // Inside the frame of the art, with the icon and the text clear of it
+            pad(verticalPad, sidePad, verticalPad, sidePad)
+            iconCell.padRight(iconGap)
+            labelCell.padTop(0f)
+        } else pad(15f)
         onActivation {
             if (nextTurnAction == NextTurnAction.NextTurn) Haptics.medium() else Haptics.light()
             nextTurnAction.action(worldScreen)
@@ -53,7 +67,7 @@ class NextTurnButton(
         keyShortcuts.add(KeyboardBinding.NextTurn)
         keyShortcuts.add(KeyboardBinding.NextTurnAlternate)
         labelCell.row()
-        unitsDueCell = add(unitsDueLabel).padTop(6f).colspan(2).center()
+        unitsDueCell = add(unitsDueLabel).padTop(if (isCompact) 0f else 6f).colspan(2).center()
     }
 
     fun update() {
@@ -99,7 +113,7 @@ class NextTurnButton(
         // Text on brass is dark, the meaning of the action color is carried by the badge and icon elsewhere.
         // While the others play the button is disabled and dark itself
         val textColor = if (!isTouch) nextTurnAction.color
-            else if (isWaiting) Color.WHITE
+            else if (isWaiting) BaseScreen.skinStrings.getNamedColor("brass-200", Color.WHITE)
             else BaseScreen.skinStrings.getNamedColor("text-on-brass", nextTurnAction.color)
         label.color = textColor
         if (isTouch) {
@@ -110,11 +124,13 @@ class NextTurnButton(
             unitsDueLabel.color = textColor
         }
         if (thinking?.nation != null)
-            iconCell.setActor(ImageGetter.getNationPortrait(thinking.nation, 44f)).size(44f)
+            iconCell.setActor(ImageGetter.getNationPortrait(thinking.nation, iconSize)).size(iconSize)
         else if (isTouch && nextTurnAction.icon != null)
             // Icons are made for dark backgrounds, so they get a dark disc on the brass button
-            iconCell.setActor(worldScreen.turnCluster.getIcon(nextTurnAction, 28f).surroundWithCircle(44f, false,
-                worldScreen.turnCluster.getDiscColor(nextTurnAction))).size(44f)
+            iconCell.setActor(worldScreen.turnCluster.getIcon(nextTurnAction, iconSize - if (isCompact) 12f else 16f)
+                // The grey of the waiting states would be lost on the dark disc
+                .also { if (isWaiting) it.color = textColor }
+                .surroundWithCircle(iconSize, false, worldScreen.turnCluster.getDiscColor(nextTurnAction))).size(iconSize)
         else if (nextTurnAction.icon != null && ImageGetter.imageExists(nextTurnAction.icon!!))
             iconCell.setActor(ImageGetter.getImage(nextTurnAction.icon).apply {
                 setSize(30f)
@@ -128,8 +144,63 @@ class NextTurnButton(
             unitsDueCell.setActor(unitsDueLabel)
         } ?: unitsDueCell.clearActor()
 
+        if (isCompact) fitText()
         pack()
     }
+
+    /** The small button has a set size: the text gets smaller until it fits, whatever the language or font size. A very long one has the icon's room too. */
+    private fun fitText() {
+        val inner = TurnCluster.width - 2 * sidePad
+        val text = label.text.toString()
+        val icon = iconCell.actor
+        labelCell.maxHeight(textRoom())
+        if (icon != null) {
+            iconCell.size(iconSize).padRight(iconGap)
+            if (fitText(text, inner - iconSize - iconGap, inner)) return
+            iconCell.setActor(null).size(0f).padRight(0f)
+        }
+        if (fitText(text, inner, inner)) return
+        label.setEllipsis(true)
+        labelCell.maxHeight(textRoom() - subTextHeight())
+    }
+
+    private fun textRoom() = TurnCluster.buttonHeight - 2 * verticalPad
+
+    private fun subTextHeight() = if (unitsDueCell.actor == null) 0f else unitsDueLabel.prefHeight
+
+    /** @return whether some size of the text fits [width], each word whole, above the line under it */
+    private fun fitText(text: String, width: Float, inner: Float): Boolean {
+        labelCell.width(width)
+        for (size in textSizes) {
+            // The line below stays the smaller of the two
+            if (unitsDueCell.actor != null) fitSubText(inner, minOf(15, size - 3).coerceAtLeast(11))
+            label.setFontSize(size)
+            label.wrap = false
+            label.setEllipsis(false)
+            // A word wider than the button would be broken in two
+            val longestWord = text.split(' ', '\n').maxOf { label.setText(it); label.prefWidth }
+            label.setText(text)
+            label.wrap = true
+            label.width = width
+            label.invalidate()
+            if (longestWord <= width && label.prefHeight <= textRoom() - subTextHeight()) return true
+        }
+        return false
+    }
+
+    private fun fitSubText(inner: Float, size: Int) {
+        unitsDueLabel.setFontSize(size)
+        unitsDueLabel.setEllipsis(false)
+        val wanted = unitsDueLabel.prefWidth
+        if (wanted > inner) unitsDueLabel.setFontScale(unitsDueLabel.fontScaleX * maxOf(inner / wanted, 0.75f))
+        val width = minOf(unitsDueLabel.prefWidth, inner)
+        unitsDueLabel.setEllipsis(unitsDueLabel.prefWidth > inner)
+        unitsDueCell.width(width).minWidth(0f)
+        unitsDueLabel.setAlignment(Align.center)
+    }
+
+    override fun getBackgroundDrawable(): Drawable? =
+        if (isDisabled && waitingFrame != null) waitingFrame else super.getBackgroundDrawable()
 
     private fun getNextTurnAction(worldScreen: WorldScreen): NextTurnAction {
         if (!isTouch)
