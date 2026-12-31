@@ -2361,14 +2361,32 @@ internal class Map3DView(
         val z = place?.z ?: (grid.z[tile] + (if (slot < 0) 0f else CityBuilder.WONDER_Z[slot]))
         // A tower needs more room than a low hall, which would be lost in it
         val wonderHeight = if (slot < 0) 0f else Wonders.heightOf(wonder!!) ?: 0.5f
-        val lift = if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
+        val landmark = if (slot < 0) tileView.naturalWonder?.let { Landmark.of(it) } else null
+        val lift = if (landmark != null) landmark.top * 0.5f else if (slot >= 0) (wonderHeight * 0.5f + 0.24f).coerceAtMost(0.75f) else if (tileView.naturalWonder != null) 0.45f else 0.15f
         closeUp = CloseUp(
-            x, z, if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift, clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile)), raise, aside, scene.groundHeight(tile, sample),
+            x, z, if (landmark != null) heightFor(landmark, raise, aside) else if (slot < 0) 3.0f else (0.95f + wonderHeight).coerceIn(1.35f, 2.0f), lift,
+            clearestDirection(tile, x, z, lift, from = if (slot < 0) 0.95f else 0.35f, aside, if (place == null) null else scene.cityLifeAt(tile), landmark?.look ?: 0f), raise, aside, scene.groundHeight(tile, sample),
             tile, wonder.takeIf { slot >= 0 && place == null }
         )
         scene.wonderTile = if (slot >= 0) tile else -1
         overlay.isVisible = false
         Gdx.graphics.requestRendering()
+    }
+
+    /** How much of the world to show, as [CloseUp.height], so that a natural wonder just fits into what a card leaves free, the notch not counted */
+    private fun heightFor(landmark: Landmark, raise: Float, aside: Float): Float {
+        val safe = worldScreen.safeAreaBoundsInWorld()
+        val steepness = MathUtils.sinDeg(Map3DCamera.CLOSE_UP_PITCH)
+        val width = 2 * landmark.radius * LANDMARK_AIR
+        // What is upright is seen askew, what lies flat is foreshortened
+        val height = width * steepness + landmark.top * MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH)
+        if (mapHolder.height > mapHolder.width) {
+            val room = (1 - 2 * raise).coerceIn(0.3f, 1f)
+            return max(width * mapHolder.height / mapHolder.width, height / room) / UPRIGHT_CLOSE_UP_DISTANCE
+        }
+        val room = ((0.5f + aside) * mapHolder.width - safe.x).coerceAtLeast(mapHolder.width * 0.1f) * 2
+        // The lift is added to it in updateCamera
+        return max(width * mapHolder.height / room, height) / WIDE_CLOSE_UP_DISTANCE - landmark.top * 0.3f
     }
 
     /**
@@ -2377,7 +2395,7 @@ internal class Map3DView(
      *  @param aside See [startCloseUp]
      *  @param life For a wonder: the city around it. Nothing high is to stand right behind it, where the two would look like one, or before it.
      */
-    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float, aside: Float, life: CityLife? = null): Float {
+    private fun clearestDirection(tile: Int, x: Float, z: Float, lift: Float, from: Float, aside: Float, life: CityLife? = null, /** From where it looks best */ preferred: Float = 0f): Float {
         // Beside a card it is not in the middle of the view, so it is seen from a little further around than the camera looks
         val skew = if (mapHolder.height > mapHolder.width) 0f
             else atan(-aside * mapHolder.width / mapHolder.height * 2 * MathUtils.sinDeg(Map3DCamera.FIELD_OF_VIEW / 2) / MathUtils.cosDeg(Map3DCamera.FIELD_OF_VIEW / 2) / MathUtils.cosDeg(Map3DCamera.CLOSE_UP_PITCH))
@@ -2424,11 +2442,11 @@ internal class Map3DView(
         var bestScore = Float.MAX_VALUE
         for (step in 0..DIRECTIONS * 2) {
             // 0, then further and further to both sides
-            val direction = (step + 1) / 2 * (if (step % 2 == 0) 1 else -1) * MAX_DIRECTION / DIRECTIONS
+            val direction = preferred + (step + 1) / 2 * (if (step % 2 == 0) 1 else -1) * MAX_DIRECTION / DIRECTIONS
             val seen = direction + skew
             val hidden = hiddenFrom(seen - ORBIT_REACH) + hiddenFrom(seen) * 2 + hiddenFrom(seen + ORBIT_REACH)
             // Where it comes to rest counts most
-            val score = hidden + abs(direction) * 0.15f + inLine(seen - ORBIT_REACH) * 0.4f + inLine(seen) * 0.6f + inLine(seen + ORBIT_REACH) * 1.6f
+            val score = hidden + abs(direction - preferred) * 0.15f + inLine(seen - ORBIT_REACH) * 0.4f + inLine(seen) * 0.6f + inLine(seen + ORBIT_REACH) * 1.6f
             if (score < bestScore) {
                 bestScore = score
                 best = direction
@@ -4829,6 +4847,8 @@ internal class Map3DView(
         private const val JUMP_LIFT = 0.16f
         /** On a wide screen, of the height that is to be seen */
         private const val WIDE_CLOSE_UP_DISTANCE = 0.72f
+        /** How much wider the view of a natural wonder is than the wonder */
+        private const val LANDMARK_AIR = 1.19f
         private const val UPRIGHT_CLOSE_UP_DISTANCE = 1.4f
         /** Never nearer than this upright: what is shown must fit between the sides, wherever on its tile it stands */
         private const val UPRIGHT_CLOSE_UP_HEIGHT = 3.4f

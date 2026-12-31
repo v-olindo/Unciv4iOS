@@ -286,7 +286,7 @@ class TerrainField(private val grid: HexGrid3D) {
     }
 
     /** Whether its ground has shapes that the gentle pattern of [TerrainChunkBuilder] would lose even at the usual distance */
-    fun needsAllPoints(tile: Int) = groundworks?.isNear(tile) == true || isRocky(tile) || isWetOrShallow(tile)
+    fun needsAllPoints(tile: Int) = groundworks?.isNear(tile) == true || reliefs[tile] == Relief.Plinth || isRocky(tile) || isWetOrShallow(tile)
     /** The same when seen from afar: a hill can do with fewer, but not a peak, a river or a shore */
     fun needsAllPointsFromAfar(tile: Int) = isMountain(tile) || isWetOrShallow(tile)
     private fun isWetOrShallow(tile: Int) = isWet(tile) || !isDeep(tile) && (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && isDeep(it) } }
@@ -697,7 +697,7 @@ class TerrainField(private val grid: HexGrid3D) {
             val desert = looks[Constants.desert]!!
             hashMapOf(
                 "Mount Fuji" to grass, "Mount Kilimanjaro" to plains, "Mount Kailash" to looks[Constants.tundra]!!, "Mount Sinai" to desert, "Sri Pada" to grass,
-                "Cerro de Potosi" to plains, "Rock of Gibraltar" to grass, "Grand Mesa" to plains, "Uluru" to Look(0.62f, 0.49f, 0.30f, sand = 0.5f, grass = 0.5f),
+                "Cerro de Potosi" to plains, "Rock of Gibraltar" to grass, "Grand Mesa" to plains, "Uluru" to Look(0.76f, 0.58f, 0.42f, sand = 1f),
                 "Old Faithful" to Look(0.60f, 0.57f, 0.48f, sand = 0.4f, rock = 0.2f), "King Solomon's Mines" to plains, "El Dorado" to grass, "Fountain of Youth" to grass
             )
         }

@@ -163,6 +163,7 @@ internal class Map3DScene private constructor(
     private val movers = own(Movers())
     private val atmosphere = own(Atmosphere(grid, field))
     private val fumes = own(Fumes())
+    private val landmarks = own(Landmarks(grid, field))
     private val ways = Ways(grid, field, { field.held.isRoadPillaged(grid.tileMap.tileList[it]) }) { if (fog.isExplored(it)) TileDecorator.kindOf(tileViews[it]) else WayKind.None }
     private val earthworks = Earthworks(grid)
     private val traffic = Traffic(grid)
@@ -326,6 +327,7 @@ internal class Map3DScene private constructor(
         if (updateFog()) for (chunk in chunks) chunk.isKnown = chunk.tiles.any { tile ->
             fog.isExplored(tile) || (0 until 6).any { k -> grid.neighbors[tile * 6 + k].let { it >= 0 && fog.isExplored(it) } }
         }
+        landmarks.update(tileViews, fog::isExplored)
         ways.refresh()
         earthworks.update(ways, field, ::markStaleAround)
         fauna.forgetGround()
@@ -692,7 +694,7 @@ internal class Map3DScene private constructor(
     private var isRoomDue = false
 
     /** Memory taken by all chunks on the GPU. libGDX keeps a copy of it outside of the GPU. */
-    val meshBytes get() = chunks.sumOf { it.bytes } + farMeshes.bytes
+    val meshBytes get() = chunks.sumOf { it.bytes } + farMeshes.bytes + landmarks.bytes
 
     /** What [meshBytes] consists of, for the camera tool and for reports */
     fun describeMemory(): String {
@@ -748,6 +750,7 @@ internal class Map3DScene private constructor(
         // The ArrayPool is kept: the next game needs it at once, and what RoboVM has taken for its heap it does not give back
         for (chunk in chunks) chunk.free()
         farMeshes.clear()
+        landmarks.trim()
         smallBuffer?.dispose()
         smallBuffer = null
         freeSpareBuffer()
@@ -958,6 +961,8 @@ internal class Map3DScene private constructor(
             shaders.buildingFading?.let { if (!isFarAway && visibleChunks.any { chunk -> chunk.isFading }) drawFading(begin(it, camera, time)) }
             gl.glDisable(GL20.GL_CULL_FACE)
         }
+
+        if (hasScenery && landmarks.placed.isNotEmpty()) drawLandmarks(camera, time)
 
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
@@ -1347,9 +1352,27 @@ internal class Map3DScene private constructor(
             if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned = true)) }
             (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
+        if (landmarks.placed.isNotEmpty()) forEachVisible(props) { chunk ->
+            for (it in landmarks.placed) if (chunks[chunkOfTile[it.tile]] === chunk && chunk.scenery != null) landmarks.mesh(it, SHADOW_LANDMARK_POINTS).let { mesh -> render(mesh, props, 0, mesh.numIndices) }
+        }
         if (drawModels == null) return
         drawModels(begin(shaders.modelDepth!!))
         if (!crowd.isEmpty) drawCrowd(begin(shaders.crowdDepth!!))
+    }
+
+    /** Natural wonders, before the plants that stand on them */
+    private fun drawLandmarks(camera: Map3DCamera, time: Float) {
+        stats.part = Part.Plants
+        val shader = begin(shaders.landmark, camera, time)
+        landmarks.begin(shader)
+        forEachVisible(shader, isNearestFirst = true) { chunk ->
+            for (it in landmarks.placed) if (chunks[chunkOfTile[it.tile]] === chunk && chunk.scenery != null) {
+                shader.set("u_wall", it.model.wallAlong, it.model.wallUp)
+                val mesh = landmarks.mesh(it, camera.pointsPerUnit)
+                render(mesh, shader, 0, mesh.numIndices)
+            }
+        }
+        landmarks.end()
     }
 
     /** Both kinds of buildings of a chunk, each only in the pixels where the other is not */
@@ -1714,6 +1737,8 @@ internal class Map3DScene private constructor(
         /** Of the stages of a city's damage, while there is fallout around it */
         private const val AFTER_NUKE = 2
         private const val GRID_STRENGTH = 0.20f
+        /** For their shadows natural wonders are as detailed as from the usual distance */
+        private const val SHADOW_LANDMARK_POINTS = 24f
         private const val PHONE_POINTS_ACROSS = 393f
         /** Whoever has these levels the ground for them */
         private val FARMED = setOf("Farm", "Plantation", "Pasture", "Polder")
