@@ -8,6 +8,7 @@ import com.badlogic.gdx.math.Matrix4
 import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.ui.Image
 import com.badlogic.gdx.scenes.scene2d.utils.TextureRegionDrawable
+import com.badlogic.gdx.utils.Scaling
 import com.unciv.UncivGame
 import com.unciv.ui.components.extensions.surroundWithCircle
 import com.unciv.ui.components.extensions.toGroup
@@ -48,6 +49,13 @@ object StatArt {
         }
     }
 
+    /** Whether a character in text would be drawn with one of these pictures, and not with one of upstream or of a mod */
+    fun isPainted(textureName: String): Boolean {
+        val shown = ImageGetter.getTextRegion(textureName)
+        val art = ImageGetter.getDrawableOrNull(TEXT_ART + textureName.substringAfter('/'))
+        return art != null && art.region === shown
+    }
+
     /** What stands for the mood of an empire. The flat icons only know happy and unhappy. */
     fun happinessIcon(happiness: Int, isGoldenAge: Boolean): String {
         val icon = when {
@@ -62,6 +70,17 @@ object StatArt {
 
     /** The same limit as in the rules: below it units fight worse and cities stop growing */
     private const val VERY_UNHAPPY = -10
+
+    /** A resource for the top bar: the seal that marks it on the 3D map, without its post */
+    fun resource(name: String, size: Float): Actor {
+        val marker = if (isOn) ImageGetter.getDrawableOrNull("MapMarkers/$name")?.region else null
+        if (marker == null) return ImageGetter.getResourcePortrait(name, size)
+        val seal = TextureRegion(marker, 0, 0, marker.regionWidth, (marker.regionWidth * SEAL_SHAPE).toInt())
+        return Image(TextureRegionDrawable(seal), Scaling.fit).apply { setSize(size, size) }
+    }
+
+    /** Height of the seal in widths, see tools/markers3d/tokens.py */
+    private const val SEAL_SHAPE = 0.9f
 
     /** For what needs the player's attention */
     fun warning(): Image =

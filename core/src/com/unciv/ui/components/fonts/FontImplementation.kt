@@ -32,7 +32,7 @@ interface FontImplementation {
     fun getBitmapFont(): BitmapFont {
         val fontData = NativeBitmapFontData(this)
         FontPages.watch(fontData)
-        val font = BitmapFont(fontData, fontData.regions, false)
+        val font = PaintedBitmapFont(fontData)
         font.setOwnsTexture(true)
         return font
     }

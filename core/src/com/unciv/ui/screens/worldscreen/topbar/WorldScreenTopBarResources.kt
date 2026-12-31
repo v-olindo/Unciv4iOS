@@ -1,6 +1,6 @@
 package com.unciv.ui.screens.worldscreen.topbar
 
-import com.badlogic.gdx.scenes.scene2d.Group
+import com.badlogic.gdx.scenes.scene2d.Actor
 import com.badlogic.gdx.scenes.scene2d.Touchable
 import com.badlogic.gdx.scenes.scene2d.ui.Label
 import com.badlogic.gdx.scenes.scene2d.ui.Table
@@ -16,13 +16,13 @@ import com.unciv.ui.components.extensions.toStringSigned
 import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.onClick
 import com.unciv.ui.components.widgets.ScalingTableWrapper
-import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import com.unciv.ui.screens.overviewscreen.EmpireOverviewCategories
 import com.unciv.ui.screens.victoryscreen.VictoryScreen
 
 internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTableWrapper() {
     private val turnsLabel = "Turns: 0/400".toLabel()
-    private data class ResourceActors(val resource: TileResource, val label: Label, val icon: Group)
+    private data class ResourceActors(val resource: TileResource, val label: Label, val icon: Actor)
     private val resourceActors = ArrayList<ResourceActors>(12)
     private val resourcesWrapper = Table()
     val worldScreen = topbar.worldScreen
@@ -64,7 +64,7 @@ internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTa
         val strategicResources = worldScreen.gameInfo.ruleset.tileResources.values
             .filter { it.resourceType == ResourceType.Strategic && !it.isCityWide }
         for (resource in strategicResources) {
-            val resourceImage = ImageGetter.getResourcePortrait(resource.name, iconSize)
+            val resourceImage = StatArt.resource(resource.name, iconSize)
             val resourceLabel = "0".toLabel()
             resourceActors += ResourceActors(resource, resourceLabel, resourceImage)
         }
@@ -73,7 +73,7 @@ internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTa
 
         // in case the icons are configured higher than a label, we add a dummy - height will be measured once before it's updated
         if (resourceActors.isNotEmpty()) {
-            resourcesWrapper.add(resourceActors[0].icon)
+            resourcesWrapper.add(resourceActors[0].icon).size(iconSize)
             add(resourcesWrapper)
         }
     }
@@ -99,7 +99,7 @@ internal class WorldScreenTopBarResources(topbar: WorldScreenTopBar) : ScalingTa
             if (!civInfo.canSeeResource(resource) && amount == 0) // You cannot trade for resources you cannot process yourself yet
                 continue
 
-            resourcesWrapper.add(icon).padLeft(if (index == 0) 0f else extraPadBetweenResources)
+            resourcesWrapper.add(icon).size(iconSize).padLeft(if (index == 0) 0f else extraPadBetweenResources)
 
             if (!resource.isStockpiled)
                 label.setText(amount.tr())

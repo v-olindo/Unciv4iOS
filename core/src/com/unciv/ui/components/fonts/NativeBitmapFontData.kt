@@ -8,8 +8,10 @@ import com.badlogic.gdx.graphics.g2d.PixmapPacker
 import com.badlogic.gdx.graphics.g2d.TextureRegion
 import com.badlogic.gdx.utils.Array
 import com.badlogic.gdx.utils.Disposable
+import com.badlogic.gdx.utils.IntSet
 import com.unciv.Constants
 import com.unciv.ui.images.ImageGetter
+import com.unciv.ui.images.StatArt
 import kotlin.math.roundToInt
 
 // This class is loosely based on libgdx's FreeTypeBitmapFontData
@@ -18,6 +20,8 @@ class NativeBitmapFontData(
 ) : BitmapFont.BitmapFontData(), Disposable {
 
     val regions: Array<TextureRegion>
+    /** Characters that keep their own colours, see [PaintedBitmapFont] */
+    val painted = IntSet()
 
     private val packer: PixmapPacker
 
@@ -146,8 +150,10 @@ class NativeBitmapFontData(
 
     private fun getPixmapFromChar(ch: Char): Pixmap {
         val textureName = Fonts.allSymbols[ch]
-        if (textureName != null && ImageGetter.imageExists(textureName))
+        if (textureName != null && ImageGetter.imageExists(textureName)) {
+            if (StatArt.isPainted(textureName)) painted.add(ch.code)
             return getPixmapForTextureName(textureName)
+        }
         val actor = FontRulesetIcons.charToRulesetImageActor[ch]
         if (actor != null)
             return try {

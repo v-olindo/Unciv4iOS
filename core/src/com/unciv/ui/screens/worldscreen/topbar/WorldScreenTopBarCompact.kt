@@ -329,7 +329,7 @@ internal class WorldScreenTopBarCompact(private val worldScreen: WorldScreen) : 
             val amount = amounts[resource.name] ?: 0
             if (!civInfo.canSeeResource(resource) && amount == 0) continue
             val content = Table()
-            content.add(ImageGetter.getResourcePortrait(resource.name, iconSize)).size(iconSize).padRight(4f)
+            content.add(StatArt.resource(resource.name, yieldIconSize)).size(yieldIconSize).padRight(4f)
             content.add(detail(amount.tr()))
             result += entry(content, action = openOverview(EmpireOverviewCategories.Resources))
         }

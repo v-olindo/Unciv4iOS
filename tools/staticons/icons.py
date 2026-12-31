@@ -246,7 +246,7 @@ def hammer(small, head, shaft):
 @icon("Production")
 def production(small):
     copper = mat("#ff8330", 0.35, 0.34, 0.5, glow=0.08, dark="#e2561a")
-    with at(0.12, 0.25, -0.12, rx=0, ry=11, scale=0.90 if small else 1):
+    with at(0.12, 0.25, -0.12, ry=11, scale=0.94 if small else 1):
         shape(gear(8 if small else 10, 0.86, 0.62, 0.24), copper, 0.26, 0.085)
         ring(mat("#ffae5e", 0.8, 0.3), 0.40, 0.045, y=-0.14)
     with at(-0.04, -0.30, 0.02, rx=12, ry=-40, scale=1.12 if small else 1):
