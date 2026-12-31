@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 """Makes the tiling textures of the 3D map's ground and water. Everything is computed here, nothing is taken from elsewhere.
 
-    python3 tools/terrain3d/make_textures.py        needs numpy and Pillow, takes about a minute
+    python3 tools/terrain3d/make_textures.py [ground|water]        needs numpy and Pillow, takes about a minute
 
 android/assets/Terrain3D/Ground.png   height of four materials, one per channel: grass, soil, sand, rock.
                                       The shader takes both brightness and slope from it.
 android/assets/Terrain3D/Water.png    red, green: slope of the waves; blue: foam; alpha: caustics
 """
 import os
+import sys
 import numpy as np
 from PIL import Image
 
@@ -128,24 +129,39 @@ def soil(size):
 
 
 def sand(size):
-    """Wind ripples that fork and fade, over fine grain"""
+    """Ripples made by the wind, straight and close together in some places, blurred and gone in others, on low dunes"""
     y, x = np.mgrid[0:size, 0:size] / size
-    warp = fractal(size, 3, 4) * 1.5 + fractal(size, 9, 2) * 0.22
-    phase = 2 * np.pi * (y * 26 + x * 5 + warp * 3.2)
-    ripple = 0.5 + 0.5 * np.sin(phase + 0.55 * np.sin(phase))
-    strength = 0.25 + 0.75 * fractal(size, 4, 3)
-    return spread(ripple * strength * 0.62 + 0.45 * fractal(size, 4, 3) + 0.10 * rng.random((size, size)))
+    bend = fractal(size, 3, 2) * 0.55 + fractal(size, 11, 2) * 0.07
+    total = 0
+    for wavesY, wavesX, weight in ((34, 9, 1.0), (47, 4, 0.55)):
+        phase = 2 * np.pi * (y * wavesY + x * wavesX + bend * 3.0 + rng.random())
+        # Gentle towards the wind, steep away from it
+        total = total + (0.5 + 0.5 * np.sin(phase + 0.7 * np.sin(phase))) * weight * np.clip(fractal(size, 5, 3) * 1.9 - 0.55, 0, 1)
+    dunes = fractal(size, 3, 3)
+    grit = blurred(rng.random((size, size)), 0.8)
+    return spread(0.24 * total + 0.62 * dunes + 0.16 * spread(grit) + 0.16 * fractal(size, 24, 3))
 
 
 def rock(size):
-    """Fractured blocks with worn edges, and finer cracks in them"""
-    warpX, warpY = (fractal(size, 5, 5) - 0.5) * 90, (fractal(size, 5, 5) - 0.5) * 90
-    total = 0
-    for count, weight in ((7, 0.42), (15, 0.30), (34, 0.16)):
-        near, second, value = cells(size, count, 1.0)
-        edge = np.clip((second - near) * 3.0, 0, 1) ** 0.45
-        total = total + shifted(edge * (0.55 + 0.45 * value), warpX, warpY) * weight
-    return spread(total + 0.34 * fractal(size, 8, 6, 0.62))
+    """Crags: sharp ribs with smaller ribs between them, cut by the edges of layers that lie nearly level, and a few cracks"""
+    y, x = np.mgrid[0:size, 0:size] / size
+    total, amplitude, below = np.zeros((size, size)), 1.0, np.ones((size, size))
+    for cellsAcross in (5, 10, 21, 43, 88):
+        rib = 1 - np.abs(2 * smooth_noise(size, cellsAcross, max(3, cellsAcross * 4 // 5)) - 1)
+        rib = rib ** 2 * below
+        total += rib * amplitude
+        # Fine ribs only on the flanks of large ones
+        below = np.clip(rib * 1.7, 0.25, 1)
+        amplitude *= 0.62
+    warpX, warpY = (fractal(size, 7, 4) - 0.5) * 70, (fractal(size, 7, 4) - 0.5) * 70
+    total = spread(shifted(total, warpX, warpY))
+    # Each layer juts out and ends in an edge with a shadow under it
+    level = y * 15 + (fractal(size, 3, 4) - 0.5) * 5.0
+    ledge = (1 - level % 1.0) ** 1.5 * np.clip(fractal(size, 6, 3) * 2.2 - 0.6, 0, 1)
+    near, second, value = cells(size, 9, 1.0)
+    crack = shifted(np.clip((second - near) * 9.0, 0, 1), warpX, warpY)
+    grain = fractal(size, 60, 3, 0.7)
+    return spread((0.62 * total + 0.26 * ledge + 0.20 * grain) * (0.72 + 0.28 * crack))
 
 
 def water(size):
@@ -182,5 +198,8 @@ def save(name, channels):
 
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    save("Ground.png", np.stack([grass(1024), soil(1024), sand(1024), rock(1024)], -1))
-    save("Water.png", water(512))
+    # One or the other, if named. Water.png was made before sand and rock were changed last, so it comes out slightly different now.
+    if "water" not in sys.argv:
+        save("Ground.png", np.stack([grass(1024), soil(1024), sand(1024), rock(1024)], -1))
+    if "ground" not in sys.argv:
+        save("Water.png", water(512))

@@ -9,7 +9,8 @@ DARK = Paint("planks", (0.16, 0.13, 0.11))
 
 class Style:
     """How a culture builds"""
-    def __init__(self, ground, upper, roof, pitch, over, kind="gable", plain="plaster", end=None, storey=STOREY, chimney=None, tree="round", trim=TIMBER, roof_slot=ROOF, wall_slot=WALL):
+    def __init__(self, ground, upper, roof, pitch, over, kind="gable", plain="plaster", end=None, storey=STOREY, chimney=None, tree="round", trim=TIMBER, roof_slot=ROOF, wall_slot=WALL, thick=0.004):
+        self.thick = thick              # of the roof at its eaves
         self.ground, self.upper = Paint(ground, (1, 1, 1), wall_slot), Paint(upper, (1, 1, 1), wall_slot)
         self.plain = Paint(plain, (1, 1, 1), wall_slot)
         self.roof = Paint(roof, (1, 1, 1), roof_slot)
@@ -32,8 +33,8 @@ def roof(m, s, w, d, y, x=0.0, z=0.0, kind=None, turn=0.0, pitch=None, over=None
     over = s.over if over is None else over
     small = min(w, d)
     if kind == "gable":
-        if d > w: m.gable(d, w, y, w / 2 * pitch, s.roof, s.plain, over, x, z, turn + math.pi / 2, end=s.end)
-        else: m.gable(w, d, y, d / 2 * pitch, s.roof, s.plain, over, x, z, turn, end=s.end)
+        if d > w: m.gable(d, w, y, w / 2 * pitch, s.roof, s.plain, over, x, z, turn + math.pi / 2, s.thick, end=s.end)
+        else: m.gable(w, d, y, d / 2 * pitch, s.roof, s.plain, over, x, z, turn, s.thick, end=s.end)
     elif kind == "hip": m.hip(w, d, y, small / 2 * pitch, s.roof, over, x, z, turn)
     elif kind == "swept": swept(m, s, w, d, y, small / 2 * pitch, over, x, z, turn)
     elif kind == "flat": m.terrace(w, d, y, Paint("flat", (1.02, 1.0, 0.96), WALL), s.plain, 0.012, x, z)
@@ -76,6 +77,15 @@ def chimney(m, s, x, z, y, h=0.03):
         m.box(0.015, 0.004, 0.015, s.chimney.shade(0.8), x, y + h, z)
 
 
+def yard(m, s, x, z, turn=0.0):
+    """What stands about beside the oldest houses: a stack of wood under the eaves and a few jars"""
+    if s.thick < 0.008 or m.far: return
+    with m.at(x, z, 0, turn):
+        m.box(0.034, 0.016, 0.011, Paint("logs", (0.62, 0.46, 0.32)), -0.012, 0, 0.004, foot=-0.02)
+        for i, (jx, jz, h) in enumerate(((0.016, 0.006, 0.016), (0.026, 0.002, 0.013))):
+            m.lathe([(h * 0.26, -0.01), (h * 0.46, h * 0.55), (h * 0.24, h)], 5, Paint("plaster", (0.80, 0.50, 0.34)), jx, 0, jz)
+
+
 # --- plans, front to +z ---
 
 def cottage(m, s):
@@ -85,6 +95,7 @@ def cottage(m, s):
     roof(m, s, w, d, h)
     chimney(m, s, w * 0.28, -0.006, h + d / 2 * s.pitch * 0.55)
     if s.kind != "flat": m.lean(0.05, 0.034, 0.030, 0.043, s.roof, s.plain, -0.02, -d / 2 - 0.016, math.pi)
+    yard(m, s, -0.030, d / 2 + 0.010)
 
 
 def house(m, s):
@@ -96,6 +107,7 @@ def house(m, s):
     w2, d2 = 0.052, 0.070
     low = block(m, s, w2, d2, 1, 0.054, -0.006, skip=(3,))
     roof(m, s, w2, d2, low, 0.054, -0.006, "flat" if s.kind == "flat" else None, over=s.over * 0.6)
+    yard(m, s, 0.056, d2 / 2 + 0.004)
 
 
 def row(m, s):

@@ -199,6 +199,10 @@ internal class Map3DScene private constructor(
             setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
         }
     }
+    private val trees = own(MapPreloader.texture(MapPreloader.TREES)).apply {
+        setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
+        setWrap(Texture.TextureWrap.Repeat, Texture.TextureWrap.Repeat)
+    }
     private val buildingAtlas = Gdx.files.internal(BuildingShader.ATLAS).takeIf { it.exists() }?.let {
         own(MapPreloader.texture(BuildingShader.ATLAS)).apply {
             setFilter(Texture.TextureFilter.MipMapLinearLinear, Texture.TextureFilter.Linear)
@@ -704,6 +708,13 @@ internal class Map3DScene private constructor(
 
     private val farMeshes = FarMeshes()
 
+    /** @param aheadX,aheadZ Which way whoever sees them looks */
+    private fun turnSheets(shader: ShaderProgram, aheadX: Float, aheadZ: Float) {
+        val length = kotlin.math.sqrt(aheadX * aheadX + aheadZ * aheadZ)
+        shader.set("u_sheetRight", -aheadZ / length, 0f, aheadX / length)
+        shader.set("u_sheetUp", aheadX / length * PropBuilder.LEAN_BACK, PropBuilder.LEAN_UP, aheadZ / length * PropBuilder.LEAN_BACK)
+    }
+
     /** Everything of one layer that is in view from high above */
     private fun renderFar(layer: FarMeshes.Layer, shader: ShaderProgram) {
         for (block in farMeshes.visibleBlocks) {
@@ -781,7 +792,7 @@ internal class Map3DScene private constructor(
         fun Texture.bytes(hasMipmaps: Boolean) = width * height * 4L * (if (hasMipmaps) 4 else 3) / 3
         fun buffer(width: Int, height: Int) = width * height * 8L // colour and depth
         return listOf(fog.texture, paint.texture, shadowMask.texture, effects.texture).sumOf { it.bytes(false) } +
-            (groundTextures + listOfNotNull(buildingAtlas, detail)).sumOf { it.bytes(true) } +
+            (groundTextures + listOfNotNull(buildingAtlas, detail, trees)).sumOf { it.bytes(true) } +
             (smallBuffer?.let { buffer(it.width, it.height) } ?: 0L) +
             (shadowMap?.takeIf { !it.isFreed }?.let { buffer(it.width.toInt(), it.height.toInt()) } ?: 0L)
     }
@@ -922,19 +933,57 @@ internal class Map3DScene private constructor(
 
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
+        // First what has no holes: a phone need not work out what it covers
+        if (hasScenery) buildingAtlas?.let { atlas ->
+            atlas.bind(5)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            stats.part = Part.Buildings
+            val buildings = begin(shaders.building, camera, time)
+            buildings.set("u_atlas", 5)
+            // Awnings, flags and sails are modelled with two sides
+            gl.glEnable(GL20.GL_CULL_FACE)
+            if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
+            else forEachVisible(buildings, isNearestFirst = true) { chunk ->
+                val scenery = chunk.scenery ?: return@forEachVisible
+                if (chunk.isFading) return@forEachVisible
+                if (scenery.areDetailsGone && chunk.isDetailed || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && !chunk.isDetailed) chunk.lacks()
+                (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
+            }
+            updateMovers(camera, time, isCoarse, isFar = !isNearView)
+            movers.mesh?.let {
+                buildings.set("u_offsetX", 0f)
+                buildings.set("u_shadowShift", 0f)
+                render(it, buildings, 0, it.numIndices)
+            }
+            shaders.buildingFading?.let { if (!isFarAway && visibleChunks.any { chunk -> chunk.isFading }) drawFading(begin(it, camera, time)) }
+            gl.glDisable(GL20.GL_CULL_FACE)
+        }
+
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
-        props.set("u_detail", 2)
+        // The ground has been drawn, so its place is free
+        trees.bind(7)
+        gl.glActiveTexture(GL20.GL_TEXTURE0)
+        props.set("u_trees", 7)
+        // The sheets with trees on them look at the camera, whichever way it looks, and lean back
+        val direction = camera.gdxCamera.direction
+        turnSheets(props, direction.x, direction.z)
+        props.set("u_meadow", smoothStep(MEADOWS_FROM_POINTS, MEADOWS_WHOLE_POINTS, camera.pointsPerUnit))
+        // The camera goes around a city now and then. Only then the sides of things that face away from the player are needed.
+        val isTurned = abs(camera.gdxCamera.direction.x) > 0.001f
         if (isFarAway) {
             stats.part = Part.Plants
             renderFar(FarMeshes.Layer.Props, props)
-        } else if (hasScenery) forEachVisible(props) { chunk ->
+        } else if (hasScenery) forEachVisible(props, isNearestFirst = true) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
-            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(areDetailsLost || chunk.isSmall), part.count(areDetailsLost || chunk.isSmall)) }
+            scenery.props.forEachPart { part ->
+                val isSimple = areDetailsLost || chunk.isSmall && !isTurned
+                render(part.mesh, props, part.first(isSimple), part.count(isSimple, isTurned))
+            }
             stats.part = Part.Details
             if (!areDetailsLost && !chunk.isBare && scenery.isUndergrowthGone) chunk.lacks()
-            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
+            if (!areDetailsLost && !chunk.isBare) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned)) }
         }
 
         stats.part = Part.Animals
@@ -955,31 +1004,6 @@ internal class Map3DScene private constructor(
             props.set("u_offsetX", 0f)
             props.set("u_shadowShift", 0f)
             render(it, props, 0, it.numIndices)
-        }
-
-        if (hasScenery) buildingAtlas?.let { atlas ->
-            atlas.bind(5)
-            gl.glActiveTexture(GL20.GL_TEXTURE0)
-            stats.part = Part.Buildings
-            val buildings = begin(shaders.building, camera, time)
-            buildings.set("u_atlas", 5)
-            // Awnings, flags and sails are modelled with two sides
-            gl.glEnable(GL20.GL_CULL_FACE)
-            if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
-            else forEachVisible(buildings) { chunk ->
-                val scenery = chunk.scenery ?: return@forEachVisible
-                if (chunk.isFading) return@forEachVisible
-                if (scenery.areDetailsGone && chunk.isDetailed || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && !chunk.isDetailed) chunk.lacks()
-                (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
-            }
-            updateMovers(camera, time, isCoarse, isFar = !isNearView)
-            movers.mesh?.let {
-                buildings.set("u_offsetX", 0f)
-                buildings.set("u_shadowShift", 0f)
-                render(it, buildings, 0, it.numIndices)
-            }
-            shaders.buildingFading?.let { if (!isFarAway && visibleChunks.any { chunk -> chunk.isFading }) drawFading(begin(it, camera, time)) }
-            gl.glDisable(GL20.GL_CULL_FACE)
         }
 
         gl.glEnable(GL20.GL_BLEND)
@@ -1068,6 +1092,12 @@ internal class Map3DScene private constructor(
         touch(shaders.farTerrain, TerrainChunkBuilder.attributes(), isBlended = false)
         shaders.buildingFading?.let { touch(it, BuildingBatch.attributes(), isBlended = false) }
         touch(shaders.building, BuildingBatch.attributes(), isBlended = false)
+        touch(shaders.prop, PropBuilder.attributes(), isBlended = false)
+        // The shadow map draws both with it
+        shaders.propDepth?.let {
+            touch(it, PropBuilder.attributes(), isBlended = false)
+            touch(it, BuildingBatch.attributes(), isBlended = false)
+        }
         touch(shaders.pavement, BuildingBatch.attributes(), isBlended = true)
         touch(shaders.range, RangeRings.attributes(), isBlended = true)
         touch(shaders.outline, Outlines.attributes(), isBlended = true)
@@ -1304,13 +1334,17 @@ internal class Map3DScene private constructor(
             render(mesh, grounds, fine, fine / 4)
         }
         val props = begin(shaders.propDepth!!)
+        trees.bind(7)
+        Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0)
+        props.set("u_trees", 7)
+        turnSheets(props, ShadowCasters.DIRECTION_X, ShadowCasters.DIRECTION_Z)
         if (isFarAway) {
             renderFar(FarMeshes.Layer.Props, props)
             renderFar(FarMeshes.Layer.Buildings, props)
         } else forEachVisible(props) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
-            scenery.props.forEachPart { part -> render(part.mesh, props, part.first(!isNear), part.count(!isNear)) }
-            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false)) }
+            scenery.props.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned = true)) }
+            if (isNear) scenery.details.forEachPart { part -> render(part.mesh, props, 0, part.count(false, isTurned = true)) }
             (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, props, 0, mesh.numIndices) }
         }
         if (drawModels == null) return
@@ -1369,8 +1403,25 @@ internal class Map3DScene private constructor(
         shader.set("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
     }
 
-    private inline fun forEachVisible(shader: ShaderProgram, action: (Chunk) -> Unit) {
+    /** Numbers of [visibleChunks], nearest to the player first. What is drawn in this order hides what comes later, which then costs less. */
+    private var nearestFirst = IntArray(64)
+
+    private fun sortVisible() {
+        if (nearestFirst.size < visibleChunks.size) nearestFirst = IntArray(visibleChunks.size * 2)
+        // They come nearly sorted, and are few
         for (i in visibleChunks.indices) {
+            var at = i
+            while (at > 0 && visibleChunks[nearestFirst[at - 1]].centerZ < visibleChunks[i].centerZ) {
+                nearestFirst[at] = nearestFirst[at - 1]
+                at--
+            }
+            nearestFirst[at] = i
+        }
+    }
+
+    private inline fun forEachVisible(shader: ShaderProgram, isNearestFirst: Boolean = false, action: (Chunk) -> Unit) {
+        for (k in visibleChunks.indices) {
+            val i = if (isNearestFirst) nearestFirst[k] else k
             shader.set("u_offsetX", visibleOffsets[i])
             shader.set("u_shadowShift", visibleOffsets[i])
             shader.set("u_rise", smoothStep(0f, 1f, visibleChunks[i].rise))
@@ -1485,6 +1536,7 @@ internal class Map3DScene private constructor(
                 visibleOffsets.add(offset)
             }
         }
+        sortVisible()
         stats.chunks = visibleChunks.size
         isViewNew = visibleChunks.sumOf { (it.centerX * 31 + it.centerZ).toDouble() } != before
     }
@@ -1676,6 +1728,9 @@ internal class Map3DScene private constructor(
          *  Compared there, windows begin to show at 13 points and nobody misses them; at 17 they do. It is also so near that less land is in view than where
          *  the details begin to cost more than anything else in the game. */
         private const val DETAILED_FROM_POINTS = 42f
+        /** The same for tufts of grass: from where on they begin to grow, and are as large as they get. That is at zooms of 1.4 and 2.1. */
+        private const val MEADOWS_FROM_POINTS = 23f
+        private const val MEADOWS_WHOLE_POINTS = 35f
         private const val DETAILED_FROM_POINTS_FULL = 37f
         /** What all of the detailed buildings in view may have. The chunk of a large city in a late game has up to 121,000. */
         private const val DETAILED_TRIANGLES = 250_000

@@ -39,8 +39,10 @@ import kotlin.system.exitProcess
  *      work 3 2                      (the unit there finishes what it builds; then the time of the frames)
  *      again out.png                 (the same view a moment later: shows what moves)
  *      time 0 -1 1.0                 (prints what drawing this view costs: median over some batches of frames)
+ *      time 0 -1 1.0 shadows         (the same while the shadow map is drawn anew for every frame)
  *      film out.gif 6 600 200 500 300 460 0 -1 3.0
- *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile)
+ *                                    (seconds, the part of the window to keep as x y width height, width of the GIF, column, row, zoom; needs ffmpeg and "ambient". One more number: out to that zoom and back meanwhile.
+ *                                    `pan`: the map moves on to the right at an even speed. `orbit`: the camera goes around the tile, as when a city is founded or taken)
  *      march out.gif 4 600 200 500 300 460 0 -1 3.0 -1,-1>0,-1>1,-1 2,0>3,0
  *                                    (like film, at 25 frames a second, while whoever is on the first tile of each path goes along it: the military unit, or else the civilian or the aircraft)
  *                                    (what follows +0.6 is sent off 0.6 seconds later)
@@ -191,7 +193,17 @@ object MapCamera {
                     val order = File(recordOrder.path + ".new").apply { writeText("${words[2].toInt() * 25} 2 ${words.subList(3, 7).joinToString(" ")} $raw") }
                     order.renameTo(recordOrder)
                     // Out to the last zoom and back again
-                    val furthest = words.getOrNull(11)?.toFloat()
+                    val furthest = words.getOrNull(11)?.toFloatOrNull()
+                    if ("orbit" in words) onGlThread {
+                        val tile = world().gameInfo.tileMap.values.first { it.getColumn() == words[8].toInt() && it.getRow() == words[9].toInt() }.position.let { place -> world().mapHolder.tileGroups.values.first { it.tileView.position() == place }.tileView }
+                        val start = view().javaClass.methods.first { it.name.startsWith("startCloseUp") && !it.name.contains("default") }
+                        start.invoke(view(), tile, null, 0f, 0f)
+                    }
+                    if ("pan" in words) while (recordOrder.exists()) onGlThread {
+                        world().mapHolder.scrollX += world().mapHolder.width * 0.012f
+                        world().mapHolder.updateVisualScroll()
+                        Gdx.graphics.requestRendering()
+                    }
                     if (furthest == null) while (recordOrder.exists()) { Gdx.graphics.requestRendering(); Thread.sleep(200) }
                     else {
                         val frames = words[2].toInt() * 25
@@ -276,7 +288,7 @@ object MapCamera {
                 }
                 "time" -> {
                     goTo(words[1].toInt(), words[2].toInt(), words[3].toFloat())
-                    println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words[3]}: ${measure()} ms, ${stats()}, ${details()}")
+                    println("TIME ${UncivGame.Current.settings.map3dQuality} zoom ${words.drop(3).joinToString(" ")}: ${measure("shadows" in words)} ms, ${stats()}, ${details()}")
                 }
             }
         }
@@ -433,6 +445,9 @@ object MapCamera {
             val tile: Tile = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }
             holder.zoom(zoom)
             holder.setCenterPosition(tile.position, immediately = true, selectUnit = false)
+            // The tile would blink three times by the game's clock, which is slow here, and then keep its outline
+            holder.removeAction(holder.blinkAction)
+            holder.tileGroups.values.forEach { it.layerOverlay.hideHighlight() }
             // No outline around the tile we look at
             holder.javaClass.methods.first { it.name.startsWith("setSelectedTile") }.invoke(holder, null)
             world().shouldUpdate = true
@@ -443,7 +458,7 @@ object MapCamera {
         } while ("(0 to build)" !in stats())
         Thread.sleep(900)
         onGlThread { Gdx.graphics.requestRendering() }
-        if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) actor.isVisible = false; Gdx.graphics.requestRendering() }
+        hidePanels()
         if (isMarked) {
             val position = world().gameInfo.tileMap.values.first { it.getColumn() == column && it.getRow() == row }.position
             // Once the blinking is over
@@ -454,13 +469,27 @@ object MapCamera {
             }
         }
         Thread.sleep(250)
+        // The map has been updated meanwhile, which brings some of them back
+        hidePanels()
+        Thread.sleep(if (isBare) 250 else 0)
     }
 
-    private fun measure(): Float {
+    private fun hidePanels() {
+        fun hide(actor: com.badlogic.gdx.scenes.scene2d.Actor) { actor.isVisible = false; actor.color.a = 0f }
+        if (isBare) onGlThread { for (actor in world().stage.actors) if (actor !== world().mapHolder) hide(actor); Gdx.graphics.requestRendering() }
+    }
+
+    private fun measure(areShadowsDrawn: Boolean = false): Float {
+        val view = view()
+        val redraw = view.javaClass.getMethod("redrawShadows")
+        fun next() {
+            if (areShadowsDrawn) redraw.invoke(view)
+            Gdx.graphics.requestRendering()
+        }
         val times = ArrayList<Float>()
         for (batch in 0 until 7) {
-            val start = onGlThread { Gdx.gl.glFinish(); Gdx.graphics.requestRendering(); System.nanoTime() }
-            for (i in 0 until 8) onGlThread { Gdx.gl.glFinish(); Gdx.graphics.requestRendering() }
+            val start = onGlThread { Gdx.gl.glFinish(); next(); System.nanoTime() }
+            for (i in 0 until 8) onGlThread { Gdx.gl.glFinish(); next() }
             times.add((onGlThread { Gdx.gl.glFinish(); System.nanoTime() } - start) / 8e6f)
         }
         return times.sorted()[times.size / 2]

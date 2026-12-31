@@ -63,7 +63,11 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         ArrayPool.give(vertices)
         ArrayPool.give(indices)
         ArrayPool.give(farIndices)
+        ArrayPool.give(rearIndices)
+        ArrayPool.give(sheetIndices)
+        sheetIndices = NO_SHORTS
         vertices = NO_FLOATS
+        rearIndices = NO_SHORTS
         indices = NO_SHORTS
         farIndices = NO_SHORTS
         clear()
@@ -99,15 +103,120 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     /** Only to be seen from afar */
     fun farTriangle(a: Int, b: Int, c: Int) {
         if (!hasFarView) return
-        if (farIndexCount + 3 > farIndices.size) {
-            val larger = ArrayPool.shorts(max(1024, farIndices.size * 2))
-            System.arraycopy(farIndices, 0, larger, 0, farIndexCount)
-            ArrayPool.give(farIndices)
-            farIndices = larger
+        farIndices = add(farIndices, farIndexCount, a, b, c)
+        farIndexCount += 3
+    }
+
+    /** Triangles that face away from the player, wherever on the screen they are. Only needed when the camera goes around something. */
+    private var rearIndices = NO_SHORTS
+    var rearIndexCount = 0
+        private set
+
+    /** Set to have [outerTriangle] sort. Not for what moves, as [refill] knows of only one kind. */
+    var sortsHidden = false
+
+    /**
+     *  A triangle of something closed, whose inside is at ([x], [y], [z]). If the player can never see it, it is kept apart, and is not there from afar.
+     *  @param isNear,isFar In which of the views it is
+     */
+    fun outerTriangle(a: Int, b: Int, c: Int, x: Float, y: Float, z: Float, isNear: Boolean = true, isFar: Boolean = true) {
+        if (!sortsHidden) {
+            if (isNear) nearTriangle(a, b, c)
+            if (isFar) farTriangle(a, b, c)
+            return
         }
-        farIndices[farIndexCount++] = a.toShort()
-        farIndices[farIndexCount++] = b.toShort()
-        farIndices[farIndexCount++] = c.toShort()
+        val v = vertices
+        val p = a * floatsPerVertex
+        val q = b * floatsPerVertex
+        val r = c * floatsPerVertex
+        val ux = v[q] - v[p]; val uy = v[q + 1] - v[p + 1]; val uz = v[q + 2] - v[p + 2]
+        val wx = v[r] - v[p]; val wy = v[r + 1] - v[p + 1]; val wz = v[r + 2] - v[p + 2]
+        var nx = uy * wz - uz * wy
+        var ny = uz * wx - ux * wz
+        var nz = ux * wy - uy * wx
+        if (nx * (v[p] - x) + ny * (v[p + 1] - y) + nz * (v[p + 2] - z) < 0f) {
+            nx = -nx
+            ny = -ny
+            nz = -nz
+        }
+        triangleFacing(a, b, c, nx, ny, nz, isNear, isFar)
+    }
+
+    /** The same for one of which it is known which way it looks */
+    fun triangleFacing(a: Int, b: Int, c: Int, nx: Float, ny: Float, nz: Float, isNear: Boolean = true, isFar: Boolean = true) {
+        if (!sortsHidden || Map3DCamera.canSee(nx, ny, nz)) {
+            if (isNear) nearTriangle(a, b, c)
+            if (isFar) farTriangle(a, b, c)
+            return
+        }
+        if (isNear) hiddenTriangle(a, b, c)
+    }
+
+    private fun hiddenTriangle(a: Int, b: Int, c: Int) {
+        rearIndices = add(rearIndices, rearIndexCount, a, b, c)
+        rearIndexCount += 3
+    }
+
+    private fun add(list: ShortArray, count: Int, a: Int, b: Int, c: Int): ShortArray {
+        var target = list
+        if (count + 3 > target.size) {
+            target = ArrayPool.shorts(max(1024, target.size * 2))
+            System.arraycopy(list, 0, target, 0, count)
+            ArrayPool.give(list)
+        }
+        target[count] = a.toShort()
+        target[count + 1] = b.toShort()
+        target[count + 2] = c.toShort()
+        return target
+    }
+
+    // Sheets with pictures of trees: where each begins in [sheetIndices], and how far south it stands
+    private var sheetIndices = NO_SHORTS
+    private var sheetIndexCount = 0
+    private var sheetStarts = NO_INTS
+    private var sheetPlaces = NO_FLOATS
+    private var sheetCount = 0
+
+    /** Three corners each, counted from vertex number [first]. They are kept until [toMesh], which puts those nearest to the player first. */
+    fun sheetTriangles(corners: IntArray, first: Int, z: Float) {
+        if (sheetIndexCount + corners.size > sheetIndices.size) {
+            val larger = ArrayPool.shorts(max(4096, sheetIndices.size * 2))
+            System.arraycopy(sheetIndices, 0, larger, 0, sheetIndexCount)
+            ArrayPool.give(sheetIndices)
+            sheetIndices = larger
+        }
+        if (sheetCount + 1 >= sheetStarts.size) sheetStarts = sheetStarts.copyOf(max(256, sheetStarts.size * 2))
+        if (sheetCount == sheetPlaces.size) sheetPlaces = sheetPlaces.copyOf(max(256, sheetPlaces.size * 2))
+        sheetPlaces[sheetCount] = z
+        for (corner in corners) sheetIndices[sheetIndexCount++] = (first + corner).toShort()
+        sheetStarts[++sheetCount] = sheetIndexCount
+    }
+
+    /** What stands in front comes first, so that a GPU need not work out leaves that are covered by others. After all else, which covers them without any holes. */
+    private fun appendSheets() {
+        if (sheetCount == 0) return
+        // By rows a twentieth of a tile deep, which is as good as any order among so many
+        val order = LongArray(sheetCount) { i -> ((1_000_000L - (sheetPlaces[i] * 20f).toLong()) shl 32) or i.toLong() }
+        order.sort()
+        if (indexCount + sheetIndexCount > indices.size) growIndices(indexCount + sheetIndexCount)
+        for (key in order) {
+            val sheet = key.toInt()
+            val from = sheetStarts[sheet]
+            val length = sheetStarts[sheet + 1] - from
+            System.arraycopy(sheetIndices, from, indices, indexCount, length)
+            indexCount += length
+            if (!hasFarView) continue
+            if (farIndexCount + length > farIndices.size) {
+                val larger = ArrayPool.shorts(max(farIndexCount + length, max(1024, farIndices.size * 2)))
+                System.arraycopy(farIndices, 0, larger, 0, farIndexCount)
+                ArrayPool.give(farIndices)
+                farIndices = larger
+            }
+            System.arraycopy(sheetIndices, from, farIndices, farIndexCount, length)
+            farIndexCount += length
+        }
+        sheetIndexCount = 0
+        sheetCount = 0
     }
 
     /** Changes the colour of vertices that begin with a position, by a factor for each */
@@ -125,19 +234,21 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     fun interface Recoloring { fun shadeAt(x: Float, y: Float, z: Float, firstFloat: Int, vertices: FloatArray): Float }
 
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
+        appendSheets()
         if (indexCount == 0) return null
-        val mesh = MapMesh(vertexCount, indexCount + farIndexCount, *attributes)
+        val total = indexCount + rearIndexCount + farIndexCount
+        val mesh = MapMesh(vertexCount, total, *attributes)
         mesh.setVertices(vertices, 0, floatCount)
-        if (farIndexCount > 0) {
-            if (indexCount + farIndexCount > indices.size) growIndices(indexCount + farIndexCount)
-            farIndices.copyInto(indices, indexCount, 0, farIndexCount)
-        }
-        mesh.setIndices(indices, 0, indexCount + farIndexCount)
+        if (total > indices.size) growIndices(total)
+        rearIndices.copyInto(indices, indexCount, 0, rearIndexCount)
+        farIndices.copyInto(indices, total - farIndexCount, 0, farIndexCount)
+        mesh.setIndices(indices, 0, total)
         return mesh
     }
 
     /** Only what is seen from afar, with the vertices that takes. After that no more than [clear] may be done with it. */
     fun keepFarOnly() {
+        appendSheets()
         if (farIndexCount == 0) return
         val places = IntArray(vertexCount) { -1 }
         for (i in 0 until farIndexCount) places[farIndices[i].toInt() and 0xFFFF] = 0
@@ -152,6 +263,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         ArrayPool.give(indices)
         indices = farIndices
         indexCount = farIndexCount
+        rearIndexCount = 0
         farIndices = NO_SHORTS
         farIndexCount = 0
     }
@@ -168,6 +280,9 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         floatCount = 0
         indexCount = 0
         farIndexCount = 0
+        rearIndexCount = 0
+        sheetIndexCount = 0
+        sheetCount = 0
     }
 
     /**
@@ -188,6 +303,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     companion object {
         private val NO_FLOATS = FloatArray(0)
         private val NO_SHORTS = ShortArray(0)
+        private val NO_INTS = IntArray(0)
         /** What remains of the colour of a surface that faced the sun: the light of the sky */
         private const val SHADE_R = 0.40f
         private const val SHADE_G = 0.44f

@@ -32,7 +32,7 @@ object MapPreloader {
         if (!settings.map3d || Map3DScene.isThere || pictures.isNotEmpty()) return
         val names = ArrayList<String>()
         if (settings.map3dQuality != GameSettings.Map3DQuality.Economy) names.addAll(listOf(GROUND, WATER))
-        names.addAll(listOf(BuildingShader.ATLAS, "${UnitModels.FOLDER}/Surface.png"))
+        names.addAll(listOf(TREES, BuildingShader.ATLAS, "${UnitModels.FOLDER}/Surface.png"))
         for (name in names) pictures[name] = FutureTask {
             try {
                 Gdx.files.internal(name).takeIf { it.exists() }?.let { Pixmap(it) }
@@ -110,4 +110,5 @@ object MapPreloader {
     private const val MODEL_RANGE = 14
     internal const val GROUND = "Terrain3D/Ground.png"
     internal const val WATER = "Terrain3D/Water.png"
+    internal const val TREES = "Terrain3D/Trees.png"
 }

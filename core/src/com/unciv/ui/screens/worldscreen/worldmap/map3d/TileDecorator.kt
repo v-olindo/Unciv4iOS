@@ -335,9 +335,9 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
      */
     fun work(views: List<TileView>, civView: CivView, strings: TileSetStrings, isFar: Boolean, mask: ShadowMask, chunk: Int): Iterator<ChunkScenery?> = iterator {
         tracks.forgetHeights()
-        props = PropBuilder(hasFarView = true)
+        props = PropBuilder(hasFarView = true, isStill = true)
         decals = DecalBuilder(field, grid)
-        details = PropBuilder(props.shadows)
+        details = PropBuilder(props.shadows, isStill = true)
         flora = Flora(site, props, details)
         buildings = BuildingBatch(props.shadows, hasDetails = !isSparing, isDistant = isFar)
         ground = GroundBatch(field, grid)
@@ -599,12 +599,12 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
             "Aluminum" -> outcrop(5, Paint(0.66f, 0.42f, 0.30f), Paint(0.80f, 0.62f, 0.50f))
             "Wheat" -> wildCorn()
             "Sugar" -> canes()
-            "Cotton" -> shrubs(16, Paint(0.30f, 0.40f, 0.18f, 0.7f, isLeafy = true), Paint(0.96f, 0.95f, 0.92f), 0.026f)
-            "Dyes" -> shrubs(16, Paint(0.27f, 0.41f, 0.20f, 0.7f, isLeafy = true), Paint(0.50f, 0.22f, 0.66f), 0.023f)
-            "Spices" -> shrubs(16, Paint(0.24f, 0.40f, 0.16f, 0.7f, isLeafy = true), Paint(0.84f, 0.26f, 0.12f), 0.018f)
-            "Wine" -> shrubs(18, Paint(0.36f, 0.46f, 0.18f, 0.7f, isLeafy = true), Paint(0.36f, 0.16f, 0.38f), 0.023f)
-            "Silk" -> shrubs(12, Paint(0.40f, 0.55f, 0.22f, 0.7f, isLeafy = true), Paint(0.95f, 0.92f, 0.80f), 0.017f, size = 0.100f)
-            "Incense" -> shrubs(11, Paint(0.46f, 0.50f, 0.30f, 0.7f, isLeafy = true), Paint(0.88f, 0.66f, 0.30f), 0.015f, size = 0.100f)
+            "Cotton" -> shrubs(16, Paint(0.30f, 0.40f, 0.18f, 0.7f, isLeafy = true), Paint(0.96f, 0.95f, 0.92f))
+            "Dyes" -> shrubs(16, Paint(0.27f, 0.41f, 0.20f, 0.7f, isLeafy = true), Paint(0.50f, 0.22f, 0.66f))
+            "Spices" -> shrubs(16, Paint(0.24f, 0.40f, 0.16f, 0.7f, isLeafy = true), Paint(0.84f, 0.26f, 0.12f))
+            "Wine" -> shrubs(18, Paint(0.36f, 0.46f, 0.18f, 0.7f, isLeafy = true), Paint(0.36f, 0.16f, 0.38f))
+            "Silk" -> shrubs(12, Paint(0.40f, 0.55f, 0.22f, 0.7f, isLeafy = true), Paint(0.95f, 0.92f, 0.80f), size = 0.100f)
+            "Incense" -> shrubs(11, Paint(0.46f, 0.50f, 0.30f, 0.7f, isLeafy = true), Paint(0.88f, 0.66f, 0.30f), size = 0.100f)
             "Bananas", "Citrus" -> scatter(6, 0.5f) { localX, localZ ->
                 at(localX, localZ) { x, y, z ->
                     if (name == "Bananas") props.palm(x, y, z, 0.36f, angle())
@@ -843,17 +843,10 @@ internal class TileDecorator(private val grid: HexGrid3D, private val field: Ter
     }
 
     /** Low bushes with flowers, bolls or berries on them */
-    private fun shrubs(count: Int, leaves: Paint, fruit: Paint, fruitSize: Float, size: Float = 0.078f) = scatter(if (isSparing) count else count * 3 / 2, 0.38f) { localX, localZ ->
+    private fun shrubs(count: Int, leaves: Paint, fruit: Paint, size: Float = 0.078f) = scatter(if (isSparing) count else count * 3 / 2, 0.38f) { localX, localZ ->
         at(localX * 0.9f, localZ * 0.9f) { x, y, z ->
             val radius = size * site.between(0.8f, 1.2f)
-            details.bush(x, y, z, radius, leaves.shade(site.between(0.85f, 1.15f)), random)
-            for (i in 0 until 6) {
-                // On the side of the viewer and on top, where they can be seen
-                val turn = i * 1.05f + random.nextFloat() * 0.6f
-                val up = site.between(0.35f, 0.95f)
-                val out = radius * 0.95f * sqrt(1 - up * up * 0.7f)
-                details.blob(x + cos(turn) * out, y + radius * 1.05f * up, z + sin(turn) * out, fruitSize, fruitSize * 1.8f, 4, fruit.shade(site.between(0.9f, 1.1f)), turn, 0.8f)
-            }
+            details.fruitBush(x, y, z, radius, leaves.shade(site.between(0.85f, 1.15f)), fruit)
         }
     }
 
