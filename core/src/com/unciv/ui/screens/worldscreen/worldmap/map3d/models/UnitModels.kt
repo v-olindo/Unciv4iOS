@@ -11,6 +11,8 @@ import com.badlogic.gdx.graphics.Texture.TextureWrap
 import com.badlogic.gdx.graphics.g3d.Model
 import com.badlogic.gdx.graphics.g3d.ModelInstance
 import com.badlogic.gdx.graphics.g3d.model.NodePart
+import com.badlogic.gdx.graphics.g3d.model.data.ModelData
+import com.badlogic.gdx.graphics.g3d.model.data.ModelMesh
 import com.badlogic.gdx.graphics.g3d.utils.AnimationController
 import com.badlogic.gdx.graphics.glutils.ShaderProgram
 import com.badlogic.gdx.math.MathUtils
@@ -21,9 +23,12 @@ import com.badlogic.gdx.math.collision.BoundingBox
 import com.badlogic.gdx.utils.Disposable
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.MapPreloader
 import com.unciv.ui.screens.worldscreen.worldmap.map3d.Map3DShaders
+import com.unciv.utils.Concurrency
 import com.unciv.utils.Log
 import com.unciv.view.ForeignMapUnitView
+import java.util.concurrent.FutureTask
 import kotlin.math.abs
+import kotlin.math.max
 
 /**
  *  Decides which model file stands for a unit. The 3D counterpart of
@@ -81,12 +86,12 @@ class UnitModelLookup(private val exists: (String) -> Boolean, private val cultu
  *  One model, shared by every unit using it. Its size, formation and the names of its clips are known for good. Its mesh and clips ([Body]) take far more memory: [UnitModels] frees them
  *  when many others have been seen since, and they are read again when it is next posed. The detailed mesh is loaded and dropped by [UnitModels] as needed.
  */
-class UnitModel internal constructor(private val file: FileHandle, private val clock: Clock) : Disposable {
+class UnitModel internal constructor(private val file: FileHandle, private val clock: Clock, data: ModelData? = null) : Disposable {
     /** Frames since the map was opened. Shared with [UnitModels]. */
     internal class Clock { var frame = 0 }
 
-    private class Body(file: FileHandle) : Disposable {
-        private val data = MapPreloader.takeModel(file) ?: PackedModel.load(file)
+    private class Body(file: FileHandle, read: ModelData? = null) : Disposable {
+        private val data = read ?: MapPreloader.takeModel(file) ?: PackedModel.load(file)
         val stores = GunStores.find(data)
         private val hasWheels = GunStores.hasWheel(data, "axleF")
         private val model = Model(data)
@@ -116,7 +121,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         override fun dispose() = model.dispose()
     }
 
-    private var body: Body? = Body(file)
+    private var body: Body? = Body(file, data)
+    /** Never changes, so the thread that reads details may use it */
     private val stores = body!!.stores
     private val place = Vector3()
 
@@ -149,8 +155,20 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
     internal val detailBytes get() = detail?.let { it.numVertices * it.vertexSize + it.numIndices * 2 } ?: 0
     internal val bodyBytes get() = body?.bytes ?: 0
 
+    private var reading: FutureTask<ModelMesh>? = null
+
+    /** Unpacking takes ten times as long as handing it to the GPU, so another thread does that. To be called again until it no longer [wantsDetail]. */
     internal fun loadDetail() = try {
-        detail = PackedModel.upload(PackedModel.loadDetail(file).also { stores?.giveAway(it) })
+        val stores = stores
+        val task = reading ?: FutureTask { PackedModel.loadDetail(file).also { stores?.giveAway(it) } }.also {
+            reading = it
+            Concurrency.run("Unit model") { it.run() }
+        }
+        if (task.isDone) {
+            reading = null
+            detail = PackedModel.upload(task.get())
+        }
+        Unit
     } catch (ex: Throwable) {
         Log.error("Cannot load the details of 3D model ${file.nameWithoutExtension()}", ex)
         hasDetail = false
@@ -337,8 +355,9 @@ class UnitModels : Disposable {
             if (loading < LOADING_NANOS) {
                 val start = System.nanoTime()
                 model.loadDetail()
-                loading += System.nanoTime() - start
-            } else Gdx.graphics.requestRendering() // the others come in the next frames
+                loading += max(1L, System.nanoTime() - start)
+            }
+            if (model.wantsDetail) Gdx.graphics.requestRendering() // it, or the others, come in the next frames
         }
         return model.detailTriangles > 0
     }
@@ -373,11 +392,27 @@ class UnitModels : Disposable {
         return models[name]
     }
 
+    /** Models being read by another thread. `null` in the end if that did not work: then [load] tries again and tells. */
+    private val ahead = LinkedHashMap<String, FutureTask<ModelData?>>()
+
+    /** For a unit that may soon be in view: has its files read, so that [find] is quick */
+    fun readAhead(unit: ForeignMapUnitView, isAboard: Boolean) {
+        val name = nameOf(unit, isAboard) ?: return
+        if (name in models || name in ahead) return
+        // The view may have gone elsewhere before they were needed
+        if (ahead.size >= MOST_AHEAD) ahead.remove(ahead.entries.firstOrNull { it.value.isDone }?.key ?: return)
+        val file = fileOf(name)
+        val task = FutureTask { try { PackedModel.load(file) } catch (_: Throwable) { null } }
+        ahead[name] = task
+        Concurrency.run("Unit model") { task.run() }
+    }
+
     private fun nameOf(unit: ForeignMapUnitView, isAboard: Boolean): String? =
         names.find(unit.name, unit.getBaseUnit().replaces, unit.civName, unit.civ().getStyle(), unit.civ().getEraNumber(), isAboard, unit.isCivilian())
 
     private fun load(name: String): UnitModel? = try {
-        UnitModel(fileOf(name), clock)
+        // If nobody has begun with it yet, it is read here and now
+        UnitModel(fileOf(name), clock, ahead.remove(name)?.let { it.run(); it.get() })
     } catch (ex: Throwable) { // too little memory should cost one model, not the map
         Log.error("Cannot load 3D model $name", ex)
         null
@@ -388,6 +423,7 @@ class UnitModels : Disposable {
     override fun dispose() {
         for (model in models.values) model?.dispose()
         models.clear()
+        ahead.clear()
         surface.dispose()
         flags.dispose()
     }
@@ -410,7 +446,9 @@ class UnitModels : Disposable {
         internal const val LAST_ERA_OF_SAIL = 3 // Renaissance
 
         /** Time per frame for loading details. No more are started once it is used up, so there is always at least one. */
-        private const val LOADING_NANOS = 6_000_000L
+        private const val LOADING_NANOS = 2_000_000L
+        /** Read but not yet in view, some 150 KB each */
+        private const val MOST_AHEAD = 24
         /** The same for simple shapes, about 1 ms each. Until then units are drawn one by one. */
         private const val SHAPING_NANOS = 1_000_000L
         /** Of the GPU, for details. More than one screen of different units takes, as those in view are never dropped. */

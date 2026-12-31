@@ -91,7 +91,7 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
     //region The way there
 
     /** @param figure as it stands now, if it is shown. [facing]: where it looks. */
-    fun plan(march: March, figure: Figure?, facing: Float?, isSeen: Boolean, hasLandLegs: Boolean) {
+    fun plan(march: March, figure: Figure?, facing: Float, isSeen: Boolean, hasLandLegs: Boolean) {
         if (march.isFlight) return
         val bearing = figure?.bearing ?: if (hasLandLegs) Bearing.Warband else Bearing.Ship
         val tiles = march.tiles
@@ -116,7 +116,7 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
         march.route = route
         march.trail = if ((figure?.people?.size ?: 1) > 1) bearing.straggling else 0f
         route.at(0f)
-        if (facing != null) march.delay = Route.delayFor(Route.turnBetween(facing, MathUtils.atan2(route.alongX, route.alongZ) * MathUtils.radiansToDegrees), TURN_SPEED)
+        if (!facing.isNaN()) march.delay = Route.delayFor(Route.turnBetween(facing, MathUtils.atan2(route.alongX, route.alongZ) * MathUtils.radiansToDegrees), TURN_SPEED)
     }
 
     private fun goingAt(tiles: IntArray, progress: Float, bearing: Bearing): Float {

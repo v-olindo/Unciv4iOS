@@ -107,7 +107,7 @@ internal class FarMeshes {
             var indexCount = 0
             fun finish() {
                 val like = pattern ?: return
-                if (indexCount > 0) built.add(Mesh(true, vertexCount, indexCount, like.vertexAttributes).also {
+                if (indexCount > 0) built.add(MapMesh(vertexCount, indexCount, *like.vertexAttributes.toList().toTypedArray()).also {
                     it.setVertices(vertices, 0, vertexCount * like.vertexSize / 4)
                     it.setIndices(indices, 0, indexCount)
                 })

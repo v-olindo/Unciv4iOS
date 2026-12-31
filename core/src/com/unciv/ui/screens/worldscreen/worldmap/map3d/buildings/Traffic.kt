@@ -328,15 +328,18 @@ internal class Traffic(private val grid: HexGrid3D) {
         return length
     }
 
+    /** Not a function type of Kotlin, which would make an object of each number */
+    fun interface SightTest { operator fun invoke(x: Float, z: Float, margin: Float): Boolean }
+
     private val inSight = ArrayList<Walker>()
     private var sightOffsets = FloatArray(MOST + 8)
     private val steaming = HashSet<Walker>()
     private val sailing = HashMap<Walker, Float>()
 
     /** Enters those in view with [movers], each at the copy of the world that is seen */
-    fun show(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float, margin: Float) -> Boolean) = guarded { enter(movers, time, targetX, fog, isVisible) }
+    fun show(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: SightTest) = guarded { enter(movers, time, targetX, fog, isVisible) }
 
-    private fun enter(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: (x: Float, z: Float, margin: Float) -> Boolean) {
+    private fun enter(movers: Movers, time: Float, targetX: Float, fog: FogTexture, isVisible: SightTest) {
         inSight.clear()
         steaming.clear()
         sailing.clear()

@@ -51,7 +51,10 @@ class DesktopGame(config: Lwjgl3ApplicationConfiguration, override var customDat
     private val recorder = System.getProperty("unciv.recordOrder")?.let { Recorder(it) }
 
     override fun create() {
+        DesktopGpuHints.install()
         ShaderDump.installIfAsked()
+        NoDraws.installIfAsked()
+        GlTrace.installIfAsked()
         super.create()
     }
 
@@ -59,6 +62,7 @@ class DesktopGame(config: Lwjgl3ApplicationConfiguration, override var customDat
         recorder?.beforeFrame()
         super.render()
         recorder?.afterFrame()
+        GlTrace.current?.afterFrame()
     }
 
     override fun dispose() {

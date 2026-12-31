@@ -180,7 +180,7 @@ class StillView private constructor(
         return to.x - from.x
     }
 
-    private val projection: Projection = { x, y, z, out -> camera.project(x, y, z, out) }
+    private val projection = Projection { x, y, z, out -> camera.project(x, y, z, out) }
 
     /** The tile seen at a place in this actor's own coordinates, or -1 */
     fun tileAt(atX: Float, atY: Float): Int {

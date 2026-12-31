@@ -48,6 +48,8 @@ class IOSBenchmark : BenchmarkProbe() {
     override fun footprintBytes() = IOSMemory.footprint().takeIf { it > 0 }
     override fun availableBytes() = IOSMemory.available().takeIf { it > 0 }
 
+    override fun allocatedBytes(): Long? = GC.getTotalBytes()
+
     override fun collector(): Map<String, Number> = mapOf(
         "allocatedMB" to GC.getTotalBytes() / 1048576,
         "collections" to GC.getCount(),

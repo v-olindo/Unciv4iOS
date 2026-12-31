@@ -87,7 +87,7 @@ survives a restart.
 Rendering goes idle: 2 frames in 2 seconds with a card open, and after closing it. While the animated tutorial banner is on
 screen the world screen redraws all the time, with or without moments; that was so before.
 
-The iOS launcher caps rendering at 30 frames per second (`preferredFramesPerSecond`), so moments run at 30 there, not 60.
+The iOS launcher asks for 120 frames per second (`preferredFramesPerSecond`), which iPhones with ProMotion show.
 
 Nothing has run on a device: haptics, sound level and frame rate are open. New strings have no translations yet.
 
