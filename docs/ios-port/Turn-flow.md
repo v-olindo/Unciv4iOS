@@ -24,6 +24,9 @@ A promotion is offered once. Unciv lets you keep it for an instant heal, so it m
 
 The buttons top-left stay as navigation. With no research chosen the tech button reads "Technologies", not "Pick a tech!".
 
+On phones the panel, the buttons top left, the minimap and the lens button have since been slimmed, see
+[Selection-panel.md](Selection-panel.md). The wireframes show the layout before that.
+
 ## Wireframe, landscape
 
 ```

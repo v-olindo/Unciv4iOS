@@ -61,6 +61,7 @@ import com.unciv.models.translations.tr
 import com.unciv.ui.components.extensions.centerX
 import com.unciv.ui.components.extensions.darken
 import com.unciv.ui.components.input.KeyShortcutDispatcherVeto
+import com.unciv.ui.components.fonts.Fonts
 import com.unciv.ui.components.input.KeyboardBinding
 import com.unciv.ui.components.input.KeyboardPanningListener
 import com.unciv.ui.components.input.onClick
@@ -992,8 +993,9 @@ class WorldScreen(
     private fun placePlates() {
         if (!GUI.isTouchPlatform) return
         // Under the top bar a plate is off the map. Cards that come for a moment (attack, tile) may lie over
-        // plates, so that these do not change while one is open.
-        val screen = Rectangle(0f, 0f, stage.width, topBar.y)
+        // plates, so that these do not change while one is open. With no bar, the map goes on up and each pill is in the way like a button.
+        val isBarFloating = topBar.isFloating
+        val screen = Rectangle(0f, 0f, stage.width, if (isBarFloating) topBar.plateCeiling else topBar.y)
         val isFixed = mapHolder.map3d != null
         var isChanged = false
         // Where the selected aircraft may rebase to
@@ -1049,7 +1051,7 @@ class WorldScreen(
             if (isChanged) Gdx.graphics.requestRendering()
             return
         }
-        val buttons = getHudRects(except = topBar, withCards = false).toMutableList()
+        val buttons = getHudRects(except = if (isBarFloating) null else topBar, withCards = false).toMutableList()
         // It sticks out of the unit card, so the card's own bounds miss it
         bottomUnitTable.closeButton.let {
             if (bottomUnitTable.isVisible && it.isVisible) {
@@ -1258,8 +1260,45 @@ class WorldScreen(
         }
     }
 
+    /** Phones: a task is told in passing and read from the menu, the map keeps its room */
+    private val isTutorialToast get() = isTouch && Display.isPhoneSized() && game.settings.tutorialTasksAsToast
+
+    /** The beginner's task that is open while it has no banner, for the menu */
+    internal var openTutorialTask: Event? = null
+        private set
+    private var taskToAnnounce: Event? = null
+    private var announceWait = 0f
+
+    private fun setOpenTutorialTask(task: Event?) {
+        openTutorialTask = task
+        taskToAnnounce = task?.takeIf { it.name !in game.settings.tutorialTasksAnnounced }
+        topBar.showTaskDot(task != null)
+    }
+
+    /** Once per task, when nothing has covered the map for a moment: tips come up just after the screen */
+    private fun announceTutorialTask(delta: Float) {
+        val task = taskToAnnounce ?: return
+        val isBeforeWelcome = TutorialTrigger.Introduction.name !in game.settings.tutorialsShown
+            && !FirstTimeTips.isLateGame(gameInfo.gameId, gameInfo.turns)
+        if (!uiEnabled || isBeforeWelcome || hasOpenPopups() || stage.actors.any { it is TutorialCard || it is AlertToast }) {
+            announceWait = 0f
+            return
+        }
+        // Capped, as the first frame after a long load would be the whole wait
+        announceWait += minOf(delta, 0.1f)
+        if (announceWait < 1.2f) return Gdx.graphics.requestRendering()
+        taskToAnnounce = null
+        announceWait = 0f
+        game.settings.tutorialTasksAnnounced.add(task.name)
+        game.settings.save()
+        val lines = TouchWording.reword(task.civilopediaText).map { it.text }.filter { it.isNotEmpty() }
+        // The arrows are drawn in white, which the paper of a toast does not show
+        ToastPopup((lines + "Find it again in the menu").joinToString("\n") { it.tr().replace(Fonts.rightArrow, '›') }, this, 5000)
+    }
+
     private fun displayTutorialTaskOnUpdate() {
         fun setInvisible() {
+            setOpenTutorialTask(null)
             hasTask = false
             tutorialTaskTable.isVisible = false
             tutorialTaskTable.clearChildren() // not clear(), that would remove the tap listener
@@ -1268,6 +1307,11 @@ class WorldScreen(
         // Beginner's tasks too: whoever is three hundred turns in has moved a unit
         if (!game.settings.showTutorials || viewingCiv.isDefeated() || FirstTimeTips.isLateGame(gameInfo.gameId, gameInfo.turns)) return setInvisible()
         val tutorialTask = getCurrentTutorialTask() ?: return setInvisible()
+        if (isTutorialToast) {
+            setInvisible()
+            setOpenTutorialTask(tutorialTask)
+            return
+        }
 
         // On touch devices the collapsed button is a chip, which brings its own background
         tutorialTaskTable.background =
@@ -1981,6 +2025,7 @@ class WorldScreen(
         }
 
         showTaskBanner()
+        announceTutorialTask(delta)
         super.render(delta)
         placePlates()
         // Behind a card the replay stands still, which the limits of the holds must not count
