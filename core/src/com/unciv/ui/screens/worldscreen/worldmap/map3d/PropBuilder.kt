@@ -428,34 +428,44 @@ internal class PropBuilder(val shadows: ShadowCasters = ShadowCasters(), private
      *  @param snow How much lies on what looks up to the sky, 0 to 1
      */
     private fun picture(index: Int, x: Float, y: Float, z: Float, size: Float, paint: Paint, snow: Float = 0f) {
-        reserve(4)
+        val corners = TreePictures.CORNERS[index]
+        val triangles = TreePictures.TRIANGLES[index]
+        reserve(corners.size / 2)
         val at = index * TreePictures.STRIDE
-        val v = TreePictures.VALUES
-        val pixel = v[at] / TreePictures.CELL * size
-        val left = v[at + 3]; val top = v[at + 4]; val right = v[at + 5]; val bottom = v[at + 6]
-        val footX = v[at + 1] * TreePictures.CELL
-        val footY = (1 - v[at + 2]) * TreePictures.CELL
+        val pixel = TreePictures.SIZES[at] / TreePictures.CELL * size
+        val footX = TreePictures.SIZES[at + 1] * TreePictures.CELL
+        val footY = (1 - TreePictures.SIZES[at + 2]) * TreePictures.CELL
+        var top = TreePictures.CELL
+        var bottom = 0
+        for (i in 1 until corners.size step 2) {
+            top = min(top, corners[i])
+            bottom = max(bottom, corners[i])
+        }
         // Leaves in front of the trunk hang lower on the screen than its foot. Nearer to the player, so that they are not under the ground.
         val nearer = max(0f, bottom - footY) * pixel * LEAN_UP * 1.1f
-        val column = index % TreePictures.COLUMNS * TreePictures.CELL
-        val row = index / TreePictures.COLUMNS * TreePictures.CELL
         // It sinks as a whole
         val height = if (partingFrom.isNaN()) 0f else ((footY - top) * pixel / MAX_PLANT_HEIGHT).coerceIn(1 / 255f, 1f)
+        // Which picture, and how much snow in four steps
+        val which = (index + 32 * (snow.coerceIn(0f, 1f) * 3f + 0.5f).toInt()) / 255f
+        val sway = paint.sway.coerceIn(0f, 1f) * 63f / (bottom - top)
+        val red = mix(paint.r, 0.10f, charring)
+        val green = mix(paint.g, 0.09f, charring)
+        val blue = mix(paint.b, 0.08f, charring)
         val first = writer.vertexCount
-        for (corner in 0 until 4) {
-            val across = if (corner % 2 == 0) left else right
-            val down = if (corner < 2) top else bottom
-            writer.put(x)
-            writer.put(y + nearer * 0.8f)
-            writer.put(z + nearer * 0.6f)
-            // The place in the picture takes the room of the normal, in steps of 4 pixels across and 2 downwards
-            writer.put(MeshWriter.packBytes((column + across) / 4 / 255f, (row + down) / 2 / 255f, snow, height))
-            val sway = if (corner < 2) (paint.sway.coerceIn(0f, 1f) * 63f).toInt() else 0
-            writer.put(MeshWriter.packBytes(mix(paint.r, 0.10f, charring), mix(paint.g, 0.09f, charring), mix(paint.b, 0.08f, charring), (Paint.PICTURE * 64 + sway) / 255f))
-            writer.put(sheet((across - footX) * pixel, (footY - down) * pixel / LEAN_SHOWN))
+        for (i in corners.indices step 2) {
+            val across = corners[i]
+            val down = corners[i + 1]
+            val target = writer.reserve(FLOATS_PER_VERTEX)
+            val to = writer.reservedAt
+            target[to] = x
+            target[to + 1] = y + nearer * 0.8f
+            target[to + 2] = z + nearer * 0.6f
+            // The place in the picture takes the room of the normal
+            target[to + 3] = MeshWriter.packBytes(across / 255f, down / 255f, which, height)
+            target[to + 4] = MeshWriter.packBytes(red, green, blue, (Paint.PICTURE * 64 + (sway * (bottom - down)).toInt()) / 255f)
+            target[to + 5] = sheet((across - footX) * pixel, (footY - down) * pixel / LEAN_SHOWN)
         }
-        writer.triangle(first, first + 1, first + 2)
-        writer.triangle(first + 1, first + 3, first + 2)
+        writer.sheetTriangles(triangles, first, z)
     }
 
     /** Two distances from -1.5 to 1.5 as whole numbers from 1 to 32512 in the space of one float, which can never be NaN that way */

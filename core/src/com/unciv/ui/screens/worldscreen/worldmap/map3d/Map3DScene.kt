@@ -888,6 +888,32 @@ internal class Map3DScene private constructor(
 
         gl.glDepthMask(true)
         gl.glDisable(GL20.GL_BLEND)
+        // First what has no holes: a phone need not work out what it covers
+        buildingAtlas?.let { atlas ->
+            atlas.bind(5)
+            gl.glActiveTexture(GL20.GL_TEXTURE0)
+            stats.part = Part.Buildings
+            val buildings = begin(shaders.building, camera, time)
+            buildings.set("u_atlas", 5)
+            // Awnings, flags and sails are modelled with two sides
+            gl.glEnable(GL20.GL_CULL_FACE)
+            if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
+            else forEachVisible(buildings, isNearestFirst = true) { chunk ->
+                val scenery = chunk.scenery ?: return@forEachVisible
+                if (chunk.isFading) return@forEachVisible
+                if (scenery.areDetailsGone && chunk.isDetailed || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && !chunk.isDetailed) chunk.lacks()
+                (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
+            }
+            updateMovers(camera, time, isCoarse, isFar = !isNearView)
+            movers.mesh?.let {
+                buildings.set("u_offsetX", 0f)
+                buildings.set("u_shadowShift", 0f)
+                render(it, buildings, 0, it.numIndices)
+            }
+            shaders.buildingFading?.let { if (!isFarAway && visibleChunks.any { chunk -> chunk.isFading }) drawFading(begin(it, camera, time)) }
+            gl.glDisable(GL20.GL_CULL_FACE)
+        }
+
         val props = begin(shaders.prop, camera, time)
         setTileUniforms(props)
         // The ground has been drawn, so its place is free
@@ -902,7 +928,7 @@ internal class Map3DScene private constructor(
         if (isFarAway) {
             stats.part = Part.Plants
             renderFar(FarMeshes.Layer.Props, props)
-        } else forEachVisible(props) { chunk ->
+        } else forEachVisible(props, isNearestFirst = true) { chunk ->
             val scenery = chunk.scenery ?: return@forEachVisible
             stats.part = Part.Plants
             scenery.props.forEachPart { part ->
@@ -932,31 +958,6 @@ internal class Map3DScene private constructor(
             props.set("u_offsetX", 0f)
             props.set("u_shadowShift", 0f)
             render(it, props, 0, it.numIndices)
-        }
-
-        buildingAtlas?.let { atlas ->
-            atlas.bind(5)
-            gl.glActiveTexture(GL20.GL_TEXTURE0)
-            stats.part = Part.Buildings
-            val buildings = begin(shaders.building, camera, time)
-            buildings.set("u_atlas", 5)
-            // Awnings, flags and sails are modelled with two sides
-            gl.glEnable(GL20.GL_CULL_FACE)
-            if (isFarAway) renderFar(FarMeshes.Layer.Buildings, buildings)
-            else forEachVisible(buildings) { chunk ->
-                val scenery = chunk.scenery ?: return@forEachVisible
-                if (chunk.isFading) return@forEachVisible
-                if (scenery.areDetailsGone && chunk.isDetailed || scenery.isOnlyDistant && !chunk.isDistant || scenery.areSimpleGone && !chunk.isDetailed) chunk.lacks()
-                (if (scenery.isFar || scenery.isOnlyDistant || chunk.isDistant) scenery.buildingsDistant else if (!chunk.isDetailed || scenery.areDetailsGone) scenery.buildingsFar else scenery.buildings).forEachPart { mesh -> render(mesh, buildings, 0, mesh.numIndices) }
-            }
-            updateMovers(camera, time, isCoarse, isFar = !isNearView)
-            movers.mesh?.let {
-                buildings.set("u_offsetX", 0f)
-                buildings.set("u_shadowShift", 0f)
-                render(it, buildings, 0, it.numIndices)
-            }
-            shaders.buildingFading?.let { if (!isFarAway && visibleChunks.any { chunk -> chunk.isFading }) drawFading(begin(it, camera, time)) }
-            gl.glDisable(GL20.GL_CULL_FACE)
         }
 
         gl.glEnable(GL20.GL_BLEND)
@@ -1356,8 +1357,25 @@ internal class Map3DScene private constructor(
         shader.set("u_tilesOrigin", grid.minLongitude * HexGrid3D.COLUMN_ADVANCE, grid.minLatitude.toFloat(), (grid.minLongitude - grid.minLatitude).mod(2).toFloat())
     }
 
-    private inline fun forEachVisible(shader: ShaderProgram, action: (Chunk) -> Unit) {
+    /** Numbers of [visibleChunks], nearest to the player first. What is drawn in this order hides what comes later, which then costs less. */
+    private var nearestFirst = IntArray(64)
+
+    private fun sortVisible() {
+        if (nearestFirst.size < visibleChunks.size) nearestFirst = IntArray(visibleChunks.size * 2)
+        // They come nearly sorted, and are few
         for (i in visibleChunks.indices) {
+            var at = i
+            while (at > 0 && visibleChunks[nearestFirst[at - 1]].centerZ < visibleChunks[i].centerZ) {
+                nearestFirst[at] = nearestFirst[at - 1]
+                at--
+            }
+            nearestFirst[at] = i
+        }
+    }
+
+    private inline fun forEachVisible(shader: ShaderProgram, isNearestFirst: Boolean = false, action: (Chunk) -> Unit) {
+        for (k in visibleChunks.indices) {
+            val i = if (isNearestFirst) nearestFirst[k] else k
             shader.set("u_offsetX", visibleOffsets[i])
             shader.set("u_shadowShift", visibleOffsets[i])
             shader.set("u_rise", smoothStep(0f, 1f, visibleChunks[i].rise))
@@ -1472,6 +1490,7 @@ internal class Map3DScene private constructor(
                 visibleOffsets.add(offset)
             }
         }
+        sortVisible()
         stats.chunks = visibleChunks.size
         isViewNew = visibleChunks.sumOf { (it.centerX * 31 + it.centerZ).toDouble() } != before
     }

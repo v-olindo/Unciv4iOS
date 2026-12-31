@@ -64,6 +64,8 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         ArrayPool.give(indices)
         ArrayPool.give(farIndices)
         ArrayPool.give(rearIndices)
+        ArrayPool.give(sheetIndices)
+        sheetIndices = NO_SHORTS
         vertices = NO_FLOATS
         rearIndices = NO_SHORTS
         indices = NO_SHORTS
@@ -168,6 +170,55 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         return target
     }
 
+    // Sheets with pictures of trees: where each begins in [sheetIndices], and how far south it stands
+    private var sheetIndices = NO_SHORTS
+    private var sheetIndexCount = 0
+    private var sheetStarts = NO_INTS
+    private var sheetPlaces = NO_FLOATS
+    private var sheetCount = 0
+
+    /** Three corners each, counted from vertex number [first]. They are kept until [toMesh], which puts those nearest to the player first. */
+    fun sheetTriangles(corners: IntArray, first: Int, z: Float) {
+        if (sheetIndexCount + corners.size > sheetIndices.size) {
+            val larger = ArrayPool.shorts(max(4096, sheetIndices.size * 2))
+            System.arraycopy(sheetIndices, 0, larger, 0, sheetIndexCount)
+            ArrayPool.give(sheetIndices)
+            sheetIndices = larger
+        }
+        if (sheetCount + 1 >= sheetStarts.size) sheetStarts = sheetStarts.copyOf(max(256, sheetStarts.size * 2))
+        if (sheetCount == sheetPlaces.size) sheetPlaces = sheetPlaces.copyOf(max(256, sheetPlaces.size * 2))
+        sheetPlaces[sheetCount] = z
+        for (corner in corners) sheetIndices[sheetIndexCount++] = (first + corner).toShort()
+        sheetStarts[++sheetCount] = sheetIndexCount
+    }
+
+    /** What stands in front comes first, so that a GPU need not work out leaves that are covered by others. After all else, which covers them without any holes. */
+    private fun appendSheets() {
+        if (sheetCount == 0) return
+        // By rows a twentieth of a tile deep, which is as good as any order among so many
+        val order = LongArray(sheetCount) { i -> ((1_000_000L - (sheetPlaces[i] * 20f).toLong()) shl 32) or i.toLong() }
+        order.sort()
+        if (indexCount + sheetIndexCount > indices.size) growIndices(indexCount + sheetIndexCount)
+        for (key in order) {
+            val sheet = key.toInt()
+            val from = sheetStarts[sheet]
+            val length = sheetStarts[sheet + 1] - from
+            System.arraycopy(sheetIndices, from, indices, indexCount, length)
+            indexCount += length
+            if (!hasFarView) continue
+            if (farIndexCount + length > farIndices.size) {
+                val larger = ArrayPool.shorts(max(farIndexCount + length, max(1024, farIndices.size * 2)))
+                System.arraycopy(farIndices, 0, larger, 0, farIndexCount)
+                ArrayPool.give(farIndices)
+                farIndices = larger
+            }
+            System.arraycopy(sheetIndices, from, farIndices, farIndexCount, length)
+            farIndexCount += length
+        }
+        sheetIndexCount = 0
+        sheetCount = 0
+    }
+
     /** Changes the colour of vertices that begin with a position, by a factor for each */
     fun recolor(colorAt: Int, fromVertex: Int = 0, toVertex: Int = vertexCount, change: Recoloring) {
         for (first in fromVertex * floatsPerVertex until toVertex * floatsPerVertex step floatsPerVertex) {
@@ -183,6 +234,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     fun interface Recoloring { fun shadeAt(x: Float, y: Float, z: Float, firstFloat: Int, vertices: FloatArray): Float }
 
     fun toMesh(vararg attributes: VertexAttribute): Mesh? {
+        appendSheets()
         if (indexCount == 0) return null
         val total = indexCount + rearIndexCount + farIndexCount
         val mesh = MapMesh(vertexCount, total, *attributes)
@@ -196,6 +248,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
 
     /** Only what is seen from afar, with the vertices that takes. After that no more than [clear] may be done with it. */
     fun keepFarOnly() {
+        appendSheets()
         if (farIndexCount == 0) return
         val places = IntArray(vertexCount) { -1 }
         for (i in 0 until farIndexCount) places[farIndices[i].toInt() and 0xFFFF] = 0
@@ -228,6 +281,8 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
         indexCount = 0
         farIndexCount = 0
         rearIndexCount = 0
+        sheetIndexCount = 0
+        sheetCount = 0
     }
 
     /**
@@ -248,6 +303,7 @@ internal class MeshWriter(private val floatsPerVertex: Int) {
     companion object {
         private val NO_FLOATS = FloatArray(0)
         private val NO_SHORTS = ShortArray(0)
+        private val NO_INTS = IntArray(0)
         /** What remains of the colour of a surface that faced the sun: the light of the sky */
         private const val SHADE_R = 0.40f
         private const val SHADE_G = 0.44f

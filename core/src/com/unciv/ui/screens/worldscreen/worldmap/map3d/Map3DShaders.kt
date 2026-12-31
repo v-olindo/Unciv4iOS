@@ -74,7 +74,7 @@ class Map3DShaders(val isEconomical: Boolean, val hasShadowMap: Boolean) : Dispo
     /** They can use everything in [SCENE], and in fragment shaders [LIGHT] and [VIGNETTE] */
     private fun compile(name: String, vertex: String, fragment: String): ShaderProgram {
         val defines = (if (isEconomical) "#define ECONOMY\n" else "") + (if (hasShadowMap) "#define SHADOW_MAP\n" else "")
-        val shader = ShaderProgram(PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
+        val shader = ShaderProgram(defines + PRECISION_VERTEX + SCENE + vertex, defines + PRECISION_FRAGMENT + SCENE + LIGHT + VIGNETTE + fragment + (if (DebugUtils.BREAK_3D_MAP) "#error broken on purpose" else ""))
         compiled.add(shader)
         if (shader.isCompiled) return shader
         val log = shader.log
@@ -743,15 +743,44 @@ float parting() {
 attribute vec2 a_sheet;      // 0 if it is none; else how far along the sheet the corner is from the foot of the tree
 uniform vec3 u_sheetRight;
 uniform vec3 u_sheetUp;
+// Pictures are 128 pixels wide and high, 8 in a row, 4 rows. z: snow, 0 to 1
+vec3 inPicture(vec3 packed_) {
+    vec3 whole = floor(packed_ * 255.0 + 0.5);
+    float snow = floor(whole.z / 32.0);
+    float index = whole.z - snow * 32.0;
+    float row = floor(index / 8.0);
+    return vec3((index - row * 8.0) / 8.0 + whole.x / 1024.0, (row * 128.0 + whole.y) / 512.0, snow / 3.0);
+}
 vec3 spread(vec3 at) {
     if (a_sheet.x < 0.5) return at;
     vec2 away = (a_sheet / 32512.0 - 0.5) * 3.0;
     return at + u_sheetRight * away.x + u_sheetUp * away.y;
 }
 """
-        private const val PROP_VERTEX = GUST + SHEET + """
+        /**
+         *  Light on scenery, worked out at its vertices: it has no gloss, its faces are small, and shadows of clouds are several tiles wide. The same as `lit`.
+         *  Only with a shadow map each pixel has to ask how much of the sun reaches it.
+         */
+        private const val VERTEX_LIGHT = """
+uniform vec2 u_clouds;
+float cloudsAt(vec3 world, float inView) {
+#ifdef ECONOMY
+    return 1.0;
+#else
+    float x = world.x * u_clouds.x + u_clouds.y;
+    float z = world.z * 0.43;
+    float cover = sin(x + 1.4 * sin(z * 1.3)) * 0.6 + sin(z + 1.1 * sin(x * 2.0) + 1.0) * 0.5;
+    return 1.0 - 0.40 * smoothstep(0.18, 0.72, cover) * inView;
+#endif
+}
+vec3 sunOn(vec3 normal) { return vec3(3.02, 2.48, 1.74) * max(dot(normal, SUN), 0.0); }
+vec3 skyOn(vec3 normal) {
+    return mix(vec3(0.30, 0.27, 0.24), vec3(0.50, 0.66, 0.94), normal.y * 0.5 + 0.5) + vec3(0.24, 0.22, 0.20) * max(dot(normal, vec3(0.20, 0.30, 0.93)), 0.0);
+}
+"""
+        private const val PROP_VERTEX = GUST + SHEET + VERTEX_LIGHT + """
 attribute vec3 a_position;
-attribute vec4 a_normal;     // of pictures of trees: place in u_trees / 4 and / 2 pixels, snow; w: see below
+attribute vec4 a_normal;     // of pictures of trees: place in the picture, which one + 32 * snow; w: see below
 attribute vec4 a_color;      // a: 64 * its pattern (see Paint) + how much it bends in the wind, 0 to 63
 uniform mat4 u_projView;
 uniform float u_offsetX;
@@ -762,9 +791,12 @@ uniform vec3 u_tilesOrigin;
 varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
-varying vec3 v_is;           // leaves, stone, picture: 1 for what it is, a picture 1 + snow
-varying vec3 v_normal;
+varying vec3 v_is;           // how much more of a pattern stone and leaves have; of a picture of a tree its snow, and 1
+varying vec3 v_light;        // with a shadow map that of the sky only
+#ifdef SHADOW_MAP
+varying vec3 v_sun;
 varying vec3 v_world;
+#endif
 
 $PARTING
 void main() {
@@ -775,20 +807,31 @@ void main() {
     float looks = floor(a_color.a * 255.0 + 0.5);
     float kind = floor(looks / 64.0);
     float sway = (looks - kind * 64.0) / 63.0;
-    v_is = vec3(kind == 1.0 ? 1.0 : 0.0, kind == 2.0 ? 1.0 : 0.0, kind == 3.0 ? 1.0 + a_normal.z : 0.0);
+    v_is = vec3(kind == 1.0 || kind == 2.0 ? 1.13 : 0.0, 0.0, 0.0);
+    vec3 normal;
+    vec3 world;
     if (kind == 3.0) {
-        v_grain = floor(a_normal.xy * 255.0 + 0.5) / 256.0;
+        vec3 place = inPicture(a_normal.xyz);
+        v_grain = place.xy;
+        v_is = vec3(0.0, place.z * 1.5, 1.0);
         // The sheet looks at the player, but stands for something round, and has its light and shade in it
-        v_normal = vec3(-0.30, 0.80, 0.52);
+        normal = vec3(-0.300, 0.800, 0.520);
         // Nor does it shade itself: the shadow of others falls on its sunny side
-        v_world = at + SUN * 0.22;
+        world = at + SUN * 0.22;
     } else {
         // Laid over things as the player sees them, so that nothing is drawn out along steep sides. What stands farther back gets another part of it.
         float back = a_position.y * 0.766 + a_position.z * 0.643;
         v_grain = vec2(a_position.x + back * 0.37, a_position.z * 0.766 - a_position.y * 0.643 + back * 0.21) * vec2(0.5, 1.0) * (kind == 0.0 ? 1.6 : 2.1);
-        v_normal = a_normal.xyz * 2.0 - 1.0;
-        v_world = at;
+        normal = normalize(a_normal.xyz * 2.0 - 1.0);
+        world = at;
     }
+    v_light = skyOn(normal);
+#ifdef SHADOW_MAP
+    v_sun = sunOn(normal);
+    v_world = world;
+#else
+    v_light += sunOn(normal) * cloudsAt(world, smoothstep(0.30, 0.70, v_fog.g));
+#endif
     at.y *= risen(v_fog.r) * u_rise;
 #ifdef ECONOMY
     float blown = 0.3;
@@ -807,25 +850,30 @@ varying vec3 v_color;
 varying vec2 v_fog;
 varying vec2 v_grain;
 varying vec3 v_is;
-varying vec3 v_normal;
+varying vec3 v_light;
+#ifdef SHADOW_MAP
+varying vec3 v_sun;
 varying vec3 v_world;
-void main() {
-    vec3 color = v_color;
-    vec3 normal = normalize(v_normal);
-    vec4 look = texture2D(u_trees, v_grain);
-    float isPicture = step(0.5, v_is.z);
-    // The sky shows between twigs and leaves
-    if (look.g < 0.42 * isPicture) discard;
-    // Bark, leaves, and snow on those that look up. Leaves in the light let some of it through, so they are yellower than those in the shade.
-    vec3 tree = mix(vec3(0.42, 0.33, 0.25), color * mix(vec3(0.90, 0.97, 1.00), vec3(1.10, 1.00, 0.80), look.r), smoothstep(0.10, 0.34, look.b));
-    tree = mix(tree, vec3(0.80, 0.84, 0.90), clamp((v_is.z - 1.0) * 1.5, 0.0, 1.0) * smoothstep(0.52, 0.80, look.b));
-    // Weathering: without it, scenery looks like plastic
-    color = mix(color * (1.0 + (look.a - 0.41) * (0.42 + 1.13 * max(v_is.x, v_is.y))), tree * (0.13 + 2.12 * look.r), isPicture);
-    if (v_fog.r < 0.62) discard;
-#ifndef ECONOMY
-    g_inView = smoothstep(0.30, 0.70, v_fog.g);
 #endif
-    gl_FragColor = vec4(finished(lit(color, normal, sunlitAt(v_world, normal), 1.0, 0.0, u_toEye), v_fog), 1.0);
+void main() {
+    // Nothing else may come before this: much of what is asked for here is sky between twigs
+    vec4 look = texture2D(u_trees, v_grain);
+    if (look.g < 0.42 * v_is.z || v_fog.r < 0.62) discard;
+    vec3 color;
+    if (v_is.z > 0.5) {
+        // Bark, leaves, and snow on those that look up. Leaves in the light let some of it through, so they are yellower than those in the shade.
+        color = mix(vec3(0.42, 0.33, 0.25), v_color * mix(vec3(0.90, 0.97, 1.00), vec3(1.10, 1.00, 0.80), look.r), smoothstep(0.10, 0.34, look.b));
+        color = mix(color, vec3(0.80, 0.84, 0.90), v_is.y * smoothstep(0.52, 0.80, look.b)) * (0.13 + 2.12 * look.r);
+    } else {
+        // Weathering: without it, scenery looks like plastic
+        color = v_color * (1.0 + (look.a - 0.41) * (0.42 + v_is.x));
+    }
+    vec3 light = v_light;
+#ifdef SHADOW_MAP
+    g_inView = smoothstep(0.30, 0.70, v_fog.g);
+    light += v_sun * sunlitAt(v_world, vec3(-0.300, 0.800, 0.520));
+#endif
+    gl_FragColor = vec4(finished(color * color * light, v_fog), 1.0);
 }
 """
 
@@ -1314,7 +1362,7 @@ varying float v_depth;
 varying vec3 v_look;
 void main() {
     vec3 at = spread(a_position);
-    v_look = vec3(floor(a_normal.xy * 255.0 + 0.5) / 256.0, a_sheet.x < 0.5 ? 0.0 : 1.0);
+    v_look = vec3(inPicture(a_normal.xyz).xy, a_sheet.x < 0.5 ? 0.0 : 1.0);
     if (a_normal.w > 0.0) at.y -= (a_normal.w * 1.275 + 0.15) * parting();
     float explored = texture2D(u_fog, fogCoord(a_position)).r;
     at.y = at.y * risen(explored) * u_rise - (explored < 0.62 ? 5.0 : 0.0);

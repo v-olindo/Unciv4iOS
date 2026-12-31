@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Models trees leaf by leaf and photographs them as the 3D map shows them: from the south and above, in its sun. All of it is made here.
 
-    pip install bpy numpy Pillow
+    pip install bpy numpy Pillow opencv-python-headless shapely mapbox_earcut
     python3 tools/terrain3d/make_trees.py [folder for a preview]      takes some minutes
+
+Given an --outlines, only the outlines are made anew, from the picture that is there.
 
 android/assets/Terrain3D/Trees.png, 8 x 4 pictures of 128 x 128, see CELLS (PropBuilder.kt counts on the order), and TreePictures.kt with their sizes:
     red    light on it, for a surface of middling brightness
@@ -15,20 +17,25 @@ import math
 import os
 import sys
 import tempfile
-import bpy
+import cv2
+import mapbox_earcut
 import numpy as np
 from PIL import Image
-from mathutils import Matrix, Vector
+from shapely.geometry import MultiPolygon, Polygon
+if "--outlines" not in sys.argv:
+    import bpy
+    from mathutils import Matrix, Vector
 from make_textures import cells, fractal, shifted, spread
 import make_textures
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "android", "assets", "Terrain3D")
 CODE = os.path.join(os.path.dirname(__file__), "..", "..", "core", "src", "com", "unciv", "ui", "screens", "worldscreen", "worldmap", "map3d", "TreePictures.kt")
 CELL = 128
+MOST_CORNERS = 11
 FINE = 3
 PITCH = 53            # degrees the player looks down, usually
 # As in ShadowCasters, in Blender's axes: x right, y away from the player, z up
-SUN = Vector((-0.735, 0.224, 0.640))
+SUN = (-0.735, 0.224, 0.640)
 SIZE = 512
 rng = np.random.default_rng(3)
 
@@ -341,7 +348,7 @@ def studio():
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sun.data.energy = 3.0
     sun.data.angle = math.radians(3)
-    sun.matrix_world = SUN.to_track_quat("Z", "Y").to_matrix().to_4x4()
+    sun.matrix_world = Vector(SUN).to_track_quat("Z", "Y").to_matrix().to_4x4()
     scene.collection.objects.link(sun)
     world = bpy.data.worlds.new("sky")
     scene.world = world
@@ -385,6 +392,41 @@ def photograph(scene, tree, folder):
     return pictures
 
 
+def outline(cover):
+    """
+    The tightest way found to cut a tree out of its picture with few corners: what lies outside of it no GPU has to look at.
+    @return corners in pixels, and triangles
+    """
+    seen = (cover > 0.30).astype(np.uint8)
+    # Gaps between leaves are not worth a corner
+    joined = cv2.morphologyEx(np.pad(seen, 12), cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (11, 11)))
+    big = cv2.resize(joined, None, fx=4, fy=4, interpolation=cv2.INTER_NEAREST)
+    shapes = [Polygon(c[:, 0, :] / 4.0 - 12) for c in cv2.findContours(big, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0] if len(c) > 20]
+    whole = max(shapes, key=lambda it: it.area)
+    y, x = np.mgrid[0:CELL, 0:CELL]
+    total = cover[cover > 0.42].size
+    best = None
+    for grown in np.arange(0.0, 7.1, 0.5):
+        for bend in np.arange(1.0, 14.1, 0.5):
+            shape = whole.buffer(grown, join_style=2).simplify(bend)
+            if isinstance(shape, MultiPolygon) or shape.is_empty:
+                continue
+            corners = np.clip(np.round(np.array(shape.exterior.coords)[:-1]), 0, CELL).astype(int)
+            if not 5 <= len(corners) <= MOST_CORNERS or not Polygon(corners).is_valid:
+                continue
+            mask = np.zeros((CELL * 4, CELL * 4), np.uint8)
+            cv2.fillPoly(mask, [corners * 4], 1)
+            inside = mask.reshape(CELL, 4, CELL, 4).mean((1, 3)) > 0.5
+            lost = ((cover > 0.42) & ~inside).sum() / total
+            # A few leaves at the edge may go, and each corner has to be worth its while
+            score = Polygon(corners).area * (1 + 0.006 * len(corners)) + lost * 40000
+            if lost < 0.006 and (best is None or score < best[0]):
+                best = (score, corners, lost)
+    corners = best[1]
+    triangles = mapbox_earcut.triangulate_float64(corners.astype(np.float64), np.array([len(corners)], np.uint32)).reshape(-1, 3)
+    return corners, triangles, best[2]
+
+
 def shrunk(values):
     size = values.shape[0] // FINE
     return values.reshape(size, FINE, size, FINE).mean((1, 3))
@@ -404,10 +446,58 @@ def filled(values, cover):
     return np.where(known, result, values.mean())
 
 
+def write_code(sizes, cover):
+    rows, corners, triangles = [], [], []
+    inQuads = inOutlines = seen = 0
+    for i, (build, kind) in enumerate(CELLS):
+        part = cover[i // 8 * CELL:(i // 8 + 1) * CELL, i % 8 * CELL:(i % 8 + 1) * CELL]
+        points, faces, lost = outline(part)
+        area = Polygon(points).area
+        ys, xs = np.where(part > 0.42)
+        inQuads += (xs.max() - xs.min() + 1) * (ys.max() - ys.min() + 1)
+        inOutlines += area
+        seen += len(xs)
+        rows.append("        %.4ff, %.4ff, %.4ff, // %s" % (*sizes[i], build.__name__))
+        corners.append("        intArrayOf(%s)," % ", ".join(str(v) for v in points.ravel()))
+        triangles.append("        intArrayOf(%s)," % ", ".join(str(v) for v in faces.ravel()))
+        print(i, build.__name__, kind, len(points), "corners,", round(len(xs) / area, 2), "of it covered,", round(lost * 100, 1), "% of the leaves cut off")
+    print("covered: %.2f of the smallest rectangles, %.2f of the outlines" % (seen / inQuads, seen / inOutlines))
+    with open(CODE, "w") as file:
+        file.write("""package com.unciv.ui.screens.worldscreen.worldmap.map3d
+
+/** Written by tools/terrain3d/make_trees.py together with Trees.png: what is where in it. Pictures are 128 pixels wide and high, 8 in a row. */
+internal object TreePictures {
+    const val CELL = 128
+    const val COLUMNS = 8
+    const val STRIDE = 3
+    /** For each picture: how much of the world is as wide as it, and where the foot of the trunk is, from its left and lower edge */
+    val SIZES = floatArrayOf(
+""" + "\n".join(rows) + """
+    )
+    /** Around each tree, as close as a few corners allow: x from the left and y from the top, in pixels. A phone's GPU has to look at everything inside. */
+    val CORNERS = arrayOf(
+""" + "\n".join(corners) + """
+    )
+    /** Three corners each */
+    val TRIANGLES = arrayOf(
+""" + "\n".join(triangles) + """
+    )
+}
+""")
+
+
 if __name__ == "__main__":
+    if "--outlines" in sys.argv:
+        import re
+        text = open(CODE).read()
+        values = [float(v) for v in re.findall(r"(-?[0-9.]+)f\b", text[text.index("floatArrayOf("):])]
+        stride = int(re.search(r"STRIDE = (\d+)", text).group(1))
+        sizes = [tuple(values[k * stride:k * stride + 3]) for k in range(len(CELLS))]
+        write_code(sizes, np.asarray(Image.open(os.path.join(OUT, "Trees.png")))[..., 1] / 255.0)
+        sys.exit()
     make_textures.rng = np.random.default_rng(11)
     scene, camera, toEye, up = studio()
-    table = []
+    sizes = []
     LIT, MASK = material("lit", lit_graph), material("mask", mask_graph)
     atlas = np.zeros((4 * CELL, 8 * CELL, 4))
     atlas[..., 3] = np.tile(stone(), (1, 2))
@@ -422,29 +512,15 @@ if __name__ == "__main__":
             leafy = filled(shrunk(mask[..., 0] * mask[..., 3]) / np.maximum(cover, 0.02), cover)
             row, column = i // 8 * CELL, i % 8 * CELL
             atlas[row:row + CELL, column:column + CELL, :3] = np.stack([light, cover, leafy], -1)
-            xs, ys = np.where(cover.max(0) > 0.25)[0], np.where(cover.max(1) > 0.25)[0]
-            # In steps of 4 pixels across and 2 upwards, as only a byte is there for each
-            left, right = xs[0] // 4 * 4, min(CELL - 4 * (i % 8 == 7), -(-(xs[-1] + 1) // 4) * 4)
-            top, bottom = ys[0] // 2 * 2, min(CELL - 2 * (i >= 24), -(-(ys[-1] + 1) // 2) * 2)
-            table.append("        %.4ff, %.4ff, %.4ff, %df, %df, %df, %df, // %s" % (size, footX, footY, left, top, right, bottom, build.__name__))
-            print(i, build.__name__, kind, "light", round(float((light * cover).sum() / cover.sum()), 3), "covered", round(float(cover.sum() / ((right - left) * (bottom - top))), 3), flush=True)
+            sizes.append((size, footX, footY))
+            print(i, build.__name__, kind, flush=True)
     light = atlas[..., 0]
     atlas[..., 0] = np.clip(light / 1.1, 0, 1)
     image = Image.fromarray((np.clip(atlas, 0, 1) * 255 + 0.5).astype(np.uint8), "RGBA")
     path = os.path.join(OUT, "Trees.png")
     image.save(path, optimize=True)
     print(image.size, os.path.getsize(path) // 1024, "kB")
-    with open(CODE, "w") as file:
-        file.write("""package com.unciv.ui.screens.worldscreen.worldmap.map3d
-
-/** Written by tools/terrain3d/make_trees.py together with Trees.png: what is where in it */
-internal object TreePictures {
-    const val CELL = 128
-    const val COLUMNS = 8
-    const val STRIDE = 7
-    /** For each picture: how much of the world is as wide as it, where the foot of the trunk is, from its left and lower edge, and the part that is not empty: left, top, right, bottom, in pixels */
-    val VALUES = floatArrayOf(
-""" + "\n".join(table) + "\n    )\n}\n")
+    write_code(sizes, np.asarray(image)[..., 1] / 255.0)
     if len(sys.argv) > 1:
         green = np.array([0.42, 0.56, 0.26]) * np.clip(atlas[..., :1] * 1.7, 0, 1.6)
         wood = np.array([0.45, 0.35, 0.25]) * atlas[..., :1] * 1.7
