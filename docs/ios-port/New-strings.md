@@ -1,6 +1,6 @@
 # New texts to translate
 
-The 251 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
+The 252 keys this port has added to `android/assets/jsons/translations/template.properties` since 4.22.4, by section of that file.
 Until they are translated, other languages show them in English. `[...]` are placeholders and stay as they are.
 Names of Unciv's own content (techs, wonders, eras) are translated already.
 

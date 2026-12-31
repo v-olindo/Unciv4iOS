@@ -25,6 +25,8 @@ Options, separated by commas:
 | `frames=150`, `step=33` | frames per camera path, and by how many ms the game's clock goes on with each. The path stays the same. `benchmark.sh` uses 10 and 50, as software rendering takes up to a second for a frame |
 | `rounds=4` or `repeat=4` | everything so many times without restarting the game, then back to the main menu, to see what stays in memory, see "What is never freed"; later rounds have `"round"` in the result. Up to 30 |
 | `scenes=leaks` | one thing at a time, many times over, to find where memory is lost. Not part of a normal run |
+| `scenes=endurance` | plays a late game on a huge map in real time and at the pace of the game, 10 minutes long, and writes down for each minute how fast it was and how warm the phone. Not part of a normal run, no budget. Also a button of the "Full benchmark", see [Device-pass-1-performance.md](Device-pass-1-performance.md) |
+| `minutes=5` | how long `endurance` takes |
 | `replay=60` | skips the rest of a replay after so many frames |
 | `exit` | ends the game when done (not on iOS, where apps do not end themselves) |
 
