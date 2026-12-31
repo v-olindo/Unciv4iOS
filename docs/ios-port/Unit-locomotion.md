@@ -12,7 +12,8 @@ Now the way comes first: feet, wheels, tracks, oars and hulls follow from the di
 | `Motion` | What each of a group remembers between frames: place, speed, next foot, how weary. Looks only at how a figure changes its place, so marches, charges, garrisons that run out and units that fall back all get their gait from it |
 | `models/Gaits` | One gait per kind of skeleton. Works out all bones for a moment (`Step`) |
 | `models/GaitSkeleton` | Bones as arrays of numbers. Starts from how the arms hold things in the model's own clip, then turns bones on top of that. Allocates nothing |
-| `models/GunStores` | Shells, heaps of shot and sandbags belong to the gun in the models. When a model is read they go to an axle bone that nothing uses, so they can be put away on the way. No model file is changed |
+| `models/Pace` | The state of one person between frames, moved on by the time that has passed and not by frames |
+| `models/EngineParts` | What engines and guns lack for the way, added to the mesh when a model is read (also on the thread that reads ahead: it never changes once made). No model file is changed. See *Crews* |
 | `Bearings` | Which unit moves in which way; how hard slopes are for it |
 
 `Map3DView` calls these in `advanceMarches`, `placeFigure`, `moveFigures` and `poseOne`.
@@ -21,6 +22,9 @@ Now the way comes first: feet, wheels, tracks, oars and hulls follow from the di
 Strides get longer with speed and shorter uphill, and the beat of the legs is speed divided by stride. Measured (`GaitsTest`, 15 models or speeds, level and slopes of 35%): a foot that is down drifts by at most 0.03 lengths of the leg, and is at most 0.05 off the ground.
 
 **Ground.** People take the height under each of them and stay upright, with each foot on the slope. What is long (horses, chariots, engines, tanks) takes the heights under both ends and both sides and lies along the slope, at rest too. Contact shadows are tilted the same way.
+On a bridge they take the height of its deck (`Map3DScene.bridgeAt`) and go in file; the order closes up on roads and opens again behind ([film](screenshots/movement/close/bridge.gif)).
+
+**Frame rate.** Everything that eases does so by `1 - exp(-rate * seconds)`, and steps are counted by distance. The same march at 30, 60 and 120 frames a second takes the same number of steps and differs by at most 0.021 of a cycle (`GaitsTest.motionDoesNotDependOnTheFrameRate`).
 
 **Blending.** Gait and clip are mixed within 0.14 s at the start and 0.3 s after the halt (0.12 s into a blow), so there is no pop from or to standing and fighting.
 
@@ -49,22 +53,32 @@ All 730 models, by skeleton; `GaitsTest.everyModelKnowsHowToMove` fails if one h
 | Aircraft | Fighters, bombers, helicopter, missiles | Curved way out of one circle and into the next, banking by the rate of turn, propellers and rotors |
 
 **Crews** push from behind with their hands on the gun wherever their shoulders go. Uphill they get their hips and feet far back, lower their heads, take short steps and move the gun from heave to heave; downhill they hang back on stretched arms. The machine gun has no wheels and is carried.
-[Cannon](screenshots/movement/cannon-up-and-down.gif), [catapult](screenshots/movement/catapult-up-and-down.gif).
+[Cannon](screenshots/movement/close/cannon.gif) ([half speed](screenshots/movement/close/cannon-slow.gif)), [catapult](screenshots/movement/close/catapult.gif) ([half speed](screenshots/movement/close/catapult-slow.gif)).
+What `EngineParts` adds for them:
+
+- Shells, heaps of shot and sandbags belong to the gun in the models. They go to an axle bone that nothing uses and are put away on the way.
+- Catapult, ballista, trebuchet, hwach'a and battering ram have crews whose arms are one piece with the trunk. The arms get a bone of their own, so they can brace.
+- Those engines have nothing at the height of a hand to push, except the ram. They get two handles, left and right of the throwing arm. These are there at rest too.
+- The anti-aircraft gun gets a two-wheeled carriage, which is under the ground while the gun stands.
+
+**Into a fight.** The way to the place an attack starts from is a `Route` too, at 0.8 of the time of a march, and goes over into the charge without a halt. The charge itself takes 0.50 s on foot and 0.38 s mounted, the way back 0.60 s ([film](screenshots/movement/close/charge.gif)).
 
 **Small things.** Those at the back set off last and arrive last; the order loosens on the way. After a climb people catch their breath and one wipes his brow. Every foot or hoof raises dust, snow, or a splash in a river; prints and ruts stay in snow, sand, tundra and marsh until the next turn.
 
 ## How long it takes
 
-Seconds at the usual zoom on easy ground, before -> now. Marches of others all run at the same time at the start of the turn.
+Seconds at the usual zoom on easy ground. Marches of others all run at the same time at the start of the turn.
 
-| Tiles | On foot | Riders | Engines and guns | Tanks | Before (all) |
-|---|---|---|---|---|---|
-| 1 | 0.9 to 1.05 | 0.70 | 1.38 | 0.86 | 0.5 |
-| 2 | 1.4 to 1.6 | 1.08 | 2.1 | 1.32 | 1.0 |
-| 4 | 2.1 to 2.5 | 1.65 | 2.6 | 2.0 | 1.6 |
+| Tiles | On foot | Riders | Engines and guns | Tanks | Ships | Before (all) |
+|---|---|---|---|---|---|---|
+| 1 | 0.73 to 0.86 | 0.58 | 1.10 | 0.70 | 0.80 | 0.5 |
+| 2 | 1.12 to 1.32 | 0.89 | 1.69 | 1.08 | 1.23 | 1.0 |
+| 4 | 1.72 to 2.0 | 1.37 | 2.0 | 1.65 | 1.89 | 1.6 |
 
-Never more than 2.6, times 1.35 at most on hard ground. Close up people are drawn smaller against the land and get up to 1.5 times as long, or their legs would whirl. Turning round first adds up to 0.35, stragglers up to 0.22. The map goes to the next unit when the march is over, as before.
-Catching their breath does not hold anything up. The game has no setting for the speed of units on the 3D map; to change it, change `Bearing.secondsPerTile` and `Route.LONGEST`.
+Never more than 2.0, hard ground included. Close up people are drawn smaller against the land and get up to 1.35 times as long, or their legs would whirl. Turning round first and stragglers add up to 0.35 and 0.22.
+
+**The player does not wait for it.** Orders and taps work at once while a unit is under way. If it gets a new order it goes on from where it is. The map goes to the next unit after `Route.watchedFor`: 0.5 s a tile, at most 1.6, which is what it was before; the march ends by itself behind that.
+The game has no setting for the speed of units on the 3D map; to change it, change `Bearing.secondsPerTile` and `Route.LONGEST`.
 
 ## What it costs
 
@@ -94,12 +108,15 @@ During the 0.14 and 0.3 s of blending both are worked out. Nothing is drawn for 
 ## Looking at it
 
 - `scripts/map3d-camera.sh stage.txt orders.txt` with `march out.gif ...` films any unit along any path, `0,1!1,1` an order or attack, `marching ...` prints what it costs (`MapCamera.kt`).
+- `lens 3 0 -0.02` in the orders magnifies the middle of the picture (`DebugUtils.MAP_LENS`), so figures are large while the game still moves them as at the usual zoom. `JAVA_TOOL_OPTIONS=-Dunciv.recordStep=0.02` films 50 frames a second.
 - `GaitSheetMaker` draws a cycle of any model from the side in seconds, without the game.
 
 
 ## Films
 
-[Warriors before](screenshots/movement/before-hover-warriors.gif) and [now](screenshots/movement/warriors.gif), [catapult before](screenshots/movement/before-hover-catapult.gif) and [now](screenshots/movement/catapult-up-and-down.gif),
+Close, through the lens, 25 frames a second, each also at half speed as `<name>-slow.gif`: [warriors](screenshots/movement/close/warriors.gif), [musketmen over a hill](screenshots/movement/close/musketmen.gif), [horsemen](screenshots/movement/close/horsemen.gif), [cannon up, down and up](screenshots/movement/close/cannon.gif), [catapult](screenshots/movement/close/catapult.gif), [settler](screenshots/movement/close/settler.gif), [tank](screenshots/movement/close/tank.gif), [anti-aircraft gun](screenshots/movement/close/aagun.gif), [trireme](screenshots/movement/close/trireme.gif), [five units at once](screenshots/movement/close/formation.gif), [legion over a bridge](screenshots/movement/close/bridge.gif), [knights attack](screenshots/movement/close/charge.gif).
+
+At the usual zoom: [warriors before](screenshots/movement/before-hover-warriors.gif) and [now](screenshots/movement/warriors.gif), [catapult before](screenshots/movement/before-hover-catapult.gif) and [now](screenshots/movement/catapult-up-and-down.gif),
 [cannon](screenshots/movement/cannon-up-and-down.gif), [musketmen over two hills](screenshots/movement/musketmen-over-hills.gif), [horsemen](screenshots/movement/horsemen.gif), [elephant](screenshots/movement/elephant.gif),
 [settler](screenshots/movement/settler.gif), [archers in snow](screenshots/movement/archers-in-snow.gif), [through a river](screenshots/movement/ford.gif), [tank](screenshots/movement/tank.gif),
 [trireme](screenshots/movement/trireme.gif), [destroyer](screenshots/movement/destroyer.gif), [into a boat](screenshots/movement/embark.gif), [fighter to another base](screenshots/movement/fighter.gif), [into a fight and back](screenshots/movement/into-a-fight.gif).
@@ -107,11 +124,7 @@ During the 0.14 and 0.3 s of blending both are worked out. Nothing is drawn for 
 ## Known gaps
 
 - Nothing of this has run on an iPhone. Frame times above are those of a software renderer; only draw calls, triangles and allocations carry over.
-- Seen in films of the game: the units listed there. Drawn from the side with `GaitSheetMaker`: Warrior, Musketman, Infantry, Horseman, Camel Archer, War Elephant, War Chariot, Cannon, Catapult, Artillery, Machine Gun, Anti-Aircraft Gun, Trebuchet, Battering Ram, Legion, Archer, Norwegian Ski Infantry, Great Scientist, Giant Death Robot, Helicopter Gunship. All others use one of these ways and were only checked by the tests, not looked at one by one.
-- The crews of catapult, ballista, trebuchet, battering ram and hwach'a have arms that are one piece with the trunk. Downhill they cannot stretch them, so they hold back less than gun crews do.
-- An anti-aircraft gun has neither wheels nor a trailer in its model. It is pushed just clear of the ground.
+- Seen in films of the game: the units listed there. Drawn from the side with `GaitSheetMaker`: Warrior, Musketman, Infantry, Horseman, Camel Archer, War Elephant, War Chariot, Cannon, Catapult, Artillery, Machine Gun, Anti-Aircraft Gun, Trebuchet, Ballista, Battering Ram, Settler, Worker, Great Merchant, Legion, Archer, Norwegian Ski Infantry, Great Scientist, Giant Death Robot, Helicopter Gunship. All others use one of these ways and were only checked by the tests, not looked at one by one.
 - Feet have no joint of their own, they tilt with the shin. Where the ground bends within one step (the foot of a cliff) a foot can be a little off it.
-- On a bridge units use the height of the land, as before, not that of the bridge.
-- On the way to an attack (`Fight3D`) the pace is as it was, 0.35 s a tile, straight from middle to middle. Legs fit it, but it is a sprint.
 - In Economy there is no dust and there are no prints. Movement is the same.
 - Models of mods with a skeleton of their own still play their walk clip by the clock.

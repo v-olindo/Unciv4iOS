@@ -34,6 +34,11 @@ object DebugUtils {
     /** Waves, trees and waiting units on the 3D map never stop moving. For recordings. */
     var KEEP_MAP_ALIVE: Boolean = false
 
+    /** Enlarges a part of the 3D map's picture around a place on it (-1 to 1 across and up), for filming what is small. See MapCamera among the tests. */
+    var MAP_LENS: Float = 1f
+    var MAP_LENS_X: Float = 0f
+    var MAP_LENS_Y: Float = 0f
+
     /** Make the 3D map's shaders fail to compile, to test falling back to the 2D map */
     var BREAK_3D_MAP: Boolean = false
     /** Make the 3D map fail in the middle of a frame */

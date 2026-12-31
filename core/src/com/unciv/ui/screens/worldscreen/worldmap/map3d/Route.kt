@@ -18,7 +18,9 @@ import kotlin.math.sqrt
  *  @param land what lies on the way, `null` if nobody sees it
  *  @param uphill,downhill how much slopes hold it back
  */
-class Route(xs: FloatArray, zs: FloatArray, rampWay: Float, seconds: Float, longest: Float, land: Land? = null, uphill: Float = 0f, downhill: Float = 0f) {
+class Route(xs: FloatArray, zs: FloatArray, rampWay: Float, seconds: Float, longest: Float, land: Land? = null, uphill: Float = 0f, downhill: Float = 0f,
+            /** Whether it goes straight on into something else at the end, such as a charge */
+            goesOn: Boolean = false) {
     interface Land {
         fun height(x: Float, z: Float): Float
         /** How fast one can go there compared with a meadow, slopes aside. [progress]: steps along the tiles. */
@@ -76,7 +78,7 @@ class Route(xs: FloatArray, zs: FloatArray, rampWay: Float, seconds: Float, long
             for (k in -SMOOTHED..SMOOTHED) if (i + k in 0 until count) { sum += raw[i + k]; parts++ }
             val middle = (ways[i] + ways[i - 1]) / 2
             // The speed of something that is pushed evenly grows with the root of its way
-            val gently = min(1f, min(sqrt((middle + 0.02f * ramp) / ramp), sqrt((length - middle + 0.02f * ramp) / ramp)))
+            val gently = min(1f, min(sqrt((middle + 0.02f * ramp) / ramp), max(if (goesOn) 0.8f else 0f, sqrt((length - middle + 0.02f * ramp) / ramp))))
             val way = ways[i] - ways[i - 1]
             times[i] = times[i - 1] + way / (gently * sum / parts)
             slowness += way * parts / sum
@@ -145,16 +147,18 @@ class Route(xs: FloatArray, zs: FloatArray, rampWay: Float, seconds: Float, long
         private const val LEAST_HARDSHIP = 0.85f
         const val MOST_HARDSHIP = 1.35f
         /** Never more than this at the usual zoom, however far it goes */
-        const val LONGEST = 2.6f
-        private const val LONGEST_CLOSE_UP = 3.6f
+        const val LONGEST = 2.0f
 
         /**
          *  Seconds for so many tiles: the further, the faster.
          *  @param unitScale 0.8 at the usual zoom. Closer up people are drawn smaller against the land and have more steps to take, so they get more time, within limits.
          */
         fun secondsFor(tiles: Int, perTile: Float, unitScale: Float) = min(perTile * tiles.toFloat().pow(0.62f) * closeness(unitScale), longestFor(unitScale))
-        fun longestFor(unitScale: Float) = min(LONGEST * closeness(unitScale), LONGEST_CLOSE_UP)
-        private fun closeness(unitScale: Float) = (0.8f / max(unitScale, 0.1f)).pow(0.5f).coerceIn(1f, 1.5f)
+        fun longestFor(unitScale: Float) = LONGEST * closeness(unitScale)
+        private fun closeness(unitScale: Float) = (0.8f / max(unitScale, 0.1f)).pow(0.5f).coerceIn(1f, 1.35f)
+
+        /** Seconds for which the map stays with a unit that has been sent off, before it goes on to the next one: as long as moves used to take. The end of a longer one is seen on the way out, or not. */
+        fun watchedFor(tiles: Int) = min(0.5f * tiles, 1.6f)
 
         /** Degrees from one direction to another, the short way round */
         fun turnBetween(from: Float, to: Float): Float {

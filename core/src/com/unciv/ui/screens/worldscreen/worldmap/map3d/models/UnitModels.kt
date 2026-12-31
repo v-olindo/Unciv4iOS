@@ -92,8 +92,9 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
     private class Body(file: FileHandle, read: ModelData? = null) : Disposable {
         private val data = read ?: MapPreloader.takeModel(file) ?: PackedModel.load(file)
-        val stores = GunStores.find(data)
-        private val hasWheels = GunStores.hasWheel(data, "axleF")
+        val parts = EngineParts.addTo(data)
+        private val hasBag = EngineParts.hasBag(data)
+        private val hasWheels = EngineParts.hasWheel(data, "axleF")
         private val model = Model(data)
         val instance = ModelInstance(model)
         val controller = AnimationController(instance)
@@ -105,7 +106,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
         val bytes = part.meshPart.mesh.let { it.numVertices * it.vertexSize + it.numIndices * 2 }
 
         /** How it moves. Made when it first does. */
-        val gaits by lazy(LazyThreadSafetyMode.NONE) { Gaits(part, instance.animations, hasStores = stores != null, hasWheels = hasWheels) }
+        val gaits by lazy(LazyThreadSafetyMode.NONE) { Gaits(part, instance.animations, hasStores = parts?.hasStores == true, hasWheels = hasWheels, hasCarriage = parts?.hasCarriage == true, gripY = parts?.gripY ?: 0f, gripZ = parts?.gripZ ?: 0f, hasBag = hasBag) }
 
         /** For the crowd, once asked for: usual ones, and simpler ones for farther away */
         val far = arrayOfNulls<List<FarShape>>(2)
@@ -123,7 +124,7 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
     private var body: Body? = Body(file, data)
     /** Never changes, so the thread that reads details may use it */
-    private val stores = body!!.stores
+    private val parts = body!!.parts
     private val place = Vector3()
 
     /** Reads it again if it has been freed */
@@ -159,8 +160,8 @@ class UnitModel internal constructor(private val file: FileHandle, private val c
 
     /** Unpacking takes ten times as long as handing it to the GPU, so another thread does that. To be called again until it no longer [wantsDetail]. */
     internal fun loadDetail() = try {
-        val stores = stores
-        val task = reading ?: FutureTask { PackedModel.loadDetail(file).also { stores?.giveAway(it) } }.also {
+        val parts = parts
+        val task = reading ?: FutureTask { PackedModel.loadDetail(file).also { parts?.addTo(it) } }.also {
             reading = it
             Concurrency.run("Unit model") { it.run() }
         }

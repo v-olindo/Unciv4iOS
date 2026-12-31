@@ -109,6 +109,56 @@ class GaitsTest {
         assertTrue(report.toString(), isGood)
     }
 
+    /** The display may show 30, 60 or 120 frames a second, and all of them have to see the same */
+    @Test
+    fun motionDoesNotDependOnTheFrameRate() {
+        for ((name, bearing) in listOf("Warrior" to Bearing.Warband, "Musketman" to Bearing.Drilled, "Horseman" to Bearing.Rider, "Cannon" to Bearing.Crew, "Tank" to Bearing.Tracked)) {
+            val walker = Walker(name)
+            val scale = 0.8f
+            val leg = walker.gaits.leg
+            class Look(val phase: Float, val speed: Float, val acceleration: Float, val steps: Int, val bones: FloatArray)
+            fun run(rate: Int): List<Look> {
+                // Over a hill
+                val land = object : com.unciv.ui.screens.worldscreen.worldmap.map3d.Route.Land {
+                    override fun height(x: Float, z: Float) = 0.3f * kotlin.math.sin(x * 1.8f).coerceAtLeast(0f)
+                    override fun going(progress: Float) = 1f
+                }
+                val route = com.unciv.ui.screens.worldscreen.worldmap.map3d.Route(floatArrayOf(0f, 1.5f, 3f), floatArrayOf(0f, 0.87f, 0f), 0.4f, 1.6f, 2f, land, 1f, 1f)
+                val pace = com.unciv.ui.screens.worldscreen.worldmap.map3d.models.Pace()
+                val looks = ArrayList<Look>()
+                var x = 0f
+                var z = 0f
+                var y = 0f
+                for (i in 1..rate * 2) {
+                    val delta = 1f / rate
+                    route.at(i * delta)
+                    val height = land.height(route.atX, 0f)
+                    val way = kotlin.math.hypot(route.atX - x, route.atZ - z) / scale
+                    pace.advance(delta, way, (height - y) / scale, if (way > 0f) ((height - y) / scale / way).coerceIn(-0.7f, 0.7f) else 0f, leg, bearing, 0f, 0f)
+                    x = route.atX; z = route.atZ; y = height
+                    if (i % (rate / 30) != 0) continue
+                    walker.step.apply {
+                        this.bearing = bearing
+                        phase = pace.phase; stride = pace.stride; speed = pace.speed / leg; grade = pace.grade; strain = pace.strain; acceleration = pace.acceleration; travelled = pace.travelled
+                    }
+                    walker.gaits.pose(walker.step, walker.bones, 1f)
+                    looks.add(Look(pace.phase, pace.speed / leg, pace.acceleration, pace.steps, walker.bones.copyOf()))
+                }
+                return looks
+            }
+            val usual = run(60)
+            for (rate in listOf(30, 120)) {
+                val other = run(rate)
+                val phase = usual.indices.maxOf { abs(usual[it].phase - other[it].phase) }
+                val speed = usual.indices.maxOf { abs(usual[it].speed - other[it].speed) }
+                System.getenv("GAITS_REPORT")?.let { java.io.File("$it-rates.txt").appendText("$name at $rate against 60 frames a second: phase differs by at most $phase of a cycle, speed by $speed legs a second, after ${usual.last().steps} and ${other.last().steps} steps\n") }
+                assertTrue("$name at $rate: phase differs by $phase", phase < 0.06f)
+                assertTrue("$name at $rate: speed differs by $speed", speed < 0.6f)
+                assertTrue("$name at $rate: ${usual.last().steps} and ${other.last().steps} steps", abs(usual.last().steps - other.last().steps) <= 1)
+            }
+        }
+    }
+
     @Test
     fun skisStayOnTheSnow() {
         val walker = Walker("Norwegian Ski Infantry")

@@ -348,7 +348,9 @@ class Map3DTests {
     /** Seconds from the start until the defender is hit, the attacker is hit (or null) and all is over */
     private fun playFight(outcome: Fight3D.Outcome, way: Int = 1): Triple<Float, Float?, Float> {
         val fight = Fight3D(null, null, 0, 1)
-        fight.begin(outcome, FloatArray(way) { 1.5f * it }, FloatArray(way), 1.5f * way, 0f)
+        val xs = FloatArray(way) { 1.5f * it }
+        val approach = if (way < 2) null else com.unciv.ui.screens.worldscreen.worldmap.map3d.Route(xs, FloatArray(way), 0.3f, 0.45f * (way - 1), 2f, goesOn = true)
+        fight.begin(outcome, xs, FloatArray(way), 1.5f * way, 0f, approach)
         var seconds = 0f
         var defenderHit: Float? = null
         var attackerHit: Float? = null

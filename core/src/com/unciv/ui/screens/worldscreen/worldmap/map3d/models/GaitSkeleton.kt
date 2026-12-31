@@ -242,7 +242,8 @@ class GaitSkeleton(part: NodePart, clips: Array<Animation>) {
         const val READY = 0
         const val SLOPED = 1
         const val HANGING = 2
+        const val STANDING = 3
         /** From which clip, at which moment. In the middle of a step the arms are in the middle of their swing. */
-        private val CARRIES = arrayOf("walk" to 0.18f, "idle2" to 0f, "idle3" to 0f)
+        private val CARRIES = arrayOf("walk" to 0.18f, "idle2" to 0f, "idle3" to 0f, "idle" to 0f)
     }
 }

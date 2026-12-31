@@ -469,6 +469,34 @@ internal class Map3DScene private constructor(
         fumes.finish(time, isCoarse || shaders.isEconomical, isFar, fog, puff, softSpot, traffic)
     }
 
+    /** Height of the roadway of a bridge at a place on a tile, for whoever goes over it, or no number if there is none */
+    fun bridgeAt(tile: Int, x: Float, z: Float): Float {
+        if (tile < 0 || !field.hasRiver(tile) || ways.kind(tile) == WayKind.None) return Float.NaN
+        val localX = grid.wrapNear(x, grid.x[tile]) - grid.x[tile]
+        val localZ = z - grid.z[tile]
+        val strands = ways.strands(tile)
+        var nearest = BRIDGE_REACH * BRIDGE_REACH
+        var height = Float.NaN
+        for (n in strands.indices) {
+            val strand = strands[n]
+            for (i in 1 until strand.size) {
+                if (!strand.isOnBridge(i) || !strand.isOnBridge(i - 1)) continue
+                val ax = strand.x(i - 1)
+                val az = strand.z(i - 1)
+                val dx = strand.x(i) - ax
+                val dz = strand.z(i) - az
+                val t = (((localX - ax) * dx + (localZ - az) * dz) / (dx * dx + dz * dz).coerceAtLeast(1e-6f)).coerceIn(0f, 1f)
+                val awayX = localX - ax - dx * t
+                val awayZ = localZ - az - dz * t
+                val away = awayX * awayX + awayZ * awayZ
+                if (away >= nearest) continue
+                nearest = away
+                height = mix(strand.y(i - 1), strand.y(i), t)
+            }
+        }
+        return height
+    }
+
     private fun updateTraffic() = traffic.update(ways, ::isNavigable, isBusy = { tileViews[it].getShownImprovement() != null }, trade = tradeOverseas()) { tile ->
         val view = tileViews[tile]
         val owner = view.getOwner()
@@ -1580,6 +1608,8 @@ internal class Map3DScene private constructor(
     }
 
     companion object {
+        /** From the middle of a bridge to its rail, and a little more for whoever leans on that */
+        private const val BRIDGE_REACH = 0.15f
         private const val CHUNK_TILES = 8
         /** So many chunks wide and deep is what is drawn at once from high above, see [FarMeshes] */
         private const val BLOCK_CHUNKS = 2

@@ -46,12 +46,15 @@ class GaitSheetMaker {
     private fun draw(name: String, bearing: Bearing, speed: Float, grade: Float, weary: Float?, file: File) {
         val data = PackedModel.load(Gdx.files.internal("Models3D/Units/$name.${PackedModel.EXTENSION}"))
         // Internal to another module
-        val finder = Class.forName("com.unciv.ui.screens.worldscreen.worldmap.map3d.models.GunStores").getField("Companion").get(null)
-        val stores = finder.javaClass.getMethod("find", data.javaClass).invoke(finder, data)
+        val finder = Class.forName("com.unciv.ui.screens.worldscreen.worldmap.map3d.models.EngineParts").getField("Companion").get(null)
+        val parts = finder.javaClass.getMethod("addTo", data.javaClass).invoke(finder, data)
+        fun has(name: String) = parts?.let { it.javaClass.getMethod("getHas$name").invoke(it) } == true
+        fun grip(axis: String) = parts?.let { it.javaClass.getMethod("getGrip$axis").invoke(it) as Float } ?: 0f
         val hasWheels = finder.javaClass.getMethod("hasWheel", data.javaClass, String::class.java).invoke(finder, data, "axleF") as Boolean
+        val hasBag = finder.javaClass.getMethod("hasBag", data.javaClass).invoke(finder, data) as Boolean
         val instance = ModelInstance(Model(data))
         val part = instance.nodes.first { it.id == "figure" }.parts.first()
-        val gaits = Gaits(part, instance.animations, stores != null, hasWheels)
+        val gaits = Gaits(part, instance.animations, has("Stores"), hasWheels, has("Carriage"), grip("Y"), grip("Z"), hasBag)
         val mesh = data.meshes[0]
         val bones = FloatArray(gaits.skeleton.count * 16)
         val matrices = List(gaits.skeleton.count) { Matrix4() }

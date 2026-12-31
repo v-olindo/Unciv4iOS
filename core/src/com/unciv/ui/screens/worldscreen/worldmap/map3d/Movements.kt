@@ -44,6 +44,9 @@ internal class March(
     /** Footfalls of each of the group that have left a print */
     var steps = IntArray(0)
 
+    /** Whether the map should stay with it. What the player taps never waits for that. */
+    val isWatched get() = if (route == null) !isOver else time < Route.watchedFor(tiles.size - 1) && !isOver
+
     val isOver: Boolean get() = route?.let { time >= delay + it.seconds + trail } ?: (progress >= tiles.size - 1)
 }
 
@@ -104,19 +107,36 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
                 march.startZ = z
             }
         }
-        val land = if (!isSeen || bearing == Bearing.Ship) null else object : Route.Land {
-            override fun height(x: Float, z: Float): Float {
-                val tile = grid.tileAt(x, z)
-                return if (tile < 0) 0f else groundAt.height(tile, x, z)
-            }
-            override fun going(progress: Float) = goingAt(tiles, progress, bearing)
-        }
-        val route = Route(march.xs, march.zs, Bearings.rampOf(bearing), Route.secondsFor(tiles.size - 1, bearing.secondsPerTile, unitScale), Route.longestFor(unitScale) * Route.MOST_HARDSHIP,
+        val land = if (!isSeen || bearing == Bearing.Ship) null else landOn(tiles, bearing)
+        val route = Route(march.xs, march.zs, Bearings.rampOf(bearing), Route.secondsFor(tiles.size - 1, bearing.secondsPerTile, unitScale), Route.longestFor(unitScale),
             land, Bearings.uphill(bearing), Bearings.downhill(bearing))
         march.route = route
         march.trail = if ((figure?.people?.size ?: 1) > 1) bearing.straggling else 0f
         route.at(0f)
         if (!facing.isNaN()) march.delay = Route.delayFor(Route.turnBetween(facing, MathUtils.atan2(route.alongX, route.alongZ) * MathUtils.radiansToDegrees), TURN_SPEED)
+    }
+
+    private fun landOn(tiles: IntArray, bearing: Bearing) = object : Route.Land {
+        override fun height(x: Float, z: Float): Float {
+            val tile = grid.tileAt(x, z)
+            return if (tile < 0) 0f else groundAt.height(tile, x, z)
+        }
+        override fun going(progress: Float) = goingAt(tiles, progress, bearing)
+    }
+
+    /** To the place it attacks from, a little brisker than on a march, and straight on from there. `null` if it is there already. [xs] and [zs] begin where it stands afterwards. */
+    fun approach(way: IntArray, xs: FloatArray, zs: FloatArray, attacker: Figure): Route? {
+        if (way.size < 2) return null
+        val bearing = attacker.bearing ?: Bearing.Warband
+        if (attacker.isPlaced) {
+            val x = grid.wrapNear(attacker.x, xs[0])
+            if (Vector2.len(x - xs[0], attacker.z - zs[0]) < 2f) {
+                xs[0] = x
+                zs[0] = attacker.z
+            }
+        }
+        return Route(xs, zs, Bearings.rampOf(bearing), 0.8f * Route.secondsFor(way.size - 1, bearing.secondsPerTile, unitScale), Route.longestFor(unitScale) * 0.8f,
+            if (bearing == Bearing.Ship) null else landOn(way, bearing), Bearings.uphill(bearing), Bearings.downhill(bearing), goesOn = true)
     }
 
     private fun goingAt(tiles: IntArray, progress: Float, bearing: Bearing): Float {
@@ -131,9 +151,18 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
         // Through the water of a river that runs between the two
         val away = abs(progress - leg - 0.5f)
         if (away < 0.22f) {
-            for (k in 0 until 6) if (grid.neighbors[tiles[leg] * 6 + k] == tiles[leg + 1] && scene.field.hasRiverOn(tiles[leg], k)) going *= 0.62f
+            for (k in 0 until 6) if (grid.neighbors[tiles[leg] * 6 + k] == tiles[leg + 1] && scene.field.hasRiverOn(tiles[leg], k)) going *= 0.7f
         }
         return going
+    }
+
+    /** Where they have to go one behind the other: on bridges, and more or less on roads */
+    private fun columnAt(march: March): Float {
+        val route = march.route ?: return 0f
+        val tile = march.tileNow
+        if (route.lastProgress < 1f || grid.tileMap.tileList[tile].getUnpillagedRoad() == RoadStatus.None) return 0f
+        val away = abs(route.atProgress - MathUtils.floor(route.atProgress) - 0.5f)
+        return if (away < 0.32f && scene.field.hasRiver(tile)) 1f else 0.6f
     }
 
     /** How heavy the ground of a tile is to get along on, 0 to 1 */
@@ -171,7 +200,8 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
         figure.fittedFacing[i] = figure.facing
         if (i == figure.people.size - 1) figure.fittedScale = unitScale
         // Through a river they wade, engines a little less deep than people
-        val wading = if (figure.isAircraft || figure.isAfloat) 0f else smoothStep(0.62f, 0.30f, riverAt(x, z)) * (if (isLong) 0.10f else 0.15f) * unitScale * figure.size
+        val bridge = bridgeAt(figure, x, z)
+        val wading = if (figure.isAircraft || figure.isAfloat || !bridge.isNaN()) 0f else smoothStep(0.62f, 0.30f, riverAt(x, z)) * (if (isLong) 0.10f else 0.15f) * unitScale * figure.size
         val middle = heightAt(figure, x, z) - wading
         figure.heights[i] = middle
         figure.grades[i] = 0f
@@ -198,7 +228,9 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
 
     private fun heightAt(figure: Figure, x: Float, z: Float): Float {
         val tile = grid.tileAt(x, z)
-        return groundAt.height(if (tile >= 0) tile else figure.tile, x, z)
+        val ground = groundAt.height(if (tile >= 0) tile else figure.tile, x, z)
+        val bridge = bridgeAt(figure, x, z)
+        return if (bridge.isNaN()) ground else max(ground, bridge)
     }
 
     /** 0 in the middle of a river, 1 away from any */
@@ -210,7 +242,10 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
     }
 
     /** Whether there is water of a river at a place, not deep enough to stop anybody */
-    fun isFord(x: Float, z: Float) = riverAt(x, z) < 0.52f
+    fun isFord(x: Float, z: Float) = riverAt(x, z) < 0.52f && scene.bridgeAt(grid.tileAt(x, z), x, z).isNaN()
+
+    /** Height of the bridge under a place, or no number */
+    private fun bridgeAt(figure: Figure, x: Float, z: Float): Float = if (figure.isAircraft || figure.isAfloat) Float.NaN else scene.bridgeAt(grid.tileAt(x, z), x, z)
 
     /** A foot, a hoof or a stretch of a wheel's rut in soft ground */
     private class Print(val x: Float, val y: Float, val z: Float, val alongX: Float, val alongZ: Float, val slope: Float, val long: Float, val wide: Float, val isOnSnow: Boolean)
@@ -265,7 +300,7 @@ internal class Movements(private val scene: Map3DScene, private val groundAt: Gr
             for (k in marches.indices) if (marches[k].unitId == figure.unit.id) march = marches[k]
             figure.motion = motion
             val rough = if (figure.isAfloat || figure.isAircraft) 0f else roughOf(march?.tileNow ?: figure.tile)
-            motion.update(figure, delta, unitScale, figure.leg, bearing, rough, march?.route, (march?.time ?: 0f) - (march?.delay ?: 0f), this)
+            motion.update(figure, delta, unitScale, figure.leg, bearing, rough, march?.route, (march?.time ?: 0f) - (march?.delay ?: 0f), if (march == null) 0f else columnAt(march), this)
             if (motion.isOver) {
                 motions.remove(figure.unit.id)
                 figure.motion = null

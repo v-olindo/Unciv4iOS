@@ -3,6 +3,7 @@ package com.unciv.ui.screens.worldscreen.worldmap.map3d
 import com.badlogic.gdx.graphics.PerspectiveCamera
 import com.badlogic.gdx.math.Vector2
 import com.badlogic.gdx.math.Vector3
+import com.unciv.utils.DebugUtils
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
@@ -52,6 +53,7 @@ class Map3DCamera {
         private set
 
     private val tmp = Vector3()
+    private val enlarging = com.badlogic.gdx.math.Matrix4()
 
     /**
      *  @param unitsToView View units per world unit at the centre of the view
@@ -99,6 +101,13 @@ class Map3DCamera {
             direction.set(-forward * s, -down, -forward * c)
             up.set(-down * s, forward, -down * c)
             update()
+            // Part of the picture made larger, for films: the same frame as on a screen with more pixels
+            val lens = DebugUtils.MAP_LENS
+            if (lens != 1f) {
+                combined.mulLeft(enlarging.setToTranslation(-DebugUtils.MAP_LENS_X * lens, -DebugUtils.MAP_LENS_Y * lens, 0f).scale(lens, lens, 1f))
+                invProjectionView.set(combined).inv()
+                frustum.update(invProjectionView)
+            }
         }
         if (yaw == 0f) return
         // The visible ground lies askew now. Take in all of it, whichever way the camera looks.

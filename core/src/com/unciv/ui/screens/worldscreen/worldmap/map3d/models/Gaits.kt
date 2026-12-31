@@ -32,29 +32,29 @@ enum class Bearing(
     val longest: Float
 ) {
     /** Loose order, everybody at their own pace: warriors, marauders */
-    Warband(0.92f, 0.20f, 13f, 0.05f, 30f, 3.9f),
+    Warband(0.76f, 0.20f, 13f, 0.05f, 30f, 3.9f),
     /** Shields and armour, still a company */
-    Heavy(1.00f, 0.09f, 9f, 0.03f, 20f, 3.3f),
+    Heavy(0.80f, 0.09f, 9f, 0.03f, 20f, 3.3f),
     /** Shoulder to shoulder and in step */
-    Drilled(1.00f, 0f, 3f, 0f, 20f, 2.7f),
+    Drilled(0.82f, 0f, 3f, 0f, 20f, 2.7f),
     /** Archers and scouts: bent low, light on their feet */
-    Skirmisher(0.88f, 0.22f, 17f, 0.08f, 26f, 3.8f),
+    Skirmisher(0.73f, 0.22f, 17f, 0.08f, 26f, 3.8f),
     /** Riflemen since the World Wars: low, rifle across the chest */
-    Modern(0.90f, 0.16f, 19f, 0.09f, 10f, 3.6f),
-    Skier(0.80f, 0.12f, 16f, 0.10f, 12f, 4.4f),
+    Modern(0.74f, 0.16f, 19f, 0.09f, 10f, 3.6f),
+    Skier(0.66f, 0.12f, 16f, 0.10f, 12f, 4.4f),
     /** Settlers and workers under their loads */
-    Burdened(1.02f, 0f, 12f, 0.04f, 20f, 2.8f),
+    Burdened(0.84f, 0f, 12f, 0.04f, 20f, 2.8f),
     /** Great people do not run, they stride */
-    Dignified(1.05f, 0f, 3f, 0f, 24f, 2.7f),
-    Robot(1.10f, 0f, 4f, 0.04f, 14f, 2.9f),
-    Rider(0.70f, 0.13f, 0f, 0f, 0f, 4.2f),
-    Camel(0.80f, 0.14f, 0f, 0f, 0f, 3.2f),
-    Elephant(1.15f, 0f, 0f, 0f, 0f, 2.3f),
-    Chariot(0.75f, 0f, 0f, 0f, 0f, 4.0f),
+    Dignified(0.86f, 0f, 3f, 0f, 24f, 2.7f),
+    Robot(0.92f, 0f, 4f, 0.04f, 14f, 2.9f),
+    Rider(0.58f, 0.13f, 0f, 0f, 0f, 4.2f),
+    Camel(0.66f, 0.14f, 0f, 0f, 0f, 3.2f),
+    Elephant(0.95f, 0f, 0f, 0f, 0f, 2.3f),
+    Chariot(0.62f, 0f, 0f, 0f, 0f, 4.0f),
     /** People who push a siege engine or a gun */
-    Crew(1.38f, 0f, 20f, 0.06f, 0f, 2.1f),
-    Tracked(0.86f, 0f, 0f, 0f, 0f, 1f),
-    Ship(0.98f, 0f, 0f, 0f, 0f, 1f),
+    Crew(1.10f, 0f, 20f, 0.06f, 0f, 2.1f),
+    Tracked(0.70f, 0f, 0f, 0f, 0f, 1f),
+    Ship(0.80f, 0f, 0f, 0f, 0f, 1f),
     Aircraft(0f, 0f, 0f, 0f, 0f, 1f);
 
     val isOnFoot get() = ordinal <= Robot.ordinal
@@ -100,10 +100,16 @@ class Step {
  *  Wheels and tracks turn by the way covered. Hips, trunk, arms, heads and tails follow from that.
  */
 class Gaits(part: NodePart, clips: Array<Animation>,
-            /** The bone of its rear axle has the things that lie around it, see [GunStores] */
+            /** The bone of its rear axle has the things that lie around it, see [EngineParts] */
             private val hasStores: Boolean = false,
             /** Or else its crew has to carry it */
-            private val hasWheels: Boolean = true) {
+            private val hasWheels: Boolean = true,
+            /** Wheels that are there only on the way */
+            private val hasCarriage: Boolean = false,
+            /** Where people hold an engine whose arms are of one piece */
+            private val gripY: Float = 0f, private val gripZ: Float = 0f,
+            /** Something hangs from the left hand, as it does while they stand */
+            private val hasBag: Boolean = false) {
     val skeleton = GaitSkeleton(part, clips)
     private fun bone(name: String) = skeleton.find(name)
 
@@ -246,6 +252,26 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         }
     }
 
+    /** Of people at an engine: both arms of all of them as one, see [EngineParts]. They cannot bend, so the shoulders have to stay at arm's length. */
+    private val stretched = bone(EngineParts.REACH)
+    private var armLength = 0f
+    private var armTurn = 0f
+
+    init {
+        if (stretched >= 0) {
+            val bones = FloatArray(skeleton.count * 16)
+            val at = Vector3()
+            skeleton.begin(GaitSkeleton.READY)
+            skeleton.finish(bones, 1f)
+            skeleton.placeOf(stretched, 0f, skeleton.y(stretched) - 0.045f, skeleton.z(stretched) + 0.40f, bones, at)
+            val handY = at.y
+            val handZ = at.z
+            skeleton.placeOf(stretched, 0f, skeleton.y(stretched), skeleton.z(stretched), bones, at)
+            armLength = length(handY - at.y, handZ - at.z)
+            armTurn = atan2(at.z - handZ, at.y - handY) * MathUtils.radiansToDegrees
+        }
+    }
+
     private val pushing = if (frame >= 0 && armR >= 0) arrayOf(Arm(torso, armR, foreR), Arm(torso, armL, foreL), Arm(mate[0], mate[2], mate[3]), Arm(mate[0], bone("b_armL"), bone("b_foreL"))) else emptyArray()
 
     /** Links of a track look the same again after this */
@@ -343,6 +369,12 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             skeleton.takeFrom(carry, foreL)
             skeleton.takeFrom(carry, gun)
         }
+        // Shields are on that arm too, but not with these
+        val isBagged = hasBag && (bearing == Bearing.Burdened || bearing == Bearing.Dignified)
+        if (isBagged) {
+            skeleton.takeFrom(GaitSkeleton.STANDING, armL)
+            skeleton.takeFrom(GaitSkeleton.STANDING, foreL)
+        }
         val going = smoothStep(0f, 0.7f, step.speed)
         val uphill = max(0f, step.grade).coerceAtMost(0.8f)
         val downhill = max(0f, -step.grade).coerceAtMost(0.8f)
@@ -374,8 +406,13 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             val isFree = carry == GaitSkeleton.SLOPED
             skeleton.turn(armR, reach * swing * (if (isFree) 0.35f else 0.8f) + 3f * bounce * going)
             skeleton.turn(foreR, -(6f + 10f * running) * going - 0.35f * reach * swing)
-            skeleton.turn(armL, -reach * swing * (if (isFree) 1.1f else 0.55f))
-            skeleton.turn(foreL, -(5f + 12f * running) * going + 0.2f * reach * swing)
+            skeleton.turn(armL, -reach * swing * (if (isFree) 0.45f else 0.55f))
+            if (!isBagged) skeleton.turn(foreL, -(5f + 12f * running) * going + 0.2f * reach * swing)
+            else {
+                // Close to the hip, and as level as the arm can keep it
+                skeleton.turn(armL, 24f * going)
+                skeleton.turn(foreL, -(8f + lean * 0.5f) * going + 0.3f * reach * swing)
+            }
         }
         rest(step)
     }
@@ -592,11 +629,11 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val beat = MathUtils.PI2 * step.phase
         // Each push goes through the whole body
         val heave = MathUtils.sin(2 * beat - 0.5f)
-        val steep = smoothStep(0f, 0.42f, uphill)
-        val falling = smoothStep(0.03f, 0.42f, downhill)
-        val canReach = pushing.isNotEmpty()
+        val steep = smoothStep(-0.05f, 0.30f, uphill)
+        val falling = smoothStep(0.02f, 0.30f, downhill)
+        val canReach = pushing.isNotEmpty() || stretched >= 0
         // On top of what they do in the clip. Those whose arms can follow throw their whole weight into it, or against it.
-        val lean = ((if (canReach) 34f else 26f) * steep + 9f * step.strain + 3f * step.acceleration.coerceIn(0f, 4f)) * going - (if (canReach) 30f else 10f) * falling * going +
+        val lean = ((if (canReach) 50f else 26f) * steep + 9f * step.strain + 3f * step.acceleration.coerceIn(0f, 4f)) * going - (if (canReach) 30f else 10f) * falling * going +
             heave * (1.5f + 3.5f * step.strain) * going - 13f * smoothStep(0f, 0.3f, step.halted) - (if (hasWheels) 0f else 9f * going)
         val base = skeleton.carriedPitch(GaitSkeleton.READY, torso)
         val trunkLength = 0.88f * (skeleton.y(head) - skeleton.y(torso))
@@ -604,8 +641,17 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val pushed = if (step.halted >= 0f) 1 - smoothStep(0f, 0.3f, step.halted) else 1f
         // The shoulders stay where they are and the hips go back; downhill it is the other way round, unless the arms can be stretched instead
         val shoulders = (MathUtils.sinDeg(base + lean) - MathUtils.sinDeg(base)) * trunkLength
-        val ahead = -shoulders * pushed * (if (canReach && shoulders < 0f) 0f else 1f) - (if (canReach) (0.05f * steep + 0.14f * falling) * going else 0f)
         val lowered = (MathUtils.cosDeg(base) - MathUtils.cosDeg(base + lean)) * trunkLength
+        var ahead = -shoulders * pushed * (if (canReach && shoulders < 0f) 0f else 1f) - (if (canReach) (0.05f * steep + 0.14f * falling) * going else 0f)
+        // Holding back they go down on their knees, all the more with arms that cannot bend
+        val sunk = (Bearing.Crew.crouch + 0.05f * step.strain + (if (stretched >= 0) 0.12f else 0.10f) * falling) * going
+        if (stretched >= 0) {
+            val up = skeleton.y(stretched) - skeleton.y(torso)
+            val y = skeleton.y(torso) + up * MathUtils.cosDeg(base + lean) + lowered * 0.3f - people[0].reach * (sunk + 0.10f * steep * going) - gripY
+            val z = skeleton.z(torso) + up * MathUtils.sinDeg(base + lean)
+            // Never so close that they would stand between the wheels
+            ahead = (gripZ - max(0.15f + 0.04f * falling, sqrt(max(0f, armLength * armLength - y * y))) - z) * pushed
+        }
 
         skeleton.setLoose(hips)
         skeleton.straighten(hips)
@@ -616,12 +662,12 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         val duty = min(0.62f, 1.05f * length / max(stride, 0.01f))
         val onGround = duty * stride * going
         // Trailing feet when pushing, feet ahead when holding back
-        val bias = length * ((-0.20f - 0.42f * steep - 0.10f * step.strain) * going + (if (canReach) 0.18f else 0.34f) * falling * going)
+        val bias = length * ((-0.20f - (if (stretched >= 0) 0.24f else 0.42f) * steep - 0.10f * step.strain) * going + (if (canReach && stretched < 0) 0.18f else 0.30f) * falling * going) + if (stretched >= 0) ahead else 0f
         val toe = 0.150f * leg.y
         val heel = 0.055f * leg.y
         val lift = length * (0.10f + 0.10f * uphill) * going
         // The model as a whole lies along the slope
-        var y = leg.y - length * (Bearing.Crew.crouch + 0.05f * step.strain + 0.10f * smoothStep(0.05f, 0.4f, downhill)) * going + lowered * 0.3f
+        var y = leg.y - length * sunk + lowered * 0.3f
         for (i in 0..1) {
             foot(step.phase + 0.5f * i, duty, onGround, lift)
             val z = footZ + bias - ahead
@@ -635,11 +681,11 @@ class Gaits(part: NodePart, clips: Array<Animation>,
         }
         val sway = 3f * MathUtils.sin(beat) * going
         skeleton.turn(torso, lean, 0f, sway)
-        skeleton.turn(head, -lean * 0.45f + 14f * uphill * going, 0f, -sway)
+        skeleton.turn(head, -lean * 0.55f + 14f * uphill * going, 0f, -sway)
         if (mate[0] >= 0) {
             // The other one does the same a little later, and drops his head lower when it gets hard
             skeleton.turn(mate[0], lean + 2f * MathUtils.cos(2 * beat) * going, 0f, -sway)
-            skeleton.turn(mate[1], -lean * 0.45f + 10f * step.strain * going, 0f, sway)
+            skeleton.turn(mate[1], -lean * 0.45f + 12f * step.strain * going, 0f, sway)
         }
 
         // The engine itself
@@ -651,15 +697,28 @@ class Gaits(part: NodePart, clips: Array<Animation>,
             if (axle < 0) continue
             skeleton.setLoose(axle)
             // Into the ground with it. It is there again when the gun is.
-            if (i == 1 && hasStores) skeleton.shift(axle, 0f, -0.30f, 0f) else roll(axle, step.travelled)
+            if (i == 1 && hasStores) skeleton.shift(axle, 0f, -0.30f, 0f)
+            else if (hasCarriage) {
+                skeleton.straighten(axle)
+                skeleton.shift(axle, 0f, EngineParts.DEPTH, 0f)
+                skeleton.turn(axle, (step.travelled / EngineParts.RADIUS * MathUtils.radiansToDegrees) % 360f)
+            } else roll(axle, step.travelled)
         }
-        // A machine gun goes at arm's length between the two, a gun on a stand is lifted just clear of the ground
+        // A machine gun goes at arm's length between the two, a gun on a stand is up on its carriage
         val isLight = barrel >= 0 && skeleton.y(barrel) < 0.6f
-        val carried = if (hasWheels) 0f else ((if (isLight) 0.13f else 0.035f) + 0.006f * heave) * going
-        if (!hasWheels) skeleton.shift(frame, 0f, carried, if (isLight) -0.10f * going else 0f)
+        val carried = if (hasCarriage) 0.075f * going else if (hasWheels) 0f else (0.13f + 0.006f * heave) * going
+        if (!hasWheels || hasCarriage) skeleton.shift(frame, 0f, carried, if (isLight) -0.10f * going else 0f)
         val total = base + lean
+        if (stretched >= 0) {
+            val up = skeleton.y(stretched) - skeleton.y(torso)
+            val fromY = skeleton.y(torso) + (y - leg.y) + up * MathUtils.cosDeg(total)
+            val fromZ = skeleton.z(torso) + ahead + up * MathUtils.sinDeg(total)
+            val now = atan2(fromZ - gripZ, fromY - gripY) * MathUtils.radiansToDegrees
+            // Once they have let go they let their arms sink
+            skeleton.turn(stretched, mix(35f, now - armTurn, pushed) - lean)
+        }
         for (i in pushing.indices) pushing[i].hold(if (i < 2) total else total + 2f * MathUtils.cos(2 * beat) * going - base + skeleton.carriedPitch(GaitSkeleton.READY, mate[0]),
-            if (i < 2) base else skeleton.carriedPitch(GaitSkeleton.READY, mate[0]), y - leg.y, ahead, if (!hasWheels && isLight) -0.10f * going else carried, -0.03f * falling * going)
+            if (i < 2) base else skeleton.carriedPitch(GaitSkeleton.READY, mate[0]), y - leg.y, ahead, if (!hasWheels && isLight) -0.10f * going else carried * 0.5f, -0.03f * falling * going)
         val swing = (MathUtils.sin(step.travelled * 7f) + 0.5f * rattle) * going - step.acceleration.coerceIn(-5f, 5f) * 0.3f
         skeleton.turn(throwingArm, 0.8f * swing)
         skeleton.turn(weight, -0.8f * swing + 5f * swing)

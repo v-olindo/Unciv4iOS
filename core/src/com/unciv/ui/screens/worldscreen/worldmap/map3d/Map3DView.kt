@@ -776,10 +776,13 @@ internal class Map3DView(
         else -> PAST_ARROW
     }
 
-    /** Lets one of the player's units walk along a path it has already taken in the game */
-    /** Some unit is still on its way */
-    val isMarching get() = marches.isNotEmpty()
+    /** A unit has just been sent off, and the map should stay with it for a moment. Never longer than that takes, and never in the way of what the player does next. */
+    val isMarching: Boolean get() {
+        for (i in marches.indices) if (marches[i].isWatched) return true
+        return false
+    }
 
+    /** Lets one of the player's units walk along a path it has already taken in the game */
     fun animateMovement(unit: ForeignMapUnitView, from: TileView, path: List<TileView>) {
         dropStagedFights()
         march(unit, from, path, isOrdered = true)
@@ -787,15 +790,27 @@ internal class Map3DView(
         if (unit.isAirUnit()) collectFigures()
     }
 
+    /** Whoever gets an order while still on the way from the last one goes on from there: what is left of that way, and then the new one */
+    private fun wayLeft(unitId: Int, way: IntArray): IntArray {
+        val march = marches.firstOrNull { it.unitId == unitId } ?: return way
+        if (march.route == null || march.isOver || march.tiles.last() != way[0]) return way
+        return march.tiles.copyOfRange(min(march.progress.toInt(), march.tiles.size - 2), march.tiles.size) + way.copyOfRange(1, way.size)
+    }
+
     private fun march(unit: ForeignMapUnitView, from: TileView, path: List<TileView>, isOrdered: Boolean = false) {
-        val tiles = (listOf(from) + path).map(grid::indexOf).toIntArray()
-        if (tiles.size < 2) return
+        val ordered = (listOf(from) + path).map(grid::indexOf).toIntArray()
+        if (ordered.size < 2) return
+        val figure = figures.firstOrNull { it.unit.id == unit.id }
+        val tiles = wayLeft(unit.id, ordered)
         val xs = FloatArray(tiles.size)
         for (i in tiles.indices) xs[i] = if (i == 0) grid.x[tiles[0]] else grid.wrapNear(grid.x[tiles[i]], xs[i - 1])
         marches.removeAll { it.unitId == unit.id }
         val march = March(unit.id, xs, FloatArray(tiles.size) { grid.z[tiles[it]] }, tiles, unit.isAirUnit(), isOrdered)
         marches.add(march)
-        val figure = figures.firstOrNull { it.unit.id == unit.id }
+        if (tiles !== ordered && figure != null) {
+            xs[0] = grid.wrapNear(figure.x, xs[1])
+            march.zs[0] = figure.z
+        }
         // Others are shown at the end of their way already, so nothing is known of where they stood
         movements.unitScale = unitScale
         movements.plan(march, figure, scene.facings.get(unit.id, Float.NaN), tiles.any(::isNearView), hasLandLegs = unit.getBaseUnit().isLandUnit)
@@ -930,11 +945,15 @@ internal class Map3DView(
     }
 
     private fun begin(fight: Fight3D, outcome: Fight3D.Outcome) {
+        val attacker = fight.attacker
+        val straight = attacker?.let { wayToAttack(it, fight.attackFrom) } ?: intArrayOf(fight.attackFrom)
+        val way = if (attacker == null) straight else wayLeft(attacker.unit.id, straight)
         for (fighter in fight.fighters) marches.removeAll { it.unitId == fighter.unit.id }
-
-        val way = fight.attacker?.let { wayToAttack(it, fight.attackFrom) } ?: intArrayOf(fight.attackFrom)
         val xs = FloatArray(way.size)
         for (i in way.indices) xs[i] = grid.wrapNear(grid.x[way[i]], if (i == 0) camera.targetX else xs[i - 1])
+        val zs = FloatArray(way.size) { grid.z[way[it]] }
+        movements.unitScale = unitScale
+        val approach = if (attacker == null || attacker.isAircraft) null else movements.approach(way, xs, zs, attacker)
         val city = tileGroups[fight.target].tileView.owningCity()
         if (fight.cityHealth != null && !outcome.isRanged && city != null) {
             if (fight.garrison == null) fight.garrison = garrisonOf(fight.target)
@@ -952,7 +971,7 @@ internal class Map3DView(
         fight.way = way
         fight.boat = null
         fight.landing = landingOf(fight, outcome, xs.last())
-        fight.begin(outcome, xs, FloatArray(way.size) { grid.z[way[it]] }, grid.wrapNear(grid.x[fight.target], xs.last()), grid.z[fight.target])
+        fight.begin(outcome, xs, zs, grid.wrapNear(grid.x[fight.target], xs.last()), grid.z[fight.target], approach)
         Gdx.graphics.requestRendering()
     }
 
@@ -2368,7 +2387,7 @@ internal class Map3DView(
      *  Cards wait for it: what happened is still being shown, or the player's own unit is still on its way. Not for
      *  the winner's cheer, nor for others walking to where they are now: those go on behind a card.
      */
-    val isBusy get() = isReplaying || marches.any { it.isOrdered }
+    val isBusy get() = isReplaying || marches.any { it.isOrdered && it.isWatched }
 
     fun endCloseUp() {
         closeUp?.isLeaving = true
@@ -2941,7 +2960,7 @@ internal class Map3DView(
         val wake = figure.wake
         if (wake == 0f) return
         // Churned up by the screws, see [Wash] for what stays behind, and what the bow throws aside
-        foam(-length * 0.52f, 0f, length * 0.45f, beam * 1.05f, 0f, 0.55f * wake)
+        foam(-length * 0.56f, 0f, length * 0.80f, beam * 0.85f, 0f, 0.42f * wake)
         val spread = MathUtils.atan2(beam * 0.62f, length) * MathUtils.radiansToDegrees
         for (side in -1..1 step 2) {
             foam(length * 0.02f, side * beam * 0.40f, length * 1.25f, beam * 0.50f, -side * spread, 0.75f * wake)
@@ -3242,9 +3261,9 @@ internal class Map3DView(
             val x = fromX + alongX * at - sternX
             val z = fromZ + alongZ * at - sternZ
             if (hits.size < MAX_PUFFS) {
-                hits.add(Wash(x, z, alongX, alongZ, WASH_LENGTH * 2.4f, beam * 0.62f, 0.50f))
+                hits.add(Wash(x, z, alongX, alongZ, WASH_LENGTH * 6f, beam * 0.62f, 0.24f))
                 val side = if (march.puffs % 2 == 0) 1f else -1f
-                hits.add(Wash(x + alongZ * side * beam * 0.55f, z - alongX * side * beam * 0.55f, alongX, alongZ, WASH_LENGTH * 4f, beam * 0.26f, 0.38f))
+                hits.add(Wash(x + alongZ * side * beam * 0.55f, z - alongX * side * beam * 0.55f, alongX, alongZ, WASH_LENGTH * 8f, beam * 0.26f, 0.24f))
             }
             at += WASH_LENGTH
         }
@@ -3299,7 +3318,7 @@ internal class Map3DView(
             hits.add(Puff(x, figure.heights[slot] + 0.26f * unitScale, z, 0.32f * unitScale, Puff.EXHAUST, 1.0f, 0.34f, 0.10f, 0f))
             return
         }
-        val size = if (isDriven) 0.62f else if (model.isBroadside) 0.55f else 0.40f
+        val size = if (isDriven) 0.50f else if (figure.bearing == Bearing.Crew) 0.27f else if (model.isBroadside) 0.55f else 0.40f
         hits.add(Puff(x, groundAt(tile, x, z), z, size * unitScale, Puff.dustOf(tileGroups[tile].tileView.getBaseTerrain().name), 0.95f, 0.10f, 0.08f, 0f))
     }
 
