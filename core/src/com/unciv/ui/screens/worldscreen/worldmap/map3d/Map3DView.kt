@@ -3299,7 +3299,7 @@ internal class Map3DView(
     private val ringPoints = FloatArray(6 * RING_STEPS * 3)
     private val circlePoints = FloatArray((ARC_STEPS + 1) * 3)
 
-    /** The line around the chosen tile. A unit's glints, a city's is doubled and breathes, both in the colour of the nation. */
+    /** The line around the chosen tile. A unit's glints, a city's has a fine companion and breathes, both in the colour of the nation. */
     private fun addChosenTile() {
         val tile = ringedTile
         if (tile < 0) return
@@ -3311,14 +3311,14 @@ internal class Map3DView(
         val city = if (view.isCityCenter()) view.owningCity() else null
         val style = when {
             isUnitThere -> styleFor(unitStyles, chosen!!.civ().getNation()) { tint -> Outlines.Style(2.2f, 8f, Color(1f, 0.99f, 0.95f, 1f), tint.apply { a = 0.75f }, shimmer = 1f, pulse = 0.35f) }
-            city != null -> styleFor(cityStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(2.4f, 9f, Color(1f, 0.96f, 0.84f, 1f), tint.apply { a = 0.8f }, pulse = 1f) }
+            city != null -> styleFor(cityStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(1.6f, 6f, Color(1f, 0.95f, 0.80f, 1f), tint.apply { a = 0.6f }, pulse = 1f) }
             else -> PLAIN_STYLE
         }
         layRing(tile, middleX, RING_REACH)
         scene.outlines.line(ringPoints, ringPoints.size / 3, true, style)
         if (city != null && !isUnitThere) {
             layRing(tile, middleX, INNER_REACH)
-            scene.outlines.line(ringPoints, ringPoints.size / 3, true, styleFor(innerStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(1.1f, 0f, tint.lerp(Color.WHITE, 0.45f).apply { a = 0.95f }) })
+            scene.outlines.line(ringPoints, ringPoints.size / 3, true, styleFor(innerStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(0.7f, 0f, tint.lerp(Color.WHITE, 0.45f).apply { a = 0.9f }) })
         }
     }
 
@@ -4587,7 +4587,7 @@ internal class Map3DView(
         /** Of the ring around the chosen tile, in radii of a tile */
         private const val RING_REACH = 0.93f
         /** Of the second line around a chosen city */
-        private const val INNER_REACH = 0.83f
+        private const val INNER_REACH = 0.855f
         private const val TARGET_REACH = 0.86f
         /** Places along each of its sides where it can bend with the ground */
         private const val RING_STEPS = 8

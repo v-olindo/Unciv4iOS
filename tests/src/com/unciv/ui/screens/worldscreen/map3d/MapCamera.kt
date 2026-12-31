@@ -31,6 +31,7 @@ import kotlin.system.exitProcess
  *      tap out.png 2 0               (taps that tile as well, without moving the view: a destination for the chosen unit, or the next one in a city)
  *      roll out.gif 6 600 200 500 300 460
  *                                    (as film, but of the view as it is, with what is chosen)
+ *      cost unit                     (of the view as it is: draw calls, triangles, and the bytes a frame allocates on the render thread)
  *      shot out.png 0 -1 1.0 marked  (with the outline of that tile)
  *      select out.png 0 -1 1.0       (as if that tile had been tapped: the unit or city there is chosen, with its ranges and targets)
  *      turns 3 2 4                   (left for what is being built there, 0: finished)
@@ -122,6 +123,20 @@ object MapCamera {
                     ProcessBuilder("ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", "${words[5]}x${words[6]}", "-r", "12.5", "-i", raw.path, "-vf",
                         "vflip,format=rgb24,scale=${words[7]}:-2:flags=lanczos,split[a][b];[a]palettegen=stats_mode=full:max_colors=200[p];[b][p]paletteuse=dither=none:diff_mode=rectangle", words[1]).inheritIO().start().waitFor()
                     raw.delete()
+                }
+                "cost" -> {
+                    val threads = java.lang.management.ManagementFactory.getThreadMXBean() as com.sun.management.ThreadMXBean
+                    var glThread = 0L
+                    onGlThread { glThread = Thread.currentThread().id }
+                    fun frames(count: Int) = repeat(count) { onGlThread { Gdx.graphics.requestRendering() } }
+                    // Past what is made once, and into compiled code
+                    frames(150)
+                    val perFrame = List(5) {
+                        val before = threads.getThreadAllocatedBytes(glThread)
+                        frames(30)
+                        (threads.getThreadAllocatedBytes(glThread) - before) / 30
+                    }.sorted()[2]
+                    println("TIME COST ${words[1]}: ${stats()}, $perFrame bytes per frame; ${details().substringBefore(" KB in ")}")
                 }
                 "ambient" -> onGlThread { UncivGame.Current.settings.map3dAmbientFps = words[1].toInt() }
                 "turns" -> onGlThread {
