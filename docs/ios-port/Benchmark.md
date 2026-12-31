@@ -130,7 +130,7 @@ Each in every quality asked for. Two games come with the app (`android/assets/be
 | Scene | What happens | What for |
 |---|---|---|
 | `shaders` | all shaders of the quality are compiled at once | one that a device refuses shows here, by its compiler's message |
-| `early` | turn 14: three zooms, pan of 12 tiles | light baseline |
+| `early` | turn 14: three zooms, pan of 12 tiles, and a view at rest in which only waves, trees and animals move | light baseline |
 | `late-open` | the huge save is read and opened | loading time |
 | `late-far` | zoom 0.25 and 0.5, pan of 40 tiles as far out as possible | most land in view |
 | `late-middle` | usual zoom, pan of 24 tiles | how the game is mostly played; most triangles |
@@ -160,7 +160,9 @@ Where this differs from a plain "new game with a fixed seed": the seed only fixe
 **Timed**, while the camera flies its path and nothing is counted (counting costs time):
 
 - `mean`, `p50`, `p95`, `p99`, `max`, `over33`, `over50`: work per frame, from its start until `glFinish` returns, in ms. Processor and GPU cannot work side by side then, so a frame in the game is never slower than this.
-- `interval...`: from frame to frame, as seen by the player. iOS shows at most 30 a second (`IOSLauncher`), so 33 ms is the best there can be and `intervalsOver50` counts frames that were dropped.
+- `interval...`: from frame to frame, as seen by the player. An iPhone Pro shows at most 120 a second, others 60, so 8.3 or 16.7 ms is the best there can be; `intervalP50` well above that means that frames are missed.
+- `processor...`: the part of the work until all was handed to the GPU. What is left of `mean` is the least the GPU needed longer.
+- `garbageKB...`: Java objects made in each frame. RoboVM's collector stops the game to look at the whole heap, more often the more there is of it.
 - `millis`: loading (`makeGame`: file read; `screenAfterTap`, `pictureAfterTap`, `completeAfterTap`: until the screen is there, the map can be seen, nothing grows any more), `computersTurn` (to the next frame), screens (building them and their first frame; `first` and `again`)
 
 **On iOS also**, before and after each scene: thermal state, battery and `footprintMB`, what the system counts against the app; once for each run: model, iOS version, memory of the device, screen. The footprint is read by a binding of our own (`IOSMemory`), as RoboVM has none. On a simulator it was within some 5% of what the Mac's `footprint` said (106 / 453 / 670 / 768 / 725 MB against 106 / 469 / 702 / 789 / 732). `availableMB`, how much is left until the system ends the app, comes from the same place and is **only there on a phone, where it has never been tried**.
@@ -360,12 +362,12 @@ They will be for this model only, `iPhone17,1` in the results (`device.model`). 
 | Screen | 402 x 874 points, 1206 x 2622 pixels, 3 pixels a point |
 | Safe area, upright | 62 points at the top, 34 at the bottom. The iPhone 16 has 59 and 34 |
 | Safe area, lying | 62 at both sides, 21 at the bottom. iOS 26 may add some at the top; `device.safeInsets` in the result tells |
-| Refresh rate | up to 120 a second; the game asks for 30 (`IOSLauncher`) |
+| Refresh rate | up to 120 a second, which the game asks for (`IOSLauncher`) |
 | Memory | 8 GB. How much of it iOS leaves to one app is not published and changes with its version |
 
 Sizes and insets are from [Use Your Loaf](https://useyourloaf.com/blog/iphone-16-screen-sizes/), not from the phone. `scripts/benchmark.sh` uses them; `scripts/ui-sim.sh start` shows the game in them.
 
-**No figure here has been measured on an iPhone, so none is given and nothing is judged.** At 30 frames a second a frame has 33.3 ms; that is arithmetic, not a measurement.
+**No figure here has been measured on an iPhone, so none is given and nothing is judged.** At 120 frames a second a frame has 8.3 ms; that is arithmetic, not a measurement.
 
 | What | Where in the result | Warning | Limit |
 |---|---|---|---|
@@ -439,3 +441,9 @@ One difference to a phone is left: the window of the sim has as many points as p
 ## Evidence
 
 From the preflight of commit 722e79a, about 14 minutes on 4 cores, all passed: [all it printed](screenshots/benchmark/preflight.txt), [the landscape result](screenshots/benchmark/sample-result.json), the results screen in [landscape](screenshots/benchmark/results-landscape.jpg) and [portrait](screenshots/benchmark/results-portrait.jpg). [With a shader broken on purpose](screenshots/benchmark/results-broken-shader.jpg). [The nuclear strike of `turn-282`](screenshots/benchmark/turn-282-nuclear-strike.jpg) while it is played.
+
+## What a frame asks of the phone, counted on desktop
+
+- `BENCHMARK_JAVA="-Dunciv.traceGl=<file>" scripts/benchmark.sh ...` writes a line for each frame: calls by name, and its render passes with what each loads from memory and stores for nothing.
+- With `-Dunciv.traceGlPixels=true` as well: how many screens full of pixels each shader has painted.
+- `BENCHMARK_JAVA="-Dunciv.skipDraws=true"` paints nothing, so `processor...` is the processor's part alone and the run is quick: four scenes with 600 frames for each path take 40 seconds.
