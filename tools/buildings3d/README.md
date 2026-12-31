@@ -20,6 +20,8 @@ Output is the same every time. Everything is original: textures are computed, mo
 
 Names are `culture/what`, with `@N` for "from era N on" (`@0`: only in era 0). What a culture lacks is taken from `common/`, then `Mediterranean/`.
 One unit is a hexagon's corner radius. Fronts face +z. Models reach 0.07 below the ground so that they fit on slopes.
+The part of a wall that goes into the ground is a face of its own near by (`Model.storey`), so that doors end at the ground and not below it.
+Houses named `@0` have thatch, which the game colours as straw and not as tiles (`CityBuilder.put`).
 Whatever is inside `if m.fine:` is left out of the version for far away.
 
 ## How true the wonders are

@@ -16,7 +16,7 @@ The default is *Balanced*. It has textures of the ground, baked soft shadows, to
 | A camera that goes around a city, and shadows in Full | | The pictures turn to whoever looks, also to the sun, so [both](screenshots/detail-pass/camera-around-a-city.jpg) [work](screenshots/detail-pass/full-shadows.jpg), and shadows have gaps between the leaves |
 | Edges between grass, plains, desert and snow ([picture](screenshots/detail-pass/plains-desert.jpg)) | Wide blurred gradients | Tongues and patches, decided for each pixel from noise that was read anyway |
 | Sand ([picture](screenshots/detail-pass/oasis.jpg)) | Looked like the grain of wood | Fine ripples that come and go on low dunes |
-| Rock and mountains ([picture](screenshots/detail-pass/mountains-hills.jpg)) | A net of round cells, cones with round tops | Ribs, layers and cracks; sharper peaks with hollow flanks |
+| Rock and mountains ([picture](screenshots/detail-pass/mountains-hills.jpg)) | A net of round cells, cones with round tops | Ribs, layers and cracks. (The picture is of pass 2, where mountains became ranges.) |
 | Hills | A brown ring around each | Grass climbs the sides, rock comes out where it is steep. Their shape is the same: roads and railways depend on it (`WorksTest`) |
 | Loose stones | Plain grey lumps of five sides | Broken shapes with a pattern of stone, dark at the foot |
 | Vines and other shrubs | Bushes with six balls | Leafy bushes with small fruit half hidden in them |
@@ -58,6 +58,8 @@ Meshes stay below their own limit of 48 MB. Where few chunks are in view they ta
 **Not known:** time per frame on the phone. In software rendering five views took 255.6 ms on average before and 239.8 after (two runs each; single views differ by up to 15% between runs, so this only says that it is not slower there). Pictures of trees have empty places that are discarded pixel by pixel, about half of each sheet, and a phone cannot skip what lies hidden behind them. The solid crowns did that too, over a smaller area. If the frame rate in a jungle close up is lower than elsewhere, look here first.
 
 ## What still looks weak, worst first
+
+As of this pass. Most of it was taken up in [Detail-pass-2.md](Detail-pass-2.md).
 
 1. **Animals** are small shapes of few polygons, and there was no time for them. In early views they take 20,000 triangles, so better ones need not cost more.
 2. **Balanced has no real shadows**, only baked discs and stripes. The pictures of trees hide it well, buildings less so.
