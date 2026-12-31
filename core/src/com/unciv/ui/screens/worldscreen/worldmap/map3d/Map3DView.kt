@@ -418,6 +418,7 @@ internal class Map3DView(
     private fun updateScene(civView: CivView) {
         isReachStale = true
         areColorsDue = true
+        chosenStyle = null
         if (DebugUtils.BREAK_3D_MAP_WHILE_RUNNING) throw IllegalStateException("broken on purpose")
         // Nothing is destroyed before the bomb is there. It asks for an update then.
         if (blast?.hasGoneOff == false) return
@@ -2066,6 +2067,7 @@ internal class Map3DView(
         scene.isBuildingPaused = isWaiting
         val isAmbient = isAmbientActive() && !isWaiting
         festivity.update(time, isAnimating || isAmbient)
+        scene.isOutlineLive = isAmbient
         // No rocket is left hanging in the air: the clock runs on until the last is out, and then once more to be rid of it
         val isEnding = isFestivalInSight && festivity.isEnding(time)
         if (isEnding || wasEnding) areSpritesStale = true
@@ -2641,7 +2643,13 @@ internal class Map3DView(
         else scene.forEachTileNear(camera) { colorTile(it, ringedBefore) }
         areColorsDue = false
         if (chosenTile >= 0 && ringedTile != chosenTile) colorTile(chosenTile, ringedBefore)
-        if (ringedTile != ringedBefore) areSpritesStale = true
+        // The style of the line depends on who is chosen
+        val chosenUnit = worldScreen.bottomUnitTable.selectedUnit?.getUnit()?.id ?: -1
+        if (ringedTile != ringedBefore || chosenUnit != ringedUnit) {
+            areSpritesStale = true
+            chosenStyle = null
+        }
+        ringedUnit = chosenUnit
     }
 
     private var chosenTile = -1
@@ -2656,9 +2664,8 @@ internal class Map3DView(
         // Most of it is drawn as a thin rim, so it can be stronger than the 2D map's filled shapes
         // All of it is only for the chosen tile, which looks different
         else if (i == chosenTile && color.r == 1f && color.g == 1f && color.b == 1f) {
-            if (i != ringedBefore || areSpritesStale) isRingRaised = needsRaisedRing(i)
-            // Not both: on a slope the painted line is wide, and shows beside the other as white shards
-            scene.paint.setHighlight(i, if (isRingRaised) null else Color.WHITE)
+            // Its line is drawn by itself, see addChosenTile
+            scene.paint.setHighlight(i, Color.WHITE)
             ringedTile = i
         }
         else scene.paint.setHighlight(i, highlight.set(color.r, color.g, color.b, min(0.98f, color.a * 1.7f)))
@@ -2978,6 +2985,7 @@ internal class Map3DView(
         val sprites = scene.sprites
         scene.shadows.begin()
         sprites.begin()
+        scene.outlines.begin()
         for (figure in figures) {
             if (areUnitsHidden) break
             if (figure.presence == 0f) continue
@@ -3046,14 +3054,9 @@ internal class Map3DView(
             val lensMarker = (overlay.lensMarkerImage as? TextureRegionDrawable)?.region
             if (!hasCrosshair && lensMarker == null) continue
             val x = grid.wrapNear(grid.x[i], camera.targetX)
+            if (!camera.isVisible(x, grid.z[i], 1.5f)) continue
             val y = scene.groundHeight(i, sample)
-            if (hasCrosshair) {
-                sprites.tone.a = overlay.crosshairAlpha
-                // Around a city, or about as large as those who stand there
-                val size = if (group.layerCityButton.hasButton()) 1f else min(1f, unitScale * CROSSHAIR_SIZE)
-                sprites.addTileImage(strings.crosshair, x, y, grid.z[i], size, up = 0.1f * size, towardsEye = 2f)
-                sprites.tone.set(Color.WHITE)
-            }
+            if (hasCrosshair) addTarget(i, x, overlay.crosshairAlpha)
             if (lensMarker != null) {
                 sprites.add(lensMarker, x, y, grid.z[i], 0.5f, 0.5f, 0f, 0.45f, 2f, Color.WHITE)
             }
@@ -3067,7 +3070,7 @@ internal class Map3DView(
         if (!areUnitsHidden) {
             addSignsOfLife(isEconomical)
             addTraces()
-            addRingOnTop()
+            addChosenTile()
             addRingAndPath()
         }
         addVapour()
@@ -3479,49 +3482,73 @@ internal class Map3DView(
         return true
     }
 
-    /** The chosen tile, -1 for none */
+    /** The chosen tile, -1 for none, and the unit that was chosen with it */
     private var ringedTile = -1
+    private var ringedUnit = -1
 
-    /** Woods and the houses of a city would hide the ring painted on the ground, so there it lies over their tops too */
-    private fun addRingOnTop() {
+    /** x, y and z of the places a line on the ground goes through */
+    private val ringPoints = FloatArray(6 * RING_STEPS * 3)
+    private val circlePoints = FloatArray((ARC_STEPS + 1) * 3)
+
+    /** The line around the chosen tile. A unit's glints, a city's has a fine companion and breathes, both in the colour of the nation. */
+    private fun addChosenTile() {
         val tile = ringedTile
-        if (tile < 0 || !isRingRaised) return
+        if (tile < 0) return
         val middleX = grid.wrapNear(grid.x[tile], camera.targetX)
         if (!camera.isVisible(middleX, grid.z[tile], 1.5f)) return
-        layRing(tile, middleX)
-        // First the dark edges, then the bright line between them
-        scene.sprites.addLoop(scene.softSpot, camera.gdxCamera.up, ringPoints, 0.20f, tone.set(0.05f, 0.06f, 0.08f, 0.75f), ABOVE_ALL)
-        scene.sprites.addLoop(scene.softSpot, camera.gdxCamera.up, ringPoints, 0.11f, tone.set(Color.WHITE), ABOVE_ALL + 0.02f)
+        if (chosenStyle == null) lookAtChosen(tile)
+        layRing(tile, middleX, RING_REACH)
+        scene.outlines.line(ringPoints, ringPoints.size / 3, true, chosenStyle!!)
+        val inner = companionStyle ?: return
+        layRing(tile, middleX, INNER_REACH)
+        scene.outlines.line(ringPoints, ringPoints.size / 3, true, inner)
     }
 
-    /** Whether the ring around the chosen tile is drawn over everything that stands there instead of being painted on the ground */
-    private var isRingRaised = false
-    /** x, y and z of the places it goes through */
-    private val ringPoints = FloatArray(6 * RING_STEPS * 3)
+    /** How the line around the chosen tile looks, `null` until it is asked for again after the choice or the game has changed.
+     *  Kept, as finding out makes new objects, and the line is laid anew in every frame while something moves. */
+    private var chosenStyle: Outlines.Style? = null
+    private var companionStyle: Outlines.Style? = null
 
-    /** Houses and trees hide a painted line, and on a steep slope it is drawn out into a broad white patch */
-    private fun needsRaisedRing(tile: Int): Boolean {
-        if (tileGroups[tile].tileView.isCityCenter() || grid.tileMap.tileList[tile].terrainFeatures.any { it == Constants.forest || it == Constants.jungle }) return true
-        layRing(tile, grid.x[tile])
-        for (i in ringPoints.indices step 3) {
-            val next = (i + 3) % ringPoints.size
-            if (abs(ringPoints[next + 1] - ringPoints[i + 1]) > STEEP_RING / RING_STEPS) return true
-            // And from the inner to the outer edge of the line
-            val outX = (ringPoints[i] - grid.x[tile]) * 0.10f
-            val outZ = (ringPoints[i + 2] - grid.z[tile]) * 0.10f
-            if (abs(groundAt(tile, ringPoints[i] + outX, ringPoints[i + 2] + outZ) - groundAt(tile, ringPoints[i] - outX, ringPoints[i + 2] - outZ)) > STEEP_RING * 0.2f) return true
+    private fun lookAtChosen(tile: Int) {
+        val view = tileGroups[tile].tileView
+        val chosen = worldScreen.bottomUnitTable.selectedUnit
+        val isUnitThere = chosen != null && grid.indexOf(chosen.getTile()) == tile
+        val city = if (view.isCityCenter()) view.owningCity() else null
+        chosenStyle = when {
+            isUnitThere -> styleFor(unitStyles, chosen!!.civ().getNation()) { tint -> Outlines.Style(2.2f, 8f, Color(1f, 0.99f, 0.95f, 1f), tint.apply { a = 0.75f }, shimmer = 1f, pulse = 0.35f) }
+            city != null -> styleFor(cityStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(1.6f, 6f, Color(1f, 0.95f, 0.80f, 1f), tint.apply { a = 0.6f }, pulse = 1f) }
+            else -> PLAIN_STYLE
         }
-        return false
+        companionStyle = if (city == null || isUnitThere) null
+            else styleFor(innerStyles, city.owningCiv().getNation()) { tint -> Outlines.Style(0.7f, 0f, tint.lerp(Color.WHITE, 0.45f).apply { a = 0.9f }) }
     }
 
-    /** The ring follows the ground, or it would hang in the air over valleys and leave hills beside it */
-    private fun layRing(tile: Int, middleX: Float) {
+    private val unitStyles = HashMap<String, Outlines.Style>()
+    private val cityStyles = HashMap<String, Outlines.Style>()
+    private val innerStyles = HashMap<String, Outlines.Style>()
+    /** @param make Gets the nation's colour, brightened so that it shines on any land */
+    private inline fun styleFor(styles: HashMap<String, Outlines.Style>, nation: Nation, make: (Color) -> Outlines.Style) =
+        styles.getOrPut(nation.name) { make(colorOf(nation).cpy().lerp(Color.WHITE, 0.18f)) }
+
+    /** Brackets at the corners of a tile that can be attacked
+     *  @param alpha Less for one that the unit has to move for first */
+    private fun addTarget(tile: Int, middleX: Float, alpha: Float) {
+        layRing(tile, middleX, TARGET_REACH)
+        val count = ringPoints.size / 3
+        // From halfway before a corner to halfway after it
+        for (corner in 0 until 6)
+            scene.outlines.line(ringPoints, TARGET_LEG * 2 + 1, false, TARGET_STYLE, max(0.6f, alpha), from = (corner * RING_STEPS - TARGET_LEG + count) % count)
+    }
+
+    /** The ring follows the ground, or it would hang in the air over valleys and leave hills beside it
+     *  @param reach In radii of the tile */
+    private fun layRing(tile: Int, middleX: Float, reach: Float) {
         var at = 0
         for (k in 0 until 6) for (step in 0 until RING_STEPS) {
             val t = step / RING_STEPS.toFloat()
             val next = (k + 1) % 6
-            val x = middleX + mix(HexGrid3D.CORNER_X[k], HexGrid3D.CORNER_X[next], t) * RING_REACH
-            val z = grid.z[tile] + mix(HexGrid3D.CORNER_Z[k], HexGrid3D.CORNER_Z[next], t) * RING_REACH
+            val x = middleX + mix(HexGrid3D.CORNER_X[k], HexGrid3D.CORNER_X[next], t) * reach
+            val z = grid.z[tile] + mix(HexGrid3D.CORNER_Z[k], HexGrid3D.CORNER_Z[next], t) * reach
             ringPoints[at++] = x
             ringPoints[at++] = groundAt(tile, x, z) + 0.02f
             ringPoints[at++] = z
@@ -3539,6 +3566,23 @@ internal class Map3DView(
         }
     }
 
+    /** Four arcs around a place on the ground, open towards the sides
+     *  @param y Its height, or NaN for one that follows the ground
+     *  @param radius In world units */
+    private fun addCircle(tile: Int, x: Float, y: Float, z: Float, radius: Float, style: Outlines.Style, alpha: Float) {
+        for (quarter in 0 until 4) {
+            for (step in 0..ARC_STEPS) {
+                val angle = MathUtils.HALF_PI * (quarter + 0.11f + 0.78f * step / ARC_STEPS)
+                val atX = x + MathUtils.cos(angle) * radius
+                val atZ = z + MathUtils.sin(angle) * radius
+                circlePoints[step * 3] = atX
+                circlePoints[step * 3 + 1] = if (y.isNaN()) groundAt(tile, atX, atZ) + 0.03f else y
+                circlePoints[step * 3 + 2] = atZ
+            }
+            scene.outlines.line(circlePoints, ARC_STEPS + 1, false, style, alpha, straight = 0.002f)
+        }
+    }
+
     /** A ring on the ground around the chosen unit, and dots along the way it is about to take */
     private fun addRingAndPath() {
         val chosen = worldScreen.bottomUnitTable.selectedUnit ?: return
@@ -3547,8 +3591,8 @@ internal class Map3DView(
         if (figure.model != null && !figure.isAircraft) {
             val ease = 1 - (1 - ringGrowth) * (1 - ringGrowth)
             val room = if (figure.model.isBroadside) figure.model.outline(tmp2).x * 0.56f * unitScale * figure.size + 0.06f else if (figure.people.size < 2) 0.40f * unitScale + 0.06f else 0.86f * unitScale * figure.size
-            val wide = 2.2f * min(0.86f, room) * mix(1.7f, 1f, ease)
-            scene.shadows.addFlat(scene.ring, figure.x, figure.y + 0.03f, figure.z, wide, wide, tone.set(1f, 0.93f, 0.66f, 0.95f * ease))
+            val radius = 0.97f * min(0.86f, room) * mix(1.7f, 1f, ease)
+            addCircle(figure.tile, figure.x, figure.y + 0.03f, figure.z, radius, UNIT_RING_STYLE, ease)
         }
         val path = mapHolder.unitMovementPaths.entries.firstOrNull { it.key.getUnit() === chosen.getUnit() }?.value ?: return
         if (path.isEmpty() || grid.indexOf(path.last()) == figure.tile || figure.isAircraft || marches.any { it.unitId == figure.unit.id }) return
@@ -3567,10 +3611,7 @@ internal class Map3DView(
                 val t = at / length
                 val dotX = mix(x, nextX, t)
                 val dotZ = mix(z, nextZ, t)
-                val y = groundAt(if (t < 0.5f) tile else next, dotX, dotZ) + 0.035f
-                // Dark rims, to be seen on snow and sand
-                scene.shadows.addFlat(scene.softSpot, dotX, y, dotZ, 0.19f, 0.17f, tone.set(0.05f, 0.08f, 0.12f, 0.55f))
-                scene.shadows.addFlat(scene.softSpot, dotX, y + 0.004f, dotZ, 0.125f, 0.11f, tone.set(1f, 0.97f, 0.84f, 1f))
+                scene.outlines.dot(dotX, groundAt(if (t < 0.5f) tile else next, dotX, dotZ) + 0.035f, dotZ, PATH_STYLE)
                 at += PATH_STEP
             }
             rest = at - length
@@ -3579,7 +3620,7 @@ internal class Map3DView(
             tile = next
         }
         // Where it ends
-        scene.shadows.addFlat(scene.ring, x, groundAt(tile, x, z) + 0.03f, z, 0.62f, 0.58f, tone.set(1f, 0.97f, 0.84f, 0.95f))
+        addCircle(tile, x, Float.NaN, z, 0.27f, PATH_END_STYLE, 1f)
     }
 
     //endregion
@@ -4765,12 +4806,19 @@ internal class Map3DView(
         private const val OFF_SCREEN = -5000f
         /** Of the ring around the chosen tile, in radii of a tile */
         private const val RING_REACH = 0.93f
+        /** Of the second line around a chosen city */
+        private const val INNER_REACH = 0.855f
+        private const val TARGET_REACH = 0.86f
         /** Places along each of its sides where it can bend with the ground */
-        private const val RING_STEPS = 6
-        /** How far the ground may rise along one of its sides for it to be painted there */
-        private const val STEEP_RING = 0.30f
-        /** Closer to the eye than the tallest trees and most towers */
-        private const val ABOVE_ALL = BillboardBatch.SIGN + 1.1f
+        private const val RING_STEPS = 8
+        /** How many of those a bracket at a target reaches to each side of its corner */
+        private const val TARGET_LEG = 2
+        private const val ARC_STEPS = 10
+        private val PLAIN_STYLE = Outlines.Style(2f, 7f, glowColor = Color(1f, 0.96f, 0.86f, 0.5f))
+        private val TARGET_STYLE = Outlines.Style(2.6f, 9f, Color(1f, 0.30f, 0.24f, 1f), Color(1f, 0.12f, 0.08f, 0.8f), pulse = 1f)
+        private val UNIT_RING_STYLE = Outlines.Style(1.8f, 6f, Color(1f, 0.93f, 0.66f, 1f), Color(1f, 0.80f, 0.30f, 0.6f), pulse = 0.6f)
+        private val PATH_STYLE = Outlines.Style(6f, 7f, Color(1f, 0.97f, 0.86f, 1f), Color(1f, 0.90f, 0.60f, 0.35f))
+        private val PATH_END_STYLE = Outlines.Style(2f, 7f, Color(1f, 0.97f, 0.84f, 1f), Color(1f, 0.90f, 0.60f, 0.55f), pulse = 0.6f)
         /** Where the choice of units in a city opens, above its banner */
         private const val CITY_LABEL_HEIGHT = 1.65f
         private const val DETAILED_UNITS_ZOOM = 0.9f
@@ -4819,8 +4867,6 @@ internal class Map3DView(
         private const val GIANT_HEIGHT = 1.9f
         private const val SPRITE_FLAG_HEIGHT = 0.95f
         private const val USUAL_UNIT_SCALE = 0.80f
-        /** Of the mark on a target, compared with the scale of units */
-        private const val CROSSHAIR_SIZE = 1.8f
         private const val UNIT_SPRITE_SCALE = 1.45f
         private const val SPRITE_ASIDE = 0.55f
         private const val MAX_REST_HEADING = 50f
